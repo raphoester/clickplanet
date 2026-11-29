@@ -132,7 +132,7 @@ The proto sits beside the public one in the module's package (`proto/auth/v1/int
 - **So a handler sometimes runs twice, and must be safe to.** The bus does not dedupe: no event id, no inbox table. **The domain models the uncertainty**: a fact that may come twice carries the identity of what happened, and the receiver's own state remembers what it applied. See [Idempotent receivers](#idempotent-receivers).
 - **A publish Redis does not take is lost, and counted** (`events_unpublished_total{event}`). A fact whose loss would leave two modules disagreeing for good goes through an outbox instead — see [What may not be lost](#what-may-not-be-lost-the-outbox).
 - **No two modules are linked both ways.** A module depends on another when its code speaks the other's proto package: it calls it, hears its events or sends it commands; `cmd/api/modules_test.go` refuses a cycle (see [Bounded contexts](bounded-contexts.md)). `chat` asks `player` who posts, so `player` is upstream of `chat`; `chat` publishes `MessageSent`, which `progression` hears, so `chat` is upstream of `progression`. Until 2026-11-04 `player` heard `MessageSent` itself, and the two were linked both ways: that and two cycles like it are why progression left player (see [Progression](progression.md#why-a-module-of-its-own)). The context where a thing happens publishes it in its own language, and the listener translates it at its edge (`message_sent_subscriber`), as it does `TilesTaken`. A downstream module never calls its upstream to report a fact instead.
-- **A downstream module that must make its upstream act sends a command in the upstream's language.** The antibot is downstream of planet: it hears planet's facts about callers and decides whom to ban, but the refusal is planet's. Planet defines `RefuseCaller` and `AdmitCaller` in its own package (`proto/planet/v1/commands.proto`), on command streams it handles, and the antibot's adapter (`bans/outbox_planet_enforcer`) translates its bans into them. Planet never names the antibot. See [Asking another module to change something: commands](#asking-another-module-to-change-something-commands).
+- **A downstream module that must make its upstream act calls it, in the upstream's language**, from a row of its own kept until the call is answered. See [Asking another module to change something: a call](#asking-another-module-to-change-something-a-call). The upstream never names it. The antibot, downstream of planet, still sends planet `RefuseCaller` and `AdmitCaller` as commands through its outbox (`bans/outbox_planet_enforcer`), from before that rule.
 
 **Each module builds its own connection, as it builds its own pool.** `cpbootstrap` knows nothing of Redis. The reusable parts live in `shared/cpredis`, and a module's `Config` declares a `redis` block (`cpredis.Config`). Every module's block names the same Redis — `TestEveryModuleOfProductionTalksToTheSameRedis` pins it for the production file. Right after its migrations, a module calls `cpredis.New(config.Redis, props.Metrics)` then `ConnectCtx`, which pings: a module that cannot reach Redis refuses the boot.
 
@@ -281,28 +281,46 @@ Not in an outbox, because a loss is harmless or the next event repairs it: `Sign
 
 **`shared/cpoutbox`** is the mechanism. **Recording an event is the use case's decision**: it opens a transaction and calls `Outbox.Record(ctx, events...)` beside its stores — see [Transactions](transactions.md). `cpoutbox.New(db).Record` inserts each event in the module's `outbox` table (`position bigserial`, `event outbox_event`, `payload bytea`) in the transaction `ctx` carries, and refuses outside one. `outbox_event` is an enum of the events that module keeps there, so a new one is a migration. `cpoutbox.NewRelay(name, db, streams, logger)` is a runner that, every second and once more at shutdown, locks the oldest rows (`FOR UPDATE SKIP LOCKED`, 100 at a time), `Send`s them in order and deletes them in the same transaction: Redis down keeps the rows for the next tick. A row that does not decode is dropped and logged rather than left to hold every row behind it. `cpoutbox/outbox_test.go` pins it; each use case's test pins what it records, with `cpatomic.FakeOutbox`.
 
-### Asking another module to change something: commands
+### Asking another module to change something: a call
 
-**A command, over Redis Streams, through the sender's outbox.** A module that needs another to change its own state
-does not call it: it records a command in the receiver's language (`proto/<receiver>/v1/commands.proto`,
-`planet.v1.GrantCharges`) in its outbox, in the transaction of what decided it, and the relay sends it. The receiver
-never learns who sent it, as an emitter never learns who listens. The gamemaster's, which the clock decides and
-which wait on their answers, are calls instead (see [The gamemaster's calls](#the-gamemasters-calls)), and so are the
-bonuses module's payments (`planet.v1.InternalService/GrantCharges`), answered at once (see [The bonuses](bonuses.md)).
+**A module that needs another to change its own state calls it: an RPC on the receiver's `InternalService`, in the
+receiver's words, made from a row the caller keeps until the call is answered** (the owner, 2026-11-29). It never
+records the receiver's message in its own outbox for a relay to send. That was a call dressed as a fact: a payload of
+another module's kept in the sender's tables, an event stream that is really a request, and more places for the answer
+to be lost (the relay, the stream, the subscriber that buries a message after 8 tries). The gamemaster made the same move
+on 2026-11-11 for the same reason (see [The gamemaster's calls](#the-gamemasters-calls)), and the bonuses module pays
+through planet's `InternalService/GrantCharges` (see [The bonuses](bonuses.md)).
 
-- **One stream per type of command** (`commands:planet.v1.GrantCharges`), apart from the events, with **one group**
-  (`handler`): the module that owns the command reads each one once, in order, and one sent before it listened too.
-  `cpredis.Handle[T](ctx, streams, handler)` is that runner; a second `Handle` of one command on one connection refuses
-  the boot. `streams.Commands()` is what an outbox relay sends with: `cpoutbox.NewRelay(name, db, streams.Commands(),
-  logger)`.
-- **Delivery is the events' own**: at least once, a failure tried again, a poison command buried in `events:dead`. So
-  **a command names itself** (`grant_id`), and the receiver keeps what it applied in the transaction of the change.
-- **No answer comes back.** The sender decides with what it knows; what the receiver refuses or caps is its own rule: a
-  grant past the stack is not granted.
-- **A read stays an RPC** (see [Calling another module](#calling-another-module)): a command is for a change.
-- `redis_test.go` pins a command sent before its handler listened, a command that is no event, and one handler.
+- **The caller keeps what it owes in its own words, in the transaction that decided it.** It writes a row of its own
+  concept (a payment whose time is not granted yet), not the receiver's message. A runner reads those rows, calls until
+  each one is answered, and keeps the answer in its own postgres right after the call, as the gamemaster's reconciler
+  does ([The gamemaster as a reconciler](gamemaster-reconciler.md)). A crash between the decision and the call loses
+  nothing: the row is still there.
+- **Each call carries an idempotency key the caller draws, one per change asked.** One per payment, not per order: each
+  renewal of one order is its own change. The receiver keeps the outcome under that key, in the transaction of the
+  change, and a call made again answers the same outcome, a refusal included, never a bare "done already". So a call
+  answered, then lost before the caller kept the answer, is safe to make again.
+- **A refusal for good is `FailedPrecondition` or `InvalidArgument`**, which the caller keeps as an answer. Any other
+  error is no answer, and the call is made again.
+- **The answer says what happened in the receiver, never what the caller should do.** The caller decides what it means
+  for it: a grant refused is the shop's to refund. The receiver still tells its facts in its own words, through its
+  outbox, for whoever listens, the caller included, and shapes none of them for one caller.
+- **Order is the caller's.** When two calls about one thing must land in order, the second waits for the first's answer.
+- **The dependency runs one way, as for a read**: the caller speaks the receiver's language, and the receiver never names
+  the caller (see [No two modules are linked both ways](#telling-other-modules-what-happened)).
+- **It costs no availability here.** Every module runs in one process and calls over loopback: a receiver that is down
+  is a server that is down, and Redis held nothing the caller's own row does not.
+- **An exception needs its reason written in this section.** There is none yet.
 
-The commands today:
+**The commands on Redis came before this rule.** Each stays until its sender or its receiver is next changed, and moves
+to a call then. They go through the sender's outbox, on one stream per type (`commands:<receiver>.v1.<Command>`) with
+one group (`handler`, `cpredis.Handle[T]`), relayed with `cpoutbox.NewRelay(name, db, streams.Commands(), logger)`.
+Delivery is the events' own: at least once, a failure tried again, a poison command buried in `events:dead`. Each names
+itself, and its receiver keeps what it applied. None answers its sender, so a sender that needs the outcome waits for a
+fact the receiver tells (the flags module's `TimeRefused`, which the shop refunds). `redis_test.go` pins a command sent
+before its handler listened, a command that is no event, and one handler.
+
+The commands left from before the rule:
 
 | command | sent by | when | handled by |
 |---|---|---|---|
@@ -337,10 +355,11 @@ after 8 tries), and a buried answer stalled the game. See [The gamemaster as a r
 - **A call cut by its timeout may still run on its receiver**: scoring keeps a round or book it answered missed, under a
   lock per id, so a late open never lands after it; planet runs a swap of the map (`OpenArena`, `CloseArena`,
   `ResetMap`) on a context detached from the request, so it never stops halfway.
-- The rest stays a command over Redis: `scoring.v1.GrantPoints` from missions,
-  `RefuseCaller` and `AdmitCaller` from the antibot, `support.v1.DecideReport` from the chat, `bonuses.v1.KeepUnlocks`
-  and `PayLevelUp` from progression. Each is decided in a
-  transaction and sent through its sender's outbox, and none waits on an answer.
+- The other changes one module asks of another are still commands over Redis, from before the rule that every such
+  change is a call (see [Asking another module to change something: a call](#asking-another-module-to-change-something-a-call)):
+  `scoring.v1.GrantPoints` from missions, `RefuseCaller` and `AdmitCaller` from the antibot, `support.v1.DecideReport`
+  from the chat, `bonuses.v1.KeepUnlocks` and `PayLevelUp` from progression, `flags.v1.GrantTime` and `TakeBackTime`
+  from the shop.
 
 **In process still, on purpose**: the live fanouts to open browser streams (the tile map, the chat feed, the roster and the titles, the season boards and the race) are not module-to-module; they are lossy by design, and a client reads again when its stream reopens.
 

@@ -29,8 +29,9 @@ and says what is in it. Read the doc before you change its area.
   modules depend on each other with no cycle, and only player and alerts speak auth's language.
 - [The composite layer](docs/composite-layer.md) — each context wires itself in its `module.go`; how a module
   calls another one, how it tells the others what happened and asks one to change something: Redis Streams, an event
-  moved to another package (`SubscribeMoved`), the idempotent receivers, the outboxes, the commands, and the
-  gamemaster's calls that answer at once.
+  moved to another package (`SubscribeMoved`), the idempotent receivers, the outboxes; a change asked of another module
+  is an RPC in its words, made from the caller's own row until answered, with an idempotency key (the commands on
+  Redis are from before that rule); the gamemaster's calls that answer at once.
 - [Inside the planet module](docs/planet-module.md) — one directory per concept, no `domain` or `adapters` layer;
   use cases.
 - [Inside the chat module](docs/chat-module.md) — the same shape, for chat's ten concepts.
