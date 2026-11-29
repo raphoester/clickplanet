@@ -140,6 +140,34 @@ func TestShownIsEveryStandaloneTitleHeldAndTheHighestRankOfEachTrack(t *testing.
 	assert.Empty(t, tracks.Shown(nil))
 }
 
+func TestShownPutsEachSeasonsTitlesAfterTheStandaloneOnesTheFirstSeasonFirst(t *testing.T) {
+	shown := tracks.Shown(titles.IDs{
+		"season_1_veteran", "low", "season_0_top_1", "season_1_gold", "badge", "season_0_bronze", "season_01_gold",
+	})
+
+	ids := make(titles.IDs, 0, len(shown))
+	for _, standing := range shown {
+		ids = append(ids, standing.Title().ID())
+	}
+	assert.Equal(t, titles.IDs{
+		"badge", "season_0_bronze", "season_0_top_1", "season_1_gold", "season_1_veteran", "low",
+	}, ids)
+	assert.Equal(t, "Season 1 Gold", shown[3].Title().Name())
+	assert.Equal(t, "Fought the Final Battle for the flag in 1st place", shown[3].Feat())
+	assert.False(t, shown[3].Place().Ranked())
+}
+
+func TestTheReconciliationTakesBackASeasonTitleNotEarnedAndKeepsItsTops(t *testing.T) {
+	career := titles.CareerOf(stats.StatsSnapshot{Account: accounts.AccountID{15: 1}}.Restore(), member, nil)
+
+	reconciliation := titles.NewCatalog().ReconciliationOf([]titles.Career{career}, titles.Holdings{
+		{15: 1}: {"season_1_top_1", "season_1_gold", "season_0_top_3", "season_0_veteran"},
+	})
+
+	assert.Empty(t, reconciliation.Grants())
+	assert.Equal(t, titles.Holdings{{15: 1}: {"season_1_gold", "season_0_veteran"}}, reconciliation.Revocations())
+}
+
 func TestProgressListsEachTracksRanksWhatIsHeldAndHowFarTheCareerIs(t *testing.T) {
 	progress := tracks.Progress(tiles(6), titles.IDs{"low", "mid"})
 

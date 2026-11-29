@@ -1,6 +1,6 @@
 import {ReactNode, useId} from "react"
 import {PlayerTitle} from "../../backends/progression.ts"
-import {BANDS, enamelOf, METALS, metalOf, ribbonOf, seasonOf} from "./titleArt.ts"
+import {BANDS, enamelOf, METALS, metalOf, ribbonOf, SeasonKind, seasonKindOf, seasonOf} from "./titleArt.ts"
 import {t} from "../../i18n/page.ts"
 
 const INK = "var(--ink)"
@@ -144,38 +144,45 @@ function Letters({text, color, x = 50, y = 63, size = 32}: {text: string, color:
                  style={{...LETTERING, fill: color}}>{text}</text>
 }
 
-function icon(title: PlayerTitle, accent: string, cream: string): ReactNode {
-    switch (title.id) {
-        case "og":
-            return <Letters text="OG" color={accent}/>
-        case "season_0_gold":
+function seasonIcon(kind: SeasonKind, accent: string, cream: string): ReactNode {
+    switch (kind) {
+        case "gold":
             return <>
                 <Shape d={CROWN} color={accent}/>
                 {CROWN_JEWELS.map(([x, y]) => <circle key={x} cx={x} cy={y} r="3.2" style={{fill: cream, stroke: INK}} strokeWidth="2.5"/>)}
                 <Trophy place="1" accent={accent} cream={cream}/>
             </>
-        case "season_0_silver":
+        case "silver":
             return <Trophy place="2" accent={accent} cream={cream}/>
-        case "season_0_bronze":
+        case "bronze":
             return <Trophy place="3" accent={accent} cream={cream}/>
-        case "season_0_top_1":
+        case "top_1":
             return <StarPlayer place="1" accent={accent}/>
-        case "season_0_top_2":
+        case "top_2":
             return <StarPlayer place="2" accent={accent}/>
-        case "season_0_top_3":
+        case "top_3":
             return <StarPlayer place="3" accent={accent}/>
-        case "season_0_battle_top_1":
+        case "battle_top_1":
             return <Letters text="#1" color={accent} y={62} size={34}/>
-        case "season_0_battle_top_2":
+        case "battle_top_2":
             return <Letters text="#2" color={accent} y={62} size={34}/>
-        case "season_0_battle_top_3":
+        case "battle_top_3":
             return <Letters text="#3" color={accent} y={62} size={34}/>
-        case "season_0_veteran":
+        case "veteran":
             return <>
                 <Line d="M38 62 L67 33 M62 62 L33 33" color={cream} width={4.5}/>
                 <Line d="M31 69 L38 62 M69 69 L62 62 M33 57 L43 67 M67 57 L57 67" color={accent} width={4}/>
                 <Shape d={STAR} color={accent} width={1.6} transform="translate(50 47) scale(1.7) translate(-50 -43)"/>
             </>
+    }
+}
+
+function icon(title: PlayerTitle, accent: string, cream: string): ReactNode {
+    const kind = seasonKindOf(title)
+    if (kind) return seasonIcon(kind, accent, cream)
+    switch (title.id) {
+        case "og":
+            return <Letters text="OG" color={accent}/>
         case "halloween_2026":
             return <>
                 <Shape d="M48 42 L47 32 Q51 28 56 31 L53 42 Z" color={STEM} width={2.5}/>
