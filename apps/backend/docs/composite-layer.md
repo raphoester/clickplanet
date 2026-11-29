@@ -165,8 +165,11 @@ The proto sits beside the public one in the module's package (`proto/auth/v1/int
 
 ### Every listener takes a fact twice, late or out of order
 
-**This is the first rule of every subscriber, and of every handler of a call made from one** (the owner, 2026-11-29).
-Modules talk asynchronously, and a listener accepts all that comes with it:
+**This is the first rule of every subscriber, of every handler of a call made from one, and of every endpoint another
+system posts to, such as Stripe's webhooks** (the owner, 2026-11-29, after Vaughn Vernon's talk *Modeling Uncertainty*).
+The domain welcomes the disorder instead of the infrastructure fixing it. In a game where many players act at once,
+things do not happen in the order a story would tell them, and the model says so. Modules talk asynchronously, and a
+listener accepts all that comes with it:
 
 - **At least once.** Any fact may come again after it was applied, and the second time changes nothing. The table
   below says how each listener does it.
@@ -174,12 +177,23 @@ Modules talk asynchronously, and a listener accepts all that comes with it:
   again later comes after the ones read since. A crash, a redelivery or a change to the retries reorders one stream
   too. A listener never reads "later on the stream" as "happened later".
 - **Late.** A fact may come long after it happened, once the state it speaks of has moved on.
-- **So a listener decides by what each fact names, never by when it arrives**: the identity of what happened (a
-  payment, a grant, a report), the time it was decided at (the latest decision wins), and its own record of what it
-  applied. A fact that comes before the one it follows is either kept, so the later one finds it (a take-back before
-  its grant leaves the grant granting nothing), or answered as an error, so it is tried again once the fact it needs
-  has landed.
+- **No barrier puts the facts back in order.** No sequence number to wait on, no fact held back until the one before
+  it lands, and no error answered only so that a retry waits for the missing fact. A retry spent waiting is a barrier,
+  and its window runs out.
+- **The domain records what it hears and reacts to what it can.** A listener decides by what each fact names and by
+  what it already knows, never by when the fact arrives: the identity of what happened (a payment, a grant, a report),
+  the time it was decided at (the latest decision wins), and its own record of what it applied. A fact that comes
+  before the one it follows is kept for what it is, so the later one finds it:
+  - a take-back heard before its grant is kept (`flags.time_takebacks`), and the grant then grants nothing. Built.
+  - an account heard deleted before it was heard created is kept as deleted, and its creation is dropped when it
+    comes. An example, not built.
+- **The states the disorder makes are states of the model**, named like any other (refunded before paid, deleted
+  before created), not errors.
 - **Each listener's tests deliver its facts twice and in the other order.**
+
+**The shop breaks this rule for Stripe's refunds, from before it.** A refund told before the payment it refunds is
+taken for another sale's (`take_back_usecase`, an unknown intent) and its event is marked handled. The payment, told
+after, then grants its time anyway.
 
 **The listeners that need their stream in order break this rule, from before it.** Each keeps a mark past the last fact
 it counted and skips anything below it, so a fact that came late would be lost: progression's `player-stats`,
