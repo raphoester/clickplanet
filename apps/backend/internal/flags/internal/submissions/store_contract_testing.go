@@ -141,7 +141,7 @@ func (s *StoreContractSuite) TestARejectionAppealedIsReadWaitingWithNoRejection(
 	rejected, err := waiting.Rejected(Rejection{Reason: NotAPlace, Note: "A club is not a state."}, submittedAt)
 	s.Require().NoError(err)
 	s.Require().NoError(s.store.Save(s.T().Context(), rejected))
-	reopened, err := rejected.Reopened(ada, nil, submittedAt.Add(time.Hour))
+	reopened, err := rejected.Reopened(ada, submittedAt.Add(time.Hour))
 	s.Require().NoError(err)
 	s.Require().NoError(s.store.Save(s.T().Context(), reopened))
 

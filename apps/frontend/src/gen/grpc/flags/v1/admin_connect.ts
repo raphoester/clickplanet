@@ -146,8 +146,8 @@ export const AdminService = {
      * ask again; ApproveSubmission or RejectSubmission then decides it. Nobody is told: its player sees it waiting. What
      * was paid was refunded at the rejection, so an approval waits to be paid for again. NotFound for an unknown
      * submission; FailedPrecondition for one not rejected, one the judge did not reject (the operator's own rejection, or
-     * one the judge was unsure of), one a person looked at already, one whose picture was deleted (30 days after the
-     * rejection), or while another submission of its player waits.
+     * one the judge was unsure of), one a person looked at already, or one whose picture was deleted (30 days after the
+     * rejection).
      *
      * @generated from rpc flags.v1.AdminService.ReopenSubmission
      */

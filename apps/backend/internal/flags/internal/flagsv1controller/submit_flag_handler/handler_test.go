@@ -68,7 +68,6 @@ func TestTheCallerAndWhatItTypedAreHandedOnAndTheWaitingSubmissionAnswered(t *te
 func TestEachRefusalIsAnsweredWithItsCode(t *testing.T) {
 	for err, code := range map[error]connect.Code{
 		submissions.ErrGuest:             connect.CodePermissionDenied,
-		submissions.ErrWaiting:           connect.CodeAlreadyExists,
 		submissions.ErrNotWaiting:        connect.CodeFailedPrecondition,
 		submissions.ErrUnknownSubmission: connect.CodeInvalidArgument,
 		catalog.ErrInvalidName:           connect.CodeInvalidArgument,

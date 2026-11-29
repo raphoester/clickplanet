@@ -82,15 +82,15 @@ func TestAGuestSubmitsNothingAndItsUploadIsNotRead(t *testing.T) {
 	assert.Empty(t, f.store.Kept())
 }
 
-func TestASecondSubmissionWaitsForTheFirstsReview(t *testing.T) {
+func TestASecondSubmissionWaitsBesideTheFirst(t *testing.T) {
 	f := newFixture()
 	f.waiting(t, submissions.SubmissionID{15: 9})
 
 	_, err := f.useCase.Execute(t.Context(), rennes())
 
-	require.ErrorIs(t, err, submissions.ErrWaiting)
-	assert.Equal(t, []string{submissions.SubmissionID{15: 9}.PictureKey()}, slices.Collect(maps.Keys(f.bucket.HeldPictures())))
-	assert.Len(t, f.store.Kept(), 1)
+	require.NoError(t, err)
+	assert.Len(t, slices.Collect(maps.Keys(f.bucket.HeldPictures())), 2, "the first's picture stays")
+	assert.Len(t, f.store.Kept(), 2)
 }
 
 func TestASubmissionReplacesTheOneThatWaitsWhosePictureGoes(t *testing.T) {

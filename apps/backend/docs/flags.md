@@ -202,8 +202,12 @@ a flag, is not too political and has a name that reads as a state's, real, histo
 - **Who submits**: an account signed in with Google, Discord or an emailed code (`submissions.FounderOf`, the token's
   `linked`), never a guest, whose account is deleted after 90 days away: a flag needs a founder that lasts.
   `ErrGuest`, `PermissionDenied`.
-- **One submission of an account waits at a time** (`submissions.Submit` reads the account's earlier ones, and so does
-  an appeal, `Submission.Reopened`): `ErrWaiting`, `AlreadyExists`. Once it is decided the account may submit another.
+- **An account's submissions wait side by side** (the owner, 2026-11-29): a new one never replaces, nor waits for, the
+  others. Until that day one waited at a time (`ErrWaiting`, `AlreadyExists`), from the first submissions, when the
+  operator reviewed every flag by hand; then the judge decided most flags as they came, only the paid or appealed ones
+  reached a person, and the upload links were capped at 20 a day, and the rule only blocked an operator's reopen behind
+  a newer flag that waited unseen and unpaid. The page stopped putting a new flag in the place of one that waited
+  unpaid.
 - **A player changes its submission while it waits, never once the operator decided it** (the owner, 2026-11-24: a
   founder's change of an approved flag "shouldn't be allowed"). The change is a new submission that `replaces` the one
   that waits: in one transaction the old row is deleted (`Store.DeleteWaiting`, which refuses one no longer waiting)
@@ -431,8 +435,8 @@ answered by the operator's verdict.
 - **`appeals.Ask`** (`appeal_submission_usecase`, `FlagService/AppealSubmission`, the click token): the founder alone
   (`ErrNotYours`, `PermissionDenied`, a guest `ErrGuest`), of a rejection the judge made (`Judgement.Rejected`; one the
   operator made, or one the judge was unsure of, is `ErrNotTheJudges`), once per submission (`ErrAskedAlready`), while
-  no other of the account's submissions waits (`ErrWaiting`, `AlreadyExists`) and its picture is held
-  (`ErrPictureGone`: it is deleted 30 days after the rejection); `FailedPrecondition` for the others.
+  its picture is held (`ErrPictureGone`: it is deleted 30 days after the rejection); `FailedPrecondition` for the
+  others.
   `Submission.Reopened` puts it back to waiting, its rejection's row dropped, its `decided_at` the ask's; the appeal
   keeps the rejection it asks about. All in one transaction with `ReviewAsked{cause: APPEAL}`.
 - **Never judged again**: its judgement stays (`reject`), and the judge reads only the submissions with none.
@@ -456,8 +460,8 @@ not be approved: `ApproveSubmission` refuses one decided, and only its founder c
 - **`appeals.Reopen`** (`reopen_submission_usecase`, `AdminService/ReopenSubmission`, Claude's
   `flags_reopen_submission`): `appeals.Ask`'s rules with the founder taken from the submission, so no `ErrNotYours`: a
   rejection the judge made (`ErrNotTheJudges`: the operator's own is final), once per submission
-  (`ErrAskedAlready`: a person looked at it already), its picture held (`ErrPictureGone`), no other of the founder's
-  submissions waiting (`ErrWaiting`); all `FailedPrecondition`, an unknown id `NotFound`.
+  (`ErrAskedAlready`: a person looked at it already), its picture held (`ErrPictureGone`); all `FailedPrecondition`,
+  an unknown id `NotFound`.
 - **Kept as an appeal** (`flags.appeals`, the founder's `account_id`, state `asked`), in one transaction with the
   submission: so it shows even unpaid, is never judged again, its founder can neither replace it nor ask again, and the
   operator's verdict answers it. No column says who asked.

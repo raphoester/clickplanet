@@ -69,7 +69,6 @@ func TestARefusedReopenIsNotFoundOrAFailedPrecondition(t *testing.T) {
 		submissions.ErrUnknownSubmission: connect.CodeNotFound,
 		submissions.ErrNotRejected:       connect.CodeFailedPrecondition,
 		submissions.ErrPictureGone:       connect.CodeFailedPrecondition,
-		submissions.ErrWaiting:           connect.CodeFailedPrecondition,
 		appeals.ErrNotTheJudges:          connect.CodeFailedPrecondition,
 		appeals.ErrAskedAlready:          connect.CodeFailedPrecondition,
 	} {
