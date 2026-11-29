@@ -1095,18 +1095,15 @@ export class FakeFlags implements FlagsAdmin {
         return answer
     }
 
-    // Claude's rejection, waiting again as its player's appeal would: once, while its picture is kept and no other of its
-    // player's waits.
+    // Claude's rejection, waiting again as its player's appeal would: once, while its picture is kept.
     reopenSubmission(request: PartialMessage<ReopenSubmissionRequest>): Promise<ReopenSubmissionResponse> {
         const submission = this.submissions.find(each => each.id === request.submissionId)
         if (submission === undefined) return this.refused("reopenSubmission", request, "no such submission", Code.NotFound)
-        const another = this.submissions.some(each => each.id !== submission.id && each.accountId === submission.accountId &&
-            each.state === SubmissionState.WAITING)
         const why = submission.state !== SubmissionState.REJECTED ? "only a rejected submission is looked at again"
             : submission.judgement?.verdict !== JudgementVerdict.REJECT ? "only a rejection the judge made is looked at again by a person"
                 : submission.appeal !== undefined ? "a person was asked to look at this submission again already"
                     : submission.picture === undefined ? "the rejected picture was deleted: nothing is left to look at again"
-                        : another ? "another of the account's submissions waits for its review" : undefined
+                        : undefined
         if (why !== undefined) return this.refused("reopenSubmission", request, why, Code.FailedPrecondition)
         const now = Timestamp.fromDate(new Date())
         const reopened = this.decided(submission, {

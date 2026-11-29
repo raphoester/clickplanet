@@ -415,12 +415,6 @@
     white-space: nowrap;
 }
 
-.flag-form-replaces {
-    margin: 0;
-    font-size: var(--text-s);
-    color: var(--text-soft);
-}
-
 .flag-form-claim {
     display: flex;
     flex-wrap: wrap;

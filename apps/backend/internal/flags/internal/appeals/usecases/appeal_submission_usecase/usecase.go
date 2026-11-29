@@ -29,8 +29,7 @@ type Judgements interface {
 	Judgement(ctx context.Context, submission submissions.SubmissionID) (judgements.Judgement, error)
 }
 
-// Stores is what an appeal reads and changes: the submission and the account's others, the judge's judgement of it,
-// and its appeals.
+// Stores is what an appeal reads and changes: the submission, the judge's judgement of it, and its appeals.
 type Stores struct {
 	Submissions submissions.Store
 	Judgements  Judgements
@@ -93,10 +92,6 @@ func (u *UseCase) asking(
 	if err != nil {
 		return appeals.Asking{}, fmt.Errorf("failed to read the submission: %w", err)
 	}
-	founded, err := u.stores.Submissions.Founded(ctx, account)
-	if err != nil {
-		return appeals.Asking{}, fmt.Errorf("failed to read the account's submissions: %w", err)
-	}
 	judged, err := u.stores.Judgements.Judgement(ctx, id)
 	if err != nil && !errors.Is(err, judgements.ErrUnjudged) {
 		return appeals.Asking{}, fmt.Errorf("failed to read the judgement: %w", err)
@@ -106,6 +101,6 @@ func (u *UseCase) asking(
 		return appeals.Asking{}, fmt.Errorf("failed to read the submission's appeals: %w", err)
 	}
 	return appeals.Asking{
-		Account: account, Submission: submission, Judgement: judged, Founded: founded, Earlier: earlier,
+		Account: account, Submission: submission, Judgement: judged, Earlier: earlier,
 	}, nil
 }

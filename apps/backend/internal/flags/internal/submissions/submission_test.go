@@ -70,15 +70,14 @@ func TestASubmissionWaitsWithItsPictureHeldInPrivate(t *testing.T) {
 	}, submission.TakeSnapshot())
 }
 
-func TestOneSubmissionOfAnAccountWaitsAtATime(t *testing.T) {
+func TestAnAccountSubmitsBesideTheOnesThatWait(t *testing.T) {
 	waiting := submissions.Restored(submissions.TestWaiting(first, ada, at))
 
-	_, _, err := submissions.Submit(second, ada, rennes, submissions.TestDrawn, []submissions.Submission{waiting}, at)
-	require.ErrorIs(t, err, submissions.ErrWaiting)
-
-	rejected, err := waiting.Rejected(submissions.Rejection{Reason: submissions.Exists}, at)
+	submission, replaced, err := submissions.Submit(second, ada, rennes, submissions.TestDrawn,
+		[]submissions.Submission{waiting}, at)
 	require.NoError(t, err)
-	submitted(t, rennes, rejected)
+	assert.Empty(t, replaced, "the one that waits stays")
+	assert.Equal(t, submissions.Waiting, submission.TakeSnapshot().State)
 }
 
 func TestASubmissionReplacesTheOneThatWaitsNeverOneDecided(t *testing.T) {
@@ -298,7 +297,7 @@ func rejectedOf(t *testing.T, snapshot submissions.Snapshot) submissions.Submiss
 func TestARejectionAppealedWaitsAgainWithNoRejection(t *testing.T) {
 	rejected := rejectedOf(t, submissions.TestWaiting(first, ada, at))
 
-	reopened, err := rejected.Reopened(ada, []submissions.Submission{rejected}, at.Add(time.Hour))
+	reopened, err := rejected.Reopened(ada, at.Add(time.Hour))
 	require.NoError(t, err)
 
 	kept := reopened.TakeSnapshot()
@@ -310,21 +309,18 @@ func TestARejectionAppealedWaitsAgainWithNoRejection(t *testing.T) {
 	assert.Empty(t, reopened.Facts(), "nothing is approved nor rejected")
 }
 
-func TestOnlyItsFounderReopensARejectionHeldWhileNoOtherWaits(t *testing.T) {
+func TestOnlyItsFounderReopensARejectionWhosePictureIsHeld(t *testing.T) {
 	rejected := rejectedOf(t, submissions.TestWaiting(first, ada, at))
-	_, err := rejected.Reopened(catalog.AccountID{15: 9}, nil, at)
+	_, err := rejected.Reopened(catalog.AccountID{15: 9}, at)
 	require.ErrorIs(t, err, submissions.ErrNotYours)
 
 	waiting := submissions.Restored(submissions.TestWaiting(second, ada, at))
-	_, err = rejected.Reopened(ada, []submissions.Submission{rejected, waiting}, at)
-	require.ErrorIs(t, err, submissions.ErrWaiting)
-
-	_, err = waiting.Reopened(ada, nil, at)
+	_, err = waiting.Reopened(ada, at)
 	require.ErrorIs(t, err, submissions.ErrNotRejected)
 
 	gone, deleted := rejected.PictureDeleted(at.Add(31 * 24 * time.Hour))
 	require.True(t, deleted)
-	_, err = gone.Reopened(ada, nil, at.Add(31*24*time.Hour))
+	_, err = gone.Reopened(ada, at.Add(31*24*time.Hour))
 	require.ErrorIs(t, err, submissions.ErrPictureGone)
 }
 

@@ -42,10 +42,7 @@ func rejected(t *testing.T) submissions.Submission {
 func asking(t *testing.T) appeals.Asking {
 	t.Helper()
 	submission := rejected(t)
-	return appeals.Asking{
-		Account: ada, Submission: submission, Judgement: judged(t, judgements.Reject),
-		Founded: []submissions.Submission{submission},
-	}
+	return appeals.Asking{Account: ada, Submission: submission, Judgement: judged(t, judgements.Reject)}
 }
 
 func TestAnAppealOfTheJudgesRejectionPutsItBackForAPerson(t *testing.T) {
@@ -92,12 +89,6 @@ func TestTheSubmissionsOwnRulesHold(t *testing.T) {
 	stranger.Account = catalog.AccountID{15: 9}
 	_, _, _, err := appeals.Ask(stranger, at)
 	require.ErrorIs(t, err, submissions.ErrNotYours)
-
-	another := asking(t)
-	another.Founded = append(another.Founded,
-		submissions.Restored(submissions.TestWaiting(submissions.SubmissionID{15: 2}, ada, at)))
-	_, _, _, err = appeals.Ask(another, at)
-	require.ErrorIs(t, err, submissions.ErrWaiting, "one waits at a time")
 }
 
 func TestTheOperatorsVerdictAfterTheAskAnswersIt(t *testing.T) {
@@ -119,7 +110,7 @@ func TestTheOperatorsVerdictAfterTheAskAnswersIt(t *testing.T) {
 func reopening(t *testing.T) appeals.Reopening {
 	t.Helper()
 	asked := asking(t)
-	return appeals.Reopening{Submission: asked.Submission, Judgement: asked.Judgement, Founded: asked.Founded}
+	return appeals.Reopening{Submission: asked.Submission, Judgement: asked.Judgement}
 }
 
 func TestTheOperatorReopensTheJudgesRejectionAsTheFoundersAppealTellingNobody(t *testing.T) {
@@ -146,12 +137,6 @@ func TestTheOperatorReopensUnderTheAppealsRules(t *testing.T) {
 	again.Earlier = []appeals.Appeal{first}
 	_, _, err = appeals.Reopen(again, at.Add(time.Hour))
 	require.ErrorIs(t, err, appeals.ErrAskedAlready, "a person looked at it already")
-
-	another := reopening(t)
-	another.Founded = append(another.Founded,
-		submissions.Restored(submissions.TestWaiting(submissions.SubmissionID{15: 2}, ada, at)))
-	_, _, err = appeals.Reopen(another, at)
-	require.ErrorIs(t, err, submissions.ErrWaiting, "one waits at a time")
 
 	waits := reopening(t)
 	waits.Submission = submissions.Restored(submissions.TestWaiting(smurfs, ada, at))

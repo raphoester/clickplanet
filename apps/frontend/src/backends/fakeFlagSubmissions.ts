@@ -52,19 +52,19 @@ export class FakeFlagSubmissions implements FlagSubmitter {
         return id
     }
 
-    // One that replaces the submission that waits takes its place; one the operator decided never changes.
+    // A new one waits beside the others; one that replaces a submission that waits takes its place; one the operator
+    // decided never changes.
     public async submitFlag({name, uploadId, pin, replaces}: SubmittedFlag): Promise<Submission> {
         await this.answer()
         const upload = this.uploads.get(uploadId)
         if (!isValidFlagName(name) || Math.abs(pin.latitude) > 90 || Math.abs(pin.longitude) > 180 || upload === undefined) {
             throw new SubmissionRefusedError("invalid")
         }
-        const waiting = this.waiting()
-        if (replaces !== undefined
-            && (waiting?.submission.id !== replaces || waiting.paidDays !== undefined || waiting.submission.appealed)) {
+        const replaced = replaces === undefined ? undefined : this.kept.find(({submission}) => submission.id === replaces)
+        if (replaces !== undefined && (replaced?.submission.state !== "waiting" || replaced.paidDays !== undefined
+            || replaced.submission.appealed)) {
             throw new SubmissionRefusedError("decided")
         }
-        if (replaces === undefined && waiting !== undefined) throw new SubmissionRefusedError("waiting")
 
         const at = this.now()
         const submission: Submission = {
@@ -78,7 +78,7 @@ export class FakeFlagSubmissions implements FlagSubmitter {
             paid: false,
         }
         this.uploads.delete(uploadId)
-        if (waiting !== undefined) this.kept.splice(this.kept.indexOf(waiting), 1)
+        if (replaced !== undefined) this.kept.splice(this.kept.indexOf(replaced), 1)
         this.kept.unshift({submission, upload})
         return {...submission}
     }
@@ -128,14 +128,13 @@ export class FakeFlagSubmissions implements FlagSubmitter {
         return `${kept.submission.name} is rejected by the ${by}: ${reason}${refunded ? ", and its payment refunded" : ""}`
     }
 
-    // Once per submission, a rejection the judge made, while no other waits.
+    // Once per submission, a rejection the judge made.
     public async appealSubmission(id: string): Promise<Submission> {
         await this.answer()
         const kept = this.kept.find(({submission}) => submission.id === id)
         if (!kept || kept.submission.state !== "rejected" || !kept.submission.rejectedByJudge) {
             throw new AppealRefusedError("refused")
         }
-        if (this.waiting() !== undefined) throw new AppealRefusedError("waiting")
         const asked: Submission = {...kept.submission, state: "waiting", appealed: true, decidedAt: this.now()}
         delete asked.rejection
         delete asked.rejectedByJudge
