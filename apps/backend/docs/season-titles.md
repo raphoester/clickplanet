@@ -88,11 +88,23 @@ read the round. The hops between the round's close and `SeasonEnded` take second
 ## The season's best players
 
 **A season's tops are given by hand, once it ended.** Its board is closed and will not change, so nothing records
-it: the operator reads its first three (scoring's `GetBoard` for `season-N`) and writes their three rows in
-`progression.titles` (`season_N_top_1`, `_2` and `_3`), as was done for season 0 (in `player.titles`, which is
-`progression.titles` since 2026-11-04). `SeasonTop` is a keepsake no career earns (`EarnedBy` is false), so the award
-never gives one and the reconciliation never takes one back. A tie on the board shares its rank: two players level
-first both get `Top 1`, and nobody `Top 2`.
+it: the operator reads its first three (scoring's `GetBoard` for `season-N`) and gives each its place with
+**`progression.v1.AdminService/GrantSeasonTop(season, place, account_id, dry_run)`**, the connector's
+`progression_grant_season_top` (`grant_season_top_usecase`; `audit_grant_season_top` logs each call at Warn, a
+refusal too). `SeasonTop` is a keepsake no career earns (`EarnedBy` is false), so the award never gives one and the
+reconciliation never takes one back; nothing does, so the call is checked first with `dry_run`.
+
+- **The place is 1, 2 or 3** (`titles.SeasonTopOf`, `ErrNoTopPlace`: `InvalidArgument` otherwise). A tie on the board
+  shares its rank, so two players level first both get `Top 1`, by a call each, and nobody `Top 2`.
+- **Only a signed-in player** (player's `GetAccounts` says it is linked): a guest earns no title, and an account player
+  does not know answers as one (`ErrNotAPlayer`, `FailedPrecondition`).
+- **A title held already answers `granted` false** and changes nothing, so a second call is harmless.
+- **The player hears it at once**: the grant goes to the title feed, as a take's award does, so a player with the
+  game open sees "New title!" (see [Progression](progression.md#a-title-earned-reaches-the-player-at-once)).
+- **The call does not read the board** or check that the season ended: progression knows no season but the ones its
+  fights name, and asking scoring for a closed book's board is the operator's read, the one place this rule lives.
+
+Season 0's tops were written in `player.titles` by hand, before the call (`progression.titles` since 2026-11-04).
 
 ## Every season
 
@@ -107,7 +119,7 @@ fought it.
 **Season 1 ended with none** (2026-11-28): the catalog held one type per season 0 title, and none of season 1's. Its
 `SeasonEnded` was heard and its fights recorded all the same, since the subscriber and `record_finale_usecase` take
 any season; only the award found nothing to give. The release that made the titles every season's was followed by
-`ReconcileTitles`, which gave season 1's from those fights, and by its tops, written by hand.
+`ReconcileTitles`, which gave season 1's from those fights, and by its tops, given with `GrantSeasonTop`.
 
 A title id may hold digits since player's migration `20261031130000_title_digits` (`^[a-z0-9_]+$`, on `titles` and
 `worn_titles`, which moved to `progression` with that check). The client draws every season's in a frame of its own,

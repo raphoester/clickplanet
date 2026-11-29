@@ -45,6 +45,9 @@ const (
 	// AdminServiceForgiveMissedDayProcedure is the fully-qualified name of the AdminService's
 	// ForgiveMissedDay RPC.
 	AdminServiceForgiveMissedDayProcedure = "/progression.v1.AdminService/ForgiveMissedDay"
+	// AdminServiceGrantSeasonTopProcedure is the fully-qualified name of the AdminService's
+	// GrantSeasonTop RPC.
+	AdminServiceGrantSeasonTopProcedure = "/progression.v1.AdminService/GrantSeasonTop"
 	// AdminServiceGetProgressProcedure is the fully-qualified name of the AdminService's GetProgress
 	// RPC.
 	AdminServiceGetProgressProcedure = "/progression.v1.AdminService/GetProgress"
@@ -74,6 +77,15 @@ type AdminServiceClient interface {
 	// stats, InvalidArgument for today or a later day, AlreadyExists for a day forgiven already, FailedPrecondition for a
 	// day played, a day that joins nothing, or an account that never took a tile. Run it with dry_run first.
 	ForgiveMissedDay(context.Context, *connect.Request[v1.ForgiveMissedDayRequest]) (*connect.Response[v1.ForgiveMissedDayResponse], error)
+	// Gives one account a season's Top 1, Top 2 or Top 3 title (season_<n>_top_<place>), the title of the season's best
+	// players, which no career earns: read the season's board first (scoring's GetBoard for the book season-<n>, once the
+	// season ended), and give each of its first three its place. A tie on the board shares the place, so two players level
+	// first each get Top 1, by a call each. The title is a keepsake: the reconciliation never takes it back, and no call
+	// does, so check the account and the place with dry_run first. A player with the game open sees it earned at once.
+	// An account that holds it already is answered granted false, and nothing changes. Refused: InvalidArgument for a
+	// place other than 1, 2 or 3, FailedPrecondition for an account that is not a signed-in player (a guest earns no
+	// title, and an account player does not know is none).
+	GrantSeasonTop(context.Context, *connect.Request[v1.GrantSeasonTopRequest]) (*connect.Response[v1.GrantSeasonTopResponse], error)
 	// What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every front.
 	// An account it keeps nothing about is zeros, not NotFound: player.v1's GetPlayer says whether it is one.
 	GetProgress(context.Context, *connect.Request[v1.AdminGetProgressRequest]) (*connect.Response[v1.AdminGetProgressResponse], error)
@@ -114,6 +126,12 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("ForgiveMissedDay")),
 			connect.WithClientOptions(opts...),
 		),
+		grantSeasonTop: connect.NewClient[v1.GrantSeasonTopRequest, v1.GrantSeasonTopResponse](
+			httpClient,
+			baseURL+AdminServiceGrantSeasonTopProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GrantSeasonTop")),
+			connect.WithClientOptions(opts...),
+		),
 		getProgress: connect.NewClient[v1.AdminGetProgressRequest, v1.AdminGetProgressResponse](
 			httpClient,
 			baseURL+AdminServiceGetProgressProcedure,
@@ -130,6 +148,7 @@ type adminServiceClient struct {
 	backfillDaysPlayed *connect.Client[v1.BackfillDaysPlayedRequest, v1.BackfillDaysPlayedResponse]
 	reconcileLevels    *connect.Client[v1.ReconcileLevelsRequest, v1.ReconcileLevelsResponse]
 	forgiveMissedDay   *connect.Client[v1.ForgiveMissedDayRequest, v1.ForgiveMissedDayResponse]
+	grantSeasonTop     *connect.Client[v1.GrantSeasonTopRequest, v1.GrantSeasonTopResponse]
 	getProgress        *connect.Client[v1.AdminGetProgressRequest, v1.AdminGetProgressResponse]
 }
 
@@ -151,6 +170,11 @@ func (c *adminServiceClient) ReconcileLevels(ctx context.Context, req *connect.R
 // ForgiveMissedDay calls progression.v1.AdminService.ForgiveMissedDay.
 func (c *adminServiceClient) ForgiveMissedDay(ctx context.Context, req *connect.Request[v1.ForgiveMissedDayRequest]) (*connect.Response[v1.ForgiveMissedDayResponse], error) {
 	return c.forgiveMissedDay.CallUnary(ctx, req)
+}
+
+// GrantSeasonTop calls progression.v1.AdminService.GrantSeasonTop.
+func (c *adminServiceClient) GrantSeasonTop(ctx context.Context, req *connect.Request[v1.GrantSeasonTopRequest]) (*connect.Response[v1.GrantSeasonTopResponse], error) {
+	return c.grantSeasonTop.CallUnary(ctx, req)
 }
 
 // GetProgress calls progression.v1.AdminService.GetProgress.
@@ -182,6 +206,15 @@ type AdminServiceHandler interface {
 	// stats, InvalidArgument for today or a later day, AlreadyExists for a day forgiven already, FailedPrecondition for a
 	// day played, a day that joins nothing, or an account that never took a tile. Run it with dry_run first.
 	ForgiveMissedDay(context.Context, *connect.Request[v1.ForgiveMissedDayRequest]) (*connect.Response[v1.ForgiveMissedDayResponse], error)
+	// Gives one account a season's Top 1, Top 2 or Top 3 title (season_<n>_top_<place>), the title of the season's best
+	// players, which no career earns: read the season's board first (scoring's GetBoard for the book season-<n>, once the
+	// season ended), and give each of its first three its place. A tie on the board shares the place, so two players level
+	// first each get Top 1, by a call each. The title is a keepsake: the reconciliation never takes it back, and no call
+	// does, so check the account and the place with dry_run first. A player with the game open sees it earned at once.
+	// An account that holds it already is answered granted false, and nothing changes. Refused: InvalidArgument for a
+	// place other than 1, 2 or 3, FailedPrecondition for an account that is not a signed-in player (a guest earns no
+	// title, and an account player does not know is none).
+	GrantSeasonTop(context.Context, *connect.Request[v1.GrantSeasonTopRequest]) (*connect.Response[v1.GrantSeasonTopResponse], error)
 	// What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every front.
 	// An account it keeps nothing about is zeros, not NotFound: player.v1's GetPlayer says whether it is one.
 	GetProgress(context.Context, *connect.Request[v1.AdminGetProgressRequest]) (*connect.Response[v1.AdminGetProgressResponse], error)
@@ -218,6 +251,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("ForgiveMissedDay")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceGrantSeasonTopHandler := connect.NewUnaryHandler(
+		AdminServiceGrantSeasonTopProcedure,
+		svc.GrantSeasonTop,
+		connect.WithSchema(adminServiceMethods.ByName("GrantSeasonTop")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceGetProgressHandler := connect.NewUnaryHandler(
 		AdminServiceGetProgressProcedure,
 		svc.GetProgress,
@@ -235,6 +274,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceReconcileLevelsHandler.ServeHTTP(w, r)
 		case AdminServiceForgiveMissedDayProcedure:
 			adminServiceForgiveMissedDayHandler.ServeHTTP(w, r)
+		case AdminServiceGrantSeasonTopProcedure:
+			adminServiceGrantSeasonTopHandler.ServeHTTP(w, r)
 		case AdminServiceGetProgressProcedure:
 			adminServiceGetProgressHandler.ServeHTTP(w, r)
 		default:
@@ -260,6 +301,10 @@ func (UnimplementedAdminServiceHandler) ReconcileLevels(context.Context, *connec
 
 func (UnimplementedAdminServiceHandler) ForgiveMissedDay(context.Context, *connect.Request[v1.ForgiveMissedDayRequest]) (*connect.Response[v1.ForgiveMissedDayResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.AdminService.ForgiveMissedDay is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GrantSeasonTop(context.Context, *connect.Request[v1.GrantSeasonTopRequest]) (*connect.Response[v1.GrantSeasonTopResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.AdminService.GrantSeasonTop is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) GetProgress(context.Context, *connect.Request[v1.AdminGetProgressRequest]) (*connect.Response[v1.AdminGetProgressResponse], error) {

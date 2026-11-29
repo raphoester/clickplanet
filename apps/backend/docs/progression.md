@@ -35,6 +35,8 @@ internal/progression/internal/
       award_titles_usecase/notifying_award_titles/  publishes what was granted to the feed
     usecases/reconcile_titles_usecase/  — every account the titles the rules give it, no more; progression.v1.AdminService/ReconcileTitles
       reconcile_titles_usecase/audit_reconcile_titles/  logs every reconciliation at Warn
+    usecases/grant_season_top_usecase/  — a season's Top 1, 2 or 3 to one player, told to its streams; AdminService/GrantSeasonTop
+      grant_season_top_usecase/audit_grant_season_top/  logs every call at Warn, a refusal too
   levels/                           XP, Level, Record, Source (one type per XP source), MissionKind, MissionRate (one type per
                                     kind) and its exact Rate, Curve, Standing, Scale, Reconciliation; the Store port and its
                                     contract suite (docs/levels.md)
@@ -72,7 +74,7 @@ internal/progression/internal/
     get_titles_handler/  wear_title_handler/  get_fronts_handler/  get_badges_handler/
     get_progress_handler/  get_level_handler/  listen_for_events_handler/
     reconcile_titles_handler/  admin_get_progress_handler/  backfill_days_played_handler/  forgive_missed_day_handler/
-    reconcile_levels_handler/       AdminService's own
+    reconcile_levels_handler/  grant_season_top_handler/       AdminService's own
       admin_get_progress_handler/admin_progress_query/   PostgresQuery: what progression keeps of one account, a guest's too
     get_titles_handler/titles_query/  get_badges_handler/badges_query/
     get_progress_handler/progress_query/  get_level_handler/level_query/
@@ -148,6 +150,7 @@ key, so progression's code never names auth.
   change of behaviour.
 - **`BackfillDaysPlayed(dry_run)`** (see [The days played](#the-days-played)).
 - **`ForgiveMissedDay(account_id, day, dry_run)`** (see [A forgiven day](#a-forgiven-day)).
+- **`GrantSeasonTop(season, place, account_id, dry_run)`** (see [Season titles](season-titles.md#the-seasons-best-players)).
 - **`ReconcileLevels(dry_run)`** (see [Levels](levels.md#the-reconciliation)).
 - **`GetProgress(account_id)`** (`admin_get_progress_handler`, `admin_progress_query`) is what progression keeps of
   one account, a guest's too: the stats as kept (a guest's streak too, which the game never shows), `messages_sent`,
