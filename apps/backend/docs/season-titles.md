@@ -1,20 +1,23 @@
-# Season titles: the season's best players, who fought the Final Battle, and where their flag placed
+# Season titles: each season's best players, who fought its Final Battle, and where their flag placed
 
-**Season 0 gives ten titles** (the owner, 2026-10-31 and 2026-11-01). Seven go only to the players who fought its Final
-Battle:
+**Every season gives ten titles** (the owner, 2026-10-31 and 2026-11-01, for season 0; for every season since
+2026-11-29). Seven go only to the players who fought the season's Final Battle:
 
-- `Season 0 Gold`, `Season 0 Silver` and `Season 0 Bronze`: a fighter whose flag placed 1st, 2nd or 3rd on season 0's
+- `Season N Gold`, `Season N Silver` and `Season N Bronze`: a fighter whose flag placed 1st, 2nd or 3rd on season N's
   table;
-- `Season 0 Battle Top 1`, `Battle Top 2` and `Battle Top 3`: the fighters who took the most, the 2nd most and the 3rd
+- `Season N Battle Top 1`, `Battle Top 2` and `Battle Top 3`: the fighters who took the most, the 2nd most and the 3rd
   most tiles in the battle, whatever their flag;
-- `Season 0 Veteran`: every fighter, whatever its flag's place. A gold fighter holds both.
+- `Season N Veteran`: every fighter, whatever its flag's place. A gold fighter holds both.
 
 Three go to the season's best players, fighters or not:
 
-- `Season 0 Top 1`, `Top 2` and `Top 3`: the players 1st, 2nd and 3rd on season 0's board of players, the one the
+- `Season N Top 1`, `Top 2` and `Top 3`: the players 1st, 2nd and 3rd on season N's board of players, the one the
   Hall of Fame shows (see [The season's best players](#the-seasons-best-players)).
 
-**A fighter is an account that took at least one tile in the finale's round** (`season-0/finale`), under the flag it
+Their ids name the season: `season_0_gold`, `season_1_battle_top_2`, `season_12_veteran`. **A new season needs no
+code** (see [Every season](#every-season)).
+
+**A fighter is an account that took at least one tile in the finale's round** (`season-N/finale`), under the flag it
 took the most tiles for there. A battle's rule set locks the flags (see [Allegiance](allegiance.md)), so a fighter has
 one flag for the whole battle: the flag worn when the battle started is the one that counts, not the season's main flag.
 A player who held a flag and never clicked during the battle fought nothing. A bomb, a shield or a quiz is no take.
@@ -29,8 +32,9 @@ first leaves `Battle Top 1` to nobody until it signs in.
 
 ## How the titles are given
 
-1. At 23:00 the gamemaster hears scoring close season 0's book and tells `gamemaster.v1.SeasonEnded` (see [The
-   gamemaster](gamemaster.md#hearing-scoring)): the season, its book and its finale's round. A season with no finale
+1. When the season ends (23:00 UTC for season 0, 21:00 UTC since), the gamemaster hears scoring close the season's
+   book and tells `gamemaster.v1.SeasonEnded` (see [The gamemaster](gamemaster.md#hearing-scoring)): the season, its
+   book and its finale's round. A season with no finale
    names no round, and nothing is recorded.
 2. Progression's `player-finale-fights` subscriber (`season_ended_subscriber`, one minute to handle it) runs
    `record_finale_usecase`, which asks scoring by those ids: `InternalService/GetTable(book_id)`, which must be closed,
@@ -54,7 +58,7 @@ stats and account; `titles.Careers` reads the account from player (`player.v1.In
 (`Of`, the award) or a page (`PageOf`, the reconciliation). Progression never asks auth (see
 [Progression](progression.md#why-a-module-of-its-own)). So `ReconcileTitles` gives the season titles to whoever fought and keeps them.
 `Fights.PlacedIn(season, rank)`, `Fights.RankedByTilesIn(season, rank)` and `Fights.FoughtIn(season)` are the whole
-rule each title asks.
+rule each title asks, and `Fights.Seasons()` the seasons whose titles a career is read for.
 
 **An account player forgets** loses its fights (`progression-finales-forgotten`, `forget_fights_usecase`, on
 `player.v1.PlayerForgotten`), as it loses its titles. Until 2026-11-04 the fights went on `auth.v1.AccountDeleted`
@@ -83,15 +87,28 @@ read the round. The hops between the round's close and `SeasonEnded` take second
 
 ## The season's best players
 
-**Season 0's tops were given once, by hand, after it ended.** Its board is closed and will not change, so nothing
-records it: the operator read its first three (scoring's `GetBoard` for `season-0`) and wrote their three rows in
-`player.titles`, which is `progression.titles` since 2026-11-04. `Season0Top1`, `Top2` and `Top3` are keepsakes no career earns (`EarnedBy` is false), so the award
-never gives them and the reconciliation never takes them back.
+**A season's tops are given by hand, once it ended.** Its board is closed and will not change, so nothing records
+it: the operator reads its first three (scoring's `GetBoard` for `season-N`) and writes their three rows in
+`progression.titles` (`season_N_top_1`, `_2` and `_3`), as was done for season 0 (in `player.titles`, which is
+`progression.titles` since 2026-11-04). `SeasonTop` is a keepsake no career earns (`EarnedBy` is false), so the award
+never gives one and the reconciliation never takes one back. A tie on the board shares its rank: two players level
+first both get `Top 1`, and nobody `Top 2`.
 
-## A later season
+## Every season
 
-Each season's titles are types of their own in progression's `titles/catalog.go`, beside `Season0Gold` and the others,
-listed in `NewCatalog`. A title id may hold digits since player's migration `20261031130000_title_digits`
-(`^[a-z0-9_]+$`, on `titles` and `worn_titles`, which moved to `progression` with that check). The client draws them in a frame
-of their own (see the frontend's [Titles](../../frontend/docs/titles.md)); a later season's ids need a line in its
-`SEASONS` and their icons.
+**Each kind is one type for every season**, in progression's `titles/season.go`: `SeasonPodium` (Gold, Silver,
+Bronze), `SeasonTop`, `SeasonBattleTop` and `SeasonVeteran`, each holding its season and its place.
+`titles.SeasonTitles(season)` is a season's ten, in the order they are shown. No list holds every season's: the
+catalog reads a career's titles for the seasons its fights name (`Fights.Seasons`), and a held id for the season the
+id names (`season_<n>_…`, `n` with no leading zero; an id of a kind or a place no season has is none). So a title of
+a season to come shows, and is worn, the moment it is given, and `ReconcileTitles` gives every season's to whoever
+fought it.
+
+**Season 1 ended with none** (2026-11-28): the catalog held one type per season 0 title, and none of season 1's. Its
+`SeasonEnded` was heard and its fights recorded all the same, since the subscriber and `record_finale_usecase` take
+any season; only the award found nothing to give. The release that made the titles every season's was followed by
+`ReconcileTitles`, which gave season 1's from those fights, and by its tops, written by hand.
+
+A title id may hold digits since player's migration `20261031130000_title_digits` (`^[a-z0-9_]+$`, on `titles` and
+`worn_titles`, which moved to `progression` with that check). The client draws every season's in a frame of its own,
+reading the season and the kind from the id (see the frontend's [Titles](../../frontend/docs/titles.md)).
