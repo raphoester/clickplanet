@@ -31,14 +31,13 @@ const (
 	Answered State = "answered"
 )
 
-// Asking is what an appeal reads: who asks, the submission, the judge's judgement of it, every submission of the
-// account (one waits at a time), and the submission's appeals before (one at most).
+// Asking is what an appeal reads: who asks, the submission, the judge's judgement of it, and the submission's appeals
+// before (one at most).
 type Asking struct {
 	Account    catalog.AccountID
 	Submission submissions.Submission
 	// The zero judgement for one the judge never judged.
 	Judgement judgements.Judgement
-	Founded   []submissions.Submission
 	Earlier   []Appeal
 }
 
@@ -57,7 +56,6 @@ type Reopening struct {
 	Submission submissions.Submission
 	// The zero judgement for one the judge never judged.
 	Judgement judgements.Judgement
-	Founded   []submissions.Submission
 	Earlier   []Appeal
 }
 
@@ -78,7 +76,7 @@ func Ask(asking Asking, at time.Time) (Appeal, submissions.Submission, []proto.M
 func Reopen(reopening Reopening, at time.Time) (Appeal, submissions.Submission, error) {
 	return asked(Asking{
 		Account: reopening.Submission.TakeSnapshot().Account, Submission: reopening.Submission,
-		Judgement: reopening.Judgement, Founded: reopening.Founded, Earlier: reopening.Earlier,
+		Judgement: reopening.Judgement, Earlier: reopening.Earlier,
 	}, at)
 }
 
@@ -90,7 +88,7 @@ func asked(asking Asking, at time.Time) (Appeal, submissions.Submission, error) 
 	if !asking.Judgement.Rejected() {
 		return Appeal{}, asking.Submission, fmt.Errorf("%w: %s", ErrNotTheJudges, kept.ID)
 	}
-	reopened, err := asking.Submission.Reopened(asking.Account, asking.Founded, at)
+	reopened, err := asking.Submission.Reopened(asking.Account, at)
 	if err != nil {
 		return Appeal{}, asking.Submission, err //nolint:wrapcheck // the submission names it.
 	}

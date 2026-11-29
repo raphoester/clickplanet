@@ -28,15 +28,15 @@ afterEach(() => {
 })
 
 describe("FakeFlagSubmissions", () => {
-    it("keeps a submission waiting, refuses another while it waits, and lists the newest first", async () => {
+    it("keeps a submission waiting, another beside it, and lists the newest first", async () => {
         const {submissions} = setup()
         const upload = await submissions.uploadPicture(png())
 
         const sent = await submissions.submitFlag({name: " Bavaria ", uploadId: upload, pin: PIN})
         expect(sent).toMatchObject({name: "Bavaria", state: "waiting", flag: ""})
         expect(await refusalOf(submissions.submitFlag({name: "Tyrol", uploadId: await submissions.uploadPicture(png()), pin: PIN})))
-            .toBe("waiting")
-        expect((await submissions.myFlags()).submissions.map(({name}) => name)).toEqual(["Bavaria"])
+            .toBe("sent")
+        expect((await submissions.myFlags()).submissions.map(({name}) => name)).toEqual(["Tyrol", "Bavaria"])
     })
 
     it("refuses a guest, and lists it none", async () => {

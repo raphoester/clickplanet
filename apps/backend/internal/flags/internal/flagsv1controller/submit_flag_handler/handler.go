@@ -44,8 +44,6 @@ func (h SubmitFlagHandler) SubmitFlag(
 	switch {
 	case errors.Is(err, submissions.ErrGuest):
 		return nil, connect.NewError(connect.CodePermissionDenied, submissions.ErrGuest)
-	case errors.Is(err, submissions.ErrWaiting):
-		return nil, connect.NewError(connect.CodeAlreadyExists, submissions.ErrWaiting)
 	case errors.Is(err, submissions.ErrNotWaiting):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, submissions.ErrNotWaiting)
 	case errors.Is(err, submissions.ErrPaid):

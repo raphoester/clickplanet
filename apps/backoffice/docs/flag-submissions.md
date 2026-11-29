@@ -123,8 +123,9 @@ waiting as if its player had asked a person (see the backend's
 The player can no longer ask a person, and what it paid was refunded: an approval waits to be paid for again.
 
 - **Not on the operator's own rejection**: that one is final.
+- **Another of its player's flags may wait meanwhile**: a player's submissions wait side by side (2026-11-29).
 - **What the server refuses**: `failed_precondition` is quoted (not Claude's rejection, looked at already, its picture
-  deleted, another of its player's submissions waiting); `not_found` is a submission no longer kept.
+  deleted); `not_found` is a submission no longer kept.
 
 ## Writing to the player
 

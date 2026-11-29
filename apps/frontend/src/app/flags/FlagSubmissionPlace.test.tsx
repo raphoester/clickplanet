@@ -178,18 +178,9 @@ describe("FlagSubmissionPlace", () => {
         }
     })
 
-    it("opens the picker's doors on a new flag, which takes the place of the one that waits unpaid, and says so", async () => {
+    it("opens the picker's doors on a new flag, beside the ones that wait, replacing none", async () => {
         const account = await accountOf(["google"])
-        read([submission(), submission({id: "s-0", state: "opened", flag: FLAG})], [{code: FLAG}])
-        useFlagForm.getState().open("Swabia")
-        const view = place(account)
-
-        expect(screen.getByRole("dialog", {name: "Add your region's flag"})).not.toBeNull()
-        expect(screen.getByText("This replaces Bavaria, which waits.")).not.toBeNull()
-        expect(useFlagForm.getState().draft).toEqual({name: "Swabia", replaces: "s-1", replacing: "Bavaria"})
-        view.unmount()
-
-        for (const sent of [submission({state: "approved"}), submission({paid: true})]) {
+        for (const sent of [submission(), submission({state: "approved"}), submission({paid: true})]) {
             read([sent])
             useFlagForm.getState().open("Swabia")
             const again = place(account)
@@ -343,13 +334,13 @@ describe("the paywall", () => {
     it("says why a person can't look again", async () => {
         const rejected = submission({state: "rejected", rejection: {reason: "exists", note: ""}, rejectedByJudge: true})
         const appealSubmission = vi.fn(async () => {
-            throw new AppealRefusedError("waiting")
+            throw new AppealRefusedError("refused")
         })
         await paywall(rejected, shop(), vi.fn(), submitter({appealSubmission}))
 
         await userEvent.setup().click(screen.getByRole("button", {name: "Ask a person to look again"}))
 
-        expect(screen.getByRole("alert").textContent).toBe("One of your flags is waiting already.")
+        expect(screen.getByRole("alert").textContent).toBe("A person can't look at this flag again.")
         expect(screen.getByRole("button", {name: "Ask a person to look again"})).not.toBeNull()
     })
 

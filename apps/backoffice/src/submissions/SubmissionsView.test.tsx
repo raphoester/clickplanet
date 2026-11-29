@@ -412,25 +412,36 @@ describe("the submissions inbox", () => {
         expect(list().getByRole("button", {name: /Greater Greece/}).textContent).toContain("Appeal")
     })
 
-    it("quotes the server's refusal of a reopen", async () => {
+    it("reopens Claude's rejection while another of its founder's flags waits", async () => {
         const admin = new FakeAdmin()
-        admin.flags.submissions = [
-            ...admin.flags.submissions.map(each => each.id === "sub-catalonia"
-                ? keptSubmission("sub-catalonia", "Catalonia", CATALONIA, {accountId: "account-greece"}) : each),
-            keptSubmission("sub-greece", "Greater Greece", CATALONIA, {
-                state: SubmissionState.REJECTED, accountId: "account-greece",
-                rejection: new Rejection({reason: RejectionReason.EXISTS}),
-                judgement: new Judgement({verdict: JudgementVerdict.REJECT, why: "Greece's flag under another name"}),
-            }),
-        ]
+        admin.flags.submissions = [...admin.flags.submissions, keptSubmission("sub-greece", "Greater Greece", CATALONIA, {
+            state: SubmissionState.REJECTED, rejection: new Rejection({reason: RejectionReason.EXISTS}),
+            judgement: new Judgement({verdict: JudgementVerdict.REJECT, why: "Greece's flag under another name"}),
+        })]
         render(<Inbox admin={admin} first="sub-greece"/>)
 
         const panel = within(await screen.findByRole("region", {name: "Look again"}))
         fireEvent.click(panel.getByRole("button", {name: "Reopen"}))
         fireEvent.click(panel.getByRole("button", {name: "Yes, reopen"}))
 
-        expect((await panel.findByRole("alert")).textContent)
-            .toBe("The server refused it: another of the account's submissions waits for its review")
+        expect(await screen.findByRole("region", {name: "Verdict"})).toBeTruthy()
+        expect(list().getByRole("button", {name: /Catalonia/}), "its founder's other flag still waits").toBeTruthy()
+    })
+
+    it("quotes the server's refusal of a reopen", async () => {
+        const admin = new FakeAdmin()
+        admin.flags.submissions = [...admin.flags.submissions, keptSubmission("sub-greece", "Greater Greece", CATALONIA, {
+            state: SubmissionState.REJECTED, rejection: new Rejection({reason: RejectionReason.EXISTS}),
+            judgement: new Judgement({verdict: JudgementVerdict.REJECT, why: "Greece's flag under another name"}),
+        })]
+        admin.refuse("reopenSubmission", Code.FailedPrecondition)
+        render(<Inbox admin={admin} first="sub-greece"/>)
+
+        const panel = within(await screen.findByRole("region", {name: "Look again"}))
+        fireEvent.click(panel.getByRole("button", {name: "Reopen"}))
+        fireEvent.click(panel.getByRole("button", {name: "Yes, reopen"}))
+
+        expect((await panel.findByRole("alert")).textContent).toBe("The server refused it: refused")
     })
 
     it("offers no reopen of the operator's own rejection", async () => {

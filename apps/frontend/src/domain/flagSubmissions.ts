@@ -118,11 +118,6 @@ export function dismissable(row: FlagRow, catalog: FlagCatalog): boolean {
     return state === "rejected" || (state === "approved" && !paid)
 }
 
-// One submission waits at a time: a new flag takes the place of one that waits unpaid. A paid one is not replaced.
-export function replacedByNewOf(submissions: readonly Submission[]): Submission | undefined {
-    return submissions.find((submission) => changeable(submission))
-}
-
 // Its player may change it while it waits and is not paid, never once paid, appealed or decided.
 export function changeable({state, paid, appealed}: Submission): boolean {
     return state === "waiting" && !paid && !appealed

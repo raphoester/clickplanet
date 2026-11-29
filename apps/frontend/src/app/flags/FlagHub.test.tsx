@@ -101,15 +101,14 @@ describe("the account's flags", () => {
         expect(screen.queryByRole("radio"), "the flag's page has the plans").toBeNull()
     })
 
-    it("open a new flag in the place of the one that waits unpaid", async () => {
+    it("open a new flag beside the one that waits, replacing none", async () => {
         read([submission({name: "Sardinia"})])
         render(<FlagHub/>)
 
         await userEvent.setup().click(screen.getByRole("button", {name: "Add a new flag"}))
 
-        expect(useFlagForm.getState()).toMatchObject({
-            step: {kind: "make"}, draft: {name: "", replaces: "s-1", replacing: "Sardinia"},
-        })
+        expect(useFlagForm.getState().step).toEqual({kind: "make"})
+        expect(useFlagForm.getState().draft).toEqual({name: ""})
     })
 
     it("open a flag sent on its paywall, and a flag held on its own page", async () => {

@@ -15,7 +15,6 @@ import (
 )
 
 var (
-	ErrWaiting      = errors.New("another of the account's submissions waits for its review")
 	ErrNotWaiting   = errors.New("the submission to replace no longer waits: the operator decided it")
 	ErrDecided      = errors.New("the submission is decided already")
 	ErrNotApproved  = errors.New("only an approved submission opens a flag")
@@ -95,8 +94,8 @@ type Submission struct {
 	decidedAt   time.Time
 }
 
-// Submit is the account's new submission, refused while another of its submissions waits. It may replace the one
-// that waits, never one the operator decided: the ids it replaces are deleted unreviewed, with their pictures.
+// Submit is the account's new submission, beside any others of its that wait. It may replace one of its own that
+// waits, never one the operator decided: the ids it replaces are deleted unreviewed, with their pictures.
 func Submit(
 	id SubmissionID, account catalog.AccountID, draft Draft, drawn pictures.Drawn, earlier []Submission, at time.Time,
 ) (Submission, []SubmissionID, error) {
@@ -109,8 +108,6 @@ func Submit(
 			return Submission{}, nil, fmt.Errorf("%w: %s", ErrAppealed, submission.id)
 		case submission.id == draft.Replaces && submission.state == Waiting:
 			replaced = append(replaced, submission.id)
-		case submission.state == Waiting:
-			return Submission{}, nil, fmt.Errorf("%w: %s", ErrWaiting, submission.id)
 		}
 	}
 	if draft.Replaces != (SubmissionID{}) && len(replaced) == 0 {
@@ -154,9 +151,8 @@ func (s Submission) Rejected(rejection Rejection, at time.Time) (Submission, err
 	return s, nil
 }
 
-// Reopened is a rejected submission waiting again for a person, at its founder's appeal, while its picture is held: one
-// of the account's submissions waits at a time.
-func (s Submission) Reopened(account catalog.AccountID, founded []Submission, at time.Time) (Submission, error) {
+// Reopened is a rejected submission waiting again for a person, at its founder's appeal, while its picture is held.
+func (s Submission) Reopened(account catalog.AccountID, at time.Time) (Submission, error) {
 	switch {
 	case s.account != account:
 		return s, fmt.Errorf("%w: %s", ErrNotYours, s.id)
@@ -164,11 +160,6 @@ func (s Submission) Reopened(account catalog.AccountID, founded []Submission, at
 		return s, fmt.Errorf("%s is %s: %w", s.id, s.state, ErrNotRejected)
 	case !s.held:
 		return s, fmt.Errorf("%w: %s", ErrPictureGone, s.id)
-	}
-	for _, other := range founded {
-		if other.id != s.id && other.state == Waiting {
-			return s, fmt.Errorf("%w: %s", ErrWaiting, other.id)
-		}
 	}
 	s.state, s.decidedAt, s.rejection, s.appealed = Waiting, at, Rejection{}, true
 	return s, nil
