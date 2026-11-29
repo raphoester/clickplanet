@@ -48,7 +48,7 @@
   `Picture` (public URL, size, `stretch` and focus), `ends_at`, `closed_at` and, since 2026-11-26, `removed`: closed for
   good by the operator, never claimed). A flag opened since is `r-` and ten
   letters or digits. Beside it, `events.proto` is `FlagOpened` and `FlagClosed`, which planet keeps in its catalog, and
-  `FlagRenamed`, and `admin.proto` the operator's `ListFlags`, `CreateFlagUpload`, `OpenFlag`, `AddTime`, `CloseFlag`
+  `FlagRenamed` (the alerts hear it and `FlagOpened` for the name of each sold flag's Discord role), and `admin.proto` the operator's `ListFlags`, `CreateFlagUpload`, `OpenFlag`, `AddTime`, `CloseFlag`
   (a removal since 2026-11-26) and `RenameFlag` (`flags_*`), and since 2026-11-24 the review of the players' submissions: `ListSubmissions`
   (`KeptSubmission`), `ApproveSubmission`, `RejectSubmission` (a `Rejection`: its `RejectionReason` and a note),
   `ReopenSubmission` (since 2026-11-28, the judge's rejection back to waiting for the operator, kept as an appeal) and
@@ -58,7 +58,10 @@
   `KeptSubmission.appeal`, and `events.proto`'s `ReviewAsked`, which the alerts post to the staff) and
   `ListMySubmissions` (`Submission`, its
   `SubmissionState`, `held`, the codes of the flags it holds, and a `Closure` per flag it holds that the operator
-  removed: the note `CloseFlag` requires, which the holder alone reads). `SubmitFlagRequest.replaces` names the account's submission that waits, which a change
+  removed: the note `CloseFlag` requires, which the holder alone reads). `Sold.anthem`, `SubmitFlagRequest.anthem`, `Submission.anthem`, `KeptSubmission.anthem` and the holder's
+  `SetAnthem` (since 2026-11-28) are a sold flag's anthem, a recording of the game's library by code (`flags.v1.Anthem`),
+  told to the pages by `events.proto`'s `AnthemChanged` (see [A sold flag's anthem](flag-anthems.md)).
+  `SubmitFlagRequest.replaces` names the account's submission that waits, which a change
   replaces: nothing changes a submission once decided (`flag` and `Submission.change`, a founder's change of its flag,
   are `reserved` since 2026-11-24, and `FlagMoved` is gone). Planet's
   `Allegiance.closed` says the flag held is closed: its account picks another at once. `FlagService/ListenForEvents` is

@@ -13,6 +13,8 @@ export type Draft = {
     name: string
     file?: File
     pinned?: PinnedPlace
+    // The code of the recording of the game's library its flag plays as its anthem; none for none.
+    anthem?: string
     // The account's submission that waits, which this change of it takes the place of. A new flag replaces none: it
     // waits beside the others.
     replaces?: string
@@ -72,7 +74,7 @@ function landed(to: "hub" | "make", typed: string): Pick<FlagFormStore, "step" |
 // The picture is picked again once the page forgot it: it keeps none.
 function againOf(submission: Submission, typed: Draft): Draft {
     if (typed.file) return {...typed, replaces: undefined}
-    return {name: submission.name, pinned: submission.pin && {pin: submission.pin}}
+    return {name: submission.name, pinned: submission.pin && {pin: submission.pin}, anthem: submission.anthem}
 }
 
 export const useFlagForm = create<FlagFormStore>()((set) => ({
