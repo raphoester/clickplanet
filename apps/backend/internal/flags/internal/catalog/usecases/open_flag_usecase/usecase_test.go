@@ -13,6 +13,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/open_flag_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/pictures"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
@@ -23,18 +24,21 @@ var (
 )
 
 type fixture struct {
-	store   *catalog.MemoryStore
-	bucket  *pictures.MemoryBucket
-	outbox  *cpatomic.FakeOutbox
-	useCase *open_flag_usecase.UseCase
+	store       *catalog.MemoryStore
+	submissions *submissions.MemoryStore
+	bucket      *pictures.MemoryBucket
+	outbox      *cpatomic.FakeOutbox
+	useCase     *open_flag_usecase.UseCase
 }
 
 func newFixture() fixture {
 	store, bucket, outbox := catalog.NewMemoryStore(), pictures.NewMemoryBucket(), &cpatomic.FakeOutbox{}
+	submitted := submissions.NewMemoryStore()
 	bucket.Upload(upload, pictures.TestPNG(300, 200))
-	return fixture{store: store, bucket: bucket, outbox: outbox, useCase: open_flag_usecase.New(
+	return fixture{store: store, submissions: submitted, bucket: bucket, outbox: outbox, useCase: open_flag_usecase.New(
 		catalog.NewOpening(&catalog.Sequence{}, cptime.NewFixedClock(now)),
-		pictures.NewGallery(bucket, pictures.Rules{MaxBytes: 5 << 20}), cpatomic.FakeTransactioner{}, store, outbox,
+		pictures.NewGallery(bucket, pictures.Rules{MaxBytes: 5 << 20}), cpatomic.FakeTransactioner{},
+		open_flag_usecase.Stores{Flags: store, Approvals: submitted}, outbox,
 	)}
 }
 
@@ -107,4 +111,30 @@ func TestAFlagIsNotOpenedUnderANameAnotherFlagHas(t *testing.T) {
 
 	assert.Equal(t, 1, f.bucket.Uploads(), "the operator may try again with another name")
 	assert.Empty(t, f.outbox.Recorded())
+}
+
+func TestAFlagIsNotOpenedUnderANameAnApprovedSubmissionHolds(t *testing.T) {
+	f := newFixture()
+	approved := submissions.TestWaiting(submissions.SubmissionID{15: 1}, catalog.TestHolder, now.Add(-time.Hour))
+	approved.Name, approved.State, approved.Held = "Kurdistan", submissions.Approved, false
+	f.submissions.Seed(approved)
+
+	_, err := f.useCase.Execute(t.Context(), open_flag_usecase.In{
+		Name: "KURDISTAN", Upload: upload.String(), EndsAt: now.Add(time.Hour),
+	})
+
+	require.ErrorIs(t, err, catalog.ErrNameTaken, "its founder's payment opens it")
+	assert.Empty(t, f.bucket.Published(), "refused before the picture is public")
+	assert.Empty(t, f.outbox.Recorded())
+}
+
+func TestAFlagOpenedLocksItsNameInItsTransaction(t *testing.T) {
+	f := newFixture()
+
+	_, err := f.useCase.Execute(t.Context(), open_flag_usecase.In{
+		Name: "Rennes", Upload: upload.String(), EndsAt: now.Add(time.Hour),
+	})
+	require.NoError(t, err)
+
+	assert.Equal(t, []catalog.Name{"Rennes"}, f.store.Locked())
 }

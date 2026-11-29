@@ -63,6 +63,28 @@ func (s *Store) RejectedHeld(ctx context.Context) ([]submissions.Submission, err
 		ORDER BY s.submitted_at DESC, s.id`)
 }
 
+func (s *Store) Reserved(ctx context.Context) ([]catalog.Name, error) {
+	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT name FROM submissions WHERE state = 'approved'
+		ORDER BY decided_at, id`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the names the approvals hold: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	var reserved []catalog.Name
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, fmt.Errorf("failed to read a name an approval holds: %w", err)
+		}
+		reserved = append(reserved, catalog.Name(name))
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to read the names the approvals hold: %w", err)
+	}
+	return reserved, nil
+}
+
 func (s *Store) read(ctx context.Context, query string, args ...any) ([]submissions.Submission, error) {
 	rows, err := s.db.On(ctx).QueryContext(ctx, query, args...)
 	if err != nil {

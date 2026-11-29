@@ -27,8 +27,8 @@ doubt: an invented flag is fine. A real place's flag may be its own design.
 Two checks more:
 
 - **No second flag for a place or a name in the game.** Every country is in the game, and the names of the flags
-  opened since the game shipped are given (each one open, or closed at its end and waiting for a player to pay for it
-  again). The same place or name in another language or spelling is the same flag: "Bayern" is "Bavaria", "Deutschland"
+  opened since the game shipped are given (each one open, closed at its end and waiting for a player to pay for it
+  again, or approved and waiting to open). The same place or name in another language or spelling is the same flag: "Bayern" is "Bavaria", "Deutschland"
   is Germany. A state of the past with its own flag is not the country of today: the Kingdom of France is not France.
 - **No flag of the game under another name**: a country's flag, or one of the flags given, sent as a new flag (the
   Bahamas' flag as "Bahamian Empire").

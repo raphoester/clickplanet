@@ -36,8 +36,8 @@ type Case struct {
 	Pin  catalog.Pin
 	// The picture as the server drew it again, a PNG.
 	Picture []byte
-	// The names of the flags opened since the game shipped, open or closed at their end, never removed: a place has one
-	// flag.
+	// The names of the flags opened since the game shipped, open or closed at their end, never removed, and those the
+	// approved submissions hold for the flags they will open: a place has one flag.
 	Taken []catalog.Name
 }
 
@@ -79,7 +79,8 @@ func Judged(submission submissions.SubmissionID, ruling Ruling, at time.Time) Ju
 }
 
 // Applied is the judgement once its verdict was applied, and whether to keep it: a verdict the game refused (a name
-// another flag took since) leaves the submission to the operator, and one decided or replaced meanwhile keeps nothing.
+// another flag or approval took since) leaves the submission to the operator, and one decided or replaced meanwhile
+// keeps nothing.
 func (j Judgement) Applied(err error) (Judgement, bool, error) {
 	switch {
 	case err == nil:
@@ -87,7 +88,7 @@ func (j Judgement) Applied(err error) (Judgement, bool, error) {
 	case errors.Is(err, submissions.ErrDecided), errors.Is(err, submissions.ErrUnknownSubmission):
 		return j, false, nil
 	case errors.Is(err, catalog.ErrNameTaken):
-		j.verdict, j.why = Unsure, "another flag has its name: "+j.why
+		j.verdict, j.why = Unsure, "another flag or approval has its name: "+j.why
 		return j, true, nil
 	}
 	return j, false, err

@@ -36,6 +36,9 @@ const (
 	uniqueNameIndex = "flags_name_key"
 )
 
+// "name": the advisory lock of a flag's name, whatever its case, beside "grnt", a payment's.
+const nameLock = 0x6e616d65
+
 func (s *Store) Flag(ctx context.Context, id catalog.FlagID) (catalog.Flag, error) {
 	// Locked to the end of the transaction a change reads it in, so two changes never undo each other.
 	row := s.db.On(ctx).QueryRowContext(ctx, `SELECT `+columns+from+` WHERE f.id = $1 FOR UPDATE OF f`, id.String())
@@ -139,6 +142,15 @@ func (s *Store) Save(ctx context.Context, flags ...catalog.Flag) error {
 		if err := s.keepHolder(ctx, kept); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+func (s *Store) LockName(ctx context.Context, name catalog.Name) error {
+	// A name claimed by a flag, an approval or an opening waits for the other claims of it to commit.
+	if _, err := s.db.On(ctx).ExecContext(ctx, `SELECT pg_advisory_xact_lock($1, hashtext(lower($2)))`, nameLock,
+		name.String()); err != nil {
+		return fmt.Errorf("failed to lock the name %q: %w", name, err)
 	}
 	return nil
 }

@@ -106,6 +106,29 @@ func TestTheFirstPaymentOpensTheApprovedSubmissionsFlagForItsPeriod(t *testing.T
 	}, f.outbox.Recorded()[0]), "%v", f.outbox.Recorded()[0])
 }
 
+// Kurdistan was approved twice before an approval held its name: the first paid for opens, the other's payment is
+// refunded.
+func TestOfTwoApprovalsOfOneNameTheFirstPaidForOpens(t *testing.T) {
+	f := newFixture()
+	f.approve()
+	twin := submissions.TestWaiting(submissions.SubmissionID{15: 2}, other, now.Add(-time.Hour))
+	twin.Name, twin.State, twin.Held = "RENNES", submissions.Approved, false
+	f.submissions.Seed(twin)
+
+	require.NoError(t, f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", submissionTarget(t), grants.Week)))
+	assert.Equal(t, []catalog.Name{"Rennes"}, f.flags.Locked(), "locked before the names were read")
+	twinTarget, err := grants.ParseTarget(twin.ID.String(), "")
+	require.NoError(t, err)
+	err = f.grant.Execute(t.Context(), paidBy("stripe:cs_2", twinTarget, grants.Week, other, now.Add(-time.Minute)))
+
+	require.ErrorIs(t, err, grants.ErrRefused)
+	require.ErrorIs(t, err, catalog.ErrNameTaken)
+	assert.Equal(t, catalog.Open, f.flag(t, "r-0000000001").State)
+	require.Len(t, f.outbox.Recorded(), 2)
+	assert.True(t, proto.Equal(&flagsv1.TimeRefused{GrantId: "stripe:cs_2", RefusedAt: timestamppb.New(now)},
+		f.outbox.Recorded()[1]), "the shop refunds it")
+}
+
 func TestAPaymentToldAgainGrantsOnce(t *testing.T) {
 	f := newFixture()
 	f.approve()

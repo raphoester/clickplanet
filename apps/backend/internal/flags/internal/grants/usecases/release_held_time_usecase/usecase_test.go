@@ -135,3 +135,40 @@ func TestTimeHeldIsNotReleasedBeforeTheVerdict(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, held, 1)
 }
+
+// Sarawak was approved twice before an approval held its name, each paid while it waited: the first approval's release
+// opened the flag, and the second's refuses its payments, so the shop refunds them. Until then it stuck, paid for.
+func TestTimeHeldForAnApprovalWhoseNameAFlagTookIsRefusedAndRefunded(t *testing.T) {
+	f := newFixture()
+	require.NoError(t, f.flags.Save(t.Context(), catalog.HeldFlag("r-0000000009", "RENNES", catalog.AccountID{15: 2},
+		paidAt.Add(-time.Minute))))
+	f.pay(t, "stripe:in_1", grants.Month)
+	f.pay(t, "stripe:in_2", grants.Week)
+	f.approve(t)
+	locked := len(f.flags.Locked())
+
+	err := f.release.Execute(t.Context(), id.String())
+
+	require.ErrorIs(t, err, grants.ErrRefused)
+	require.ErrorIs(t, err, catalog.ErrNameTaken)
+	assert.Equal(t, []catalog.Name{"Rennes"}, f.flags.Locked()[locked:], "locked before the names were read")
+	require.Len(t, f.outbox.Recorded(), 2, "each payment told refused")
+	for i, grant := range []string{"stripe:in_1", "stripe:in_2"} {
+		refused, ok := f.outbox.Recorded()[i].(*flagsv1.TimeRefused)
+		require.True(t, ok, "%v", f.outbox.Recorded()[i])
+		assert.Equal(t, grant, refused.GetGrantId())
+		kept, err := f.grants.Grant(t.Context(), grants.GrantID(grant))
+		require.NoError(t, err)
+		assert.True(t, kept.TakenBackAlready(), "its refund takes nothing back")
+	}
+	held, err := f.grants.Held(t.Context(), id)
+	require.NoError(t, err)
+	assert.Empty(t, held, "no longer paid for")
+	submission, err := f.submissions.Submission(t.Context(), id)
+	require.NoError(t, err)
+	assert.Equal(t, submissions.Approved, submission.TakeSnapshot().State, "it stays approved")
+	assert.False(t, submission.TakeSnapshot().Paid)
+
+	require.NoError(t, f.release.Execute(t.Context(), id.String()), "told again, it refuses nothing more")
+	assert.Len(t, f.outbox.Recorded(), 2)
+}

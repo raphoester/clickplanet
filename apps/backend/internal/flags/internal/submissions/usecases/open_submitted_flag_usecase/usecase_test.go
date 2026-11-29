@@ -65,3 +65,24 @@ func TestAWaitingSubmissionOpensNoFlag(t *testing.T) {
 	assert.Empty(t, all)
 	assert.Empty(t, outbox.Recorded())
 }
+
+// Kurdistan was approved twice before an approval held its name: the first of the two opened opens, as if alone.
+func TestAnApprovalOpensThoughAnotherApprovalHoldsItsName(t *testing.T) {
+	store, flags, outbox := submissions.NewMemoryStore(), catalog.NewMemoryStore(), &cpatomic.FakeOutbox{}
+	approved := submissions.TestWaiting(id, catalog.AccountID{15: 1}, now.Add(-time.Hour))
+	approved.State, approved.Held = submissions.Approved, false
+	twin := submissions.TestWaiting(submissions.SubmissionID{15: 2}, catalog.AccountID{15: 2}, now.Add(-time.Hour))
+	twin.State, twin.Held = submissions.Approved, false
+	store.Seed(approved, twin)
+	opening := newUseCase(store, flags, outbox)
+
+	_, err := opening.Execute(t.Context(), open_submitted_flag_usecase.In{Submission: id.String(), EndsAt: now.Add(time.Hour)})
+	require.NoError(t, err)
+	assert.Equal(t, []catalog.Name{"Rennes"}, flags.Locked(), "locked before the names were read")
+
+	_, err = opening.Execute(t.Context(), open_submitted_flag_usecase.In{
+		Submission: twin.ID.String(), EndsAt: now.Add(time.Hour),
+	})
+	require.ErrorIs(t, err, catalog.ErrNameTaken, "the second never opens")
+	require.Len(t, outbox.Recorded(), 1)
+}

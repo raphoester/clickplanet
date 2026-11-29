@@ -12,6 +12,7 @@ import (
 	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/add_time_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
@@ -22,19 +23,22 @@ var (
 )
 
 type fixture struct {
-	store   *catalog.MemoryStore
-	outbox  *cpatomic.FakeOutbox
-	clock   *cptime.FixedClock
-	useCase *add_time_usecase.UseCase
+	store       *catalog.MemoryStore
+	submissions *submissions.MemoryStore
+	outbox      *cpatomic.FakeOutbox
+	clock       *cptime.FixedClock
+	useCase     *add_time_usecase.UseCase
 }
 
 func newFixture(t *testing.T, flag catalog.Flag) fixture {
 	t.Helper()
 	store, outbox, clock := catalog.NewMemoryStore(), &cpatomic.FakeOutbox{}, cptime.NewFixedClock(openedAt)
+	submitted := submissions.NewMemoryStore()
 	require.NoError(t, store.Save(t.Context(), flag))
 	return fixture{
-		store: store, outbox: outbox, clock: clock,
-		useCase: add_time_usecase.New(clock, cpatomic.FakeTransactioner{}, store, outbox),
+		store: store, submissions: submitted, outbox: outbox, clock: clock,
+		useCase: add_time_usecase.New(clock, cpatomic.FakeTransactioner{},
+			add_time_usecase.Stores{Flags: store, Approvals: submitted}, outbox),
 	}
 }
 
@@ -74,6 +78,24 @@ func TestARemovedFlagComesBackOnlyWhileItsNameIsFree(t *testing.T) {
 	_, err = f.useCase.Execute(t.Context(), add_time_usecase.In{Flag: "r-0000000001", Days: 30})
 
 	require.ErrorIs(t, err, catalog.ErrNameTaken)
+	kept, err := f.store.Flag(t.Context(), "r-0000000001")
+	require.NoError(t, err)
+	assert.Equal(t, catalog.Removed, kept.TakeSnapshot().State)
+	assert.Empty(t, f.outbox.Recorded())
+}
+
+func TestARemovedFlagDoesNotComeBackUnderANameAnApprovedSubmissionHolds(t *testing.T) {
+	removed, err := catalog.OpenFlag("r-0000000001", "Rennes", openedAt).Removed("Broke the rules.", closedAt)
+	require.NoError(t, err)
+	f := newFixture(t, removed)
+	approved := submissions.TestWaiting(submissions.SubmissionID{15: 1}, catalog.TestHolder, closedAt)
+	approved.Name, approved.State, approved.Held = "RENNES", submissions.Approved, false
+	f.submissions.Seed(approved)
+
+	_, err = f.useCase.Execute(t.Context(), add_time_usecase.In{Flag: "r-0000000001", Days: 30})
+
+	require.ErrorIs(t, err, catalog.ErrNameTaken, "approved while the removal freed it")
+	assert.Equal(t, []catalog.Name{"Rennes"}, f.store.Locked())
 	kept, err := f.store.Flag(t.Context(), "r-0000000001")
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Removed, kept.TakeSnapshot().State)

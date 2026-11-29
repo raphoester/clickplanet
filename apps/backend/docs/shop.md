@@ -18,8 +18,8 @@ connection. **It is downstream of the flags**: it asks and hears the flags modul
 hears or asks it (`TestTheShopSpeaksTheFlagsLanguageAloneAndNoModuleSpeaksTheShops`).
 
 - **Before a checkout it asks** `flags.v1.InternalService/GetPayable(account, target)`: may this account buy time for
-  this submission or flag now? A submission: its founder alone, while it waits or once approved with no time paid, or
-  opened. A flag: its holder, or any account once its time ended (a claim, which makes the payer its holder; see the
+  this submission or flag now? A submission: its founder alone, while it waits or once approved with no time paid and
+  no flag of its name, or opened. A flag: its holder, or any account once its time ended (a claim, which makes the payer its holder; see the
   flags' [Holders and claims](flags.md#holders-and-claims)); never a removed one. The answer names every target whose
   time goes to the same flag (`same_flag`: the flag and the submission that opened it).
 - **No second plan while a renewal runs, whoever bought it** (`renewals.NoneRenewing`, over the renewals of every

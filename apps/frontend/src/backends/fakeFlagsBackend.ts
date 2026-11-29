@@ -98,6 +98,11 @@ export class FakeFlagsBackend implements FlagLister, FlagStream {
         return this.held.has(code)
     }
 
+    // A flag the game ships with, or one opened since and not removed, has the name, whatever its case.
+    public nameTaken(name: string): boolean {
+        return this.nameRefusalOf(name.trim(), undefined) === "taken"
+    }
+
     // As a payment of the page's account: its own flag ends later, or opens again; a flag whose time ended opens for it.
     public pay(code: string, days: number): Paid {
         const flag = this.sold.find((sold) => sold.code === code)

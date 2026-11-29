@@ -24,6 +24,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/feed/usecases/tell_streams_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/pictures"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/postgres_submission_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/told_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
@@ -113,8 +114,10 @@ func TestAFlagOpenedOrClosedIsToldToTheOtherModulesAndToTheOpenPages(t *testing.
 
 	bucket, upload := pictures.NewMemoryBucket(), pictures.UploadID{1}
 	bucket.Upload(upload, pictures.TestPNG(300, 200))
+	approvals := postgres_submission_store.New(db)
 	out, err := open_flag_usecase.New(catalog.NewOpening(&catalog.Sequence{}, clock),
-		pictures.NewGallery(bucket, pictures.Rules{MaxBytes: 5 << 20}), db, store, cpoutbox.New(db)).
+		pictures.NewGallery(bucket, pictures.Rules{MaxBytes: 5 << 20}), db,
+		open_flag_usecase.Stores{Flags: store, Approvals: approvals}, cpoutbox.New(db)).
 		Execute(t.Context(), open_flag_usecase.In{Name: "Rennes", Upload: upload.String(), EndsAt: clock.Now().Add(time.Hour)})
 	require.NoError(t, err)
 	require.Eventually(t, func() bool { return len(planet.all()) == 1 }, 10*time.Second, 20*time.Millisecond)
@@ -127,7 +130,8 @@ func TestAFlagOpenedOrClosedIsToldToTheOtherModulesAndToTheOpenPages(t *testing.
 	require.Eventually(t, func() bool { return len(planet.all()) == 2 }, 10*time.Second, 20*time.Millisecond)
 	assert.Equal(t, catalog.Removed, (<-page).State, "the page hears it removed")
 
-	_, err = rename_flag_usecase.New(clock, db, store, cpoutbox.New(db)).
+	_, err = rename_flag_usecase.New(clock, db, rename_flag_usecase.Stores{Flags: store, Approvals: approvals},
+		cpoutbox.New(db)).
 		Execute(t.Context(), rename_flag_usecase.In{Flag: out.ID.String(), Name: "Roazhon"})
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Name("Roazhon"), (<-page).Name, "the page hears it renamed")

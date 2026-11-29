@@ -16,6 +16,8 @@ var _ Store = (*MemoryStore)(nil)
 type MemoryStore struct {
 	mu   sync.Mutex
 	rows map[FlagID]Snapshot
+	// Every name a change locked, in order.
+	locked []Name
 }
 
 func NewMemoryStore() *MemoryStore {
@@ -79,6 +81,21 @@ func (m *MemoryStore) Save(_ context.Context, flags ...Flag) error {
 		m.rows[row.ID] = row
 	}
 	return nil
+}
+
+// LockName keeps the name: a use case's test reads which names it locked. A fake transaction holds no lock.
+func (m *MemoryStore) LockName(_ context.Context, name Name) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.locked = append(m.locked, name)
+	return nil
+}
+
+// Locked is every name a change locked, in order.
+func (m *MemoryStore) Locked() []Name {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.Clone(m.locked)
 }
 
 // Sequence draws r-0000000001, r-0000000002 and so on.

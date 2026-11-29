@@ -293,11 +293,15 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			ListFlagsHandler:        list,
 			CreateFlagUploadHandler: create_flag_upload_handler.New(uploads),
 			OpenFlagHandler: open_flag_handler.New(open_flag_usecase.New(
-				opening, gallery, db, store, cpoutbox.New(db),
+				opening, gallery, db, open_flag_usecase.Stores{Flags: store, Approvals: submitted}, cpoutbox.New(db),
 			), messages),
-			AddTimeHandler:           add_time_handler.New(add_time_usecase.New(clock, db, store, cpoutbox.New(db)), messages),
-			CloseFlagHandler:         close_flag_handler.New(close_flag_usecase.New(clock, db, store, cpoutbox.New(db)), messages),
-			RenameFlagHandler:        rename_flag_handler.New(rename_flag_usecase.New(clock, db, store, cpoutbox.New(db)), messages),
+			AddTimeHandler: add_time_handler.New(add_time_usecase.New(
+				clock, db, add_time_usecase.Stores{Flags: store, Approvals: submitted}, cpoutbox.New(db),
+			), messages),
+			CloseFlagHandler: close_flag_handler.New(close_flag_usecase.New(clock, db, store, cpoutbox.New(db)), messages),
+			RenameFlagHandler: rename_flag_handler.New(rename_flag_usecase.New(
+				clock, db, rename_flag_usecase.Stores{Flags: store, Approvals: submitted}, cpoutbox.New(db),
+			), messages),
 			ListSubmissionsHandler:   list_submissions_handler.New(submittedQuery),
 			ApproveSubmissionHandler: approve_submission_handler.New(approve, reviews),
 			RejectSubmissionHandler:  reject_submission_handler.New(reject, reviews),

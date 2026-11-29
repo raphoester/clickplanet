@@ -87,6 +87,14 @@ describe("FakeShop", () => {
         expect(await refusalOf(shop.checkout({plan: "week", target, startsNow: true}))).toBe("not-yours")
     })
 
+    it("refuses an approved flag whose name a flag took since, as the server: it never opens", async () => {
+        const {shop, submissions, flags} = await setup()
+        const id = await approved(submissions)
+        await flags.open("BAVARIA")
+
+        expect(await refusalOf(shop.checkout({plan: "week", target: {kind: "submission", id}, startsNow: true}))).toBe("unavailable")
+    })
+
     it("comes back paid, then opens the flag a moment later, and a month renews", async () => {
         const {shop, submissions, flags} = await setup()
         const id = await approved(submissions)

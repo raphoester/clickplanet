@@ -263,13 +263,13 @@ func TestItsFounderPaysForAFlagUntilItsTimeIsPaidThenForItsFlag(t *testing.T) {
 	rejected := waiting
 	rejected.State, rejected.Rejection = submissions.Rejected, submissions.Rejection{Reason: submissions.Hateful}
 
-	require.NoError(t, submissions.Restored(waiting).PayableBy(ada), "paid before its review")
-	require.NoError(t, submissions.Restored(approved).PayableBy(ada), "approved before it was paid for")
-	require.NoError(t, submissions.Restored(opened).PayableBy(ada), "time for its flag")
-	require.ErrorIs(t, paidFor(waiting).PayableBy(ada), submissions.ErrPaidAlready)
-	require.ErrorIs(t, paidFor(approved).PayableBy(ada), submissions.ErrPaidAlready, "it opens with that time")
-	require.ErrorIs(t, submissions.Restored(rejected).PayableBy(ada), submissions.ErrNotPayable)
-	require.ErrorIs(t, submissions.Restored(waiting).PayableBy(catalog.AccountID{15: 9}), submissions.ErrNotYours)
+	require.NoError(t, submissions.Restored(waiting).PayableBy(ada, none), "paid before its review")
+	require.NoError(t, submissions.Restored(approved).PayableBy(ada, none), "approved before it was paid for")
+	require.NoError(t, submissions.Restored(opened).PayableBy(ada, none), "time for its flag")
+	require.ErrorIs(t, paidFor(waiting).PayableBy(ada, none), submissions.ErrPaidAlready)
+	require.ErrorIs(t, paidFor(approved).PayableBy(ada, none), submissions.ErrPaidAlready, "it opens with that time")
+	require.ErrorIs(t, submissions.Restored(rejected).PayableBy(ada, none), submissions.ErrNotPayable)
+	require.ErrorIs(t, submissions.Restored(waiting).PayableBy(catalog.AccountID{15: 9}, none), submissions.ErrNotYours)
 }
 
 func TestAVerdictIsToldAndNothingElse(t *testing.T) {

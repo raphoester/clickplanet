@@ -100,6 +100,36 @@ func TestANewFlagWithAnotherFlagsNameIsNotApproved(t *testing.T) {
 	assert.Equal(t, submissions.Waiting, f.store.Kept()[0].State)
 }
 
+// Kurdistan was approved twice, 7 seconds apart, before an approval held its name.
+func TestASecondApprovalOfANameIsRefusedBeforeItsPictureIsPublic(t *testing.T) {
+	f := newFixture(t, submissions.TestWaiting(id, ada, now.Add(-time.Hour)))
+	first := submissions.TestWaiting(submissions.SubmissionID{15: 2}, catalog.AccountID{15: 2}, now.Add(-2*time.Hour))
+	first.Name, first.State, first.Held = "RENNES", submissions.Approved, false
+	rejected := submissions.TestWaiting(submissions.SubmissionID{15: 3}, catalog.AccountID{15: 3}, now.Add(-3*time.Hour))
+	rejected.Name, rejected.State, rejected.Rejection = "Rennes", submissions.Rejected,
+		submissions.Rejection{Reason: submissions.Exists}
+	f.store.Seed(first, rejected)
+
+	_, err := f.useCase.Execute(t.Context(), approve_submission_usecase.In{Submission: id.String()})
+
+	require.ErrorIs(t, err, catalog.ErrNameTaken, "the first approval holds it, whatever its case")
+	assert.Empty(t, f.bucket.Published())
+	waiting, err := f.store.Submission(t.Context(), id)
+	require.NoError(t, err)
+	assert.True(t, waiting.Waiting())
+	assert.Empty(t, f.outbox.Recorded())
+}
+
+func TestAnApprovalLocksItsNameInItsTransaction(t *testing.T) {
+	f := newFixture(t, submissions.TestWaiting(id, ada, now.Add(-time.Hour)))
+
+	_, err := f.useCase.Execute(t.Context(), approve_submission_usecase.In{Submission: id.String()})
+	require.NoError(t, err)
+
+	assert.Equal(t, []catalog.Name{"Rennes"}, f.flags.Locked(),
+		"a second approval of it reads the names once this one committed")
+}
+
 func TestTheOperatorMovesTheCapitalBeforeTheApproval(t *testing.T) {
 	f := newFixture(t, submissions.TestWaiting(id, ada, now.Add(-time.Hour)))
 

@@ -112,6 +112,22 @@ func (s *StoreContractSuite) TestRejectedHeldIsEveryRejectionWhosePictureIsStill
 	s.Equal([]Snapshot{held}, snapshotsOf(rejected))
 }
 
+func (s *StoreContractSuite) TestReservedIsTheNameOfEveryApprovalNoFlagOpenedFrom() {
+	later := TestWaiting(SubmissionID{15: 1}, ada, submittedAt)
+	later.Name, later.State, later.Held, later.DecidedAt = "Sarawak", Approved, false, submittedAt.Add(2*time.Hour)
+	first := TestWaiting(SubmissionID{15: 2}, bob, submittedAt)
+	first.Name, first.State, first.Held, first.DecidedAt = "Kurdistan", Approved, false, submittedAt.Add(time.Hour)
+	opened := TestWaiting(SubmissionID{15: 3}, bob, submittedAt)
+	opened.Name, opened.State, opened.Held, opened.Flag = "Savoy", Opened, false, "r-0000000001"
+	rejected := TestWaiting(SubmissionID{15: 4}, ada, submittedAt)
+	rejected.Name, rejected.State, rejected.Rejection = "Gondor", Rejected, Rejection{Reason: Exists}
+	s.kept(later, first, opened, rejected, TestWaiting(SubmissionID{15: 5}, bob, submittedAt))
+
+	reserved, err := s.store.Reserved(s.T().Context())
+	s.Require().NoError(err)
+	s.Equal([]catalog.Name{"Kurdistan", "Sarawak"}, reserved, "neither opened, rejected nor waiting")
+}
+
 func (s *StoreContractSuite) TestASubmissionThatWaitsIsDeleted() {
 	s.kept(TestWaiting(SubmissionID{15: 1}, ada, submittedAt), TestWaiting(SubmissionID{15: 2}, bob, submittedAt))
 

@@ -121,7 +121,7 @@ func Submit(
 }
 
 // Approved makes the picture public: the bucket no longer holds it in private. Two flags never share a name, so a name
-// another flag has is no flag to approve.
+// another flag has, or another approval holds for its flag, is no flag to approve.
 func (s Submission) Approved(names catalog.Names, at time.Time) (Submission, error) {
 	if s.state != Waiting {
 		return s, fmt.Errorf("%s is %s: %w", s.id, s.state, ErrDecided)
@@ -195,9 +195,9 @@ func (s Submission) Open(opening catalog.Opening, names catalog.Names, endsAt ti
 }
 
 // PayableBy is nil when the account may pay for the submission: its founder, while it waits with no time paid (the
-// time is held until its approval), once approved with none (the payment opens its flag), or opened (the time goes to
-// its flag, as the flag's rules say).
-func (s Submission) PayableBy(account catalog.AccountID) error {
+// time is held until its approval), once approved with none while no flag took its name (the payment opens its flag:
+// the names are the flags', as at its opening), or opened (the time goes to its flag, as the flag's rules say).
+func (s Submission) PayableBy(account catalog.AccountID, names catalog.Names) error {
 	if s.account != account {
 		return fmt.Errorf("%w: %s", ErrNotYours, s.id)
 	}
@@ -205,6 +205,12 @@ func (s Submission) PayableBy(account catalog.AccountID) error {
 	case Waiting, Approved:
 		if s.paid {
 			return fmt.Errorf("%w: %s", ErrPaidAlready, s.id)
+		}
+		// Two approvals of one name from before each hold it: once the first opened, the second never does.
+		if s.state == Approved {
+			if err := names.Free(s.name, ""); err != nil {
+				return fmt.Errorf("%s never opens: %w", s.id, err)
+			}
 		}
 		return nil
 	case Opened:

@@ -140,7 +140,8 @@ and the hash, and hands it to `PlayScreen` (`shopReturn`), which calls `returnFr
 ## In fake mode
 
 `FakeShop` (`backends/fakeShop.ts`) sells the three plans (400, 1000 and 6000 eur) and refuses as the server does: a
-guest, no consent, the shop off, a submission paid, rejected or unknown, an open flag the account does not hold, a
+guest, no consent, the shop off, a submission paid, rejected or unknown, an approved one whose name a flag took since
+(`FakeFlagsBackend.nameTaken`), an open flag the account does not hold, a
 removed flag, a flag whose renewal runs (the account's, or another player's: `renewingElsewhere(code)`), and a target
 already paid and not landed yet. A checkout answers
 `<origin>/play?shop=paid`; `toCheckout` in fake mode comes back in the page (`returnFromShop`), since a load would forget

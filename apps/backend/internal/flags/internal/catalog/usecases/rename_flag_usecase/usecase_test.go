@@ -12,6 +12,7 @@ import (
 	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/rename_flag_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
@@ -22,18 +23,20 @@ var (
 )
 
 type fixture struct {
-	store   *catalog.MemoryStore
-	outbox  *cpatomic.FakeOutbox
-	useCase *rename_flag_usecase.UseCase
+	store       *catalog.MemoryStore
+	submissions *submissions.MemoryStore
+	outbox      *cpatomic.FakeOutbox
+	useCase     *rename_flag_usecase.UseCase
 }
 
 func newFixture(t *testing.T) fixture {
 	t.Helper()
-	store, outbox := catalog.NewMemoryStore(), &cpatomic.FakeOutbox{}
+	store, submitted, outbox := catalog.NewMemoryStore(), submissions.NewMemoryStore(), &cpatomic.FakeOutbox{}
 	require.NoError(t, store.Save(t.Context(),
 		catalog.OpenFlag("r-0000000001", "Rennes", openedAt), catalog.OpenFlag("r-0000000002", "Bavaria", openedAt)))
-	return fixture{store: store, outbox: outbox, useCase: rename_flag_usecase.New(
-		cptime.NewFixedClock(now), cpatomic.FakeTransactioner{}, store, outbox)}
+	return fixture{store: store, submissions: submitted, outbox: outbox, useCase: rename_flag_usecase.New(
+		cptime.NewFixedClock(now), cpatomic.FakeTransactioner{},
+		rename_flag_usecase.Stores{Flags: store, Approvals: submitted}, outbox)}
 }
 
 func TestAFlagRenamedIsKeptUnderItsNewNameAndTold(t *testing.T) {
@@ -72,5 +75,18 @@ func TestOnlyAFlagOpenedSinceTheGameShippedIsRenamed(t *testing.T) {
 	require.ErrorIs(t, err, catalog.ErrInvalidFlagID)
 	_, err = f.useCase.Execute(t.Context(), rename_flag_usecase.In{Flag: "r-0000000001", Name: " "})
 	require.ErrorIs(t, err, catalog.ErrInvalidName)
+	assert.Empty(t, f.outbox.Recorded())
+}
+
+func TestAFlagTakesNoNameAnApprovedSubmissionHolds(t *testing.T) {
+	f := newFixture(t)
+	approved := submissions.TestWaiting(submissions.SubmissionID{15: 1}, catalog.TestHolder, openedAt)
+	approved.Name, approved.State, approved.Held = "Kurdistan", submissions.Approved, false
+	f.submissions.Seed(approved)
+
+	_, err := f.useCase.Execute(t.Context(), rename_flag_usecase.In{Flag: "r-0000000001", Name: "kurdistan"})
+
+	require.ErrorIs(t, err, catalog.ErrNameTaken, "its founder's payment opens it")
+	assert.Equal(t, []catalog.Name{"kurdistan"}, f.store.Locked(), "locked before the names were read")
 	assert.Empty(t, f.outbox.Recorded())
 }

@@ -19,11 +19,13 @@ type Gallery interface {
 
 type Flags interface {
 	Flags(ctx context.Context) ([]catalog.Flag, error)
+	LockName(ctx context.Context, name catalog.Name) error
 }
 
 const timeout = 30 * time.Second
 
-// Stores is what an approval reads and changes: the submission, and the flags whose names it may not take.
+// Stores is what an approval reads and changes: the submission and the names the other approvals hold, and the flags
+// whose names it may not take.
 type Stores struct {
 	Submissions submissions.Store
 	Flags       Flags
@@ -49,6 +51,9 @@ type In struct {
 	Longitude float64
 }
 
+// Execute approves a submission that waits, unless a flag has its name or another approval holds it: checked before its
+// picture is public, then again under the name's lock in the transaction that keeps it, so two approvals of one name
+// never both keep theirs.
 func (u *UseCase) Execute(ctx context.Context, in In) (submissions.Snapshot, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -61,25 +66,11 @@ func (u *UseCase) Execute(ctx context.Context, in In) (submissions.Snapshot, err
 	if err != nil {
 		return submissions.Snapshot{}, fmt.Errorf("failed to read the submission: %w", err)
 	}
-	if in.Moved {
-		pin, err := catalog.ParsePin(in.Latitude, in.Longitude)
-		if err != nil {
-			return submissions.Snapshot{}, err //nolint:wrapcheck // the parse names it.
-		}
-		if waiting, err = waiting.Moved(pin); err != nil {
-			return submissions.Snapshot{}, err //nolint:wrapcheck // the rule names it.
-		}
-	}
-	flags, err := u.stores.Flags.Flags(ctx)
+	approved, err := u.approval(ctx, waiting, in)
 	if err != nil {
-		return submissions.Snapshot{}, fmt.Errorf("failed to read the flags' names: %w", err)
+		return submissions.Snapshot{}, err
 	}
-	approved, err := waiting.Approved(catalog.NamesOf(flags), u.clock.Now())
-	if err != nil {
-		return submissions.Snapshot{}, err //nolint:wrapcheck // the rule names it.
-	}
-	kept := approved.TakeSnapshot()
-	picture, err := kept.Picture.Restore()
+	picture, err := approved.TakeSnapshot().Picture.Restore()
 	if err != nil {
 		return submissions.Snapshot{}, fmt.Errorf("the submission %s: %w", id, err)
 	}
@@ -87,6 +78,17 @@ func (u *UseCase) Execute(ctx context.Context, in In) (submissions.Snapshot, err
 		return submissions.Snapshot{}, err //nolint:wrapcheck // the gallery names it.
 	}
 	if err := u.db.InTx(ctx, func(ctx context.Context) error {
+		// The row first, then the name, as every change that takes both.
+		waiting, err := u.stores.Submissions.Submission(ctx, id)
+		if err != nil {
+			return fmt.Errorf("failed to read the submission: %w", err)
+		}
+		if err := u.stores.Flags.LockName(ctx, waiting.TakeSnapshot().Name); err != nil {
+			return fmt.Errorf("failed to lock the name of %s: %w", id, err)
+		}
+		if approved, err = u.approval(ctx, waiting, in); err != nil {
+			return err
+		}
 		if err := u.stores.Submissions.Save(ctx, approved); err != nil {
 			return fmt.Errorf("failed to keep the approval of %s: %w", id, err)
 		}
@@ -99,5 +101,28 @@ func (u *UseCase) Execute(ctx context.Context, in In) (submissions.Snapshot, err
 	}
 	// The picture is public: the private copy is no longer read.
 	_ = u.gallery.Drop(ctx, id.PictureKey())
-	return kept, nil
+	return approved.TakeSnapshot(), nil
+}
+
+// approval is the submission approved, its capital where the operator moved it, unless a flag or another approval has
+// its name.
+func (u *UseCase) approval(ctx context.Context, waiting submissions.Submission, in In) (submissions.Submission, error) {
+	if in.Moved {
+		pin, err := catalog.ParsePin(in.Latitude, in.Longitude)
+		if err != nil {
+			return waiting, err //nolint:wrapcheck // the parse names it.
+		}
+		if waiting, err = waiting.Moved(pin); err != nil {
+			return waiting, err //nolint:wrapcheck // the rule names it.
+		}
+	}
+	reserved, err := u.stores.Submissions.Reserved(ctx)
+	if err != nil {
+		return waiting, fmt.Errorf("failed to read the names the approvals hold: %w", err)
+	}
+	flags, err := u.stores.Flags.Flags(ctx)
+	if err != nil {
+		return waiting, fmt.Errorf("failed to read the flags' names: %w", err)
+	}
+	return waiting.Approved(catalog.NamesOf(flags, reserved...), u.clock.Now()) //nolint:wrapcheck // the rule names it.
 }

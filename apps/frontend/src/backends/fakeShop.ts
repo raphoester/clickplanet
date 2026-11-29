@@ -114,6 +114,8 @@ export class FakeShop implements Shop {
         const submission = (await this.submissions.myFlags()).submissions.find((mine) => mine.id === id)
         if (!submission) throw new ShopRefusedError("not-found")
         if (!payable(submission)) throw new ShopRefusedError("unavailable")
+        // As the server's: an approval whose name a flag took since never opens, so it is not sold.
+        if (submission.state === "approved" && this.flags.nameTaken(submission.name)) throw new ShopRefusedError("unavailable")
         if (submission.state === "waiting") {
             return async () => {
                 if (!this.submissions.hold(id, days)) console.error(`the fake shop could not hold the time of ${submission.name}`)

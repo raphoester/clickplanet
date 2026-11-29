@@ -3,14 +3,17 @@ package judgements
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/pictures"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
 type Submissions interface {
 	Submission(ctx context.Context, id submissions.SubmissionID) (submissions.Submission, error)
+	Reserved(ctx context.Context) ([]catalog.Name, error)
 }
 
 type Pictures interface {
@@ -26,7 +29,8 @@ type Unjudged interface {
 }
 
 // Cases reads what the judge sees of a submission: the submission, its picture held in private, and the names of the
-// flags in the game, open or closed at their end. A removed flag's place is free for a new flag.
+// flags in the game, open or closed at their end, with those the approved submissions hold for the flags they will
+// open. A removed flag's place is free for a new flag.
 type Cases struct {
 	Judgements  Unjudged
 	Submissions Submissions
@@ -64,11 +68,28 @@ func (c Cases) Case(ctx context.Context, id submissions.SubmissionID) (Case, err
 	if err != nil {
 		return Case{}, fmt.Errorf("failed to read the flags' names: %w", err)
 	}
-	taken := make([]catalog.Name, 0, len(flags))
+	reserved, err := c.Submissions.Reserved(ctx)
+	if err != nil {
+		return Case{}, fmt.Errorf("failed to read the names the approvals hold: %w", err)
+	}
+	return Case{Name: kept.Name, Pin: kept.Pin, Picture: png, Taken: takenOf(flags, reserved)}, nil
+}
+
+// takenOf is each name once, whatever its case: the flags' first, then the approvals' no flag has.
+func takenOf(flags []catalog.Flag, reserved []catalog.Name) []catalog.Name {
+	taken := make([]catalog.Name, 0, len(flags)+len(reserved))
+	listed := cpcolls.NewSetWithCapacity[string](len(flags) + len(reserved))
 	for _, flag := range flags {
 		if kept := flag.TakeSnapshot(); kept.State != catalog.Removed {
 			taken = append(taken, kept.Name)
+			listed.Add(strings.ToLower(kept.Name.String()))
 		}
 	}
-	return Case{Name: kept.Name, Pin: kept.Pin, Picture: png, Taken: taken}, nil
+	for _, name := range reserved {
+		if key := strings.ToLower(name.String()); !listed.Contains(key) {
+			taken = append(taken, name)
+			listed.Add(key)
+		}
+	}
+	return taken
 }

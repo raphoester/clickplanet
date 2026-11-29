@@ -146,6 +146,26 @@ func TestAnApprovalOfANameTakenSinceIsLeftToTheOperator(t *testing.T) {
 	assert.Equal(t, []catalog.Name{"Bavaria"}, f.judge.asked[0].Taken)
 }
 
+// Kurdistan was sent twice, 7 seconds apart, and the judge approved both before an approval held its name.
+func TestTheJudgeIsToldTheNamesApprovalsHoldAndASecondApprovalOfOneIsLeftToTheOperator(t *testing.T) {
+	f := newFixture(t, "Kurdistan", "KURDISTAN")
+	f.judge.rulings["Kurdistan"] = judgements.Ruling{Verdict: judgements.Approve, Why: "a real region"}
+	f.judge.rulings["KURDISTAN"] = judgements.Ruling{Verdict: judgements.Approve, Why: "a real region"}
+
+	judged, err := f.useCase.Execute(t.Context())
+	require.NoError(t, err)
+
+	assert.Equal(t, 2, judged)
+	assert.Equal(t, submissions.Approved, f.state(t, submissions.SubmissionID{15: 1}).State)
+	require.Len(t, f.judge.asked, 2)
+	assert.Equal(t, []catalog.Name{"Kurdistan"}, f.judge.asked[1].Taken, "the first approval's, though no flag has it")
+	assert.Equal(t, submissions.Waiting, f.state(t, submissions.SubmissionID{15: 2}).State, "the operator decides")
+	kept := f.judged.Kept()[submissions.SubmissionID{15: 2}]
+	assert.Equal(t, judgements.Unsure, kept.Verdict)
+	assert.Equal(t, "another flag or approval has its name: a real region", kept.Why)
+	require.Len(t, f.outbox.Recorded(), 1, "one approval")
+}
+
 func TestTheJudgeIsToldTheFlagsOpenOrEndedAndNeverTheRemovedOnes(t *testing.T) {
 	f := newFixture(t, "Bavaria")
 	ended, ok := catalog.OpenFlag("r-0000000001", "Savoy", now.AddDate(0, -2, 0)).Expired(now)

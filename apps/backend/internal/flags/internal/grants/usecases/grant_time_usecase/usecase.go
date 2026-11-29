@@ -20,6 +20,7 @@ type Flags interface {
 	Flag(ctx context.Context, id catalog.FlagID) (catalog.Flag, error)
 	Flags(ctx context.Context) ([]catalog.Flag, error)
 	Save(ctx context.Context, flags ...catalog.Flag) error
+	LockName(ctx context.Context, name catalog.Name) error
 }
 
 func New(
@@ -112,6 +113,10 @@ func (u *UseCase) grant(ctx context.Context, grant grants.Grant, paid grants.Pai
 		if flag, err = u.stores.Flags.Flag(ctx, opened); err != nil {
 			return grant, nil, fmt.Errorf("failed to read the submission's flag: %w", err)
 		}
+	}
+	// An approved submission's flag opens under its name: another change that gives it waits for this one.
+	if err := u.stores.Flags.LockName(ctx, submission.TakeSnapshot().Name); err != nil {
+		return grant, nil, fmt.Errorf("failed to lock the submission's name: %w", err)
 	}
 	flags, err := u.stores.Flags.Flags(ctx)
 	if err != nil {

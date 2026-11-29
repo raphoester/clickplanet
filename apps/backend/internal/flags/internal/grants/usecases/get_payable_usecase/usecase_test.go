@@ -27,7 +27,15 @@ func seeded(t *testing.T, state submissions.State, flag catalog.Flag) *get_payab
 
 func seededPaid(t *testing.T, state submissions.State, flag catalog.Flag, paid bool) *get_payable_usecase.UseCase {
 	t.Helper()
-	kept, flags := submissions.NewMemoryStore(), catalog.NewMemoryStore()
+	return seededAmong(t, state, flag, paid, catalog.NewMemoryStore())
+}
+
+// seededAmong seeds the submission beside the flags kept already.
+func seededAmong(
+	t *testing.T, state submissions.State, flag catalog.Flag, paid bool, flags *catalog.MemoryStore,
+) *get_payable_usecase.UseCase {
+	t.Helper()
+	kept := submissions.NewMemoryStore()
 	row := submissions.TestWaiting(id, founder, now.Add(-time.Hour))
 	row.State, row.Held, row.Paid = state, state == submissions.Waiting || state == submissions.Rejected, paid
 	if state == submissions.Rejected {
@@ -61,6 +69,20 @@ func TestTheFounderPaysForItsApprovedSubmission(t *testing.T) {
 		get_payable_usecase.In{Account: founder.String(), Target: target(t, id.String(), "")})
 	require.NoError(t, err)
 	assert.Equal(t, []grants.Target{target(t, id.String(), "")}, same, "no flag yet")
+}
+
+// Kurdistan was approved twice before an approval held its name: once one opened, the other is not paid for.
+func TestNobodyPaysForAnApprovalWhoseNameAFlagTookSince(t *testing.T) {
+	flags := catalog.NewMemoryStore()
+	require.NoError(t, flags.Save(t.Context(), catalog.HeldFlag("r-0000000001", "RENNES", other, now)))
+
+	approved := payable(t, seededAmong(t, submissions.Approved, catalog.Flag{}, false, flags), founder,
+		target(t, id.String(), ""))
+	waiting := payable(t, seededAmong(t, submissions.Waiting, catalog.Flag{}, false, flags), founder,
+		target(t, id.String(), ""))
+
+	require.ErrorIs(t, approved, catalog.ErrNameTaken, "it never opens")
+	require.NoError(t, waiting, "its time is held, and its review decides")
 }
 
 func TestAnotherAccountDoesNotPayForASubmission(t *testing.T) {

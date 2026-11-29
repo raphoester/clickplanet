@@ -18,6 +18,18 @@ type Gallery interface {
 type Flags interface {
 	Flags(ctx context.Context) ([]catalog.Flag, error)
 	Save(ctx context.Context, flags ...catalog.Flag) error
+	LockName(ctx context.Context, name catalog.Name) error
+}
+
+// Approvals is the names the approved submissions hold for the flags they will open.
+type Approvals interface {
+	Reserved(ctx context.Context) ([]catalog.Name, error)
+}
+
+// Stores is what an opening reads and changes: the flags, and the names the approvals hold.
+type Stores struct {
+	Flags     Flags
+	Approvals Approvals
 }
 
 type In struct {
@@ -31,16 +43,16 @@ type In struct {
 const timeout = 30 * time.Second
 
 func New(
-	opening catalog.Opening, gallery Gallery, db cpatomic.Transactioner, flags Flags, outbox cpatomic.Outbox,
+	opening catalog.Opening, gallery Gallery, db cpatomic.Transactioner, stores Stores, outbox cpatomic.Outbox,
 ) *UseCase {
-	return &UseCase{opening: opening, gallery: gallery, db: db, flags: flags, outbox: outbox}
+	return &UseCase{opening: opening, gallery: gallery, db: db, stores: stores, outbox: outbox}
 }
 
 type UseCase struct {
 	opening catalog.Opening
 	gallery Gallery
 	db      cpatomic.Transactioner
-	flags   Flags
+	stores  Stores
 	outbox  cpatomic.Outbox
 }
 
@@ -60,12 +72,9 @@ func (u *UseCase) Execute(ctx context.Context, in In) (catalog.Snapshot, error) 
 	if err != nil {
 		return catalog.Snapshot{}, err //nolint:wrapcheck // the parse names it.
 	}
-	flags, err := u.flags.Flags(ctx)
-	if err != nil {
-		return catalog.Snapshot{}, fmt.Errorf("failed to read the flags' names: %w", err)
-	}
-	if err := catalog.NamesOf(flags).Free(name, ""); err != nil {
-		return catalog.Snapshot{}, err //nolint:wrapcheck // the names say which.
+	// Before the picture is public, and again under the name's lock as it is kept.
+	if err := u.free(ctx, name); err != nil {
+		return catalog.Snapshot{}, err
 	}
 	picture, err := u.gallery.Draw(ctx, upload)
 	if err != nil {
@@ -78,7 +87,13 @@ func (u *UseCase) Execute(ctx context.Context, in In) (catalog.Snapshot, error) 
 
 	// Never a flag the other modules are not told of, nor a fact of a flag not kept.
 	if err := u.db.InTx(ctx, func(ctx context.Context) error {
-		if err := u.flags.Save(ctx, flag); err != nil {
+		if err := u.stores.Flags.LockName(ctx, name); err != nil {
+			return fmt.Errorf("failed to lock the name: %w", err)
+		}
+		if err := u.free(ctx, name); err != nil {
+			return err
+		}
+		if err := u.stores.Flags.Save(ctx, flag); err != nil {
 			return fmt.Errorf("failed to keep the flag: %w", err)
 		}
 		if err := u.outbox.Record(ctx, flag.Facts()...); err != nil {
@@ -91,4 +106,17 @@ func (u *UseCase) Execute(ctx context.Context, in In) (catalog.Snapshot, error) 
 	// The flag is open: a file left in the private folder harms nobody.
 	_ = u.gallery.Discard(ctx, upload)
 	return flag.TakeSnapshot(), nil
+}
+
+// free refuses a name another flag has, or an approved submission holds for its flag.
+func (u *UseCase) free(ctx context.Context, name catalog.Name) error {
+	reserved, err := u.stores.Approvals.Reserved(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to read the names the approvals hold: %w", err)
+	}
+	flags, err := u.stores.Flags.Flags(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to read the flags' names: %w", err)
+	}
+	return catalog.NamesOf(flags, reserved...).Free(name, "") //nolint:wrapcheck // the names say which.
 }

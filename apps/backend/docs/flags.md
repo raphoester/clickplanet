@@ -32,6 +32,24 @@ once its time ends, any signed-in player may pay for it and hold it, and the ope
   index on `lower(name)`, holds it against two calls at once. **A removed flag's name is free** for a new flag: the
   names and the index (`WHERE state <> 'removed'`) count the open and the closed flags alone. A closed flag keeps its
   name: a player may claim it.
+- **An approved submission holds its name for the flag it will open** (the owner, 2026-11-29): another approval of it,
+  `OpenFlag`, `RenameFlag` and a removed flag's return are `ErrNameTaken`, whatever its case
+  (`catalog.NamesOf(flags, reserved...)`, the names `submissions.Store.Reserved` reads: every approved submission no
+  flag was opened from yet). A name a flag has stays that flag's, which may still be renamed to it in another case.
+  Until that day an approval read the flags' names alone, and two of one name were both approved: Kurdistan by two
+  founders 7 seconds apart, Sarawak twice by one founder, and "Heiliges Römisches Reich", one opened and the other
+  approved. They stay as they are: which to keep is the owner's call.
+- **Each change that gives a name locks it first** (`catalog.Store.LockName`, `pg_advisory_xact_lock` on
+  `lower(name)`), in the transaction that keeps it, before it reads the names: an approval, `OpenFlag`, `RenameFlag`,
+  `AddTime`, and each opening (`GrantTime`, the release of the time held, `OpenSubmittedFlag`). So two approvals of one
+  name at once keep one: the second reads the names once the first committed (`reserved_test.go`; with the lock off, it
+  failed 5 runs in 5 on 2026-11-29). A row is locked before the name (the submission's or the flag's `FOR UPDATE`), never after, so
+  two changes never wait on each other. **Not a unique index** on the approved submissions' names: production held two
+  approvals of Kurdistan and two of Sarawak, so its migration would fail at boot.
+- **A submission's own opening reads the flags' names alone** (`Submission.Open`): of two approvals of one name from
+  before that day, the first paid for opens, as if alone. If it counted the other's name too, neither would ever open.
+  The other never opens: `GetPayable` refuses it, and time held for it is refunded at its release
+  ([Paid time](#paid-time)).
 - **Its capital is `catalog.Pin`**: a latitude from -90 to 90 and a longitude from -180 to 180, in degrees. It is where
   the flag will start in Capital Siege (step 6), as a country starts on its capital; the pages and the backoffice call
   it the capital, the code and the wire `pin`. **A point, never a tile**: each board
@@ -168,8 +186,8 @@ at its end keeps it closed).
 - **`AddTime(code, days)`** (`add_time_usecase`, 1 to 3,660 days): an open flag ends that much later, and tells nobody.
   **A closed or removed flag comes back** (`Flag.TimeAdded`), however long ago: the same code, name, picture and
   holder, the land it still holds, open from now until that many days from now, told as `FlagOpened`; a removed one's
-  note goes. **A removed flag whose name a new flag took since** is `catalog.ErrNameTaken` (`FailedPrecondition`):
-  rename one of them first.
+  note goes. **A removed flag whose name a new flag took since**, or an approved submission holds, is
+  `catalog.ErrNameTaken` (`FailedPrecondition`): rename one of them first.
 - **`CloseFlag(code, note)`** (`close_flag_usecase`): **a removal, for good** (the owner, 2026-11-26), labelled Remove on
   the backoffice and in the tool's description: now, as a flag that broke the rules, open or closed at its end, **with
   a note its holder reads** (the owner, 2026-11-24: a free note, no list of reasons; every removal, a flag with no
@@ -184,7 +202,7 @@ at its end keeps it closed).
   `20261126153621_flag_holders`) made each flag closed with a note removed; a flag closed with none (production's
   test Bavaria, closed before the notes existed) stays closed, free to claim.
 - **`RenameFlag(code, name)`** (`rename_flag_usecase`): open or closed; `catalog.ErrNameTaken` or `ErrInvalidName`
-  (`InvalidArgument`) for a name another flag has or no name. Told as `FlagRenamed`: the pages show it at once, and the
+  (`InvalidArgument`) for a name another flag has or an approval holds, or no name. Told as `FlagRenamed`: the pages show it at once, and the
   code, the picture, the land and the players stay.
 - **At its end a flag closes by itself**: `expire_flags_usecase`, every 30 seconds, closes each open flag whose
   `ends_at` passed (`Store.Ending`, an index on `ends_at` of the open ones), at its end, and records `FlagClosed`.
@@ -273,8 +291,12 @@ flag in production unless the owner says so.**
   hand; then the approval is kept with `SubmissionApproved` in one transaction, and the private copy deleted. **One paid
   for opens when the approval is heard**, with the time held; another waits to be paid for.
   `ErrUnknownSubmission` (`NotFound`) for one its player replaced, `ErrDecided` (`FailedPrecondition`) for one decided
-  already, and `catalog.ErrNameTaken` (`FailedPrecondition`) for a name another flag has: the operator rejects those
-  as `exists`.
+  already, and `catalog.ErrNameTaken` (`FailedPrecondition`) for a name another flag has or another approval holds: the
+  operator rejects those as `exists`. **It checks twice**: before the picture is public, and again in the transaction
+  that keeps it, the submission read `FOR UPDATE` and its name locked, so the judge's approval and the operator's never
+  both keep theirs, nor an approval and a rejection. One refused the second time (a rejection of it, or another approval
+  of its name, committed in between) leaves its picture public under its content's name, which no flag shows: it is
+  never deleted, since an approved flag may wear the same file.
 - **`RejectSubmission(submission_id, rejection)`** (`reject_submission_usecase`): a reason from a short list
   (`not_a_place`, a name that is no state's; `exists`; `unreadable`, not like a flag; `hateful`; `other`, a flag too
   political among others) and a note of 500 characters at most, which `other` needs. The EU's rules for online platforms ask for this statement of reasons. The rejection is kept with
@@ -283,9 +305,10 @@ flag in production unless the owner says so.**
   `picture_held` false, so a row that says so holds none).
 - **`OpenSubmittedFlag(submission_id, ends_at)`** (`open_submitted_flag_usecase`): the operator opens an approved
   submission by hand, for a flag sold by hand; a founder who pays opens it through the shop ([Paid time](#paid-time)). A name another flag took since the approval is
-  `ErrNameTaken`. The flag takes the submission's name,
+  `ErrNameTaken`: the flags' names alone, as a payment's opening. The flag takes the submission's name,
   picture and pin (`Submission.Open`), and the submission is `opened` with the flag's code, in one transaction with
-  `FlagOpened`. `ErrNotApproved` (`FailedPrecondition`) for any other submission.
+  `FlagOpened`, the submission read in it `FOR UPDATE`. `ErrNotApproved` (`FailedPrecondition`) for any other
+  submission.
 
 ## Paid time
 
@@ -296,7 +319,8 @@ asks and commands in the flags' words, and the flags module hears no module (see
 - **`flags.v1.InternalService/GetPayable(account_id, target)`** (`get_payable_usecase`), before the shop makes a
   checkout: a submission (`TimeTarget.submission_id`) its founder alone pays for, while it waits or once approved with
   no time paid, or once opened, as its flag (`Submission.PayableBy`; `ErrPaidAlready` for time paid already,
-  `ErrNotPayable` for a rejected one); a flag (`TimeTarget.flag`) its holder, or any account once its time ended
+  `ErrNotPayable` for a rejected one, `catalog.ErrNameTaken`, `FailedPrecondition`, for an approved one whose name a flag
+  has: it never opens, so nobody pays only to be refunded); a flag (`TimeTarget.flag`) its holder, or any account once its time ended
   (`Flag.PayableBy`: `ErrHeld`, `PermissionDenied`, for an open flag another account holds or one opened by hand;
   `ErrRemoved`, `FailedPrecondition`, for a removed one). It answers `same_flag`: the target asked and the flag or the
   submission that opened it (`Store.Opened`), so the shop sells no second plan while a renewal of either runs, whoever
@@ -324,14 +348,20 @@ asks and commands in the flags' words, and the flags module hears no module (see
   `flags-release-held`): each payment held, the first paid first, is granted from now (`Grant.Released`): the first
   opens the flag, the next ones end it a period later, then `FlagOpened`. So the time starts at the approval, never at
   the payment. Told again, the grants released are held no more, and nothing opens twice. A refund before the review
-  takes the held time back with nothing to shorten.
+  takes the held time back with nothing to shorten. **A payment held that the rules refuse at the release** (a name a
+  flag took since the approval: of two approvals of one name from before 2026-11-29, the second's) is kept refused and
+  told `TimeRefused`, each one, in the release's transaction, as at its grant (below); the submission stays approved,
+  unpaid. Logged as a warning, "time paid for an approved flag bought nothing: the shop refunds it". Until that day it
+  was logged as an error and the payment stayed held: approved, paid, no flag and no refund. One held so before that day
+  stays held: its approval was acked, and nothing tells it again.
 - **A payment the rules refuse** (`grants.Refuses`: a submission rejected or gone, a removed flag, an open flag another
   account holds, a flag whose time ended after the order, a name another flag took since the approval) buys nothing
   for good: it is kept as taken back (`Grant.Refused`, so its refund takes nothing back), and `TimeRefused` tells the
   shop, which refunds it in full and cancels the buyer's renewal of it. Logged as a warning, "a payment granted no
   time: the shop refunds it". The shop checked it before the checkout, so only a race or a late renewal leaves one: a
   payment that lands after the judge rejected the flag, its page closed a moment too late; two players claiming one
-  flag at once; a renewal Stripe charged late, after another player claimed the flag.
+  flag at once; two founders paying at once for two approvals of one name from before 2026-11-29; a renewal Stripe
+  charged late, after another player claimed the flag.
 - **The submission's read is locked** (`FOR UPDATE OF s`) in the transaction that changes it: a payment and the
   operator's `OpenSubmittedFlag` never open one flag twice.
 
@@ -377,8 +407,9 @@ package and store. Off with no key (`flags.judge.anthropic.apiKey`): the operato
   fails (Anthropic down) waits twice as long before the next, up to 5 minutes; the submission is asked again.
 - **What it sees** (`judgements.Cases`): the name, the capital, the picture held in private (`Gallery.Held`, checked
   against its hash) and the names of every flag opened since the game shipped, open or closed at its end, never a
-  removed one: its place is free for a new flag. The page sends a player whose name is a closed flag's to its claim
-  before anything is sent; another spelling of a flag in the game is `exists`.
+  removed one: its place is free for a new flag. Beside them, each name an approved submission holds for the flag it
+  will open (since 2026-11-29), once whatever its case: a second Kurdistan is `exists`. The page sends a player whose
+  name is a closed flag's to its claim before anything is sent; another spelling of a flag in the game is `exists`.
 - **What it is told** (`claude_flag_judge/instructions.md`): the review rule, the owner's three tests of
   2026-11-27. A custom flag opens when **it looks like a flag** (a flat design, sharp clear colours, a rectangle; not a
   photo, a screenshot, a meme, a picture of text, a blurred JPEG), **it is not too political** (no flag of an ideology
@@ -403,8 +434,9 @@ package and store. Off with no key (`flags.judge.anthropic.apiKey`): the operato
 - **The ruling is applied through the operator's own use cases** (`review_verdicts`): an approval is
   `ApproveSubmission` (the picture public, `SubmissionApproved`, the paid time opens the flag), a rejection
   `RejectSubmission` (`SubmissionRejected`: the shop closes the buyer's page if it is still open, or refunds).
-  An approval refused for a name another flag took since is kept unsure; a submission the operator decided or its
-  player replaced meanwhile keeps no judgement.
+  An approval refused for a name another flag or approval took since (two of one name in one round, the first approved
+  as the second is judged) is kept unsure, "another flag or approval has its name"; a submission the operator decided
+  or its player replaced meanwhile keeps no judgement.
 - **Kept for the operator's audit** in `flags.judgements` (`submission_id`, `verdict`, `why`, `judged_at`; a replaced
   submission takes its own with it): `ListSubmissions` carries it (`KeptSubmission.judgement`), and the backoffice
   shows a Claude line on each card. A flag left unsure waits in the operator's list, paid ones alone while the shop

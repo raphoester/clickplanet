@@ -80,6 +80,28 @@ func (m *MemoryStore) RejectedHeld(context.Context) ([]Submission, error) {
 	return restored(m.sorted(func(row Snapshot) bool { return row.State == Rejected && row.Held }))
 }
 
+func (m *MemoryStore) Reserved(context.Context) ([]catalog.Name, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var approved []Snapshot
+	for _, row := range m.rows {
+		if row.State == Approved {
+			approved = append(approved, row)
+		}
+	}
+	slices.SortFunc(approved, func(a, b Snapshot) int {
+		if c := a.DecidedAt.Compare(b.DecidedAt); c != 0 {
+			return c
+		}
+		return slices.Compare(a.ID[:], b.ID[:])
+	})
+	reserved := make([]catalog.Name, 0, len(approved))
+	for _, row := range approved {
+		reserved = append(reserved, row.Name)
+	}
+	return reserved, nil
+}
+
 func restored(rows []Snapshot) ([]Submission, error) {
 	submissions := make([]Submission, 0, len(rows))
 	for _, row := range rows {
