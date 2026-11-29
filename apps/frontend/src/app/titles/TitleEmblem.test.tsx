@@ -2,6 +2,7 @@
 import {afterEach, describe, expect, it} from "vitest"
 import {cleanup, render} from "@testing-library/react"
 import TitleEmblem from "./TitleEmblem.tsx"
+import {metalOf, seasonOf} from "./titleArt.ts"
 
 afterEach(cleanup)
 
@@ -68,6 +69,22 @@ describe("TitleEmblem", () => {
         const {container} = render(<TitleEmblem title={{id: "season_0_top_2", name: "Season 0 Top 2"}} size={56} ribbon/>)
         expect([...container.querySelectorAll("path, circle")].map((shape) => (shape as SVGElement).style.fill))
             .toContain("var(--season-enamel)")
+    })
+
+    it("draws every season's titles in the season's frame, its number on the scroll and its place in its metal", () => {
+        const texts = (id: string) => [...render(<TitleEmblem title={{id, name: id}} size={56} ribbon/>).container
+            .querySelectorAll("text")].map((text) => text.textContent)
+
+        expect(texts("season_1_silver")).toEqual(["2", "S", "1"])
+        expect(texts("season_1_battle_top_1")).toEqual(["#1", "S", "1"])
+        expect(texts("season_1_top_3")).toEqual(["3", "S", "1"])
+        expect(texts("season_12_bronze")).toEqual(["3", "S", "12"])
+        expect(metalOf({id: "season_1_gold", name: "Season 1 Gold"})).toBe("gold")
+        expect(metalOf({id: "season_2_battle_top_3", name: "Season 2 Battle Top 3"})).toBe("bronze")
+        expect(metalOf({id: "season_1_veteran", name: "Season 1 Veteran"})).toBe("platinum")
+        expect(seasonOf({id: "season_01_gold", name: "?"})).toBeUndefined()
+        expect(seasonOf({id: "season_1_platinum", name: "?"})).toBeUndefined()
+        expect(texts("season_1_platinum")).toEqual(["s"])
     })
 
     it("greys a locked medal and hangs a padlock on it, with no ribbon", () => {

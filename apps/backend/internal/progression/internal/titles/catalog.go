@@ -13,22 +13,11 @@ type Catalog struct {
 	tracks     []Track
 }
 
+// NewCatalog is the titles that stand alone, then each season's (SeasonTitles, for any season), then the tracks, in
+// the order they are shown.
 func NewCatalog() Catalog {
 	return CatalogOf(
-		[]Standalone{
-			OG{},
-			Season0Gold{},
-			Season0Silver{},
-			Season0Bronze{},
-			Season0Top1{},
-			Season0Top2{},
-			Season0Top3{},
-			Season0BattleTop1{},
-			Season0BattleTop2{},
-			Season0BattleTop3{},
-			Season0Veteran{},
-			Halloween2026{},
-		},
+		[]Standalone{OG{}, Halloween2026{}},
 		Conquest{}, Devotion{}, Chatter{}, Defense{}, Bombs{}, Loot{}, Quiz{}, Missions{},
 	)
 }
@@ -37,9 +26,11 @@ func CatalogOf(standalone []Standalone, tracks ...Track) Catalog {
 	return Catalog{standalone: standalone, tracks: tracks}
 }
 
-func (c Catalog) Titles() []Title {
+// TitlesOf is every title of the catalog, with the titles of the seasons named: a season's titles are there for any
+// season, so no list holds them all.
+func (c Catalog) TitlesOf(seasons []finales.Season) []Title {
 	titles := make([]Title, 0, len(c.standalone))
-	for _, title := range c.standalone {
+	for _, title := range c.standaloneOf(seasons) {
 		titles = append(titles, title)
 	}
 	for _, track := range c.tracks {
@@ -50,13 +41,22 @@ func (c Catalog) Titles() []Title {
 	return titles
 }
 
+func (c Catalog) standaloneOf(seasons []finales.Season) []Standalone {
+	standalone := slices.Clone(c.standalone)
+	for _, season := range seasons {
+		standalone = append(standalone, SeasonTitles(season)...)
+	}
+	return standalone
+}
+
+// EarnedBy reads the seasons' titles of the seasons the career fought in: no career earns one of another season.
 func (c Catalog) EarnedBy(career Career) IDs {
 	if !career.account.Linked() {
 		return nil
 	}
 
 	var earned IDs
-	for _, title := range c.Titles() {
+	for _, title := range c.TitlesOf(career.fights.Seasons()) {
 		if title.EarnedBy(career) {
 			earned = append(earned, title.ID())
 		}
@@ -72,20 +72,20 @@ func (c Catalog) ReconciliationOf(careers []Career, held Holdings) Reconciliatio
 		if missing := earned.Without(held[account]); len(missing) > 0 {
 			reconciliation.grants[account] = missing
 		}
-		if unearned := held[account].Without(earned).Without(c.keepsakes()); len(unearned) > 0 {
+		unearned := slices.DeleteFunc(held[account].Without(earned), c.keepsake)
+		if len(unearned) > 0 {
 			reconciliation.revocations[account] = unearned
 		}
 	}
 	return reconciliation
 }
 
-func (c Catalog) keepsakes() IDs {
-	var kept IDs
-	for _, title := range c.Titles() {
-		if _, ok := title.(Keepsake); ok {
-			kept = append(kept, title.ID())
-		}
+func (c Catalog) keepsake(id ID) bool {
+	standing, ok := c.StandingOf(id)
+	if !ok {
+		return false
 	}
+	_, kept := standing.Title().(Keepsake)
 	return kept
 }
 
@@ -94,6 +94,9 @@ func (c Catalog) StandingOf(id ID) (Standing, bool) {
 		if title.ID() == id {
 			return standingAlone(title), true
 		}
+	}
+	if title, _, ok := seasonTitleOf(id); ok {
+		return standingAlone(title), true
 	}
 	for _, track := range c.tracks {
 		for i, rank := range track.Ranks() {
@@ -107,7 +110,7 @@ func (c Catalog) StandingOf(id ID) (Standing, bool) {
 
 func (c Catalog) Shown(held IDs) []Standing {
 	var shown []Standing
-	for _, title := range c.standalone {
+	for _, title := range c.standaloneOf(seasonsOf(held)) {
 		if slices.Contains(held, title.ID()) {
 			shown = append(shown, standingAlone(title))
 		}
@@ -194,120 +197,6 @@ func (OG) Feat() string { return "Joined before " + ogCutoff.Format("January 200
 func (OG) EarnedBy(career Career) bool {
 	return !career.account.CreatedAt().IsZero() && career.account.CreatedAt().Before(ogCutoff)
 }
-
-const seasonZero finales.Season = 0
-
-type Season0Gold struct{}
-
-func (Season0Gold) ID() ID { return "season_0_gold" }
-
-func (Season0Gold) Name() string { return "Season 0 Gold" }
-
-func (Season0Gold) Feat() string { return "Fought the Final Battle for the flag in 1st place" }
-
-func (Season0Gold) EarnedBy(career Career) bool { return career.fights.PlacedIn(seasonZero, 1) }
-
-type Season0Silver struct{}
-
-func (Season0Silver) ID() ID { return "season_0_silver" }
-
-func (Season0Silver) Name() string { return "Season 0 Silver" }
-
-func (Season0Silver) Feat() string { return "Fought the Final Battle for the flag in 2nd place" }
-
-func (Season0Silver) EarnedBy(career Career) bool { return career.fights.PlacedIn(seasonZero, 2) }
-
-type Season0Bronze struct{}
-
-func (Season0Bronze) ID() ID { return "season_0_bronze" }
-
-func (Season0Bronze) Name() string { return "Season 0 Bronze" }
-
-func (Season0Bronze) Feat() string { return "Fought the Final Battle for the flag in 3rd place" }
-
-func (Season0Bronze) EarnedBy(career Career) bool { return career.fights.PlacedIn(seasonZero, 3) }
-
-type Season0Top1 struct{}
-
-func (Season0Top1) ID() ID { return "season_0_top_1" }
-
-func (Season0Top1) Name() string { return "Season 0 Top 1" }
-
-func (Season0Top1) Feat() string { return "Ranked 1st of all players in Season 0" }
-
-func (Season0Top1) EarnedBy(Career) bool { return false }
-
-func (Season0Top1) Keepsake() {}
-
-type Season0Top2 struct{}
-
-func (Season0Top2) ID() ID { return "season_0_top_2" }
-
-func (Season0Top2) Name() string { return "Season 0 Top 2" }
-
-func (Season0Top2) Feat() string { return "Ranked 2nd of all players in Season 0" }
-
-func (Season0Top2) EarnedBy(Career) bool { return false }
-
-func (Season0Top2) Keepsake() {}
-
-type Season0Top3 struct{}
-
-func (Season0Top3) ID() ID { return "season_0_top_3" }
-
-func (Season0Top3) Name() string { return "Season 0 Top 3" }
-
-func (Season0Top3) Feat() string { return "Ranked 3rd of all players in Season 0" }
-
-func (Season0Top3) EarnedBy(Career) bool { return false }
-
-func (Season0Top3) Keepsake() {}
-
-type Season0BattleTop1 struct{}
-
-func (Season0BattleTop1) ID() ID { return "season_0_battle_top_1" }
-
-func (Season0BattleTop1) Name() string { return "Season 0 Battle Top 1" }
-
-func (Season0BattleTop1) Feat() string { return "Took the most tiles in the Final Battle" }
-
-func (Season0BattleTop1) EarnedBy(career Career) bool {
-	return career.fights.RankedByTilesIn(seasonZero, 1)
-}
-
-type Season0BattleTop2 struct{}
-
-func (Season0BattleTop2) ID() ID { return "season_0_battle_top_2" }
-
-func (Season0BattleTop2) Name() string { return "Season 0 Battle Top 2" }
-
-func (Season0BattleTop2) Feat() string { return "Took the 2nd most tiles in the Final Battle" }
-
-func (Season0BattleTop2) EarnedBy(career Career) bool {
-	return career.fights.RankedByTilesIn(seasonZero, 2)
-}
-
-type Season0BattleTop3 struct{}
-
-func (Season0BattleTop3) ID() ID { return "season_0_battle_top_3" }
-
-func (Season0BattleTop3) Name() string { return "Season 0 Battle Top 3" }
-
-func (Season0BattleTop3) Feat() string { return "Took the 3rd most tiles in the Final Battle" }
-
-func (Season0BattleTop3) EarnedBy(career Career) bool {
-	return career.fights.RankedByTilesIn(seasonZero, 3)
-}
-
-type Season0Veteran struct{}
-
-func (Season0Veteran) ID() ID { return "season_0_veteran" }
-
-func (Season0Veteran) Name() string { return "Season 0 Veteran" }
-
-func (Season0Veteran) Feat() string { return "Fought the Final Battle" }
-
-func (Season0Veteran) EarnedBy(career Career) bool { return career.fights.FoughtIn(seasonZero) }
 
 var halloween2026 = stats.DayOf(time.Date(2026, 10, 31, 0, 0, 0, 0, time.UTC))
 
