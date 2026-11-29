@@ -128,7 +128,7 @@ describe("ConnectFlagSubmissions", () => {
         expect(refused).toHaveBeenCalledTimes(2)
     })
 
-    it("says each refusal as its reason: a guest's, one that waits, one the operator decided while it changed", async () => {
+    it("says each refusal as its reason: a guest's, one the operator decided while it changed", async () => {
         const refusalOf = async (code: Code, replaces?: string) => {
             const submitFlag = vi.fn().mockRejectedValue(new ConnectError("refused", code))
             const sent = new ConnectFlagSubmissions(clientOf({submitFlag}), session("t"))
@@ -137,7 +137,6 @@ describe("ConnectFlagSubmissions", () => {
         }
 
         expect(await refusalOf(Code.PermissionDenied)).toBe("guest")
-        expect(await refusalOf(Code.AlreadyExists)).toBe("waiting")
         expect(await refusalOf(Code.InvalidArgument)).toBe("invalid")
         expect(await refusalOf(Code.FailedPrecondition)).toBe("off")
         expect(await refusalOf(Code.FailedPrecondition, "s-1")).toBe("decided")
@@ -158,7 +157,6 @@ describe("ConnectFlagSubmissions", () => {
             return new ConnectFlagSubmissions(clientOf({appealSubmission: refused}), session("t"))
                 .appealSubmission("s-1").catch((e: unknown) => e)
         }
-        expect(await refusalOf(Code.AlreadyExists)).toEqual(new AppealRefusedError("waiting"))
         expect(await refusalOf(Code.FailedPrecondition)).toEqual(new AppealRefusedError("refused"))
         expect(await refusalOf(Code.NotFound)).toEqual(new AppealRefusedError("refused"))
         expect(await refusalOf(Code.Internal)).toBeInstanceOf(ConnectError)

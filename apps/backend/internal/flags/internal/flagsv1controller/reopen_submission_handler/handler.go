@@ -35,7 +35,7 @@ func (h ReopenSubmissionHandler) ReopenSubmission(
 	case errors.Is(err, submissions.ErrUnknownSubmission):
 		return nil, connect.NewError(connect.CodeNotFound, err)
 	case errors.Is(err, submissions.ErrNotRejected), errors.Is(err, submissions.ErrPictureGone),
-		errors.Is(err, submissions.ErrWaiting), errors.Is(err, appeals.ErrNotTheJudges),
+		errors.Is(err, appeals.ErrNotTheJudges),
 		errors.Is(err, appeals.ErrAskedAlready):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
 	case err != nil:

@@ -42,8 +42,7 @@ export function rejectRefusalOf(err: unknown): string {
     return refused(err) ?? wordsOf(err, {notFound: GONE, failedPrecondition: "It is decided already. Reload the list."})
 }
 
-// A failed_precondition is quoted: not Claude's rejection, looked at already, its picture deleted, or another of its
-// player's waiting.
+// A failed_precondition is quoted: not Claude's rejection, looked at already, or its picture deleted.
 export function reopenRefusalOf(err: unknown): string {
     return refused(err) ?? quoted(err) ?? wordsOf(err, {notFound: GONE})
 }

@@ -27,8 +27,7 @@ type Judgements interface {
 	Judgement(ctx context.Context, submission submissions.SubmissionID) (judgements.Judgement, error)
 }
 
-// Stores is what a reopen reads and changes: the submission and its founder's others, the judge's judgement of it,
-// and its appeals.
+// Stores is what a reopen reads and changes: the submission, the judge's judgement of it, and its appeals.
 type Stores struct {
 	Submissions submissions.Store
 	Judgements  Judgements
@@ -83,10 +82,6 @@ func (u *UseCase) reopening(ctx context.Context, id submissions.SubmissionID) (a
 	if err != nil {
 		return appeals.Reopening{}, fmt.Errorf("failed to read the submission: %w", err)
 	}
-	founded, err := u.stores.Submissions.Founded(ctx, submission.TakeSnapshot().Account)
-	if err != nil {
-		return appeals.Reopening{}, fmt.Errorf("failed to read the founder's submissions: %w", err)
-	}
 	judged, err := u.stores.Judgements.Judgement(ctx, id)
 	if err != nil && !errors.Is(err, judgements.ErrUnjudged) {
 		return appeals.Reopening{}, fmt.Errorf("failed to read the judgement: %w", err)
@@ -95,5 +90,5 @@ func (u *UseCase) reopening(ctx context.Context, id submissions.SubmissionID) (a
 	if err != nil {
 		return appeals.Reopening{}, fmt.Errorf("failed to read the submission's appeals: %w", err)
 	}
-	return appeals.Reopening{Submission: submission, Judgement: judged, Founded: founded, Earlier: earlier}, nil
+	return appeals.Reopening{Submission: submission, Judgement: judged, Earlier: earlier}, nil
 }

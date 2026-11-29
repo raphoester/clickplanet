@@ -37,8 +37,6 @@ func (h AppealSubmissionHandler) AppealSubmission(
 	switch {
 	case errors.Is(err, submissions.ErrGuest), errors.Is(err, submissions.ErrNotYours):
 		return nil, connect.NewError(connect.CodePermissionDenied, err)
-	case errors.Is(err, submissions.ErrWaiting):
-		return nil, connect.NewError(connect.CodeAlreadyExists, submissions.ErrWaiting)
 	case errors.Is(err, submissions.ErrNotRejected), errors.Is(err, submissions.ErrPictureGone),
 		errors.Is(err, appeals.ErrNotTheJudges), errors.Is(err, appeals.ErrAskedAlready):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)

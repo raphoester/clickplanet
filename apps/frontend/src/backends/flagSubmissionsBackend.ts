@@ -87,7 +87,6 @@ export class ConnectFlagSubmissions implements FlagSubmitter {
             return submission
         } catch (e) {
             if (!(e instanceof ConnectError)) throw e
-            if (e.code === Code.AlreadyExists) throw new AppealRefusedError("waiting", {cause: e})
             if ([Code.FailedPrecondition, Code.NotFound, Code.PermissionDenied].includes(e.code)) {
                 throw new AppealRefusedError("refused", {cause: e})
             }
@@ -152,7 +151,6 @@ export class ConnectFlagSubmissions implements FlagSubmitter {
 const REFUSALS: Partial<Record<Code, SubmissionRefusal>> = {
     [Code.Unauthenticated]: "no-session",
     [Code.PermissionDenied]: "guest",
-    [Code.AlreadyExists]: "waiting",
     [Code.InvalidArgument]: "invalid",
     [Code.FailedPrecondition]: "off",
     [Code.ResourceExhausted]: "too-many",

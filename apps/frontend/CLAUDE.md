@@ -130,7 +130,7 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   flag held and per flag sent, each opening its own page, a done one put away, "Add a new flag" under them), the
   picker's gold row and its search that finds no country a new flag, and its search that finds a flag whose time ended
   its claim; step 1 makes the region's flag with no price (a name, a picture, its capital: a pin aimed on the globe as a
-  rally), a new one in the place of the one that waits unpaid, a free flag's name sent to its claim, and shows it on the
+  rally), a new one beside the ones that wait, a free flag's name sent to its claim, and shows it on the
   game's map at its capital, a shot of the globe with the flag on the tiles around it for one frame, Next sends it and
   the judge reviews it, step 2 is the paywall with the verdict as it comes (Approved, or Rejected with Fix it, before
   any payment, and "Ask a person to look again" once for the judge's rejection); a flag's own pay page for Add time,

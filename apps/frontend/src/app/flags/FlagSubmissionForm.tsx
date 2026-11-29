@@ -44,7 +44,6 @@ const FAILURES: Record<Failure, Key> = {
     "no-session": "support.failure.noSession",
     "guest": "flagSubmission.signIn",
     "decided": "flagSubmission.refusal.decided",
-    "waiting": "flagSubmission.refusal.waiting",
     "invalid": "flagSubmission.refusal.invalid",
     "off": "flagSubmission.refusal.off",
     "too-many": "flagSubmission.refusal.tooMany",
@@ -101,7 +100,7 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
         return () => controller.abort()
     }, [])
 
-    const change = draft.replaces !== undefined && draft.replacing === undefined
+    const change = draft.replaces !== undefined
     // A place has one flag: a name of a flag whose time ended is that flag's claim, never a new flag.
     const free = catalog.claimableNamed(flagNameOf(draft.name))
     const busy = state.kind !== "writing"
@@ -137,18 +136,6 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
             if (signal?.aborted) return
             if (!(e instanceof SubmissionRefusedError)) console.error("could not send the flag", e)
             const refusal = e instanceof SubmissionRefusedError ? e.refusal : "failed"
-            // A new flag in the place of one reviewed meanwhile: that one no longer waits, and nothing is replaced.
-            if (refusal === "decided" && draft.replacing !== undefined) {
-                useFlagSubmissions.getState().refresh()
-                try {
-                    await send(pinned.pin, signal, undefined)
-                } catch (again) {
-                    if (signal?.aborted) return
-                    if (!(again instanceof SubmissionRefusedError)) console.error("could not send the flag", again)
-                    setState({kind: "writing", failure: again instanceof SubmissionRefusedError ? again.refusal : "failed"})
-                }
-                return
-            }
             // Reviewed while it was changed: its verdict, on its paywall.
             const reviewed = refusal === "decided" ? replacedOf(draft) : undefined
             if (reviewed) {
@@ -206,9 +193,6 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
                   onClose={close}>
         <form id={formId} className="support-form flag-form" onSubmit={submit} aria-busy={busy}>
             {!change && <FlagPitch/>}
-            {draft.replacing !== undefined && <p className="flag-form-replaces">
-                {t("flagSubmission.replaces", {flag: draft.replacing})}
-            </p>}
             <div className="flag-form-label-row">
                 <label className="menu-label" htmlFor={nameId}>{t("flagSubmission.name")}</label>
                 <span id={counterId}

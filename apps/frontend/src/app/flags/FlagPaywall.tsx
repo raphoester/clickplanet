@@ -81,7 +81,6 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
 type Asking = "idle" | "sending" | AppealRefusal | "failed"
 
 const ASKING_LINES = {
-    waiting: "flagSubmission.refusal.waiting",
     refused: "flagSubmission.appealRefused",
     failed: "flagSubmission.appealFailed",
 } as const

@@ -63,22 +63,21 @@ type FlagServiceClient interface {
 	// guest. FailedPrecondition while the flags' pictures are off, ResourceExhausted past the uploads of a day.
 	CreateSubmissionUpload(context.Context, *connect.Request[v1.CreateSubmissionUploadRequest]) (*connect.Response[v1.CreateSubmissionUploadResponse], error)
 	// Submits a flag for the operator's review: a place's name, the picture uploaded with CreateSubmissionUpload, and a
-	// pin on the globe. With replaces, the account's submission that waits: the new one takes its place, and the one it
-	// replaces is deleted with its picture, never reviewed. Once the operator decided a submission, or once its time is
-	// paid, nothing changes it.
+	// pin on the globe, beside any others of the account's that wait. With replaces, one of the account's submissions
+	// that waits: the new one takes its place, and the one it replaces is deleted with its picture, never reviewed. Once
+	// the operator decided a submission, or once its time is paid, nothing changes it.
 	// The picture is drawn again (as AdminService/OpenFlag draws it) and kept private until its approval.
-	// PermissionDenied for a guest; AlreadyExists while another of the account's submissions waits; FailedPrecondition
-	// for replaces that no longer waits or is paid for, or while the flags' pictures are off; InvalidArgument for a name, a pin or a
-	// picture.
+	// PermissionDenied for a guest; FailedPrecondition for replaces that no longer waits or is paid for, or while the
+	// flags' pictures are off; InvalidArgument for a name, a pin or a picture.
 	SubmitFlag(context.Context, *connect.Request[v1.SubmitFlagRequest]) (*connect.Response[v1.SubmitFlagResponse], error)
 	// The caller's submissions, the newest first: whether each waits, was approved or was rejected, and why; the flags
 	// it holds; and why the operator removed each flag it holds. None for a guest.
 	ListMySubmissions(context.Context, *connect.Request[v1.ListMySubmissionsRequest]) (*connect.Response[v1.ListMySubmissionsResponse], error)
 	// Asks a person to look again at a rejection the judge made, once per submission, for its founder alone: the
 	// submission waits again for the operator, unpaid and never judged again. The operator's verdict on it is final.
-	// PermissionDenied for a guest or another account's submission; AlreadyExists while another of the account's
-	// submissions waits; FailedPrecondition for one not rejected, rejected by the operator, asked about already, or whose
-	// picture was deleted (30 days after the rejection); NotFound for an unknown one.
+	// PermissionDenied for a guest or another account's submission; FailedPrecondition for one not rejected, rejected
+	// by the operator, asked about already, or whose picture was deleted (30 days after the rejection); NotFound for an
+	// unknown one.
 	AppealSubmission(context.Context, *connect.Request[v1.AppealSubmissionRequest]) (*connect.Response[v1.AppealSubmissionResponse], error)
 }
 
@@ -185,22 +184,21 @@ type FlagServiceHandler interface {
 	// guest. FailedPrecondition while the flags' pictures are off, ResourceExhausted past the uploads of a day.
 	CreateSubmissionUpload(context.Context, *connect.Request[v1.CreateSubmissionUploadRequest]) (*connect.Response[v1.CreateSubmissionUploadResponse], error)
 	// Submits a flag for the operator's review: a place's name, the picture uploaded with CreateSubmissionUpload, and a
-	// pin on the globe. With replaces, the account's submission that waits: the new one takes its place, and the one it
-	// replaces is deleted with its picture, never reviewed. Once the operator decided a submission, or once its time is
-	// paid, nothing changes it.
+	// pin on the globe, beside any others of the account's that wait. With replaces, one of the account's submissions
+	// that waits: the new one takes its place, and the one it replaces is deleted with its picture, never reviewed. Once
+	// the operator decided a submission, or once its time is paid, nothing changes it.
 	// The picture is drawn again (as AdminService/OpenFlag draws it) and kept private until its approval.
-	// PermissionDenied for a guest; AlreadyExists while another of the account's submissions waits; FailedPrecondition
-	// for replaces that no longer waits or is paid for, or while the flags' pictures are off; InvalidArgument for a name, a pin or a
-	// picture.
+	// PermissionDenied for a guest; FailedPrecondition for replaces that no longer waits or is paid for, or while the
+	// flags' pictures are off; InvalidArgument for a name, a pin or a picture.
 	SubmitFlag(context.Context, *connect.Request[v1.SubmitFlagRequest]) (*connect.Response[v1.SubmitFlagResponse], error)
 	// The caller's submissions, the newest first: whether each waits, was approved or was rejected, and why; the flags
 	// it holds; and why the operator removed each flag it holds. None for a guest.
 	ListMySubmissions(context.Context, *connect.Request[v1.ListMySubmissionsRequest]) (*connect.Response[v1.ListMySubmissionsResponse], error)
 	// Asks a person to look again at a rejection the judge made, once per submission, for its founder alone: the
 	// submission waits again for the operator, unpaid and never judged again. The operator's verdict on it is final.
-	// PermissionDenied for a guest or another account's submission; AlreadyExists while another of the account's
-	// submissions waits; FailedPrecondition for one not rejected, rejected by the operator, asked about already, or whose
-	// picture was deleted (30 days after the rejection); NotFound for an unknown one.
+	// PermissionDenied for a guest or another account's submission; FailedPrecondition for one not rejected, rejected
+	// by the operator, asked about already, or whose picture was deleted (30 days after the rejection); NotFound for an
+	// unknown one.
 	AppealSubmission(context.Context, *connect.Request[v1.AppealSubmissionRequest]) (*connect.Response[v1.AppealSubmissionResponse], error)
 }
 

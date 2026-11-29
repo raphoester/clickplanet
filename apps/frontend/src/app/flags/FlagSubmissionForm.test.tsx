@@ -193,7 +193,7 @@ describe("FlagSubmissionForm", () => {
 
     it("says a refusal in one line and keeps what was typed", async () => {
         const {submitter, uploads, submitFlag} = bucket()
-        submitFlag.mockRejectedValue(new SubmissionRefusedError("waiting"))
+        submitFlag.mockRejectedValue(new SubmissionRefusedError("too-many"))
         const file = png()
         useFlagForm.getState().compose({name: "Bavaria", file, pinned: {pin: PIN}})
         render(<FlagSubmissionForm submitter={submitter} shooter={NEVER_SHOT}/>)
@@ -202,7 +202,7 @@ describe("FlagSubmissionForm", () => {
         await user.click(sendButton())
         await act(async () => uploads[0].land("u-1"))
 
-        expect(screen.getByRole("alert").textContent).toBe("One of your flags is waiting already.")
+        expect(screen.getByRole("alert").textContent).toBe("Too many pictures today. Try again tomorrow.")
         expect(useFlagForm.getState().draft).toEqual({name: "Bavaria", file, pinned: {pin: PIN}})
         expect(nameField().value).toBe("Bavaria")
         expect(sendButton().disabled).toBe(false)
@@ -222,24 +222,6 @@ describe("FlagSubmissionForm", () => {
 
         expect(useFlagForm.getState().step).toEqual({kind: "flag", flag: "r-k3p9x2ma0b", fromHub: false})
         useFlags.setState({catalog: FlagCatalog.BUILT_IN})
-    })
-
-    it("sends a new flag in the place of the one that waits unpaid, and alone once that one was reviewed", async () => {
-        const {submitter, uploads, uploadPicture, submitFlag} = bucket()
-        submitFlag.mockRejectedValueOnce(new SubmissionRefusedError("decided"))
-        useFlagForm.getState().compose({name: "Swabia", file: png(), pinned: {pin: PIN}, replaces: "s-1", replacing: "Sardinia"})
-        render(<FlagSubmissionForm submitter={submitter} shooter={NEVER_SHOT}/>)
-        const user = userEvent.setup()
-
-        expect(screen.getByRole("dialog", {name: "Add your region's flag"})).not.toBeNull()
-        expect(screen.getByText("This replaces Sardinia, which waits.")).not.toBeNull()
-        await user.click(sendButton())
-        await act(async () => uploads[0].land("u-1"))
-        await act(async () => uploads[1].land("u-2"))
-
-        expect(uploadPicture).toHaveBeenCalledTimes(2)
-        expect(submitFlag.mock.calls.map(([sent]) => [sent.uploadId, sent.replaces])).toEqual([["u-1", "s-1"], ["u-2", undefined]])
-        expect(useFlagForm.getState().step).toMatchObject({kind: "pay", submission: {name: "Swabia"}})
     })
 
     it("says a picture that did not go up, and sends nothing", async () => {
