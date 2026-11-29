@@ -28,7 +28,9 @@ and says what is in it. Read the doc before you change its area.
   progression, scoring, support, missions, antibot, gamemaster, alerts, clips, promo, publishing and vandalsquad. A module publishes its root package and hides the rest; the
   modules depend on each other with no cycle, and only player and alerts speak auth's language.
 - [The composite layer](docs/composite-layer.md) — each context wires itself in its `module.go`; how a module
-  calls another one, how it tells the others what happened and asks one to change something: Redis Streams, an event
+  calls another one, how it tells the others what happened and asks one to change something: Redis Streams; every
+  listener takes a fact twice, late or out of order (the first rule, and the ones that break it); how long a fact is
+  tried (up to 24 hours per subscription, not built yet); an event
   moved to another package (`SubscribeMoved`), the idempotent receivers, the outboxes; a change asked of another module
   is an RPC in its words, made by the caller's subscriber to its own fact and acked once answered, with an idempotency
   key (the commands on Redis are from before that rule); the gamemaster's calls that answer at once.

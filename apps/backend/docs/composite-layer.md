@@ -127,8 +127,8 @@ The proto sits beside the public one in the module's package (`proto/auth/v1/int
 
 - **The payload is a proto-generated message**, declared in the emitter's proto package (`proto/<name>/v1/events.proto`), and travels as its protobuf bytes. A subscriber imports `generated/proto`, never the emitter's root package, which would also hand it the emitter's `Config`.
 - **One stream per type of event** (`events:planet.v1.TilesTaken`), not per emitter: a subscriber hears one type, so it reads only that one, and each stream is trimmed at the pace of its own subscribers. In one stream per emitter, the 40k takes a day would push planet's rare bombs out of the trim window.
-- **One consumer group per subscriber**, so each gets every event, in its own copy, in order, in its own runner. No subscriber code runs in the emitter's stack trace: a click waits on one `XADD`, never on a listener.
-- **Delivery is at least once and in order per subscriber.** A handler's error is tried again in place after `redis.retryAfter` (2s), doubling up to 64 times that, and the events behind it wait, so the order holds. After `redis.maxDeliveries` (8, about four minutes) the event is buried in `events:dead` with its subscriber and the next one is read. A crash leaves what was read pending; the next boot takes it back first (`XAUTOCLAIM` from `0-0`, whatever consumer held it), before anything new.
+- **One consumer group per subscriber**, so each gets every event, in its own copy, in its own runner. No subscriber code runs in the emitter's stack trace: a click waits on one `XADD`, never on a listener.
+- **Delivery is at least once, in any order, sometimes late, and every listener is written for it**: see [Every listener takes a fact twice, late or out of order](#every-listener-takes-a-fact-twice-late-or-out-of-order). Today's bus does hand one subscriber one stream's events in order, but that is how it retries now, not a promise. A handler's error is tried again in place after `redis.retryAfter` (2s), doubling up to 64 times that, and the events behind it wait. After `redis.maxDeliveries` (8, about four minutes) the event is buried in `events:dead` with its subscriber and the next one is read. That is to change: see [How long a fact is tried](#how-long-a-fact-is-tried). A crash leaves what was read pending; the next boot takes it back first (`XAUTOCLAIM` from `0-0`, whatever consumer held it), before anything new.
 - **So a handler sometimes runs twice, and must be safe to.** The bus does not dedupe: no event id, no inbox table. **The domain models the uncertainty**: a fact that may come twice carries the identity of what happened, and the receiver's own state remembers what it applied. See [Idempotent receivers](#idempotent-receivers).
 - **A publish Redis does not take is lost, and counted** (`events_unpublished_total{event}`). A fact whose loss would leave two modules disagreeing for good goes through an outbox instead — see [What may not be lost](#what-may-not-be-lost-the-outbox).
 - **No two modules are linked both ways.** A module depends on another when its code speaks the other's proto package: it calls it, hears its events or sends it commands; `cmd/api/modules_test.go` refuses a cycle (see [Bounded contexts](bounded-contexts.md)). `chat` asks `player` who posts, so `player` is upstream of `chat`; `chat` publishes `MessageSent`, which `progression` hears, so `chat` is upstream of `progression`. Until 2026-11-04 `player` heard `MessageSent` itself, and the two were linked both ways: that and two cycles like it are why progression left player (see [Progression](progression.md#why-a-module-of-its-own)). The context where a thing happens publishes it in its own language, and the listener translates it at its edge (`message_sent_subscriber`), as it does `TilesTaken`. A downstream module never calls its upstream to report a fact instead.
@@ -162,6 +162,52 @@ The proto sits beside the public one in the module's package (`proto/auth/v1/int
 - **Metrics**: `events_failed_total{event, subscriber}` what a handler refused, `events_dead_total{event, subscriber}` what was buried, `events_lag{event, subscriber}` what is in the stream unread, `events_pending{event, subscriber}` what was read and not acked (read from `XINFO GROUPS` at each scrape), and `events_unpublished_total{event}`, one counter every module's connection shares. The bus logs nothing: a subscriber that wants a log line wraps its handler in a decorator (`player`'s `log_subscriber`).
 - **At shutdown** a runner finishes and acks what it read, reads what is left without waiting (ten batches at most), and stops; what it does not reach waits in Redis for the next boot. A handler runs on a context the shutdown does not cancel. A store a handler writes to must outlive it: `cpredis.CloseAfter(streams, logger, runners...)` closes the client once the module's subscribers returned, inside `cppg.CloseAfter`, which closes the pool after that.
 - **Tests:** `redis_test.go` runs against a real Redis (`cpredistest`, behind the tag, one `redis:7.4-alpine` container for the package, emptied before each test), each module on its own connection: every module reads every event in order though it subscribed after the publish, a copy each, no subscriber code in the publisher's stack trace, a duplicate name refused, no Redis refuses the connection, a failure tried again before the events behind it, a poison event buried where `XRANGE events:dead` shows it, what a crash left pending handled first at the next boot, the shutdown, a batch subscriber handed what one read gave at once, and a failed batch handled again one event at a time with its poison event buried alone. `subscription_test.go` pins the trim, through the group `export_test.go` hands it. `cpredis.RecordedEvents` (behind the tag) stands in for the bus where a use case only publishes.
+
+### Every listener takes a fact twice, late or out of order
+
+**This is the first rule of every subscriber, and of every handler of a call made from one** (the owner, 2026-11-29).
+Modules talk asynchronously, and a listener accepts all that comes with it:
+
+- **At least once.** Any fact may come again after it was applied, and the second time changes nothing. The table
+  below says how each listener does it.
+- **In any order, even on one stream.** Two types of fact are two streams with no order between them. A fact tried
+  again later comes after the ones read since. A crash, a redelivery or a change to the retries reorders one stream
+  too. A listener never reads "later on the stream" as "happened later".
+- **Late.** A fact may come long after it happened, once the state it speaks of has moved on.
+- **So a listener decides by what each fact names, never by when it arrives**: the identity of what happened (a
+  payment, a grant, a report), the time it was decided at (the latest decision wins), and its own record of what it
+  applied. A fact that comes before the one it follows is either kept, so the later one finds it (a take-back before
+  its grant leaves the grant granting nothing), or answered as an error, so it is tried again once the fact it needs
+  has landed.
+- **Each listener's tests deliver its facts twice and in the other order.**
+
+**The listeners that need their stream in order break this rule, from before it.** Each keeps a mark past the last fact
+it counted and skips anything below it, so a fact that came late would be lost: progression's `player-stats`,
+`player-stats-bombs`, `-fortifies`, `-messages`, `-bonuses` and `-quizzes`; scoring's `seasons-standings` and
+`seasons-rounds`; missions' `missions-progress`, `-bombs`, `-shields`, `-fortifies`, `-boxes`, `-answers`,
+`-flag-takes` and `-flag-strikes`; and the antibot's `antibot-clicks`, `-map-reads`, `-streams` and `-boxes-*` (see
+[Idempotent receivers](#idempotent-receivers)). Until each one is changed, its subscription keeps today's in-place
+retry, the only thing that keeps its stream in order.
+
+### How long a fact is tried
+
+**A fact is tried for as long as it is worth, up to 24 hours, set per subscription, and a fact that fails holds up no
+other** (the owner, 2026-11-29). Eight deliveries over about four minutes buries a payment's grant during a five-minute
+outage.
+
+- **Each subscription names its window**: how long its facts are tried before they are buried in `events:dead`. That
+  can be minutes for a fact the next one repairs, and up to 24 hours for one that moves money or opens a flag.
+- **A fact that fails stays pending, and the subscriber reads on.** Redis keeps it in the group's pending list with its
+  delivery count. The subscriber takes it back once its wait has passed (`XAUTOCLAIM` by idle time), the wait doubling
+  each time, and buries it when its window runs out. Meanwhile the facts behind it are handled, which [the listeners'
+  first rule](#every-listener-takes-a-fact-twice-late-or-out-of-order) allows.
+- **A refusal for good is not a failure**: the handler records what it means and the fact is acked (see [Asking
+  another module to change something: a call](#asking-another-module-to-change-something-a-call)).
+- **A buried fact is an incident.** `events_dead_total` counts it, but no alert watches it yet: production's dead
+  letters are read by hand ([deploy/vps/README.md](../../../deploy/vps/README.md)).
+- **Not built yet.** Today every subscription on a connection retries in place, holding up the facts behind it,
+  `redis.maxDeliveries` times (8, from the connection's config), about four minutes in all. The listeners that need
+  their stream in order (above) keep that until they are changed.
 
 ### Idempotent receivers
 
@@ -218,7 +264,7 @@ The proto sits beside the public one in the module's package (`proto/auth/v1/int
 | `commands:support.v1.DecideReport` (support's `handler`) | the report's id is the command's: `SaveOnce` keeps a decision only for a report not decided yet, so one told again, or one the operator decided first, changes nothing |
 | `commands:flags.v1.GrantTime`, `commands:flags.v1.TakeBackTime` (the flags module's `handler`) | each command names its payment (`grant_id`); the flags module keeps each grant and each taking back under an advisory lock on it (`flags.time_grants`, `flags.time_takebacks`), so a payment told again grants once, a refund told twice takes back once, and a refund heard before its payment leaves the payment granting nothing |
 
-The marks need each source in order per account, which is why the map facts come from the ledger relay and not from each click: two clicks of one account could reach Redis in the other order. **What stays uncertain, on purpose**: two messages, boxes or answers of one account in the same microsecond, or a clock that jumps back, count once.
+The marks need each source in order per account, which is why the map facts come from the ledger relay and not from each click: two clicks of one account could reach Redis in the other order. So they break [the listeners' first rule](#every-listener-takes-a-fact-twice-late-or-out-of-order), from before it. **What stays uncertain, on purpose**: two messages, boxes or answers of one account in the same microsecond, or a clock that jumps back, count once.
 
 ### What may not be lost: the outbox
 
@@ -293,25 +339,27 @@ kept in the sender's tables, and a stream that is really a request. The gamemast
 same reason (see [The gamemaster's calls](#the-gamemasters-calls)), and the bonuses module pays through planet's
 `InternalService/GrantCharges` (see [The bonuses](bonuses.md)).
 
-- **The outbox and the pending fact are the caller's to-do list.** The subscriber keeps nothing of its own. A fact whose
-  call failed is not acked: it stays pending and is handled again, 2 s later, then doubling. A crash between the
-  decision and the call, or between the call and the ack, loses nothing.
-- **Pending lasts 8 deliveries** (`redis.maxDeliveries`, about four minutes). Then the fact is buried in `events:dead`
-  with its subscriber, the next one is read, and `events_dead_total` counts it. The facts behind a failing one wait
-  until then, in order.
+- **The outbox and the pending fact are the caller's to-do list.** On an answer of OK, the subscriber keeps nothing of
+  its own. A fact whose call failed is not acked: it stays pending and is handled again for its subscription's window,
+  up to 24 hours for a call that moves money or opens a flag (see [How long a fact is tried](#how-long-a-fact-is-tried)).
+  A crash between the decision and the call, or between the call and the ack, loses nothing.
 - **Each call carries an idempotency key, one per change asked**, named in the fact. One per payment, not per order:
   each renewal of one order is its own change. The receiver keeps the outcome under that key, in the transaction of the
   change, and a call made again answers the same outcome, a refusal included, never a bare "done already". A call
   answered, then lost before the ack, is safe to make again.
-- **A refusal for good is `FailedPrecondition` or `InvalidArgument`: the subscriber acts on it, then acks.** Any other
-  error is no answer: no ack, handled again. Since a refusal answers the same when asked again, a crash between the
-  refusal and what the caller does about it is safe, provided that action is safe to do twice too (the shop's refund
-  carries Stripe's idempotency key).
+- **A refusal for good is `FailedPrecondition` or `InvalidArgument`: the subscriber turns it into the caller's own
+  state and the caller's own fact, then acks.** It maps the receiver's refusal to what that means in the caller's
+  words. A use case changes the caller's state, and records the fact that tells it in the caller's outbox, in one
+  transaction: the shop keeps the payment refused, and its own fact of that is heard by its own refund subscriber. Only
+  then does the subscriber ack. If the process crashes between the commit and the ack, the fact comes again, the call
+  answers the same refusal, and the use case finds the payment refused already and records nothing more. Any other
+  error is no answer: no ack, tried again.
 - **The answer says what happened in the receiver, never what the caller should do.** The caller decides what it means
   for it: a grant refused is the shop's to refund. The receiver still tells its own facts, through its own outbox, for
   whoever listens, and shapes none of them for one caller.
-- **Two facts of the caller are two streams, with no order between them.** The receiver takes their calls in either
-  order: a take-back before its grant leaves the grant granting nothing.
+- **The receiver takes the calls in any order**, as [every listener](#every-listener-takes-a-fact-twice-late-or-out-of-order)
+  takes its facts: two facts of the caller are two streams, and a fact tried again comes after those read since. A
+  take-back before its grant leaves the grant granting nothing.
 - **The dependency runs one way, as for a read**: the caller speaks the receiver's language, and the receiver never names
   the caller (see [No two modules are linked both ways](#telling-other-modules-what-happened)).
 - **An exception needs its reason written in this section.** There is none yet.
