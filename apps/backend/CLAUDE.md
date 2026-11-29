@@ -203,8 +203,9 @@ and says what is in it. Read the doc before you change its area.
   `TakeBackTime` (a refund ends the flag that much sooner); the holder, whoever pays for it, and the claim of a flag
   whose time ended by any player, forever; the judge, a Claude model that approves or rejects the clear
   flags as they are sent, the rest left to the operator; a player's appeal of the judge's rejection, once, back to the
-  operator unpaid, and `ReviewAsked` for each flag that waits on a person; a sold flag's anthem, a recording of the
-  game's library by code, chosen at the submission or by the holder (`SetAnthem`), told as `AnthemChanged`.
+  operator unpaid, or the operator's own reopen of it (`ReopenSubmission`), and `ReviewAsked` for each flag that waits
+  on a person; a sold flag's anthem, a recording of the game's library by code, chosen at the submission or by the
+  holder (`SetAnthem`), told as `AnthemChanged`.
 - [The shop](docs/shop.md) — a player pays on Stripe's own page (Managed Payments, Stripe the seller): a week paid
   once, a month or a year that renews; off with no Stripe key; a sale (a coupon off every plan's first payment between
   two moments, Black Friday 2026); the Checkout Session, Stripe's signed events at
@@ -233,9 +234,10 @@ and says what is in it. Read the doc before you change its area.
   mission kind's exact rate, what each other source pays and the ladder, the card's level), the level-up bonus,
   `ReconcileLevels` (raise-only), the
   operator's read, what ships together at the reveal, the steps after the deploy.
-- [Season titles](docs/season-titles.md) — Season 0 Gold, Silver, Bronze, Battle Top 1-3 and Veteran: who fought the
-  Final Battle, where its flag placed and who took the most tiles there, read from scoring when the gamemaster tells
-  `SeasonEnded`; Season 0 Top 1-3, its best players, given once by hand.
+- [Season titles](docs/season-titles.md) — each season's Gold, Silver, Bronze, Battle Top 1-3 and Veteran: who fought
+  its Final Battle, where its flag placed and who took the most tiles there, read from scoring when the gamemaster tells
+  `SeasonEnded`; its Top 1-3, its best players, given by hand; one type per kind for every season (`SeasonTitles`), the
+  season read from the id; season 1, which ended with none.
 - [Scoring](docs/scoring.md) — a points accountant: books, rounds and grants by the ids it is given, opened and closed
   by the gamemaster's calls (a round or book never opened answered missed, and kept so no open lands after), each round placed by its ranking: a battle on the countries that fought, by the tiles held and the tiles taken, a knock-out battle on the flags still standing first, then the last out first, a day on that rank plus its rank on the tiles held; no season, day, battle or clock; who a
   board may rank, kept from player's events.
