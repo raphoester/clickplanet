@@ -1,6 +1,7 @@
 package titles
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -85,10 +86,19 @@ func (p SeasonPodium) Feat() string {
 func (p SeasonPodium) EarnedBy(career Career) bool { return career.fights.PlacedIn(p.season, p.place) }
 
 // SeasonTop is a player 1st, 2nd or 3rd on the season's board of players, fighter or not. No career earns it: the
-// operator gives it once the season ends, and the reconciliation never takes it back.
+// operator gives it once the season ends (AdminService/GrantSeasonTop), and the reconciliation never takes it back.
 type SeasonTop struct {
 	season finales.Season
 	place  uint32
+}
+
+var ErrNoTopPlace = errors.New("a season's tops are its places 1, 2 and 3")
+
+func SeasonTopOf(season finales.Season, place uint32) (SeasonTop, error) {
+	if place < 1 || place > 3 {
+		return SeasonTop{}, fmt.Errorf("%w, not %d", ErrNoTopPlace, place)
+	}
+	return SeasonTop{season: season, place: place}, nil
 }
 
 func (t SeasonTop) ID() ID { return ID(fmt.Sprintf("season_%d_top_%d", t.season, t.place)) }

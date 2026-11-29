@@ -197,12 +197,15 @@ import {
     BackfillDaysPlayedResponse,
     ForgiveMissedDayRequest,
     ForgiveMissedDayResponse,
+    GrantSeasonTopRequest,
+    GrantSeasonTopResponse,
     ReconcileLevelsRequest,
     ReconcileLevelsResponse,
     ReconcileTitlesRequest,
     ReconcileTitlesResponse,
 } from "./gen/grpc/progression/v1/admin_pb.ts"
 import {CountryTiles, Stats} from "./gen/grpc/progression/v1/progression_pb.ts"
+import {Title} from "./gen/grpc/progression/v1/title_pb.ts"
 import {
     AnswerNoteRequest,
     AnswerNoteResponse,
@@ -1230,6 +1233,14 @@ export class FakeProgression implements ProgressionAdmin {
     // No page calls it yet: the operator forgives a day through the connector.
     forgiveMissedDay(request: PartialMessage<ForgiveMissedDayRequest>): Promise<ForgiveMissedDayResponse> {
         return this.admin.answer("forgiveMissedDay", request, new ForgiveMissedDayResponse({forgivenDays: [request.day ?? ""]}))
+    }
+
+    // No page calls it yet: the operator gives a season's tops through the connector.
+    grantSeasonTop(request: PartialMessage<GrantSeasonTopRequest>): Promise<GrantSeasonTopResponse> {
+        const id = `season_${request.season ?? 0}_top_${request.place ?? 0}`
+        return this.admin.answer("grantSeasonTop", request, new GrantSeasonTopResponse({
+            title: new Title({id, name: `Season ${request.season ?? 0} Top ${request.place ?? 0}`}), granted: true,
+        }))
     }
 }
 

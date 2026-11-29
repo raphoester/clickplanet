@@ -363,6 +363,114 @@ export class ForgiveMissedDayResponse extends Message<ForgiveMissedDayResponse> 
 }
 
 /**
+ * @generated from message progression.v1.GrantSeasonTopRequest
+ */
+export class GrantSeasonTopRequest extends Message<GrantSeasonTopRequest> {
+  /**
+   * The season's number: 0 for season 0.
+   *
+   * @generated from field: uint32 season = 1;
+   */
+  season = 0;
+
+  /**
+   * The account's place on the season's board: 1, 2 or 3.
+   *
+   * @generated from field: uint32 place = 2;
+   */
+  place = 0;
+
+  /**
+   * @generated from field: string account_id = 3;
+   */
+  accountId = "";
+
+  /**
+   * Answers what would change, and writes nothing.
+   *
+   * @generated from field: bool dry_run = 4;
+   */
+  dryRun = false;
+
+  constructor(data?: PartialMessage<GrantSeasonTopRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.GrantSeasonTopRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "season", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "place", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantSeasonTopRequest {
+    return new GrantSeasonTopRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantSeasonTopRequest {
+    return new GrantSeasonTopRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantSeasonTopRequest {
+    return new GrantSeasonTopRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantSeasonTopRequest | PlainMessage<GrantSeasonTopRequest> | undefined, b: GrantSeasonTopRequest | PlainMessage<GrantSeasonTopRequest> | undefined): boolean {
+    return proto3.util.equals(GrantSeasonTopRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.GrantSeasonTopResponse
+ */
+export class GrantSeasonTopResponse extends Message<GrantSeasonTopResponse> {
+  /**
+   * The title, as the player's card shows it.
+   *
+   * @generated from field: progression.v1.Title title = 1;
+   */
+  title?: Title;
+
+  /**
+   * Whether the call gave it, or would: false when the account held it already.
+   *
+   * @generated from field: bool granted = 2;
+   */
+  granted = false;
+
+  constructor(data?: PartialMessage<GrantSeasonTopResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.GrantSeasonTopResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "title", kind: "message", T: Title },
+    { no: 2, name: "granted", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantSeasonTopResponse {
+    return new GrantSeasonTopResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantSeasonTopResponse {
+    return new GrantSeasonTopResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantSeasonTopResponse {
+    return new GrantSeasonTopResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantSeasonTopResponse | PlainMessage<GrantSeasonTopResponse> | undefined, b: GrantSeasonTopResponse | PlainMessage<GrantSeasonTopResponse> | undefined): boolean {
+    return proto3.util.equals(GrantSeasonTopResponse, a, b);
+  }
+}
+
+/**
  * @generated from message progression.v1.AdminGetProgressRequest
  */
 export class AdminGetProgressRequest extends Message<AdminGetProgressRequest> {
