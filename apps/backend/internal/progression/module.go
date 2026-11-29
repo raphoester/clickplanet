@@ -48,6 +48,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_progress_handler/progress_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_titles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_titles_handler/titles_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/grant_season_top_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/inprocess_level_scale"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/inprocess_title_catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/listen_for_events_handler"
@@ -85,6 +86,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/titles/usecases/award_titles_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/titles/usecases/award_titles_usecase/notifying_award_titles"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/titles/usecases/forget_titles_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/titles/usecases/grant_season_top_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/titles/usecases/grant_season_top_usecase/audit_grant_season_top"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/titles/usecases/reconcile_titles_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/titles/usecases/reconcile_titles_usecase/audit_reconcile_titles"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/usecases/listen_for_events_usecase"
@@ -240,6 +243,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		)),
 		ReconcileLevelsHandler: reconcile_levels_handler.New(audit_reconcile_levels.New(
 			reconcile_levels_usecase.New(statsStore, accounts, levelBook, clock), props.Logger,
+		)),
+		GrantSeasonTopHandler: grant_season_top_handler.New(audit_grant_season_top.New(
+			grant_season_top_usecase.New(accounts, titleStore, titleFeed, clock), props.Logger,
 		)),
 	}
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {

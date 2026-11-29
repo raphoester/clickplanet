@@ -234,8 +234,8 @@ and says what is in it. Read the doc before you change its area.
   operator's read, what ships together at the reveal, the steps after the deploy.
 - [Season titles](docs/season-titles.md) — each season's Gold, Silver, Bronze, Battle Top 1-3 and Veteran: who fought
   its Final Battle, where its flag placed and who took the most tiles there, read from scoring when the gamemaster tells
-  `SeasonEnded`; its Top 1-3, its best players, given by hand; one type per kind for every season (`SeasonTitles`), the
-  season read from the id; season 1, which ended with none.
+  `SeasonEnded`; its Top 1-3, its best players, given by hand with `GrantSeasonTop`; one type per kind for every season
+  (`SeasonTitles`), the season read from the id; season 1, which ended with none.
 - [Scoring](docs/scoring.md) — a points accountant: books, rounds and grants by the ids it is given, opened and closed
   by the gamemaster's calls (a round or book never opened answered missed, and kept so no open lands after), each round placed by its ranking: a battle on the countries that fought, by the tiles held and the tiles taken, a knock-out battle on the flags still standing first, then the last out first, a day on that rank plus its rank on the tiles held; no season, day, battle or clock; who a
   board may rank, kept from player's events.

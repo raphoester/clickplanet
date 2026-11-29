@@ -92,11 +92,11 @@ func (c Catalog) keepsake(id ID) bool {
 func (c Catalog) StandingOf(id ID) (Standing, bool) {
 	for _, title := range c.standalone {
 		if title.ID() == id {
-			return standingAlone(title), true
+			return StandingAlone(title), true
 		}
 	}
 	if title, _, ok := seasonTitleOf(id); ok {
-		return standingAlone(title), true
+		return StandingAlone(title), true
 	}
 	for _, track := range c.tracks {
 		for i, rank := range track.Ranks() {
@@ -112,7 +112,7 @@ func (c Catalog) Shown(held IDs) []Standing {
 	var shown []Standing
 	for _, title := range c.standaloneOf(seasonsOf(held)) {
 		if slices.Contains(held, title.ID()) {
-			shown = append(shown, standingAlone(title))
+			shown = append(shown, StandingAlone(title))
 		}
 	}
 	for _, track := range c.tracks {
@@ -171,7 +171,7 @@ func (c Catalog) Progress(career Career, held IDs) []TrackProgress {
 	return progress
 }
 
-func standingAlone(title Standalone) Standing {
+func StandingAlone(title Standalone) Standing {
 	return Standing{title: title, feat: title.Feat()}
 }
 
