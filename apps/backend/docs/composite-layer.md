@@ -132,7 +132,7 @@ The proto sits beside the public one in the module's package (`proto/auth/v1/int
 - **So a handler sometimes runs twice, and must be safe to.** The bus does not dedupe: no event id, no inbox table. **The domain models the uncertainty**: a fact that may come twice carries the identity of what happened, and the receiver's own state remembers what it applied. See [Idempotent receivers](#idempotent-receivers).
 - **A publish Redis does not take is lost, and counted** (`events_unpublished_total{event}`). A fact whose loss would leave two modules disagreeing for good goes through an outbox instead — see [What may not be lost](#what-may-not-be-lost-the-outbox).
 - **No two modules are linked both ways.** A module depends on another when its code speaks the other's proto package: it calls it, hears its events or sends it commands; `cmd/api/modules_test.go` refuses a cycle (see [Bounded contexts](bounded-contexts.md)). `chat` asks `player` who posts, so `player` is upstream of `chat`; `chat` publishes `MessageSent`, which `progression` hears, so `chat` is upstream of `progression`. Until 2026-11-04 `player` heard `MessageSent` itself, and the two were linked both ways: that and two cycles like it are why progression left player (see [Progression](progression.md#why-a-module-of-its-own)). The context where a thing happens publishes it in its own language, and the listener translates it at its edge (`message_sent_subscriber`), as it does `TilesTaken`. A downstream module never calls its upstream to report a fact instead.
-- **A downstream module that must make its upstream act calls it, in the upstream's language**, from a row of its own kept until the call is answered. See [Asking another module to change something: a call](#asking-another-module-to-change-something-a-call). The upstream never names it. The antibot, downstream of planet, still sends planet `RefuseCaller` and `AdmitCaller` as commands through its outbox (`bans/outbox_planet_enforcer`), from before that rule.
+- **A downstream module that must make its upstream act calls it, in the upstream's language**, from its own subscriber to its own fact. See [Asking another module to change something: a call](#asking-another-module-to-change-something-a-call). The upstream never names it. The antibot, downstream of planet, still sends planet `RefuseCaller` and `AdmitCaller` as commands through its outbox (`bans/outbox_planet_enforcer`), from before that rule.
 
 **Each module builds its own connection, as it builds its own pool.** `cpbootstrap` knows nothing of Redis. The reusable parts live in `shared/cpredis`, and a module's `Config` declares a `redis` block (`cpredis.Config`). Every module's block names the same Redis — `TestEveryModuleOfProductionTalksToTheSameRedis` pins it for the production file. Right after its migrations, a module calls `cpredis.New(config.Redis, props.Metrics)` then `ConnectCtx`, which pings: a module that cannot reach Redis refuses the boot.
 
@@ -284,32 +284,36 @@ Not in an outbox, because a loss is harmless or the next event repairs it: `Sign
 ### Asking another module to change something: a call
 
 **A module that needs another to change its own state calls it: an RPC on the receiver's `InternalService`, in the
-receiver's words, made from a row the caller keeps until the call is answered** (the owner, 2026-11-29). It never
-records the receiver's message in its own outbox for a relay to send. That was a call dressed as a fact: a payload of
-another module's kept in the sender's tables, an event stream that is really a request, and more places for the answer
-to be lost (the relay, the stream, the subscriber that buries a message after 8 tries). The gamemaster made the same move
-on 2026-11-11 for the same reason (see [The gamemaster's calls](#the-gamemasters-calls)), and the bonuses module pays
-through planet's `InternalService/GrantCharges` (see [The bonuses](bonuses.md)).
+receiver's words, made by the caller's own subscriber to the caller's own fact** (the owner, 2026-11-29). The use case
+records what it decided as a fact in its own words, through its outbox, in the transaction that decided it: the shop
+records `shop.v1.PaymentReceived`, not `flags.v1.GrantTime`. The caller's own subscriber hears that fact, calls the
+receiver with the fact's idempotency key, and acks the fact only once the call answers. No module records another
+module's message in its outbox for a relay to send. That was a call dressed as a fact: a payload of another module's
+kept in the sender's tables, and a stream that is really a request. The gamemaster moved to calls on 2026-11-11 for the
+same reason (see [The gamemaster's calls](#the-gamemasters-calls)), and the bonuses module pays through planet's
+`InternalService/GrantCharges` (see [The bonuses](bonuses.md)).
 
-- **The caller keeps what it owes in its own words, in the transaction that decided it.** It writes a row of its own
-  concept (a payment whose time is not granted yet), not the receiver's message. A runner reads those rows, calls until
-  each one is answered, and keeps the answer in its own postgres right after the call, as the gamemaster's reconciler
-  does ([The gamemaster as a reconciler](gamemaster-reconciler.md)). A crash between the decision and the call loses
-  nothing: the row is still there.
-- **Each call carries an idempotency key the caller draws, one per change asked.** One per payment, not per order: each
-  renewal of one order is its own change. The receiver keeps the outcome under that key, in the transaction of the
-  change, and a call made again answers the same outcome, a refusal included, never a bare "done already". So a call
-  answered, then lost before the caller kept the answer, is safe to make again.
-- **A refusal for good is `FailedPrecondition` or `InvalidArgument`**, which the caller keeps as an answer. Any other
-  error is no answer, and the call is made again.
+- **The outbox and the pending fact are the caller's to-do list.** The subscriber keeps nothing of its own. A fact whose
+  call failed is not acked: it stays pending and is handled again, 2 s later, then doubling. A crash between the
+  decision and the call, or between the call and the ack, loses nothing.
+- **Pending lasts 8 deliveries** (`redis.maxDeliveries`, about four minutes). Then the fact is buried in `events:dead`
+  with its subscriber, the next one is read, and `events_dead_total` counts it. The facts behind a failing one wait
+  until then, in order.
+- **Each call carries an idempotency key, one per change asked**, named in the fact. One per payment, not per order:
+  each renewal of one order is its own change. The receiver keeps the outcome under that key, in the transaction of the
+  change, and a call made again answers the same outcome, a refusal included, never a bare "done already". A call
+  answered, then lost before the ack, is safe to make again.
+- **A refusal for good is `FailedPrecondition` or `InvalidArgument`: the subscriber acts on it, then acks.** Any other
+  error is no answer: no ack, handled again. Since a refusal answers the same when asked again, a crash between the
+  refusal and what the caller does about it is safe, provided that action is safe to do twice too (the shop's refund
+  carries Stripe's idempotency key).
 - **The answer says what happened in the receiver, never what the caller should do.** The caller decides what it means
-  for it: a grant refused is the shop's to refund. The receiver still tells its facts in its own words, through its
-  outbox, for whoever listens, the caller included, and shapes none of them for one caller.
-- **Order is the caller's.** When two calls about one thing must land in order, the second waits for the first's answer.
+  for it: a grant refused is the shop's to refund. The receiver still tells its own facts, through its own outbox, for
+  whoever listens, and shapes none of them for one caller.
+- **Two facts of the caller are two streams, with no order between them.** The receiver takes their calls in either
+  order: a take-back before its grant leaves the grant granting nothing.
 - **The dependency runs one way, as for a read**: the caller speaks the receiver's language, and the receiver never names
   the caller (see [No two modules are linked both ways](#telling-other-modules-what-happened)).
-- **It costs no availability here.** Every module runs in one process and calls over loopback: a receiver that is down
-  is a server that is down, and Redis held nothing the caller's own row does not.
 - **An exception needs its reason written in this section.** There is none yet.
 
 **The commands on Redis came before this rule.** Each stays until its sender or its receiver is next changed, and moves

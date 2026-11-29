@@ -33,7 +33,7 @@ change. That is the default; strong atomicity needs a reason.
   [Placements](placements.md)).
 - **What follows by an event**: a history or a ledger beside the change, a projection or a count, another concept of
   the same module, and always another module's state. Another module changes when it hears the fact, or when the
-  caller calls it from a row kept in this transaction (see [Asking another module to change
+  caller's own subscriber hears it and calls that module (see [Asking another module to change
   something](composite-layer.md#asking-another-module-to-change-something-a-call)). Ask: if this write lands a second
   later, or after a retry, does anybody see something wrong that matters? If not, it is not in the transaction.
 - **Why**: a transaction holds a connection and its locks for as long as it runs, and it couples what it holds. A
