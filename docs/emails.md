@@ -1,6 +1,7 @@
 # Marketing emails
 
-**Designed 2026-11-28 to 2026-11-30, with the owner. Nothing is built yet.** The game mails a player to bring them back
+**Designed 2026-11-28 to 2026-11-30, with the owner. Slice 2, the consent, is built (2026-11-30); no mail is sent
+yet.** The game mails a player to bring them back
 to something they started, beginning with a flag approved and never paid for. Every marketing mail goes out through the
 promo module, from scenarios the operator edits as data. The players' "no" is promo's own. Every mail the game sends,
 the sign-in code too, wears one letterhead in the game's colours. Each slice below turns its part of this doc into "how
@@ -229,11 +230,17 @@ Each is one PR, on its own branch, in this order; each passing its app's checks 
    "Another flag took this name." with a way to send it under another name, a new submission beside the others.
 1. **The letterhead** (`shared/cpmail`, auth, support). **Not built.** The shell, its two bodies, the wordmark's image;
    the sign-in code and support's answers and letters moved onto it.
-2. **Consent** (promo, the page, Caddy). **Not built.** `promo.optouts` and `promo.keys`; the public
+2. **Consent** (promo, the page, Caddy). **Built 2026-11-30.** `promo.optouts` and `promo.keys`; the public
    `promo.v1.EmailService` (`GetEmails`, `SetEmails`, `StopEmails`, `ResumeEmails`); `POST /promo/unsubscribe` on the
-   public listener; player's three facts heard; promo depends on player. The page: the box at sign-in, the switch,
-   `/emails`.
-3. **The engine and a flag waiting** (flags, the shop, promo, the page, `deploy/`). **Not built.** Flags'
+   public listener (a plain handler there, `props.HTTP`, new in cpbootstrap); player's three facts heard
+   (`promo.departures`); promo depends on player. The page: the box at sign-in, the switch, `/emails`. How it works:
+   the backend's [Promo](../apps/backend/docs/promo.md#the-marketing-emails-consent), the frontend's
+   [Sign-in](../apps/frontend/docs/sign-in.md#the-marketing-emails) and [Pages and
+   routes](../apps/frontend/docs/routes.md). **Left to slice 3**: drawing a key (the first mail that needs one), and the
+   accounts asked deleted before this deploy, which promo did not hear leaving: player tells them again, or promo asks
+   player at the send, before any mail goes.
+3. **The engine and a flag waiting** (flags, the shop, promo, the page, `deploy/`). **Not built.** The key drawn the
+   first time a mail needs it; the accounts leaving before slice 2's deploy told to promo or asked at the send; flags'
    `ListUnpaidSubmissions`; the shop's `InternalService/GetSale` and the pinned rule's change; promo's audiences,
    scenarios, sequences, mailings, bounces, the round and the cap, the admin calls, `MailClicked`, the seeded scenario
    and `promo.emails` in the configuration; the page's `?submission=&m=`.

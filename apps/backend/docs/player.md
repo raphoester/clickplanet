@@ -339,10 +339,10 @@ event goes through player's outbox (relay `player-outbox`; `outbox_event` gained
 disagreeing with player for good (see [What may not be lost](composite-layer.md#what-may-not-be-lost-the-outbox)).
 **Who hears them**: `PlayerCreated`, the offers (the sign-in refill; planet until 2026-11-11), progression (a nameplate) and scoring (a player it
 may rank); `PlayerSignedIn`, missions (what a guest finished that day is paid); `PlayerNamed`, alerts (the Discord
-member's nickname) and clips (the name judged for the videos); `PlayerLeaving` and `PlayerReturned`, progression, scoring (a player it ranks no more, then again)
-and alerts (a nickname taken off and given back);
+member's nickname) and clips (the name judged for the videos); `PlayerLeaving` and `PlayerReturned`, progression, scoring (a player it ranks no more, then again),
+alerts (a nickname taken off and given back) and promo (an account that gets no marketing mail, then does again);
 `PlayerForgotten`, every module that keeps something of an account: progression, planet, chat, scoring, support,
-missions, alerts and clips, and player itself (the past names); `NameLeft`, player alone (the past names). `GetAccounts` is asked by progression and missions. Since 2026-11-04 no game module but
+missions, alerts, clips and promo, and player itself (the past names); `NameLeft`, player alone (the past names). `GetAccounts` is asked by progression and missions. Since 2026-11-04 no game module but
 alerts hears or asks auth, which needs it for a Discord join's token (see [Discord pings](alerts.md)). The connector
 (`mcp`) asks it too, for a bearer token's operator (`GetTokenOperator`):
 `TestOnlyPlayerAlertsAndTheConnectorSpeakAuthsLanguage` pins it.

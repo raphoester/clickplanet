@@ -269,7 +269,9 @@ and says what is in it. Read the doc before you change its area.
   plays and the battle's points at each read (`GetTeaser`); the set and times from the gamemaster (`GetBattle`), the
   values from planet, the boxes, the bonuses and the quizzes (`GetRuleSet`), the points from scoring (`GetRankPoints`); the battles to come with their cards
   (`ListTeasers`, from the gamemaster's `GetTimeline`); each battle's teaser posted on TikTok and YouTube through
-  publishing (`ListDueTeasers`, `PostTeaser`).
+  publishing (`ListDueTeasers`, `PostTeaser`); the marketing emails' consent: each signed-in account's no (`optouts`, no
+  row means in), the Unsubscribe link's key (`keys`), `EmailService` (`GetEmails`, `SetEmails`, `StopEmails`,
+  `ResumeEmails`), the one-click `POST /promo/unsubscribe` on the public listener, player's departures heard.
 - [Publishing](docs/publishing.md) — the game's posts on its own TikTok and YouTube through Zernio: the calendar every
   job keeps (an hour apart, 3 a trailing day on TikTok from 14:00 to 20:00 UTC, 12 on YouTube from 07:00 to 23:00), a
   post scheduled ahead held as a reservation, the upload link that keeps every video off the server, `PlanPost` (with
