@@ -324,7 +324,7 @@ readers told an arena's events apart by time, after its open and before the seco
   fighting is in none of the replay, and the 3 hours before its end are the world's takes from before it.
 
 **What counts takes sees the arena's**, as the world's: scoring's round numbers (`GetRound`, Battle Top 1-3, the
-chat's podium) and season standings, progression's `tiles_taken`, streaks, fortifies and fronts, the Hall of Fame's
+chat's podium) and season standings, progression's `tiles_taken`, streaks, fortifies and takes by country, the Hall of Fame's
 totals (`GetLedgerTotals`), `TopPlayers` and `FindPlayers`' takes, the antibot and the alerts' attack pings. Missions
 count none: a fact counts only inside a day, and a battle is no day.
 

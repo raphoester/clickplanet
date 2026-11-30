@@ -113,11 +113,11 @@ type InternalServiceClient interface {
 	CloseArena(context.Context, *connect.Request[v1.CloseArenaRequest]) (*connect.Response[v1.CloseArenaResponse], error)
 	// AdminService/GetLedger, for the clips module's cast and the vandal squad's patrols: who took which tile.
 	GetLedger(context.Context, *connect.Request[v1.GetLedgerRequest]) (*connect.Response[v1.GetLedgerResponse], error)
-	// Each account's takes before a position, from the postgres ledger, for progression's backfill of the fronts: every
-	// take as TilesTaken tells it, a forgotten one too, by the flag that took it and the flag it took it from, and each
-	// event a revert forgot, as TakesForgotten tells it. An account with no before is read up to the ledger's end, which
-	// the answer names. An account with no take is left out. InvalidArgument for a bad id, or for more than 500 asked at
-	// once.
+	// Each account's takes before a position, from the postgres ledger, for progression's backfill of its takes by
+	// country: every take as TilesTaken tells it, a forgotten one too, by the flag that took it and the flag it took it
+	// from, and each event a revert forgot, as TakesForgotten tells it. An account with no before is read up to the
+	// ledger's end, which the answer names. An account with no take is left out. InvalidArgument for a bad id, or for more
+	// than 500 asked at once.
 	GetAccountTakes(context.Context, *connect.Request[v1.GetAccountTakesRequest]) (*connect.Response[v1.GetAccountTakesResponse], error)
 	// The UTC days each account asked took at least one tile on, from the postgres ledger: a take, or a spread or an
 	// enclose that took a tile, as TilesTaken tells them; a reverted take still counts. For progression's backfill of the
@@ -429,11 +429,11 @@ type InternalServiceHandler interface {
 	CloseArena(context.Context, *connect.Request[v1.CloseArenaRequest]) (*connect.Response[v1.CloseArenaResponse], error)
 	// AdminService/GetLedger, for the clips module's cast and the vandal squad's patrols: who took which tile.
 	GetLedger(context.Context, *connect.Request[v1.GetLedgerRequest]) (*connect.Response[v1.GetLedgerResponse], error)
-	// Each account's takes before a position, from the postgres ledger, for progression's backfill of the fronts: every
-	// take as TilesTaken tells it, a forgotten one too, by the flag that took it and the flag it took it from, and each
-	// event a revert forgot, as TakesForgotten tells it. An account with no before is read up to the ledger's end, which
-	// the answer names. An account with no take is left out. InvalidArgument for a bad id, or for more than 500 asked at
-	// once.
+	// Each account's takes before a position, from the postgres ledger, for progression's backfill of its takes by
+	// country: every take as TilesTaken tells it, a forgotten one too, by the flag that took it and the flag it took it
+	// from, and each event a revert forgot, as TakesForgotten tells it. An account with no before is read up to the
+	// ledger's end, which the answer names. An account with no take is left out. InvalidArgument for a bad id, or for more
+	// than 500 asked at once.
 	GetAccountTakes(context.Context, *connect.Request[v1.GetAccountTakesRequest]) (*connect.Response[v1.GetAccountTakesResponse], error)
 	// The UTC days each account asked took at least one tile on, from the postgres ledger: a take, or a spread or an
 	// enclose that took a tile, as TilesTaken tells them; a reverted take still counts. For progression's backfill of the

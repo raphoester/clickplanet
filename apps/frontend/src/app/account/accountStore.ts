@@ -10,7 +10,7 @@ import {
     SignInOutcome,
 } from "../../backends/account.ts"
 import {NameColor, PlayerBackend, PlayerFailure, playerFailureOf, RenameTooSoonError} from "../../backends/player.ts"
-import {Fronts, PlayerTitle, ProgressionBackend, TitleDashboard} from "../../backends/progression.ts"
+import {TakesByCountry, PlayerTitle, ProgressionBackend, TitleDashboard} from "../../backends/progression.ts"
 import {SessionProvider} from "../../backends/session.ts"
 import {useBadges} from "../badges/badgesStore.ts"
 
@@ -85,7 +85,7 @@ export class AccountStore {
         return worn
     }
 
-    public fronts = (): Promise<Fronts> => this.progression.fronts()
+    public takesByCountry = (): Promise<TakesByCountry> => this.progression.takesByCountry()
 
     public subscribe = (listener: () => void): (() => void) => {
         this.listeners.add(listener)

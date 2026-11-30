@@ -208,7 +208,7 @@ func (x *BackfillDaysPlayedResponse) GetChanged() uint32 {
 	return 0
 }
 
-type BackfillFrontsRequest struct {
+type BackfillTakesByCountryRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Counts the accounts it would fill, reads no ledger and writes nothing.
 	DryRun        bool `protobuf:"varint,1,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
@@ -216,20 +216,20 @@ type BackfillFrontsRequest struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *BackfillFrontsRequest) Reset() {
-	*x = BackfillFrontsRequest{}
+func (x *BackfillTakesByCountryRequest) Reset() {
+	*x = BackfillTakesByCountryRequest{}
 	mi := &file_progression_v1_admin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *BackfillFrontsRequest) String() string {
+func (x *BackfillTakesByCountryRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*BackfillFrontsRequest) ProtoMessage() {}
+func (*BackfillTakesByCountryRequest) ProtoMessage() {}
 
-func (x *BackfillFrontsRequest) ProtoReflect() protoreflect.Message {
+func (x *BackfillTakesByCountryRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_progression_v1_admin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -241,23 +241,23 @@ func (x *BackfillFrontsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use BackfillFrontsRequest.ProtoReflect.Descriptor instead.
-func (*BackfillFrontsRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use BackfillTakesByCountryRequest.ProtoReflect.Descriptor instead.
+func (*BackfillTakesByCountryRequest) Descriptor() ([]byte, []int) {
 	return file_progression_v1_admin_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *BackfillFrontsRequest) GetDryRun() bool {
+func (x *BackfillTakesByCountryRequest) GetDryRun() bool {
 	if x != nil {
 		return x.DryRun
 	}
 	return false
 }
 
-type BackfillFrontsResponse struct {
+type BackfillTakesByCountryResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The accounts with stats, every one read.
 	Accounts uint32 `protobuf:"varint,1,opt,name=accounts,proto3" json:"accounts,omitempty"`
-	// The accounts whose fronts the ledger filled, or would.
+	// The accounts whose takes the ledger filled, or would.
 	Filled uint32 `protobuf:"varint,2,opt,name=filled,proto3" json:"filled,omitempty"`
 	// The accounts that took a tile below their bound while their page was read: run it again.
 	Skipped       uint32 `protobuf:"varint,3,opt,name=skipped,proto3" json:"skipped,omitempty"`
@@ -265,20 +265,20 @@ type BackfillFrontsResponse struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *BackfillFrontsResponse) Reset() {
-	*x = BackfillFrontsResponse{}
+func (x *BackfillTakesByCountryResponse) Reset() {
+	*x = BackfillTakesByCountryResponse{}
 	mi := &file_progression_v1_admin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *BackfillFrontsResponse) String() string {
+func (x *BackfillTakesByCountryResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*BackfillFrontsResponse) ProtoMessage() {}
+func (*BackfillTakesByCountryResponse) ProtoMessage() {}
 
-func (x *BackfillFrontsResponse) ProtoReflect() protoreflect.Message {
+func (x *BackfillTakesByCountryResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_progression_v1_admin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -290,26 +290,26 @@ func (x *BackfillFrontsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use BackfillFrontsResponse.ProtoReflect.Descriptor instead.
-func (*BackfillFrontsResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use BackfillTakesByCountryResponse.ProtoReflect.Descriptor instead.
+func (*BackfillTakesByCountryResponse) Descriptor() ([]byte, []int) {
 	return file_progression_v1_admin_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *BackfillFrontsResponse) GetAccounts() uint32 {
+func (x *BackfillTakesByCountryResponse) GetAccounts() uint32 {
 	if x != nil {
 		return x.Accounts
 	}
 	return 0
 }
 
-func (x *BackfillFrontsResponse) GetFilled() uint32 {
+func (x *BackfillTakesByCountryResponse) GetFilled() uint32 {
 	if x != nil {
 		return x.Filled
 	}
 	return 0
 }
 
-func (x *BackfillFrontsResponse) GetSkipped() uint32 {
+func (x *BackfillTakesByCountryResponse) GetSkipped() uint32 {
 	if x != nil {
 		return x.Skipped
 	}
@@ -1006,10 +1006,10 @@ const file_progression_v1_admin_proto_rawDesc = "" +
 	"\adry_run\x18\x01 \x01(\bR\x06dryRun\"R\n" +
 	"\x1aBackfillDaysPlayedResponse\x12\x1a\n" +
 	"\baccounts\x18\x01 \x01(\rR\baccounts\x12\x18\n" +
-	"\achanged\x18\x02 \x01(\rR\achanged\"0\n" +
-	"\x15BackfillFrontsRequest\x12\x17\n" +
-	"\adry_run\x18\x01 \x01(\bR\x06dryRun\"f\n" +
-	"\x16BackfillFrontsResponse\x12\x1a\n" +
+	"\achanged\x18\x02 \x01(\rR\achanged\"8\n" +
+	"\x1dBackfillTakesByCountryRequest\x12\x17\n" +
+	"\adry_run\x18\x01 \x01(\bR\x06dryRun\"n\n" +
+	"\x1eBackfillTakesByCountryResponse\x12\x1a\n" +
 	"\baccounts\x18\x01 \x01(\rR\baccounts\x12\x16\n" +
 	"\x06filled\x18\x02 \x01(\rR\x06filled\x12\x18\n" +
 	"\askipped\x18\x03 \x01(\rR\askipped\"1\n" +
@@ -1067,11 +1067,11 @@ const file_progression_v1_admin_proto_rawDesc = "" +
 	"\fMissionTally\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
 	"\x04done\x18\x02 \x01(\x04R\x04done\x12\x14\n" +
-	"\x05goals\x18\x03 \x01(\x04R\x05goals2\xd3\x05\n" +
+	"\x05goals\x18\x03 \x01(\x04R\x05goals2\xeb\x05\n" +
 	"\fAdminService\x12b\n" +
 	"\x0fReconcileTitles\x12&.progression.v1.ReconcileTitlesRequest\x1a'.progression.v1.ReconcileTitlesResponse\x12k\n" +
-	"\x12BackfillDaysPlayed\x12).progression.v1.BackfillDaysPlayedRequest\x1a*.progression.v1.BackfillDaysPlayedResponse\x12_\n" +
-	"\x0eBackfillFronts\x12%.progression.v1.BackfillFrontsRequest\x1a&.progression.v1.BackfillFrontsResponse\x12b\n" +
+	"\x12BackfillDaysPlayed\x12).progression.v1.BackfillDaysPlayedRequest\x1a*.progression.v1.BackfillDaysPlayedResponse\x12w\n" +
+	"\x16BackfillTakesByCountry\x12-.progression.v1.BackfillTakesByCountryRequest\x1a..progression.v1.BackfillTakesByCountryResponse\x12b\n" +
 	"\x0fReconcileLevels\x12&.progression.v1.ReconcileLevelsRequest\x1a'.progression.v1.ReconcileLevelsResponse\x12e\n" +
 	"\x10ForgiveMissedDay\x12'.progression.v1.ForgiveMissedDayRequest\x1a(.progression.v1.ForgiveMissedDayResponse\x12_\n" +
 	"\x0eGrantSeasonTop\x12%.progression.v1.GrantSeasonTopRequest\x1a&.progression.v1.GrantSeasonTopResponse\x12e\n" +
@@ -1093,25 +1093,25 @@ func file_progression_v1_admin_proto_rawDescGZIP() []byte {
 
 var file_progression_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_progression_v1_admin_proto_goTypes = []any{
-	(*ReconcileTitlesRequest)(nil),     // 0: progression.v1.ReconcileTitlesRequest
-	(*ReconcileTitlesResponse)(nil),    // 1: progression.v1.ReconcileTitlesResponse
-	(*BackfillDaysPlayedRequest)(nil),  // 2: progression.v1.BackfillDaysPlayedRequest
-	(*BackfillDaysPlayedResponse)(nil), // 3: progression.v1.BackfillDaysPlayedResponse
-	(*BackfillFrontsRequest)(nil),      // 4: progression.v1.BackfillFrontsRequest
-	(*BackfillFrontsResponse)(nil),     // 5: progression.v1.BackfillFrontsResponse
-	(*ReconcileLevelsRequest)(nil),     // 6: progression.v1.ReconcileLevelsRequest
-	(*ReconcileLevelsResponse)(nil),    // 7: progression.v1.ReconcileLevelsResponse
-	(*ForgiveMissedDayRequest)(nil),    // 8: progression.v1.ForgiveMissedDayRequest
-	(*ForgiveMissedDayResponse)(nil),   // 9: progression.v1.ForgiveMissedDayResponse
-	(*GrantSeasonTopRequest)(nil),      // 10: progression.v1.GrantSeasonTopRequest
-	(*GrantSeasonTopResponse)(nil),     // 11: progression.v1.GrantSeasonTopResponse
-	(*AdminGetProgressRequest)(nil),    // 12: progression.v1.AdminGetProgressRequest
-	(*AdminGetProgressResponse)(nil),   // 13: progression.v1.AdminGetProgressResponse
-	(*XpBreakdown)(nil),                // 14: progression.v1.XpBreakdown
-	(*MissionTally)(nil),               // 15: progression.v1.MissionTally
-	(*Stats)(nil),                      // 16: progression.v1.Stats
-	(*Title)(nil),                      // 17: progression.v1.Title
-	(*CountryTiles)(nil),               // 18: progression.v1.CountryTiles
+	(*ReconcileTitlesRequest)(nil),         // 0: progression.v1.ReconcileTitlesRequest
+	(*ReconcileTitlesResponse)(nil),        // 1: progression.v1.ReconcileTitlesResponse
+	(*BackfillDaysPlayedRequest)(nil),      // 2: progression.v1.BackfillDaysPlayedRequest
+	(*BackfillDaysPlayedResponse)(nil),     // 3: progression.v1.BackfillDaysPlayedResponse
+	(*BackfillTakesByCountryRequest)(nil),  // 4: progression.v1.BackfillTakesByCountryRequest
+	(*BackfillTakesByCountryResponse)(nil), // 5: progression.v1.BackfillTakesByCountryResponse
+	(*ReconcileLevelsRequest)(nil),         // 6: progression.v1.ReconcileLevelsRequest
+	(*ReconcileLevelsResponse)(nil),        // 7: progression.v1.ReconcileLevelsResponse
+	(*ForgiveMissedDayRequest)(nil),        // 8: progression.v1.ForgiveMissedDayRequest
+	(*ForgiveMissedDayResponse)(nil),       // 9: progression.v1.ForgiveMissedDayResponse
+	(*GrantSeasonTopRequest)(nil),          // 10: progression.v1.GrantSeasonTopRequest
+	(*GrantSeasonTopResponse)(nil),         // 11: progression.v1.GrantSeasonTopResponse
+	(*AdminGetProgressRequest)(nil),        // 12: progression.v1.AdminGetProgressRequest
+	(*AdminGetProgressResponse)(nil),       // 13: progression.v1.AdminGetProgressResponse
+	(*XpBreakdown)(nil),                    // 14: progression.v1.XpBreakdown
+	(*MissionTally)(nil),                   // 15: progression.v1.MissionTally
+	(*Stats)(nil),                          // 16: progression.v1.Stats
+	(*Title)(nil),                          // 17: progression.v1.Title
+	(*CountryTiles)(nil),                   // 18: progression.v1.CountryTiles
 }
 var file_progression_v1_admin_proto_depIdxs = []int32{
 	16, // 0: progression.v1.ForgiveMissedDayResponse.before:type_name -> progression.v1.Stats
@@ -1126,14 +1126,14 @@ var file_progression_v1_admin_proto_depIdxs = []int32{
 	15, // 9: progression.v1.AdminGetProgressResponse.missions_by_kind:type_name -> progression.v1.MissionTally
 	0,  // 10: progression.v1.AdminService.ReconcileTitles:input_type -> progression.v1.ReconcileTitlesRequest
 	2,  // 11: progression.v1.AdminService.BackfillDaysPlayed:input_type -> progression.v1.BackfillDaysPlayedRequest
-	4,  // 12: progression.v1.AdminService.BackfillFronts:input_type -> progression.v1.BackfillFrontsRequest
+	4,  // 12: progression.v1.AdminService.BackfillTakesByCountry:input_type -> progression.v1.BackfillTakesByCountryRequest
 	6,  // 13: progression.v1.AdminService.ReconcileLevels:input_type -> progression.v1.ReconcileLevelsRequest
 	8,  // 14: progression.v1.AdminService.ForgiveMissedDay:input_type -> progression.v1.ForgiveMissedDayRequest
 	10, // 15: progression.v1.AdminService.GrantSeasonTop:input_type -> progression.v1.GrantSeasonTopRequest
 	12, // 16: progression.v1.AdminService.GetProgress:input_type -> progression.v1.AdminGetProgressRequest
 	1,  // 17: progression.v1.AdminService.ReconcileTitles:output_type -> progression.v1.ReconcileTitlesResponse
 	3,  // 18: progression.v1.AdminService.BackfillDaysPlayed:output_type -> progression.v1.BackfillDaysPlayedResponse
-	5,  // 19: progression.v1.AdminService.BackfillFronts:output_type -> progression.v1.BackfillFrontsResponse
+	5,  // 19: progression.v1.AdminService.BackfillTakesByCountry:output_type -> progression.v1.BackfillTakesByCountryResponse
 	7,  // 20: progression.v1.AdminService.ReconcileLevels:output_type -> progression.v1.ReconcileLevelsResponse
 	9,  // 21: progression.v1.AdminService.ForgiveMissedDay:output_type -> progression.v1.ForgiveMissedDayResponse
 	11, // 22: progression.v1.AdminService.GrantSeasonTop:output_type -> progression.v1.GrantSeasonTopResponse

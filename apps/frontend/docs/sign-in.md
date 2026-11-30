@@ -230,7 +230,7 @@ and its next sign-in brings it back as `"restored"`.
 sign-in there. `signIn("Nova")` on the console links it as a finished sign-in would (`completeSignIn`, with the
 name as the code), and from a guest the fake grants the refill a second later: your profile, the username, the color and the clips
 switch, and Sign out in the panel undoes it. The signed-in player has a made-up career (`FakePresenceBackend`'s
-`ownDashboard` and `ownFronts`, handed to `FakeAccountBackend`): its stats, titles, tracks and fronts, so the profile
+`ownDashboard` and `ownTakesByCountry`, handed to `FakeAccountBackend`): its stats, titles, tracks and countries, so the profile
 is not empty. To try the flow locally, run the backend with `auth.enabled`,
 `auth.turnstile.enabled: false`, `auth.signIn.enabled` and any Google
 `clientId`, and the dev server with Turnstile's always-passing test sitekey:

@@ -11,8 +11,8 @@ import {countOf} from "../support/labels.ts"
 import {Call} from "../useCall.ts"
 import {Profile} from "./actions.ts"
 
-// The fronts past these fold behind "All": a player who clicked everywhere plays for a hundred countries.
-const SHOWN_FRONTS = 5
+// The countries past these fold behind "All": a player who clicked everywhere plays for a hundred countries.
+const SHOWN_COUNTRIES = 5
 
 // The former names past these fold behind "All", the newest shown.
 const SHOWN_FORMER_NAMES = 5
@@ -58,8 +58,8 @@ function Facts({profile: {identity, progress}}: {profile: Profile}) {
             <Fact label="Streak">{countOf(streak, "day")} now, best {countOf(best, "day")}</Fact>
             <Fact label="Messages">{String(progress.messagesSent)}</Fact>
             <Fact label="Titles">{titlesLine(progress)}</Fact>
-            <Fact label="Plays for"><Fronts countries={progress.playsFor}/></Fact>
-            <Fact label="Plays against"><Fronts countries={progress.playsAgainst}/></Fact>
+            <Fact label="Plays for"><Countries countries={progress.playsFor}/></Fact>
+            <Fact label="Plays against"><Countries countries={progress.playsAgainst}/></Fact>
         </dl>
     )
 }
@@ -115,20 +115,20 @@ function colorLabel(color: NameColor): string {
     return word.charAt(0).toUpperCase() + word.slice(1)
 }
 
-function Fronts({countries}: {countries: CountryTiles[]}) {
+function Countries({countries}: {countries: CountryTiles[]}) {
     const [all, setAll] = useState(false)
     if (countries.length === 0) return <span className="muted">nobody</span>
 
-    const shown = all ? countries : countries.slice(0, SHOWN_FRONTS)
+    const shown = all ? countries : countries.slice(0, SHOWN_COUNTRIES)
     return (
-        <span className="fronts">
+        <span className="played-countries">
             {shown.map(country => (
-                <span key={country.countryId} className="front">
+                <span key={country.countryId} className="played-country">
                     <Country id={country.countryId}/>
                     <span className="muted">{String(country.tiles)}</span>
                 </span>
             ))}
-            {countries.length > SHOWN_FRONTS && (
+            {countries.length > SHOWN_COUNTRIES && (
                 <button type="button" className="button-small" onClick={() => setAll(!all)}>
                     {all ? "Fewer" : `All ${countries.length}`}
                 </button>

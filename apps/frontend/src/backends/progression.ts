@@ -23,7 +23,7 @@ export type TitleDashboard = {
     tracks: TitleTrack[]
 }
 
-export type Fronts = {
+export type TakesByCountry = {
     playsFor: CountryTiles[]
     playsAgainst: CountryTiles[]
 }
@@ -73,7 +73,7 @@ export interface ProgressionBackend {
 
     wearTitle(id: string): Promise<PlayerTitle | undefined>
 
-    fronts(): Promise<Fronts>
+    takesByCountry(): Promise<TakesByCountry>
 }
 
 // The level kept, on its bar: the XP can pass nextLevelXp until the raise lands.
@@ -91,7 +91,7 @@ export type Progress = {
     titles: PlayerTitle[]
     wornTitle?: PlayerTitle
     level?: PlayerLevel
-} & Fronts
+} & TakesByCountry
 
 export const NO_PROGRESS: Progress = {
     tilesTaken: 0, streakCurrent: 0, streakBest: 0, titles: [], playsFor: [], playsAgainst: [],

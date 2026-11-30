@@ -2,7 +2,7 @@
 
 **Who an account is to the other players: the name it chose or its guest code, its color, whether it is an admin of the game, and who is playing now; an account asked deleted, hidden from the others until it is purged or comes back; the names an operator gave it; and the names its player left, the last few on its card.** It makes no account and mints nothing. Always on: the chat asks it who posts. Its only upstream is `auth`, and it tells the other modules what they need of an account in its own words (below), so none of them needs to hear auth.
 
-**What an account did and earned is [Progression](progression.md)**: the stats, the streaks, the titles and the title worn, the fronts, the badges and the season finales fought were player's until 2026-11-04. They moved out because they made player hear the whole game, while the whole game asks player who a player is: see [Why a module of its own](progression.md#why-a-module-of-its-own).
+**What an account did and earned is [Progression](progression.md)**: the stats, the streaks, the titles and the title worn, the takes by country, the badges and the season finales fought were player's until 2026-11-04. They moved out because they made player hear the whole game, while the whole game asks player who a player is: see [Why a module of its own](progression.md#why-a-module-of-its-own).
 
 ```
 internal/player/internal/
@@ -71,7 +71,7 @@ internal/player/internal/
 ```
 
 - **The caller is the account in the click token.** Every call of `PlayerService` but `GetPlayer`, `GetNameplates`, `GetPlayerByName` and `ListenForEvents` sits behind `cpconnect.NewSessionInterceptor`, always enforcing, with the process's one verifier (`props.Sessions`), on the key `auth` hands over the internal listener, as every module does. No token, a bad one, or a token with no account is `Unauthenticated`. `player_session_checks{verdict}` counts the verdicts.
-- **`GetProfile`** answers the account id and its name, empty when none was chosen, when the name may change again, and its color. The caller's own titles and fronts are progression's `GetTitles` and `GetFronts`.
+- **`GetProfile`** answers the account id and its name, empty when none was chosen, when the name may change again, and its color. The caller's own titles and takes by country are progression's `GetTitles` and `GetTakesByCountry`.
 - **`SetName` chooses a username.** `players.NameOf` is the rule. It puts the name in **NFC** and cuts the spaces (U+0020) at its ends — the same text, as it shows — and changes nothing else. Then:
   - **3 to 15 characters, counted in code points after NFC**, as postgres' `char_length` counts, so both agree. A letter with a combining mark NFC cannot compose counts two.
   - **Each is a letter of any script (`\p{L}`), a combining mark (`Mn`, `Mc`) right after a letter or a mark, at most 3 in a row, a decimal digit (`Nd`), `_` or a space.** Never two spaces in a row. So emojis, punctuation, symbols, controls, enclosing marks, and every other space (NBSP, ideographic) are refused. **Invisible characters are refused by name**, since some are letters or marks: Hangul fillers (U+3164, U+115F…, `Other_Default_Ignorable_Code_Point`) and variation selectors; zero-width, bidi and soft hyphen are format characters, refused as not letters. **A letter of a historic script is refused** (`cpscripts.Historic`, see [Shared](shared.md)): cuneiform, hieroglyphs, runes and the like, which players used in names and chat spam (Nov 2026).
@@ -114,13 +114,13 @@ internal/player/internal/
   - **`GetPlayers(account_ids)` is the internal service's, handler and all**: the same `get_players_handler`
     serves both, so the admin page names a page of players exactly as the chat and the season board do, and a
     read never draws a guest code. The planet's `TopPlayers` names no row, so the page asks both, and joins them. Planet
-    could not ask `player` when this was built: `player` asked planet for the fronts, and a cycle is the one thing two
-    modules may not have. Progression asks for the fronts since 2026-11-04.
+    could not ask `player` when this was built: `player` asked planet for the takes by country, and a cycle is the one
+    thing two modules may not have. Progression asks for them since 2026-11-04, and keeps its own since 2026-11-30.
   - **`GetPlayer(account_id)` is who one account is**, a guest's too, which the public `GetPlayer` refuses
     (`admin_get_player_handler`, `admin_player_query`): its name (the username, `guest_` and the code, or empty for
     an account never shown), `guest` (no username), `linked` and `created_at_unix_ms` from auth (`GetAccount`, one
     call), `admin`, its color, and `former_names`, every name it held before (see [The names a player
-    left](#the-names-a-player-left)). How far it went (its stats, messages, titles and fronts) is
+    left](#the-names-a-player-left)). How far it went (its stats, messages, titles and takes by country) is
     `progression.v1.AdminService/GetProgress`, which the back office asks beside it (see [Progression](progression.md)).
     `NotFound` (`admin_player_query.ErrNoPlayer`) is only an account with no name, no guest code, and that auth knows
     nothing of (not linked, no creation date): an account never shown that auth made answers with an empty name. Until

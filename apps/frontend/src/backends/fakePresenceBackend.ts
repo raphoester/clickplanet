@@ -6,7 +6,7 @@ import {Nameplate} from "./nameplates.ts"
 import {NameColor, PastName, Player, PlayerReader, Presence, PresenceBackend, RosterEntry, RosterEvent} from "./player.ts"
 import {
     CountryTiles,
-    Fronts,
+    TakesByCountry,
     PlayerLevel,
     PlayerTitle,
     Progress,
@@ -230,8 +230,8 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
             streakBest: career.streakBest,
             titles: career.titles,
             wornTitle: player === YOU ? this.ownWorn() : career.wornTitle,
-            playsFor: career.playsFor.slice(0, SHOWN_FRONTS),
-            playsAgainst: career.playsAgainst.slice(0, SHOWN_FRONTS),
+            playsFor: career.playsFor.slice(0, SHOWN_COUNTRIES),
+            playsAgainst: career.playsAgainst.slice(0, SHOWN_COUNTRIES),
             level: player === YOU ? this.ownLevel() : fakeLevelOf(career.xp),
         }
     }
@@ -270,7 +270,7 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         return titles.find((title) => title.id === this.ownChoice) ?? wornTitle
     }
 
-    public ownFronts(): Fronts {
+    public ownTakesByCountry(): TakesByCountry {
         const {playsFor, playsAgainst} = this.career(YOU)
         return {playsFor, playsAgainst}
     }
@@ -285,13 +285,13 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
             tilesTaken, streakBest, createdAt, titles, wornTitle: titles.find((title) => title.rank) ?? titles[0],
             xp: fakeXpOf(seed),
             pastNames: fakePastNames(seed, this.now()),
-            playsFor: fronts([player.countryCode, ...rivals(player.countryCode, seed, seed % 4)], tilesTaken, 6),
-            playsAgainst: fronts(rivals(player.countryCode, seed >>> 3, 2 + seed % 9), Math.floor(tilesTaken * 0.7), 2),
+            playsFor: countryTilesOf([player.countryCode, ...rivals(player.countryCode, seed, seed % 4)], tilesTaken, 6),
+            playsAgainst: countryTilesOf(rivals(player.countryCode, seed >>> 3, 2 + seed % 9), Math.floor(tilesTaken * 0.7), 2),
         }
     }
 }
 
-const SHOWN_FRONTS = 3
+const SHOWN_COUNTRIES = 3
 
 const FAKE_PAST_NAMES = ["BraveFox42", "QuietOwl17", "Nova_8", "Tiny Comet", "RedPanda61", "Kartograf"]
 
@@ -318,7 +318,7 @@ function rivals(own: string, seed: number, count: number): string[] {
     return Array.from({length: count}, (_, i) => others[(seed + i * 7) % others.length])
 }
 
-function fronts(countries: string[], tiles: number, steepness: number): CountryTiles[] {
+function countryTilesOf(countries: string[], tiles: number, steepness: number): CountryTiles[] {
     const weights = countries.map((_, i) => 1 / steepness ** i)
     const total = weights.reduce((sum, weight) => sum + weight, 0)
     return countries

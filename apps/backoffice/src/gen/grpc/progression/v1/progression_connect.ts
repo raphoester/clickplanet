@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetBadgesRequest, GetBadgesResponse, GetFrontsRequest, GetFrontsResponse, GetLevelRequest, GetLevelResponse, GetProgressRequest, GetProgressResponse, GetTitlesRequest, GetTitlesResponse, ListenForEventsRequest, ProgressionEvent, WearTitleRequest, WearTitleResponse } from "./progression_pb.js";
+import { GetBadgesRequest, GetBadgesResponse, GetLevelRequest, GetLevelResponse, GetProgressRequest, GetProgressResponse, GetTakesByCountryRequest, GetTakesByCountryResponse, GetTitlesRequest, GetTitlesResponse, ListenForEventsRequest, ProgressionEvent, WearTitleRequest, WearTitleResponse } from "./progression_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -31,12 +31,12 @@ export const ProgressionService = {
       kind: MethodKind.Unary,
     },
     /**
-     * @generated from rpc progression.v1.ProgressionService.GetFronts
+     * @generated from rpc progression.v1.ProgressionService.GetTakesByCountry
      */
-    getFronts: {
-      name: "GetFronts",
-      I: GetFrontsRequest,
-      O: GetFrontsResponse,
+    getTakesByCountry: {
+      name: "GetTakesByCountry",
+      I: GetTakesByCountryRequest,
+      O: GetTakesByCountryResponse,
       kind: MethodKind.Unary,
     },
     /**

@@ -3,7 +3,7 @@
 **A read endpoint does not go through the write model.** Domain types are built for the rules a write checks, and
 a read that reuses them forces public fields onto them for its own sake. So a read is a query of its own. Chat
 (`GetHistory`, `GetMessage`, `ListMessages`, `ListModeration`), player (`GetProfile`, `GetPlayer`, `GetPlayers`, `GetNameplates`, `AdminService/GetRoster`, `ListRenames`, `AdminService/SearchPlayersByEmail`), progression
-(`GetTitles`, `GetBadges`, `GetProgress`, `GetLevel`, `AdminService/GetProgress`), planet
+(`GetTitles`, `GetTakesByCountry`, `GetBadges`, `GetProgress`, `GetLevel`, `AdminService/GetProgress`), planet
 (`GetAccountTakes`, `GetPlayDays`, `GetLedgerTotals`, `GetMapHistory`, `GetRecentMapHistory`, `GetTerritories`, `GetLedger`, `GetTileHolder`, `GetLandmass`, `GetProvince`, `GetHoldings`, `GetTiles`), vandalsquad (`AdminService/ListGraffiti`),
 gamemaster (`GetSeasonTotals`, `GetSeasonReplay`), missions (`AdminService/ListFlagDays`,
 `AdminService/GetMissionTotals`, `AdminService/GetRules`), quizzes (`AdminService/ListQuizQuestions`, of memory), auth

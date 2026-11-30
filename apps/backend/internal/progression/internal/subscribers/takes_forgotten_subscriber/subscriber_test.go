@@ -1,6 +1,7 @@
 package takes_forgotten_subscriber_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -10,17 +11,30 @@ import (
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/accounts"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/fronts"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/fronts/inmemory_front_store"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/fronts/planetmessage"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/fronts/usecases/record_front_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/front_tiles_taken_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/takes_forgotten_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/takes_by_country"
 )
 
-const ada = "0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"
+const (
+	ada   = "0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"
+	grace = "6f1c2f0e-3a8b-4c5d-9e7f-1a2b3c4d5e6f"
+)
 
 var at = time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+
+type takenOff struct {
+	account   accounts.AccountID
+	forgotten []takes_by_country.Forgotten
+}
+
+type recordingProjection struct {
+	takenOff []takenOff
+}
+
+func (r *recordingProjection) TakeOff(_ context.Context, account accounts.AccountID, forgotten []takes_by_country.Forgotten) error {
+	r.takenOff = append(r.takenOff, takenOff{account: account, forgotten: forgotten})
+	return nil
+}
 
 func forgotten(account string, position uint64) *planetv1.TakesForgotten {
 	return &planetv1.TakesForgotten{
@@ -29,48 +43,37 @@ func forgotten(account string, position uint64) *planetv1.TakesForgotten {
 	}
 }
 
-func taken(position uint64) *planetv1.TilesTaken {
-	return &planetv1.TilesTaken{AccountId: ada, Country: "fr", TakenAt: timestamppb.New(at), Position: position, Tiles: []*planetv1.TakenTile{
-		{TileId: 1, Index: 0, Previous: "de"}, {TileId: 2, Index: 1, Previous: "de"}, {TileId: 3, Index: 2},
-	}}
-}
-
-func tilesOf(t *testing.T, store *inmemory_front_store.Store) map[fronts.Country]fronts.Tiles {
+func id(t *testing.T, account string) accounts.AccountID {
 	t.Helper()
 
-	id, err := accounts.AccountIDOf(ada)
+	parsed, err := accounts.AccountIDOf(account)
 	require.NoError(t, err)
-	read, err := store.Fronts(t.Context(), []accounts.AccountID{id})
-	require.NoError(t, err)
-	return read[0].TakeSnapshot().Tiles
+	return parsed
 }
 
-func TestARevertTakesItsTakesOffOnceWhetherToldBeforeOrAfterThemAndTwice(t *testing.T) {
-	for name, takesFirst := range map[string]bool{"takes first": true, "revert first": false} {
-		store := inmemory_front_store.New()
-		takes := front_tiles_taken_subscriber.New(record_front_usecase.New(store))
-		reverts := takes_forgotten_subscriber.New(record_front_usecase.New(store))
-		revert := []*planetv1.TakesForgotten{forgotten(ada, 9), forgotten(ada, 9)}
+func TestEachAccountsForgottenEventsOfABatchAreTakenOffInOneCall(t *testing.T) {
+	projection := &recordingProjection{}
 
-		if takesFirst {
-			require.NoError(t, takes.HandleBatch(t.Context(), []*planetv1.TilesTaken{taken(9), taken(11)}))
-			require.NoError(t, reverts.HandleBatch(t.Context(), revert))
-		} else {
-			require.NoError(t, reverts.HandleBatch(t.Context(), revert))
-			require.NoError(t, takes.HandleBatch(t.Context(), []*planetv1.TilesTaken{taken(11), taken(9)}))
-		}
-		require.NoError(t, reverts.HandleBatch(t.Context(), revert[1:]))
+	err := takes_forgotten_subscriber.New(projection).HandleBatch(t.Context(), []*planetv1.TakesForgotten{
+		forgotten(ada, 9), forgotten(grace, 10), forgotten(ada, 11),
+	})
 
-		assert.Equal(t, map[fronts.Country]fronts.Tiles{"fr": {For: 3}, "de": {Against: 2}}, tilesOf(t, store), name)
-	}
+	require.NoError(t, err)
+	takes := takes_by_country.Takes{Flag: "fr", From: map[takes_by_country.Country]uint32{"de": 2, takes_by_country.Nobody: 1}}
+	assert.Equal(t, []takenOff{
+		{account: id(t, ada), forgotten: []takes_by_country.Forgotten{{Position: 9, Takes: takes}, {Position: 11, Takes: takes}}},
+		{account: id(t, grace), forgotten: []takes_by_country.Forgotten{{Position: 10, Takes: takes}}},
+	}, projection.takenOff)
 }
 
 func TestABatchWithAnEventOfNoAccountOrNoFlagIsRefused(t *testing.T) {
-	subscriber := takes_forgotten_subscriber.New(record_front_usecase.New(inmemory_front_store.New()))
+	projection := &recordingProjection{}
+	subscriber := takes_forgotten_subscriber.New(projection)
 
 	require.ErrorIs(t, subscriber.HandleBatch(t.Context(), []*planetv1.TakesForgotten{forgotten(ada, 1), forgotten("", 2)}),
 		accounts.ErrInvalidAccount)
 	noFlag := forgotten(ada, 3)
 	noFlag.Taken = &planetv1.FlagTakes{}
-	require.ErrorIs(t, subscriber.HandleBatch(t.Context(), []*planetv1.TakesForgotten{noFlag}), planetmessage.ErrNoFlag)
+	require.ErrorIs(t, subscriber.HandleBatch(t.Context(), []*planetv1.TakesForgotten{noFlag}), takes_by_country.ErrNoFlag)
+	assert.Empty(t, projection.takenOff)
 }

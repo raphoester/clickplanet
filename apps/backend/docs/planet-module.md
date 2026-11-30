@@ -54,8 +54,8 @@ internal/planet/internal/
     log_refusals/
   facts/                          what callers did, told in order to whoever listens: the log and its relay
   planetv1controller/             the edge: maps the wire to the use cases, nothing else
-    get_account_takes_handler/account_takes_query/  InternalService/GetAccountTakes, progression's backfill of the
-                                                fronts, straight from ledger_events
+    get_account_takes_handler/account_takes_query/  InternalService/GetAccountTakes, progression's backfill of its
+                                                takes by country, straight from ledger_events
     get_ledger_handler/changes_query/           AdminService/GetLedger, straight from ledger_events too
     get_tile_holder_handler/holder_query/       ClickService/GetTileHolder, the last take of one tile, from ledger_events
     get_recent_map_history_handler/recent_history_query/  ClickService/GetRecentMapHistory: the map in memory rewound
@@ -82,12 +82,13 @@ internal/planet/internal/
   (`antibot.v1.AdminService`).
   **The postgres copy is the whole history**: the memory keeps 72h, while `ledger_events` keeps every event and
   only blanks its address past the retention. `planet.v1.InternalService/GetAccountTakes` reads it there
-  (`account_takes_query`), for progression's backfill of the fronts, a page of 500 accounts at most: each account's
+  (`account_takes_query`), for progression's backfill of its takes by country, a page of 500 accounts at most: each account's
   tiles before its bound by the flag they were taken for and by the flag that held them, counting a take's own row
   and each tile in a spread's, an enclose's, a virus's or a mine's payload, as `Taking.Replay` does, a forgotten
   event too; then each forgotten event before the bound, as `TakesForgotten` tells it; and the ledger's end, the bound
-  of an account with none. A parity test runs every kind of event through both. Until the fronts were a projection (built 2026-11-30) progression asked
-  `GetTakesByCountry` at each `GetFronts`, a read of the account's every event (see [Progression](progression.md#the-fronts)).
+  of an account with none. A parity test runs every kind of event through both. Until progression kept its own projection (built
+  2026-11-30) it asked planet's old `GetTakesByCountry` at each call, a read of the account's every event (see
+  [Progression](progression.md#takes-by-country)).
   **The events a revert forgets are told** (`relay_forgotten_usecase`, `planet.v1.TakesForgotten`): see [A revert
   erases the takes it forgot](revert-erasure.md#told-to-the-other-modules).
   **`InternalService/GetPlayDays(account_ids)` reads it there too** (`play_days_query`): the UTC days each account of a

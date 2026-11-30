@@ -9,7 +9,7 @@ import CountryFlag from "../components/CountryFlag.tsx"
 import {ChevronIcon} from "../components/icons.tsx"
 import {authorStyle} from "../chat/authorStyle.ts"
 import {REACTION_IMAGES} from "../chat/reactionsAsset.ts"
-import {FrontList} from "../players/PlayerFronts.tsx"
+import {CountryList} from "../players/PlayerTakesByCountry.tsx"
 import {usePlayerInfo} from "../players/usePlayerInfo.ts"
 import {useOwnStreak} from "../badges/badgesStore.ts"
 import TitleEmblem from "../titles/TitleEmblem.tsx"
@@ -22,7 +22,7 @@ import {useAccount} from "./useAccount.ts"
 import {AccountSettings} from "./AccountPanel.tsx"
 import ProfileAccount from "./ProfileAccount.tsx"
 import ProfileTracks from "./ProfileTracks.tsx"
-import {useFronts, useTitles} from "./useProgress.ts"
+import {useTakesByCountry, useTitles} from "./useProgress.ts"
 import DeleteAccountModal from "./DeleteAccountModal.tsx"
 import {t, translator} from "../../i18n/page.ts"
 import LevelProgress from "../level/LevelProgress.tsx"
@@ -31,7 +31,7 @@ import "./ProfileModal.css"
 type Ready = Extract<AccountState, {kind: "ready"}>
 
 const FIRE = REACTION_IMAGES.get(Reaction.FIRE)?.url
-const FRONTS_SHOWN = 3
+const COUNTRIES_SHOWN = 3
 
 const DAY: Intl.DateTimeFormatOptions = {dateStyle: "medium"}
 
@@ -41,8 +41,9 @@ export type ProfileModalProps = YouPlaceProps & {
 }
 
 // The desktop's "You". A signed-in player sees its own card at full width: the worn title and the stats on top,
-// the medals, the tracks and the fronts under them, and the account beside. What is long (every rank of a track,
-// every country fought) opens on demand, so the card reads at a glance. A guest sees only the sign-in.
+// the medals, the tracks and the countries fought for and against under them, and the account beside. What is long
+// (every rank of a track, every country fought) opens on demand, so the card reads at a glance. A guest sees only the
+// sign-in.
 export default function ProfileModal({account: store, linkedMultiplier, playerInfo, listenForClicks, clips, country, onClose}: ProfileModalProps) {
     const account = useAccount(store)
     const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -96,7 +97,7 @@ type ProfileProps = {
 
 function Profile({account, store, country, stats, listenForClicks, aside}: ProfileProps) {
     const [titles, reread] = useTitles(store, account.me, listenForClicks)
-    const fronts = useFronts(store, account.me, listenForClicks)
+    const taken = useTakesByCountry(store, account.me, listenForClicks)
     const dashboard = titles.kind === "ready" ? titles.dashboard : undefined
 
     return <div className="profile">
@@ -118,9 +119,9 @@ function Profile({account, store, country, stats, listenForClicks, aside}: Profi
                 {titles.kind === "failed" && <p className="account-failure" role="alert">{t("profile.titlesFailed")}</p>}
                 {dashboard && <Medals worn={dashboard.worn} wearable={dashboard.wearable} store={store} onWorn={reread}/>}
                 {dashboard && dashboard.tracks.length > 0 && <ProfileTracks tracks={dashboard.tracks}/>}
-                {fronts && (fronts.playsFor.length > 0 || fronts.playsAgainst.length > 0) && <div className="profile-fronts">
-                    <Front title={t("profile.foughtFor")} countries={fronts.playsFor}/>
-                    <Front title={t("profile.foughtAgainst")} countries={fronts.playsAgainst}/>
+                {taken && (taken.playsFor.length > 0 || taken.playsAgainst.length > 0) && <div className="profile-takes-by-country">
+                    <Countries title={t("profile.foughtFor")} countries={taken.playsFor}/>
+                    <Countries title={t("profile.foughtAgainst")} countries={taken.playsAgainst}/>
                 </div>}
             </div>
             {aside}
@@ -208,19 +209,19 @@ function Medals({worn, wearable, store, onWorn}: {worn?: PlayerTitle, wearable: 
     </section>
 }
 
-function Front({title, countries}: {title: string, countries: CountryTiles[]}) {
+function Countries({title, countries}: {title: string, countries: CountryTiles[]}) {
     const [all, setAll] = useState(false)
     const headingId = useId()
     if (countries.length === 0) return null
 
-    const shown = all ? countries : countries.slice(0, FRONTS_SHOWN)
-    return <section className="panel-box profile-front" aria-labelledby={headingId}>
+    const shown = all ? countries : countries.slice(0, COUNTRIES_SHOWN)
+    return <section className="panel-box profile-countries" aria-labelledby={headingId}>
         <div className="profile-section-head">
-            <h3 className="profile-front-title" id={headingId}>{title}</h3>
+            <h3 className="profile-list-title" id={headingId}>{title}</h3>
             <span className="menu-label">{t("profile.countries", {count: countries.length})}</span>
         </div>
-        <FrontList countries={shown}/>
-        {countries.length > FRONTS_SHOWN && <button type="button"
+        <CountryList countries={shown}/>
+        {countries.length > COUNTRIES_SHOWN && <button type="button"
                                                     className="account-text-button profile-more"
                                                     aria-expanded={all}
                                                     onClick={() => setAll((was) => !was)}>

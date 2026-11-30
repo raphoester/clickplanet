@@ -463,14 +463,14 @@ button:disabled {
     vertical-align: -0.05em;
 }
 
-.fronts {
+.played-countries {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 14px;
 }
 
-.front {
+.played-country {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 6px;

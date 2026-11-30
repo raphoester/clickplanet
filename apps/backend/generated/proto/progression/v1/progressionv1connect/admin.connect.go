@@ -39,9 +39,9 @@ const (
 	// AdminServiceBackfillDaysPlayedProcedure is the fully-qualified name of the AdminService's
 	// BackfillDaysPlayed RPC.
 	AdminServiceBackfillDaysPlayedProcedure = "/progression.v1.AdminService/BackfillDaysPlayed"
-	// AdminServiceBackfillFrontsProcedure is the fully-qualified name of the AdminService's
-	// BackfillFronts RPC.
-	AdminServiceBackfillFrontsProcedure = "/progression.v1.AdminService/BackfillFronts"
+	// AdminServiceBackfillTakesByCountryProcedure is the fully-qualified name of the AdminService's
+	// BackfillTakesByCountry RPC.
+	AdminServiceBackfillTakesByCountryProcedure = "/progression.v1.AdminService/BackfillTakesByCountry"
 	// AdminServiceReconcileLevelsProcedure is the fully-qualified name of the AdminService's
 	// ReconcileLevels RPC.
 	AdminServiceReconcileLevelsProcedure = "/progression.v1.AdminService/ReconcileLevels"
@@ -66,12 +66,12 @@ type AdminServiceClient interface {
 	// already. A second run changes nothing. Run it with dry_run first, off-peak: each page of 500 accounts is a scan of
 	// their ledger rows.
 	BackfillDaysPlayed(context.Context, *connect.Request[v1.BackfillDaysPlayedRequest]) (*connect.Response[v1.BackfillDaysPlayedResponse], error)
-	// Counts each account's fronts from planet's ledger, once, after the deploy that started keeping them: every take
-	// before the first one counted live, and each event a revert forgot taken off. A second run changes nothing; an
-	// account that took a tile below its bound while its page was read is left out, for the next run. A dry run counts
-	// the accounts it would fill and asks planet nothing. Run it off-peak: each page of 500 accounts is a scan of their
-	// ledger rows.
-	BackfillFronts(context.Context, *connect.Request[v1.BackfillFrontsRequest]) (*connect.Response[v1.BackfillFrontsResponse], error)
+	// Counts each account's takes by country from planet's ledger, once, after the deploy that started keeping them:
+	// every take before the first one counted live, and each event a revert forgot taken off. A second run changes
+	// nothing; an account that took a tile below its bound while its page was read is left out, for the next run. A dry
+	// run counts the accounts it would fill and asks planet nothing. Run it off-peak: each page of 500 accounts is a scan
+	// of their ledger rows.
+	BackfillTakesByCountry(context.Context, *connect.Request[v1.BackfillTakesByCountryRequest]) (*connect.Response[v1.BackfillTakesByCountryResponse], error)
 	// Raises every linked account to the level its XP reaches, after a deploy that changes what gives XP or the curve, and
 	// removes a guest's level. It never lowers one: a level the players saw stays. It tells no player and pays no
 	// level-up bonus; it tells the bonuses module what every account read unlocks (bonuses.v1.KeepUnlocks). A second run
@@ -95,7 +95,7 @@ type AdminServiceClient interface {
 	// place other than 1, 2 or 3, FailedPrecondition for an account that is not a signed-in player (a guest earns no
 	// title, and an account player does not know is none).
 	GrantSeasonTop(context.Context, *connect.Request[v1.GrantSeasonTopRequest]) (*connect.Response[v1.GrantSeasonTopResponse], error)
-	// What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every front.
+	// What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every country it took tiles for and from.
 	// An account it keeps nothing about is zeros, not NotFound: player.v1's GetPlayer says whether it is one.
 	GetProgress(context.Context, *connect.Request[v1.AdminGetProgressRequest]) (*connect.Response[v1.AdminGetProgressResponse], error)
 }
@@ -123,10 +123,10 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("BackfillDaysPlayed")),
 			connect.WithClientOptions(opts...),
 		),
-		backfillFronts: connect.NewClient[v1.BackfillFrontsRequest, v1.BackfillFrontsResponse](
+		backfillTakesByCountry: connect.NewClient[v1.BackfillTakesByCountryRequest, v1.BackfillTakesByCountryResponse](
 			httpClient,
-			baseURL+AdminServiceBackfillFrontsProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("BackfillFronts")),
+			baseURL+AdminServiceBackfillTakesByCountryProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("BackfillTakesByCountry")),
 			connect.WithClientOptions(opts...),
 		),
 		reconcileLevels: connect.NewClient[v1.ReconcileLevelsRequest, v1.ReconcileLevelsResponse](
@@ -159,13 +159,13 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	reconcileTitles    *connect.Client[v1.ReconcileTitlesRequest, v1.ReconcileTitlesResponse]
-	backfillDaysPlayed *connect.Client[v1.BackfillDaysPlayedRequest, v1.BackfillDaysPlayedResponse]
-	backfillFronts     *connect.Client[v1.BackfillFrontsRequest, v1.BackfillFrontsResponse]
-	reconcileLevels    *connect.Client[v1.ReconcileLevelsRequest, v1.ReconcileLevelsResponse]
-	forgiveMissedDay   *connect.Client[v1.ForgiveMissedDayRequest, v1.ForgiveMissedDayResponse]
-	grantSeasonTop     *connect.Client[v1.GrantSeasonTopRequest, v1.GrantSeasonTopResponse]
-	getProgress        *connect.Client[v1.AdminGetProgressRequest, v1.AdminGetProgressResponse]
+	reconcileTitles        *connect.Client[v1.ReconcileTitlesRequest, v1.ReconcileTitlesResponse]
+	backfillDaysPlayed     *connect.Client[v1.BackfillDaysPlayedRequest, v1.BackfillDaysPlayedResponse]
+	backfillTakesByCountry *connect.Client[v1.BackfillTakesByCountryRequest, v1.BackfillTakesByCountryResponse]
+	reconcileLevels        *connect.Client[v1.ReconcileLevelsRequest, v1.ReconcileLevelsResponse]
+	forgiveMissedDay       *connect.Client[v1.ForgiveMissedDayRequest, v1.ForgiveMissedDayResponse]
+	grantSeasonTop         *connect.Client[v1.GrantSeasonTopRequest, v1.GrantSeasonTopResponse]
+	getProgress            *connect.Client[v1.AdminGetProgressRequest, v1.AdminGetProgressResponse]
 }
 
 // ReconcileTitles calls progression.v1.AdminService.ReconcileTitles.
@@ -178,9 +178,9 @@ func (c *adminServiceClient) BackfillDaysPlayed(ctx context.Context, req *connec
 	return c.backfillDaysPlayed.CallUnary(ctx, req)
 }
 
-// BackfillFronts calls progression.v1.AdminService.BackfillFronts.
-func (c *adminServiceClient) BackfillFronts(ctx context.Context, req *connect.Request[v1.BackfillFrontsRequest]) (*connect.Response[v1.BackfillFrontsResponse], error) {
-	return c.backfillFronts.CallUnary(ctx, req)
+// BackfillTakesByCountry calls progression.v1.AdminService.BackfillTakesByCountry.
+func (c *adminServiceClient) BackfillTakesByCountry(ctx context.Context, req *connect.Request[v1.BackfillTakesByCountryRequest]) (*connect.Response[v1.BackfillTakesByCountryResponse], error) {
+	return c.backfillTakesByCountry.CallUnary(ctx, req)
 }
 
 // ReconcileLevels calls progression.v1.AdminService.ReconcileLevels.
@@ -213,12 +213,12 @@ type AdminServiceHandler interface {
 	// already. A second run changes nothing. Run it with dry_run first, off-peak: each page of 500 accounts is a scan of
 	// their ledger rows.
 	BackfillDaysPlayed(context.Context, *connect.Request[v1.BackfillDaysPlayedRequest]) (*connect.Response[v1.BackfillDaysPlayedResponse], error)
-	// Counts each account's fronts from planet's ledger, once, after the deploy that started keeping them: every take
-	// before the first one counted live, and each event a revert forgot taken off. A second run changes nothing; an
-	// account that took a tile below its bound while its page was read is left out, for the next run. A dry run counts
-	// the accounts it would fill and asks planet nothing. Run it off-peak: each page of 500 accounts is a scan of their
-	// ledger rows.
-	BackfillFronts(context.Context, *connect.Request[v1.BackfillFrontsRequest]) (*connect.Response[v1.BackfillFrontsResponse], error)
+	// Counts each account's takes by country from planet's ledger, once, after the deploy that started keeping them:
+	// every take before the first one counted live, and each event a revert forgot taken off. A second run changes
+	// nothing; an account that took a tile below its bound while its page was read is left out, for the next run. A dry
+	// run counts the accounts it would fill and asks planet nothing. Run it off-peak: each page of 500 accounts is a scan
+	// of their ledger rows.
+	BackfillTakesByCountry(context.Context, *connect.Request[v1.BackfillTakesByCountryRequest]) (*connect.Response[v1.BackfillTakesByCountryResponse], error)
 	// Raises every linked account to the level its XP reaches, after a deploy that changes what gives XP or the curve, and
 	// removes a guest's level. It never lowers one: a level the players saw stays. It tells no player and pays no
 	// level-up bonus; it tells the bonuses module what every account read unlocks (bonuses.v1.KeepUnlocks). A second run
@@ -242,7 +242,7 @@ type AdminServiceHandler interface {
 	// place other than 1, 2 or 3, FailedPrecondition for an account that is not a signed-in player (a guest earns no
 	// title, and an account player does not know is none).
 	GrantSeasonTop(context.Context, *connect.Request[v1.GrantSeasonTopRequest]) (*connect.Response[v1.GrantSeasonTopResponse], error)
-	// What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every front.
+	// What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every country it took tiles for and from.
 	// An account it keeps nothing about is zeros, not NotFound: player.v1's GetPlayer says whether it is one.
 	GetProgress(context.Context, *connect.Request[v1.AdminGetProgressRequest]) (*connect.Response[v1.AdminGetProgressResponse], error)
 }
@@ -266,10 +266,10 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("BackfillDaysPlayed")),
 		connect.WithHandlerOptions(opts...),
 	)
-	adminServiceBackfillFrontsHandler := connect.NewUnaryHandler(
-		AdminServiceBackfillFrontsProcedure,
-		svc.BackfillFronts,
-		connect.WithSchema(adminServiceMethods.ByName("BackfillFronts")),
+	adminServiceBackfillTakesByCountryHandler := connect.NewUnaryHandler(
+		AdminServiceBackfillTakesByCountryProcedure,
+		svc.BackfillTakesByCountry,
+		connect.WithSchema(adminServiceMethods.ByName("BackfillTakesByCountry")),
 		connect.WithHandlerOptions(opts...),
 	)
 	adminServiceReconcileLevelsHandler := connect.NewUnaryHandler(
@@ -303,8 +303,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceReconcileTitlesHandler.ServeHTTP(w, r)
 		case AdminServiceBackfillDaysPlayedProcedure:
 			adminServiceBackfillDaysPlayedHandler.ServeHTTP(w, r)
-		case AdminServiceBackfillFrontsProcedure:
-			adminServiceBackfillFrontsHandler.ServeHTTP(w, r)
+		case AdminServiceBackfillTakesByCountryProcedure:
+			adminServiceBackfillTakesByCountryHandler.ServeHTTP(w, r)
 		case AdminServiceReconcileLevelsProcedure:
 			adminServiceReconcileLevelsHandler.ServeHTTP(w, r)
 		case AdminServiceForgiveMissedDayProcedure:
@@ -330,8 +330,8 @@ func (UnimplementedAdminServiceHandler) BackfillDaysPlayed(context.Context, *con
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.AdminService.BackfillDaysPlayed is not implemented"))
 }
 
-func (UnimplementedAdminServiceHandler) BackfillFronts(context.Context, *connect.Request[v1.BackfillFrontsRequest]) (*connect.Response[v1.BackfillFrontsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.AdminService.BackfillFronts is not implemented"))
+func (UnimplementedAdminServiceHandler) BackfillTakesByCountry(context.Context, *connect.Request[v1.BackfillTakesByCountryRequest]) (*connect.Response[v1.BackfillTakesByCountryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.AdminService.BackfillTakesByCountry is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) ReconcileLevels(context.Context, *connect.Request[v1.ReconcileLevelsRequest]) (*connect.Response[v1.ReconcileLevelsResponse], error) {

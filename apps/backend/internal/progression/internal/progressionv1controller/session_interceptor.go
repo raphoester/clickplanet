@@ -27,7 +27,7 @@ func NewSessionInterceptor(verifier cpconnect.SessionVerifier, clock cptime.Cloc
 		func(verdict cpconnect.SessionVerdict) { checks.WithLabelValues(string(verdict)).Inc() },
 		cpconnect.Identified(progressionv1connect.ProgressionServiceGetTitlesProcedure),
 		cpconnect.Attested(progressionv1connect.ProgressionServiceWearTitleProcedure),
-		cpconnect.Identified(progressionv1connect.ProgressionServiceGetFrontsProcedure),
+		cpconnect.Identified(progressionv1connect.ProgressionServiceGetTakesByCountryProcedure),
 		cpconnect.Identified(progressionv1connect.ProgressionServiceGetLevelProcedure),
 	)
 }

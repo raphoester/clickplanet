@@ -65,13 +65,13 @@ see the backend's [Player](../../backend/docs/player.md#the-names-a-player-left)
 (see [Titles](titles.md) and [Badges](badges.md)), then tiles taken, the current and best
 streak, and "Playing since", the day the account was made (left out when the
 server does not know it). Under them, **"Fought for" and "Fought against"**
-(`PlayerFronts`): the countries the player took tiles for, and the ones it took
+(`PlayerTakesByCountry`): the countries the player took tiles for, and the ones it took
 them from, each with a bar against the side's first country. Past tense on
 purpose: "You're playing for" at the top of the menu is the flag now, and these
 are the player's whole history. The card shows
 the top 3 of each, all `GetProgress` sends; the player's own Progress tab shows
 every one (below). A side with no tile is left out. They
-are the player's total, not the season's (see the backend's [Progression](../../backend/docs/progression.md#the-fronts)),
+are the player's total, not the season's (see the backend's [Progression](../../backend/docs/progression.md#takes-by-country)),
 so the top one explains the flag beside its name on the Players board. Two
 columns on a desktop, which is why the card is 440px wide; one under the other
 on a phone. The fake gives its players titles and countries of its own over

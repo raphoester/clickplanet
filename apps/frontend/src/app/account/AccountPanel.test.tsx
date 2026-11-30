@@ -33,7 +33,7 @@ async function signedIn(profile: ColoredProfile, setName: (name: string) => Prom
     } satisfies PlayerBackend
     const progression = {
         titles: vi.fn(async () => ({wearable: [], tracks: []})),
-        fronts: vi.fn(async () => ({playsFor: [], playsAgainst: []})),
+        takesByCountry: vi.fn(async () => ({playsFor: [], playsAgainst: []})),
         wearTitle: vi.fn(async () => undefined),
     } satisfies ProgressionBackend
     const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()},

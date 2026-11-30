@@ -29,7 +29,7 @@ async function guest() {
     } satisfies PlayerBackend
     const progression = {
         titles: vi.fn(async () => ({wearable: [], tracks: []})),
-        fronts: vi.fn(async () => ({playsFor: [], playsAgainst: []})),
+        takesByCountry: vi.fn(async () => ({playsFor: [], playsAgainst: []})),
         wearTitle: vi.fn(async () => undefined),
     } satisfies ProgressionBackend
     const navigate = vi.fn()

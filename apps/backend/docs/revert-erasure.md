@@ -172,7 +172,7 @@ whole ledger for one caller at a time (see [Inside the planet module](planet-mod
 
 **Each event a revert forgets is told as `planet.v1.TakesForgotten`** (built 2026-11-30): the takes of one ledger event, by
 the flag that took them and the flag each tile wore before, its account and its position. Progression takes them off
-its fronts (see [Progression](progression.md#the-fronts)). Until then no module heard a revert: the stats, the
+its takes by country (see [Progression](progression.md#takes-by-country)). Until then no module heard a revert: the stats, the
 standings and the missions still count a reverted take, and only the readers of the ledger above skipped it.
 
 - **The ledger is its outbox, as for `TilesTaken`.** The flush that writes a mark sets `forgotten` on its events and
@@ -185,9 +185,9 @@ standings and the missions still count a reverted take, and only the readers of 
 - **One fact per event, never split**: an enclose of a continent forgotten is a few hundred previous owners, never a
   tile each.
 - **A revert by account forgets every event of the account, of every season and board**; one by scope its events since
-  the ledger's head. So progression's fronts of a reverted account go to nothing.
+  the ledger's head. So progression's takes by country of a reverted account go to nothing.
 - **An event forgotten before the deploy that told them is never told**: progression's backfill reads them from the ledger (see
-  [Progression](progression.md#the-backfill-of-the-fronts)). An anonymized take (a deleted account's) names no account, and is told
+  [Progression](progression.md#the-backfill-of-the-takes-by-country)). An anonymized take (a deleted account's) names no account, and is told
   to nobody.
 
 ## What is left
@@ -232,8 +232,8 @@ frontend regenerated its `planet/v1/admin` bindings, and the backoffice too, who
 run.
 
 **The forgotten events told** (built 2026-11-30): migration `20261130100126_ledger_forgotten_untold`, one backend deploy;
-progression's `BackfillFronts` after it. The frontend and the backoffice regenerated `planet/v1` bindings they do not
-call.
+progression's `BackfillTakesByCountry` after it. The frontend and the backoffice regenerated `planet/v1` bindings they
+do not call.
 
 ## Production's rows
 
@@ -287,4 +287,4 @@ lock, told to the streams, tallied, flushed, and none twice).
 The forgotten events told: `postgres_ledger_store`'s suite (each event a mark forgets waits to be told once, in order;
 one forgotten already is not told again) and `relay_forgotten_usecase`'s (each event told once with its tiles by flag,
 a bomb and a take of no account told to nobody, a failed send marks nothing, a row that does not decode holds its
-batch); the e2e smoke test (a revert takes a take off the player's fronts).
+batch); the e2e smoke test (a revert takes a take off the player's takes by country).

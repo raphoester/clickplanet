@@ -20,7 +20,7 @@ Beside them: `session.ts` (the click token, see [Sessions](sessions.md)),
 playing](who-is-playing.md)) and `PlayerReader`, who a player is on its card.
 `playerBackend.ts` implements them against `player.v1.PlayerService`.
 `progression.ts` is what a player earned: `ProgressionBackend` (its own titles,
-the title it wears and its fronts), `LevelReader` (its level and what each gated kind opens at, one `GetLevel` for the
+the title it wears and its takes by country), `LevelReader` (its level and what each gated kind opens at, one `GetLevel` for the
 whole page), `ProgressReader` (a player's progress on its
 card) and `ProgressionListener` (the titles it earns and the levels it reaches, live, on one stream).
 `progressionBackend.ts` implements them, and the badges, against `progression.v1.ProgressionService`

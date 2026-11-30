@@ -86,11 +86,11 @@ export const InternalService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Each account's takes before a position, from the postgres ledger, for progression's backfill of the fronts: every
-     * take as TilesTaken tells it, a forgotten one too, by the flag that took it and the flag it took it from, and each
-     * event a revert forgot, as TakesForgotten tells it. An account with no before is read up to the ledger's end, which
-     * the answer names. An account with no take is left out. InvalidArgument for a bad id, or for more than 500 asked at
-     * once.
+     * Each account's takes before a position, from the postgres ledger, for progression's backfill of its takes by
+     * country: every take as TilesTaken tells it, a forgotten one too, by the flag that took it and the flag it took it
+     * from, and each event a revert forgot, as TakesForgotten tells it. An account with no before is read up to the
+     * ledger's end, which the answer names. An account with no take is left out. InvalidArgument for a bad id, or for more
+     * than 500 asked at once.
      *
      * @generated from rpc planet.v1.InternalService.GetAccountTakes
      */

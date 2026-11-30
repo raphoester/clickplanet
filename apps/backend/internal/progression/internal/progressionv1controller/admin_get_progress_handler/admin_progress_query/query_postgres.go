@@ -27,19 +27,19 @@ type XP interface {
 	XP(record progressionread.Record) *progressionv1.XpBreakdown
 }
 
-type Fronts interface {
-	Fronts(ctx context.Context, account accounts.AccountID) (*progressionv1.GetFrontsResponse, error)
+type TakesByCountry interface {
+	TakesByCountry(ctx context.Context, account accounts.AccountID) (*progressionv1.GetTakesByCountryResponse, error)
 }
 
-func NewPostgresQuery(db cppg.Conn, titles Titles, xp XP, fronts Fronts, clock cptime.Clock) *PostgresQuery {
-	return &PostgresQuery{db: db, titles: titles, xp: xp, fronts: fronts, clock: clock}
+func NewPostgresQuery(db cppg.Conn, titles Titles, xp XP, taken TakesByCountry, clock cptime.Clock) *PostgresQuery {
+	return &PostgresQuery{db: db, titles: titles, xp: xp, taken: taken, clock: clock}
 }
 
 type PostgresQuery struct {
 	db     cppg.Conn
 	titles Titles
 	xp     XP
-	fronts Fronts
+	taken  TakesByCountry
 	clock  cptime.Clock
 }
 
@@ -97,11 +97,11 @@ func (q *PostgresQuery) Progress(ctx context.Context, account accounts.AccountID
 	}
 	answer.Xp = q.xp.XP(record)
 
-	fronts, err := q.fronts.Fronts(ctx, account)
+	taken, err := q.taken.TakesByCountry(ctx, account)
 	if err != nil {
 		return nil, fmt.Errorf("failed to ask which countries the player plays for and against: %w", err)
 	}
-	answer.PlaysFor, answer.PlaysAgainst = fronts.GetPlaysFor(), fronts.GetPlaysAgainst()
+	answer.PlaysFor, answer.PlaysAgainst = taken.GetPlaysFor(), taken.GetPlaysAgainst()
 	answer.Titles = q.titles.Shown(held)
 	answer.WornTitle = q.titles.Worn(held, choice)
 	return answer, nil
