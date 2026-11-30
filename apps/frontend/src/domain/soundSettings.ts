@@ -1,5 +1,5 @@
 export const SOUNDS = [
-    "click", "refused", "bonusSpawn", "bonusCaught", "spread", "enclose", "bomb", "chat",
+    "click", "refused", "bonusSpawn", "bonusCaught", "spread", "enclose", "bomb", "mine", "chat",
     "quiz", "quizRight", "quizWrong", "title", "fortify", "trap",
 ] as const
 
@@ -17,6 +17,7 @@ export function switchOf(name: SoundName): SwitchName {
         case "quizRight":
         case "quizWrong":
             return "quiz"
+        case "mine":
         case "trap":
             return "bomb"
         default:

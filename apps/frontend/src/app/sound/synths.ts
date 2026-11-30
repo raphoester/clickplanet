@@ -155,13 +155,10 @@ const saturation = new Float32Array(1024).map((_, i) => {
 
 type Rig = {
     bus: GainNode
-    impact: number
     release: (lastsUntil: number) => void
 }
 
-function bombRig(ctx: AudioContext, at: number, volume: number, roomSize: number): Rig {
-    const impact = at + IMPACT_DELAY
-
+function blastRig(ctx: AudioContext, volume: number, roomSize: number): Rig {
     const bus = ctx.createGain()
     bus.gain.value = 0.4
 
@@ -187,6 +184,20 @@ function bombRig(ctx: AudioContext, at: number, volume: number, roomSize: number
     bus.connect(drive).connect(limiter).connect(level).connect(ctx.destination)
     level.connect(room).connect(wet).connect(ctx.destination)
 
+    const nodes: AudioNode[] = [bus, drive, limiter, level, room, wet]
+    return {
+        bus,
+        release: (lastsUntil) => window.setTimeout(
+            () => nodes.forEach((node) => node.disconnect()),
+            (lastsUntil - ctx.currentTime + 4.5) * 1000,
+        ),
+    }
+}
+
+// The bomb's whistle as it falls. It returns the impact, IMPACT_DELAY later.
+function fall(ctx: AudioContext, at: number, bus: AudioNode): number {
+    const impact = at + IMPACT_DELAY
+
     const whistle = ctx.createOscillator()
     const whistleGain = ctx.createGain()
     const wobble = ctx.createOscillator()
@@ -205,20 +216,14 @@ function bombRig(ctx: AudioContext, at: number, volume: number, roomSize: number
     wobble.start(at)
     whistle.stop(impact + 0.02)
     wobble.stop(impact + 0.02)
+    whistle.onended = () => whistleGain.disconnect()
+    wobble.onended = () => wobbleDepth.disconnect()
     filteredNoise(ctx, at, bus, {start: 0, length: IMPACT_DELAY, attack: IMPACT_DELAY * 0.9, gain: 0.08, filter: "bandpass", from: 600, to: 2400, q: 1.5})
 
-    const nodes: AudioNode[] = [whistleGain, wobbleDepth, bus, drive, limiter, level, room, wet]
-    return {
-        bus,
-        impact,
-        release: (lastsUntil) => window.setTimeout(
-            () => nodes.forEach((node) => node.disconnect()),
-            (lastsUntil - ctx.currentTime + 4.5) * 1000,
-        ),
-    }
+    return impact
 }
 
-function landBlast(ctx: AudioContext, {bus, impact, release}: Rig) {
+function landBlast(ctx: AudioContext, impact: number, {bus, release}: Rig) {
     const tail = 4.5
 
     filteredNoise(ctx, impact, bus, {start: 0, length: 0.12, attack: 0.001, gain: 1.4, filter: "highpass", from: 1500})
@@ -247,7 +252,7 @@ function landBlast(ctx: AudioContext, {bus, impact, release}: Rig) {
     release(impact + tail)
 }
 
-function waterBlast(ctx: AudioContext, {bus, impact, release}: Rig) {
+function waterBlast(ctx: AudioContext, impact: number, {bus, release}: Rig) {
     const tail = 3
 
     tone(ctx, impact, 1, {type: "sine", from: 95, to: 32, start: 0, length: 1.1, gain: 1.6}, bus)
@@ -275,8 +280,28 @@ function waterBlast(ctx: AudioContext, {bus, impact, release}: Rig) {
 }
 
 const bomb: Synth = (ctx, at, {volume, onWater}) => {
-    if (onWater) waterBlast(ctx, bombRig(ctx, at, volume, 0.35))
-    else landBlast(ctx, bombRig(ctx, at, volume, 0.55))
+    const rig = blastRig(ctx, volume, onWater ? 0.35 : 0.55)
+    const impact = fall(ctx, at, rig.bus)
+    if (onWater) waterBlast(ctx, impact, rig)
+    else landBlast(ctx, impact, rig)
+}
+
+const MINE_FUSE = 0.05
+
+// The pressure plate's click, then one short, dry thump. No fall: the take that set it off was the fall, so the thump
+// lands with the blast drawn.
+const mine: Synth = (ctx, at, {volume}) => {
+    const rig = blastRig(ctx, volume, 0.15)
+    const {bus} = rig
+    const burst = at + MINE_FUSE
+
+    filteredNoise(ctx, at, bus, {start: 0, length: 0.02, attack: 0.001, gain: 0.7, filter: "bandpass", from: 2500, q: 2})
+    tone(ctx, burst, 1, {type: "sine", from: 110, to: 40, start: 0, length: 0.5, gain: 2}, bus)
+    tone(ctx, burst, 1, {type: "square", from: 75, to: 40, start: 0, length: 0.25, gain: 0.35}, bus)
+    filteredNoise(ctx, burst, bus, {start: 0, length: 0.6, attack: 0.002, gain: 1.7, filter: "lowpass", from: 2200, to: 150, q: 1.4})
+    filteredNoise(ctx, burst, bus, {start: 0, length: 0.05, attack: 0.001, gain: 1, filter: "highpass", from: 2500})
+
+    rig.release(burst + 0.8)
 }
 
 const quiz: Synth = (ctx, at, {volume}) => {
@@ -371,5 +396,6 @@ const trap: Synth = (ctx, at, {volume}) => {
 }
 
 export const SYNTHS: Record<SoundName, Synth> = {
-    click, refused, bonusSpawn, bonusCaught, spread, enclose, bomb, chat, quiz, quizRight, quizWrong, title, fortify, trap,
+    click, refused, bonusSpawn, bonusCaught, spread, enclose, bomb, mine, chat, quiz, quizRight, quizWrong, title, fortify,
+    trap,
 }

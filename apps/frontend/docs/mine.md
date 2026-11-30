@@ -32,7 +32,9 @@ replaces the mines known before it, but one laid after it. A map of another epoc
 gives each blast's taken tiles to its flag and sets each struck tile's shields, a tile as the last blast that reached it
 left it, and takes every mine off. The struck shields play as a click's strike does. Each blast is drawn
 as a bomb's at its impact (`blasts.start` started one fall ago), at `mineBlastRadius(GetChargeRules.mine_rings)`, with
-the bomb's sound, full for a mine of the page's flag. So the enemy sees why its click came back.
+its own sound (`mine`, see [Sound](sound.md)), full for a mine of the page's flag. So the enemy sees why its click came
+back. **Not the bomb's sound**: its whistle is the fall, and its boom lands `IMPACT_DELAY` after it, 0.8 s after a
+mine's blast.
 
 **A mined tile is drawn with its mine** (the pulse slot's sixth bit, `MINE_MARK`, 32): a dark dome over the flag, its
 rim in `--mine` olive, four studs and a red light. It is still: a mine can wait days, and a beat would keep the loop
