@@ -27,16 +27,24 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices/usecases/receive_notice_usecase/log_receive_notice"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders/usecases/create_checkout_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/postgres_payment_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/redis_outbox_sender"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/deliver_time_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/deliver_time_usecase/log_deliver_time"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/pay_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/recall_time_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/recall_time_usecase/log_recall_time"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/refund_refused_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/refund_refused_usecase/log_refund_refused"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/refund_rejected_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/refund_rejected_usecase/log_refund_rejected"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/refuse_payment_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/refuse_payment_usecase/log_refuse_payment"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/take_back_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals/postgres_renewal_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals/usecases/hear_renewal_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals/usecases/stop_renewal_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/rpc_grants"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/rpc_payables"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/create_checkout_handler"
@@ -46,8 +54,11 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/stop_renewal_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripe_gateway"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripecontroller/receive_notice_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/refused_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/payment_refused_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/received_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/rejected_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/taken_back_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/time_refused_subscriber"
 )
 
 const moduleName = "shop"
@@ -122,17 +133,44 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return fmt.Errorf("failed to subscribe to flags.v1.SubmissionRejected: %w", err)
 	}
-	// A payment the flags module refused bought nothing: it is refunded, and its renewal cancelled.
-	refused, err := cpredis.Subscribe(ctx, streams, "shop-refund-refused", refused_subscriber.New(
-		log_refund_refused.New(refund_refused_usecase.New(paid, renewed, stripeAPI), props.Logger)))
+	// Each payment the shop tells is asked of the flags module, by the shop's own subscribers, and each payment taken
+	// back too. A refusal for good keeps the payment refused, told so.
+	grants := rpc_grants.New(flags)
+	refuse := log_refuse_payment.New(refuse_payment_usecase.New(db, paid, cpoutbox.New(db)), props.Logger)
+	delivered, err := cpredis.Subscribe(ctx, streams, "shop-grants", received_subscriber.New(
+		log_deliver_time.New(deliver_time_usecase.New(clock, grants, refuse), props.Logger)))
+	if err != nil {
+		_ = streams.Close()
+		_ = db.Close()
+		return fmt.Errorf("failed to subscribe to shop.v1.PaymentReceived: %w", err)
+	}
+	recalled, err := cpredis.Subscribe(ctx, streams, "shop-take-backs", taken_back_subscriber.New(
+		log_recall_time.New(recall_time_usecase.New(grants), props.Logger)))
+	if err != nil {
+		_ = streams.Close()
+		_ = db.Close()
+		return fmt.Errorf("failed to subscribe to shop.v1.PaymentTakenBack: %w", err)
+	}
+	// A payment the flags module refused at the release of the time it held, or told refused besides a call's answer:
+	// kept refused once, by the same use case as a call's refusal.
+	refused, err := cpredis.Subscribe(ctx, streams, "shop-refund-refused", time_refused_subscriber.New(refuse))
 	if err != nil {
 		_ = streams.Close()
 		_ = db.Close()
 		return fmt.Errorf("failed to subscribe to flags.v1.TimeRefused: %w", err)
 	}
+	// A payment refused bought nothing: it is refunded, and what may still charge for its order cancelled.
+	refunded, err := cpredis.Subscribe(ctx, streams, "shop-refunds", payment_refused_subscriber.New(
+		log_refund_refused.New(refund_refused_usecase.New(paid, renewed, stripeAPI), props.Logger)))
+	if err != nil {
+		_ = streams.Close()
+		_ = db.Close()
+		return fmt.Errorf("failed to subscribe to shop.v1.PaymentRefused: %w", err)
+	}
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
-	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger, rejected, refused,
-		cpoutbox.NewRelay("shop-outbox", db, streams.Commands(), props.Logger))))
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger, rejected, delivered,
+		recalled, refused, refunded,
+		cpoutbox.NewRelay("shop-outbox", db, redis_outbox_sender.New(streams, streams.Commands()), props.Logger))))
 
 	if err := props.RPC.Mount(
 		func(options ...connect.HandlerOption) (string, http.Handler) {
@@ -171,9 +209,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 }
 
 type Config struct {
-	// What the shop sold and the outbox of what it asks the flags module.
+	// What the shop sold, and the outbox of what it tells of its payments.
 	Database cppg.Config
-	// Where it asks the flags module for the time each payment bought.
+	// Where it tells its payments to its own subscribers, which call the flags module, and hears the flags' facts.
 	Redis  cpredis.Config
 	Stripe StripeConfig
 }

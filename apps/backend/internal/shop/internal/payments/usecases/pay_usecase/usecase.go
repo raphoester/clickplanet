@@ -35,7 +35,9 @@ type UseCase struct {
 	outbox  cpatomic.Outbox
 }
 
-// Execute keeps the payment once, and asks the flags module for its time in the same transaction.
+// Execute keeps the payment once, and tells it in the same transaction: the shop's own subscriber asks the flags module
+// for its time. A payment whose refund or dispute lost was heard first is kept taken back, and tells nothing: it buys
+// nothing, and its money went back already.
 func (u *UseCase) Execute(ctx context.Context, in In) error {
 	charged := in.Charged
 	if in.Invoice {
@@ -45,7 +47,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 		}
 		charged.Intent = intent
 	}
-	payment, grant, err := payments.Pay(charged)
+	payment, received, err := payments.Pay(charged)
 	if err != nil {
 		return err //nolint:wrapcheck // the payment names it.
 	}
@@ -58,11 +60,22 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 		if _, err := u.store.Payment(ctx, charged.ID); !errors.Is(err, payments.ErrUnknownPayment) {
 			return err //nolint:wrapcheck // the store named it.
 		}
+		early, takenBack, err := u.store.EarlyTakeBack(ctx, charged.Intent)
+		if err != nil {
+			return err //nolint:wrapcheck // the store named it.
+		}
+		if takenBack {
+			taken, _, _ := payment.TakenBack(early.At)
+			if err := u.store.Save(ctx, taken); err != nil {
+				return fmt.Errorf("failed to keep the payment taken back before it was told: %w", err)
+			}
+			return nil
+		}
 		if err := u.store.Save(ctx, payment); err != nil {
 			return fmt.Errorf("failed to keep the payment: %w", err)
 		}
-		if err := u.outbox.Record(ctx, grant); err != nil {
-			return fmt.Errorf("failed to ask for the payment's time: %w", err)
+		if err := u.outbox.Record(ctx, received); err != nil {
+			return fmt.Errorf("failed to tell the payment: %w", err)
 		}
 		return nil
 	}); err != nil {

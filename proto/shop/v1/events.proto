@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package shop.v1;
+
+import "google/protobuf/timestamp.proto";
+import "shop/v1/shop.proto";
+
+// What the shop tells, over Redis Streams, from its outbox, in the transaction that keeps the payment. Only the shop
+// listens to them: its own subscribers call the flags module, in the flags' words.
+
+// Stripe took the money for an order: a week's Checkout Session, or an invoice of a month or a year, the first one and
+// each renewal. Told once per payment.
+message PaymentReceived {
+  // The Stripe object that took the money: a Checkout Session (cs_) or an invoice (in_).
+  string payment_id = 1;
+  // What the time was bought for.
+  oneof target {
+    // The submission of a new flag.
+    string submission_id = 2;
+    // A flag opened since the game shipped.
+    string flag = 3;
+  }
+  Plan plan = 4;
+  // The account that paid.
+  string account_id = 5;
+  // When the order was placed: each renewal of a plan names its first order.
+  google.protobuf.Timestamp ordered_at = 6;
+  google.protobuf.Timestamp paid_at = 7;
+  // The time it pays for lasts at least until then: the end of the period Stripe billed, and a day's grace for the next
+  // renewal to be charged. None for a week, which renews nothing.
+  google.protobuf.Timestamp lasts_until = 8;
+}
+
+// A payment refunded in full, or lost in a dispute: its money went back.
+message PaymentTakenBack {
+  string payment_id = 1;
+  google.protobuf.Timestamp decided_at = 2;
+}
+
+// A payment that buys nothing, for good: its money goes back, and its order renews no more.
+message PaymentRefused {
+  string payment_id = 1;
+  // Why, as the flags module said it.
+  string why = 2;
+  google.protobuf.Timestamp refused_at = 3;
+}

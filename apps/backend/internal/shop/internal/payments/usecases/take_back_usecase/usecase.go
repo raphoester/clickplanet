@@ -28,8 +28,10 @@ type UseCase struct {
 	outbox cpatomic.Outbox
 }
 
-// Execute takes a payment's time back once: a refund in full or a dispute lost. One of the account's other sales is
-// none of the shop's.
+// Execute keeps a payment taken back once, a refund in full or a dispute lost, and tells it in the same transaction:
+// the shop's own subscriber asks the flags module for its time back. A refund of an intent no payment was kept for is
+// kept as it is, an early take-back: its payment, if it is told later, buys nothing. Most are the account's other
+// sales, forgotten EarlyKept later.
 func (u *UseCase) Execute(ctx context.Context, in In) error {
 	if err := u.db.InTx(ctx, func(ctx context.Context) error {
 		fresh, err := u.inbox.Keep(ctx, in.Event, in.At)
@@ -38,24 +40,31 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 		}
 		payment, err := u.store.OfIntent(ctx, in.Intent)
 		if errors.Is(err, payments.ErrUnknownPayment) {
-			return nil
+			return u.keepEarly(ctx, in)
 		}
 		if err != nil {
 			return fmt.Errorf("failed to read the payment: %w", err)
 		}
-		taken, command, changed := payment.TakenBack(in.At)
+		taken, told, changed := payment.TakenBack(in.At)
 		if !changed {
 			return nil
 		}
 		if err := u.store.Save(ctx, taken); err != nil {
 			return fmt.Errorf("failed to keep the payment taken back: %w", err)
 		}
-		if err := u.outbox.Record(ctx, command); err != nil {
-			return fmt.Errorf("failed to ask for the payment's time back: %w", err)
+		if err := u.outbox.Record(ctx, told); err != nil {
+			return fmt.Errorf("failed to tell the payment taken back: %w", err)
 		}
 		return nil
 	}); err != nil {
 		return fmt.Errorf("failed to take back the payment of %s: %w", in.Intent, err)
 	}
 	return nil
+}
+
+func (u *UseCase) keepEarly(ctx context.Context, in In) error {
+	if err := u.store.KeepEarlyTakeBack(ctx, payments.EarlyTakeBack{Intent: in.Intent, At: in.At}); err != nil {
+		return err //nolint:wrapcheck // the store named it.
+	}
+	return u.store.ForgetEarlyTakeBacks(ctx, in.At.Add(-payments.EarlyKept)) //nolint:wrapcheck // the store named it.
 }

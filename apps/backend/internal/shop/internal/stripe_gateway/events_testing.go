@@ -48,13 +48,29 @@ func Session(id, intent string, metadata map[string]any) map[string]any {
 	}
 }
 
-// Invoice is a month's or a year's invoice, paid, of a subscription.
-func Invoice(id, subscription string, metadata map[string]any) map[string]any {
+// Invoice is a month's or a year's invoice, paid, of a subscription, for its period that ends then. As Stripe draws
+// it, the invoice's own period_start and period_end are when it was drawn, a month before: the period it paid for is
+// its subscription line's.
+func Invoice(id, subscription string, periodEnd time.Time, metadata map[string]any) map[string]any {
+	drawn := periodEnd.AddDate(0, -1, 0).Unix()
 	return map[string]any{
 		"id": id, "object": "invoice", "amount_paid": 1000, "currency": "eur", "billing_reason": "subscription_cycle",
+		"period_start": drawn, "period_end": drawn,
 		"parent": map[string]any{
 			"type":                 "subscription_details",
 			"subscription_details": map[string]any{"subscription": subscription, "metadata": metadata},
+		},
+		"lines": map[string]any{
+			"object": "list", "has_more": false, "data": []any{map[string]any{
+				"id": "il_1", "object": "line_item", "amount": 1000, "currency": "eur",
+				"period": map[string]any{"start": drawn, "end": periodEnd.Unix()},
+				"parent": map[string]any{
+					"type": "subscription_item_details",
+					"subscription_item_details": map[string]any{
+						"subscription": subscription, "subscription_item": "si_1", "proration": false,
+					},
+				},
+			}},
 		},
 	}
 }

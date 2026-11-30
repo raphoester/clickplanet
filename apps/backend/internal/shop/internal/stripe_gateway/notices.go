@@ -147,10 +147,37 @@ func invoice(notice *notices.Notice, raw json.RawMessage) error {
 	if err != nil {
 		return err //nolint:wrapcheck // the parse names it.
 	}
-	notice.Kind, notice.Invoice, notice.Payment = notices.Paid, true, payments.Charged{
-		ID: id, Order: order, Amount: invoice.AmountPaid, Currency: string(invoice.Currency), At: notice.At,
+	charged := payments.Charged{
+		ID: id, Order: order, PeriodEndsAt: periodEndOf(invoice), Amount: invoice.AmountPaid,
+		Currency: string(invoice.Currency), At: notice.At,
 	}
+	if subscription := invoice.Parent.SubscriptionDetails.Subscription; subscription != nil && subscription.ID != "" {
+		if charged.Subscription, err = renewals.ParseSubscriptionID(subscription.ID); err != nil {
+			return err //nolint:wrapcheck // the parse names it.
+		}
+	}
+	notice.Kind, notice.Invoice, notice.Payment = notices.Paid, true, charged
 	return nil
+}
+
+// The end of the period a subscription's invoice paid for: its subscription line's, the latest of them. Not the
+// invoice's own period_end, which for a subscription is when the invoice was drawn, at the period's start. Zero for an
+// invoice with no such line.
+func periodEndOf(invoice stripe.Invoice) time.Time {
+	var end int64
+	if invoice.Lines != nil {
+		for _, line := range invoice.Lines.Data {
+			if line == nil || line.Period == nil || line.Parent == nil ||
+				line.Parent.Type != stripe.InvoiceLineItemParentTypeSubscriptionItemDetails {
+				continue
+			}
+			end = max(end, line.Period.End)
+		}
+	}
+	if end == 0 {
+		return time.Time{}
+	}
+	return time.Unix(end, 0).UTC()
 }
 
 // A refund in full takes the payment's time back. A refund in part takes nothing: the operator refunds the unused time
@@ -180,7 +207,8 @@ func dispute(notice *notices.Notice, raw json.RawMessage) error {
 	return takenBack(notice, dispute.PaymentIntent)
 }
 
-// Refunds and disputes of the account's other sales are no payment of the shop's: the pay step finds none.
+// Refunds and disputes of the account's other sales name an intent the shop never kept: the take-back keeps each as an
+// early one, as it keeps a refund told before its payment, for a while.
 func takenBack(notice *notices.Notice, intent *stripe.PaymentIntent) error {
 	if intent == nil {
 		return orders.ErrNotOurs

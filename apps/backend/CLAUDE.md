@@ -201,18 +201,21 @@ and says what is in it. Read the doc before you change its area.
   told to planet (`FlagOpened.pin`); a signed-in player's submission (one waiting at a time, its picture held in
   private, changed while it waits by one that replaces it, never once decided), the operator's approval (public) or
   rejection with a reason (the picture
-  deleted 30 days later), and the opening of an approved one by hand; the paid time: `GetPayable`, the shop's
-  `GrantTime` (the first payment opens the flag, each one adds its week, month or year, once per payment) and
-  `TakeBackTime` (a refund ends the flag that much sooner); the holder, whoever pays for it, and the claim of a flag
-  whose time ended by any player, forever; the judge, a Claude model that approves or rejects the clear
+  deleted 30 days later), and the opening of an approved one by hand; the paid time: `GetPayable`, and the shop's calls
+  `GrantTime` (the first payment opens the flag, each one adds its week, month or year, never ending it before the time
+  it stays open at least until, once per payment and the same answer each time, a refusal kept with its why) and
+  `TakeBackTime` (a refund ends the flag that much sooner), their commands kept one release; the holder, whoever pays
+  for it, and the claim of a flag whose time ended by any player, forever; the judge, a Claude model that approves or rejects the clear
   flags as they are sent, the rest left to the operator; a player's appeal of the judge's rejection, once, back to the
   operator unpaid, and `ReviewAsked` for each flag that waits on a person.
 - [The shop](docs/shop.md) — a player pays on Stripe's own page (Managed Payments, Stripe the seller): a week paid
   once, a month or a year that renews; off with no Stripe key; a sale (a coupon off every plan's first payment between
   two moments, Black Friday 2026); the Checkout Session, Stripe's signed events at
   `/stripe/webhook` acted on once each, what each event does and what Stripe's pages leave open (refunds, disputes),
-  stopping a renewal; no claim while a renewal runs, a refused payment's renewal cancelled; downstream of the flags,
-  which it asks and commands in their words.
+  stopping a renewal; no claim while a renewal runs; downstream of the flags: its payments told as its own facts
+  (`PaymentReceived`, `PaymentTakenBack`, `PaymentRefused`), whose subscribers call the flags in their words; a payment
+  refused kept so, refunded and its subscription cancelled; a renewal's day of grace; a refund told before its
+  payment; the deploy that moved it to calls, and what the next release removes.
 - [Chat](docs/chat.md) — messages, the banned phrases refused at send however they are spelled, each flag's room
   beside the world chat, GIFs, announcements, mutes, removals, the moderation history (every mute, unmute and removal
   with its reason and who made it, kept 90 days), raid mode (no guest posts), the Claude Haiku judge of reports (the

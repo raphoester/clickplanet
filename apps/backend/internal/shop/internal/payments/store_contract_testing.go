@@ -9,6 +9,7 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals"
 )
 
 // StoreContractSuite is what every Store keeps.
@@ -109,4 +110,64 @@ func (s *StoreContractSuite) TestThePaymentsForATargetAreFoundTheFirstPaidFirst(
 	s.Require().Len(kept, 2)
 	s.Equal(first.TakeSnapshot(), kept[0].TakeSnapshot())
 	s.Equal(later.TakeSnapshot(), kept[1].TakeSnapshot())
+}
+
+func (s *StoreContractSuite) TestAnInvoiceKeepsItsSubscription() {
+	payment, _, err := Pay(Charged{
+		ID: "in_1", Order: TestOrder(buyer, plans.Month, paidAt), Intent: "pi_1", Subscription: "sub_1",
+		PeriodEndsAt: paidAt.AddDate(0, 1, 0), Amount: 1000, Currency: "eur", At: paidAt,
+	})
+	s.Require().NoError(err)
+	s.Require().NoError(s.store.Save(s.T().Context(), payment))
+
+	kept, err := s.store.Payment(s.T().Context(), "in_1")
+	s.Require().NoError(err)
+	s.Equal(payment.TakeSnapshot(), kept.TakeSnapshot())
+	subscription, ok := kept.Subscription()
+	s.True(ok)
+	s.Equal(renewals.SubscriptionID("sub_1"), subscription)
+}
+
+func (s *StoreContractSuite) TestAPaymentRefusedKeepsItsStateAndStaysRefundable() {
+	payment := s.paid("cs_1", "pi_1")
+	refused, _, changed := payment.Refused("the flag was removed", paidAt.Add(time.Hour))
+	s.Require().True(changed)
+	s.Require().NoError(s.store.Save(s.T().Context(), refused))
+
+	kept, err := s.store.Payment(s.T().Context(), "cs_1")
+	s.Require().NoError(err)
+	s.Equal(refused.TakeSnapshot(), kept.TakeSnapshot())
+	intent, refundable := kept.Refundable()
+	s.True(refundable)
+	s.Equal(IntentID("pi_1"), intent)
+}
+
+func (s *StoreContractSuite) TestATakeBackHeardBeforeItsPaymentIsKeptByItsIntent() {
+	_, found, err := s.store.EarlyTakeBack(s.T().Context(), "pi_1")
+	s.Require().NoError(err)
+	s.False(found)
+
+	s.Require().NoError(s.store.KeepEarlyTakeBack(s.T().Context(), EarlyTakeBack{Intent: "pi_1", At: paidAt}))
+	s.Require().NoError(s.store.KeepEarlyTakeBack(s.T().Context(),
+		EarlyTakeBack{Intent: "pi_1", At: paidAt.Add(time.Hour)}), "a dispute after the refund")
+
+	early, found, err := s.store.EarlyTakeBack(s.T().Context(), "pi_1")
+	s.Require().NoError(err)
+	s.True(found)
+	s.Equal(EarlyTakeBack{Intent: "pi_1", At: paidAt}, early, "the first kept")
+}
+
+func (s *StoreContractSuite) TestTheEarlyTakeBacksBeforeATimeAreForgotten() {
+	s.Require().NoError(s.store.KeepEarlyTakeBack(s.T().Context(), EarlyTakeBack{Intent: "pi_old", At: paidAt}))
+	s.Require().NoError(s.store.KeepEarlyTakeBack(s.T().Context(),
+		EarlyTakeBack{Intent: "pi_new", At: paidAt.Add(time.Hour)}))
+
+	s.Require().NoError(s.store.ForgetEarlyTakeBacks(s.T().Context(), paidAt.Add(time.Minute)))
+
+	_, found, err := s.store.EarlyTakeBack(s.T().Context(), "pi_old")
+	s.Require().NoError(err)
+	s.False(found)
+	_, found, err = s.store.EarlyTakeBack(s.T().Context(), "pi_new")
+	s.Require().NoError(err)
+	s.True(found)
 }

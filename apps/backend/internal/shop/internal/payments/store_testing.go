@@ -17,12 +17,13 @@ import (
 var _ Store = (*MemoryStore)(nil)
 
 type MemoryStore struct {
-	mu   sync.Mutex
-	rows map[PaymentID]Snapshot
+	mu    sync.Mutex
+	rows  map[PaymentID]Snapshot
+	early map[IntentID]EarlyTakeBack
 }
 
 func NewMemoryStore() *MemoryStore {
-	return &MemoryStore{rows: map[PaymentID]Snapshot{}}
+	return &MemoryStore{rows: map[PaymentID]Snapshot{}, early: map[IntentID]EarlyTakeBack{}}
 }
 
 func (m *MemoryStore) Payment(_ context.Context, id PaymentID) (Payment, error) {
@@ -78,6 +79,33 @@ func (m *MemoryStore) Save(_ context.Context, payment Payment) error {
 		row = kept
 	}
 	m.rows[row.ID] = row
+	return nil
+}
+
+func (m *MemoryStore) EarlyTakeBack(_ context.Context, intent IntentID) (EarlyTakeBack, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	early, ok := m.early[intent]
+	return early, ok, nil
+}
+
+func (m *MemoryStore) KeepEarlyTakeBack(_ context.Context, early EarlyTakeBack) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.early[early.Intent]; !ok {
+		m.early[early.Intent] = early
+	}
+	return nil
+}
+
+func (m *MemoryStore) ForgetEarlyTakeBacks(_ context.Context, before time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for intent, early := range m.early {
+		if early.At.Before(before) {
+			delete(m.early, intent)
+		}
+	}
 	return nil
 }
 

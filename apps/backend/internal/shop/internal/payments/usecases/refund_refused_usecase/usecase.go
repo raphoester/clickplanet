@@ -23,17 +23,21 @@ type UseCase struct {
 	stripe  Refunder
 }
 
-// Execute refunds in full a payment the flags module refused: it bought no time. Stripe's refund takes nothing back,
-// since nothing was granted. The buyer's renewals of its target are cancelled first: the order never buys time, so a
-// next charge would be refused too, and a renewal that runs keeps every other player from claiming the flag.
-func (u *UseCase) Execute(ctx context.Context, grant string) error {
-	id, err := payments.PaymentOfGrant(grant)
-	if err != nil {
-		return err //nolint:wrapcheck // the parse names it.
-	}
+// Execute refunds in full a payment the shop kept refused: it bought no time, so Stripe's refund takes nothing back.
+// What may still charge for its order is cancelled first: the subscription its invoice was paid for, whether its own
+// event came or not, then the buyer's other renewals of its target. The order never buys time, so a next charge would
+// be refused too, and a renewal that runs keeps every other player from claiming the flag. Heard again, Stripe answers
+// each call as done already; a payment taken back since is not refunded twice.
+func (u *UseCase) Execute(ctx context.Context, id payments.PaymentID) error {
 	payment, err := u.paid.Payment(ctx, id)
 	if err != nil {
 		return fmt.Errorf("failed to read the payment refused: %w", err)
+	}
+	cancelled, own := payment.Subscription()
+	if own {
+		if err := u.stripe.Cancel(ctx, cancelled); err != nil {
+			return err //nolint:wrapcheck // the gateway names it.
+		}
 	}
 	order := payment.TakeSnapshot().Order
 	renewing, err := u.renewed.OfTarget(ctx, order.Target)
@@ -41,6 +45,9 @@ func (u *UseCase) Execute(ctx context.Context, grant string) error {
 		return fmt.Errorf("failed to read the renewals of the payment refused: %w", err)
 	}
 	for _, subscription := range renewals.CancellableOf(renewing, order.Buyer) {
+		if own && subscription == cancelled {
+			continue
+		}
 		if err := u.stripe.Cancel(ctx, subscription); err != nil {
 			return err //nolint:wrapcheck // the gateway names it.
 		}

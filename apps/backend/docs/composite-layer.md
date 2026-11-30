@@ -107,6 +107,8 @@ return []cpbootstrap.Module{
 | `vandalsquad` | `planet.v1.InternalService/GetLedger` | the takes of the last hour, page after page, once a minute: what each player painted | `graffiti/rpc_planet` |
 | `vandalsquad` | `planet.v1.InternalService/GetTiles` | each tile's flag, holder, place and neighbours: every tile its players painted in the last hour, once a minute, then the tiles around each drawing that reads as a swastika | `graffiti/rpc_planet` |
 | `chat` | `scoring.v1.InternalService/GetRound` and `GetTable` | a round's results or a book's table, by the id a gamemaster event names, to announce a podium or a champion | chat's rpc scoring adapter |
+| `shop` | `flags.v1.InternalService/GetPayable` | whether an account may buy time for a submission or a flag, and every target whose time goes to the same flag, on each `CreateCheckout` | `rpc_payables` |
+| `shop` | `flags.v1.InternalService/GrantTime` and `TakeBackTime` | the time a payment bought, and that time back after a refund in full or a dispute lost, once per `shop.v1.PaymentReceived` and `PaymentTakenBack` heard (and per try again), under the payment's grant id: see [Asking another module to change something: a call](#asking-another-module-to-change-something-a-call) | `rpc_grants` |
 
 **The session key is the platform's, not a module's call.** Checking a click token is the same in every module (the `cpsession` format is the shared kernel), so `cpbootstrap` builds one `shared/cpsessionverifier` and hands it to every module as `props.Sessions`: no module dials auth for the key, and the process asks for it once, not once per module. Until 2026-11-04 nine modules each built their own, and each asked auth once.
 
@@ -185,15 +187,18 @@ listener accepts all that comes with it:
   the time it was decided at (the latest decision wins), and its own record of what it applied. A fact that comes
   before the one it follows is kept for what it is, so the later one finds it:
   - a take-back heard before its grant is kept (`flags.time_takebacks`), and the grant then grants nothing. Built.
+  - a refund Stripe tells before the payment it refunds is kept by its intent (`shop.early_takebacks`), and the
+    payment, told after, is kept taken back and buys nothing. Built 2026-11-30.
   - an account heard deleted before it was heard created is kept as deleted, and its creation is dropped when it
     comes. An example, not built.
 - **The states the disorder makes are states of the model**, named like any other (refunded before paid, deleted
   before created), not errors.
 - **Each listener's tests deliver its facts twice and in the other order.**
 
-**The shop breaks this rule for Stripe's refunds, from before it.** A refund told before the payment it refunds is
-taken for another sale's (`take_back_usecase`, an unknown intent) and its event is marked handled. The payment, told
-after, then grants its time anyway.
+**The shop kept this rule for Stripe's refunds on 2026-11-30.** Until then a refund told before the payment it refunds
+was taken for another sale's (`take_back_usecase`, an unknown intent) and its event marked handled, and the payment,
+told after, granted its time anyway. Now the refund is kept by its intent, an early take-back, in the transaction that
+keeps its event; see [The shop](shop.md#a-refund-told-before-its-payment).
 
 **The listeners that need their stream in order break this rule, from before it.** Each keeps a mark past the last fact
 it counted and skips anything below it, so a fact that came late would be lost: progression's `player-stats`,
@@ -276,7 +281,11 @@ outage.
 | `planet-flags-opened`, `planet-flags-closed` | each fact names when the flag was opened or closed; the catalog keeps the latest per flag (`catalog.Heard`), under an advisory lock, so a fact told again (at each boot) or older than the one kept changes nothing |
 | `flags-streams-opened`, `flags-streams-closed` (the flags module's own) | each tells the open streams the flag as its table holds it now: told twice, a page merges the same flag twice; a fact decided before the boot is not told |
 | `commands:support.v1.DecideReport` (support's `handler`) | the report's id is the command's: `SaveOnce` keeps a decision only for a report not decided yet, so one told again, or one the operator decided first, changes nothing |
-| `commands:flags.v1.GrantTime`, `commands:flags.v1.TakeBackTime` (the flags module's `handler`) | each command names its payment (`grant_id`); the flags module keeps each grant and each taking back under an advisory lock on it (`flags.time_grants`, `flags.time_takebacks`), so a payment told again grants once, a refund told twice takes back once, and a refund heard before its payment leaves the payment granting nothing |
+| `flags.v1.InternalService/GrantTime`, `TakeBackTime` (the flags module's calls, from the shop) | each call names its payment (`grant_id`, `stripe:` and the payment's id); the flags module keeps each grant, each taking back and each refusal with its why under an advisory lock on it (`flags.time_grants`, `flags.time_takebacks`, `flags.time_refusals`), so a payment asked again grants once and answers the same, a refusal with the same why; a refund asked twice takes back once; and a refund asked before its payment leaves the payment granting nothing, answered OK |
+| `commands:flags.v1.GrantTime`, `commands:flags.v1.TakeBackTime` (the flags module's `handler`, kept one release from 2026-11-30) | the same use cases and the same grant ids as the calls, so one payment grants once whichever road it took |
+| `shop-grants`, `shop-take-backs` (the shop's, on its own `PaymentReceived` and `PaymentTakenBack`) | call the flags module under the payment's grant id, which answers a call made again the same; a refusal for good keeps the payment refused once (`refuse_payment_usecase`: a payment refused already, or taken back, tells nothing more) |
+| `shop-refund-refused` (the shop's, on the flags' `TimeRefused`) | the same use case as a call's refusal: a payment refused already tells nothing more |
+| `shop-refunds` (the shop's, on its own `PaymentRefused`) | cancels a subscription Stripe answers cancelled already as missing, and refunds under the idempotency key `refund-<intent>`, which Stripe answers with the first refund; a payment taken back since is not refunded |
 
 The marks need each source in order per account, which is why the map facts come from the ledger relay and not from each click: two clicks of one account could reach Redis in the other order. So they break [the listeners' first rule](#every-listener-takes-a-fact-twice-late-or-out-of-order), from before it. **What stays uncertain, on purpose**: two messages, boxes or answers of one account in the same microsecond, or a clock that jumps back, count once.
 
@@ -310,9 +319,12 @@ A fact goes through an outbox when its loss would leave the modules disagreeing 
   mission's use cases record it beside the `scoring.v1.GrantPoints` of its points, in the transaction that finishes it.
 - `support.v1.PlayerReported`: a lost one is a report the chat's judge never reads, left to the operator's eyes alone.
   `report_player_usecase` records it in the transaction that keeps the report.
-- `flags.v1.GrantTime` and `TakeBackTime`, commands from the shop: a lost one is a payment that never opened or kept
-  its flag, or a refund that left its time on the flag. `pay_usecase` and `take_back_usecase` record each in the
-  transaction that keeps the payment, and the relay sends them to the flags' command streams.
+- `shop.v1.PaymentReceived`, `PaymentTakenBack` and `PaymentRefused`: a lost one is a payment that never opened or kept
+  its flag, a refund that left its time on the flag, or a payment refused never refunded. `pay_usecase`,
+  `take_back_usecase` and `refuse_payment_usecase` record each in the transaction that keeps the payment; only the
+  shop hears them, and its subscribers call the flags module or Stripe (see [The shop](shop.md)). The relay also sends
+  the flags' `GrantTime` and `TakeBackTime` commands it kept before 2026-11-30, by type (`redis_outbox_sender`), for
+  the rows left at that deploy.
 - `flags.v1.ReviewAsked`: a lost one is a flag that waits on the operator unseen, an appeal or a paid flag the judge
   left unsure, told once. `appeal_submission_usecase`, `keep_judgement_usecase` and `grant_time_usecase` record it in
   the transaction that reopens the submission, keeps the judgement or holds the payment.
@@ -382,9 +394,9 @@ same reason (see [The gamemaster's calls](#the-gamemasters-calls)), and the bonu
 to a call then. They go through the sender's outbox, on one stream per type (`commands:<receiver>.v1.<Command>`) with
 one group (`handler`, `cpredis.Handle[T]`), relayed with `cpoutbox.NewRelay(name, db, streams.Commands(), logger)`.
 Delivery is the events' own: at least once, a failure tried again, a poison command buried in `events:dead`. Each names
-itself, and its receiver keeps what it applied. None answers its sender, so a sender that needs the outcome waits for a
-fact the receiver tells (the flags module's `TimeRefused`, which the shop refunds). `redis_test.go` pins a command sent
-before its handler listened, a command that is no event, and one handler.
+itself, and its receiver keeps what it applied. None answers its sender, so a sender that needed the outcome waited for
+a fact the receiver tells, as the shop waited for the flags module's `TimeRefused` until it called. `redis_test.go` pins
+a command sent before its handler listened, a command that is no event, and one handler.
 
 The commands left from before the rule:
 
@@ -396,7 +408,16 @@ The commands left from before the rule:
 | `support.v1.DecideReport{report_id, outcome, comment}` | `chat`, through its outbox, from `judge_report_usecase` | the judge acted on a report or dismissed it; a report it leaves open sends none | `support` (`decide_report_handler`), which keeps the decision once per report with `decide_report_usecase`, and leaves one decided already |
 | `bonuses.v1.PayLevelUp{grant_id, account_id, level, unlocked}` | `progression`, through its outbox, from `levels.Book` | a raise by play that wrote a level of 2 or more: one per raise, however many levels it jumps; never for a reconciliation | the bonuses module (`pay_level_up_handler`), which fills the stack of every kind the account may be drawn (`unlocked` with the open ones) through planet's `FillCharges`, once per `grant_id` kept for good |
 | `bonuses.v1.KeepUnlocks{account_id, kinds, decided_at}` | `progression`, through its outbox, from `levels.Book` | a raise that wrote a level, with every kind it unlocks; each account of a `ReconcileLevels` page, at the level its stats reach (none for a guest) | the bonuses module (`keep_unlocks_handler`), which keeps the latest list per account by `decided_at` in `bonuses.unlocks`, and draws from it while its set's gates are on |
-| `flags.v1.GrantTime{grant_id, target, period, paid_at, account_id, ordered_at}`, `TakeBackTime{grant_id, decided_at}` | `shop`, through its outbox, from `pay_usecase` and `take_back_usecase` | Stripe told a payment (a week, or a month's or a year's invoice), or a refund in full or a dispute lost | the flags module (`grant_time_handler`, `take_back_time_handler`): an approved submission's flag opens for the period, its holder's flag ends a period later, a flag whose time ended opens again held by its payer (a claim), once per `grant_id`; a taking back ends it that much sooner (see [The flags module](flags.md#paid-time)) |
+
+**The shop moved to calls on 2026-11-30**: it tells its payments as its own facts and calls `flags.v1.InternalService`
+(see [The shop](shop.md#the-shop-tells-its-payments-and-calls-the-flags)). For one release the flags module still
+handles `commands:flags.v1.GrantTime` and `TakeBackTime` (group `handler`), and the shop's relay still sends the rows of
+them left in its outbox at the deploy: both share the calls' use cases and grant ids. The release after removes the two
+handlers, the two command types from the shop's `redis_outbox_sender`, and `commands.proto`, once nothing is left on
+the way: `SELECT count(*) FROM shop.outbox WHERE event::text LIKE 'flags.v1.%'` is 0, and `XINFO GROUPS
+commands:flags.v1.GrantTime` and `commands:flags.v1.TakeBackTime` show no lag and nothing pending for `handler`. Then,
+by hand: `XGROUP DESTROY commands:flags.v1.GrantTime handler`, `XGROUP DESTROY commands:flags.v1.TakeBackTime handler`,
+and a `DEL` of the two streams. The shop's `outbox_event` keeps the two values, as postgres drops none.
 
 ### The gamemaster's calls
 
@@ -424,8 +445,7 @@ after 8 tries), and a buried answer stalled the game. See [The gamemaster as a r
 - The other changes one module asks of another are still commands over Redis, from before the rule that every such
   change is a call (see [Asking another module to change something: a call](#asking-another-module-to-change-something-a-call)):
   `scoring.v1.GrantPoints` from missions, `RefuseCaller` and `AdmitCaller` from the antibot, `support.v1.DecideReport`
-  from the chat, `bonuses.v1.KeepUnlocks` and `PayLevelUp` from progression, `flags.v1.GrantTime` and `TakeBackTime`
-  from the shop.
+  from the chat, `bonuses.v1.KeepUnlocks` and `PayLevelUp` from progression.
 
 **In process still, on purpose**: the live fanouts to open browser streams (the tile map, the chat feed, the roster and the titles, the season boards and the race) are not module-to-module; they are lossy by design, and a client reads again when its stream reopens.
 
@@ -469,6 +489,10 @@ The events today:
 | `gamemaster.v1.DayStarted{season, day, round_id, book_id, starts_at, ends_at}` | `gamemaster`, through its outbox, from `tell_starts_usecase` | the day that runs, once as it starts (a boot tells it if it was never told), and again when a moved season end moves its end | `missions`, which keeps it: a fact counts in the day that runs at its time |
 | `gamemaster.v1.SeasonStarted{season, book_id, starts_at, ends_at}`, `BattleStarted{season, number, entry_id, times, ends_season, round_id, starts_at, ends_at}` | `gamemaster`, through its outbox, from `tell_starts_usecase` | the season and the battle (the finale too) that run, once as each starts; a boot tells one that runs if it was never told, never one that ended | `alerts`, which pings the server |
 | `gamemaster.v1.DayEnded{season, day, round_id, ended_at}`, `BattleEnded{season, number, entry_id, times, ends_season, round_id, ended_at}`, `SeasonEnded{season, book_id, ended_at, finale_round_id}` | `gamemaster`, through its outbox, once scoring scored it | a day, a battle or a season ended, in the game's words, with the ids to read its numbers by | `chat`, which reads the numbers from scoring and announces the podium or the champion; `progression`, which records a season's finale fighters from scoring (`SeasonEnded`) |
+| `shop.v1.PaymentReceived{payment_id, submission_id \| flag, plan, account_id, ordered_at, paid_at, lasts_until}` | `shop`, through its outbox, from `pay_usecase` | Stripe told a payment, a week's session or a month's or a year's invoice, the first and each renewal, once per payment; `lasts_until` is an invoice's period end and a day of grace, none for a week. A payment whose refund was told first tells nothing | the shop alone (`shop-grants`), which calls the flags module's `GrantTime` |
+| `shop.v1.PaymentTakenBack{payment_id, decided_at}` | `shop`, through its outbox, from `take_back_usecase` | a payment kept, paid or refused, refunded in full or lost in a dispute, once | the shop alone (`shop-take-backs`), which calls the flags module's `TakeBackTime` |
+| `shop.v1.PaymentRefused{payment_id, why, refused_at}` | `shop`, through its outbox, from `refuse_payment_usecase` | a payment paid that the flags module refused for good, by its answer to `GrantTime` or by its `TimeRefused`, once | the shop alone (`shop-refunds`), which cancels what may still charge for its order and refunds it |
+| `flags.v1.TimeRefused{grant_id, refused_at, why}` | `flags`, through its outbox, from `grant_time_usecase` and `release_held_time_usecase` | a payment the rules refused for good, at its grant or at the release of the time it held, once, with why | the shop (`shop-refund-refused`), which keeps the payment refused as it does a call's refusal |
 | `flags.v1.FlagOpened{flag, name, opened_at}`, `FlagClosed{flag, closed_at}` | `flags`, through its outbox, from `open_flag_usecase` and `close_flag_usecase`, and every flag again at each boot from `restate_flags_usecase` | a flag opened since the game shipped, or closed at its end or removed (a flag removed after its end is told closed again): of one flag, the latest time holds | `planet` (`planet-flags-opened`, `planet-flags-closed`), which keeps it in its catalog; `flags` itself (`flags-streams-opened`, `flags-streams-closed`), which tells its open streams a fact decided since its boot |
 
 Adding a context that callers talk to means a `proto/<name>/v1`, an `internal/<name>/` with a `module.go`, one line in the slice, and a `handle` for its public service in `deploy/vps/caddy/Caddyfile`. Connect derives the route from the proto package, so there is no prefix to allocate and no router to edit; but Caddy answers 404 for a path it does not list, and the client reads that 404 as a service the server does not offer. `TestCaddyRoutesEveryPublicService` fails for a public service Caddy does not route.

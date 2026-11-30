@@ -52,7 +52,8 @@ func TestAWeekPaidIsReadAsAPaymentOfItsOrder(t *testing.T) {
 func TestARenewalsInvoiceIsReadAsAPaymentWhoseIntentIsAskedLater(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	payload, signature := stripe_gateway.Signed("evt_1", stripe.EventTypeInvoicePaid,
-		stripe_gateway.Invoice("in_1", "sub_1", stripe_gateway.Metadata(account, submission, "month")), now)
+		stripe_gateway.Invoice("in_1", "sub_1", now.AddDate(0, 1, 0), stripe_gateway.Metadata(account, submission, "month")),
+		now)
 
 	notice := read(t, payload, signature)
 
@@ -63,9 +64,41 @@ func TestARenewalsInvoiceIsReadAsAPaymentWhoseIntentIsAskedLater(t *testing.T) {
 	assert.Empty(t, notice.Payment.Intent)
 }
 
+// A subscription's invoice is drawn as its period starts: its own period_end is then, not the period's end, which its
+// subscription line names.
+func TestAnInvoiceNamesItsSubscriptionAndThePeriodItsSubscriptionLinePaidFor(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Second)
+	ends := now.AddDate(0, 1, 0)
+	invoice := stripe_gateway.Invoice("in_1", "sub_1", ends, stripe_gateway.Metadata(account, submission, "month"))
+	lines := invoice["lines"].(map[string]any)
+	lines["data"] = append(lines["data"].([]any), map[string]any{
+		"id": "il_2", "object": "line_item", "amount": 0, "currency": "eur",
+		"period": map[string]any{"start": now.Unix(), "end": ends.AddDate(1, 0, 0).Unix()},
+		"parent": map[string]any{"type": "invoice_item_details", "invoice_item_details": map[string]any{}},
+	})
+	payload, signature := stripe_gateway.Signed("evt_1", stripe.EventTypeInvoicePaid, invoice, now)
+
+	notice := read(t, payload, signature)
+
+	assert.Equal(t, renewals.SubscriptionID("sub_1"), notice.Payment.Subscription)
+	assert.Equal(t, ends, notice.Payment.PeriodEndsAt, "the subscription line's period, not the invoice's own")
+	assert.NotEqual(t, time.Unix(invoice["period_end"].(int64), 0).UTC(), notice.Payment.PeriodEndsAt)
+}
+
+func TestAWeekNamesNoPeriodAndNoSubscription(t *testing.T) {
+	payload, signature := stripe_gateway.Signed("evt_1", stripe.EventTypeCheckoutSessionCompleted,
+		stripe_gateway.Session("cs_1", "pi_1", stripe_gateway.Metadata(account, submission, "week")), time.Now())
+
+	notice := read(t, payload, signature)
+
+	assert.True(t, notice.Payment.PeriodEndsAt.IsZero())
+	assert.Empty(t, notice.Payment.Subscription)
+}
+
 func TestAnInvoiceOfAChangeToTheSubscriptionPaysNoPeriod(t *testing.T) {
 	for _, reason := range []string{"subscription_update", "manual", "subscription_threshold"} {
-		invoice := stripe_gateway.Invoice("in_1", "sub_1", stripe_gateway.Metadata(account, submission, "month"))
+		invoice := stripe_gateway.Invoice("in_1", "sub_1", time.Now().AddDate(0, 1, 0),
+			stripe_gateway.Metadata(account, submission, "month"))
 		invoice["billing_reason"], invoice["amount_paid"] = reason, 0
 		payload, signature := stripe_gateway.Signed("evt_1", stripe.EventTypeInvoicePaid, invoice, time.Now())
 
