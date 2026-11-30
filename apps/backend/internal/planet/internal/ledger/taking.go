@@ -55,6 +55,22 @@ func takingOf(entry Entry) (Event, error) {
 
 type Position uint64
 
+type Span struct {
+	From   Position
+	Before Position
+}
+
+func (s Span) Holds(position Position) bool {
+	return position >= s.From && position < s.Before
+}
+
+func (s Span) Through(position Position) Span {
+	if s.Before == s.From {
+		return Span{From: position, Before: position + 1}
+	}
+	return Span{From: s.From, Before: position + 1}
+}
+
 type AccountID = cpsession.AccountID
 
 func AccountIDOf(value string) (AccountID, error) {

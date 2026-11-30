@@ -57,6 +57,11 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/moments/usecases/play_scoring_usecase/log_play_scoring"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/moments/usecases/tell_starts_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/moments/usecases/tell_starts_usecase/log_tell_starts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/replays/postgres_replay_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/replays/rpc_planet_histories"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/replays/s3_replay_bucket"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/replays/usecases/build_replays_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/replays/usecases/build_replays_usecase/log_build_replays"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule/postgres_entry_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule/rpc_antibot_rule_sets"
@@ -89,6 +94,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cps3"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -97,6 +103,9 @@ const (
 	scheduleCheck = time.Second
 	// callAgain is how long a call that got no answer waits before it is made again.
 	callAgain = time.Minute
+	// Each build reads planet's whole ledger: one that failed is tried again this much later.
+	replaysCheck  = 10 * time.Minute
+	bucketTimeout = 10 * time.Second
 )
 
 func NewModule(config Config) cpbootstrap.Module {
@@ -112,6 +121,12 @@ func NewModule(config Config) cpbootstrap.Module {
 func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	clock := cptime.SystemClock{}
 	cutoff := season.Cutoff(config.DailyCutoff)
+
+	files, err := cps3.New(config.Replays.bucket(), clock, bucketClient())
+	if err != nil {
+		return fmt.Errorf("failed to build the bucket of the season replays: %w", err)
+	}
+	snapshots := s3_replay_bucket.New(files)
 
 	internal, baseURL, err := props.Internal.Dial()
 	if err != nil {
@@ -166,8 +181,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	turns := turn_query.NewPostgresQuery(db, clock, cutoff)
 	turnFeed := inprocess_turn_feed.New(log_turn_reader.New(turns, props.Logger))
-	props.Runners.Add(cppg.CloseAfter(db, props.Logger, turnFeed, cpredis.CloseAfter(streams, props.Logger,
-		ruleSchedule, planPlay, mapsPlay, cpoutbox.NewRelay("gamemaster-outbox", db, streams, props.Logger))))
+	runners := []cpbootstrap.Runner{turnFeed, cpredis.CloseAfter(streams, props.Logger,
+		ruleSchedule, planPlay, mapsPlay, cpoutbox.NewRelay("gamemaster-outbox", db, streams, props.Logger))}
+	if config.Replays.Enabled {
+		runners = append(runners, build_replays_usecase.NewRunner(replaysCheck, log_build_replays.New(build_replays_usecase.New(
+			planner, postgres_replay_store.New(db), rpc_planet_histories.New(planet), snapshots), props.Logger)))
+	}
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, runners...))
 
 	admin := gamemasterv1controller.AdminService{
 		GetScheduleHandler: get_schedule_handler.New(schedule_query.NewPostgresQuery(db, clock)),
@@ -205,10 +225,11 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		GetTurnHandler:         get_turn_handler.New(turns),
 		ListenForEventsHandler: listen_for_events_handler.New(turnFeed, props.Server.StreamHeartbeat),
 		GetSeasonTotalsHandler: get_season_totals_handler.New(season_totals_query.New(seasons, planet, clock)),
-		GetSeasonReplayHandler: get_season_replay_handler.New(season_replay_query.New(seasons, planet, clock)),
+		GetSeasonReplayHandler: get_season_replay_handler.New(
+			season_replay_query.NewPostgresQuery(db, snapshots), props.Logger),
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
-		return gamemasterv1connect.NewGamemasterServiceHandler(public, options...)
+		return gamemasterv1controller.NewGamemasterServiceHandler(public, options...)
 	}, gamemasterv1controller.NewCacheInterceptor()); err != nil {
 		return fmt.Errorf("failed to mount gamemaster.v1.GamemasterService: %w", err)
 	}
@@ -224,6 +245,27 @@ type Config struct {
 	DailyCutoff time.Duration
 	Database    cppg.Config
 	Redis       cpredis.Config
+	Replays     ReplaysConfig
+}
+
+// ReplaysConfig is off: no replay is built, and GetSeasonReplay answers NotFound.
+type ReplaysConfig struct {
+	Enabled bool
+	Bucket  cps3.Config
+}
+
+func (c ReplaysConfig) bucket() cps3.Config {
+	if !c.Enabled {
+		return cps3.Config{}
+	}
+	return c.Bucket
+}
+
+// A snapshot goes out as fast as its caller reads it: no limit on the whole call, only on the bucket's first answer.
+func bucketClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone() //nolint:forcetypeassert // net/http's own.
+	transport.ResponseHeaderTimeout = bucketTimeout
+	return &http.Client{Transport: transport}
 }
 
 func (c Config) Validate() error {
@@ -235,6 +277,11 @@ func (c Config) Validate() error {
 	}
 	if err := c.Redis.Validate(); err != nil {
 		return fmt.Errorf("gamemaster.redis: %w", err)
+	}
+	if c.Replays.Enabled {
+		if err := c.Replays.Bucket.Validate(); err != nil {
+			return fmt.Errorf("gamemaster.replays.bucket: %w", err)
+		}
 	}
 	return nil
 }

@@ -143,27 +143,13 @@ func (b *Bucket) Head(ctx context.Context, key string) (Object, error) {
 
 // Read is what the bucket holds under the key, refused past most bytes.
 func (b *Bucket) Read(ctx context.Context, key string, most int64) ([]byte, error) {
-	link, err := b.link(http.MethodGet, key, readTTL, nil, nil)
+	opened, err := b.Open(ctx, key)
 	if err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to build the read of %s: %w", key, err)
-	}
-	res, err := b.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to reach the bucket for the read of %s: %w", key, err)
-	}
-	defer func() { _ = res.Body.Close() }()
+	defer func() { _ = opened.Body.Close() }()
 
-	switch {
-	case res.StatusCode == http.StatusNotFound:
-		return nil, fmt.Errorf("%w: %s", ErrNotFound, key)
-	case res.StatusCode != http.StatusOK:
-		return nil, fmt.Errorf("the bucket answered %d to the read of %s", res.StatusCode, key)
-	}
-	body, err := io.ReadAll(io.LimitReader(res.Body, most+1))
+	body, err := io.ReadAll(io.LimitReader(opened.Body, most+1))
 	if err != nil {
 		return nil, fmt.Errorf("failed to read %s: %w", key, err)
 	}
@@ -171,6 +157,36 @@ func (b *Bucket) Read(ctx context.Context, key string, most int64) ([]byte, erro
 		return nil, fmt.Errorf("%w: %s holds more than %d bytes", ErrTooLarge, key, most)
 	}
 	return body, nil
+}
+
+// Opened is an object as the bucket sends it: the caller reads its body as it comes, and closes it.
+type Opened struct {
+	Body io.ReadCloser
+	Size int64
+}
+
+func (b *Bucket) Open(ctx context.Context, key string) (Opened, error) {
+	link, err := b.link(http.MethodGet, key, readTTL, nil, nil)
+	if err != nil {
+		return Opened{}, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
+	if err != nil {
+		return Opened{}, fmt.Errorf("failed to build the read of %s: %w", key, err)
+	}
+	res, err := b.http.Do(req)
+	if err != nil {
+		return Opened{}, fmt.Errorf("failed to reach the bucket for the read of %s: %w", key, err)
+	}
+	switch {
+	case res.StatusCode == http.StatusNotFound:
+		_ = res.Body.Close()
+		return Opened{}, fmt.Errorf("%w: %s", ErrNotFound, key)
+	case res.StatusCode != http.StatusOK:
+		_ = res.Body.Close()
+		return Opened{}, fmt.Errorf("the bucket answered %d to the read of %s", res.StatusCode, key)
+	}
+	return Opened{Body: res.Body, Size: res.ContentLength}, nil
 }
 
 // Write keeps body under the key, of its type, with the cache-control every read of it answers.

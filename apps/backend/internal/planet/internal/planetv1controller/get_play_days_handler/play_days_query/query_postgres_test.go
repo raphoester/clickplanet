@@ -186,7 +186,7 @@ func (s *testSuite) TestOnlyTheAccountsAskedAreAnsweredAndOneWithNoTakeIsLeftOut
 func (s *testSuite) TestARevertedTakeStillCounts() {
 	s.recordMarked(inmemory_ledger_storage.Marks{
 		Head:      1,
-		Forgotten: map[ledger.Caller]ledger.Position{{Account: ada}: 1},
+		Forgotten: map[ledger.Caller]ledger.Span{{Account: ada}: {Before: 1}},
 	}, ledger.Taking{Tile: 1, Scope: "203.0.113.7", Account: ada, Country: "fr", At: lateEvening})
 
 	s.Len(s.playDays(ada).GetAccounts(), 1)

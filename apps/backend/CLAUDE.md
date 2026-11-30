@@ -115,8 +115,9 @@ and says what is in it. Read the doc before you change its area.
   to it is none; the revert gives back every take of the season on the live map too, on every board (`ledger.Undoing`
   over `world_replay`), and the shields the caller struck; why the history and the live map differed before; the
   erasure before the ledger's head that both rewinds start from (`world_replay.Erasures`); `GetLedger` leaves them out;
-  each cache built again after a revert (`forgetting`, `GetMapHistory`'s `kept`); each event forgotten told to the other
-  modules (`TakesForgotten`, through `ledger_forgotten_untold`); production's rows put right; what is left.
+  each cache built again after a revert (`forgetting`); a revert forgets the current season's events alone; each event
+  forgotten told to the other modules (`TakesForgotten`, through `ledger_forgotten_untold`); production's rows put
+  right; what is left.
 - [Charges](docs/charges.md) — every bonus is a charge, kept until the player uses it; every kind a count, stacked to
   its `charges.*.held` (refills, bombs and viruses too since 2026-11-16), none kept of a kind the rules turn off.
 - [Bonus boxes](docs/bonus-boxes.md) — the box each caller is offered on a schedule of its own (the boxes module's),
@@ -247,8 +248,9 @@ and says what is in it. Read the doc before you change its area.
   board may rank, kept from player's events.
 - [The gamemaster](docs/gamemaster.md) — every moment of the game: the rule schedule that calls planet, the antibot,
   the boxes, the bonuses and the quizzes, the seasons, days and battles it opens and closes in scoring's books, the map swaps on a runner of their own, each season's finale (the Final
-  Battle), the events in the game's words (each season, day and battle as it starts), and how to freeze the map over
-  the break between two seasons.
+  Battle), the events in the game's words (each season, day and battle as it starts), each ended season's replay (a
+  snapshot built once on R2 after the next reset, streamed as it comes by a handler that speaks Connect itself), and
+  how to freeze the map over the break between two seasons.
 - [The gamemaster as a reconciler](docs/gamemaster-reconciler.md) — each second, what the game wants against what the
   modules answered: each change an RPC called until it answers, kept right after the call, no call before the ones ahead
   of it answered, a refusal for good, a call cut by its timeout, the reset after the book before it, the boot, the cost.

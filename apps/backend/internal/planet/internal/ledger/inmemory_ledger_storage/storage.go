@@ -43,7 +43,7 @@ func New(config Config, persistence Persistence, logger *slog.Logger) *Storage {
 		config:      config.withDefaults(),
 		persistence: persistence,
 		logger:      logger,
-		forgotten:   make(map[ledger.Caller]ledger.Position),
+		forgotten:   make(map[ledger.Caller]ledger.Span),
 		dirtyMarks:  cpcolls.NewSet[ledger.Caller](),
 	}
 }
@@ -58,7 +58,7 @@ type Storage struct {
 	chunks    []*chunk
 	head      int
 	next      ledger.Position
-	forgotten map[ledger.Caller]ledger.Position
+	forgotten map[ledger.Caller]ledger.Span
 	full      bool
 
 	flushMu    sync.Mutex
@@ -275,8 +275,8 @@ func (s *Storage) dropLocked(n int) {
 
 func (s *Storage) forgetMarksLocked() {
 	head := s.headPositionLocked()
-	for caller, before := range s.forgotten {
-		if before <= head {
+	for caller, read := range s.forgotten {
+		if read.Before <= head {
 			delete(s.forgotten, caller)
 		}
 	}
@@ -308,12 +308,12 @@ func (s *Storage) ForgetBefore(cutoff time.Time) {
 	s.dropLocked(n)
 }
 
-func (s *Storage) Forget(caller ledger.Caller, before ledger.Position) {
+func (s *Storage) Forget(caller ledger.Caller, read ledger.Span) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if before > s.forgotten[caller] && before > s.headPositionLocked() {
-		s.forgotten[caller] = before
+	if read.Before > s.forgotten[caller].Before && read.Before > s.headPositionLocked() {
+		s.forgotten[caller] = read
 		s.dirtyMarks.Add(caller)
 	}
 }
@@ -436,16 +436,12 @@ func (s *Storage) ReplaySaved(
 	return max(from, end)
 }
 
-func forgottenAt(forgotten map[ledger.Caller]ledger.Position, entry ledger.Entry, position ledger.Position) bool {
-	if before, ok := forgotten[ledger.Caller{Scope: entry.Scope}]; ok && position < before {
+func forgottenAt(forgotten map[ledger.Caller]ledger.Span, entry ledger.Entry, position ledger.Position) bool {
+	if forgotten[ledger.Caller{Scope: entry.Scope}].Holds(position) {
 		return true
 	}
-	if entry.Account == "" {
-		return false
-	}
-	before, ok := forgotten[ledger.Caller{Account: entry.Account}]
 
-	return ok && position < before
+	return entry.Account != "" && forgotten[ledger.Caller{Account: entry.Account}].Holds(position)
 }
 
 func (v view) stored(i int, payloads []payload) (Stored, []payload) {

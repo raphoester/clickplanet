@@ -248,7 +248,7 @@ func (s *testSuite) TestARevertedPlayersChangesAreNotRead() {
 	s.Require().NoError(s.store.Save(s.T().Context(), inmemory_ledger_storage.Changes{
 		From:    2,
 		Entries: slices.Values([]inmemory_ledger_storage.Stored{}),
-		Marks:   inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Position{{Account: ada}: 2}},
+		Marks:   inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Span{{Account: ada}: {Before: 2}}},
 	}))
 
 	changes := s.ledger(at, at.Add(time.Minute))

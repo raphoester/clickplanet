@@ -10,7 +10,7 @@
   rule set's `ArenaRules.board`, the board an arena's map plays. Beside it, `totals.proto` is `LedgerTotals`, the
   ledger's acts of each kind in a window, which the internal `GetLedgerTotals` answers and the gamemaster relays, and
   `history.proto` is `MapHistory`, the map every step of a window, when in the step each tile changed, each tile's hits, and the eras the window covers (`BoardEra`, each with its board's name, since 2026-11-17), which the internal
-  `GetMapHistory` answers and the gamemaster relays as `GetSeasonReplay`, and which `ClickService/GetRecentMapHistory`
+  `GetMapHistory` answers and the gamemaster keeps once per ended season and part, the snapshot `GetSeasonReplay` streams, and which `ClickService/GetRecentMapHistory`
   answers for the last 24 hours, every 30 minutes (`TileOwner.account_id`, the account that made each change, is
   `reserved` since 2026-11-12: nothing read it once the player's video named the maker alone). `rules.proto` is `planet.v1.Rules`, a rule set
   as postgres keeps it: the wallet's values are `charges` (`ChargeRules`), what the page reads of them `GetChargeRules`.

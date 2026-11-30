@@ -113,6 +113,22 @@ func (s *testSuite) TestAnObjectUploadedIsReadBackWholeAndRefusedPastTheLimit() 
 	s.Require().ErrorIs(err, cps3.ErrNotFound)
 }
 
+func (s *testSuite) TestAnObjectOpenedIsReadAsItComesWithItsSize() {
+	key := "gamemaster/" + s.T().Name()
+	s.uploaded(key)
+
+	opened, err := s.bucket.Open(s.T().Context(), key)
+	s.Require().NoError(err)
+	read, err := io.ReadAll(opened.Body)
+	s.Require().NoError(err)
+	s.Require().NoError(opened.Body.Close())
+
+	s.Equal(video, read)
+	s.Equal(int64(len(video)), opened.Size)
+	_, err = s.bucket.Open(s.T().Context(), "gamemaster/never-sent")
+	s.Require().ErrorIs(err, cps3.ErrNotFound)
+}
+
 func (s *testSuite) TestAnObjectWrittenIsServedWithItsTypeAndCacheHeader() {
 	key := "flags/pictures/" + s.T().Name() + ".png"
 	picture := []byte("\x89PNG not really")

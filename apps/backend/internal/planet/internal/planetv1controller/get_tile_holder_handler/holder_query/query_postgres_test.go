@@ -65,7 +65,7 @@ func (s *testSuite) record(events ...ledger.Event) {
 	s.Require().NoError(s.store.Save(s.T().Context(), inmemory_ledger_storage.Changes{Entries: slices.Values(stored)}))
 }
 
-func (s *testSuite) flush(events int, head ledger.Position, forgotten map[ledger.Caller]ledger.Position) {
+func (s *testSuite) flush(events int, head ledger.Position, forgotten map[ledger.Caller]ledger.Span) {
 	s.Require().NoError(s.store.Save(s.T().Context(), inmemory_ledger_storage.Changes{
 		From:    ledger.Position(events), //nolint:gosec // a few events.
 		Entries: slices.Values([]inmemory_ledger_storage.Stored{}),
@@ -74,7 +74,7 @@ func (s *testSuite) flush(events int, head ledger.Position, forgotten map[ledger
 }
 
 func (s *testSuite) forget(caller ledger.Caller, events int) {
-	s.flush(events, 0, map[ledger.Caller]ledger.Position{caller: ledger.Position(events)}) //nolint:gosec // a few events.
+	s.flush(events, 0, map[ledger.Caller]ledger.Span{caller: {Before: ledger.Position(events)}}) //nolint:gosec // a few events.
 }
 
 func (s *testSuite) holder(tile uint32) *planetv1.TileHolder {
@@ -211,7 +211,7 @@ func (s *testSuite) TestAForgottenTakeStaysForgottenOnceItsMarkLeftWithTheHeadAn
 	events := everyKind()
 	s.record(events...)
 	s.forget(ledger.Caller{Account: bob}, len(events))
-	s.flush(len(events), ledger.Position(len(events)), map[ledger.Caller]ledger.Position{})
+	s.flush(len(events), ledger.Position(len(events)), map[ledger.Caller]ledger.Span{})
 	account, err := ledger.AccountIDOf(bob)
 	s.Require().NoError(err)
 
