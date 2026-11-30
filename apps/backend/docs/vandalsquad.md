@@ -180,9 +180,10 @@ reading as a word, and 25 clear texts of the season, "FREEDOM", "GARIBALDI", "SU
 | "NIGGA" | 2026-11-23 20:42, Poland's flag on the United States | nigga 0.86 |
 | "NIGGA" | 2026-11-24 00:55, Ireland's flag on the United States, stood five days | nigga 0.32 |
 
-**Missed, as the patrol reads**: the "NIGGA" reported in Madagascar on 2026-11-27 (17:32 to 18:10 UTC). Its painter
-wrote it letter by letter while three Polish players painted each letter over in their own flag right behind him: it
-was never whole in his paint, and its shape stood 64 hours in Poland's colours, its N gone ("IGGA"). "Fuck you Raph",
+**Missed**: the "NIGGA" reported in Madagascar on 2026-11-27 (17:32 to 18:10 UTC) was never whole on the map, in any
+flag. 21 of its tiles held shields, so its painter's one click on each only struck a shield and changed nothing (most
+of the N's slant, part of the second G); one Polish player painted the 39 tiles that did change over, 18:05 to 18:10.
+Those 39 read as "IIRG" (0.05 as "nigga"). "Fuck you Raph",
 reported on 2026-11-28 in the Democratic Republic of the Congo, is in two flags ("FUC" and "RAPH") and says no banned
 word.
 
@@ -211,8 +212,8 @@ Google fonts are what teach it players' letters. **A letter read by a person goe
 - **No revert, no ban, no push.** The list and the log are all. Acting alone (planet's revert, the antibot's ban, a
   push to the operator) is a policy change of [Chat moderation](../../../docs/moderation.md)'s, where every ban and
   revert is the operator's, and its own step.
-- **A word several players or flags painted, or painted over more than the window**, is read in part or not at all
-  (Madagascar, 2026-11-27).
+- **A word several players or flags painted, or painted over more than the window**, is read in part or not at all;
+  one painted partly over shields was never on the map whole (Madagascar, 2026-11-27).
 - **A word painted over in another flag**: players who paint over a word in their own flag on nobody's ground leave
   its shape, which reads as the word under their names ("NIGGA" of 2026-11-23, in Poland's colours, may be one).
 - **Letters four tiles tall or less, turned past about 15 degrees, written top to bottom, mirrored, or of another
