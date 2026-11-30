@@ -14,6 +14,7 @@ import {ChevronIcon, SwordsIcon, TrendIcon} from "./components/icons.tsx";
 import RankCoin from "./components/RankCoin.tsx";
 import {useBoardGuide} from "./boardGuideStore.ts";
 import {useCompact} from "./compact.ts";
+import {useStanding} from "./knockout/standingStore.ts";
 import {useRace} from "./standings/raceStore.ts";
 import {Key} from "../i18n/translator.ts";
 import {t, translator} from "../i18n/page.ts";
@@ -41,10 +42,12 @@ export default function Leaderboard(props: LeaderboardProps) {
     const race = useRace((standings) => standings.race)
     const battle = race?.battle
     const gaining = scoringNow(race) !== undefined
-    const gainFigure: Figure = battle ? "gainedBattle" : "gained"
+    // The battle's set plays the knock-out: scoring places the flags still in first.
+    const knockOut = useStanding((store) => store.standing !== undefined) && battle !== undefined
     const order = shownOrder(race, props.order)
-    // A day places the sum of each country's two ranks: ordered by it, the board shows them.
-    const explained = order === "today" && !battle
+    // A day and a battle place the sum of each country's two ranks: ordered by it, the board shows them. A knock-out
+    // places the flags still in first, so the sums of all of them would not add up to its order.
+    const explained = order === "today" && !knockOut
     const [leader, ...rest] = countryLines(props.data, race, order)
     const [shown, setShown] = useState<Shown>()
     const [guiding, setGuiding] = useState(false)
@@ -96,7 +99,6 @@ export default function Leaderboard(props: LeaderboardProps) {
                                 ranks={explained ? leader.ranks : undefined}
                                 scored={race !== undefined}
                                 battle={battle !== undefined}
-                                gainFigure={gainFigure}
                                 tilesCount={props.tilesCount}
                                 delta={deltas.get(leader.country.code)}
                                 isPlayer={leader.country.code === props.highlight?.code}
@@ -114,8 +116,10 @@ export default function Leaderboard(props: LeaderboardProps) {
                         <Hint {...hint("tiles", "head")} sort={sort("tiles")}>{t("board.headTiles")}</Hint>
                     </th>
                     {gaining && <th className="leaderboard-table-head leaderboard-table-number leaderboard-table-gain" scope="col"
-                                    aria-sort={sorted("gain")}>
-                        <Hint {...hint(gainFigure, "head")} sort={sort("gain")}>{t("board.headGained")}</Hint>
+                                    aria-sort={sorted(battle ? "taken" : "gain")}>
+                        {battle
+                            ? <Hint {...hint("taken", "head")} sort={sort("taken")}>{t("board.headTaken")}</Hint>
+                            : <Hint {...hint("gained", "head")} sort={sort("gain")}>{t("board.headGained")}</Hint>}
                     </th>}
                     {race && <>
                         <th className="leaderboard-table-head leaderboard-table-number leaderboard-table-points" scope="col"
@@ -125,7 +129,7 @@ export default function Leaderboard(props: LeaderboardProps) {
                         <th className="leaderboard-table-head leaderboard-table-today" scope="col"
                             aria-sort={sorted("today")}>
                             {battle
-                                ? <Hint {...hint("battle", "head")} sort={sortToday} className="leaderboard-battle">
+                                ? <Hint {...hint(knockOut ? "battleKnockOut" : "battle", "head")} sort={sortToday} className="leaderboard-battle">
                                     {rich("board.headBattle", {
                                         icon: <SwordsIcon size={12}/>,
                                         hidden: (children) => <span className="sr-only">{children}</span>,
@@ -156,7 +160,11 @@ export default function Leaderboard(props: LeaderboardProps) {
                         </td>
                         {line.gain !== undefined && <td className="leaderboard-table-number leaderboard-table-gain">
                             <span className={gainClass(line.gain)}>{gainOf(line.gain, short)}</span>
-                            {explained && line.ranks && <RankNote rank={line.ranks.gain} on="gain"/>}
+                            {explained && line.ranks && "gain" in line.ranks && <RankNote rank={line.ranks.gain} on="gain"/>}
+                        </td>}
+                        {line.taken !== undefined && <td className="leaderboard-table-number leaderboard-table-gain">
+                            <span>{takenOf(line.taken, short)}</span>
+                            {explained && line.ranks && "taken" in line.ranks && <RankNote rank={line.ranks.taken} on="taken"/>}
                         </td>}
                         {race && <>
                             <td className="leaderboard-table-number leaderboard-table-points">{translator().number(line.points)}</td>
@@ -175,7 +183,6 @@ type LeaderFrameProps = {
     ranks?: Ranks
     scored: boolean
     battle: boolean
-    gainFigure: Figure
     tilesCount: number
     delta?: TileDelta
     isPlayer: boolean
@@ -183,7 +190,7 @@ type LeaderFrameProps = {
     hint: (figure: Figure) => HintProps
 }
 
-function LeaderFrame({line, ranks, scored, battle, gainFigure, tilesCount, delta, isPlayer, anthem, hint}: LeaderFrameProps) {
+function LeaderFrame({line, ranks, scored, battle, tilesCount, delta, isPlayer, anthem, hint}: LeaderFrameProps) {
     const className = isPlayer ? "leader-frame panel-box leader-frame--you" : "leader-frame panel-box"
 
     return <section className={className}
@@ -196,10 +203,13 @@ function LeaderFrame({line, ranks, scored, battle, gainFigure, tilesCount, delta
                 <span className="leader-frame-name">{truncate(translator().country(line.country.code), NAME_MAX_LENGTH)}</span>
                 <span className="leader-frame-line">
                     {line.gain !== undefined && <span className="leader-frame-map">
-                        <Hint {...hint(gainFigure)}>
-                            {rich(battle ? "board.gainedThisBattle" : "board.gainedToday", {
-                                gain: <span className={gainClass(line.gain)}>{gainOf(line.gain)}</span>,
-                            })}
+                        <Hint {...hint("gained")}>
+                            {rich("board.gainedToday", {gain: <span className={gainClass(line.gain)}>{gainOf(line.gain)}</span>})}
+                        </Hint>
+                    </span>}
+                    {line.taken !== undefined && <span className="leader-frame-map">
+                        <Hint {...hint("taken")}>
+                            {rich("board.takenThisBattle", {tiles: line.taken, count: <span>{takenOf(line.taken)}</span>})}
                         </Hint>
                     </span>}
                     <span className={tilesClass(delta?.net, "leader-frame-tiles")}>
@@ -213,7 +223,9 @@ function LeaderFrame({line, ranks, scored, battle, gainFigure, tilesCount, delta
                     </span>
                 </span>
                 {ranks && <span className="leader-frame-ranks">
-                    {t("board.ranksSum", {tilesRank: translator().ordinal(ranks.tiles), gainRank: translator().ordinal(ranks.gain)})}
+                    {"taken" in ranks
+                        ? t("board.ranksSumTaken", {tilesRank: translator().ordinal(ranks.tiles), takenRank: translator().ordinal(ranks.taken)})
+                        : t("board.ranksSum", {tilesRank: translator().ordinal(ranks.tiles), gainRank: translator().ordinal(ranks.gain)})}
                 </span>}
             </span>
             {scored
@@ -287,12 +299,15 @@ function Today({points, battle}: {points: number, battle: boolean}) {
     </span>
 }
 
-const RANK_NOTES: Record<"tiles" | "gain", Key> = {
+type RankedOn = "tiles" | "gain" | "taken"
+
+const RANK_NOTES: Record<RankedOn, Key> = {
     tiles: "board.rankOnTiles",
     gain: "board.rankOnGained",
+    taken: "board.rankOnTaken",
 }
 
-function RankNote({rank, on}: {rank: number, on: "tiles" | "gain"}) {
+function RankNote({rank, on}: {rank: number, on: RankedOn}) {
     return <span className="leaderboard-rank-note">
         {rich(RANK_NOTES[on], {rank: translator().ordinal(rank), hidden: (children) => <span className="sr-only">{children}</span>})}
     </span>
@@ -328,6 +343,11 @@ function share(tiles: number, tilesCount: number): string {
 function gainOf(gain: number, short = false): string {
     if (short && Math.abs(gain) >= SHORT_GAIN) return translator().number(gain, {...SHORT, signDisplay: "exceptZero"})
     return translator().number(gain, {signDisplay: "exceptZero"})
+}
+
+function takenOf(taken: number, short = false): string {
+    if (short && taken >= SHORT_GAIN) return translator().number(taken, SHORT)
+    return translator().number(taken)
 }
 
 function gainClass(gain: number): string | undefined {
