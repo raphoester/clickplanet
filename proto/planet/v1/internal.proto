@@ -153,17 +153,16 @@ message GetMapHistoryRequest {
   google.protobuf.Timestamp since = 1;
   google.protobuf.Timestamp until = 2;
   google.protobuf.Duration step = 3;
-  // The forgetting of the history the caller keeps of this window.
-  optional string kept_forgetting = 4;
+
+  reserved 4;
+  reserved "kept_forgetting";
 }
 
 message GetMapHistoryResponse {
-  // None when kept.
   MapHistory history = 1;
-  // What the reverts forgot as the history was read, to send back as kept_forgetting.
-  string forgetting = 2;
-  // No revert forgot more since the history the caller keeps: it is still the history.
-  bool kept = 3;
+
+  reserved 2, 3;
+  reserved "forgetting", "kept";
 }
 
 message GetLedgerTotalsRequest {

@@ -31,3 +31,9 @@ is passed through untouched.
 The session one keeps a log line of its own: a refused mint is logged at **Info**
 there, because the net logs at Error and a refusal is the check doing its job
 rather than a fault of this server — on a public endpoint it is the common case.
+
+**One procedure is outside it: the gamemaster's `GetSeasonReplay`** (2026-11-30). Its answer is a snapshot of tens of
+MB, copied from the bucket as it comes, and a Connect handler holds a whole answer in memory, so its handler speaks
+Connect's unary protocol itself and no interceptor runs on it. It does what the net does: an error that is not the
+caller's is logged once at Error (`rpc failed`, with the procedure) and answered `internal error`, with connect's
+`ErrorWriter`. See [An ended season's replay](gamemaster.md#an-ended-seasons-replay).

@@ -85,10 +85,10 @@ const events = `
 `
 
 // Replay plays the plan's events, resets and cuts up to until on replayed, on the stage of its first era, and answers
-// the position after the last event it played.
-func (q *PostgresReplay) Replay(ctx context.Context, plan Plan, until time.Time, replayed ledger.Replayed) (ledger.Position, error) {
+// the positions of the events it played.
+func (q *PostgresReplay) Replay(ctx context.Context, plan Plan, until time.Time, replayed ledger.Replayed) (ledger.Span, error) {
 	if err := q.turns.Acquire(ctx, 1); err != nil {
-		return 0, fmt.Errorf("stopped waiting for the replays ahead: %w", err)
+		return ledger.Span{}, fmt.Errorf("stopped waiting for the replays ahead: %w", err)
 	}
 	defer q.turns.Release(1)
 	ctx, cancel := context.WithTimeout(ctx, replayTimeout)
@@ -96,23 +96,23 @@ func (q *PostgresReplay) Replay(ctx context.Context, plan Plan, until time.Time,
 
 	read, resets, cuts, err := q.play(ctx, replayed, plan.resets, plan.cuts, events, plan.blank)
 	if err != nil {
-		return 0, err
+		return ledger.Span{}, err
 	}
 	changesUpTo(replayed, resets, cuts, until)
 	return read, nil
 }
 
-// play answers the position after the last event it played, and the resets and cuts after that event.
+// play answers the positions of the events it played, and the resets and cuts after the last one.
 func (q *PostgresReplay) play(
 	ctx context.Context, replayed ledger.Replayed, resets []time.Time, cuts []cut, query string, args ...any,
-) (ledger.Position, []time.Time, []cut, error) {
+) (ledger.Span, []time.Time, []cut, error) {
 	rows, err := q.db.On(ctx).QueryContext(ctx, query, args...)
 	if err != nil {
-		return 0, nil, nil, fmt.Errorf("failed to read the ledger: %w", err)
+		return ledger.Span{}, nil, nil, fmt.Errorf("failed to read the ledger: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
-	read := ledger.Position(0)
+	read := ledger.Span{}
 	for rows.Next() {
 		var (
 			position int64
@@ -120,7 +120,7 @@ func (q *PostgresReplay) play(
 		)
 		if err := rows.Scan(&position, &entry.Stage.Map, &entry.Stage.Board, &entry.Kind, &entry.Tile, &entry.Scope,
 			&entry.Account, &entry.Country, &entry.Previous, &entry.At, &entry.Payload, &entry.Forgotten); err != nil {
-			return 0, nil, nil, fmt.Errorf("failed to scan an event: %w", err)
+			return ledger.Span{}, nil, nil, fmt.Errorf("failed to scan an event: %w", err)
 		}
 		entry.At = entry.At.UTC()
 		if replayed.Done(entry) {
@@ -128,12 +128,12 @@ func (q *PostgresReplay) play(
 		}
 		resets, cuts = changesUpTo(replayed, resets, cuts, entry.At)
 		if err := replayed.Record(entry); err != nil {
-			return 0, nil, nil, fmt.Errorf("failed to replay an event: %w", err)
+			return ledger.Span{}, nil, nil, fmt.Errorf("failed to replay an event: %w", err)
 		}
-		read = ledger.Position(position) + 1 //nolint:gosec // CHECK (position >= 0).
+		read = read.Through(ledger.Position(position)) //nolint:gosec // CHECK (position >= 0).
 	}
 	if err := rows.Err(); err != nil {
-		return 0, nil, nil, fmt.Errorf("failed to read the ledger: %w", err)
+		return ledger.Span{}, nil, nil, fmt.Errorf("failed to read the ledger: %w", err)
 	}
 	return read, resets, cuts, nil
 }
@@ -150,7 +150,7 @@ func (q *PostgresReplay) cutsOf(all []eras.Era) ([]cut, error) {
 	return cuts, nil
 }
 
-// ToNow replays the world's map from its last blank map to now, for a revert.
+// ToNow replays the world's map from its last blank map to now, for a revert: the current season alone.
 type ToNow struct {
 	replay *PostgresReplay
 	clock  cptime.Clock
@@ -161,11 +161,11 @@ func NewToNow(replay *PostgresReplay, clock cptime.Clock) ToNow {
 }
 
 // Replay plays the world's ledger on what start makes of the stage of its first era.
-func (t ToNow) Replay(ctx context.Context, start func(first clicks.Stage) ledger.Replayed) (ledger.Position, error) {
+func (t ToNow) Replay(ctx context.Context, start func(first clicks.Stage) ledger.Replayed) (ledger.Span, error) {
 	now := t.clock.Now()
 	plan, err := t.replay.Plan(ctx, now, now)
 	if err != nil {
-		return 0, err
+		return ledger.Span{}, err
 	}
 	return t.replay.Replay(ctx, plan, now, start(plan.Eras[0].Stage()))
 }

@@ -10,7 +10,7 @@ import (
 type Storage interface {
 	Append(on clicks.Stage, event Event)
 	Replay(see func(on clicks.Stage, event Event)) Position
-	Forget(caller Caller, before Position)
+	Forget(caller Caller, read Span)
 	ForgetBefore(cutoff time.Time)
 }
 

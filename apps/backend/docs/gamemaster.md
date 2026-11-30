@@ -559,15 +559,49 @@ seconds: the query asks once per season and process (`singleflight`, a caller th
 most) and keeps the answer, since an ended season no longer changes; the cache interceptor lets a browser keep it a day.
 
 **`GetSeasonReplay(season, finale)` is the map during a season that ended, or during its finale**, for the client's
-season map: planet's `MapHistory` through `planet.v1.InternalService/GetMapHistory` (`season_replay_query`), every 30
-minutes over the season, every 10 seconds from the finale's start (`Window.FinaleStartsAt`) to the season's end.
-NotFound for a season that has not ended, or a finale it did not have (`ErrNoFinale`). Planet replays its whole ledger
-for it, for one caller at a time, 10 minutes at most from its turn, so the query keeps it per season and part. The ask
-is detached from the page that asked, and has an hour, so the parts asked at once wait in planet's line and each keeps
-its 10 minutes. **It asks planet again at each read** with what
-the reverts had forgotten when it was built (`kept_forgetting`), and planet answers `kept`, at once, until a revert
-forgets more: a revert of an account changes an ended season's map too (see [A revert erases the takes it
-forgot](revert-erasure.md)). The cache interceptor lets a browser keep it half an hour.
+season map: every 30 minutes over the season, every 10 seconds from the finale's start (`Window.FinaleStartsAt`) to the
+season's end. It is read from a snapshot built once ([below](#an-ended-seasons-replay)).
+
+## An ended season's replay
+
+**An ended season never changes, so its replay is built once** (the owner, 2026-11-30): a revert stops at the current
+season (see [Operator tools](admin.md#manual-bans-findplayers-topplayers-banplayer-unbanplayer-revertplayer-inspectplayer)),
+and each part of an ended season (the season, and its finale if it had one) is a snapshot on R2 that
+`GetSeasonReplay` streams.
+
+- **A season is sealed once planet reset the map of the season after it** (`moments.Plan.Sealed`, from
+  `reset_seasons`): until then the last reset is the ended season's, and a revert still reaches it. A part with no
+  snapshot is NotFound, as a season that has not ended and a finale it did not have: the page shows no replay. Season 1
+  ended 2026-11-28 21:00 and season 2's reset came at 21:15, so a replay waits for the break and its build.
+- **Each part is built once, one at a time, outside any request** (`build_replays_usecase`, its runner
+  `gamemaster-replays`, at boot and every 10 minutes): each part of a sealed season with no snapshot, oldest first, the
+  season then its finale (`replays.DueOf`). It asks planet's `InternalService/GetMapHistory` (`rpc_planet_histories`),
+  which reads its whole ledger for one caller at a time, 10 minutes at most from its turn, with an hour per part; writes
+  the answer to R2 (`s3_replay_bucket`, under `gamemaster/season-replays/`, with the shared `cps3`); and keeps its key
+  in `gamemaster.season_replays` (season, part, key), once: the first kept stays. A part that fails waits for the next
+  run, and the parts after it too. `log_build_replays` logs each part built at Warn, a failure at Error.
+- **The snapshot's format is the backend's alone**: `GetSeasonReplayResponse` as protobuf, gzipped. The bucket's
+  prefix is private (`media.clickplanet.lol` does not serve it), so the client reads the wire's contract and nothing
+  else. If the proto changes one day, the backend rewrites its snapshots.
+- **It is copied to the caller as it comes, never decoded nor held whole** (`get_season_replay_handler`): the handler
+  reads the key (`season_replay_query`), opens the object (`cps3.Bucket.Open`) and copies it through. A caller that
+  takes gzip (every browser) gets the bytes as they are, `Content-Encoding: gzip`, with their length; any other gets
+  them gunzipped as they come. `Cache-Control: public, max-age=86400, s-maxage=86400` and `Vary: Accept-Encoding`: a
+  browser keeps it a day.
+- **It speaks Connect's unary protocol itself**, because a Connect handler marshals its whole answer in memory, then
+  compresses it into another buffer, for each request: a season's replay is tens of MB. So the handler reads the
+  request (a GET as the page sends it, `encoding=proto`, base64 or not, or a POST of `application/proto`, uncompressed;
+  JSON is refused, `InvalidArgument`) and writes each error with connect's `ErrorWriter`.
+  `gamemasterv1controller.NewGamemasterServiceHandler` routes its path to it and the rest of the service to the
+  generated handler. No interceptor runs on it, so it is outside the error net: it logs what is not the caller's
+  fault as the net does (`rpc failed`) and answers `internal error`. The wire, `GetSeasonReplayRequest` and
+  `GetSeasonReplayResponse`, did not change.
+- **Off** (`gamemaster.replays.enabled` false), nothing is built and every replay is NotFound.
+
+**Until 2026-11-30 the gamemaster asked planet for a part at its first read after each boot and after each revert,
+and kept it in memory** (`season_replay_query`, `GetMapHistory`'s `kept_forgetting` and `kept`). On 2026-11-29 four
+parts were built at once and the box ran out of memory for 20 minutes (see [A revert erases the takes it
+forgot](revert-erasure.md#the-caches)).
 
 ## Tests
 
@@ -584,6 +618,14 @@ plain entry under the finale, a battle that ended) and each clash; `moments.Stor
 kept once, each season and battle told once, a day told again when its end moves) runs on both stores. The entry and
 season use cases' tests pin a battle over the finale refused, a moved battle judged in place of the one kept, and a
 finale at no cutoff refused.
+
+The replays: `moments`' plan test pins a season sealed once the map after it is reset; `replays`' test each part of a
+sealed season due once, oldest first, and none for a finale a season did not have; `build_replays_usecase`'s each part
+built once, one after the other, none before the reset, and a part planet did not answer built at the next run;
+`season_replay_query`'s postgres and bucket suite a part kept read back as `GetSeasonReplayResponse`, the first kept
+staying; `get_season_replay_handler`'s the real Connect client by GET (as the page asks) and by POST, a caller that
+takes no gzip, a part not built (NotFound), a failure that names no cause and a JSON request refused; and
+`gamemasterv1controller`'s that the service routes `GetSeasonReplay` to it and the rest to Connect.
 
 **`finalnight`'s test is the safety net for Sat 31 Oct**: season 0 as the migrations seed it, from the start of day 24
 to after 23:00, second by second through `play_schedule_usecase`, `play_plan_usecase`, `play_maps_usecase` and a fake

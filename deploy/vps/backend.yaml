@@ -271,6 +271,16 @@ gamemaster:
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
+  # Each ended season's replay, built once. Same bucket and key as the support files, under gamemaster/season-replays/,
+  # which media.clickplanet.lol does not serve: the backend streams it.
+  replays:
+    enabled: true
+    bucket:
+      endpoint: https://76f6f3883c3a531ae90d1dc4b96bf810.r2.cloudflarestorage.com
+      region: auto
+      name: clickplanet-media
+      accessKeyId: 918067992c114dc8f4fcea4aa7ac7921
+      secretAccessKey: env://MEDIA_BUCKET_SECRET
 
 # The boxes each caller is offered. Their rules are the rule sets postgres keeps (boxes.rule_sets), edited on the
 # backoffice.

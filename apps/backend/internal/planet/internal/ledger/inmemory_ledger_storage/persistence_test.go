@@ -46,7 +46,7 @@ func TestALedgerSurvivesARestartWithItsPositionsAndMarks(t *testing.T) {
 	before.Append(clicks.WorldStage, take(1, "bot", "ps", "il", start))
 	before.Append(clicks.WorldStage, take(2, "player", "fr", "", start.Add(time.Second)))
 	require.NoError(t, before.Flush(ctx))
-	before.Forget(ledger.Caller{Scope: "bot"}, before.Replay(func(clicks.Stage, ledger.Event) {}))
+	before.Forget(ledger.Caller{Scope: "bot"}, ledger.Span{Before: before.Replay(func(clicks.Stage, ledger.Event) {})})
 	before.Append(clicks.WorldStage, take(3, "bot", "ps", "", start.Add(time.Minute)))
 	require.NoError(t, before.Flush(ctx))
 
@@ -91,7 +91,7 @@ func TestAFailedFlushKeepsTheChangesForTheNextOne(t *testing.T) {
 	storage := loaded(t, inmemory_ledger_storage.Config{}, persistence)
 
 	storage.Append(clicks.WorldStage, take(1, "bot", "ps", "", start))
-	storage.Forget(ledger.Caller{Scope: "bot"}, storage.Replay(func(clicks.Stage, ledger.Event) {}))
+	storage.Forget(ledger.Caller{Scope: "bot"}, ledger.Span{Before: storage.Replay(func(clicks.Stage, ledger.Event) {})})
 	persistence.FailWith(errors.New("connection reset"))
 	require.Error(t, storage.Flush(ctx))
 
@@ -100,7 +100,7 @@ func TestAFailedFlushKeepsTheChangesForTheNextOne(t *testing.T) {
 	require.NoError(t, storage.Flush(ctx))
 
 	assert.Len(t, persistence.Stored(), 2)
-	assert.Equal(t, map[ledger.Caller]ledger.Position{{Scope: "bot"}: 1}, persistence.Marks().Forgotten)
+	assert.Equal(t, map[ledger.Caller]ledger.Span{{Scope: "bot"}: {Before: 1}}, persistence.Marks().Forgotten)
 }
 
 func TestFlushKeepsWhatTheRetentionDroppedWithoutItsScope(t *testing.T) {

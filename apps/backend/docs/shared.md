@@ -81,10 +81,12 @@ and draws an id. `Config` (`delivery`, `from`, `fromName`, `cloudflare.accountId
 module's block, and `New` builds its mailer. It knows no letter: each module writes its own.
 `cps3` is an S3-compatible bucket, in production Cloudflare R2: links signed in their query (AWS Signature Version 4,
 no SDK; `signature_test.go` signs the S3 reference's own example), to upload one object of an exact type and size, to
-view it, or to download it under a name (`response-content-disposition`), and a `HEAD` and a `DELETE` of its own. **It
-knows keys, not files**: the support module keeps its notes' files at the root (`s3_attachment_bucket`), the clips
+view it, or to download it under a name (`response-content-disposition`), and a `HEAD` and a `DELETE` of its own; the
+server reads an object whole (`Read`, refused past a size) or as it comes (`Open`, its body the caller's to close).
+**It knows keys, not files**: the support module keeps its notes' files at the root (`s3_attachment_bucket`), the clips
 module its videos under `clips/videos/` (`s3_video_bucket`), the promo module its backgrounds under
-`promo/backgrounds/` (`s3_background_bucket`), each with its own config block, which may name the same bucket. Its tests run on a real S3 server, the Versity gateway in a container.
+`promo/backgrounds/` (`s3_background_bucket`), the gamemaster its season replays under `gamemaster/season-replays/`
+(`s3_replay_bucket`), each with its own config block, which may name the same bucket. Its tests run on a real S3 server, the Versity gateway in a container.
 `cprules` keeps a module's rules in named sets over a `default`, generic over the proto message a set holds
 (`planet.v1.Rules`, `antibot.v1.Rules`, `bonuses.v1.Rules`; see [Rules](rules.md), [The antibot's rules](antibot-rules.md)
 and [The offers' sets](bonuses.md#its-rule-sets)). **It passes the bar**: planet, the antibot and the offers import it,

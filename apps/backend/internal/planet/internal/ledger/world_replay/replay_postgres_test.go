@@ -15,6 +15,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/postgres_ledger_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/world_replay"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/migrations"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 type held struct {
@@ -69,4 +70,43 @@ func TestTwoReplaysAskedAtOnceRunOneAfterTheOther(t *testing.T) {
 	close(second.release)
 	require.NoError(t, <-replayed)
 	require.NoError(t, <-replayed)
+}
+
+type counted struct{ entries int }
+
+func (*counted) Done(ledger.Entry) bool { return false }
+
+func (c *counted) Record(ledger.Entry) error {
+	c.entries++
+	return nil
+}
+
+func (*counted) Wipe(time.Time) {}
+
+func (*counted) Cut(time.Time, clicks.BoardID, ledger.Carry) {}
+
+func TestARevertReadsTheCurrentSeasonFromItsReset(t *testing.T) {
+	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	reset := painted.Add(time.Hour)
+	stored := make([]inmemory_ledger_storage.Stored, 0, 3)
+	for position, at := range []time.Time{painted, reset, reset.Add(time.Minute)} {
+		entry, err := take(vandal, 1, "ie", "cn", at).Entry()
+		require.NoError(t, err)
+		entry.Stage = clicks.WorldStage
+		stored = append(stored, inmemory_ledger_storage.Stored{Position: ledger.Position(position + 4), Entry: entry}) //nolint:gosec // a few events.
+	}
+	require.NoError(t, postgres_ledger_store.New(db).Save(t.Context(), inmemory_ledger_storage.Changes{
+		Entries: slices.Values(stored),
+	}))
+	_, err := db.On(t.Context()).ExecContext(t.Context(), `INSERT INTO map_resets (id, at) VALUES ('season-1', $1)`, reset)
+	require.NoError(t, err)
+	world := world_replay.NewToNow(
+		world_replay.NewPostgresReplay(db, postgres_era_store.New(db), noCarries{}), cptime.NewFixedClock(reset.Add(time.Hour)))
+
+	replayed := &counted{}
+	read, err := world.Replay(t.Context(), func(clicks.Stage) ledger.Replayed { return replayed })
+	require.NoError(t, err)
+
+	assert.Equal(t, ledger.Span{From: 5, Before: 7}, read)
+	assert.Equal(t, 2, replayed.entries)
 }
