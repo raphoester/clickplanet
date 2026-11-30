@@ -87,6 +87,19 @@ describe("FakeStandingsBackend.listenForRace", () => {
         stop()
     })
 
+    it("shows a battle's round while it is open, with the tiles each flag took so far", async () => {
+        vi.useFakeTimers()
+        const now = Date.UTC(2026, 9, 31, 21)
+        const backend = new FakeStandingsBackend(PLAYERS, () => 0, () => now)
+        const {read, stop} = following(backend, ["entry-1"])
+        await vi.advanceTimersByTimeAsync(0)
+
+        backend.openBattle("entry-1", now, 3)
+
+        expect(read.rounds.get("entry-1")?.takes).toEqual([{countryCode: "fr", tiles: 9}, {countryCode: "gh", tiles: 4}])
+        stop()
+    })
+
     it("shows a battle's round while it is open, at its times", async () => {
         vi.useFakeTimers()
         const now = Date.UTC(2026, 9, 31, 21)

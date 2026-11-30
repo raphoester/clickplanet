@@ -199,7 +199,7 @@ export class FakeStandingsBackend implements StandingsBackend {
         this.battle = undefined
         return this.close({
             roundId, times: battle.times, startedAt: battle.startedAt, endedAt: now,
-            standings, takes: this.takes(battle.taken), players: this.fighters(), before, after: this.table(), start: [],
+            standings, takes: this.takes(battle.taken, () => this.random()), players: this.fighters(), before, after: this.table(), start: [],
         })
     }
 
@@ -220,12 +220,12 @@ export class FakeStandingsBackend implements StandingsBackend {
         return standings.filter((standing) => standing.points > 0)
     }
 
-    private takes(takenBefore: ReadonlyMap<string, number>): RoundTakes[] {
+    private takes(takenBefore: ReadonlyMap<string, number>, luck: () => number): RoundTakes[] {
         const takes = new Map<string, number>()
         for (const [code, tiles] of this.taken) takes.set(code, tiles - (takenBefore.get(code) ?? 0))
         for (const player of this.players) {
             for (const [code, tiles] of Object.entries(player.tiles)) {
-                takes.set(code, (takes.get(code) ?? 0) + Math.round(tiles * TAKEN_IN_BATTLE * this.random()))
+                takes.set(code, (takes.get(code) ?? 0) + Math.round(tiles * TAKEN_IN_BATTLE * luck()))
             }
         }
         return [...takes]
@@ -247,7 +247,7 @@ export class FakeStandingsBackend implements StandingsBackend {
             .slice(0, PLAYERS_SHOWN)
     }
 
-    // Any round asked for and not scored runs: a day's at ×1, a battle's at its times.
+    // Any round asked for and not scored runs: a day's at ×1, a battle's at its times and with its takes so far.
     private roundOf(roundId: string): Round {
         const scored = this.scored.get(roundId)
         if (scored) return scored
@@ -255,7 +255,8 @@ export class FakeStandingsBackend implements StandingsBackend {
         const times = opened?.times ?? 1
         return {
             roundId, times, startedAt: opened?.startedAt ?? 0, endedAt: 0,
-            standings: this.standings(times, () => 1), takes: [], players: [], before: [], after: [], start: [],
+            standings: this.standings(times, () => 1), takes: opened ? this.takes(opened.taken, () => 1) : [], players: [],
+            before: [], after: [], start: [],
         }
     }
 
