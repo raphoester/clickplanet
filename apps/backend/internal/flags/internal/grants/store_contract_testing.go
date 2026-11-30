@@ -111,8 +111,51 @@ func (s *StoreContractSuite) TestATimeHeldIsReadAsItWasKept() {
 	s.True(kept.Heard())
 }
 
-func (s *StoreContractSuite) TestTheTimeHeldForASubmissionIsWhatIsNeitherReleasedNorTakenBack() {
-	for i, id := range []GrantID{"stripe:in_3", "stripe:in_1", "stripe:in_2", "stripe:in_4"} {
+func (s *StoreContractSuite) TestATimeHeldKeepsTheTimeItsFlagStaysOpenAtLeastUntil() {
+	snapshot := s.held("stripe:in_1", grantedAt)
+	snapshot.OpenAtLeastUntil = grantedAt.AddDate(0, 1, 1)
+	held, err := snapshot.Restore()
+	s.Require().NoError(err)
+	s.Require().NoError(s.store.Save(s.T().Context(), held))
+
+	kept, err := s.store.Grant(s.T().Context(), "stripe:in_1")
+	s.Require().NoError(err)
+	s.Equal(snapshot, kept.TakeSnapshot())
+}
+
+func (s *StoreContractSuite) TestARefusalIsKeptWithWhy() {
+	refused, err := Snapshot{
+		ID: "stripe:in_1", Refused: true, Why: "r-0000000001: the flag was removed", RefusedAt: takenBackAt,
+	}.Restore()
+	s.Require().NoError(err)
+	s.Require().NoError(s.store.Save(s.T().Context(), refused))
+
+	kept, err := s.store.Grant(s.T().Context(), "stripe:in_1")
+	s.Require().NoError(err)
+	s.Equal(refused.TakeSnapshot(), kept.TakeSnapshot())
+	s.True(kept.Heard())
+	s.False(kept.TakenBackAlready(), "a refusal is no taking back")
+	s.Require().ErrorIs(kept.RefusalError(), ErrRefused)
+}
+
+func (s *StoreContractSuite) TestARefusalTakenBackAfterKeepsBoth() {
+	snapshot := s.held("stripe:in_1", grantedAt)
+	snapshot.Refused, snapshot.Why, snapshot.RefusedAt = true, "the name is taken", takenBackAt
+	refused, err := snapshot.Restore()
+	s.Require().NoError(err)
+	s.Require().NoError(s.store.Save(s.T().Context(), refused))
+	snapshot.TakenBack, snapshot.TakenBackAt = true, takenBackAt.Add(time.Hour)
+	taken, err := snapshot.Restore()
+	s.Require().NoError(err)
+	s.Require().NoError(s.store.Save(s.T().Context(), taken))
+
+	kept, err := s.store.Grant(s.T().Context(), "stripe:in_1")
+	s.Require().NoError(err)
+	s.Equal(snapshot, kept.TakeSnapshot())
+}
+
+func (s *StoreContractSuite) TestTheTimeHeldForASubmissionIsWhatIsNeitherReleasedNorTakenBackNorRefused() {
+	for i, id := range []GrantID{"stripe:in_3", "stripe:in_1", "stripe:in_2", "stripe:in_4", "stripe:in_5"} {
 		held, err := s.held(id, grantedAt.Add(time.Duration(i)*time.Minute)).Restore()
 		s.Require().NoError(err)
 		s.Require().NoError(s.store.Save(s.T().Context(), held))
@@ -121,7 +164,9 @@ func (s *StoreContractSuite) TestTheTimeHeldForASubmissionIsWhatIsNeitherRelease
 	released.Granted, released.Flag, released.Added, released.GrantedAt = true, s.Flag, 31*24*time.Hour, takenBackAt
 	takenBack := s.held("stripe:in_4", grantedAt.Add(3*time.Minute))
 	takenBack.TakenBack, takenBack.TakenBackAt = true, takenBackAt
-	for _, snapshot := range []Snapshot{released, takenBack} {
+	refused := s.held("stripe:in_5", grantedAt.Add(4*time.Minute))
+	refused.Refused, refused.Why, refused.RefusedAt = true, "the name is taken", takenBackAt
+	for _, snapshot := range []Snapshot{released, takenBack, refused} {
 		grant, err := snapshot.Restore()
 		s.Require().NoError(err)
 		s.Require().NoError(s.store.Save(s.T().Context(), grant))

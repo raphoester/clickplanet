@@ -50,8 +50,9 @@ type UseCase struct {
 	outbox  cpatomic.Outbox
 }
 
-// Execute grants a payment's time once: a payment told again, or taken back first, grants nothing. One the rules
-// refuse is kept refused and told, so the shop refunds it: ErrRefused, with why.
+// Execute grants a payment's time once, and answers the same every time it is asked: granted or held, nil; taken back
+// before it was heard, nil, and nothing granted; refused, ErrRefused with the why it was refused with. One the rules
+// refuse is kept refused with why, and told.
 func (u *UseCase) Execute(ctx context.Context, paid grants.Paid) error {
 	var refusal error
 	if err := u.db.InTx(ctx, func(ctx context.Context) error {
@@ -60,13 +61,13 @@ func (u *UseCase) Execute(ctx context.Context, paid grants.Paid) error {
 			return fmt.Errorf("failed to read the grant: %w", err)
 		}
 		if grant.Heard() {
+			refusal = grant.RefusalError()
 			return nil
 		}
 		granted, facts, err := u.grant(ctx, grant, paid)
 		if grants.Refuses(err) {
-			refusal = err
-			refused, told := grant.Refused(u.clock.Now())
-			granted, facts = refused, []proto.Message{told}
+			refused, told := grant.Refused(err, u.clock.Now())
+			granted, facts, refusal = refused, []proto.Message{told}, grants.RefusalOf(paid.Grant, err)
 		} else if err != nil {
 			return err
 		}
@@ -80,10 +81,7 @@ func (u *UseCase) Execute(ctx context.Context, paid grants.Paid) error {
 	}); err != nil {
 		return fmt.Errorf("failed to grant the time of %s: %w", paid.Grant, err)
 	}
-	if refusal != nil {
-		return fmt.Errorf("%w: %s: %w", grants.ErrRefused, paid.Grant, refusal)
-	}
-	return nil
+	return refusal
 }
 
 func (u *UseCase) grant(ctx context.Context, grant grants.Grant, paid grants.Paid) (grants.Grant, []proto.Message, error) {

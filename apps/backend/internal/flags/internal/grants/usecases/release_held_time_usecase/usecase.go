@@ -42,9 +42,10 @@ type UseCase struct {
 	outbox  cpatomic.Outbox
 }
 
-// Execute opens an approved submission's flag with the time paid while it waited, from now. Time released is held no
-// more: told again, it releases nothing. A payment the rules refuse (a name a flag took since the approval) is kept
-// refused and told, so the shop refunds it, and the submission stays approved: ErrRefused, with why.
+// Execute opens an approved submission's flag with the time paid while it waited, from now, and never before the time
+// each payment keeps it open at least until. Time released is held no more: told again, it releases nothing. A payment
+// the rules refuse (a name a flag took since the approval) is kept refused with why and told, and the submission stays
+// approved: ErrRefused, with why.
 func (u *UseCase) Execute(ctx context.Context, submission string) error {
 	id, err := submissions.ParseSubmissionID(submission)
 	if err != nil {
@@ -100,7 +101,7 @@ func (u *UseCase) release(ctx context.Context, id submissions.SubmissionID) ([]e
 	for _, grant := range held {
 		granted, released, extended, told, err := grant.Released(approved, flag, u.opening, catalog.NamesOf(flags), now)
 		if grants.Refuses(err) {
-			refused, fact := grant.Refused(now)
+			refused, fact := grant.Refused(err, now)
 			kept, facts, refusals = append(kept, refused), append(facts, fact), append(refusals, err)
 			continue
 		}

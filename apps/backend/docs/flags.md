@@ -69,7 +69,7 @@ once its time ends, any signed-in player may pay for it and hold it, and the ope
 
 `flags.v1.FlagOpened{flag, name, opened_at, pin}`, `FlagClosed{flag, closed_at}` and `FlagRenamed{flag, name,
 renamed_at}`, and of a submission's verdict `SubmissionApproved{submission_id, approved_at}` and
-`SubmissionRejected{submission_id, rejected_at}`, of a payment refused `TimeRefused{grant_id, refused_at}`
+`SubmissionRejected{submission_id, rejected_at}`, of a payment refused `TimeRefused{grant_id, refused_at, why}`
 ([Paid time](#paid-time)), and of a flag that waits on a person `ReviewAsked{submission_id, name, cause, why,
 asked_at}` ([Ask a person](#ask-a-person)), through its outbox (a lost one would leave planet refusing a flag for good), in the transaction that changes the flag.
 The outbox's `outbox_event` enum names each. Planet keeps no name, so only the flags module hears `FlagRenamed`, the
@@ -317,9 +317,10 @@ flag in production unless the owner says so.**
 
 ## Paid time
 
-**The shop tells each payment, and the flags module grants its time once** (`internal/flags/internal/grants`, its own
-package and store: a payment's time has a life of its own, from its grant to a refund). The shop is downstream: it
-asks and commands in the flags' words, and the flags module hears no module (see [The shop](shop.md)).
+**The shop calls for each payment, and the flags module grants its time once** (`internal/flags/internal/grants`, its
+own package and store: a payment's time has a life of its own, from its grant to a refund). The shop is downstream: it
+asks and calls in the flags' words, from its own subscribers to its own facts, and the flags module hears no module
+(see [The shop](shop.md#the-shop-tells-its-payments-and-calls-the-flags)). Until 2026-11-30 the shop sent commands.
 
 - **`flags.v1.InternalService/GetPayable(account_id, target)`** (`get_payable_usecase`), before the shop makes a
   checkout: a submission (`TimeTarget.submission_id`) its founder alone pays for, while it waits or once approved with
@@ -330,8 +331,11 @@ asks and commands in the flags' words, and the flags module hears no module (see
   opened by hand; `ErrRemoved`, `FailedPrecondition`, for a removed one). It answers `same_flag`: the target asked and
   the flag or the submission that opened it (`Store.Opened`), so the shop sells no second plan while a renewal of either
   runs, whoever bought it ([The shop](shop.md)). `NotFound` for neither.
-- **`flags.v1.GrantTime{grant_id, target, period, paid_at, account_id, ordered_at}`**, a command (`grant_time_handler`,
-  group `handler` of `commands:flags.v1.GrantTime`), granted by `grant_time_usecase` in one transaction:
+- **`flags.v1.InternalService/GrantTime(grant_id, target, period, paid_at, account_id, ordered_at,
+  open_at_least_until)`** (`flagsv1controller/grant_time_handler`), granted by `grant_time_usecase` in one transaction,
+  and answered: OK once granted or held, and for a payment taken back before it was heard (nothing granted, and the
+  money went back already); `FailedPrecondition` with why for a refusal for good (below); `InvalidArgument` for a
+  request that names no payment, target, period or account. Mounted beside `GetPayable`, on the internal listener alone:
   - a **submission that waits holds the time** (`Grant.ToSubmission`, `flags.time_held`): nothing opens, and the
     submission reads `paid` (`ListMySubmissions`, `Submission.Paid`, read from the grants, never saved with it);
   - an **approved submission** opens its flag (`Submission.Open`, as `OpenSubmittedFlag`), held by its founder, until
@@ -340,40 +344,60 @@ asks and commands in the flags' words, and the flags module hears no module (see
     its holder's ends a period later from its end while it is open, a renewal too, or opens from now once closed;
     another account's claims a closed flag, open from now and held by it; `FlagOpened` is recorded at each opening.
   - The period (`grants.Period`) is a week, or a calendar month or year (`AddDate`), as Stripe bills a plan.
-- **Once per payment**: `flags.time_grants` keeps each grant by its id (`stripe:` and the payment's), its flag and how
-  much later the flag ended for it (`added`), under an advisory lock on the id. A grant told again grants nothing.
-- **`flags.v1.TakeBackTime{grant_id}`** (`take_back_time_usecase`): a refund in full or a dispute lost. The flag ends
-  `added` sooner (`Flag.Shortened`), and closes now when that end is past, told as `FlagClosed` (never at the past end,
-  which could be before its opening: planet keeps the fact with the latest time). A closed flag stays as it is, and so
-  does a flag that opened again since the grant: that time was spent, so an old holder's refund never cuts the time
-  of the player who claimed the flag after. Kept in
-  `flags.time_takebacks`: told twice, it takes back once; told before its grant (two streams, no order between them),
-  the grant comes to nothing.
+- **The flag stays open at least until `open_at_least_until`** (`Paid.OpenAtLeastUntil`, `Paid.Span`), when the call
+  names one: the shop's renewals name the end of the period Stripe billed and a day of grace, since Stripe's period runs
+  from the first payment and its renewal lands about an hour after it (see [The shop](shop.md#a-renewals-grace)). An
+  extension ends at the later of the flag's end plus the period and that time; an opening or a claim at the later of now
+  plus the period and that time; time held keeps it (`time_held.open_at_least_until`) and ends at the later of the
+  approval plus the period and that time. `added` is exactly what the grant added, the grace too, so a refund takes back
+  exactly that.
+- **Once per payment, and the same answer each time**: `flags.time_grants` keeps each grant by its id (`stripe:` and the
+  payment's), its flag and how much later the flag ended for it (`added`), under an advisory lock on the id. A grant
+  asked again grants nothing and answers what the first did (`Grant.Heard`, `Grant.RefusalError`): a refusal with the
+  same why, kept in `flags.time_refusals`.
+- **`flags.v1.InternalService/TakeBackTime(grant_id)`** (`flagsv1controller/take_back_time_handler`,
+  `take_back_time_usecase`): a refund in full or a dispute lost, OK once kept; `InvalidArgument` for no grant id. The
+  flag ends `added` sooner (`Flag.Shortened`), and closes now when that end is past, told as `FlagClosed` (never at the
+  past end, which could be before its opening: planet keeps the fact with the latest time). A closed flag stays as it
+  is, and so does a flag that opened again since the grant: that time was spent, so an old holder's refund never cuts
+  the time of the player who claimed the flag after. Kept in `flags.time_takebacks`: asked twice, it takes back once;
+  asked before its grant (two facts of the shop's, on two streams, no order between them), the grant comes to nothing,
+  and answers OK. Of a payment refused, it is kept and takes nothing back.
+- **The shop's commands, kept one release**: `commands:flags.v1.GrantTime` and `TakeBackTime` (group `handler`,
+  `commands/grant_time_handler`, `take_back_time_handler`) are still handled, for the commands on their way at the
+  deploy of 2026-11-30, by the same use cases under the same grant ids: one payment grants once whichever road it took.
+  A refusal is logged and acked, as before. Their removal is in [The shop](shop.md#the-deploy-of-2026-11-30).
 - **The time held opens the flag at its approval** (`release_held_time_usecase`, on `SubmissionApproved`, group
   `flags-release-held`): each payment held, the first paid first, is granted from now (`Grant.Released`): the first
-  opens the flag, the next ones end it a period later, then `FlagOpened`. So the time starts at the approval, never at
-  the payment. Told again, the grants released are held no more, and nothing opens twice. A refund before the review
-  takes the held time back with nothing to shorten. **A payment held that the rules refuse at the release** (a name a
-  flag took since the approval: of two approvals of one name, the one paid for second) is kept refused and told
-  `TimeRefused`, each one, in the release's transaction, as at its grant (below); the submission stays approved, unpaid.
-  Logged as a warning, "time paid for an approved flag bought nothing: the shop refunds it". Until 2026-11-29 it was
-  logged as an error and the payment stayed held: approved, paid, no flag and no refund. One held so before then stays
-  held: its approval was acked, and nothing tells it again.
+  opens the flag, the next ones end it a period later, each never before the time it keeps the flag open at least until,
+  then `FlagOpened`. So the time starts at the approval, never at the payment. Told again, the grants released are held
+  no more, and nothing opens twice. A refund before the review takes the held time back with nothing to shorten. **A
+  payment held that the rules refuse at the release** (a name a flag took since the approval: of two approvals of one
+  name, the one paid for second) is kept refused with why and told `TimeRefused`, each one, in the release's
+  transaction, as at its grant (below); the submission stays approved, unpaid. The shop hears it: it had its call
+  answered OK when the time was held. Logged as a warning, "time paid for an approved flag bought nothing: the shop
+  refunds it". Until 2026-11-29 it was logged as an error and the payment stayed held: approved, paid, no flag and no
+  refund. One held so before then stays held: its approval was acked, and nothing tells it again.
 - **A payment the rules refuse** (`grants.Refuses`: a submission rejected or gone, a removed flag, an open flag another
   account holds, a flag whose time ended after the order, a name another flag took since the approval) buys nothing for
-  good: it is kept as taken back (`Grant.Refused`, so its refund takes nothing back), and `TimeRefused` tells the shop,
-  which refunds it in full and cancels the buyer's renewal of it. Logged as a warning, "a payment granted no time: the
-  shop refunds it". The shop checked it before the checkout, so only a race or a late renewal leaves one: a payment that
-  lands after the judge rejected the flag, its page closed a moment too late; two players claiming one flag at once; two
-  founders paying at once for two approvals of one name; a renewal Stripe charged late, after another player claimed the
-  flag.
+  good: it is kept refused with why (`Grant.Refused`, `flags.time_refusals`), answered `FailedPrecondition` with that
+  why, the same each time it is asked, and told `TimeRefused` once, for whoever listens: the shop refunds it in full and
+  cancels the buyer's renewal of it. Logged as a warning, "a payment granted no time". Until 2026-11-30 a refusal was
+  kept as a taking back, so a repeat could not tell the two: those stay so, and answer OK. The shop checked it before
+  the checkout, so only a race or a late renewal leaves one: a payment that lands after the judge rejected the flag, its
+  page closed a moment too late; two players claiming one flag at once; two founders paying at once for two approvals of
+  one name; a renewal Stripe charged late, after another player claimed the flag.
 - **The submission's read is locked** (`FOR UPDATE OF s`) in the transaction that changes it: a payment and the
   operator's `OpenSubmittedFlag` never open one flag twice.
 
-`paid_test.go` sends the shop's commands through Redis: the first month opens the approved submission's flag for an
-open page, a renewal told twice adds one month, and refunds take each month back, the first closing the flag, which
-another account then claims; a month paid while the flag waits opens it at its approval, two days later, for a month
-from then.
+`paid_test.go` calls `InternalService` over HTTP, as the shop does: the first month opens the approved submission's flag
+for an open page until the end of the period Stripe billed and its grace, a renewal called twice adds one month, and
+refunds take each month back, the first closing the flag, which another account then claims; the old holder's late
+renewal is then refused, the same way twice; a refund called before its payment leaves it granting nothing; a command
+sent before the calls grants once with the call that names the same payment; a month paid while the flag waits opens it
+at its approval, two days later, for a month from then. `grant_time_usecase`'s tests hold each edge of the time the
+flag stays open until (an extension, an opening, a claim, and a take-back of exactly `added`), and a refusal asked
+twice; `release_held_time_usecase`'s time held with it, released.
 
 ## Holders and claims
 

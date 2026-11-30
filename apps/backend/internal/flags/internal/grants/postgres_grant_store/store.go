@@ -36,14 +36,19 @@ func (s *Store) Grant(ctx context.Context, id grants.GrantID) (grants.Grant, err
 	}
 	kept := grants.Snapshot{ID: id}
 	var submission uuid.UUID
-	err := tx.QueryRowContext(ctx, `SELECT submission_id, period, held_at FROM time_held WHERE grant_id = $1`,
-		id.String()).Scan(&submission, &kept.Period, &kept.HeldAt)
+	var openUntil sql.NullTime
+	err := tx.QueryRowContext(ctx, `
+		SELECT submission_id, period, held_at, open_at_least_until FROM time_held WHERE grant_id = $1
+	`, id.String()).Scan(&submission, &kept.Period, &kept.HeldAt, &openUntil)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 	case err != nil:
 		return grants.Grant{}, fmt.Errorf("failed to read whether %s is held: %w", id, err)
 	default:
 		kept.Held, kept.Submission, kept.HeldAt = true, submissions.SubmissionID(submission), kept.HeldAt.UTC()
+		if openUntil.Valid {
+			kept.OpenAtLeastUntil = openUntil.Time.UTC()
+		}
 	}
 	var flag string
 	var addedMicros int64
@@ -67,7 +72,16 @@ func (s *Store) Grant(ctx context.Context, id grants.GrantID) (grants.Grant, err
 	default:
 		kept.TakenBack, kept.TakenBackAt = true, kept.TakenBackAt.UTC()
 	}
-	if !kept.Held && !kept.Granted && !kept.TakenBack {
+	err = tx.QueryRowContext(ctx, `SELECT why, refused_at FROM time_refusals WHERE grant_id = $1`, id.String()).
+		Scan(&kept.Why, &kept.RefusedAt)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+	case err != nil:
+		return grants.Grant{}, fmt.Errorf("failed to read whether %s was refused: %w", id, err)
+	default:
+		kept.Refused, kept.RefusedAt = true, kept.RefusedAt.UTC()
+	}
+	if !kept.Held && !kept.Granted && !kept.TakenBack && !kept.Refused {
 		return grants.Unheard(id), nil
 	}
 	grant, err := kept.Restore()
@@ -83,6 +97,7 @@ func (s *Store) Held(ctx context.Context, submission submissions.SubmissionID) (
 		WHERE h.submission_id = $1
 		  AND NOT EXISTS (SELECT 1 FROM time_grants g WHERE g.id = h.grant_id)
 		  AND NOT EXISTS (SELECT 1 FROM time_takebacks t WHERE t.grant_id = h.grant_id)
+		  AND NOT EXISTS (SELECT 1 FROM time_refusals r WHERE r.grant_id = h.grant_id)
 		ORDER BY h.held_at, h.grant_id
 	`, uuid.UUID(submission))
 	if err != nil {
@@ -115,10 +130,15 @@ func (s *Store) Save(ctx context.Context, grant grants.Grant) error {
 	kept := grant.TakeSnapshot()
 	tx := s.db.On(ctx)
 	if kept.Held {
+		var openUntil sql.NullTime
+		if !kept.OpenAtLeastUntil.IsZero() {
+			openUntil = sql.NullTime{Time: kept.OpenAtLeastUntil.UTC(), Valid: true}
+		}
 		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO time_held (grant_id, submission_id, period, held_at) VALUES ($1, $2, $3, $4)
+			INSERT INTO time_held (grant_id, submission_id, period, held_at, open_at_least_until)
+			VALUES ($1, $2, $3, $4, $5)
 			ON CONFLICT (grant_id) DO NOTHING
-		`, kept.ID.String(), uuid.UUID(kept.Submission), string(kept.Period), kept.HeldAt.UTC()); err != nil {
+		`, kept.ID.String(), uuid.UUID(kept.Submission), string(kept.Period), kept.HeldAt.UTC(), openUntil); err != nil {
 			return fmt.Errorf("failed to keep the time held by %s: %w", kept.ID, err)
 		}
 	}
@@ -135,6 +155,13 @@ func (s *Store) Save(ctx context.Context, grant grants.Grant) error {
 			INSERT INTO time_takebacks (grant_id, decided_at) VALUES ($1, $2) ON CONFLICT (grant_id) DO NOTHING
 		`, kept.ID.String(), kept.TakenBackAt.UTC()); err != nil {
 			return fmt.Errorf("failed to keep that %s was taken back: %w", kept.ID, err)
+		}
+	}
+	if kept.Refused {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO time_refusals (grant_id, why, refused_at) VALUES ($1, $2, $3) ON CONFLICT (grant_id) DO NOTHING
+		`, kept.ID.String(), kept.Why, kept.RefusedAt.UTC()); err != nil {
+			return fmt.Errorf("failed to keep that %s was refused: %w", kept.ID, err)
 		}
 	}
 	return nil

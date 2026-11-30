@@ -136,8 +136,39 @@ func TestTimeHeldIsNotReleasedBeforeTheVerdict(t *testing.T) {
 	assert.Len(t, held, 1)
 }
 
+func TestTimeHeldOpensItsFlagNoSoonerThanTheTimeItStaysOpenUntil(t *testing.T) {
+	f := newFixture()
+	target, err := grants.ParseTarget(id.String(), "")
+	require.NoError(t, err)
+	openUntil := paidAt.AddDate(0, 1, 1)
+	require.NoError(t, f.grant.Execute(t.Context(), grants.Paid{
+		Grant: "stripe:in_1", Target: target, Period: grants.Month, At: paidAt, OpenAtLeastUntil: openUntil,
+	}))
+	f.clock.Advance(time.Hour)
+	f.approve(t)
+
+	require.NoError(t, f.release.Execute(t.Context(), id.String()))
+
+	assert.Equal(t, openUntil, f.flag(t).EndsAt, "the renewal's period, and a day of grace")
+}
+
+func TestTimeHeldApprovedLaterEndsAPeriodAfterTheApproval(t *testing.T) {
+	f := newFixture()
+	target, err := grants.ParseTarget(id.String(), "")
+	require.NoError(t, err)
+	require.NoError(t, f.grant.Execute(t.Context(), grants.Paid{
+		Grant: "stripe:in_1", Target: target, Period: grants.Month, At: paidAt, OpenAtLeastUntil: paidAt.AddDate(0, 1, 1),
+	}))
+	f.clock.Advance(3 * 24 * time.Hour)
+	f.approve(t)
+
+	require.NoError(t, f.release.Execute(t.Context(), id.String()))
+
+	assert.Equal(t, paidAt.Add(3*24*time.Hour).AddDate(0, 1, 0), f.flag(t).EndsAt)
+}
+
 // Sarawak was approved twice before an approval held its name, each paid while it waited: the first approval's release
-// opened the flag, and the second's refuses its payments, so the shop refunds them. Until then it stuck, paid for.
+// opened the flag, and the second's refuses its payments, told refused. Until then it stuck, paid for.
 func TestTimeHeldForAnApprovalWhoseNameAFlagTookIsRefusedAndRefunded(t *testing.T) {
 	f := newFixture()
 	require.NoError(t, f.flags.Save(t.Context(), catalog.HeldFlag("r-0000000009", "RENNES", catalog.AccountID{15: 2},
@@ -159,7 +190,14 @@ func TestTimeHeldForAnApprovalWhoseNameAFlagTookIsRefusedAndRefunded(t *testing.
 		assert.Equal(t, grant, refused.GetGrantId())
 		kept, err := f.grants.Grant(t.Context(), grants.GrantID(grant))
 		require.NoError(t, err)
-		assert.True(t, kept.TakenBackAlready(), "its refund takes nothing back")
+		require.ErrorIs(t, kept.RefusalError(), grants.ErrRefused, "kept refused")
+		assert.Contains(t, kept.RefusalError().Error(), refused.GetWhy())
+		_, granted := kept.GrantedFlag()
+		assert.False(t, granted)
+		asked := f.grant.Execute(t.Context(), grants.Paid{
+			Grant: grants.GrantID(grant), Target: grants.SubmissionTarget(id), Period: grants.Month,
+		})
+		assert.Equal(t, kept.RefusalError().Error(), asked.Error(), "asked again, the refusal it was told")
 	}
 	held, err := f.grants.Held(t.Context(), id)
 	require.NoError(t, err)

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetPayableRequest, GetPayableResponse } from "./internal_pb.js";
+import { GetPayableRequest, GetPayableResponse, GrantTimeRequest, GrantTimeResponse, TakeBackTimeRequest, TakeBackTimeResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -28,6 +28,38 @@ export const InternalService = {
       O: GetPayableResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Grants a payment's time, once per grant_id. A submission that waits holds it until its approval; an approved
+     * submission's flag opens; the holder's open flag ends later; a flag whose time ended opens again, held by its payer,
+     * when the order was placed after it ended. OK once granted or held, and for a payment taken back before it was
+     * heard: it grants nothing. FailedPrecondition, with why, for a payment the rules refuse for good: a submission
+     * rejected or replaced, a name another flag took since, a removed flag, an open flag another account holds, or a flag
+     * whose time ended after the order. Called again, it answers what the first call did, a refusal with the same why.
+     * InvalidArgument for a request that names no payment, target, period or account.
+     *
+     * @generated from rpc flags.v1.InternalService.GrantTime
+     */
+    grantTime: {
+      name: "GrantTime",
+      I: GrantTimeRequest,
+      O: GrantTimeResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
+     * Takes back the time a payment granted: refunded in full, or lost in a dispute. The flag ends that much sooner, and
+     * closes at once when that end is past; time held comes to nothing. Once per grant_id; called before its grant, the
+     * grant then grants nothing. InvalidArgument for a request that names no payment.
+     *
+     * @generated from rpc flags.v1.InternalService.TakeBackTime
+     */
+    takeBackTime: {
+      name: "TakeBackTime",
+      I: TakeBackTimeRequest,
+      O: TakeBackTimeResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
     },
   }
 } as const;

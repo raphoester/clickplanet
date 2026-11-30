@@ -313,7 +313,7 @@ func (x *SubmissionApproved) GetApprovedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// The operator rejected a submission. The shop refunds what was paid for it.
+// The operator rejected a submission: it opens no flag, and no time goes to it.
 type SubmissionRejected struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SubmissionId  string                 `protobuf:"bytes,1,opt,name=submission_id,json=submissionId,proto3" json:"submission_id,omitempty"`
@@ -366,12 +366,15 @@ func (x *SubmissionRejected) GetRejectedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// A payment the rules refused bought no time: a submission rejected or replaced, a name another flag took since, a
-// removed flag, an open flag another account holds, or a flag whose time ended after the order. The shop refunds it.
+// A payment the rules refused bought no time, for good: a submission rejected or replaced, a name another flag took
+// since, a removed flag, an open flag another account holds, or a flag whose time ended after the order. Told once,
+// as it is refused: at its grant, or at the release of the time it held.
 type TimeRefused struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	GrantId       string                 `protobuf:"bytes,1,opt,name=grant_id,json=grantId,proto3" json:"grant_id,omitempty"`
-	RefusedAt     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=refused_at,json=refusedAt,proto3" json:"refused_at,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	GrantId   string                 `protobuf:"bytes,1,opt,name=grant_id,json=grantId,proto3" json:"grant_id,omitempty"`
+	RefusedAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=refused_at,json=refusedAt,proto3" json:"refused_at,omitempty"`
+	// Why, in the flags' words.
+	Why           string `protobuf:"bytes,3,opt,name=why,proto3" json:"why,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -418,6 +421,13 @@ func (x *TimeRefused) GetRefusedAt() *timestamppb.Timestamp {
 		return x.RefusedAt
 	}
 	return nil
+}
+
+func (x *TimeRefused) GetWhy() string {
+	if x != nil {
+		return x.Why
+	}
+	return ""
 }
 
 // A submission waits on a person, the operator: its player asked a person to look again at the judge's rejection, or
@@ -527,11 +537,12 @@ const file_flags_v1_events_proto_rawDesc = "" +
 	"\x12SubmissionRejected\x12#\n" +
 	"\rsubmission_id\x18\x01 \x01(\tR\fsubmissionId\x12;\n" +
 	"\vrejected_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"rejectedAt\"c\n" +
+	"rejectedAt\"u\n" +
 	"\vTimeRefused\x12\x19\n" +
 	"\bgrant_id\x18\x01 \x01(\tR\agrantId\x129\n" +
 	"\n" +
-	"refused_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\trefusedAt\"\xbc\x01\n" +
+	"refused_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\trefusedAt\x12\x10\n" +
+	"\x03why\x18\x03 \x01(\tR\x03why\"\xbc\x01\n" +
 	"\vReviewAsked\x12#\n" +
 	"\rsubmission_id\x18\x01 \x01(\tR\fsubmissionId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12+\n" +

@@ -243,7 +243,7 @@ export class SubmissionApproved extends Message<SubmissionApproved> {
 }
 
 /**
- * The operator rejected a submission. The shop refunds what was paid for it.
+ * The operator rejected a submission: it opens no flag, and no time goes to it.
  *
  * @generated from message flags.v1.SubmissionRejected
  */
@@ -288,8 +288,9 @@ export class SubmissionRejected extends Message<SubmissionRejected> {
 }
 
 /**
- * A payment the rules refused bought no time: a submission rejected or replaced, a name another flag took since, a
- * removed flag, an open flag another account holds, or a flag whose time ended after the order. The shop refunds it.
+ * A payment the rules refused bought no time, for good: a submission rejected or replaced, a name another flag took
+ * since, a removed flag, an open flag another account holds, or a flag whose time ended after the order. Told once,
+ * as it is refused: at its grant, or at the release of the time it held.
  *
  * @generated from message flags.v1.TimeRefused
  */
@@ -304,6 +305,13 @@ export class TimeRefused extends Message<TimeRefused> {
    */
   refusedAt?: Timestamp;
 
+  /**
+   * Why, in the flags' words.
+   *
+   * @generated from field: string why = 3;
+   */
+  why = "";
+
   constructor(data?: PartialMessage<TimeRefused>) {
     super();
     proto3.util.initPartial(data, this);
@@ -314,6 +322,7 @@ export class TimeRefused extends Message<TimeRefused> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "grant_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "refused_at", kind: "message", T: Timestamp },
+    { no: 3, name: "why", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TimeRefused {

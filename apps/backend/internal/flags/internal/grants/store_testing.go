@@ -37,7 +37,7 @@ func (m *MemoryStore) Held(_ context.Context, submission submissions.SubmissionI
 	defer m.mu.Unlock()
 	var held []Snapshot
 	for _, row := range m.rows {
-		if row.Held && row.Submission == submission && !row.Granted && !row.TakenBack {
+		if row.Held && row.Submission == submission && !row.Granted && !row.TakenBack && !row.Refused {
 			held = append(held, row)
 		}
 	}
@@ -58,7 +58,7 @@ func (m *MemoryStore) Held(_ context.Context, submission submissions.SubmissionI
 	return grants, nil
 }
 
-// Save keeps what postgres keeps: a hold once, a grant once, and its taking back once.
+// Save keeps what postgres keeps: a hold once, a grant once, its taking back once, and its refusal once.
 func (m *MemoryStore) Save(_ context.Context, grant Grant) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -67,12 +67,16 @@ func (m *MemoryStore) Save(_ context.Context, grant Grant) error {
 	kept.ID = row.ID
 	if row.Held && !kept.Held {
 		kept.Held, kept.Submission, kept.Period, kept.HeldAt = true, row.Submission, row.Period, row.HeldAt
+		kept.OpenAtLeastUntil = row.OpenAtLeastUntil
 	}
 	if row.Granted && !kept.Granted {
 		kept.Granted, kept.Flag, kept.Added, kept.GrantedAt = true, row.Flag, row.Added, row.GrantedAt
 	}
 	if row.TakenBack && !kept.TakenBack {
 		kept.TakenBack, kept.TakenBackAt = true, row.TakenBackAt
+	}
+	if row.Refused && !kept.Refused {
+		kept.Refused, kept.Why, kept.RefusedAt = true, row.Why, row.RefusedAt
 	}
 	m.rows[row.ID] = kept
 	return nil

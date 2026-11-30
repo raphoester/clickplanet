@@ -125,8 +125,10 @@ func TestOfTwoApprovalsOfOneNameTheFirstPaidForOpens(t *testing.T) {
 	require.ErrorIs(t, err, catalog.ErrNameTaken)
 	assert.Equal(t, catalog.Open, f.flag(t, "r-0000000001").State)
 	require.Len(t, f.outbox.Recorded(), 2)
-	assert.True(t, proto.Equal(&flagsv1.TimeRefused{GrantId: "stripe:cs_2", RefusedAt: timestamppb.New(now)},
-		f.outbox.Recorded()[1]), "the shop refunds it")
+	refused, ok := f.outbox.Recorded()[1].(*flagsv1.TimeRefused)
+	require.True(t, ok, "%v", f.outbox.Recorded()[1])
+	assert.Equal(t, "stripe:cs_2", refused.GetGrantId(), "told refused")
+	assert.Contains(t, refused.GetWhy(), catalog.ErrNameTaken.Error())
 }
 
 func TestAPaymentToldAgainGrantsOnce(t *testing.T) {
@@ -266,7 +268,7 @@ func TestAPaymentForARemovedFlagGrantsNothing(t *testing.T) {
 	require.ErrorIs(t, err, grants.ErrRefused)
 	require.ErrorIs(t, err, catalog.ErrRemoved)
 	assert.Equal(t, catalog.Removed, f.flag(t, "r-0000000001").State)
-	f.refused(t, "stripe:cs_1")
+	f.refused(t, "stripe:cs_1", err)
 }
 
 func opened(account catalog.AccountID) submissions.Snapshot {
@@ -282,21 +284,27 @@ func (f fixture) flagged(t *testing.T, id catalog.FlagID) catalog.Flag {
 	return flag
 }
 
-// refused checks the payment bought nothing for good, and that the shop is told to refund it.
-func (f fixture) refused(t *testing.T, grant grants.GrantID) {
+// refused checks the payment bought nothing for good, kept refused with why and told once, and that asked again it
+// answers the same refusal.
+func (f fixture) refused(t *testing.T, grant grants.GrantID, first error) {
 	t.Helper()
 	kept, err := f.grants.Grant(t.Context(), grant)
 	require.NoError(t, err)
-	assert.True(t, kept.TakenBackAlready(), "it never grants, its refund takes back nothing")
+	require.ErrorIs(t, kept.RefusalError(), grants.ErrRefused)
+	assert.False(t, kept.TakenBackAlready(), "refused, not taken back")
 	_, granted := kept.GrantedFlag()
 	assert.False(t, granted)
 	require.Len(t, f.outbox.Recorded(), 1)
-	assert.True(t, proto.Equal(&flagsv1.TimeRefused{GrantId: grant.String(), RefusedAt: timestamppb.New(f.clock.Now())},
-		f.outbox.Recorded()[0]))
+	why := kept.TakeSnapshot().Why
+	assert.NotEmpty(t, why)
+	assert.True(t, proto.Equal(&flagsv1.TimeRefused{
+		GrantId: grant.String(), RefusedAt: timestamppb.New(f.clock.Now()), Why: why,
+	}, f.outbox.Recorded()[0]), "%v", f.outbox.Recorded()[0])
 
 	again := f.grant.Execute(t.Context(), grants.Paid{Grant: grant, Target: submissionTarget(t), Period: grants.Week})
-	require.NoError(t, again, "told again, refused once")
-	assert.Len(t, f.outbox.Recorded(), 1)
+	require.ErrorIs(t, again, grants.ErrRefused, "asked again, the same refusal")
+	assert.Equal(t, first.Error(), again.Error(), "with the same why")
+	assert.Len(t, f.outbox.Recorded(), 1, "told once")
 }
 
 func TestAPaymentForASubmissionThatWaitsHoldsItsTimeAndOpensNothing(t *testing.T) {
@@ -338,7 +346,24 @@ func TestAPaymentForARejectedSubmissionGrantsNothing(t *testing.T) {
 	err = f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", submissionTarget(t), grants.Week))
 
 	require.ErrorIs(t, err, submissions.ErrNotApproved)
-	f.refused(t, "stripe:cs_1")
+	f.refused(t, "stripe:cs_1", err)
+}
+
+func TestARefundOfARefusedPaymentTakesNothingBackAndTheRefusalStays(t *testing.T) {
+	f := newFixture()
+	removed, err := catalog.HeldFlag("r-0000000001", "Rennes", founder, now.Add(-40*24*time.Hour)).
+		Removed("Broke the rules.", now.Add(-10*24*time.Hour))
+	require.NoError(t, err)
+	require.NoError(t, f.flags.Save(t.Context(), removed))
+	first := f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", flagTarget(t, "r-0000000001"), grants.Week))
+	require.ErrorIs(t, first, grants.ErrRefused)
+
+	require.NoError(t, f.takeBack.Execute(t.Context(), "stripe:cs_1"))
+
+	assert.Equal(t, catalog.Removed, f.flag(t, "r-0000000001").State)
+	again := f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", flagTarget(t, "r-0000000001"), grants.Week))
+	assert.Equal(t, first.Error(), again.Error(), "the refusal is what the payment was answered")
+	assert.Len(t, f.outbox.Recorded(), 1)
 }
 
 func TestARefundTakesBackThePaymentsTimeAndClosesTheFlagItOpened(t *testing.T) {
@@ -377,10 +402,91 @@ func TestAPaymentTakenBackBeforeItsGrantGrantsNothing(t *testing.T) {
 	f.approve()
 
 	require.NoError(t, f.takeBack.Execute(t.Context(), "stripe:cs_1"))
-	require.NoError(t, f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", submissionTarget(t), grants.Week)))
+	require.NoError(t, f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", submissionTarget(t), grants.Week)),
+		"nothing granted, and the money went back already")
+	require.NoError(t, f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", submissionTarget(t), grants.Week)),
+		"asked again, the same")
+	require.NoError(t, f.takeBack.Execute(t.Context(), "stripe:cs_1"))
 
 	assert.Equal(t, submissions.Approved, f.submissions.Kept()[0].State)
 	assert.Empty(t, f.outbox.Recorded())
+}
+
+// until is a payment that keeps the flag open at least until a time: a renewal's period runs from its first payment.
+func until(paid grants.Paid, at time.Time) grants.Paid {
+	paid.OpenAtLeastUntil = at
+	return paid
+}
+
+func TestAnOpeningEndsNoSoonerThanTheTimeTheFlagStaysOpenUntil(t *testing.T) {
+	f := newFixture()
+	f.approve()
+	openUntil := now.AddDate(0, 1, 1)
+
+	require.NoError(t, f.grant.Execute(t.Context(),
+		until(paid(t, "stripe:in_1", submissionTarget(t), grants.Month), openUntil)))
+
+	assert.Equal(t, openUntil, f.flag(t, "r-0000000001").EndsAt, "the period's end and a day of grace")
+}
+
+func TestAnOpeningWhosePeriodEndsLaterEndsAtItsPeriod(t *testing.T) {
+	f := newFixture()
+	f.approve()
+
+	require.NoError(t, f.grant.Execute(t.Context(),
+		until(paid(t, "stripe:in_1", submissionTarget(t), grants.Month), now.Add(time.Hour))))
+
+	assert.Equal(t, now.AddDate(0, 1, 0), f.flag(t, "r-0000000001").EndsAt)
+}
+
+func TestAnExtensionEndsNoSoonerThanTheTimeTheFlagStaysOpenUntil(t *testing.T) {
+	f := newFixture()
+	// It ends in 30 days: the renewal's period, from the first payment, ends a month and two days after that.
+	require.NoError(t, f.flags.Save(t.Context(), catalog.HeldFlag("r-0000000001", "Rennes", founder, now)))
+	openUntil := now.Add(30*24*time.Hour).AddDate(0, 1, 2)
+
+	require.NoError(t, f.grant.Execute(t.Context(),
+		until(paid(t, "stripe:in_2", flagTarget(t, "r-0000000001"), grants.Month), openUntil)))
+
+	assert.Equal(t, openUntil, f.flag(t, "r-0000000001").EndsAt)
+}
+
+func TestAnExtensionWhosePeriodEndsLaterEndsAPeriodAfterTheFlagsEnd(t *testing.T) {
+	f := newFixture()
+	require.NoError(t, f.flags.Save(t.Context(), catalog.HeldFlag("r-0000000001", "Rennes", founder, now)))
+
+	require.NoError(t, f.grant.Execute(t.Context(),
+		until(paid(t, "stripe:in_2", flagTarget(t, "r-0000000001"), grants.Month), now.AddDate(0, 1, 1))))
+
+	assert.Equal(t, now.Add(30*24*time.Hour).AddDate(0, 1, 0), f.flag(t, "r-0000000001").EndsAt)
+}
+
+func TestAClaimEndsNoSoonerThanTheTimeTheFlagStaysOpenUntil(t *testing.T) {
+	f := newFixture()
+	f.ended(t)
+	openUntil := now.AddDate(0, 1, 1)
+
+	require.NoError(t, f.grant.Execute(t.Context(), until(
+		paidBy("stripe:in_1", flagTarget(t, "r-0000000001"), grants.Month, other, now.Add(-time.Minute)), openUntil)))
+
+	flag := f.flag(t, "r-0000000001")
+	assert.Equal(t, other, flag.Holder)
+	assert.Equal(t, openUntil, flag.EndsAt)
+}
+
+func TestATakeBackAfterAnExtendedGrantTakesBackExactlyWhatItAdded(t *testing.T) {
+	f := newFixture()
+	require.NoError(t, f.flags.Save(t.Context(), catalog.HeldFlag("r-0000000001", "Rennes", founder, now)))
+	ended := f.flag(t, "r-0000000001").EndsAt
+	require.NoError(t, f.grant.Execute(t.Context(), until(
+		paid(t, "stripe:in_2", flagTarget(t, "r-0000000001"), grants.Month), ended.AddDate(0, 1, 2))))
+	kept, err := f.grants.Grant(t.Context(), "stripe:in_2")
+	require.NoError(t, err)
+	assert.Equal(t, ended.AddDate(0, 1, 2).Sub(ended), kept.TakeSnapshot().Added, "what it added, the grace too")
+
+	require.NoError(t, f.takeBack.Execute(t.Context(), "stripe:in_2"))
+
+	assert.Equal(t, ended, f.flag(t, "r-0000000001").EndsAt)
 }
 
 func TestAPaymentForAFlagLeftUnsureAsksTheOperator(t *testing.T) {

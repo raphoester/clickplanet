@@ -5,7 +5,8 @@ package flags.v1;
 import "flags/v1/time.proto";
 import "google/protobuf/timestamp.proto";
 
-// What another module asks of the flags, in the flags' words, over Redis Streams.
+// What another module asked of the flags, in the flags' words, over Redis Streams, before every such change was a call
+// on InternalService (GrantTime, TakeBackTime). Kept one release, for the commands still on their way at the deploy.
 
 // Time paid for. An approved submission's flag opens for the period; the holder's open flag ends a period later; a
 // flag whose time ended opens again for the period, and its payer holds it from then, when the order was placed after
