@@ -561,6 +561,8 @@ promo:
     schema: promo
     pool:
       maxOpenConns: 2
+  redis:
+    address: localhost:6379
   backgrounds:
     enabled: false
     maxBytes: 2097152

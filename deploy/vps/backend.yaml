@@ -557,6 +557,10 @@ promo:
     schema: promo
     pool:
       maxOpenConns: 1
+  # Player's facts of an account's departure.
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
   backgrounds:
     enabled: true
     maxBytes: 2097152
