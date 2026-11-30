@@ -26,6 +26,9 @@ export type Submission = {
     appealed?: boolean
     // The code of the recording its flag takes as its anthem when it opens.
     anthem?: string
+    // It waits or is approved, and another flag holds its name now: it can never open, and no time is sold for it. The
+    // first to pay takes a name; an approval reserves none.
+    nameTaken?: boolean
 }
 
 // The server's: flags.v1.SubmitFlagRequest and CreateSubmissionUploadRequest.
@@ -121,6 +124,12 @@ export function dismissable(row: FlagRow, catalog: FlagCatalog): boolean {
 // Its player may change it while it waits and is not paid, never once paid, appealed or decided.
 export function changeable({state, paid, appealed}: Submission): boolean {
     return state === "waiting" && !paid && !appealed
+}
+
+// Another flag took its name before it was paid for: its player sends it again under another name, a new flag, or a
+// change of it while it waits. One paid for waits on the team, whose rejection refunds it; one appealed, on a person.
+export function renamable({state, paid, appealed, nameTaken}: Submission): boolean {
+    return nameTaken === true && (state === "waiting" || state === "approved") && !paid && !appealed
 }
 
 // Its player may ask a person to look again at a rejection the judge made, once.

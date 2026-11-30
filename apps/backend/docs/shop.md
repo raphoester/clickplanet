@@ -19,7 +19,8 @@ hears or asks it (`TestTheShopSpeaksTheFlagsLanguageAloneAndNoModuleSpeaksTheSho
 
 - **Before a checkout it asks** `flags.v1.InternalService/GetPayable(account, target)`: may this account buy time for
   this submission or flag now? A submission: its founder alone, while it waits or once approved with no time paid, or
-  opened. A flag: its holder, or any account once its time ended (a claim, which makes the payer its holder; see the
+  opened, never while another flag holds its name (`catalog.ErrNameTaken`, `FailedPrecondition`, since 2026-11-30: its
+  flag could never open, and the payment would be refunded). A flag: its holder, or any account once its time ended (a claim, which makes the payer its holder; see the
   flags' [Holders and claims](flags.md#holders-and-claims)); never a removed one. The answer names every target whose
   time goes to the same flag (`same_flag`: the flag and the submission that opened it).
 - **No second plan while a renewal runs, whoever bought it** (`renewals.NoneRenewing`, over the renewals of every
@@ -92,7 +93,8 @@ others any token that names the account (`Identified`).
   `Sale` (`percent_off`, `ends_at`): raw facts, the page takes the cut off the prices itself.
 - **`CreateCheckout(plan, submission_id | flag, starts_now)`** (`create_checkout_usecase`): the buyer (a guest is
   `PermissionDenied`), the plan's price (`FailedPrecondition` while off), the order (`InvalidArgument` without
-  `starts_now`), the flags module's word (`NotFound`, `PermissionDenied`, `FailedPrecondition`), no renewal running
+  `starts_now`), the flags module's word (`NotFound`, `PermissionDenied`, `FailedPrecondition`, each kept as its code
+  through `rpc_payables`: a name another flag took is `FailedPrecondition` like the other refusals), no renewal running
   for any target of the flag, whoever bought it (`FailedPrecondition`), then a Checkout Session. The page only goes to
   its `url`.
 - **`ListMyRenewals`**: the caller's renewals that renew or stop, the soonest first. None for a guest.
