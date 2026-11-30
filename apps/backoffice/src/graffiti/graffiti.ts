@@ -1,7 +1,7 @@
 import {Code, ConnectError} from "@connectrpc/connect"
 import {Places} from "../boards/places.ts"
 import {AntibotAdmin, PlayerAdmin, VandalsquadAdmin} from "../clients.ts"
-import {Graffiti} from "../gen/grpc/vandalsquad/v1/admin_pb.ts"
+import {Graffiti, GraffitiKind} from "../gen/grpc/vandalsquad/v1/admin_pb.ts"
 import {Reading, readingOf} from "../players/actions.ts"
 import {failureOf} from "../refusal.ts"
 import {Call} from "../useCall.ts"
@@ -71,6 +71,14 @@ export function keyOf(graffiti: Graffiti): string {
 export function bannedOf(reading: Reading | undefined): boolean | undefined {
     if (reading === undefined || !reading.on) return undefined
     return reading.value.banned
+}
+
+// What the squad read: a swastika, or a banned word and how sure the reading is.
+export function kindOf(graffiti: Graffiti): string {
+    if (graffiti.kind === GraffitiKind.TEXT && graffiti.reading !== undefined) {
+        return `“${graffiti.reading.word}”, ${Math.round(graffiti.reading.confidence * 100)}% sure`
+    }
+    return "Swastika"
 }
 
 export function tilesOf(graffiti: Graffiti): string {

@@ -9,7 +9,7 @@ import {Reading} from "../players/actions.ts"
 import {Call, useCall} from "../useCall.ts"
 import {GraffitiDetail} from "./GraffitiDetail.tsx"
 import {GraffitiPicture} from "./GraffitiPicture.tsx"
-import {bannedOf, boardsOf, keyOf, listOf, nameOf, paintersOf, placesByBoard, standingsOf, tilesOf} from "./graffiti.ts"
+import {bannedOf, boardsOf, keyOf, kindOf, listOf, nameOf, paintersOf, placesByBoard, standingsOf, tilesOf} from "./graffiti.ts"
 
 type Props = {
     // The graffiti open, by its key, or "" for none.
@@ -22,7 +22,7 @@ type Props = {
 
 const LOADING: Call<Places> = {state: "loading"}
 
-// The swastikas the vandal squad flagged, drawn: the list on the left, the one open on the right, with the ban and
+// The swastikas and banned words the vandal squad flagged, drawn: the list on the left, the one open on the right, with the ban and
 // the revert of its painter. The squad flags by rules, so each is for a person to look at before acting.
 export function GraffitiView({opened, onOpen, clients = CLIENTS, places: readPlaces = loadPlaces}: Props) {
     const {vandalsquad, player, antibot} = clients
@@ -65,8 +65,8 @@ export function GraffitiView({opened, onOpen, clients = CLIENTS, places: readPla
         <div className={opened === "" ? "inbox" : "inbox inbox-open"}>
             <section className="inbox-list" aria-label="Flagged graffiti">
                 <p className="hint">
-                    Each drawing the vandal squad read as a swastika on the map. It flags by rules: look at each before
-                    acting on its painter.
+                    Each drawing the vandal squad read as a swastika, and each writing it read as a banned word, on the
+                    map. It reads letters painted on hexagons only so far: look at each before acting on its painter.
                 </p>
                 <div className="toolbar">
                     <div className="segmented" role="group" aria-label="Which graffiti">
@@ -164,7 +164,7 @@ function GraffitiList({graffiti, all, names, standings, placesOf, opened, onOpen
                                     <span className="row-end"><Ago at={each.flaggedAt}/></span>
                                 </span>
                                 <span className="row-sub muted">
-                                    {tilesOf(each)}
+                                    {kindOf(each)}{" · "}{tilesOf(each)}
                                     {banned === true && <>{" · "}<span className="status-bad-text">banned</span></>}
                                     {banned === false && " · not banned"}
                                 </span>

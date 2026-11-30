@@ -487,9 +487,9 @@ alerts:
     # The staff's private channel, told of each flag that waits on a person. Empty, nobody is told.
     staffChannelId: ""
 
-# The squad that flags the swastikas players paint on the map: every minute it reads in planet's ledger what each player
-# painted in the last hour, keeps what it flagged in postgres, and lists it (vandalsquad.v1.AdminService/ListGraffiti).
-# It reverts and bans nobody.
+# The squad that flags the swastikas and the banned words players paint on the map: every minute it reads in planet's
+# ledger what each player painted in the last hour, keeps what it flagged in postgres, and lists it
+# (vandalsquad.v1.AdminService/ListGraffiti). It reverts and bans nobody. bannedWords adds to writings.DefaultWords.
 vandalSquad:
   enabled: false
   database:
@@ -508,6 +508,7 @@ vandalSquad:
   gameUrl: https://clickplanet.lol/play
   window: 1h
   interval: 1m
+  bannedWords: []
 
 # Who each clip names: `clips fetch` makes a run's cast, `clips schedule` keeps who each post names.
 clips:
