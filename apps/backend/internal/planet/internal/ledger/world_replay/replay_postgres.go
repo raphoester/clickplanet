@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"golang.org/x/sync/semaphore"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
@@ -23,7 +25,7 @@ type Carries interface {
 }
 
 func NewPostgresReplay(db cppg.Conn, eras Eras, carries Carries) *PostgresReplay {
-	return &PostgresReplay{db: db, eras: eras, carries: carries}
+	return &PostgresReplay{db: db, eras: eras, carries: carries, turns: semaphore.NewWeighted(1)}
 }
 
 // PostgresReplay reads the world's ledger from the blank map before a time: the last reset, or the first event.
@@ -31,7 +33,11 @@ type PostgresReplay struct {
 	db      cppg.Conn
 	eras    Eras
 	carries Carries
+	turns   *semaphore.Weighted
 }
+
+// A replay's budget starts at its turn: the replays ahead of it in line do not spend it.
+const replayTimeout = 10 * time.Minute
 
 // Plan is the world's eras from the blank map before a time to the end of a window, oldest first, each later one with
 // its carry-over, and the resets from the blank map on.
@@ -81,6 +87,13 @@ const events = `
 // Replay plays the plan's events, resets and cuts up to until on replayed, on the stage of its first era, and answers
 // the position after the last event it played.
 func (q *PostgresReplay) Replay(ctx context.Context, plan Plan, until time.Time, replayed ledger.Replayed) (ledger.Position, error) {
+	if err := q.turns.Acquire(ctx, 1); err != nil {
+		return 0, fmt.Errorf("stopped waiting for the replays ahead: %w", err)
+	}
+	defer q.turns.Release(1)
+	ctx, cancel := context.WithTimeout(ctx, replayTimeout)
+	defer cancel()
+
 	read, resets, cuts, err := q.play(ctx, replayed, plan.resets, plan.cuts, events, plan.blank)
 	if err != nil {
 		return 0, err
