@@ -44,7 +44,7 @@ export type ProfileModalProps = YouPlaceProps & {
 // the medals, the tracks and the countries fought for and against under them, and the account beside. What is long
 // (every rank of a track, every country fought) opens on demand, so the card reads at a glance. A guest sees only the
 // sign-in.
-export default function ProfileModal({account: store, linkedMultiplier, playerInfo, listenForClicks, clips, country, onClose}: ProfileModalProps) {
+export default function ProfileModal({account: store, linkedMultiplier, playerInfo, listenForClicks, clips, emails, country, onClose}: ProfileModalProps) {
     const account = useAccount(store)
     const [confirmingDelete, setConfirmingDelete] = useState(false)
 
@@ -64,6 +64,7 @@ export default function ProfileModal({account: store, linkedMultiplier, playerIn
                              store={store}
                              linkedMultiplier={linkedMultiplier}
                              clips={clips}
+                             emails={emails}
                              onDelete={() => setConfirmingDelete(true)}/>
         </Modal>
     }
@@ -82,6 +83,7 @@ export default function ProfileModal({account: store, linkedMultiplier, playerIn
                  aside={<ProfileAccount state={account}
                                         store={store}
                                         clips={clips}
+                                        emails={emails}
                                         onDelete={() => setConfirmingDelete(true)}/>}/>
     </Modal>
 }

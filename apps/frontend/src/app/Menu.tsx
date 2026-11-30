@@ -23,6 +23,7 @@ import MissionsPlace, {MissionsPlaceProps} from "./missions/MissionsPlace.tsx";
 import DeleteAccountModal from "./account/DeleteAccountModal.tsx";
 import {PlayerInfoBackend} from "../backends/player.ts";
 import {ClipsNameBackend} from "../backends/clips.ts";
+import {MarketingEmailsBackend} from "../backends/emails.ts";
 import {shareStats} from "../domain/shareCard.ts";
 import SharePlace, {SharePlaceProps} from "./share/SharePlace.tsx";
 import {VideoDot} from "./video/VideoTile.tsx";
@@ -61,6 +62,7 @@ export type YouPlaceProps = {
     playerInfo: PlayerInfoBackend,
     listenForClicks?: ListenForClicks,
     clips: ClipsNameBackend,
+    emails: MarketingEmailsBackend,
 }
 
 export type MenuProps = BoardPlaceProps & YouPlaceProps & SettingsPlaceProps & Omit<SharePlaceProps, "stats"> & {
@@ -222,6 +224,7 @@ export default function Menu(props: MenuProps) {
                                       playerInfo={props.playerInfo}
                                       listenForClicks={props.listenForClicks}
                                       clips={props.clips}
+                                      emails={props.emails}
                                       country={props.country}
                                       onClose={() => setProfileOpen(false)}/>}
     </div>
@@ -376,7 +379,7 @@ function rankShown(props: BoardPlaceProps, race: Race | undefined): number | nul
     return rankOf(linesShown(props, race), props.country)
 }
 
-export function YouPlace({account: store, linkedMultiplier, playerInfo, listenForClicks, clips}: YouPlaceProps) {
+export function YouPlace({account: store, linkedMultiplier, playerInfo, listenForClicks, clips, emails}: YouPlaceProps) {
     const account = useAccount(store)
     const [confirmingDelete, setConfirmingDelete] = useState(false)
 
@@ -394,6 +397,7 @@ export function YouPlace({account: store, linkedMultiplier, playerInfo, listenFo
                       playerInfo={playerInfo}
                       listenForClicks={listenForClicks}
                       clips={clips}
+                      emails={emails}
                       onDelete={() => setConfirmingDelete(true)}/>
 
         {confirmingDelete && <DeleteAccountModal

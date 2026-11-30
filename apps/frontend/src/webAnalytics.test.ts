@@ -6,6 +6,7 @@ import privacy from "../privacy.html?raw"
 import terms from "../terms.html?raw"
 import sale from "../sale.html?raw"
 import refunds from "../refunds.html?raw"
+import emails from "../emails.html?raw"
 import {WEB_ANALYTICS_TOKEN, withoutAnalytics} from "./webAnalytics.ts"
 
 const BEACON = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "%WEB_ANALYTICS_TOKEN%", "spa": false}'></script>`
@@ -17,6 +18,10 @@ describe("Cloudflare Web Analytics", () => {
             expect(html).not.toContain(WEB_ANALYTICS_TOKEN)
         })
     }
+
+    it("stays off the emails page, whose address holds an account's key", () => {
+        expect(emails).not.toContain("cloudflareinsights")
+    })
 
     it("stays off the sign-in callback, which still runs the game", () => {
         const callback = withoutAnalytics(play.replace("%WEB_ANALYTICS_TOKEN%", WEB_ANALYTICS_TOKEN))
