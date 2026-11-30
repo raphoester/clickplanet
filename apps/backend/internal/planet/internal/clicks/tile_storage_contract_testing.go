@@ -416,6 +416,43 @@ func (s *TileStorageContractSuite) TestABlastStrikesTheShieldedTilesAndClearsThe
 	s.Equal(1, s.storage.Shields(11))
 }
 
+func (s *TileStorageContractSuite) TestAWaveStrikesTheShieldsItsWaterMeetsAndFloodsTheRestInOneBlast() {
+	s.own("fr", 10, 11)
+	s.own("jp", 13)
+	s.shield(10, "fr", 3)
+	s.shield(13, "jp", 2)
+	listener, ctx := s.subscribe(2 * time.Second)
+
+	blast, err := s.storage.Clear(ctx, Blast{CountryID: "de", Wave: &Wave{
+		Reach: 1, Rings: 16, Depth: 4, Cap: 100,
+		Coast: []Landfall{{Tile: 10, Arc: 0.1}, {Tile: 11, Arc: 0.2}, {Tile: 12, Arc: 0.3}, {Tile: 13, Arc: 0.9}},
+	}})
+	s.Require().NoError(err)
+
+	s.Equal([]uint32{11}, blast.Cleared, "a tile nobody held is flooded and not cleared")
+	s.Equal([]string{"fr"}, blast.Owners)
+	s.Equal([]uint32{10, 13}, blast.Struck, "first reached first")
+	s.Equal([]int{0, 1}, blast.Left)
+	s.Equal([]string{"fr", "jp"}, blast.StruckOwners)
+	s.Equal([]int{3, 1}, []int{blast.Broke(0), blast.Broke(1)}, "4 of power against 3 shields, 1 against 2")
+	s.Nil(blast.Wave.Coast)
+	reached := make([]uint32, len(blast.Wave.Hits))
+	for i, hit := range blast.Wave.Hits {
+		reached[i] = hit.Tile
+	}
+	s.Equal([]uint32{10, 11, 12, 13}, reached)
+	s.Equal(map[uint32]string{10: "fr", 13: "jp"}, s.owners(10, 13))
+	s.Equal(blast.Wave, s.next(ctx, listener).Blast.Wave)
+	s.Empty(listener)
+}
+
+func (s *TileStorageContractSuite) TestAWaveRefusesACoastOffTheMap() {
+	_, err := s.storage.Clear(context.Background(), Blast{Wave: &Wave{
+		Reach: 1, Rings: 16, Depth: 4, Cap: 100, Coast: []Landfall{{Tile: contractMaxIndex + 1, Arc: 0.1}},
+	}})
+	s.Error(err)
+}
+
 func (s *TileStorageContractSuite) TestAStateBatchCarriesTheShieldedTilesInRange() {
 	ctx := context.Background()
 	for _, tile := range []uint32{5, 20, 30} {

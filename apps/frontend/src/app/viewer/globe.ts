@@ -108,7 +108,8 @@ import {createVirusSlime, SLIME_IMPACT} from "./virusSlime.ts";
 import {ALL_OFF, atRest, BonusNotice, BonusReward, BonusRules, Charges, NO_CHARGES, restingSwitch, sameSwitches, Switches, switched, switchesHeld} from "../../domain/bonus.ts";
 import {canClick, ClickBudget, ClickBudgetSource, now as monotonicNow} from "../../backends/clickBudget.ts";
 import {BlastUniforms, blastUniforms, createBlasts} from "./blasts.ts";
-import {BLAST_TIMELINE, IMPACT_DELAY, mineBlastRadius} from "../../domain/blast.ts";
+import {aimedAtSea, BLAST_TIMELINE, groundsHit, IMPACT_DELAY, landingsOf, mineBlastRadius} from "../../domain/blast.ts";
+import {latticeFaces, tileAt} from "../../domain/latticeCells.ts";
 import {HoldToDrop} from "../../domain/holdToDrop.ts";
 import {ClickOrDrag} from "../../domain/clickOrDrag.ts";
 import {Peek, Peeked, Point, TilePeek} from "../../domain/tilePeek.ts";
@@ -361,7 +362,7 @@ export type GlobeOptions = {
     bonusListener?: BonusListener
     boxCatcher?: BoxCatcher
     bomber?: Bomber
-    onBombDropped: (drop: BombDrop, land: string | undefined) => void
+    onBombDropped: (drop: BombDrop, land: string | undefined, grounds: string[]) => void
     onArmedChange: (armed: boolean) => void
     infector?: Infector
     onVirusAimChange?: (aimed: boolean) => void
@@ -570,7 +571,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         slotTexture: slots.texture,
         slotFrames: slots.frames,
         pulseTime: {value: 0},
-        ...blastUniforms(prefersReducedMotion()),
+        ...blastUniforms(prefersReducedMotion(), board.spacing),
         ...fortifyUniforms(),
     };
 
@@ -924,6 +925,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const blasts = createBlasts(uniforms, uniforms.pixelsPerRadian, uniforms.pixelRatio)
     scene.add(blasts.object)
     const blastPointer = createBonusPointer(eventTarget, "blast")
+    const wavePointer = createBonusPointer(eventTarget, "wave")
 
     // Every rally on, of every flag; the page's flag's rings in the rally's colour, with an arrow to the newest.
     const rallies = new Rallies()
@@ -1459,9 +1461,15 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         onCharges(held)
     }
 
+    const aimFaces = latticeFaces(geometryData.cells.lattice)
+    const cellTile = (x: number, y: number, z: number) => tileAt(geometryData.cells, aimFaces, x, y, z)
     const aimAt = (point: THREE.Vector3 | undefined) => {
         if (!armed) return
-        blasts.setAim(point, armed.radius)
+        if (point && rules && !rules.wavesOff && aimedAtSea(point, board.spacing, cellTile, geometryData.positions)) {
+            blasts.setAim(point, rules.waveReach, rules.waveDepth)
+        } else {
+            blasts.setAim(point, armed.radius)
+        }
     }
 
     const takeReward = ({reward, charges: held}: ClaimedBonus) => {
@@ -1599,7 +1607,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         })
     }
 
-    let pendingClears: {at: number, drop: BombDrop}[] = []
+    // A wave's are one a moment its water reaches tiles; dams is the clang's volume when the water strikes shields.
+    let pendingClears: {at: number, drop: BombDrop, dams?: number}[] = []
 
     // A later change of a tile wins over the clear, by its version, however long the clear waited.
     const land = ({cleared, struck, version}: BombDrop) => {
@@ -1619,7 +1628,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         const due = pendingClears.filter((clear) => clear.at <= upTo)
         if (due.length === 0) return false
         pendingClears = pendingClears.filter((clear) => clear.at > upTo)
-        for (const {drop} of due) land(drop)
+        for (const {drop, dams} of due) {
+            land(drop)
+            if (dams !== undefined && drop.struck.length > 0) playSound("clang", {volume: dams})
+        }
         return true
     }
 
@@ -1630,22 +1642,28 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         tiles.heard(drop.version)
         const seconds = performance.now() / 1000
         const centre = new THREE.Vector3(drop.point.x, drop.point.y, drop.point.z)
-        blasts.start(centre, drop.radius, seconds, drop.tile === undefined)
-
-        if (document.hidden) {
-            land(drop)
-        } else if (drop.cleared.length > 0 || drop.struck.length > 0) {
-            pendingClears.push({at: seconds + IMPACT_DELAY, drop})
-        }
+        blasts.start(centre, drop.radius, seconds, drop.tile === undefined, drop.wave?.reach)
 
         const own = ownDropAt !== undefined && drop.countryId === country.code && seconds - ownDropAt < OWN_DROP_WINDOW_SECONDS
+        const volume = own ? 1 : DISTANT_BOMB_VOLUME
+        if (document.hidden) {
+            land(drop)
+        } else {
+            for (const {afterMs, cleared, struck} of landingsOf(drop)) {
+                if (cleared.length === 0 && struck.length === 0) continue
+                const dams = drop.wave ? volume : undefined
+                pendingClears.push({at: seconds + IMPACT_DELAY + afterMs / 1000, drop: {...drop, cleared, struck}, dams})
+            }
+        }
+
         if (own) {
             ownDropAt = undefined
             shakeFrom = seconds + IMPACT_DELAY
         }
-        playSound("bomb", {volume: own ? 1 : DISTANT_BOMB_VOLUME, onWater: drop.tile === undefined})
+        playSound(drop.wave ? "wave" : "bomb", {volume, onWater: drop.tile === undefined})
         const landmass = landmassOf(drop.tile)
-        onBombDropped(drop, landmass === undefined ? undefined : translator().landmass(landmass, borders.codes[landmass]))
+        const grounds = drop.wave ? groundsHit(drop.wave, (tile) => borders.codes[landmassOf(tile) ?? 0]) : []
+        onBombDropped(drop, landmass === undefined ? undefined : translator().landmass(landmass, borders.codes[landmass]), grounds)
     })
 
     // Each blast drawn as a bomb's at its impact, with no fall: the take that set it off was the fall.
@@ -1752,6 +1770,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const driveBlasts = (seconds: number) => {
         let drawing = blasts.update(seconds, camera)
         blastPointer.update(blasts.newest(seconds), camera)
+        wavePointer.update(blasts.newest(seconds, true), camera)
         if (rallyMarks.update(monotonicNow(), camera, canvasSize())) drawing = true
         if (flushClears(seconds)) drawing = true
 
@@ -2241,7 +2260,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         markArmed(changes)
     })
 
-    const atmosphere = addDisplayObjects(scene, field.displayPoints, graphics, sphere)
+    const atmosphere = addDisplayObjects(scene, field.displayPoints, graphics, sphere, uniforms)
     // A bomb's effects built and first drawn at its drop froze the page for ~0.8 s: both happen at load, and the
     // virus's goo with them.
     void renderer.compileAsync(scene, camera).then(() => {
@@ -2605,6 +2624,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
             bonusPointer.dispose()
             blastPointer.dispose()
+            wavePointer.dispose()
             rallyMarks.dispose()
             rallyPops.dispose()
             trapSnaps.dispose()

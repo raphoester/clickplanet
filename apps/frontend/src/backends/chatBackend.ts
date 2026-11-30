@@ -329,6 +329,7 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
                 landmass: typeof values.landmass === "number" && values.landmass > 0 ? values.landmass : undefined,
                 tile: typeof values.tile === "number" && values.tile > 0 ? values.tile : undefined,
                 cleared: typeof values.cleared === "number" ? values.cleared : 0,
+                ...groundsOf(values.grounds),
             }
         case "mute":
             if (typeof values.name !== "string" || values.name === "") return undefined
@@ -453,4 +454,9 @@ function isPodiumPlace(value: unknown): value is PodiumPlace {
 
 function decodedCount(count: ReactionCountPb): ReactionCount {
     return {reaction: count.reaction, count: count.count, mine: count.mine, reactorAccountIds: count.reactorAccountIds}
+}
+
+function groundsOf(value: unknown): {grounds?: string[]} {
+    const grounds = Array.isArray(value) ? value.filter((ground): ground is string => typeof ground === "string" && ground !== "") : []
+    return grounds.length > 0 ? {grounds} : {}
 }

@@ -1,4 +1,5 @@
 import {BonusReward, BonusRules, Charges, Switches} from "../domain/bonus.ts"
+import {Wave} from "../domain/blast.ts"
 import {QuizOffer, QuizOutcome, QuizQuestion} from "../domain/quiz.ts"
 import {Allegiance} from "../domain/allegiance.ts"
 import {Rally} from "../domain/rallies.ts"
@@ -259,10 +260,13 @@ export type BombDrop = {
 
     cleared: number[]
 
-    // Each lost a shield and kept its flag.
+    // Each lost a shield, or to a wave as many as its water struck, and kept its flag.
     struck: {tile: number, shields: number}[]
 
     version: MapVersion
+
+    // A bomb at sea that reached a coast.
+    wave?: Wave
 }
 
 export interface Bomber {

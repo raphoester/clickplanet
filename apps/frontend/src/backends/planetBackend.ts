@@ -669,6 +669,9 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                 rallyCost: res.rallyCost,
                 traps: res.traps,
                 trapClicks: res.trapClicks,
+                wavesOff: res.wavesOff,
+                waveReach: res.waveReach,
+                waveDepth: res.waveDepth,
             }
             this.holdRules(rules)
         } catch (e) {
@@ -1345,6 +1348,11 @@ export function bombOf(event: PlanetEvent): BombDrop | undefined {
         cleared: dropped.clearedTileIds,
         struck: dropped.struck.map(({tileId, shields}) => ({tile: tileId, shields})),
         version: versionOf(dropped.version),
+        ...(dropped.wave && {wave: {
+            reach: dropped.wave.reach,
+            depth: dropped.wave.depth,
+            tiles: dropped.wave.tiles.map(({tileId, afterMs}) => ({tile: tileId, afterMs})),
+        }}),
     }
 }
 

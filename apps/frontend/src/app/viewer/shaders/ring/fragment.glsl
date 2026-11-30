@@ -2,6 +2,8 @@ uniform vec3 colour;
 uniform float opacity;
 uniform float edgeAt;
 uniform float progress;
+// A wave's aim: a faint circle between each two of its depth's bands.
+uniform float bands;
 
 varying vec2 vUv;
 
@@ -17,8 +19,14 @@ void main() {
     float turn = fract(atan(p.x, p.y) / TAU);
     float charged = progress > 0.0 ? step(turn, progress) * exp(-pow((r - 1.0) * 4.5, 2.0)) : 0.0;
 
+    float band = 0.0;
+    for (float k = 1.0; k < 10.0; k++) {
+        if (k >= bands) break;
+        band = max(band, 0.45 * exp(-pow((r - k / bands) * 30.0, 2.0)));
+    }
+
     vec3 hot = mix(colour, vec3(1.0, 0.92, 0.6), charged);
-    float alpha = max(max(edge, fill), charged) * opacity;
+    float alpha = max(max(max(edge, fill), charged), band) * opacity;
     if (alpha < 0.004) discard;
 
     gl_FragColor = vec4(hot, alpha);

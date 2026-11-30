@@ -23,6 +23,20 @@ type Blast struct {
 	Left []int
 	// StruckOwners[i] is the flag Struck[i] wore, and kept: Clear fills it.
 	StruckOwners []string
+
+	Wave *Wave
+}
+
+// Broke is the shields Struck[i] lost: one, or what a wave's water struck there.
+func (b Blast) Broke(i int) int {
+	if b.Wave != nil {
+		for _, hit := range b.Wave.Hits {
+			if hit.Tile == b.Struck[i] {
+				return hit.Struck
+			}
+		}
+	}
+	return 1
 }
 
 type Enclosure struct {

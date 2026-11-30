@@ -68,8 +68,8 @@ func TestAChampionIsAnnouncedUnderItsSeasonsID(t *testing.T) {
 func TestAFactIsAnnouncedUnderAnIDOfItsOwn(t *testing.T) {
 	ids := map[announcements.AnnouncementID]string{}
 	for name, told := range map[string]func(time.Time) (announcements.Announcement, error){
-		"bomb 7":         announcements.BombOf(7, "fr", "de", 7, 42, 3).Announcement,
-		"bomb 8":         announcements.BombOf(8, "fr", "de", 7, 42, 3).Announcement,
+		"bomb 7":         announcements.BombOf(7, "fr", "de", 7, 42, 3, []string{}).Announcement,
+		"bomb 8":         announcements.BombOf(8, "fr", "de", 7, 42, 3, []string{}).Announcement,
 		"fortify 7":      announcements.FortifyOf(7, "fr", "is", 3, 0, 60, cpboards.Earth1()).Announcement,
 		"knock-out 7":    announcements.KnockOutOf(7, "fr", "de").Announcement,
 		"mute 1":         announcements.MutedOf(mutes.MuteID{15: 1}, "guest_a1b2c3", mutes.Chat, time.Hour).Announcement,
@@ -105,7 +105,7 @@ func TestAFlagMissionIsToldInItsFlagsRoomAndTheWorld(t *testing.T) {
 }
 
 func TestEveryOtherAnnouncementIsTheWorldsAlone(t *testing.T) {
-	announcement, err := announcements.BombOf(7, "fr", "de", 7, 42, 3).Announcement(at)
+	announcement, err := announcements.BombOf(7, "fr", "de", 7, 42, 3, []string{}).Announcement(at)
 	require.NoError(t, err)
 
 	assert.Equal(t, messages.World, announcement.Room())

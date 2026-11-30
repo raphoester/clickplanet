@@ -92,6 +92,11 @@ describe("ChatLog's bomb line", () => {
     it("says a bomb that cleared nothing fell on empty land", () => {
         expect(lineOf({...bomb, cleared: 0})).toBe("France bombed empty land")
     })
+
+    it("names the grounds a wave reached, the three with the most tiles", () => {
+        expect(lineOf({...bomb, tile: undefined, cleared: 40, grounds: ["es", "ma", "pt", "dz"]}))
+            .toBe("France's bomb raised a tsunami on Spain, Morocco, and Portugal")
+    })
 })
 
 describe("ChatLog", () => {

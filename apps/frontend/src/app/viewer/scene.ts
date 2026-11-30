@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {createAtmosphere, SKY} from "./atmosphere.ts";
 import {layoutViewport} from "./viewport.ts";
+import type {SeaWaveUniforms} from "./blasts.ts";
 import {createEarth} from "./earth.ts";
 import {type Graphics} from "./graphics.ts";
 
@@ -68,9 +69,10 @@ export function addDisplayObjects(
     displayPoints: THREE.Points,
     graphics: Graphics,
     sphere: THREE.BufferGeometry,
+    waves: SeaWaveUniforms,
 ): THREE.Mesh {
     scene.add(displayPoints);
-    scene.add(createEarth(graphics.earth, sphere));
+    scene.add(createEarth(graphics.earth, sphere, waves));
     const atmosphere = createAtmosphere();
     scene.add(atmosphere);
     return atmosphere;

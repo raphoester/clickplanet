@@ -46,6 +46,30 @@ func TestABombingIsWrittenDownOnTheTileItHit(t *testing.T) {
 		"struck": [{"tile": 10, "owner": "pl", "shields": 0}]}`, string(payload))
 }
 
+func TestAWaveIsWrittenDownWithEveryTileItsWaterReachedAndOneStrikeForEachShieldItBroke(t *testing.T) {
+	wave := ledger.Bombing{Scope: "A", At: start, Blast: clicks.Blast{
+		CountryID: "fr", Point: clicks.Vec3{Y: 1}, Radius: 0.032, Cleared: []uint32{7}, Owners: []string{"il"},
+		Struck: []uint32{8, 9}, Left: []int{0, 4}, StruckOwners: []string{"de", "pl"},
+		Wave: &clicks.Wave{Reach: 0.128, Depth: 4, Hits: []clicks.WaveHit{
+			{Tile: 8, After: 120 * time.Millisecond, Struck: 3},
+			{Tile: 7, After: 340 * time.Millisecond},
+			{Tile: 9, After: 560 * time.Millisecond, Struck: 1},
+		}},
+	}}
+
+	entry, err := wave.Entry()
+	require.NoError(t, err)
+	var strikes []uint32
+	wave.Strikes(func(strike ledger.Strike) { strikes = append(strikes, strike.Tile) })
+
+	assert.Zero(t, entry.Tile, "a bomb at sea")
+	assert.JSONEq(t, `{"flag": "fr", "point": [0, 1, 0], "radius": 0.032, "cleared": [{"tile": 7, "owner": "il"}],
+		"struck": [{"tile": 8, "owner": "de", "shields": 0}, {"tile": 9, "owner": "pl", "shields": 4}],
+		"wave": {"reach": 0.128, "depth": 4, "hits": [{"tile": 8, "ms": 120, "struck": 3}, {"tile": 7, "ms": 340},
+			{"tile": 9, "ms": 560, "struck": 1}]}}`, string(entry.Payload))
+	assert.Equal(t, []uint32{8, 8, 8, 9}, strikes)
+}
+
 func TestASpreadIsWrittenDownOnTheTileClickedWithWhatItTookAndStruck(t *testing.T) {
 	entry, err := ledger.Spreading{Tile: 1, Scope: "A", Account: "guest", Country: "fr", At: start, Impacts: []clicks.Impact{
 		{Tile: 2, Owner: "de", Outcome: clicks.Taken},
@@ -116,6 +140,13 @@ func TestEveryKindReadsBackAsItWasWrittenDown(t *testing.T) {
 		ledger.Bombing{Scope: "A", At: start, Blast: clicks.Blast{
 			Tile: 8, CountryID: "fr", Cleared: []uint32{7}, Owners: []string{"il"}, Struck: []uint32{8, 9}, Left: []int{2, 0},
 			StruckOwners: []string{"de", "pl"},
+		}},
+		ledger.Bombing{Scope: "A", At: start, Blast: clicks.Blast{
+			CountryID: "fr", Point: clicks.Vec3{Y: 1}, Radius: 0.032, Cleared: []uint32{7}, Owners: []string{"il"},
+			Struck: []uint32{8}, Left: []int{1}, StruckOwners: []string{"de"},
+			Wave: &clicks.Wave{Reach: 0.128, Depth: 4, Hits: []clicks.WaveHit{
+				{Tile: 8, After: 120 * time.Millisecond, Struck: 3}, {Tile: 7, After: 340 * time.Millisecond}, {Tile: 6, After: time.Second},
+			}},
 		}},
 		ledger.Striking{Tile: 3, Scope: "A", Account: "guest", Country: "fr", Owner: "pl", Shields: 2, At: start},
 		ledger.Spreading{Tile: 1, Scope: "A", Account: "guest", Country: "fr", At: start, Impacts: []clicks.Impact{

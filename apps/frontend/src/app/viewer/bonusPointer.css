@@ -101,6 +101,14 @@
     border-left-color: var(--bomb-light);
 }
 
+.bonus-pointer--wave .bonus-pointer-badge {
+    background: var(--bomb);
+}
+
+.bonus-pointer--wave .bonus-pointer-arrow {
+    border-left-color: var(--bomb-light);
+}
+
 .bonus-pointer--rally .bonus-pointer-badge {
     background: var(--rally);
     animation: none;

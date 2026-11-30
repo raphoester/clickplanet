@@ -53,6 +53,7 @@ func TestTheRulesAreThoseInForce(t *testing.T) {
 	rules.Mine = charges.MineRules{Held: 5, Rings: 3}
 	rules.Trap = charges.TrapRules{Held: 4, Clicks: 12}
 	rules.Rally = charges.RallyRules{Held: 2, Rings: 20, Lasts: 2 * time.Minute, Cost: 0.25}
+	rules.Bomb.Tsunami = charges.TsunamiRules{Rings: 12, Depth: 3, Bombs: 2, Off: true}
 	got := answered(t, handler)
 
 	assert.InDelta(t, 0.02, got.GetBlastRadius(), 1e-9)
@@ -77,6 +78,9 @@ func TestTheRulesAreThoseInForce(t *testing.T) {
 	assert.Equal(t, uint32(4), got.GetRefills())
 	assert.Equal(t, uint32(3), got.GetBombs())
 	assert.Equal(t, uint32(2), got.GetViruses())
+	assert.True(t, got.GetWavesOff())
+	assert.InDelta(t, 0.048, got.GetWaveReach(), 1e-9, "12 tile spacings")
+	assert.Equal(t, uint32(3), got.GetWaveDepth())
 	assert.Empty(t, got.GetTollSteps())
 }
 

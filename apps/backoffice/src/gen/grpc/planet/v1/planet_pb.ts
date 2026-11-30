@@ -3440,6 +3440,28 @@ export class GetChargeRulesResponse extends Message<GetChargeRulesResponse> {
    */
   trapClicks = 0;
 
+  /**
+   * A bomb at sea splashes: it raises no wave.
+   *
+   * @generated from field: bool waves_off = 33;
+   */
+  wavesOff = false;
+
+  /**
+   * How far a wave's water fills the sea from the point, in radians of arc on the unit globe: the page draws the aim at
+   * it over the sea.
+   *
+   * @generated from field: double wave_reach = 34;
+   */
+  waveReach = 0;
+
+  /**
+   * The tiles a wave's water goes inland in the first quarter of its reach; one less each quarter after.
+   *
+   * @generated from field: uint32 wave_depth = 35;
+   */
+  waveDepth = 0;
+
   constructor(data?: PartialMessage<GetChargeRulesResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3477,6 +3499,9 @@ export class GetChargeRulesResponse extends Message<GetChargeRulesResponse> {
     { no: 30, name: "rallies_off", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 31, name: "traps", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 32, name: "trap_clicks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 33, name: "waves_off", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 34, name: "wave_reach", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 35, name: "wave_depth", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetChargeRulesResponse {
@@ -3777,11 +3802,18 @@ export class BombDropped extends Message<BombDropped> {
   version?: MapVersion;
 
   /**
-   * Each lost one shield and kept its flag: with the shields it kept.
+   * Each kept its flag and lost one shield, or, to a wave, as many as its water struck: with the shields it kept.
    *
    * @generated from field: repeated planet.v1.TileShields struck = 8;
    */
   struck: TileShields[] = [];
+
+  /**
+   * A bomb at sea that reached a coast: its water. Its cleared tiles and its struck come in the order it reached them.
+   *
+   * @generated from field: planet.v1.Wave wave = 9;
+   */
+  wave?: Wave;
 
   constructor(data?: PartialMessage<BombDropped>) {
     super();
@@ -3798,6 +3830,7 @@ export class BombDropped extends Message<BombDropped> {
     { no: 5, name: "point", kind: "message", T: GlobePoint },
     { no: 7, name: "version", kind: "message", T: MapVersion },
     { no: 8, name: "struck", kind: "message", T: TileShields, repeated: true },
+    { no: 9, name: "wave", kind: "message", T: Wave },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BombDropped {
@@ -3814,6 +3847,106 @@ export class BombDropped extends Message<BombDropped> {
 
   static equals(a: BombDropped | PlainMessage<BombDropped> | undefined, b: BombDropped | PlainMessage<BombDropped> | undefined): boolean {
     return proto3.util.equals(BombDropped, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.Wave
+ */
+export class Wave extends Message<Wave> {
+  /**
+   * In radians of arc on the unit globe, from the point.
+   *
+   * @generated from field: double reach = 1;
+   */
+  reach = 0;
+
+  /**
+   * The tiles the water goes inland in the first quarter of the reach; one less each quarter after.
+   *
+   * @generated from field: uint32 depth = 2;
+   */
+  depth = 0;
+
+  /**
+   * Every tile its water reached, a tile nobody held too, first reached first.
+   *
+   * @generated from field: repeated planet.v1.WaveTile tiles = 3;
+   */
+  tiles: WaveTile[] = [];
+
+  constructor(data?: PartialMessage<Wave>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.Wave";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "reach", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "depth", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "tiles", kind: "message", T: WaveTile, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Wave {
+    return new Wave().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Wave {
+    return new Wave().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Wave {
+    return new Wave().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Wave | PlainMessage<Wave> | undefined, b: Wave | PlainMessage<Wave> | undefined): boolean {
+    return proto3.util.equals(Wave, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.WaveTile
+ */
+export class WaveTile extends Message<WaveTile> {
+  /**
+   * @generated from field: uint32 tile_id = 1;
+   */
+  tileId = 0;
+
+  /**
+   * How long after the impact the water reached it.
+   *
+   * @generated from field: uint32 after_ms = 2;
+   */
+  afterMs = 0;
+
+  constructor(data?: PartialMessage<WaveTile>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.WaveTile";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tile_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "after_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WaveTile {
+    return new WaveTile().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WaveTile {
+    return new WaveTile().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WaveTile {
+    return new WaveTile().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: WaveTile | PlainMessage<WaveTile> | undefined, b: WaveTile | PlainMessage<WaveTile> | undefined): boolean {
+    return proto3.util.equals(WaveTile, a, b);
   }
 }
 
