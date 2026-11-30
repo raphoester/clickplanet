@@ -17,7 +17,7 @@ import (
 
 func TestTheRulesAreReadAsTheStoreKeptThem(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenSchema(t, "missions", migrations.FS)
-	message := &missionsv1.Rules{FlagMissions: &missionsv1.FlagMissionRules{GoalPercent: 40, LeastGoal: 300, FewestPoints: 2, MostPoints: 8}}
+	message := &missionsv1.Rules{FlagMissions: &missionsv1.FlagMissionRules{GoalPercent: 40, LeastGoal: 300, MostGoal: 6_000, FewestPoints: 2, MostPoints: 8}}
 	saved, err := rules.RulesOf(message)
 	require.NoError(t, err)
 	require.NoError(t, postgres_rules_store.New(db).Save(t.Context(), saved))

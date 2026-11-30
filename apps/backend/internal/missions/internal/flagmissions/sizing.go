@@ -16,16 +16,18 @@ var ErrInvalidSizing = errors.New("these numbers cannot size a flag mission")
 type SizingSnapshot struct {
 	GoalPercent  uint32
 	LeastGoal    uint32
+	MostGoal     uint32
 	FewestPoints uint32
 	MostPoints   uint32
 }
 
-// The numbers a flag mission is drawn with, as the operator set them: its goal is GoalPercent of all the flag did the
-// day before, at least LeastGoal, and it is worth MostPoints to a flag with no season points, FewestPoints to the
-// season's leader.
+// The numbers a flag mission is drawn with, as the operator set them: its goal is GoalPercent of all the flag did to
+// other flags the day before, LeastGoal to MostGoal, and it is worth MostPoints to a flag with no season points,
+// FewestPoints to the season's leader.
 type Sizing struct {
 	goalPercent  uint32
 	leastGoal    uint32
+	mostGoal     uint32
 	fewestPoints uint32
 	mostPoints   uint32
 }
@@ -39,6 +41,10 @@ func SizingOf(snapshot SizingSnapshot) (Sizing, error) {
 	if snapshot.LeastGoal < goalStep {
 		flaws = append(flaws, fmt.Errorf("leastGoal is %d, and must be %d or more", snapshot.LeastGoal, goalStep))
 	}
+	if snapshot.MostGoal < snapshot.LeastGoal {
+		flaws = append(flaws, fmt.Errorf("mostGoal is %d, and must be leastGoal (%d) or more", snapshot.MostGoal,
+			snapshot.LeastGoal))
+	}
 	if snapshot.FewestPoints < 1 {
 		flaws = append(flaws, fmt.Errorf("fewestPoints is %d, and must be 1 or more", snapshot.FewestPoints))
 	}
@@ -50,14 +56,15 @@ func SizingOf(snapshot SizingSnapshot) (Sizing, error) {
 		return Sizing{}, fmt.Errorf("%w: %w", ErrInvalidSizing, errors.Join(flaws...))
 	}
 	return Sizing{
-		goalPercent: snapshot.GoalPercent, leastGoal: snapshot.LeastGoal, fewestPoints: snapshot.FewestPoints,
-		mostPoints: snapshot.MostPoints,
+		goalPercent: snapshot.GoalPercent, leastGoal: snapshot.LeastGoal, mostGoal: snapshot.MostGoal,
+		fewestPoints: snapshot.FewestPoints, mostPoints: snapshot.MostPoints,
 	}, nil
 }
 
 func (s Sizing) Snapshot() SizingSnapshot {
 	return SizingSnapshot{
-		GoalPercent: s.goalPercent, LeastGoal: s.leastGoal, FewestPoints: s.fewestPoints, MostPoints: s.mostPoints,
+		GoalPercent: s.goalPercent, LeastGoal: s.leastGoal, MostGoal: s.mostGoal, FewestPoints: s.fewestPoints,
+		MostPoints: s.mostPoints,
 	}
 }
 
@@ -66,11 +73,11 @@ type Sizings interface {
 	Sizing(ctx context.Context) (Sizing, error)
 }
 
-// A tile taken and a shield broken are a click each, so both kinds ask a part of all the flag did.
+// Both kinds ask a part of all the flag did to other flags: blank land taken is no conquest of another flag.
 func (s Sizing) goalOf(yesterday Day) uint32 {
-	goal := max(uint64(s.leastGoal), (yesterday.takes+yesterday.strikes)*uint64(s.goalPercent)/100)
+	goal := min(max(uint64(s.leastGoal), yesterday.attacks()*uint64(s.goalPercent)/100), uint64(s.mostGoal))
 	goal -= goal % goalStep
-	return uint32(min(goal, uint64(^uint32(0)))) //nolint:gosec // capped just above.
+	return uint32(goal) //nolint:gosec // at most mostGoal.
 }
 
 // mostPoints for a flag with no season points, fewestPoints for the season's leader, and in proportion to the leader's

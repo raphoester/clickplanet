@@ -46,9 +46,10 @@ export class Rules extends Message<Rules> {
 }
 
 /**
- * A flag's mission of the day. Its goal is goal_percent of all its players did the day before, tiles taken and shields
- * broken, at least least_goal, rounded down to 10. It is worth most_points to a flag with no season points,
- * fewest_points to the season's leader, and in proportion to the leader's points between.
+ * A flag's mission of the day. Its goal is goal_percent of all its players did to other flags the day before, tiles
+ * they held taken and shields broken, at least least_goal and at most most_goal, rounded down to 10. It is worth
+ * most_points to a flag with no season points, fewest_points to the season's leader, and in proportion to the leader's
+ * points between.
  *
  * @generated from message missions.v1.FlagMissionRules
  */
@@ -81,6 +82,13 @@ export class FlagMissionRules extends Message<FlagMissionRules> {
    */
   mostPoints = 0;
 
+  /**
+   * least_goal or more.
+   *
+   * @generated from field: uint32 most_goal = 5;
+   */
+  mostGoal = 0;
+
   constructor(data?: PartialMessage<FlagMissionRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -93,6 +101,7 @@ export class FlagMissionRules extends Message<FlagMissionRules> {
     { no: 2, name: "least_goal", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "fewest_points", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "most_points", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "most_goal", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagMissionRules {

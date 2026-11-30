@@ -117,7 +117,7 @@ func TestAConquestIsOnAGroundWithRoomForItsGoalBesideTheTilesTheFlagHoldsThere(t
 		CountrySizes: []missions.Holding{{Country: "br", Tiles: 12_000}, {Country: "cn", Tiles: 9_000}, {Country: "sd", Tiles: 3_536}},
 	}
 
-	assert.Equal(t, cpcolls.NewSet("br"), groundsOf(t, held, dayOf(t, flagmissions.DaySnapshot{Takes: 14_005})),
+	assert.Equal(t, cpcolls.NewSet("br"), groundsOf(t, held, dayOf(t, flagmissions.DaySnapshot{Takes: 14_005, TakesFromFlags: 14_005})),
 		"a goal of 4,200: Sudan has 3,536 tiles, and France holds 5,000 of China's 9,000")
 	assert.Equal(t, cpcolls.NewSet("br", "cn", "sd"), groundsOf(t, held, flagmissions.Day{}),
 		"a goal of 250 fits on each")
@@ -128,7 +128,7 @@ func TestWithNoGroundRoomyEnoughTheGoalIsTheMostRoomThereIs(t *testing.T) {
 		Territories:  []missions.Territory{{Flag: "fr", Tiles: 1_000, Grounds: []missions.Holding{{Country: "sd", Tiles: 1_000}}}},
 		CountrySizes: []missions.Holding{{Country: "dz", Tiles: 3_568}, {Country: "sd", Tiles: 3_536}},
 	}
-	busy := dayOf(t, flagmissions.DaySnapshot{Takes: 14_005})
+	busy := dayOf(t, flagmissions.DaySnapshot{Takes: 14_005, TakesFromFlags: 14_005})
 
 	for n := range 30 {
 		status := statusOf(t, flagmissions.Draw(days.TestingDayAt(monday.AddDate(0, 0, n)), "fr", held, standing, busy, flagmissions.TestingSizing()))
@@ -174,8 +174,9 @@ func TestTheShieldsToBreakAreARivalsWithThatManyShieldsStanding(t *testing.T) {
 		CountrySizes: world.CountrySizes,
 	}
 
-	assert.Equal(t, cpcolls.NewSet("at", "se"), rivalsOf(t, shielded, dayOf(t, flagmissions.DaySnapshot{Takes: 31_000, Strikes: 10_234})),
-		"a goal of 12,370: Seychelles holds 18,272 tiles but 300 shields")
+	assert.Equal(t, cpcolls.NewSet("at", "se"), rivalsOf(t, shielded, dayOf(t, flagmissions.DaySnapshot{
+		Takes: 31_000, TakesFromFlags: 9_000, Strikes: 1_234,
+	})), "a goal of 3,070: Seychelles holds 18,272 tiles but 300 shields")
 	assert.Equal(t, cpcolls.NewSet("at", "sc", "se"), rivalsOf(t, shielded, flagmissions.Day{}), "a goal of 250 fits on each")
 }
 
@@ -211,24 +212,59 @@ func goalsOf(t *testing.T, yesterday flagmissions.Day) map[string]uint32 {
 	return goals
 }
 
-func TestBothKindsAskThirtyPercentOfAllTheFlagDidYesterday(t *testing.T) {
-	goals := goalsOf(t, dayOf(t, flagmissions.DaySnapshot{Takes: 10_005, Strikes: 1_009}))
+func TestBothKindsAskThirtyPercentOfAllTheFlagDidToOtherFlagsYesterday(t *testing.T) {
+	goals := goalsOf(t, dayOf(t, flagmissions.DaySnapshot{Takes: 12_000, TakesFromFlags: 10_005, Strikes: 1_009}))
 
 	assert.Equal(t, map[string]uint32{"flagmissions.TakeIn": 3_300, "flagmissions.BreakShields": 3_300}, goals,
-		"30% of 11,014 tiles taken and shields broken, rounded down to 10")
+		"30% of 11,014 tiles of other flags taken and shields broken, rounded down to 10")
 }
 
-func TestAFlagThatTakesOpenLandStillHasARealShieldGoal(t *testing.T) {
-	goals := goalsOf(t, dayOf(t, flagmissions.DaySnapshot{Takes: 5_500, Strikes: 60}))
+func TestAFlagThatTakesLandStillHasARealShieldGoal(t *testing.T) {
+	goals := goalsOf(t, dayOf(t, flagmissions.DaySnapshot{Takes: 5_500, TakesFromFlags: 5_500, Strikes: 60}))
 
 	assert.Equal(t, map[string]uint32{"flagmissions.TakeIn": 1_660, "flagmissions.BreakShields": 1_660}, goals)
 }
 
 func TestAFlagThatDidLittleYesterdayHasTheLeastGoal(t *testing.T) {
-	goals := goalsOf(t, dayOf(t, flagmissions.DaySnapshot{Takes: 356, Strikes: 181}))
+	goals := goalsOf(t, dayOf(t, flagmissions.DaySnapshot{Takes: 356, TakesFromFlags: 356, Strikes: 181}))
 
 	assert.Equal(t, map[string]uint32{"flagmissions.TakeIn": 250, "flagmissions.BreakShields": 250}, goals,
 		"30% of 537 is under the least")
+}
+
+func TestBlankLandTakenSizesNoGoal(t *testing.T) {
+	goals := goalsOf(t, dayOf(t, flagmissions.DaySnapshot{Takes: 73_566, TakesFromFlags: 3_400, Strikes: 120}))
+
+	assert.Equal(t, map[string]uint32{"flagmissions.TakeIn": 1_050, "flagmissions.BreakShields": 1_050}, goals,
+		"a land rush on a blank map: 30% of the 3,400 tiles of other flags and 120 shields, not of 73,566 tiles")
+}
+
+func TestADayThatCountedNoTakesFromFlagsSizesTheGoalFromEveryTake(t *testing.T) {
+	goals := goalsOf(t, dayOf(t, flagmissions.DaySnapshot{Takes: 10_005, TakesFromFlagsUncounted: true, Strikes: 1_009}))
+
+	assert.Equal(t, map[string]uint32{"flagmissions.TakeIn": 3_300, "flagmissions.BreakShields": 3_300}, goals,
+		"a day kept before takes from flags were counted: 30% of 11,014")
+}
+
+func TestTheGoalIsAtMostTheMostGoalWhichEveryKindFindsRoomAndShieldsFor(t *testing.T) {
+	goals := goalsOf(t, dayOf(t, flagmissions.DaySnapshot{Takes: 80_000, TakesFromFlags: 80_000, Strikes: 2_000}))
+
+	assert.Equal(t, map[string]uint32{"flagmissions.TakeIn": 5_000, "flagmissions.BreakShields": 5_000}, goals,
+		"30% of 82,000 is 24,600, over the most: Brazil has room for 5,000 and every rival the shields")
+}
+
+func TestTheMostGoalIsRoundedDownToTenAndNeverUnderTheLeast(t *testing.T) {
+	busy := dayOf(t, flagmissions.DaySnapshot{TakesFromFlags: 80_000})
+	for most, want := range map[uint32]uint32{4_995: 4_990, 500: 500} {
+		sizing, err := flagmissions.SizingOf(flagmissions.SizingSnapshot{
+			GoalPercent: 30, LeastGoal: 500, MostGoal: most, FewestPoints: 3, MostPoints: 10,
+		})
+		require.NoError(t, err)
+
+		status := statusOf(t, flagmissions.Draw(days.TestingDayAt(monday), "fr", world, standing, busy, sizing))
+
+		assert.Equal(t, want, goalOf(status.Mission.Order), "a most of %d", most)
+	}
 }
 
 func TestWithNothingToAimAtTheDayHasNoMission(t *testing.T) {
@@ -278,6 +314,31 @@ func TestEveryTakeCountsForTomorrowAndTheOnesOnTheGroundOnTheMission(t *testing.
 	assert.Empty(t, done)
 	assert.Equal(t, uint64(2), day.Snapshot().Takes)
 	assert.Equal(t, uint32(1), day.Snapshot().Progress)
+}
+
+func TestOnlyATileAnotherFlagHeldCountsAsATakeFromAFlag(t *testing.T) {
+	day := dayOf(t, flagmissions.DaySnapshot{Mission: conquer})
+
+	for _, previous := range []string{"", "de", "fr", "dz"} {
+		taken := take("br")
+		taken.Previous = previous
+		day, _ = day.WithTake(taken)
+	}
+
+	assert.Equal(t, uint64(4), day.Snapshot().Takes)
+	assert.Equal(t, uint64(2), day.Snapshot().TakesFromFlags, "a blank tile and the flag's own are none")
+	assert.Equal(t, uint32(2), day.Snapshot().Progress, "a conquest counts every tile on its ground")
+}
+
+func TestADayThatCountedNoTakesFromFlagsCountsNoneLater(t *testing.T) {
+	taken := take("br")
+	taken.Previous = "de"
+
+	day, _ := dayOf(t, flagmissions.DaySnapshot{Takes: 40, TakesFromFlagsUncounted: true}).WithTake(taken)
+
+	assert.Equal(t, uint64(41), day.Snapshot().Takes)
+	assert.Zero(t, day.Snapshot().TakesFromFlags)
+	assert.True(t, day.Snapshot().TakesFromFlagsUncounted)
 }
 
 func TestTheTakeThatFinishesTheMissionGivesItsPointsOnce(t *testing.T) {
@@ -340,37 +401,38 @@ func TestAMissionWithNoOrderIsRefused(t *testing.T) {
 }
 
 func TestAnotherSizingDrawsItsOwnGoalsAndPoints(t *testing.T) {
-	sizing, err := flagmissions.SizingOf(flagmissions.SizingSnapshot{GoalPercent: 20, LeastGoal: 500, FewestPoints: 2, MostPoints: 5})
+	sizing, err := flagmissions.SizingOf(flagmissions.SizingSnapshot{GoalPercent: 20, LeastGoal: 500, MostGoal: 2_000, FewestPoints: 2, MostPoints: 5})
 	require.NoError(t, err)
-	busy := dayOf(t, flagmissions.DaySnapshot{Takes: 10_005, Strikes: 1_000})
+	busy := dayOf(t, flagmissions.DaySnapshot{Takes: 10_005, TakesFromFlags: 9_005, Strikes: 1_000})
 	quiet := dayOf(t, flagmissions.DaySnapshot{Takes: 1_000})
 
 	for n := range 30 {
 		day := days.TestingDayAt(monday.AddDate(0, 0, n))
 		status := statusOf(t, flagmissions.Draw(day, "fr", world, standing, busy, sizing))
 		assert.Equal(t, uint32(3), status.Mission.Points, "half the leader's points: 5 - 3/2, 1.5 rounded to 2")
-		assert.Equal(t, uint32(2_200), goalOf(status.Mission.Order), "20% of 11,005, rounded down to 10")
+		assert.Equal(t, uint32(2_000), goalOf(status.Mission.Order), "20% of 10,005 is over the most")
 		assert.Equal(t, uint32(500), goalOf(statusOf(t, flagmissions.Draw(day, "fr", world, standing, quiet, sizing)).Mission.Order),
 			"20% of 1,000 is under the least")
 	}
 }
 
 func TestASizingNamesEveryNumberThatCannotPlay(t *testing.T) {
-	_, err := flagmissions.SizingOf(flagmissions.SizingSnapshot{GoalPercent: 101, LeastGoal: 9, FewestPoints: 0, MostPoints: 101})
+	_, err := flagmissions.SizingOf(flagmissions.SizingSnapshot{GoalPercent: 101, LeastGoal: 9, MostGoal: 8, FewestPoints: 0, MostPoints: 101})
 
 	require.ErrorIs(t, err, flagmissions.ErrInvalidSizing)
 	for _, reason := range []string{
 		"goalPercent is 101, and must be 1 to 100", "leastGoal is 9, and must be 10 or more",
-		"fewestPoints is 0, and must be 1 or more", "mostPoints is 101, and must be fewestPoints (0) to 100",
+		"mostGoal is 8, and must be leastGoal (9) or more", "fewestPoints is 0, and must be 1 or more",
+		"mostPoints is 101, and must be fewestPoints (0) to 100",
 	} {
 		assert.Contains(t, err.Error(), reason)
 	}
-	_, err = flagmissions.SizingOf(flagmissions.SizingSnapshot{GoalPercent: 30, LeastGoal: 250, FewestPoints: 6, MostPoints: 5})
+	_, err = flagmissions.SizingOf(flagmissions.SizingSnapshot{GoalPercent: 30, LeastGoal: 250, MostGoal: 5_000, FewestPoints: 6, MostPoints: 5})
 	assert.ErrorContains(t, err, "mostPoints is 5, and must be fewestPoints (6) to 100")
 }
 
 func TestASizingKeepsItsNumbers(t *testing.T) {
-	snapshot := flagmissions.SizingSnapshot{GoalPercent: 1, LeastGoal: 10, FewestPoints: 1, MostPoints: 100}
+	snapshot := flagmissions.SizingSnapshot{GoalPercent: 1, LeastGoal: 10, MostGoal: 10, FewestPoints: 1, MostPoints: 100}
 
 	sizing, err := flagmissions.SizingOf(snapshot)
 

@@ -46,9 +46,9 @@ func TestEachTileCountsForTheFlagItWasTakenForWithItsAccountOrNone(t *testing.T)
 	id, err := missions.AccountIDOf(ada)
 	require.NoError(t, err)
 	assert.Equal(t, [][]flagmissions.Take{{
-		{Account: id, Flag: "fr", Ground: "br", Position: 7, Index: 2, At: at},
-		{Account: id, Flag: "fr", Ground: "br", Position: 7, Index: 3, At: at},
-		{Flag: "fr", Ground: "br", Position: 8, At: at},
+		{Account: id, Flag: "fr", Previous: "dz", Ground: "br", Position: 7, Index: 2, At: at},
+		{Account: id, Flag: "fr", Previous: "dz", Ground: "br", Position: 7, Index: 3, At: at},
+		{Flag: "fr", Previous: "dz", Ground: "br", Position: 8, At: at},
 	}}, useCase.calls, "a moderator's write counts for the flag with no account")
 }
 

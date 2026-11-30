@@ -19,7 +19,7 @@ type stubUseCase struct{ err error }
 
 func (s stubUseCase) Execute(context.Context, *missionsv1.Rules) error { return s.err }
 
-var in = &missionsv1.Rules{FlagMissions: &missionsv1.FlagMissionRules{GoalPercent: 40, LeastGoal: 300, FewestPoints: 2, MostPoints: 8}}
+var in = &missionsv1.Rules{FlagMissions: &missionsv1.FlagMissionRules{GoalPercent: 40, LeastGoal: 300, MostGoal: 6_000, FewestPoints: 2, MostPoints: 8}}
 
 func TestASaveIsLoggedWithTheNumbersItKept(t *testing.T) {
 	var logs bytes.Buffer

@@ -262,8 +262,8 @@ day and a flag), so it has its own package and store (`flagmissions`).
   took and broke 41,000 the day before, was told to break 12,370 of Seychelles' shields on season 1's day 17, while
   Seychelles held 18,272 tiles and 3 shields (the owner: "there's a bug to fix here").
 - **Its numbers are the operator's** (see [The rules](#the-rules)): the goal's part of the day before, the least goal,
-  and the points for the season's leader and for a flag with no season points, a `Sizing` that `Briefing.Of` reads at
-  each draw and hands to `Draw`. The formulas stay in code; below, the numbers are those of 6 Nov 2026.
+  the most goal, and the points for the season's leader and for a flag with no season points, a `Sizing` that
+  `Briefing.Of` reads at each draw and hands to `Draw`. The formulas stay in code; below, the numbers are those of 6 Nov 2026.
 - **Its points come from what the flag won in the season beside the leader** (`pointsOf`, the owner's choice,
   2026-11-16: the flag missions are there to give the underdogs their chance, so the leaders of the season's race get
   less): most − (most − fewest) × the flag's season points ÷ the leader's, rounded, from the table of the day's season
@@ -296,10 +296,18 @@ day and a flag), so it has its own package and store (`flagmissions`).
   so each of those flags drew again with the room at its next take or read, from 0 progress, keeping what its day had
   counted (the owner's choice: tile missions only, and tomorrow's goal sized from the whole day). A conquest done kept its
   points, and a shield mission, which the bug never touched, stayed.
-- **The goal is 30% of the team's day before**, all on the one target, so a busy flag gets a big goal and a small one a
-  small one (`goalOf`): 30% of all the tiles its players took and all the shields they broke, anywhere and on anyone,
-  for either kind, at least 250 (`leastGoal`), rounded down to 10. A tile taken and a shield broken are a click each,
-  so both kinds ask the same. The least is about ten minutes of one player's clicks, near a small flag's whole day,
+- **The goal is 30% of what the team did to other flags the day before**, all on the one target, so a busy flag gets a
+  big goal and a small one a small one (`goalOf`): 30% of the tiles of other flags its players took and of all the
+  shields they broke (`Day.attacks`), anywhere and on anyone, for either kind, at least 250 (`leastGoal`) and at most
+  5,000 (`mostGoal`), rounded down to 10. A tile of another flag taken and a shield broken are a click on another flag
+  each, so both kinds ask the same. **A blank tile taken sizes nothing**: until 2026-11-30 every tile taken counted, and
+  after Season 2's first day, a land rush on a blank map, day 2 asked Poland for 22,070 tiles in the USA for 3 points
+  (none done), Turkey for 34,410 of Italy's shields for 4, Italy for 21,330 tiles in India for 5 and Hungary for 12,200
+  shields for 6 (the chat: "take 21k tiles in India for 5 points what the hell", "Leave its impossible").
+  **The most goal cuts a goal no team finishes**: late in Season 1 the big flags got 24,000 to 26,000 tiles, and the
+  strongest team's best day finished about 8,440. It cuts the goal before the draw looks for a ground with room for it
+  (`conquest`) and a rival with the shields for it (`shielded`), so a cut goal finds more of both; it is the least or
+  more, so a goal is never under the least. The least is about ten minutes of one player's clicks, near a small flag's whole day,
   and is for a flag that did little the day before and for a season's first day. **The goal follows the team, not one
   player**: a flag of one player gets a goal of a third of one player's day. A flag puts some 5 to 10% of its day on
   one drawn ground by itself (France on Russia, 7% from 3 to 6 Nov), so 30% is done when its players go for it.
@@ -311,8 +319,15 @@ day and a flag), so it has its own package and store (`flagmissions`).
   "easier to reach for underdogs"). Until 2026-11-01 a mission gave 1 to 3 points (the owner: "1 to 3 is ridiculous").
   Until 2026-10-29 it was 20% to 40%, at least 300 tiles or 100 shields, and the first day after the deploy every flag
   got "break 150 shields" for 2 points (the owner: "the WHOLE TEAM works for it").
-- **A flag's day counts what all its players did** (`Day`): every take for it (`takes`) and every shield it broke
-  (`strikes`), for the next day's goal, and the mission's progress, one counter from 0. **`Briefing.Of(day, flag)`
+- **A flag's day counts what all its players did** (`Day`): every take for it (`takes`), the takes of a tile another
+  flag held (`takes_from_flags`, from each tile's `previous` in `TilesTaken`, as a player's `TakeFrom` reads it; a blank
+  tile and the flag's own are none) and every shield it broke (`strikes`), the last two for the next day's goal, and the
+  mission's progress, one counter from 0. **A day kept before the count existed counted no takes from flags**: migration
+  `20261130125756_goals_from_flags` added `takes_from_flags` with none (NULL, `TakesFromFlagsUncounted`), such a day
+  counts none after it, and the goal drawn from it is 30% of all the tiles it took and its shields, as before, at most
+  `mostGoal`. That is the day open at the deploy for each flag whose day was kept before it (at its first take, shield
+  broken or read): a part counted would size the next goal from part of a day, and every take, cut to the most, is
+  what the flag did at worst. A flag day kept after the deploy counts them from its start. **`Briefing.Of(day, flag)`
   draws once and keeps it**, at the flag's first take, shield broken or read of the day, from the map then, the
   season's table then and the day before (`days.Store.DayBefore`, the day before it in its season, `number` − 1); a season's first day has none, so its
   goal is the least. **A battle between two days does not break the chain**: it takes its time from a day (see
@@ -349,7 +364,7 @@ day and a flag), so it has its own package and store (`flagmissions`).
 - **`GetMissions` answers `flag_mission`**, the mission of the flag the caller plays now: its id, its points, `done`,
   and its kind (`take_in` with the tiles taken, `break_shields` with the shields broken). None with no flag, or no
   mission that day.
-- **Kept in `flag_days`** (`day`, the day's id, `flag`, `takes`, `counted_takes_below`, `counted_takes_below_index`, `strikes`,
+- **Kept in `flag_days`** (`day`, the day's id, `flag`, `takes`, `takes_from_flags`, `counted_takes_below`, `counted_takes_below_index`, `strikes`,
   `counted_strikes_below`, `counted_strikes_below_index`) and **`flag_missions`** (`mission_id`, `kind` of the enum `flag_mission_kind`, the kind's
   own fields in `payload`, `points`, `progress`, `done`): a day with no mission has no row there. They name no account, so `PlayerForgotten` leaves them.
 
@@ -358,14 +373,16 @@ day and a flag), so it has its own package and store (`flagmissions`).
 **The numbers missions draws with are one document in postgres, edited from the backoffice** (Ops → Mission rules) or
 by the connector (`missions_save_rules`), not constants in the code (the owner, 2026-11-06: "we should be able to handle
 this directly from the backoffice"). Only the flag mission's for now: `missions.v1.Rules.flag_missions`, the goal's
-percent of the day before (1 to 100), the least goal (10 or more), and the points for the season's leader (1 or more)
-and for a flag with no season points (that to 100); until 2026-11-16 the same two numbers were for the biggest flag on
-the map and a flag holding no tile. A player mission's spans are still code; they would join the same document,
+percent of the day before (1 to 100), the least goal (10 or more), the most goal (the least or more, since 2026-11-30),
+and the points for the season's leader (1 or more) and for a flag with no season points (that to 100); until 2026-11-16
+the same two numbers were for the biggest flag on the map and a flag holding no tile. A player mission's spans are still code; they would join the same document,
 and what it pays is progression's.
 
 - **One document, no sets and no schedule**: unlike planet's and the antibot's rules, nothing switches it, since a
   battle runs between two days and no mission runs then. `missions.rules` holds one row (`singleton`), the document as
-  protojson, seeded by migration `20261106180000_rules` with the numbers the code held (30, 250, 3, 10);
+  protojson, seeded by migration `20261106180000_rules` with the numbers the code held (30, 250, 3, 10). Migration
+  `20261130125756_goals_from_flags` adds `mostGoal` 5,000 to the document kept, whatever its other numbers: a document
+  with no most goal cannot play, so the migration must write one, and 5,000 is the most chosen with it.
   `flagmissions.TestingSizing()` is the same, and `TestTheMigrationSeedsTheNumbersTheCodeHeld` compares them.
 - **`GetRules`** reads it (`rules_query`). **`SaveRules`** replaces it whole (`save_rules_usecase`): `rules.RulesOf`
   checks every number with `flagmissions.SizingOf`, and a refusal names each, by its name in the proto
@@ -385,7 +402,8 @@ days told that **started** in the window, oldest first, and both are queries (se
 
 - **`ListFlagDays(since, until)`** (`flag_days_query`): each day with every flag's day in it, the flag's mission as
   `GetMissions` shows it (`FlagMission`: target, goal, progress, points, done) and what all its players did
-  (`tiles_taken`, `shields_broken`, the counts the next day's goal is drawn from). A window of 7 days at most: a day of
+  (`tiles_taken`, every tile, blank ones too; `tiles_taken_from_flags`, those another flag held, unset for a day that
+  counted none; `shields_broken`; the last two are what the next day's goal is drawn from). A window of 7 days at most: a day of
   every flag is about 15 KB of JSON, and a tool's answer must stay readable. The payload of each kind is read again in
   the query; `TestEveryKindTheStoreKeepsReadsAsItsPlayersSeeIt` keeps each through `postgres_flag_day_store` and asks
   for what `flagmessage.Mission` encodes.

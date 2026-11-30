@@ -98,7 +98,8 @@ func (s *testSuite) TestEveryKindTheStoreKeepsReadsAsItsPlayersSeeIt() {
 	} {
 		mission := status.Mission
 		s.played(day, []string{"de", "fr"}[n], flagmissions.DaySnapshot{
-			Mission: &mission, Progress: status.Progress, Done: status.Done, Takes: uint64(100 * (n + 1)), Strikes: uint64(n * 7),
+			Mission: &mission, Progress: status.Progress, Done: status.Done, Takes: uint64(100 * (n + 1)),
+			TakesFromFlags: uint64(60 * (n + 1)), Strikes: uint64(n * 7),
 		})
 	}
 
@@ -115,7 +116,8 @@ func (s *testSuite) TestEveryKindTheStoreKeepsReadsAsItsPlayersSeeIt() {
 		mission, err := flagmessage.Mission(status)
 		s.Require().NoError(err)
 		want = append(want, &missionsv1.FlagDay{
-			CountryId: flag, TilesTaken: uint64(100 * (n + 1)), ShieldsBroken: uint64(n * 7), Mission: mission,
+			CountryId: flag, TilesTaken: uint64(100 * (n + 1)), TilesTakenFromFlags: proto.Uint64(uint64(60 * (n + 1))),
+			ShieldsBroken: uint64(n * 7), Mission: mission,
 		})
 	}
 	s.True(proto.Equal(&missionsv1.ListFlagDaysResponse{Days: []*missionsv1.FlagDays{{Day: s.protoOf(day), Flags: want}}}, answer),
@@ -131,7 +133,19 @@ func (s *testSuite) TestAFlagDayWithNoMissionAndADayNobodyPlayedAreRead() {
 	s.Require().NoError(err)
 	s.True(proto.Equal(&missionsv1.ListFlagDaysResponse{Days: []*missionsv1.FlagDays{
 		{Day: s.protoOf(quiet)},
-		{Day: s.protoOf(played), Flags: []*missionsv1.FlagDay{{CountryId: "fr", TilesTaken: 12}}},
+		{Day: s.protoOf(played), Flags: []*missionsv1.FlagDay{{CountryId: "fr", TilesTaken: 12, TilesTakenFromFlags: proto.Uint64(0)}}},
+	}}, answer), "%v", answer)
+}
+
+func (s *testSuite) TestADayThatCountedNoTakesFromFlagsReadsNone() {
+	day := s.told(0)
+	s.played(day, "fr", flagmissions.DaySnapshot{Takes: 12, TakesFromFlagsUncounted: true})
+
+	answer, err := s.query().FlagDays(s.T().Context(), firstStart, now)
+
+	s.Require().NoError(err)
+	s.True(proto.Equal(&missionsv1.ListFlagDaysResponse{Days: []*missionsv1.FlagDays{
+		{Day: s.protoOf(day), Flags: []*missionsv1.FlagDay{{CountryId: "fr", TilesTaken: 12}}},
 	}}, answer), "%v", answer)
 }
 
@@ -146,7 +160,10 @@ func (s *testSuite) TestOnlyTheDaysThatStartedInTheWindowAreReadOldestFirstWithT
 	answer, err := s.query().FlagDays(s.T().Context(), firstStart.Add(time.Hour), firstStart.Add(72*time.Hour))
 
 	s.Require().NoError(err)
-	flags := []*missionsv1.FlagDay{{CountryId: "ie", TilesTaken: 1}, {CountryId: "se", TilesTaken: 1}}
+	flags := []*missionsv1.FlagDay{
+		{CountryId: "ie", TilesTaken: 1, TilesTakenFromFlags: proto.Uint64(0)},
+		{CountryId: "se", TilesTaken: 1, TilesTakenFromFlags: proto.Uint64(0)},
+	}
 	s.True(proto.Equal(&missionsv1.ListFlagDaysResponse{Days: []*missionsv1.FlagDays{
 		{Day: s.protoOf(first), Flags: flags},
 		{Day: s.protoOf(second), Flags: flags},

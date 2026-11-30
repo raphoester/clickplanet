@@ -46,7 +46,8 @@ func (s Subscriber) HandleBatch(ctx context.Context, events []*planetv1.TilesTak
 		account, at := subscribers.AccountOrNone(event.GetAccountId()), event.GetTakenAt().AsTime()
 		for _, tile := range event.GetTiles() {
 			takes[flag] = append(takes[flag], flagmissions.Take{
-				Account: account, Flag: flag, Ground: tile.GetGround(), Position: event.GetPosition(), Index: tile.GetIndex(), At: at,
+				Account: account, Flag: flag, Previous: tile.GetPrevious(), Ground: tile.GetGround(), Position: event.GetPosition(),
+				Index: tile.GetIndex(), At: at,
 			})
 		}
 	}
