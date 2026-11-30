@@ -70,7 +70,7 @@ func TestTwoApprovalsOfOneNameAtOnceKeepOne(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 1, refused, "the second reads the names once the first committed")
-	reserved, err := submitted.Reserved(t.Context())
+	reserved, err := submitted.Reserved(t.Context(), now)
 	require.NoError(t, err)
 	assert.Len(t, reserved, 1)
 }

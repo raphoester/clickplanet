@@ -4,16 +4,18 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/pictures"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 type Submissions interface {
 	Submission(ctx context.Context, id submissions.SubmissionID) (submissions.Submission, error)
-	Reserved(ctx context.Context) ([]catalog.Name, error)
+	Reserved(ctx context.Context, after time.Time) ([]catalog.Name, error)
 }
 
 type Pictures interface {
@@ -29,13 +31,15 @@ type Unjudged interface {
 }
 
 // Cases reads what the judge sees of a submission: the submission, its picture held in private, and the names of the
-// flags in the game, open or closed at their end, with those the approved submissions hold for the flags they will
-// open. A removed flag's place is free for a new flag.
+// flags in the game, open or closed at their end, with those the approvals of the last 7 days hold for the flags they
+// will open. A removed flag's place is free for a new flag.
 type Cases struct {
 	Judgements  Unjudged
 	Submissions Submissions
 	Pictures    Pictures
 	Flags       Flags
+	// When an approval's hold on its name ends is read against it.
+	Clock cptime.Clock
 }
 
 // Unjudged is the submissions that wait with no judgement, the first sent first, at most limit.
@@ -68,7 +72,7 @@ func (c Cases) Case(ctx context.Context, id submissions.SubmissionID) (Case, err
 	if err != nil {
 		return Case{}, fmt.Errorf("failed to read the flags' names: %w", err)
 	}
-	reserved, err := c.Submissions.Reserved(ctx)
+	reserved, err := c.Submissions.Reserved(ctx, submissions.ReservationCutoff(c.Clock.Now()))
 	if err != nil {
 		return Case{}, fmt.Errorf("failed to read the names the approvals hold: %w", err)
 	}

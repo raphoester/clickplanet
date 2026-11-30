@@ -90,3 +90,16 @@ func TestAFlagTakesNoNameAnApprovedSubmissionHolds(t *testing.T) {
 	assert.Equal(t, []catalog.Name{"kurdistan"}, f.store.Locked(), "locked before the names were read")
 	assert.Empty(t, f.outbox.Recorded())
 }
+
+func TestAFlagTakesTheNameOfAnApprovalSevenDaysOld(t *testing.T) {
+	f := newFixture(t)
+	approved := submissions.TestWaiting(submissions.SubmissionID{15: 1}, catalog.TestHolder, now.AddDate(0, 0, -8))
+	approved.Name, approved.State, approved.Held, approved.DecidedAt = "Kurdistan", submissions.Approved, false,
+		now.Add(-7*24*time.Hour)
+	f.submissions.Seed(approved)
+
+	renamed, err := f.useCase.Execute(t.Context(), rename_flag_usecase.In{Flag: "r-0000000001", Name: "Kurdistan"})
+
+	require.NoError(t, err, "its hold on the name ended")
+	assert.Equal(t, catalog.Name("Kurdistan"), renamed.Name)
+}

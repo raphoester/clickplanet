@@ -104,8 +104,8 @@ func (u *UseCase) Execute(ctx context.Context, in In) (submissions.Snapshot, err
 	return approved.TakeSnapshot(), nil
 }
 
-// approval is the submission approved, its capital where the operator moved it, unless a flag or another approval has
-// its name.
+// approval is the submission approved, its capital where the operator moved it, unless a flag has its name or another
+// approval of the last 7 days holds it.
 func (u *UseCase) approval(ctx context.Context, waiting submissions.Submission, in In) (submissions.Submission, error) {
 	if in.Moved {
 		pin, err := catalog.ParsePin(in.Latitude, in.Longitude)
@@ -116,7 +116,8 @@ func (u *UseCase) approval(ctx context.Context, waiting submissions.Submission, 
 			return waiting, err //nolint:wrapcheck // the rule names it.
 		}
 	}
-	reserved, err := u.stores.Submissions.Reserved(ctx)
+	now := u.clock.Now()
+	reserved, err := u.stores.Submissions.Reserved(ctx, submissions.ReservationCutoff(now))
 	if err != nil {
 		return waiting, fmt.Errorf("failed to read the names the approvals hold: %w", err)
 	}
@@ -124,5 +125,5 @@ func (u *UseCase) approval(ctx context.Context, waiting submissions.Submission, 
 	if err != nil {
 		return waiting, fmt.Errorf("failed to read the flags' names: %w", err)
 	}
-	return waiting.Approved(catalog.NamesOf(flags, reserved...), u.clock.Now()) //nolint:wrapcheck // the rule names it.
+	return waiting.Approved(catalog.NamesOf(flags, reserved...), now) //nolint:wrapcheck // the rule names it.
 }

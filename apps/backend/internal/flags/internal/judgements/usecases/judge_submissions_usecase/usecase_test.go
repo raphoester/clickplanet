@@ -75,7 +75,9 @@ func newFixture(t *testing.T, names ...catalog.Name) fixture {
 		reject_submission_usecase.New(clock, cpatomic.FakeTransactioner{}, f.submissions, f.outbox),
 	)
 	f.useCase = judge_submissions_usecase.New(clock,
-		judgements.Cases{Judgements: f.judged, Submissions: f.submissions, Pictures: gallery, Flags: f.flags}, f.judge,
+		judgements.Cases{
+			Judgements: f.judged, Submissions: f.submissions, Pictures: gallery, Flags: f.flags, Clock: clock,
+		}, f.judge,
 		verdicts, keep_judgement_usecase.New(clock, cpatomic.FakeTransactioner{}, f.submissions, f.judged, f.outbox))
 	return f
 }
@@ -164,6 +166,24 @@ func TestTheJudgeIsToldTheNamesApprovalsHoldAndASecondApprovalOfOneIsLeftToTheOp
 	assert.Equal(t, judgements.Unsure, kept.Verdict)
 	assert.Equal(t, "another flag or approval has its name: a real region", kept.Why)
 	require.Len(t, f.outbox.Recorded(), 1, "one approval")
+}
+
+func TestTheJudgeIsToldTheNamesOfTheApprovalsOfTheLastSevenDaysAlone(t *testing.T) {
+	f := newFixture(t, "Bavaria")
+	for i, approval := range []struct {
+		name catalog.Name
+		at   time.Time
+	}{{"Kurdistan", now.Add(-7 * 24 * time.Hour)}, {"Sarawak", now.Add(-7*24*time.Hour + time.Second)}} {
+		row := submissions.TestWaiting(submissions.SubmissionID{15: byte(10 + i)}, catalog.AccountID{15: 9}, approval.at)
+		row.Name, row.State, row.Held = approval.name, submissions.Approved, false
+		f.submissions.Seed(row)
+	}
+
+	_, err := f.useCase.Execute(t.Context())
+	require.NoError(t, err)
+
+	require.Len(t, f.judge.asked, 1)
+	assert.Equal(t, []catalog.Name{"Sarawak"}, f.judge.asked[0].Taken, "Kurdistan's approval is 7 days old")
 }
 
 func TestTheJudgeIsToldTheFlagsOpenOrEndedAndNeverTheRemovedOnes(t *testing.T) {

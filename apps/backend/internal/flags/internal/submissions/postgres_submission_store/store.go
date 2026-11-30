@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -63,9 +64,9 @@ func (s *Store) RejectedHeld(ctx context.Context) ([]submissions.Submission, err
 		ORDER BY s.submitted_at DESC, s.id`)
 }
 
-func (s *Store) Reserved(ctx context.Context) ([]catalog.Name, error) {
-	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT name FROM submissions WHERE state = 'approved'
-		ORDER BY decided_at, id`)
+func (s *Store) Reserved(ctx context.Context, after time.Time) ([]catalog.Name, error) {
+	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT name FROM submissions WHERE state = 'approved' AND decided_at > $1
+		ORDER BY decided_at, id`, after.UTC())
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the names the approvals hold: %w", err)
 	}

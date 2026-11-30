@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 )
@@ -80,12 +81,12 @@ func (m *MemoryStore) RejectedHeld(context.Context) ([]Submission, error) {
 	return restored(m.sorted(func(row Snapshot) bool { return row.State == Rejected && row.Held }))
 }
 
-func (m *MemoryStore) Reserved(context.Context) ([]catalog.Name, error) {
+func (m *MemoryStore) Reserved(_ context.Context, after time.Time) ([]catalog.Name, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var approved []Snapshot
 	for _, row := range m.rows {
-		if row.State == Approved {
+		if row.State == Approved && row.DecidedAt.After(after) {
 			approved = append(approved, row)
 		}
 	}

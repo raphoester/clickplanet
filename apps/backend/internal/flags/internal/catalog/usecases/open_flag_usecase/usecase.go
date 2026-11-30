@@ -7,7 +7,9 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/pictures"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 type Gallery interface {
@@ -21,9 +23,9 @@ type Flags interface {
 	LockName(ctx context.Context, name catalog.Name) error
 }
 
-// Approvals is the names the approved submissions hold for the flags they will open.
+// Approvals is the names the approved submissions decided after a time hold for the flags they will open.
 type Approvals interface {
-	Reserved(ctx context.Context) ([]catalog.Name, error)
+	Reserved(ctx context.Context, after time.Time) ([]catalog.Name, error)
 }
 
 // Stores is what an opening reads and changes: the flags, and the names the approvals hold.
@@ -43,13 +45,15 @@ type In struct {
 const timeout = 30 * time.Second
 
 func New(
-	opening catalog.Opening, gallery Gallery, db cpatomic.Transactioner, stores Stores, outbox cpatomic.Outbox,
+	opening catalog.Opening, clock cptime.Clock, gallery Gallery, db cpatomic.Transactioner, stores Stores,
+	outbox cpatomic.Outbox,
 ) *UseCase {
-	return &UseCase{opening: opening, gallery: gallery, db: db, stores: stores, outbox: outbox}
+	return &UseCase{opening: opening, clock: clock, gallery: gallery, db: db, stores: stores, outbox: outbox}
 }
 
 type UseCase struct {
 	opening catalog.Opening
+	clock   cptime.Clock
 	gallery Gallery
 	db      cpatomic.Transactioner
 	stores  Stores
@@ -108,9 +112,9 @@ func (u *UseCase) Execute(ctx context.Context, in In) (catalog.Snapshot, error) 
 	return flag.TakeSnapshot(), nil
 }
 
-// free refuses a name another flag has, or an approved submission holds for its flag.
+// free refuses a name another flag has, or an approval of the last 7 days holds for its flag.
 func (u *UseCase) free(ctx context.Context, name catalog.Name) error {
-	reserved, err := u.stores.Approvals.Reserved(ctx)
+	reserved, err := u.stores.Approvals.Reserved(ctx, submissions.ReservationCutoff(u.clock.Now()))
 	if err != nil {
 		return fmt.Errorf("failed to read the names the approvals hold: %w", err)
 	}

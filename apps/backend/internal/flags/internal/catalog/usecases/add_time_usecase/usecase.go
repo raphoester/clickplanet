@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
@@ -17,9 +18,9 @@ type Flags interface {
 	LockName(ctx context.Context, name catalog.Name) error
 }
 
-// Approvals is the names the approved submissions hold for the flags they will open.
+// Approvals is the names the approved submissions decided after a time hold for the flags they will open.
 type Approvals interface {
-	Reserved(ctx context.Context) ([]catalog.Name, error)
+	Reserved(ctx context.Context, after time.Time) ([]catalog.Name, error)
 }
 
 // Stores is what an addition of time reads and changes: the flags, and the names the approvals hold.
@@ -68,11 +69,12 @@ func (u *UseCase) Execute(ctx context.Context, in In) (catalog.Snapshot, error) 
 			return fmt.Errorf("failed to read the flag: %w", err)
 		}
 		// A removed flag that comes back takes its name again.
-		names, err := u.names(ctx, flag.TakeSnapshot().Name)
+		now := u.clock.Now()
+		names, err := u.names(ctx, flag.TakeSnapshot().Name, now)
 		if err != nil {
 			return err
 		}
-		added, err = flag.TimeAdded(days, names, u.clock.Now())
+		added, err = flag.TimeAdded(days, names, now)
 		if err != nil {
 			return err //nolint:wrapcheck // the flag names it.
 		}
@@ -92,13 +94,13 @@ func (u *UseCase) Execute(ctx context.Context, in In) (catalog.Snapshot, error) 
 	return added.TakeSnapshot(), nil
 }
 
-// names is every name a flag has, and those the approved submissions hold for their flags, once the name the change
-// gives is locked: another change that gives it reads them once this one committed.
-func (u *UseCase) names(ctx context.Context, name catalog.Name) (catalog.Names, error) {
+// names is every name a flag has, and those the approvals of the last 7 days hold for their flags, once the name the
+// change gives is locked: another change that gives it reads them once this one committed.
+func (u *UseCase) names(ctx context.Context, name catalog.Name, now time.Time) (catalog.Names, error) {
 	if err := u.stores.Flags.LockName(ctx, name); err != nil {
 		return catalog.Names{}, fmt.Errorf("failed to lock the name: %w", err)
 	}
-	reserved, err := u.stores.Approvals.Reserved(ctx)
+	reserved, err := u.stores.Approvals.Reserved(ctx, submissions.ReservationCutoff(now))
 	if err != nil {
 		return catalog.Names{}, fmt.Errorf("failed to read the names the approvals hold: %w", err)
 	}

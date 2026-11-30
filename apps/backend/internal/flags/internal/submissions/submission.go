@@ -32,6 +32,16 @@ var (
 // A rejected picture is deleted this long after the rejection. It never became public.
 const rejectedKept = 30 * 24 * time.Hour
 
+// An approval holds its name for the flag it will open this long from the approval (the owner, 2026-11-30): then the
+// name is free again for another approval or flag. The approval stays approved, and opens when paid for while no flag
+// has its name.
+const reservedFor = 7 * 24 * time.Hour
+
+// ReservationCutoff is the moment an approval must be decided after to hold its name at now.
+func ReservationCutoff(now time.Time) time.Time {
+	return now.Add(-reservedFor)
+}
+
 type State string
 
 const (

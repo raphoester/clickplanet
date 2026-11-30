@@ -241,7 +241,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			return err
 		}
 		runners = append(runners, judge_submissions_usecase.NewRunner(judgeEvery, judge_submissions_usecase.New(
-			clock, judgements.Cases{Judgements: judged, Submissions: submitted, Pictures: gallery, Flags: store}, judge,
+			clock, judgements.Cases{
+				Judgements: judged, Submissions: submitted, Pictures: gallery, Flags: store, Clock: clock,
+			}, judge,
 			review_verdicts.New(approve, reject),
 			keep_judgement_usecase.New(clock, db, submitted, judged, cpoutbox.New(db)),
 		), props.Logger))
@@ -293,7 +295,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			ListFlagsHandler:        list,
 			CreateFlagUploadHandler: create_flag_upload_handler.New(uploads),
 			OpenFlagHandler: open_flag_handler.New(open_flag_usecase.New(
-				opening, gallery, db, open_flag_usecase.Stores{Flags: store, Approvals: submitted}, cpoutbox.New(db),
+				opening, clock, gallery, db, open_flag_usecase.Stores{Flags: store, Approvals: submitted},
+				cpoutbox.New(db),
 			), messages),
 			AddTimeHandler: add_time_handler.New(add_time_usecase.New(
 				clock, db, add_time_usecase.Stores{Flags: store, Approvals: submitted}, cpoutbox.New(db),

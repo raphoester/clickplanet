@@ -35,8 +35,9 @@ func newFixture() fixture {
 	store, bucket, outbox := catalog.NewMemoryStore(), pictures.NewMemoryBucket(), &cpatomic.FakeOutbox{}
 	submitted := submissions.NewMemoryStore()
 	bucket.Upload(upload, pictures.TestPNG(300, 200))
+	clock := cptime.NewFixedClock(now)
 	return fixture{store: store, submissions: submitted, bucket: bucket, outbox: outbox, useCase: open_flag_usecase.New(
-		catalog.NewOpening(&catalog.Sequence{}, cptime.NewFixedClock(now)),
+		catalog.NewOpening(&catalog.Sequence{}, clock), clock,
 		pictures.NewGallery(bucket, pictures.Rules{MaxBytes: 5 << 20}), cpatomic.FakeTransactioner{},
 		open_flag_usecase.Stores{Flags: store, Approvals: submitted}, outbox,
 	)}
@@ -126,6 +127,21 @@ func TestAFlagIsNotOpenedUnderANameAnApprovedSubmissionHolds(t *testing.T) {
 	require.ErrorIs(t, err, catalog.ErrNameTaken, "its founder's payment opens it")
 	assert.Empty(t, f.bucket.Published(), "refused before the picture is public")
 	assert.Empty(t, f.outbox.Recorded())
+}
+
+func TestAFlagOpensUnderTheNameOfAnApprovalSevenDaysOld(t *testing.T) {
+	f := newFixture()
+	approved := submissions.TestWaiting(submissions.SubmissionID{15: 1}, catalog.TestHolder, now.AddDate(0, 0, -8))
+	approved.Name, approved.State, approved.Held, approved.DecidedAt = "Kurdistan", submissions.Approved, false,
+		now.Add(-7*24*time.Hour)
+	f.submissions.Seed(approved)
+
+	opened, err := f.useCase.Execute(t.Context(), open_flag_usecase.In{
+		Name: "Kurdistan", Upload: upload.String(), EndsAt: now.Add(time.Hour),
+	})
+
+	require.NoError(t, err, "its hold on the name ended")
+	assert.Equal(t, catalog.Name("Kurdistan"), opened.Name)
 }
 
 func TestAFlagOpenedLocksItsNameInItsTransaction(t *testing.T) {

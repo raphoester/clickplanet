@@ -120,6 +120,30 @@ func TestASecondApprovalOfANameIsRefusedBeforeItsPictureIsPublic(t *testing.T) {
 	assert.Empty(t, f.outbox.Recorded())
 }
 
+// approvedRennes is another founder's flag of Rennes, approved at a time and not opened.
+func approvedRennes(at time.Time) submissions.Snapshot {
+	approved := submissions.TestWaiting(submissions.SubmissionID{15: 2}, catalog.AccountID{15: 2}, at.Add(-time.Hour))
+	approved.State, approved.Held, approved.DecidedAt = submissions.Approved, false, at
+	return approved
+}
+
+// The production Kurdistan and Sarawak approvals of 27 Nov hold their names until 4 Dec.
+func TestAnApprovalHoldsItsNameForSevenDays(t *testing.T) {
+	f := newFixture(t, submissions.TestWaiting(id, ada, now.Add(-time.Hour)))
+	f.store.Seed(approvedRennes(now.Add(-7*24*time.Hour + time.Second)))
+
+	_, err := f.useCase.Execute(t.Context(), approve_submission_usecase.In{Submission: id.String()})
+	require.ErrorIs(t, err, catalog.ErrNameTaken, "approved a second under 7 days ago")
+
+	f.store.Seed(approvedRennes(now.Add(-7 * 24 * time.Hour)))
+	approved, err := f.useCase.Execute(t.Context(), approve_submission_usecase.In{Submission: id.String()})
+	require.NoError(t, err, "approved 7 days ago: the name is free again")
+	assert.Equal(t, submissions.Approved, approved.State)
+	other, err := f.store.Submission(t.Context(), submissions.SubmissionID{15: 2})
+	require.NoError(t, err)
+	assert.Equal(t, submissions.Approved, other.TakeSnapshot().State, "the first stays approved: the first paid for opens")
+}
+
 func TestAnApprovalLocksItsNameInItsTransaction(t *testing.T) {
 	f := newFixture(t, submissions.TestWaiting(id, ada, now.Add(-time.Hour)))
 

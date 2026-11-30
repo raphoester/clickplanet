@@ -84,22 +84,28 @@ func TestARemovedFlagComesBackOnlyWhileItsNameIsFree(t *testing.T) {
 	assert.Empty(t, f.outbox.Recorded())
 }
 
-func TestARemovedFlagDoesNotComeBackUnderANameAnApprovedSubmissionHolds(t *testing.T) {
+func TestARemovedFlagComesBackUnderANameAnApprovalHoldsOnlyOnceSevenDaysPassed(t *testing.T) {
 	removed, err := catalog.OpenFlag("r-0000000001", "Rennes", openedAt).Removed("Broke the rules.", closedAt)
 	require.NoError(t, err)
 	f := newFixture(t, removed)
 	approved := submissions.TestWaiting(submissions.SubmissionID{15: 1}, catalog.TestHolder, closedAt)
 	approved.Name, approved.State, approved.Held = "RENNES", submissions.Approved, false
 	f.submissions.Seed(approved)
+	f.clock.Advance(closedAt.Add(7*24*time.Hour - time.Second).Sub(f.clock.Now()))
 
 	_, err = f.useCase.Execute(t.Context(), add_time_usecase.In{Flag: "r-0000000001", Days: 30})
 
-	require.ErrorIs(t, err, catalog.ErrNameTaken, "approved while the removal freed it")
+	require.ErrorIs(t, err, catalog.ErrNameTaken, "approved while the removal freed it, a second under 7 days ago")
 	assert.Equal(t, []catalog.Name{"Rennes"}, f.store.Locked())
 	kept, err := f.store.Flag(t.Context(), "r-0000000001")
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Removed, kept.TakeSnapshot().State)
 	assert.Empty(t, f.outbox.Recorded())
+
+	f.clock.Advance(time.Second)
+	added, err := f.useCase.Execute(t.Context(), add_time_usecase.In{Flag: "r-0000000001", Days: 30})
+	require.NoError(t, err, "7 days after the approval")
+	assert.Equal(t, catalog.Open, added.State)
 }
 
 func TestARemovedFlagComesBackByHand(t *testing.T) {

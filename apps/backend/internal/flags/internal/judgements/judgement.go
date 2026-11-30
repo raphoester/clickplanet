@@ -37,7 +37,7 @@ type Case struct {
 	// The picture as the server drew it again, a PNG.
 	Picture []byte
 	// The names of the flags opened since the game shipped, open or closed at their end, never removed, and those the
-	// approved submissions hold for the flags they will open: a place has one flag.
+	// approvals of the last 7 days hold for the flags they will open: a place has one flag.
 	Taken []catalog.Name
 }
 

@@ -115,7 +115,7 @@ func TestAFlagOpenedOrClosedIsToldToTheOtherModulesAndToTheOpenPages(t *testing.
 	bucket, upload := pictures.NewMemoryBucket(), pictures.UploadID{1}
 	bucket.Upload(upload, pictures.TestPNG(300, 200))
 	approvals := postgres_submission_store.New(db)
-	out, err := open_flag_usecase.New(catalog.NewOpening(&catalog.Sequence{}, clock),
+	out, err := open_flag_usecase.New(catalog.NewOpening(&catalog.Sequence{}, clock), clock,
 		pictures.NewGallery(bucket, pictures.Rules{MaxBytes: 5 << 20}), db,
 		open_flag_usecase.Stores{Flags: store, Approvals: approvals}, cpoutbox.New(db)).
 		Execute(t.Context(), open_flag_usecase.In{Name: "Rennes", Upload: upload.String(), EndsAt: clock.Now().Add(time.Hour)})

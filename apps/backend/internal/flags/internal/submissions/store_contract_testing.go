@@ -123,9 +123,22 @@ func (s *StoreContractSuite) TestReservedIsTheNameOfEveryApprovalNoFlagOpenedFro
 	rejected.Name, rejected.State, rejected.Rejection = "Gondor", Rejected, Rejection{Reason: Exists}
 	s.kept(later, first, opened, rejected, TestWaiting(SubmissionID{15: 5}, bob, submittedAt))
 
-	reserved, err := s.store.Reserved(s.T().Context())
+	reserved, err := s.store.Reserved(s.T().Context(), submittedAt)
 	s.Require().NoError(err)
 	s.Equal([]catalog.Name{"Kurdistan", "Sarawak"}, reserved, "neither opened, rejected nor waiting")
+}
+
+func (s *StoreContractSuite) TestReservedIsTheApprovalsDecidedAfterTheTimeAlone() {
+	at := TestWaiting(SubmissionID{15: 1}, ada, submittedAt)
+	at.Name, at.State, at.Held, at.DecidedAt = "Sarawak", Approved, false, submittedAt.Add(time.Hour)
+	after := TestWaiting(SubmissionID{15: 2}, bob, submittedAt)
+	after.Name, after.State, after.Held, after.DecidedAt = "Kurdistan", Approved, false,
+		submittedAt.Add(time.Hour+time.Second)
+	s.kept(at, after)
+
+	reserved, err := s.store.Reserved(s.T().Context(), submittedAt.Add(time.Hour))
+	s.Require().NoError(err)
+	s.Equal([]catalog.Name{"Kurdistan"}, reserved, "one decided at the time holds its name no more")
 }
 
 func (s *StoreContractSuite) TestASubmissionThatWaitsIsDeleted() {
