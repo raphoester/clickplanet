@@ -11,7 +11,8 @@ and says what is in it. Read the doc before you change its area.
 - [Commands](docs/commands.md) — `make test` (Docker for the postgres and Redis tests), `-race`, `make deadcode`,
   `make lint`, `make tidy`, `make check-format`, `go run ./cmd/api`, `make proto`, the vendoring targets (`quiz`, `flags`,
   `map`, `moderation`, `vpn-lists`, `disposable-domains`, `historic-scripts`, `zernio`), `make letters` (`cmd/letters`,
-  the vandal squad's letter network), `make dBuild`, `cmd/clips`, `cmd/teasers` and `cmd/translations`.
+  the vandal squad's letter network), `make dBuild`, `cmd/clips`, `cmd/teasers`, `cmd/translations` and `cmd/letterhead`
+  (a mail of each shape, written or sent to look at).
 - [Configuration](docs/configuration.md) — `cpconfigs` loads YAML and environment with koanf; the full schema.
 - [Testing](docs/testing.md) — testify; which suites need Docker (postgres, S3, Redis); `e2e/` holds smoke tests
   only, rules go in lower tests; the `testing` tag.

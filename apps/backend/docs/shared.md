@@ -1,6 +1,6 @@
 # Shared (`internal/shared/`)
 
-Shared infrastructure: `cpbootstrap` (the composite layer), `cpredis` (the event bus over Redis Streams, which each module connects to on its own — see [Telling other modules what happened](composite-layer.md#telling-other-modules-what-happened)), `cpatomic` (the `Transactioner` and `Outbox` ports a use case takes — see [Transactions](transactions.md)), `cpoutbox` (the outbox a use case records in, inside its transaction, and its relay — see [What may not be lost](composite-layer.md#what-may-not-be-lost-the-outbox)), `cpflags` (the flags the game ships with, and the shape of one opened since — see [The flags module](flags.md)), `cpscripts` (the historic scripts chat and names refuse), `cpphrases` (a listed phrase found however it is spelled, for the chat's banned phrases and player's banned names), `cpconfigs` (YAML + env config via koanf), `cphttpserver` (middleware), `cpprom` (Prometheus), `cptime`, `cpctx` (what a request carries: the caller's address, its account, and `Operator`, who calls an admin service, which auth's admin gate puts there and chat and player keep with what an operator did), `cpconnect`, `cpratelimit`, `cpipblock`, `cpipscope`, `cpsession`, `cpsessionverifier`, `cpsecrets`, `cppg` (postgres: a store reaches it only through `db.On(ctx)` — see [Transactions](transactions.md) and [Durability](durability.md)), `cpcolls` (collections), `cpzernio` (the client of the posting service), `cpanthropic` (the client of Anthropic's API), `cpmail` (email: an address, a mail and its mailers), `cpproto` (`Overlay`: one proto message's values written over another's, which a `cprules` set plays over `default` with), `cprules` (named rule sets over a `default`, below).
+Shared infrastructure: `cpbootstrap` (the composite layer), `cpredis` (the event bus over Redis Streams, which each module connects to on its own — see [Telling other modules what happened](composite-layer.md#telling-other-modules-what-happened)), `cpatomic` (the `Transactioner` and `Outbox` ports a use case takes — see [Transactions](transactions.md)), `cpoutbox` (the outbox a use case records in, inside its transaction, and its relay — see [What may not be lost](composite-layer.md#what-may-not-be-lost-the-outbox)), `cpflags` (the flags the game ships with, and the shape of one opened since — see [The flags module](flags.md)), `cpscripts` (the historic scripts chat and names refuse), `cpphrases` (a listed phrase found however it is spelled, for the chat's banned phrases and player's banned names), `cpconfigs` (YAML + env config via koanf), `cphttpserver` (middleware), `cpprom` (Prometheus), `cptime`, `cpctx` (what a request carries: the caller's address, its account, and `Operator`, who calls an admin service, which auth's admin gate puts there and chat and player keep with what an operator did), `cpconnect`, `cpratelimit`, `cpipblock`, `cpipscope`, `cpsession`, `cpsessionverifier`, `cpsecrets`, `cppg` (postgres: a store reaches it only through `db.On(ctx)` — see [Transactions](transactions.md) and [Durability](durability.md)), `cpcolls` (collections), `cpzernio` (the client of the posting service), `cpanthropic` (the client of Anthropic's API), `cpmail` (email: an address, a mail and its mailers), `cpletterhead` (the letterhead every mail of the game wears, below), `cpproto` (`Overlay`: one proto message's values written over another's, which a `cprules` set plays over `default` with), `cprules` (named rule sets over a `default`, below).
 
 **Every package here is prefixed `cp`, and a new one must be.** A call site reads
 `cptime.SystemClock{}` or `cpctx.GetSourceIP(ctx)`, so the prefix says the
@@ -72,13 +72,61 @@ the request it failed on, key and all. **It knows no model, no prompt and no tim
 per request, so one client serves calls of any length. The clips job's editor, the clips module's name judge
 (`claude_name_judge`, see [The names a post may show](clip-name-verdicts.md)) and the chat's judge (see
 [The judge](chat.md#the-judge)) are its callers today.
-`cpmail` is email, for auth's codes and support's answers. `AddressOf` takes one bare address (no name, no comment,
+`cpmail` is email, for auth's codes and support's answers and letters. `AddressOf` takes one bare address (no name, no comment,
 no quotes, a domain of letters, digits and hyphens with a dot, 254 bytes at most), trimmed and in lower case, or
 refuses it (`ErrAddressInvalid`). `MessageID` is a Message-ID without its angle brackets (`Header()` writes them).
 `Mail` (from, to, reply-to, subject, text, HTML, headers) goes through a `Mailer`: `Cloudflare`, Cloudflare Email
 Sending's REST API, which answers the message id it sent, or `Log`, which writes the mail to the server log at `WARN`
 and draws an id. `Config` (`delivery`, `from`, `fromName`, `cloudflare.accountId`, `cloudflare.apiToken`) is each
-module's block, and `New` builds its mailer. It knows no letter: each module writes its own.
+module's block, and `New` builds its mailer. It knows no letter: each module writes its own, on `cpletterhead`.
+
+`cpletterhead` is **the letterhead every mail of the game wears** (2026-11-30, slice 1 of the [marketing
+emails](../../../docs/emails.md#the-slices)): an HTML shell in the game's colours and its plain-text twin, around one of
+two bodies. **It holds no rule and no words but the game's name**: each caller passes what it says, already in its
+language, and hands the two forms (`Written{HTML, Text}`) to `cpmail`. It is beside `cpmail` and not in it because
+`cpmail` reads the same in any program and the letterhead is the game's own, as `cpflags` is; auth and support import it,
+and promo will.
+- **The shell**: the wordmark centred at the top, linking `clickplanet.lol`; the body on a panel; under it
+  "ClickPlanet · clickplanet.lol" in `--text-muted`. The twin ends with a signature, `-- `, "ClickPlanet" and the
+  address.
+- **The game's look** (the page's `DESIGN.md`): a navy ground (`--ground`, `--ground-glow` lighting it from the top),
+  the panel in `--panel` outlined in `--ink`, gold headlines, the red `--action` button outlined in ink. **The colours
+  are copied** from the page's `src/tokens.css` into `colors.go`, with a comment naming the file: the backend cannot
+  read the page's files ([Independence of the apps](../../../docs/app-independence.md)), so a colour changed there is
+  changed here by hand.
+- **Drawn the way mail clients draw**: tables and inline styles, 600 px wide at most (and an Outlook-only table of 600,
+  which takes no `max-width`); `<meta name="color-scheme" content="dark">`; **the hard shadow is a thicker bottom
+  border** (the panel 3 px and 8 px under it, a box 2 and 5, a button 3 and 7), since a `box-shadow` is not drawn
+  everywhere; no web font, no script, no `<link>`, so the text face is Rubik where it is installed and the reader's own
+  sans otherwise; alt text on every picture; and the text twin always.
+- **The wordmark is a picture**, since Gmail draws no web font: "ClickPlanet" in Luckiest Guy, gold in its ink outline,
+  at `https://clickplanet.lol/static/mail/wordmark-<hash>.png`, drawn by the page's `npm run mail:wordmark` into its
+  content-addressed files, which keep every one for good (the frontend's [Static
+  assets](../../frontend/docs/static-assets.md)). `wordmark.go` holds its URL and size, written by hand from what the
+  script prints. Where pictures are blocked, its alt text is "ClickPlanet" in bold gold.
+- **A `Letter`** is a person's words or a code, kept plain: its `Blocks` one under the other, each a `Paragraph` (a line
+  break kept), `Paragraphs(text)` (a blank line between two), a `Code` (36 px gold on a raised box), or a `Quote` (its
+  attribution, then the text behind a rule; `> ` before each line in the twin). **A letter has no footer of its own and
+  no Unsubscribe**: the sign-in code and support's answers and letters are not marketing.
+- **A `Card`** is a mail about things to open: a `Headline` (gold), a `Line`, its `Items` (each a name, a public
+  picture and a link), the `Button`'s words, `More`, a `Fine` print, an optional `Sale` and an optional `Footer`. **One
+  item is the big card** (its picture 240 px wide, its name, the red button under them); **several are a row each**
+  (picture, name, the button with the same words), `MaxRows` (5) at most, then `More` (the caller writes "and 2 more"
+  for the count). **A `Sale` wears the page's sale nudge** (the frontend's [Nudges](../../frontend/docs/nudges.md#the-sale)):
+  everything on ink with a gold light behind the panel, the panel and the boxes outlined in gold, the cut ("−50%") on a
+  gold swing tag with its hole, each plan's price crossed out over the sale's in gold, and the time left as plain text
+  ("Ends in 2 days", written when the mail is: no live clock). The sale nudge's mixes of gold into ink are worked out
+  in `colors.go`, since a client draws no `color-mix()`. **The `Footer` is there only when given**: a line on why the mail
+  came, and the Unsubscribe link, in the address line's small print. Every link and picture is an absolute `http` or
+  `https` URL, or the card is refused (`ErrLinkInvalid`). Promo is its caller from slice 3.
+- **Every value is escaped**: text and attributes through `html.EscapeString`, a line break as `<br>`. The twin is text,
+  and escapes nothing.
+- **Its tests pin each part**: every value escaped (one hostile value in every field of each body), the twin of each
+  body word for word, one item against several and the cut at five, the sale's look, the footer only when given, and
+  what every mail carries (the dark scheme, no `box-shadow`, no script or `<link>`, an alt on every picture, the
+  wordmark and the address). **`cmd/letterhead`** writes a mail of each shape (the code, an answer quoting a note, a
+  card of one flag and of seven, each on sale) as HTML and text, and with `-to` mails them to one address through
+  Cloudflare, to look at them in Gmail, Apple Mail and Outlook (see [Commands](commands.md)).
 `cps3` is an S3-compatible bucket, in production Cloudflare R2: links signed in their query (AWS Signature Version 4,
 no SDK; `signature_test.go` signs the S3 reference's own example), to upload one object of an exact type and size, to
 view it, or to download it under a name (`response-content-disposition`), and a `HEAD` and a `DELETE` of its own; the

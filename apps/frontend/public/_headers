@@ -29,6 +29,10 @@
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
+/static/mail/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
 /robots.txt
   ! Cache-Control
   Cache-Control: public, max-age=3600

@@ -16,7 +16,8 @@ internal/support/internal/
     inmemory_attachment_bucket/     the same with no bucket, and Put for a file a test uploads — behind the testing tag, tests only
     uuid_id_provider/               IDProvider: a UUIDv7 per note; AttachmentIDProvider: a random UUID per file
     rpc_addresses/                  AddressBook: the account's address, from player.v1.InternalService/GetEmail
-    mail_post/                      the operator's answer as a mail: from support.email, Reply-To the note's own address, threaded
+    mail_post/                      the operator's answer as a mail on the letterhead: from support.email, Reply-To the
+                                    note's own address, threaded
     usecases/create_upload_usecase/     draws a file's id, checks it against the rules, keeps its room on the shelf,
                                         answers the link to put it at — AttachmentIDProvider, Shelf, Uploads
     usecases/suggest_feature_usecase/   draws an id, reads where to answer, reads the files named from the bucket, builds a
@@ -49,7 +50,8 @@ internal/support/internal/
                                     LetterOf (a letter's address under the inbox); the Storage and IDProvider ports, the
                                     StorageContractSuite
     postgres_letter_store/          Storage, over support.letters, letter_mails, letter_replies and letter_closings
-    letter_post/                    a letter's mail: from support.email, Reply-To the letter's own address, threaded
+    letter_post/                    a letter's mail on the letterhead: from support.email, Reply-To the letter's own
+                                    address, threaded
     uuid_letter_ids/                IDProvider: a random UUID per letter
     usecases/write_letter_usecase/  the letter about a submission, to the account's address (AddressBook), or one
                                     more mail in a letter: mailed, then kept — IDProvider, AddressBook, Storage, Post,
@@ -191,10 +193,13 @@ answered.
   net's `internal`; sent again, the player gets it twice. `audit_answer_note` logs each one at Warn, with the app that
   called (Claude's, through the connector). Its proto comment is its description as Claude's tool.
 - **The letter** (`notes.Letter`, `Note.Answer`): to the note's address, subject by kind ("Re: your idea", "Re: your bug
-  report"), plain text: the answer, then "On <the day>, you wrote:" and the note quoted line by line with `> `.
-- **The mail** (`mail_post`): from `support.email` (`ClickPlanet <support@clickplanet.lol>`), **Reply-To the note's own
-  address**, `support+<note id>@clickplanet.lol` (`notes.Inbox.Of`, which the reply's way in reads back with
-  `NoteOf`), and, past the first, `In-Reply-To` the last mail of the thread and `References` every one, so the player's
+  report"), the answer, the line "On <the day>, you wrote:" and the note's text, each apart: the mail draws them.
+- **The mail** (`mail_post`): **on the letterhead's letter** (`cpletterhead`, see [Shared](shared.md)): the wordmark,
+  then on the panel the answer's paragraphs (a blank line between two, a line break kept), the line "On <the day>, you
+  wrote:" and the note behind a rule, then the game's address; no Unsubscribe, since an answer is not marketing. The text
+  twin is the answer, the line, the note quoted line by line with `> `, then a signature (`-- `, "ClickPlanet", the
+  address). From `support.email` (`ClickPlanet <support@clickplanet.lol>`), **Reply-To the note's own address**,
+  `support+<note id>@clickplanet.lol` (`notes.Inbox.Of`, which the reply's way in reads back with `NoteOf`), and, past the first, `In-Reply-To` the last mail of the thread and `References` every one, so the player's
   client keeps one thread. Through `cpmail`, with the token auth's codes use.
 - **`AdminService/CloseNote(note_id)`** (`close_note_usecase`): the note leaves the open ones with no answer, until the
   player writes again. Closed again, the last time stays. `NotFound` for a note not kept.
@@ -273,7 +278,8 @@ account is its sender, where a letter's is the player written to.
   of an answer (`notes.AnswerTextOf`). With one, one more mail in that letter, under "Re: " its subject, in its
   thread. **Mailed, then kept**, as an answer: a mail that did not go keeps nothing (`Unavailable`), one that went and
   could not be kept would go twice if sent again. `audit_write_letter` logs each at Warn, with the app that called.
-- **The mail** (`letter_post`): from `support.email`, **Reply-To the letter's own address**,
+- **The mail** (`letter_post`): **on the letterhead's letter**, as an answer's, the operator's text as its paragraphs
+  and nothing quoted; no Unsubscribe. From `support.email`, **Reply-To the letter's own address**,
   `support+l-<letter id>@clickplanet.lol` (`letters.AddressOf`), and past the first, `In-Reply-To` and `References`
   (`mail_post.Threaded`, the notes'). The `l-` tag means a letter's address never reads as a note's.
 - **A reply comes in as a note's does**: the mailroom posts it to `/mailroom/replies`, and the handler asks the letters
