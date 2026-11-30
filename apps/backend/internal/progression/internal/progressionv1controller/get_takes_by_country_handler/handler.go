@@ -1,4 +1,4 @@
-package get_fronts_handler
+package get_takes_by_country_handler
 
 import (
 	"context"
@@ -11,28 +11,28 @@ import (
 )
 
 type Query interface {
-	Fronts(ctx context.Context, account accounts.AccountID) (*progressionv1.GetFrontsResponse, error)
+	TakesByCountry(ctx context.Context, account accounts.AccountID) (*progressionv1.GetTakesByCountryResponse, error)
 }
 
-func New(query Query) GetFrontsHandler {
-	return GetFrontsHandler{query: query}
+func New(query Query) GetTakesByCountryHandler {
+	return GetTakesByCountryHandler{query: query}
 }
 
-type GetFrontsHandler struct {
+type GetTakesByCountryHandler struct {
 	query Query
 }
 
-func (h GetFrontsHandler) GetFronts(
+func (h GetTakesByCountryHandler) GetTakesByCountry(
 	ctx context.Context,
-	_ *connect.Request[progressionv1.GetFrontsRequest],
-) (*connect.Response[progressionv1.GetFrontsResponse], error) {
+	_ *connect.Request[progressionv1.GetTakesByCountryRequest],
+) (*connect.Response[progressionv1.GetTakesByCountryResponse], error) {
 	account, err := caller.AccountOf(ctx)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // already the connect error the caller reads.
 	}
-	fronts, err := h.query.Fronts(ctx, account)
+	taken, err := h.query.TakesByCountry(ctx, account)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}
-	return connect.NewResponse(fronts), nil
+	return connect.NewResponse(taken), nil
 }

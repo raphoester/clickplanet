@@ -4,14 +4,14 @@ import {FAKE_YOU} from "./fakeAccounts.ts"
 import {FAKE_MISSION_RATES} from "./fakeMissionsBackend.ts"
 import {Nameplate} from "./nameplates.ts"
 import {ColoredProfile, NameColor, PlayerBackend, PlayerError, Profile} from "./player.ts"
-import {Fronts, LevelRead, LevelReader, PlayerLevel, PlayerTitle, ProgressionBackend, TitleDashboard, XpRates} from "./progression.ts"
+import {TakesByCountry, LevelRead, LevelReader, PlayerLevel, PlayerTitle, ProgressionBackend, TitleDashboard, XpRates} from "./progression.ts"
 
 // Offers no provider until offerSignIn(). completeSignIn takes the code for the name to sign in with: the console's
 // signIn() calls it, as the callback page would.
 // What the signed-in player has earned: the fake's presence makes it up, the same career its card shows.
 export type FakeCareer = {
     ownDashboard(): TitleDashboard
-    ownFronts(): Fronts
+    ownTakesByCountry(): TakesByCountry
     ownLevel(): PlayerLevel
     wear(id: string): PlayerTitle | undefined
 }
@@ -118,8 +118,8 @@ export class FakeAccountBackend implements AccountBackend, PlayerBackend, Progre
         return this.career?.wear(id)
     }
 
-    public async fronts(): Promise<Fronts> {
-        return this.career?.ownFronts() ?? {playsFor: [], playsAgainst: []}
+    public async takesByCountry(): Promise<TakesByCountry> {
+        return this.career?.ownTakesByCountry() ?? {playsFor: [], playsAgainst: []}
     }
 
     // A guest has no level, but the ladder all the same.

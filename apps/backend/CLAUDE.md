@@ -115,8 +115,8 @@ and says what is in it. Read the doc before you change its area.
   to it is none; the revert gives back every take of the season on the live map too, on every board (`ledger.Undoing`
   over `world_replay`), and the shields the caller struck; why the history and the live map differed before; the
   erasure before the ledger's head that both rewinds start from (`world_replay.Erasures`); `GetLedger` leaves them out;
-  each cache built again after a revert (`forgetting`, `GetMapHistory`'s `kept`); production's rows put right; what is
-  left.
+  each cache built again after a revert (`forgetting`, `GetMapHistory`'s `kept`); each event forgotten told to the other
+  modules (`TakesForgotten`, through `ledger_forgotten_untold`); production's rows put right; what is left.
 - [Charges](docs/charges.md) — every bonus is a charge, kept until the player uses it; every kind a count, stacked to
   its `charges.*.held` (refills, bombs and viruses too since 2026-11-16), none kept of a kind the rules turn off.
 - [Bonus boxes](docs/bonus-boxes.md) — the box each caller is offered on a schedule of its own (the boxes module's),
@@ -227,8 +227,9 @@ and says what is in it. Read the doc before you change its area.
   an account (`PlayerCreated`, `PlayerNamed`, `PlayerSignedIn`, `PlayerLeaving`, `PlayerReturned`, `PlayerForgotten`,
   `GetAccounts`), so no game module but alerts hears or asks auth; the deploy that moved them to it.
 - [Progression](docs/progression.md) — how far an account went: stats, streaks (a missed day the operator forgives),
-  titles and their tracks, the title worn, the fronts, the badges, the title-earned stream and the reconciliation; why it left `player`, and its tables
-  moved from schema `player`.
+  titles and their tracks, the title worn, the takes by country (a read projection of planet's takes and reverts, each
+  fact applied once in any order, no domain, and its backfill), the badges, the title-earned stream and the reconciliation; why it left `player`,
+  and its tables moved from schema `player`.
 - [Levels](docs/levels.md) — a level per linked account, from XP computed from the stats row and never stored: one type
   per XP source and per mission kind's rate, the curve 14 × (L − 1)³ with no top, no XP and no level for a guest; the
   level kept, raised on each fact and told to the caller's own stream with the XP each fact gave by source (`xp_gained`,

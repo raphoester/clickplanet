@@ -34,11 +34,11 @@ func TestRunSuite(t *testing.T) {
 	suite.Run(t, new(testSuite))
 }
 
-type fakeFronts struct {
-	answer *progressionv1.GetFrontsResponse
+type fakeTakesByCountry struct {
+	answer *progressionv1.GetTakesByCountryResponse
 }
 
-func (f *fakeFronts) Fronts(context.Context, accounts.AccountID) (*progressionv1.GetFrontsResponse, error) {
+func (f *fakeTakesByCountry) TakesByCountry(context.Context, accounts.AccountID) (*progressionv1.GetTakesByCountryResponse, error) {
 	return f.answer, nil
 }
 
@@ -51,7 +51,7 @@ type testSuite struct {
 	titles     *postgres_title_store.Store
 	worn       *postgres_worn_title_store.Store
 	levels     *postgres_level_store.Store
-	fronts     *fakeFronts
+	taken      *fakeTakesByCountry
 	clock      *cptime.FixedClock
 }
 
@@ -71,14 +71,14 @@ func (s *testSuite) SetupSuite() {
 
 func (s *testSuite) SetupTest() {
 	s.Require().NoError(s.db.Purge(s.T().Context()))
-	s.fronts = &fakeFronts{answer: &progressionv1.GetFrontsResponse{}}
+	s.taken = &fakeTakesByCountry{answer: &progressionv1.GetTakesByCountryResponse{}}
 	s.clock = cptime.NewFixedClock(monday)
 	s.Require().NoError(s.nameplates.Keep(s.T().Context(), ada))
 }
 
 func (s *testSuite) query() *progress_query.PostgresQuery {
 	return progress_query.NewPostgresQuery(
-		s.db, inprocess_title_catalog.New(titles.NewCatalog()), inprocess_level_scale.New(levels.Scale{}), s.fronts, s.clock,
+		s.db, inprocess_title_catalog.New(titles.NewCatalog()), inprocess_level_scale.New(levels.Scale{}), s.taken, s.clock,
 	)
 }
 
@@ -206,7 +206,7 @@ func (s *testSuite) TestAnybodyReadsTheTopThreeCountriesThePlayerPlaysForAndAgai
 		}
 		return tiles
 	}
-	s.fronts.answer = &progressionv1.GetFrontsResponse{PlaysFor: countries("fr", "be"), PlaysAgainst: countries("de", "es", "it", "pt")}
+	s.taken.answer = &progressionv1.GetTakesByCountryResponse{PlaysFor: countries("fr", "be"), PlaysAgainst: countries("de", "es", "it", "pt")}
 
 	progress := s.progress(ada)
 

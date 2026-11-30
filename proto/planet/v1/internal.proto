@@ -4,6 +4,7 @@ package planet.v1;
 
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
+import "planet/v1/events.proto";
 import "planet/v1/history.proto";
 import "planet/v1/ledger.proto";
 import "planet/v1/planet.proto";
@@ -48,7 +49,12 @@ service InternalService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  rpc GetTakesByCountry(GetTakesByCountryRequest) returns (GetTakesByCountryResponse) {
+  // Each account's takes before a position, from the postgres ledger, for progression's backfill of its takes by
+  // country: every take as TilesTaken tells it, a forgotten one too, by the flag that took it and the flag it took it
+  // from, and each event a revert forgot, as TakesForgotten tells it. An account with no before is read up to the
+  // ledger's end, which the answer names. An account with no take is left out. InvalidArgument for a bad id, or for more
+  // than 500 asked at once.
+  rpc GetAccountTakes(GetAccountTakesRequest) returns (GetAccountTakesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
@@ -169,13 +175,26 @@ message GetLedgerTotalsResponse {
   LedgerTotals totals = 1;
 }
 
-message GetTakesByCountryRequest {
-  string account_id = 1;
+message GetAccountTakesRequest {
+  repeated AccountBound accounts = 1;
 }
 
-message GetTakesByCountryResponse {
-  repeated CountryTakes taken_for = 1;
-  repeated CountryTakes taken_from = 2;
+message AccountBound {
+  string account_id = 1;
+  // Unset: the ledger's end.
+  optional uint64 before = 2;
+}
+
+message GetAccountTakesResponse {
+  // The position after the last event the read saw.
+  uint64 end = 1;
+  repeated AccountTakes accounts = 2;
+}
+
+message AccountTakes {
+  string account_id = 1;
+  repeated FlagTakes taken = 2;
+  repeated TakesForgotten forgotten = 3;
 }
 
 message GetPlayDaysRequest {
@@ -190,11 +209,6 @@ message AccountPlayDays {
   string account_id = 1;
   // Each UTC day once, as YYYY-MM-DD, oldest first.
   repeated string days = 2;
-}
-
-message CountryTakes {
-  string country_id = 1;
-  uint64 tiles = 2;
 }
 
 message GetTerritoriesRequest {}

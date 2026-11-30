@@ -54,7 +54,8 @@ internal/planet/internal/
     log_refusals/
   facts/                          what callers did, told in order to whoever listens: the log and its relay
   planetv1controller/             the edge: maps the wire to the use cases, nothing else
-    get_takes_by_country_handler/takes_query/   InternalService's one read, straight from ledger_events
+    get_account_takes_handler/account_takes_query/  InternalService/GetAccountTakes, progression's backfill of its
+                                                takes by country, straight from ledger_events
     get_ledger_handler/changes_query/           AdminService/GetLedger, straight from ledger_events too
     get_tile_holder_handler/holder_query/       ClickService/GetTileHolder, the last take of one tile, from ledger_events
     get_recent_map_history_handler/recent_history_query/  ClickService/GetRecentMapHistory: the map in memory rewound
@@ -80,10 +81,16 @@ internal/planet/internal/
   `RevertPlayer` live here: they are one moderation workflow — find, see the refusal, undo. The ban is the antibot's
   (`antibot.v1.AdminService`).
   **The postgres copy is the whole history**: the memory keeps 72h, while `ledger_events` keeps every event and
-  only blanks its address past the retention. `planet.v1.InternalService/GetTakesByCountry` reads it there
-  (`takes_query`): an account's tiles by the flag they were taken for and by the flag that held them, counting a
-  take's own row and each tile in a spread's or an enclose's payload, as `Taking.Replay` does. A parity test runs
-  every kind of event through both. It is what `progression` shows as "plays for" and "plays against".
+  only blanks its address past the retention. `planet.v1.InternalService/GetAccountTakes` reads it there
+  (`account_takes_query`), for progression's backfill of its takes by country, a page of 500 accounts at most: each account's
+  tiles before its bound by the flag they were taken for and by the flag that held them, counting a take's own row
+  and each tile in a spread's, an enclose's, a virus's or a mine's payload, as `Taking.Replay` does, a forgotten
+  event too; then each forgotten event before the bound, as `TakesForgotten` tells it; and the ledger's end, the bound
+  of an account with none. A parity test runs every kind of event through both. Until progression kept its own projection (built
+  2026-11-30) it asked planet's old `GetTakesByCountry` at each call, a read of the account's every event (see
+  [Progression](progression.md#takes-by-country)).
+  **The events a revert forgets are told** (`relay_forgotten_usecase`, `planet.v1.TakesForgotten`): see [A revert
+  erases the takes it forgot](revert-erasure.md#told-to-the-other-modules).
   **`InternalService/GetPlayDays(account_ids)` reads it there too** (`play_days_query`): the UTC days each account of a
   page (500 at most) took a tile on, from the events the relay tells as `TilesTaken` (a take, and a spread or an
   enclose that took a tile; a reverted one too), found through `ledger_events_account_kind`. A parity test runs every
@@ -195,6 +202,7 @@ because it serves every concept over one Connect service. It only maps.
 | `ledger/usecases/revert_player_usecase` | gives back what one caller's takes still show, from the whole season | `Ledger`, `World`, `Map` |
 | `ledger/usecases/anonymize_takes_usecase` | flushes the ledger, then takes a deleted account off every take postgres keeps, then forgets it as the holder of its tiles | `Ledger`, `Takes`, `Tiles` |
 | `ledger/usecases/replay_usecase` | the map as it was at a time, and every act on it since | `Ledger`, `Resets`, `MaxIndexReader`, `DenseMapReader`, `Clock` |
+| `ledger/usecases/relay_forgotten_usecase` | tells each event a revert forgot, once flushed, as `TakesForgotten`, then marks it told | `Ledger`, `Sender` |
 | `charges/usecases/drop_bomb_usecase` | spends a bomb where it was aimed | `Bombs`, `Map`, `Clearer`, `CountryChecker` |
 | `charges/usecases/get_charges_usecase` | what the caller holds | `Charges` |
 | `charges/usecases/use_refill_usecase` | fills the caller's bank with its refill | `Refills`, `Bank`, `Pricer` |

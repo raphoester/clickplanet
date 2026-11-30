@@ -1,4 +1,4 @@
-.player-fronts {
+.player-takes-by-country {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
@@ -6,31 +6,31 @@
     margin-bottom: var(--space-2);
 }
 
-.player-front {
+.player-countries {
     display: flex;
     flex-direction: column;
     min-width: 0;
     padding: 10px var(--space-3);
 }
 
-.player-front-summary {
+.player-countries-summary {
     display: flex;
     align-items: baseline;
     gap: var(--space-2);
     flex-shrink: 0;
 }
 
-.player-front-flags {
+.player-countries-flags {
     display: flex;
     align-items: baseline;
     gap: 0.25em;
 }
 
-.player-front-flags .country-flag {
+.player-countries-flags .country-flag {
     margin-right: 0;
 }
 
-.player-front-heading {
+.player-countries-heading {
     margin: 0 0 var(--space-1);
     text-align: start;
     font-family: var(--font-text);
@@ -39,7 +39,7 @@
     color: var(--text-muted);
 }
 
-.player-front-list {
+.player-countries-list {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -48,7 +48,7 @@
     list-style: none;
 }
 
-.player-front-line {
+.player-countries-line {
     display: flex;
     align-items: baseline;
     gap: 6px;
@@ -61,12 +61,12 @@
     text-shadow: var(--text-drop);
 }
 
-.player-front-line .country-flag {
+.player-countries-line .country-flag {
     flex-shrink: 0;
     margin-right: 0;
 }
 
-.player-front-name {
+.player-countries-name {
     flex: 1;
     min-width: 0;
     overflow: hidden;
@@ -74,12 +74,12 @@
     white-space: nowrap;
 }
 
-.player-front-tiles {
+.player-countries-tiles {
     flex-shrink: 0;
     font-variant-numeric: tabular-nums;
 }
 
-.player-front-bar {
+.player-countries-bar {
     display: block;
     height: 8px;
     margin-top: 3px;
@@ -89,7 +89,7 @@
     background: var(--panel-sunk);
 }
 
-.player-front-bar-filled {
+.player-countries-bar-filled {
     display: block;
     min-width: 2px;
     height: 100%;
@@ -97,7 +97,7 @@
 }
 
 @media (max-width: 768px), (max-height: 600px) {
-    .player-fronts {
+    .player-takes-by-country {
         grid-auto-flow: row;
     }
 }

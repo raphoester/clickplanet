@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"connectrpc.com/connect"
 
@@ -38,14 +37,16 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/admin_get_progress_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/admin_get_progress_handler/admin_progress_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/backfill_days_played_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/backfill_takes_by_country_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/forgive_missed_day_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_badges_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_badges_handler/badges_query"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_fronts_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_level_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_level_handler/level_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_progress_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_progress_handler/progress_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_takes_by_country_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_takes_by_country_handler/takes_by_country_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_titles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_titles_handler/titles_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/grant_season_top_handler"
@@ -54,8 +55,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/reconcile_levels_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/reconcile_titles_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/rpc_planet_fronts"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/rpc_planet_fronts/caching_fronts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/wear_title_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/postgres_stats_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/rpc_planet_play_days"
@@ -79,7 +78,14 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/quiz_answered_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/season_ended_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/stats_changed_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/takes_forgotten_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/tiles_taken_by_country_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/tiles_taken_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/takes_by_country"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/takes_by_country/rpc_planet_account_takes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/takes_by_country/usecases/backfill_takes_by_country_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/takes_by_country/usecases/backfill_takes_by_country_usecase/audit_backfill_takes_by_country"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/takes_by_country/usecases/forget_takes_by_country_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/titles"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/titles/inprocess_title_feed"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/titles/postgres_title_store"
@@ -104,8 +110,6 @@ import (
 
 const moduleName = "progression"
 
-const frontsKeptFor = 30 * time.Second
-
 func NewModule(config Config) cpbootstrap.Module {
 	return cpbootstrap.Module{
 		Name:    moduleName,
@@ -125,7 +129,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	accounts := rpc_player_accounts.New(playerv1connect.NewInternalServiceClient(internal, baseURL))
 	planet := planetv1connect.NewInternalServiceClient(internal, baseURL)
-	fronts := rpc_planet_fronts.New(planet)
 	playDays := rpc_planet_play_days.New(planet)
 	scoring := rpc_scoring_finales.New(scoringv1connect.NewInternalServiceClient(internal, baseURL))
 
@@ -151,6 +154,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	nameplateStore := postgres_nameplate_store.New(db)
 	departureStore := postgres_departure_store.New(db)
 	levelStore := postgres_level_store.New(db)
+	takesByCountry := takes_by_country.NewPostgresProjection(db)
+	takesByCountryRead := takes_by_country_query.NewPostgresQuery(db)
 	// What a level unlocked goes to the bonuses module as a command in its words, in the transaction that writes it.
 	levelBook := levels.NewBook(db, levelStore, outbox_bonuses.New(cpoutbox.New(db)))
 
@@ -185,6 +190,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			log_subscriber.New(quiz_answered_subscriber.New(recordStats), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "player-stats-missions", log_subscriber.New(missions_paid_subscriber.New(recordStats), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "progression-stats-missions-done", log_subscriber.New(missions_done_subscriber.New(recordStats), props.Logger))),
+		subscribed(cpredis.SubscribeBatch(ctx, streams, "progression-takes-by-country", log_subscriber.NewBatch(tiles_taken_by_country_subscriber.New(takesByCountry), props.Logger))),
+		subscribed(cpredis.SubscribeBatch(ctx, streams, "progression-takes-by-country-reverts", log_subscriber.NewBatch(takes_forgotten_subscriber.New(takesByCountry), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "player-titles", log_subscriber.New(stats_changed_subscriber.New(award), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "progression-levels", log_subscriber.New(stats_changed_subscriber.New(raiseLevel), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "player-finale-fights", log_subscriber.New(season_ended_subscriber.New(record_finale_usecase.New(scoring, fightStore, award)), props.Logger))),
@@ -197,6 +204,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		subscribed(cpredis.Subscribe(ctx, streams, "progression-finales-forgotten", log_subscriber.New(player_forgotten_subscriber.New(forget_fights_usecase.New(fightStore)), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "progression-nameplates-forgotten", log_subscriber.New(player_forgotten_subscriber.New(forget_nameplate_usecase.New(nameplateStore)), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "progression-departures-forgotten", log_subscriber.New(player_forgotten_subscriber.New(forget_departure_usecase.New(departureStore)), props.Logger))),
+		subscribed(cpredis.Subscribe(ctx, streams, "progression-takes-by-country-forgotten", log_subscriber.New(player_forgotten_subscriber.New(forget_takes_by_country_usecase.New(takesByCountry)), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "progression-levels-forgotten", log_subscriber.New(player_forgotten_subscriber.New(forget_level_usecase.New(levelStore)), props.Logger))),
 		cpoutbox.NewRelay("progression-outbox", db, streams.Commands(), props.Logger),
 	}
@@ -209,12 +217,12 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger, runners...)))
 
 	progressionService := progressionv1controller.ProgressionService{
-		GetTitlesHandler: get_titles_handler.New(titles_query.NewPostgresQuery(db, titleCards, clock)),
-		WearTitleHandler: wear_title_handler.New(wear_title_usecase.New(wardrobe, clock)),
-		GetFrontsHandler: get_fronts_handler.New(fronts),
-		GetBadgesHandler: get_badges_handler.New(badges_query.NewPostgresQuery(db, titleCards, clock)),
+		GetTitlesHandler:         get_titles_handler.New(titles_query.NewPostgresQuery(db, titleCards, clock)),
+		WearTitleHandler:         wear_title_handler.New(wear_title_usecase.New(wardrobe, clock)),
+		GetTakesByCountryHandler: get_takes_by_country_handler.New(takesByCountryRead),
+		GetBadgesHandler:         get_badges_handler.New(badges_query.NewPostgresQuery(db, titleCards, clock)),
 		GetProgressHandler: get_progress_handler.New(progress_query.NewPostgresQuery(
-			db, titleCards, levelBars, caching_fronts.New(fronts, frontsKeptFor, clock), clock,
+			db, titleCards, levelBars, takesByCountryRead, clock,
 		)),
 		GetLevelHandler: get_level_handler.New(level_query.NewPostgresQuery(db, levelBars)),
 		ListenForEventsHandler: listen_for_events_handler.New(
@@ -233,10 +241,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			reconcile_titles_usecase.New(statsStore, careers, titleStore, catalog, clock), props.Logger,
 		)),
 		AdminGetProgressHandler: admin_get_progress_handler.New(
-			admin_progress_query.NewPostgresQuery(db, titleCards, levelBars, fronts, clock),
+			admin_progress_query.NewPostgresQuery(db, titleCards, levelBars, takesByCountryRead, clock),
 		),
 		BackfillDaysPlayedHandler: backfill_days_played_handler.New(audit_backfill_days_played.New(
 			backfill_days_played_usecase.New(statsStore, playDays), props.Logger,
+		)),
+		BackfillTakesByCountryHandler: backfill_takes_by_country_handler.New(audit_backfill_takes_by_country.New(
+			backfill_takes_by_country_usecase.New(statsStore, takesByCountry, rpc_planet_account_takes.New(planet)), props.Logger,
 		)),
 		ForgiveMissedDayHandler: forgive_missed_day_handler.New(audit_forgive_missed_day.New(
 			forgive_missed_day_usecase.New(statsStore, playDays, recordStats, clock), props.Logger,

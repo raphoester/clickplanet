@@ -22,8 +22,8 @@ type Titles interface {
 	Worn(held []string, choice string) *progressionv1.Title
 }
 
-type Fronts interface {
-	Fronts(ctx context.Context, account accounts.AccountID) (*progressionv1.GetFrontsResponse, error)
+type TakesByCountry interface {
+	TakesByCountry(ctx context.Context, account accounts.AccountID) (*progressionv1.GetTakesByCountryResponse, error)
 }
 
 type Levels interface {
@@ -32,17 +32,17 @@ type Levels interface {
 
 var ErrNotShown = errors.New("the other players do not see this account")
 
-const shownFronts = 3
+const shownCountries = 3
 
-func NewPostgresQuery(db cppg.Conn, titles Titles, levels Levels, fronts Fronts, clock cptime.Clock) *PostgresQuery {
-	return &PostgresQuery{db: db, titles: titles, levels: levels, fronts: fronts, clock: clock}
+func NewPostgresQuery(db cppg.Conn, titles Titles, levels Levels, taken TakesByCountry, clock cptime.Clock) *PostgresQuery {
+	return &PostgresQuery{db: db, titles: titles, levels: levels, taken: taken, clock: clock}
 }
 
 type PostgresQuery struct {
 	db     cppg.Conn
 	titles Titles
 	levels Levels
-	fronts Fronts
+	taken  TakesByCountry
 	clock  cptime.Clock
 }
 
@@ -90,11 +90,11 @@ func (q *PostgresQuery) Progress(ctx context.Context, account accounts.AccountID
 		return nil, fmt.Errorf("failed to read the progress: %w", err)
 	}
 
-	fronts, err := q.fronts.Fronts(ctx, account)
+	taken, err := q.taken.TakesByCountry(ctx, account)
 	if err != nil {
 		return nil, fmt.Errorf("failed to ask which countries the player plays for and against: %w", err)
 	}
-	answer.PlaysFor, answer.PlaysAgainst = topOf(fronts.GetPlaysFor()), topOf(fronts.GetPlaysAgainst())
+	answer.PlaysFor, answer.PlaysAgainst = topOf(taken.GetPlaysFor()), topOf(taken.GetPlaysAgainst())
 	answer.Titles = q.titles.Shown(held)
 	answer.WornTitle = q.titles.Worn(held, choice)
 	answer.Level = q.levels.Level(record, kept)
@@ -102,5 +102,5 @@ func (q *PostgresQuery) Progress(ctx context.Context, account accounts.AccountID
 }
 
 func topOf(countries []*progressionv1.CountryTiles) []*progressionv1.CountryTiles {
-	return countries[:min(len(countries), shownFronts)]
+	return countries[:min(len(countries), shownCountries)]
 }

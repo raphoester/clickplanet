@@ -111,6 +111,64 @@ func (s *Store) SaveRelayed(ctx context.Context, position ledger.Position) error
 	return nil
 }
 
+func (s *Store) Untold(ctx context.Context, most int, see func(ledger.Position, ledger.Entry)) error {
+	rows, err := s.db.On(ctx).QueryContext(ctx, `
+		SELECT events.position, events.map, events.board, events.kind, events.tile, events.scope, events.account::text,
+			events.country, events.previous, events.taken_at, events.payload
+		FROM ledger_forgotten_untold untold JOIN ledger_events events ON events.position = untold.position
+		ORDER BY untold.position
+		LIMIT $1
+	`, most)
+	if err != nil {
+		return fmt.Errorf("failed to read the forgotten events not told: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		position, entry, err := entryOf(rows)
+		if err != nil {
+			return err
+		}
+		see(position, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("failed to read the forgotten events not told: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) Told(ctx context.Context, positions []ledger.Position) error {
+	told := make([]int64, len(positions))
+	for i, position := range positions {
+		told[i] = int64(position) //nolint:gosec // a position fits a bigint.
+	}
+	if _, err := s.db.On(ctx).ExecContext(ctx,
+		`DELETE FROM ledger_forgotten_untold WHERE position = ANY($1::bigint[])`, pq.Array(told),
+	); err != nil {
+		return fmt.Errorf("failed to mark the forgotten events told: %w", err)
+	}
+	return nil
+}
+
+type scanner interface {
+	Scan(dest ...any) error
+}
+
+func entryOf(row scanner) (ledger.Position, ledger.Entry, error) {
+	var (
+		position int64
+		entry    ledger.Entry
+		account  sql.NullString
+	)
+	if err := row.Scan(&position, &entry.Stage.Map, &entry.Stage.Board, &entry.Kind, &entry.Tile, &entry.Scope, &account,
+		&entry.Country, &entry.Previous, &entry.At, &entry.Payload); err != nil {
+		return 0, ledger.Entry{}, fmt.Errorf("failed to scan an event: %w", err)
+	}
+	entry.Account = account.String
+	entry.At = entry.At.UTC()
+	return ledger.Position(position), entry, nil //nolint:gosec // CHECK (position >= 0).
+}
+
 func (s *Store) loadEvents(ctx context.Context, head int64, visit func(inmemory_ledger_storage.Stored)) error {
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
 		SELECT position, map, board, kind, tile, scope, account::text, country, previous, taken_at, payload
@@ -124,18 +182,11 @@ func (s *Store) loadEvents(ctx context.Context, head int64, visit func(inmemory_
 	defer func() { _ = rows.Close() }()
 
 	for rows.Next() {
-		var (
-			position int64
-			entry    ledger.Entry
-			account  sql.NullString
-		)
-		if err := rows.Scan(&position, &entry.Stage.Map, &entry.Stage.Board, &entry.Kind, &entry.Tile, &entry.Scope, &account,
-			&entry.Country, &entry.Previous, &entry.At, &entry.Payload); err != nil {
-			return fmt.Errorf("failed to scan an event: %w", err)
+		position, entry, err := entryOf(rows)
+		if err != nil {
+			return err
 		}
-		entry.Account = account.String
-		entry.At = entry.At.UTC()
-		visit(inmemory_ledger_storage.Stored{Position: ledger.Position(position), Entry: entry}) //nolint:gosec // CHECK (position >= 0).
+		visit(inmemory_ledger_storage.Stored{Position: position, Entry: entry})
 	}
 
 	if err := rows.Err(); err != nil {
@@ -230,19 +281,27 @@ func copyEvents(ctx context.Context, tx cppg.Querier, changes inmemory_ledger_st
 }
 
 const forgetScopesEvents = `
-	UPDATE ledger_events SET forgotten = true
-	FROM unnest($1::text[], $2::bigint[]) AS mark (scope, before_position)
-	WHERE ledger_events.scope = mark.scope
-		AND ledger_events.position >= $3 AND ledger_events.position < mark.before_position
-		AND NOT ledger_events.forgotten
+	WITH forgotten AS (
+		UPDATE ledger_events SET forgotten = true
+		FROM unnest($1::text[], $2::bigint[]) AS mark (scope, before_position)
+		WHERE ledger_events.scope = mark.scope
+			AND ledger_events.position >= $3 AND ledger_events.position < mark.before_position
+			AND NOT ledger_events.forgotten
+		RETURNING ledger_events.position
+	)
+	INSERT INTO ledger_forgotten_untold (position) SELECT position FROM forgotten ON CONFLICT DO NOTHING
 `
 
 const forgetAccountsEvents = `
-	UPDATE ledger_events SET forgotten = true
-	FROM unnest($1::uuid[], $2::bigint[]) AS mark (account, before_position)
-	WHERE ledger_events.account = mark.account
-		AND ledger_events.position < mark.before_position
-		AND NOT ledger_events.forgotten
+	WITH forgotten AS (
+		UPDATE ledger_events SET forgotten = true
+		FROM unnest($1::uuid[], $2::bigint[]) AS mark (account, before_position)
+		WHERE ledger_events.account = mark.account
+			AND ledger_events.position < mark.before_position
+			AND NOT ledger_events.forgotten
+		RETURNING ledger_events.position
+	)
+	INSERT INTO ledger_forgotten_untold (position) SELECT position FROM forgotten ON CONFLICT DO NOTHING
 `
 
 func saveForgotten(ctx context.Context, tx cppg.Querier, marks inmemory_ledger_storage.Marks, head int64) error {

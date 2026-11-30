@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {AccountBackend, AuthError, AuthFailure, Me, Provider} from "../../backends/account.ts"
 import {ColoredProfile, NameColor, PlayerBackend, PlayerError, PlayerFailure, Profile, RenameTooSoonError} from "../../backends/player.ts"
-import {Fronts, ProgressionBackend, TitleDashboard} from "../../backends/progression.ts"
+import {TakesByCountry, ProgressionBackend, TitleDashboard} from "../../backends/progression.ts"
 import {SessionProvider} from "../../backends/session.ts"
 import {AccountStore} from "./accountStore.ts"
 import {useBadges} from "../badges/badgesStore.ts"
@@ -37,7 +37,7 @@ type FakeProgression = {[K in keyof ProgressionBackend]: ReturnType<typeof vi.fn
 function fakeProgression(): FakeProgression {
     return {
         titles: vi.fn(async (): Promise<TitleDashboard> => ({wearable: [], tracks: []})),
-        fronts: vi.fn(async (): Promise<Fronts> => ({playsFor: [], playsAgainst: []})),
+        takesByCountry: vi.fn(async (): Promise<TakesByCountry> => ({playsFor: [], playsAgainst: []})),
         wearTitle: vi.fn(async () => undefined),
     }
 }

@@ -21,7 +21,7 @@ import {AccountBackend, Me, Provider} from "../backends/account.ts"
 import {AccountStore} from "./account/accountStore.ts"
 import {NameColor} from "../backends/player.ts"
 import {PlayerBackend, PlayerError, PlayerInfoBackend} from "../backends/player.ts"
-import {Fronts, PlayerTitle, TitleDashboard, ProgressionBackend} from "../backends/progression.ts"
+import {TakesByCountry, PlayerTitle, TitleDashboard, ProgressionBackend} from "../backends/progression.ts"
 import {AcceptedClicks, acceptedClicks} from "./clicks/acceptedClicks.ts"
 import {SETTLE_MS} from "./clicks/useAcceptedClicks.ts"
 import {Race} from "../backends/standings.ts"
@@ -774,7 +774,7 @@ describe("Menu", () => {
             } satisfies PlayerBackend
             const progression = {
                 titles: vi.fn(async (): Promise<TitleDashboard> => ({wearable: [], tracks: []})),
-                fronts: vi.fn(async (): Promise<Fronts> => ({playsFor: [], playsAgainst: []})),
+                takesByCountry: vi.fn(async (): Promise<TakesByCountry> => ({playsFor: [], playsAgainst: []})),
                 wearTitle: vi.fn(async (): Promise<PlayerTitle | undefined> => undefined),
             } satisfies ProgressionBackend
             const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()}, {navigate, remember: vi.fn(), claimFlag: vi.fn()})
@@ -976,7 +976,7 @@ describe("Menu", () => {
             const {user, progression} = withAccount(["google"], {linked: ["google"]}, "ana", undefined, undefined, clicks)
             progression.titles.mockResolvedValue(dashboard(140))
             const against = ["de", "es", "it", "pt", "be"].map((countryCode, i) => ({countryCode, tiles: 50 - i}))
-            progression.fronts.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 500}], playsAgainst: against})
+            progression.takesByCountry.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 500}], playsAgainst: against})
 
             await user.click(await screen.findByRole("button", {name: "You"}))
 
@@ -991,12 +991,12 @@ describe("Menu", () => {
             expect(within(foughtAgainst).getAllByRole("listitem")).toHaveLength(5)
 
             vi.useFakeTimers()
-            progression.fronts.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 501}], playsAgainst: against})
+            progression.takesByCountry.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 501}], playsAgainst: against})
             act(() => clicks.record({country: "fr", took: true}))
             await act(async () => vi.advanceTimersByTime(SETTLE_MS))
             vi.useRealTimers()
 
-            expect(progression.fronts).toHaveBeenCalledTimes(2)
+            expect(progression.takesByCountry).toHaveBeenCalledTimes(2)
             expect(await screen.findByText("501")).toBeDefined()
         })
 
@@ -1004,7 +1004,7 @@ describe("Menu", () => {
             const {user, progression} = withAccount(["google"], {linked: ["google"]}, "ana", undefined, undefined, undefined, true)
             progression.titles.mockResolvedValue(dashboard(140))
             const against = ["de", "es", "it", "pt", "be"].map((countryCode, i) => ({countryCode, tiles: 50 - i}))
-            progression.fronts.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 500}], playsAgainst: against})
+            progression.takesByCountry.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 500}], playsAgainst: against})
 
             const foughtAgainst = await screen.findByRole("region", {name: "Fought against"})
             expect(within(foughtAgainst).queryByRole("list")).toBeNull()

@@ -20,7 +20,7 @@ import {chargeKindOf} from "./bonusKind.ts"
 import {MissionOrder, MissionRates} from "./missions.ts"
 import {
     CountryTiles,
-    Fronts,
+    TakesByCountry,
     LevelRead,
     LevelReader,
     PlayerLevel,
@@ -72,9 +72,9 @@ export class ConnectProgressionBackend implements ProgressionBackend, ProgressRe
         return titleOf(res.worn)
     }
 
-    public async fronts(): Promise<Fronts> {
+    public async takesByCountry(): Promise<TakesByCountry> {
         const res = await this.authenticated((headers) =>
-            retrying(() => this.client.getFronts({}, {headers}), "GetFronts"))
+            retrying(() => this.client.getTakesByCountry({}, {headers}), "GetTakesByCountry"))
         return {playsFor: res.playsFor.map(countryTilesOf), playsAgainst: res.playsAgainst.map(countryTilesOf)}
     }
 

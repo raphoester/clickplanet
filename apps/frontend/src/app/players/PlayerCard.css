@@ -106,11 +106,11 @@ button.player-card-held {
 }
 
 .player-card .stat-tiles,
-.player-card .player-fronts {
+.player-card .player-takes-by-country {
     margin-bottom: var(--space-5);
 }
 
-.player-card .stat-tiles:has(+ .player-fronts) {
+.player-card .stat-tiles:has(+ .player-takes-by-country) {
     margin-bottom: var(--space-2);
 }
 
@@ -168,7 +168,7 @@ button.player-card-held {
     }
 
     .player-card .stat-tiles,
-    .player-card .player-fronts {
+    .player-card .player-takes-by-country {
         margin-bottom: 0;
     }
 }

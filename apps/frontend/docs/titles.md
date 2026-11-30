@@ -43,10 +43,10 @@ is the player's own view.
   centred on the next rank. `useTitles` reads `GetTitles` (`AccountStore.titles`, the click token, as
   `GetProfile`) each time the panel opens and after a run of clicks, at the pace
   of `useMySeason`; a failed read says so. Then **"Fought for" and "Fought
-  against"** (`FrontFolds`), closed first: each bar shows its top 3 flags and how
+  against"** (`TakesByCountryFolds`), closed first: each bar shows its top 3 flags and how
   many countries, and opens on every one of them. Open, a player on 30 countries
-  had two lists longer than the screen under the titles. `useFronts` reads
-  `GetFronts` (`AccountStore.fronts`) at the same moments, and a failed read
+  had two lists longer than the screen under the titles. `useTakesByCountry`
+  reads `GetTakesByCountry` (`AccountStore.takesByCountry`) at the same moments, and a failed read
   shows nothing. What is open stays open through these reads, and closes when
   the tab is left. The stats are the player's own card, read by the
   `accountId` the `AccountStore` keeps (`OwnStats`), and shown once the account

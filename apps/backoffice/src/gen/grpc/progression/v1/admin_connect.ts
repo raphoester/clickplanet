@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AdminGetProgressRequest, AdminGetProgressResponse, BackfillDaysPlayedRequest, BackfillDaysPlayedResponse, ForgiveMissedDayRequest, ForgiveMissedDayResponse, GrantSeasonTopRequest, GrantSeasonTopResponse, ReconcileLevelsRequest, ReconcileLevelsResponse, ReconcileTitlesRequest, ReconcileTitlesResponse } from "./admin_pb.js";
+import { AdminGetProgressRequest, AdminGetProgressResponse, BackfillDaysPlayedRequest, BackfillDaysPlayedResponse, BackfillTakesByCountryRequest, BackfillTakesByCountryResponse, ForgiveMissedDayRequest, ForgiveMissedDayResponse, GrantSeasonTopRequest, GrantSeasonTopResponse, ReconcileLevelsRequest, ReconcileLevelsResponse, ReconcileTitlesRequest, ReconcileTitlesResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -38,6 +38,21 @@ export const AdminService = {
       name: "BackfillDaysPlayed",
       I: BackfillDaysPlayedRequest,
       O: BackfillDaysPlayedResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Counts each account's takes by country from planet's ledger, once, after the deploy that started keeping them:
+     * every take before the first one counted live, and each event a revert forgot taken off. A second run changes
+     * nothing; an account that took a tile below its bound while its page was read is left out, for the next run. A dry
+     * run counts the accounts it would fill and asks planet nothing. Run it off-peak: each page of 500 accounts is a scan
+     * of their ledger rows.
+     *
+     * @generated from rpc progression.v1.AdminService.BackfillTakesByCountry
+     */
+    backfillTakesByCountry: {
+      name: "BackfillTakesByCountry",
+      I: BackfillTakesByCountryRequest,
+      O: BackfillTakesByCountryResponse,
       kind: MethodKind.Unary,
     },
     /**
@@ -91,7 +106,7 @@ export const AdminService = {
       kind: MethodKind.Unary,
     },
     /**
-     * What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every front.
+     * What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every country it took tiles for and from.
      * An account it keeps nothing about is zeros, not NotFound: player.v1's GetPlayer says whether it is one.
      *
      * @generated from rpc progression.v1.AdminService.GetProgress

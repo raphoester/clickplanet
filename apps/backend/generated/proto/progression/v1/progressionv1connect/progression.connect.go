@@ -39,9 +39,9 @@ const (
 	// ProgressionServiceWearTitleProcedure is the fully-qualified name of the ProgressionService's
 	// WearTitle RPC.
 	ProgressionServiceWearTitleProcedure = "/progression.v1.ProgressionService/WearTitle"
-	// ProgressionServiceGetFrontsProcedure is the fully-qualified name of the ProgressionService's
-	// GetFronts RPC.
-	ProgressionServiceGetFrontsProcedure = "/progression.v1.ProgressionService/GetFronts"
+	// ProgressionServiceGetTakesByCountryProcedure is the fully-qualified name of the
+	// ProgressionService's GetTakesByCountry RPC.
+	ProgressionServiceGetTakesByCountryProcedure = "/progression.v1.ProgressionService/GetTakesByCountry"
 	// ProgressionServiceGetBadgesProcedure is the fully-qualified name of the ProgressionService's
 	// GetBadges RPC.
 	ProgressionServiceGetBadgesProcedure = "/progression.v1.ProgressionService/GetBadges"
@@ -60,7 +60,7 @@ const (
 type ProgressionServiceClient interface {
 	GetTitles(context.Context, *connect.Request[v1.GetTitlesRequest]) (*connect.Response[v1.GetTitlesResponse], error)
 	WearTitle(context.Context, *connect.Request[v1.WearTitleRequest]) (*connect.Response[v1.WearTitleResponse], error)
-	GetFronts(context.Context, *connect.Request[v1.GetFrontsRequest]) (*connect.Response[v1.GetFrontsResponse], error)
+	GetTakesByCountry(context.Context, *connect.Request[v1.GetTakesByCountryRequest]) (*connect.Response[v1.GetTakesByCountryResponse], error)
 	// The badges of a page of accounts, for the page to draw beside their names. At most 100 ids, or InvalidArgument.
 	GetBadges(context.Context, *connect.Request[v1.GetBadgesRequest]) (*connect.Response[v1.GetBadgesResponse], error)
 	// A player's progression on its public card, beside player.v1's GetPlayer. NotFound for an account the other
@@ -95,10 +95,10 @@ func NewProgressionServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			connect.WithSchema(progressionServiceMethods.ByName("WearTitle")),
 			connect.WithClientOptions(opts...),
 		),
-		getFronts: connect.NewClient[v1.GetFrontsRequest, v1.GetFrontsResponse](
+		getTakesByCountry: connect.NewClient[v1.GetTakesByCountryRequest, v1.GetTakesByCountryResponse](
 			httpClient,
-			baseURL+ProgressionServiceGetFrontsProcedure,
-			connect.WithSchema(progressionServiceMethods.ByName("GetFronts")),
+			baseURL+ProgressionServiceGetTakesByCountryProcedure,
+			connect.WithSchema(progressionServiceMethods.ByName("GetTakesByCountry")),
 			connect.WithClientOptions(opts...),
 		),
 		getBadges: connect.NewClient[v1.GetBadgesRequest, v1.GetBadgesResponse](
@@ -133,13 +133,13 @@ func NewProgressionServiceClient(httpClient connect.HTTPClient, baseURL string, 
 
 // progressionServiceClient implements ProgressionServiceClient.
 type progressionServiceClient struct {
-	getTitles       *connect.Client[v1.GetTitlesRequest, v1.GetTitlesResponse]
-	wearTitle       *connect.Client[v1.WearTitleRequest, v1.WearTitleResponse]
-	getFronts       *connect.Client[v1.GetFrontsRequest, v1.GetFrontsResponse]
-	getBadges       *connect.Client[v1.GetBadgesRequest, v1.GetBadgesResponse]
-	getProgress     *connect.Client[v1.GetProgressRequest, v1.GetProgressResponse]
-	getLevel        *connect.Client[v1.GetLevelRequest, v1.GetLevelResponse]
-	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.ProgressionEvent]
+	getTitles         *connect.Client[v1.GetTitlesRequest, v1.GetTitlesResponse]
+	wearTitle         *connect.Client[v1.WearTitleRequest, v1.WearTitleResponse]
+	getTakesByCountry *connect.Client[v1.GetTakesByCountryRequest, v1.GetTakesByCountryResponse]
+	getBadges         *connect.Client[v1.GetBadgesRequest, v1.GetBadgesResponse]
+	getProgress       *connect.Client[v1.GetProgressRequest, v1.GetProgressResponse]
+	getLevel          *connect.Client[v1.GetLevelRequest, v1.GetLevelResponse]
+	listenForEvents   *connect.Client[v1.ListenForEventsRequest, v1.ProgressionEvent]
 }
 
 // GetTitles calls progression.v1.ProgressionService.GetTitles.
@@ -152,9 +152,9 @@ func (c *progressionServiceClient) WearTitle(ctx context.Context, req *connect.R
 	return c.wearTitle.CallUnary(ctx, req)
 }
 
-// GetFronts calls progression.v1.ProgressionService.GetFronts.
-func (c *progressionServiceClient) GetFronts(ctx context.Context, req *connect.Request[v1.GetFrontsRequest]) (*connect.Response[v1.GetFrontsResponse], error) {
-	return c.getFronts.CallUnary(ctx, req)
+// GetTakesByCountry calls progression.v1.ProgressionService.GetTakesByCountry.
+func (c *progressionServiceClient) GetTakesByCountry(ctx context.Context, req *connect.Request[v1.GetTakesByCountryRequest]) (*connect.Response[v1.GetTakesByCountryResponse], error) {
+	return c.getTakesByCountry.CallUnary(ctx, req)
 }
 
 // GetBadges calls progression.v1.ProgressionService.GetBadges.
@@ -181,7 +181,7 @@ func (c *progressionServiceClient) ListenForEvents(ctx context.Context, req *con
 type ProgressionServiceHandler interface {
 	GetTitles(context.Context, *connect.Request[v1.GetTitlesRequest]) (*connect.Response[v1.GetTitlesResponse], error)
 	WearTitle(context.Context, *connect.Request[v1.WearTitleRequest]) (*connect.Response[v1.WearTitleResponse], error)
-	GetFronts(context.Context, *connect.Request[v1.GetFrontsRequest]) (*connect.Response[v1.GetFrontsResponse], error)
+	GetTakesByCountry(context.Context, *connect.Request[v1.GetTakesByCountryRequest]) (*connect.Response[v1.GetTakesByCountryResponse], error)
 	// The badges of a page of accounts, for the page to draw beside their names. At most 100 ids, or InvalidArgument.
 	GetBadges(context.Context, *connect.Request[v1.GetBadgesRequest]) (*connect.Response[v1.GetBadgesResponse], error)
 	// A player's progression on its public card, beside player.v1's GetPlayer. NotFound for an account the other
@@ -212,10 +212,10 @@ func NewProgressionServiceHandler(svc ProgressionServiceHandler, opts ...connect
 		connect.WithSchema(progressionServiceMethods.ByName("WearTitle")),
 		connect.WithHandlerOptions(opts...),
 	)
-	progressionServiceGetFrontsHandler := connect.NewUnaryHandler(
-		ProgressionServiceGetFrontsProcedure,
-		svc.GetFronts,
-		connect.WithSchema(progressionServiceMethods.ByName("GetFronts")),
+	progressionServiceGetTakesByCountryHandler := connect.NewUnaryHandler(
+		ProgressionServiceGetTakesByCountryProcedure,
+		svc.GetTakesByCountry,
+		connect.WithSchema(progressionServiceMethods.ByName("GetTakesByCountry")),
 		connect.WithHandlerOptions(opts...),
 	)
 	progressionServiceGetBadgesHandler := connect.NewUnaryHandler(
@@ -251,8 +251,8 @@ func NewProgressionServiceHandler(svc ProgressionServiceHandler, opts ...connect
 			progressionServiceGetTitlesHandler.ServeHTTP(w, r)
 		case ProgressionServiceWearTitleProcedure:
 			progressionServiceWearTitleHandler.ServeHTTP(w, r)
-		case ProgressionServiceGetFrontsProcedure:
-			progressionServiceGetFrontsHandler.ServeHTTP(w, r)
+		case ProgressionServiceGetTakesByCountryProcedure:
+			progressionServiceGetTakesByCountryHandler.ServeHTTP(w, r)
 		case ProgressionServiceGetBadgesProcedure:
 			progressionServiceGetBadgesHandler.ServeHTTP(w, r)
 		case ProgressionServiceGetProgressProcedure:
@@ -278,8 +278,8 @@ func (UnimplementedProgressionServiceHandler) WearTitle(context.Context, *connec
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.ProgressionService.WearTitle is not implemented"))
 }
 
-func (UnimplementedProgressionServiceHandler) GetFronts(context.Context, *connect.Request[v1.GetFrontsRequest]) (*connect.Response[v1.GetFrontsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.ProgressionService.GetFronts is not implemented"))
+func (UnimplementedProgressionServiceHandler) GetTakesByCountry(context.Context, *connect.Request[v1.GetTakesByCountryRequest]) (*connect.Response[v1.GetTakesByCountryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.ProgressionService.GetTakesByCountry is not implemented"))
 }
 
 func (UnimplementedProgressionServiceHandler) GetBadges(context.Context, *connect.Request[v1.GetBadgesRequest]) (*connect.Response[v1.GetBadgesResponse], error) {

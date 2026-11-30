@@ -16,7 +16,7 @@ import TitleBanner from "../titles/TitleBanner.tsx"
 import TitleEmblem from "../titles/TitleEmblem.tsx"
 import {metalOf, OG} from "../titles/titleArt.ts"
 import {truncate} from "../truncate.ts"
-import PlayerFronts from "./PlayerFronts.tsx"
+import PlayerTakesByCountry from "./PlayerTakesByCountry.tsx"
 import {usePlayerInfo} from "./usePlayerInfo.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
@@ -80,7 +80,7 @@ export default function PlayerCard({player, backend, reporter, onClose}: PlayerC
         {worn && <TitleBanner title={worn}/>}
         {info && <PlayerTitles titles={info.titles}/>}
         {info && <PlayerStats info={info}/>}
-        {info && <PlayerFronts playsFor={info.playsFor} playsAgainst={info.playsAgainst}/>}
+        {info && <PlayerTakesByCountry playsFor={info.playsFor} playsAgainst={info.playsAgainst}/>}
     </Modal>
 }
 

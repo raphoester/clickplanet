@@ -169,6 +169,100 @@ export class BackfillDaysPlayedResponse extends Message<BackfillDaysPlayedRespon
 }
 
 /**
+ * @generated from message progression.v1.BackfillTakesByCountryRequest
+ */
+export class BackfillTakesByCountryRequest extends Message<BackfillTakesByCountryRequest> {
+  /**
+   * Counts the accounts it would fill, reads no ledger and writes nothing.
+   *
+   * @generated from field: bool dry_run = 1;
+   */
+  dryRun = false;
+
+  constructor(data?: PartialMessage<BackfillTakesByCountryRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.BackfillTakesByCountryRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillTakesByCountryRequest {
+    return new BackfillTakesByCountryRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillTakesByCountryRequest {
+    return new BackfillTakesByCountryRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillTakesByCountryRequest {
+    return new BackfillTakesByCountryRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BackfillTakesByCountryRequest | PlainMessage<BackfillTakesByCountryRequest> | undefined, b: BackfillTakesByCountryRequest | PlainMessage<BackfillTakesByCountryRequest> | undefined): boolean {
+    return proto3.util.equals(BackfillTakesByCountryRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.BackfillTakesByCountryResponse
+ */
+export class BackfillTakesByCountryResponse extends Message<BackfillTakesByCountryResponse> {
+  /**
+   * The accounts with stats, every one read.
+   *
+   * @generated from field: uint32 accounts = 1;
+   */
+  accounts = 0;
+
+  /**
+   * The accounts whose takes the ledger filled, or would.
+   *
+   * @generated from field: uint32 filled = 2;
+   */
+  filled = 0;
+
+  /**
+   * The accounts that took a tile below their bound while their page was read: run it again.
+   *
+   * @generated from field: uint32 skipped = 3;
+   */
+  skipped = 0;
+
+  constructor(data?: PartialMessage<BackfillTakesByCountryResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.BackfillTakesByCountryResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "accounts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "filled", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "skipped", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillTakesByCountryResponse {
+    return new BackfillTakesByCountryResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillTakesByCountryResponse {
+    return new BackfillTakesByCountryResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillTakesByCountryResponse {
+    return new BackfillTakesByCountryResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BackfillTakesByCountryResponse | PlainMessage<BackfillTakesByCountryResponse> | undefined, b: BackfillTakesByCountryResponse | PlainMessage<BackfillTakesByCountryResponse> | undefined): boolean {
+    return proto3.util.equals(BackfillTakesByCountryResponse, a, b);
+  }
+}
+
+/**
  * @generated from message progression.v1.ReconcileLevelsRequest
  */
 export class ReconcileLevelsRequest extends Message<ReconcileLevelsRequest> {

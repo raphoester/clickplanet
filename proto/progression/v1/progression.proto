@@ -11,7 +11,7 @@ service ProgressionService {
 
   rpc WearTitle(WearTitleRequest) returns (WearTitleResponse);
 
-  rpc GetFronts(GetFrontsRequest) returns (GetFrontsResponse);
+  rpc GetTakesByCountry(GetTakesByCountryRequest) returns (GetTakesByCountryResponse);
 
   // The badges of a page of accounts, for the page to draw beside their names. At most 100 ids, or InvalidArgument.
   rpc GetBadges(GetBadgesRequest) returns (GetBadgesResponse) {
@@ -45,9 +45,9 @@ message CountryTiles {
   uint64 tiles = 2;
 }
 
-message GetFrontsRequest {}
+message GetTakesByCountryRequest {}
 
-message GetFrontsResponse {
+message GetTakesByCountryResponse {
   repeated CountryTiles plays_for = 1;
   repeated CountryTiles plays_against = 2;
 }

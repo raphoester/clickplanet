@@ -6,7 +6,7 @@ import TitleBanner from "../titles/TitleBanner.tsx"
 import TitleEmblem from "../titles/TitleEmblem.tsx"
 import TrackPath from "../titles/TrackPath.tsx"
 import {PlayerStats} from "../players/PlayerCard.tsx"
-import {FrontFolds} from "../players/PlayerFronts.tsx"
+import {TakesByCountryFolds} from "../players/PlayerTakesByCountry.tsx"
 import Fold from "../components/Fold.tsx"
 import {usePlayerInfo} from "../players/usePlayerInfo.ts"
 import {useOwnStreak} from "../badges/badgesStore.ts"
@@ -14,7 +14,7 @@ import {takenCount} from "../../domain/standings.ts"
 import {ListenForClicks} from "../clicks/acceptedClicks.ts"
 import {useOwnTakes} from "../clicks/useAcceptedClicks.ts"
 import {AccountStore} from "./accountStore.ts"
-import {useFronts, useTitles} from "./useProgress.ts"
+import {useTakesByCountry, useTitles} from "./useProgress.ts"
 import {t} from "../../i18n/page.ts"
 
 export type ProgressTabProps = {
@@ -27,7 +27,7 @@ export type ProgressTabProps = {
 // The phone's You sheet. The desktop shows the same in ProfileModal, laid out for its room.
 export default function ProgressTab({store, me, stats, listenForClicks}: ProgressTabProps) {
     const [titles, reread] = useTitles(store, me, listenForClicks)
-    const fronts = useFronts(store, me, listenForClicks)
+    const taken = useTakesByCountry(store, me, listenForClicks)
     const [wearing, setWearing] = useState<string>()
     const labelId = useId()
 
@@ -76,7 +76,7 @@ export default function ProgressTab({store, me, stats, listenForClicks}: Progres
 
         <Fold title={t("profile.titles")} startOpen>{titlesBody}</Fold>
 
-        {fronts && <FrontFolds {...fronts}/>}
+        {taken && <TakesByCountryFolds {...taken}/>}
     </div>
 }
 

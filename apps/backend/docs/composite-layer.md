@@ -80,7 +80,7 @@ return []cpbootstrap.Module{
 | `auth`'s admin gate, which `main` builds | `auth.v1.InternalService/GetOperator` | who calls the admin listener, and whether that account operates, on each admin call | `admingate/admission/rpc_operators` |
 | `auth`'s admin gate | `auth.v1.InternalService/GetTokenOperator` | who an app's access token calls as, and whether that account still operates, on each admin call that carries one | `admingate/admission/rpc_operators` |
 | `mcp` | `auth.v1.InternalService/GetTokenOperator` | the same, on each MCP request, so a lapsed token is a 401 that sends Claude to refresh | `tools/rpc_token_holders` |
-| `progression` | `planet.v1.InternalService/GetTakesByCountry` | the flags an account took tiles for and the flags that held them, from the ledger, on each `GetFronts`, on each `GetProgress` the cache does not answer, and on each operator's `AdminService/GetProgress` | `progressionv1controller/rpc_planet_fronts` |
+| `progression` | `planet.v1.InternalService/GetAccountTakes` | each account of a page's takes before its bound and the events a revert forgot, from the ledger, once per page of an operator's `AdminService/BackfillTakesByCountry` | `takes_by_country/rpc_planet_account_takes` |
 | `progression` | `planet.v1.InternalService/GetPlayDays` | the UTC days each account of a page took a tile on, from the ledger, once per page of an operator's `AdminService/BackfillDaysPlayed` | `stats/rpc_planet_play_days` |
 | `progression` | `scoring.v1.InternalService/GetTable` and `GetRoundPlayers` | a season's closed table and its finale's fighters, once per `SeasonEnded` heard (and per try again) | `finales/rpc_scoring_finales` |
 | `missions` | `planet.v1.InternalService/GetTerritories` and `GetCountrySizes` | what each flag holds, where and its shields, and how many tiles of land each country has, once per account and day and once per flag and day, to draw the missions | `missions/rpc_planet_world` |
@@ -185,6 +185,8 @@ listener accepts all that comes with it:
   the time it was decided at (the latest decision wins), and its own record of what it applied. A fact that comes
   before the one it follows is kept for what it is, so the later one finds it:
   - a take-back heard before its grant is kept (`flags.time_takebacks`), and the grant then grants nothing. Built.
+  - a revert's forgotten takes heard before the takes come off a player's takes by country at once, below zero, and
+    the takes bring them back (`progression-takes-by-country-reverts`). Built.
   - an account heard deleted before it was heard created is kept as deleted, and its creation is dropped when it
     comes. An example, not built.
 - **The states the disorder makes are states of the model**, named like any other (refunded before paid, deleted
@@ -228,6 +230,7 @@ outage.
 | subscriber | why a second delivery changes nothing |
 |---|---|
 | `player-stats`, `player-stats-bombs`, `player-stats-fortifies` (progression's) | `planet` tells its map facts in ledger order with their `position`, and each take with its `index` in its event. The stats row keeps a mark past the last take, bomb and fortify it counted (`stats.Counted`); one below it was counted already. A take's mark is its position and index (`stats.TakeMark`): a spread or an enclose is one ledger event, at one position, that holds several takes, and a batch's takes of one account are folded in order in one write |
+| `progression-takes-by-country`, `progression-takes-by-country-reverts` | each change is a sum applied once by its fact's identity, in any order: a take by its position and first index (`takes_by_country_takes`, kept 48 hours of the account's play; an older take is not counted), a forgotten event by its position (`takes_by_country_forgotten`, for good); a revert told before its takes leaves the count below zero until they come (see [Progression](progression.md#takes-by-country)) |
 | `player-stats-messages`, `player-stats-bonuses`, `player-stats-quizzes` | the same with the time of the last message, box and right answer counted, compared to the microsecond postgres keeps |
 | `player-stats-missions` | `missions.v1.MissionsPaid` says how many missions the account was paid in all; the stats keep the highest number heard |
 | `progression-stats-missions-done` | `missions.v1.MissionsDone` says each kind's missions done in all and their goals; the stats keep each kind's highest |
@@ -335,6 +338,10 @@ A fact goes through an outbox when its loss would leave the modules disagreeing 
 - **Not the bonuses module's payments** to planet (`planet.v1.InternalService/GrantCharges`): an RPC answered at once,
   once per grant id. The sign-in refill's `planet-charges-players`, the boxes' `bonuses-boxes` and the right answers'
   `bonuses-right-answers` subscribers try again, and planet grants each once (see [The bonuses](bonuses.md)).
+- `planet.v1.TakesForgotten`: a lost one leaves a reverted take on a player's takes by country for good, since an event is forgotten
+  once. The flush that forgets an event records its position in `planet.ledger_forgotten_untold`, in its transaction;
+  `relay_forgotten_usecase` tells it, then deletes it (see [A revert erases the takes it
+  forgot](revert-erasure.md#told-to-the-other-modules)).
 - `planet.v1.TilesTaken`, `BombLanded`, `Fortified`, `FlagKnockedOut`, `ShieldPlaced` and `ShieldsStruck`: **the ledger is their outbox.** `ledger/usecases/relay_ledger_usecase` reads what the ledger flushed past `planet.ledger_relayed`, sends it, then moves the row. A take a hard kill loses before its flush is never told, so the stats and the standings never count what the ledger does not hold; a crash between the send and the move tells the batch again, which the marks make harmless. The migration put the row after the last take the old server had published. When the takes and the shields struck moved to one fact per ledger event (2026-11-07, `20261107200000_relay_takes_per_event`), a migration moved the row back to the first event of the last hour, so the new streams tell again what the old ones held unread, and the marks skip what was counted.
 
 Not in an outbox, because a loss is harmless or the next event repairs it: `SignedOut` (the roster drops the visit when it expires), `MessageSent` (a stat short by one), an operator's `AccountMuted` (an announcement missed), `progression.v1.StatsChanged` (the next one grants the title), `planet.v1.AllegiancePledged` (a role or a room stream that follows the flag at the next pledge), `planet.v1.RallyCalled` (a line in the flag's room missed, never the rally), planet's facts about callers (`ClickTried` and the rest: a try or a read short, in a watchdog's window; and a click the boxes or the quizzes never hear, at worst a newcomer's dry click, whose early quiz waits for the next), and the boxes' box facts. Those go through each module's `facts.Relay`, which sends what its `facts.Log` holds every 100ms with `Publish`, in order: a crash loses the last 100ms of them.

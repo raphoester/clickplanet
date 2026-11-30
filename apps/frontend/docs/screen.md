@@ -132,7 +132,7 @@ nothing closes. Checked with Playwright's devices on their sides (iPhone SE, 14 
     the list scrolls. It replaced cards in a grid whose "All ranks" opened the
     path under the last row, far from the card pressed once a player had 8
     tracks;
-  - **the fronts**, side by side: the first three countries fought for and
+  - **the takes by country**, side by side: the first three countries fought for and
     against, "See all" for the rest;
   - **the account** in a 340px column beside them (`ProfileAccount`): the
     username, the color, the providers as chips ("+ Discord" links one, "+ Email"
@@ -142,7 +142,7 @@ nothing closes. Checked with Playwright's devices on their sides (iPhone SE, 14 
   Under 1100px the hero wraps and the account goes under the card. A guest gets
   the sign-in alone, at a modal's width. The phone keeps its You sheet
   (`YouPlace`: Progress and Account tabs, with folds, which a narrow sheet needs).
-  Both read the titles and fronts through `account/useProgress.ts`.
+  Both read the titles and takes by country through `account/useProgress.ts`.
 - **The desktop menu is as tall as what it holds**, up to the screen less the
   dock and its crown, at every width: a short place makes a short panel, and
   only the board, or the place, scrolls inside it. It once kept clear of the
