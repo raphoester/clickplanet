@@ -12,7 +12,7 @@ import (
 
 func TestRulesThatCannotPlaySayWhichNumbers(t *testing.T) {
 	_, err := rules.RulesOf(&missionsv1.Rules{FlagMissions: &missionsv1.FlagMissionRules{
-		GoalPercent: 0, LeastGoal: 250, FewestPoints: 3, MostPoints: 10,
+		GoalPercent: 0, LeastGoal: 250, MostGoal: 5_000, FewestPoints: 3, MostPoints: 10,
 	}})
 
 	require.ErrorIs(t, err, rules.ErrInvalidRules)

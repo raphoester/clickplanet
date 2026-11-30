@@ -239,14 +239,17 @@ func (x *Day) GetEndsAt() *timestamppb.Timestamp {
 type FlagDay struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	CountryId string                 `protobuf:"bytes,1,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
-	// Tiles taken for the flag that day, anywhere.
+	// Tiles taken for the flag that day, anywhere, blank ones too.
 	TilesTaken uint64 `protobuf:"varint,2,opt,name=tiles_taken,json=tilesTaken,proto3" json:"tiles_taken,omitempty"`
 	// Shields of other flags the flag broke that day.
 	ShieldsBroken uint64 `protobuf:"varint,3,opt,name=shields_broken,json=shieldsBroken,proto3" json:"shields_broken,omitempty"`
 	// Unset when the map had nothing to aim at.
-	Mission       *FlagMission `protobuf:"bytes,4,opt,name=mission,proto3" json:"mission,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Mission *FlagMission `protobuf:"bytes,4,opt,name=mission,proto3" json:"mission,omitempty"`
+	// Of the tiles taken, the ones another flag held. Unset for a day counted before this count existed: its next day's
+	// goal was sized from every tile taken.
+	TilesTakenFromFlags *uint64 `protobuf:"varint,5,opt,name=tiles_taken_from_flags,json=tilesTakenFromFlags,proto3,oneof" json:"tiles_taken_from_flags,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *FlagDay) Reset() {
@@ -305,6 +308,13 @@ func (x *FlagDay) GetMission() *FlagMission {
 		return x.Mission
 	}
 	return nil
+}
+
+func (x *FlagDay) GetTilesTakenFromFlags() uint64 {
+	if x != nil && x.TilesTakenFromFlags != nil {
+		return *x.TilesTakenFromFlags
+	}
+	return 0
 }
 
 type GetMissionTotalsRequest struct {
@@ -849,14 +859,16 @@ const file_missions_v1_admin_proto_rawDesc = "" +
 	"\x03Day\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x127\n" +
 	"\tstarts_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bstartsAt\x123\n" +
-	"\aends_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\"\xa4\x01\n" +
+	"\aends_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\"\xf9\x01\n" +
 	"\aFlagDay\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12\x1f\n" +
 	"\vtiles_taken\x18\x02 \x01(\x04R\n" +
 	"tilesTaken\x12%\n" +
 	"\x0eshields_broken\x18\x03 \x01(\x04R\rshieldsBroken\x122\n" +
-	"\amission\x18\x04 \x01(\v2\x18.missions.v1.FlagMissionR\amission\"}\n" +
+	"\amission\x18\x04 \x01(\v2\x18.missions.v1.FlagMissionR\amission\x128\n" +
+	"\x16tiles_taken_from_flags\x18\x05 \x01(\x04H\x00R\x13tilesTakenFromFlags\x88\x01\x01B\x19\n" +
+	"\x17_tiles_taken_from_flags\"}\n" +
 	"\x17GetMissionTotalsRequest\x120\n" +
 	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
 	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\"F\n" +
@@ -972,6 +984,7 @@ func file_missions_v1_admin_proto_init() {
 	file_missions_v1_kind_proto_init()
 	file_missions_v1_missions_proto_init()
 	file_missions_v1_rules_proto_init()
+	file_missions_v1_admin_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

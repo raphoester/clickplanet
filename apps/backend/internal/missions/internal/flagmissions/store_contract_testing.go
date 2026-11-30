@@ -104,8 +104,8 @@ func (s *StoreContractSuite) TestAChangeIsKept() {
 	s.keep(contractDay, "fr", s.drawn(1, TakeIn{Ground: "br", Goal: 300}))
 	changed := DaySnapshot{
 		Mission:  &MissionSnapshot{ID: MissionID{15: 1}, Order: TakeIn{Ground: "br", Goal: 300}, Points: 2},
-		Progress: 300, Done: true, Takes: 1_200, TakesBelow: missions.LedgerMark{Position: 99, Index: 3}, Strikes: 40,
-		StrikesBelow: missions.LedgerMark{Position: 120, Index: 2},
+		Progress: 300, Done: true, Takes: 1_200, TakesFromFlags: 900, TakesBelow: missions.LedgerMark{Position: 99, Index: 3},
+		Strikes: 40, StrikesBelow: missions.LedgerMark{Position: 120, Index: 2},
 	}
 
 	s.Require().NoError(s.store.ChangeDay(s.T().Context(), contractDay, "fr", func(Day) Day {
@@ -125,6 +125,21 @@ func (s *StoreContractSuite) TestAChangeOfADayWithNoMissionKeepsItsCounts() {
 	}))
 
 	s.Equal(DaySnapshot{Takes: 7, TakesBelow: missions.LedgerMark{Position: 8}}, s.day(contractDay, "fr"))
+}
+
+func (s *StoreContractSuite) TestADayThatCountsNoTakesFromFlagsIsKept() {
+	uncounted := Day{takes: 40, takesFromFlagsUncounted: true}
+	s.Equal(uncounted.Snapshot(), s.keep(contractDay, "fr", uncounted))
+
+	s.Require().NoError(s.store.ChangeDay(s.T().Context(), contractDay, "fr", func(Day) Day {
+		return Day{takes: 41, takesFromFlagsUncounted: true}
+	}))
+	s.Equal(DaySnapshot{Takes: 41, TakesFromFlagsUncounted: true}, s.day(contractDay, "fr"))
+
+	s.Require().NoError(s.store.ChangeDay(s.T().Context(), contractDay, "fr", func(Day) Day {
+		return Day{takes: 42}
+	}))
+	s.Equal(DaySnapshot{Takes: 42}, s.day(contractDay, "fr"), "a count of none is a count")
 }
 
 func (s *StoreContractSuite) TestADayNeverKeptCannotChange() {

@@ -8,29 +8,35 @@ import (
 
 type DaySnapshot struct {
 	// None when the map had nothing to aim at.
-	Mission      *MissionSnapshot
-	Progress     uint32
-	Done         bool
-	Takes        uint64
-	TakesBelow   missions.LedgerMark
-	Strikes      uint64
-	StrikesBelow missions.LedgerMark
+	Mission        *MissionSnapshot
+	Progress       uint32
+	Done           bool
+	Takes          uint64
+	TakesFromFlags uint64
+	// A day kept before takes from flags were counted, which counts none.
+	TakesFromFlagsUncounted bool
+	TakesBelow              missions.LedgerMark
+	Strikes                 uint64
+	StrikesBelow            missions.LedgerMark
 }
 
 // A flag's day: its mission, and what all its players did, which sizes the next day's goal.
 type Day struct {
-	mission      *MissionSnapshot
-	progress     uint32
-	done         bool
-	takes        uint64
-	takesBelow   missions.LedgerMark
-	strikes      uint64
-	strikesBelow missions.LedgerMark
+	mission                 *MissionSnapshot
+	progress                uint32
+	done                    bool
+	takes                   uint64
+	takesFromFlags          uint64
+	takesFromFlagsUncounted bool
+	takesBelow              missions.LedgerMark
+	strikes                 uint64
+	strikesBelow            missions.LedgerMark
 }
 
 func DayOf(snapshot DaySnapshot) (Day, error) {
 	day := Day{
-		progress: snapshot.Progress, done: snapshot.Done, takes: snapshot.Takes, takesBelow: snapshot.TakesBelow,
+		progress: snapshot.Progress, done: snapshot.Done, takes: snapshot.Takes, takesFromFlags: snapshot.TakesFromFlags,
+		takesFromFlagsUncounted: snapshot.TakesFromFlagsUncounted, takesBelow: snapshot.TakesBelow,
 		strikes: snapshot.Strikes, strikesBelow: snapshot.StrikesBelow,
 	}
 	if snapshot.Mission != nil {
@@ -45,7 +51,8 @@ func DayOf(snapshot DaySnapshot) (Day, error) {
 
 func (d Day) Snapshot() DaySnapshot {
 	snapshot := DaySnapshot{
-		Progress: d.progress, Done: d.done, Takes: d.takes, TakesBelow: d.takesBelow, Strikes: d.strikes,
+		Progress: d.progress, Done: d.done, Takes: d.takes, TakesFromFlags: d.takesFromFlags,
+		TakesFromFlagsUncounted: d.takesFromFlagsUncounted, TakesBelow: d.takesBelow, Strikes: d.strikes,
 		StrikesBelow: d.strikesBelow,
 	}
 	if d.mission != nil {
@@ -74,6 +81,9 @@ func (d Day) WithTake(take Take) (Day, []Done) {
 	}
 	next := d
 	next.takes++
+	if take.fromAFlag() && !next.takesFromFlagsUncounted {
+		next.takesFromFlags++
+	}
 	next.takesBelow = missions.LedgerMark{Position: take.Position, Index: take.Index + 1}
 	if next.mission != nil {
 		next.progress = next.mission.Order.advancedByTake(next.progress, take)
@@ -98,6 +108,15 @@ func (d Day) WithStrike(strike Strike) (Day, []Done) {
 		next.progress = next.mission.Order.advancedByStrike(next.progress, strike)
 	}
 	return next.finished(strike.At)
+}
+
+// A tile another flag held taken and a shield broken are a click on another flag each. A day that counted no takes
+// from flags counts its every take.
+func (d Day) attacks() uint64 {
+	if d.takesFromFlagsUncounted {
+		return d.takes + d.strikes
+	}
+	return d.takesFromFlags + d.strikes
 }
 
 func (d Day) finished(at time.Time) (Day, []Done) {

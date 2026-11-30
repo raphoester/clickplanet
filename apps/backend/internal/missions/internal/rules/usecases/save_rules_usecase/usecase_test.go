@@ -23,7 +23,7 @@ func (s *recordingStore) Save(_ context.Context, kept rules.Rules) error {
 
 func TestNumbersThatPlayAreKept(t *testing.T) {
 	store := &recordingStore{}
-	in := &missionsv1.Rules{FlagMissions: &missionsv1.FlagMissionRules{GoalPercent: 40, LeastGoal: 300, FewestPoints: 2, MostPoints: 8}}
+	in := &missionsv1.Rules{FlagMissions: &missionsv1.FlagMissionRules{GoalPercent: 40, LeastGoal: 300, MostGoal: 6_000, FewestPoints: 2, MostPoints: 8}}
 
 	require.NoError(t, save_rules_usecase.New(store).Execute(t.Context(), in))
 

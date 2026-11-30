@@ -66,9 +66,10 @@ func (x *Rules) GetFlagMissions() *FlagMissionRules {
 	return nil
 }
 
-// A flag's mission of the day. Its goal is goal_percent of all its players did the day before, tiles taken and shields
-// broken, at least least_goal, rounded down to 10. It is worth most_points to a flag with no season points,
-// fewest_points to the season's leader, and in proportion to the leader's points between.
+// A flag's mission of the day. Its goal is goal_percent of all its players did to other flags the day before, tiles
+// they held taken and shields broken, at least least_goal and at most most_goal, rounded down to 10. It is worth
+// most_points to a flag with no season points, fewest_points to the season's leader, and in proportion to the leader's
+// points between.
 type FlagMissionRules struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 1 to 100.
@@ -78,7 +79,9 @@ type FlagMissionRules struct {
 	// The points for the season's leader: 1 or more.
 	FewestPoints uint32 `protobuf:"varint,3,opt,name=fewest_points,json=fewestPoints,proto3" json:"fewest_points,omitempty"`
 	// The points for a flag with no season points: fewest_points to 100.
-	MostPoints    uint32 `protobuf:"varint,4,opt,name=most_points,json=mostPoints,proto3" json:"most_points,omitempty"`
+	MostPoints uint32 `protobuf:"varint,4,opt,name=most_points,json=mostPoints,proto3" json:"most_points,omitempty"`
+	// least_goal or more.
+	MostGoal      uint32 `protobuf:"varint,5,opt,name=most_goal,json=mostGoal,proto3" json:"most_goal,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -141,20 +144,28 @@ func (x *FlagMissionRules) GetMostPoints() uint32 {
 	return 0
 }
 
+func (x *FlagMissionRules) GetMostGoal() uint32 {
+	if x != nil {
+		return x.MostGoal
+	}
+	return 0
+}
+
 var File_missions_v1_rules_proto protoreflect.FileDescriptor
 
 const file_missions_v1_rules_proto_rawDesc = "" +
 	"\n" +
 	"\x17missions/v1/rules.proto\x12\vmissions.v1\"K\n" +
 	"\x05Rules\x12B\n" +
-	"\rflag_missions\x18\x01 \x01(\v2\x1d.missions.v1.FlagMissionRulesR\fflagMissions\"\x9a\x01\n" +
+	"\rflag_missions\x18\x01 \x01(\v2\x1d.missions.v1.FlagMissionRulesR\fflagMissions\"\xb7\x01\n" +
 	"\x10FlagMissionRules\x12!\n" +
 	"\fgoal_percent\x18\x01 \x01(\rR\vgoalPercent\x12\x1d\n" +
 	"\n" +
 	"least_goal\x18\x02 \x01(\rR\tleastGoal\x12#\n" +
 	"\rfewest_points\x18\x03 \x01(\rR\ffewestPoints\x12\x1f\n" +
 	"\vmost_points\x18\x04 \x01(\rR\n" +
-	"mostPointsB\xc0\x01\n" +
+	"mostPoints\x12\x1b\n" +
+	"\tmost_goal\x18\x05 \x01(\rR\bmostGoalB\xc0\x01\n" +
 	"\x0fcom.missions.v1B\n" +
 	"RulesProtoP\x01ZTgithub.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1;missionsv1\xa2\x02\x03MXX\xaa\x02\vMissions.V1\xca\x02\vMissions\\V1\xe2\x02\x17Missions\\V1\\GPBMetadata\xea\x02\fMissions::V1b\x06proto3"
 

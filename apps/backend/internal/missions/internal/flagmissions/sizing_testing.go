@@ -8,9 +8,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
 )
 
-// The numbers migration 20261106180000_rules seeds.
+// The numbers the missions' migrations seed.
 func TestingSizing() Sizing {
-	sizing, err := SizingOf(SizingSnapshot{GoalPercent: 30, LeastGoal: 250, FewestPoints: 3, MostPoints: 10})
+	sizing, err := SizingOf(SizingSnapshot{GoalPercent: 30, LeastGoal: 250, MostGoal: 5_000, FewestPoints: 3, MostPoints: 10})
 	if err != nil {
 		panic(err)
 	}
