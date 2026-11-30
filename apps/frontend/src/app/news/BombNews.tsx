@@ -4,6 +4,7 @@ import CountryFlag from '../components/CountryFlag.tsx'
 import {Blast, blastOf} from '../../domain/blast.ts'
 import {translator} from '../../i18n/page.ts'
 import {rich} from '../../i18n/rich.tsx'
+import {groundsNamed} from './groundsNamed.ts'
 import './BombNews.css'
 
 const BOMB_NEWS_MS = 4000
@@ -11,11 +12,13 @@ const BOMB_NEWS_MS = 4000
 export type BombNewsProps = {
     drop: BombDrop
     land?: string
+    // A wave's: the grounds its water reached, most tiles first.
+    grounds?: string[]
 
     onDone: () => void
 }
 
-export default function BombNews({drop, land, onDone}: BombNewsProps) {
+export default function BombNews({drop, land, grounds, onDone}: BombNewsProps) {
     const done = useRef(onDone)
     useEffect(() => {
         done.current = onDone
@@ -30,7 +33,7 @@ export default function BombNews({drop, land, onDone}: BombNewsProps) {
         <div className="bomb-news-line panel">
             <span aria-hidden="true">{drop.tile === undefined ? "🌊" : "💥"}</span>
             <CountryFlag code={drop.countryId}/>
-            <span>{bombLine(blastOf({tile: drop.tile, cleared: drop.cleared.length}, land), <strong>{translator().country(drop.countryId)}</strong>)}</span>
+            <span>{bombLine(blastOf({tile: drop.tile, cleared: drop.cleared.length, grounds}, land), <strong>{translator().country(drop.countryId)}</strong>)}</span>
         </div>
     </div>
 }
@@ -39,6 +42,8 @@ function bombLine(blast: Blast, flag: ReactNode): ReactNode {
     switch (blast.kind) {
         case "ocean":
             return rich("news.bomb.ocean", {flag})
+        case "wave":
+            return rich("news.bomb.wave", {flag, grounds: groundsNamed(blast.grounds)})
         case "land":
             return rich("news.bomb.land", {flag, land: blast.land})
         case "empty":

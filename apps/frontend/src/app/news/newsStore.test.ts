@@ -13,7 +13,7 @@ afterEach(() => useNews.setState(useNews.getInitialState(), true))
 describe("useNews", () => {
     it("shows the newest news, then the one before once that is done", () => {
         const news = useNews.getState()
-        news.tellBomb(DROP, "Normandy")
+        news.tellBomb(DROP, "Normandy", [])
         news.tellFortified(CORSICA)
         expect(newest()).toMatchObject({kind: "fortify", fortified: CORSICA})
 
@@ -26,9 +26,9 @@ describe("useNews", () => {
 
     it("keeps the last of each kind only", () => {
         const news = useNews.getState()
-        news.tellBomb(DROP, undefined)
+        news.tellBomb(DROP, undefined, [])
         news.tellAttack()
-        news.tellBomb({...DROP, countryId: "de"}, undefined)
+        news.tellBomb({...DROP, countryId: "de"}, undefined, [])
 
         expect(useNews.getState().told.map((told) => told.kind)).toEqual(["attack", "bomb"])
         expect(newest()).toMatchObject({kind: "bomb", drop: {countryId: "de"}})

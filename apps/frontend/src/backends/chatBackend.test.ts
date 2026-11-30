@@ -251,6 +251,17 @@ describe("decodedAnnouncement", () => {
         payload,
     })
 
+    it("reads a wave with the grounds its water reached", () => {
+        expect(decodedAnnouncement(bomb(`{"country":"fr","cleared":40,"grounds":["es","ma",""]}`))).toEqual({
+            kind: "bomb",
+            id: "announcement-1",
+            announcedAt: 1_700_000_000_000,
+            country: "fr",
+            cleared: 40,
+            grounds: ["es", "ma"],
+        })
+    })
+
     it("reads a bomb on land, with the landmass it hit", () => {
         expect(decodedAnnouncement(bomb(`{"country":"fr","ground":"au","landmass":420,"tile":42,"cleared":3}`))).toEqual({
             kind: "bomb",
