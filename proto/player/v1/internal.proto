@@ -25,6 +25,12 @@ service InternalService {
   rpc GetEmail(GetEmailRequest) returns (GetEmailResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // The language each of a page of accounts reads the game in, for what a module writes to it away from the page. An
+  // account that keeps none is left out: write to it in English.
+  rpc GetLanguages(GetLanguagesRequest) returns (GetLanguagesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message IntroducePlayerRequest {
@@ -64,4 +70,17 @@ message GetEmailRequest {
 message GetEmailResponse {
   // Unset: the account holds no verified address, a guest's.
   optional string email = 1;
+}
+
+message GetLanguagesRequest {
+  repeated string account_ids = 1;
+}
+
+message GetLanguagesResponse {
+  repeated AccountLanguage languages = 1;
+}
+
+message AccountLanguage {
+  string account_id = 1;
+  Language language = 2;
 }

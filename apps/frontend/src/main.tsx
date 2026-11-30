@@ -84,7 +84,7 @@ import {ConnectRecentHistory} from "./backends/recentHistory.ts"
 import {FakeRecentHistory} from "./backends/fakeRecentHistory.ts"
 import {FakeShownNames} from "./backends/fakeShownNames.ts"
 import {languageInterceptor} from "./backends/language.ts"
-import {speakChosenLanguage} from "./i18n/start.ts"
+import {pageLanguage, speakChosenLanguage} from "./i18n/start.ts"
 import {ConnectFlagsBackend, newFlagServiceClient} from "./backends/flagsBackend.ts"
 import {FakeFlagsBackend, NameRefusal} from "./backends/fakeFlagsBackend.ts"
 import {FakeFlagSubmissions} from "./backends/fakeFlagSubmissions.ts"
@@ -227,6 +227,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         navigate: (url) => window.location.assign(url),
         remember: rememberSignIn,
         claimFlag: () => fake.claimFlag(),
+        language: pageLanguage(),
     })
     const alerts = new DiscordAlerts(new FakeAlertsBackend(async () => (await fakeAccount.me()).linked.length > 0, FAKE_JOIN_LANDS_MS),
         () => account.connectDiscord(), joinDiscord)
@@ -570,6 +571,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         navigate: (url) => window.location.assign(url),
         remember: rememberSignIn,
         claimFlag: () => backend.claimFlag(),
+        language: pageLanguage(),
     })
     const alerts = new DiscordAlerts(new ConnectAlertsBackend(newAlertsServiceClient(config), session),
         () => account.connectDiscord(), joinDiscord)

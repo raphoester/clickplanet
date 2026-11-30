@@ -24,7 +24,8 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
 - [Translation](docs/i18n.md) — the 19 languages, the catalogue (`src/i18n/locales/en.json` and one file per language), whole
   sentences with slots and ICU plurals, `t`/`rich`/`translator()`, `domain/` returns facts, Intl for every number and
   name, "in" a country as a phrase per language ("au Brésil"), each board's landmass and province names, how the
-  language is chosen (pick, browser), adding a string or a language, a display face per script Luckiest Guy lacks,
+  language is chosen (pick, browser), the server's copy of a signed-in account's (told only when it differs, never the
+  browser's over a pick), adding a string or a language, a display face per script Luckiest Guy lacks,
   Arabic right to left.
 - [Pages and routes](docs/routes.md) — the five pages Vite builds, and their routes; a tracked address, `/t`, `/y`,
   `/r` and `/v`, and a flag's old address, `clickplanet.lol/<flag>/<name>`, which the home page's first script opens

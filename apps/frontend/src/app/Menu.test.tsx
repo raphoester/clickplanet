@@ -46,7 +46,7 @@ const NO_PLAYER: PlayerInfoBackend = {playerInfo: async () => undefined}
 function backends() {
     const account = new FakeAccountBackend()
     return {
-        account: new AccountStore(account, account, account, new NoSession(), {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn()}),
+        account: new AccountStore(account, account, account, new NoSession(), {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}}),
         playerInfo: NO_PLAYER,
         clips: new FakeClipsBackend(),
         support: new FakeSupportBackend(),
@@ -612,7 +612,7 @@ describe("Menu", () => {
         it("asks an account that holds an email for none", async () => {
             const fake = new FakeAccountBackend()
             await fake.completeSignIn("Ana")
-            const account = new AccountStore(fake, fake, fake, new NoSession(), {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn()})
+            const account = new AccountStore(fake, fake, fake, new NoSession(), {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}})
             const {support, user} = withSupport(() => phone, account)
 
             await write(user, "An idea", "Your idea", "a night mode")
@@ -771,13 +771,14 @@ describe("Menu", () => {
                 profile: vi.fn(async () => ({accountId: "account-1", name: username, color: NameColor.UNSPECIFIED})),
                 setName: vi.fn(async (name: string) => ({accountId: "account-1", name})),
                 setColor: vi.fn(async (color: NameColor) => color),
+                setLanguage: vi.fn(async () => undefined),
             } satisfies PlayerBackend
             const progression = {
                 titles: vi.fn(async (): Promise<TitleDashboard> => ({wearable: [], tracks: []})),
                 takesByCountry: vi.fn(async (): Promise<TakesByCountry> => ({playsFor: [], playsAgainst: []})),
                 wearTitle: vi.fn(async (): Promise<PlayerTitle | undefined> => undefined),
             } satisfies ProgressionBackend
-            const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()}, {navigate, remember: vi.fn(), claimFlag: vi.fn()})
+            const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()}, {navigate, remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}})
             const view = render(phone
                 ? <YouPlace account={store} playerInfo={playerInfo} listenForClicks={clicks?.listenForClicks} clips={new FakeClipsBackend()}/>
                 : <Menu {...backends()} country={france} setCountry={vi.fn()} leaderboard={[]} tilesCount={1000}
