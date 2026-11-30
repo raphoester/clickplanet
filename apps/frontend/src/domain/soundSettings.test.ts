@@ -96,6 +96,14 @@ describe("isAudible", () => {
 
         expect(isAudible(quizOff, "bonusSpawn")).toBe(true)
     })
+
+    it("lets the bomb switch cover the mine and the trap", () => {
+        const bombOff = {...DEFAULT_SOUND_SETTINGS, sounds: {...DEFAULT_SOUND_SETTINGS.sounds, bomb: false}}
+        for (const name of ["bomb", "mine", "trap"] as const) {
+            expect(isAudible(DEFAULT_SOUND_SETTINGS, name)).toBe(true)
+            expect(isAudible(bombOff, name)).toBe(false)
+        }
+    })
 })
 
 describe("the switches and the sounds", () => {

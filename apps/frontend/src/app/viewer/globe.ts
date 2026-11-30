@@ -1657,7 +1657,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             blasts.start(new THREE.Vector3(x, y, z), radius, seconds - BLAST_TIMELINE.fall)
         }
         invalidate()
-        playSound("bomb", {volume: ours ? 1 : DISTANT_BOMB_VOLUME})
+        playSound("mine", {volume: ours ? 1 : DISTANT_BOMB_VOLUME})
     }
 
     const placeNameAt = (tile: number | undefined): string | undefined => {

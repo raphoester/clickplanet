@@ -11,6 +11,7 @@ export const MIN_GAP_MS: Record<SoundName, number> = {
     spread: 60,
     enclose: 200,
     bomb: 150,
+    mine: 150,
     chat: 1500,
     quiz: 0,
     quizRight: 0,

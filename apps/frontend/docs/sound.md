@@ -66,7 +66,11 @@ ours. They have no switch of their own: `switchOf` puts them under the tile
 click's; a trap sprung (`trap`, a metal snap: a hard click of bright noise, the
 jaws' few inharmonic partials and a low thump) on every page that sees it, full
 for a trap of the page's flag or the page's own take and softer for the others,
-under the bomb's switch (see [Trap](trap.md));
+under the bomb's switch (see [Trap](trap.md)); a mine gone off (`mine`: the click of
+its pressure plate and one short, dry thump `MINE_FUSE` (50 ms) later, under half a
+second, with no fall, so it lands with the blast drawn) on every page that
+sees it, full for a mine of the page's flag and softer for the others, under the
+bomb's switch too (see [Mine](mine.md));
 the chat in `ChatPanel` for a message that is not yours. **Your own message is
 filtered on your account as well as on `mine`**: its broadcast can arrive before
 the send answer that fills `mine` in. A guest's account is only known once a
