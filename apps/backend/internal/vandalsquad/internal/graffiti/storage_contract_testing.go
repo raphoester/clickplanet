@@ -90,6 +90,14 @@ func (s *StorageContractSuite) TestASavedGraffitiIsKeptAsItWas() {
 	s.same([]Snapshot{first, second}, s.Kept(s.storage))
 }
 
+func (s *StorageContractSuite) TestATextIsKeptWithItsReading() {
+	text := s.graffiti("text", contractAna, contractStart)
+	text.Kind, text.Reading = Text, Reading{Word: "sieg heil", Confidence: 0.3125}
+	s.Require().NoError(s.storage.Save(s.T().Context(), s.restored(text)))
+
+	s.same([]Snapshot{text}, s.Kept(s.storage))
+}
+
 func (s *StorageContractSuite) TestAGraffitiSavedAgainReplacesItself() {
 	first := s.saved("first", contractAna, contractStart)
 	again := first

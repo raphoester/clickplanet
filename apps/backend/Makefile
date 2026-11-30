@@ -1,4 +1,4 @@
-.PHONY: proto map quiz flags moderation test lint lint-ci tidy check-format check-quiz check-flags check-moderation check-migrations setup-tools deadcode dBuild vpn-lists disposable-domains historic-scripts zernio zernio-spec metrics
+.PHONY: proto map quiz flags moderation letters test lint lint-ci tidy check-format check-quiz check-flags check-moderation check-migrations setup-tools deadcode dBuild vpn-lists disposable-domains historic-scripts zernio zernio-spec metrics
 
 TEST_TAG := testing
 
@@ -65,6 +65,11 @@ check-moderation:
 		echo "$(MODERATION_ASSET_DIR)/moderation.md is not $(MODERATION_DOC). Run 'make moderation'." >&2; \
 		exit 1; \
 	}
+
+# The network the vandal squad reads painted letters with, taught on fonts fetched once and on the letters players painted
+# (docs/vandalsquad.md). About ten minutes.
+letters:
+	@go run ./cmd/letters
 
 # BASE=<git revision>: also check against a database that ran every migration of that revision (docs/migrations.md).
 check-migrations:

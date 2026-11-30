@@ -1,8 +1,10 @@
 # Graffiti
 
-`src/graffiti/`, under Moderation. **Each drawing the vandal squad read as a swastika, drawn, for a person to judge
-before acting on its painter**: the squad flags by rules read off real swastikas (see the backend's
-[The vandal squad](../../backend/docs/vandalsquad.md)), and a rule is no eye. `vandalsquad.v1.AdminService/ListGraffiti`
+`src/graffiti/`, under Moderation. **Each drawing the vandal squad read as a swastika, and each writing it read as a
+banned word, drawn, for a person to judge before acting on its painter**: the squad flags by rules read off real
+swastikas and reads painted letters only so far (see the backend's
+[The vandal squad](../../backend/docs/vandalsquad.md)), and neither is an eye. A text says the word and how sure the
+reading is (`kindOf`: “nigger”, 99% sure), in its row and on its badge; a swastika says Swastika. `vandalsquad.v1.AdminService/ListGraffiti`
 answers the 500 newest, newest first, and the page asks `player.v1.AdminService/GetPlayers` for their painters' names
 and `antibot.v1.AdminService/InspectPlayer` for where each painter stands.
 

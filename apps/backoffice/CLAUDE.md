@@ -35,8 +35,9 @@ each line names a doc in [`docs/`](docs) and says what is in it.
 - [The player page](docs/player-page.md) — one search box, a sortable table, and one player: where it stands, every
   tool on it (a reason with each mute, unmute and rename), its moderation history: what Claude and the operator did,
   and why, and every name it held before.
-- [Graffiti](docs/graffiti.md) — the swastikas the vandal squad flagged, each drawn from the tiles' places on the board
-  it names, north up over the land around it, for a person to judge; its painter's ban and revert beside it.
+- [Graffiti](docs/graffiti.md) — the swastikas and banned words the vandal squad flagged, a text with its word and how
+  sure, each drawn from the tiles' places on the board it names, north up over the land around it, for a person to
+  judge; its painter's ban and revert beside it.
 - [The map tools](docs/map-tools.md) — download a replay, its eras kept: each board the world played, and when.
 - [A country on the page](docs/countries.md) — typed by its id and named below it, a flag opened since by the server's
   list, read at load and by the Flags page; a flag is an emoji, a sold flag's picture, or a plain grey flag for one the

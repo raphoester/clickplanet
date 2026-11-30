@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -24,18 +26,21 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/graffiti/usecases/anonymize_graffiti_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/graffiti/usecases/patrol_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/graffiti/uuid_id_provider"
+	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/letters"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/subscribers/player_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/vandalsquadv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/vandalsquadv1controller/list_graffiti_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/vandalsquadv1controller/list_graffiti_handler/graffiti_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/writings"
 )
 
 const moduleName = "vandalsquad"
 
 // The squad that watches what players paint on the map: every minute it reads what each player painted in the last
-// hour in planet's ledger, and flags each drawing that reads as a swastika. It reverts and bans nobody.
+// hour in planet's ledger, and flags each drawing that reads as a swastika and each writing that says a banned word.
+// It reverts and bans nobody.
 func NewModule(config Config) cpbootstrap.Module {
 	return cpbootstrap.Module{
 		Name:    moduleName,
@@ -48,6 +53,10 @@ func NewModule(config Config) cpbootstrap.Module {
 
 func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	clock := cptime.SystemClock{}
+	letterReader, err := letters.NewReader()
+	if err != nil {
+		return fmt.Errorf("failed to load the model the vandal squad reads letters with: %w", err)
+	}
 
 	internal, baseURL, err := props.Internal.Dial()
 	if err != nil {
@@ -81,7 +90,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	patrol := patrol_usecase.New(planet, store, log_graffiti.New(props.Logger), clock,
-		graffiti.NewPatrol(config.Window, config.GameURL, uuid_id_provider.Provider{}))
+		graffiti.NewPatrol(config.Window, config.GameURL, uuid_id_provider.Provider{},
+			writings.NewReader(letterReader, append(slices.Clone(writings.DefaultWords), config.BannedWords...))))
 	// Not a closer: closers run before the runners stop, and the runners use the pool.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger,
 		patrol_usecase.NewRunner(config.Interval, patrol, props.Logger),
@@ -115,6 +125,8 @@ type Config struct {
 	Window time.Duration
 	// How often it looks: a drawing is flagged this long after it is whole, at most.
 	Interval time.Duration
+	// Words a writing is flagged for, beside writings.DefaultWords.
+	BannedWords []string
 }
 
 const (
@@ -156,6 +168,11 @@ func (c Config) Validate() error {
 	if config.Window > longestWindow {
 		errs = append(errs, fmt.Errorf("vandalSquad.window is %s, longer than the %s planet's ledger reads at once",
 			config.Window, longestWindow))
+	}
+	for _, word := range config.BannedWords {
+		if strings.TrimSpace(word) == "" {
+			errs = append(errs, errors.New("vandalSquad.bannedWords holds an empty word"))
+		}
 	}
 	if config.Interval > config.Window {
 		errs = append(errs, fmt.Errorf("vandalSquad.interval is %s, longer than its window of %s: a take would be "+

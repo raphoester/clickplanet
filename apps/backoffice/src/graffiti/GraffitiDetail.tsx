@@ -14,7 +14,7 @@ import {RevertPanel} from "../players/RevertPanel.tsx"
 import {Standing} from "../players/Standing.tsx"
 import {Call, useCall} from "../useCall.ts"
 import {GraffitiPicture} from "./GraffitiPicture.tsx"
-import {keyOf, tilesOf} from "./graffiti.ts"
+import {keyOf, kindOf, tilesOf} from "./graffiti.ts"
 
 type Props = {
     graffiti: Graffiti
@@ -52,7 +52,7 @@ export function GraffitiDetail({graffiti, name, others, places, clients, onBack,
             <button type="button" className="button-small back" onClick={onBack}>← All graffiti</button>
             <article className="card">
                 <div className="card-head">
-                    <span className="badge badge-report">Swastika</span>
+                    <span className="badge badge-report">{kindOf(graffiti)}</span>
                     <When at={graffiti.flaggedAt}/>
                 </div>
                 <figure className="graffiti-figure">

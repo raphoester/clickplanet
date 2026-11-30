@@ -6,7 +6,10 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpboards"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/drawings"
+	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/swastikas"
+	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/writings"
 )
 
 type IDProvider interface {
@@ -14,13 +17,39 @@ type IDProvider interface {
 }
 
 type Patrol struct {
-	span time.Duration
-	page string
-	ids  IDProvider
+	span     time.Duration
+	page     string
+	ids      IDProvider
+	writings writings.Reader
 }
 
-func NewPatrol(span time.Duration, page string, ids IDProvider) Patrol {
-	return Patrol{span: span, page: page, ids: ids}
+func NewPatrol(span time.Duration, page string, ids IDProvider, reader writings.Reader) Patrol {
+	return Patrol{span: span, page: page, ids: ids, writings: reader}
+}
+
+// What one player's paint of one flag shows, the tiles it still holds: each drawing that reads as a swastika, and each
+// writing that says a word no writing may say.
+func (p Patrol) SightingsOf(
+	board drawings.Board, painter cpsession.AccountID, flag string, held []drawings.Tile, scale cpboards.Scale, at time.Time,
+) []Sighting {
+	split := drawings.Split(held)
+	var seen []Sighting
+	for _, drawing := range split {
+		if _, ok := swastikas.ReadingOf(drawing, scale); ok {
+			seen = append(seen, Sighting{
+				Board: board, Account: painter, Flag: flag, Kind: Swastika, Drawing: drawing, At: at,
+			})
+		}
+	}
+	for _, writing := range writings.Of(split) {
+		if reading, ok := p.writings.ReadingOf(writing); ok {
+			seen = append(seen, Sighting{
+				Board: board, Account: painter, Flag: flag, Kind: Text, Drawing: writing, At: at,
+				Reading: Reading{Word: reading.Word, Confidence: reading.Confidence},
+			})
+		}
+	}
+	return seen
 }
 
 func (p Patrol) Since(now time.Time) time.Time {
@@ -43,7 +72,8 @@ func (p Patrol) Note(painted []Graffiti, seen Sighting) (noted Graffiti, fresh b
 		return Graffiti{}, false, fmt.Errorf("failed to name a new graffiti: %w", err)
 	}
 	noted, err = Snapshot{
-		ID: id, Board: seen.Board, Account: seen.Account, Flag: seen.Flag, Kind: seen.Kind, Tiles: seen.Drawing.IDs(),
+		ID: id, Board: seen.Board, Account: seen.Account, Flag: seen.Flag, Kind: seen.Kind, Reading: seen.Reading,
+		Tiles:     seen.Drawing.IDs(),
 		FlaggedAt: seen.At, SeenAt: seen.At, Link: link,
 	}.Restore()
 	if err != nil {

@@ -6,8 +6,8 @@ import "google/protobuf/timestamp.proto";
 
 service AdminService {
   // The graffiti the vandal squad flagged since the server started, newest first: each drawing a player painted on the
-  // map that reads as a swastika, who painted it, with which flag, how many tiles, and a link that opens the globe on
-  // it. Nothing is reverted or banned: revert the player with planet_revert_player and ban it with
+  // map that reads as a swastika and each writing that says a banned word, who painted it, with which flag, how many
+  // tiles, and a link that opens the globe on it. Nothing is reverted or banned: revert the player with planet_revert_player and ban it with
   // antibot_ban_player. Kept in memory, so a restart forgets the list; the log keeps a line of each.
   rpc ListGraffiti(ListGraffitiRequest) returns (ListGraffitiResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -35,9 +35,20 @@ message Graffiti {
   string link = 7;
   // The board its tiles are on, by its name ("earth-1"): a tile id is a place only on its board.
   string board = 8;
+  // What a text says, as the squad read it: unset for a swastika.
+  TextReading reading = 9;
+}
+
+message TextReading {
+  // The banned word, as the squad's list writes it: "nigger", "sieg heil".
+  string word = 1;
+  // How sure the reading is that the writing says it, from 0 to 1: players paint letters on hexagons, and an O and a
+  // D, or an I and a 1, are told apart only so far.
+  double confidence = 2;
 }
 
 enum GraffitiKind {
   GRAFFITI_KIND_UNSPECIFIED = 0;
   GRAFFITI_KIND_SWASTIKA = 1;
+  GRAFFITI_KIND_TEXT = 2;
 }
