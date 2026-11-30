@@ -26,6 +26,7 @@ async function guest() {
         profile: vi.fn(async () => ({accountId: "account-1", name: "", color: NameColor.UNSPECIFIED})),
         setName: vi.fn(async (name: string) => ({accountId: "account-1", name})),
         setColor: vi.fn(async (color: NameColor) => color),
+        setLanguage: vi.fn(async () => undefined),
     } satisfies PlayerBackend
     const progression = {
         titles: vi.fn(async () => ({wearable: [], tracks: []})),
@@ -33,7 +34,7 @@ async function guest() {
         wearTitle: vi.fn(async () => undefined),
     } satisfies ProgressionBackend
     const navigate = vi.fn()
-    const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()}, {navigate, remember: vi.fn(), claimFlag: vi.fn()})
+    const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()}, {navigate, remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}})
 
     await store.load()
     const state = store.state()

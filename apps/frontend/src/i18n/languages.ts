@@ -68,6 +68,27 @@ export function chooseLanguage({picked, browser}: LanguageHints): Language {
     return SOURCE_LANGUAGE
 }
 
+export type ChosenLanguage = {
+    language: Language
+    picked: boolean
+}
+
+// The language chosen, not the one that loaded: a file that failed to load does not change the player's choice.
+export function chosenLanguage(hints: LanguageHints): ChosenLanguage {
+    return {language: chooseLanguage(hints), picked: isLanguage(hints.picked)}
+}
+
+// The server keeps a pick over the browser's language, so the page never tells it the browser's over a pick.
+export function languageToTell(
+    page: ChosenLanguage,
+    kept: {readonly language: string, readonly picked: boolean} | undefined,
+): ChosenLanguage | undefined {
+    if (kept === undefined) return page
+    if (kept.picked && !page.picked) return undefined
+    if (kept.language === page.language && kept.picked === page.picked) return undefined
+    return page
+}
+
 // A language's own name, as its speakers write it: "Deutsch", "Čeština".
 export function nativeNameOf(language: Language): string {
     const name = new Intl.DisplayNames([language], {type: "language"}).of(language) ?? language

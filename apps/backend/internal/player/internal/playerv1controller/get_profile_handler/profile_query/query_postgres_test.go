@@ -8,6 +8,8 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	playerv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/languages"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/languages/postgres_language_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/players"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/players/postgres_player_store"
@@ -65,6 +67,21 @@ func (s *testSuite) TestTheChosenNameAndColorAreAnswered() {
 
 	s.Equal("Ada_L", answer.GetProfile().GetName())
 	s.Equal(playerv1.NameColor_NAME_COLOR_TEAL, answer.GetColor())
+}
+
+func (s *testSuite) TestTheLanguageKeptIsAnsweredAndNoneIsUnset() {
+	s.Nil(s.profile(ada).GetLanguage())
+
+	told, err := languages.Snapshot{Tag: "pt-BR", Picked: true, ToldAt: at}.Restore()
+	s.Require().NoError(err)
+	s.Require().NoError(postgres_language_store.New(s.db).Change(s.T().Context(), ada,
+		func(kept languages.Language) languages.Language { return kept.Told(told) }))
+
+	answer := s.profile(ada)
+
+	s.Equal("pt-BR", answer.GetLanguage().GetTag())
+	s.True(answer.GetLanguage().GetPicked())
+	s.Empty(answer.GetProfile().GetName(), "an account with no username keeps one too")
 }
 
 func (s *testSuite) TestANameThePlayerNeverChoseIsRenamableAtAnyTime() {

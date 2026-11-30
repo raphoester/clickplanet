@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetAccountsRequest, GetAccountsResponse, GetEmailRequest, GetEmailResponse, GetPlayersRequest, GetPlayersResponse, IntroducePlayerRequest, IntroducePlayerResponse } from "./internal_pb.js";
+import { GetAccountsRequest, GetAccountsResponse, GetEmailRequest, GetEmailResponse, GetLanguagesRequest, GetLanguagesResponse, GetPlayersRequest, GetPlayersResponse, IntroducePlayerRequest, IntroducePlayerResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -59,6 +59,19 @@ export const InternalService = {
       name: "GetEmail",
       I: GetEmailRequest,
       O: GetEmailResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The language each of a page of accounts reads the game in, for what a module writes to it away from the page. An
+     * account that keeps none is left out: write to it in English.
+     *
+     * @generated from rpc player.v1.InternalService.GetLanguages
+     */
+    getLanguages: {
+      name: "GetLanguages",
+      I: GetLanguagesRequest,
+      O: GetLanguagesResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

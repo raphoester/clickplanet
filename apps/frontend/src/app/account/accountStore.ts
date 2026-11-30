@@ -9,9 +9,10 @@ import {
     PROVIDERS,
     SignInOutcome,
 } from "../../backends/account.ts"
-import {NameColor, PlayerBackend, PlayerFailure, playerFailureOf, RenameTooSoonError} from "../../backends/player.ts"
+import {KeptLanguage, NameColor, PlayerBackend, PlayerFailure, playerFailureOf, RenameTooSoonError} from "../../backends/player.ts"
 import {TakesByCountry, PlayerTitle, ProgressionBackend, TitleDashboard} from "../../backends/progression.ts"
 import {SessionProvider} from "../../backends/session.ts"
+import {ChosenLanguage, languageToTell} from "../../i18n/languages.ts"
 import {useBadges} from "../badges/badgesStore.ts"
 
 export type AccountAction = "signIn" | "link" | "sendCode" | "checkCode" | "signOut" | "signOutEverywhere" | "deleteAccount"
@@ -51,6 +52,8 @@ export type AccountStoreOptions = {
     remember: (provider: OAuthProvider, intent: Intent) => void
     // Pledges the page's flag to an account that holds none: Discord's sign-in joins the server with the flag's role.
     claimFlag: () => Promise<void>
+    // The page's language, told to a signed-in account's server copy when it differs.
+    language: ChosenLanguage
 }
 
 // Every change of account must invalidate the click token, which names the old account.
@@ -298,23 +301,33 @@ export class AccountStore {
         let name: string
         let color: NameColor
         let renamableAt: number | undefined
+        let language: KeptLanguage | undefined
         try {
             const profile = await this.player.profile()
             accountId = profile.accountId || undefined
             name = profile.name
             color = profile.color
             renamableAt = profile.renamableAt
+            language = profile.language
         } catch {
             return
         }
 
         const ready = this.current
         if (generation !== this.generation || ready.kind !== "ready") return
+        this.tellLanguage(language)
         if (!name || ready.naming || ready.coloring || ready.username !== undefined) {
             this.set({...ready, accountId})
             return
         }
         this.set({...ready, accountId, username: name, color, renamableAt})
+    }
+
+    // A pick reloads the page, so this load after it tells the pick too.
+    private tellLanguage(kept: KeptLanguage | undefined) {
+        const told = languageToTell(this.options.language, kept)
+        if (!told) return
+        this.player.setLanguage(told).catch((e) => console.error("Could not tell the server the page's language", e))
     }
 
     // The title this account wears now goes beside its name everywhere on the page, before any read of its badge.
