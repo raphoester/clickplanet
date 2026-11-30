@@ -81,6 +81,18 @@ func TestABombsClearedTilesOpenOnTheirOwnersAndItsStruckTilesWithTheShieldItTook
 	assert.Equal(t, []clicks.TileShields{{Tile: 3, Shields: 3}}, opening.Shields)
 }
 
+func TestAWavesStruckTilesOpenWithEveryShieldItsWaterTook(t *testing.T) {
+	footage := footageOf(start, start.Add(time.Hour), ledger.Bombing{At: start, Blast: clicks.Blast{
+		CountryID: "fr", Struck: []uint32{3}, Left: []int{1}, StruckOwners: []string{"de"},
+		Wave: &clicks.Wave{Reach: 0.06, Depth: 4, Hits: []clicks.WaveHit{{Tile: 3, Struck: 3}}},
+	}})
+
+	now := denseOf("", "", "de")
+	now.Shields = []clicks.TileShields{{Tile: 3, Shields: 1}}
+
+	assert.Equal(t, []clicks.TileShields{{Tile: 3, Shields: 4}}, footage.Opening(now).Shields)
+}
+
 func TestShieldsOpenAsTheyStoodBeforeTheirFirstChange(t *testing.T) {
 	footage := footageOf(start, start.Add(time.Hour),
 		ledger.Shielding{Tile: 1, Country: "fr", Shields: 1, At: start},

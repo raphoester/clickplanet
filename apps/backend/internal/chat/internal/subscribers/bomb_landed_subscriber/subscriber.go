@@ -32,8 +32,12 @@ func (s Subscriber) Handle(ctx context.Context, event *planetv1.BombLanded) erro
 		return fmt.Errorf("%w: %w", errNoTime, err)
 	}
 
+	grounds := make([]string, len(event.GetGrounds()))
+	for i, hit := range event.GetGrounds() {
+		grounds[i] = hit.GetGround()
+	}
 	announcement, err := announcements.BombOf(event.GetPosition(), event.GetCountry(), event.GetGround(), event.GetLandmassId(),
-		event.GetTileId(), event.GetCleared()).Announcement(event.GetLandedAt().AsTime())
+		event.GetTileId(), event.GetCleared(), grounds).Announcement(event.GetLandedAt().AsTime())
 	if err != nil {
 		return err //nolint:wrapcheck // Announcement named it.
 	}

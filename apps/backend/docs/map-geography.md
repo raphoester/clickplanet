@@ -160,6 +160,11 @@ ground nearest its capital city. The boot refuses a capital off its own ground, 
 of the flags a player can play for (235: `hm`, `nc`, `pm` and `sh` have ground and no flag). Both are read only in an
 arena — see [The reach](reach.md).
 
+`clicks.Shore` is the sea, which holds no tile: `Coast(point, near, reach)` is every tile next to the sea joined to the
+point within the reach, with its arc from the point. The board adapter answers it by walking the lattice from the
+point (`embedded_board`'s `sea`), with the lattice point of each tile and no table of the sea's points. A wave reads it
+— see [A bomb at sea raises a wave](bomb.md#a-bomb-at-sea-raises-a-wave).
+
 `Neighbours` is what the spread bonus reads — see [What a spread does to a click](spread.md).
 `Within`, `Position`, `Nearest` and `Spacing` are what the bomb reads — see [What a bomb does](bomb.md).
 `Within`, `Nearest` and `Spacing` are straight scans (a few ms over 260,503 tiles): `Spacing` runs once at

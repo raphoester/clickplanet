@@ -23,6 +23,19 @@ type bombPayload struct {
 	Radius  float64      `json:"radius"`
 	Cleared []changeJSON `json:"cleared,omitempty"`
 	Struck  []strikeJSON `json:"struck,omitempty"`
+	Wave    *wavePayload `json:"wave,omitempty"`
+}
+
+type wavePayload struct {
+	Reach float64   `json:"reach"`
+	Depth int       `json:"depth"`
+	Hits  []hitJSON `json:"hits"`
+}
+
+type hitJSON struct {
+	Tile   uint32 `json:"tile"`
+	Ms     int64  `json:"ms"`
+	Struck int    `json:"struck,omitempty"`
 }
 
 func (b Bombing) Replay(see func(Taking)) {
@@ -31,9 +44,12 @@ func (b Bombing) Replay(see func(Taking)) {
 	}
 }
 
+// Strikes are one for each shield broken: a wave's water may break several on one tile.
 func (b Bombing) Strikes(see func(Strike)) {
 	for i, tile := range b.Blast.Struck {
-		see(Strike{Tile: tile, Account: b.Account, Country: b.Blast.CountryID, Owner: b.Blast.StruckOwners[i], At: b.At})
+		for range b.Blast.Broke(i) {
+			see(Strike{Tile: tile, Account: b.Account, Country: b.Blast.CountryID, Owner: b.Blast.StruckOwners[i], At: b.At})
+		}
 	}
 }
 
@@ -58,6 +74,12 @@ func (b Bombing) Entry() (Entry, error) {
 	}
 	for i, tile := range b.Blast.Struck {
 		payload.Struck = append(payload.Struck, strikeJSON{Tile: tile, Owner: b.Blast.StruckOwners[i], Shields: b.Blast.Left[i]})
+	}
+	if wave := b.Blast.Wave; wave != nil {
+		payload.Wave = &wavePayload{Reach: wave.Reach, Depth: wave.Depth, Hits: make([]hitJSON, len(wave.Hits))}
+		for i, hit := range wave.Hits {
+			payload.Wave.Hits[i] = hitJSON{Tile: hit.Tile, Ms: hit.After.Milliseconds(), Struck: hit.Struck}
+		}
 	}
 
 	encoded, err := json.Marshal(payload)
@@ -89,6 +111,12 @@ func bombingOf(entry Entry) (Event, error) {
 		blast.Struck = append(blast.Struck, struck.Tile)
 		blast.Left = append(blast.Left, struck.Shields)
 		blast.StruckOwners = append(blast.StruckOwners, struck.Owner)
+	}
+	if wave := payload.Wave; wave != nil {
+		blast.Wave = &clicks.Wave{Reach: wave.Reach, Depth: wave.Depth, Hits: make([]clicks.WaveHit, len(wave.Hits))}
+		for i, hit := range wave.Hits {
+			blast.Wave.Hits[i] = clicks.WaveHit{Tile: hit.Tile, After: time.Duration(hit.Ms) * time.Millisecond, Struck: hit.Struck}
+		}
 	}
 
 	return Bombing{Scope: entry.Scope, Account: entry.Account, At: entry.At, Blast: blast}, nil

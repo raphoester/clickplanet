@@ -22,7 +22,17 @@ func RulesOf(m *planetv1.ChargeRules) Rules {
 			Unlimited: m.GetSpread().GetUnlimited(),
 			Off:       m.GetSpread().GetOff(),
 		},
-		Bomb: BombRules{Rings: m.GetBomb().GetRings(), Off: m.GetBomb().GetOff(), Held: int(m.GetBomb().GetHeld())},
+		Bomb: BombRules{
+			Rings: m.GetBomb().GetRings(),
+			Off:   m.GetBomb().GetOff(),
+			Held:  int(m.GetBomb().GetHeld()),
+			Tsunami: TsunamiRules{
+				Rings: m.GetBomb().GetTsunami().GetRings(),
+				Depth: int(m.GetBomb().GetTsunami().GetDepth()),
+				Bombs: m.GetBomb().GetTsunami().GetBombs(),
+				Off:   m.GetBomb().GetTsunami().GetOff(),
+			},
+		},
 		Enclose: EncloseRules{
 			MaxTiles:  int(m.GetEnclose().GetMaxTiles()),
 			Held:      int(m.GetEnclose().GetHeld()),

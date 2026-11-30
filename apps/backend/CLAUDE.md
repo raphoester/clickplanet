@@ -123,7 +123,8 @@ and says what is in it. Read the doc before you change its area.
 - [Bonus boxes](docs/bonus-boxes.md) — the box each caller is offered on a schedule of its own (the boxes module's),
   the kinds it grants (drawn by the bonuses module at the catch), `ClaimBox`, `box_offered` and the hourly cap.
 - [Spread](docs/spread.md), [Bomb](docs/bomb.md), [Enclose](docs/enclose.md), [Refill](docs/refill.md) — what
-  each charge does to a click or to the bucket.
+  each charge does to a click or to the bucket; a bomb at sea raises a wave that floods the coasts in its reach, shields
+  its dams (dormant: `charges.bomb.tsunami.off`).
 - [Virus](docs/virus.md) — a charge that takes an enemy tile and spreads every 20 s into that flag's land, 32 infections
   at most; dormant (weighed 0); map state flushed with the tiles; one `virus_spread` a tick; ledger kind `virus`, whose
   takes reach `TilesTaken`.

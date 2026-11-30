@@ -445,15 +445,18 @@ func (x *PreviousTiles) GetTiles() uint32 {
 }
 
 type BombLanded struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Country       string                 `protobuf:"bytes,1,opt,name=country,proto3" json:"country,omitempty"`
-	TileId        uint32                 `protobuf:"varint,2,opt,name=tile_id,json=tileId,proto3" json:"tile_id,omitempty"`
-	Ground        string                 `protobuf:"bytes,3,opt,name=ground,proto3" json:"ground,omitempty"`
-	Cleared       uint32                 `protobuf:"varint,4,opt,name=cleared,proto3" json:"cleared,omitempty"`
-	LandedAt      *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=landed_at,json=landedAt,proto3" json:"landed_at,omitempty"`
-	AccountId     string                 `protobuf:"bytes,6,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	Position      uint64                 `protobuf:"varint,7,opt,name=position,proto3" json:"position,omitempty"`
-	LandmassId    uint32                 `protobuf:"varint,8,opt,name=landmass_id,json=landmassId,proto3" json:"landmass_id,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Country    string                 `protobuf:"bytes,1,opt,name=country,proto3" json:"country,omitempty"`
+	TileId     uint32                 `protobuf:"varint,2,opt,name=tile_id,json=tileId,proto3" json:"tile_id,omitempty"`
+	Ground     string                 `protobuf:"bytes,3,opt,name=ground,proto3" json:"ground,omitempty"`
+	Cleared    uint32                 `protobuf:"varint,4,opt,name=cleared,proto3" json:"cleared,omitempty"`
+	LandedAt   *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=landed_at,json=landedAt,proto3" json:"landed_at,omitempty"`
+	AccountId  string                 `protobuf:"bytes,6,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Position   uint64                 `protobuf:"varint,7,opt,name=position,proto3" json:"position,omitempty"`
+	LandmassId uint32                 `protobuf:"varint,8,opt,name=landmass_id,json=landmassId,proto3" json:"landmass_id,omitempty"`
+	// A wave's: the grounds its water reached, by the tiles it reached on each, most first. None for a bomb on land or a
+	// splash.
+	Grounds       []*GroundHit `protobuf:"bytes,9,rep,name=grounds,proto3" json:"grounds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -544,6 +547,66 @@ func (x *BombLanded) GetLandmassId() uint32 {
 	return 0
 }
 
+func (x *BombLanded) GetGrounds() []*GroundHit {
+	if x != nil {
+		return x.Grounds
+	}
+	return nil
+}
+
+type GroundHit struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The country whose ground the tiles are.
+	Ground        string `protobuf:"bytes,1,opt,name=ground,proto3" json:"ground,omitempty"`
+	Tiles         uint32 `protobuf:"varint,2,opt,name=tiles,proto3" json:"tiles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GroundHit) Reset() {
+	*x = GroundHit{}
+	mi := &file_planet_v1_events_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GroundHit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GroundHit) ProtoMessage() {}
+
+func (x *GroundHit) ProtoReflect() protoreflect.Message {
+	mi := &file_planet_v1_events_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GroundHit.ProtoReflect.Descriptor instead.
+func (*GroundHit) Descriptor() ([]byte, []int) {
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GroundHit) GetGround() string {
+	if x != nil {
+		return x.Ground
+	}
+	return ""
+}
+
+func (x *GroundHit) GetTiles() uint32 {
+	if x != nil {
+		return x.Tiles
+	}
+	return 0
+}
+
 // A flag knocked out of an arena: another flag's take felled its capital, and every other tile it held went blank.
 type FlagKnockedOut struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -563,7 +626,7 @@ type FlagKnockedOut struct {
 
 func (x *FlagKnockedOut) Reset() {
 	*x = FlagKnockedOut{}
-	mi := &file_planet_v1_events_proto_msgTypes[6]
+	mi := &file_planet_v1_events_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -575,7 +638,7 @@ func (x *FlagKnockedOut) String() string {
 func (*FlagKnockedOut) ProtoMessage() {}
 
 func (x *FlagKnockedOut) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_events_proto_msgTypes[6]
+	mi := &file_planet_v1_events_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -588,7 +651,7 @@ func (x *FlagKnockedOut) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlagKnockedOut.ProtoReflect.Descriptor instead.
 func (*FlagKnockedOut) Descriptor() ([]byte, []int) {
-	return file_planet_v1_events_proto_rawDescGZIP(), []int{6}
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *FlagKnockedOut) GetCountry() string {
@@ -661,7 +724,7 @@ type Fortified struct {
 
 func (x *Fortified) Reset() {
 	*x = Fortified{}
-	mi := &file_planet_v1_events_proto_msgTypes[7]
+	mi := &file_planet_v1_events_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -673,7 +736,7 @@ func (x *Fortified) String() string {
 func (*Fortified) ProtoMessage() {}
 
 func (x *Fortified) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_events_proto_msgTypes[7]
+	mi := &file_planet_v1_events_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -686,7 +749,7 @@ func (x *Fortified) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Fortified.ProtoReflect.Descriptor instead.
 func (*Fortified) Descriptor() ([]byte, []int) {
-	return file_planet_v1_events_proto_rawDescGZIP(), []int{7}
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Fortified) GetCountry() string {
@@ -772,7 +835,7 @@ type BoardSwitched struct {
 
 func (x *BoardSwitched) Reset() {
 	*x = BoardSwitched{}
-	mi := &file_planet_v1_events_proto_msgTypes[8]
+	mi := &file_planet_v1_events_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -784,7 +847,7 @@ func (x *BoardSwitched) String() string {
 func (*BoardSwitched) ProtoMessage() {}
 
 func (x *BoardSwitched) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_events_proto_msgTypes[8]
+	mi := &file_planet_v1_events_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -797,7 +860,7 @@ func (x *BoardSwitched) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BoardSwitched.ProtoReflect.Descriptor instead.
 func (*BoardSwitched) Descriptor() ([]byte, []int) {
-	return file_planet_v1_events_proto_rawDescGZIP(), []int{8}
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *BoardSwitched) GetMap() string {
@@ -864,7 +927,7 @@ type ShieldPlaced struct {
 
 func (x *ShieldPlaced) Reset() {
 	*x = ShieldPlaced{}
-	mi := &file_planet_v1_events_proto_msgTypes[9]
+	mi := &file_planet_v1_events_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -876,7 +939,7 @@ func (x *ShieldPlaced) String() string {
 func (*ShieldPlaced) ProtoMessage() {}
 
 func (x *ShieldPlaced) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_events_proto_msgTypes[9]
+	mi := &file_planet_v1_events_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -889,7 +952,7 @@ func (x *ShieldPlaced) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShieldPlaced.ProtoReflect.Descriptor instead.
 func (*ShieldPlaced) Descriptor() ([]byte, []int) {
-	return file_planet_v1_events_proto_rawDescGZIP(), []int{9}
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ShieldPlaced) GetAccountId() string {
@@ -951,7 +1014,7 @@ type ShieldsStruck struct {
 
 func (x *ShieldsStruck) Reset() {
 	*x = ShieldsStruck{}
-	mi := &file_planet_v1_events_proto_msgTypes[10]
+	mi := &file_planet_v1_events_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -963,7 +1026,7 @@ func (x *ShieldsStruck) String() string {
 func (*ShieldsStruck) ProtoMessage() {}
 
 func (x *ShieldsStruck) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_events_proto_msgTypes[10]
+	mi := &file_planet_v1_events_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -976,7 +1039,7 @@ func (x *ShieldsStruck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShieldsStruck.ProtoReflect.Descriptor instead.
 func (*ShieldsStruck) Descriptor() ([]byte, []int) {
-	return file_planet_v1_events_proto_rawDescGZIP(), []int{10}
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ShieldsStruck) GetAccountId() string {
@@ -1026,7 +1089,7 @@ type StruckTile struct {
 
 func (x *StruckTile) Reset() {
 	*x = StruckTile{}
-	mi := &file_planet_v1_events_proto_msgTypes[11]
+	mi := &file_planet_v1_events_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1038,7 +1101,7 @@ func (x *StruckTile) String() string {
 func (*StruckTile) ProtoMessage() {}
 
 func (x *StruckTile) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_events_proto_msgTypes[11]
+	mi := &file_planet_v1_events_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1051,7 +1114,7 @@ func (x *StruckTile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StruckTile.ProtoReflect.Descriptor instead.
 func (*StruckTile) Descriptor() ([]byte, []int) {
-	return file_planet_v1_events_proto_rawDescGZIP(), []int{11}
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *StruckTile) GetTileId() uint32 {
@@ -1101,7 +1164,7 @@ type ClickTried struct {
 
 func (x *ClickTried) Reset() {
 	*x = ClickTried{}
-	mi := &file_planet_v1_events_proto_msgTypes[12]
+	mi := &file_planet_v1_events_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1113,7 +1176,7 @@ func (x *ClickTried) String() string {
 func (*ClickTried) ProtoMessage() {}
 
 func (x *ClickTried) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_events_proto_msgTypes[12]
+	mi := &file_planet_v1_events_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1126,7 +1189,7 @@ func (x *ClickTried) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClickTried.ProtoReflect.Descriptor instead.
 func (*ClickTried) Descriptor() ([]byte, []int) {
-	return file_planet_v1_events_proto_rawDescGZIP(), []int{12}
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ClickTried) GetScope() string {
@@ -1220,7 +1283,7 @@ type MapRead struct {
 
 func (x *MapRead) Reset() {
 	*x = MapRead{}
-	mi := &file_planet_v1_events_proto_msgTypes[13]
+	mi := &file_planet_v1_events_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1232,7 +1295,7 @@ func (x *MapRead) String() string {
 func (*MapRead) ProtoMessage() {}
 
 func (x *MapRead) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_events_proto_msgTypes[13]
+	mi := &file_planet_v1_events_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1245,7 +1308,7 @@ func (x *MapRead) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MapRead.ProtoReflect.Descriptor instead.
 func (*MapRead) Descriptor() ([]byte, []int) {
-	return file_planet_v1_events_proto_rawDescGZIP(), []int{13}
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *MapRead) GetScope() string {
@@ -1286,7 +1349,7 @@ type StreamOpened struct {
 
 func (x *StreamOpened) Reset() {
 	*x = StreamOpened{}
-	mi := &file_planet_v1_events_proto_msgTypes[14]
+	mi := &file_planet_v1_events_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1298,7 +1361,7 @@ func (x *StreamOpened) String() string {
 func (*StreamOpened) ProtoMessage() {}
 
 func (x *StreamOpened) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_events_proto_msgTypes[14]
+	mi := &file_planet_v1_events_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1311,7 +1374,7 @@ func (x *StreamOpened) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamOpened.ProtoReflect.Descriptor instead.
 func (*StreamOpened) Descriptor() ([]byte, []int) {
-	return file_planet_v1_events_proto_rawDescGZIP(), []int{14}
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *StreamOpened) GetScope() string {
@@ -1343,7 +1406,7 @@ type AllegiancePledged struct {
 
 func (x *AllegiancePledged) Reset() {
 	*x = AllegiancePledged{}
-	mi := &file_planet_v1_events_proto_msgTypes[15]
+	mi := &file_planet_v1_events_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1355,7 +1418,7 @@ func (x *AllegiancePledged) String() string {
 func (*AllegiancePledged) ProtoMessage() {}
 
 func (x *AllegiancePledged) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_events_proto_msgTypes[15]
+	mi := &file_planet_v1_events_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1368,7 +1431,7 @@ func (x *AllegiancePledged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AllegiancePledged.ProtoReflect.Descriptor instead.
 func (*AllegiancePledged) Descriptor() ([]byte, []int) {
-	return file_planet_v1_events_proto_rawDescGZIP(), []int{15}
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *AllegiancePledged) GetAccountId() string {
@@ -1417,7 +1480,7 @@ type RallyCalled struct {
 
 func (x *RallyCalled) Reset() {
 	*x = RallyCalled{}
-	mi := &file_planet_v1_events_proto_msgTypes[16]
+	mi := &file_planet_v1_events_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1429,7 +1492,7 @@ func (x *RallyCalled) String() string {
 func (*RallyCalled) ProtoMessage() {}
 
 func (x *RallyCalled) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_events_proto_msgTypes[16]
+	mi := &file_planet_v1_events_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1442,7 +1505,7 @@ func (x *RallyCalled) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RallyCalled.ProtoReflect.Descriptor instead.
 func (*RallyCalled) Descriptor() ([]byte, []int) {
-	return file_planet_v1_events_proto_rawDescGZIP(), []int{16}
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RallyCalled) GetRallyId() string {
@@ -1525,7 +1588,7 @@ const file_planet_v1_events_proto_rawDesc = "" +
 	"\x04from\x18\x02 \x03(\v2\x18.planet.v1.PreviousTilesR\x04from\"A\n" +
 	"\rPreviousTiles\x12\x1a\n" +
 	"\bprevious\x18\x01 \x01(\tR\bprevious\x12\x14\n" +
-	"\x05tiles\x18\x02 \x01(\rR\x05tiles\"\x86\x02\n" +
+	"\x05tiles\x18\x02 \x01(\rR\x05tiles\"\xb6\x02\n" +
 	"\n" +
 	"BombLanded\x12\x18\n" +
 	"\acountry\x18\x01 \x01(\tR\acountry\x12\x17\n" +
@@ -1537,7 +1600,11 @@ const file_planet_v1_events_proto_rawDesc = "" +
 	"account_id\x18\x06 \x01(\tR\taccountId\x12\x1a\n" +
 	"\bposition\x18\a \x01(\x04R\bposition\x12\x1f\n" +
 	"\vlandmass_id\x18\b \x01(\rR\n" +
-	"landmassId\"\xea\x01\n" +
+	"landmassId\x12.\n" +
+	"\agrounds\x18\t \x03(\v2\x14.planet.v1.GroundHitR\agrounds\"9\n" +
+	"\tGroundHit\x12\x16\n" +
+	"\x06ground\x18\x01 \x01(\tR\x06ground\x12\x14\n" +
+	"\x05tiles\x18\x02 \x01(\rR\x05tiles\"\xea\x01\n" +
 	"\x0eFlagKnockedOut\x12\x18\n" +
 	"\acountry\x18\x01 \x01(\tR\acountry\x12\x0e\n" +
 	"\x02by\x18\x02 \x01(\tR\x02by\x12\x17\n" +
@@ -1657,7 +1724,7 @@ func file_planet_v1_events_proto_rawDescGZIP() []byte {
 }
 
 var file_planet_v1_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_planet_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_planet_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_planet_v1_events_proto_goTypes = []any{
 	(ClickOutcome)(0),             // 0: planet.v1.ClickOutcome
 	(*TilesTaken)(nil),            // 1: planet.v1.TilesTaken
@@ -1666,47 +1733,49 @@ var file_planet_v1_events_proto_goTypes = []any{
 	(*FlagTakes)(nil),             // 4: planet.v1.FlagTakes
 	(*PreviousTiles)(nil),         // 5: planet.v1.PreviousTiles
 	(*BombLanded)(nil),            // 6: planet.v1.BombLanded
-	(*FlagKnockedOut)(nil),        // 7: planet.v1.FlagKnockedOut
-	(*Fortified)(nil),             // 8: planet.v1.Fortified
-	(*BoardSwitched)(nil),         // 9: planet.v1.BoardSwitched
-	(*ShieldPlaced)(nil),          // 10: planet.v1.ShieldPlaced
-	(*ShieldsStruck)(nil),         // 11: planet.v1.ShieldsStruck
-	(*StruckTile)(nil),            // 12: planet.v1.StruckTile
-	(*ClickTried)(nil),            // 13: planet.v1.ClickTried
-	(*MapRead)(nil),               // 14: planet.v1.MapRead
-	(*StreamOpened)(nil),          // 15: planet.v1.StreamOpened
-	(*AllegiancePledged)(nil),     // 16: planet.v1.AllegiancePledged
-	(*RallyCalled)(nil),           // 17: planet.v1.RallyCalled
-	(*timestamppb.Timestamp)(nil), // 18: google.protobuf.Timestamp
-	(*GlobePoint)(nil),            // 19: planet.v1.GlobePoint
+	(*GroundHit)(nil),             // 7: planet.v1.GroundHit
+	(*FlagKnockedOut)(nil),        // 8: planet.v1.FlagKnockedOut
+	(*Fortified)(nil),             // 9: planet.v1.Fortified
+	(*BoardSwitched)(nil),         // 10: planet.v1.BoardSwitched
+	(*ShieldPlaced)(nil),          // 11: planet.v1.ShieldPlaced
+	(*ShieldsStruck)(nil),         // 12: planet.v1.ShieldsStruck
+	(*StruckTile)(nil),            // 13: planet.v1.StruckTile
+	(*ClickTried)(nil),            // 14: planet.v1.ClickTried
+	(*MapRead)(nil),               // 15: planet.v1.MapRead
+	(*StreamOpened)(nil),          // 16: planet.v1.StreamOpened
+	(*AllegiancePledged)(nil),     // 17: planet.v1.AllegiancePledged
+	(*RallyCalled)(nil),           // 18: planet.v1.RallyCalled
+	(*timestamppb.Timestamp)(nil), // 19: google.protobuf.Timestamp
+	(*GlobePoint)(nil),            // 20: planet.v1.GlobePoint
 }
 var file_planet_v1_events_proto_depIdxs = []int32{
-	18, // 0: planet.v1.TilesTaken.taken_at:type_name -> google.protobuf.Timestamp
+	19, // 0: planet.v1.TilesTaken.taken_at:type_name -> google.protobuf.Timestamp
 	2,  // 1: planet.v1.TilesTaken.tiles:type_name -> planet.v1.TakenTile
-	19, // 2: planet.v1.TakenTile.point:type_name -> planet.v1.GlobePoint
-	18, // 3: planet.v1.TakesForgotten.taken_at:type_name -> google.protobuf.Timestamp
+	20, // 2: planet.v1.TakenTile.point:type_name -> planet.v1.GlobePoint
+	19, // 3: planet.v1.TakesForgotten.taken_at:type_name -> google.protobuf.Timestamp
 	4,  // 4: planet.v1.TakesForgotten.taken:type_name -> planet.v1.FlagTakes
 	5,  // 5: planet.v1.FlagTakes.from:type_name -> planet.v1.PreviousTiles
-	18, // 6: planet.v1.BombLanded.landed_at:type_name -> google.protobuf.Timestamp
-	18, // 7: planet.v1.FlagKnockedOut.knocked_out_at:type_name -> google.protobuf.Timestamp
-	18, // 8: planet.v1.Fortified.fortified_at:type_name -> google.protobuf.Timestamp
-	18, // 9: planet.v1.BoardSwitched.switched_at:type_name -> google.protobuf.Timestamp
-	18, // 10: planet.v1.ShieldPlaced.placed_at:type_name -> google.protobuf.Timestamp
-	18, // 11: planet.v1.ShieldsStruck.struck_at:type_name -> google.protobuf.Timestamp
-	12, // 12: planet.v1.ShieldsStruck.tiles:type_name -> planet.v1.StruckTile
-	18, // 13: planet.v1.ClickTried.tried_at:type_name -> google.protobuf.Timestamp
-	0,  // 14: planet.v1.ClickTried.outcome:type_name -> planet.v1.ClickOutcome
-	19, // 15: planet.v1.ClickTried.position:type_name -> planet.v1.GlobePoint
-	18, // 16: planet.v1.MapRead.read_at:type_name -> google.protobuf.Timestamp
-	18, // 17: planet.v1.StreamOpened.opened_at:type_name -> google.protobuf.Timestamp
-	18, // 18: planet.v1.AllegiancePledged.pledged_at:type_name -> google.protobuf.Timestamp
-	19, // 19: planet.v1.RallyCalled.point:type_name -> planet.v1.GlobePoint
-	18, // 20: planet.v1.RallyCalled.called_at:type_name -> google.protobuf.Timestamp
-	21, // [21:21] is the sub-list for method output_type
-	21, // [21:21] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	19, // 6: planet.v1.BombLanded.landed_at:type_name -> google.protobuf.Timestamp
+	7,  // 7: planet.v1.BombLanded.grounds:type_name -> planet.v1.GroundHit
+	19, // 8: planet.v1.FlagKnockedOut.knocked_out_at:type_name -> google.protobuf.Timestamp
+	19, // 9: planet.v1.Fortified.fortified_at:type_name -> google.protobuf.Timestamp
+	19, // 10: planet.v1.BoardSwitched.switched_at:type_name -> google.protobuf.Timestamp
+	19, // 11: planet.v1.ShieldPlaced.placed_at:type_name -> google.protobuf.Timestamp
+	19, // 12: planet.v1.ShieldsStruck.struck_at:type_name -> google.protobuf.Timestamp
+	13, // 13: planet.v1.ShieldsStruck.tiles:type_name -> planet.v1.StruckTile
+	19, // 14: planet.v1.ClickTried.tried_at:type_name -> google.protobuf.Timestamp
+	0,  // 15: planet.v1.ClickTried.outcome:type_name -> planet.v1.ClickOutcome
+	20, // 16: planet.v1.ClickTried.position:type_name -> planet.v1.GlobePoint
+	19, // 17: planet.v1.MapRead.read_at:type_name -> google.protobuf.Timestamp
+	19, // 18: planet.v1.StreamOpened.opened_at:type_name -> google.protobuf.Timestamp
+	19, // 19: planet.v1.AllegiancePledged.pledged_at:type_name -> google.protobuf.Timestamp
+	20, // 20: planet.v1.RallyCalled.point:type_name -> planet.v1.GlobePoint
+	19, // 21: planet.v1.RallyCalled.called_at:type_name -> google.protobuf.Timestamp
+	22, // [22:22] is the sub-list for method output_type
+	22, // [22:22] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_planet_v1_events_proto_init() }
@@ -1721,7 +1790,7 @@ func file_planet_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_planet_v1_events_proto_rawDesc), len(file_planet_v1_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   17,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

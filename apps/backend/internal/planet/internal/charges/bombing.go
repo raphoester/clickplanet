@@ -2,6 +2,7 @@ package charges
 
 import (
 	"errors"
+	"math"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 )
@@ -36,14 +37,22 @@ func (b Bombing) Radius() float64 {
 	return b.rules().Bomb.Rings * b.board.Spacing()
 }
 
+// Reach is how far a wave's water fills the sea from the point.
+func (b Bombing) Reach() float64 {
+	return b.rules().Bomb.Tsunami.Rings * b.board.Spacing()
+}
+
 type Ground interface {
 	Position(id uint32) (clicks.Vec3, bool)
 	Within(centre clicks.Vec3, radius float64) []uint32
+	Coast(point clicks.Vec3, near uint32, reach float64) []clicks.Landfall
 }
 
+// Blast is at sea past one spacing from the nearest tile: a wave, or a splash with no wave or no coast in its reach.
 func (b Bombing) Blast(country string, target clicks.Vec3, nearest uint32, arc float64, ground Ground) clicks.Blast {
 	blast := clicks.Blast{CountryID: country, Radius: b.Radius(), Point: target.Unit()}
 	if arc > b.board.Spacing() {
+		blast.Wave = b.wave(blast.Point, nearest, arc, ground)
 		return blast
 	}
 
@@ -52,4 +61,21 @@ func (b Bombing) Blast(country string, target clicks.Vec3, nearest uint32, arc f
 	blast.Cleared = ground.Within(blast.Point, blast.Radius)
 
 	return blast
+}
+
+func (b Bombing) wave(point clicks.Vec3, nearest uint32, arc float64, ground Ground) *clicks.Wave {
+	bomb := b.rules().Bomb
+	tsunami := bomb.Tsunami
+	reach := tsunami.Rings * b.board.Spacing()
+	if tsunami.Off || arc >= reach {
+		return nil
+	}
+	coast := ground.Coast(point, nearest, reach)
+	if len(coast) == 0 {
+		return nil
+	}
+	return &clicks.Wave{
+		Reach: reach, Rings: tsunami.Rings, Depth: tsunami.Depth, Cap: int(math.Round(tsunami.Bombs * bomb.Tiles())),
+		Coast: coast,
+	}
 }

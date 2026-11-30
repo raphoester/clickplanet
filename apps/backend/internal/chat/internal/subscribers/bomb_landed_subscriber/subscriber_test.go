@@ -49,6 +49,20 @@ func TestABombInTheSeaHasNoGroundAndNoTile(t *testing.T) {
 	assert.JSONEq(t, `{"country":"fr","cleared":0}`, string(kept[0].Payload()))
 }
 
+func TestAWaveNamesTheGroundsItsWaterReachedMostFirst(t *testing.T) {
+	store := inmemory_announcement_storage.New()
+
+	err := subscriber(store).Handle(t.Context(), &planetv1.BombLanded{
+		Country: "fr", Cleared: 40, LandedAt: timestamppb.New(at),
+		Grounds: []*planetv1.GroundHit{{Ground: "es", Tiles: 30}, {Ground: "ma", Tiles: 12}},
+	})
+
+	require.NoError(t, err)
+	kept := store.Kept()
+	require.Len(t, kept, 1)
+	assert.JSONEq(t, `{"country":"fr","cleared":40,"grounds":["es","ma"]}`, string(kept[0].Payload()))
+}
+
 func TestABombToldTwiceIsAnnouncedOnce(t *testing.T) {
 	store := inmemory_announcement_storage.New()
 	landed := func(position uint64) *planetv1.BombLanded {

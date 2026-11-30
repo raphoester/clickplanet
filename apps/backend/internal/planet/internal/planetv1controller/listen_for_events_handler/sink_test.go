@@ -152,6 +152,26 @@ func TestASinkFramesABlastWithEveryTileItCleared(t *testing.T) {
 	assert.InDelta(t, 1, dropped.GetPoint().GetZ(), 1e-9)
 }
 
+func TestASinkFramesAWaveWithEveryTileItsWaterReachedFirstReachedFirst(t *testing.T) {
+	stream := &recorder{}
+
+	require.NoError(t, listen_for_events_handler.NewSink(stream).Send(listen_for_events_usecase.Event{
+		Blast: &clicks.Blast{CountryID: "fr", Point: clicks.Vec3{Z: 1}, Cleared: []uint32{6}, Wave: &clicks.Wave{
+			Reach: 0.064, Depth: 4, Hits: []clicks.WaveHit{{Tile: 6, After: 150 * time.Millisecond}, {Tile: 5, After: time.Second}},
+		}},
+	}))
+
+	wave := stream.sent[0].GetBombDropped().GetWave()
+	require.NotNil(t, wave)
+	assert.InDelta(t, 0.064, wave.GetReach(), 1e-12)
+	assert.Equal(t, uint32(4), wave.GetDepth())
+	require.Len(t, wave.GetTiles(), 2)
+	assert.Equal(t, []uint32{6, 150, 5, 1000}, []uint32{
+		wave.GetTiles()[0].GetTileId(), wave.GetTiles()[0].GetAfterMs(), wave.GetTiles()[1].GetTileId(), wave.GetTiles()[1].GetAfterMs(),
+	})
+	assert.Zero(t, stream.sent[0].GetBombDropped().GetTileId(), "at sea")
+}
+
 func TestASinkFramesAFortifiedProvince(t *testing.T) {
 	stream := &recorder{}
 
