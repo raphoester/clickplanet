@@ -30,6 +30,8 @@ func (s *stubMap) Within(centre clicks.Vec3, radius float64) []uint32 {
 	return []uint32{9, 10, 11}
 }
 
+func (s *stubMap) Coast(clicks.Vec3, uint32, float64) []clicks.Landfall { return nil }
+
 type stubClearer struct{ cleared []clicks.Blast }
 
 func (s *stubClearer) Clear(_ context.Context, blast clicks.Blast) (clicks.Blast, error) {

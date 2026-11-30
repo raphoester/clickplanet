@@ -127,6 +127,22 @@ message BombRules {
   optional bool off = 2;
   // How many bombs a hand holds at most.
   optional uint32 held = 3;
+  // What a bomb at sea does: the wave it raises.
+  TsunamiRules tsunami = 4;
+}
+
+// A bomb at sea raises a wave: its water fills the sea joined to the point within `rings`, and floods the coasts it
+// touches, `depth` tiles inland near the point and one less each quarter of the reach. A shield it meets is struck and
+// takes one of its power. It does `bombs` bombs' work at most: each tile flooded and each shield struck is one.
+message TsunamiRules {
+  // The wave's reach, in tile spacings. 1 to 40.
+  optional double rings = 1;
+  // How many tiles inland the water goes near the point. 1 to 10.
+  optional uint32 depth = 2;
+  // The most work a wave does, in bombs dropped on land at `bomb.rings`. More than 0, 10 at most.
+  optional double bombs = 3;
+  // No wave: a bomb at sea splashes and clears nothing.
+  optional bool off = 4;
 }
 
 message EncloseRules {

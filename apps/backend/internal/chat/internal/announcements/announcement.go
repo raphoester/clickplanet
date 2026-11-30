@@ -85,23 +85,31 @@ type Bomb struct {
 	landmass uint32
 	tile     uint32
 	cleared  uint32
+	// A wave's: the grounds its water reached, most tiles first.
+	grounds []string
 }
 
-func BombOf(position uint64, country string, ground string, landmass uint32, tile uint32, cleared uint32) Bomb {
-	return Bomb{position: position, country: country, ground: ground, landmass: landmass, tile: tile, cleared: cleared}
+func BombOf(
+	position uint64, country string, ground string, landmass uint32, tile uint32, cleared uint32, grounds []string,
+) Bomb {
+	return Bomb{
+		position: position, country: country, ground: ground, landmass: landmass, tile: tile, cleared: cleared,
+		grounds: grounds,
+	}
 }
 
 type bombPayload struct {
-	Country  string `json:"country"`
-	Ground   string `json:"ground,omitempty"`
-	Landmass uint32 `json:"landmass,omitempty"`
-	Tile     uint32 `json:"tile,omitempty"`
-	Cleared  uint32 `json:"cleared"`
+	Country  string   `json:"country"`
+	Ground   string   `json:"ground,omitempty"`
+	Landmass uint32   `json:"landmass,omitempty"`
+	Tile     uint32   `json:"tile,omitempty"`
+	Cleared  uint32   `json:"cleared"`
+	Grounds  []string `json:"grounds,omitempty"`
 }
 
 func (b Bomb) Announcement(at time.Time) (Announcement, error) {
 	payload, err := json.Marshal(bombPayload{
-		Country: b.country, Ground: b.ground, Landmass: b.landmass, Tile: b.tile, Cleared: b.cleared,
+		Country: b.country, Ground: b.ground, Landmass: b.landmass, Tile: b.tile, Cleared: b.cleared, Grounds: b.grounds,
 	})
 	if err != nil {
 		return Announcement{}, fmt.Errorf("failed to encode a bomb announcement: %w", err)
