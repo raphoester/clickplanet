@@ -10,6 +10,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/postgres_ledger_positions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
@@ -44,6 +45,7 @@ const replayTimeout = 10 * time.Minute
 type Plan struct {
 	Eras   []eras.Era
 	blank  time.Time
+	from   ledger.Position
 	resets []time.Time
 	cuts   []cut
 }
@@ -71,16 +73,20 @@ func (q *PostgresReplay) Plan(ctx context.Context, since, until time.Time) (Plan
 	if err != nil {
 		return Plan{}, err
 	}
-	return Plan{Eras: all, blank: blank, resets: resets, cuts: cuts}, nil
+	from, err := postgres_ledger_positions.From(ctx, q.db.On(ctx), blank)
+	if err != nil {
+		return Plan{}, err //nolint:wrapcheck // From names the read.
+	}
+	return Plan{Eras: all, blank: blank, from: from, resets: resets, cuts: cuts}, nil
 }
 
-// Positions follow time, so a replay stops at the first event its reader is done with. Each event names its map and
-// its board, and the reader keeps the world's on the board of the era in force at its time.
+// Positions follow time, so a replay starts at the blank map's position and stops at the first event its reader is
+// done with. Each event names its map and its board, and the reader keeps the world's on the board of its era.
 const events = `
 	SELECT position, map, board, kind, tile, COALESCE(scope, ''), COALESCE(account::text, ''), country, previous,
 		taken_at, payload, forgotten
 	FROM ledger_events
-	WHERE taken_at >= $1
+	WHERE position >= $1 AND taken_at >= $2
 	ORDER BY position
 `
 
@@ -94,7 +100,8 @@ func (q *PostgresReplay) Replay(ctx context.Context, plan Plan, until time.Time,
 	ctx, cancel := context.WithTimeout(ctx, replayTimeout)
 	defer cancel()
 
-	read, resets, cuts, err := q.play(ctx, replayed, plan.resets, plan.cuts, events, plan.blank)
+	read, resets, cuts, err := q.play(ctx, replayed, plan.resets, plan.cuts, events,
+		int64(plan.from), plan.blank) //nolint:gosec // a position fits a bigint.
 	if err != nil {
 		return ledger.Span{}, err
 	}

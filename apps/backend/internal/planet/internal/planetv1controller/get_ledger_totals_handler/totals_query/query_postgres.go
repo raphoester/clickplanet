@@ -6,6 +6,7 @@ import (
 	"time"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/postgres_ledger_positions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 )
 
@@ -30,12 +31,21 @@ const totals = `
 		count(*) FILTER (WHERE kind = 'mine'),
 		count(DISTINCT account)
 	FROM ledger_events
-	WHERE taken_at >= $1 AND taken_at < $2
+	WHERE position >= $3 AND position < $4 AND taken_at >= $1 AND taken_at < $2
 `
 
 func (q *PostgresQuery) Totals(ctx context.Context, since, until time.Time) (*planetv1.LedgerTotals, error) {
+	db := q.db.On(ctx)
+	from, err := postgres_ledger_positions.From(ctx, db, since)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // From names the read.
+	}
+	to, err := postgres_ledger_positions.Until(ctx, db, until)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // Until names the read.
+	}
 	answer := &planetv1.LedgerTotals{}
-	err := q.db.On(ctx).QueryRowContext(ctx, totals, since, until).Scan(
+	err = db.QueryRowContext(ctx, totals, since, until, int64(from), int64(to)).Scan( //nolint:gosec // positions fit a bigint.
 		&answer.Takes, &answer.Strikes, &answer.Spreads, &answer.Encloses, &answer.Bombs, &answer.Shields, &answer.Fortifies,
 		&answer.Viruses, &answer.Mines, &answer.Accounts,
 	)

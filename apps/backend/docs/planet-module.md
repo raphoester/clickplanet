@@ -113,6 +113,12 @@ internal/planet/internal/
   season in memory and in postgres's page cache, and four at once stopped the clicks on 2026-11-29 (see [A revert
   erases the takes it forgot](revert-erasure.md#the-caches)). A caller that leaves the line reads nothing, and a read
   has 10 minutes from its turn, so the reads ahead of it spend none of its time.
+  **A read starts at its season's first position, by the primary key** (since 2026-11-30): `postgres_ledger_positions`
+  finds the first event a minute before the blank map in a few dozen lookups of the key, since positions follow time
+  to a few milliseconds, and the read filters the time from there. Until then the query filtered the time alone, and
+  postgres read every row of every season, then sorted the season: a 1-million-row ledger read for its last 10% touched
+  10,384 pages, and now 1,310, with no sort (`plan_test.go` pins the plan). The erasure before the head starts there too.
+  The ledger has no index on time: one built on millions of rows at boot could outrun its minute.
   **`ClickService/GetRecentMapHistory` is the last 24 hours of it, public**
   (`recent_history_query`, `ledger.Rewind`): rewound from the map in memory over the rows from the ledger's head, never
   replayed from the reset, and built once per half hour for every caller. See [The map's last 24

@@ -554,8 +554,9 @@ an answer read within five seconds of a change may still say the turn before it.
 **`GetSeasonTotals(season)` is what the players did on the map during a season that ended**, for the Hall of Fame's
 numbers: planet's `LedgerTotals` (takes, strikes, spreads, encloses, bombs, shields, fortifies, accounts) over the
 season's window, asked through `planet.v1.InternalService/GetLedgerTotals` (`season_totals_query`). NotFound for a
-season that has not ended (`season.ErrNotEnded`), so the public can name no other window. Planet scans the window in
-seconds: the query asks once per season and process (`singleflight`, a caller that leaves does not stop it, 2 minutes at
+season that has not ended (`season.ErrNotEnded`), so the public can name no other window. Planet reads the window
+alone, between its positions on the primary key (`postgres_ledger_positions`, see [Inside the planet
+module](planet-module.md)): the query asks once per season and process (`singleflight`, a caller that leaves does not stop it, 2 minutes at
 most) and keeps the answer, since an ended season no longer changes; the cache interceptor lets a browser keep it a day.
 
 **`GetSeasonReplay(season, finale)` is the map during a season that ended, or during its finale**, for the client's

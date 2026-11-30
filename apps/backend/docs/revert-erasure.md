@@ -50,9 +50,9 @@ tools](admin.md#manual-bans-findplayers-topplayers-banplayer-unbanplayer-revertp
 - **A scope reaches the ledger's last 72 hours**: a take behind the head keeps no address, so nothing names it.
 - **`touched`** counts the tiles of the map in play the caller's takes changed, **`held`** those that still show it.
 - **Run again, a revert gives back what the one before could not reach**, and nothing more once all is given back.
-- **The read is the season's whole ledger**, as `GetMapHistory`'s: a seconds-long seq scan, once per call, dry or not,
-  in line with the other whole reads (`world_replay.PostgresReplay` reads for one caller at a time, see [Inside the
-  planet module](planet-module.md)).
+- **The read is the season's whole ledger**, as `GetMapHistory`'s, once per call, dry or not, in line with the other
+  whole reads, and from the season's first position: no ended season's row is read (`world_replay.PostgresReplay`, see
+  [Inside the planet module](planet-module.md)).
 
 **Until then a revert read the ledger in memory, 72 hours, and forgot more than it gave back.** An account's mark
 forgets every event of the account in postgres (#731), but the live map kept its takes older than 72 hours. Before #930

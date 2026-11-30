@@ -2,6 +2,7 @@ package totals_query_test
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -108,4 +109,31 @@ func (s *testSuite) TestTheTotalsCountOnlyTheWindowFromItsStartToBeforeItsEnd() 
 	)
 
 	s.True(proto.Equal(&planetv1.LedgerTotals{Takes: 2, Accounts: 2}, s.totals()), "%v", s.totals())
+}
+
+func (s *testSuite) TestASeasonsTotalsReadItsEventsByThePrimaryKeyAndNoOtherSeasons() {
+	_, err := s.db.On(s.T().Context()).ExecContext(s.T().Context(), `
+		INSERT INTO ledger_events (position, map, board, kind, tile, scope, country, previous, taken_at, account)
+		SELECT n, 'world', 1, 'take', n % 260503 + 1, NULL, 'fr', 'de', $1::timestamptz + n * interval '1 second',
+			md5((n % 500)::text)::uuid
+		FROM generate_series(0, 199999) n`, since)
+	s.Require().NoError(err)
+	_, err = s.db.On(s.T().Context()).ExecContext(s.T().Context(), `VACUUM ANALYZE ledger_events`)
+	s.Require().NoError(err)
+
+	rows, err := s.db.On(s.T().Context()).QueryContext(s.T().Context(), "EXPLAIN "+totals_query.Totals,
+		since.Add(100000*time.Second), since.Add(120000*time.Second), 99940, 120060)
+	s.Require().NoError(err)
+	defer func() { s.Require().NoError(rows.Close()) }()
+	var lines []string
+	for rows.Next() {
+		var line string
+		s.Require().NoError(rows.Scan(&line))
+		lines = append(lines, line)
+	}
+	s.Require().NoError(rows.Err())
+	plan := strings.Join(lines, "\n")
+
+	s.Contains(plan, "ledger_events_pkey", plan)
+	s.NotContains(plan, "Seq Scan", plan)
 }
