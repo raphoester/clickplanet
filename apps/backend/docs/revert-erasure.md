@@ -187,7 +187,7 @@ standings and the missions still count a reverted take, and only the readers of 
 - **A revert by account forgets every event of the account, of every season and board**; one by scope its events since
   the ledger's head. So progression's fronts of a reverted account go to nothing.
 - **An event forgotten before the deploy that told them is never told**: progression's backfill reads them from the ledger (see
-  [Progression](progression.md#the-backfill)). An anonymized take (a deleted account's) names no account, and is told
+  [Progression](progression.md#the-backfill-of-the-fronts)). An anonymized take (a deleted account's) names no account, and is told
   to nobody.
 
 ## What is left
