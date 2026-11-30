@@ -1,14 +1,14 @@
 # The vandal squad (`internal/vandalsquad/`)
 
-**It flags the swastikas players paint on the map, and acts on none.** Every minute it reads in planet's ledger what
-each player painted in the last hour, splits the tiles each still holds into drawings, and keeps each one that reads
-as a swastika, with a Warn line in the log. Reverting and banning stay the operator's: `planet_revert_player`,
+**It flags the swastikas and the banned words players paint on the map, and acts on none.** Every minute it reads in
+planet's ledger what each player painted in the last hour, splits the tiles each still holds into drawings, and keeps
+each one that reads as a swastika, and each writing that says a banned word, with a Warn line in the log. Reverting and banning stay the operator's: `planet_revert_player`,
 `antibot_ban_player`.
 
 ```
 planet ◀─ InternalService/GetLedger(the last hour) → the takes ──────────── vandalsquad: what each player painted
 planet ◀─ InternalService/GetTiles(ids) → flag, holder, point, neighbours ── vandalsquad: what is on the map now
-                                     └─▶ a swastika that shows → Warn line + the graffiti table → ListGraffiti
+                                     └─▶ a swastika or a banned word that shows → Warn line + the graffiti table → ListGraffiti
 player ── PlayerForgotten ──────────────────────────────────────────────▶ vandalsquad: the painter is blanked
 ```
 
@@ -18,7 +18,15 @@ internal/vandalsquad/internal/
                                 the tiles of it the player still holds (Held)
   drawings/                     TileID, Point, Tile, MapTile, Drawing (Links, Flats, Rim), Split, Visible
   swastikas/                    ReadingOf: whether a drawing reads as a swastika; testdata/drawings.json, the real ones
-  graffiti/                     Graffiti (Snapshot, Anonymized), Sighting, Patrol (Since, Note), Storage, LinkOf
+  letters/                      Reader: a letter's tiles as odds of each letter and digit (Reading); the network
+                                (Network, Train) and its weights, model.bin, embedded; Sample: testdata/letters.json,
+                                the letters players painted, read by a person
+    handwriting/                Glyphs: fonts' letters, and the letters players painted, painted on a hex grid as a
+                                player paints (Draw), for the lessons
+  writings/                     Of: a paint's drawings joined into writings; Reader.ReadingOf: the banned word a
+                                writing says and how sure (Reading); DefaultWords; testdata/writings.json, real writings
+  graffiti/                     Graffiti (Snapshot, Anonymized), Reading, Sighting, Patrol (Since, SightingsOf, Note),
+                                Storage, LinkOf
     usecases/patrol_usecase/    UseCase: one patrol; Runner, a patrol every interval
     usecases/anonymize_graffiti_usecase/   a forgotten account's graffiti, kept as nobody's
     rpc_planet/                 Planet: Takes from GetLedger, page after page; Tiles from GetTiles, 10,000 a call
@@ -46,13 +54,14 @@ internal/vandalsquad/internal/
   the board in play: **while an arena plays a board of its own, the patrol reads nothing** (`drawings.ErrOtherBoard`),
   since the world's ids are not the arena's tiles, and the next patrol after the arena reads the hour again.
 - They are **split into drawings, the tiles that touch each other** (`drawings.Split`), and each is read
-  (`swastikas.ReadingOf`). For each one that reads as a swastika, the patrol asks planet the flags of the tiles around
+  (`swastikas.ReadingOf`); **the drawings that sit a letter's gap apart are joined into writings**, and each is read
+  (`writings.Reader.ReadingOf`, below), in `Patrol.SightingsOf`. For each one that reads as a swastika or a word, the patrol asks planet the flags of the tiles around
   it, and keeps it only when it **shows** (`drawings.Visible`): when at most half of the tiles touching it wear its
   flag. Players painting over a swastika on their own ground leave fresh tiles of its very shape; around them is
   their own flag, around the original another's. On the drawings of 2026-11-06 the originals had none of their flag
   around them and the paint-overs 57 to 100%.
 - **A graffiti seen again is one graffiti** (`Patrol.Note`): the same player, flag and kind on some of the same tiles
-  of the same board keeps its first flagging and takes its latest tiles, link and sighting. The patrol reads the painter's graffiti,
+  of the same board keeps its first flagging and takes its latest tiles, reading, link and sighting. The patrol reads the painter's graffiti,
   notes the sighting, and saves it. It is told once, after it is saved (the Warn line `graffiti flagged`, with the
   account, the flag, the tiles and the link), and listed every time. A save that fails ends the patrol; the next one
   sees the drawing again and tells it then.
@@ -60,7 +69,8 @@ internal/vandalsquad/internal/
 ## What it keeps
 
 **The graffiti, in postgres, for good** (`vandalsquad.graffiti`): its id, its board, its painter's account, its flag,
-its kind (the enum `graffiti_kind`), its tiles, when it was first flagged and last seen, and its link. **The board is
+its kind (the enum `graffiti_kind`: `swastika`, `text`), what a text says (`word`, and `confidence` from 0 to 1; a
+swastika's are `''` and 0, migration `20261130110051_graffiti_text`), its tiles, when it was first flagged and last seen, and its link. **The board is
 its name** (`board text`, `drawings.Board`), as planet's `GetLedger` names the board the world plays, whose takes alone it
 answers: a tile id is a place only on its board (see [Boards and eras](boards-and-eras.md)). It is not planet's row id,
 which this schema cannot reference, and the name is how a board crosses modules. A read whose pages name two boards
@@ -124,12 +134,90 @@ the ledger from 2026-11-16 15:00 to 2026-11-17 16:00 UTC, reads as one. Lowering
 read it too, but left 3 points over the scribble and none for a swastika whose every stroke is in pairs; counting
 every walk as short, not only those beside the path, let the scribble through at 80%.
 
+## What reads as a banned word
+
+**Every rule and number below was read off the writings players painted on prod's map**, never off made-up ones: the
+season since the switch to `earth-2`, from prod's ledger (2026-11-18 13:41 to 2026-11-30 10:10 UTC, 3.09 million
+rows, read in 64 slices), and the patrol replayed on it minute by minute: 468,384 readings of 97,359 different
+writings. Players paint letters one tile wide, five to fifteen tiles tall, on hexagons, and not always well: an O and a
+D, an I and a 1, an A and an R painted five tiles tall are told apart only so far. **So nothing decides a letter.**
+Each glyph has odds for every letter, and each word is read with the odds of its letters.
+
+- **A writing** (`writings.Of`): the drawings of one player's paint of one flag, the tiles it still holds, of 150 tiles
+  or fewer, joined when two of their tiles are 4 tiles apart or less, centre to centre (the letters of the words on
+  the map sit 1.6 to 3.1 apart), 12 to 1,500 tiles in all. A tile is as wide as the median step between two
+  neighbours of the writing: tiles are a sixth wider in the United States than the globe's mean.
+- **Lines and glyphs** (`layout`), as the globe shows them, north up: the pieces that touch are glyphs; two as high as
+  each other for half the shorter are on one line, and a piece under 3 tiles tall (a dot, an accent) joins the line it
+  is near; two as wide as each other for half the narrower are one glyph (an i and its dot). Top line first, left to
+  right.
+- **A blob is no letter** (`blob`): a glyph with over a fifth of its tiles having five or six neighbours in it is
+  conquest. 90% of the 162 letters read on the map had none, 98% at most a fifth; 85% of the writings that read as a
+  word they did not say had such a glyph.
+- **Each glyph is read** by the network (`letters.Reader`, below): its odds of each of A to Z and 0 to 9, a letter's
+  two cases one. **A glyph wide for its line** (0.8 of its height) reads whole, and cut upright in two and in three
+  where both sides read most surely: letters painted touching ("NIG / GER" of 2026-11-22, its E and R touching).
+- **A word** (`word.confidence`) is the geometric mean of its letters' odds, over the run of glyphs, in reading order
+  across the lines, and the way of reading each wide glyph, that write it most surely. A glyph counts as its letter or
+  a letter players write for it (I 1 L, O 0, E 3, A 4, S 5, G 6, T 7, B 8, Z 2); a letter may be written twice ("niggger"),
+  twice at most; none may be missing ("niger" is not "nigger"); spaces are not painted ("SIEGHEIL").
+- **Flagged from 0.3** (`MinConfidence`), and only when it shows (`drawings.Visible`), as a swastika.
+- **The words** are `writings.DefaultWords`: player's banned names (see [Player](player.md)), since a writing, like a
+  name, has no conversation around it, and "nigga", which the chat keeps but a clip may not show (the owner's call,
+  2026-11-30). `vandalSquad.bannedWords` adds to them.
+
+**Measured, on 2026-11-30**, on the 97,359 writings of the season: five slurs, read 0.32 to 0.99, and four writings
+that say no word, read 0.30 to 0.39, scraps of conquest read as "1488", "hitler" or "nigga": a false flagging every
+three days.
+`writings/testdata/writings.json` holds the five, and 85 writings that say none (the 60 the reading came closest to
+reading as a word, and 25 clear texts of the season, "FREEDOM", "GARIBALDI", "SUNSET SHIMMER"…); the tests read each.
+
+| Writing | Painted | Read |
+| --- | --- | --- |
+| "NIG / GER" | 2026-11-22 15:22, São Tomé's flag on Saudi Arabia, reverted since | nigger 0.99 |
+| "NI / GGER" | 2026-11-20 20:39, France's flag on Russia, the same player | nigger 0.39 |
+| "NIGGA" | 2026-11-22 15:16, São Tomé's flag on Russia, the same player | nigga 0.98 |
+| "NIGGA" | 2026-11-23 20:42, Poland's flag on the United States | nigga 0.86 |
+| "NIGGA" | 2026-11-24 00:55, Ireland's flag on the United States, stood five days | nigga 0.32 |
+
+**Missed**: the "NIGGA" reported in Madagascar on 2026-11-27 (17:32 to 18:10 UTC) was never whole on the map, in any
+flag. 21 of its tiles held shields, so its painter's one click on each only struck a shield and changed nothing (most
+of the N's slant, part of the second G); one Polish player painted the 39 tiles that did change over, 18:05 to 18:10.
+Those 39 read as "IIRG" (0.05 as "nigga"). "Fuck you Raph",
+reported on 2026-11-28 in the Democratic Republic of the Congo, is in two flags ("FUC" and "RAPH") and says no banned
+word.
+
+### The letter network
+
+`letters`: two convolutions of 3 by 3, each pooled by 2, then two dense layers, 115,326 weights (`model.bin`, 450 KB,
+embedded; a model that does not load stops the boot). A glyph is drawn as soft dots, scaled to fill 16 of 20 pixels,
+its shape kept (`pictureOf`). Reading one costs about 0.3 ms; a writing about 20 ms.
+
+**It is taught by `make letters`** (`cmd/letters`, about ten minutes on 12 cores, seeded: the same fonts teach the same
+network), on letters drawn afresh each of 10 passes of 186,000: the Go fonts and 19 Google fonts fetched once into
+`$TMPDIR` at a fixed commit (pixel fonts for the letters painted five or six tiles tall, hands and markers for the
+rest), each letter thinned to its middle line one tile wide or drawn 5 to 9 pixels tall, sized 4.5 to 14 tiles,
+slanted, shaken, painted on a hex grid turned at random one tile per step of its strokes, a tile missed now and then
+(`handwriting`); and three times in ten a letter players painted, turned and stretched a little.
+
+`letters/testdata/letters.json` holds 183 letters of 40 writings of the season, read by a person: 114 taught, and 69 of
+13 writings held out of the lessons (the slurs of 2026-11-22 and 2026-11-24 among them). **Measured, on 2026-11-30**:
+it reads 62 of the 69 it never saw (an N as an H, a W as a U, an A five tiles tall as an N), and the 114 it was taught.
+Taught on the fonts alone it read 61; on Go's fonts alone, in the trials before, 43 of 65, and on the Mac's 52: the
+Google fonts are what teach it players' letters. **A letter read by a person goes in the file, `held` or not**, and
+`make letters` teaches it.
+
 ## What it does not do yet
 
 - **No revert, no ban, no push.** The list and the log are all. Acting alone (planet's revert, the antibot's ban, a
   push to the operator) is a policy change of [Chat moderation](../../../docs/moderation.md)'s, where every ban and
   revert is the operator's, and its own step.
-- **No text.** "HEIL HITLER" is letters; reading them needs a model, which the squad does not call.
+- **A word several players or flags painted, or painted over more than the window**, is read in part or not at all;
+  one painted partly over shields was never on the map whole (Madagascar, 2026-11-27).
+- **A word painted over in another flag**: players who paint over a word in their own flag on nobody's ground leave
+  its shape, which reads as the word under their names ("NIGGA" of 2026-11-23, in Poland's colours, may be one).
+- **Letters four tiles tall or less, turned past about 15 degrees, written top to bottom, mirrored, or of another
+  alphabet.**
 - **No swastika in strokes two tiles wide or more**: none was ever painted, so none is in the samples.
 - **Nothing painted during an arena battle**: the ledger's read leaves out what was played on an arena's map.
 - **A drawing painted over more than the window, or by several players, is seen in part or not at all.**
@@ -138,8 +226,8 @@ every walk as short, not only those beside the path, let the scribble through at
 
 `vandalSquad` (see [Configuration](configuration.md)): `enabled`, `database` (schema `vandalsquad`, one connection in
 production), `redis` (planet's, for `PlayerForgotten`), `gameUrl` (the page a link opens,
-`https://clickplanet.lol/play`), `window` (1h, at most the 72h the ledger reads at once) and `interval` (1m, at most
-the window). It asks planet over the internal listener. Off, it is never built, and `vandalsquad.v1.AdminService`
+`https://clickplanet.lol/play`), `window` (1h, at most the 72h the ledger reads at once), `interval` (1m, at most
+the window) and `bannedWords` (none: the words a writing is flagged for beside `writings.DefaultWords`). It asks planet over the internal listener. Off, it is never built, and `vandalsquad.v1.AdminService`
 404s.
 
 `vandalsquad.v1.AdminService/ListGraffiti` is on the admin listener, so the connector offers it as

@@ -98,3 +98,24 @@ func (s *testSuite) TestTheListStopsAtTheNewestFiveHundred() {
 	require.Len(t, listed.GetGraffiti(), graffiti_query.Listed)
 	assert.Equal(t, at.Add(501*time.Minute), listed.GetGraffiti()[0].GetFlaggedAt().AsTime())
 }
+
+func (s *testSuite) TestATextIsListedWithItsWordAndHowSureItsReadingIs() {
+	t, db := s.T(), s.db
+	text, err := graffiti.Snapshot{
+		ID: graffiti.ID{15: 3}, Board: "earth-2", Account: cpsession.AccountID(uuid.MustParse(ana)), Flag: "ie",
+		Kind: graffiti.Text, Reading: graffiti.Reading{Word: "nigger", Confidence: 0.46}, Tiles: []drawings.TileID{7, 8},
+		FlaggedAt: at, SeenAt: at, Link: link,
+	}.Restore()
+	require.NoError(t, err)
+	require.NoError(t, postgres_graffiti_store.New(db).Save(t.Context(), text))
+
+	listed, err := graffiti_query.NewPostgresQuery(db).Graffiti(t.Context())
+
+	require.NoError(t, err)
+	want := &vandalsquadv1.ListGraffitiResponse{Graffiti: []*vandalsquadv1.Graffiti{{
+		Board: "earth-2", AccountId: ana, CountryId: "ie", Kind: vandalsquadv1.GraffitiKind_GRAFFITI_KIND_TEXT,
+		TileIds: []uint32{7, 8}, FlaggedAt: timestamppb.New(at), SeenAt: timestamppb.New(at), Link: link,
+		Reading: &vandalsquadv1.TextReading{Word: "nigger", Confidence: 0.46},
+	}}}
+	assert.True(t, proto.Equal(want, listed), "got %v", listed)
+}

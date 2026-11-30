@@ -12,10 +12,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/drawings"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/graffiti"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/paint"
-	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/swastikas"
 )
 
-// A painting smaller than the smallest swastika players drew is no drawing worth reading.
+// A painting smaller than the smallest swastika players drew, or a word of four letters, is no drawing worth reading.
 const leastTiles = 12
 
 type Planet interface {
@@ -50,8 +49,8 @@ type UseCase struct {
 	patrol   graffiti.Patrol
 }
 
-// One look at what each player painted lately: the tiles it still holds, split into drawings, each read, and each
-// swastika that shows on the map flagged.
+// One look at what each player painted lately: the tiles it still holds, read as drawings and writings, and each
+// swastika and banned word that shows on the map flagged.
 func (u *UseCase) Execute(ctx context.Context) error {
 	now := u.clock.Now()
 	board, takes, err := u.planet.Takes(ctx, u.patrol.Since(now), now)
@@ -88,13 +87,9 @@ func (u *UseCase) Execute(ctx context.Context) error {
 	var sightings []graffiti.Sighting
 	var rims []drawings.TileID
 	for _, painting := range paintings {
-		for _, drawing := range drawings.Split(painting.Held(onMap)) {
-			if _, ok := swastikas.ReadingOf(drawing, scale); ok {
-				sightings = append(sightings, graffiti.Sighting{
-					Board: board, Account: painting.Account, Flag: painting.Flag, Kind: graffiti.Swastika, Drawing: drawing, At: now,
-				})
-				rims = append(rims, drawing.Rim()...)
-			}
+		for _, seen := range u.patrol.SightingsOf(board, painting.Account, painting.Flag, painting.Held(onMap), scale, now) {
+			sightings = append(sightings, seen)
+			rims = append(rims, seen.Drawing.Rim()...)
 		}
 	}
 	if len(sightings) == 0 {

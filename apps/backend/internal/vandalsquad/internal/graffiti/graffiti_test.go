@@ -13,6 +13,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/drawings"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/graffiti"
+	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/writings"
 )
 
 var (
@@ -36,7 +37,7 @@ func sighting(account cpsession.AccountID, flag string, seen time.Time, tiles ..
 }
 
 func patrol() graffiti.Patrol {
-	return graffiti.NewPatrol(time.Hour, "https://clickplanet.lol/play", &graffiti.SequentialIDs{})
+	return graffiti.NewPatrol(time.Hour, "https://clickplanet.lol/play", &graffiti.SequentialIDs{}, writings.DefaultReader())
 }
 
 const link = "https://clickplanet.lol/play?lat=-4.00&lon=22.00&zoom=20.0"
@@ -89,6 +90,10 @@ func TestASnapshotMissingAPartDoesNotRestore(t *testing.T) {
 	}
 	_, err := valid.Restore()
 	require.NoError(t, err, "a graffiti whose painter was forgotten restores")
+	text := valid
+	text.Kind, text.Reading = graffiti.Text, graffiti.Reading{Word: "nigger", Confidence: 0.5}
+	_, err = text.Restore()
+	require.NoError(t, err, "a text restores with its reading")
 
 	for name, change := range map[string]func(*graffiti.Snapshot){
 		"no id":       func(s *graffiti.Snapshot) { s.ID = graffiti.ID{} },
@@ -99,6 +104,16 @@ func TestASnapshotMissingAPartDoesNotRestore(t *testing.T) {
 		"never":       func(s *graffiti.Snapshot) { s.FlaggedAt = time.Time{} },
 		"seen before": func(s *graffiti.Snapshot) { s.SeenAt = at.Add(-time.Minute) },
 		"no link":     func(s *graffiti.Snapshot) { s.Link = "" },
+		"a word":      func(s *graffiti.Snapshot) { s.Reading = graffiti.Reading{Word: "nigger", Confidence: 0.5} },
+		"no word": func(s *graffiti.Snapshot) {
+			s.Kind, s.Reading = graffiti.Text, graffiti.Reading{Confidence: 0.5}
+		},
+		"never sure": func(s *graffiti.Snapshot) {
+			s.Kind, s.Reading = graffiti.Text, graffiti.Reading{Word: "nigger"}
+		},
+		"surer than sure": func(s *graffiti.Snapshot) {
+			s.Kind, s.Reading = graffiti.Text, graffiti.Reading{Word: "nigger", Confidence: 1.5}
+		},
 	} {
 		broken := valid
 		change(&broken)

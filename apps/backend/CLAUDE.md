@@ -10,8 +10,8 @@ and says what is in it. Read the doc before you change its area.
 
 - [Commands](docs/commands.md) — `make test` (Docker for the postgres and Redis tests), `-race`, `make deadcode`,
   `make lint`, `make tidy`, `make check-format`, `go run ./cmd/api`, `make proto`, the vendoring targets (`quiz`, `flags`,
-  `map`, `moderation`, `vpn-lists`, `disposable-domains`, `historic-scripts`, `zernio`), `make dBuild`,
-  `cmd/clips`, `cmd/teasers` and `cmd/translations`.
+  `map`, `moderation`, `vpn-lists`, `disposable-domains`, `historic-scripts`, `zernio`), `make letters` (`cmd/letters`,
+  the vandal squad's letter network), `make dBuild`, `cmd/clips`, `cmd/teasers` and `cmd/translations`.
 - [Configuration](docs/configuration.md) — `cpconfigs` loads YAML and environment with koanf; the full schema.
 - [Testing](docs/testing.md) — testify; which suites need Docker (postgres, S3, Redis); `e2e/` holds smoke tests
   only, rules go in lower tests; the `testing` tag.
@@ -285,8 +285,11 @@ and says what is in it. Read the doc before you change its area.
   names every member; the staff's private channel, told of each flag that waits on a person; off by default.
 - [The vandal squad](docs/vandalsquad.md) — what players paint on the map: each player's takes of the last hour, read
   in planet's ledger once a minute, the tiles it still holds split into drawings, each read as a swastika by rules taken
-  from real ones (and the samples they are tested on), only one that shows on another flag's ground flagged, at Warn
-  and in `ListGraffiti`, kept in postgres; no revert, ban or push yet.
+  from real ones (and the samples they are tested on), and joined into writings, each read letter by letter as odds of
+  every letter by a small network (`letters`, taught by `make letters` on fonts and on letters players painted) and
+  held against the banned words with look-alikes, letters touching and blobs, measured on the season's real writings;
+  only one that shows on another flag's ground flagged, at Warn and in `ListGraffiti`, kept in postgres; no revert, ban
+  or push yet.
 - [Clip videos](docs/clip-videos.md) — the videos the operator posts by hand: uploaded and downloaded on the backoffice,
   the files in the bucket under `clips/videos/`, a row each in `clips.videos`.
 - [The players a clip names](docs/clip-appearances.md) — a run's cast, numbers and names and never an account; who

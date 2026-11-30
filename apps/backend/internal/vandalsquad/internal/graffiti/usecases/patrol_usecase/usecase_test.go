@@ -18,6 +18,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/graffiti/inmemory_graffiti_storage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/graffiti/usecases/patrol_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/paint"
+	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/writings"
 )
 
 type clock struct{ now time.Time }
@@ -127,7 +128,7 @@ func newSquad() squad {
 		told:   &reporter{},
 	}
 	s.patrol = patrol_usecase.New(s.planet, s.kept, s.told, s.clock,
-		graffiti.NewPatrol(time.Hour, "https://clickplanet.lol/play", &graffiti.SequentialIDs{}))
+		graffiti.NewPatrol(time.Hour, "https://clickplanet.lol/play", &graffiti.SequentialIDs{}, writings.DefaultReader()))
 	return s
 }
 
@@ -240,4 +241,67 @@ func TestAGraffitiNotKeptIsNotToldAndTheNextPatrolTellsIt(t *testing.T) {
 	s.kept.FailWith(nil)
 	require.NoError(t, s.patrol.Execute(t.Context()))
 	assert.Len(t, s.told.told, 1)
+}
+
+// "NIG / GER", painted with São Tomé's flag on Saudi Arabia's ground on 2026-11-22: the reader's real samples.
+func slur(t *testing.T) []drawings.Tile {
+	t.Helper()
+	raw, err := os.ReadFile("../../../writings/testdata/writings.json")
+	require.NoError(t, err)
+	var file struct {
+		Words []struct {
+			Name       string       `json:"name"`
+			IDs        []uint32     `json:"ids"`
+			Points     [][3]float64 `json:"points"`
+			Neighbours [][]uint32   `json:"neighbours"`
+		} `json:"words"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &file))
+	for _, w := range file.Words {
+		if w.Name != "nov22-sa-nigger" {
+			continue
+		}
+		tiles := make([]drawings.Tile, len(w.IDs))
+		for i, id := range w.IDs {
+			links := []drawings.TileID{drawings.TileID(id + rimOffset)}
+			for _, neighbour := range w.Neighbours[i] {
+				links = append(links, drawings.TileID(neighbour))
+			}
+			tiles[i] = drawings.Tile{
+				ID: drawings.TileID(id), Neighbours: links,
+				Point: drawings.Point{X: w.Points[i][0], Y: w.Points[i][1], Z: w.Points[i][2]},
+			}
+		}
+		return tiles
+	}
+	require.Fail(t, "no nov22-sa-nigger in the samples")
+	return nil
+}
+
+func TestABannedWordPaintedOnAnotherFlagsGroundIsFlaggedWithItsReading(t *testing.T) {
+	word := slur(t)
+	s := newSquad()
+	s.took(foe, "st", word)
+	s.planet.paint(word, "st", foe, "sa")
+
+	require.NoError(t, s.patrol.Execute(t.Context()))
+
+	require.Len(t, s.told.told, 1)
+	flagged := s.told.told[0]
+	assert.Equal(t, foe, flagged.Account)
+	assert.Equal(t, graffiti.Text, flagged.Kind)
+	assert.Equal(t, "nigger", flagged.Reading.Word)
+	assert.GreaterOrEqual(t, flagged.Reading.Confidence, writings.MinConfidence)
+	assert.Len(t, flagged.Tiles, len(word))
+}
+
+func TestABannedWordPaintedOverOnItsOwnFlagsGroundIsNotFlagged(t *testing.T) {
+	word := slur(t)
+	s := newSquad()
+	s.took(cz, "cz", word)
+	s.planet.paint(word, "cz", cz, "cz")
+
+	require.NoError(t, s.patrol.Execute(t.Context()))
+
+	assert.Empty(t, s.told.told)
 }

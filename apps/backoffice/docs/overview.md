@@ -11,7 +11,7 @@ burger menu (see [The menu](menu.md)), by group:
   videos (see [A note's photos and videos](note-media.md)).
 - **Moderation**: Reports, which the operator acts on and closes (see [Acting on a report](reports.md)),
   Players, who played and every tool on one player (see [The player page](player-page.md)), Graffiti, the
-  swastikas the vandal squad flagged, drawn, with their painter's ban and revert (see [Graffiti](graffiti.md)), and
+  swastikas and banned words the vandal squad flagged, drawn, with their painter's ban and revert (see [Graffiti](graffiti.md)), and
   Flag submissions, the flags players submit, approved or rejected, then opened once paid for (see
   [Flag submissions](flag-submissions.md)).
 - **Map**: Download a replay (see [The map tools](map-tools.md)).

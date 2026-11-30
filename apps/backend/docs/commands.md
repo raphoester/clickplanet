@@ -49,6 +49,10 @@ make map
 go run ./cmd/translations plan -work <folder> [-languages fr,de] [-batch 400]
 go run ./cmd/translations apply -work <folder>
 
+# Train the network the vandal squad reads painted letters with, then commit internal/vandalsquad/internal/letters/model.bin.
+# Fetches the Google fonts it teaches on into $TMPDIR once; about ten minutes on 12 cores (see docs/vandalsquad.md)
+make letters
+
 # Refresh the vendored VPN/datacenter ranges from upstream, then commit them
 make vpn-lists
 
