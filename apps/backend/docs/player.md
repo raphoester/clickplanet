@@ -1,6 +1,6 @@
 # Player (`internal/player/`)
 
-**Who an account is to the other players: the name it chose or its guest code, its color, whether it is an admin of the game, and who is playing now; an account asked deleted, hidden from the others until it is purged or comes back; the names an operator gave it; and the names its player left, the last few on its card.** It makes no account and mints nothing. Always on: the chat asks it who posts. Its only upstream is `auth`, and it tells the other modules what they need of an account in its own words (below), so none of them needs to hear auth.
+**Who an account is to the other players: the name it chose or its guest code, its color, whether it is an admin of the game, and who is playing now; an account asked deleted, hidden from the others until it is purged or comes back; the names an operator gave it; the names its player left, the last few on its card; and the language a signed-in account reads the game in, for the other modules.** It makes no account and mints nothing. Always on: the chat asks it who posts. Its only upstream is `auth`, and it tells the other modules what they need of an account in its own words (below), so none of them needs to hear auth.
 
 **What an account did and earned is [Progression](progression.md)**: the stats, the streaks, the titles and the title worn, the takes by country, the badges and the season finales fought were player's until 2026-11-04. They moved out because they made player hear the whole game, while the whole game asks player who a player is: see [Why a module of its own](progression.md#why-a-module-of-its-own).
 
@@ -36,6 +36,12 @@ internal/player/internal/
     inmemory_past_name_store/       the same port in a slice, and Kept for a test, behind the testing tag
     usecases/keep_past_name_usecase/  — on player.v1.NameLeft: the name kept, unless the account was forgotten since
     usecases/forget_past_names_usecase/  — on player's own player.v1.PlayerForgotten: the account's past names deleted
+  languages/                        Tag (Tags), Language (LanguageOf, Told, TakeSnapshot), Snapshot (Restore): the language a
+                                    signed-in account reads, as its page tells it; the Store port and its contract suite
+    postgres_language_store/        the Store over player.languages, under an advisory lock per account
+    inmemory_language_store/        the same port in a map, and Kept for a test, behind the testing tag
+    usecases/set_language_usecase/  — player.v1.PlayerService/SetLanguage: a pick replaces any, the browser's only the browser's
+    usecases/forget_language_usecase/  — on player's own player.v1.PlayerForgotten
   departures/                       Departure (Decided), Decision (Leaves, Returns, TakeSnapshot): an account its player
                                     asked to delete, hidden from the others; the Store port and its contract suite
     postgres_departure_store/       the Store over player.departures, under an advisory lock per account
@@ -46,7 +52,7 @@ internal/player/internal/
     inmemory_visit_storage/         the last visit of each account, capped, keyed, pruned every 5s (a Runner), and each change to its subscribers
     usecases/announce_usecase/  listen_for_events_usecase/  move_visit_usecase/  forget_visit_usecase/
   playerv1controller/               PlayerService, InternalService and AdminService (bags), the session interceptor
-    get_profile_handler/  set_name_handler/  set_color_handler/  introduce_player_handler/  get_player_handler/
+    get_profile_handler/  set_name_handler/  set_color_handler/  set_language_handler/  introduce_player_handler/  get_player_handler/
     get_players_handler/  get_nameplates_handler/  get_accounts_handler/  announce_handler/  leave_handler/  get_roster_handler/  listen_for_events_handler/
     get_player_by_name_handler/       its holder_query: PostgresQuery, the player that holds a folded name
     admin_get_player_handler/  search_players_handler/  rename_player_handler/  list_renames_handler/   AdminService's
@@ -54,6 +60,7 @@ internal/player/internal/
       admin_get_player_handler/admin_player_query/   PostgresQuery: who one account is, a guest's too
       search_players_handler/matches_query/   PostgresQuery: the accounts a part of a name finds, straight from SQL
       list_renames_handler/renames_query/   PostgresQuery: the operator's renames, newest first, one account's or everybody's
+    get_languages_handler/languages_query/   PostgresQuery: InternalService's GetLanguages
     get_profile_handler/profile_query/  get_player_handler/player_query/  get_players_handler/players_query/
                                     PostgresQuery: the response straight from SQL
     get_roster_handler/roster_query/    MemoryQuery: the roster, from its Lines port
@@ -71,7 +78,7 @@ internal/player/internal/
 ```
 
 - **The caller is the account in the click token.** Every call of `PlayerService` but `GetPlayer`, `GetNameplates`, `GetPlayerByName` and `ListenForEvents` sits behind `cpconnect.NewSessionInterceptor`, always enforcing, with the process's one verifier (`props.Sessions`), on the key `auth` hands over the internal listener, as every module does. No token, a bad one, or a token with no account is `Unauthenticated`. `player_session_checks{verdict}` counts the verdicts.
-- **`GetProfile`** answers the account id and its name, empty when none was chosen, when the name may change again, and its color. The caller's own titles and takes by country are progression's `GetTitles` and `GetTakesByCountry`.
+- **`GetProfile`** answers the account id and its name, empty when none was chosen, when the name may change again, its color, and the language it keeps ([The language an account reads](#the-language-an-account-reads)). The caller's own titles and takes by country are progression's `GetTitles` and `GetTakesByCountry`.
 - **`SetName` chooses a username.** `players.NameOf` is the rule. It puts the name in **NFC** and cuts the spaces (U+0020) at its ends — the same text, as it shows — and changes nothing else. Then:
   - **3 to 15 characters, counted in code points after NFC**, as postgres' `char_length` counts, so both agree. A letter with a combining mark NFC cannot compose counts two.
   - **Each is a letter of any script (`\p{L}`), a combining mark (`Mn`, `Mc`) right after a letter or a mark, at most 3 in a row, a decimal digit (`Nd`), `_` or a space.** Never two spaces in a row. So emojis, punctuation, symbols, controls, enclosing marks, and every other space (NBSP, ideographic) are refused. **Invisible characters are refused by name**, since some are letters or marks: Hangul fillers (U+3164, U+115F…, `Other_Default_Ignorable_Code_Point`) and variation selectors; zero-width, bidi and soft hyphen are format characters, refused as not letters. **A letter of a historic script is refused** (`cpscripts.Historic`, see [Shared](shared.md)): cuneiform, hieroglyphs, runes and the like, which players used in names and chat spam (Nov 2026).
@@ -282,6 +289,45 @@ changed its name to pass for another, or a rival back under a new one.
 - **Public, and not audited**: anybody who opens a card reads them, and the daily audit reads only the names held now.
   A bad name its player held for its 7 days and left itself shows until the account goes: nothing takes a past name off
   yet (see [Chat moderation](../../../docs/moderation.md#not-built-yet)).
+
+## The language an account reads
+
+**Player keeps the language each signed-in account reads the game in**, as its page tells it (`languages`,
+`player.languages`, migration `20261130161834_languages`), so a module can write to the account away from the page in
+that language: the promo module's emails first. Until 2026-11-30 only the browser knew it. Nothing reads it yet.
+
+- **Why player.** It is per account, and player already tells the other modules what they need of an account
+  (`GetAccounts`, `GetEmail`), so none asks auth. It is not shown to the other players, and nothing else in player
+  reads it: a concept of its own beside `players`, with its own store, table and forget.
+- **What is kept**: the page's tag (`en`, `fr`, `de`, `tr`, `pt-BR`, `pl`, `id`, `es`, `cs`, `ru`, `bg`, `sv`, `hu`,
+  `ar`, `hi`, `vi`, `ms`, `zh-Hans`, `ja`), `picked`, and when it was told. **The tag is the page's own code**, the
+  one its catalogue files are named by and `Accept-Language` sends, so a reader picks its words by it with no table.
+  `languages.Tags` is the list, in the page's order; another tag is `InvalidArgument` (`ErrUnknownLanguage`). The
+  column is the enum `language_tag`, and `TestTheTableKeepsExactlyThePagesLanguages` pins it to the list. A language
+  added to the page needs its tag in `languages.Tags` and an `ALTER TYPE language_tag ADD VALUE` migration; until
+  then the server refuses it, and the account keeps the one it had.
+- **A signed-in account only.** A guest has no address: nothing can be written to it away from the page, and on the
+  page `Accept-Language` already says its language on every call. So a guest's page sends nothing and costs no call
+  and no row. The rule is the session token's `linked` claim (`languages.LanguageOf`), as the shop's and the flags'
+  are: no call to auth. A guest is `PermissionDenied` (`ErrGuest`). An account with no username keeps one too.
+- **A pick and the browser's are told apart** (`picked`): the player picked it in the settings, or the page took the
+  browser's. **The browser's never replaces a pick** (`Language.Told`): a phone with no pick must not undo the pick
+  made on a computer. A pick replaces any language, the browser's the browser's. `Store.Change` reads, decides and
+  writes under an advisory lock per account, as the departures do, so two pages at once cannot undo a pick either.
+- **`PlayerService/SetLanguage(language)`** keeps it and answers what the account keeps now: the pick when it told
+  the browser's over one. It takes the identity token (`Identified`): it writes only the caller's own state, so a
+  resumed session sends it with no Turnstile check.
+- **`GetProfile` answers it** (`GetProfileResponse.language`, unset when none): the page reads the profile at each
+  load of a signed-in account already, so it tells the server only when the two differ (see the frontend's
+  [Translation](../../frontend/docs/i18n.md#the-servers-copy)).
+- **`InternalService/GetLanguages(account_ids)`** is how another module reads it (`languages_query`): each account
+  that keeps one, once, in the order asked, as an `AccountLanguage` with its tag and `picked`. An account that keeps
+  none is left out: write to it in English. An id that is not an account is `InvalidArgument`. `NO_SIDE_EFFECTS`.
+  A call of its own: `GetPlayers`' `Player` is what anybody may know of a player (the public card answers it too),
+  and `GetAccounts` is what auth says of an account, asked on every title award.
+- **Forgotten with the account**, after the forget, on player's own `PlayerForgotten`
+  (`player-languages-forgotten`, `forget_language_usecase`), as the past names are. A token lives an hour, and auth
+  forgets an account 30 days after its player asked: no page of it is left to tell one after the forget.
 
 ## What player tells the others
 

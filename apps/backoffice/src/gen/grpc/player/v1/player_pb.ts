@@ -101,6 +101,13 @@ export class GetProfileResponse extends Message<GetProfileResponse> {
    */
   color = NameColor.UNSPECIFIED;
 
+  /**
+   * Unset: the account keeps none.
+   *
+   * @generated from field: player.v1.Language language = 3;
+   */
+  language?: Language;
+
   constructor(data?: PartialMessage<GetProfileResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -111,6 +118,7 @@ export class GetProfileResponse extends Message<GetProfileResponse> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "profile", kind: "message", T: Profile },
     { no: 2, name: "color", kind: "enum", T: proto3.getEnumType(NameColor) },
+    { no: 3, name: "language", kind: "message", T: Language },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetProfileResponse {
@@ -312,6 +320,131 @@ export class SetColorResponse extends Message<SetColorResponse> {
 
   static equals(a: SetColorResponse | PlainMessage<SetColorResponse> | undefined, b: SetColorResponse | PlainMessage<SetColorResponse> | undefined): boolean {
     return proto3.util.equals(SetColorResponse, a, b);
+  }
+}
+
+/**
+ * The language an account reads the game in.
+ *
+ * @generated from message player.v1.Language
+ */
+export class Language extends Message<Language> {
+  /**
+   * One of the page's 19: en, fr, de, tr, pt-BR, pl, id, es, cs, ru, bg, sv, hu, ar, hi, vi, ms, zh-Hans, ja.
+   *
+   * @generated from field: string tag = 1;
+   */
+  tag = "";
+
+  /**
+   * The player picked it in the settings; false: the page took the browser's.
+   *
+   * @generated from field: bool picked = 2;
+   */
+  picked = false;
+
+  constructor(data?: PartialMessage<Language>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.Language";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tag", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "picked", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Language {
+    return new Language().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Language {
+    return new Language().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Language {
+    return new Language().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Language | PlainMessage<Language> | undefined, b: Language | PlainMessage<Language> | undefined): boolean {
+    return proto3.util.equals(Language, a, b);
+  }
+}
+
+/**
+ * @generated from message player.v1.SetLanguageRequest
+ */
+export class SetLanguageRequest extends Message<SetLanguageRequest> {
+  /**
+   * @generated from field: player.v1.Language language = 1;
+   */
+  language?: Language;
+
+  constructor(data?: PartialMessage<SetLanguageRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.SetLanguageRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "language", kind: "message", T: Language },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SetLanguageRequest {
+    return new SetLanguageRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SetLanguageRequest {
+    return new SetLanguageRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SetLanguageRequest {
+    return new SetLanguageRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SetLanguageRequest | PlainMessage<SetLanguageRequest> | undefined, b: SetLanguageRequest | PlainMessage<SetLanguageRequest> | undefined): boolean {
+    return proto3.util.equals(SetLanguageRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message player.v1.SetLanguageResponse
+ */
+export class SetLanguageResponse extends Message<SetLanguageResponse> {
+  /**
+   * What the account keeps now.
+   *
+   * @generated from field: player.v1.Language language = 1;
+   */
+  language?: Language;
+
+  constructor(data?: PartialMessage<SetLanguageResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.SetLanguageResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "language", kind: "message", T: Language },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SetLanguageResponse {
+    return new SetLanguageResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SetLanguageResponse {
+    return new SetLanguageResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SetLanguageResponse {
+    return new SetLanguageResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SetLanguageResponse | PlainMessage<SetLanguageResponse> | undefined, b: SetLanguageResponse | PlainMessage<SetLanguageResponse> | undefined): boolean {
+    return proto3.util.equals(SetLanguageResponse, a, b);
   }
 }
 

@@ -87,6 +87,7 @@ func TestTheProceduresThatActForTheCallerNeedAClickToken(t *testing.T) {
 func TestTheReadsOfTheCallerTakeTheIdentityTokenOfAResumedSession(t *testing.T) {
 	for _, procedure := range []string{
 		playerv1connect.PlayerServiceGetProfileProcedure,
+		playerv1connect.PlayerServiceSetLanguageProcedure,
 		playerv1connect.PlayerServiceLeaveProcedure,
 	} {
 		account, ran, err := run(t, procedure, "an-identity-token")

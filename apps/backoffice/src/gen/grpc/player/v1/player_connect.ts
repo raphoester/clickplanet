@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AnnounceRequest, AnnounceResponse, GetNameplatesRequest, GetNameplatesResponse, GetPlayerByNameRequest, GetPlayerByNameResponse, GetPlayerRequest, GetPlayerResponse, GetProfileRequest, GetProfileResponse, LeaveRequest, LeaveResponse, ListenForEventsRequest, PlayerEvent, SetColorRequest, SetColorResponse, SetNameRequest, SetNameResponse } from "./player_pb.js";
+import { AnnounceRequest, AnnounceResponse, GetNameplatesRequest, GetNameplatesResponse, GetPlayerByNameRequest, GetPlayerByNameResponse, GetPlayerRequest, GetPlayerResponse, GetProfileRequest, GetProfileResponse, LeaveRequest, LeaveResponse, ListenForEventsRequest, PlayerEvent, SetColorRequest, SetColorResponse, SetLanguageRequest, SetLanguageResponse, SetNameRequest, SetNameResponse } from "./player_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -37,6 +37,18 @@ export const PlayerService = {
       name: "SetColor",
       I: SetColorRequest,
       O: SetColorResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Keeps the language the page speaks, for what the server writes to the account away from the page. A signed-in
+     * account only: PermissionDenied for a guest. A language the browser chose never replaces one the player picked.
+     *
+     * @generated from rpc player.v1.PlayerService.SetLanguage
+     */
+    setLanguage: {
+      name: "SetLanguage",
+      I: SetLanguageRequest,
+      O: SetLanguageResponse,
       kind: MethodKind.Unary,
     },
     /**
