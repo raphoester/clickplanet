@@ -24,6 +24,8 @@ export type Submission = {
     rejectedByJudge?: boolean
     // Its player asked a person to look again: it waits for the operator, and is not changed.
     appealed?: boolean
+    // The code of the recording its flag takes as its anthem when it opens.
+    anthem?: string
 }
 
 // The server's: flags.v1.SubmitFlagRequest and CreateSubmissionUploadRequest.
@@ -114,11 +116,6 @@ export function dismissable(row: FlagRow, catalog: FlagCatalog): boolean {
     if (row.kind === "held") return catalog.soldOf(row.held.code)?.removed === true
     const {state, paid} = row.submission
     return state === "rejected" || (state === "approved" && !paid)
-}
-
-// One submission waits at a time: a new flag takes the place of one that waits unpaid. A paid one is not replaced.
-export function replacedByNewOf(submissions: readonly Submission[]): Submission | undefined {
-    return submissions.find((submission) => changeable(submission))
 }
 
 // Its player may change it while it waits and is not paid, never once paid, appealed or decided.

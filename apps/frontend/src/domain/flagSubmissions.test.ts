@@ -10,7 +10,6 @@ import {
     pictureShapeRefusal,
     pinAt,
     pointOfPin,
-    replacedByNewOf,
     shownOf,
     Submission,
     untold,
@@ -80,19 +79,12 @@ describe("pointOfPin", () => {
 })
 
 describe("the account's submissions", () => {
-    it("give a new flag the place of the one that waits unpaid, never of one paid or decided", () => {
-        expect(replacedByNewOf([submission("b"), submission("a", {state: "rejected"})])?.id).toBe("b")
-        expect(replacedByNewOf([submission("b", {paid: true})])).toBeUndefined()
-        expect(replacedByNewOf([submission("b", {state: "approved"}), submission("a", {state: "rejected"})])).toBeUndefined()
-    })
-
     it("change while it waits and is not paid, never once paid or decided", () => {
         expect(changeable(submission("a"))).toBe(true)
         expect(changeable(submission("a", {paid: true}))).toBe(false)
         expect(changeable(submission("a", {state: "approved"}))).toBe(false)
         expect(changeable(submission("a", {state: "rejected"}))).toBe(false)
         expect(changeable(submission("a", {appealed: true})), "a person looks at it again").toBe(false)
-        expect(replacedByNewOf([submission("b", {appealed: true})])).toBeUndefined()
     })
 
     it("ask a person to look again at a rejection the judge made, never at the operator's", () => {

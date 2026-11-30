@@ -19,7 +19,7 @@ var server cppgtest.Server
 
 func TestMain(m *testing.M) { server.Run(m) }
 
-func TestEachRevertChangesTheForgettingAndNothingElseDoes(t *testing.T) {
+func TestOnlyARevertThatForgetsMoreChangesTheForgetting(t *testing.T) {
 	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
 	store, query := postgres_ledger_store.New(db), forgetting.NewPostgresQuery(db)
 	forget := func(head ledger.Position, forgotten map[ledger.Caller]ledger.Position) forgetting.Forgetting {
@@ -38,11 +38,17 @@ func TestEachRevertChangesTheForgettingAndNothingElseDoes(t *testing.T) {
 	again := forget(0, map[ledger.Caller]ledger.Position{{Scope: "203.0.113.7"}: 10})
 	account := forget(0, map[ledger.Caller]ledger.Position{{Account: "0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"}: 10})
 	further := forget(0, map[ledger.Caller]ledger.Position{{Scope: "203.0.113.7"}: 12})
+	less := forget(0, map[ledger.Caller]ledger.Position{{Scope: "203.0.113.7"}: 11})
+	passed := forget(20, nil)
+	after := forget(20, map[ledger.Caller]ledger.Position{{Scope: "203.0.113.7"}: 25})
 
 	assert.NotEqual(t, none, scope)
 	assert.Equal(t, scope, again, "a revert that forgets nothing more")
 	assert.NotEqual(t, scope, account)
 	assert.NotEqual(t, account, further)
+	assert.Equal(t, further, less, "a mark below the one kept")
 	assert.NotContains(t, string(scope), "203.0.113.7")
-	assert.Equal(t, none, forget(20, nil), "the head past every revert")
+	assert.Equal(t, further, passed, "the head past every mark")
+	assert.NotEqual(t, passed, after, "a revert after the marks left")
+	assert.NotEqual(t, none, after)
 }

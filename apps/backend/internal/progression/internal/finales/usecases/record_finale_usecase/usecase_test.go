@@ -67,10 +67,16 @@ func setUp(t *testing.T) fixture {
 func (f fixture) record(t *testing.T, scoring stubScoring) error {
 	t.Helper()
 
+	return f.recordSeason(t, scoring, seasonEnd)
+}
+
+func (f fixture) recordSeason(t *testing.T, scoring stubScoring, in record_finale_usecase.In) error {
+	t.Helper()
+
 	award := award_titles_usecase.New(
 		f.stats, titles.NewCareers(f.accounts, f.fights), titles.NewBook(f.titles, titles.NewCatalog()), cptime.NewFixedClock(end),
 	)
-	return record_finale_usecase.New(scoring, f.fights, award).Execute(t.Context(), seasonEnd) //nolint:wrapcheck // the tests read the use case's error.
+	return record_finale_usecase.New(scoring, f.fights, award).Execute(t.Context(), in) //nolint:wrapcheck // the tests read the use case's error.
 }
 
 func (f fixture) held(t *testing.T, account accounts.AccountID) titles.IDs {
@@ -120,6 +126,23 @@ func TestEachSignedInFighterIsAwardedItsTitlesAndAGuestNone(t *testing.T) {
 	assert.Equal(t, titles.IDs{"season_0_battle_top_2", "season_0_veteran"}, f.held(t, bob))
 	assert.Equal(t, titles.IDs{"season_0_battle_top_3", "season_0_veteran"}, f.held(t, carol))
 	assert.Empty(t, f.held(t, guest), "first by tiles, but a guest earns nothing yet")
+}
+
+func TestALaterSeasonsFinaleGivesThatSeasonsTitlesBesideTheOnesHeld(t *testing.T) {
+	f := setUp(t)
+	require.NoError(t, f.record(t, finalNight))
+
+	require.NoError(t, f.recordSeason(t, finalNight, record_finale_usecase.In{
+		Season: 1, Book: "season-1", Finale: "season-1/finale",
+	}))
+
+	assert.Equal(t, titles.IDs{
+		"season_0_gold", "season_0_battle_top_3", "season_0_veteran",
+		"season_1_gold", "season_1_battle_top_3", "season_1_veteran",
+	}, f.held(t, ada))
+	assert.Equal(t, titles.IDs{
+		"season_0_battle_top_2", "season_0_veteran", "season_1_battle_top_2", "season_1_veteran",
+	}, f.held(t, bob))
 }
 
 func TestTheSeasonToldAgainChangesNothing(t *testing.T) {

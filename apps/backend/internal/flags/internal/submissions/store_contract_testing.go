@@ -48,6 +48,7 @@ func snapshotsOf(submissions []Submission) []Snapshot {
 func (s *StoreContractSuite) TestASubmissionIsReadAsItWasKept() {
 	waiting := TestWaiting(SubmissionID{15: 1}, ada, submittedAt)
 	waiting.Pin = catalog.Pin{Latitude: -33.8688, Longitude: 151.2093}
+	waiting.Anthem = "au"
 	s.kept(waiting)
 
 	kept, err := s.store.Submission(s.T().Context(), SubmissionID{15: 1})
@@ -141,7 +142,7 @@ func (s *StoreContractSuite) TestARejectionAppealedIsReadWaitingWithNoRejection(
 	rejected, err := waiting.Rejected(Rejection{Reason: NotAPlace, Note: "A club is not a state."}, submittedAt)
 	s.Require().NoError(err)
 	s.Require().NoError(s.store.Save(s.T().Context(), rejected))
-	reopened, err := rejected.Reopened(ada, nil, submittedAt.Add(time.Hour))
+	reopened, err := rejected.Reopened(ada, submittedAt.Add(time.Hour))
 	s.Require().NoError(err)
 	s.Require().NoError(s.store.Save(s.T().Context(), reopened))
 

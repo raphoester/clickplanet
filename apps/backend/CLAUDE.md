@@ -28,9 +28,12 @@ and says what is in it. Read the doc before you change its area.
   progression, scoring, support, missions, antibot, gamemaster, alerts, clips, promo, publishing and vandalsquad. A module publishes its root package and hides the rest; the
   modules depend on each other with no cycle, and only player and alerts speak auth's language.
 - [The composite layer](docs/composite-layer.md) — each context wires itself in its `module.go`; how a module
-  calls another one, how it tells the others what happened and asks one to change something: Redis Streams, an event
-  moved to another package (`SubscribeMoved`), the idempotent receivers, the outboxes, the commands, and the
-  gamemaster's calls that answer at once.
+  calls another one, how it tells the others what happened and asks one to change something: Redis Streams; every
+  listener takes a fact twice, late or out of order (the first rule, and the ones that break it); how long a fact is
+  tried (up to 24 hours per subscription, not built yet); an event
+  moved to another package (`SubscribeMoved`), the idempotent receivers, the outboxes; a change asked of another module
+  is an RPC in its words, made by the caller's subscriber to its own fact and acked once answered, with an idempotency
+  key (the commands on Redis are from before that rule); the gamemaster's calls that answer at once.
 - [Inside the planet module](docs/planet-module.md) — one directory per concept, no `domain` or `adapters` layer;
   use cases.
 - [Inside the chat module](docs/chat-module.md) — the same shape, for chat's ten concepts.
@@ -195,7 +198,7 @@ and says what is in it. Read the doc before you change its area.
   lock keeping it playable; the pictures drawn again, public on media.clickplanet.lol; its own stream to the page;
   Brittany, then England, Scotland and Wales, moved from the build to the sold flags under their codes (`xb`,
   `gb-eng`, `gb-sct`, `gb-wls`), and the production steps of each move; each sold flag's pin (a point, never a tile),
-  told to planet (`FlagOpened.pin`); a signed-in player's submission (one waiting at a time, its picture held in
+  told to planet (`FlagOpened.pin`); a signed-in player's submission (several waiting side by side, its picture held in
   private, changed while it waits by one that replaces it, never once decided), the operator's approval (public) or
   rejection with a reason (the picture
   deleted 30 days later), and the opening of an approved one by hand; the paid time: `GetPayable`, the shop's
@@ -203,7 +206,9 @@ and says what is in it. Read the doc before you change its area.
   `TakeBackTime` (a refund ends the flag that much sooner); the holder, whoever pays for it, and the claim of a flag
   whose time ended by any player, forever; the judge, a Claude model that approves or rejects the clear
   flags as they are sent, the rest left to the operator; a player's appeal of the judge's rejection, once, back to the
-  operator unpaid, and `ReviewAsked` for each flag that waits on a person.
+  operator unpaid, or the operator's own reopen of it (`ReopenSubmission`), and `ReviewAsked` for each flag that waits
+  on a person; a sold flag's anthem, a recording of the game's library by code, chosen at the submission or by the
+  holder (`SetAnthem`), told as `AnthemChanged`.
 - [The shop](docs/shop.md) — a player pays on Stripe's own page (Managed Payments, Stripe the seller): a week paid
   once, a month or a year that renews; off with no Stripe key; a sale (a coupon off every plan's first payment between
   two moments, Black Friday 2026); the Checkout Session, Stripe's signed events at
@@ -232,9 +237,10 @@ and says what is in it. Read the doc before you change its area.
   mission kind's exact rate, what each other source pays and the ladder, the card's level), the level-up bonus,
   `ReconcileLevels` (raise-only), the
   operator's read, what ships together at the reveal, the steps after the deploy.
-- [Season titles](docs/season-titles.md) — Season 0 Gold, Silver, Bronze, Battle Top 1-3 and Veteran: who fought the
-  Final Battle, where its flag placed and who took the most tiles there, read from scoring when the gamemaster tells
-  `SeasonEnded`; Season 0 Top 1-3, its best players, given once by hand.
+- [Season titles](docs/season-titles.md) — each season's Gold, Silver, Bronze, Battle Top 1-3 and Veteran: who fought
+  its Final Battle, where its flag placed and who took the most tiles there, read from scoring when the gamemaster tells
+  `SeasonEnded`; its Top 1-3, its best players, given by hand with `GrantSeasonTop`; one type per kind for every season
+  (`SeasonTitles`), the season read from the id; season 1, which ended with none.
 - [Scoring](docs/scoring.md) — a points accountant: books, rounds and grants by the ids it is given, opened and closed
   by the gamemaster's calls (a round or book never opened answered missed, and kept so no open lands after), each round placed by its ranking: a battle on the countries that fought, by the tiles held and the tiles taken, a knock-out battle on the flags still standing first, then the last out first, a day on that rank plus its rank on the tiles held; no season, day, battle or clock; who a
   board may rank, kept from player's events.
@@ -272,10 +278,11 @@ and says what is in it. Read the doc before you change its area.
   the operator writes to a player first, one per flag submission, and its replies; each report told to the chat's
   judge (`PlayerReported`) and closed by its command (`DecideReport`).
 - [Discord pings](docs/alerts.md) — a Discord sign-in joins the game's server, with its flag's role and its username
-  as its nickname; the role follows the flag pledged, in a color of its own, and the nickname the username; the pings
-  when its flag is attacked, with a link that opens the globe on the attack, and `@everyone` when a battle or a season
-  starts; the operator's unlink; `LinkMembers`, which links the players in the server no sign-in linked and names
-  every member; the staff's private channel, told of each flag that waits on a person; off by default.
+  as its nickname; the role follows the flag pledged, in a color of its own, and the nickname the username; a sold
+  flag's role under the name the alerts heard (`sold_flags`), renamed with it; the pings when its flag is attacked, with
+  a link that opens the globe on the attack, and `@everyone` when a battle or a season starts; the operator's unlink;
+  `LinkMembers`, which links the players in the server no sign-in linked, moves every linked one to its flag's role and
+  names every member; the staff's private channel, told of each flag that waits on a person; off by default.
 - [The vandal squad](docs/vandalsquad.md) — what players paint on the map: each player's takes of the last hour, read
   in planet's ledger once a minute, the tiles it still holds split into drawings, each read as a swastika by rules taken
   from real ones (and the samples they are tested on), and joined into writings, each read letter by letter as odds of

@@ -1,6 +1,6 @@
 import {create} from "zustand"
 import type {Pin} from "../../domain/flags.ts"
-import {flagRowsOf, replacedByNewOf, Submission} from "../../domain/flagSubmissions.ts"
+import {flagRowsOf, Submission} from "../../domain/flagSubmissions.ts"
 import {useDismissedFlagRows} from "./dismissedFlagRows.ts"
 import {useFlags} from "./flagsStore.ts"
 import {useFlagSubmissions} from "./submissionsStore.ts"
@@ -13,10 +13,11 @@ export type Draft = {
     name: string
     file?: File
     pinned?: PinnedPlace
-    // The account's submission that waits: the draft takes its place.
+    // The code of the recording of the game's library its flag plays as its anthem; none for none.
+    anthem?: string
+    // The account's submission that waits, which this change of it takes the place of. A new flag replaces none: it
+    // waits beside the others.
     replaces?: string
-    // For a new flag, not a change: the name of the one that waits unpaid, which it replaces.
-    replacing?: string
 }
 
 // The shop's door opens the account's flags once they are read, or a new one when it has none; the picker's doors a
@@ -42,7 +43,7 @@ type FlagFormStore = {
     open: (typed?: string) => void
     // The shop's door: the account's flags, or a new one when it has none.
     openShop: () => void
-    // From the account's flags: a new flag, which takes the place of the one that waits unpaid.
+    // From the account's flags: a new flag, beside the ones that wait.
     addNew: () => void
     // The pay page of a flag: its holder's Add time, or a claim.
     payFor: (flag: string, fromHub?: boolean) => void
@@ -67,19 +68,13 @@ function landed(to: "hub" | "make", typed: string): Pick<FlagFormStore, "step" |
     if (!read) return {step: {kind: "door", to}, draft: {name: typed}}
     const rows = flagRowsOf({submissions, held}, useFlags.getState().catalog, useDismissedFlagRows.getState().dismissed)
     if (to === "hub" && rows.length > 0) return {step: {kind: "hub"}, draft: EMPTY}
-    return {step: {kind: "make"}, draft: newDraftOf(typed, submissions)}
-}
-
-// One submission waits at a time: a new flag takes the place of the one that waits unpaid, and says so.
-function newDraftOf(name: string, submissions: readonly Submission[]): Draft {
-    const replaced = replacedByNewOf(submissions)
-    return replaced ? {name, replaces: replaced.id, replacing: replaced.name} : {name}
+    return {step: {kind: "make"}, draft: {name: typed}}
 }
 
 // The picture is picked again once the page forgot it: it keeps none.
 function againOf(submission: Submission, typed: Draft): Draft {
-    if (typed.file) return {...typed, replaces: undefined, replacing: undefined}
-    return {name: submission.name, pinned: submission.pin && {pin: submission.pin}}
+    if (typed.file) return {...typed, replaces: undefined}
+    return {name: submission.name, pinned: submission.pin && {pin: submission.pin}, anthem: submission.anthem}
 }
 
 export const useFlagForm = create<FlagFormStore>()((set) => ({
@@ -89,10 +84,7 @@ export const useFlagForm = create<FlagFormStore>()((set) => ({
     draft: EMPTY,
     open: (typed = "") => set({shown: true, aiming: false, ...landed("make", typed.trim())}),
     openShop: () => set({shown: true, aiming: false, ...landed("hub", "")}),
-    addNew: () => set({
-        shown: true, aiming: false, step: {kind: "make"},
-        draft: newDraftOf("", useFlagSubmissions.getState().submissions),
-    }),
+    addNew: () => set({shown: true, aiming: false, step: {kind: "make"}, draft: EMPTY}),
     payFor: (flag, fromHub = false) => set({shown: true, aiming: false, step: {kind: "flag", flag, fromHub}, draft: EMPTY}),
     toHub: () => set({shown: true, aiming: false, step: {kind: "hub"}, draft: EMPTY}),
     land: () => set(({step, draft}) => step.kind === "door" ? landed(step.to, draft.name) : {}),
@@ -105,7 +97,7 @@ export const useFlagForm = create<FlagFormStore>()((set) => ({
         shown: true,
         step: {kind: "pay", submission, typed},
         aiming: false,
-        draft: {...draft, replaces: undefined, replacing: undefined},
+        draft: {...draft, replaces: undefined},
     })),
     back: (submission) => set(({draft}) => {
         const again = againOf(submission, draft)

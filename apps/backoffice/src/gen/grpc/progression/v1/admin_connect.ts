@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AdminGetProgressRequest, AdminGetProgressResponse, BackfillDaysPlayedRequest, BackfillDaysPlayedResponse, ForgiveMissedDayRequest, ForgiveMissedDayResponse, ReconcileLevelsRequest, ReconcileLevelsResponse, ReconcileTitlesRequest, ReconcileTitlesResponse } from "./admin_pb.js";
+import { AdminGetProgressRequest, AdminGetProgressResponse, BackfillDaysPlayedRequest, BackfillDaysPlayedResponse, ForgiveMissedDayRequest, ForgiveMissedDayResponse, GrantSeasonTopRequest, GrantSeasonTopResponse, ReconcileLevelsRequest, ReconcileLevelsResponse, ReconcileTitlesRequest, ReconcileTitlesResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -70,6 +70,24 @@ export const AdminService = {
       name: "ForgiveMissedDay",
       I: ForgiveMissedDayRequest,
       O: ForgiveMissedDayResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Gives one account a season's Top 1, Top 2 or Top 3 title (season_<n>_top_<place>), the title of the season's best
+     * players, which no career earns: read the season's board first (scoring's GetBoard for the book season-<n>, once the
+     * season ended), and give each of its first three its place. A tie on the board shares the place, so two players level
+     * first each get Top 1, by a call each. The title is a keepsake: the reconciliation never takes it back, and no call
+     * does, so check the account and the place with dry_run first. A player with the game open sees it earned at once.
+     * An account that holds it already is answered granted false, and nothing changes. Refused: InvalidArgument for a
+     * place other than 1, 2 or 3, FailedPrecondition for an account that is not a signed-in player (a guest earns no
+     * title, and an account player does not know is none).
+     *
+     * @generated from rpc progression.v1.AdminService.GrantSeasonTop
+     */
+    grantSeasonTop: {
+      name: "GrantSeasonTop",
+      I: GrantSeasonTopRequest,
+      O: GrantSeasonTopResponse,
       kind: MethodKind.Unary,
     },
     /**

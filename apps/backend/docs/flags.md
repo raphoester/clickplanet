@@ -49,8 +49,9 @@ renamed_at}`, and of a submission's verdict `SubmissionApproved{submission_id, a
 `SubmissionRejected{submission_id, rejected_at}`, of a payment refused `TimeRefused{grant_id, refused_at}`
 ([Paid time](#paid-time)), and of a flag that waits on a person `ReviewAsked{submission_id, name, cause, why,
 asked_at}` ([Ask a person](#ask-a-person)), through its outbox (a lost one would leave planet refusing a flag for good), in the transaction that changes the flag.
-The outbox's `outbox_event` enum names each. Planet keeps no name, so only the flags module hears `FlagRenamed`, the
-operator's rename: the pages read the flag from the table as it is now. `FlagOpened` carries the capital, at each
+The outbox's `outbox_event` enum names each. Planet keeps no name, so only the flags module and the alerts hear
+`FlagRenamed`, the operator's rename: the pages read the flag from the table as it is now, and the alerts rename the
+flag's Discord role. `FlagOpened` carries the capital, at each
 opening, claim, return and restatement. **No fact moves a capital** since 2026-11-24: `FlagMoved` told a founder's change
 approved, and went with it (`20261124145305_no_changes` deleted any left in the outbox; the enum keeps its value, as
 postgres drops none).
@@ -136,10 +137,10 @@ removed one). It reads no token: every page hears the same, never a flag's holde
 
 See the frontend's [flag catalog](../../frontend/docs/flag-catalog.md).
 
-**The alerts keep the flags the game ships with.** A Discord role is made per built-in flag; a flag opened since has
-none yet. `nations.FlagOf` answers no flag for it, so a pledge to it takes the user's role off, and a take by it or of
-its land pings nobody. It is never an error that holds the alerts' stream. Roles for the flags opened since are a later
-step.
+**The alerts keep the sold flags' names** since 2026-11-28, from `FlagOpened` and `FlagRenamed` (`alerts.sold_flags`),
+so a sold flag has a Discord role under its name as a flag the game ships with does, renamed with the flag, and its
+pings name it. A closed flag keeps its role. See [Discord pings](alerts.md#the-sold-flags-roles). Until then a pledge to
+a sold flag took the user's role off, and a take by it or of its land pinged nobody.
 
 ## The reads
 
@@ -202,8 +203,12 @@ a flag, is not too political and has a name that reads as a state's, real, histo
 - **Who submits**: an account signed in with Google, Discord or an emailed code (`submissions.FounderOf`, the token's
   `linked`), never a guest, whose account is deleted after 90 days away: a flag needs a founder that lasts.
   `ErrGuest`, `PermissionDenied`.
-- **One submission of an account waits at a time** (`submissions.Submit` reads the account's earlier ones, and so does
-  an appeal, `Submission.Reopened`): `ErrWaiting`, `AlreadyExists`. Once it is decided the account may submit another.
+- **An account's submissions wait side by side** (the owner, 2026-11-29): a new one never replaces, nor waits for, the
+  others. Until that day one waited at a time (`ErrWaiting`, `AlreadyExists`), from the first submissions, when the
+  operator reviewed every flag by hand; then the judge decided most flags as they came, only the paid or appealed ones
+  reached a person, and the upload links were capped at 20 a day, and the rule only blocked an operator's reopen behind
+  a newer flag that waited unseen and unpaid. The page stopped putting a new flag in the place of one that waited
+  unpaid.
 - **A player changes its submission while it waits, never once the operator decided it** (the owner, 2026-11-24: a
   founder's change of an approved flag "shouldn't be allowed"). The change is a new submission that `replaces` the one
   that waits: in one transaction the old row is deleted (`Store.DeleteWaiting`, which refuses one no longer waiting)
@@ -257,8 +262,8 @@ On `flags.v1.FlagService`, behind its own session check (`flags_session_checks`)
 ### The operator's calls
 
 On `flags.v1.AdminService`, the backoffice's inbox and Claude's tools (`flags_list_submissions`,
-`flags_approve_submission`, `flags_reject_submission`, `flags_open_submitted_flag`). **Never approve or open a player's
-flag in production unless the owner says so.**
+`flags_approve_submission`, `flags_reject_submission`, `flags_reopen_submission`, `flags_open_submitted_flag`). **Never
+approve or open a player's flag in production unless the owner says so.**
 
 - **`ListSubmissions`**: every one waiting, the oldest first, then the 500 decided last, the latest first, each with its
   account, its picture (the private link, or the public one once approved), its share of other colours, the judge's
@@ -281,6 +286,8 @@ flag in production unless the owner says so.**
   `SubmissionRejected` in one transaction: **the shop refunds what was paid for it**. **The picture never
   becomes public, and is deleted 30 days later** (`delete_rejected_pictures_usecase`, every hour: the file first, then
   `picture_held` false, so a row that says so holds none).
+- **`ReopenSubmission(submission_id)`** (`reopen_submission_usecase`): the judge's rejection back to waiting, for the
+  operator's own verdict, kept as its founder's appeal ([The operator's reopen](#the-operators-reopen)).
 - **`OpenSubmittedFlag(submission_id, ends_at)`** (`open_submitted_flag_usecase`): the operator opens an approved
   submission by hand, for a flag sold by hand; a founder who pays opens it through the shop ([Paid time](#paid-time)). A name another flag took since the approval is
   `ErrNameTaken`. The flag takes the submission's name,
@@ -386,8 +393,14 @@ package and store. Off with no key (`flags.judge.anthropic.apiKey`): the operato
   as the Donetsk People's Republic, which puts the game's TikTok and YouTube posts at risk in a clip; a real region
   stays fine, Kurdistan, Catalonia; nothing hateful), and **its name reads as a state's**, real, historical, fictional
   or invented (not a joke, a person, a club, a company, a slogan). So the Holy Roman Empire, Gondor and Solandia open.
-  Then no second flag for a place or a name in the game (another spelling too), no flag of the game under another name
-  (the Bahamas' as "Bahamian Empire"), and a capital inside a real place; an invented flag's may be anywhere. Each test
+  Then no second flag for a place or a name in the game (another spelling too), no picture too close to a flag of the
+  game, and a capital inside a real place; an invented flag's may be anywhere. **The picture decides, not the name**
+  (the owner, 2026-11-28): a name that sounds like one in the game is fine once a player can tell the two apart, and
+  so is another version of a country, the state a separatist or national movement dreams of ("Greater Greece" beside
+  Greece, "Bahamian Empire" beside the Bahamas), but a flag of the game with a small change (the Bahamas' with a star
+  added) confuses the map and is `exists`; a separatist or claimed state in a war going on now stays too political.
+  Until that day a name close to one in the game was a doubt, and "Greater Greece", a white cross on blue with a coat
+  of arms, was rejected as Greece's flag under another name. Each test
   is a reason: `unreadable`, `not_a_place`, `hateful` or `other` with a note, and `exists` for the two checks.
   Reject only when sure, with a note the player reads. **Unsure in every other case**: a wrong approval shows a bad
   flag to every player and in the clips, a wrong rejection loses a player who paid, and unsure costs a wait; a name it
@@ -411,7 +424,8 @@ package and store. Off with no key (`flags.judge.anthropic.apiKey`): the operato
   sells.
 - **A person looks again on request**, once: the page offers the player of a flag the judge rejected "Ask a person to
   look again" ([Ask a person](#ask-a-person)), and the terms of sale say so (the EU's rule on decisions made by a
-  machine). Until 2026-11-27 it was an email to support.
+  machine). Until 2026-11-27 it was an email to support. The operator may also reopen it unasked
+  ([The operator's reopen](#the-operators-reopen)).
 
 ## Ask a person
 
@@ -422,8 +436,8 @@ answered by the operator's verdict.
 - **`appeals.Ask`** (`appeal_submission_usecase`, `FlagService/AppealSubmission`, the click token): the founder alone
   (`ErrNotYours`, `PermissionDenied`, a guest `ErrGuest`), of a rejection the judge made (`Judgement.Rejected`; one the
   operator made, or one the judge was unsure of, is `ErrNotTheJudges`), once per submission (`ErrAskedAlready`), while
-  no other of the account's submissions waits (`ErrWaiting`, `AlreadyExists`) and its picture is held
-  (`ErrPictureGone`: it is deleted 30 days after the rejection); `FailedPrecondition` for the others.
+  its picture is held (`ErrPictureGone`: it is deleted 30 days after the rejection); `FailedPrecondition` for the
+  others.
   `Submission.Reopened` puts it back to waiting, its rejection's row dropped, its `decided_at` the ask's; the appeal
   keeps the rejection it asks about. All in one transaction with `ReviewAsked{cause: APPEAL}`.
 - **Never judged again**: its judgement stays (`reject`), and the judge reads only the submissions with none.
@@ -438,6 +452,28 @@ answered by the operator's verdict.
 - **`flags.appeals`**: `submission_id` (one per submission, deleted with it), `account_id`, the judge's `reason` and
   `note`, `state` (`appeal_state`: `asked`, `answered`), `asked_at`, `decided_at` (`20261127112509_appeals`).
 
+### The operator's reopen
+
+**The operator reopens the judge's rejection to decide it itself, as its founder's appeal would** (the owner,
+2026-11-28: "Greater Greece" and "Meritocratic Imperial States of Africa", rejected before the rules changed, could
+not be approved: `ApproveSubmission` refuses one decided, and only its founder could ask a person).
+
+- **`appeals.Reopen`** (`reopen_submission_usecase`, `AdminService/ReopenSubmission`, Claude's
+  `flags_reopen_submission`): `appeals.Ask`'s rules with the founder taken from the submission, so no `ErrNotYours`: a
+  rejection the judge made (`ErrNotTheJudges`: the operator's own is final), once per submission
+  (`ErrAskedAlready`: a person looked at it already), its picture held (`ErrPictureGone`); all `FailedPrecondition`,
+  an unknown id `NotFound`.
+- **Kept as an appeal** (`flags.appeals`, the founder's `account_id`, state `asked`), in one transaction with the
+  submission: so it shows even unpaid, is never judged again, its founder can neither replace it nor ask again, and the
+  operator's verdict answers it. No column says who asked.
+- **Nobody is told**: no `ReviewAsked`, the operator is the person who looks. Its founder's `ListMySubmissions` shows it
+  waiting, with its `appeal`.
+- **The money**: what was paid was refunded at the judge's rejection, so an approval waits to be paid for again, as an
+  appealed one's does.
+- **Answered** `KeptSubmission` waiting, with its judgement and its appeal (`reopen_submission_handler`).
+
+`appeal_test.go`, `reopen_submission_usecase`'s and `reopen_submission_handler`'s tests hold it.
+
 **`ReviewAsked{submission_id, name, cause, why, asked_at}` tells that a flag waits on a person**, once for each cause,
 which the alerts module posts to the staff's private Discord channel (see [Discord pings](alerts.md#the-staffs-channel)):
 
@@ -450,6 +486,37 @@ which the alerts module posts to the staff's private Discord channel (see [Disco
 
 `appeal_test.go`, the use cases' tests, `submissions_query`'s test of a flag appealed shown unpaid, and the stores'
 contract suites hold it.
+
+## Anthems
+
+**A sold flag may have an anthem, which the page plays as a country's when the flag leads** (the owner, 2026-11-28; the
+whole design, Commons included, is the shared [A sold flag's anthem](../../../docs/flag-anthems.md)). PR 1 built the
+game's own library alone: a recording the game plays for a flag it ships with, named by that flag's code
+(`catalog.Anthem`, `ParseAnthem`: a code `cpflags.IsBuiltIn` knows, `ErrInvalidAnthem` otherwise). Never a file a player
+sends: nobody could check its rights.
+
+- **The backend keeps a code, not a recording.** The page owns the recordings (`static/anthems/`, `npm run anthems`)
+  and offers only the codes it has one for; a code with none (Antarctica's) plays nothing, as for its own flag. So no
+  list is vendored here.
+- **Optional at the submission** (`SubmitFlagRequest.anthem`, `Draft.Anthem`, `submissions.anthem_library`), shown to
+  its player (`Submission.anthem`) and to the operator (`KeptSubmission.anthem`). **The flag opened from it takes it**
+  (`Submission.Open`, `Opening.OpenFor`). A replacement carries the anthem it sends. No judge: the game ships the
+  recording.
+- **Its holder sets it, changes it or takes it off** (`FlagService/SetAnthem`, the click token, `set_anthem_usecase`,
+  `Flag.Sung`): open or closed, never removed (`ErrRemoved`, `FailedPrecondition`); another account, or a flag opened by
+  hand with no holder, is `ErrNotHolder` (`PermissionDenied`). A claim keeps the anthem: it is the flag's, not the
+  holder's. The flag is read for update and kept with `AnthemChanged{flag, changed_at}` in one transaction; the same
+  anthem again changes and tells nothing.
+- **On the wire**: `Sold.anthem` (`flags.v1.Anthem`, `oneof source { library_code }`, room left for Commons), on
+  `ListFlags` and the stream's `flag_changed`. **The pages hear a change** through `flags-streams-anthems`
+  (`told_subscriber.AnthemChanged`), as a rename; planet and the alerts hear nothing.
+- **Migration** `20261128150113_anthems`: `flags.anthem_library` and `submissions.anthem_library` (NULL for none), and
+  `outbox_event`'s `flags.v1.AnthemChanged`.
+- **Not built yet**: Commons, its checks and its judge, and the operator's removal with a note (PRs 2 to 4 of the
+  design).
+
+`anthem_test.go` holds the rules; the stores' contract suites keep it; `told_test.go` tells an open page a holder's
+anthem and refuses another account's; `flags_query`'s test reads it on the list.
 
 ## The pictures
 
@@ -499,8 +566,8 @@ players' pledges, its chat room, its season points, its ledger rows.
   flag closed and asked for another.
 - **Its picture goes into the bucket by hand, once**, since no flag was opened through `OpenFlag`: until it does, the
   page draws Brittany as the blank.
-- **What it lost**: its Discord role (the alerts' tidy at boot deletes a role whose flag the game does not ship; sold
-  flags get roles in a later step), its names in other languages (a sold flag's name is English), its old address
+- **What it lost**: its Discord role (the alerts' tidy at boot deleted the role of a flag the game no longer ships; since
+  2026-11-28 a sold flag has one again, made at its next grant), its names in other languages (a sold flag's name is English), its old address
   (`clickplanet.lol/xb/<name>`). Its 16 quiz questions moved to subject `fr`, their ids kept, so their ratings stay: the
   quiz generator takes only a subject the game ships.
 

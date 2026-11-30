@@ -48,7 +48,9 @@ paced as before). Then `Forget` marks every event read.
 - **A scope reaches the ledger's last 72 hours**: a take behind the head keeps no address, so nothing names it.
 - **`touched`** counts the tiles of the map in play the caller's takes changed, **`held`** those that still show it.
 - **Run again, a revert gives back what the one before could not reach**, and nothing more once all is given back.
-- **The read is the season's whole ledger**, as `GetMapHistory`'s: a seconds-long seq scan, once per call, dry or not.
+- **The read is the season's whole ledger**, as `GetMapHistory`'s: a seconds-long seq scan, once per call, dry or not,
+  in line with the other whole reads (`world_replay.PostgresReplay` reads for one caller at a time, see [Inside the
+  planet module](planet-module.md)).
 
 **Until then a revert read the ledger in memory, 72 hours, and forgot more than it gave back.** An account's mark
 forgets every event of the account in postgres (#731), but the live map kept its takes older than 72 hours. Before #930
@@ -136,15 +138,27 @@ season: from the last reset, every stage apart, wiped at each reset and each swi
   the head through it.
 - **It moves on with the head**: it reads only the rows between the position it keeps and the new one, by the primary
   key, with the resets and switches between them.
-- **It is read again from the reset** when the forgetting changes (a revert, or the head passing a mark), and for a
-  position behind the one it keeps (memory's head is ahead of postgres's for a second after each sweep).
+- **It is read again from the reset** when the forgetting changes (a revert that forgets more), and for a position
+  behind the one it keeps (memory's head is ahead of postgres's for a second after each sweep). This read is not in
+  `PostgresReplay`'s line: a few seconds, 1.6 MB kept ([Cost](#cost)), and the 24 hours wait on it 2 minutes at most.
 - **A failed read keeps what was kept**: it moves a copy on, and keeps the copy only when the read ends well.
 
 ## The caches
 
-**What the reverts forgot is named by `forgetting.Forgetting`** (`planetv1controller/forgetting`): a hash of every mark
-in `ledger_forgotten` and `ledger_forgotten_accounts`, which names no caller. A revert that forgets more changes it,
-and so does the head passing a mark, 72 hours after its revert (one build more, for nothing).
+**What the reverts forgot is named by `forgetting.Forgetting`** (`planetv1controller/forgetting`): the count in
+`ledger_forgetting`, which names no caller. The flush raises it by one when it writes a mark or raises one, in the
+transaction that writes the mark and the `forgotten` column of its events (see [Durability](durability.md)). A revert
+that forgets nothing more (a mark at or below the one kept) leaves it, and so does the head passing a mark: the mark
+leaves, but the rows keep `forgotten`, so no map changes.
+
+**Until 2026-11-30 it was a hash of the live marks**, and the head passing a mark, 72 hours after its revert, changed it.
+On 2026-11-29 the marks of the reverts of 2026-11-26 left with the head (16:37 to 16:49 and 19:42 to 20:03 UTC), and
+every season part the gamemaster kept was stale. At 20:16 two players opened the season replays: the four parts
+(seasons 0 and 1, each with its finale) were built again at once, each a read of the whole ledger. The backend grew by
+about 1 GB on the 4 GB box, postgres lost its page cache, the box swapped, and no click got through from 20:26 to 20:37.
+Each part hit its 10 minutes, nothing was kept, and a second wave started at 20:39. The same came smaller at 13:07 (3
+parts, after a deploy) and 17:31 (2 parts). Since then a part is built again only after a revert, and planet reads its
+whole ledger for one caller at a time (see [Inside the planet module](planet-module.md)).
 
 - **`GetRecentMapHistory` keeps its answer by step and forgetting**: a revert builds the step again at the next call.
 - **The erasure before the head is kept by forgetting** ([above](#the-erasure-before-the-head)): a revert reads it again

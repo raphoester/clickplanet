@@ -432,6 +432,131 @@ func (x *ForgiveMissedDayResponse) GetForgivenDays() []string {
 	return nil
 }
 
+type GrantSeasonTopRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The season's number: 0 for season 0.
+	Season uint32 `protobuf:"varint,1,opt,name=season,proto3" json:"season,omitempty"`
+	// The account's place on the season's board: 1, 2 or 3.
+	Place     uint32 `protobuf:"varint,2,opt,name=place,proto3" json:"place,omitempty"`
+	AccountId string `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	// Answers what would change, and writes nothing.
+	DryRun        bool `protobuf:"varint,4,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantSeasonTopRequest) Reset() {
+	*x = GrantSeasonTopRequest{}
+	mi := &file_progression_v1_admin_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantSeasonTopRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantSeasonTopRequest) ProtoMessage() {}
+
+func (x *GrantSeasonTopRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_admin_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantSeasonTopRequest.ProtoReflect.Descriptor instead.
+func (*GrantSeasonTopRequest) Descriptor() ([]byte, []int) {
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GrantSeasonTopRequest) GetSeason() uint32 {
+	if x != nil {
+		return x.Season
+	}
+	return 0
+}
+
+func (x *GrantSeasonTopRequest) GetPlace() uint32 {
+	if x != nil {
+		return x.Place
+	}
+	return 0
+}
+
+func (x *GrantSeasonTopRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *GrantSeasonTopRequest) GetDryRun() bool {
+	if x != nil {
+		return x.DryRun
+	}
+	return false
+}
+
+type GrantSeasonTopResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The title, as the player's card shows it.
+	Title *Title `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	// Whether the call gave it, or would: false when the account held it already.
+	Granted       bool `protobuf:"varint,2,opt,name=granted,proto3" json:"granted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantSeasonTopResponse) Reset() {
+	*x = GrantSeasonTopResponse{}
+	mi := &file_progression_v1_admin_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantSeasonTopResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantSeasonTopResponse) ProtoMessage() {}
+
+func (x *GrantSeasonTopResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_admin_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantSeasonTopResponse.ProtoReflect.Descriptor instead.
+func (*GrantSeasonTopResponse) Descriptor() ([]byte, []int) {
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GrantSeasonTopResponse) GetTitle() *Title {
+	if x != nil {
+		return x.Title
+	}
+	return nil
+}
+
+func (x *GrantSeasonTopResponse) GetGranted() bool {
+	if x != nil {
+		return x.Granted
+	}
+	return false
+}
+
 type AdminGetProgressRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
@@ -441,7 +566,7 @@ type AdminGetProgressRequest struct {
 
 func (x *AdminGetProgressRequest) Reset() {
 	*x = AdminGetProgressRequest{}
-	mi := &file_progression_v1_admin_proto_msgTypes[8]
+	mi := &file_progression_v1_admin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -453,7 +578,7 @@ func (x *AdminGetProgressRequest) String() string {
 func (*AdminGetProgressRequest) ProtoMessage() {}
 
 func (x *AdminGetProgressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_admin_proto_msgTypes[8]
+	mi := &file_progression_v1_admin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -466,7 +591,7 @@ func (x *AdminGetProgressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminGetProgressRequest.ProtoReflect.Descriptor instead.
 func (*AdminGetProgressRequest) Descriptor() ([]byte, []int) {
-	return file_progression_v1_admin_proto_rawDescGZIP(), []int{8}
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *AdminGetProgressRequest) GetAccountId() string {
@@ -498,7 +623,7 @@ type AdminGetProgressResponse struct {
 
 func (x *AdminGetProgressResponse) Reset() {
 	*x = AdminGetProgressResponse{}
-	mi := &file_progression_v1_admin_proto_msgTypes[9]
+	mi := &file_progression_v1_admin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -510,7 +635,7 @@ func (x *AdminGetProgressResponse) String() string {
 func (*AdminGetProgressResponse) ProtoMessage() {}
 
 func (x *AdminGetProgressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_admin_proto_msgTypes[9]
+	mi := &file_progression_v1_admin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -523,7 +648,7 @@ func (x *AdminGetProgressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminGetProgressResponse.ProtoReflect.Descriptor instead.
 func (*AdminGetProgressResponse) Descriptor() ([]byte, []int) {
-	return file_progression_v1_admin_proto_rawDescGZIP(), []int{9}
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *AdminGetProgressResponse) GetStats() *Stats {
@@ -613,7 +738,7 @@ type XpBreakdown struct {
 
 func (x *XpBreakdown) Reset() {
 	*x = XpBreakdown{}
-	mi := &file_progression_v1_admin_proto_msgTypes[10]
+	mi := &file_progression_v1_admin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -625,7 +750,7 @@ func (x *XpBreakdown) String() string {
 func (*XpBreakdown) ProtoMessage() {}
 
 func (x *XpBreakdown) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_admin_proto_msgTypes[10]
+	mi := &file_progression_v1_admin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -638,7 +763,7 @@ func (x *XpBreakdown) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use XpBreakdown.ProtoReflect.Descriptor instead.
 func (*XpBreakdown) Descriptor() ([]byte, []int) {
-	return file_progression_v1_admin_proto_rawDescGZIP(), []int{10}
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *XpBreakdown) GetTotal() uint64 {
@@ -711,7 +836,7 @@ type MissionTally struct {
 
 func (x *MissionTally) Reset() {
 	*x = MissionTally{}
-	mi := &file_progression_v1_admin_proto_msgTypes[11]
+	mi := &file_progression_v1_admin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -723,7 +848,7 @@ func (x *MissionTally) String() string {
 func (*MissionTally) ProtoMessage() {}
 
 func (x *MissionTally) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_admin_proto_msgTypes[11]
+	mi := &file_progression_v1_admin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -736,7 +861,7 @@ func (x *MissionTally) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MissionTally.ProtoReflect.Descriptor instead.
 func (*MissionTally) Descriptor() ([]byte, []int) {
-	return file_progression_v1_admin_proto_rawDescGZIP(), []int{11}
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *MissionTally) GetKind() string {
@@ -787,7 +912,16 @@ const file_progression_v1_admin_proto_rawDesc = "" +
 	"\x18ForgiveMissedDayResponse\x12-\n" +
 	"\x06before\x18\x01 \x01(\v2\x15.progression.v1.StatsR\x06before\x12+\n" +
 	"\x05after\x18\x02 \x01(\v2\x15.progression.v1.StatsR\x05after\x12#\n" +
-	"\rforgiven_days\x18\x03 \x03(\tR\fforgivenDays\"8\n" +
+	"\rforgiven_days\x18\x03 \x03(\tR\fforgivenDays\"}\n" +
+	"\x15GrantSeasonTopRequest\x12\x16\n" +
+	"\x06season\x18\x01 \x01(\rR\x06season\x12\x14\n" +
+	"\x05place\x18\x02 \x01(\rR\x05place\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x03 \x01(\tR\taccountId\x12\x17\n" +
+	"\adry_run\x18\x04 \x01(\bR\x06dryRun\"_\n" +
+	"\x16GrantSeasonTopResponse\x12+\n" +
+	"\x05title\x18\x01 \x01(\v2\x15.progression.v1.TitleR\x05title\x12\x18\n" +
+	"\agranted\x18\x02 \x01(\bR\agranted\"8\n" +
 	"\x17AdminGetProgressRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\"\xfb\x03\n" +
@@ -819,12 +953,13 @@ const file_progression_v1_admin_proto_rawDesc = "" +
 	"\fMissionTally\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
 	"\x04done\x18\x02 \x01(\x04R\x04done\x12\x14\n" +
-	"\x05goals\x18\x03 \x01(\x04R\x05goals2\x91\x04\n" +
+	"\x05goals\x18\x03 \x01(\x04R\x05goals2\xf2\x04\n" +
 	"\fAdminService\x12b\n" +
 	"\x0fReconcileTitles\x12&.progression.v1.ReconcileTitlesRequest\x1a'.progression.v1.ReconcileTitlesResponse\x12k\n" +
 	"\x12BackfillDaysPlayed\x12).progression.v1.BackfillDaysPlayedRequest\x1a*.progression.v1.BackfillDaysPlayedResponse\x12b\n" +
 	"\x0fReconcileLevels\x12&.progression.v1.ReconcileLevelsRequest\x1a'.progression.v1.ReconcileLevelsResponse\x12e\n" +
-	"\x10ForgiveMissedDay\x12'.progression.v1.ForgiveMissedDayRequest\x1a(.progression.v1.ForgiveMissedDayResponse\x12e\n" +
+	"\x10ForgiveMissedDay\x12'.progression.v1.ForgiveMissedDayRequest\x1a(.progression.v1.ForgiveMissedDayResponse\x12_\n" +
+	"\x0eGrantSeasonTop\x12%.progression.v1.GrantSeasonTopRequest\x1a&.progression.v1.GrantSeasonTopResponse\x12e\n" +
 	"\vGetProgress\x12'.progression.v1.AdminGetProgressRequest\x1a(.progression.v1.AdminGetProgressResponse\"\x03\x90\x02\x01B\xd5\x01\n" +
 	"\x12com.progression.v1B\n" +
 	"AdminProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1;progressionv1\xa2\x02\x03PXX\xaa\x02\x0eProgression.V1\xca\x02\x0eProgression\\V1\xe2\x02\x1aProgression\\V1\\GPBMetadata\xea\x02\x0fProgression::V1b\x06proto3"
@@ -841,7 +976,7 @@ func file_progression_v1_admin_proto_rawDescGZIP() []byte {
 	return file_progression_v1_admin_proto_rawDescData
 }
 
-var file_progression_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_progression_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_progression_v1_admin_proto_goTypes = []any{
 	(*ReconcileTitlesRequest)(nil),     // 0: progression.v1.ReconcileTitlesRequest
 	(*ReconcileTitlesResponse)(nil),    // 1: progression.v1.ReconcileTitlesResponse
@@ -851,39 +986,44 @@ var file_progression_v1_admin_proto_goTypes = []any{
 	(*ReconcileLevelsResponse)(nil),    // 5: progression.v1.ReconcileLevelsResponse
 	(*ForgiveMissedDayRequest)(nil),    // 6: progression.v1.ForgiveMissedDayRequest
 	(*ForgiveMissedDayResponse)(nil),   // 7: progression.v1.ForgiveMissedDayResponse
-	(*AdminGetProgressRequest)(nil),    // 8: progression.v1.AdminGetProgressRequest
-	(*AdminGetProgressResponse)(nil),   // 9: progression.v1.AdminGetProgressResponse
-	(*XpBreakdown)(nil),                // 10: progression.v1.XpBreakdown
-	(*MissionTally)(nil),               // 11: progression.v1.MissionTally
-	(*Stats)(nil),                      // 12: progression.v1.Stats
-	(*Title)(nil),                      // 13: progression.v1.Title
-	(*CountryTiles)(nil),               // 14: progression.v1.CountryTiles
+	(*GrantSeasonTopRequest)(nil),      // 8: progression.v1.GrantSeasonTopRequest
+	(*GrantSeasonTopResponse)(nil),     // 9: progression.v1.GrantSeasonTopResponse
+	(*AdminGetProgressRequest)(nil),    // 10: progression.v1.AdminGetProgressRequest
+	(*AdminGetProgressResponse)(nil),   // 11: progression.v1.AdminGetProgressResponse
+	(*XpBreakdown)(nil),                // 12: progression.v1.XpBreakdown
+	(*MissionTally)(nil),               // 13: progression.v1.MissionTally
+	(*Stats)(nil),                      // 14: progression.v1.Stats
+	(*Title)(nil),                      // 15: progression.v1.Title
+	(*CountryTiles)(nil),               // 16: progression.v1.CountryTiles
 }
 var file_progression_v1_admin_proto_depIdxs = []int32{
-	12, // 0: progression.v1.ForgiveMissedDayResponse.before:type_name -> progression.v1.Stats
-	12, // 1: progression.v1.ForgiveMissedDayResponse.after:type_name -> progression.v1.Stats
-	12, // 2: progression.v1.AdminGetProgressResponse.stats:type_name -> progression.v1.Stats
-	13, // 3: progression.v1.AdminGetProgressResponse.titles:type_name -> progression.v1.Title
-	13, // 4: progression.v1.AdminGetProgressResponse.worn_title:type_name -> progression.v1.Title
-	14, // 5: progression.v1.AdminGetProgressResponse.plays_for:type_name -> progression.v1.CountryTiles
-	14, // 6: progression.v1.AdminGetProgressResponse.plays_against:type_name -> progression.v1.CountryTiles
-	10, // 7: progression.v1.AdminGetProgressResponse.xp:type_name -> progression.v1.XpBreakdown
-	11, // 8: progression.v1.AdminGetProgressResponse.missions_by_kind:type_name -> progression.v1.MissionTally
-	0,  // 9: progression.v1.AdminService.ReconcileTitles:input_type -> progression.v1.ReconcileTitlesRequest
-	2,  // 10: progression.v1.AdminService.BackfillDaysPlayed:input_type -> progression.v1.BackfillDaysPlayedRequest
-	4,  // 11: progression.v1.AdminService.ReconcileLevels:input_type -> progression.v1.ReconcileLevelsRequest
-	6,  // 12: progression.v1.AdminService.ForgiveMissedDay:input_type -> progression.v1.ForgiveMissedDayRequest
-	8,  // 13: progression.v1.AdminService.GetProgress:input_type -> progression.v1.AdminGetProgressRequest
-	1,  // 14: progression.v1.AdminService.ReconcileTitles:output_type -> progression.v1.ReconcileTitlesResponse
-	3,  // 15: progression.v1.AdminService.BackfillDaysPlayed:output_type -> progression.v1.BackfillDaysPlayedResponse
-	5,  // 16: progression.v1.AdminService.ReconcileLevels:output_type -> progression.v1.ReconcileLevelsResponse
-	7,  // 17: progression.v1.AdminService.ForgiveMissedDay:output_type -> progression.v1.ForgiveMissedDayResponse
-	9,  // 18: progression.v1.AdminService.GetProgress:output_type -> progression.v1.AdminGetProgressResponse
-	14, // [14:19] is the sub-list for method output_type
-	9,  // [9:14] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	14, // 0: progression.v1.ForgiveMissedDayResponse.before:type_name -> progression.v1.Stats
+	14, // 1: progression.v1.ForgiveMissedDayResponse.after:type_name -> progression.v1.Stats
+	15, // 2: progression.v1.GrantSeasonTopResponse.title:type_name -> progression.v1.Title
+	14, // 3: progression.v1.AdminGetProgressResponse.stats:type_name -> progression.v1.Stats
+	15, // 4: progression.v1.AdminGetProgressResponse.titles:type_name -> progression.v1.Title
+	15, // 5: progression.v1.AdminGetProgressResponse.worn_title:type_name -> progression.v1.Title
+	16, // 6: progression.v1.AdminGetProgressResponse.plays_for:type_name -> progression.v1.CountryTiles
+	16, // 7: progression.v1.AdminGetProgressResponse.plays_against:type_name -> progression.v1.CountryTiles
+	12, // 8: progression.v1.AdminGetProgressResponse.xp:type_name -> progression.v1.XpBreakdown
+	13, // 9: progression.v1.AdminGetProgressResponse.missions_by_kind:type_name -> progression.v1.MissionTally
+	0,  // 10: progression.v1.AdminService.ReconcileTitles:input_type -> progression.v1.ReconcileTitlesRequest
+	2,  // 11: progression.v1.AdminService.BackfillDaysPlayed:input_type -> progression.v1.BackfillDaysPlayedRequest
+	4,  // 12: progression.v1.AdminService.ReconcileLevels:input_type -> progression.v1.ReconcileLevelsRequest
+	6,  // 13: progression.v1.AdminService.ForgiveMissedDay:input_type -> progression.v1.ForgiveMissedDayRequest
+	8,  // 14: progression.v1.AdminService.GrantSeasonTop:input_type -> progression.v1.GrantSeasonTopRequest
+	10, // 15: progression.v1.AdminService.GetProgress:input_type -> progression.v1.AdminGetProgressRequest
+	1,  // 16: progression.v1.AdminService.ReconcileTitles:output_type -> progression.v1.ReconcileTitlesResponse
+	3,  // 17: progression.v1.AdminService.BackfillDaysPlayed:output_type -> progression.v1.BackfillDaysPlayedResponse
+	5,  // 18: progression.v1.AdminService.ReconcileLevels:output_type -> progression.v1.ReconcileLevelsResponse
+	7,  // 19: progression.v1.AdminService.ForgiveMissedDay:output_type -> progression.v1.ForgiveMissedDayResponse
+	9,  // 20: progression.v1.AdminService.GrantSeasonTop:output_type -> progression.v1.GrantSeasonTopResponse
+	11, // 21: progression.v1.AdminService.GetProgress:output_type -> progression.v1.AdminGetProgressResponse
+	16, // [16:22] is the sub-list for method output_type
+	10, // [10:16] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_progression_v1_admin_proto_init() }
@@ -899,7 +1039,7 @@ func file_progression_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_progression_v1_admin_proto_rawDesc), len(file_progression_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -26,6 +26,7 @@ internal/progression/internal/
       forgive_missed_day_usecase/audit_forgive_missed_day/  logs every call at Warn, a refusal too
   titles/                           Title (one type per title), Rank, Track (Conquest, Devotion, Chatter, Defense, Bombs, Loot, Quiz, Missions),
                                     Place, Standing, Catalog (NewCatalog), Career (CareerOf), Careers (Of, PageOf),
+                                    SeasonTitles (any season's ten, in season.go),
                                     Holdings, Reconciliation, Book (Shown, Unheld, Grant); the Store port and its contract suite
     postgres_title_store/           the Store over progression.titles
     inmemory_title_store/           the same port in maps, behind the testing tag
@@ -34,6 +35,8 @@ internal/progression/internal/
       award_titles_usecase/notifying_award_titles/  publishes what was granted to the feed
     usecases/reconcile_titles_usecase/  — every account the titles the rules give it, no more; progression.v1.AdminService/ReconcileTitles
       reconcile_titles_usecase/audit_reconcile_titles/  logs every reconciliation at Warn
+    usecases/grant_season_top_usecase/  — a season's Top 1, 2 or 3 to one player, told to its streams; AdminService/GrantSeasonTop
+      grant_season_top_usecase/audit_grant_season_top/  logs every call at Warn, a refusal too
   levels/                           XP, Level, Record, Source (one type per XP source), MissionKind, MissionRate (one type per
                                     kind) and its exact Rate, Curve, Standing, Scale, Reconciliation; the Store port and its
                                     contract suite (docs/levels.md)
@@ -71,7 +74,7 @@ internal/progression/internal/
     get_titles_handler/  wear_title_handler/  get_fronts_handler/  get_badges_handler/
     get_progress_handler/  get_level_handler/  listen_for_events_handler/
     reconcile_titles_handler/  admin_get_progress_handler/  backfill_days_played_handler/  forgive_missed_day_handler/
-    reconcile_levels_handler/       AdminService's own
+    reconcile_levels_handler/  grant_season_top_handler/       AdminService's own
       admin_get_progress_handler/admin_progress_query/   PostgresQuery: what progression keeps of one account, a guest's too
     get_titles_handler/titles_query/  get_badges_handler/badges_query/
     get_progress_handler/progress_query/  get_level_handler/level_query/
@@ -147,6 +150,7 @@ key, so progression's code never names auth.
   change of behaviour.
 - **`BackfillDaysPlayed(dry_run)`** (see [The days played](#the-days-played)).
 - **`ForgiveMissedDay(account_id, day, dry_run)`** (see [A forgiven day](#a-forgiven-day)).
+- **`GrantSeasonTop(season, place, account_id, dry_run)`** (see [Season titles](season-titles.md#the-seasons-best-players)).
 - **`ReconcileLevels(dry_run)`** (see [Levels](levels.md#the-reconciliation)).
 - **`GetProgress(account_id)`** (`admin_get_progress_handler`, `admin_progress_query`) is what progression keeps of
   one account, a guest's too: the stats as kept (a guest's streak too, which the game never shows), `messages_sent`,
@@ -336,20 +340,23 @@ each one; nothing calls it alone.
   `Captain` (10, 100, 500 and 2,500 boxes caught). `Quiz` is `Student`, `Expert`, `Professor` and `Genius` (10, 50, 250
   and 1,000 right answers; a guess is right one time in three, so a wrong answer counts nothing). `Missions` is
   `Rookie`, `Agent`, `Operative` and `Spymaster` (1, 25, 100 and 500 missions done; spy words, so no rank sounds like
-  another track's). `OG` stands alone: an account made before 2026-11-01 UTC (a zero date is not). So do `Season 0
-  Gold`, `Silver`, `Bronze`, `Battle Top 1`, `Battle Top 2`, `Battle Top 3` and `Veteran`, for the fighters of season
-  0's Final Battle, and `Season 0 Top 1`, `Top 2` and `Top 3`, given once to its best three players (see [Season
-  titles](season-titles.md)), and `Halloween 2026`: a tile taken on 2026-10-31 UTC, read as a streak that covers that
-  day (`Streak.Covers`), so the take itself grants it, live. It is a **keepsake** (`titles.Keepsake`): a title for a
-  moment that has passed, which the career stops showing once the streak breaks, so the reconciliation never revokes
-  it. `titles.NewCatalog()` is the standalone titles and the tracks, in the order they are shown. **A new rank is a
+  another track's). `OG` stands alone: an account made before 2026-11-01 UTC (a zero date is not). So does `Halloween
+  2026`: a tile taken on 2026-10-31 UTC, read as a streak that covers that day (`Streak.Covers`), so the take itself
+  grants it, live. It is a **keepsake** (`titles.Keepsake`): a title for a moment that has passed, which the career
+  stops showing once the streak breaks, so the reconciliation never revokes it. So do **each season's ten titles**
+  (`titles.SeasonTitles(season)`, for any season: `Season N Gold`, `Silver`, `Bronze`, `Battle Top 1` to `3` and
+  `Veteran` for the fighters of its Final Battle, `Season N Top 1` to `3`, keepsakes given by hand to its best three
+  players; see [Season titles](season-titles.md)). No list holds them all: the catalog reads a career's seasons from
+  its fights (`Fights.Seasons`) and a held id's season from the id (`season_<n>_…`). `titles.NewCatalog()` is the
+  standalone titles, then each season's, the first season first, then the tracks, in the order they are shown
+  (`TitlesOf(seasons)` lists them for the seasons named). **A new rank is a
   type added to its track**, a new track a type listed in the catalog: no migration, no proto change. `Conquest`'s
   names are army words, and a rank past `Warmaster` keeps to them (`Grand Warmaster`, then `Supreme Warmaster`);
   `Chatter`'s are social words; each track's names fit what it counts, and are words a player who learned English from
   games knows. The client draws a medal per id and the initial for an id it does not know, so a new title shows before
   the client has its art.
-- **Only the highest rank of each track is shown.** `Catalog.Shown(held)` is the standalone titles held, then the
-  highest rank held of each track, each as a `Standing`: the title and its `Place` (track, rank number, how many
+- **Only the highest rank of each track is shown.** `Catalog.Shown(held)` is the standalone titles held, then each
+  season's titles held, then the highest rank held of each track, each as a `Standing`: the title and its `Place` (track, rank number, how many
   ranks). A lower rank stays held, so a stricter rule or a reconciliation never has to give one back.
 - **Titles are kept** in `progression.titles` (`account_id`, `title`, `earned_at`), one row per title held.
   `titles.Book` (the store and the catalog) is what the use cases call: `Unheld` is what the career earns and the

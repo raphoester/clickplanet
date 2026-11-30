@@ -118,6 +118,16 @@ func (f Fight) Account() accounts.AccountID { return f.snapshot.Account }
 
 type Fights []Fight
 
+// Seasons are the seasons fought, each once, the first first.
+func (f Fights) Seasons() []Season {
+	seasons := make([]Season, 0, len(f))
+	for _, fight := range f {
+		seasons = append(seasons, fight.snapshot.Season)
+	}
+	slices.Sort(seasons)
+	return slices.Compact(seasons)
+}
+
 func (f Fights) FoughtIn(season Season) bool {
 	return slices.ContainsFunc(f, func(fight Fight) bool { return fight.snapshot.Season == season })
 }

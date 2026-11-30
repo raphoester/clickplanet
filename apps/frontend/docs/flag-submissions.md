@@ -48,7 +48,7 @@ stores:
 - **`useFlagForm`** (`flagFormStore.ts`): whether the flow is open (`shown`), its `step` (`door` until the submissions
   are read, `hub` for Your flags, `make`, `pay` with the submission as sent and what was typed for it, or `flag` for a
   flag's pay page), the pin aimed (`aiming`), and the `Draft`: the name, the `File`, the pin with the place's name, and
-  the submission that waits, which a change or a new flag replaces. What was typed stays while the form is aside, and
+  the submission that waits, which a change of it replaces. What was typed stays while the form is aside, and
   on step 2 for Back and Fix it.
 - **`useFlagSubmissions`** (`submissionsStore.ts`): the account's submissions, the newest first, the flags it holds
   (`held`, each removed one with its note), and whether a read ended.
@@ -61,11 +61,9 @@ Opening it reads the submissions and the shop's plans again.
 
 - **The head** (`FlagPitch`), over a new flag only: the shop's gold coin, "Put your region on the map" and its three
   perks.
-- **A new flag never dead-ends.** The server keeps one submission waiting at a time, so a new flag takes the place of
-  the one that waits unpaid (`replacedByNewOf`, `Draft.replaces` and `Draft.replacing`), and says so under the head:
-  "This replaces Sardinia, which waits." An approved one not paid does not block a new flag. If the judge decides the
-  one it replaces while the player types, the send is refused `decided` and sent again at once with nothing replaced.
-  A paid one that waits is not replaced: the server refuses the send (`waiting`), and it is reviewed within seconds.
+- **A new flag waits beside the others** (the owner, 2026-11-29): it replaces none, so `Draft.replaces` is set by a
+  change alone (Back on a flag that waits unpaid). Until that day the server kept one submission waiting at a time, and
+  a new flag took the place of the one that waited unpaid ("This replaces Sardinia, which waits.").
 - **A place has one flag**: a name that is a flag whose time ended (`FlagCatalog.claimableNamed`, whatever its case)
   shows "Bavaria is free. Claim it." under the name with Claim it, its pay page, and Next stays off.
 - **The name**: 1 to 40 characters once the spaces at its ends are cut, counted as code points (`flagNameLength`, the
@@ -77,14 +75,19 @@ Opening it reads the submissions and the shop's plans again.
 - **The capital**: "Put the capital on the globe" puts the form aside and aims the globe (below); once put, the name of
   the place under the pin and its coordinates ("Upper Bavaria", "48.14° N, 11.58° E", each language's compass letters),
   and "Move".
+- **The anthem** (`AnthemPicker`), optional: "Anthem (optional)", a list of the game's recordings, each once under the
+  country it was made for (a territory that plays its country's file is left out), by its name in the page's language,
+  "No anthem" first; Listen plays the one picked (a plain `<audio>`, stopped by another pick or the form closing). The
+  line under it says it plays when the flag leads the board, and that the game's recordings are free to play. It is sent
+  as `SubmitFlagRequest.anthem`, and a change of a waiting flag starts from the one it chose (`againOf`). Never a file of
+  the player's: see [A sold flag's anthem](../../../docs/flag-anthems.md).
 - **The flag card** (below), the flag on the game's map at its capital, under the fields.
 - **Next**: `CreateSubmissionUpload` with the type and the size, the `PUT` to the link with a bar on the picture and
   "Uploading… 50%" on the button, then `SubmitFlag` (with `replaces` for a change), and no checkout. Its answer goes
   first in the store, in the place of the one it replaced (`submitted`), and step 2 shows it. **Each send uploads the
   picture again**: the server may have used or dropped an upload it refused.
 - **Each refusal is one line under the form, and the form keeps what was typed** (`SubmissionRefusedError`'s
-  `refusal`): `no-session`, `guest`, `decided` ("Your flag was reviewed already, so it can't change."), `waiting` (one
-  already waits), `invalid` (said as the picture's, since the page checked the rest), `off` (pictures off on the
+  `refusal`): `no-session`, `guest`, `decided` ("Your flag was reviewed already, so it can't change."), `invalid` (said as the picture's, since the page checked the rest), `off` (pictures off on the
   server), `too-many` (the uploads of a day); a `PUT` that failed is "The picture did not upload". **A change refused
   `decided` whose flag the store holds shows that flag's paywall**, read again: the judge decided it while the player
   changed it, and its verdict is there; Fix it after a rejection brings back the change typed.
@@ -151,8 +154,8 @@ its clock while a sale runs (see [The shop](shop.md#a-sale)). **Pay never waits 
   2026-11-27: in place of an email to support), once: `appealSubmission`, the flags module's `AppealSubmission`. Its
   answer goes in the store in its place (`changed`): the flag waits again, "A person is looking at it again.", with no
   plan, no Back and no change (`changeable` and `payable` leave out an `appealed` one; a new flag does not replace
-  it). A refusal is one line under it: one waits already, "A person can't look at this flag again." (the operator's
-  rejection, a second ask, a picture deleted 30 days after the rejection), or "It did not send. Try again.". The
+  it). A refusal is one line under it: "A person can't look at this flag again." (the operator's rejection, a second
+  ask, a picture deleted 30 days after the rejection), or "It did not send. Try again.". The
   operator's rejection after it is final: no button. **No plan shows, before any payment.** "Fix it" goes back to
   step 1 with the name, the capital and the picture typed: a decided submission is not replaced, so it sends a new one.
 - **Appealed**: "A person is looking at it again." until the team's verdict; an approval asks to pay, as above.
@@ -167,8 +170,8 @@ its clock while a sale runs (see [The shop](shop.md#a-sale)). **Pay never waits 
 
 **The shop's door opens `FlagHub`, "Your flags"** (the owner, 2026-11-26: "Your flags" left the profile, the desktop
 `ProfileModal` and the phone You sheet, where it had moved that morning): a list of one line per flag the account
-holds, then per submission whose flag did not open, and "Add a new flag" under it, the one red button (step 1, in the
-place of the one that waits unpaid). It reads the submissions and the renewals again as it shows. 480 px wide on a
+holds, then per submission whose flag did not open, and "Add a new flag" under it, the one red button (step 1, beside
+the ones that wait). It reads the submissions and the renewals again as it shows. 480 px wide on a
 desktop, so a row's line reads on one line.
 
 **A row is one button to the flag's own page** (`flag-row`, a box per row): the flag's picture (a grey flag for a
@@ -199,6 +202,12 @@ fit) or a removed flag (the operator's note, and Back). "Claim Bavaria" with the
 goes to Your flags when it came from there. **Nothing is offered** for a removed flag, nor for an open one another
 account holds (a claim that came too late). The server refuses a claim while another player's
 renewal of the flag still runs ("You can't pay for this flag now.", see [The shop](shop.md#the-offer)).
+
+**A flag the account holds, open or closed, not removed, sets its anthem there** (`HeldAnthem`, the same
+`AnthemPicker`): a pick is sent at once (`FlagSubmitter.setAnthem`, `SetAnthem`), the list stays on it, and the flags'
+stream tells every page the flag with it (`Sold.anthem`). A refusal puts the list back on the anthem the flag plays,
+with "Your anthem could not be changed. Try again." A claim keeps the flag's anthem. The fake's `setAnthem` sets it on
+its flag held (`FakeFlagsBackend.sing`).
 
 ### What the player reads
 

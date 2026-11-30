@@ -42,21 +42,21 @@ func TestAGuestFoundsNoFlag(t *testing.T) {
 }
 
 func TestADraftIsANameAPinAndTheSubmissionItReplaces(t *testing.T) {
-	draft, err := submissions.ParseDraft(" Rennes ", 48.1173, -1.6778, "")
+	draft, err := submissions.ParseDraft(" Rennes ", 48.1173, -1.6778, catalog.Anthem{}, "")
 	require.NoError(t, err)
 	assert.Equal(t, rennes, draft)
 
-	again, err := submissions.ParseDraft("Rennes", 48.1173, -1.6778, first.String())
+	again, err := submissions.ParseDraft("Rennes", 48.1173, -1.6778, catalog.Anthem{}, first.String())
 	require.NoError(t, err)
 	assert.Equal(t, first, again.Replaces)
 
-	_, err = submissions.ParseDraft("", 0, 0, "")
+	_, err = submissions.ParseDraft("", 0, 0, catalog.Anthem{}, "")
 	require.ErrorIs(t, err, catalog.ErrInvalidName)
-	_, err = submissions.ParseDraft("Rennes", 90.5, 0, "")
+	_, err = submissions.ParseDraft("Rennes", 90.5, 0, catalog.Anthem{}, "")
 	require.ErrorIs(t, err, catalog.ErrInvalidPin)
-	_, err = submissions.ParseDraft("Rennes", 0, -180.5, "")
+	_, err = submissions.ParseDraft("Rennes", 0, -180.5, catalog.Anthem{}, "")
 	require.ErrorIs(t, err, catalog.ErrInvalidPin)
-	_, err = submissions.ParseDraft("Rennes", 0, 0, "fr")
+	_, err = submissions.ParseDraft("Rennes", 0, 0, catalog.Anthem{}, "fr")
 	require.ErrorIs(t, err, submissions.ErrUnknownSubmission)
 }
 
@@ -70,15 +70,14 @@ func TestASubmissionWaitsWithItsPictureHeldInPrivate(t *testing.T) {
 	}, submission.TakeSnapshot())
 }
 
-func TestOneSubmissionOfAnAccountWaitsAtATime(t *testing.T) {
+func TestAnAccountSubmitsBesideTheOnesThatWait(t *testing.T) {
 	waiting := submissions.Restored(submissions.TestWaiting(first, ada, at))
 
-	_, _, err := submissions.Submit(second, ada, rennes, submissions.TestDrawn, []submissions.Submission{waiting}, at)
-	require.ErrorIs(t, err, submissions.ErrWaiting)
-
-	rejected, err := waiting.Rejected(submissions.Rejection{Reason: submissions.Exists}, at)
+	submission, replaced, err := submissions.Submit(second, ada, rennes, submissions.TestDrawn,
+		[]submissions.Submission{waiting}, at)
 	require.NoError(t, err)
-	submitted(t, rennes, rejected)
+	assert.Empty(t, replaced, "the one that waits stays")
+	assert.Equal(t, submissions.Waiting, submission.TakeSnapshot().State)
 }
 
 func TestASubmissionReplacesTheOneThatWaitsNeverOneDecided(t *testing.T) {
@@ -139,6 +138,30 @@ func TestARejectionHasAReasonAndOtherNeedsANote(t *testing.T) {
 		_, err := submissions.ParseRejection(invalid.Reason, invalid.Note)
 		require.ErrorIs(t, err, submissions.ErrInvalidRejection, "%+v", invalid)
 	}
+}
+
+func TestTheAnthemASubmissionChoseIsItsFlagsOnceOpen(t *testing.T) {
+	waiting := submissions.TestWaiting(first, ada, at)
+	waiting.Anthem = "de"
+	approved, err := submissions.Restored(waiting).Approved(none, at)
+	require.NoError(t, err)
+
+	_, flag, err := approved.Open(catalog.NewOpening(&catalog.Sequence{}, cptime.NewFixedClock(at.Add(time.Hour))), none,
+		at.Add(30*24*time.Hour))
+	require.NoError(t, err)
+
+	assert.Equal(t, "de", flag.TakeSnapshot().Anthem)
+}
+
+func TestADraftCarriesTheAnthemChosen(t *testing.T) {
+	germany, err := catalog.ParseAnthem("de")
+	require.NoError(t, err)
+	draft, err := submissions.ParseDraft("Heiliges Römisches Reich", 48.37, 16.48, germany, "")
+	require.NoError(t, err)
+	submission, _, err := submissions.Submit(first, ada, draft, submissions.TestDrawn, nil, at)
+	require.NoError(t, err)
+
+	assert.Equal(t, "de", submission.TakeSnapshot().Anthem)
 }
 
 func TestAnApprovedNewSubmissionOpensItsFlagAtItsPin(t *testing.T) {
@@ -298,7 +321,7 @@ func rejectedOf(t *testing.T, snapshot submissions.Snapshot) submissions.Submiss
 func TestARejectionAppealedWaitsAgainWithNoRejection(t *testing.T) {
 	rejected := rejectedOf(t, submissions.TestWaiting(first, ada, at))
 
-	reopened, err := rejected.Reopened(ada, []submissions.Submission{rejected}, at.Add(time.Hour))
+	reopened, err := rejected.Reopened(ada, at.Add(time.Hour))
 	require.NoError(t, err)
 
 	kept := reopened.TakeSnapshot()
@@ -310,21 +333,18 @@ func TestARejectionAppealedWaitsAgainWithNoRejection(t *testing.T) {
 	assert.Empty(t, reopened.Facts(), "nothing is approved nor rejected")
 }
 
-func TestOnlyItsFounderReopensARejectionHeldWhileNoOtherWaits(t *testing.T) {
+func TestOnlyItsFounderReopensARejectionWhosePictureIsHeld(t *testing.T) {
 	rejected := rejectedOf(t, submissions.TestWaiting(first, ada, at))
-	_, err := rejected.Reopened(catalog.AccountID{15: 9}, nil, at)
+	_, err := rejected.Reopened(catalog.AccountID{15: 9}, at)
 	require.ErrorIs(t, err, submissions.ErrNotYours)
 
 	waiting := submissions.Restored(submissions.TestWaiting(second, ada, at))
-	_, err = rejected.Reopened(ada, []submissions.Submission{rejected, waiting}, at)
-	require.ErrorIs(t, err, submissions.ErrWaiting)
-
-	_, err = waiting.Reopened(ada, nil, at)
+	_, err = waiting.Reopened(ada, at)
 	require.ErrorIs(t, err, submissions.ErrNotRejected)
 
 	gone, deleted := rejected.PictureDeleted(at.Add(31 * 24 * time.Hour))
 	require.True(t, deleted)
-	_, err = gone.Reopened(ada, nil, at.Add(31*24*time.Hour))
+	_, err = gone.Reopened(ada, at.Add(31*24*time.Hour))
 	require.ErrorIs(t, err, submissions.ErrPictureGone)
 }
 

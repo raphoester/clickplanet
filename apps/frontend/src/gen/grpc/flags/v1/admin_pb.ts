@@ -5,7 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
-import { Appeal, Flag, Picture, Pin, Rejection, SubmissionState } from "./flags_pb.js";
+import { Anthem, Appeal, Flag, Picture, Pin, Rejection, SubmissionState } from "./flags_pb.js";
 
 /**
  * @generated from enum flags.v1.JudgementVerdict
@@ -636,6 +636,13 @@ export class KeptSubmission extends Message<KeptSubmission> {
    */
   appeal?: Appeal;
 
+  /**
+   * The anthem its flag takes when it opens, as its player chose it; unset for none.
+   *
+   * @generated from field: flags.v1.Anthem anthem = 15;
+   */
+  anthem?: Anthem;
+
   constructor(data?: PartialMessage<KeptSubmission>) {
     super();
     proto3.util.initPartial(data, this);
@@ -657,6 +664,7 @@ export class KeptSubmission extends Message<KeptSubmission> {
     { no: 12, name: "other_colors_percent", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 13, name: "judgement", kind: "message", T: Judgement },
     { no: 14, name: "appeal", kind: "message", T: Appeal },
+    { no: 15, name: "anthem", kind: "message", T: Anthem },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): KeptSubmission {
@@ -886,6 +894,82 @@ export class RejectSubmissionResponse extends Message<RejectSubmissionResponse> 
 
   static equals(a: RejectSubmissionResponse | PlainMessage<RejectSubmissionResponse> | undefined, b: RejectSubmissionResponse | PlainMessage<RejectSubmissionResponse> | undefined): boolean {
     return proto3.util.equals(RejectSubmissionResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.ReopenSubmissionRequest
+ */
+export class ReopenSubmissionRequest extends Message<ReopenSubmissionRequest> {
+  /**
+   * @generated from field: string submission_id = 1;
+   */
+  submissionId = "";
+
+  constructor(data?: PartialMessage<ReopenSubmissionRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.ReopenSubmissionRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReopenSubmissionRequest {
+    return new ReopenSubmissionRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReopenSubmissionRequest {
+    return new ReopenSubmissionRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReopenSubmissionRequest {
+    return new ReopenSubmissionRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReopenSubmissionRequest | PlainMessage<ReopenSubmissionRequest> | undefined, b: ReopenSubmissionRequest | PlainMessage<ReopenSubmissionRequest> | undefined): boolean {
+    return proto3.util.equals(ReopenSubmissionRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.ReopenSubmissionResponse
+ */
+export class ReopenSubmissionResponse extends Message<ReopenSubmissionResponse> {
+  /**
+   * Waiting, with the judge's judgement and its appeal.
+   *
+   * @generated from field: flags.v1.KeptSubmission submission = 1;
+   */
+  submission?: KeptSubmission;
+
+  constructor(data?: PartialMessage<ReopenSubmissionResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.ReopenSubmissionResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "submission", kind: "message", T: KeptSubmission },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReopenSubmissionResponse {
+    return new ReopenSubmissionResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReopenSubmissionResponse {
+    return new ReopenSubmissionResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReopenSubmissionResponse {
+    return new ReopenSubmissionResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReopenSubmissionResponse | PlainMessage<ReopenSubmissionResponse> | undefined, b: ReopenSubmissionResponse | PlainMessage<ReopenSubmissionResponse> | undefined): boolean {
+    return proto3.util.equals(ReopenSubmissionResponse, a, b);
   }
 }
 
