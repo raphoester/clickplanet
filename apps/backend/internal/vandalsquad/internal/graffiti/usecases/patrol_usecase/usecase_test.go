@@ -73,16 +73,22 @@ func samples(t *testing.T) (swastika, other []drawings.Tile) {
 // Planet: its ledger's takes, and its map, where every tile asked is answered, nobody's unless painted.
 type stubPlanet struct {
 	takes []paint.Take
-	since time.Time
+	since []time.Time
 	tiles map[drawings.TileID]drawings.MapTile
 	asked [][]drawings.TileID
 	// The map in play plays another board: an arena of its own.
 	elsewhere bool
 }
 
-func (p *stubPlanet) Takes(_ context.Context, since, _ time.Time) (drawings.Board, []paint.Take, error) {
-	p.since = since
-	return "earth-1", p.takes, nil
+func (p *stubPlanet) Takes(_ context.Context, since, until time.Time) (drawings.Board, []paint.Take, error) {
+	p.since = append(p.since, since)
+	var read []paint.Take
+	for _, take := range p.takes {
+		if !take.At.Before(since) && !take.At.After(until) {
+			read = append(read, take)
+		}
+	}
+	return "earth-1", read, nil
 }
 
 func (p *stubPlanet) Tiles(_ context.Context, _ drawings.Board, ids []drawings.TileID) ([]drawings.MapTile, error) {
@@ -128,7 +134,8 @@ func newSquad() squad {
 		told:   &reporter{},
 	}
 	s.patrol = patrol_usecase.New(s.planet, s.kept, s.told, s.clock,
-		graffiti.NewPatrol(time.Hour, "https://clickplanet.lol/play", &graffiti.SequentialIDs{}, writings.DefaultReader()))
+		graffiti.NewPatrol(time.Hour, 6*time.Hour, "https://clickplanet.lol/play", &graffiti.SequentialIDs{},
+			writings.DefaultReader()))
 	return s
 }
 
@@ -144,7 +151,7 @@ func TestAPatrolReadsTheLedgerOfTheLastHour(t *testing.T) {
 
 	require.NoError(t, s.patrol.Execute(t.Context()))
 
-	assert.Equal(t, now.Add(-time.Hour), s.planet.since)
+	assert.Equal(t, []time.Time{now.Add(-time.Hour)}, s.planet.since)
 }
 
 func TestASwastikaPaintedOnAnotherFlagsGroundIsFlaggedOnceAndToldOnce(t *testing.T) {
@@ -158,6 +165,8 @@ func TestASwastikaPaintedOnAnotherFlagsGroundIsFlaggedOnceAndToldOnce(t *testing
 	require.NoError(t, s.patrol.Execute(t.Context()))
 
 	require.Len(t, s.told.told, 1, "seen again, it is not told again")
+	assert.Equal(t, []time.Time{now.Add(-time.Hour), now.Add(-6 * time.Hour), now.Add(time.Minute - time.Hour)},
+		s.planet.since, "its painter is read once, the first time")
 	flagged := s.told.told[0]
 	assert.Equal(t, foe, flagged.Account)
 	assert.Equal(t, "ro", flagged.Flag)
@@ -304,4 +313,103 @@ func TestABannedWordPaintedOverOnItsOwnFlagsGroundIsNotFlagged(t *testing.T) {
 	require.NoError(t, s.patrol.Execute(t.Context()))
 
 	assert.Empty(t, s.told.told)
+}
+
+// The two words a Polish player painted in the United States on 2026-11-23, each painted over tile for tile in Ireland's
+// flag after midnight: the takes the ledger kept, its players named by their part.
+type repainted struct {
+	Name       string       `json:"name"`
+	IDs        []uint32     `json:"ids"`
+	Points     [][3]float64 `json:"points"`
+	Neighbours [][]uint32   `json:"neighbours"`
+	Takes      []struct {
+		By   string    `json:"by"`
+		Tile uint32    `json:"tile"`
+		Flag string    `json:"flag"`
+		At   time.Time `json:"at"`
+	} `json:"takes"`
+}
+
+func repaint(t *testing.T, name string) repainted {
+	t.Helper()
+	raw, err := os.ReadFile("../../../paint/testdata/painters.json")
+	require.NoError(t, err)
+	var file struct {
+		Painters []repainted `json:"painters"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &file))
+	for _, p := range file.Painters {
+		if p.Name == name {
+			return p
+		}
+	}
+	require.Fail(t, "no such sample", name)
+	return repainted{}
+}
+
+func player(part string) cpsession.AccountID {
+	return cpsession.AccountID(uuid.NewSHA1(uuid.NameSpaceOID, []byte(part)))
+}
+
+func (r repainted) tiles() map[drawings.TileID]drawings.Tile {
+	tiles := make(map[drawings.TileID]drawings.Tile, len(r.IDs))
+	for i, id := range r.IDs {
+		links := []drawings.TileID{drawings.TileID(id + rimOffset)}
+		for _, neighbour := range r.Neighbours[i] {
+			links = append(links, drawings.TileID(neighbour))
+		}
+		tiles[drawings.TileID(id)] = drawings.Tile{
+			ID: drawings.TileID(id), Neighbours: links,
+			Point: drawings.Point{X: r.Points[i][0], Y: r.Points[i][1], Z: r.Points[i][2]},
+		}
+	}
+	return tiles
+}
+
+// The patrol at a moment: the ledger's takes so far, and the map as the latest of them left it, on nobody's ground.
+func (s squad) replay(r repainted, at time.Time) {
+	s.clock.now = at
+	tiles := r.tiles()
+	s.planet.takes = nil
+	for _, take := range r.Takes {
+		if take.At.After(at) {
+			continue
+		}
+		s.planet.takes = append(s.planet.takes,
+			paint.Take{Account: player(take.By), Tile: drawings.TileID(take.Tile), Flag: take.Flag, At: take.At})
+		s.planet.paint([]drawings.Tile{tiles[drawings.TileID(take.Tile)]}, take.Flag, player(take.By), "")
+	}
+}
+
+func TestAWordPaintedOverInAnotherFlagIsFlaggedUnderItsWriterWhoseOwnPaintReadNothing(t *testing.T) {
+	word := repaint(t, "nov24-us-nigga")
+	s := newSquad()
+	s.replay(word, time.Date(2026, 11, 24, 0, 55, 0, 0, time.UTC))
+
+	require.NoError(t, s.patrol.Execute(t.Context()))
+
+	require.Len(t, s.told.told, 1)
+	flagged := s.told.told[0]
+	assert.Equal(t, player("writer"), flagged.Account, "the Irish player painted over it four hours later")
+	assert.Equal(t, "pl", flagged.Flag)
+	assert.Equal(t, "nigga", flagged.Reading.Word)
+}
+
+func TestAWordPaintedOverInAnotherFlagIsItsWritersGraffitiSeenAgain(t *testing.T) {
+	word := repaint(t, "nov24-us-nigga-repaint")
+	s := newSquad()
+	s.replay(word, time.Date(2026, 11, 23, 20, 37, 0, 0, time.UTC))
+	require.NoError(t, s.patrol.Execute(t.Context()))
+	require.Len(t, s.told.told, 1)
+
+	repainted := time.Date(2026, 11, 24, 0, 47, 0, 0, time.UTC)
+	s.replay(word, repainted)
+	require.NoError(t, s.patrol.Execute(t.Context()))
+
+	assert.Len(t, s.told.told, 1, "seen again, it is not told again")
+	kept := s.kept.Kept()
+	require.Len(t, kept, 1)
+	assert.Equal(t, player("writer"), kept[0].Account)
+	assert.Equal(t, "pl", kept[0].Flag)
+	assert.Equal(t, repainted, kept[0].SeenAt)
 }

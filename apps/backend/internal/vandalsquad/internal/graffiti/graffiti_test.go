@@ -13,13 +13,13 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/drawings"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/graffiti"
+	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/paint"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/writings"
 )
 
 var (
 	at  = time.Date(2026, 11, 6, 20, 15, 0, 0, time.UTC)
 	ana = cpsession.AccountID(uuid.MustParse("01900000-0000-7000-8000-000000000001"))
-	bob = cpsession.AccountID(uuid.MustParse("01900000-0000-7000-8000-000000000002"))
 )
 
 func drawing(tiles ...drawings.TileID) drawings.Drawing {
@@ -30,57 +30,70 @@ func drawing(tiles ...drawings.TileID) drawings.Drawing {
 	return drawings.NewDrawing(made)
 }
 
-func sighting(account cpsession.AccountID, flag string, seen time.Time, tiles ...drawings.TileID) graffiti.Sighting {
-	return graffiti.Sighting{
-		Board: "earth-1", Account: account, Flag: flag, Kind: graffiti.Swastika, Drawing: drawing(tiles...), At: seen,
-	}
+func sighting(flag string, seen time.Time, tiles ...drawings.TileID) graffiti.Sighting {
+	return graffiti.Sighting{Board: "earth-1", Flag: flag, Kind: graffiti.Swastika, Drawing: drawing(tiles...), At: seen}
 }
 
 func patrol() graffiti.Patrol {
-	return graffiti.NewPatrol(time.Hour, "https://clickplanet.lol/play", &graffiti.SequentialIDs{}, writings.DefaultReader())
+	return graffiti.NewPatrol(time.Hour, 6*time.Hour, "https://clickplanet.lol/play", &graffiti.SequentialIDs{},
+		writings.DefaultReader())
 }
 
 const link = "https://clickplanet.lol/play?lat=-4.00&lon=22.00&zoom=20.0"
 
-func TestADrawingSeenAgainKeepsItsFirstFlaggingAndTakesItsNewShape(t *testing.T) {
-	watch := patrol()
-	first, _, err := watch.Note(nil, sighting(ana, "ro", at, 1, 2, 3))
-	require.NoError(t, err)
-
-	again, fresh, err := watch.Note([]graffiti.Graffiti{first}, sighting(ana, "ro", at.Add(time.Minute), 3, 4))
+func TestANewGraffitiIsItsFirstPaintersWithTheFlagItPaintedWith(t *testing.T) {
+	flagged, err := patrol().GraffitiOf(sighting("ie", at, 1, 2, 3), paint.Painter{Account: ana, Flag: "pl"})
 
 	require.NoError(t, err)
-	assert.False(t, fresh)
 	assert.Equal(t, graffiti.Snapshot{
-		ID: graffiti.ID{15: 1}, Board: "earth-1", Account: ana, Flag: "ro", Kind: graffiti.Swastika,
+		ID: graffiti.ID{15: 1}, Board: "earth-1", Account: ana, Flag: "pl", Kind: graffiti.Swastika,
+		Tiles:     []drawings.TileID{1, 2, 3},
+		FlaggedAt: at, SeenAt: at, Link: link,
+	}, flagged.TakeSnapshot())
+}
+
+func TestADrawingSeenAgainInAnyFlagKeepsItsPainterAndFirstFlaggingAndTakesItsNewShape(t *testing.T) {
+	watch := patrol()
+	first, err := watch.GraffitiOf(sighting("pl", at, 1, 2, 3), paint.Painter{Account: ana, Flag: "pl"})
+	require.NoError(t, err)
+
+	again, ok, err := watch.SeenAgain([]graffiti.Graffiti{first}, sighting("ie", at.Add(time.Minute), 3, 4))
+
+	require.NoError(t, err)
+	assert.True(t, ok)
+	assert.Equal(t, graffiti.Snapshot{
+		ID: graffiti.ID{15: 1}, Board: "earth-1", Account: ana, Flag: "pl", Kind: graffiti.Swastika,
 		Tiles:     []drawings.TileID{3, 4},
 		FlaggedAt: at, SeenAt: at.Add(time.Minute), Link: link,
 	}, again.TakeSnapshot())
 }
 
-func TestAnotherPlayerAnotherFlagOtherTilesOrAForgottenPainterAreAnotherDrawing(t *testing.T) {
+func TestOtherTilesAnotherKindAnotherBoardOrAForgottenPainterAreAnotherGraffiti(t *testing.T) {
 	watch := patrol()
-	first, _, err := watch.Note(nil, sighting(ana, "ro", at, 1, 2))
+	first, err := watch.GraffitiOf(sighting("ro", at, 1, 2), paint.Painter{Account: ana, Flag: "ro"})
 	require.NoError(t, err)
 
 	for name, other := range map[string]graffiti.Sighting{
-		"another player": sighting(bob, "ro", at, 1, 2),
-		"another flag":   sighting(ana, "br", at, 1, 2),
-		"other tiles":    sighting(ana, "ro", at, 7, 8),
+		"other tiles": sighting("ro", at, 7, 8),
+		"a text": func() graffiti.Sighting {
+			seen := sighting("ro", at, 1, 2)
+			seen.Kind, seen.Reading = graffiti.Text, graffiti.Reading{Word: "nigga", Confidence: 0.5}
+			return seen
+		}(),
 		"another board": func() graffiti.Sighting {
-			seen := sighting(ana, "ro", at, 1, 2)
+			seen := sighting("ro", at, 1, 2)
 			seen.Board = cpboards.Fixture
 			return seen
 		}(),
 	} {
-		_, fresh, err := watch.Note([]graffiti.Graffiti{first}, other)
+		_, ok, err := watch.SeenAgain([]graffiti.Graffiti{first}, other)
 		require.NoError(t, err)
-		assert.True(t, fresh, name)
+		assert.False(t, ok, name)
 	}
 
-	_, fresh, err := watch.Note([]graffiti.Graffiti{first.Anonymized()}, sighting(ana, "ro", at, 1, 2))
+	_, ok, err := watch.SeenAgain([]graffiti.Graffiti{first.Anonymized()}, sighting("ro", at, 1, 2))
 	require.NoError(t, err)
-	assert.True(t, fresh, "a forgotten painter's graffiti is nobody's")
+	assert.False(t, ok, "a forgotten painter's graffiti is nobody's")
 }
 
 func TestASnapshotMissingAPartDoesNotRestore(t *testing.T) {

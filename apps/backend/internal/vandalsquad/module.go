@@ -90,7 +90,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	patrol := patrol_usecase.New(planet, store, log_graffiti.New(props.Logger), clock,
-		graffiti.NewPatrol(config.Window, config.GameURL, uuid_id_provider.Provider{},
+		graffiti.NewPatrol(config.Window, config.LookBack, config.GameURL, uuid_id_provider.Provider{},
 			writings.NewReader(letterReader, append(slices.Clone(writings.DefaultWords), config.BannedWords...))))
 	// Not a closer: closers run before the runners stop, and the runners use the pool.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger,
@@ -107,7 +107,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	props.Logger.Info("vandal squad built", slog.String("schema", config.Database.Schema),
-		slog.Duration("window", config.Window), slog.Duration("interval", config.Interval))
+		slog.Duration("window", config.Window), slog.Duration("lookBack", config.LookBack),
+		slog.Duration("interval", config.Interval))
 	return nil
 }
 
@@ -121,8 +122,10 @@ type Config struct {
 	Redis cpredis.Config
 	// The page each graffiti's link opens.
 	GameURL string
-	// How far back a patrol looks at what each player painted: a drawing painted over longer is seen in part.
+	// How far back a patrol looks at what each flag's players painted: a drawing painted over longer is seen in part.
 	Window time.Duration
+	// How far back a new graffiti's takes are read for the player who first painted it.
+	LookBack time.Duration
 	// How often it looks: a drawing is flagged this long after it is whole, at most.
 	Interval time.Duration
 	// Words a writing is flagged for, beside writings.DefaultWords.
@@ -132,6 +135,7 @@ type Config struct {
 const (
 	defaultGameURL  = "https://clickplanet.lol/play"
 	defaultWindow   = time.Hour
+	defaultLookBack = 6 * time.Hour
 	defaultInterval = time.Minute
 	// Planet's ledger reads no more at once.
 	longestWindow = 72 * time.Hour
@@ -143,6 +147,9 @@ func (c Config) withDefaults() Config {
 	}
 	if c.Window <= 0 {
 		c.Window = defaultWindow
+	}
+	if c.LookBack <= 0 {
+		c.LookBack = defaultLookBack
 	}
 	if c.Interval <= 0 {
 		c.Interval = defaultInterval
@@ -168,6 +175,14 @@ func (c Config) Validate() error {
 	if config.Window > longestWindow {
 		errs = append(errs, fmt.Errorf("vandalSquad.window is %s, longer than the %s planet's ledger reads at once",
 			config.Window, longestWindow))
+	}
+	if config.LookBack > longestWindow {
+		errs = append(errs, fmt.Errorf("vandalSquad.lookBack is %s, longer than the %s planet's ledger reads at once",
+			config.LookBack, longestWindow))
+	}
+	if config.LookBack < config.Window {
+		errs = append(errs, fmt.Errorf("vandalSquad.lookBack is %s, shorter than its window of %s: a painter would be "+
+			"looked for in less than the takes read", config.LookBack, config.Window))
 	}
 	for _, word := range config.BannedWords {
 		if strings.TrimSpace(word) == "" {

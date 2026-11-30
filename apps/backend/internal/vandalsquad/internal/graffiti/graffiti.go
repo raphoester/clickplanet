@@ -52,8 +52,8 @@ type Reading struct {
 
 type Sighting struct {
 	// The board the drawing's tiles are on.
-	Board   drawings.Board
-	Account cpsession.AccountID
+	Board drawings.Board
+	// The flag it shows in now, whoever painted it.
 	Flag    string
 	Kind    Kind
 	Reading Reading
@@ -74,10 +74,9 @@ type Graffiti struct {
 	link      string
 }
 
-// A graffiti whose painter was forgotten is never seen again, nor one on another board: its tile ids are other places.
+// A graffiti is its place, whoever paints over it since. One whose painter was forgotten is never seen again.
 func (g Graffiti) shows(seen Sighting) bool {
-	if g.account == cpsession.NoAccount || g.account != seen.Account || g.flag != seen.Flag || g.kind != seen.Kind ||
-		g.board != seen.Board {
+	if g.account == cpsession.NoAccount || g.kind != seen.Kind || g.board != seen.Board {
 		return false
 	}
 	for _, tile := range seen.Drawing.IDs() {
@@ -167,4 +166,6 @@ type Storage interface {
 	Save(ctx context.Context, graffiti ...Graffiti) error
 	// The graffiti an account painted, first flagged first.
 	PaintedBy(ctx context.Context, account cpsession.AccountID) ([]Graffiti, error)
+	// The graffiti on any of the tiles of the board, first flagged first.
+	On(ctx context.Context, board drawings.Board, tiles []drawings.TileID) ([]Graffiti, error)
 }

@@ -2,6 +2,7 @@ package postgres_graffiti_store
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
@@ -63,6 +64,23 @@ func (s *Store) PaintedBy(ctx context.Context, account cpsession.AccountID) ([]g
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the graffiti an account painted: %w", err)
 	}
+	return restored(rows)
+}
+
+func (s *Store) On(ctx context.Context, board drawings.Board, tiles []drawings.TileID) ([]graffiti.Graffiti, error) {
+	rows, err := s.db.On(ctx).QueryContext(ctx, `
+		SELECT id, board, account, flag, kind, word, confidence, tiles, flagged_at, seen_at, link
+		FROM graffiti
+		WHERE board = $1 AND tiles && $2::integer[]
+		ORDER BY flagged_at, id
+	`, string(board), pq.Array(tilesOf(tiles)))
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the graffiti on some tiles: %w", err)
+	}
+	return restored(rows)
+}
+
+func restored(rows *sql.Rows) ([]graffiti.Graffiti, error) {
 	defer func() { _ = rows.Close() }()
 
 	var found []graffiti.Graffiti
@@ -78,7 +96,7 @@ func (s *Store) PaintedBy(ctx context.Context, account cpsession.AccountID) ([]g
 		found = append(found, restored)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed to read the graffiti an account painted: %w", err)
+		return nil, fmt.Errorf("failed to read the graffiti: %w", err)
 	}
 	return found, nil
 }
