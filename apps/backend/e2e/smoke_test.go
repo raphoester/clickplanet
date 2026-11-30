@@ -71,6 +71,25 @@ func (s *testSuite) TestATakeCountsOnThePlayersStatsAndInTheSeason() {
 		10*time.Second, 100*time.Millisecond, "scoring reads the map from planet for today's round")
 }
 
+func (s *testSuite) TestATakeCountsOnThePlayersFrontsUntilARevertForgetsIt() {
+	t := s.T()
+	ada := s.game.newPlayer(t)
+
+	ada.click(6, "lu")
+
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		fronts := ada.on(c).progress().GetPlaysFor()
+		require.Len(c, fronts, 1)
+		assert.Equal(c, "lu", fronts[0].GetCountryId())
+	}, 5*time.Second, 20*time.Millisecond, "planet relays the take to progression's fronts")
+
+	_, err := planetv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL).RevertPlayer(t.Context(),
+		connect.NewRequest(&planetv1.RevertPlayerRequest{AccountId: ada.account()}))
+	require.NoError(t, err)
+	assert.EventuallyWithT(t, func(c *assert.CollectT) { assert.Empty(c, ada.on(c).progress().GetPlaysFor()) },
+		5*time.Second, 20*time.Millisecond, "planet tells the takes the revert forgot once flushed, and progression takes them off")
+}
+
 func (s *testSuite) TestAGuestDoesAMissionAndIsPaidOnceItSignsIn() {
 	t := s.T()
 	ada := s.game.newPlayer(t)

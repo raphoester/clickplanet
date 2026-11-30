@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AdminGetProgressRequest, AdminGetProgressResponse, BackfillDaysPlayedRequest, BackfillDaysPlayedResponse, ForgiveMissedDayRequest, ForgiveMissedDayResponse, GrantSeasonTopRequest, GrantSeasonTopResponse, ReconcileLevelsRequest, ReconcileLevelsResponse, ReconcileTitlesRequest, ReconcileTitlesResponse } from "./admin_pb.js";
+import { AdminGetProgressRequest, AdminGetProgressResponse, BackfillDaysPlayedRequest, BackfillDaysPlayedResponse, BackfillFrontsRequest, BackfillFrontsResponse, ForgiveMissedDayRequest, ForgiveMissedDayResponse, GrantSeasonTopRequest, GrantSeasonTopResponse, ReconcileLevelsRequest, ReconcileLevelsResponse, ReconcileTitlesRequest, ReconcileTitlesResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -38,6 +38,21 @@ export const AdminService = {
       name: "BackfillDaysPlayed",
       I: BackfillDaysPlayedRequest,
       O: BackfillDaysPlayedResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Counts each account's fronts from planet's ledger, once, after the deploy that started keeping them: every take
+     * before the first one counted live, and each event a revert forgot taken off. A second run changes nothing; an
+     * account that took a tile below its bound while its page was read is left out, for the next run. A dry run counts
+     * the accounts it would fill and asks planet nothing. Run it off-peak: each page of 500 accounts is a scan of their
+     * ledger rows.
+     *
+     * @generated from rpc progression.v1.AdminService.BackfillFronts
+     */
+    backfillFronts: {
+      name: "BackfillFronts",
+      I: BackfillFrontsRequest,
+      O: BackfillFrontsResponse,
       kind: MethodKind.Unary,
     },
     /**

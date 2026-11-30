@@ -75,6 +75,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/postgres_ledger_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/anonymize_takes_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/find_players_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/relay_forgotten_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/relay_forgotten_usecase/log_relay_forgotten"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/relay_ledger_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/relay_ledger_usecase/log_relay_ledger"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/replay_usecase"
@@ -100,6 +102,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/drop_bomb_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/find_players_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/forgetting"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_account_takes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_account_takes_handler/account_takes_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_allegiance_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_allegiance_handler/allegiance_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_allegiance_of_handler"
@@ -139,8 +143,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rule_set_names_handler/rule_set_names_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rules_handler/rule_sets_query"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_takes_by_country_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_takes_by_country_handler/takes_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_territories_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_territories_handler/territories_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_tile_holder_handler"
@@ -341,6 +343,8 @@ func NewModule(config Config) cpbootstrap.Module {
 			relay := relay_ledger_usecase.NewRunner(ledgerRelayInterval, log_relay_ledger.New(
 				relay_ledger_usecase.New(takings, ledgerStore,
 					relay_ledger_usecase.OnGrounds{Grounds: grounds}, streams), props.Logger))
+			relayForgotten := relay_forgotten_usecase.NewRunner(ledgerRelayInterval, log_relay_forgotten.New(
+				relay_forgotten_usecase.New(ledgerStore, streams), props.Logger))
 
 			refusalBook := refusals.NewBook(postgres_refusal_store.New(db), clock)
 			refused, err := cpredis.Handle(ctx, streams, log_subscriber.New(refuse_caller_handler.New(refusalBook), props.Logger))
@@ -373,7 +377,7 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			// Not closers: closers run before the runners' last flush, and the relays' last send.
 			props.Runners.Add(cppg.CloseAfter(db, props.Logger, tilesStorage, takings,
-				cpredis.CloseAfter(streams, props.Logger, deletions, relay, grants, refused, admitted, flagsOpened, flagsClosed,
+				cpredis.CloseAfter(streams, props.Logger, deletions, relay, relayForgotten, grants, refused, admitted, flagsOpened, flagsClosed,
 					facts.NewRelay(told, streams, factsRelayInterval))))
 			props.Runners.Add(ledger.NewRetention(config.Ledger, takings, clock))
 
@@ -484,13 +488,13 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetLedgerTotalsHandler: get_ledger_totals_handler.New(totals_query.NewPostgresQuery(db)),
 				GetMapHistoryHandler: get_map_history_handler.New(
 					history_query.NewPostgresQuery(world), forgettings),
-				GetTakesByCountryHandler: get_takes_by_country_handler.New(takes_query.NewPostgresQuery(db)),
-				GetPlayDaysHandler:       get_play_days_handler.New(play_days_query.NewPostgresQuery(db)),
-				GetTerritoriesHandler:    getTerritories,
-				GetCountrySizesHandler:   get_country_sizes_handler.New(played),
-				GetAllegianceOfHandler:   get_allegiance_of_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
-				GetRuleSetNamesHandler:   get_rule_set_names_handler.New(rule_set_names_query.NewPostgresQuery(db)),
-				GetRuleSetHandler:        get_rule_set_handler.New(rule_set_query.NewPostgresQuery(db)),
+				GetAccountTakesHandler: get_account_takes_handler.New(account_takes_query.NewPostgresQuery(db)),
+				GetPlayDaysHandler:     get_play_days_handler.New(play_days_query.NewPostgresQuery(db)),
+				GetTerritoriesHandler:  getTerritories,
+				GetCountrySizesHandler: get_country_sizes_handler.New(played),
+				GetAllegianceOfHandler: get_allegiance_of_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
+				GetRuleSetNamesHandler: get_rule_set_names_handler.New(rule_set_names_query.NewPostgresQuery(db)),
+				GetRuleSetHandler:      get_rule_set_handler.New(rule_set_query.NewPostgresQuery(db)),
 				// A grant made at once is known by its id in memory for a while, or in charge_grants for good.
 				GrantChargesHandler: internal_grant_charges_handler.New(
 					pay_usecase.New(db, inmemory_grant_store.New(briefGrantsKept), hands, board, clock),

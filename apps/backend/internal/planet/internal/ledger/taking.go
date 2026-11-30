@@ -94,6 +94,10 @@ func (t Taking) Cleared() bool {
 	return t.Country == ""
 }
 
+func (t Taking) Credited() bool {
+	return t.Account != "" && !t.Cleared()
+}
+
 func (c Caller) Made(taking Taking) bool {
 	if c.Account != "" {
 		return taking.Account == c.Account

@@ -141,7 +141,7 @@ func takenOf(position ledger.Position, event ledger.Event, board clicks.BoardNam
 	var part *planetv1.TilesTaken
 	var index uint32
 	event.Replay(func(taking ledger.Taking) {
-		if taking.Account == "" || taking.Cleared() {
+		if !taking.Credited() {
 			return
 		}
 		if part == nil || len(part.Tiles) == PartTiles {

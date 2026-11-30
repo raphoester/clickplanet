@@ -195,6 +195,8 @@ import {
     AdminGetProgressResponse,
     BackfillDaysPlayedRequest,
     BackfillDaysPlayedResponse,
+    BackfillFrontsRequest,
+    BackfillFrontsResponse,
     ForgiveMissedDayRequest,
     ForgiveMissedDayResponse,
     GrantSeasonTopRequest,
@@ -1220,6 +1222,10 @@ export class FakeProgression implements ProgressionAdmin {
 
     backfillDaysPlayed(request: PartialMessage<BackfillDaysPlayedRequest>): Promise<BackfillDaysPlayedResponse> {
         return this.admin.answer("backfillDaysPlayed", request, new BackfillDaysPlayedResponse({accounts: 1200, changed: 37}))
+    }
+
+    backfillFronts(request: PartialMessage<BackfillFrontsRequest>): Promise<BackfillFrontsResponse> {
+        return this.admin.answer("backfillFronts", request, new BackfillFrontsResponse({accounts: 1200, filled: 1195, skipped: 5}))
     }
 
     reconcileLevels(request: PartialMessage<ReconcileLevelsRequest>): Promise<ReconcileLevelsResponse> {

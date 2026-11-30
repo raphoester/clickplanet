@@ -37,6 +37,18 @@ internal/progression/internal/
       reconcile_titles_usecase/audit_reconcile_titles/  logs every reconciliation at Warn
     usecases/grant_season_top_usecase/  — a season's Top 1, 2 or 3 to one player, told to its streams; AdminService/GrantSeasonTop
       grant_season_top_usecase/audit_grant_season_top/  logs every call at Warn, a refusal too
+  fronts/                           Front (Snapshot), Change (Counting, Forgetting, Filling), Takes, Taken, Forgotten, Tiles,
+                                    Bound, Ledger: the tiles an account took for each country and from each, and what it
+                                    counted to say so; the Store port and its contract suite
+    postgres_front_store/           the Store over progression.fronts, front_tiles, front_takes and front_forgotten, under
+                                    an advisory lock per account
+    inmemory_front_store/           the same port in maps, behind the testing tag
+    planetmessage/                  planet's FlagTakes and TakesForgotten in the fronts' words
+    rpc_planet_account_takes/       a page of accounts' takes before their bounds, from planet.v1.InternalService/GetAccountTakes (1 min)
+    usecases/record_front_usecase/  forget_front_usecase/
+    usecases/backfill_fronts_usecase/  — every account's takes before the first one counted, from planet's ledger, once;
+                                    progression.v1.AdminService/BackfillFronts
+      backfill_fronts_usecase/audit_backfill_fronts/  logs every backfill at Warn
   levels/                           XP, Level, Record, Source (one type per XP source), MissionKind, MissionRate (one type per
                                     kind) and its exact Rate, Curve, Standing, Scale, Reconciliation; the Store port and its
                                     contract suite (docs/levels.md)
@@ -74,23 +86,21 @@ internal/progression/internal/
     get_titles_handler/  wear_title_handler/  get_fronts_handler/  get_badges_handler/
     get_progress_handler/  get_level_handler/  listen_for_events_handler/
     reconcile_titles_handler/  admin_get_progress_handler/  backfill_days_played_handler/  forgive_missed_day_handler/
-    reconcile_levels_handler/  grant_season_top_handler/       AdminService's own
+    reconcile_levels_handler/  grant_season_top_handler/  backfill_fronts_handler/   AdminService's own
       admin_get_progress_handler/admin_progress_query/   PostgresQuery: what progression keeps of one account, a guest's too
     get_titles_handler/titles_query/  get_badges_handler/badges_query/
-    get_progress_handler/progress_query/  get_level_handler/level_query/
+    get_progress_handler/progress_query/  get_level_handler/level_query/  get_fronts_handler/fronts_query/
                                     PostgresQuery: the response straight from SQL
     inprocess_title_catalog/        the Titles port of three queries: shown, worn and each track, from titles.Catalog
     inprocess_level_scale/          the level's port, from levels.Scale: each source's XP for the operator's GetProgress,
                                     the level kept on its bar and the missions' rates for the public reads
-    rpc_planet_fronts/              the countries played for and against, from planet.v1.InternalService/GetTakesByCountry:
-                                    GetFronts' port, AdminService/GetProgress' too, and GetProgress' through caching_fronts/
-      caching_fronts/               one answer per account for 30s
     progressionread/                what the queries share and that knows only the wire: StreakNow, Career, Record and
                                     RecordColumns
     caller/                         the account on the context, or Unauthenticated
     progressionmessage/             Title and Titles as progression.v1 messages, for the commands and the adapters
   subscribers/                      the edge for events, as the controller is for the wire
-    tiles_taken_subscriber/  message_sent_subscriber/  bomb_landed_subscriber/  fortified_subscriber/  bonus_claimed_subscriber/
+    tiles_taken_subscriber/  front_tiles_taken_subscriber/  takes_forgotten_subscriber/
+    message_sent_subscriber/  bomb_landed_subscriber/  fortified_subscriber/  bonus_claimed_subscriber/
     quiz_answered_subscriber/  missions_paid_subscriber/  missions_done_subscriber/  stats_changed_subscriber/
     season_ended_subscriber/
     player_created_subscriber/  player_leaving_subscriber/  player_returned_subscriber/  player_forgotten_subscriber/
@@ -102,7 +112,7 @@ internal/progression/internal/
 
 **`player` held identity and progress together, and the two point opposite ways.** Progress hears the whole game:
 planet's takes, bombs, fortifies, boxes and quizzes, chat's messages, missions' payments, the gamemaster's season ends,
-scoring's finales and planet's ledger for the fronts. Identity is heard by the whole game: the chat, scoring, support,
+scoring's finales and planet's reverts. Identity is heard by the whole game: the chat, scoring, support,
 the clips and the page ask player who a player is, and planet hears player make one. Together they made three cycles,
 each through a part that is progression's now:
 
@@ -137,7 +147,7 @@ key, so progression's code never names auth.
   it can wear) and each track's steps and progress, with its stats as of today.
 - **`WearTitle(title_id)`** (`wear_title_usecase`) answers the title now worn, which the page draws beside its own
   name at once. A title the caller does not show is `InvalidArgument` (`wearing.ErrNotWearable`).
-- **`GetFronts`** is the caller's every country, for and against, uncached (see [The fronts](#the-fronts)).
+- **`GetFronts`** is the caller's every country, for and against, from the fronts kept (see [The fronts](#the-fronts)).
 - **`GetLevel`** is the caller's level kept, on its bar, and what each kind of mission pays: see [Levels](levels.md#the-public-reads).
 - **`GetBadges(account_ids)`** and **`GetProgress(account_id)`** are what anybody may read of a player: see [The
   badges](#the-badges) and [The public card](#the-public-card).
@@ -149,6 +159,7 @@ key, so progression's code never names auth.
 - **`ReconcileTitles`** (see [The reconciliation](#the-reconciliation)). It moved from `player.v1.AdminService` with no
   change of behaviour.
 - **`BackfillDaysPlayed(dry_run)`** (see [The days played](#the-days-played)).
+- **`BackfillFronts(dry_run)`** (see [The backfill of the fronts](#the-backfill-of-the-fronts)).
 - **`ForgiveMissedDay(account_id, day, dry_run)`** (see [A forgiven day](#a-forgiven-day)).
 - **`GrantSeasonTop(season, place, account_id, dry_run)`** (see [Season titles](season-titles.md#the-seasons-best-players)).
 - **`ReconcileLevels(dry_run)`** (see [Levels](levels.md#the-reconciliation)).
@@ -156,10 +167,10 @@ key, so progression's code never names auth.
   one account, a guest's too: the stats as kept (a guest's streak too, which the game never shows), `messages_sent`,
   `days_played`, the level kept (`level`, 0 for none), the XP its stats give by source (`xp`, a guest's too), the
   missions done by kind (`missions_by_kind`),
-  the titles shown and the one worn, and **every** country it plays for and against, uncached (`rpc_planet_fronts`,
-  not `caching_fronts`): the public card's cut to three is for the public wire. **It is zeros for an account it keeps
-  nothing about, never `NotFound`**: whether the account is one is player's to say (`player.v1.AdminService/GetPlayer`).
-  An id that is not an account is `InvalidArgument`; a failure to ask planet is the error net's `internal`.
+  the titles shown and the one worn, and **every** country it plays for and against (`fronts_query`): the public
+  card's cut to three is for the public wire. **It is zeros for an account it keeps nothing about, never
+  `NotFound`**: whether the account is one is player's to say (`player.v1.AdminService/GetPlayer`). An id that is not
+  an account is `InvalidArgument`.
   `no-store`. The back office asks both and composes the player's page (see the back office's
   [Player page](../../backoffice/docs/player-page.md)).
 
@@ -458,43 +469,80 @@ undo what the page learns of its own badges. `get_badges_handler`, `badges_query
 
 **`GetProgress(account_id)` is how far a player went, on its public card**, beside player's `GetPlayer`, which says who
 it is (see [Player](player.md)): its stats as of today, the titles shown and the one worn, the top 3 countries of
-each front through `caching_fronts`, and the level kept, unset for none (see [Levels](levels.md#the-public-reads)). The page asks both, side by side (see the frontend's [Who is
+each front, and the level kept, unset for none (see [Levels](levels.md#the-public-reads)). The page asks both, side by side (see the frontend's [Who is
 playing](../../frontend/docs/who-is-playing.md)). `get_progress_handler`, `progress_query`.
 
 - **It needs no token** (the session interceptor does not list it), is `NO_SIDE_EFFECTS`, and answers
   `public, max-age=10`, as `GetPlayer`.
 - **`NotFound`** (`progress_query.ErrNotShown`) for an account the other players do not see: one with no nameplate (a
   guest, one never named, an unknown or deleted one) or one leaving. An id that is not an account, an empty one
-  included, is `InvalidArgument`. **A failure to ask planet is a real error**, the error net's `internal`.
+  included, is `InvalidArgument`.
 - **It never answers the account id**: the caller holds it.
 
 ## The fronts
 
-**The countries a player plays for and against are read from the ledger, not kept here.** The postgres ledger
-(`planet.ledger_events`) keeps every take since 2026-09-16 with its account, its flag and the flag that held the tile:
-after 72h only the address is blanked, and a deleted account is blanked off its takes. So progression keeps no copy:
-it asks `planet.v1.InternalService/GetTakesByCountry` over the internal listener (`rpc_planet_fronts`, 5s timeout),
-and planet answers from one SQL statement (`takes_query`). Both lists (`plays_for`, `plays_against`, each
-`{country_id, tiles}`) come most tiles first, then by country, and a tile nobody held is against nobody.
+**The countries a player plays for and against are a projection progression keeps from planet's facts**
+(`fronts/`, built 2026-11-30). Until then `GetFronts` asked planet `GetTakesByCountry`, which read every event of the
+account at each call with no cache (chosen on 2026-10-08 over a table, since the ledger held the facts); it timed out
+in the outage of 2026-11-29, and the seasons that end may leave the ledger.
 
-- **`GetProgress`, which anybody may call, answers the top 3 of each**, through `caching_fronts`: one answer per
-  account for 30s (`frontsKeptFor`), at most 4,096 accounts, an expired one making room. The rest is not on the public
-  wire at all, so the cut is not one a page can undo.
-- **`GetFronts` is the caller's every country**, uncached, behind the session interceptor as `Identified`: a read, so
-  the identity token resumed from the cookie is enough. The client already asks at most every 10s while it clicks.
-- **A failure to ask planet is a real error**, the error net's `internal`.
-- **It costs one grouped read of the account's events**, through `ledger_events_account_kind`
-  (`account, kind, country, previous`). The takes are read from the index alone, and only a spread's or an enclose's
-  row is read from the table, for its payload; `takes_query/plan_test.go` pins it. Key columns and not `INCLUDE`, so
-  the index deduplicates: 9.5 MB for 1.5M rows, against 63 MB with `INCLUDE`. A player with a million takes still
-  makes that heavy, which is what the cache is for on the public card. If it ever is too slow, a projection fed by
-  `TilesTaken` is the way back.
+- **`progression.front_tiles`: per account and country, `taken_for`** (the tiles it took playing for that flag) **and
+  `taken_against`** (the tiles it took from that flag). A tile nobody held, or one its flag held already, is taken from
+  nobody (`fronts.Takes`).
+- **Fed by `planet.v1.TilesTaken`** (`progression-fronts`, `front_tiles_taken_subscriber`, a batch at once, each
+  account's takes in one write): a click's take, and each tile a spread, an enclose, a virus or a mine took, as the
+  stats count them.
+- **A revert takes its takes off**: planet tells each event a revert forgot as `planet.v1.TakesForgotten` (see [A
+  revert erases the takes it forgot](revert-erasure.md#told-to-the-other-modules)), and `progression-fronts-reverts`
+  (`takes_forgotten_subscriber`) takes its tiles off. A revert by account forgets every take of the account, so its
+  fronts go to nothing.
+- **A deleted account**: `progression-fronts-forgotten` deletes its rows (see [An account forgotten](#an-account-forgotten)).
+- **Every change of a front is a sum applied once by the identity of its fact, so the facts may come twice, late or
+  in any order** ([the listeners' first rule](composite-layer.md#every-listener-takes-a-fact-twice-late-or-out-of-order)).
+  No mark past the last fact counted, unlike the stats': a fact below one would be lost.
+  - **A take counts once by its part** (`fronts.Part`: its ledger position and its first tile's index, kept in
+    `front_takes`). The store reads only the parts a change names (`Change.Parts`), so a write costs the batch's
+    takes, not the account's.
+  - **A forgotten event comes off once by its position** (kept in `front_forgotten` for good). One told before its
+    takes comes off at once, below zero, and the takes bring the front back when they come: the reads show only what
+    is above zero.
+  - **The parts are kept for two days of the account's play** (`fronts.Window`, 48 hours, twice the longest the bus is
+    to try a fact, see [How long a fact is tried](composite-layer.md#how-long-a-fact-is-tried)): each take counted
+    moves the front's `settled` time to 48 hours before it, and the parts taken before it leave `front_takes`. A take
+    from before it was counted already, or buried by the bus. So the table holds two days of takes per account, not its
+    history.
+- **The reads are one indexed read of `front_tiles`** (`fronts_query`): `GetFronts` (the caller's, `Identified`), the
+  public card's top 3 (`GetProgress`) and the operator's every country (`AdminService/GetProgress`), most tiles
+  first, then by country. No cache: `caching_fronts` went with the call to planet.
 - **They are the total since the ledger has accounts, never a season's.** Decided on 2026-10-08, in season 0, when the
   two are the same. The card says which flags a player's tiles went to, so the flag beside its name on the Players
-  board makes sense. **The per-season split is the same query bounded by the season's start and end**: `scoring`
-  holds the calendar, so it would pass the interval. Until then, from season 1 the top flag on the card can differ
-  from the flag on the board. Neither list adds up to `tiles_taken`, which counts from 2026-09-17 and only what the
-  event bus delivered.
+  board makes sense. No season's split is kept.
+  Neither list adds up to `tiles_taken`, which counts from 2026-09-17 and never takes a reverted take back.
+- **What it cannot see**: a `TilesTaken` the bus buried never counts, and its event's `TakesForgotten` takes it off
+  anyway; a take more than 48 hours late is not counted.
+
+### The backfill of the fronts
+
+**The takes before the first one `progression-fronts` counted come from planet's ledger, once:
+`progression.v1.AdminService/BackfillFronts(dry_run)`** (`backfill_fronts_usecase`, `audit_backfill_fronts` logs each
+call at Warn; the connector's tool is `progression_backfill_fronts`).
+
+- **It pages `progression.stats`** (500 accounts, account order), reads each account's front, and asks planet the
+  takes of each front not filled yet (`planet.v1.InternalService/GetAccountTakes`, `rpc_planet_account_takes`): below
+  the first position the front counted (`heard_from`), or up to the ledger's end for a front that counted none.
+  Planet answers every take below the bound, a forgotten one too, by flag and by the flag it was taken from; each
+  forgotten event below the bound, as `TakesForgotten` tells it; and the ledger's end.
+- **Under the front's lock** (`fronts.Filling`): every take is added, then each forgotten event comes off once (one a
+  revert told before is off already), and the front keeps the bound (`ledger_below`): a take below it that comes
+  later is the ledger's. So the reverts before `TakesForgotten`, which no fact told, come off too.
+- **An account that took a tile below its bound while planet read is skipped** (`fronts.ErrHeardBelow`): the take
+  came between the read and the lock, so the ledger counted it too. The next run fills it below its new first take.
+- **A second run changes nothing**: a filled front is left as it is. The answer is `{accounts, filled, skipped}`.
+  `dry_run` counts the fronts it would fill, asks planet nothing and writes nothing.
+- **Run it once after the deploy, off-peak** (not 18:00 to 22:00 UTC), then again while it answers `skipped`: each
+  page is one scan of its accounts' ledger rows, found through `ledger_events_account_kind` and each row read from the
+  table for its position.
+- **An account whose takes are all from 2026-09-16** has no stats row and is not read.
 
 ## An account forgotten
 
@@ -502,8 +550,8 @@ and planet answers from one SQL statement (`takes_query`). Both lists (`plays_fo
 its own forget use case: `progression-stats-forgotten` (`forget_stats_usecase`), `progression-titles-forgotten`
 (`forget_titles_usecase`), `progression-wearing-forgotten` (`forget_worn_title_usecase`),
 `progression-finales-forgotten` (`forget_fights_usecase`), `progression-nameplates-forgotten`
-(`forget_nameplate_usecase`), `progression-departures-forgotten` (`forget_departure_usecase`) and
-`progression-levels-forgotten` (`forget_level_usecase`). Each deletes what is
+(`forget_nameplate_usecase`), `progression-departures-forgotten` (`forget_departure_usecase`),
+`progression-levels-forgotten` (`forget_level_usecase`) and `progression-fronts-forgotten` (`forget_front_usecase`). Each deletes what is
 left, which is nothing the second time. Player tells it for every account auth deleted, even one player kept nothing
 about, since progression may keep its stats (a guest's takes). A fact that arrives after, from a token minted before
 the delete, makes a new stats row; the token lives an hour at most. A grant that lands after the forget, from a take
@@ -519,6 +567,8 @@ happened](composite-layer.md#telling-other-modules-what-happened)):
 | group | hears | does |
 |---|---|---|
 | `player-stats` | `planet.v1.TilesTaken` | counts the takes, a batch at once |
+| `progression-fronts` | `planet.v1.TilesTaken` | counts each account's takes on its fronts, a batch at once ([The fronts](#the-fronts)) |
+| `progression-fronts-reverts` | `planet.v1.TakesForgotten` | takes a reverted event's takes off the fronts, a batch at once |
 | `player-stats-messages` | `chat.v1.MessageSent` | counts the message |
 | `player-stats-bombs`, `player-stats-fortifies`, `player-stats-bonuses`, `player-stats-quizzes` | `planet.v1.BombLanded`, `Fortified`, `boxes.v1.BoxClaimed` (`bonuses.v1.BonusClaimed` until 2026-11-15, read first), `quizzes.v1.QuizAnswered` (`bonuses.v1`'s until 2026-11-13, read first) | counts the bomb, the tiles fortified, the box, the right answer |
 | `player-stats-missions` | `missions.v1.MissionsPaid` | keeps the missions paid in all |
@@ -528,7 +578,7 @@ happened](composite-layer.md#telling-other-modules-what-happened)):
 | `player-finale-fights` | `gamemaster.v1.SeasonEnded` | records the finale's fights, then awards each fighter ([Season titles](season-titles.md)) |
 | `progression-nameplates` | `player.v1.PlayerCreated` | keeps a nameplate |
 | `progression-departures-leaving`, `progression-departures-returns` | `player.v1.PlayerLeaving`, `PlayerReturned` | keeps the latest decision |
-| `progression-*-forgotten` (seven) | `player.v1.PlayerForgotten` | forgets what it keeps |
+| `progression-*-forgotten` (eight) | `player.v1.PlayerForgotten` | forgets what it keeps |
 
 **Each event's write has a 5s timeout** (`subscribers.Timeout`; a season's end, a minute), so a stuck database cannot
 hold a subscriber. **Errors are real errors**: absence is `ErrNoStats`, which the use cases answer as nothing to

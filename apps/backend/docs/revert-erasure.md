@@ -168,6 +168,28 @@ whole ledger for one caller at a time (see [Inside the planet module](planet-mod
   so an ended season's map, which a revert of an account changes too, is read again only after a revert.
 - Both read the forgetting before the history, so a revert during a build makes the next call build again.
 
+## Told to the other modules
+
+**Each event a revert forgets is told as `planet.v1.TakesForgotten`** (built 2026-11-30): the takes of one ledger event, by
+the flag that took them and the flag each tile wore before, its account and its position. Progression takes them off
+its fronts (see [Progression](progression.md#the-fronts)). Until then no module heard a revert: the stats, the
+standings and the missions still count a reverted take, and only the readers of the ledger above skipped it.
+
+- **The ledger is its outbox, as for `TilesTaken`.** The flush that writes a mark sets `forgotten` on its events and
+  records each event it newly forgets in `planet.ledger_forgotten_untold`, in the same statement and transaction: an
+  event forgotten already, by a revert before, is not recorded again. `relay_forgotten_usecase` (its own runner,
+  `planet-forgotten-relay`, on the ledger relay's tick) reads up to 1,000 of them by position, decodes each row
+  (`ledger.EventOf`), tells the ones with a take a player made (`Taking.Credited`, the rule `TilesTaken` tells by), and
+  deletes the positions it read. A crash between the send and the delete tells them again: each fact names its event.
+  A row that does not decode fails the batch, logged at Error each tick, rather than lose it.
+- **One fact per event, never split**: an enclose of a continent forgotten is a few hundred previous owners, never a
+  tile each.
+- **A revert by account forgets every event of the account, of every season and board**; one by scope its events since
+  the ledger's head. So progression's fronts of a reverted account go to nothing.
+- **An event forgotten before the deploy that told them is never told**: progression's backfill reads them from the ledger (see
+  [Progression](progression.md#the-backfill)). An anonymized take (a deleted account's) names no account, and is told
+  to nobody.
+
 ## What is left
 
 - **The posts already made.** A clip posted before the revert is on TikTok and YouTube: take it down by hand.
@@ -208,6 +230,10 @@ either rewind after the boot reads the season once.
 **The shields** (2026-11-24): one backend deploy, no migration. `RevertPlayerResponse.shields` is a new field: the
 frontend regenerated its `planet/v1/admin` bindings, and the backoffice too, whose Revert tool shows it in the dry
 run.
+
+**The forgotten events told** (built 2026-11-30): migration `20261130100126_ledger_forgotten_untold`, one backend deploy;
+progression's `BackfillFronts` after it. The frontend and the backoffice regenerated `planet/v1` bindings they do not
+call.
 
 ## Production's rows
 
@@ -257,3 +283,8 @@ struck since, a take by another flag, a take back by the flag struck, a live map
 wrote, a bomb's strike, a strike on a forgotten paint, a switch of board), `revert_player_usecase`'s (a dry run, the
 run, and a run again that gives none twice), `inmemory_tile_storage`'s `restore_test.go` (the shields set under the
 lock, told to the streams, tallied, flushed, and none twice).
+
+The forgotten events told: `postgres_ledger_store`'s suite (each event a mark forgets waits to be told once, in order;
+one forgotten already is not told again) and `relay_forgotten_usecase`'s (each event told once with its tiles by flag,
+a bomb and a take of no account told to nobody, a failed send marks nothing, a row that does not decode holds its
+batch); the e2e smoke test (a revert takes a take off the player's fronts).

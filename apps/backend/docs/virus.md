@@ -111,12 +111,12 @@ table is built again on a deploy).
 its strikes as `ShieldsStruck`. So they count in progression's stats (and the XP from them), in the missions that count
 takes, in scoring's tiles taken, in the attack pings, and in the days played. **Why**: the virus takes tiles for the
 player's flag with a charge the player spent, exactly as a spread does, and every reader of the ledger (the holder card,
-the replays, the map history, `GetTakesByCountry`, `GetPlayDays`, `GetLedger`, a revert) reads takes through `Replay`. A
+the replays, the map history, `GetAccountTakes`, `GetPlayDays`, `GetLedger`, a revert) reads takes through `Replay`. A
 kind that took tiles and told no `TilesTaken` would break the parity those readers and progression and scoring keep with
 the ledger. **The side effect**: a virus that spreads past midnight UTC counts a day played for its player, who may not
 have clicked that day. A virus lasts about two minutes, so it is rare.
 
-`GetLedgerTotals` counts the `virus` events (`viruses`). The holder query, `GetTakesByCountry`, `GetPlayDays` and
+`GetLedgerTotals` counts the `virus` events (`viruses`). The holder query, `GetAccountTakes`, `GetPlayDays` and
 `GetLedger` read its payload as a spread's.
 
 ## Known gaps

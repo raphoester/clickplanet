@@ -17,6 +17,13 @@ service AdminService {
   // their ledger rows.
   rpc BackfillDaysPlayed(BackfillDaysPlayedRequest) returns (BackfillDaysPlayedResponse);
 
+  // Counts each account's fronts from planet's ledger, once, after the deploy that started keeping them: every take
+  // before the first one counted live, and each event a revert forgot taken off. A second run changes nothing; an
+  // account that took a tile below its bound while its page was read is left out, for the next run. A dry run counts
+  // the accounts it would fill and asks planet nothing. Run it off-peak: each page of 500 accounts is a scan of their
+  // ledger rows.
+  rpc BackfillFronts(BackfillFrontsRequest) returns (BackfillFrontsResponse);
+
   // Raises every linked account to the level its XP reaches, after a deploy that changes what gives XP or the curve, and
   // removes a guest's level. It never lowers one: a level the players saw stays. It tells no player and pays no
   // level-up bonus; it tells the bonuses module what every account read unlocks (bonuses.v1.KeepUnlocks). A second run
@@ -67,6 +74,20 @@ message BackfillDaysPlayedResponse {
   uint32 accounts = 1;
   // The accounts whose days played went up, or would.
   uint32 changed = 2;
+}
+
+message BackfillFrontsRequest {
+  // Counts the accounts it would fill, reads no ledger and writes nothing.
+  bool dry_run = 1;
+}
+
+message BackfillFrontsResponse {
+  // The accounts with stats, every one read.
+  uint32 accounts = 1;
+  // The accounts whose fronts the ledger filled, or would.
+  uint32 filled = 2;
+  // The accounts that took a tile below their bound while their page was read: run it again.
+  uint32 skipped = 3;
 }
 
 message ReconcileLevelsRequest {

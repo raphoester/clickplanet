@@ -306,6 +306,39 @@ func (s *testSuite) TestAMarkForgetsTheEventsOfItsCallerBeforeItForGood() {
 	s.Equal([]int64{0, 3}, s.forgottenPositions(), "the events stay forgotten once the head drops the marks")
 }
 
+func (s *testSuite) untold() []inmemory_ledger_storage.Stored {
+	var untold []inmemory_ledger_storage.Stored
+	s.Require().NoError(s.store.Untold(s.T().Context(), 10, func(position ledger.Position, entry ledger.Entry) {
+		untold = append(untold, inmemory_ledger_storage.Stored{Position: position, Entry: entry})
+	}))
+	return untold
+}
+
+func (s *testSuite) TestEachEventAMarkForgetsWaitsToBeToldOnceInOrder() {
+	ctx := s.T().Context()
+	takes := []inmemory_ledger_storage.Stored{
+		stored(0, 1, "1.2.3.4", "fr", "de", start),
+		stored(1, 2, "5.6.7.8", "fr", "", start),
+		stored(2, 3, "1.2.3.4", "fr", "", start),
+		stored(3, 4, "9.9.9.9", "fr", "", start),
+	}
+	takes[3].Entry.Account = guest
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{}, takes...)))
+	s.Empty(s.untold())
+
+	s.Require().NoError(s.store.Save(ctx, changes(4, 0, map[ledger.Caller]ledger.Position{{Account: guest}: 4})))
+	s.Require().NoError(s.store.Save(ctx, changes(4, 0, map[ledger.Caller]ledger.Position{{Scope: "1.2.3.4"}: 3, {Account: guest}: 4})))
+
+	untold := s.untold()
+	s.Require().Len(untold, 3)
+	s.Equal([]ledger.Position{0, 2, 3}, []ledger.Position{untold[0].Position, untold[1].Position, untold[2].Position})
+	s.Equal(takes[0].Entry, untold[0].Entry)
+
+	s.Require().NoError(s.store.Told(ctx, []ledger.Position{0, 3}))
+	s.Require().NoError(s.store.Save(ctx, changes(4, 0, map[ledger.Caller]ledger.Position{{Scope: "1.2.3.4"}: 4})))
+	s.Equal([]inmemory_ledger_storage.Stored{takes[2]}, s.untold(), "an event forgotten already is not told again")
+}
+
 func (s *testSuite) TestEachEventComesBackWithItsMapAndItsBoard() {
 	ctx := context.Background()
 	inArena := stored(1, 4, "1.2.3.4", "de", "", start)

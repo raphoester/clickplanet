@@ -31,6 +31,28 @@ message TakenTile {
   GlobePoint point = 5;
 }
 
+// The takes of one ledger event that a revert forgot (AdminService/RevertPlayer): every reader of the ledger reads them as
+// if they were never made. Told once the flush forgets the event, once per event; an event forgotten before planet
+// told this fact is never told.
+message TakesForgotten {
+  string account_id = 1;
+  uint64 position = 2;
+  google.protobuf.Timestamp taken_at = 3;
+  FlagTakes taken = 4;
+}
+
+// The tiles a flag took, by the flag each wore before.
+message FlagTakes {
+  string country = 1;
+  repeated PreviousTiles from = 2;
+}
+
+message PreviousTiles {
+  // Empty for a tile nobody held.
+  string previous = 1;
+  uint32 tiles = 2;
+}
+
 message BombLanded {
   string country = 1;
   uint32 tile_id = 2;
