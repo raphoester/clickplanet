@@ -50,7 +50,7 @@ export default function News({connect, goThere, progress}: NewsProps) {
 function Line({news, flag, connect, goThere, onDone}: {news: Told, flag: string, onDone: () => void} & Omit<NewsProps, "progress">) {
     switch (news.kind) {
         case "bomb":
-            return <BombNews key={news.id} drop={news.drop} land={news.land} onDone={onDone}/>
+            return <BombNews key={news.id} drop={news.drop} land={news.land} grounds={news.grounds} onDone={onDone}/>
         case "fortify":
             return <FortifyNews key={news.id} fortified={news.fortified} onDone={onDone}/>
         case "attack":

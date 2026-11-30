@@ -224,4 +224,9 @@ export type BonusRules = {
     // How many traps a hand holds, and the clicks a trap takes from the bank of the player whose take sprang it.
     traps: number
     trapClicks: number
+    // A bomb at sea splashes and raises no wave.
+    wavesOff: boolean
+    // How far a wave's water fills the sea from the point, in radians, and the tiles inland it goes near the point.
+    waveReach: number
+    waveDepth: number
 }
