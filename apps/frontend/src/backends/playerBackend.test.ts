@@ -2,6 +2,7 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {Code, ConnectError} from "@connectrpc/connect"
 import {
     GetPlayerResponse,
+    Language as LanguagePb,
     PastName as PastNamePb,
     Player as PlayerPb,
     PlayerEvent as PlayerEventPb,
@@ -108,6 +109,26 @@ describe("ConnectPlayerBackend", () => {
         const backend = backendWith({getProfile: vi.fn(async () => ({}))})
 
         expect(await backend.profile()).toEqual({accountId: "", name: ""})
+    })
+
+    it("reads the language the account keeps, and none when it keeps none", async () => {
+        const getProfile = vi.fn(async () => ({
+            profile: new ProfilePb({accountId: "account-1"}), language: new LanguagePb({tag: "pt-BR", picked: true}),
+        }))
+
+        expect((await backendWith({getProfile}).profile()).language).toEqual({language: "pt-BR", picked: true})
+        expect((await backendWith({getProfile: answering("ana")}).profile()).language).toBeUndefined()
+    })
+
+    it("tells the language with the identity token, which needs no Turnstile check", async () => {
+        const setLanguage = vi.fn(async () => ({}))
+        const session = {...sessionOf("token-1"), identity: vi.fn(async () => "identity-1")}
+
+        await backendWith({setLanguage}, session).setLanguage({language: "fr", picked: true})
+
+        expect(setLanguage).toHaveBeenCalledWith({language: {tag: "fr", picked: true}}, expect.anything())
+        expect(headersOf(setLanguage).headers.get(SESSION_HEADER)).toBe("identity-1")
+        expect(session.token).not.toHaveBeenCalled()
     })
 
     it("sends the name with the click token, and answers what the server stored", async () => {

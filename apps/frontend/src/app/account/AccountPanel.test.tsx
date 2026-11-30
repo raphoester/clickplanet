@@ -30,6 +30,7 @@ async function signedIn(profile: ColoredProfile, setName: (name: string) => Prom
         profile: vi.fn(async () => profile),
         setName: vi.fn(setName),
         setColor: vi.fn(async (color: NameColor) => color),
+        setLanguage: vi.fn(async () => undefined),
     } satisfies PlayerBackend
     const progression = {
         titles: vi.fn(async () => ({wearable: [], tracks: []})),
@@ -37,7 +38,7 @@ async function signedIn(profile: ColoredProfile, setName: (name: string) => Prom
         wearTitle: vi.fn(async () => undefined),
     } satisfies ProgressionBackend
     const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()},
-        {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn()})
+        {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}})
     await store.load()
     await vi.waitFor(() => expect(store.state()).toMatchObject({username: profile.name}))
 

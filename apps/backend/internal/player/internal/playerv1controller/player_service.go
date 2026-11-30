@@ -6,6 +6,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/announce_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_accounts_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_email_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_languages_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_nameplates_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_player_by_name_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_player_handler"
@@ -20,6 +21,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/search_players_by_email_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/search_players_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_color_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_language_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_name_handler"
 )
 
@@ -27,6 +29,7 @@ type PlayerService struct {
 	get_profile_handler.GetProfileHandler
 	set_name_handler.SetNameHandler
 	set_color_handler.SetColorHandler
+	set_language_handler.SetLanguageHandler
 	announce_handler.AnnounceHandler
 	leave_handler.LeaveHandler
 	listen_for_events_handler.ListenForEventsHandler
@@ -42,6 +45,7 @@ type InternalService struct {
 	get_players_handler.GetPlayersHandler
 	get_accounts_handler.GetAccountsHandler
 	get_email_handler.GetEmailHandler
+	get_languages_handler.GetLanguagesHandler
 }
 
 var _ playerv1connect.InternalServiceHandler = InternalService{}

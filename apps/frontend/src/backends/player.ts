@@ -39,8 +39,15 @@ export type Profile = {
     renamableAt?: number
 }
 
+// The language an account reads the game in, as the server keeps it: picked in the settings, or the browser's.
+export type KeptLanguage = {
+    language: string
+    picked: boolean
+}
+
 export type ColoredProfile = Profile & {
     color: NameColor
+    language?: KeptLanguage
 }
 
 export interface PlayerBackend {
@@ -49,6 +56,8 @@ export interface PlayerBackend {
     setName(name: string): Promise<Profile>
 
     setColor(color: NameColor): Promise<NameColor>
+
+    setLanguage(told: KeptLanguage): Promise<void>
 }
 
 export type PlayerFailure =

@@ -41,6 +41,7 @@ async function accountOf(linked: Provider[]) {
         profile: vi.fn(async () => ({accountId: "account-1", name: "Nova", color: NameColor.UNSPECIFIED})),
         setName: vi.fn(async (name: string) => ({accountId: "account-1", name})),
         setColor: vi.fn(async (color: NameColor) => color),
+        setLanguage: vi.fn(async () => undefined),
     } satisfies PlayerBackend
     const progression = {
         titles: vi.fn(async () => ({wearable: [], tracks: []})),
@@ -48,7 +49,7 @@ async function accountOf(linked: Provider[]) {
         wearTitle: vi.fn(async () => undefined),
     } satisfies ProgressionBackend
     const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()},
-        {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn()})
+        {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}})
     await store.load()
     return store
 }
