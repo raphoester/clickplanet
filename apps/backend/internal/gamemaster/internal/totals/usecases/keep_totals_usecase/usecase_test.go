@@ -32,7 +32,9 @@ func (p plans) Plan(context.Context) (moments.Plan, error) {
 		With(moments.NewKnown(moments.Kept{Reset: p.reset}, moments.ArenasKept{})), nil
 }
 
-type store struct{ kept map[season.Number]*planetv1.LedgerTotals }
+type store struct {
+	kept map[season.Number]*planetv1.LedgerTotals
+}
 
 func (s *store) Kept(context.Context) ([]season.Number, error) {
 	kept := make([]season.Number, 0, len(s.kept))

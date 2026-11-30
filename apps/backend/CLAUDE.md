@@ -308,6 +308,10 @@ and says what is in it. Read the doc before you change its area.
 - [Operator tools (`AdminService`)](docs/admin.md) — the console and admin listeners; `GrantCharges`,
   `ReleaseAllegiance`, `GetReplay`, `GetLedger`, `SwitchBoard`, manual bans and warnings, a player's Discord link,
   linking the Discord members.
+- [The ledger's archive](docs/ledger-archive.md) — `ArchiveLedger`: the rows before a map reset moved to R2 as gzipped
+  JSON lines and deleted from postgres, in the background, once the head passed the reset and the gamemaster kept the
+  seasons' replays and totals; what each reader does after it, the guard on older windows, the files' accounts, a file
+  read back.
 - [Claude as a connector](docs/connector.md) — every admin method is a tool Claude calls over MCP, read from the
   admin protos (a method's comment is its description); what is hidden; auth's OAuth 2.1 server and the tokens; the
   bearer path through the gate.

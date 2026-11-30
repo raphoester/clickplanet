@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras/postgres_era_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
@@ -109,4 +110,22 @@ func TestARevertReadsTheCurrentSeasonFromItsReset(t *testing.T) {
 
 	assert.Equal(t, ledger.Span{From: 5, Before: 7}, read)
 	assert.Equal(t, 2, replayed.entries)
+}
+
+func TestAMapFromBeforeAResetWhoseRowsLeftForR2IsRefused(t *testing.T) {
+	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	reset := painted.Add(time.Hour)
+	_, err := db.On(t.Context()).ExecContext(t.Context(), `INSERT INTO map_resets (id, at) VALUES ('season-2', $1)`, reset)
+	require.NoError(t, err)
+	world := world_replay.NewPostgresReplay(db, postgres_era_store.New(db), noCarries{})
+	_, err = world.Plan(t.Context(), painted, reset.Add(time.Hour))
+	require.NoError(t, err, "no order yet")
+
+	_, err = db.On(t.Context()).ExecContext(t.Context(),
+		`INSERT INTO ledger_archive_orders (reset, before_position, ordered_at) VALUES ('season-2', 0, $1)`, reset)
+	require.NoError(t, err)
+	_, err = world.Plan(t.Context(), painted, reset.Add(time.Hour))
+	require.ErrorIs(t, err, archives.ErrArchived)
+	_, err = world.Plan(t.Context(), reset, reset.Add(time.Hour))
+	require.NoError(t, err, "a map from the reset on plays no row before it")
 }

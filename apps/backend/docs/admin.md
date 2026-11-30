@@ -115,6 +115,18 @@ docker compose exec backend wget -qO- --header 'Content-Type: application/json' 
   --post-data '{"map":"world","board":"earth-2","dryRun":true}' http://127.0.0.1:8081/planet.v1.AdminService/SwitchBoard
 ```
 
+## `ArchiveLedger`
+
+Moves the ledger's rows before a map reset (`reset_id`, `season-2`) to R2 and deletes them from postgres, in the
+background, a file at a time. Refused until the ledger's head passes the reset (72 h). Call it only once the gamemaster
+has kept the replay and the totals of every season before the reset. `dry_run` answers the same counts and orders
+nothing. See [The ledger's archive](ledger-archive.md). On the console listener:
+
+```
+docker compose exec backend wget -qO- --header 'Content-Type: application/json' \
+  --post-data '{"resetId":"season-2","dryRun":true}' http://127.0.0.1:8081/planet.v1.AdminService/ArchiveLedger
+```
+
 ## The rule schedule: `gamemaster.v1.AdminService`
 
 `GetSchedule`, `AddEntry`, `EditEntry`, `DeleteEntry`: the entries that decide the rule set planet, the antibot and the

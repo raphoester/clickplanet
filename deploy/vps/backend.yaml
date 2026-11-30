@@ -30,6 +30,17 @@ ledgerStorage:
   flushInterval: 1s
   maxTakes: 4000000
 
+# The rows before a map reset, moved to R2 when the operator asks (ArchiveLedger). Same bucket and key as the support
+# files, under planet/ledger-archive/, which media.clickplanet.lol does not serve: the files name accounts.
+ledgerArchive:
+  enabled: true
+  bucket:
+    endpoint: https://76f6f3883c3a531ae90d1dc4b96bf810.r2.cloudflarestorage.com
+    region: auto
+    name: clickplanet-media
+    accessKeyId: 918067992c114dc8f4fcea4aa7ac7921
+    secretAccessKey: env://MEDIA_BUCKET_SECRET
+
 vpnBlocklist:
   enabled: true
   includeDatacenters: true

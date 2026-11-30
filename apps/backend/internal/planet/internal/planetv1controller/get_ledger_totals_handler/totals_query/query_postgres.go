@@ -6,6 +6,8 @@ import (
 	"time"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/postgres_archived"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/postgres_ledger_positions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 )
@@ -36,6 +38,13 @@ const totals = `
 
 func (q *PostgresQuery) Totals(ctx context.Context, since, until time.Time) (*planetv1.LedgerTotals, error) {
 	db := q.db.On(ctx)
+	archived, err := postgres_archived.Before(ctx, db)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // Before names the read.
+	}
+	if since.Before(archived) {
+		return nil, fmt.Errorf("%w: the totals from %s count rows from before %s", archives.ErrArchived, since, archived)
+	}
 	from, err := postgres_ledger_positions.From(ctx, db, since)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // From names the read.
