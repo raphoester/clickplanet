@@ -488,7 +488,8 @@ alerts:
     staffChannelId: ""
 
 # The squad that flags the swastikas and the banned words players paint on the map: every minute it reads in planet's
-# ledger what each player painted in the last hour, keeps what it flagged in postgres, and lists it
+# ledger what each flag's players painted in the last hour, names each new graffiti after the player whose takes of
+# the last lookBack painted it first, keeps what it flagged in postgres, and lists it
 # (vandalsquad.v1.AdminService/ListGraffiti). It reverts and bans nobody. bannedWords adds to writings.DefaultWords.
 vandalSquad:
   enabled: false
@@ -507,6 +508,7 @@ vandalSquad:
     password: ""
   gameUrl: https://clickplanet.lol/play
   window: 1h
+  lookBack: 6h
   interval: 1m
   bannedWords: []
 
