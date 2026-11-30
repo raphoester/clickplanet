@@ -162,6 +162,10 @@ On a phone the chip opens `BattleSheet` or `SeasonSheet`, which read the same st
 - The chip's name holds the clock in full, and the visible clock is hidden from a
   screen reader, as the season chip's is.
 
+**The board's battle columns** are Taken, the tiles each country's players took since the battle began, and the
+battle's points, placed on the tiles held and those takes as scoring places them: see [Season
+standings](season-standings.md).
+
 **The chip of the season's finale says "Final Battle"**: its name ("Final Battle ends in …"), its label, the
 compact tag ("Final") and the sheet's clock, from the turn's `endsSeason`.
 
@@ -255,7 +259,7 @@ The round's "once per browser" and the battle's keep their own rule (`useRoundRe
 
 `startBattle(minutes = 120, description, times = 3)`, `startFinale(description, times = 3)` and `endBattle()` on the console
 (see [Commands](commands.md)): the mood, the halo, the chip and the
-board's battle column follow at once, and the day that runs ends a second later, so its reveal plays, then the moment. `endBattle()` leaves the battle's round
+board's battle columns follow at once (the fake's round sends each flag's takes so far), and the day that runs ends a second later, so its reveal plays, then the moment. `endBattle()` leaves the battle's round
 undebriefed, so "The results are coming" stays; `closeBattle()` scores it and the fake
 gamemaster debriefs it, so the debrief plays; `closeFinale()` debriefs it as the Final
 Battle, then the season, and the season's results follow. `scheduleFinale(inMinutes, minutes)` plans one: under

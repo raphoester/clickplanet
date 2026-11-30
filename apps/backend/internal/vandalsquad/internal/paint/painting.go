@@ -1,7 +1,7 @@
 package paint
 
 import (
-	"cmp"
+	"maps"
 	"slices"
 	"time"
 
@@ -9,7 +9,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/drawings"
 )
 
-// One tile a player took for a flag, as planet's ledger keeps it.
 type Take struct {
 	Account cpsession.AccountID
 	Tile    drawings.TileID
@@ -17,57 +16,43 @@ type Take struct {
 	At      time.Time
 }
 
-// What one player painted with one flag: each tile once, smallest first.
+// Each tile, with the account whose take of it for the flag came last: the holder it must still have to be read.
 type Painting struct {
-	Account cpsession.AccountID
-	Flag    string
-	Tiles   []drawings.TileID
+	Flag  string
+	Tiles map[drawings.TileID]cpsession.AccountID
 }
 
-// Every painting of least tiles or more in the takes, which come oldest first; by account, then flag. A player's latest
-// take of a tile is the one that counts: a tile it took again for another flag is painted with that one.
 func PaintingsOf(takes []Take, least int) []Painting {
-	latest := map[cpsession.AccountID]map[drawings.TileID]string{}
+	byFlag := map[string]map[drawings.TileID]cpsession.AccountID{}
 	for _, take := range takes {
 		if take.Account == cpsession.NoAccount {
 			continue
 		}
-		tiles, ok := latest[take.Account]
+		tiles, ok := byFlag[take.Flag]
 		if !ok {
-			tiles = map[drawings.TileID]string{}
-			latest[take.Account] = tiles
+			tiles = map[drawings.TileID]cpsession.AccountID{}
+			byFlag[take.Flag] = tiles
 		}
-		tiles[take.Tile] = take.Flag
+		tiles[take.Tile] = take.Account
 	}
 
 	var paintings []Painting
-	for account, tiles := range latest {
-		byFlag := map[string][]drawings.TileID{}
-		for tile, flag := range tiles {
-			byFlag[flag] = append(byFlag[flag], tile)
-		}
-		for flag, painted := range byFlag {
-			if len(painted) >= least {
-				slices.Sort(painted)
-				paintings = append(paintings, Painting{Account: account, Flag: flag, Tiles: painted})
-			}
+	for _, flag := range slices.Sorted(maps.Keys(byFlag)) {
+		if len(byFlag[flag]) >= least {
+			paintings = append(paintings, Painting{Flag: flag, Tiles: byFlag[flag]})
 		}
 	}
-	slices.SortFunc(paintings, func(a, b Painting) int {
-		if c := cmp.Compare(a.Account.String(), b.Account.String()); c != 0 {
-			return c
-		}
-		return cmp.Compare(a.Flag, b.Flag)
-	})
 	return paintings
 }
 
-// The tiles of the painting the player still holds for its flag on the map: a tile taken since, cleared by a bomb or
-// reverted is no longer its drawing.
+func (p Painting) IDs() []drawings.TileID {
+	return slices.Sorted(maps.Keys(p.Tiles))
+}
+
 func (p Painting) Held(onMap map[drawings.TileID]drawings.MapTile) []drawings.Tile {
 	var held []drawings.Tile
-	for _, id := range p.Tiles {
-		if tile, ok := onMap[id]; ok && tile.Holder == p.Account && tile.Flag == p.Flag {
+	for _, id := range p.IDs() {
+		if tile, ok := onMap[id]; ok && tile.Holder == p.Tiles[id] && tile.Flag == p.Flag {
 			held = append(held, tile.Tile)
 		}
 	}

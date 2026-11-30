@@ -364,7 +364,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     warning = new WarnPlayerResponse({accountId: ACCOUNT, warnedAt: Timestamp.fromDate(AT)})
     // The set the migration keeps, in part: the fake keeps what it is given and checks nothing.
     // The numbers missions draws with, as migration 20261106180000_rules seeds them.
-    missionRules = MissionRules.fromJson({flagMissions: {goalPercent: 30, leastGoal: 250, fewestPoints: 3, mostPoints: 10}})
+    missionRules = MissionRules.fromJson({flagMissions: {goalPercent: 30, leastGoal: 250, mostGoal: 5000, fewestPoints: 3, mostPoints: 10}})
     antibotRules = new AntibotGetRulesResponse({
         sets: [new AntibotRuleSet({
             name: "default",

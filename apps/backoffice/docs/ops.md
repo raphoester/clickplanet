@@ -174,7 +174,7 @@ in the form, and is never listed as a watchdog turned off.
   it is default's.
 
 **Mission rules** (`MissionRulesPanel`, `missionRules.ts`) is `missions.v1.AdminService/GetRules` and `SaveRules` (the
-backend's [missions rules](../../backend/docs/missions.md#the-rules)): the four numbers a flag mission is drawn with, one
+backend's [missions rules](../../backend/docs/missions.md#the-rules)): the five numbers a flag mission is drawn with, one
 document and no sets, so no list: a field each, labelled by what it does (`FIELDS`; a test fails when
 `missions.v1.FlagMissionRules` gains a number the form does not name), what a save changes, and a save that asks first.
 A number left empty or not whole is named and keeps the save off (`flawOf`); the server checks the rest and its words are

@@ -203,7 +203,7 @@ export class FlagDay extends Message<FlagDay> {
   countryId = "";
 
   /**
-   * Tiles taken for the flag that day, anywhere.
+   * Tiles taken for the flag that day, anywhere, blank ones too.
    *
    * @generated from field: uint64 tiles_taken = 2;
    */
@@ -223,6 +223,14 @@ export class FlagDay extends Message<FlagDay> {
    */
   mission?: FlagMission;
 
+  /**
+   * Of the tiles taken, the ones another flag held. Unset for a day counted before this count existed: its next day's
+   * goal was sized from every tile taken.
+   *
+   * @generated from field: optional uint64 tiles_taken_from_flags = 5;
+   */
+  tilesTakenFromFlags?: bigint;
+
   constructor(data?: PartialMessage<FlagDay>) {
     super();
     proto3.util.initPartial(data, this);
@@ -235,6 +243,7 @@ export class FlagDay extends Message<FlagDay> {
     { no: 2, name: "tiles_taken", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 3, name: "shields_broken", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 4, name: "mission", kind: "message", T: FlagMission },
+    { no: 5, name: "tiles_taken_from_flags", kind: "scalar", T: 4 /* ScalarType.UINT64 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagDay {

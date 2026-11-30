@@ -18,8 +18,9 @@ export const AdminService = {
     /**
      * Each day the gamemaster told that started in the window, oldest first, with every flag's day in it: the flag's
      * mission as its players saw it (its target, goal, progress, points and whether it was done), and what all its
-     * players did that day, tiles taken and shields broken, from which the next day's goal is drawn. A flag nobody
-     * played or read its missions in a day has no flag day. A window of 7 days at most: InvalidArgument otherwise.
+     * players did that day: tiles taken, those of them another flag held, and shields broken. The tiles another flag held
+     * and the shields broken size the next day's goal. A flag nobody played or read its missions in a day has no flag
+     * day. A window of 7 days at most: InvalidArgument otherwise.
      *
      * @generated from rpc missions.v1.AdminService.ListFlagDays
      */

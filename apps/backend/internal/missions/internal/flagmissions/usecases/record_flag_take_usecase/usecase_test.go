@@ -199,7 +199,7 @@ func TestATakeWhenNoDayRunsCountsNothing(t *testing.T) {
 func TestTheGoalIsDrawnFromWhatTheFlagDidTheDayBefore(t *testing.T) {
 	yesterday := days.TestingDayAt(at.Add(-24 * time.Hour))
 	useCase, store, _ := setUp(&countingPlanet{}, yesterday)
-	busy, err := flagmissions.DayOf(flagmissions.DaySnapshot{Takes: 10_005})
+	busy, err := flagmissions.DayOf(flagmissions.DaySnapshot{Takes: 12_000, TakesFromFlags: 10_005})
 	require.NoError(t, err)
 	_, err = store.KeepDay(t.Context(), yesterday, "fr", busy)
 	require.NoError(t, err)
@@ -208,7 +208,8 @@ func TestTheGoalIsDrawnFromWhatTheFlagDidTheDayBefore(t *testing.T) {
 
 	day, err := store.Day(t.Context(), today, "fr")
 	require.NoError(t, err)
-	assert.Equal(t, flagmissions.TakeIn{Ground: "br", Goal: 3_000}, day.Snapshot().Mission.Order, "30% of 10,005, rounded down to 10")
+	assert.Equal(t, flagmissions.TakeIn{Ground: "br", Goal: 3_000}, day.Snapshot().Mission.Order,
+		"30% of the 10,005 tiles of other flags, rounded down to 10")
 }
 
 func TestASeasonsFirstDayHasTheLeastGoal(t *testing.T) {

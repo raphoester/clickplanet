@@ -286,13 +286,14 @@ and says what is in it. Read the doc before you change its area.
   a link that opens the globe on the attack, and `@everyone` when a battle or a season starts; the operator's unlink;
   `LinkMembers`, which links the players in the server no sign-in linked, moves every linked one to its flag's role and
   names every member; the staff's private channel, told of each flag that waits on a person; off by default.
-- [The vandal squad](docs/vandalsquad.md) — what players paint on the map: each player's takes of the last hour, read
-  in planet's ledger once a minute, the tiles it still holds split into drawings, each read as a swastika by rules taken
+- [The vandal squad](docs/vandalsquad.md) — what players paint on the map: each flag's takes of the last hour, read
+  in planet's ledger once a minute, the tiles its players still hold split into drawings, each read as a swastika by rules taken
   from real ones (and the samples they are tested on), and joined into writings, each read letter by letter as odds of
   every letter by a small network (`letters`, taught by `make letters` on fonts and on letters players painted) and
   held against the banned words with look-alikes, letters touching and blobs, measured on the season's real writings;
-  only one that shows on another flag's ground flagged, at Warn and in `ListGraffiti`, kept in postgres; no revert, ban
-  or push yet.
+  only one that shows on another flag's ground flagged, at Warn and in `ListGraffiti`, kept in postgres, one per place,
+  under the player whose takes of the last 6 hours painted it first, not who painted it over; no revert, ban or push
+  yet.
 - [Clip videos](docs/clip-videos.md) — the videos the operator posts by hand: uploaded and downloaded on the backoffice,
   the files in the bucket under `clips/videos/`, a row each in `clips.videos`.
 - [The players a clip names](docs/clip-appearances.md) — a run's cast, numbers and names and never an account; who

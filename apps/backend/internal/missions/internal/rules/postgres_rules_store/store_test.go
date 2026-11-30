@@ -44,7 +44,7 @@ func (s *testSuite) TestTheMigrationSeedsTheNumbersTheCodeHeld() {
 
 func (s *testSuite) TestRulesSavedAreReadBack() {
 	saved, err := rules.RulesOf(&missionsv1.Rules{FlagMissions: &missionsv1.FlagMissionRules{
-		GoalPercent: 40, LeastGoal: 300, FewestPoints: 2, MostPoints: 8,
+		GoalPercent: 40, LeastGoal: 300, MostGoal: 6_000, FewestPoints: 2, MostPoints: 8,
 	}})
 	s.Require().NoError(err)
 

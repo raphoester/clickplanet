@@ -15,14 +15,20 @@ type MissionID uuid.UUID
 
 func (id MissionID) String() string { return uuid.UUID(id).String() }
 
-// A tile taken for Flag on Ground: Position in the ledger, Index in its spread or enclose. Account is zero for none.
+// A tile taken for Flag on Ground from Previous, the flag that held it, none for a blank tile: Position in the ledger,
+// Index in its spread or enclose. Account is zero for none.
 type Take struct {
 	Account  missions.AccountID
 	Flag     string
+	Previous string
 	Ground   string
 	Position uint64
 	Index    uint32
 	At       time.Time
+}
+
+func (t Take) fromAFlag() bool {
+	return t.Previous != "" && t.Previous != t.Flag
 }
 
 // A shield of Owner that a click, a spread, an enclose or a bomb for Flag broke: Position in the ledger, Index in its

@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/drawings"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/graffiti"
 )
 
@@ -54,17 +55,29 @@ func (s *Storage) Save(_ context.Context, saved ...graffiti.Graffiti) error {
 }
 
 func (s *Storage) PaintedBy(_ context.Context, account cpsession.AccountID) ([]graffiti.Graffiti, error) {
+	return s.restored(func(kept graffiti.Snapshot) bool {
+		return account != cpsession.NoAccount && kept.Account == account
+	})
+}
+
+func (s *Storage) On(_ context.Context, board drawings.Board, tiles []drawings.TileID) ([]graffiti.Graffiti, error) {
+	return s.restored(func(kept graffiti.Snapshot) bool {
+		return kept.Board == board && slices.ContainsFunc(tiles, func(tile drawings.TileID) bool {
+			return slices.Contains(kept.Tiles, tile)
+		})
+	})
+}
+
+func (s *Storage) restored(wanted func(graffiti.Snapshot) bool) ([]graffiti.Graffiti, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	if s.err != nil {
 		return nil, s.err
 	}
-	painted := s.firstFlaggedFirst(func(kept graffiti.Snapshot) bool {
-		return account != cpsession.NoAccount && kept.Account == account
-	})
-	found := make([]graffiti.Graffiti, 0, len(painted))
-	for _, snapshot := range painted {
+	matching := s.firstFlaggedFirst(wanted)
+	found := make([]graffiti.Graffiti, 0, len(matching))
+	for _, snapshot := range matching {
 		restored, err := snapshot.Restore()
 		if err != nil {
 			return nil, fmt.Errorf("failed to restore a graffiti: %w", err)

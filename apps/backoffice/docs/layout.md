@@ -77,7 +77,7 @@ src/
                     problems), fill.ts (a card's words filled as the server fills them)
   ops/              Reconcile titles, Link Discord members (discordMembers.ts, its words), Game rules, Box & quiz rules
                     (BonusRulesPanel: three RuleSetsPanels, the boxes', the bonuses' and the quizzes'), Anti-bot rules (a form read off
-                    the proto), Mission rules (missionRules.ts, the four numbers), Rule schedule, Seasons, Timeline;
+                    the proto), Mission rules (missionRules.ts, the five numbers), Rule schedule, Seasons, Timeline;
                     cutoff.ts (the daily cutoff: when days end, a battle off it); rules.ts (a planet set in words and as
                     the form edits it), ruleBook.ts (a module's set as RuleSetsPanel edits it, by a book: its frozen
                     switch, its groups, its set from protojson), boxRules.ts, bonusRules.ts and quizRules.ts (the boxes' book, the bonuses' and

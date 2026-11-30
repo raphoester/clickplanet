@@ -20,8 +20,8 @@ type Rules struct {
 func RulesOf(snapshot *missionsv1.Rules) (Rules, error) {
 	flags := snapshot.GetFlagMissions()
 	sizing, err := flagmissions.SizingOf(flagmissions.SizingSnapshot{
-		GoalPercent: flags.GetGoalPercent(), LeastGoal: flags.GetLeastGoal(), FewestPoints: flags.GetFewestPoints(),
-		MostPoints: flags.GetMostPoints(),
+		GoalPercent: flags.GetGoalPercent(), LeastGoal: flags.GetLeastGoal(), MostGoal: flags.GetMostGoal(),
+		FewestPoints: flags.GetFewestPoints(), MostPoints: flags.GetMostPoints(),
 	})
 	if err != nil {
 		return Rules{}, fmt.Errorf("%w: flagMissions: %w", ErrInvalidRules, err)
@@ -32,7 +32,7 @@ func RulesOf(snapshot *missionsv1.Rules) (Rules, error) {
 func (r Rules) Snapshot() *missionsv1.Rules {
 	flags := r.flagMissions.Snapshot()
 	return &missionsv1.Rules{FlagMissions: &missionsv1.FlagMissionRules{
-		GoalPercent: flags.GoalPercent, LeastGoal: flags.LeastGoal, FewestPoints: flags.FewestPoints,
+		GoalPercent: flags.GoalPercent, LeastGoal: flags.LeastGoal, MostGoal: flags.MostGoal, FewestPoints: flags.FewestPoints,
 		MostPoints: flags.MostPoints,
 	}}
 }

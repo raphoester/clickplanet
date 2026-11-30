@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
@@ -34,7 +35,7 @@ type PostgresQuery struct {
 
 // A day nobody played still has its row, with no flag.
 const flagDays = `
-	SELECT d.day_id, d.starts_at, d.ends_at, f.flag, f.takes, f.strikes,
+	SELECT d.day_id, d.starts_at, d.ends_at, f.flag, f.takes, f.takes_from_flags, f.strikes,
 	       m.mission_id, m.kind::text, m.payload, m.points, m.progress, m.done
 	FROM mission_days AS d
 	LEFT JOIN flag_days AS f ON f.day = d.day_id
@@ -67,14 +68,15 @@ func (q *PostgresQuery) FlagDays(ctx context.Context, since, until time.Time) (*
 			startsAt, endsAt time.Time
 			flag             sql.NullString
 			takes, strikes   sql.NullInt64
+			fromFlags        sql.NullInt64
 			mission          uuid.NullUUID
 			kind             sql.NullString
 			payload          []byte
 			points, progress sql.NullInt64
 			done             sql.NullBool
 		)
-		if err := rows.Scan(&dayID, &startsAt, &endsAt, &flag, &takes, &strikes, &mission, &kind, &payload, &points,
-			&progress, &done); err != nil {
+		if err := rows.Scan(&dayID, &startsAt, &endsAt, &flag, &takes, &fromFlags, &strikes, &mission, &kind, &payload,
+			&points, &progress, &done); err != nil {
 			return nil, fmt.Errorf("failed to read a flag day: %w", err)
 		}
 
@@ -90,6 +92,9 @@ func (q *PostgresQuery) FlagDays(ctx context.Context, since, until time.Time) (*
 
 		//nolint:gosec // CHECK (... >= 0) on each.
 		day := &missionsv1.FlagDay{CountryId: flag.String, TilesTaken: uint64(takes.Int64), ShieldsBroken: uint64(strikes.Int64)}
+		if fromFlags.Valid {
+			day.TilesTakenFromFlags = proto.Uint64(uint64(fromFlags.Int64)) //nolint:gosec // CHECK (takes_from_flags >= 0).
+		}
 		if mission.Valid {
 			//nolint:gosec // CHECK (points > 0), CHECK (progress >= 0).
 			day.Mission, err = missionOf(mission.UUID, kind.String, payload, uint32(points.Int64), uint32(progress.Int64), done.Bool)
