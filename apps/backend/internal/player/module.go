@@ -15,6 +15,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/departures/postgres_departure_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/departures/usecases/decide_departure_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/departures/usecases/forget_departure_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/languages/postgres_language_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/languages/usecases/forget_language_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/languages/usecases/set_language_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/pastnames/postgres_past_name_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/pastnames/usecases/forget_past_names_usecase"
@@ -41,6 +44,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_accounts_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_email_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_email_handler/email_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_languages_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_languages_handler/languages_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_nameplates_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_player_by_name_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/get_player_by_name_handler/holder_query"
@@ -65,6 +70,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/search_players_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/search_players_handler/matches_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_color_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_language_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_name_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/presence/inmemory_visit_storage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/presence/usecases/announce_usecase"
@@ -147,6 +153,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	store := postgres_player_store.New(db)
 	renameStore := postgres_rename_store.New(db)
 	pastNameStore := postgres_past_name_store.New(db)
+	languageStore := postgres_language_store.New(db)
 	outbox := cpoutbox.New(db)
 	retention := config.withDefaults()
 
@@ -239,12 +246,18 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		closeStores()
 		return fmt.Errorf("failed to subscribe the past names to player.v1.PlayerForgotten: %w", err)
 	}
+	forgottenLanguages, err := cpredis.Subscribe(ctx, streams, "player-languages-forgotten",
+		log_subscriber.New(player_forgotten_subscriber.New(forget_language_usecase.New(languageStore)), props.Logger))
+	if err != nil {
+		closeStores()
+		return fmt.Errorf("failed to subscribe the languages to player.v1.PlayerForgotten: %w", err)
+	}
 	// Not closers: closers run before the runners stop, and the runners use both.
 	prune := prune_renames_usecase.NewRunner(retention.PruneInterval, log_prune.New(
 		prune_renames_usecase.New(retention.RenameRetention, clock, renameStore), props.Logger))
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune, cpredis.CloseAfter(streams, props.Logger,
 		deletions, requests, restores, forgottenDepartures, signIns, namings, told, signOuts, gone, leaving, pastNames,
-		forgottenPastNames,
+		forgottenPastNames, forgottenLanguages,
 		cpoutbox.NewRelay("player-outbox", db, streams, props.Logger))))
 
 	playersQuery := players_query.NewPostgresQuery(db)
@@ -253,7 +266,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		SetNameHandler: set_name_handler.New(
 			renaming_set_name.New(set_name_usecase.New(db, store, accounts, outbox, clock), visits),
 		),
-		SetColorHandler: set_color_handler.New(set_color_usecase.New(store)),
+		SetColorHandler:    set_color_handler.New(set_color_usecase.New(store)),
+		SetLanguageHandler: set_language_handler.New(set_language_usecase.New(languageStore, clock)),
 		AnnounceHandler: announce_handler.New(
 			announce_usecase.New(introducer, visits, cpflags.Codes{}, clock, tagSalt),
 		),
@@ -277,6 +291,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		GetPlayersHandler:      getPlayers,
 		GetAccountsHandler:     get_accounts_handler.New(accounts),
 		GetEmailHandler:        get_email_handler.New(email_query.New(auth)),
+		GetLanguagesHandler:    get_languages_handler.New(languages_query.NewPostgresQuery(db)),
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return playerv1connect.NewInternalServiceHandler(internalService, options...)

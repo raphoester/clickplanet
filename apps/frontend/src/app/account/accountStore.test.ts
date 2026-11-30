@@ -3,6 +3,7 @@ import {AccountBackend, AuthError, AuthFailure, Me, Provider} from "../../backen
 import {ColoredProfile, NameColor, PlayerBackend, PlayerError, PlayerFailure, Profile, RenameTooSoonError} from "../../backends/player.ts"
 import {TakesByCountry, ProgressionBackend, TitleDashboard} from "../../backends/progression.ts"
 import {SessionProvider} from "../../backends/session.ts"
+import {ChosenLanguage} from "../../i18n/languages.ts"
 import {AccountStore} from "./accountStore.ts"
 import {useBadges} from "../badges/badgesStore.ts"
 
@@ -29,6 +30,7 @@ function fakePlayer(name = "", color = NameColor.UNSPECIFIED): FakePlayer {
         profile: vi.fn(async (): Promise<ColoredProfile> => ({accountId: "account-1", name, color})),
         setName: vi.fn(async (name: string): Promise<Profile> => ({accountId: "account-1", name})),
         setColor: vi.fn(async (color: NameColor): Promise<NameColor> => color),
+        setLanguage: vi.fn(async () => undefined),
     }
 }
 
@@ -54,6 +56,7 @@ function setup(
     backend: Fake,
     player: FakePlayer = fakePlayer(),
     progression: FakeProgression = fakeProgression(),
+    language: ChosenLanguage = {language: "en", picked: false},
 ) {
     const session: SessionProvider = {token: vi.fn(async () => "token"), held: vi.fn(() => "token"), identity: vi.fn(async () => "token"), heldIdentity: vi.fn(() => "token"), invalidate: vi.fn()}
     const navigate = vi.fn()
@@ -61,7 +64,7 @@ function setup(
     const claimFlag = vi.fn(async () => undefined)
     const store = new AccountStore(
         backend as unknown as AccountBackend, player as unknown as PlayerBackend, progression as unknown as ProgressionBackend, session,
-        {navigate, remember, claimFlag})
+        {navigate, remember, claimFlag, language})
     return {store, session, navigate, remember, claimFlag, player, progression}
 }
 
@@ -771,6 +774,69 @@ describe("AccountStore", () => {
 
                 expect(store.state()).toEqual({kind: "ready", offered: ["google"], me: {linked: []}})
             })
+        })
+    })
+
+    describe("the page's language", () => {
+        const linked = () => fakeBackend(["google"], {linked: ["google"]})
+        const keeping = (language: ChosenLanguage) => {
+            const player = fakePlayer("ana")
+            player.profile.mockResolvedValue({accountId: "account-1", name: "ana", color: NameColor.UNSPECIFIED, language})
+            return player
+        }
+
+        it("is told to a signed-in account that keeps none, with no username too", async () => {
+            const {store, player} = setup(linked(), fakePlayer(""), fakeProgression(), {language: "fr", picked: true})
+
+            await store.load()
+
+            await vi.waitFor(() => expect(player.setLanguage).toHaveBeenCalledWith({language: "fr", picked: true}))
+            expect(player.setLanguage).toHaveBeenCalledTimes(1)
+        })
+
+        it("is told when it differs from the one the account keeps", async () => {
+            const player = keeping({language: "en", picked: false})
+            const {store} = setup(linked(), player, fakeProgression(), {language: "de", picked: false})
+
+            await store.load()
+
+            await vi.waitFor(() => expect(player.setLanguage).toHaveBeenCalledWith({language: "de", picked: false}))
+        })
+
+        it("is not told when the account keeps it, nor the browser's over the player's pick", async () => {
+            for (const [page, kept] of [
+                [{language: "fr", picked: true}, {language: "fr", picked: true}],
+                [{language: "en", picked: false}, {language: "fr", picked: true}],
+            ] satisfies [ChosenLanguage, ChosenLanguage][]) {
+                const player = keeping(kept)
+                const {store} = setup(linked(), player, fakeProgression(), page)
+
+                await store.load()
+                await vi.waitFor(() => expect(store.state()).toMatchObject({username: "ana"}))
+
+                expect(player.setLanguage).not.toHaveBeenCalled()
+            }
+        })
+
+        it("is not told for a guest", async () => {
+            const {store, player} = setup(fakeBackend(), fakePlayer(), fakeProgression(), {language: "fr", picked: true})
+
+            await store.load()
+
+            expect(player.setLanguage).not.toHaveBeenCalled()
+        })
+
+        it("changes nothing on the page when the server refuses it: the next load tells it again", async () => {
+            const error = vi.spyOn(console, "error").mockImplementation(() => {})
+            const player = fakePlayer("ana")
+            player.setLanguage.mockImplementation(refusingName("failed"))
+            const {store} = setup(linked(), player, fakeProgression(), {language: "fr", picked: true})
+
+            await store.load()
+
+            await vi.waitFor(() => expect(error).toHaveBeenCalled())
+            expect(store.state()).toMatchObject({username: "ana"})
+            error.mockRestore()
         })
     })
 
