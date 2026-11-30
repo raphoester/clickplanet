@@ -266,33 +266,56 @@ func saveForgotten(ctx context.Context, tx cppg.Querier, marks inmemory_ledger_s
 		scopes, scopeBefores = append(scopes, caller.Scope), append(scopeBefores, before)
 	}
 
+	var written int64
 	if len(scopes) > 0 {
-		if _, err := tx.ExecContext(ctx, `
+		marked, err := tx.ExecContext(ctx, `
 			INSERT INTO ledger_forgotten (scope, before_position)
 			SELECT * FROM unnest($1::text[], $2::bigint[])
-			ON CONFLICT (scope) DO UPDATE SET before_position = GREATEST(ledger_forgotten.before_position, EXCLUDED.before_position)
-		`, pq.Array(scopes), pq.Array(scopeBefores)); err != nil {
+			ON CONFLICT (scope) DO UPDATE SET before_position = EXCLUDED.before_position
+			WHERE ledger_forgotten.before_position < EXCLUDED.before_position
+		`, pq.Array(scopes), pq.Array(scopeBefores))
+		if err != nil {
 			return fmt.Errorf("failed to write forgotten scopes: %w", err)
 		}
+		rows, err := marked.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("failed to count the forgotten scopes written: %w", err)
+		}
+		written += rows
 		if _, err := tx.ExecContext(ctx, forgetScopesEvents, pq.Array(scopes), pq.Array(scopeBefores), head); err != nil {
 			return fmt.Errorf("failed to forget the events of forgotten scopes: %w", err)
 		}
 	}
 
 	if len(accounts) > 0 {
-		if _, err := tx.ExecContext(ctx, `
+		marked, err := tx.ExecContext(ctx, `
 			INSERT INTO ledger_forgotten_accounts (account, before_position)
 			SELECT * FROM unnest($1::uuid[], $2::bigint[])
-			ON CONFLICT (account) DO UPDATE SET
-				before_position = GREATEST(ledger_forgotten_accounts.before_position, EXCLUDED.before_position)
-		`, pq.Array(accounts), pq.Array(accountBefores)); err != nil {
+			ON CONFLICT (account) DO UPDATE SET before_position = EXCLUDED.before_position
+			WHERE ledger_forgotten_accounts.before_position < EXCLUDED.before_position
+		`, pq.Array(accounts), pq.Array(accountBefores))
+		if err != nil {
 			return fmt.Errorf("failed to write forgotten accounts: %w", err)
 		}
+		rows, err := marked.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("failed to count the forgotten accounts written: %w", err)
+		}
+		written += rows
 		if _, err := tx.ExecContext(ctx, forgetAccountsEvents, pq.Array(accounts), pq.Array(accountBefores)); err != nil {
 			return fmt.Errorf("failed to forget the events of forgotten accounts: %w", err)
 		}
 	}
 
+	if written == 0 {
+		return nil
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO ledger_forgetting (forgetting) VALUES (1)
+		ON CONFLICT (singleton) DO UPDATE SET forgetting = ledger_forgetting.forgetting + 1
+	`); err != nil {
+		return fmt.Errorf("failed to count a revert that forgot more: %w", err)
+	}
 	return nil
 }
 

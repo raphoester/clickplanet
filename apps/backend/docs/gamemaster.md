@@ -562,7 +562,9 @@ most) and keeps the answer, since an ended season no longer changes; the cache i
 season map: planet's `MapHistory` through `planet.v1.InternalService/GetMapHistory` (`season_replay_query`), every 30
 minutes over the season, every 10 seconds from the finale's start (`Window.FinaleStartsAt`) to the season's end.
 NotFound for a season that has not ended, or a finale it did not have (`ErrNoFinale`). Planet replays its whole ledger
-for it, 10 minutes at most, so the query keeps it per season and part. **It asks planet again at each read** with what
+for it, for one caller at a time, 10 minutes at most from its turn, so the query keeps it per season and part. The ask
+is detached from the page that asked, and has an hour, so the parts asked at once wait in planet's line and each keeps
+its 10 minutes. **It asks planet again at each read** with what
 the reverts had forgotten when it was built (`kept_forgetting`), and planet answers `kept`, at once, until a revert
 forgets more: a revert of an account changes an ended season's map too (see [A revert erases the takes it
 forgot](revert-erasure.md)). The cache interceptor lets a browser keep it half an hour.

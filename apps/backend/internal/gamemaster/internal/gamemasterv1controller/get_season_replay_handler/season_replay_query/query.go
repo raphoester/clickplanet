@@ -33,8 +33,8 @@ var ErrNoFinale = errors.New("this season had no finale")
 const (
 	seasonStep = 30 * time.Minute
 	finaleStep = 10 * time.Second
-	// Planet reads its whole ledger: a minute or more, so the caller that leaves does not stop it.
-	askTimeout = 10 * time.Minute
+	// Planet reads its whole ledger for one caller at a time, 10 minutes at most from its turn: the hour holds the line.
+	askTimeout = time.Hour
 )
 
 // Part is a season, or its finale alone.

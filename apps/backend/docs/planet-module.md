@@ -101,7 +101,11 @@ internal/planet/internal/
   is asked. The read stops at the first event at or after `until`, since positions follow time, and the map's resets
   (`map_resets`, which write no event) wipe it at their time. It is the world's map: an event made while an arena's
   played changes no frame and no hit (see [Arena battles](arenas.md#the-ledgers-readers)). What a revert wrote is not in
-  it.
+  it. **The whole ledger is read for one caller at a time** (`world_replay.PostgresReplay.Replay`, in the order asked):
+  every `GetMapHistory` (the gamemaster's season parts, the clips) and every revert wait in one line. Each read holds a
+  season in memory and in postgres's page cache, and four at once stopped the clicks on 2026-11-29 (see [A revert
+  erases the takes it forgot](revert-erasure.md#the-caches)). A caller that leaves the line reads nothing, and a read
+  has 10 minutes from its turn, so the reads ahead of it spend none of its time.
   **`ClickService/GetRecentMapHistory` is the last 24 hours of it, public**
   (`recent_history_query`, `ledger.Rewind`): rewound from the map in memory over the rows from the ledger's head, never
   replayed from the reset, and built once per half hour for every caller. See [The map's last 24
