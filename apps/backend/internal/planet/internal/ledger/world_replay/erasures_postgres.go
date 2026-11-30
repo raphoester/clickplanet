@@ -86,7 +86,7 @@ func (e *Erasures) from(ctx context.Context, forgotten forgetting.Forgetting, po
 	if err != nil {
 		return erased{}, Plan{}, fmt.Errorf("failed to plan the world's replay: %w", err)
 	}
-	return erased{forgotten: forgotten, erasing: &erasing{erasure: ledger.NewErasure(), at: plan.blank}}, plan, nil
+	return erased{forgotten: forgotten, before: plan.from, erasing: &erasing{erasure: ledger.NewErasure(), at: plan.blank}}, plan, nil
 }
 
 // after keeps the resets and the cuts after at: the ones at or before it were played before the event read at it.
