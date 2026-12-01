@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "Final Savaşı bitti!",
   "announcement.bombedOcean": "{country} okyanusu bombaladı",
   "announcement.bombedWave": "{country} bombasıyla {grounds} üzerinde tsunami yarattı",
+  "announcement.oceanFriedFish": "{player} okyanusu bombaladı ve {fish} balık kızarttı",
   "announcement.bombedLand": "{country}, {landmass} bölgesini bombaladı",
   "announcement.rally": "{player} toplanma çağrısı yaptı",
   "announcement.rallyOn": "{player} toplanma çağrısı yaptı: {landmass}",

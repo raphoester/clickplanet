@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "ファイナルバトルが終了！",
   "announcement.bombedOcean": "{country}が海にボムを落とした",
   "announcement.bombedWave": "{country}のボムが{grounds}に津波を起こした",
+  "announcement.oceanFriedFish": "{player}が海にボムを落として、{fish}匹の魚がこんがり焼けた",
   "announcement.bombedLand": "{country}が{landmass}にボムを落とした",
   "announcement.rally": "{player}がラリーを呼びかけ",
   "announcement.rallyOn": "{player}が{landmass}でラリーを呼びかけ",
