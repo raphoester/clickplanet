@@ -203,7 +203,8 @@ and says what is in it. Read the doc before you change its area.
   told to planet (`FlagOpened.pin`); a signed-in player's submission (several waiting side by side, its picture held in
   private, changed while it waits by one that replaces it, never once decided), the operator's approval (public) or
   rejection with a reason (the picture
-  deleted 30 days later), and the opening of an approved one by hand; the paid time: `GetPayable`, the shop's
+  deleted 30 days later), and the opening of an approved one by hand; the paid time: `GetPayable` (never for a
+  submission whose name another flag took: an approval reserves no name, `name_taken` on `ListMySubmissions`), the shop's
   `GrantTime` (the first payment opens the flag, each one adds its week, month or year, once per payment) and
   `TakeBackTime` (a refund ends the flag that much sooner); the holder, whoever pays for it, and the claim of a flag
   whose time ended by any player, forever; the judge, a Claude model that approves or rejects the clear

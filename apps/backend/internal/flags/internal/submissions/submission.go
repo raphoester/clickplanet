@@ -191,8 +191,9 @@ func (s Submission) Open(opening catalog.Opening, names catalog.Names, endsAt ti
 
 // PayableBy is nil when the account may pay for the submission: its founder, while it waits with no time paid (the
 // time is held until its approval), once approved with none (the payment opens its flag), or opened (the time goes to
-// its flag, as the flag's rules say).
-func (s Submission) PayableBy(account catalog.AccountID) error {
+// its flag, as the flag's rules say). Never while another flag holds its name: the first to pay takes a name, an
+// approval reserves none, so its flag could never open and the payment would be refunded.
+func (s Submission) PayableBy(account catalog.AccountID, names catalog.Names) error {
 	if s.account != account {
 		return fmt.Errorf("%w: %s", ErrNotYours, s.id)
 	}
@@ -200,6 +201,9 @@ func (s Submission) PayableBy(account catalog.AccountID) error {
 	case Waiting, Approved:
 		if s.paid {
 			return fmt.Errorf("%w: %s", ErrPaidAlready, s.id)
+		}
+		if err := names.Free(s.name, ""); err != nil {
+			return fmt.Errorf("%s: %w", s.id, err)
 		}
 		return nil
 	case Opened:

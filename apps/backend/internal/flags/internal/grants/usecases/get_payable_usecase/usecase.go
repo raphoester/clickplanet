@@ -11,6 +11,7 @@ import (
 
 type Flags interface {
 	Flag(ctx context.Context, id catalog.FlagID) (catalog.Flag, error)
+	Flags(ctx context.Context) ([]catalog.Flag, error)
 }
 
 type In struct {
@@ -28,7 +29,7 @@ type UseCase struct {
 }
 
 // Execute is every target whose time goes to the same flag, when the account may buy time for the target now: a
-// submission's founder, a flag's holder, or anyone for a flag whose time ended.
+// submission's founder while no other flag holds its name, a flag's holder, or anyone for a flag whose time ended.
 func (u *UseCase) Execute(ctx context.Context, in In) ([]grants.Target, error) {
 	account, err := catalog.ParseAccountID(in.Account)
 	if err != nil {
@@ -54,7 +55,11 @@ func (u *UseCase) Execute(ctx context.Context, in In) ([]grants.Target, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the submission: %w", err)
 	}
-	if err := submission.PayableBy(account); err != nil {
+	flags, err := u.flags.Flags(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the flags' names: %w", err)
+	}
+	if err := submission.PayableBy(account, catalog.NamesOf(flags)); err != nil {
 		return nil, err //nolint:wrapcheck // the submission names it.
 	}
 	flag, ok := submission.OpenedFlag()

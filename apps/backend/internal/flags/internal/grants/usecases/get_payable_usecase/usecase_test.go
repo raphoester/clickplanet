@@ -27,7 +27,16 @@ func seeded(t *testing.T, state submissions.State, flag catalog.Flag) *get_payab
 
 func seededPaid(t *testing.T, state submissions.State, flag catalog.Flag, paid bool) *get_payable_usecase.UseCase {
 	t.Helper()
+	return seededAmong(t, state, flag, paid)
+}
+
+// seededAmong keeps the founder's Rennes in a state, beside the other flags opened since.
+func seededAmong(
+	t *testing.T, state submissions.State, flag catalog.Flag, paid bool, others ...catalog.Flag,
+) *get_payable_usecase.UseCase {
+	t.Helper()
 	kept, flags := submissions.NewMemoryStore(), catalog.NewMemoryStore()
+	require.NoError(t, flags.Save(t.Context(), others...))
 	row := submissions.TestWaiting(id, founder, now.Add(-time.Hour))
 	row.State, row.Held, row.Paid = state, state == submissions.Waiting || state == submissions.Rejected, paid
 	if state == submissions.Rejected {
@@ -133,4 +142,38 @@ func TestTheFounderNoLongerPaysForItsFlagOnceAnotherAccountClaimedIt(t *testing.
 	require.ErrorIs(t, payable(t, useCase, founder, target(t, id.String(), "")), catalog.ErrHeld,
 		"through its submission neither")
 	require.NoError(t, payable(t, useCase, other, target(t, "", "r-0000000001")))
+}
+
+func TestNobodyPaysForASubmissionWhoseNameAnotherFlagTookSinceItsApproval(t *testing.T) {
+	rennes := catalog.HeldFlag("r-0000000002", "rennes", other, now.Add(-6*time.Minute))
+
+	err := payable(t, seededAmong(t, submissions.Approved, catalog.Flag{}, false, rennes), founder,
+		target(t, id.String(), ""))
+
+	require.ErrorIs(t, err, catalog.ErrNameTaken, "the first to pay takes the name: the approval reserved none")
+}
+
+func TestNobodyPaysForASubmissionThatWaitsWhoseNameAnotherFlagTookMeanwhile(t *testing.T) {
+	rennes := catalog.HeldFlag("r-0000000002", "Rennes", other, now.Add(-time.Minute))
+
+	err := payable(t, seededAmong(t, submissions.Waiting, catalog.Flag{}, false, rennes), founder,
+		target(t, id.String(), ""))
+
+	require.ErrorIs(t, err, catalog.ErrNameTaken)
+}
+
+func TestTheFounderPaysForItsApprovedSubmissionWhileItsNameIsFree(t *testing.T) {
+	removed, err := catalog.HeldFlag("r-0000000002", "Rennes", other, now.Add(-time.Hour)).Removed("A test.", now)
+	require.NoError(t, err)
+	useCase := seededAmong(t, submissions.Approved, catalog.Flag{}, false,
+		catalog.HeldFlag("r-0000000003", "Nantes", other, now), removed)
+
+	require.NoError(t, payable(t, useCase, founder, target(t, id.String(), "")),
+		"another flag's name, and a removed flag's, which is free")
+}
+
+func TestTheHolderStillPaysForTheFlagItsSubmissionOpenedUnderThatName(t *testing.T) {
+	useCase := seeded(t, submissions.Opened, catalog.HeldFlag("r-0000000001", "Rennes", founder, now))
+
+	require.NoError(t, payable(t, useCase, founder, target(t, id.String(), "")), "its own flag holds its name")
 }

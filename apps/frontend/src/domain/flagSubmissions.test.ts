@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest"
 import {
     appealable,
     changeable,
+    renamable,
     flagRowsOf,
     flagNameLength,
     isValidFlagName,
@@ -85,6 +86,15 @@ describe("the account's submissions", () => {
         expect(changeable(submission("a", {state: "approved"}))).toBe(false)
         expect(changeable(submission("a", {state: "rejected"}))).toBe(false)
         expect(changeable(submission("a", {appealed: true})), "a person looks at it again").toBe(false)
+    })
+
+    it("go again under another name once another flag took theirs, unless paid or looked at by a person", () => {
+        expect(renamable(submission("a", {state: "approved", nameTaken: true}))).toBe(true)
+        expect(renamable(submission("a", {nameTaken: true})), "one that waits too").toBe(true)
+        expect(renamable(submission("a", {state: "approved"}))).toBe(false)
+        expect(renamable(submission("a", {nameTaken: true, paid: true})), "the team's rejection refunds it").toBe(false)
+        expect(renamable(submission("a", {nameTaken: true, appealed: true}))).toBe(false)
+        expect(renamable(submission("a", {state: "opened", flag: "r-k3p9x2ma0b", nameTaken: true}))).toBe(false)
     })
 
     it("ask a person to look again at a rejection the judge made, never at the operator's", () => {
