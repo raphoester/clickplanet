@@ -262,6 +262,29 @@ describe("decodedAnnouncement", () => {
         })
     })
 
+    it("reads the dropper and the fish a bomb at sea fried", () => {
+        expect(decodedAnnouncement(bomb(`{"name":"le professeur","country":"fr","cleared":0,"fish":24000000000}`))).toEqual({
+            kind: "bomb",
+            id: "announcement-1",
+            announcedAt: 1_700_000_000_000,
+            country: "fr",
+            cleared: 0,
+            name: "le professeur",
+            fish: 24_000_000_000,
+        })
+    })
+
+    it("reads the wave a bomb raised, and drops one with no grounds", () => {
+        expect(decodedAnnouncement(bomb(`{"country":"fr","grounds":["es","ma"]}`, "tsunami"))).toEqual({
+            kind: "tsunami",
+            id: "announcement-1",
+            announcedAt: 1_700_000_000_000,
+            country: "fr",
+            grounds: ["es", "ma"],
+        })
+        expect(decodedAnnouncement(bomb(`{"country":"fr","grounds":[]}`, "tsunami"))).toBeUndefined()
+    })
+
     it("reads a bomb on land, with the landmass it hit", () => {
         expect(decodedAnnouncement(bomb(`{"country":"fr","ground":"au","landmass":420,"tile":42,"cleared":3}`))).toEqual({
             kind: "bomb",

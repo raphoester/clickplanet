@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "Finální bitva skončila!",
   "announcement.bombedOcean": "{country}: bomba spadla do oceánu",
   "announcement.bombedWave": "Bomba vlajky {country} vyvolala tsunami: {grounds}",
+  "announcement.oceanFriedFish": "{player} bombardoval oceán a usmažil {fish} ryb",
   "announcement.bombedLand": "{country}: bomba zasáhla území {landmass}",
   "announcement.rally": "{player} svolává vlajku",
   "announcement.rallyOn": "{player} svolává vlajku: {landmass}",

@@ -1,7 +1,7 @@
 import {Fragment, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {BombAnnouncement, ChampionAnnouncement, ChatAnnouncement, ChatMessage, ChatQuote, FlagMissionAnnouncement,
     FortifyAnnouncement, KnockOutAnnouncement, RallyAnnouncement, MuteAnnouncement, MuteKind, Reaction, RoundAnnouncement,
-    WorldGrewAnnouncement} from "../../backends/chat.ts";
+    TsunamiAnnouncement, WorldGrewAnnouncement} from "../../backends/chat.ts";
 import AdminCrown from "../components/AdminCrown.tsx";
 import CountryFlag from "../components/CountryFlag.tsx";
 import Streak from "../badges/Streak.tsx";
@@ -358,6 +358,8 @@ function AnnouncementLine({announcement}: {announcement: ChatAnnouncement}) {
             return <RallyLine announcement={announcement}/>
         case "board_switched":
             return <WorldGrewLine announcement={announcement}/>
+        case "tsunami":
+            return <TsunamiLine announcement={announcement}/>
     }
 }
 
@@ -500,7 +502,25 @@ function BombLine({announcement}: {announcement: BombAnnouncement}) {
     </li>
 }
 
+function TsunamiLine({announcement}: {announcement: TsunamiAnnouncement}) {
+    return <li className="chat-announcement" data-at={announcement.announcedAt}>
+        <span className="chat-announcement-icon" aria-hidden="true">🌊</span>
+        <CountryFlag code={announcement.country}/>
+        <span className="chat-announcement-text">
+            {rich("announcement.bombedWave", {
+                country: <strong>{countryName(announcement.country)}</strong>,
+                grounds: groundsNamed(announcement.grounds),
+            })}
+        </span>
+        <AnnouncedAt at={announcement.announcedAt}/>
+    </li>
+}
+
 function bombLineOf(announcement: BombAnnouncement, country: ReactNode): ReactNode {
+    if (announcement.fish !== undefined && announcement.name !== undefined) {
+        const fish = translator().number(announcement.fish, {notation: "compact", compactDisplay: "long"})
+        return rich("announcement.oceanFriedFish", {player: <strong>{announcement.name}</strong>, fish})
+    }
     if (announcement.grounds?.length) return rich("announcement.bombedWave", {country, grounds: groundsNamed(announcement.grounds)})
     if (announcement.tile === undefined) return rich("announcement.bombedOcean", {country})
     const landmass = announcement.ground === undefined ? "" : translator().landmass(announcement.landmass ?? 0, announcement.ground)
