@@ -57,6 +57,24 @@ const (
 	AdminServiceListDueTeasersProcedure = "/promo.v1.AdminService/ListDueTeasers"
 	// AdminServicePostTeaserProcedure is the fully-qualified name of the AdminService's PostTeaser RPC.
 	AdminServicePostTeaserProcedure = "/promo.v1.AdminService/PostTeaser"
+	// AdminServiceListScenariosProcedure is the fully-qualified name of the AdminService's
+	// ListScenarios RPC.
+	AdminServiceListScenariosProcedure = "/promo.v1.AdminService/ListScenarios"
+	// AdminServiceSaveScenarioProcedure is the fully-qualified name of the AdminService's SaveScenario
+	// RPC.
+	AdminServiceSaveScenarioProcedure = "/promo.v1.AdminService/SaveScenario"
+	// AdminServicePreviewMailProcedure is the fully-qualified name of the AdminService's PreviewMail
+	// RPC.
+	AdminServicePreviewMailProcedure = "/promo.v1.AdminService/PreviewMail"
+	// AdminServiceSendTestMailProcedure is the fully-qualified name of the AdminService's SendTestMail
+	// RPC.
+	AdminServiceSendTestMailProcedure = "/promo.v1.AdminService/SendTestMail"
+	// AdminServiceListMailingsProcedure is the fully-qualified name of the AdminService's ListMailings
+	// RPC.
+	AdminServiceListMailingsProcedure = "/promo.v1.AdminService/ListMailings"
+	// AdminServiceListDueMailsProcedure is the fully-qualified name of the AdminService's ListDueMails
+	// RPC.
+	AdminServiceListDueMailsProcedure = "/promo.v1.AdminService/ListDueMails"
 )
 
 // AdminServiceClient is a client for the promo.v1.AdminService service.
@@ -94,6 +112,30 @@ type AdminServiceClient interface {
 	// no longer due; busy, the posting service asked to be tried later, so call again then; or failed, refused for good.
 	// InvalidArgument for no battle, no video, or not one photo a card; FailedPrecondition while publishing is off.
 	PostTeaser(context.Context, *connect.Request[v1.PostTeaserRequest]) (*connect.Response[v1.PostTeaserResponse], error)
+	// Every scenario of the marketing mails, as kept and as the round reads it every 10 minutes: its audience, on or off,
+	// its re-entry, and its steps with their waits and their words in each language.
+	ListScenarios(context.Context, *connect.Request[v1.ListScenariosRequest]) (*connect.Response[v1.ListScenariosResponse], error)
+	// Saves a scenario whole: a new one, or the one of its name replaced. Each running sequence reads the edit at its
+	// next step, and one that waits on a step the edit removed ends. With dry_run, nothing is saved: the answer says what
+	// would change and every refusal. Without, InvalidArgument names every refusal and nothing is saved. Run it with
+	// dry_run first: the mails send themselves, to real players, at the next round.
+	SaveScenario(context.Context, *connect.Request[v1.SaveScenarioRequest]) (*connect.Response[v1.SaveScenarioResponse], error)
+	// A step's mail in one version and language as it would go now: its subject, its HTML and its text, filled with the
+	// items the audience names for account_id, or with sample items for none, and the running sale, or a sample one for a
+	// sale version while none runs. Nothing is sent or counted; the account's Unsubscribe key is drawn if it has none.
+	// NotFound for no such scenario or step; FailedPrecondition for an account the audience names no item for.
+	PreviewMail(context.Context, *connect.Request[v1.PreviewMailRequest]) (*connect.Response[v1.PreviewMailResponse], error)
+	// Sends a step's mail in one version and language to the calling operator's own address, with sample items: never
+	// counted, capped or kept. NotFound for no such scenario or step; FailedPrecondition for an operator whose account
+	// holds no address, or a call on the console listener, which has no operator.
+	SendTestMail(context.Context, *connect.Request[v1.SendTestMailRequest]) (*connect.Response[v1.SendTestMailResponse], error)
+	// Every marketing mail kept since a moment, the newest first, 500 at most: its player, its scenario's step, its
+	// version and language, what it was about, what came of the send, and its first click.
+	ListMailings(context.Context, *connect.Request[v1.ListMailingsRequest]) (*connect.Response[v1.ListMailingsResponse], error)
+	// The steps of the running sequences due within a window from now, the most overdue first, the due ones too, by the
+	// scenarios and the sale as they are now. The round checks the cap, the opt-out, the audience and the address only
+	// when each one is due. InvalidArgument for a window of nothing, or of more than 30 days.
+	ListDueMails(context.Context, *connect.Request[v1.ListDueMailsRequest]) (*connect.Response[v1.ListDueMailsResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the promo.v1.AdminService service. By default, it
@@ -165,6 +207,45 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("PostTeaser")),
 			connect.WithClientOptions(opts...),
 		),
+		listScenarios: connect.NewClient[v1.ListScenariosRequest, v1.ListScenariosResponse](
+			httpClient,
+			baseURL+AdminServiceListScenariosProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListScenarios")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		saveScenario: connect.NewClient[v1.SaveScenarioRequest, v1.SaveScenarioResponse](
+			httpClient,
+			baseURL+AdminServiceSaveScenarioProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("SaveScenario")),
+			connect.WithClientOptions(opts...),
+		),
+		previewMail: connect.NewClient[v1.PreviewMailRequest, v1.PreviewMailResponse](
+			httpClient,
+			baseURL+AdminServicePreviewMailProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("PreviewMail")),
+			connect.WithClientOptions(opts...),
+		),
+		sendTestMail: connect.NewClient[v1.SendTestMailRequest, v1.SendTestMailResponse](
+			httpClient,
+			baseURL+AdminServiceSendTestMailProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("SendTestMail")),
+			connect.WithClientOptions(opts...),
+		),
+		listMailings: connect.NewClient[v1.ListMailingsRequest, v1.ListMailingsResponse](
+			httpClient,
+			baseURL+AdminServiceListMailingsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListMailings")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		listDueMails: connect.NewClient[v1.ListDueMailsRequest, v1.ListDueMailsResponse](
+			httpClient,
+			baseURL+AdminServiceListDueMailsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListDueMails")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -179,6 +260,12 @@ type adminServiceClient struct {
 	listTeasers            *connect.Client[v1.ListTeasersRequest, v1.ListTeasersResponse]
 	listDueTeasers         *connect.Client[v1.ListDueTeasersRequest, v1.ListDueTeasersResponse]
 	postTeaser             *connect.Client[v1.PostTeaserRequest, v1.PostTeaserResponse]
+	listScenarios          *connect.Client[v1.ListScenariosRequest, v1.ListScenariosResponse]
+	saveScenario           *connect.Client[v1.SaveScenarioRequest, v1.SaveScenarioResponse]
+	previewMail            *connect.Client[v1.PreviewMailRequest, v1.PreviewMailResponse]
+	sendTestMail           *connect.Client[v1.SendTestMailRequest, v1.SendTestMailResponse]
+	listMailings           *connect.Client[v1.ListMailingsRequest, v1.ListMailingsResponse]
+	listDueMails           *connect.Client[v1.ListDueMailsRequest, v1.ListDueMailsResponse]
 }
 
 // CreateBackgroundUpload calls promo.v1.AdminService.CreateBackgroundUpload.
@@ -226,6 +313,36 @@ func (c *adminServiceClient) PostTeaser(ctx context.Context, req *connect.Reques
 	return c.postTeaser.CallUnary(ctx, req)
 }
 
+// ListScenarios calls promo.v1.AdminService.ListScenarios.
+func (c *adminServiceClient) ListScenarios(ctx context.Context, req *connect.Request[v1.ListScenariosRequest]) (*connect.Response[v1.ListScenariosResponse], error) {
+	return c.listScenarios.CallUnary(ctx, req)
+}
+
+// SaveScenario calls promo.v1.AdminService.SaveScenario.
+func (c *adminServiceClient) SaveScenario(ctx context.Context, req *connect.Request[v1.SaveScenarioRequest]) (*connect.Response[v1.SaveScenarioResponse], error) {
+	return c.saveScenario.CallUnary(ctx, req)
+}
+
+// PreviewMail calls promo.v1.AdminService.PreviewMail.
+func (c *adminServiceClient) PreviewMail(ctx context.Context, req *connect.Request[v1.PreviewMailRequest]) (*connect.Response[v1.PreviewMailResponse], error) {
+	return c.previewMail.CallUnary(ctx, req)
+}
+
+// SendTestMail calls promo.v1.AdminService.SendTestMail.
+func (c *adminServiceClient) SendTestMail(ctx context.Context, req *connect.Request[v1.SendTestMailRequest]) (*connect.Response[v1.SendTestMailResponse], error) {
+	return c.sendTestMail.CallUnary(ctx, req)
+}
+
+// ListMailings calls promo.v1.AdminService.ListMailings.
+func (c *adminServiceClient) ListMailings(ctx context.Context, req *connect.Request[v1.ListMailingsRequest]) (*connect.Response[v1.ListMailingsResponse], error) {
+	return c.listMailings.CallUnary(ctx, req)
+}
+
+// ListDueMails calls promo.v1.AdminService.ListDueMails.
+func (c *adminServiceClient) ListDueMails(ctx context.Context, req *connect.Request[v1.ListDueMailsRequest]) (*connect.Response[v1.ListDueMailsResponse], error) {
+	return c.listDueMails.CallUnary(ctx, req)
+}
+
 // AdminServiceHandler is an implementation of the promo.v1.AdminService service.
 type AdminServiceHandler interface {
 	// A link the page sends one background to, straight to the bucket. It is in the library once KeepBackground names it.
@@ -261,6 +378,30 @@ type AdminServiceHandler interface {
 	// no longer due; busy, the posting service asked to be tried later, so call again then; or failed, refused for good.
 	// InvalidArgument for no battle, no video, or not one photo a card; FailedPrecondition while publishing is off.
 	PostTeaser(context.Context, *connect.Request[v1.PostTeaserRequest]) (*connect.Response[v1.PostTeaserResponse], error)
+	// Every scenario of the marketing mails, as kept and as the round reads it every 10 minutes: its audience, on or off,
+	// its re-entry, and its steps with their waits and their words in each language.
+	ListScenarios(context.Context, *connect.Request[v1.ListScenariosRequest]) (*connect.Response[v1.ListScenariosResponse], error)
+	// Saves a scenario whole: a new one, or the one of its name replaced. Each running sequence reads the edit at its
+	// next step, and one that waits on a step the edit removed ends. With dry_run, nothing is saved: the answer says what
+	// would change and every refusal. Without, InvalidArgument names every refusal and nothing is saved. Run it with
+	// dry_run first: the mails send themselves, to real players, at the next round.
+	SaveScenario(context.Context, *connect.Request[v1.SaveScenarioRequest]) (*connect.Response[v1.SaveScenarioResponse], error)
+	// A step's mail in one version and language as it would go now: its subject, its HTML and its text, filled with the
+	// items the audience names for account_id, or with sample items for none, and the running sale, or a sample one for a
+	// sale version while none runs. Nothing is sent or counted; the account's Unsubscribe key is drawn if it has none.
+	// NotFound for no such scenario or step; FailedPrecondition for an account the audience names no item for.
+	PreviewMail(context.Context, *connect.Request[v1.PreviewMailRequest]) (*connect.Response[v1.PreviewMailResponse], error)
+	// Sends a step's mail in one version and language to the calling operator's own address, with sample items: never
+	// counted, capped or kept. NotFound for no such scenario or step; FailedPrecondition for an operator whose account
+	// holds no address, or a call on the console listener, which has no operator.
+	SendTestMail(context.Context, *connect.Request[v1.SendTestMailRequest]) (*connect.Response[v1.SendTestMailResponse], error)
+	// Every marketing mail kept since a moment, the newest first, 500 at most: its player, its scenario's step, its
+	// version and language, what it was about, what came of the send, and its first click.
+	ListMailings(context.Context, *connect.Request[v1.ListMailingsRequest]) (*connect.Response[v1.ListMailingsResponse], error)
+	// The steps of the running sequences due within a window from now, the most overdue first, the due ones too, by the
+	// scenarios and the sale as they are now. The round checks the cap, the opt-out, the audience and the address only
+	// when each one is due. InvalidArgument for a window of nothing, or of more than 30 days.
+	ListDueMails(context.Context, *connect.Request[v1.ListDueMailsRequest]) (*connect.Response[v1.ListDueMailsResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -328,6 +469,45 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("PostTeaser")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceListScenariosHandler := connect.NewUnaryHandler(
+		AdminServiceListScenariosProcedure,
+		svc.ListScenarios,
+		connect.WithSchema(adminServiceMethods.ByName("ListScenarios")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceSaveScenarioHandler := connect.NewUnaryHandler(
+		AdminServiceSaveScenarioProcedure,
+		svc.SaveScenario,
+		connect.WithSchema(adminServiceMethods.ByName("SaveScenario")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServicePreviewMailHandler := connect.NewUnaryHandler(
+		AdminServicePreviewMailProcedure,
+		svc.PreviewMail,
+		connect.WithSchema(adminServiceMethods.ByName("PreviewMail")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceSendTestMailHandler := connect.NewUnaryHandler(
+		AdminServiceSendTestMailProcedure,
+		svc.SendTestMail,
+		connect.WithSchema(adminServiceMethods.ByName("SendTestMail")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListMailingsHandler := connect.NewUnaryHandler(
+		AdminServiceListMailingsProcedure,
+		svc.ListMailings,
+		connect.WithSchema(adminServiceMethods.ByName("ListMailings")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListDueMailsHandler := connect.NewUnaryHandler(
+		AdminServiceListDueMailsProcedure,
+		svc.ListDueMails,
+		connect.WithSchema(adminServiceMethods.ByName("ListDueMails")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/promo.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceCreateBackgroundUploadProcedure:
@@ -348,6 +528,18 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceListDueTeasersHandler.ServeHTTP(w, r)
 		case AdminServicePostTeaserProcedure:
 			adminServicePostTeaserHandler.ServeHTTP(w, r)
+		case AdminServiceListScenariosProcedure:
+			adminServiceListScenariosHandler.ServeHTTP(w, r)
+		case AdminServiceSaveScenarioProcedure:
+			adminServiceSaveScenarioHandler.ServeHTTP(w, r)
+		case AdminServicePreviewMailProcedure:
+			adminServicePreviewMailHandler.ServeHTTP(w, r)
+		case AdminServiceSendTestMailProcedure:
+			adminServiceSendTestMailHandler.ServeHTTP(w, r)
+		case AdminServiceListMailingsProcedure:
+			adminServiceListMailingsHandler.ServeHTTP(w, r)
+		case AdminServiceListDueMailsProcedure:
+			adminServiceListDueMailsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -391,4 +583,28 @@ func (UnimplementedAdminServiceHandler) ListDueTeasers(context.Context, *connect
 
 func (UnimplementedAdminServiceHandler) PostTeaser(context.Context, *connect.Request[v1.PostTeaserRequest]) (*connect.Response[v1.PostTeaserResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("promo.v1.AdminService.PostTeaser is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListScenarios(context.Context, *connect.Request[v1.ListScenariosRequest]) (*connect.Response[v1.ListScenariosResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("promo.v1.AdminService.ListScenarios is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) SaveScenario(context.Context, *connect.Request[v1.SaveScenarioRequest]) (*connect.Response[v1.SaveScenarioResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("promo.v1.AdminService.SaveScenario is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) PreviewMail(context.Context, *connect.Request[v1.PreviewMailRequest]) (*connect.Response[v1.PreviewMailResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("promo.v1.AdminService.PreviewMail is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) SendTestMail(context.Context, *connect.Request[v1.SendTestMailRequest]) (*connect.Response[v1.SendTestMailResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("promo.v1.AdminService.SendTestMail is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListMailings(context.Context, *connect.Request[v1.ListMailingsRequest]) (*connect.Response[v1.ListMailingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("promo.v1.AdminService.ListMailings is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListDueMails(context.Context, *connect.Request[v1.ListDueMailsRequest]) (*connect.Response[v1.ListDueMailsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("promo.v1.AdminService.ListDueMails is not implemented"))
 }

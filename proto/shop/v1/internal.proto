@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package shop.v1;
+
+import "shop/v1/shop.proto";
+
+// What another module asks the shop. Promo alone does: the shop never learns what a mail is.
+service InternalService {
+  // The sale that runs now, by the server's clock, and the plans with their prices, as ListPlans tells the page. No
+  // plans while the shop is off, and no sale outside one.
+  rpc GetSale(GetSaleRequest) returns (GetSaleResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetSaleRequest {}
+
+message GetSaleResponse {
+  // The week, the month and the year, in that order, at their full prices.
+  repeated PlanPrice plans = 1;
+  optional Sale sale = 2;
+}

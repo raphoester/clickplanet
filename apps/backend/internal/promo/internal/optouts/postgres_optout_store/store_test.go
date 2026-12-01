@@ -55,3 +55,17 @@ func TestANoIsKeptOnceWithItsFirstTimeUntilForgotten(t *testing.T) {
 	_, out = outAt(t, db, ada)
 	assert.False(t, out)
 }
+
+// The round reads every no once.
+func TestEveryNoIsReadAtOnce(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenSchema(t, "promo", migrations.FS)
+	store := postgres_optout_store.New(db)
+	ada, bob := optouts.AccountID(uuid.New()), optouts.AccountID(uuid.New())
+	require.NoError(t, store.Keep(t.Context(), ada, noon))
+	require.NoError(t, store.Keep(t.Context(), bob, noon))
+	require.NoError(t, store.Forget(t.Context(), bob))
+
+	all, err := store.All(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, []optouts.AccountID{ada}, all)
+}

@@ -206,7 +206,8 @@ and says what is in it. Read the doc before you change its area.
   private, changed while it waits by one that replaces it, never once decided), the operator's approval (public) or
   rejection with a reason (the picture
   deleted 30 days later), and the opening of an approved one by hand; the paid time: `GetPayable` (never for a
-  submission whose name another flag took: an approval reserves no name, `name_taken` on `ListMySubmissions`), the shop's
+  submission whose name another flag took: an approval reserves no name, `name_taken` on `ListMySubmissions`), the flags
+  that wait (`ListUnpaidSubmissions`, for promo's mails), the shop's
   `GrantTime` (the first payment opens the flag, each one adds its week, month or year, once per payment) and
   `TakeBackTime` (a refund ends the flag that much sooner); the holder, whoever pays for it, and the claim of a flag
   whose time ended by any player, forever; the judge, a Claude model that approves or rejects the clear
@@ -219,7 +220,7 @@ and says what is in it. Read the doc before you change its area.
   two moments, Black Friday 2026); the Checkout Session, Stripe's signed events at
   `/stripe/webhook` acted on once each, what each event does and what Stripe's pages leave open (refunds, disputes),
   stopping a renewal; no claim while a renewal runs, a refused payment's renewal cancelled; downstream of the flags,
-  which it asks and commands in their words.
+  which it asks and commands in their words; `InternalService/GetSale`, which promo alone asks.
 - [Chat](docs/chat.md) — messages, the banned phrases refused at send however they are spelled, each flag's room
   beside the world chat, GIFs, announcements, mutes, removals, the moderation history (every mute, unmute and removal
   with its reason and who made it, kept 90 days), raid mode (no guest posts), the Claude Haiku judge of reports (the
@@ -275,6 +276,14 @@ and says what is in it. Read the doc before you change its area.
   publishing (`ListDueTeasers`, `PostTeaser`); the marketing emails' consent: each signed-in account's no (`optouts`, no
   row means in), the Unsubscribe link's key (`keys`), `EmailService` (`GetEmails`, `SetEmails`, `StopEmails`,
   `ResumeEmails`), the one-click `POST /promo/unsubscribe` on the public listener, player's departures heard.
+- [The marketing mails](docs/promo-mails.md) — promo's engine and its first scenario, a flag waiting (2026-12-01, live
+  at once): audiences in code (`flag-waiting`, flags' `ListUnpaidSubmissions`), scenarios as data (on or off,
+  `reenterAfter`, steps with a wait, `lastCall` and four versions per language, placeholders checked at the save), a
+  sequence per account and run, the round every 10 minutes (`promo-mails`: the starts, the checks, the overdue skip, the
+  cap of one a day, the version and language, kept then sent), mailings, bounces (`cpmail.ErrBounced`), the accounts
+  leaving asked of player, the mail on the letterhead's card from news@ with its headers, the operator's calls
+  (`ListScenarios`, `SaveScenario` with its dry run, `PreviewMail`, `SendTestMail`, `ListMailings`, `ListDueMails`),
+  `MailClicked`, `promo.emails`.
 - [Publishing](docs/publishing.md) — the game's posts on its own TikTok and YouTube through Zernio: the calendar every
   job keeps (an hour apart, 3 a trailing day on TikTok from 14:00 to 20:00 UTC, 12 on YouTube from 07:00 to 23:00), a
   post scheduled ahead held as a reservation, the upload link that keeps every video off the server, `PlanPost` (with

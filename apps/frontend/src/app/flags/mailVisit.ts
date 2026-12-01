@@ -1,0 +1,75 @@
+import {useEffect} from "react"
+import {MailLink, MailOpens, mailOpensOf} from "../../domain/mailLink.ts"
+import {useFlagForm} from "./flagFormStore.ts"
+
+// The mail this tab's visit came from: the shop will count the checkouts it opens after it.
+export const MAIL_KEY = "clickplanet-mail"
+// What the link opens, kept through a sign-in that leaves the page for Google's or Discord's.
+export const MAIL_OPENS_KEY = "clickplanet-mail-opens"
+
+export type MailClicks = {
+    clicked(mail: string): Promise<void>
+}
+
+// At the page's boot: tells promo the mail's first click, once, keeps the mail and what its link opens in the tab, and
+// answers what to open: the link's, or what a link opened before a sign-in left the page.
+export function visitFromMail(
+    link: MailLink | undefined, clicks: MailClicks, storage: Storage | null = tabStorage(),
+): MailOpens | undefined {
+    if (link?.mail) {
+        void clicks.clicked(link.mail).catch((e) => console.error("could not tell promo a mail's link was opened", e))
+        write(storage, MAIL_KEY, link.mail)
+    }
+    if (link?.opens) {
+        write(storage, MAIL_OPENS_KEY, JSON.stringify(link.opens))
+        return link.opens
+    }
+    return mailOpensOf(read(storage, MAIL_OPENS_KEY))
+}
+
+// Opens the flow on what the link opens. Once it lands on a page, or the player closes it, the link has done its work.
+export function useMailVisit(opens: MailOpens | undefined, storage: Storage | null = tabStorage()): void {
+    useEffect(() => {
+        if (!opens) return
+        useFlagForm.getState().openMail(opens)
+        const stop = useFlagForm.subscribe(({shown, step}) => {
+            if (shown && step.kind === "door") return
+            remove(storage, MAIL_OPENS_KEY)
+            stop()
+        })
+        return stop
+    }, [opens, storage])
+}
+
+// None where the browser refuses it: the link still opens, a sign-in that leaves the page loses it.
+function tabStorage(): Storage | null {
+    try {
+        return window.sessionStorage
+    } catch {
+        return null
+    }
+}
+
+function read(storage: Storage | null, key: string): string | null {
+    try {
+        return storage?.getItem(key) ?? null
+    } catch {
+        return null
+    }
+}
+
+function write(storage: Storage | null, key: string, value: string): void {
+    try {
+        storage?.setItem(key, value)
+    } catch (e) {
+        console.error("could not keep a mail's visit in the tab", e)
+    }
+}
+
+function remove(storage: Storage | null, key: string): void {
+    try {
+        storage?.removeItem(key)
+    } catch (e) {
+        console.error("could not forget a mail's visit in the tab", e)
+    }
+}

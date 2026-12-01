@@ -86,12 +86,18 @@ func TestARefusalIsAnErrorThatSaysWhy(t *testing.T) {
 	assert.Contains(t, err.Error(), "10105 email.sending.error.authentication.not_entitled")
 }
 
-func TestAPermanentBounceIsAnError(t *testing.T) {
+// Promo keeps a bounced address and sends it no marketing mail again: it must tell a bounce from a failure.
+func TestAPermanentBounceIsAnErrorOfItsOwn(t *testing.T) {
 	m := cloudflare(t, answering(http.StatusOK,
 		`{"success":true,"errors":[],"messages":[],"result":{"message_id":"<a@b>","delivered":[],"permanent_bounces":["player@example.com"],"queued":[]}}`))
 
 	_, err := m.Send(t.Context(), mail)
-	assert.Error(t, err)
+	require.ErrorIs(t, err, cpmail.ErrBounced)
+
+	_, err = cloudflare(t, answering(http.StatusBadGateway, `{"success":false,"errors":[],"messages":[]}`)).
+		Send(t.Context(), mail)
+	require.Error(t, err)
+	assert.NotErrorIs(t, err, cpmail.ErrBounced, "a refusal is not a bounce")
 }
 
 func TestAQueuedMailIsSent(t *testing.T) {

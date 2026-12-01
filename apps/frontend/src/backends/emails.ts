@@ -18,3 +18,8 @@ export interface EmailKeyBackend {
 
     resume(key: string): Promise<KeyOutcome>
 }
+
+// A marketing mail's link opened: promo keeps its first click. No token: a mail's links name no account.
+export interface MailClicksBackend {
+    clicked(mail: string): Promise<void>
+}

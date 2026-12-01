@@ -382,9 +382,15 @@ alerts hears or asks auth, which needs it for a Discord join's token (see [Disco
   account is `InvalidArgument`, and reads nothing; a failure to ask auth is the error net's `internal`.
   `NO_SIDE_EFFECTS`. Progression asks it on each title award and once per page of a reconciliation, missions whether
   an account is signed in before it pays.
+- **`InternalService/GetLeaving(account_ids)`** (2026-12-01, `get_leaving_handler/leaving_query`): which of a page of
+  accounts are leaving, by the latest decision `departures` keeps, once each, in no order; an account never decided is
+  not. Promo asks it once per round of the marketing mails: its own record of `PlayerLeaving` misses the accounts asked
+  deleted before it listened (see [The marketing mails](promo-mails.md#what-no-scenario-changes)). An id that is not an
+  account is `InvalidArgument`. `NO_SIDE_EFFECTS`.
 - **`InternalService/GetEmail(account_id)`** is the address to write to an account at, auth's `GetEmail` passed
   through (`get_email_handler/email_query`): the oldest verified one it holds, or the field unset. Support asks it for
-  the address a note is answered at, since it must not ask auth. An id that is not an account is `InvalidArgument`.
+  the address a note is answered at, and promo the address of each marketing mail, since neither may ask auth. An id
+  that is not an account is `InvalidArgument`.
   `NO_SIDE_EFFECTS`.
 
 ## An account asked deleted

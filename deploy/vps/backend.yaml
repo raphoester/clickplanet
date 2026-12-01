@@ -556,7 +556,8 @@ vandalSquad:
 
 # A battle's teaser: each rule set's cards, over the backgrounds the operator uploads on the backoffice's Promo page.
 # Same bucket and key as the support files, under promo/backgrounds/; Cloudflare serves that prefix alone on
-# media.clickplanet.lol. See deploy/vps/README.md, "Battle teasers".
+# media.clickplanet.lol. See deploy/vps/README.md, "Battle teasers". And the marketing mails, which send themselves
+# from news@ every 10 minutes (apps/backend/docs/promo-mails.md).
 promo:
   database:
     host: postgres
@@ -582,6 +583,18 @@ promo:
       name: clickplanet-media
       accessKeyId: 918067992c114dc8f4fcea4aa7ac7921
       secretAccessKey: env://MEDIA_BUCKET_SECRET
+  # From news@, so a mail marked as spam weighs less on the sign-in codes, with the codes' token. A reply goes to
+  # support@, whose stray mail the mailroom forwards to the operator; mail sent to news@ itself is routed to the
+  # mailroom too. Both set up in Cloudflare on 2026-12-01 (docs/emails.md).
+  emails:
+    delivery: cloudflare
+    from: news@clickplanet.lol
+    fromName: ClickPlanet
+    replyTo: support@clickplanet.lol
+    oneClickURL: https://api.clickplanet.lol/promo/unsubscribe
+    cloudflare:
+      accountId: 76f6f3883c3a531ae90d1dc4b96bf810
+      apiToken: env://CLOUDFLARE_EMAIL_TOKEN
 
 # The game's posts on its own TikTok and YouTube, through Zernio: how many each platform takes in a day, when each post
 # goes out, the posts already there, and a snapshot a day of their numbers, in the publishing schema

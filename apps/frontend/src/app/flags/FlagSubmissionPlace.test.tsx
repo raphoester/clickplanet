@@ -212,6 +212,39 @@ describe("FlagSubmissionPlace", () => {
         expect(screen.queryByText(/This replaces/)).toBeNull()
     })
 
+    it("opens a mail's flag on its pay page once the submissions are read, and the account's flags for another", async () => {
+        const account = await accountOf(["google"])
+        useShop.setState({plans: PLANS})
+        useFlagSubmissions.setState({submissions: [], read: false})
+        useFlagForm.getState().openMail({kind: "submission", id: "s-2"})
+        const view = place(account)
+        expect(screen.getByRole("status").textContent).toBe("Loading…")
+
+        act(() => read([submission({id: "s-2", name: "Kurdistan", state: "approved"}), submission({state: "approved"})]))
+        expect(screen.getByRole("dialog", {name: "Your flag"})).not.toBeNull()
+        expect(screen.getByText("Kurdistan")).not.toBeNull()
+        expect(screen.queryByText("Bavaria")).toBeNull()
+        view.unmount()
+
+        useFlagForm.getState().openMail({kind: "submission", id: "s-9"})
+        const another = place(account)
+        expect(screen.getByRole("dialog", {name: "Your flags"}), "a flag this account did not send: its own").not.toBeNull()
+        another.unmount()
+
+        useFlagForm.getState().openMail({kind: "flags"})
+        place(account)
+        expect(screen.getByRole("dialog", {name: "Your flags"})).not.toBeNull()
+    })
+
+    it("shows a guest the sign-in buttons before a mail's flag", async () => {
+        const account = await accountOf([])
+        useFlagForm.getState().openMail({kind: "submission", id: "s-2"})
+        place(account)
+
+        expect(screen.getByText("Sign in to add your flag.")).not.toBeNull()
+        expect(screen.getByRole("button", {name: /Google/})).not.toBeNull()
+    })
+
     it("waits for the account's submissions before it opens a door's step", async () => {
         const account = await accountOf(["google"])
         useFlagSubmissions.setState({submissions: [], read: false})

@@ -12,6 +12,7 @@ Five pages, four plain ones and the emails' page, built by Vite as a multi-page 
 | `/video` | `video.html` | The page that draws a player's video, in a hidden frame of the game (see [Player videos](player-videos.md)). The `pageRoutes` plugin serves it at that path in `npm run dev`. |
 | `/privacy`, `/terms` | `privacy.html`, `terms.html` | Plain pages, no bundle. |
 | `/sale`, `/refunds` | `sale.html`, `refunds.html` | The terms of sale and the refunds of a regional flag's time (see [The shop](shop.md)): plain pages, as `terms.html`. |
+| `/play?submission=<id>&m=<mail id>`, `/play?flags=mine&m=<mail id>` | `play.html` | A marketing mail's links: the game opens that flag's pay page, or the account's flags, and tells promo the first click (see [Flag submissions](flag-submissions.md#a-mails-link)). |
 | `/emails?k=<key>` | `emails.html` | The page a marketing mail's Unsubscribe link opens: a plain page with a small module, as the home page's countdown (below). The `pageRoutes` plugin serves it at that path in `npm run dev`. |
 | `/t`, `/y`, `/r`, `/v` | `index.html` | A tracked address: its first script opens the game with the letter as the source (see [Arrivals](arrivals.md)). |
 | `/<flag>`, `/<flag>/<name>` | `index.html` | A player's old address: its first script opens the game on the flag. |

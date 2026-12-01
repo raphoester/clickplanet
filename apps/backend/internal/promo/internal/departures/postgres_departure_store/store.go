@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/departures"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
@@ -49,6 +50,31 @@ func (s *Store) Change(ctx context.Context, account departures.AccountID, change
 		}
 		return nil
 	})
+}
+
+func (s *Store) Leaving(ctx context.Context, accounts []departures.AccountID) ([]departures.AccountID, error) {
+	ids := make([]uuid.UUID, 0, len(accounts))
+	for _, account := range accounts {
+		ids = append(ids, uuid.UUID(account))
+	}
+	rows, err := s.db.On(ctx).QueryContext(ctx,
+		`SELECT account_id FROM departures WHERE account_id = ANY($1) AND leaving`, pq.Array(ids))
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the accounts leaving: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var leaving []departures.AccountID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("failed to read an account leaving: %w", err)
+		}
+		leaving = append(leaving, departures.AccountID(id))
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to read the accounts leaving: %w", err)
+	}
+	return leaving, nil
 }
 
 func (s *Store) Forget(ctx context.Context, account departures.AccountID) error {

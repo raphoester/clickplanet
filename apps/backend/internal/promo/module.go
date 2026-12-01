@@ -13,14 +13,19 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/bonuses/v1/bonusesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/boxes/v1/boxesv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1/flagsv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1/gamemasterv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	playerv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/promo/v1/promov1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/publishing/v1/publishingv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/quizzes/v1/quizzesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1/scoringv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1/shopv1connect"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/audiences"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/audiences/rpc_flags_waiting"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/backgrounds"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/backgrounds/postgres_background_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/backgrounds/s3_background_bucket"
@@ -28,14 +33,27 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/backgrounds/usecases/keep_background_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/backgrounds/usecases/remove_background_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/backgrounds/uuid_id_provider"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/bounces/postgres_bounce_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/bounces/usecases/forget_bounces_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/cards/postgres_card_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/cards/rpc_rule_sets"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/cards/usecases/save_cards_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/departures"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/departures/postgres_departure_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/departures/rpc_player_leaving"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/departures/usecases/decide_departure_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/departures/usecases/forget_departure_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/keys/postgres_key_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/keys/usecases/draw_key_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/keys/usecases/forget_key_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/mailings/postgres_mailing_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/mailings/usecases/click_mail_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/mailings/usecases/forget_mailings_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/mails"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/mails/rpc_player"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/mails/usecases/send_test_mail_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/mails/usecases/write_mail_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/mails/uuid_ids"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/optouts/postgres_optout_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/optouts/usecases/forget_optout_usecase"
@@ -54,17 +72,33 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/keep_background_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_backgrounds_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_backgrounds_handler/backgrounds_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_due_mails_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_due_teasers_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_due_teasers_handler/due_teasers_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_mailings_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_mailings_handler/mailings_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_scenarios_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_scenarios_handler/scenarios_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_teasers_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_teasers_handler/teasers_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_teasers_handler/teasers_query/rpc_gamemaster_timeline"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/mail_clicked_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/post_teaser_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/preview_mail_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/remove_background_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/resume_emails_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/save_cards_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/save_scenario_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/send_test_mail_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/set_emails_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/stop_emails_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/rounds/usecases/list_due_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/rounds/usecases/run_round_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/sales/rpc_shop_sale"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/scenarios/postgres_scenario_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/scenarios/usecases/save_scenario_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/sequences/postgres_sequence_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/sequences/usecases/forget_sequences_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/subscribers/player_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/subscribers/player_leaving_subscriber"
@@ -76,6 +110,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/teasers/usecases/post_teaser_usecase/log_post_teaser"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/unsubscribecontroller/one_click_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpmail"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cps3"
@@ -85,8 +120,9 @@ import (
 const moduleName = "promo"
 
 // What the game shows of a battle before it starts: the teaser's cards of each rule set, over backgrounds the operator
-// uploads, with words the set's values fill when a player reads them. And the marketing emails' consent: each signed-in
-// account's no, the key of its Unsubscribe link, and whether its player asked it deleted.
+// uploads, with words the set's values fill when a player reads them. And the marketing emails: each signed-in
+// account's no, the key of its Unsubscribe link, whether its player asked it deleted, and the scenarios a round sends
+// every 10 minutes.
 func NewModule(config Config) cpbootstrap.Module {
 	return cpbootstrap.Module{
 		Name:    moduleName,
@@ -111,7 +147,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	internal, baseURL, err := props.Internal.Dial()
 	if err != nil {
 		return fmt.Errorf("the promo module asks planet what each set plays, the gamemaster what a battle plays, "+
-			"scoring what its ranks score and publishing for the teasers' posts: %w", err)
+			"scoring what its ranks score, publishing for the teasers' posts, and flags, the shop and player for "+
+			"the marketing mails: %w", err)
 	}
 	planet := rpc_rule_sets.New(planetv1connect.NewInternalServiceClient(internal, baseURL),
 		bonusesv1connect.NewInternalServiceClient(internal, baseURL), boxesv1connect.NewInternalServiceClient(internal, baseURL),
@@ -120,6 +157,17 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	battles := rpc_gamemaster_battles.New(gamemaster)
 	points := rpc_scoring_points.New(scoringv1connect.NewInternalServiceClient(internal, baseURL))
 	publishing := rpc_publishing.New(publishingv1connect.NewInternalServiceClient(internal, baseURL))
+	flags := flagsv1connect.NewInternalServiceClient(internal, baseURL)
+	shop := shopv1connect.NewInternalServiceClient(internal, baseURL)
+	player := playerv1connect.NewInternalServiceClient(internal, baseURL)
+
+	mailer, err := cpmail.New(config.Emails.Config, props.Logger, &http.Client{Timeout: mailTimeout})
+	if err != nil {
+		return fmt.Errorf("failed to build the marketing mails' sender: %w", err)
+	}
+	if config.Emails.Delivery == cpmail.DeliveryLog {
+		props.Logger.Warn("promo.emails.delivery is log: the marketing mails are written to the log, not sent")
+	}
 
 	db := cppg.New(config.Database)
 	if err := db.ConnectCtx(ctx); err != nil {
@@ -142,8 +190,29 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return err
 	}
+
+	links := mails.Links{Page: props.Server.AllowedOrigin, OneClick: config.Emails.OneClickURL}
+	from, replyTo := config.Emails.Sender(), cpmail.Address(config.Emails.ReplyTo)
+	scenarioStore, sequenceStore := postgres_scenario_store.New(db), postgres_sequence_store.New(db)
+	mailingStore := postgres_mailing_store.New(db)
+	sale := rpc_shop_sale.New(shop)
+	addressees := rpc_player.New(player)
+	drawn := draw_key_usecase.New(postgres_key_store.New(db), clock)
+	audienceOf := map[audiences.Name]audiences.Audience{
+		audiences.FlagWaiting: rpc_flags_waiting.New(flags, props.Server.AllowedOrigin),
+	}
+	round := run_round_usecase.New(run_round_usecase.Ports{
+		Scenarios: scenarioStore, Audiences: audienceOf, Sale: sale, Sequences: sequenceStore, Mailings: mailingStore,
+		Bounces: postgres_bounce_store.New(db), OptOuts: optOuts,
+		Leavers:    departures.Either(postgres_departure_store.New(db), rpc_player_leaving.New(player)),
+		Addressees: addressees, Keys: drawn, Mailer: mailer,
+	}, run_round_usecase.Letterhead{From: from, ReplyTo: replyTo, Links: links}, db, uuid_ids.Provider{}, clock,
+		props.Logger)
+	writer := write_mail_usecase.New(scenarioStore, audienceOf, sale, drawn, uuid_ids.Provider{}, links, clock)
+
 	// Not closers: closers run before the runners stop, and the runners use both.
-	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger, subscriptions...)))
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger, subscriptions...),
+		run_round_usecase.NewRunner(config.Emails.Interval, round, props.Logger)))
 
 	library := postgres_background_store.New(db)
 	teaser := teaser_query.NewPostgresQuery(db, battles, points, planet, bucket, props.Logger)
@@ -161,6 +230,14 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		PostTeaserHandler: post_teaser_handler.New(log_post_teaser.New(post_teaser_usecase.New(
 			listed_battles.New(listed), publishing, teasers.NewPoster(publishing), clock,
 		), props.Logger)),
+		ListScenariosHandler: list_scenarios_handler.New(scenarios_query.NewPostgresQuery(db, audienceNames())),
+		SaveScenarioHandler: save_scenario_handler.New(
+			save_scenario_usecase.New(scenarioStore, sequenceStore, clock)),
+		PreviewMailHandler: preview_mail_handler.New(writer),
+		SendTestMailHandler: send_test_mail_handler.New(
+			send_test_mail_usecase.New(writer, addressees, mailer, from, replyTo)),
+		ListMailingsHandler: list_mailings_handler.New(mailings_query.NewPostgresQuery(db)),
+		ListDueMailsHandler: list_due_mails_handler.New(list_due_usecase.New(scenarioStore, sequenceStore, sale, clock)),
 	}
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return promov1connect.NewAdminServiceHandler(admin, options...)
@@ -183,6 +260,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		SetEmailsHandler:    set_emails_handler.New(set_emails_usecase.New(optOuts, clock)),
 		StopEmailsHandler:   stop_emails_handler.New(byKey),
 		ResumeEmailsHandler: resume_emails_handler.New(byKey),
+		MailClickedHandler:  mail_clicked_handler.New(click_mail_usecase.New(mailingStore, clock)),
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return promov1connect.NewEmailServiceHandler(emails, options...)
@@ -196,15 +274,25 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	props.Logger.Info("promo built", slog.String("schema", config.Database.Schema),
-		slog.Bool("backgrounds", config.Backgrounds.Enabled))
+		slog.Bool("backgrounds", config.Backgrounds.Enabled), slog.String("mails", config.Emails.Delivery),
+		slog.Duration("round", config.Emails.Interval))
 	return nil
+}
+
+func audienceNames() []string {
+	names := make([]string, 0, len(audiences.Names()))
+	for _, name := range audiences.Names() {
+		names = append(names, string(name))
+	}
+	return names
 }
 
 // The page a mail's Unsubscribe link opens, on the frontend's origin.
 const emailsPage = "/emails"
 
 // Promo hears what player tells of an account's departure: a player who asked its account deleted gets no marketing
-// mail, and a forgotten account leaves nothing behind.
+// mail, and a forgotten account leaves nothing behind: its no, its key, its departure, its sequences, the mails it was
+// sent and its address that bounced.
 func subscribe(ctx context.Context, streams *cpredis.Streams, db *cppg.Postgres, props cpbootstrap.Props) ([]cpbootstrap.Runner, error) {
 	departureStore := postgres_departure_store.New(db)
 	decide := decide_departure_usecase.New(departureStore)
@@ -239,7 +327,24 @@ func subscribe(ctx context.Context, streams *cpredis.Streams, db *cppg.Postgres,
 	if err != nil {
 		return nil, err
 	}
-	return []cpbootstrap.Runner{leaving, returns, forgottenOptOuts, forgottenKeys, forgottenDepartures}, nil
+	forgottenSequences, err := forgotten("promo-sequences-forgotten",
+		forget_sequences_usecase.New(postgres_sequence_store.New(db)))
+	if err != nil {
+		return nil, err
+	}
+	forgottenMailings, err := forgotten("promo-mailings-forgotten",
+		forget_mailings_usecase.New(postgres_mailing_store.New(db)))
+	if err != nil {
+		return nil, err
+	}
+	forgottenBounces, err := forgotten("promo-bounces-forgotten", forget_bounces_usecase.New(postgres_bounce_store.New(db)))
+	if err != nil {
+		return nil, err
+	}
+	return []cpbootstrap.Runner{
+		leaving, returns, forgottenOptOuts, forgottenKeys, forgottenDepartures, forgottenSequences, forgottenMailings,
+		forgottenBounces,
+	}, nil
 }
 
 type Config struct {
@@ -247,6 +352,19 @@ type Config struct {
 	// Player's facts of an account's departure.
 	Redis       cpredis.Config
 	Backgrounds BackgroundsConfig
+	Emails      EmailsConfig
+}
+
+// EmailsConfig is the marketing mails' sender, as support.email: from news@clickplanet.lol, so a mail marked as spam
+// weighs less on the sign-in codes, through Cloudflare. Unset, every mail is written to the log.
+type EmailsConfig struct {
+	cpmail.Config `koanf:",squash"`
+	// Where a reply goes: support@, whose stray mail the mailroom forwards to the operator.
+	ReplyTo string
+	// The one-click unsubscribe on the public listener, as Gmail's and Yahoo's servers reach it.
+	OneClickURL string
+	// How often a round runs.
+	Interval time.Duration
 }
 
 // The teasers' backgrounds, in the support module's bucket under promo/backgrounds/, which Cloudflare serves alone on
@@ -272,6 +390,13 @@ func (c BackgroundsConfig) bucket() cps3.Config {
 
 const (
 	bucketTimeout = 10 * time.Second
+	mailTimeout   = 10 * time.Second
+
+	defaultEmailsFrom     = "news@clickplanet.lol"
+	defaultEmailsFromName = "ClickPlanet"
+	defaultEmailsReplyTo  = "support@clickplanet.lol"
+	defaultOneClickURL    = "https://api.clickplanet.lol" + one_click_handler.Path
+	defaultRoundInterval  = 10 * time.Minute
 
 	defaultMaxBackgroundBytes = 2 << 20
 	defaultUploadTTL          = 10 * time.Minute
@@ -287,6 +412,24 @@ func (c Config) withDefaults() Config {
 	if c.Backgrounds.UploadTTL <= 0 {
 		c.Backgrounds.UploadTTL = defaultUploadTTL
 	}
+	if c.Emails.Delivery == "" {
+		c.Emails.Delivery = cpmail.DeliveryLog
+	}
+	if c.Emails.From == "" {
+		c.Emails.From = defaultEmailsFrom
+	}
+	if c.Emails.FromName == "" {
+		c.Emails.FromName = defaultEmailsFromName
+	}
+	if c.Emails.ReplyTo == "" {
+		c.Emails.ReplyTo = defaultEmailsReplyTo
+	}
+	if c.Emails.OneClickURL == "" {
+		c.Emails.OneClickURL = defaultOneClickURL
+	}
+	if c.Emails.Interval <= 0 {
+		c.Emails.Interval = defaultRoundInterval
+	}
 	return c
 }
 
@@ -297,6 +440,18 @@ func (c Config) Validate() error {
 	}
 	if err := c.Redis.Validate(); err != nil {
 		errs = append(errs, fmt.Errorf("promo.redis: %w", err))
+	}
+	emails := c.withDefaults().Emails
+	if err := emails.Validate(); err != nil {
+		errs = append(errs, fmt.Errorf("promo.emails: %w", err))
+	}
+	if _, err := cpmail.AddressOf(emails.ReplyTo); err != nil {
+		errs = append(errs, fmt.Errorf("promo.emails.replyTo %q: %w", emails.ReplyTo, err))
+	}
+	if link, err := url.Parse(emails.OneClickURL); err != nil || link.Scheme != "https" || link.Host == "" ||
+		link.RawQuery != "" {
+		errs = append(errs, fmt.Errorf("promo.emails.oneClickURL is %q, and must be an https address with no query, "+
+			"such as https://api.clickplanet.lol/promo/unsubscribe", emails.OneClickURL))
 	}
 	if !c.Backgrounds.Enabled {
 		return errors.Join(errs...)

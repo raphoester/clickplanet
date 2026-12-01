@@ -40,3 +40,13 @@ func (s *MemoryStore) Out(account AccountID) (time.Time, bool) {
 	at, out := s.out[account]
 	return at, out
 }
+
+func (s *MemoryStore) All(context.Context) ([]AccountID, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	all := make([]AccountID, 0, len(s.out))
+	for account := range s.out {
+		all = append(all, account)
+	}
+	return all, nil
+}

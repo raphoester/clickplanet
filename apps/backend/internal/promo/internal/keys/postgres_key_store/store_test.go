@@ -71,3 +71,23 @@ func TestTheTableHoldsOneKeyPerAccountAndOneAccountPerKeyOfTheKeysShape(t *testi
 	require.Error(t, insert(bob, string(adas)), "one key for a second account")
 	require.Error(t, insert(bob, "0123456789ABCDEF0123456789ABCDEF"), "not the key's shape")
 }
+
+// The first mail an account needs a key for draws it, and every mail after reads that one.
+func TestAKeyIsDrawnOnceForAnAccount(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenSchema(t, "promo", migrations.FS)
+	store := postgres_key_store.New(db)
+	ada := keys.AccountID(uuid.New())
+
+	first, err := store.Drawn(t.Context(), ada, adas, time.Now())
+	require.NoError(t, err)
+	again, err := store.Drawn(t.Context(), ada, bobs, time.Now())
+	require.NoError(t, err)
+
+	assert.Equal(t, adas, first)
+	assert.Equal(t, adas, again, "the key drawn later is not kept")
+	held, err := store.AccountOf(t.Context(), adas)
+	require.NoError(t, err)
+	assert.Equal(t, ada, held)
+	_, err = store.AccountOf(t.Context(), bobs)
+	require.ErrorIs(t, err, keys.ErrUnknownKey)
+}
