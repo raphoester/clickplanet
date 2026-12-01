@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "Slutstriden är över!",
   "announcement.bombedOcean": "{country} bombade havet",
   "announcement.bombedWave": "Bomben från {country} skapade en tsunami vid {grounds}",
+  "announcement.oceanFriedFish": "{player} bombade havet och stekte {fish} fisk",
   "announcement.bombedLand": "{country} bombade {landmass}",
   "announcement.rally": "{player} kallar till en samling",
   "announcement.rallyOn": "{player} kallar till en samling i {landmass}",

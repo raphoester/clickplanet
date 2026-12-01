@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "انتهت المعركة النهائية!",
   "announcement.bombedOcean": "قصف {country} المحيط",
   "announcement.bombedWave": "قنبلة {country} أطلقت تسونامي على {grounds}",
+  "announcement.oceanFriedFish": "{player} قصف المحيط بقنبلة وقلى {fish} سمكة",
   "announcement.bombedLand": "قصف {country} {landmass}",
   "announcement.rally": "{player} يدعو إلى تجمّع",
   "announcement.rallyOn": "{player} يدعو إلى تجمّع في {landmass}",

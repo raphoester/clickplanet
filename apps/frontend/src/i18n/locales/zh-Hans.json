@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "决战结束了！",
   "announcement.bombedOcean": "{country}炸了海洋",
   "announcement.bombedWave": "{country}的炸弹在{grounds}掀起了海啸",
+  "announcement.oceanFriedFish": "{player}轰炸了大海，炸熟了{fish}条鱼",
   "announcement.bombedLand": "{country}炸了{landmass}",
   "announcement.rally": "{player}发起了集结",
   "announcement.rallyOn": "{player}在{landmass}发起了集结",

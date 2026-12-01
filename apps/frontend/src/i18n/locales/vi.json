@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "Trận Chung Kết đã kết thúc!",
   "announcement.bombedOcean": "{country} ném bom biển",
   "announcement.bombedWave": "Bom của {country} đã tạo sóng thần ở {grounds}",
+  "announcement.oceanFriedFish": "{player} ném bom xuống đại dương, rán chín {fish} con cá",
   "announcement.bombedLand": "{country} ném bom {landmass}",
   "announcement.rally": "{player} kêu gọi tập hợp",
   "announcement.rallyOn": "{player} kêu gọi tập hợp ở {landmass}",

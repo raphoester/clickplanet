@@ -433,6 +433,13 @@ export class BombLanded extends Message<BombLanded> {
    */
   grounds: GroundHit[] = [];
 
+  /**
+   * A bomb at sea's: the fish in the sea it filled. None for a bomb on land.
+   *
+   * @generated from field: optional uint64 fish = 10;
+   */
+  fish?: bigint;
+
   constructor(data?: PartialMessage<BombLanded>) {
     super();
     proto3.util.initPartial(data, this);
@@ -450,6 +457,7 @@ export class BombLanded extends Message<BombLanded> {
     { no: 7, name: "position", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 8, name: "landmass_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 9, name: "grounds", kind: "message", T: GroundHit, repeated: true },
+    { no: 10, name: "fish", kind: "scalar", T: 4 /* ScalarType.UINT64 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BombLanded {

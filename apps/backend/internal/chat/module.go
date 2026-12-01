@@ -19,7 +19,9 @@ import (
 	moderationdata "github.com/raphoester/clickplanet.lol-backend/generated/moderation"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/postgres_announcement_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/rpc_scoring_results"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_bomb_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_champion_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_move_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_mute_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_rally_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_round_usecase"
@@ -106,6 +108,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/player_reported_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/rally_called_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/season_ended_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/tiles_moved_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
@@ -188,7 +191,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	thread := messages.NewThread(messageStore, cptime.SystemClock{}, window)
 
 	bombs, err := cpredis.Subscribe(ctx, streams, "chat-announcements-bombs",
-		log_subscriber.New(bomb_landed_subscriber.New(announce), props.Logger))
+		log_subscriber.New(bomb_landed_subscriber.New(announce_bomb_usecase.New(authors, announce)), props.Logger))
 	if err != nil {
 		closeStores()
 		return fmt.Errorf("failed to subscribe to planet.v1.BombLanded: %w", err)
@@ -248,6 +251,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err != nil {
 		closeStores()
 		return fmt.Errorf("failed to subscribe to planet.v1.RallyCalled: %w", err)
+	}
+
+	moved, err := cpredis.Subscribe(ctx, streams, "chat-announcements-moves",
+		log_subscriber.New(tiles_moved_subscriber.New(announce_move_usecase.New(authors, announce)), props.Logger))
+	if err != nil {
+		closeStores()
+		return fmt.Errorf("failed to subscribe to planet.v1.TilesMoved: %w", err)
 	}
 
 	days, err := cpredis.Subscribe(ctx, streams, "chat-announcements-days",
@@ -310,7 +320,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	// Not closers: closers run before the runners stop, and the runners use both.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune_usecase.NewRunner(storage.PruneInterval, prune),
-		cpredis.CloseAfter(streams, props.Logger, bombs, fortifies, knockOuts, switches, flagMissions, deletions, forgottenModeration, mutings, rallies,
+		cpredis.CloseAfter(streams, props.Logger, bombs, fortifies, knockOuts, switches, flagMissions, deletions, forgottenModeration, mutings, rallies, moved,
 			days, battles, champions, departures, reports,
 			cpoutbox.NewRelay("chat-outbox", db, redis_outbox_sender.New(streams, streams.Commands()), props.Logger))))
 

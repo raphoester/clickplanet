@@ -87,7 +87,7 @@ func TestTheTimePaidBeforeTheReviewStartsAtTheApproval(t *testing.T) {
 	assert.Equal(t, catalog.Open, flag.State)
 	approvedAt := paidAt.Add(3 * 24 * time.Hour)
 	assert.Equal(t, approvedAt.AddDate(0, 1, 0), flag.EndsAt, "a month from its opening, not from the payment")
-	require.Len(t, f.outbox.Recorded(), 1)
+	require.Len(t, f.outbox.Recorded(), 2, "opened, and held by its founder")
 	assert.Equal(t, flag.ID.String(), f.outbox.Recorded()[0].(*flagsv1.FlagOpened).GetFlag())
 	submission, err := f.submissions.Submission(t.Context(), id)
 	require.NoError(t, err)
@@ -106,7 +106,7 @@ func TestEveryPaymentHeldAddsItsPeriodAndIsReleasedOnce(t *testing.T) {
 	require.NoError(t, f.release.Execute(t.Context(), id.String()))
 
 	assert.Equal(t, paidAt.AddDate(0, 1, 7), f.flag(t).EndsAt)
-	assert.Len(t, f.outbox.Recorded(), 1, "opened once")
+	assert.Len(t, f.outbox.Recorded(), 2, "opened once")
 	held, err := f.grants.Held(t.Context(), id)
 	require.NoError(t, err)
 	assert.Empty(t, held)

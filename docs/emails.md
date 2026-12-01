@@ -1,7 +1,7 @@
 # Marketing emails
 
-**Designed 2026-11-28 to 2026-11-30, with the owner. Slices 0 and 2 are built (2026-11-30); the rest is not, and no
-mail is sent yet.** The game mails a player to bring them back
+**Designed 2026-11-28 to 2026-11-30, with the owner. Slices 0, 1 and 2 are built (2026-11-30); the rest is not, and
+no marketing mail is sent yet.** The game mails a player to bring them back
 to something they started, beginning with a flag approved and never paid for. Every marketing mail goes out through the
 promo module, from scenarios the operator edits as data. The players' "no" is promo's own. Every mail the game sends,
 the sign-in code too, wears one letterhead in the game's colours. Each slice below turns its part of this doc into "how
@@ -48,7 +48,7 @@ then is never asked again. Two of those 11 show what a reminder must not get wro
                                                     └──────┬──────┘ ──asks──▶ gamemaster, planet, scoring, publishing,
                                                            │                  bonuses, boxes, quizzes (teasers, as today)
                                                            ▼
-  auth: the sign-in code ─────────────────────────▶ shared/cpmail: the letterhead
+  auth: the sign-in code ─────────────────────────▶ shared/cpletterhead, then cpmail
   support: answers and letters ───────────────────▶        │ Cloudflare Email Sending
                                                            ▼
                                                        the inbox: its links open /emails and /play
@@ -193,11 +193,12 @@ Seeded by promo's migration, **on**, audience `flag-waiting`, `reenterAfter` 7 d
 
 ## The mail
 
-- **The letterhead** (`shared/cpmail`): an HTML shell in the game's colours (`--ground`, `--panel`, `--ink`, `--gold`,
-  `--action`, copied from the page's `src/tokens.css` with a comment naming it) and its plain-text twin, for every mail.
-  Two bodies: **a letter** (the sign-in code, support's answers and letters) and **a card** (pictures, a headline, the
-  red button, the fine print, Unsubscribe). Tables and inline styles; the wordmark is an image, since Gmail draws no web
-  font; the hard shadow is a thick bottom border, which every client draws; `color-scheme: dark`.
+- **The letterhead** (`shared/cpletterhead`, beside `cpmail`; built, see the backend's
+  [Shared](../apps/backend/docs/shared.md)): an HTML shell in the game's colours (`--ground`, `--panel`, `--ink`,
+  `--gold`, `--action`, copied from the page's `src/tokens.css` with a comment naming it) and its plain-text twin, for
+  every mail. Two bodies: **a letter** (the sign-in code, support's answers and letters) and **a card** (pictures, a
+  headline, the red button, the fine print, Unsubscribe). Tables and inline styles; the wordmark is an image, since Gmail
+  draws no web font; the hard shadow is a thick bottom border, which every client draws; `color-scheme: dark`.
 - **The sale's look** is the page's sale nudge (the frontend's [Nudges](../apps/frontend/docs/nudges.md#the-sale)):
   black and gold, the cut on a gold tag, each plan's price crossed out beside the sale's (`GetSale` answers the plans and
   their prices), "Ends in {sale.endsIn}" written at the send. A mail shows no live clock.
@@ -232,8 +233,10 @@ Each is one PR, on its own branch, in this order; each passing its app's checks 
    another name", a new submission beside the others (a change of one that waits). See the backend's [Paid
    time](../apps/backend/docs/flags.md#paid-time) and the frontend's [Flag
    submissions](../apps/frontend/docs/flag-submissions.md#step-2-the-paywall).
-1. **The letterhead** (`shared/cpmail`, auth, support). **Not built.** The shell, its two bodies, the wordmark's image;
-   the sign-in code and support's answers and letters moved onto it.
+1. **The letterhead** (`shared/cpletterhead`, auth, support, the page's `static/mail/`). **Built 2026-11-30.** The
+   shell, its two bodies, the wordmark's image (`npm run mail:wordmark`); the sign-in code and support's answers and
+   letters moved onto it; `cmd/letterhead` mails a sample of each shape to one address. Before slice 3 ships, the owner
+   looks at them in Gmail (web and iOS), Apple Mail and Outlook.
 2. **Consent** (promo, the page, Caddy). **Built 2026-11-30.** `promo.optouts` and `promo.keys`; the public
    `promo.v1.EmailService` (`GetEmails`, `SetEmails`, `StopEmails`, `ResumeEmails`); `POST /promo/unsubscribe` on the
    public listener (a plain handler there, `props.HTTP`, new in cpbootstrap); player's three facts heard

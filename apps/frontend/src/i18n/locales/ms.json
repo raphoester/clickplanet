@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "Pertempuran Akhir sudah tamat!",
   "announcement.bombedOcean": "{country} mengebom lautan",
   "announcement.bombedWave": "Bom {country} mencetuskan tsunami di {grounds}",
+  "announcement.oceanFriedFish": "{player} mengebom lautan dan menggoreng {fish} ikan",
   "announcement.bombedLand": "{country} mengebom {landmass}",
   "announcement.rally": "{player} memanggil rali",
   "announcement.rallyOn": "{player} memanggil rali di {landmass}",

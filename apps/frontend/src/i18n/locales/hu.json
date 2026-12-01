@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "A Döntő csata véget ért!",
   "announcement.bombedOcean": "{country} bombázta az óceánt",
   "announcement.bombedWave": "{country} bombája cunamit keltett {grounds} térségében",
+  "announcement.oceanFriedFish": "{player} bombázta az óceánt, és {fish} halat sütött meg",
   "announcement.bombedLand": "{country} bombázta: {landmass}",
   "announcement.rally": "{player} gyülekezőt hív",
   "announcement.rallyOn": "{player} gyülekezőt hív ide: {landmass}",

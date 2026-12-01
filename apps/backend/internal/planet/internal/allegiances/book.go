@@ -76,6 +76,21 @@ func (b Book) Pledge(ctx context.Context, payer clicks.Payer, flag string) error
 	return nil
 }
 
+// Move has the account play for the flag it moved its tiles to, with no wait.
+func (b Book) Move(ctx context.Context, account Account, flag string) error {
+	var previous string
+	if err := b.store.Change(ctx, account, func(allegiance Allegiance) (Allegiance, error) {
+		previous = allegiance.flag
+		return allegiance.Moved(flag), nil
+	}); err != nil {
+		return fmt.Errorf("account %s could not play for %q: %w", account, flag, err)
+	}
+	if previous != flag {
+		b.teller.Pledged(account, flag, previous)
+	}
+	return nil
+}
+
 func (b Book) Release(ctx context.Context, account Account) error {
 	if err := b.store.Change(ctx, account, func(allegiance Allegiance) (Allegiance, error) {
 		return allegiance.Released(), nil

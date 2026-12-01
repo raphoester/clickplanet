@@ -330,6 +330,8 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
                 tile: typeof values.tile === "number" && values.tile > 0 ? values.tile : undefined,
                 cleared: typeof values.cleared === "number" ? values.cleared : 0,
                 ...groundsOf(values.grounds),
+                ...(typeof values.name === "string" && values.name !== "" ? {name: values.name} : {}),
+                ...(typeof values.fish === "number" && values.fish > 0 ? {fish: values.fish} : {}),
             }
         case "mute":
             if (typeof values.name !== "string" || values.name === "") return undefined
@@ -434,6 +436,18 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
                 id: announcement.id,
                 announcedAt: Number(announcement.announcedAtUnixMs),
                 times: Math.round(values.toTiles / values.fromTiles),
+            }
+        }
+        case "tsunami": {
+            if (typeof values.country !== "string" || values.country === "") return undefined
+            const {grounds} = groundsOf(values.grounds)
+            if (grounds === undefined) return undefined
+            return {
+                kind: "tsunami",
+                id: announcement.id,
+                announcedAt: Number(announcement.announcedAtUnixMs),
+                country: values.country,
+                grounds,
             }
         }
         default:

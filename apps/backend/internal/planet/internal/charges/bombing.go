@@ -16,13 +16,18 @@ type Spaced interface {
 }
 
 // NewBombing measures a blast in the spacings of the board in play.
-func NewBombing(rules func() Rules, board Spaced) Bombing {
-	return Bombing{rules: rules, board: board}
+func NewBombing(rules func() Rules, board Spaced, ocean Ocean) Bombing {
+	return Bombing{rules: rules, board: board, ocean: ocean}
+}
+
+type Ocean interface {
+	Fish(sea []clicks.Vec3, spacing float64) uint64
 }
 
 type Bombing struct {
 	rules func() Rules
 	board Spaced
+	ocean Ocean
 }
 
 // Refuses is ErrBombsOff while the rules in force hold bombs off.
@@ -45,14 +50,16 @@ func (b Bombing) Reach() float64 {
 type Ground interface {
 	Position(id uint32) (clicks.Vec3, bool)
 	Within(centre clicks.Vec3, radius float64) []uint32
-	Coast(point clicks.Vec3, near uint32, reach float64) []clicks.Landfall
+	Sea(point clicks.Vec3, near uint32, reach float64) clicks.Sea
 }
 
 // Blast is at sea past one spacing from the nearest tile: a wave, or a splash with no wave or no coast in its reach.
 func (b Bombing) Blast(country string, target clicks.Vec3, nearest uint32, arc float64, ground Ground) clicks.Blast {
 	blast := clicks.Blast{CountryID: country, Radius: b.Radius(), Point: target.Unit()}
 	if arc > b.board.Spacing() {
-		blast.Wave = b.wave(blast.Point, nearest, arc, ground)
+		wave, sea := b.wave(blast.Point, nearest, arc, ground)
+		fish := b.ocean.Fish(sea.Within(blast.Point, blast.Radius).Points, b.board.Spacing())
+		blast.Wave, blast.Fish = wave, &fish
 		return blast
 	}
 
@@ -63,19 +70,19 @@ func (b Bombing) Blast(country string, target clicks.Vec3, nearest uint32, arc f
 	return blast
 }
 
-func (b Bombing) wave(point clicks.Vec3, nearest uint32, arc float64, ground Ground) *clicks.Wave {
+func (b Bombing) wave(point clicks.Vec3, nearest uint32, arc float64, ground Ground) (*clicks.Wave, clicks.Sea) {
 	bomb := b.rules().Bomb
 	tsunami := bomb.Tsunami
 	reach := tsunami.Rings * b.board.Spacing()
 	if tsunami.Off || arc >= reach {
-		return nil
+		return nil, ground.Sea(point, nearest, b.Radius())
 	}
-	coast := ground.Coast(point, nearest, reach)
-	if len(coast) == 0 {
-		return nil
+	sea := ground.Sea(point, nearest, reach)
+	if len(sea.Coast) == 0 {
+		return nil, sea
 	}
 	return &clicks.Wave{
 		Reach: reach, Rings: tsunami.Rings, Depth: tsunami.Depth, Cap: int(math.Round(tsunami.Bombs * bomb.Tiles())),
-		Coast: coast,
-	}
+		Coast: sea.Coast,
+	}, sea
 }

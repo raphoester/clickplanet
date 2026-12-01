@@ -49,6 +49,12 @@ make map
 go run ./cmd/translations plan -work <folder> [-languages fr,de] [-batch 400]
 go run ./cmd/translations apply -work <folder>
 
+# A mail of each shape the letterhead draws (shared.md, "cpletterhead"), as HTML and text in -out ($TMPDIR by default);
+# with -to, each is mailed to that address through Cloudflare, to look at in Gmail, Apple Mail and Outlook. The account
+# is support.email.cloudflare.accountId in deploy/vps/backend.yaml
+go run ./cmd/letterhead [-out <folder>]
+CLOUDFLARE_EMAIL_TOKEN=... go run ./cmd/letterhead -to <your address> -account <account id>
+
 # Train the network the vandal squad reads painted letters with, then commit internal/vandalsquad/internal/letters/model.bin.
 # Fetches the Google fonts it teaches on into $TMPDIR once; about ten minutes on 12 cores (see docs/vandalsquad.md)
 make letters
@@ -61,6 +67,10 @@ make disposable-domains
 
 # Refresh the vendored historic scripts from Unicode's IdentifierType.txt, then commit them
 make historic-scripts
+
+# Download FishMIP's map of the fish biomass and write the grid planet embeds (cmd/fish), then commit it; see bomb.md,
+# "The fish a bomb at sea fries"
+make fish
 
 # Refresh the vendored Zernio OpenAPI document from upstream, then regenerate the client from it; commit both
 make zernio-spec

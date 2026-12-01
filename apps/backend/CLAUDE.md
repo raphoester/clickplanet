@@ -10,8 +10,9 @@ and says what is in it. Read the doc before you change its area.
 
 - [Commands](docs/commands.md) — `make test` (Docker for the postgres and Redis tests), `-race`, `make deadcode`,
   `make lint`, `make tidy`, `make check-format`, `go run ./cmd/api`, `make proto`, the vendoring targets (`quiz`, `flags`,
-  `map`, `moderation`, `vpn-lists`, `disposable-domains`, `historic-scripts`, `zernio`), `make letters` (`cmd/letters`,
-  the vandal squad's letter network), `make dBuild`, `cmd/clips`, `cmd/teasers` and `cmd/translations`.
+  `map`, `moderation`, `vpn-lists`, `disposable-domains`, `historic-scripts`, `fish`, `zernio`), `make letters`
+  (`cmd/letters`, the vandal squad's letter network), `make dBuild`, `cmd/clips`, `cmd/teasers`, `cmd/translations` and
+  `cmd/letterhead` (a mail of each shape, written or sent to look at).
 - [Configuration](docs/configuration.md) — `cpconfigs` loads YAML and environment with koanf; the full schema.
 - [Testing](docs/testing.md) — testify; which suites need Docker (postgres, S3, Redis); `e2e/` holds smoke tests
   only, rules go in lower tests; the `testing` tag.
@@ -118,13 +119,18 @@ and says what is in it. Read the doc before you change its area.
   each cache built again after a revert (`forgetting`); a revert forgets the current season's events alone; each event
   forgotten told to the other modules (`TakesForgotten`, through `ledger_forgotten_untold`); production's rows put
   right; what is left.
+- [The move offer](docs/move-offer.md) — a payment that opens or claims a flag for a new holder (flags' `FlagHeld`)
+  offers it once to move every tile it holds there, shields kept; every map write refused until it answers (the
+  `MoveOffer` detail), none during a battle or for no tile; `MoveTiles` paced as the revert, one `move` ledger event
+  that is no take, `TilesMoved` and the chat's line; `KeepTiles` frees its flag; every tab told on the stream.
 - [Charges](docs/charges.md) — every bonus is a charge, kept until the player uses it; every kind a count, stacked to
   its `charges.*.held` (refills, bombs and viruses too since 2026-11-16), none kept of a kind the rules turn off.
 - [Bonus boxes](docs/bonus-boxes.md) — the box each caller is offered on a schedule of its own (the boxes module's),
   the kinds it grants (drawn by the bonuses module at the catch), `ClaimBox`, `box_offered` and the hourly cap.
 - [Spread](docs/spread.md), [Bomb](docs/bomb.md), [Enclose](docs/enclose.md), [Refill](docs/refill.md) — what
   each charge does to a click or to the bucket; a bomb at sea raises a wave that floods the coasts in its reach, shields
-  its dams (dormant: `charges.bomb.tsunami.off`).
+  its dams (dormant: `charges.bomb.tsunami.off`); the blast fries the fish of the sea in its circle, counted from
+  FishMIP's biomass (`make fish`, `BombLanded.fish`).
 - [Virus](docs/virus.md) — a charge that takes a blank or enemy tile and spreads every 20 s into the blank and enemy
   tiles next to it, 32 infections at most; dormant (weighed 0); map state flushed with the tiles; one `virus_spread` a
   tick; ledger kind `virus`, whose takes reach `TilesTaken`.

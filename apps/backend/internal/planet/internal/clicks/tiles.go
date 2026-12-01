@@ -25,6 +25,7 @@ type Blast struct {
 	StruckOwners []string
 
 	Wave *Wave
+	Fish *uint64
 }
 
 // Broke is the shields Struck[i] lost: one, or what a wave's water struck there.
@@ -98,4 +99,11 @@ type Restoration struct {
 
 func (r Restoration) ShieldsBack() int {
 	return r.Shields - r.Was
+}
+
+// Recolored is a tile its holder moved to another flag: Previous is the flag it wore, and it keeps its shields.
+type Recolored struct {
+	Tile     uint32
+	Previous string
+	Shields  int
 }

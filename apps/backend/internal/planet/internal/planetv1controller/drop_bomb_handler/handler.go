@@ -9,6 +9,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/drop_bomb_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/allegiancemessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/planetrefusal"
 )
 
@@ -35,6 +36,9 @@ func (h DropBombHandler) DropBomb(
 	})
 
 	if refused, ok := planetrefusal.Refusal(err); ok {
+		return nil, refused
+	}
+	if refused, ok := allegiancemessage.Refusal(err); ok {
 		return nil, refused
 	}
 

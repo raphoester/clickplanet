@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {cleanup, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {BombAnnouncement, ChatMessage, FlagMissionAnnouncement, KnockOutAnnouncement, MoveAnnouncement, WorldGrewAnnouncement} from "../../backends/chat.ts"
-import {quoteOf} from "../../domain/chatLog.ts"
+import {addAnnouncements, quoteOf} from "../../domain/chatLog.ts"
 import ChatLog from "./ChatLog.tsx"
 import {QUOTE_MAX_LENGTH} from "./QuoteLine.tsx"
 import {NameColor} from "../../backends/player.ts"
@@ -106,6 +106,29 @@ describe("ChatLog's bomb line", () => {
     it("names the grounds a wave reached, the three with the most tiles", () => {
         expect(lineOf({...bomb, tile: undefined, cleared: 40, grounds: ["es", "ma", "pt", "dz"]}))
             .toBe("France's bomb raised a tsunami on Spain, Morocco, and Portugal")
+    })
+
+    it("names who dropped a bomb in the ocean and the fish it fried, in words", () => {
+        expect(lineOf({...bomb, tile: undefined, cleared: 0, name: "le professeur", fish: 24_300_000_000}))
+            .toBe("le professeur bombed the ocean and fried 24 billion fish")
+    })
+
+    it("tells the wave on a line of its own after the blast's, with no fish", () => {
+        const at = Date.UTC(2026, 11, 1, 12)
+        render(<ChatLog loading={false} messages={[]} announcements={addAnnouncements([], [
+            {kind: "tsunami", id: "a0", announcedAt: at + 1, country: "fr", grounds: ["es", "ma"]},
+            {...bomb, id: "a1", announcedAt: at, tile: undefined, cleared: 40, name: "le professeur", fish: 24_300_000_000},
+        ])}/>)
+
+        const lines = screen.getAllByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
+        expect(lines.map((line) => line.textContent)).toEqual([
+            "le professeur bombed the ocean and fried 24 billion fish",
+            "France's bomb raised a tsunami on Spain and Morocco",
+        ])
+    })
+
+    it("keeps its words from before for a bomb at sea told with no fish", () => {
+        expect(lineOf({...bomb, tile: undefined, cleared: 0, name: "le professeur"})).toBe("France bombed the ocean")
     })
 })
 

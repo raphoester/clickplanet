@@ -5,6 +5,8 @@ the flag with that time, and a rejection is refunded** (step 4 of the regional f
 owner's word that day: a buyer who waits for the review to pay may change their mind). The shop sells three plans: a week at €4 paid once, a month at €10 and a year at €60
 that renew, prices with VAT. It is **Stripe Managed Payments**: Stripe, through Link, is the merchant of record. It
 charges the VAT, sends the receipts, and handles refunds and disputes. The shop keeps no name, address or card.
+Once the payment opens or claims the flag, its buyer may move every tile it holds to it, once
+([The move offer](move-offer.md)).
 
 **Off by default.** With no Stripe key or no webhook secret (`shop.stripe`), `ListPlans` answers none, the page shows no
 pay button, every call that would reach Stripe is `FailedPrecondition`, and Stripe's webhook endpoint is not served. The

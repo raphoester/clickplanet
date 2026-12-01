@@ -62,7 +62,9 @@ The table holds **personal data** — IPs next to user-authored text — so the 
 ## Announcements
 
 **The chat also says things on its own**: a line between the messages with no sender, which the client draws
-without a bubble. Nine kinds today: `bomb`, every bomb that went off, on land or in the sea, `mute`, every
+without a bubble. Ten kinds today: `bomb`, every bomb that went off, on land or in the sea, `tsunami`, every wave a bomb at
+sea raised, told after its bomb's line (`{country, grounds}`, since 2026-12-01; before, the bomb's line held the
+`grounds`), `mute`, every
 mute an operator gave (see [Mutes](#mutes)), `round`, every day and battle of a season scoring scored, `fortify`, every
 province of 50 tiles or more a flag fortified (50 of `earth-1`'s, as much ground on another board: `Fortified.board`,
 see [Sized from the board](board-scale.md); `{country, ground, province, landmass, tiles}`: the client names the
@@ -75,7 +77,10 @@ rally a player called, in its flag's room (`{name, country, ground, landmass}`, 
 the landmass as a fortify's; see [The rally](rally.md#the-line-in-the-flags-room)), and `board_switched`, the world's map
 moved onto a larger board (`{from, to, fromTiles, toTiles}`: the client says "The world grew: 4× more ground", from the
 two counts; see [Boards and eras](boards-and-eras.md#the-worlds-switch-of-board-switchboard)), heard from planet's
-`BoardSwitched` (`board_switched_subscriber`, an arena's map told nothing) and named `ledger/<position>/board-switched`.
+`BoardSwitched` (`board_switched_subscriber`, an arena's map told nothing) and named `ledger/<position>/board-switched`. And
+`move`, a player who moved every tile it held to the flag it paid for, in the world, under its name now, from planet's
+`TilesMoved` (`tiles_moved_subscriber`, `announce_move_usecase`), named `ledger/<position>/move` (see
+[The move offer](move-offer.md)).
 
 - **A separate type and a separate table, not a message with no author.** An announcement has no name, tag, IP,
   text or reactions, and a message has no kind or payload; sharing a base would make every column of one
@@ -91,16 +96,25 @@ two counts; see [Boards and eras](boards-and-eras.md#the-worlds-switch-of-board-
   orders by `announced_at`, then `id`.
 - **The payload is the template's values, not the sentence.** The client writes the line, so a new wording, or
   a translation, needs no migration. Each kind owns its payload's shape: `announcements.Bomb` is
-  `{country, ground, tile, cleared}`, `ground` and `tile` absent in the sea. **A client shows nothing for a kind
+  `{name, country, ground, landmass, tile, cleared, fish}`, `ground` and `tile` absent in the sea, `fish` a sea bomb's
+  from 2026-12-01 alone (see [The fish](bomb.md#the-fish-a-bomb-at-sea-fries)): the page's sea line names `name` and
+  the fish, and a line with no `fish` keeps its words from before, a line kept from before with its wave's `grounds`
+  too. `announcements.Tsunami` is `{country, grounds}`. **A client shows nothing for a kind
   it does not know**, the way it skips an unknown `oneof` case, so a new kind ships server first. On the server
   it is a value added to `announcement_kind` in a migration, a constant in `announcements.Kinds` and a name in
   `history_query`'s `kinds`; the parity test writes every one of `announcements.Kinds` through the store and reads
   it back.
 - **How a bomb gets here**: the ledger relay tells `planet.v1.BombLanded` once the ledger flushed the bomb, with its
   position and the ground and the landmass read off `clicks.Borders`. The landmass is what the line names: Tasmania's
-  ground is `au`, and the line says "Tasmania". `bomb_landed_subscriber` turns it into a `Bomb` and
-  `announce_usecase` keeps it, then publishes it on `inprocess_feed`. The announcement's time is the event's
-  `landed_at`, to the second the ledger keeps. A bomb Redis did not take is a line missed, never a bomb.
+  ground is `au`, and the line says "Tasmania". `bomb_landed_subscriber` (refusing a bomb with no account) hands it to
+  `announce_bomb_usecase`, which names the dropper through player, as the rally's line does (`IntroducePlayer`; the bus
+  tries again while player cannot answer), makes it a `Bomb`, and `announce_usecase` keeps it, then publishes it on
+  `inprocess_feed`. The announcement's time is the event's
+  `landed_at`, to the second the ledger keeps. A bomb Redis did not take is a line missed, never a bomb. **A bomb that
+  raised a wave is two lines** (`Bomb.Announcements`): the blast's, with the fish, then the wave's (`Tsunami`, under
+  `ledger/<position>/tsunami`), whose time is the blast's and a millisecond: both fall in one second, and the read's order
+  by `announced_at` keeps the blast first, on the page too. Each kept once, so a bus that tells the bomb again adds
+  neither.
 - **How a round gets here**: the gamemaster calls scoring to close a round; scoring answers it scored, and the
   gamemaster tells, in the game's words, `gamemaster.v1.DayEnded` or `BattleEnded`, with the round's id and no numbers.
   `day_ended_subscriber` (group `chat-announcements-days`) and `battle_ended_subscriber`

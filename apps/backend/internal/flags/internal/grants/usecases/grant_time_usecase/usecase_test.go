@@ -99,11 +99,14 @@ func TestTheFirstPaymentOpensTheApprovedSubmissionsFlagForItsPeriod(t *testing.T
 	assert.Equal(t, catalog.Open, flag.State)
 	assert.Equal(t, now.AddDate(0, 0, 7), flag.EndsAt)
 	assert.Equal(t, submissions.Opened, f.submissions.Kept()[0].State)
-	require.Len(t, f.outbox.Recorded(), 1)
+	require.Len(t, f.outbox.Recorded(), 2)
 	assert.True(t, proto.Equal(&flagsv1.FlagOpened{
 		Flag: "r-0000000001", Name: "Rennes", OpenedAt: timestamppb.New(now),
 		Pin: &flagsv1.Pin{Latitude: 48.1173, Longitude: -1.6778},
 	}, f.outbox.Recorded()[0]), "%v", f.outbox.Recorded()[0])
+	assert.True(t, proto.Equal(&flagsv1.FlagHeld{
+		Flag: "r-0000000001", AccountId: founder.String(), HeldAt: timestamppb.New(now),
+	}, f.outbox.Recorded()[1]), "the founder holds it: %v", f.outbox.Recorded()[1])
 }
 
 func TestAPaymentToldAgainGrantsOnce(t *testing.T) {
@@ -114,7 +117,7 @@ func TestAPaymentToldAgainGrantsOnce(t *testing.T) {
 	require.NoError(t, f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", submissionTarget(t), grants.Month)))
 
 	assert.Equal(t, now.AddDate(0, 1, 0), f.flag(t, "r-0000000001").EndsAt)
-	assert.Len(t, f.outbox.Recorded(), 1)
+	assert.Len(t, f.outbox.Recorded(), 2)
 }
 
 func TestALaterPaymentForTheSubmissionAddsItsPeriodToItsFlag(t *testing.T) {
@@ -126,7 +129,7 @@ func TestALaterPaymentForTheSubmissionAddsItsPeriodToItsFlag(t *testing.T) {
 	require.NoError(t, f.grant.Execute(t.Context(), paid(t, "stripe:in_2", submissionTarget(t), grants.Month)))
 
 	assert.Equal(t, now.AddDate(0, 2, 0), f.flag(t, "r-0000000001").EndsAt, "a renewal adds to the end, not to now")
-	assert.Len(t, f.outbox.Recorded(), 1, "the others know it open already")
+	assert.Len(t, f.outbox.Recorded(), 2, "the others know it open and held already")
 }
 
 func TestThePaymentOfAFlagsHolderAddsItsPeriodToItsEnd(t *testing.T) {
@@ -175,7 +178,10 @@ func TestAnotherAccountsPaymentClaimsAFlagWhoseTimeEnded(t *testing.T) {
 	assert.Equal(t, other, flag.Holder, "the claim makes the payer its holder")
 	assert.Equal(t, now.AddDate(0, 0, 7), flag.EndsAt)
 	assert.Equal(t, catalog.Name("Rennes"), flag.Name, "the same flag, with no review")
-	require.Len(t, f.outbox.Recorded(), 1)
+	require.Len(t, f.outbox.Recorded(), 2)
+	assert.True(t, proto.Equal(&flagsv1.FlagHeld{
+		Flag: "r-0000000001", AccountId: other.String(), HeldAt: timestamppb.New(now),
+	}, f.outbox.Recorded()[1]), "the claim tells its new holder: %v", f.outbox.Recorded()[1])
 }
 
 func TestALateRenewalOfTheOldHolderIsRefusedOnceAnotherAccountClaimedTheFlag(t *testing.T) {
@@ -329,10 +335,10 @@ func TestARefundTakesBackThePaymentsTimeAndClosesTheFlagItOpened(t *testing.T) {
 	flag := f.flag(t, "r-0000000001")
 	assert.Equal(t, catalog.Closed, flag.State)
 	assert.Equal(t, now.Add(time.Hour), flag.DecidedAt, "closed now, never before its opening")
-	require.Len(t, f.outbox.Recorded(), 2)
+	require.Len(t, f.outbox.Recorded(), 3)
 	assert.True(t, proto.Equal(&flagsv1.FlagClosed{
 		Flag: "r-0000000001", ClosedAt: timestamppb.New(now.Add(time.Hour)),
-	}, f.outbox.Recorded()[1]), "%v", f.outbox.Recorded()[1])
+	}, f.outbox.Recorded()[2]), "%v", f.outbox.Recorded()[2])
 }
 
 func TestARefundOfARenewalEndsTheFlagAPeriodSooner(t *testing.T) {

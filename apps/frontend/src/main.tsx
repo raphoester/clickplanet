@@ -28,6 +28,7 @@ import {FakeNameplates} from "./backends/fakeNameplates.ts"
 import {FakeMissionsBackend} from "./backends/fakeMissionsBackend.ts"
 import {newScoringServiceClient} from "./backends/scoringBackend.ts"
 import {closedOf} from "./domain/debrief.ts"
+import {groundsHit} from "./domain/blast.ts"
 import {battleCommands, FakeTurnBackend, seasonRunningAt} from "./backends/fakeTurnBackend.ts"
 import {ConnectTurnBackend, newGamemasterServiceClient} from "./backends/turnBackend.ts"
 import {API_BASE_URL} from "./backends/transport.ts"
@@ -501,7 +502,8 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakeNameplates = new FakeNameplates([fakeAccount, fakePresence, {nameplateOf: chatterNameplateOf}, fakeStandings])
     Object.assign(window, {fakeBadges, fakeNameplates})
     const clicker = fakePresence.counting(fakeMissions.counting(fakeStandings.counting(fake)))
-    fake.listenForBombs((drop) => fakeChat.announceBomb(drop))
+    fake.listenForBombs((drop) => void borders.then(({assignment, codes}) =>
+        fakeChat.announceBomb(drop, drop.wave ? groundsHit(drop.wave, (tile) => codes[assignment[tile - 1] ?? 0]) : [])))
     fake.listenForMoves(({countryId, tiles}) => fakeChat.announceMove({
         name: fakeAccount.nameplateOf(FAKE_YOU)?.name ?? OWN_GUEST_NAME, country: countryId, tiles,
     }))

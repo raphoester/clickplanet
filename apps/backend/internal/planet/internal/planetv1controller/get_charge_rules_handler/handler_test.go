@@ -11,6 +11,7 @@ import (
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/fish"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_charge_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/rallies"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
@@ -39,7 +40,7 @@ func answered(t *testing.T, handler get_charge_rules_handler.GetChargeRulesHandl
 func TestTheRulesAreThoseInForce(t *testing.T) {
 	rules := charges.TestRules()
 	inForce := func() charges.Rules { return rules }
-	handler := get_charge_rules_handler.New(inForce, charges.NewBombing(inForce, clicks.Spacing(0.004)), ringOf(inForce), toll{}, noReach, noCapitalRule)
+	handler := get_charge_rules_handler.New(inForce, charges.NewBombing(inForce, clicks.Spacing(0.004), fish.Even(1)), ringOf(inForce), toll{}, noReach, noCapitalRule)
 
 	rules.Bomb.Rings = 5
 	rules.Enclose = charges.EncloseRules{MaxTiles: 40, Held: 4, Unlimited: true}
@@ -87,7 +88,7 @@ func TestTheRulesAreThoseInForce(t *testing.T) {
 func TestThePageIsToldEnclosuresAreOff(t *testing.T) {
 	rules := charges.TestRules()
 	inForce := func() charges.Rules { return rules }
-	handler := get_charge_rules_handler.New(inForce, charges.NewBombing(inForce, clicks.Spacing(0.004)), ringOf(inForce), toll{}, noReach, noCapitalRule)
+	handler := get_charge_rules_handler.New(inForce, charges.NewBombing(inForce, clicks.Spacing(0.004), fish.Even(1)), ringOf(inForce), toll{}, noReach, noCapitalRule)
 
 	on := answered(t, handler)
 	rules.Enclose.Off = true
@@ -100,7 +101,7 @@ func TestThePageIsToldEnclosuresAreOff(t *testing.T) {
 func TestThePageIsToldSpreadsAreOff(t *testing.T) {
 	rules := charges.TestRules()
 	inForce := func() charges.Rules { return rules }
-	handler := get_charge_rules_handler.New(inForce, charges.NewBombing(inForce, clicks.Spacing(0.004)), ringOf(inForce), toll{}, noReach, noCapitalRule)
+	handler := get_charge_rules_handler.New(inForce, charges.NewBombing(inForce, clicks.Spacing(0.004), fish.Even(1)), ringOf(inForce), toll{}, noReach, noCapitalRule)
 
 	on := answered(t, handler)
 	rules.Spread.Off = true
@@ -113,7 +114,7 @@ func TestThePageIsToldSpreadsAreOff(t *testing.T) {
 func TestThePageIsToldRalliesAreOff(t *testing.T) {
 	rules := charges.TestRules()
 	inForce := func() charges.Rules { return rules }
-	handler := get_charge_rules_handler.New(inForce, charges.NewBombing(inForce, clicks.Spacing(0.004)), ringOf(inForce), toll{}, noReach, noCapitalRule)
+	handler := get_charge_rules_handler.New(inForce, charges.NewBombing(inForce, clicks.Spacing(0.004), fish.Even(1)), ringOf(inForce), toll{}, noReach, noCapitalRule)
 
 	on := answered(t, handler)
 	rules.Rally.Off = true
@@ -125,7 +126,7 @@ func TestThePageIsToldRalliesAreOff(t *testing.T) {
 
 func TestTheClientIsToldEveryTollStepInOrder(t *testing.T) {
 	steps := toll{{Share: 0.1, Slowdown: 1.5}, {Share: 0.2, Slowdown: 2.5}, {Share: 0.3, Slowdown: 4}}
-	got := answered(t, get_charge_rules_handler.New(charges.TestRules, charges.NewBombing(charges.TestRules, clicks.Spacing(0.004)),
+	got := answered(t, get_charge_rules_handler.New(charges.TestRules, charges.NewBombing(charges.TestRules, clicks.Spacing(0.004), fish.Even(1)),
 		ringOf(charges.TestRules), steps, noReach, noCapitalRule)).GetTollSteps()
 
 	require.Len(t, got, 3)
@@ -138,7 +139,7 @@ func TestTheClientIsToldEveryTollStepInOrder(t *testing.T) {
 func TestThePageIsToldTheReachAndTheCapitalRulesInForce(t *testing.T) {
 	reach := clicks.Reaching(false)
 	capitals := clicks.CapitalRules{}
-	handler := get_charge_rules_handler.New(charges.TestRules, charges.NewBombing(charges.TestRules, clicks.Spacing(0.004)),
+	handler := get_charge_rules_handler.New(charges.TestRules, charges.NewBombing(charges.TestRules, clicks.Spacing(0.004), fish.Even(1)),
 		ringOf(charges.TestRules), toll{}, func() clicks.Reaching { return reach }, func() clicks.CapitalRules { return capitals })
 
 	off := answered(t, handler)
