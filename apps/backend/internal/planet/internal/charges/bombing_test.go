@@ -12,32 +12,40 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/embedded_board"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/fish"
 )
 
 type ground struct {
+	water []clicks.Vec3
 	coast []clicks.Landfall
-	asked int
+	asked []float64
 }
 
 func (g *ground) Position(uint32) (clicks.Vec3, bool) { return clicks.Vec3{Y: 1}, true }
 
 func (g *ground) Within(clicks.Vec3, float64) []uint32 { return []uint32{9, 10, 11} }
 
-func (g *ground) Coast(clicks.Vec3, uint32, float64) []clicks.Landfall {
-	g.asked++
-	return g.coast
+func (g *ground) Sea(_ clicks.Vec3, _ uint32, reach float64) clicks.Sea {
+	g.asked = append(g.asked, reach)
+	return clicks.Sea{Points: g.water, Coast: g.coast}
+}
+
+type ocean struct{}
+
+func (ocean) Fish(sea []clicks.Vec3, spacing float64) uint64 {
+	return uint64(len(sea)) * uint64(math.Round(spacing*1e6))
 }
 
 func bombOf(rings float64, spacing float64) charges.Bombing {
 	rules := charges.TestRules()
 	rules.Bomb.Rings = rings
-	return charges.NewBombing(func() charges.Rules { return rules }, clicks.Spacing(spacing))
+	return charges.NewBombing(func() charges.Rules { return rules }, clicks.Spacing(spacing), ocean{})
 }
 
 func wavesOf(spacing float64) (charges.Bombing, *charges.Rules) {
 	rules := charges.TestRules()
 	rules.Bomb.Tsunami.Off = false
-	return charges.NewBombing(func() charges.Rules { return rules }, clicks.Spacing(spacing)), &rules
+	return charges.NewBombing(func() charges.Rules { return rules }, clicks.Spacing(spacing), ocean{}), &rules
 }
 
 var bomb = bombOf(10, 0.003)
@@ -49,7 +57,7 @@ func TestABombIsSizedOffTheMap(t *testing.T) {
 
 func TestABombFollowsTheRingsInForce(t *testing.T) {
 	rules := charges.TestRules()
-	bombing := charges.NewBombing(func() charges.Rules { return rules }, clicks.Spacing(0.003))
+	bombing := charges.NewBombing(func() charges.Rules { return rules }, clicks.Spacing(0.003), ocean{})
 
 	rules.Bomb.Rings = 2
 
@@ -74,11 +82,43 @@ func TestABombAtSeaSplashesWithNoWaveInTheRulesOrNoCoastInItsReach(t *testing.T)
 
 	far := &ground{coast: []clicks.Landfall{{Tile: 7, Arc: 0.01}}}
 	assert.Nil(t, waves.Blast("fr", clicks.Vec3{X: 1}, 7, 0.048, far).Wave, "the nearest tile at the reach")
-	assert.Zero(t, far.asked)
+	assert.InDeltaSlice(t, []float64{0.012}, far.asked, 1e-12, "the sea inside its circle alone")
 	assert.Nil(t, waves.Blast("fr", clicks.Vec3{X: 1}, 7, 0.009, &ground{}).Wave, "no coast in the sea it fills")
 
 	rules.Bomb.Tsunami.Off = true
 	assert.Nil(t, waves.Blast("fr", clicks.Vec3{X: 1}, 7, 0.009, far).Wave)
+}
+
+func TestTheBlastFriesTheFishAndTheWaveNone(t *testing.T) {
+	waves, _ := wavesOf(0.003)
+	sea := &ground{
+		water: []clicks.Vec3{{X: 1}, {X: 1, Y: 0.011}, {X: 1, Y: 0.03}, {X: 1, Y: 0.04}},
+		coast: []clicks.Landfall{{Tile: 7, Arc: 0.01}},
+	}
+
+	blast := waves.Blast("fr", clicks.Vec3{X: 2}, 7, 0.009, sea)
+
+	require.NotNil(t, blast.Wave)
+	assert.Equal(t, uint64(2*3000), *blast.Fish, "the two points of sea inside its 4 rings, on the board's spacing")
+	assert.InDeltaSlice(t, []float64{0.048}, sea.asked, 1e-12, "the sea in its reach, for the coast")
+}
+
+func TestASplashFriesTheFishInsideTheBombsCircle(t *testing.T) {
+	waves, rules := wavesOf(0.003)
+	water := []clicks.Vec3{{X: 1}, {X: 1, Y: 0.011}, {X: 1, Y: 0.013}, {X: 1, Y: 0.04}}
+
+	noCoast := waves.Blast("fr", clicks.Vec3{X: 1}, 7, 0.009, &ground{water: water})
+	assert.Nil(t, noCoast.Wave)
+	assert.Equal(t, uint64(2*3000), *noCoast.Fish, "the sea 0.012 around the point: 4 rings")
+
+	rules.Bomb.Tsunami.Off = true
+	splash := &ground{water: water[:1], coast: []clicks.Landfall{{Tile: 7, Arc: 0.01}}}
+	assert.Equal(t, uint64(3000), *waves.Blast("fr", clicks.Vec3{X: 1}, 7, 0.009, splash).Fish)
+	assert.InDeltaSlice(t, []float64{0.012}, splash.asked, 1e-12)
+}
+
+func TestABombOnLandFriesNoFish(t *testing.T) {
+	assert.Nil(t, bomb.Blast("fr", clicks.Vec3{X: 1}, 10, 0.002, &ground{water: []clicks.Vec3{{X: 1}}}).Fish)
 }
 
 func TestAWaveDoesItsBombsWorthOfABombAtItsRings(t *testing.T) {
@@ -151,6 +191,47 @@ func TestAWaveOnEarth2FloodsAboutOneAndAHalfBombsAndShieldsDamIt(t *testing.T) {
 	assert.InDelta(t, 0.24, float64(capped)/600, 0.06, "the page's 24%")
 	assert.InDelta(t, 62, median(flooded), 6, "the page's 62")
 	assert.InDelta(t, 21, median(struck), 4, "the page's 21")
+}
+
+func TestABombAtSeaOnEarth2FriesBillionsOfFish(t *testing.T) {
+	earth2, err := embedded_board.Shipped("earth-2")
+	require.NoError(t, err)
+	biomass, err := fish.Embedded()
+	require.NoError(t, err)
+	played := clicks.PlayedOn(earth2)
+	spacing := played.Spacing()
+	rules := charges.TestRules()
+	rules.Bomb.Tsunami.Off = false
+	bombing := charges.NewBombing(func() charges.Rules { return rules }, clicks.Spacing(spacing), biomass)
+	tiles := cellsOf(played)
+	random := rand.New(rand.NewPCG(3, 11)) //nolint:gosec // a measure, not a secret.
+
+	var splashes, coasts []uint64
+	for len(splashes) < 300 || len(coasts) < 300 {
+		point := pointOn(random)
+		if near, arc := tiles.nearest(played, point); near != 0 && arc > 2*spacing && arc < 6*spacing && len(coasts) < 300 {
+			blast := bombing.Blast("fr", point, near, arc, played)
+			require.NotNil(t, blast.Wave)
+			coasts = append(coasts, *blast.Fish)
+			continue
+		}
+		if len(splashes) >= 300 {
+			continue
+		}
+		if near, arc := played.Nearest(point); arc > bombing.Reach() {
+			blast := bombing.Blast("fr", point, near, arc, played)
+			require.Nil(t, blast.Wave)
+			splashes = append(splashes, *blast.Fish)
+		}
+	}
+
+	slices.Sort(splashes)
+	slices.Sort(coasts)
+	t.Logf("in open ocean: %.1f to %.1f billion fish, median %.1f; next to a coast: %.1f to %.1f billion, median %.1f",
+		float64(splashes[0])/1e9, float64(splashes[len(splashes)-1])/1e9, float64(splashes[len(splashes)/2])/1e9,
+		float64(coasts[0])/1e9, float64(coasts[len(coasts)-1])/1e9, float64(coasts[len(coasts)/2])/1e9)
+	assert.InEpsilon(t, 14e9, float64(splashes[len(splashes)/2]), 0.25, "the median bomb in open ocean")
+	assert.InEpsilon(t, 15e9, float64(coasts[len(coasts)/2]), 0.25, "the median bomb next to a coast, part of its circle land")
 }
 
 // quarterShielded is a shield on a quarter of the tiles, drawn as the page draws them.

@@ -70,9 +70,16 @@ func TestAWaveReachesTheTilesNextToItsSeaInItsReach(t *testing.T) {
 		}
 		waves++
 
-		coast := ground.Shore().Coast(point, near, reach)
+		sea := ground.Shore().Sea(point, near, reach)
+		coast := sea.Coast
 
 		require.NotEmpty(t, coast)
+		require.NotEmpty(t, sea.Points)
+		for _, at := range sea.Points {
+			assert.Less(t, math.Acos(min(along(at, point.Unit()), 1)), reach, "the sea it fills is in its reach")
+			_, off := geography.Nearest(at)
+			assert.Greater(t, off, spacing/4, "no tile is its sea")
+		}
 		assert.Contains(t, coast, clicks.Landfall{Tile: near, Arc: arcTo(geography, point, near)}, "the tile nearest the point")
 		assert.True(t, slices.IsSortedFunc(coast, func(a, b clicks.Landfall) int { return int(a.Tile) - int(b.Tile) }))
 		for _, landfall := range coast {
@@ -96,10 +103,10 @@ func TestNoWaveReachesACoastFromLandOrBeyondItsReach(t *testing.T) {
 		switch {
 		case arc < spacing/4:
 			onLand++
-			assert.Empty(t, ground.Shore().Coast(point, near, 4*spacing))
+			assert.Equal(t, clicks.Sea{}, ground.Shore().Sea(point, near, 4*spacing))
 		case arc > 3*spacing:
 			farOut++
-			assert.Empty(t, ground.Shore().Coast(point, near, 2*spacing))
+			assert.Empty(t, ground.Shore().Sea(point, near, 2*spacing).Coast)
 		}
 	}
 	assert.Positive(t, onLand)

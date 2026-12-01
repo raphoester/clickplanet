@@ -456,7 +456,9 @@ type BombLanded struct {
 	LandmassId uint32                 `protobuf:"varint,8,opt,name=landmass_id,json=landmassId,proto3" json:"landmass_id,omitempty"`
 	// A wave's: the grounds its water reached, by the tiles it reached on each, most first. None for a bomb on land or a
 	// splash.
-	Grounds       []*GroundHit `protobuf:"bytes,9,rep,name=grounds,proto3" json:"grounds,omitempty"`
+	Grounds []*GroundHit `protobuf:"bytes,9,rep,name=grounds,proto3" json:"grounds,omitempty"`
+	// A bomb at sea's: the fish in the sea it filled. None for a bomb on land.
+	Fish          *uint64 `protobuf:"varint,10,opt,name=fish,proto3,oneof" json:"fish,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -552,6 +554,13 @@ func (x *BombLanded) GetGrounds() []*GroundHit {
 		return x.Grounds
 	}
 	return nil
+}
+
+func (x *BombLanded) GetFish() uint64 {
+	if x != nil && x.Fish != nil {
+		return *x.Fish
+	}
+	return 0
 }
 
 type GroundHit struct {
@@ -1667,7 +1676,7 @@ const file_planet_v1_events_proto_rawDesc = "" +
 	"\x04from\x18\x02 \x03(\v2\x18.planet.v1.PreviousTilesR\x04from\"A\n" +
 	"\rPreviousTiles\x12\x1a\n" +
 	"\bprevious\x18\x01 \x01(\tR\bprevious\x12\x14\n" +
-	"\x05tiles\x18\x02 \x01(\rR\x05tiles\"\xb6\x02\n" +
+	"\x05tiles\x18\x02 \x01(\rR\x05tiles\"\xd8\x02\n" +
 	"\n" +
 	"BombLanded\x12\x18\n" +
 	"\acountry\x18\x01 \x01(\tR\acountry\x12\x17\n" +
@@ -1680,7 +1689,10 @@ const file_planet_v1_events_proto_rawDesc = "" +
 	"\bposition\x18\a \x01(\x04R\bposition\x12\x1f\n" +
 	"\vlandmass_id\x18\b \x01(\rR\n" +
 	"landmassId\x12.\n" +
-	"\agrounds\x18\t \x03(\v2\x14.planet.v1.GroundHitR\agrounds\"9\n" +
+	"\agrounds\x18\t \x03(\v2\x14.planet.v1.GroundHitR\agrounds\x12\x17\n" +
+	"\x04fish\x18\n" +
+	" \x01(\x04H\x00R\x04fish\x88\x01\x01B\a\n" +
+	"\x05_fish\"9\n" +
 	"\tGroundHit\x12\x16\n" +
 	"\x06ground\x18\x01 \x01(\tR\x06ground\x12\x14\n" +
 	"\x05tiles\x18\x02 \x01(\rR\x05tiles\"\xea\x01\n" +
@@ -1873,6 +1885,7 @@ func file_planet_v1_events_proto_init() {
 		return
 	}
 	file_planet_v1_planet_proto_init()
+	file_planet_v1_events_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

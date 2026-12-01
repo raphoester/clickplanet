@@ -261,12 +261,14 @@ func TestTheShieldsAnEventStruckAreToldTogetherWithWhoseEachWas(t *testing.T) {
 }
 
 func TestAWaveIsToldWithTheGroundsItsWaterReachedMostFirstAndAStrikeForEachShieldItBroke(t *testing.T) {
+	fried := uint64(412_000_000_000)
 	storage := flushed(t, ledger.Bombing{Scope: "1.2.3.4", Account: ada, At: at, Blast: clicks.Blast{
 		CountryID: "fr", Cleared: []uint32{1, 2}, Owners: []string{"es", "es"},
 		Struck: []uint32{3}, Left: []int{0}, StruckOwners: []string{"ma"},
 		Wave: &clicks.Wave{Reach: 0.06, Depth: 4, Hits: []clicks.WaveHit{
 			{Tile: 3, Struck: 2}, {Tile: 1, After: time.Second}, {Tile: 2, After: time.Second}, {Tile: 4, After: 2 * time.Second},
 		}},
+		Fish: &fried,
 	}})
 	events := &sender{}
 
@@ -281,6 +283,7 @@ func TestAWaveIsToldWithTheGroundsItsWaterReachedMostFirstAndAStrikeForEachShiel
 	assert.True(t, proto.Equal(&planetv1.BombLanded{
 		Country: "fr", Cleared: 2, LandedAt: timestamppb.New(at), AccountId: ada,
 		Grounds: []*planetv1.GroundHit{{Ground: "es", Tiles: 2}, {Ground: "ma", Tiles: 1}, {Ground: "pt", Tiles: 1}},
+		Fish:    proto.Uint64(fried),
 	}, events.sent[1]), "%v", events.sent[1])
 }
 

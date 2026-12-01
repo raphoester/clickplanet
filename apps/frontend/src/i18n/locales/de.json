@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "Die Finale Schlacht ist vorbei!",
   "announcement.bombedOcean": "{country} hat den Ozean bombardiert",
   "announcement.bombedWave": "Die Bombe von {country} löste einen Tsunami aus: {grounds}",
+  "announcement.oceanFriedFish": "{player} hat den Ozean bombardiert und {fish} Fische gebraten",
   "announcement.bombedLand": "{country} hat {landmass} bombardiert",
   "announcement.rally": "{player} ruft zum Sammeln",
   "announcement.rallyOn": "{player} ruft zum Sammeln: {landmass}",

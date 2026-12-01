@@ -34,6 +34,7 @@
     "flagFit": "node scripts/generateFlagFit.mjs",
     "anthems": "node scripts/generateAnthems.mjs && npm run clip:highlights",
     "reactions": "node scripts/generateReactions.mjs",
+    "mail:wordmark": "node scripts/generateMailWordmark.mjs",
     "regions": "node scripts/generateRegions.mjs",
     "landmassNames": "NODE_OPTIONS=--max-old-space-size=8192 vite-node scripts/generateLandmassNames.mjs --",
     "provinces": "NODE_OPTIONS=--max-old-space-size=8192 vite-node scripts/generateProvinces.ts --",

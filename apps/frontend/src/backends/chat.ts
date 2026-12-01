@@ -42,7 +42,7 @@ export type ChatQuote = {
 }
 
 export type ChatAnnouncement = BombAnnouncement | MuteAnnouncement | RoundAnnouncement | FortifyAnnouncement | ChampionAnnouncement
-    | FlagMissionAnnouncement | KnockOutAnnouncement | RallyAnnouncement | WorldGrewAnnouncement
+    | FlagMissionAnnouncement | KnockOutAnnouncement | RallyAnnouncement | WorldGrewAnnouncement | TsunamiAnnouncement
 
 export type BombAnnouncement = {
     kind: "bomb"
@@ -53,8 +53,11 @@ export type BombAnnouncement = {
     landmass?: number
     tile?: number
     cleared: number
-    // A wave's: the grounds its water reached, most tiles first.
+    // A wave's, on a line told before the tsunami had a line of its own: the grounds its water reached, most tiles first.
     grounds?: string[]
+    // Who dropped it, and a bomb at sea's fish: none on a line told before the fish.
+    name?: string
+    fish?: number
 }
 
 export type FortifyAnnouncement = {
@@ -143,6 +146,15 @@ export type WorldGrewAnnouncement = {
     id: string
     announcedAt: number
     times: number
+}
+
+// The wave a bomb at sea raised, told just after its bomb's line: the grounds its water reached, most tiles first.
+export type TsunamiAnnouncement = {
+    kind: "tsunami"
+    id: string
+    announcedAt: number
+    country: string
+    grounds: string[]
 }
 
 export type ChatHistory = {

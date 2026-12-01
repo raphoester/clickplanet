@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "फ़ाइनल बैटल खत्म हो गई!",
   "announcement.bombedOcean": "{country} ने समुद्र पर बम गिराया",
   "announcement.bombedWave": "{country} के बम ने {grounds} पर सुनामी उठा दी",
+  "announcement.oceanFriedFish": "{player} ने समुद्र पर बम गिराया और {fish} मछलियाँ भून दीं",
   "announcement.bombedLand": "{country} ने {landmass} पर बम गिराया",
   "announcement.rally": "{player} ने रैली बुलाई",
   "announcement.rallyOn": "{player} ने {landmass} में रैली बुलाई",

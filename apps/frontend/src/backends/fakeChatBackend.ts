@@ -229,16 +229,22 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         this.seenUntil = Math.max(this.seenUntil, Math.min(until, Date.now()))
     }
 
-    public announceBomb(drop: {countryId: string, tile: number | undefined, cleared: readonly number[]}) {
-        const announcement: ChatAnnouncement = {
+    // As the server: the blast's line, at sea with a guess at its fish (14 billion at the median), then a wave's after it.
+    public announceBomb(drop: {countryId: string, tile: number | undefined, cleared: readonly number[]}, grounds: string[]) {
+        const announcedAt = Date.now()
+        this.announce({
             kind: "bomb",
             id: UUIDv4(),
-            announcedAt: Date.now(),
+            announcedAt,
             country: drop.countryId,
             tile: drop.tile,
             cleared: drop.cleared.length,
+            name: CHATTERS.find((chatter) => chatter.country === drop.countryId)?.name ?? `guest_${drop.countryId}`,
+            ...(drop.tile === undefined ? {fish: Math.round(14e9 * (0.5 + Math.random()))} : {}),
+        })
+        if (grounds.length > 0) {
+            this.announce({kind: "tsunami", id: UUIDv4(), announcedAt: announcedAt + 1, country: drop.countryId, grounds})
         }
-        this.announce(announcement)
     }
 
     // As the server: only a sizeable territory is news in the chat, sized on the board the fake plays.

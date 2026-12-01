@@ -25,6 +25,7 @@ type Blast struct {
 	StruckOwners []string
 
 	Wave *Wave
+	Fish *uint64
 }
 
 // Broke is the shields Struck[i] lost: one, or what a wave's water struck there.

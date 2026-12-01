@@ -41,14 +41,15 @@ type latticePoint struct {
 	id         canonicalID
 }
 
-func (s *sea) Coast(point clicks.Vec3, near uint32, reach float64) []clicks.Landfall {
+func (s *sea) Sea(point clicks.Vec3, near uint32, reach float64) clicks.Sea {
 	aim := point.Unit()
 	start, ok := s.nearestTo(aim, near)
 	if !ok || s.tileAt(start.id) != 0 {
-		return nil
+		return clicks.Sea{}
 	}
 
 	within := math.Cos(reach)
+	water := []clicks.Vec3{s.positionOf(start)}
 	coast := map[uint32]float64{}
 	seen := cpcolls.NewSet(start.id)
 	for waiting := []latticePoint{start}; len(waiting) > 0; waiting = waiting[1:] {
@@ -63,7 +64,8 @@ func (s *sea) Coast(point clicks.Vec3, near uint32, reach float64) []clicks.Land
 				}
 				continue
 			}
-			if along(s.positionOf(next), aim) >= within {
+			if at := s.positionOf(next); along(at, aim) >= within {
+				water = append(water, at)
 				waiting = append(waiting, next)
 			}
 		}
@@ -74,7 +76,7 @@ func (s *sea) Coast(point clicks.Vec3, near uint32, reach float64) []clicks.Land
 		landfalls = append(landfalls, clicks.Landfall{Tile: tile, Arc: arc})
 	}
 	slices.SortFunc(landfalls, func(a, b clicks.Landfall) int { return cmp.Compare(a.Tile, b.Tile) })
-	return landfalls
+	return clicks.Sea{Points: water, Coast: landfalls}
 }
 
 func (s *sea) nearestTo(aim clicks.Vec3, near uint32) (latticePoint, bool) {

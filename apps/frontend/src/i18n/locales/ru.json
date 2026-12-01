@@ -738,6 +738,7 @@
   "announcement.finalBattleOver": "Финальная битва окончена!",
   "announcement.bombedOcean": "{country} бросил бомбу в океан",
   "announcement.bombedWave": "Бомба {country} подняла цунами: {grounds}",
+  "announcement.oceanFriedFish": "{player} бросил бомбу в океан и поджарил {fish} рыб",
   "announcement.bombedLand": "{country} бросил бомбу на {landmass}",
   "announcement.rally": "{player} зовёт на сбор",
   "announcement.rallyOn": "{player} зовёт на сбор в {landmass}",

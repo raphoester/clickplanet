@@ -201,6 +201,7 @@ func landedOf(position ledger.Position, bombing ledger.Bombing, borders Borders)
 		LandedAt:  timestamppb.New(bombing.At),
 		AccountId: bombing.Account,
 		Position:  uint64(position),
+		Fish:      bombing.Blast.Fish,
 	}
 	if bombing.Blast.Tile != 0 {
 		landed.Ground = borders.CountryOf(bombing.Blast.Tile)

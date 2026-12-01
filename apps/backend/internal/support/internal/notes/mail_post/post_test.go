@@ -31,21 +31,43 @@ func TestAnAnswerGoesFromTheInboxWithTheNotesOwnAddressToReplyTo(t *testing.T) {
 	mailer := &stubMailer{}
 
 	id, err := mail_post.New(mailer, from, inbox).Send(t.Context(), notes.Letter{
-		Note: notes.NoteID{15: 1}, To: "ada@example.com", Subject: "Re: your idea", Text: "Thanks!",
+		Note: notes.NoteID{15: 1}, To: "ada@example.com", Subject: "Re: your idea", Answer: "Thanks!",
+		Attribution: "On 11 October 2026, you wrote:", Quoted: "a dark mode",
 	})
 
 	require.NoError(t, err)
 	assert.Equal(t, cpmail.MessageID("sent@clickplanet.lol"), id)
-	assert.Equal(t, []cpmail.Mail{{
-		From: from, To: "ada@example.com", ReplyTo: inbox.Of(notes.NoteID{15: 1}), Subject: "Re: your idea", Text: "Thanks!",
-	}}, mailer.sent)
+	require.Len(t, mailer.sent, 1)
+	sent := mailer.sent[0]
+	sent.HTML = ""
+	assert.Equal(t, cpmail.Mail{
+		From: from, To: "ada@example.com", ReplyTo: inbox.Of(notes.NoteID{15: 1}), Subject: "Re: your idea",
+		Text: "Thanks!\n\nOn 11 October 2026, you wrote:\n> a dark mode\n\n-- \nClickPlanet\nhttps://clickplanet.lol\n",
+	}, sent)
+}
+
+func TestAnAnswerIsALetterOnTheLetterheadWithItsParagraphsAndTheNoteQuoted(t *testing.T) {
+	mailer := &stubMailer{}
+
+	_, err := mail_post.New(mailer, from, inbox).Send(t.Context(), notes.Letter{
+		To: "ada@example.com", Answer: "Hi Ada,\n\nFixed <now>.", Attribution: "On 11 October 2026, you wrote:",
+		Quoted: "the globe is black\non my phone",
+	})
+
+	require.NoError(t, err)
+	html := mailer.sent[0].HTML
+	assert.Contains(t, html, `alt="ClickPlanet"`)
+	assert.Contains(t, html, ">Hi Ada,</p>")
+	assert.Contains(t, html, ">Fixed &lt;now&gt;.</p>")
+	assert.Contains(t, html, ">the globe is black<br>on my phone</td>")
+	assert.NotContains(t, html, "nsubscribe", "an answer is not marketing")
 }
 
 func TestALaterAnswerRepliesToTheLastMailAndReferencesThemAll(t *testing.T) {
 	mailer := &stubMailer{}
 
 	_, err := mail_post.New(mailer, from, inbox).Send(t.Context(), notes.Letter{
-		Note: notes.NoteID{15: 1}, To: "ada@example.com", Subject: "Re: your idea", Text: "Done.",
+		Note: notes.NoteID{15: 1}, To: "ada@example.com", Subject: "Re: your idea", Answer: "Done.",
 		Thread: []cpmail.MessageID{"a1@clickplanet.lol", "r1@mail.example.com"},
 	})
 

@@ -98,7 +98,8 @@ nothing.
   (`clang`), both under the bomb's switch.
 - **News and chat.** "France's bomb raised a tsunami on Spain and Morocco": the news line names the grounds of the tiles
   the water reached (`groundsHit`, most tiles first), the chat's line the grounds its announcement keeps
-  (`BombLanded.grounds`), the first three of each.
+  (`BombLanded.grounds`), the first three of each: since 2026-12-01 on a `tsunami` line of its own, after the bomb's
+  line, which names the dropper and the fish its blast fried (see [Live chat](chat.md)). The news line is unchanged.
 - **Off screen**, the pointer to the newest wave carries a drawn wave (`waveMark.ts`) on the bomb's red.
 - **The fake** raises a wave too, guessed with no lattice: along each bearing from the point the nearest tile is the coast,
   and the tiles behind it flood as deep as the water's power there.

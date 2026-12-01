@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpletterhead"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpmail"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/notes"
 )
@@ -19,10 +20,13 @@ type Post struct {
 	inbox notes.Inbox
 }
 
+// Send mails the answer on the letterhead's letter: the answer's paragraphs, then the note quoted.
 func (p *Post) Send(ctx context.Context, letter notes.Letter) (cpmail.MessageID, error) {
+	written := cpletterhead.Letter{Blocks: append(cpletterhead.Paragraphs(letter.Answer),
+		cpletterhead.Quote(letter.Attribution, letter.Quoted))}.Written()
 	id, err := p.mail.Send(ctx, cpmail.Mail{
-		From: p.from, To: letter.To, ReplyTo: p.inbox.Of(letter.Note), Subject: letter.Subject, Text: letter.Text,
-		Headers: Threaded(letter.Thread),
+		From: p.from, To: letter.To, ReplyTo: p.inbox.Of(letter.Note), Subject: letter.Subject,
+		Text: written.Text, HTML: written.HTML, Headers: Threaded(letter.Thread),
 	})
 	if err != nil {
 		return "", fmt.Errorf("%w: %w", notes.ErrNotSent, err)
