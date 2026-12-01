@@ -73,8 +73,8 @@ clips edit -findings <findings.json> [-count 2] [-experiment <name>] [-prompt]
   with why, and what it cost. **`-prompt` stops after the prompt and asks the model nothing.**
 - **`schedule` sends every clip of the folder** (`clip-<n>.json` with its `clip-<n>.mp4` beside it) to the backend's
   [publishing module](publishing.md), over ssh, which posts it **as one post on every platform that takes it**
-  (`-platforms`, default all: `tiktok,youtube`): room left in its day, its hours, and on TikTok the run's best clip
-  alone (below, "What each platform takes"), and adds a table to the summary: a row for each clip on each platform, its time, and
+  (`-platforms`, default all: `tiktok,youtube`): room left in its day, its hours, on TikTok the run's best clip
+  alone (below, "What each platform takes"), and a carousel on TikTok alone (below, "The lab"), and adds a table to the summary: a row for each clip on each platform, its time, and
   whether it is scheduled there, or one row for a clip held because every platform has posted its day or is out of
   its hours. It exits 1 when a platform did not take a clip, when the folder holds none, or when the summary cannot
   be written. **Platforms are
@@ -144,10 +144,22 @@ its control, and every post says which it is.
   Variables), as it does `CLIPS_PLATFORMS`, so the lab stops with no commit; unset is on.
 - **A coin per run, before the editor reads anything** (`Lab.Slot`): the run's first pick is the lab's 2 times in 3,
   else its second, and the experiment is even among those on. TikTok takes the first pick alone, so 2 of its 3 posts a
-  day are the lab's; YouTube takes both, so half of its posts are the control's. A slot past the run's clips is none
-  (a run of one clip rolls 2 for none), and one the seasonal stories take moves to the first they leave, or is none
-  (`Findings.Offer`). The coin is the arm, never a choice made from the story: the arms compare fair, as the
-  experiments of October did.
+  day are the lab's; YouTube takes both, so half of its posts were the control's until 2026-12-01 (below). A slot past
+  the run's clips is none (a run of one clip rolls 2 for none), and one the seasonal stories take moves to the first
+  they leave, or is none (`Findings.Offer`). The coin is the arm, never a choice made from the story: the arms compare
+  fair, as the experiments of October did.
+- **A carousel goes to TikTok alone, since 2026-12-01** (the owner's verdict: the root's [The video
+  lab](../../../docs/video-lab.md), the lab's log). `Plan.PlatformsOf` gives a carousel TikTok alone, so the run's
+  first pick alone, and YouTube posts none. **No lab pick is lost to it**: when the coin's slot, moved past the
+  seasonal stories, is a carousel's, `choose` asks the publishing module's calendar whether TikTok takes a post now
+  (`Plan.LabSlot`, with `PlanPost` as `schedule` asks it), and the slot is none when TikTok does not, so the control's
+  next story takes the pick, as it takes a story's that does not hold: the second pick, which TikTok never takes, and
+  the first out of TikTok's hours, on a day it posted, or on a run without TikTok. On a run whose carousel TikTok takes,
+  YouTube posts the run's other pick alone. A slot of a clip of the globe asks nothing: its clip goes out on whichever
+  platform takes it once rendered. A calendar that cannot be read fails the run, as a room that cannot be read does.
+  **Known effect, not handled**: the calendar is asked before the render, so a run that chooses minutes before 20:00
+  UTC and is rendered after it holds its carousel, and posts the other pick alone; GitHub starts a run 20 to 40
+  minutes late, so only an 18:17 run started over an hour late does it.
 - **The editor writes the lab's story apart**: the prompt's `lab` gives the experiment, its brief and its pick, and
   the answer's `lab`, beside `stories`, holds one story written to it, with two fields of its own: `hook`, big words
   over the clip's opening, and `language`, the code of the language its words are in. The instructions' "The lab"
@@ -195,9 +207,10 @@ shows in the root's [The video lab](../../../docs/video-lab.md), "Photos, not a 
   (`carousel`: the list, the codes of its ranks, its photos and the seconds of each).
 - **The post keeps its list** (`carouselList`, at the top of its metadata, and the codes in its record, read back by
   `metadata.CarouselOf` for the next runs) and no `callToAction`, as it has none. Its words are below, "The words of
-  each platform". **`schedule` uploads each photo once a run**, as a JPEG, when TikTok is in the post's slot, and gives
-  them as TikTok's media in their order (publishing's `tiktok_photo_urls`, as promo's teasers do): on YouTube the
-  slideshow is the post.
+  each platform". **`schedule` posts a carousel on TikTok alone** (above, "The lab"): it uploads each photo once a run,
+  as a JPEG, and gives them as TikTok's media in their order (publishing's `tiktok_photo_urls`, as promo's teasers
+  do). **The slideshow is still the post's video**: the publishing module asks every post for one, and Zernio takes it
+  as the post's media. Until 2026-12-01 it was the post on YouTube too.
 
 **The war report, since 2026-11-25: an experiment a voice tells** (`narration/narrator.go`, `briefs/war-report.md`; why,
 and what it is, in the root's [The video lab](../../../docs/video-lab.md), "The formats").
@@ -460,7 +473,7 @@ makes the stories since 2026-10-27). The renderer and its camera are as they wer
   to 11 stories of different keys, so 2 every 2 hours is not short of stories; a quiet run posts nothing.
   - **What each platform takes is the publishing module's calendar** (`calendar.Default`, see
     [Publishing](publishing.md)), which every job that posts keeps; the job decides only that TikTok takes a run's
-    best clip alone (`bestOnly` in `job.go`, `posts.Plan.BestOnly`). **YouTube: 12 posts in a trailing 24 hours, from
+    best clip alone (`bestOnly` in `job.go`, `posts.Plan.BestOnly`), and that a carousel goes to TikTok alone. **YouTube: 12 posts in a trailing 24 hours, from
     07:00 to 23:00 UTC, every clip of a run.** **TikTok: 3, the best clip of a run alone, from 14:00 to 20:00 UTC**:
     after school across Europe, 16:00 to 22:00 in Paris in winter, 15:00 to 21:00 in London, 17:00 to 23:00 in
     Istanbul.
@@ -502,7 +515,8 @@ makes the stories since 2026-10-27). The renderer and its camera are as they wer
     of its hours renders a clip and holds it. **No run is started at night** (the workflow's cron, 06:17 to 22:17
     UTC), as no platform posts then. The run of 06:17 can still be rendered before 07:00, and the second clip of
     22:17 goes out after 23:00: both are held. `schedule` asks the module
-    for each clip's slot, which leaves a full platform out of the post; a clip with no platform left is held (`Report.WithHeld`): in the
+    for each clip's slot, which leaves a full platform out of the post; a clip with no platform left is held (`Report.WithHeld`), and so is a
+    carousel past a run's first place, which no platform takes, with no calendar asked: in the
     report, not a failure, and its story untold for a later run. Between the two only a post made by hand can fill a day.
   - **A full day says so**: `choose` logs `every platform has posted its day already` rather than that no story was
     told (`Choice.Room`).
@@ -537,7 +551,8 @@ makes the stories since 2026-10-27). The renderer and its camera are as they wer
     uploaded. Zernio's `metadata` takes any JSON object and states no size, but for three keys of its own
     (`usageCounted`, `usageRefunded`, `hidden`). Posts made before the record have none, and none is filled in after.
 - **`Plan` is what a run asks**: the platforms of each clip (`PlatformsOf`: all of them, but TikTok, which takes the
-  best alone, for the first only), and how many clips a run makes (`Clips`). It rolls each post's words too (`Plan.Post`: `Dice`,
+  best alone, for the first only, and TikTok alone for a carousel), the lab's slot a carousel keeps (`LabSlot`, above,
+  "The lab"), and how many clips a run makes (`Clips`). It rolls each post's words too (`Plan.Post`: `Dice`,
   `SystemDice`), so no post exists without them. **When it goes out is the publishing module's** (2026-11-09):
   `schedule` plans each clip once the one before it is sent, best first (`Ranked`), and the module's `PlanPost` gives
   its slot (`Post.At`): **on every platform with room left in its day, as soon as it can**, the 5-minute lead on, on a
@@ -579,7 +594,8 @@ makes the stories since 2026-10-27). The renderer and its camera are as they wer
   one TikTok community tag for the flag the clip is about (`#usatiktok🇺🇸`; an ISO private-use code such as `xk`
   has no flag emoji).
 - **A carousel's words are a question, the address once and the tags**, with no call to play (`carouselQuestion`): its
-  cover is TikTok's title over the photos, and YouTube's title with the brand.
+  cover is TikTok's title over the photos. Since it goes to TikTok alone (2026-12-01) it has no YouTube words of its
+  own.
   ```
   THE 5 COUNTRIES THAT FIGHT THE MOST                           (TikTok's title)
   Where is your country? 👇

@@ -127,7 +127,7 @@ const SAGA_LEAD_MS = 5 * 60_000
 // What fight-the-most counts: the last 3 days of the replay, or all of it when it is shorter.
 const FOUGHT_MS = 72 * 3_600_000
 
-// A carousel's slideshow on YouTube, as the teasers'.
+// A carousel's slideshow, as the teasers': the video the publishing module asks of every post.
 const SECONDS_PER_PHOTO = 3
 
 // The frames a still is drawn over before it is taken, so the painted flags and the tiles are in.

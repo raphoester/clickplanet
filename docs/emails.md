@@ -30,7 +30,7 @@ then is never asked again. Two of those 11 show what a reminder must not get wro
 - **No nudge** asks a player to turn the emails on.
 - **The mails send themselves**, in a sale's look and words while a sale runs.
 - **From `news@clickplanet.lol`**, so a reminder marked as spam weighs less on the sign-in codes, which go from
-  `noreply@` (support's mails from `support@`).
+  `noreply@`.
 - **The rules are data**: scenarios the operator edits through Claude's tools, the backoffice after. Who may enter a
   scenario is code.
 - **Live at once**: no dry run in production. The backlog gets its first mail at the deploy.
@@ -48,7 +48,7 @@ then is never asked again. Two of those 11 show what a reminder must not get wro
                                                     └──────┬──────┘ ──asks──▶ gamemaster, planet, scoring, publishing,
                                                            │                  bonuses, boxes, quizzes (teasers, as today)
                                                            ▼
-  auth: the sign-in code ─────────────────────────▶ shared/cpmail: the letterhead
+  auth: the sign-in code ─────────────────────────▶ shared/cpletterhead, then cpmail
   support: answers and letters ───────────────────▶        │ Cloudflare Email Sending
                                                            ▼
                                                        the inbox: its links open /emails and /play
@@ -256,4 +256,10 @@ Each is one PR, on its own branch, in this order; each passing its app's checks 
 5. **The backoffice's page** for the mailings and the scenarios. Later, when the owner asks.
 
 **Before slice 3 ships**: Cloudflare sends from `news@clickplanet.lol` for the account's sending domain, and an Email
-Routing rule hands mail sent to `news@` to the mailroom Worker.
+Routing rule hands mail sent to `news@` to the mailroom Worker. **Both done 2026-12-01.** The sending domain
+`clickplanet.lol` was onboarded already, and the REST API takes any sender on it, so `news@` needed nothing added. The
+rule "news replies to the mailroom" mirrors `support@`'s (the
+[mailroom](../apps/mailroom/docs/mailroom.md#cloudflare-set-up)), and the backend answers a mail to `news@` as a stray,
+which the Worker forwards to the operator. The test mail went from `ClickPlanet <news@clickplanet.lol>`, Reply-To
+`support@`, to the address of one of the operator's own test notes, and the mailroom kept it in that note's
+conversation. No player was mailed.

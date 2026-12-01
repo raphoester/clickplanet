@@ -53,8 +53,9 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
 - [The video lab](docs/video-lab.md) — PRs 1 to 3 built 2026-11-20, PR 6 (the readout: the backoffice's Lab page,
   auth's `CountArrivals`) 2026-11-23, PR 4 (the war report, on) 2026-11-25: new video formats beside the clips, on the two
   accounts there are (no new TikTok account: 94% of its views are For You's), one pick a run by a coin (2 of TikTok's 3
-  a day, half of YouTube's), `post.experiment` on every post, 2 or 3 experiments at once for 10 days each and the
+  a day, half of YouTube's, a quarter since 2026-12-01), `post.experiment` on every post, 2 or 3 experiments at once for 10 days each and the
   owner's verdict; the owner's order (the narrated war report, POV, far invasion, rankings, call to arms, satisfying);
+  the verdicts of 2026-12-01 (far invasion dropped, the carousel on TikTok alone) and the war report's interim reading;
   the carousel (a list of countries in photos, on: its three lists and the measures chosen); the war report's bench
   (tones, models, Kokoro's Adam at 1.15, the owner's blind comparison before production, rounds run in a Claude Code
   session; round 1 won by the storyteller, round 2 by Sonnet, signed off 2026-11-25) and its subtitles in place of the

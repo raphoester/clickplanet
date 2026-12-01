@@ -177,14 +177,16 @@ func TestACarouselIsScheduledWithItsPhotosAsTikToksMediaUnderItsCover(t *testing
 		Photos: photos, List: posts.FightTheMost, Experiment: "carousel",
 	}.Restore()
 	require.NoError(t, err)
-	r := scheduling(folder{clips: []posts.Clip{carousel}})
+	r := schedulingWith(asap, &posts.ScriptedPlanner{Now: now}, folder{clips: []posts.Clip{carousel}})
 
 	report, err := r.usecase.Execute(t.Context())
 
 	require.NoError(t, err)
 	assert.True(t, report.Complete())
+	assert.Equal(t, [][]posts.Platform{{posts.TikTok}}, r.calendar.Asked, "no carousel on YouTube")
 	require.Len(t, r.service.Scheduled, 1)
 	post := r.service.Scheduled[0]
+	assert.Equal(t, []posts.Platform{posts.TikTok}, post.Platforms)
 	assert.Equal(t, photos, post.Photos)
 	assert.Equal(t, posts.FightTheMost, post.List)
 	assert.Equal(t, "THE 5 COUNTRIES THAT FIGHT THE MOST", post.TikTok.Title)

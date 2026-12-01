@@ -5,7 +5,8 @@ experiments, far invasion and call to arms. PR 2 is built (2026-11-20): the owne
 a list of countries in photos, on from its merge. PR 6 is built (2026-11-23): the readout, the backoffice's Lab page. PR
 4's renderer is built (2026-11-23): the war report's voice and subtitles in the clip. PR 4 is built (2026-11-25): the
 war report, signed off by the owner after round 2 of its bench, written in the clips job, voiced in the render job and
-posted, on from its merge.** The clips had one format, and the experiments of October only tuned it.
+posted, on from its merge. The first verdicts are the owner's of 2026-12-01: far invasion dropped, the carousel kept on
+TikTok and off YouTube (the lab's log).** The clips had one format, and the experiments of October only tuned it.
 The lab runs other formats beside it, on the two accounts the game already has, two or three at once, each post marked
 with the experiment it belongs to, and keeps a format only when its numbers beat the clips' of the same days. How the
 frame works is the backend's [The clips job](../apps/backend/docs/clips-job.md), "The lab", and the hook the
@@ -77,11 +78,19 @@ Then, the same day:
   the clips job's "Why so few on TikTok").
 - **One pick of each run is the lab's** (built, PR 1): the first 2 times in 3, else the second, by a coin rolled before
   the editor reads anything. TikTok takes a run's first pick alone, so **2 of its 3 posts a day are the lab's**;
-  YouTube takes both, so **half of its posts are the control's**. A lab video goes out on both platforms when both
-  have room: two readings of one video.
+  YouTube takes both, so **half of its posts were the control's** until 2026-12-01. A lab video goes out on both
+  platforms when both have room: two readings of one video.
+- **A carousel goes to TikTok alone since 2026-12-01** (the owner's verdict, the lab's log). The coin still draws it
+  for half of the lab's picks, but a carousel drawn at a pick TikTok will not post (the second, or the first when
+  TikTok is out of its hours or has posted its day) leaves that pick to the control's next story, so no pick is lost.
+  On a run whose carousel TikTok posts, YouTube posts the run's other pick alone. So **about a quarter of YouTube's
+  posts are the lab's**, all of them war reports, and TikTok's 3 are about a carousel, a war report and a clip of the
+  control.
 - **YouTube screens, TikTok decides.** With 2 experiments on, each gets about 2 YouTube posts a day and 1 TikTok post:
   20 and 10 in 10 days. YouTube shows early which experiment holds nobody; TikTok's numbers make the verdict, since the
-  buzz and the audience are there. A third experiment makes it 13 and 7.
+  buzz and the audience are there. A third experiment makes it 13 and 7. **From 2026-12-01 the war report gets about 3
+  YouTube posts a day and 1 TikTok post, and the carousel 1 TikTok post and none on YouTube.** TikTok took about 2
+  clips a day, not 3, from 2026-11-20 to 12-01 (21 in 11 days), so each gets fewer there.
 - **Instagram Reels is the one account worth its $6**: a third audience for every video, the clips' too. The owner's
   call, once the first experiments have read.
 
@@ -119,15 +128,17 @@ Then, the same day:
 1. **The war report, narrated** (built, on). It went to production once the owner had compared its scripts and voices
    and signed one off, on 2026-11-25 (below, "The war report's bench").
 2. **POV, the game itself.**
-3. **Far invasion** (built, on).
+3. **Far invasion** (built, dropped 2026-12-01).
 4. **Rankings.**
 5. **Call to arms**, posted at the country's evening (built, off until its turn): the calendar's TikTok hours, 14:00
    to 20:00 UTC, are Europe's evening, not Brazil's or Indonesia's, so its turn needs hours per country.
 6. **Satisfying.**
 
 Far invasion and the carousel (below, "Photos, not a video"), on from the merge of PR 3, and the war report, on from
-the merge of PR 4, run until POV joins them: the coin draws evenly among the experiments on, so the three share every
-lab slot meanwhile. Call to arms ran from the merge of PR 1 to the merge of PR 2, the morning of 2026-11-20.
+the merge of PR 4, ran together until 2026-12-01: the coin draws evenly among the experiments on, so the three shared
+every lab slot. **Since 2026-12-01 two are on, the carousel and the war report**, until POV joins them: far invasion is
+dropped, and the coin draws between the two, a carousel at a pick TikTok will not post going to the control (above,
+"Where the lab runs"). Call to arms ran from the merge of PR 1 to the merge of PR 2, the morning of 2026-11-20.
 
 ## The formats
 
@@ -163,11 +174,13 @@ lab slot meanwhile. Call to arms ran from the merge of PR 1 to the merge of PR 2
   - **Up to 3 episodes a day, not one**: the coin draws the war report a third of the lab's slots while three
     experiments are on, up to 3 of the 9 runs a day, and every one is the next episode. The writer is told the episodes
     and the day, so two the same day go on from each other. **The owner kept it so on 2026-11-25**, over a cap of one
-    a day: more posts read in the experiment's 10 days.
+    a day: more posts read in the experiment's 10 days. With two experiments on since 2026-12-01 it is half of the
+    lab's slots, up to 4 or 5 of the 9 runs.
 - **POV, the game itself: "POV: IT'S 3AM AND YOU'RE THE LAST BELGIAN"**: the play screen and not the cinematic globe,
   its bar and counters, a finger tapping, bombs going off. The play page driven by the replay in the recorder, and a
   drawn finger. The biggest build of the list.
-- **Far invasion: "WHY IS HUNGARY IN INDONESIA?"** (built): the lead of the best posts, made on purpose. A flag fighting
+- **Far invasion: "WHY IS HUNGARY IN INDONESIA?"** (built, dropped 2026-12-01: the lab's log): the lead of the best
+  posts, made on purpose. A flag fighting
   on a continent that is not its own; the hook asks the question over the opening, and the headline answers it. The
   editor dropped "the odd pair is the hook" on 2026-11-09 for headlines a stranger could not read ("BULGARIA VS GERMANY
   FOR SAUDI ARABIA"); this brings the pair back as a question anyone reads. Far is the model's to judge, not a check's.
@@ -202,9 +215,12 @@ lab slot meanwhile. Call to arms ran from the merge of PR 1 to the merge of PR 2
   - **Its words**: the cover's hook is TikTok's title over the photos (90 characters, no hashtag); the caption opens
     with a question ("Where is your country? 👇"), then the address once, then the tags, with no "play now" line. In
     English. TikTok adds its music, as on the teasers.
-  - **YouTube gets the photos as a slideshow**, 3 s a photo, as the teasers do, in the same post: a reading for
-    nothing, though of a slideshow and not of the carousel. The teaser's had 606 views, under the clips' median of
-    935.
+  - **On TikTok alone since 2026-12-01** (the owner's verdict, the lab's log). Until then YouTube got the photos as a
+    slideshow, 3 s a photo, as the teasers do, in the same post: a reading for nothing, though of a slideshow and not
+    of the carousel. The teaser's had 606 views, under the clips' median of 935, and the carousel's 24 a median of 733
+    against the clips' 1,166. A carousel now goes out at a run's first pick alone, the one TikTok takes; the coin's
+    carousel at a pick TikTok will not post is the control's next story (above, "Where the lab runs"). The slideshow is
+    still rendered: the publishing module asks every post for a video, and Zernio takes it as the post's media.
   - **Made from what is there**: the clip's page draws the stills (the map at the replay's end, the camera aimed at
     each place, the clip's look), the teasers' ffmpeg makes the slideshow, and `schedule` uploads the photos and gives
     them as TikTok's media (publishing's `tiktok_photo_urls`, as promo does). `clip.format` is `carousel`. How each
@@ -298,7 +314,7 @@ words are tuned on real stories, in several tones, and compared by the owner, be
 | Zernio | nothing more: the two accounts there are; Instagram is $6 if taken |
 | Rendering | nothing: Actions are free for a public repository |
 | The editor | a brief, one story more a run and the thinking they take: about $0.50, $1.60 at most |
-| The war report's writer | about $0.03 a script on Sonnet, half of Opus's: up to 3 a day, about $3 |
+| The war report's writer | about $0.03 a script on Sonnet, half of Opus's: up to 4 or 5 a day since 2026-12-01, about $4 |
 | The voice | nothing: Kokoro, in the render job |
 | The war report's bench | about $1 a round of 15 scripts on Opus, while it is tuned |
 | The owner | nothing to film; the readout when wanted; a verdict per experiment, every 10 days or so |
@@ -332,14 +348,26 @@ words are tuned on real stories, in several tones, and compared by the owner, be
 
 ## The lab's log
 
-- **far-invasion**: built 2026-11-20, on from the merge of PR 1.
+- **The reading of 2026-12-01**, from the publishing snapshots: each experiment's posts since 2026-11-20, each read at
+  7 days old or now if younger, against the control's posts of the same UTC days. No post broke out on either
+  platform. TikTok took about 2 clips a day, not 3: 21 in 11 days.
+- **far-invasion**: built 2026-11-20, on from the merge of PR 1. **Dropped on 2026-12-01 by the owner**, after 11 days.
+  TikTok: 4 posts, a median of 163 views against 311 for 8 control posts, with no share, follow or save. YouTube: 16
+  posts, a median of 1,067 against 1,166 for 57 control posts; on the posts older than 2 days, 1,226 against 1,239. It
+  is the control's video with a question as its hook: it matches the control on YouTube and does worse on TikTok. Off
+  from the merge of the verdicts, its brief kept.
 - **call-to-arms**: built 2026-11-20, on from the merge of PR 1, off from the merge of PR 2, for the owner's order:
   its turn is fifth.
 - **carousel**: designed and built 2026-11-20, on from the merge of PR 3. The same day, from the owner's review, the
   list of the countries that do not hold their own land went: on this map most countries are held by another flag, so
   it is no news, and the owner found it unappealing. Most attacked became fight the most, the headline the owner
   liked: the tiles a flag took plus the tiles it lost. On 2026-11-23 the owner ruled that a tile lost is no fight: the
-  list ranks by the tiles taken alone, and the tiles lost stay on the photo.
+  list ranks by the tiles taken alone, and the tiles lost stay on the photo. **Kept on TikTok and off YouTube from
+  2026-12-01, by the owner.** YouTube, the slideshow: 24 posts, a median of 733 against 1,166; on the posts older than
+  2 days, 916 against 1,239, and its best post (1,070) under the control's median. TikTok, the photos: 6 posts, a median
+  of 402 against 311; watched 11.0 s on average against 5.9 s, and to the end 19.7% against 13.8%; per 1,000 views, 3.0
+  saves against 1.5, 0.9 follows against 0.4, 3.0 comments against 4.9 and 1.7 shares against 2.3. From the merge of
+  the verdicts a carousel goes to TikTok alone, and one the coin draws at a pick TikTok will not post is the control's.
 - **war-report**: round 1 of the bench on 2026-11-23, in a session: 3 stories of clips run 45077041875 in the 5 tones,
   on Opus. **The storyteller won**, the best or among the best of every story (3.7 of 5 on "sounds like a person", 4.0
   on "I'd watch to the end"), the commentator second. **The story mattered more than the tone**: a front of two
@@ -366,3 +394,7 @@ words are tuned on real stories, in several tones, and compared by the owner, be
   fought them almost alone", "fewer than twenty Turkish players"); no Brazil or Sweden script called back to anything
   or used a meme. One script took the count as exact ("fewer than twenty", where a guest is not counted), so the
   instructions now say `players` is at least that many; one called the Bulgarian player "he". The owner listens blind on a page, one set of three a story; the verdict is to come.
+  **Read on 2026-12-01, with no verdict**: its 10 days end 2026-12-05. YouTube: 6 posts, a median of 1,169 against
+  1,006; the 5 posts older than 40 hours got 1,008 to 1,310 each. TikTok: 2 posts, one of 174 views (the same as that
+  day's two control posts, 176 and 177), and one of 153 at 13 hours old. With far invasion off, it has half of the
+  lab's slots from 2026-12-01.

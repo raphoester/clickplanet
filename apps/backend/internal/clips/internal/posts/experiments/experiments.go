@@ -15,10 +15,10 @@ var briefs embed.FS
 
 var (
 	// The experiments on, in the order they started.
-	On = []string{"far-invasion", "carousel", "war-report"}
+	On = []string{"carousel", "war-report"}
 	// The ones that ran and stopped, or wait their turn (docs/video-lab.md, "The order"): their briefs stay, so what
 	// their posts were written to can still be read, and `clips edit -experiment` still tries them.
-	Off = []string{"call-to-arms"}
+	Off = []string{"call-to-arms", "far-invasion"}
 
 	// The experiments drawn as something else than a clip of the globe.
 	formats = map[string]posts.Format{"carousel": posts.Carousel}

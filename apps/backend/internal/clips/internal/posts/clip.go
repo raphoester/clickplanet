@@ -53,6 +53,13 @@ func (c Clip) carousel() bool {
 	return len(c.photos) > 0
 }
 
+func (c Clip) format() Format {
+	if c.carousel() {
+		return Carousel
+	}
+	return GlobeReplay
+}
+
 func (c Clip) countryCodes() []string {
 	codes := make([]string, 0, len(c.countries))
 	for _, country := range c.countries {
