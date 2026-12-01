@@ -118,6 +118,17 @@ message BoardSwitched {
   uint64 position = 7;
 }
 
+// A player moved every tile it held to the flag it paid for (ClickService/MoveTiles): the account still holds them, with
+// their shields. No take: no tile of it is in a TilesTaken.
+message TilesMoved {
+  string account_id = 1;
+  // The flag they wear now.
+  string country = 2;
+  uint32 tiles = 3;
+  google.protobuf.Timestamp moved_at = 4;
+  uint64 position = 5;
+}
+
 // A shield a player placed, with the tile's shields after it.
 message ShieldPlaced {
   string account_id = 1;
