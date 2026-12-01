@@ -96,8 +96,9 @@ export class FakeFlagSubmissions implements FlagSubmitter {
         if (!await this.linked()) return {submissions: [], held: []}
         return {
             submissions: this.kept.map(({submission, paidDays}) => {
-                const paid = paidDays !== undefined && (submission.state === "waiting" || submission.state === "approved")
-                return {...submission, paid}
+                const unopened = submission.state === "waiting" || submission.state === "approved"
+                const paid = paidDays !== undefined && unopened
+                return {...submission, paid, ...unopened && this.flags.taken(submission.name) ? {nameTaken: true} : {}}
             }),
             held: this.flags.heldFlags(),
         }

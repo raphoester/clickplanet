@@ -1075,7 +1075,11 @@ type Submission struct {
 	// again is not changed.
 	Appeal *Appeal `protobuf:"bytes,13,opt,name=appeal,proto3" json:"appeal,omitempty"`
 	// The anthem its flag takes when it opens; unset for none. Once open, the flag's own (Sold.anthem) plays.
-	Anthem        *Anthem `protobuf:"bytes,14,opt,name=anthem,proto3" json:"anthem,omitempty"`
+	Anthem *Anthem `protobuf:"bytes,14,opt,name=anthem,proto3" json:"anthem,omitempty"`
+	// Only for one that waits or is approved: another flag holds its name now, so it can never open and no time is sold
+	// for it (InternalService/GetPayable). The first to pay takes a name; an approval reserves none. Its player sends the
+	// flag again under another name, a new submission.
+	NameTaken     bool `protobuf:"varint,15,opt,name=name_taken,json=nameTaken,proto3" json:"name_taken,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1199,6 +1203,13 @@ func (x *Submission) GetAnthem() *Anthem {
 		return x.Anthem
 	}
 	return nil
+}
+
+func (x *Submission) GetNameTaken() bool {
+	if x != nil {
+		return x.NameTaken
+	}
+	return false
 }
 
 type SetAnthemRequest struct {
@@ -1642,7 +1653,7 @@ const file_flags_v1_flags_proto_rawDesc = "" +
 	"\x04held\x18\x03 \x03(\tR\x04held\"1\n" +
 	"\aClosure\x12\x12\n" +
 	"\x04flag\x18\x01 \x01(\tR\x04flag\x12\x12\n" +
-	"\x04note\x18\x02 \x01(\tR\x04note\"\x92\x04\n" +
+	"\x04note\x18\x02 \x01(\tR\x04note\"\xb1\x04\n" +
 	"\n" +
 	"Submission\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
@@ -1659,7 +1670,9 @@ const file_flags_v1_flags_proto_rawDesc = "" +
 	"\x04paid\x18\v \x01(\bR\x04paid\x12*\n" +
 	"\x11rejected_by_judge\x18\f \x01(\bR\x0frejectedByJudge\x12(\n" +
 	"\x06appeal\x18\r \x01(\v2\x10.flags.v1.AppealR\x06appeal\x12(\n" +
-	"\x06anthem\x18\x0e \x01(\v2\x10.flags.v1.AnthemR\x06anthemJ\x04\b\x04\x10\x05R\x06change\"P\n" +
+	"\x06anthem\x18\x0e \x01(\v2\x10.flags.v1.AnthemR\x06anthem\x12\x1d\n" +
+	"\n" +
+	"name_taken\x18\x0f \x01(\bR\tnameTakenJ\x04\b\x04\x10\x05R\x06change\"P\n" +
 	"\x10SetAnthemRequest\x12\x12\n" +
 	"\x04flag\x18\x01 \x01(\tR\x04flag\x12(\n" +
 	"\x06anthem\x18\x02 \x01(\v2\x10.flags.v1.AnthemR\x06anthem\"\x13\n" +

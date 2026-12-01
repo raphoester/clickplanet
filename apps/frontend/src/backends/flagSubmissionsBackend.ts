@@ -49,6 +49,7 @@ export function submissionOf(submission: SubmissionPb): Submission | undefined {
         paid: submission.paid,
         ...submission.rejectedByJudge ? {rejectedByJudge: true} : {},
         ...submission.appeal ? {appealed: true} : {},
+        ...submission.nameTaken ? {nameTaken: true} : {},
         ...anthemPart(submission.anthem),
     }
 }
