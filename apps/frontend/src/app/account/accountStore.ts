@@ -14,6 +14,7 @@ import {TakesByCountry, PlayerTitle, ProgressionBackend, TitleDashboard} from ".
 import {SessionProvider} from "../../backends/session.ts"
 import {ChosenLanguage, languageToTell} from "../../i18n/languages.ts"
 import {useBadges} from "../badges/badgesStore.ts"
+import {RememberedSignIn} from "./rememberedSignIn.ts"
 
 export type AccountAction = "signIn" | "link" | "sendCode" | "checkCode" | "signOut" | "signOutEverywhere" | "deleteAccount"
 
@@ -49,11 +50,14 @@ type Ready = Extract<AccountState, {kind: "ready"}>
 
 export type AccountStoreOptions = {
     navigate: (url: string) => void
-    remember: (provider: OAuthProvider, intent: Intent) => void
+    // emails: whether the marketing box at sign-in was left ticked.
+    remember: (provider: OAuthProvider, intent: Intent, emails: boolean) => void
     // Pledges the page's flag to an account that holds none: Discord's sign-in joins the server with the flag's role.
     claimFlag: () => Promise<void>
     // The page's language, told to a signed-in account's server copy when it differs.
     language: ChosenLanguage
+    // The player's no to the marketing emails, from the box at sign-in left unticked: said once the sign-in lands.
+    optOutOfEmails: () => Promise<unknown>
 }
 
 // Every change of account must invalidate the click token, which names the old account.
@@ -111,20 +115,23 @@ export class AccountStore {
         return this.loading
     }
 
-    public signIn(provider: OAuthProvider): Promise<void> {
-        return this.go("signIn", provider, "signIn")
+    // emails: whether the marketing box beside the buttons was left ticked. Ticked, nothing is written, so a returning
+    // player who once said no stays at no.
+    public signIn(provider: OAuthProvider, emails = true): Promise<void> {
+        return this.go("signIn", provider, "signIn", emails)
     }
 
+    // A link shows no box: the account is signed in already, and its switch is in You.
     public link(provider: OAuthProvider): Promise<void> {
-        return this.go("link", provider, "link")
+        return this.go("link", provider, "link", true)
     }
 
-    private async go(action: AccountAction, provider: OAuthProvider, intent: Intent): Promise<void> {
+    private async go(action: AccountAction, provider: OAuthProvider, intent: Intent, emails: boolean): Promise<void> {
         const ready = this.begin(action)
         if (!ready) return
 
         try {
-            await this.leaveFor(provider, intent)
+            await this.leaveFor(provider, intent, emails)
         } catch (e) {
             this.refused(ready, provider, failureOf(e))
         }
@@ -143,7 +150,8 @@ export class AccountStore {
         this.settle(ready.offered, ready.me, {...named(ready), code: {address, intent}})
     }
 
-    public async checkCode(code: string): Promise<void> {
+    // emails: the marketing box as it is when the code is sent, which the player may change after asking for the code.
+    public async checkCode(code: string, emails = true): Promise<void> {
         if (this.current.kind !== "ready" || !this.current.code) return
         const ready = this.begin("checkCode")
         if (!ready) return
@@ -157,7 +165,7 @@ export class AccountStore {
             this.refused(ready, "email", failure, kept ? ready.code : undefined)
             return
         }
-        await this.signedIn(outcome)
+        await this.signedIn(outcome, undefined, emails)
     }
 
     public cancelCode(): void {
@@ -186,10 +194,10 @@ export class AccountStore {
         return this.leaveFor("discord", intent)
     }
 
-    public async leaveFor(provider: OAuthProvider, intent: Intent): Promise<void> {
+    public async leaveFor(provider: OAuthProvider, intent: Intent, emails = true): Promise<void> {
         if (provider === "discord") await this.claimFlag()
         const url = await this.backend.startSignIn(provider, intent)
-        this.options.remember(provider, intent)
+        this.options.remember(provider, intent, emails)
         this.options.navigate(url)
     }
 
@@ -202,22 +210,28 @@ export class AccountStore {
         }
     }
 
-    // provider: the one the browser left for, when it is remembered.
-    public async completeSignIn(code: string, state: string, provider?: OAuthProvider): Promise<void> {
-        await this.signedIn(await this.backend.completeSignIn(code, state), provider)
+    // remembered: the provider the browser left for and the box beside its button, when the tab kept them.
+    public async completeSignIn(code: string, state: string, remembered?: RememberedSignIn): Promise<void> {
+        await this.signedIn(await this.backend.completeSignIn(code, state), remembered?.provider, remembered?.emails ?? true)
     }
 
-    private async signedIn(outcome: SignInOutcome, provider?: OAuthProvider): Promise<void> {
+    private async signedIn(outcome: SignInOutcome, provider?: OAuthProvider, emails = true): Promise<void> {
         this.session.invalidate()
         await this.load()
 
         const ready = this.current
         if (ready.kind !== "ready") return
+        if (!emails && ready.me.linked.length > 0) this.optOutOfEmails()
         const marked: Ready = {...ready}
         if (outcome === "linked" && ready.me.linked.length === 1) marked.guestLinked = true
         if (outcome === "restored") marked.restored = true
         if (provider === "discord") marked.joiningDiscord = true
         if (marked.guestLinked || marked.restored || marked.joiningDiscord) this.set(marked)
+    }
+
+    // The sign-in has landed whatever this answers: a no that fails is logged, and the switch in You says it again.
+    private optOutOfEmails() {
+        this.options.optOutOfEmails().catch((e) => console.error("Could not stop the marketing emails", e))
     }
 
     public welcomedBack(): void {

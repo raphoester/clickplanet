@@ -29,7 +29,7 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   Arabic right to left.
 - [Pages and routes](docs/routes.md) — the five pages Vite builds, and their routes; a tracked address, `/t`, `/y`,
   `/r` and `/v`, and a flag's old address, `clickplanet.lol/<flag>/<name>`, which the home page's first script opens
-  on the game.
+  on the game; `/emails?k=<key>`, a mail's Unsubscribe page: one button, never a stop on load, kept from search.
 - [Search](docs/search.md) — what Google reads: the titles, the one description, the JSON-LD that names us
   "Click Planet" too, the sitemap; the Search Console baseline of Nov 2026 and how to
   read it with Composio.
@@ -56,7 +56,9 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   held in `PlayScreen`; never the tiles; the stores the globe's notices go to, and the news line, one at a time.
 - [Sessions](docs/sessions.md) — the click token the backend gates `Click` on.
 - [Sign-in](docs/sign-in.md) — optional sign-in with Google, Discord or an emailed code; usernames; deleting an account,
-  and the welcome back when a sign-in within 30 days brings it back.
+  and the welcome back when a sign-in within 30 days brings it back; the marketing emails: the ticked box beside every
+  sign-in button (unticked, `SetEmails(false)` once the sign-in lands, kept in the tab across the redirect), the switch
+  in You for an account that holds an address.
 - [Arrivals](docs/arrivals.md) — the first page's `?s=`, referrer host and recruiter's account (the name in a
   player's address, read with `GetPlayerByName`), kept and sent with the calls that make an account.
 - [The counts are the server's](docs/counts.md) — every count on screen comes from `GetHoldings` and

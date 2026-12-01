@@ -34,7 +34,7 @@ async function guest() {
         wearTitle: vi.fn(async () => undefined),
     } satisfies ProgressionBackend
     const navigate = vi.fn()
-    const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()}, {navigate, remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}})
+    const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()}, {navigate, remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}, optOutOfEmails: vi.fn(async () => {})})
 
     await store.load()
     const state = store.state()

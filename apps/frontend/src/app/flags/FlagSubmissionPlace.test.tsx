@@ -49,7 +49,7 @@ async function accountOf(linked: Provider[]) {
         wearTitle: vi.fn(async () => undefined),
     } satisfies ProgressionBackend
     const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()},
-        {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}})
+        {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}, optOutOfEmails: vi.fn(async () => {})})
     await store.load()
     return store
 }
