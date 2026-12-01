@@ -228,6 +228,7 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
             tilesTaken: career.tilesTaken,
             streakCurrent: player.streak,
             streakBest: career.streakBest,
+            lastPlayedDay: career.lastPlayedDay,
             titles: career.titles,
             wornTitle: player === YOU ? this.ownWorn() : career.wornTitle,
             playsFor: career.playsFor.slice(0, SHOWN_COUNTRIES),
@@ -280,9 +281,10 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         const tilesTaken = seed % 25_000
         const streakBest = player.streak + seed % 40
         const createdAt = this.now() - (1 + seed % 200) * 86_400_000
+        const lastPlayedDay = new Date(this.now() - (player.streak > 0 ? 0 : 1 + seed % 30) * 86_400_000).toISOString().slice(0, 10)
         const titles = shownTitles(tilesTaken, streakBest, createdAt)
         return {
-            tilesTaken, streakBest, createdAt, titles, wornTitle: titles.find((title) => title.rank) ?? titles[0],
+            tilesTaken, streakBest, createdAt, lastPlayedDay, titles, wornTitle: titles.find((title) => title.rank) ?? titles[0],
             xp: fakeXpOf(seed),
             pastNames: fakePastNames(seed, this.now()),
             playsFor: countryTilesOf([player.countryCode, ...rivals(player.countryCode, seed, seed % 4)], tilesTaken, 6),

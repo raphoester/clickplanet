@@ -16,6 +16,7 @@ import TitleBanner from "../titles/TitleBanner.tsx"
 import TitleEmblem from "../titles/TitleEmblem.tsx"
 import {metalOf, OG} from "../titles/titleArt.ts"
 import {truncate} from "../truncate.ts"
+import {daysSince} from "../../domain/lastActive.ts"
 import PlayerTakesByCountry from "./PlayerTakesByCountry.tsx"
 import {usePlayerInfo} from "./usePlayerInfo.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -142,7 +143,15 @@ export function PlayerStats({info}: {info: PlayerInfo}) {
         <StatTile label={t("player.tilesTaken")} value={translator().number(info.tilesTaken)}/>
         <StatTile label={t("player.streak")} value={t("common.days", {count: info.streakCurrent})}/>
         <StatTile label={t("player.bestStreak")} value={t("common.days", {count: info.streakBest})}/>
+        {info.lastPlayedDay !== undefined && <StatTile label={t("player.lastActive")}
+                                                       value={lastActive(daysSince(info.lastPlayedDay, Date.now()))}/>}
         {info.createdAt !== undefined && <StatTile label={t("player.playingSince")}
                                                    value={translator().dateTime(info.createdAt, {dateStyle: "medium"})}/>}
     </StatTiles>
+}
+
+function lastActive(days: number): string {
+    if (days === 0) return t("player.activeToday")
+    if (days === 1) return t("player.activeYesterday")
+    return t("player.activeDaysAgo", {count: days})
 }
