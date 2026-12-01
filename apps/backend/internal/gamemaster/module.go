@@ -90,6 +90,10 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/season/usecases/edit_season_usecase/audit_edit_season"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/season/usecases/play_resets_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/season/usecases/play_resets_usecase/log_play_resets"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/totals/postgres_totals_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/totals/rpc_planet_totals"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/totals/usecases/keep_totals_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/totals/usecases/keep_totals_usecase/log_keep_totals"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
@@ -103,7 +107,7 @@ const (
 	scheduleCheck = time.Second
 	// callAgain is how long a call that got no answer waits before it is made again.
 	callAgain = time.Minute
-	// Each build reads planet's whole ledger: one that failed is tried again this much later.
+	// Each build reads a season of planet's ledger: one that failed is tried again this much later.
 	replaysCheck  = 10 * time.Minute
 	bucketTimeout = 10 * time.Second
 )
@@ -183,6 +187,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	turnFeed := inprocess_turn_feed.New(log_turn_reader.New(turns, props.Logger))
 	runners := []cpbootstrap.Runner{turnFeed, cpredis.CloseAfter(streams, props.Logger,
 		ruleSchedule, planPlay, mapsPlay, cpoutbox.NewRelay("gamemaster-outbox", db, streams, props.Logger))}
+	runners = append(runners, keep_totals_usecase.NewRunner(replaysCheck, log_keep_totals.New(keep_totals_usecase.New(
+		planner, postgres_totals_store.New(db), rpc_planet_totals.New(planet)), props.Logger)))
 	if config.Replays.Enabled {
 		runners = append(runners, build_replays_usecase.NewRunner(replaysCheck, log_build_replays.New(build_replays_usecase.New(
 			planner, postgres_replay_store.New(db), rpc_planet_histories.New(planet), snapshots), props.Logger)))
@@ -224,7 +230,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	public := gamemasterv1controller.GamemasterService{
 		GetTurnHandler:         get_turn_handler.New(turns),
 		ListenForEventsHandler: listen_for_events_handler.New(turnFeed, props.Server.StreamHeartbeat),
-		GetSeasonTotalsHandler: get_season_totals_handler.New(season_totals_query.New(seasons, planet, clock)),
+		GetSeasonTotalsHandler: get_season_totals_handler.New(season_totals_query.NewPostgresQuery(db, seasons, planet, clock)),
 		GetSeasonReplayHandler: get_season_replay_handler.New(
 			season_replay_query.NewPostgresQuery(db, snapshots), props.Logger),
 	}

@@ -44,9 +44,21 @@ func BombDropped(blast *clicks.Blast, version clicks.MapVersion) *planetv1.Plane
 				Point:          &planetv1.GlobePoint{X: blast.Point.X, Y: blast.Point.Y, Z: blast.Point.Z},
 				Version:        Version(version),
 				Struck:         struck,
+				Wave:           waveOf(blast.Wave),
 			},
 		},
 	}
+}
+
+func waveOf(wave *clicks.Wave) *planetv1.Wave {
+	if wave == nil {
+		return nil
+	}
+	tiles := make([]*planetv1.WaveTile, len(wave.Hits))
+	for i, hit := range wave.Hits {
+		tiles[i] = &planetv1.WaveTile{TileId: hit.Tile, AfterMs: uint32(hit.After.Milliseconds())} //nolint:gosec // seconds.
+	}
+	return &planetv1.Wave{Reach: wave.Reach, Depth: uint32(wave.Depth), Tiles: tiles} //nolint:gosec // 10 at most.
 }
 
 func ProvinceFortified(fortification *clicks.Fortification, version clicks.MapVersion) *planetv1.PlanetEvent {

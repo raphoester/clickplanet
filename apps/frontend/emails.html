@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <!-- The address holds an account's key: no search engine keeps it, no link sends it, and no analytics read it. -->
+    <meta name="robots" content="noindex"/>
+    <meta name="referrer" content="no-referrer"/>
+    <title>Marketing emails · ClickPlanet</title>
+    <link rel="icon" href="/static/favicon.png" type="image/x-icon">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Rubik:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" href="/src/tokens.css">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 32px 16px 64px;
+            background-color: var(--ground);
+            background-image: radial-gradient(130% 700px at 50% -120px, var(--ground-glow), transparent 75%);
+            background-repeat: no-repeat;
+            color: var(--text-soft);
+            font-family: var(--font-text);
+            font-size: var(--text-l);
+            line-height: 1.6;
+        }
+
+        main {
+            max-width: 560px;
+            margin: 0 auto;
+            padding: 28px 40px 40px;
+            background: var(--panel);
+            border: var(--outline) solid var(--ink);
+            border-radius: var(--radius-l);
+            box-shadow: var(--drop-l), inset 0 2px 0 var(--sheen);
+        }
+
+        h1 {
+            font-family: var(--font-display);
+            font-weight: normal;
+            line-height: 1.05;
+            text-shadow: var(--text-drop);
+            font-size: var(--display-xxl);
+            margin: 24px 0 8px;
+            color: var(--text);
+        }
+
+        strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .back {
+            font-size: var(--text-m);
+            font-weight: 600;
+            color: var(--text-soft);
+            text-decoration: none;
+        }
+
+        .back:hover, .back:focus-visible {
+            color: var(--text);
+        }
+
+        .done {
+            margin-bottom: 0;
+            font-family: var(--font-display);
+            font-size: var(--display-l);
+            color: var(--gold);
+            text-shadow: var(--text-drop);
+        }
+
+        .button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 48px;
+            margin-top: 24px;
+            padding: 0.2em 22px 0;
+            color: var(--text);
+            background: var(--panel-raised);
+            border: var(--outline) solid var(--ink);
+            border-radius: var(--radius-m);
+            box-shadow: var(--drop-m);
+            font-family: var(--font-display);
+            font-size: var(--display-m);
+            line-height: 1;
+            text-shadow: var(--text-drop);
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+        }
+
+        .button:hover, .button:focus-visible {
+            filter: brightness(1.12);
+        }
+
+        .button:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .button:disabled {
+            cursor: default;
+            filter: saturate(0.4);
+        }
+
+        .button-action {
+            background: var(--action);
+        }
+
+        .failure {
+            margin: 12px 0 0;
+            font-size: var(--text-m);
+            color: var(--action-light);
+        }
+
+        @media only screen and (max-width: 600px) {
+            body {
+                padding: 16px 16px 48px;
+            }
+
+            main {
+                padding: 20px 16px 28px;
+            }
+
+            h1 {
+                font-size: var(--display-xl);
+                margin-top: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <a class="back" href="/">← Back to the planet</a>
+    <h1>Marketing emails</h1>
+    <section data-step="ask" hidden>
+        <p data-back-on hidden><strong>They are back on.</strong></p>
+        <p>Stop the emails ClickPlanet sends about the game: a reminder of a flag you have not paid for yet, a sale, the
+            news. Your sign-in codes and our answers to your messages still come.</p>
+        <button type="button" class="button button-action" data-stop>Stop marketing emails</button>
+    </section>
+    <section data-step="stopped" hidden>
+        <p class="done">Done.</p>
+        <p>ClickPlanet sends you no more marketing emails.</p>
+        <button type="button" class="button" data-resume>Turn them back on</button>
+    </section>
+    <p data-step="unknown" hidden>This link is not one we know. To stop the emails, sign in to the game and turn off
+        Marketing emails in your account.</p>
+    <p class="failure" role="alert" data-failure hidden>Something went wrong. Try again.</p>
+    <noscript><p>This page needs JavaScript to stop the emails.</p></noscript>
+</main>
+<script type="module" src="/src/emails.ts"></script>
+</body>
+</html>

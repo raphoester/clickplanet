@@ -59,7 +59,7 @@ import {Allegiance, lockOf} from "../domain/allegiance.ts";
 import {ClickBudget, ClickBudgetSource, ClickPrice, now as budgetNow, SharedBy} from "./clickBudget.ts";
 import {v4 as UUIDv4} from 'uuid';
 import {Countries} from "../domain/countries.ts";
-import {nearestTile, tilesWithin} from "../domain/blast.ts";
+import {nearestTile, tilesWithin, WAVE_SPEED} from "../domain/blast.ts";
 import {clickCostOf, Rallies, Rally} from "../domain/rallies.ts";
 import {FakeFortresses} from "./fakeFortresses.ts";
 import {Landmasses} from "../domain/landmasses.ts";
@@ -118,7 +118,12 @@ const SEA_REACH = 0.004
 // A ring of earth-1's tiles is 0.004 wide on the globe of radius 1.
 const SPREAD_RING = 0.004
 
-type Lengths = {bombRadius: number, seaReach: number, spreadRing: number, rallyRadius: number}
+// As the server's charges.bomb.tsunami: 16 rings, 4 tiles deep, 2 bombs' work.
+const WAVE_RINGS = 16
+const WAVE_DEPTH = 4
+const WAVE_CAP = 116
+
+type Lengths = {bombRadius: number, seaReach: number, spreadRing: number, rallyRadius: number, waveReach: number}
 
 function lengthsOf(scale: BoardScale): Lengths {
     return {
@@ -126,6 +131,7 @@ function lengthsOf(scale: BoardScale): Lengths {
         seaReach: scaledLength(SEA_REACH, scale),
         spreadRing: scaledLength(SPREAD_RING, scale),
         rallyRadius: scaledLength(RALLY_RADIUS, scale),
+        waveReach: scaledLength(WAVE_RINGS * SPREAD_RING, scale),
     }
 }
 
@@ -149,7 +155,7 @@ const VIRUS_EVERY_MS = 4_000
 const VIRUS_INFECTIONS = 32
 const LINKED_MULTIPLIER = 2
 
-const rulesOf = ({bombRadius, rallyRadius}: Lengths): BonusRules => ({
+const rulesOf = ({bombRadius, rallyRadius, waveReach}: Lengths): BonusRules => ({
     blastRadius: bombRadius,
     enclosureMaxTiles: ENCLOSE_MAX_TILES,
     spreadClicks: SPREAD_CLICKS,
@@ -181,6 +187,9 @@ const rulesOf = ({bombRadius, rallyRadius}: Lengths): BonusRules => ({
     rallyCost: RALLY_COST,
     traps: TRAPS,
     trapClicks: TRAP_CLICKS,
+    wavesOff: false,
+    waveReach,
+    waveDepth: WAVE_DEPTH,
 })
 
 export type FakeBackendOptions = {
@@ -945,11 +954,11 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.play(countryId)
         if (this.charges.viruses === 0) throw new BonusLostError()
         const owner = this.tileBindings.get(tileId)
-        if (owner === undefined || owner === countryId || this.shields.has(tileId)) throw new VirusRefusedError()
+        if (owner === countryId || this.shields.has(tileId)) throw new VirusRefusedError()
 
         this.hold({...this.charges, viruses: this.charges.viruses - 1})
         const virus = UUIDv4()
-        this.viruses.set(virus, {flag: countryId, victim: owner, infected: [], infections: 0})
+        this.viruses.set(virus, {flag: countryId, victim: owner ?? "", infected: [], infections: 0})
         this.infect(virus, [tileId])
         const timer = setInterval(() => {
             if (!this.viruses.has(virus)) {
@@ -969,11 +978,9 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         const targets: number[] = []
         for (const from of virus.infected) {
             if (virus.infections + targets.length >= VIRUS_INFECTIONS) break
-            const enemies = tilesWithin(positions, from, this.lengths.spreadRing * 1.3).filter((tile) => {
-                const owner = this.tileBindings.get(tile)
-                return owner !== undefined && owner !== virus.flag && !targets.includes(tile)
-            })
-            if (enemies.length > 0) targets.push(enemies[Math.floor(Math.random() * enemies.length)])
+            const others = tilesWithin(positions, from, this.lengths.spreadRing * 1.3)
+                .filter((tile) => this.tileBindings.get(tile) !== virus.flag && !targets.includes(tile))
+            if (others.length > 0) targets.push(others[Math.floor(Math.random() * others.length)])
         }
         this.infect(id, targets)
     }
@@ -1184,15 +1191,23 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
         const {tile, arc, point} = nearestTile(positions, target)
         const onLand = tile !== undefined && arc <= this.lengths.seaReach
+        const waves = !onLand && arc < this.lengths.waveReach
+            ? fakeWave(positions, point, this.lengths, (id) => this.tileBindings.has(id) ? this.shields.get(id) ?? 0 : 0)
+            : []
+        const hits = onLand
+            ? tilesWithin(positions, tile, this.lengths.bombRadius).map((id) => ({tile: id, afterMs: 0, struck: 1}))
+            : waves
 
         const cleared: number[] = []
         const struck: {tile: number, shields: number}[] = []
-        for (const id of onLand ? tilesWithin(positions, tile, this.lengths.bombRadius) : []) {
+        for (const hit of hits) {
+            const id = hit.tile
             this.mines.delete(id)
             this.traps.delete(id)
             const owner = this.tileBindings.get(id)
             if (owner === undefined) continue
-            const left = this.strike(id)
+            let left: number | undefined
+            for (let strikes = 0; strikes < hit.struck; strikes++) left = this.strike(id) ?? left
             if (left !== undefined) {
                 struck.push({tile: id, shields: left})
                 continue
@@ -1211,6 +1226,11 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             cleared,
             struck,
             version: this.write(),
+            ...(waves.length > 0 && {wave: {
+                reach: this.lengths.waveReach,
+                depth: WAVE_DEPTH,
+                tiles: waves.map(({tile: id, afterMs}) => ({tile: id, afterMs})),
+            }}),
         }
         this.flushUpdates()
         this.bombCallbacks.forEach((callback) => callback(drop))
@@ -1366,4 +1386,43 @@ function rewardOfKind({bombRadius}: Lengths, kind: BonusReward["kind"], amount =
         case "trap":
             return {kind, traps: amount}
     }
+}
+
+// The fake has no lattice: along each bearing from the point, the nearest tile is the coast, and the tiles behind it flood.
+function fakeWave(
+    positions: Float32Array, point: GlobePoint, {spreadRing: spacing, waveReach: reach}: Lengths, shieldsOn: (tile: number) => number,
+): {tile: number, afterMs: number, struck: number}[] {
+    const bearings = 72
+    const {x, y, z} = point
+    const across = Math.hypot(z, x) || 1
+    const east = [-z / across, 0, x / across]
+    const north = [y * east[2], z * east[0] - x * east[2], -y * east[0]]
+    const coast = new Array<number>(bearings).fill(Infinity)
+    const near: {tile: number, arc: number, bearing: number}[] = []
+    for (let i = 0; i < positions.length / 3; i++) {
+        const px = positions[i * 3], py = positions[i * 3 + 1], pz = positions[i * 3 + 2]
+        const length = Math.hypot(px, py, pz) || 1
+        const arc = Math.acos(Math.min((px * x + py * y + pz * z) / length, 1))
+        if (arc >= reach) continue
+        const toEast = px * east[0] + pz * east[2], toNorth = px * north[0] + py * north[1] + pz * north[2]
+        const bearing = Math.floor((Math.atan2(toNorth, toEast) / (2 * Math.PI) + 0.5) * bearings) % bearings
+        coast[bearing] = Math.min(coast[bearing], arc)
+        near.push({tile: i + 1, arc, bearing})
+    }
+
+    const hits = near.flatMap(({tile, arc, bearing}) => {
+        const shore = coast[bearing]
+        const power = Math.ceil(WAVE_DEPTH * (1 - shore / reach))
+        const inland = Math.round((arc - shore) / spacing)
+        if (inland >= power) return []
+        const afterMs = (shore / spacing / WAVE_SPEED + inland * 0.22) * 1000
+        return [{tile, afterMs, struck: Math.min(shieldsOn(tile), power - inland)}]
+    }).sort((a, b) => a.afterMs - b.afterMs)
+
+    let work = 0
+    return hits.filter((hit) => {
+        if (work >= WAVE_CAP) return false
+        work += Math.max(hit.struck, 1)
+        return true
+    })
 }

@@ -61,14 +61,17 @@ func aim(g viruses.Gate, t *testing.T, tile uint32, country string) error {
 	return g.Aim(t.Context(), clicks.Payer{Account: alice}, tile, country) //nolint:wrapcheck // the test reads the gate's own error.
 }
 
-func TestAVirusGoesOnAnEnemyTileWithNoShield(t *testing.T) {
-	require.NoError(t, aim(gateWith(flags{}, reach{}, refusals{}), t, 8, "fr"))
-}
-
-func TestAVirusGoesOnNoTileOfItsFlagNoBlankTileAndNoShieldedTile(t *testing.T) {
+func TestAVirusGoesOnAnEnemyOrBlankTileWithNoShield(t *testing.T) {
 	g := gateWith(flags{}, reach{}, refusals{})
 
-	for _, tile := range []uint32{7, 9, 10} {
+	require.NoError(t, aim(g, t, 8, "fr"))
+	require.NoError(t, aim(g, t, 10, "fr"))
+}
+
+func TestAVirusGoesOnNoTileOfItsFlagAndNoShieldedTile(t *testing.T) {
+	g := gateWith(flags{}, reach{}, refusals{})
+
+	for _, tile := range []uint32{7, 9} {
 		require.ErrorIs(t, aim(g, t, tile, "fr"), clicks.ErrNotInfectable, "tile %d", tile)
 	}
 }

@@ -61,3 +61,9 @@
 /auth/callback
   Cache-Control: no-store
   Referrer-Policy: no-referrer
+
+# A marketing mail's Unsubscribe link: its address holds an account's key (docs/routes.md).
+/emails
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex

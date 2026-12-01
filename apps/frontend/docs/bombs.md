@@ -31,8 +31,8 @@ two-tap variant for phones. While armed, a click claims no tile, and the
 
 **The client sends where it aimed, not a tile.** The sea has no tiles, and whether
 an aim is land is decided by the server: past one tile spacing from the nearest
-tile it is the sea, the bomb is spent, and everyone sees a splash (`BombDrop.tile`
-undefined, nothing cleared). The aiming ring follows the sphere under the cursor
+tile it is the sea. There the bomb raises a wave (below), or splashes: the bomb is
+spent and everyone sees a splash (`BombDrop.tile` undefined, nothing cleared). The aiming ring follows the sphere under the cursor
 (a ray against the unit sphere), not the tile picker, which finds nothing over water
 and made a ring that followed it blink.
 
@@ -73,3 +73,32 @@ and the colours stay. A blast off screen gets a red edge pointer with a drawn bu
 (`blastMark.ts`) — the same component as the bonus box's, which carries a drawn
 question mark (`questionMark.ts`). Neither is a character: a glyph is a
 different picture on every platform.
+
+## A bomb at sea raises a wave
+
+The backend's rule is in its [bomb doc](../../backend/docs/bomb.md#a-bomb-at-sea-raises-a-wave): the water fills the sea
+within its reach and floods the coasts it touches, shields its dams, 2 bombs' work at most. The page draws it; it decides
+nothing.
+
+- **The aim.** Over the sea the ring is the wave's: `GetChargeRules.wave_reach`, cyan, with a faint circle between each two
+  of its `wave_depth` bands (`blasts.setAim` with `bands`, the ring shader's `bands`). Over land, or while `waves_off`, it
+  is the bomb's red ring. Sea or land is the server's call made again on the page (`aimedAtSea` in `domain/blast.ts`): the
+  aim's cell and 24 points around it, half a spacing and one spacing away, give the tiles near it, and a tile within one
+  spacing makes it land. The exact tiles while aiming come later.
+- **The water.** `BombDrop.wave` holds the reach, the depth and every tile the water reached with `afterMs`. A wave rides
+  its bomb's blast slot (`waveReaches`, beside `blasts`): after the fall, a crest of foam runs over the sea at
+  `WAVE_SPEED` (9) tile spacings a second out to the reach, the water behind it lighter for a moment (`seaWave.glsl`).
+  It is drawn on the sea alone, in the territory layer's coast bands and on the earth's open sea, so the land hides it.
+  Under `prefers-reduced-motion` no crest runs: the sea in the reach lights at once and fades.
+- **Each tile at its own arrival.** `landingsOf` splits the clear by `afterMs`: each part waits for `IMPACT_DELAY` plus
+  its time, where a bomb on land waits `IMPACT_DELAY` alone. A tile update that comes first still wins its tile.
+- **Dams.** A tile whose shields the water struck loses them at its arrival, as a click's strike shows (`playHit`), with a
+  clang.
+- **Sound.** The fall's whistle, then a low rumble and the wash (`wave`), and a clang where the water strikes shields
+  (`clang`), both under the bomb's switch.
+- **News and chat.** "France's bomb raised a tsunami on Spain and Morocco": the news line names the grounds of the tiles
+  the water reached (`groundsHit`, most tiles first), the chat's line the grounds its announcement keeps
+  (`BombLanded.grounds`), the first three of each.
+- **Off screen**, the pointer to the newest wave carries a drawn wave (`waveMark.ts`) on the bomb's red.
+- **The fake** raises a wave too, guessed with no lattice: along each bearing from the point the nearest tile is the coast,
+  and the tiles behind it flood as deep as the water's power there.

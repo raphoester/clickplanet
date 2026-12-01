@@ -63,6 +63,8 @@ export type Renewal = {id: string, plan: Plan, target: CheckoutTarget, state: Re
 // A flag a person looks at again is paid for once approved.
 export function payable(submission: Submission): boolean {
     if (submission.state === "waiting" && submission.appealed) return false
+    // Its flag could never open: the server refuses the checkout.
+    if (submission.nameTaken) return false
     return (submission.state === "waiting" || submission.state === "approved") && !submission.paid
 }
 

@@ -2,6 +2,8 @@ import {useId, useState} from "react"
 import {Provider} from "../../backends/account.ts"
 import {ClipsNameBackend} from "../../backends/clips.ts"
 import ClipsSwitch from "../clips/ClipsSwitch.tsx"
+import {MarketingEmailsBackend} from "../../backends/emails.ts"
+import EmailsSwitch from "./EmailsSwitch.tsx"
 import {CheckIcon} from "../components/icons.tsx"
 import {AccountState, AccountStore} from "./accountStore.ts"
 import {messageOf, providerName} from "./authMessages.ts"
@@ -15,6 +17,7 @@ export type ProfileAccountProps = {
     state: Ready
     store: AccountStore
     clips: ClipsNameBackend
+    emails: MarketingEmailsBackend
     onDelete: () => void
 }
 
@@ -24,7 +27,7 @@ const chipName = (provider: Provider) => provider === "email" ? t("account.email
 // The account beside a signed-in player's own card: the same settings as the phone's Account tab, made short.
 // The providers are chips, a link is a dashed chip, the email form opens on its chip, and leaving is a row of
 // small buttons at the foot.
-export default function ProfileAccount({state, store, clips, onDelete}: ProfileAccountProps) {
+export default function ProfileAccount({state, store, clips, emails, onDelete}: ProfileAccountProps) {
     const [linkingEmail, setLinkingEmail] = useState(false)
     const titleId = useId()
     const providersId = useId()
@@ -67,6 +70,7 @@ export default function ProfileAccount({state, store, clips, onDelete}: ProfileA
         </div>
 
         {state.username !== undefined && <ClipsSwitch key={state.accountId} clips={clips}/>}
+        {state.me.hasEmail === true && <EmailsSwitch key={state.accountId} emails={emails}/>}
 
         {state.failure && <p className="account-failure" role="alert">{messageOf(state.failure)}</p>}
 

@@ -12,8 +12,12 @@ import (
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/get_season_totals_handler/season_totals_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/season"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/season/inmemory_season_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/totals/postgres_totals_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg/cppgtest"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -47,9 +51,27 @@ func calendar(t *testing.T) *inmemory_season_store.Store {
 	return store
 }
 
-func TestAnEndedSeasonsTotalsArePlanetsLedgerOverItsWindowAskedOnce(t *testing.T) {
+func database(t *testing.T) cppg.Conn {
+	t.Helper()
+	return cppgtest.StartServer(t).OpenSchema(t, "gamemaster", migrations.FS)
+}
+
+func TestASealedSeasonsTotalsAreTheOnesKeptAndPlanetIsNotAsked(t *testing.T) {
+	db, planet := database(t), &countingPlanet{}
+	kept := &planetv1.LedgerTotals{Takes: 2061565, Strikes: 884640, Accounts: 737, Mines: 3}
+	require.NoError(t, postgres_totals_store.New(db).Keep(t.Context(), 0, kept))
+	query := season_totals_query.NewPostgresQuery(db, calendar(t), planet, cptime.NewFixedClock(seasonOneStarts))
+
+	read, err := query.Totals(t.Context(), 0)
+	require.NoError(t, err)
+
+	assert.True(t, proto.Equal(kept, read), "%v", read)
+	assert.Empty(t, planet.asked, "its rows may have left planet's ledger")
+}
+
+func TestAnEndedSeasonNotKeptIsPlanetsLedgerOverItsWindowAskedOnce(t *testing.T) {
 	planet := &countingPlanet{}
-	query := season_totals_query.New(calendar(t), planet, cptime.NewFixedClock(seasonOneStarts))
+	query := season_totals_query.NewPostgresQuery(database(t), calendar(t), planet, cptime.NewFixedClock(seasonOneStarts))
 
 	first, err := query.Totals(t.Context(), 0)
 	require.NoError(t, err)
@@ -65,7 +87,7 @@ func TestAnEndedSeasonsTotalsArePlanetsLedgerOverItsWindowAskedOnce(t *testing.T
 
 func TestASeasonThatHasNotEndedHasNoTotals(t *testing.T) {
 	planet := &countingPlanet{}
-	query := season_totals_query.New(calendar(t), planet, cptime.NewFixedClock(seasonOneStarts))
+	query := season_totals_query.NewPostgresQuery(database(t), calendar(t), planet, cptime.NewFixedClock(seasonOneStarts))
 
 	_, err := query.Totals(t.Context(), 1)
 	require.ErrorIs(t, err, season.ErrNotEnded)

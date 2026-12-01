@@ -203,6 +203,8 @@ promo:
     dbName: postgres
     sslMode: disable
     schema: promo
+  redis:
+    address: redis:6379
 
 # No key: the posts are refused, nothing goes to TikTok or YouTube from a local stack, and no snapshot is taken.
 publishing:

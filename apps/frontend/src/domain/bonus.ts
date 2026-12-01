@@ -148,7 +148,7 @@ export function sameSwitches(a: Switches, b: Switches): boolean {
 }
 
 export type BonusNotice =
-    "shieldFull" | "shieldCapital" | "shieldTaken" | "shieldNotYours" | "nothingEnclosed" | "virusNoEnemy" | "mineTaken" | "mineNotYours"
+    "shieldFull" | "shieldCapital" | "shieldTaken" | "shieldNotYours" | "nothingEnclosed" | "virusRefused" | "mineTaken" | "mineNotYours"
     | "rallyOn" | "trapTaken" | "trapNotYours"
 
 export type BonusNoticeEvent = {
@@ -160,7 +160,7 @@ export function slotOf(notice: BonusNotice): ChargeKind {
     switch (notice) {
         case "nothingEnclosed":
             return "encloseClicks"
-        case "virusNoEnemy":
+        case "virusRefused":
             return "virus"
         case "mineTaken":
         case "mineNotYours":
@@ -224,4 +224,9 @@ export type BonusRules = {
     // How many traps a hand holds, and the clicks a trap takes from the bank of the player whose take sprang it.
     traps: number
     trapClicks: number
+    // A bomb at sea splashes and raises no wave.
+    wavesOff: boolean
+    // How far a wave's water fills the sea from the point, in radians, and the tiles inland it goes near the point.
+    waveReach: number
+    waveDepth: number
 }

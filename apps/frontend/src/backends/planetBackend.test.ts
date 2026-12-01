@@ -28,6 +28,8 @@ import {
     FrozenRefusal,
     BombDropped,
     BonusKind,
+    Wave,
+    WaveTile,
     ChargeGained,
     ChargesGranted,
     ChargesHeld,
@@ -1108,7 +1110,7 @@ describe("cutOffOf", () => {
 })
 
 describe("bombOf", () => {
-    const dropped = (fields: Partial<{tileId: number, clearedTileIds: number[], struck: TileShields[]}> = {}) => new PlanetEvent({
+    const dropped = (fields: Partial<{tileId: number, clearedTileIds: number[], struck: TileShields[], wave: Wave}> = {}) => new PlanetEvent({
         event: {
             case: "bombDropped",
             value: new BombDropped({
@@ -1141,6 +1143,15 @@ describe("bombOf", () => {
 
         expect(splash?.tile).toBeUndefined()
         expect(splash?.cleared).toEqual([])
+    })
+
+    it("reads a wave with every tile its water reached, first reached first", () => {
+        const wave = bombOf(dropped({tileId: 0, clearedTileIds: [8, 6], wave: new Wave({
+            reach: 0.064, depth: 4, tiles: [new WaveTile({tileId: 8, afterMs: 120}), new WaveTile({tileId: 6, afterMs: 340})],
+        })}))
+
+        expect(wave?.wave).toEqual({reach: 0.064, depth: 4, tiles: [{tile: 8, afterMs: 120}, {tile: 6, afterMs: 340}]})
+        expect(bombOf(dropped())).not.toHaveProperty("wave")
     })
 
     it("drops everything that is not a blast, and a tile update is not one", () => {
@@ -1717,7 +1728,7 @@ describe("the rules", () => {
             reach: true, knockOut: true, capitalShieldsFixed: false, bombsOff: true, spreadUnlimited: true,
             virusInfections: 32, refills: 1, bombs: 2, viruses: 3,
             mines: 3, mineRings: 2, rallies: 3, rallyRadius: 0.072, rallyLastsMs: 180_000, rallyCost: 0.5,
-            traps: 3, trapClicks: 10,
+            traps: 3, trapClicks: 10, wavesOff: true, waveReach: 0.064, waveDepth: 4,
         }))
         const getGrantRules = vi.fn().mockResolvedValue(new GetGrantRulesResponse({signInRefill: true}))
         const backend = new PlanetBackend(clientWith({getChargeRules}), 1_000, new NoSession(), bonusesWith({getGrantRules}))
@@ -1730,7 +1741,7 @@ describe("the rules", () => {
             reach: true, knockOut: true, capitalShieldsFixed: false, bombsOff: true, spreadUnlimited: true,
             enclosuresOff: false, spreadOff: false, ralliesOff: false, virusInfections: 32, refills: 1, bombs: 2, viruses: 3, gatesOn: false, openKinds: [],
             mines: 3, mineRings: 2, rallies: 3, rallyRadius: 0.072, rallyLastsMs: 180_000, rallyCost: 0.5,
-            traps: 3, trapClicks: 10,
+            traps: 3, trapClicks: 10, wavesOff: true, waveReach: 0.064, waveDepth: 4,
         }))
         backend.close()
     })

@@ -116,6 +116,8 @@ import {
     SaveRuleSetResponse,
     SwitchBoardRequest,
     SwitchBoardResponse,
+    ArchiveLedgerRequest,
+    ArchiveLedgerResponse,
     TopPlayersRequest,
     TopPlayersResponse,
 } from "./gen/grpc/planet/v1/admin_pb.ts"
@@ -754,6 +756,11 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     // No page switches the world's board: the operator does it through Claude (docs/boards.md, the runbook).
     switchBoard(request: PartialMessage<SwitchBoardRequest>): Promise<SwitchBoardResponse> {
         return this.answer("switchBoard", request, new SwitchBoardResponse({from: "earth-1", to: request.board ?? ""}))
+    }
+
+    // No page archives the ledger: the operator does it through Claude (backend docs/ledger-archive.md).
+    archiveLedger(request: PartialMessage<ArchiveLedgerRequest>): Promise<ArchiveLedgerResponse> {
+        return this.answer("archiveLedger", request, new ArchiveLedgerResponse())
     }
 
     getRoster(request: PartialMessage<GetRosterRequest>): Promise<GetRosterResponse> {

@@ -196,6 +196,11 @@ export class FakeFlagsBackend implements FlagLister, FlagStream {
         return "renamed"
     }
 
+    // Another flag has the name, whatever its case: one the game ships with, or one sold and not removed.
+    public taken(name: string): boolean {
+        return this.nameRefusalOf(name, undefined) === "taken"
+    }
+
     private nameRefusalOf(name: string, renamed: string | undefined): NameRefusal | undefined {
         if (name === "") return "empty"
         if ([...name].length > MAX_NAME) return "too long"

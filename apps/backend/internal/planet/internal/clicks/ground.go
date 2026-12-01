@@ -18,12 +18,19 @@ type Ground struct {
 	bridges   *Bridges
 	capitals  *Capitals
 	provinces *Provinces
+	shore     Shore
 	spacing   float64
+}
+
+// Shore is the sea of a board, which holds no tile: near is the tile nearest the point.
+type Shore interface {
+	Coast(point Vec3, near uint32, reach float64) []Landfall
 }
 
 // NewGround refuses files of another size than the geography's: they are another board's. The spacing is measured once.
 func NewGround(
 	name BoardName, geography *Geography, borders *Borders, bridges *Bridges, capitals *Capitals, provinces *Provinces,
+	shore Shore,
 ) (*Ground, error) {
 	tiles := geography.Stats().Tiles
 	if borders.Tiles() != tiles {
@@ -37,7 +44,7 @@ func NewGround(
 	}
 	return &Ground{
 		name: name, geography: geography, borders: borders, bridges: bridges, capitals: capitals, provinces: provinces,
-		spacing: geography.Spacing(),
+		shore: shore, spacing: geography.Spacing(),
 	}, nil
 }
 
@@ -47,6 +54,7 @@ func (g *Ground) Borders() *Borders     { return g.borders }
 func (g *Ground) Bridges() *Bridges     { return g.bridges }
 func (g *Ground) Capitals() *Capitals   { return g.capitals }
 func (g *Ground) Provinces() *Provinces { return g.provinces }
+func (g *Ground) Shore() Shore          { return g.shore }
 func (g *Ground) Tiles() uint32         { return g.geography.Stats().Tiles }
 func (g *Ground) Spacing() float64      { return g.spacing }
 
@@ -110,6 +118,11 @@ func (p *Played) Within(centre Vec3, radius float64) []uint32 {
 }
 
 func (p *Played) Nearest(point Vec3) (uint32, float64) { return p.in().geography.Nearest(point) }
+
+// Coast is every tile next to the sea joined to the point within reach of it, with its arc from the point.
+func (p *Played) Coast(point Vec3, near uint32, reach float64) []Landfall {
+	return p.in().shore.Coast(point, near, reach)
+}
 
 // CountryOf is the country whose ground the tile is.
 func (p *Played) CountryOf(tile uint32) string { return p.in().borders.CountryOf(tile) }

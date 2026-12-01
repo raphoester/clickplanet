@@ -77,6 +77,9 @@ zero or a `false` of its own; nothing falls back to a default in Go or in SQL. I
   [Bomb](bomb.md)
 - `charges.bomb.off` — no bomb: a bomb held is not dropped, and a grant keeps none; the bombs held are kept (off). See
   [Bomb](bomb.md)
+- `charges.bomb.tsunami.rings`, `.depth`, `.bombs`, `.off` — a bomb at sea's wave: its reach in tile spacings (16), how
+  far inland its water goes near the point (4), the most work it does in bombs at `bomb.rings` (2, so 116 at 4 rings),
+  and no wave, a splash (on in `default` until the page draws the wave). See [Bomb](bomb.md#a-bomb-at-sea-raises-a-wave)
 - `charges.enclose.maxTiles`, `.held` — the biggest shape and the stack (25, 3). See [Enclose](enclose.md)
 - `charges.enclose.unlimited` — a click with enclose on needs no charge and spends none (off). See
   [Unlimited enclosures](enclose.md#unlimited-enclosures-chargesencloseunlimited)

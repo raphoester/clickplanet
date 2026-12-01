@@ -89,6 +89,10 @@ There is no struct-tag validation and therefore no validator dependency — a ho
   hours](recent-map-history.md))
 - `ledgerStorage.flushInterval` — how often new takes are written to postgres (1s, and on shutdown)
 - `ledgerStorage.maxTakes` — the most takes kept (4M, ~100 MiB); past it the oldest go before the retention
+- `ledgerArchive.enabled`, `.bucket.*` — the files of the ledger's rows before a map reset, under
+  `planet/ledger-archive/`: off, `ArchiveLedger` answers FailedPrecondition and no row leaves postgres. On, the same five
+  bucket keys as `support.attachments.bucket` (production names the same bucket and key), any of them empty refusing the
+  boot. See [The ledger's archive](ledger-archive.md)
 - `tilesStorage.subscriberBuffer` — per-subscriber channel capacity, which is now per connected client rather than per fanout; a subscriber that falls that far behind is closed, never blocked on or skipped
 - **Every game rule is the rule set's, kept in postgres** (`planet.rule_sets`), not a key here: the refill, the bank
   and the scope multipliers, the toll and the charges. See [Rules](rules.md). The boxes and the welcome box are the boxes'
@@ -204,7 +208,8 @@ There is no struct-tag validation and therefore no validator dependency — a ho
 - `clips.videos.bucket.*` — the same five keys as `support.attachments.bucket`; production names the same bucket and key. Any of them empty with videos on refuses the boot
 - `clips.judge.anthropic.apiKey` — the name judge's key to Anthropic's API, `env://ANTHROPIC_API_KEY` in production, the chat judge's own; empty sends nothing, no cast names anyone, and the module does not hear the names set (`PlayerNamed`). `clips.judge.anthropic.baseURL` is a test's fake. See [The names a post may show](clip-name-verdicts.md)
 - `clips.judge.model` — the name judge's model (`claude-haiku-5-5`)
-- `promo.database.*` — the teasers' backgrounds and each rule set's cards, same shape as `database`, schema `promo`; required. `promo.database.password` belongs in the environment. See [Promo](promo.md)
+- `promo.database.*` — the teasers' backgrounds and each rule set's cards, and the marketing emails' opt-outs, keys and departures, same shape as `database`, schema `promo`; required. `promo.database.password` belongs in the environment. See [Promo](promo.md)
+- `promo.redis.*` — player's facts of an account's departure (`PlayerLeaving`, `PlayerReturned`, `PlayerForgotten`), same shape as `redis`; required, and production names the planet's Redis
 - `promo.backgrounds.enabled` — off, every background call of `promo.v1.AdminService` is refused and the bucket block is not read, so no card is saved and no battle is teased
 - `promo.backgrounds.maxBytes` — the most bytes of one background (2097152, 2 MiB)
 - `promo.backgrounds.uploadTTL` — how long an upload link is good for (10m). More than 7 days refuses the boot

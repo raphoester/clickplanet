@@ -741,8 +741,8 @@ func (*BombRefusal) Descriptor() ([]byte, []int) {
 	return file_planet_v1_planet_proto_rawDescGZIP(), []int{10}
 }
 
-// The detail of the FailedPrecondition that UseVirus answers for a tile that is no enemy tile, or holds a shield: the
-// virus stays held.
+// The detail of the FailedPrecondition that UseVirus answers for a tile of the caller's flag, or that holds a shield:
+// the virus stays held.
 type VirusRefusal struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -2597,7 +2597,8 @@ type VirusSpread struct {
 	VirusId string                 `protobuf:"bytes,1,opt,name=virus_id,json=virusId,proto3" json:"virus_id,omitempty"`
 	// The flag the virus takes tiles for.
 	CountryId string `protobuf:"bytes,2,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
-	// The flag of the tile it was used on. It spreads into every enemy flag's land, not only this one's.
+	// The flag of the tile it was used on, empty for a blank tile. It spreads into blank tiles and every other flag's
+	// land, not only this one's.
 	VictimCountryId string `protobuf:"bytes,3,opt,name=victim_country_id,json=victimCountryId,proto3" json:"victim_country_id,omitempty"`
 	// Each is country_id's now, and infected.
 	TakenTileIds []uint32 `protobuf:"varint,4,rep,packed,name=taken_tile_ids,json=takenTileIds,proto3" json:"taken_tile_ids,omitempty"`
@@ -4011,7 +4012,14 @@ type GetChargeRulesResponse struct {
 	// How many traps a hand holds at most.
 	Traps uint32 `protobuf:"varint,31,opt,name=traps,proto3" json:"traps,omitempty"`
 	// How many clicks a trap takes from the bank of the player whose take sprang it.
-	TrapClicks    uint32 `protobuf:"varint,32,opt,name=trap_clicks,json=trapClicks,proto3" json:"trap_clicks,omitempty"`
+	TrapClicks uint32 `protobuf:"varint,32,opt,name=trap_clicks,json=trapClicks,proto3" json:"trap_clicks,omitempty"`
+	// A bomb at sea splashes: it raises no wave.
+	WavesOff bool `protobuf:"varint,33,opt,name=waves_off,json=wavesOff,proto3" json:"waves_off,omitempty"`
+	// How far a wave's water fills the sea from the point, in radians of arc on the unit globe: the page draws the aim at
+	// it over the sea.
+	WaveReach float64 `protobuf:"fixed64,34,opt,name=wave_reach,json=waveReach,proto3" json:"wave_reach,omitempty"`
+	// The tiles a wave's water goes inland in the first quarter of its reach; one less each quarter after.
+	WaveDepth     uint32 `protobuf:"varint,35,opt,name=wave_depth,json=waveDepth,proto3" json:"wave_depth,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4245,6 +4253,27 @@ func (x *GetChargeRulesResponse) GetTraps() uint32 {
 func (x *GetChargeRulesResponse) GetTrapClicks() uint32 {
 	if x != nil {
 		return x.TrapClicks
+	}
+	return 0
+}
+
+func (x *GetChargeRulesResponse) GetWavesOff() bool {
+	if x != nil {
+		return x.WavesOff
+	}
+	return false
+}
+
+func (x *GetChargeRulesResponse) GetWaveReach() float64 {
+	if x != nil {
+		return x.WaveReach
+	}
+	return 0
+}
+
+func (x *GetChargeRulesResponse) GetWaveDepth() uint32 {
+	if x != nil {
+		return x.WaveDepth
 	}
 	return 0
 }
@@ -4553,8 +4582,10 @@ type BombDropped struct {
 	ClearedTileIds []uint32               `protobuf:"varint,4,rep,packed,name=cleared_tile_ids,json=clearedTileIds,proto3" json:"cleared_tile_ids,omitempty"`
 	Point          *GlobePoint            `protobuf:"bytes,5,opt,name=point,proto3" json:"point,omitempty"`
 	Version        *MapVersion            `protobuf:"bytes,7,opt,name=version,proto3" json:"version,omitempty"`
-	// Each lost one shield and kept its flag: with the shields it kept.
-	Struck        []*TileShields `protobuf:"bytes,8,rep,name=struck,proto3" json:"struck,omitempty"`
+	// Each kept its flag and lost one shield, or, to a wave, as many as its water struck: with the shields it kept.
+	Struck []*TileShields `protobuf:"bytes,8,rep,name=struck,proto3" json:"struck,omitempty"`
+	// A bomb at sea that reached a coast: its water. Its cleared tiles and its struck come in the order it reached them.
+	Wave          *Wave `protobuf:"bytes,9,opt,name=wave,proto3" json:"wave,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4638,6 +4669,129 @@ func (x *BombDropped) GetStruck() []*TileShields {
 	return nil
 }
 
+func (x *BombDropped) GetWave() *Wave {
+	if x != nil {
+		return x.Wave
+	}
+	return nil
+}
+
+type Wave struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// In radians of arc on the unit globe, from the point.
+	Reach float64 `protobuf:"fixed64,1,opt,name=reach,proto3" json:"reach,omitempty"`
+	// The tiles the water goes inland in the first quarter of the reach; one less each quarter after.
+	Depth uint32 `protobuf:"varint,2,opt,name=depth,proto3" json:"depth,omitempty"`
+	// Every tile its water reached, a tile nobody held too, first reached first.
+	Tiles         []*WaveTile `protobuf:"bytes,3,rep,name=tiles,proto3" json:"tiles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Wave) Reset() {
+	*x = Wave{}
+	mi := &file_planet_v1_planet_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Wave) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Wave) ProtoMessage() {}
+
+func (x *Wave) ProtoReflect() protoreflect.Message {
+	mi := &file_planet_v1_planet_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Wave.ProtoReflect.Descriptor instead.
+func (*Wave) Descriptor() ([]byte, []int) {
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{73}
+}
+
+func (x *Wave) GetReach() float64 {
+	if x != nil {
+		return x.Reach
+	}
+	return 0
+}
+
+func (x *Wave) GetDepth() uint32 {
+	if x != nil {
+		return x.Depth
+	}
+	return 0
+}
+
+func (x *Wave) GetTiles() []*WaveTile {
+	if x != nil {
+		return x.Tiles
+	}
+	return nil
+}
+
+type WaveTile struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	TileId uint32                 `protobuf:"varint,1,opt,name=tile_id,json=tileId,proto3" json:"tile_id,omitempty"`
+	// How long after the impact the water reached it.
+	AfterMs       uint32 `protobuf:"varint,2,opt,name=after_ms,json=afterMs,proto3" json:"after_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WaveTile) Reset() {
+	*x = WaveTile{}
+	mi := &file_planet_v1_planet_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WaveTile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WaveTile) ProtoMessage() {}
+
+func (x *WaveTile) ProtoReflect() protoreflect.Message {
+	mi := &file_planet_v1_planet_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WaveTile.ProtoReflect.Descriptor instead.
+func (*WaveTile) Descriptor() ([]byte, []int) {
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{74}
+}
+
+func (x *WaveTile) GetTileId() uint32 {
+	if x != nil {
+		return x.TileId
+	}
+	return 0
+}
+
+func (x *WaveTile) GetAfterMs() uint32 {
+	if x != nil {
+		return x.AfterMs
+	}
+	return 0
+}
+
 // The one event of an enclosure on the stream: no tile_update is sent for the tiles it fills.
 type TilesEnclosed struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -4656,7 +4810,7 @@ type TilesEnclosed struct {
 
 func (x *TilesEnclosed) Reset() {
 	*x = TilesEnclosed{}
-	mi := &file_planet_v1_planet_proto_msgTypes[73]
+	mi := &file_planet_v1_planet_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4668,7 +4822,7 @@ func (x *TilesEnclosed) String() string {
 func (*TilesEnclosed) ProtoMessage() {}
 
 func (x *TilesEnclosed) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[73]
+	mi := &file_planet_v1_planet_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4681,7 +4835,7 @@ func (x *TilesEnclosed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TilesEnclosed.ProtoReflect.Descriptor instead.
 func (*TilesEnclosed) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{73}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *TilesEnclosed) GetCountryId() string {
@@ -4744,7 +4898,7 @@ type TilesSpread struct {
 
 func (x *TilesSpread) Reset() {
 	*x = TilesSpread{}
-	mi := &file_planet_v1_planet_proto_msgTypes[74]
+	mi := &file_planet_v1_planet_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4756,7 +4910,7 @@ func (x *TilesSpread) String() string {
 func (*TilesSpread) ProtoMessage() {}
 
 func (x *TilesSpread) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[74]
+	mi := &file_planet_v1_planet_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4769,7 +4923,7 @@ func (x *TilesSpread) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TilesSpread.ProtoReflect.Descriptor instead.
 func (*TilesSpread) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{74}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *TilesSpread) GetCountryId() string {
@@ -4803,7 +4957,7 @@ type UseVirusRequest struct {
 
 func (x *UseVirusRequest) Reset() {
 	*x = UseVirusRequest{}
-	mi := &file_planet_v1_planet_proto_msgTypes[75]
+	mi := &file_planet_v1_planet_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4815,7 +4969,7 @@ func (x *UseVirusRequest) String() string {
 func (*UseVirusRequest) ProtoMessage() {}
 
 func (x *UseVirusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[75]
+	mi := &file_planet_v1_planet_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4828,7 +4982,7 @@ func (x *UseVirusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UseVirusRequest.ProtoReflect.Descriptor instead.
 func (*UseVirusRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{75}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *UseVirusRequest) GetTileId() uint32 {
@@ -4853,7 +5007,7 @@ type UseVirusResponse struct {
 
 func (x *UseVirusResponse) Reset() {
 	*x = UseVirusResponse{}
-	mi := &file_planet_v1_planet_proto_msgTypes[76]
+	mi := &file_planet_v1_planet_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4865,7 +5019,7 @@ func (x *UseVirusResponse) String() string {
 func (*UseVirusResponse) ProtoMessage() {}
 
 func (x *UseVirusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[76]
+	mi := &file_planet_v1_planet_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4878,7 +5032,7 @@ func (x *UseVirusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UseVirusResponse.ProtoReflect.Descriptor instead.
 func (*UseVirusResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{76}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{78}
 }
 
 type LayMineRequest struct {
@@ -4891,7 +5045,7 @@ type LayMineRequest struct {
 
 func (x *LayMineRequest) Reset() {
 	*x = LayMineRequest{}
-	mi := &file_planet_v1_planet_proto_msgTypes[77]
+	mi := &file_planet_v1_planet_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4903,7 +5057,7 @@ func (x *LayMineRequest) String() string {
 func (*LayMineRequest) ProtoMessage() {}
 
 func (x *LayMineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[77]
+	mi := &file_planet_v1_planet_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4916,7 +5070,7 @@ func (x *LayMineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LayMineRequest.ProtoReflect.Descriptor instead.
 func (*LayMineRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{77}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *LayMineRequest) GetTileId() uint32 {
@@ -4941,7 +5095,7 @@ type LayMineResponse struct {
 
 func (x *LayMineResponse) Reset() {
 	*x = LayMineResponse{}
-	mi := &file_planet_v1_planet_proto_msgTypes[78]
+	mi := &file_planet_v1_planet_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4953,7 +5107,7 @@ func (x *LayMineResponse) String() string {
 func (*LayMineResponse) ProtoMessage() {}
 
 func (x *LayMineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[78]
+	mi := &file_planet_v1_planet_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4966,7 +5120,7 @@ func (x *LayMineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LayMineResponse.ProtoReflect.Descriptor instead.
 func (*LayMineResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{78}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{80}
 }
 
 type GetMinesRequest struct {
@@ -4977,7 +5131,7 @@ type GetMinesRequest struct {
 
 func (x *GetMinesRequest) Reset() {
 	*x = GetMinesRequest{}
-	mi := &file_planet_v1_planet_proto_msgTypes[79]
+	mi := &file_planet_v1_planet_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4989,7 +5143,7 @@ func (x *GetMinesRequest) String() string {
 func (*GetMinesRequest) ProtoMessage() {}
 
 func (x *GetMinesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[79]
+	mi := &file_planet_v1_planet_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5002,7 +5156,7 @@ func (x *GetMinesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMinesRequest.ProtoReflect.Descriptor instead.
 func (*GetMinesRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{79}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{81}
 }
 
 type GetMinesResponse struct {
@@ -5018,7 +5172,7 @@ type GetMinesResponse struct {
 
 func (x *GetMinesResponse) Reset() {
 	*x = GetMinesResponse{}
-	mi := &file_planet_v1_planet_proto_msgTypes[80]
+	mi := &file_planet_v1_planet_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5030,7 +5184,7 @@ func (x *GetMinesResponse) String() string {
 func (*GetMinesResponse) ProtoMessage() {}
 
 func (x *GetMinesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[80]
+	mi := &file_planet_v1_planet_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5043,7 +5197,7 @@ func (x *GetMinesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMinesResponse.ProtoReflect.Descriptor instead.
 func (*GetMinesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{80}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *GetMinesResponse) GetCountryId() string {
@@ -5077,7 +5231,7 @@ type LayTrapRequest struct {
 
 func (x *LayTrapRequest) Reset() {
 	*x = LayTrapRequest{}
-	mi := &file_planet_v1_planet_proto_msgTypes[81]
+	mi := &file_planet_v1_planet_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5089,7 +5243,7 @@ func (x *LayTrapRequest) String() string {
 func (*LayTrapRequest) ProtoMessage() {}
 
 func (x *LayTrapRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[81]
+	mi := &file_planet_v1_planet_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5102,7 +5256,7 @@ func (x *LayTrapRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LayTrapRequest.ProtoReflect.Descriptor instead.
 func (*LayTrapRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{81}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *LayTrapRequest) GetTileId() uint32 {
@@ -5127,7 +5281,7 @@ type LayTrapResponse struct {
 
 func (x *LayTrapResponse) Reset() {
 	*x = LayTrapResponse{}
-	mi := &file_planet_v1_planet_proto_msgTypes[82]
+	mi := &file_planet_v1_planet_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5139,7 +5293,7 @@ func (x *LayTrapResponse) String() string {
 func (*LayTrapResponse) ProtoMessage() {}
 
 func (x *LayTrapResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[82]
+	mi := &file_planet_v1_planet_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5152,7 +5306,7 @@ func (x *LayTrapResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LayTrapResponse.ProtoReflect.Descriptor instead.
 func (*LayTrapResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{82}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{84}
 }
 
 type GetTrapsRequest struct {
@@ -5163,7 +5317,7 @@ type GetTrapsRequest struct {
 
 func (x *GetTrapsRequest) Reset() {
 	*x = GetTrapsRequest{}
-	mi := &file_planet_v1_planet_proto_msgTypes[83]
+	mi := &file_planet_v1_planet_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5175,7 +5329,7 @@ func (x *GetTrapsRequest) String() string {
 func (*GetTrapsRequest) ProtoMessage() {}
 
 func (x *GetTrapsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[83]
+	mi := &file_planet_v1_planet_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5188,7 +5342,7 @@ func (x *GetTrapsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrapsRequest.ProtoReflect.Descriptor instead.
 func (*GetTrapsRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{83}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{85}
 }
 
 type GetTrapsResponse struct {
@@ -5204,7 +5358,7 @@ type GetTrapsResponse struct {
 
 func (x *GetTrapsResponse) Reset() {
 	*x = GetTrapsResponse{}
-	mi := &file_planet_v1_planet_proto_msgTypes[84]
+	mi := &file_planet_v1_planet_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5216,7 +5370,7 @@ func (x *GetTrapsResponse) String() string {
 func (*GetTrapsResponse) ProtoMessage() {}
 
 func (x *GetTrapsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[84]
+	mi := &file_planet_v1_planet_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5229,7 +5383,7 @@ func (x *GetTrapsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrapsResponse.ProtoReflect.Descriptor instead.
 func (*GetTrapsResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{84}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *GetTrapsResponse) GetCountryId() string {
@@ -5264,7 +5418,7 @@ type CallRallyRequest struct {
 
 func (x *CallRallyRequest) Reset() {
 	*x = CallRallyRequest{}
-	mi := &file_planet_v1_planet_proto_msgTypes[85]
+	mi := &file_planet_v1_planet_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5276,7 +5430,7 @@ func (x *CallRallyRequest) String() string {
 func (*CallRallyRequest) ProtoMessage() {}
 
 func (x *CallRallyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[85]
+	mi := &file_planet_v1_planet_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5289,7 +5443,7 @@ func (x *CallRallyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallRallyRequest.ProtoReflect.Descriptor instead.
 func (*CallRallyRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{85}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *CallRallyRequest) GetPoint() *GlobePoint {
@@ -5315,7 +5469,7 @@ type CallRallyResponse struct {
 
 func (x *CallRallyResponse) Reset() {
 	*x = CallRallyResponse{}
-	mi := &file_planet_v1_planet_proto_msgTypes[86]
+	mi := &file_planet_v1_planet_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5327,7 +5481,7 @@ func (x *CallRallyResponse) String() string {
 func (*CallRallyResponse) ProtoMessage() {}
 
 func (x *CallRallyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[86]
+	mi := &file_planet_v1_planet_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5340,7 +5494,7 @@ func (x *CallRallyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallRallyResponse.ProtoReflect.Descriptor instead.
 func (*CallRallyResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{86}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *CallRallyResponse) GetRally() *Rally {
@@ -5358,7 +5512,7 @@ type GetRalliesRequest struct {
 
 func (x *GetRalliesRequest) Reset() {
 	*x = GetRalliesRequest{}
-	mi := &file_planet_v1_planet_proto_msgTypes[87]
+	mi := &file_planet_v1_planet_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5370,7 +5524,7 @@ func (x *GetRalliesRequest) String() string {
 func (*GetRalliesRequest) ProtoMessage() {}
 
 func (x *GetRalliesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[87]
+	mi := &file_planet_v1_planet_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5383,7 +5537,7 @@ func (x *GetRalliesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRalliesRequest.ProtoReflect.Descriptor instead.
 func (*GetRalliesRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{87}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{89}
 }
 
 type GetRalliesResponse struct {
@@ -5395,7 +5549,7 @@ type GetRalliesResponse struct {
 
 func (x *GetRalliesResponse) Reset() {
 	*x = GetRalliesResponse{}
-	mi := &file_planet_v1_planet_proto_msgTypes[88]
+	mi := &file_planet_v1_planet_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5407,7 +5561,7 @@ func (x *GetRalliesResponse) String() string {
 func (*GetRalliesResponse) ProtoMessage() {}
 
 func (x *GetRalliesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[88]
+	mi := &file_planet_v1_planet_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5420,7 +5574,7 @@ func (x *GetRalliesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRalliesResponse.ProtoReflect.Descriptor instead.
 func (*GetRalliesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{88}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *GetRalliesResponse) GetRallies() []*Rally {
@@ -5440,7 +5594,7 @@ type PlaceShieldRequest struct {
 
 func (x *PlaceShieldRequest) Reset() {
 	*x = PlaceShieldRequest{}
-	mi := &file_planet_v1_planet_proto_msgTypes[89]
+	mi := &file_planet_v1_planet_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5452,7 +5606,7 @@ func (x *PlaceShieldRequest) String() string {
 func (*PlaceShieldRequest) ProtoMessage() {}
 
 func (x *PlaceShieldRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[89]
+	mi := &file_planet_v1_planet_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5465,7 +5619,7 @@ func (x *PlaceShieldRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaceShieldRequest.ProtoReflect.Descriptor instead.
 func (*PlaceShieldRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{89}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *PlaceShieldRequest) GetTileId() uint32 {
@@ -5491,7 +5645,7 @@ type PlaceShieldResponse struct {
 
 func (x *PlaceShieldResponse) Reset() {
 	*x = PlaceShieldResponse{}
-	mi := &file_planet_v1_planet_proto_msgTypes[90]
+	mi := &file_planet_v1_planet_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5503,7 +5657,7 @@ func (x *PlaceShieldResponse) String() string {
 func (*PlaceShieldResponse) ProtoMessage() {}
 
 func (x *PlaceShieldResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[90]
+	mi := &file_planet_v1_planet_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5516,7 +5670,7 @@ func (x *PlaceShieldResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaceShieldResponse.ProtoReflect.Descriptor instead.
 func (*PlaceShieldResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{90}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *PlaceShieldResponse) GetCharges() *ChargesHeld {
@@ -5540,7 +5694,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_planet_v1_planet_proto_msgTypes[91]
+	mi := &file_planet_v1_planet_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5552,7 +5706,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[91]
+	mi := &file_planet_v1_planet_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5565,7 +5719,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{91}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *Heartbeat) GetVersion() *MapVersion {
@@ -5598,7 +5752,7 @@ type TileUpdate struct {
 
 func (x *TileUpdate) Reset() {
 	*x = TileUpdate{}
-	mi := &file_planet_v1_planet_proto_msgTypes[92]
+	mi := &file_planet_v1_planet_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5610,7 +5764,7 @@ func (x *TileUpdate) String() string {
 func (*TileUpdate) ProtoMessage() {}
 
 func (x *TileUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_planet_proto_msgTypes[92]
+	mi := &file_planet_v1_planet_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5623,7 +5777,7 @@ func (x *TileUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TileUpdate.ProtoReflect.Descriptor instead.
 func (*TileUpdate) Descriptor() ([]byte, []int) {
-	return file_planet_v1_planet_proto_rawDescGZIP(), []int{92}
+	return file_planet_v1_planet_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *TileUpdate) GetTileId() uint32 {
@@ -5945,7 +6099,7 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\x11GetChargesRequest\"F\n" +
 	"\x12GetChargesResponse\x120\n" +
 	"\acharges\x18\x01 \x01(\v2\x16.planet.v1.ChargesHeldR\acharges\"\x17\n" +
-	"\x15GetChargeRulesRequest\"\xae\b\n" +
+	"\x15GetChargeRulesRequest\"\x89\t\n" +
 	"\x16GetChargeRulesResponse\x12!\n" +
 	"\fblast_radius\x18\x01 \x01(\x01R\vblastRadius\x12.\n" +
 	"\x13enclosure_max_tiles\x18\x02 \x01(\rR\x11enclosureMaxTiles\x12#\n" +
@@ -5984,7 +6138,12 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"ralliesOff\x12\x14\n" +
 	"\x05traps\x18\x1f \x01(\rR\x05traps\x12\x1f\n" +
 	"\vtrap_clicks\x18  \x01(\rR\n" +
-	"trapClicksJ\x04\b\x05\x10\x06J\x04\b\t\x10\n" +
+	"trapClicks\x12\x1b\n" +
+	"\twaves_off\x18! \x01(\bR\bwavesOff\x12\x1d\n" +
+	"\n" +
+	"wave_reach\x18\" \x01(\x01R\twaveReach\x12\x1d\n" +
+	"\n" +
+	"wave_depth\x18# \x01(\rR\twaveDepthJ\x04\b\x05\x10\x06J\x04\b\t\x10\n" +
 	"J\x04\b\x0f\x10\x10R\thome_soilR\x0esign_in_refillR\fspread_rings\"<\n" +
 	"\bTollStep\x12\x14\n" +
 	"\x05share\x18\x01 \x01(\x01R\x05share\x12\x1a\n" +
@@ -6004,7 +6163,7 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\x06target\x18\x01 \x01(\v2\x15.planet.v1.GlobePointR\x06target\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x02 \x01(\tR\tcountryId\"\x12\n" +
-	"\x10DropBombResponse\"\xac\x02\n" +
+	"\x10DropBombResponse\"\xd1\x02\n" +
 	"\vBombDropped\x12\x17\n" +
 	"\atile_id\x18\x01 \x01(\rR\x06tileId\x12\x1d\n" +
 	"\n" +
@@ -6013,7 +6172,15 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\x10cleared_tile_ids\x18\x04 \x03(\rR\x0eclearedTileIds\x12+\n" +
 	"\x05point\x18\x05 \x01(\v2\x15.planet.v1.GlobePointR\x05point\x12/\n" +
 	"\aversion\x18\a \x01(\v2\x15.planet.v1.MapVersionR\aversion\x12.\n" +
-	"\x06struck\x18\b \x03(\v2\x16.planet.v1.TileShieldsR\x06struckJ\x04\b\x06\x10\aR\x0fstruck_tile_ids\"\xaa\x02\n" +
+	"\x06struck\x18\b \x03(\v2\x16.planet.v1.TileShieldsR\x06struck\x12#\n" +
+	"\x04wave\x18\t \x01(\v2\x0f.planet.v1.WaveR\x04waveJ\x04\b\x06\x10\aR\x0fstruck_tile_ids\"]\n" +
+	"\x04Wave\x12\x14\n" +
+	"\x05reach\x18\x01 \x01(\x01R\x05reach\x12\x14\n" +
+	"\x05depth\x18\x02 \x01(\rR\x05depth\x12)\n" +
+	"\x05tiles\x18\x03 \x03(\v2\x13.planet.v1.WaveTileR\x05tiles\">\n" +
+	"\bWaveTile\x12\x17\n" +
+	"\atile_id\x18\x01 \x01(\rR\x06tileId\x12\x19\n" +
+	"\bafter_ms\x18\x02 \x01(\rR\aafterMs\"\xaa\x02\n" +
 	"\rTilesEnclosed\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12&\n" +
@@ -6145,7 +6312,7 @@ func file_planet_v1_planet_proto_rawDescGZIP() []byte {
 }
 
 var file_planet_v1_planet_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_planet_v1_planet_proto_msgTypes = make([]protoimpl.MessageInfo, 93)
+var file_planet_v1_planet_proto_msgTypes = make([]protoimpl.MessageInfo, 95)
 var file_planet_v1_planet_proto_goTypes = []any{
 	(SharedWith)(0),                     // 0: planet.v1.SharedWith
 	(BonusKind)(0),                      // 1: planet.v1.BonusKind
@@ -6222,27 +6389,29 @@ var file_planet_v1_planet_proto_goTypes = []any{
 	(*DropBombRequest)(nil),             // 72: planet.v1.DropBombRequest
 	(*DropBombResponse)(nil),            // 73: planet.v1.DropBombResponse
 	(*BombDropped)(nil),                 // 74: planet.v1.BombDropped
-	(*TilesEnclosed)(nil),               // 75: planet.v1.TilesEnclosed
-	(*TilesSpread)(nil),                 // 76: planet.v1.TilesSpread
-	(*UseVirusRequest)(nil),             // 77: planet.v1.UseVirusRequest
-	(*UseVirusResponse)(nil),            // 78: planet.v1.UseVirusResponse
-	(*LayMineRequest)(nil),              // 79: planet.v1.LayMineRequest
-	(*LayMineResponse)(nil),             // 80: planet.v1.LayMineResponse
-	(*GetMinesRequest)(nil),             // 81: planet.v1.GetMinesRequest
-	(*GetMinesResponse)(nil),            // 82: planet.v1.GetMinesResponse
-	(*LayTrapRequest)(nil),              // 83: planet.v1.LayTrapRequest
-	(*LayTrapResponse)(nil),             // 84: planet.v1.LayTrapResponse
-	(*GetTrapsRequest)(nil),             // 85: planet.v1.GetTrapsRequest
-	(*GetTrapsResponse)(nil),            // 86: planet.v1.GetTrapsResponse
-	(*CallRallyRequest)(nil),            // 87: planet.v1.CallRallyRequest
-	(*CallRallyResponse)(nil),           // 88: planet.v1.CallRallyResponse
-	(*GetRalliesRequest)(nil),           // 89: planet.v1.GetRalliesRequest
-	(*GetRalliesResponse)(nil),          // 90: planet.v1.GetRalliesResponse
-	(*PlaceShieldRequest)(nil),          // 91: planet.v1.PlaceShieldRequest
-	(*PlaceShieldResponse)(nil),         // 92: planet.v1.PlaceShieldResponse
-	(*Heartbeat)(nil),                   // 93: planet.v1.Heartbeat
-	(*TileUpdate)(nil),                  // 94: planet.v1.TileUpdate
-	(*MapHistory)(nil),                  // 95: planet.v1.MapHistory
+	(*Wave)(nil),                        // 75: planet.v1.Wave
+	(*WaveTile)(nil),                    // 76: planet.v1.WaveTile
+	(*TilesEnclosed)(nil),               // 77: planet.v1.TilesEnclosed
+	(*TilesSpread)(nil),                 // 78: planet.v1.TilesSpread
+	(*UseVirusRequest)(nil),             // 79: planet.v1.UseVirusRequest
+	(*UseVirusResponse)(nil),            // 80: planet.v1.UseVirusResponse
+	(*LayMineRequest)(nil),              // 81: planet.v1.LayMineRequest
+	(*LayMineResponse)(nil),             // 82: planet.v1.LayMineResponse
+	(*GetMinesRequest)(nil),             // 83: planet.v1.GetMinesRequest
+	(*GetMinesResponse)(nil),            // 84: planet.v1.GetMinesResponse
+	(*LayTrapRequest)(nil),              // 85: planet.v1.LayTrapRequest
+	(*LayTrapResponse)(nil),             // 86: planet.v1.LayTrapResponse
+	(*GetTrapsRequest)(nil),             // 87: planet.v1.GetTrapsRequest
+	(*GetTrapsResponse)(nil),            // 88: planet.v1.GetTrapsResponse
+	(*CallRallyRequest)(nil),            // 89: planet.v1.CallRallyRequest
+	(*CallRallyResponse)(nil),           // 90: planet.v1.CallRallyResponse
+	(*GetRalliesRequest)(nil),           // 91: planet.v1.GetRalliesRequest
+	(*GetRalliesResponse)(nil),          // 92: planet.v1.GetRalliesResponse
+	(*PlaceShieldRequest)(nil),          // 93: planet.v1.PlaceShieldRequest
+	(*PlaceShieldResponse)(nil),         // 94: planet.v1.PlaceShieldResponse
+	(*Heartbeat)(nil),                   // 95: planet.v1.Heartbeat
+	(*TileUpdate)(nil),                  // 96: planet.v1.TileUpdate
+	(*MapHistory)(nil),                  // 97: planet.v1.MapHistory
 }
 var file_planet_v1_planet_proto_depIdxs = []int32{
 	6,  // 0: planet.v1.GetAllegianceResponse.allegiance:type_name -> planet.v1.Allegiance
@@ -6263,11 +6432,11 @@ var file_planet_v1_planet_proto_depIdxs = []int32{
 	29, // 15: planet.v1.HoldingsChanged.countries:type_name -> planet.v1.Holding
 	30, // 16: planet.v1.HoldingsChanged.landmasses:type_name -> planet.v1.LandmassHoldings
 	31, // 17: planet.v1.HoldingsChanged.provinces:type_name -> planet.v1.ProvinceHoldings
-	94, // 18: planet.v1.PlanetEvent.tile_update:type_name -> planet.v1.TileUpdate
-	93, // 19: planet.v1.PlanetEvent.heartbeat:type_name -> planet.v1.Heartbeat
+	96, // 18: planet.v1.PlanetEvent.tile_update:type_name -> planet.v1.TileUpdate
+	95, // 19: planet.v1.PlanetEvent.heartbeat:type_name -> planet.v1.Heartbeat
 	74, // 20: planet.v1.PlanetEvent.bomb_dropped:type_name -> planet.v1.BombDropped
-	75, // 21: planet.v1.PlanetEvent.tiles_enclosed:type_name -> planet.v1.TilesEnclosed
-	76, // 22: planet.v1.PlanetEvent.tiles_spread:type_name -> planet.v1.TilesSpread
+	77, // 21: planet.v1.PlanetEvent.tiles_enclosed:type_name -> planet.v1.TilesEnclosed
+	78, // 22: planet.v1.PlanetEvent.tiles_spread:type_name -> planet.v1.TilesSpread
 	32, // 23: planet.v1.PlanetEvent.holdings_changed:type_name -> planet.v1.HoldingsChanged
 	50, // 24: planet.v1.PlanetEvent.rules_changed:type_name -> planet.v1.RulesChanged
 	45, // 25: planet.v1.PlanetEvent.charges_granted:type_name -> planet.v1.ChargesGranted
@@ -6296,7 +6465,7 @@ var file_planet_v1_planet_proto_depIdxs = []int32{
 	49, // 48: planet.v1.GetTileHolderResponse.holder:type_name -> planet.v1.TileHolder
 	53, // 49: planet.v1.GetLandmassResponse.holders:type_name -> planet.v1.LandmassHolder
 	56, // 50: planet.v1.GetProvinceResponse.last_fortification:type_name -> planet.v1.ProvinceFortification
-	95, // 51: planet.v1.GetRecentMapHistoryResponse.history:type_name -> planet.v1.MapHistory
+	97, // 51: planet.v1.GetRecentMapHistoryResponse.history:type_name -> planet.v1.MapHistory
 	61, // 52: planet.v1.GetFortressesResponse.fortresses:type_name -> planet.v1.Fortress
 	26, // 53: planet.v1.ProvinceFortified.version:type_name -> planet.v1.MapVersion
 	63, // 54: planet.v1.GetChargesResponse.charges:type_name -> planet.v1.ChargesHeld
@@ -6307,71 +6476,73 @@ var file_planet_v1_planet_proto_depIdxs = []int32{
 	71, // 59: planet.v1.BombDropped.point:type_name -> planet.v1.GlobePoint
 	26, // 60: planet.v1.BombDropped.version:type_name -> planet.v1.MapVersion
 	33, // 61: planet.v1.BombDropped.struck:type_name -> planet.v1.TileShields
-	33, // 62: planet.v1.TilesEnclosed.struck:type_name -> planet.v1.TileShields
-	26, // 63: planet.v1.TilesEnclosed.version:type_name -> planet.v1.MapVersion
-	26, // 64: planet.v1.GetMinesResponse.version:type_name -> planet.v1.MapVersion
-	26, // 65: planet.v1.GetTrapsResponse.version:type_name -> planet.v1.MapVersion
-	71, // 66: planet.v1.CallRallyRequest.point:type_name -> planet.v1.GlobePoint
-	38, // 67: planet.v1.CallRallyResponse.rally:type_name -> planet.v1.Rally
-	38, // 68: planet.v1.GetRalliesResponse.rallies:type_name -> planet.v1.Rally
-	63, // 69: planet.v1.PlaceShieldResponse.charges:type_name -> planet.v1.ChargesHeld
-	26, // 70: planet.v1.Heartbeat.version:type_name -> planet.v1.MapVersion
-	26, // 71: planet.v1.TileUpdate.version:type_name -> planet.v1.MapVersion
-	8,  // 72: planet.v1.ClickService.Click:input_type -> planet.v1.ClickRequest
-	18, // 73: planet.v1.ClickService.GetBudget:input_type -> planet.v1.GetBudgetRequest
-	20, // 74: planet.v1.ClickService.MapDensity:input_type -> planet.v1.MapDensityRequest
-	22, // 75: planet.v1.ClickService.GetMap:input_type -> planet.v1.GetMapRequest
-	27, // 76: planet.v1.ClickService.GetHoldings:input_type -> planet.v1.GetHoldingsRequest
-	34, // 77: planet.v1.ClickService.ListenForEvents:input_type -> planet.v1.ListenForEventsRequest
-	72, // 78: planet.v1.ClickService.DropBomb:input_type -> planet.v1.DropBombRequest
-	69, // 79: planet.v1.ClickService.UseRefill:input_type -> planet.v1.UseRefillRequest
-	64, // 80: planet.v1.ClickService.GetCharges:input_type -> planet.v1.GetChargesRequest
-	66, // 81: planet.v1.ClickService.GetChargeRules:input_type -> planet.v1.GetChargeRulesRequest
-	91, // 82: planet.v1.ClickService.PlaceShield:input_type -> planet.v1.PlaceShieldRequest
-	77, // 83: planet.v1.ClickService.UseVirus:input_type -> planet.v1.UseVirusRequest
-	79, // 84: planet.v1.ClickService.LayMine:input_type -> planet.v1.LayMineRequest
-	81, // 85: planet.v1.ClickService.GetMines:input_type -> planet.v1.GetMinesRequest
-	83, // 86: planet.v1.ClickService.LayTrap:input_type -> planet.v1.LayTrapRequest
-	85, // 87: planet.v1.ClickService.GetTraps:input_type -> planet.v1.GetTrapsRequest
-	87, // 88: planet.v1.ClickService.CallRally:input_type -> planet.v1.CallRallyRequest
-	89, // 89: planet.v1.ClickService.GetRallies:input_type -> planet.v1.GetRalliesRequest
-	59, // 90: planet.v1.ClickService.GetFortresses:input_type -> planet.v1.GetFortressesRequest
-	47, // 91: planet.v1.ClickService.GetTileHolder:input_type -> planet.v1.GetTileHolderRequest
-	51, // 92: planet.v1.ClickService.GetLandmass:input_type -> planet.v1.GetLandmassRequest
-	54, // 93: planet.v1.ClickService.GetProvince:input_type -> planet.v1.GetProvinceRequest
-	57, // 94: planet.v1.ClickService.GetRecentMapHistory:input_type -> planet.v1.GetRecentMapHistoryRequest
-	2,  // 95: planet.v1.ClickService.GetAllegiance:input_type -> planet.v1.GetAllegianceRequest
-	4,  // 96: planet.v1.ClickService.PledgeAllegiance:input_type -> planet.v1.PledgeAllegianceRequest
-	9,  // 97: planet.v1.ClickService.Click:output_type -> planet.v1.ClickResponse
-	19, // 98: planet.v1.ClickService.GetBudget:output_type -> planet.v1.GetBudgetResponse
-	21, // 99: planet.v1.ClickService.MapDensity:output_type -> planet.v1.MapDensityResponse
-	23, // 100: planet.v1.ClickService.GetMap:output_type -> planet.v1.GetMapResponse
-	28, // 101: planet.v1.ClickService.GetHoldings:output_type -> planet.v1.GetHoldingsResponse
-	35, // 102: planet.v1.ClickService.ListenForEvents:output_type -> planet.v1.PlanetEvent
-	73, // 103: planet.v1.ClickService.DropBomb:output_type -> planet.v1.DropBombResponse
-	70, // 104: planet.v1.ClickService.UseRefill:output_type -> planet.v1.UseRefillResponse
-	65, // 105: planet.v1.ClickService.GetCharges:output_type -> planet.v1.GetChargesResponse
-	67, // 106: planet.v1.ClickService.GetChargeRules:output_type -> planet.v1.GetChargeRulesResponse
-	92, // 107: planet.v1.ClickService.PlaceShield:output_type -> planet.v1.PlaceShieldResponse
-	78, // 108: planet.v1.ClickService.UseVirus:output_type -> planet.v1.UseVirusResponse
-	80, // 109: planet.v1.ClickService.LayMine:output_type -> planet.v1.LayMineResponse
-	82, // 110: planet.v1.ClickService.GetMines:output_type -> planet.v1.GetMinesResponse
-	84, // 111: planet.v1.ClickService.LayTrap:output_type -> planet.v1.LayTrapResponse
-	86, // 112: planet.v1.ClickService.GetTraps:output_type -> planet.v1.GetTrapsResponse
-	88, // 113: planet.v1.ClickService.CallRally:output_type -> planet.v1.CallRallyResponse
-	90, // 114: planet.v1.ClickService.GetRallies:output_type -> planet.v1.GetRalliesResponse
-	60, // 115: planet.v1.ClickService.GetFortresses:output_type -> planet.v1.GetFortressesResponse
-	48, // 116: planet.v1.ClickService.GetTileHolder:output_type -> planet.v1.GetTileHolderResponse
-	52, // 117: planet.v1.ClickService.GetLandmass:output_type -> planet.v1.GetLandmassResponse
-	55, // 118: planet.v1.ClickService.GetProvince:output_type -> planet.v1.GetProvinceResponse
-	58, // 119: planet.v1.ClickService.GetRecentMapHistory:output_type -> planet.v1.GetRecentMapHistoryResponse
-	3,  // 120: planet.v1.ClickService.GetAllegiance:output_type -> planet.v1.GetAllegianceResponse
-	5,  // 121: planet.v1.ClickService.PledgeAllegiance:output_type -> planet.v1.PledgeAllegianceResponse
-	97, // [97:122] is the sub-list for method output_type
-	72, // [72:97] is the sub-list for method input_type
-	72, // [72:72] is the sub-list for extension type_name
-	72, // [72:72] is the sub-list for extension extendee
-	0,  // [0:72] is the sub-list for field type_name
+	75, // 62: planet.v1.BombDropped.wave:type_name -> planet.v1.Wave
+	76, // 63: planet.v1.Wave.tiles:type_name -> planet.v1.WaveTile
+	33, // 64: planet.v1.TilesEnclosed.struck:type_name -> planet.v1.TileShields
+	26, // 65: planet.v1.TilesEnclosed.version:type_name -> planet.v1.MapVersion
+	26, // 66: planet.v1.GetMinesResponse.version:type_name -> planet.v1.MapVersion
+	26, // 67: planet.v1.GetTrapsResponse.version:type_name -> planet.v1.MapVersion
+	71, // 68: planet.v1.CallRallyRequest.point:type_name -> planet.v1.GlobePoint
+	38, // 69: planet.v1.CallRallyResponse.rally:type_name -> planet.v1.Rally
+	38, // 70: planet.v1.GetRalliesResponse.rallies:type_name -> planet.v1.Rally
+	63, // 71: planet.v1.PlaceShieldResponse.charges:type_name -> planet.v1.ChargesHeld
+	26, // 72: planet.v1.Heartbeat.version:type_name -> planet.v1.MapVersion
+	26, // 73: planet.v1.TileUpdate.version:type_name -> planet.v1.MapVersion
+	8,  // 74: planet.v1.ClickService.Click:input_type -> planet.v1.ClickRequest
+	18, // 75: planet.v1.ClickService.GetBudget:input_type -> planet.v1.GetBudgetRequest
+	20, // 76: planet.v1.ClickService.MapDensity:input_type -> planet.v1.MapDensityRequest
+	22, // 77: planet.v1.ClickService.GetMap:input_type -> planet.v1.GetMapRequest
+	27, // 78: planet.v1.ClickService.GetHoldings:input_type -> planet.v1.GetHoldingsRequest
+	34, // 79: planet.v1.ClickService.ListenForEvents:input_type -> planet.v1.ListenForEventsRequest
+	72, // 80: planet.v1.ClickService.DropBomb:input_type -> planet.v1.DropBombRequest
+	69, // 81: planet.v1.ClickService.UseRefill:input_type -> planet.v1.UseRefillRequest
+	64, // 82: planet.v1.ClickService.GetCharges:input_type -> planet.v1.GetChargesRequest
+	66, // 83: planet.v1.ClickService.GetChargeRules:input_type -> planet.v1.GetChargeRulesRequest
+	93, // 84: planet.v1.ClickService.PlaceShield:input_type -> planet.v1.PlaceShieldRequest
+	79, // 85: planet.v1.ClickService.UseVirus:input_type -> planet.v1.UseVirusRequest
+	81, // 86: planet.v1.ClickService.LayMine:input_type -> planet.v1.LayMineRequest
+	83, // 87: planet.v1.ClickService.GetMines:input_type -> planet.v1.GetMinesRequest
+	85, // 88: planet.v1.ClickService.LayTrap:input_type -> planet.v1.LayTrapRequest
+	87, // 89: planet.v1.ClickService.GetTraps:input_type -> planet.v1.GetTrapsRequest
+	89, // 90: planet.v1.ClickService.CallRally:input_type -> planet.v1.CallRallyRequest
+	91, // 91: planet.v1.ClickService.GetRallies:input_type -> planet.v1.GetRalliesRequest
+	59, // 92: planet.v1.ClickService.GetFortresses:input_type -> planet.v1.GetFortressesRequest
+	47, // 93: planet.v1.ClickService.GetTileHolder:input_type -> planet.v1.GetTileHolderRequest
+	51, // 94: planet.v1.ClickService.GetLandmass:input_type -> planet.v1.GetLandmassRequest
+	54, // 95: planet.v1.ClickService.GetProvince:input_type -> planet.v1.GetProvinceRequest
+	57, // 96: planet.v1.ClickService.GetRecentMapHistory:input_type -> planet.v1.GetRecentMapHistoryRequest
+	2,  // 97: planet.v1.ClickService.GetAllegiance:input_type -> planet.v1.GetAllegianceRequest
+	4,  // 98: planet.v1.ClickService.PledgeAllegiance:input_type -> planet.v1.PledgeAllegianceRequest
+	9,  // 99: planet.v1.ClickService.Click:output_type -> planet.v1.ClickResponse
+	19, // 100: planet.v1.ClickService.GetBudget:output_type -> planet.v1.GetBudgetResponse
+	21, // 101: planet.v1.ClickService.MapDensity:output_type -> planet.v1.MapDensityResponse
+	23, // 102: planet.v1.ClickService.GetMap:output_type -> planet.v1.GetMapResponse
+	28, // 103: planet.v1.ClickService.GetHoldings:output_type -> planet.v1.GetHoldingsResponse
+	35, // 104: planet.v1.ClickService.ListenForEvents:output_type -> planet.v1.PlanetEvent
+	73, // 105: planet.v1.ClickService.DropBomb:output_type -> planet.v1.DropBombResponse
+	70, // 106: planet.v1.ClickService.UseRefill:output_type -> planet.v1.UseRefillResponse
+	65, // 107: planet.v1.ClickService.GetCharges:output_type -> planet.v1.GetChargesResponse
+	67, // 108: planet.v1.ClickService.GetChargeRules:output_type -> planet.v1.GetChargeRulesResponse
+	94, // 109: planet.v1.ClickService.PlaceShield:output_type -> planet.v1.PlaceShieldResponse
+	80, // 110: planet.v1.ClickService.UseVirus:output_type -> planet.v1.UseVirusResponse
+	82, // 111: planet.v1.ClickService.LayMine:output_type -> planet.v1.LayMineResponse
+	84, // 112: planet.v1.ClickService.GetMines:output_type -> planet.v1.GetMinesResponse
+	86, // 113: planet.v1.ClickService.LayTrap:output_type -> planet.v1.LayTrapResponse
+	88, // 114: planet.v1.ClickService.GetTraps:output_type -> planet.v1.GetTrapsResponse
+	90, // 115: planet.v1.ClickService.CallRally:output_type -> planet.v1.CallRallyResponse
+	92, // 116: planet.v1.ClickService.GetRallies:output_type -> planet.v1.GetRalliesResponse
+	60, // 117: planet.v1.ClickService.GetFortresses:output_type -> planet.v1.GetFortressesResponse
+	48, // 118: planet.v1.ClickService.GetTileHolder:output_type -> planet.v1.GetTileHolderResponse
+	52, // 119: planet.v1.ClickService.GetLandmass:output_type -> planet.v1.GetLandmassResponse
+	55, // 120: planet.v1.ClickService.GetProvince:output_type -> planet.v1.GetProvinceResponse
+	58, // 121: planet.v1.ClickService.GetRecentMapHistory:output_type -> planet.v1.GetRecentMapHistoryResponse
+	3,  // 122: planet.v1.ClickService.GetAllegiance:output_type -> planet.v1.GetAllegianceResponse
+	5,  // 123: planet.v1.ClickService.PledgeAllegiance:output_type -> planet.v1.PledgeAllegianceResponse
+	99, // [99:124] is the sub-list for method output_type
+	74, // [74:99] is the sub-list for method input_type
+	74, // [74:74] is the sub-list for extension type_name
+	74, // [74:74] is the sub-list for extension extendee
+	0,  // [0:74] is the sub-list for field type_name
 }
 
 func init() { file_planet_v1_planet_proto_init() }
@@ -6405,7 +6576,7 @@ func file_planet_v1_planet_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_planet_v1_planet_proto_rawDesc), len(file_planet_v1_planet_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   93,
+			NumMessages:   95,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

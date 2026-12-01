@@ -1,22 +1,24 @@
 # Virus
 
-A virus (`BonusReward` kind `virus`) takes one enemy tile, then spreads on its own into the land of every enemy flag next to it: the server's
-rules, in the backend's [The virus](../../backend/docs/virus.md). No box draws one yet; the operator's grant, and the
-fake's `giveVirus()`, give one. A hand holds as many as the rules say (`BonusRules.viruses`, one in production for
-now), `Charges.viruses`, counted on the slot once they stack, and a use spends one.
+A virus (`BonusReward` kind `virus`) takes one blank or enemy tile, then spreads on its own into every tile next to it
+but its own flag's: the server's rules, in the backend's [The virus](../../backend/docs/virus.md). No box draws one yet;
+the operator's grant, and the fake's `giveVirus()`, give one. A hand holds as many as the rules say
+(`BonusRules.viruses`, one in production for now), `Charges.viruses`, counted on the slot once they stack, and a use
+spends one.
 
 **It is aimed or put away, like the bomb.** The inventory's virus slot aims it (`Globe.setVirusAimed`), the slot or
-Escape puts it away, and aiming it puts the bomb away and turns every switch off (and the reverse). While aimed, a tap on
-a tile uses it instead of clicking: `Infector.useVirus(tile, flag)`, `ClickService/UseVirus`. The globe refuses a tile
-of no other flag, or with a shield, before the call ("A virus takes only an enemy tile with no shield", the notice
-`virusNoEnemy` over the slot), and the reach refuses a tile out of it as for a click. The virus stays aimed after a
-refusal. The backend takes one off the hand at once and gives that one back unless the server says it holds none: a
-`VirusRefusal` (a shield placed meanwhile) is `VirusRefusedError`, said with the same notice.
+Escape puts it away, and aiming it puts the bomb away and turns every switch off (and the reverse). While aimed, a tap
+on a tile uses it instead of clicking: `Infector.useVirus(tile, flag)`, `ClickService/UseVirus`. The globe refuses a
+tile of the player's flag, or with a shield, before the call ("A virus can't take your own tile or a shielded one", the
+notice `virusRefused` over the slot; a blank tile is taken since 2026-11-30), and the reach refuses a tile out of it as
+for a click. The virus stays aimed after a refusal. The backend takes one off the hand at once and gives that one back
+unless the server says it holds none: a `VirusRefusal` (a shield placed meanwhile) is `VirusRefusedError`, said with the
+same notice.
 
-**Its hint says what it does**, on a hover and in the bubble of its first uses: it takes the tile, then spreads into
-that flag's land on its own, up to `BonusRules.virusInfections` tiles (`GetChargeRules.virus_infections`, read again
-on each `rulesChanged`). The owner, 2026-11-16: "Tap an enemy tile with no shield" explained nothing, and a phone shows
-only that bubble. The shield is said by the refusal.
+**Its hint says what it does**, on a hover and in the bubble of its first uses: it takes a tile that is not the
+player's, then spreads to the tiles around it on its own, up to `BonusRules.virusInfections` tiles
+(`GetChargeRules.virus_infections`, read again on each `rulesChanged`). The owner, 2026-11-16: "Tap an enemy tile with
+no shield" explained nothing, and a phone shows only that bubble. The shield is said by the refusal.
 
 **Its slot is a kind like the others** (see [Charges](charges.md#the-inventory)): on the bar while one is held, in All's
 tray always, after the shields among kinds of one level. The bar holds the kinds held up to its room, so a sixth kind

@@ -25,6 +25,7 @@ import {partsOf} from "../missions/orderParts.tsx";
 import {t, translator} from "../../i18n/page.ts";
 import {rich} from "../../i18n/rich.tsx";
 import {Key} from "../../i18n/translator.ts";
+import {groundsNamed} from "../news/groundsNamed.ts";
 
 export type ChatLogProps = {
     messages: ChatMessage[]
@@ -500,6 +501,7 @@ function BombLine({announcement}: {announcement: BombAnnouncement}) {
 }
 
 function bombLineOf(announcement: BombAnnouncement, country: ReactNode): ReactNode {
+    if (announcement.grounds?.length) return rich("announcement.bombedWave", {country, grounds: groundsNamed(announcement.grounds)})
     if (announcement.tile === undefined) return rich("announcement.bombedOcean", {country})
     const landmass = announcement.ground === undefined ? "" : translator().landmass(announcement.landmass ?? 0, announcement.ground)
     if (landmass) return rich("announcement.bombedLand", {country, landmass})

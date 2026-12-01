@@ -7,6 +7,8 @@ import (
 
 	"golang.org/x/sync/semaphore"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/postgres_archived"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
@@ -62,6 +64,13 @@ func (q *PostgresReplay) Plan(ctx context.Context, since, until time.Time) (Plan
 		return Plan{}, err
 	}
 	resets, blank := blankBefore(resets, since)
+	archived, err := postgres_archived.Before(ctx, q.db.On(ctx))
+	if err != nil {
+		return Plan{}, err //nolint:wrapcheck // Before names the read.
+	}
+	if blank.Before(archived) {
+		return Plan{}, fmt.Errorf("%w: the map at %s plays rows from before %s", archives.ErrArchived, since, archived)
+	}
 	all, err := q.eras.Covering(ctx, clicks.World, blank, until)
 	if err != nil {
 		return Plan{}, fmt.Errorf("failed to read the world's eras: %w", err)

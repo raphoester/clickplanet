@@ -8,7 +8,10 @@ import (
 	"unicode/utf8"
 )
 
-var ErrInvalidReset = errors.New("this reset cannot be applied")
+var (
+	ErrInvalidReset = errors.New("this reset cannot be applied")
+	ErrUnknown      = errors.New("no reset of this id was applied")
+)
 
 // ID names a reset as the module that asks for it names it: season-1.
 type ID string
@@ -37,4 +40,6 @@ type Store interface {
 	Keep(ctx context.Context, reset Reset) (bool, error)
 	// After is every reset due after a time, by time.
 	After(ctx context.Context, at time.Time) ([]Reset, error)
+	// Of is the reset applied under an id, ErrUnknown for none.
+	Of(ctx context.Context, id ID) (Reset, error)
 }

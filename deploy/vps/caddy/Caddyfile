@@ -38,9 +38,11 @@
 	@mailroom path /mailroom/*
 	# Stripe posts its events signed with the webhook endpoint's secret, and no page: no CORS.
 	@stripe path /stripe/*
+	# A mailbox's one-click unsubscribe (RFC 8058): Gmail and Yahoo post it from their servers, with no page: no CORS.
+	@promo path /promo/*
 	@game {
 		not path_regexp ^/[a-z]+\.v1\.AdminService/
-		not path /mcp /oauth/* /.well-known/* /mailroom/* /stripe/*
+		not path /mcp /oauth/* /.well-known/* /mailroom/* /stripe/* /promo/*
 	}
 
 	header @game {
@@ -171,6 +173,19 @@
 	}
 
 	handle /promo.v1.PromoService/* {
+		reverse_proxy backend:8080 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	handle /promo.v1.EmailService/* {
+		reverse_proxy backend:8080 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	# The public listener's plain handler, not the admin one's: what no page calls, beside the services.
+	handle @promo {
 		reverse_proxy backend:8080 {
 			header_up X-Real-IP {client_ip}
 		}

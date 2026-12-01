@@ -140,6 +140,7 @@ import {endedBookOf} from "../../domain/debrief.ts";
 import {acceptedClicks} from "../clicks/acceptedClicks.ts";
 import {useGuidedTakes} from "../frontGuide.ts";
 import {ClipsBackend, ClipsNameBackend} from "../../backends/clips.ts";
+import {MarketingEmailsBackend} from "../../backends/emails.ts";
 import {PromoBackend} from "../../backends/promo.ts";
 import {useFlagMissionDone} from "../missions/useFlagMissionDone.ts";
 import OutModal from "../knockout/OutModal.tsx";
@@ -204,6 +205,8 @@ export type Backends = {
     // The player's level on its bar, and the level each gated bonus opens at.
     levels: LevelReader
     clips: ClipsBackend & ClipsNameBackend
+    // The player's own yes or no to the marketing emails, in You.
+    emails: MarketingEmailsBackend
     // A battle's teaser cards.
     promo: PromoBackend
     alerts: DiscordAlerts
@@ -494,6 +497,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         playerInfo: backends.playerInfo,
         listenForClicks: accepted.listenForClicks,
         clips: backends.clips,
+        emails: backends.emails,
     }
     const share = {
         address,

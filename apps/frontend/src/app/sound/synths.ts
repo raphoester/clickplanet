@@ -286,6 +286,26 @@ const bomb: Synth = (ctx, at, {volume, onWater}) => {
     else landBlast(ctx, impact, rig)
 }
 
+// After the fall, the water rising: a low rumble, then the wash rolling in over two seconds.
+const wave: Synth = (ctx, at, {volume}) => {
+    const rig = blastRig(ctx, volume, 0.4)
+    const impact = fall(ctx, at, rig.bus)
+
+    tone(ctx, impact, 1, {type: "sine", from: 70, to: 30, start: 0, length: 1.4, gain: 1.6}, rig.bus)
+    filteredNoise(ctx, impact, rig.bus, {start: 0, length: 1.2, attack: 0.05, gain: 1.2, filter: "lowpass", from: 300, to: 70, q: 0.9})
+    filteredNoise(ctx, impact, rig.bus, {start: 0.35, length: 2.2, attack: 0.8, gain: 1.1, filter: "bandpass", from: 500, to: 1800, q: 0.5})
+
+    rig.release(impact + 2.6)
+}
+
+// The water striking a shield: a short clang of a few inharmonic partials.
+const clang: Synth = (ctx, at, {volume}) => {
+    const pitch = detune(0.05)
+    ;[620, 1490, 2370].forEach((from, i) => {
+        tone(ctx, at, volume, {type: "triangle", from: from * pitch, start: 0, length: 0.45 - i * 0.1, gain: 0.09})
+    })
+}
+
 const MINE_FUSE = 0.05
 
 // The pressure plate's click, then one short, dry thump. No fall: the take that set it off was the fall, so the thump
@@ -397,5 +417,5 @@ const trap: Synth = (ctx, at, {volume}) => {
 
 export const SYNTHS: Record<SoundName, Synth> = {
     click, refused, bonusSpawn, bonusCaught, spread, enclose, bomb, mine, chat, quiz, quizRight, quizWrong, title, fortify,
-    trap,
+    trap, wave, clang,
 }

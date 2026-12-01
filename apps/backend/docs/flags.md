@@ -31,7 +31,9 @@ once its time ends, any signed-in player may pay for it and hold it, and the ope
   at a rename, at a submission's approval and opening, and at a removed flag's return), and `flags_name_key`, a unique
   index on `lower(name)`, holds it against two calls at once. **A removed flag's name is free** for a new flag: the
   names and the index (`WHERE state <> 'removed'`) count the open and the closed flags alone. A closed flag keeps its
-  name: a player may claim it.
+  name: a player may claim it. **The first to pay takes a name; an approval reserves none** (the owner, 2026-11-30):
+  two players' flags of one name may both be approved, and once one opens, the other is sold nothing
+  ([Paid time](#paid-time)) and reads `name_taken` ([The player's calls](#the-players-calls)).
 - **Its capital is `catalog.Pin`**: a latitude from -90 to 90 and a longitude from -180 to 180, in degrees. It is where
   the flag will start in Capital Siege (step 6), as a country starts on its capital; the pages and the backoffice call
   it the capital, the code and the wire `pin`. **A point, never a tile**: each board
@@ -253,7 +255,11 @@ On `flags.v1.FlagService`, behind its own session check (`flags_session_checks`)
   the judge's rejection ([Ask a person](#ask-a-person)).
 - **`ListMySubmissions`**: the account's submissions, the newest first, whether each waits, was approved, opened or
   rejected, with the reason and the operator's note, `rejected_by_judge` for a rejection the judge made that no appeal
-  followed, and `appeal` once its player asked a person. Its picture only from its approval, at its public address. None
+  followed, and `appeal` once its player asked a person. **`name_taken`** (since 2026-11-30) for one that waits or is
+  approved while another flag holds its name now, whatever its case: a flag the game ships with, or one opened since
+  and not removed, the rule `GetPayable` refuses it by, written again in the query's SQL (`submissions_query.taken`,
+  the game's names passed in from `cpflags`) and held against `GetPayable` by `parity_test.go`. Its player sends the
+  flag again under another name. Its picture only from its approval, at its public address. None
   for a guest. Beside them, `held`: the code of each flag the account holds now (`flags.holders`), and `closures`: the
   note of each of those the operator removed. **Only its holder reads it**: `ListFlags` and the stream, which every
   page reads, carry none. **The notice is in the game, never by email**: the page reads it (see the frontend's
@@ -303,7 +309,11 @@ asks and commands in the flags' words, and the flags module hears no module (see
 - **`flags.v1.InternalService/GetPayable(account_id, target)`** (`get_payable_usecase`), before the shop makes a
   checkout: a submission (`TimeTarget.submission_id`) its founder alone pays for, while it waits or once approved with
   no time paid, or once opened, as its flag (`Submission.PayableBy`; `ErrPaidAlready` for time paid already,
-  `ErrNotPayable` for a rejected one); a flag (`TimeTarget.flag`) its holder, or any account once its time ended
+  `ErrNotPayable` for a rejected one); **never one that waits or is approved while another flag holds its name**
+  (`catalog.ErrNameTaken`, `FailedPrecondition`, over `catalog.Names`, since 2026-11-30). Until that day it sold one:
+  "Heiliges Römisches Reich" was approved for a second player 6 minutes before another player's flag of that name
+  opened, and its paywall still read "Approved! Pick a plan"; a payment would have bought nothing, its grant refused
+  (`ErrNameTaken`) and refunded; a flag (`TimeTarget.flag`) its holder, or any account once its time ended
   (`Flag.PayableBy`: `ErrHeld`, `PermissionDenied`, for an open flag another account holds or one opened by hand;
   `ErrRemoved`, `FailedPrecondition`, for a removed one). It answers `same_flag`: the target asked and the flag or the
   submission that opened it (`Store.Opened`), so the shop sells no second plan while a renewal of either runs, whoever
@@ -333,12 +343,13 @@ asks and commands in the flags' words, and the flags module hears no module (see
   the payment. Told again, the grants released are held no more, and nothing opens twice. A refund before the review
   takes the held time back with nothing to shorten.
 - **A payment the rules refuse** (`grants.Refuses`: a submission rejected or gone, a removed flag, an open flag another
-  account holds, a flag whose time ended after the order, a name another flag took since the approval) buys nothing
+  account holds, a flag whose time ended after the order, a name another flag took since the checkout) buys nothing
   for good: it is kept as taken back (`Grant.Refused`, so its refund takes nothing back), and `TimeRefused` tells the
   shop, which refunds it in full and cancels the buyer's renewal of it. Logged as a warning, "a payment granted no
   time: the shop refunds it". The shop checked it before the checkout, so only a race or a late renewal leaves one: a
   payment that lands after the judge rejected the flag, its page closed a moment too late; two players claiming one
-  flag at once; a renewal Stripe charged late, after another player claimed the flag.
+  flag at once, or paying for two flags of one name; a renewal Stripe charged late, after another player claimed the
+  flag.
 - **The submission's read is locked** (`FOR UPDATE OF s`) in the transaction that changes it: a payment and the
   operator's `OpenSubmittedFlag` never open one flag twice.
 
@@ -371,7 +382,7 @@ Bavaria came back for its founder alone, for 30 days, and its name was taken for
 
 `flag_test.go` holds each rule; `grant_time_usecase`'s tests a claim by another account, the holder changing, the old
 holder's late renewal refused once another claimed the flag, open or closed again, and its refund leaving the claim's
-time; `get_payable_usecase`'s who may pay; the shop's `create_checkout_usecase` a claim refused while a renewal runs.
+time; `get_payable_usecase`'s who may pay, and a name another flag took, while it waits or once approved; the shop's `create_checkout_usecase` a claim refused while a renewal runs.
 
 ## The judge
 

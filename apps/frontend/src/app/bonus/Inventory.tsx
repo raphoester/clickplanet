@@ -417,8 +417,8 @@ function noticeSaid(notice: BonusNotice, rules: BonusRules | undefined): Omit<Sa
             return {text: t("inventory.notice.shieldTaken"), ms: NOTICE_MS}
         case "shieldNotYours":
             return {text: t("inventory.notice.shieldNotYours"), ms: NOTICE_MS}
-        case "virusNoEnemy":
-            return {text: t("inventory.notice.virusNoEnemy"), ms: NOTICE_MS}
+        case "virusRefused":
+            return {text: t("inventory.notice.virusRefused"), ms: NOTICE_MS}
         case "mineTaken":
             return {text: t("inventory.notice.mineTaken"), ms: NOTICE_MS}
         case "mineNotYours":

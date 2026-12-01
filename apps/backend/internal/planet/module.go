@@ -20,6 +20,12 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances/audit_release"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances/log_allegiances"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances/postgres_allegiance_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/postgres_archive_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/s3_archive_bucket"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/usecases/archive_ledger_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/usecases/archive_ledger_usecase/log_archive_ledger"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/usecases/order_archive_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/usecases/order_archive_usecase/log_order_archive"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/postgres_arena_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/usecases/close_arena_usecase"
@@ -96,6 +102,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/placements/usecases/return_placements_usecase/log_return_placements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/placements/uuid_id_provider"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/archive_ledger_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/call_rally_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/click_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/close_arena_handler"
@@ -205,6 +212,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cprules"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cps3"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -215,6 +223,8 @@ const (
 	virusesInterval     = time.Second
 	minesInterval       = time.Second
 	factsRelayInterval  = 100 * time.Millisecond
+	archiveInterval     = time.Minute
+	archivePause        = 50 * time.Millisecond
 
 	// How long the wallet knows the id of a grant made at once and not for good: a caller that names its grants by what
 	// lives minutes (a box's token) calls again within them, or never.
@@ -380,6 +390,18 @@ func NewModule(config Config) cpbootstrap.Module {
 				cpredis.CloseAfter(streams, props.Logger, deletions, relay, relayForgotten, grants, refused, admitted, flagsOpened, flagsClosed,
 					facts.NewRelay(told, streams, factsRelayInterval))))
 			props.Runners.Add(ledger.NewRetention(config.Ledger, takings, clock))
+			archiveStore := postgres_archive_store.New(db)
+			var orderArchive order_archive_usecase.Executor = order_archive_usecase.Off{}
+			if config.LedgerArchive.Enabled {
+				files, err := cps3.New(config.LedgerArchive.bucket(), clock, http.DefaultClient)
+				if err != nil {
+					closeStores()
+					return fmt.Errorf("failed to build the bucket of the ledger's archive: %w", err)
+				}
+				orderArchive = order_archive_usecase.New(resetStore, archiveStore, clock)
+				props.Runners.Add(archive_ledger_usecase.NewRunner(archiveInterval, log_archive_ledger.New(
+					archive_ledger_usecase.New(archiveStore, s3_archive_bucket.New(files), archivePause), props.Logger)))
+			}
 
 			limiter := cpratelimit.NewRuled("click-limiter",
 				func() cpratelimit.Policy { return throttle().Policy(inForce.Since()) }, config.RateLimiter.SweepInterval, clock)
@@ -455,6 +477,7 @@ func NewModule(config Config) cpbootstrap.Module {
 						cprules.SaveLog{Saved: "admin rule set saved", Refused: "admin rule set refused"})),
 				SwitchBoardHandler: switch_board_handler.New(log_switch_board.New(
 					switch_board_usecase.New(tilesStorage, grounds, registry, eraStore, takings, clock), props.Logger)),
+				ArchiveLedgerHandler: archive_ledger_handler.New(log_order_archive.New(orderArchive, props.Logger)),
 			}
 
 			if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {

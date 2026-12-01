@@ -65,12 +65,17 @@ func groundAt(name BoardName, borders *Borders, capitals *Capitals, provinces *P
 	if err != nil {
 		panic(err)
 	}
-	ground, err := NewGround(name, geography, borders, bridges, capitals, provinces)
+	ground, err := NewGround(name, geography, borders, bridges, capitals, provinces, NoSea{})
 	if err != nil {
 		panic(err)
 	}
 	return ground
 }
+
+// NoSea is a board's shore with no coast in reach of any point.
+type NoSea struct{}
+
+func (NoSea) Coast(Vec3, uint32, float64) []Landfall { return nil }
 
 // OneGround is the same ground on every board.
 type OneGround struct {

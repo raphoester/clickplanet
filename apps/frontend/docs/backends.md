@@ -30,7 +30,8 @@ keeps none (see the backend's [Levels](../../backend/docs/levels.md#the-public-r
 two halves of a public card side by side (see [Who is playing](who-is-playing.md)).
 `support.ts` is what a player sends the operator —
 see [Support](support.md). `clips.ts` is the clips that name the player — see [In a
-clip](clip-appearances.md). `alerts.ts` is whether the player is in the game's Discord server, which a Discord sign-in joins — see [Discord pings](discord-alerts.md).
+clip](clip-appearances.md). `emails.ts` is the player's own yes or no to the marketing emails, and the `/emails` page's
+calls by key with no token — see [Sign-in](sign-in.md#the-marketing-emails). `alerts.ts` is whether the player is in the game's Discord server, which a Discord sign-in joins — see [Discord pings](discord-alerts.md).
 `flags.ts` is the list of flags: `FlagLister` and `FlagStream`. `flagsBackend.ts` implements both against
 `flags.v1.FlagService`, and `FakeFlagsBackend` both in fake mode (see [The flags stream](#the-flags-stream)). `flags.ts`
 also has `FlagSubmitter`, the flags a player sends for review, with `SubmissionRefusedError`: `ConnectFlagSubmissions`

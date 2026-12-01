@@ -942,6 +942,15 @@ export class Submission extends Message<Submission> {
    */
   anthem?: Anthem;
 
+  /**
+   * Only for one that waits or is approved: another flag holds its name now, so it can never open and no time is sold
+   * for it (InternalService/GetPayable). The first to pay takes a name; an approval reserves none. Its player sends the
+   * flag again under another name, a new submission.
+   *
+   * @generated from field: bool name_taken = 15;
+   */
+  nameTaken = false;
+
   constructor(data?: PartialMessage<Submission>) {
     super();
     proto3.util.initPartial(data, this);
@@ -963,6 +972,7 @@ export class Submission extends Message<Submission> {
     { no: 12, name: "rejected_by_judge", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 13, name: "appeal", kind: "message", T: Appeal },
     { no: 14, name: "anthem", kind: "message", T: Anthem },
+    { no: 15, name: "name_taken", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Submission {

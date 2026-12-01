@@ -189,6 +189,10 @@ message Submission {
   Appeal appeal = 13;
   // The anthem its flag takes when it opens; unset for none. Once open, the flag's own (Sold.anthem) plays.
   Anthem anthem = 14;
+  // Only for one that waits or is approved: another flag holds its name now, so it can never open and no time is sold
+  // for it (InternalService/GetPayable). The first to pay takes a name; an approval reserves none. Its player sends the
+  // flag again under another name, a new submission.
+  bool name_taken = 15;
 }
 
 message SetAnthemRequest {

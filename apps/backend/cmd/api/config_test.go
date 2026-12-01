@@ -165,6 +165,7 @@ clips:
   redis: {address: localhost:6379}
 promo:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: promo}
+  redis: {address: localhost:6379}
 auth:
   enabled: true
   secret: "%s"
@@ -631,6 +632,7 @@ func TestEveryModuleOfProductionTalksToTheSameRedis(t *testing.T) {
 		"boxes": config.Boxes.Redis, "bonuses": config.Bonuses.Redis, "quizzes": config.Quizzes.Redis,
 		"antiBot": config.AntiBot.Redis, "gamemaster": config.Gamemaster.Redis, "clips": config.Clips.Redis,
 		"alerts": config.Alerts.Redis, "vandalSquad": config.VandalSquad.Redis, "flags": config.Flags.Redis,
+		"promo": config.Promo.Redis,
 	} {
 		assert.Equal(t, config.Planet.Redis, redis, "%s.redis is the planet's block", name)
 	}
