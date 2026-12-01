@@ -188,6 +188,7 @@
   "player.playingSince": "Jogando desde",
   "player.lastActive": "Última atividade",
   "player.online": "Online",
+  "player.seenJustNow": "Agora mesmo",
   "player.activeToday": "Hoje",
   "player.activeYesterday": "Ontem",
   "player.activeDaysAgo": "{count, plural, one {Há # dia} many {Há # de dias} other {Há # dias}}",

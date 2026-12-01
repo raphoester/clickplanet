@@ -17,7 +17,7 @@ import TitleBanner from "../titles/TitleBanner.tsx"
 import TitleEmblem from "../titles/TitleEmblem.tsx"
 import {metalOf, OG} from "../titles/titleArt.ts"
 import {truncate} from "../truncate.ts"
-import {daysSince} from "../../domain/lastActive.ts"
+import {daysSince, sinceSeen} from "../../domain/lastActive.ts"
 import PlayerTakesByCountry from "./PlayerTakesByCountry.tsx"
 import {rosterEntries, useRoster} from "./rosterStore.ts"
 import {usePlayerInfo} from "./usePlayerInfo.ts"
@@ -75,7 +75,7 @@ export default function PlayerCard({player, backend, reporter, onClose}: PlayerC
                 <CountryFlag code={player.countryCode}/>
             </span>
             <span className="player-card-country-name">{country}</span>
-            {online ? <Online/> : info?.lastPlayedDay !== undefined && <LastActive day={info.lastPlayedDay}/>}
+            {online ? <Online/> : info && <LastActive info={info}/>}
         </div>
         {info && <PastNames names={info.pastNames}/>}
 
@@ -161,16 +161,30 @@ function Online() {
     </span>
 }
 
-// The day the player last took a tile, beside its flag.
-function LastActive({day}: {day: string}) {
-    const days = daysSince(day, Date.now())
+// When a page of the player was last open, beside its flag; before it was kept, the day it last took a tile.
+function LastActive({info}: {info: PlayerInfo}) {
+    const now = Date.now()
+    const when = info.lastSeenAt !== undefined ? seenAgo(info.lastSeenAt, now)
+        : info.lastPlayedDay !== undefined ? playedAgo(info.lastPlayedDay, now)
+            : undefined
+    if (when === undefined) return null
+
     const label = t("player.lastActive")
-    const when = days === 0 ? t("player.activeToday")
-        : days === 1 ? t("player.activeYesterday")
-            : t("player.activeDaysAgo", {count: days})
     return <span className="player-card-seen" title={label} aria-label={`${label}: ${when}`} role="note">
         <span className="player-card-seen-separator" aria-hidden="true">·</span>
         <ClockIcon size={14}/>
         <span aria-hidden="true">{when}</span>
     </span>
+}
+
+function seenAgo(at: number, now: number): string {
+    const since = sinceSeen(at, now)
+    return since.unit === "now" ? t("player.seenJustNow") : translator().before(since.count, since.unit)
+}
+
+function playedAgo(day: string, now: number): string {
+    const days = daysSince(day, now)
+    return days === 0 ? t("player.activeToday")
+        : days === 1 ? t("player.activeYesterday")
+            : t("player.activeDaysAgo", {count: days})
 }

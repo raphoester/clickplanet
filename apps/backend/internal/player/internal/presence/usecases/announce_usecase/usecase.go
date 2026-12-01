@@ -3,6 +3,7 @@ package announce_usecase
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/players"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/presence"
@@ -15,6 +16,10 @@ type Introducer interface {
 
 type Visits interface {
 	Record(visit presence.Visit)
+}
+
+type LastSeen interface {
+	Seen(ctx context.Context, account players.AccountID, at time.Time) error
 }
 
 type CountryChecker interface {
@@ -30,13 +35,16 @@ type In struct {
 type UseCase struct {
 	introducer Introducer
 	visits     Visits
+	lastSeen   LastSeen
 	countries  CountryChecker
 	clock      cptime.Clock
 	tagSalt    string
 }
 
-func New(introducer Introducer, visits Visits, countries CountryChecker, clock cptime.Clock, tagSalt string) *UseCase {
-	return &UseCase{introducer: introducer, visits: visits, countries: countries, clock: clock, tagSalt: tagSalt}
+func New(
+	introducer Introducer, visits Visits, lastSeen LastSeen, countries CountryChecker, clock cptime.Clock, tagSalt string,
+) *UseCase {
+	return &UseCase{introducer: introducer, visits: visits, lastSeen: lastSeen, countries: countries, clock: clock, tagSalt: tagSalt}
 }
 
 func (u *UseCase) Execute(ctx context.Context, in In) error {
@@ -49,7 +57,14 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 		return fmt.Errorf("failed to name the player: %w", err)
 	}
 
-	u.visits.Record(presence.NewVisit(in.Account, player, players.TagOf(u.tagSalt, in.IP), in.Country, u.clock.Now()))
+	now := u.clock.Now()
+	u.visits.Record(presence.NewVisit(in.Account, player, players.TagOf(u.tagSalt, in.IP), in.Country, now))
 
+	if player.Guest() {
+		return nil
+	}
+	if err := u.lastSeen.Seen(ctx, in.Account, now); err != nil {
+		return fmt.Errorf("failed to keep when the player was seen: %w", err)
+	}
 	return nil
 }

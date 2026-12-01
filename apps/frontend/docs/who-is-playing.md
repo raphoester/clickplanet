@@ -57,10 +57,15 @@ its player: see [Support](support.md). **The one card open is a store**,
 player in it themselves, and the last two close their own card first. `PlayerCardPlace`
 shows the card. The card shows the
 flag and the country, centred on one line, and after them a green dot (`--online`) and "Online" while the
-player is on the roster (`useRoster`), else a clock and the UTC day of the player's last tile taken
-(`Stats.streak_last_day`) as "Today", "Yesterday" or "N days ago", counted in UTC days, "Last active" its tooltip (left
-out when it took none: a day and no time, on purpose, since the card is public and a minute would tell anyone when a
-player is online), then, for a player with a username, what `PlayerCards` reads: who
+player is on the roster (`useRoster`), else a clock and when a page of the player was last open
+(`GetPlayer`'s `last_seen_at_unix_ms`, `PlayerInfo.lastSeenAt`: the last announce, to the minute, or the leave; see the
+backend's [Player](../../backend/docs/player.md)), "Last active" its tooltip. `sinceSeen` (`domain/lastActive.ts`)
+picks the unit: "Just now" under a minute (`player.seenJustNow`), then whole minutes under an hour, whole hours under a
+day, then whole days, each said by `Translator.before`, `Intl.RelativeTimeFormat` with `numeric: "auto"` and `style:
+"short"` ("5 min. ago", "3 hr. ago", "Yesterday", "4 days ago"), so no other line of the catalogue is needed. The owner
+chose the minute knowing the card is public (2026-12-01). A player no page announced since that day has no time yet:
+the line falls back to the UTC day of its last tile taken (`Stats.streak_last_day`), "Today", "Yesterday" or "N days
+ago", and is left out when it took none. Then, for a player with a username, what `PlayerCards` reads: who
 it is from `player.v1.PlayerService/GetPlayer`, with **"Previously known as"** and the
 last names it left under the country (`PlayerInfo.pastNames`: 5 at most, newest first, never
 the name it holds now, and no line when there are none;
@@ -79,7 +84,8 @@ are the player's total, not the season's (see the backend's [Progression](../../
 so the top one explains the flag beside its name on the Players board. Two
 columns on a desktop, which is why the card is 440px wide; one under the other
 on a phone. The fake gives its players titles and countries of its own over
-their fake stats and creation date, and some of them up to three past names. **A guest's card asks nothing**: `GetPlayer`
+their fake stats and creation date, some of them up to three past names, and a time last seen (seconds, minutes,
+hours or days ago, or none, which shows the day). **A guest's card asks nothing**: `GetPlayer`
 answers a guest with its name alone (`PlayerInfo.guest`), which the line already
 holds, so the card shows the name and the flag alone. Where a card is read for an
 account not known as a guest (a tile's holder), `PlayerCards` shows a guest with no

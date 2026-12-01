@@ -188,6 +188,7 @@
   "player.playingSince": "プレイ開始",
   "player.lastActive": "最終アクティブ",
   "player.online": "オンライン",
+  "player.seenJustNow": "たった今",
   "player.activeToday": "今日",
   "player.activeYesterday": "昨日",
   "player.activeDaysAgo": "{count, plural, other {# 日前}}",

@@ -188,6 +188,7 @@
   "player.playingSince": "Başlangıç tarihi",
   "player.lastActive": "Son etkinlik",
   "player.online": "Çevrimiçi",
+  "player.seenJustNow": "Az önce",
   "player.activeToday": "Bugün",
   "player.activeYesterday": "Dün",
   "player.activeDaysAgo": "{count, plural, one {# gün önce} other {# gün önce}}",

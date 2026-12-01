@@ -135,6 +135,8 @@ export type Player = {
     color: NameColor
     // The last names its player left, newest first: never the name it holds now, and none for a guest.
     pastNames: PastName[]
+    // When a page of it last announced it or left, to the minute. None for a guest, nor for a player not seen since 2026-12-01.
+    lastSeenAt?: number
 }
 
 export interface PlayerReader {

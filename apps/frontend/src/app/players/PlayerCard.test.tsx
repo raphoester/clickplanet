@@ -84,10 +84,41 @@ describe("PlayerCard", () => {
         vi.useRealTimers()
     })
 
+    it("shows when a page of the player was last open, to the minute, over the day it last took a tile", async () => {
+        const now = Date.UTC(2026, 11, 1, 9)
+        vi.useFakeTimers({toFake: ["Date"], now})
+        const info = {name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 0, streakBest: 1, lastPlayedDay: "2026-11-18", admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}
+        const seen = async (lastSeenAt: number) => {
+            const view = render(<PlayerCard player={ana} backend={backendAnswering(async () => ({...info, lastSeenAt}))} onClose={() => {}}/>)
+            await screen.findByText("Tiles taken")
+            const shown = screen.queryByTitle("Last active")?.getAttribute("aria-label")
+            view.unmount()
+            return shown
+        }
+
+        expect(await seen(now - 20_000)).toBe("Last active: Just now")
+        expect(await seen(now - 5 * 60_000)).toBe("Last active: 5 min. ago")
+        expect(await seen(now - 3 * 3_600_000 - 59 * 60_000)).toBe("Last active: 3 hr. ago")
+        expect(await seen(now - 30 * 3_600_000)).toBe("Last active: Yesterday")
+        expect(await seen(now - 4 * 86_400_000)).toBe("Last active: 4 days ago")
+        vi.useRealTimers()
+    })
+
     it("says the player is online while it is on the roster, in place of the day it was last active", async () => {
         useRoster.getState().hear({kind: "roster", entries: [{...ana, key: "1"}]})
         render(<PlayerCard player={ana}
                            backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, lastPlayedDay: "2026-11-02", admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
+                           onClose={() => {}}/>)
+
+        await screen.findByText("Tiles taken")
+        expect(screen.getByText("Online")).toBeDefined()
+        expect(screen.queryByTitle("Last active")).toBeNull()
+    })
+
+    it("says the player is online over when it was last seen", async () => {
+        useRoster.getState().hear({kind: "roster", entries: [{...ana, key: "1"}]})
+        render(<PlayerCard player={ana}
+                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, lastSeenAt: Date.now() - 600_000, admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
                            onClose={() => {}}/>)
 
         await screen.findByText("Tiles taken")
