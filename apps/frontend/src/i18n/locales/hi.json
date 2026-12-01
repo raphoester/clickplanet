@@ -867,6 +867,7 @@
   "mission.flagMission": "झंडा मिशन",
   "mission.flagPoints": "{points, plural, one {+# पॉइंट} other {+# पॉइंट्स}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, one {# सिक्का} other {# सिक्के}}",
   "mission.done": "पूरा",
   "mission.go": "जाओ",
   "mission.signInToGetIt": "पाने के लिए साइन इन करो",

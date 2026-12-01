@@ -867,6 +867,7 @@
   "mission.flagMission": "国旗任务",
   "mission.flagPoints": "{points, plural, other {+# 积分}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, other {#枚硬币}}",
   "mission.done": "已完成",
   "mission.go": "前往",
   "mission.signInToGetIt": "登录后领取",

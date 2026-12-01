@@ -867,6 +867,7 @@
   "mission.flagMission": "Misi bendera",
   "mission.flagPoints": "{points, plural, other {+# mata}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, other {# syiling}}",
   "mission.done": "Selesai",
   "mission.go": "Pergi",
   "mission.signInToGetIt": "Log masuk untuk dapatkannya",

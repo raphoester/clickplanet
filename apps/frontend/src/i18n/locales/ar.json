@@ -867,6 +867,7 @@
   "mission.flagMission": "مهمة العلم",
   "mission.flagPoints": "{points, plural, zero {+# نقطة} one {+نقطة} two {+نقطتان} few {+# نقاط} many {+# نقطة} other {+# نقطة}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, zero {# عملة} one {# عملة} two {# عملتان} few {# عملات} many {# عملة} other {# عملة}}",
   "mission.done": "أُنجزت",
   "mission.go": "اذهب",
   "mission.signInToGetIt": "سجّل الدخول لتحصل عليها",
