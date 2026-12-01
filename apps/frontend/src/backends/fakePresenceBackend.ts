@@ -226,8 +226,8 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         const player = playerOf(accountId)
         if (!player) return undefined
         if (player.guest) return {name: player.name, guest: true, admin: false, color: NameColor.UNSPECIFIED, pastNames: []}
-        const {createdAt, pastNames} = this.career(player)
-        return {name: player.name, guest: false, admin: player.admin, color: player.color, createdAt, pastNames}
+        const {createdAt, pastNames, lastSeenAt} = this.career(player)
+        return {name: player.name, guest: false, admin: player.admin, color: player.color, createdAt, pastNames, lastSeenAt}
     }
 
     public async progress(accountId: string): Promise<Progress | undefined> {
@@ -293,12 +293,14 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         const streakBest = player.streak + seed % 40
         const createdAt = this.now() - (1 + seed % 200) * 86_400_000
         const lastPlayedDay = new Date(this.now() - (player.streak > 0 ? 0 : 1 + seed % 30) * 86_400_000).toISOString().slice(0, 10)
+        const lastSeenAt = fakeLastSeenAt(seed, this.now())
         const reached = {tiles: tilesTaken, streak: streakBest, fish: (seed % 300) * 1_000_000_000}
         const titles = shownTitles(reached, createdAt)
         return {
             tilesTaken, streakBest, reached, createdAt, lastPlayedDay, titles, wornTitle: titles.find((title) => title.rank) ?? titles[0],
             xp: fakeXpOf(seed),
             pastNames: fakePastNames(seed, this.now()),
+            lastSeenAt,
             playsFor: countryTilesOf([player.countryCode, ...rivals(player.countryCode, seed, seed % 4)], tilesTaken, 6),
             playsAgainst: countryTilesOf(rivals(player.countryCode, seed >>> 3, 2 + seed % 9), Math.floor(tilesTaken * 0.7), 2),
         }
@@ -342,4 +344,20 @@ function countryTilesOf(countries: string[], tiles: number, steepness: number): 
 
 function onShift(index: number, now: number): boolean {
     return Math.floor(now / SHIFT_MS + index * 0.7) % 3 !== 0
+}
+
+// Minutes, hours or days ago, and none for one player in five, which falls back to its last day played.
+function fakeLastSeenAt(seed: number, now: number): number | undefined {
+    switch ((seed >>> 7) % 5) {
+        case 0:
+            return now - (1 + seed % 50) * 60_000
+        case 1:
+            return now - (1 + seed % 20) * 3_600_000
+        case 2:
+            return now - (1 + seed % 10) * 86_400_000
+        case 3:
+            return now - 20_000
+        default:
+            return undefined
+    }
 }

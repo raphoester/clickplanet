@@ -217,6 +217,12 @@ export class Translator {
         return format.format(Math.round(seconds / DAY_S), "day")
     }
 
+    // "5 min. ago", "Yesterday": count whole units before now, at the start of a phrase.
+    before(count: number, unit: "minute" | "hour" | "day"): string {
+        const said = new Intl.RelativeTimeFormat(this.locale, {numeric: "auto", style: "short"}).format(-count, unit)
+        return said.charAt(0).toLocaleUpperCase(this.locale) + said.slice(1)
+    }
+
     // "2d 05h 03m 09s" from its largest unit that is not 0; `units` keeps that many.
     countdown(countdown: Countdown, units: number = COUNTDOWN_UNITS.length): string {
         const amounts = [countdown.days, countdown.hours, countdown.minutes, countdown.seconds]

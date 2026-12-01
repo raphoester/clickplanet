@@ -188,6 +188,7 @@
   "player.playingSince": "Playing since",
   "player.lastActive": "Last active",
   "player.online": "Online",
+  "player.seenJustNow": "Just now",
   "player.activeToday": "Today",
   "player.activeYesterday": "Yesterday",
   "player.activeDaysAgo": "{count, plural, one {# day ago} other {# days ago}}",

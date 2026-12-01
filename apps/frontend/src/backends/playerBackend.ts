@@ -235,7 +235,7 @@ function rosterEventOf(event: PlayerEventPb): RosterEvent | undefined {
     }
 }
 
-function playerOf({player, pastNames}: GetPlayerResponse): Player {
+function playerOf({player, pastNames, lastSeenAtUnixMs}: GetPlayerResponse): Player {
     const createdAt = Number(player?.createdAtUnixMs ?? 0)
     return {
         name: player?.name ?? "",
@@ -244,5 +244,6 @@ function playerOf({player, pastNames}: GetPlayerResponse): Player {
         admin: player?.admin ?? false,
         color: player?.color ?? NameColor.UNSPECIFIED,
         pastNames: pastNames.map((past) => ({name: past.name, leftAt: Number(past.leftAtUnixMs)})),
+        lastSeenAt: lastSeenAtUnixMs === undefined ? undefined : Number(lastSeenAtUnixMs),
     }
 }
