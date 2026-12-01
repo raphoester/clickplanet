@@ -51,6 +51,14 @@ const (
 	// AdminServiceGrantSeasonTopProcedure is the fully-qualified name of the AdminService's
 	// GrantSeasonTop RPC.
 	AdminServiceGrantSeasonTopProcedure = "/progression.v1.AdminService/GrantSeasonTop"
+	// AdminServiceGrantFreezesProcedure is the fully-qualified name of the AdminService's GrantFreezes
+	// RPC.
+	AdminServiceGrantFreezesProcedure = "/progression.v1.AdminService/GrantFreezes"
+	// AdminServiceGetRulesProcedure is the fully-qualified name of the AdminService's GetRules RPC.
+	AdminServiceGetRulesProcedure = "/progression.v1.AdminService/GetRules"
+	// AdminServiceSaveRuleSetProcedure is the fully-qualified name of the AdminService's SaveRuleSet
+	// RPC.
+	AdminServiceSaveRuleSetProcedure = "/progression.v1.AdminService/SaveRuleSet"
 	// AdminServiceGetProgressProcedure is the fully-qualified name of the AdminService's GetProgress
 	// RPC.
 	AdminServiceGetProgressProcedure = "/progression.v1.AdminService/GetProgress"
@@ -95,6 +103,20 @@ type AdminServiceClient interface {
 	// place other than 1, 2 or 3, FailedPrecondition for an account that is not a signed-in player (a guest earns no
 	// title, and an account player does not know is none).
 	GrantSeasonTop(context.Context, *connect.Request[v1.GrantSeasonTopRequest]) (*connect.Response[v1.GrantSeasonTopResponse], error)
+	// Gives an account streak freezes. A freeze is used on its own when the account misses a UTC day: the first take
+	// after k missed days uses k freezes and the streak runs through them, as through a forgiven day; a gap longer than
+	// the freezes held breaks the streak and uses none. A frozen day is no take: the days played and the XP stay. The
+	// grant_id is the caller's, any text of 1 to 64 characters: a second call with the same id grants nothing. Refused:
+	// NotFound for an account with no stats, InvalidArgument for no freezes or a bad grant_id, AlreadyExists for a
+	// grant_id granted already, FailedPrecondition for a grant that would hold more than streak.freezesHeld (GetRules).
+	// Run it with dry_run first.
+	GrantFreezes(context.Context, *connect.Request[v1.GrantFreezesRequest]) (*connect.Response[v1.GrantFreezesResponse], error)
+	// Every rule set progression keeps, and the one it plays now: the most streak freezes an account may hold.
+	// SaveRuleSet changes one. Progression plays "default": the schedule names none of its sets.
+	GetRules(context.Context, *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error)
+	// Makes a set, or replaces its values. A save of the set that plays now takes over at once. A save of default is
+	// refused while another set could not play over it.
+	SaveRuleSet(context.Context, *connect.Request[v1.SaveRuleSetRequest]) (*connect.Response[v1.SaveRuleSetResponse], error)
 	// What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every country it took tiles for and from.
 	// An account it keeps nothing about is zeros, not NotFound: player.v1's GetPlayer says whether it is one.
 	GetProgress(context.Context, *connect.Request[v1.AdminGetProgressRequest]) (*connect.Response[v1.AdminGetProgressResponse], error)
@@ -147,6 +169,25 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("GrantSeasonTop")),
 			connect.WithClientOptions(opts...),
 		),
+		grantFreezes: connect.NewClient[v1.GrantFreezesRequest, v1.GrantFreezesResponse](
+			httpClient,
+			baseURL+AdminServiceGrantFreezesProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GrantFreezes")),
+			connect.WithClientOptions(opts...),
+		),
+		getRules: connect.NewClient[v1.GetRulesRequest, v1.GetRulesResponse](
+			httpClient,
+			baseURL+AdminServiceGetRulesProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetRules")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		saveRuleSet: connect.NewClient[v1.SaveRuleSetRequest, v1.SaveRuleSetResponse](
+			httpClient,
+			baseURL+AdminServiceSaveRuleSetProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("SaveRuleSet")),
+			connect.WithClientOptions(opts...),
+		),
 		getProgress: connect.NewClient[v1.AdminGetProgressRequest, v1.AdminGetProgressResponse](
 			httpClient,
 			baseURL+AdminServiceGetProgressProcedure,
@@ -165,6 +206,9 @@ type adminServiceClient struct {
 	reconcileLevels        *connect.Client[v1.ReconcileLevelsRequest, v1.ReconcileLevelsResponse]
 	forgiveMissedDay       *connect.Client[v1.ForgiveMissedDayRequest, v1.ForgiveMissedDayResponse]
 	grantSeasonTop         *connect.Client[v1.GrantSeasonTopRequest, v1.GrantSeasonTopResponse]
+	grantFreezes           *connect.Client[v1.GrantFreezesRequest, v1.GrantFreezesResponse]
+	getRules               *connect.Client[v1.GetRulesRequest, v1.GetRulesResponse]
+	saveRuleSet            *connect.Client[v1.SaveRuleSetRequest, v1.SaveRuleSetResponse]
 	getProgress            *connect.Client[v1.AdminGetProgressRequest, v1.AdminGetProgressResponse]
 }
 
@@ -196,6 +240,21 @@ func (c *adminServiceClient) ForgiveMissedDay(ctx context.Context, req *connect.
 // GrantSeasonTop calls progression.v1.AdminService.GrantSeasonTop.
 func (c *adminServiceClient) GrantSeasonTop(ctx context.Context, req *connect.Request[v1.GrantSeasonTopRequest]) (*connect.Response[v1.GrantSeasonTopResponse], error) {
 	return c.grantSeasonTop.CallUnary(ctx, req)
+}
+
+// GrantFreezes calls progression.v1.AdminService.GrantFreezes.
+func (c *adminServiceClient) GrantFreezes(ctx context.Context, req *connect.Request[v1.GrantFreezesRequest]) (*connect.Response[v1.GrantFreezesResponse], error) {
+	return c.grantFreezes.CallUnary(ctx, req)
+}
+
+// GetRules calls progression.v1.AdminService.GetRules.
+func (c *adminServiceClient) GetRules(ctx context.Context, req *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error) {
+	return c.getRules.CallUnary(ctx, req)
+}
+
+// SaveRuleSet calls progression.v1.AdminService.SaveRuleSet.
+func (c *adminServiceClient) SaveRuleSet(ctx context.Context, req *connect.Request[v1.SaveRuleSetRequest]) (*connect.Response[v1.SaveRuleSetResponse], error) {
+	return c.saveRuleSet.CallUnary(ctx, req)
 }
 
 // GetProgress calls progression.v1.AdminService.GetProgress.
@@ -242,6 +301,20 @@ type AdminServiceHandler interface {
 	// place other than 1, 2 or 3, FailedPrecondition for an account that is not a signed-in player (a guest earns no
 	// title, and an account player does not know is none).
 	GrantSeasonTop(context.Context, *connect.Request[v1.GrantSeasonTopRequest]) (*connect.Response[v1.GrantSeasonTopResponse], error)
+	// Gives an account streak freezes. A freeze is used on its own when the account misses a UTC day: the first take
+	// after k missed days uses k freezes and the streak runs through them, as through a forgiven day; a gap longer than
+	// the freezes held breaks the streak and uses none. A frozen day is no take: the days played and the XP stay. The
+	// grant_id is the caller's, any text of 1 to 64 characters: a second call with the same id grants nothing. Refused:
+	// NotFound for an account with no stats, InvalidArgument for no freezes or a bad grant_id, AlreadyExists for a
+	// grant_id granted already, FailedPrecondition for a grant that would hold more than streak.freezesHeld (GetRules).
+	// Run it with dry_run first.
+	GrantFreezes(context.Context, *connect.Request[v1.GrantFreezesRequest]) (*connect.Response[v1.GrantFreezesResponse], error)
+	// Every rule set progression keeps, and the one it plays now: the most streak freezes an account may hold.
+	// SaveRuleSet changes one. Progression plays "default": the schedule names none of its sets.
+	GetRules(context.Context, *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error)
+	// Makes a set, or replaces its values. A save of the set that plays now takes over at once. A save of default is
+	// refused while another set could not play over it.
+	SaveRuleSet(context.Context, *connect.Request[v1.SaveRuleSetRequest]) (*connect.Response[v1.SaveRuleSetResponse], error)
 	// What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every country it took tiles for and from.
 	// An account it keeps nothing about is zeros, not NotFound: player.v1's GetPlayer says whether it is one.
 	GetProgress(context.Context, *connect.Request[v1.AdminGetProgressRequest]) (*connect.Response[v1.AdminGetProgressResponse], error)
@@ -290,6 +363,25 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("GrantSeasonTop")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceGrantFreezesHandler := connect.NewUnaryHandler(
+		AdminServiceGrantFreezesProcedure,
+		svc.GrantFreezes,
+		connect.WithSchema(adminServiceMethods.ByName("GrantFreezes")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetRulesHandler := connect.NewUnaryHandler(
+		AdminServiceGetRulesProcedure,
+		svc.GetRules,
+		connect.WithSchema(adminServiceMethods.ByName("GetRules")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceSaveRuleSetHandler := connect.NewUnaryHandler(
+		AdminServiceSaveRuleSetProcedure,
+		svc.SaveRuleSet,
+		connect.WithSchema(adminServiceMethods.ByName("SaveRuleSet")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceGetProgressHandler := connect.NewUnaryHandler(
 		AdminServiceGetProgressProcedure,
 		svc.GetProgress,
@@ -311,6 +403,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceForgiveMissedDayHandler.ServeHTTP(w, r)
 		case AdminServiceGrantSeasonTopProcedure:
 			adminServiceGrantSeasonTopHandler.ServeHTTP(w, r)
+		case AdminServiceGrantFreezesProcedure:
+			adminServiceGrantFreezesHandler.ServeHTTP(w, r)
+		case AdminServiceGetRulesProcedure:
+			adminServiceGetRulesHandler.ServeHTTP(w, r)
+		case AdminServiceSaveRuleSetProcedure:
+			adminServiceSaveRuleSetHandler.ServeHTTP(w, r)
 		case AdminServiceGetProgressProcedure:
 			adminServiceGetProgressHandler.ServeHTTP(w, r)
 		default:
@@ -344,6 +442,18 @@ func (UnimplementedAdminServiceHandler) ForgiveMissedDay(context.Context, *conne
 
 func (UnimplementedAdminServiceHandler) GrantSeasonTop(context.Context, *connect.Request[v1.GrantSeasonTopRequest]) (*connect.Response[v1.GrantSeasonTopResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.AdminService.GrantSeasonTop is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GrantFreezes(context.Context, *connect.Request[v1.GrantFreezesRequest]) (*connect.Response[v1.GrantFreezesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.AdminService.GrantFreezes is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetRules(context.Context, *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.AdminService.GetRules is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) SaveRuleSet(context.Context, *connect.Request[v1.SaveRuleSetRequest]) (*connect.Response[v1.SaveRuleSetResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.AdminService.SaveRuleSet is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) GetProgress(context.Context, *connect.Request[v1.AdminGetProgressRequest]) (*connect.Response[v1.AdminGetProgressResponse], error) {

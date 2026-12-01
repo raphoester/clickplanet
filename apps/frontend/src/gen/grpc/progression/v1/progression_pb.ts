@@ -101,6 +101,21 @@ export class Stats extends Message<Stats> {
    */
   streakLastDay = "";
 
+  /**
+   * The streak freezes held as of today: the ones that keep the streak through the days missed since its last day are
+   * used already.
+   *
+   * @generated from field: uint32 freezes_held = 5;
+   */
+  freezesHeld = 0;
+
+  /**
+   * The days a freeze kept on the streak as of today, as YYYY-MM-DD, in order: the days missed since its last day too.
+   *
+   * @generated from field: repeated string frozen_days = 6;
+   */
+  frozenDays: string[] = [];
+
   constructor(data?: PartialMessage<Stats>) {
     super();
     proto3.util.initPartial(data, this);
@@ -113,6 +128,8 @@ export class Stats extends Message<Stats> {
     { no: 2, name: "streak_current", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "streak_best", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "streak_last_day", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "freezes_held", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "frozen_days", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Stats {

@@ -38,6 +38,11 @@ message Stats {
   uint32 streak_current = 2;
   uint32 streak_best = 3;
   string streak_last_day = 4;
+  // The streak freezes held as of today: the ones that keep the streak through the days missed since its last day are
+  // used already.
+  uint32 freezes_held = 5;
+  // The days a freeze kept on the streak as of today, as YYYY-MM-DD, in order: the days missed since its last day too.
+  repeated string frozen_days = 6;
 }
 
 message CountryTiles {

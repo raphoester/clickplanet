@@ -61,6 +61,9 @@ type Stats struct {
 	missionsDone   uint64
 	missionsByKind map[MissionKind]MissionTally
 	forgivenDays   []Day
+	freezes        uint32
+	frozenDays     []Day
+	freezeGrants   []FreezeGrantID
 	counted        Counted
 }
 
@@ -99,6 +102,9 @@ type StatsSnapshot struct {
 	MissionsDone   uint64
 	MissionsByKind map[MissionKind]MissionTally
 	ForgivenDays   []Day
+	FreezesHeld    uint32
+	FrozenDays     []Day
+	FreezeGrants   []FreezeGrantID
 	Counted        Counted
 }
 
@@ -118,6 +124,9 @@ func (s StatsSnapshot) Restore() Stats {
 		missionsDone:   s.MissionsDone,
 		missionsByKind: talliesOf(s.MissionsByKind),
 		forgivenDays:   daysOf(s.ForgivenDays),
+		freezes:        s.FreezesHeld,
+		frozenDays:     daysOf(s.FrozenDays),
+		freezeGrants:   grantsOf(s.FreezeGrants),
 		counted:        s.Counted,
 	}
 }
@@ -138,6 +147,9 @@ func (s Stats) TakeSnapshot() StatsSnapshot {
 		MissionsDone:   s.missionsDone,
 		MissionsByKind: talliesOf(s.missionsByKind),
 		ForgivenDays:   daysOf(s.forgivenDays),
+		FreezesHeld:    s.freezes,
+		FrozenDays:     daysOf(s.frozenDays),
+		FreezeGrants:   grantsOf(s.freezeGrants),
 		Counted:        s.counted,
 	}
 }
@@ -195,6 +207,13 @@ func talliesOf(tallies map[MissionKind]MissionTally) map[MissionKind]MissionTall
 
 // ForgivenDays is the days the operator forgave the account, in order: none of them is a day played.
 func (s Stats) ForgivenDays() []Day { return daysOf(s.forgivenDays) }
+
+func grantsOf(grants []FreezeGrantID) []FreezeGrantID {
+	if len(grants) == 0 {
+		return nil
+	}
+	return slices.Clone(grants)
+}
 
 func daysOf(days []Day) []Day {
 	if len(days) == 0 {
@@ -290,18 +309,29 @@ func (s Stats) WithTake(position uint64, index uint32, at time.Time) Stats {
 	switch {
 	case s.streak.lastDay.Empty():
 		s.streak.days = 1
-	case day == s.streak.lastDay || day.Before(s.streak.lastDay):
+	case !s.streak.lastDay.Before(day):
 		return s
-	case day == s.streak.lastDay.Following():
-		s.streak.days++
 	default:
-		s.streak.days = 1
+		s = s.withStreakTo(day)
 	}
 
 	s.streak.lastDay = day
 	s.streakBest = max(s.streakBest, s.streak.days)
 	s.daysPlayed++
 
+	return s
+}
+
+// withStreakTo is AsOf's rule written: each day missed uses a freeze, and past the freezes held none is used.
+func (s Stats) withStreakTo(day Day) Stats {
+	missed, kept := s.missedBefore(day)
+	if !kept {
+		s.streak.days = 1
+		return s
+	}
+	s.freezes -= uint32(len(missed))         //nolint:gosec // at most the freezes held.
+	s.streak.days += uint32(len(missed)) + 1 //nolint:gosec // as above.
+	s.frozenDays = daysOf(slices.Concat(s.frozenDays, missed))
 	return s
 }
 
@@ -392,8 +422,8 @@ func (s Stats) WithPlayDays(days []Day) Stats {
 			played.Add(day)
 		}
 	}
-	best, daysForgiven := uint64(s.streakBest), uint64(len(s.forgivenDays))
-	s.daysPlayed = max(uint64(played.Len()), best-min(daysForgiven, best), s.daysPlayed)
+	best, notPlayed := uint64(s.streakBest), uint64(len(s.forgivenDays)+len(s.frozenDays))
+	s.daysPlayed = max(uint64(played.Len()), best-min(notPlayed, best), s.daysPlayed)
 	return s
 }
 
@@ -401,6 +431,7 @@ var (
 	ErrNoStreak     = errors.New("the account never took a tile, so it has no streak")
 	ErrNotPast      = errors.New("the day is today or later: the player can still play it")
 	ErrDayForgiven  = errors.New("the day is forgiven already")
+	ErrDayFrozen    = errors.New("a freeze kept the streak through the day already")
 	ErrDayPlayed    = errors.New("the account played that day")
 	ErrJoinsNothing = errors.New("the day joins nothing to the streak: it is more than one day after the last day played, " +
 		"or apart from the streak's run")
@@ -416,13 +447,15 @@ func (s Stats) WithForgivenDay(day Day, played []Day, today Day) (Stats, error) 
 		return s, ErrNotPast
 	case slices.Contains(s.forgivenDays, day):
 		return s, ErrDayForgiven
+	case slices.Contains(s.frozenDays, day):
+		return s, ErrDayFrozen
 	case slices.Contains(played, day) || s.streak.Covers(day):
 		return s, ErrDayPlayed
 	case last.Following().Before(day):
 		return s, ErrJoinsNothing
 	}
 
-	onTheStreak := cpcolls.NewSet(append(slices.Clone(played), s.forgivenDays...)...)
+	onTheStreak := cpcolls.NewSet(slices.Concat(played, s.forgivenDays, s.frozenDays)...)
 	for covered, n := last, uint32(0); n < max(s.streak.days, 1); covered, n = covered.Preceding(), n+1 {
 		onTheStreak.Add(covered)
 	}

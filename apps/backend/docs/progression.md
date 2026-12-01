@@ -2,7 +2,7 @@
 
 **How far an account went: the tiles it took, the countries it took them for and from, its daily streak, what it did
 with the bonuses, the titles it earned on each track, the title it wears, the season finales it fought, the badges
-the page draws beside its name, and its level, which the page does not draw yet ([Levels](levels.md)).** It makes no account and names nobody: [Player](player.md) says who an account is,
+the page draws beside its name, its streak freezes, and its level, which the page does not draw yet ([Levels](levels.md)).** It makes no account and names nobody: [Player](player.md) says who an account is,
 and tells progression when one becomes a player, leaves, comes back or is forgotten. Always on. Schema `progression`.
 It was part of `player` until 2026-11-04.
 
@@ -12,8 +12,9 @@ internal/progression/internal/
                                     tells it
     rpc_player_accounts/            the same of one account or a page, from player.v1.InternalService/GetAccounts (2s timeout)
   stats/                            Stats (StatsSnapshot), Streak, Day (DayOf, DayFrom), Counted, TakeMark, and the rules on them (TakeAt,
-                                    MessageAt, BombAt, FortifyAt, BonusAt, RightAnswerAt, MissionsPaid, PlayDays, ForgivenDay); the Store
-                                    port and its contract suite
+                                    MessageAt, BombAt, FortifyAt, BonusAt, RightAnswerAt, MissionsPaid, PlayDays, ForgivenDay); the
+                                    freezes (freeze.go: FreezeRules and its Part, FreezeGrant, FreezeGrantID, FreezesGranted,
+                                    Today, Stats.AsOf); the Store port and its contract suite
     postgres_stats_store/           the Store over progression.stats, under an advisory lock per account
     inmemory_stats_store/           the same port in maps, behind the testing tag
     usecases/record_stats_usecase/  — one change to an account's stats, then progression.v1.StatsChanged
@@ -24,6 +25,8 @@ internal/progression/internal/
       backfill_days_played_usecase/audit_backfill_days_played/  logs every backfill at Warn
     usecases/forgive_missed_day_usecase/  — one missed day counted on an account's streak; AdminService/ForgiveMissedDay
       forgive_missed_day_usecase/audit_forgive_missed_day/  logs every call at Warn, a refusal too
+    usecases/grant_freezes_usecase/  — streak freezes given to one account by a grant id; AdminService/GrantFreezes
+      grant_freezes_usecase/audit_grant_freezes/  logs every call at Warn, a refusal too
   titles/                           Title (one type per title), Rank, Track (Conquest, Devotion, Chatter, Defense, Bombs, Loot, Quiz, Missions, Fish),
                                     Place, Standing, Catalog (NewCatalog), Career (CareerOf), Careers (Of, PageOf),
                                     SeasonTitles (any season's ten, in season.go),
@@ -83,7 +86,9 @@ internal/progression/internal/
     get_titles_handler/  wear_title_handler/  get_takes_by_country_handler/  get_badges_handler/
     get_progress_handler/  get_level_handler/  listen_for_events_handler/
     reconcile_titles_handler/  admin_get_progress_handler/  backfill_days_played_handler/  forgive_missed_day_handler/
-    reconcile_levels_handler/  grant_season_top_handler/  backfill_takes_by_country_handler/   AdminService's own
+    reconcile_levels_handler/  grant_season_top_handler/  backfill_takes_by_country_handler/  grant_freezes_handler/
+    get_rules_handler/  save_rule_set_handler/   AdminService's own
+      get_rules_handler/rule_sets_query/   PostgresQuery: every rule set as kept
       admin_get_progress_handler/admin_progress_query/   PostgresQuery: what progression keeps of one account, a guest's too
     get_titles_handler/titles_query/  get_badges_handler/badges_query/
     get_progress_handler/progress_query/  get_level_handler/level_query/
@@ -92,8 +97,8 @@ internal/progression/internal/
     inprocess_title_catalog/        the Titles port of three queries: shown, worn and each track, from titles.Catalog
     inprocess_level_scale/          the level's port, from levels.Scale: each source's XP for the operator's GetProgress,
                                     the level kept on its bar and the missions' rates for the public reads
-    progressionread/                what the queries share and that knows only the wire: StreakNow, Career, Record and
-                                    RecordColumns
+    progressionread/                what the queries share and that knows only the wire: StreakNow, FreezesNow, FrozenNow,
+                                    Career, Record and RecordColumns
     caller/                         the account on the context, or Unauthenticated
     progressionmessage/             Title and Titles as progression.v1 messages, for the commands and the adapters
   subscribers/                      the edge for events, as the controller is for the wire
@@ -160,11 +165,13 @@ key, so progression's code never names auth.
 - **`BackfillDaysPlayed(dry_run)`** (see [The days played](#the-days-played)).
 - **`BackfillTakesByCountry(dry_run)`** (see [The backfill](#the-backfill-of-the-takes-by-country)).
 - **`ForgiveMissedDay(account_id, day, dry_run)`** (see [A forgiven day](#a-forgiven-day)).
+- **`GrantFreezes(account_id, freezes, grant_id, dry_run)`**, **`GetRules`** and **`SaveRuleSet`** (see [Streak
+  freezes](#streak-freezes)).
 - **`GrantSeasonTop(season, place, account_id, dry_run)`** (see [Season titles](season-titles.md#the-seasons-best-players)).
 - **`ReconcileLevels(dry_run)`** (see [Levels](levels.md#the-reconciliation)).
 - **`GetProgress(account_id)`** (`admin_get_progress_handler`, `admin_progress_query`) is what progression keeps of
   one account, a guest's too: the stats as kept (a guest's streak too, which the game never shows), `messages_sent`,
-  `days_played`, the level kept (`level`, 0 for none), the XP its stats give by source (`xp`, a guest's too), the
+  `days_played`, the freezes held and the days frozen as of today (`stats.freezes_held`, `stats.frozen_days`), the level kept (`level`, 0 for none), the XP its stats give by source (`xp`, a guest's too), the
   missions done by kind (`missions_by_kind`),
   the titles shown and the one worn, and **every** country it plays for and against (`takes_by_country_query`): the public
   card's cut to three is for the public wire. **It is zeros for an account it keeps nothing about, never
@@ -203,10 +210,12 @@ reads player's tables (but once, at its first migration, below).
   (`cpredis.SubscribeBatch`) and records each account's takes of it in one write (`stats.Changes`), so an enclose of a
   continent is one write, not 51,000. A strike on a shield takes no tile and is never
   published. **The streak day is UTC**: a take on the day after `streak_last_day` extends the streak, a take on the
-  same day changes nothing, a gap starts it again at 1, and a late event older than the last day counts a tile and
-  leaves the streak alone (`Stats.WithTake`). The reads take it as of today: a streak whose last day is before
-  yesterday reads 0, and `streak_best` keeps it. The rule is
-  `progressionread.StreakNow`, the same `CASE` in each query's SQL; the queries' tests pin it across UTC midnight.
+  same day changes nothing, a gap the freezes held cover runs it through the days missed, and a longer one starts it
+  again at 1, and a late event older than the last day counts a tile and leaves the streak alone (`Stats.WithTake`, see
+  [Streak freezes](#streak-freezes)). The reads take it as of today: a streak whose last day is before yesterday reads
+  0 unless the freezes held cover the days missed, and `streak_best` keeps it. The rule is `Stats.AsOf`, and
+  `progressionread.StreakNow` the same `CASE` in each query's SQL; `progressionread_test.go` pins the two together
+  across UTC midnight.
 - **The days played are the UTC days with at least one take**, the streak's days whether or not they follow each
   other (`progression.stats.days_played`, migration `20261115185223_days_played`): see [The days played](#the-days-played).
 - **Messages sent come from `chat.v1.MessageSent`** (`player-stats-messages`), one event per message kept
@@ -284,8 +293,9 @@ come (XP slice 1), and nothing shows it to a player yet: only the operator's `Ge
   (`planet.v1.InternalService/GetPlayDays`, `rpc_planet_play_days`: the postgres ledger keeps every event since
   2026-09-16 with its account; the memory's 72h would not do), and applies `stats.PlayDays(days)` to each account
   through `Store.Record`, under the stats' lock: the days played become the days of the ledger up to the streak's last
-  day, that day always counted, and never less than the best streak less the days forgiven nor than what is counted
-  already. **A forgiven day is never counted**, even as the streak's last day (see [A forgiven day](#a-forgiven-day)).
+  day, that day always counted, and never less than the best streak less the days forgiven and frozen nor than what is
+  counted already. **A forgiven day is never counted**, even as the streak's last day (see [A forgiven day](#a-forgiven-day)),
+  nor a frozen one.
   - **Only the days up to the last day, read under the lock**, so a day the live count counted is not counted twice;
     **the last day always**, so a take flushed between planet's read and the lock is not lost.
   - **The best streak less the days forgiven is a floor**: the stats count from 2026-09-17, and the ledger holds no
@@ -320,13 +330,61 @@ each one; nothing calls it alone.
   days forgiven (`progression.stats.forgiven_days`, `date[]`, migration `20261117103436_forgiven_days`) only so the
   backfill never counts one as played: the ledger has no take on it, but the streak and the best streak hold it.
 - **Refused**, with the rule's sentence: an account with no stats (`NotFound`), today or a later day
-  (`InvalidArgument`), a day forgiven already (`AlreadyExists`), a day played, a day that joins nothing to the streak
+  (`InvalidArgument`), a day forgiven or frozen already (`AlreadyExists`), a day played, a day that joins nothing to the streak
   (more than one day after the last day, or apart from its run), and an account that never took a tile
   (`FailedPrecondition`).
 - **Through `record_stats_usecase`**, so `StatsChanged` fires and the titles, the level and the badges follow. The rule
   is asked again under the stats' lock (`stats.ForgivenDay`), where a refusal leaves the stats as they are.
 - **The answer is the stats before and after** (`Stats`: the streak, its last day, the best streak, as kept) and every
   day forgiven. `dry_run` answers the same and writes nothing. No table of its own: the log line is the record.
+
+## Streak freezes
+
+**An account holds streak freezes, and a freeze is used on its own when the account misses a UTC day**: the player
+has no choice. They are progression's, beside the streak: the count is a column of the stats row (`freezes_held`,
+migration `20261201183141_streak_freezes`), so a take reads and uses them under the stats' lock.
+
+- **The rule is `Stats.AsOf(day)`**, the streak as of a UTC day (`stats.Today`): the days missed are the days between
+  the streak's last day and that day. While the freezes held cover them all, the streak lives through them, each one
+  counts on it as a day of the streak, and as many freezes are used. A gap longer than the freezes held breaks the
+  streak and uses none: the freezes stay for the next streak.
+- **The write is the first take after the gap** (`Stats.WithTake`, through the same rule): it uses one freeze per day
+  missed, keeps each one in `frozen_days` (`date[]`), and the streak runs through them to the take, as through a
+  forgiven day; the best streak rises with it. A freeze used is not given back.
+- **The reads apply it as of today, before that take**: `progressionread.StreakNow`, `FreezesNow` and `FrozenNow`, so a
+  player who comes back after a covered gap sees its streak alive, the freezes left and the days frozen. The page shows
+  "freeze used, streak saved" from them (built after the streak's arrival moment). They are on `Stats`
+  (`freezes_held`, `frozen_days`: the days frozen on the streak as of today, the days missed since its last day too), in
+  the public card's `GetProgress` and the operator's. The badges' and the tracks' streak read the same rule.
+- **A frozen day is no take**: the days played, the tiles and the XP stay. The days played backfill takes the frozen
+  days off its floor, and a frozen day is never forgiven (`ErrDayFrozen`).
+- **No event of its own**: the take that uses them publishes `StatsChanged`, as any take, and nothing else hears a
+  freeze used. The page reads it.
+- **A grant gives freezes once by its id**: `Stats.WithFreezesGranted(grant, rules)`. A `FreezeGrantID` is its source's
+  name, then the caller's id (`operator:gift-1`), so no two sources' ids meet. The ids granted are kept in the stats row
+  (`freeze_grants`, `text[]`), so a grant told twice gives nothing the second time (`ErrGrantedAlready`). **A grant
+  past the rules' freezes held is refused whole** (`ErrFreezesFull`), so a sale never pays for a freeze it would not
+  keep. A grant of none is refused (`ErrNoFreezes`).
+- **The operator's grant: `progression.v1.AdminService/GrantFreezes(account_id, freezes, grant_id, dry_run)`**
+  (`grant_freezes_usecase`, `audit_grant_freezes` logs each call at Warn, a refusal too; the connector's tool is
+  `progression_grant_freezes`), source `operator`, to test the freezes and give them before anything sells them.
+  Through `record_stats_usecase`, so `StatsChanged` fires; the rule is asked again under the lock (`FreezesGranted`),
+  and the stats read back say whether the grant is held. Refused: an account with no stats (`NotFound`), no freezes or
+  a bad grant id (`InvalidArgument`), a grant id granted already (`AlreadyExists`), a grant past the cap
+  (`FailedPrecondition`). The answer is the freezes held before and after; `dry_run` writes nothing.
+- **The coins and the euros come later, as sources**: the coins module will sell a freeze through a command in
+  progression's words (`progression.v1.InternalService/GrantFreezes`, a grant id per purchase, source `coins`), and a
+  sale in euros later with source `euros`. Each is a `FreezeSource` and the same grant, with no change of the model.
+
+### Progression's rule set
+
+**The most freezes an account may hold is `streak.freezesHeld`, in progression's rule sets** (`progression.rule_sets`,
+`progression.v1.Rules` as protojson, the `cprules` machinery of the boxes and the quizzes: see [Rules](rules.md)).
+Migration `20261201183141_streak_freezes` seeds `default` with **2**. Its part is `stats.Part`
+(`stats.FreezeRules`, at most 30). The operator reads them with `AdminService/GetRules` and changes one with
+`SaveRuleSet` (`progression_get_rules`, `progression_save_rule_set`); a save of `default` plays at once.
+**Progression plays `default`**: the schedule names none of its sets (no `PlayRuleSet`), since a cap held over days is
+no battle's knob. A lower cap takes no freeze held back; it refuses grants until the account holds fewer.
 
 ## Titles
 

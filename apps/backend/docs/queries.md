@@ -38,7 +38,7 @@ through ports of plain values (`Names()`, `PublicKey()`) and stay as they are.
 - **Independent parts run at once** (`errgroup`): the messages, the announcements and the seen mark.
 - **The handler only maps**: the caller off the context, the query, the header. It declares the query as its port.
   What several queries share and that knows only the wire is in `playerv1controller/playerread` (`KeptColor`) and
-  `progressionv1controller/progressionread` (`StreakNow`, `Career`); `playermessage` and `progressionmessage` encode
+  `progressionv1controller/progressionread` (`StreakNow`, `FreezesNow`, `FrozenNow`, `Career`); `playermessage` and `progressionmessage` encode
   domain values, so only the commands and the adapters use them.
 - **It reads the write side's tables**, so its tests seed through the real stores (`postgres_message_store`,
   `postgres_reaction_store`, `postgres_announcement_store`) and assert the proto it answers. A store's own contract
