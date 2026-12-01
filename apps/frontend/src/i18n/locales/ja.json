@@ -884,6 +884,8 @@
   "world.grew.head": "ワールドが広がった",
   "world.grew.times": "土地が{times}倍に",
   "world.grew.kept": "どの国も土地を守った。",
+  "streak.moment.extended": "連続記録が伸びた！",
+  "streak.moment.days": "{days, plural, other {#日連続}}",
   "quiz.label": "クイズ",
   "quiz.banner.label": "ボーナスをかけてクイズに答えよう",
   "quiz.banner.title": "クイズ！",

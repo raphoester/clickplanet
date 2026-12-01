@@ -57,6 +57,7 @@ describe("the announcements", () => {
         expect(closesInEveryTab(unlock)).toBe(true)
         expect(closesInEveryTab({kind: "level", level: {level: 12, xp: 18_700, levelXp: 18_634, nextLevelXp: 24_192}})).toBe(true)
         expect(closesInEveryTab(flagMission)).toBe(true)
+        expect(closesInEveryTab({kind: "streak", moment: {kind: "extended", accountId: "a", from: 4, to: 5}})).toBe(true)
         expect(closesInEveryTab(round)).toBe(false)
         expect(closesInEveryTab(teaser)).toBe(false)
         expect(closesInEveryTab({kind: "ask", ask: "tiktok"})).toBe(false)

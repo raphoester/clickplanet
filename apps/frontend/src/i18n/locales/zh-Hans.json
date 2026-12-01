@@ -884,6 +884,8 @@
   "world.grew.head": "世界变大了",
   "world.grew.times": "地面增加到 {times}× 倍",
   "world.grew.kept": "每个国家都保留了自己的土地。",
+  "streak.moment.extended": "连续天数延长！",
+  "streak.moment.days": "{days, plural, other {连续 # 天}}",
   "quiz.label": "答题",
   "quiz.banner.label": "回答问题获得道具",
   "quiz.banner.title": "答题！",

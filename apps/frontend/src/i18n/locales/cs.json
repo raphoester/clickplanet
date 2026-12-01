@@ -884,6 +884,8 @@
   "world.grew.head": "Svět se zvětšil",
   "world.grew.times": "{times}× více země",
   "world.grew.kept": "Každá země si ponechala své území.",
+  "streak.moment.extended": "Série prodloužena!",
+  "streak.moment.days": "{days, plural, one {# den v řadě} few {# dny v řadě} many {# dne v řadě} other {# dní v řadě}}",
   "quiz.label": "Kvíz",
   "quiz.banner.label": "Odpověz na otázku a získej bonus",
   "quiz.banner.title": "Kvíz!",

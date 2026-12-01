@@ -884,6 +884,8 @@
   "world.grew.head": "Världen växte",
   "world.grew.times": "{times}× mer mark",
   "world.grew.kept": "Varje land behöll sin mark.",
+  "streak.moment.extended": "Svit förlängd!",
+  "streak.moment.days": "{days, plural, one {# dag i rad} other {# dagar i rad}}",
   "quiz.label": "Quiz",
   "quiz.banner.label": "Svara på en fråga för en bonus",
   "quiz.banner.title": "Quiz!",

@@ -884,6 +884,8 @@
   "world.grew.head": "दुनिया बड़ी हो गई",
   "world.grew.times": "{times}× ज़्यादा ज़मीन",
   "world.grew.kept": "हर देश ने अपनी ज़मीन रखी।",
+  "streak.moment.extended": "स्ट्रीक बढ़ गई!",
+  "streak.moment.days": "{days, plural, one {# दिन लगातार} other {# दिन लगातार}}",
   "quiz.label": "क्विज़",
   "quiz.banner.label": "बोनस के लिए एक सवाल का जवाब दो",
   "quiz.banner.title": "क्विज़!",

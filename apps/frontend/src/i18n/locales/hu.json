@@ -884,6 +884,8 @@
   "world.grew.head": "A világ nőtt",
   "world.grew.times": "{times}× több terület",
   "world.grew.kept": "Minden ország megtartotta a földjét.",
+  "streak.moment.extended": "Sorozat meghosszabbítva!",
+  "streak.moment.days": "{days, plural, one {# nap egymás után} other {# nap egymás után}}",
   "quiz.label": "Kvíz",
   "quiz.banner.label": "Válaszolj egy kérdésre bónuszért",
   "quiz.banner.title": "Kvíz!",
