@@ -188,6 +188,7 @@
   "player.playingSince": "يلعب منذ",
   "player.lastActive": "آخر نشاط",
   "player.online": "متصل الآن",
+  "player.seenJustNow": "الآن",
   "player.activeToday": "اليوم",
   "player.activeYesterday": "أمس",
   "player.activeDaysAgo": "{count, plural, zero {منذ # يوم} one {منذ يوم واحد} two {منذ يومين} few {منذ # أيام} many {منذ # يومًا} other {منذ # يوم}}",

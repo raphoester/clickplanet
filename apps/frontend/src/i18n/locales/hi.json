@@ -188,6 +188,7 @@
   "player.playingSince": "खेल रहा है जब से",
   "player.lastActive": "आख़िरी बार सक्रिय",
   "player.online": "ऑनलाइन",
+  "player.seenJustNow": "अभी-अभी",
   "player.activeToday": "आज",
   "player.activeYesterday": "कल",
   "player.activeDaysAgo": "{count, plural, one {# दिन पहले} other {# दिन पहले}}",

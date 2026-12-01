@@ -188,6 +188,7 @@
   "player.playingSince": "Играе от",
   "player.lastActive": "Последна активност",
   "player.online": "Онлайн",
+  "player.seenJustNow": "Току-що",
   "player.activeToday": "Днес",
   "player.activeYesterday": "Вчера",
   "player.activeDaysAgo": "{count, plural, one {Преди # ден} other {Преди # дни}}",

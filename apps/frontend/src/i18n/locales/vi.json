@@ -188,6 +188,7 @@
   "player.playingSince": "Chơi từ",
   "player.lastActive": "Hoạt động lần cuối",
   "player.online": "Đang trực tuyến",
+  "player.seenJustNow": "Vừa xong",
   "player.activeToday": "Hôm nay",
   "player.activeYesterday": "Hôm qua",
   "player.activeDaysAgo": "{count, plural, other {# ngày trước}}",
