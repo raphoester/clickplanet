@@ -8,6 +8,7 @@ npm run test:watch # Re-run affected tests on change
 npm run lint       # ESLint check
 npm run proto      # Regenerate protobuf types from the shared ../../proto/ using buf CLI
 npm run atlas      # Repack the flag sprite atlas from static/countries/png100px
+npm run mail:wordmark # Draw the wordmark the backend's mails wear into static/mail (see static-assets.md)
 npm run map        # Copy every shared /map board into static/boards, and write boardsAsset.ts (see static-assets.md)
 npm run map:fixture # Write the tests' coarse board, fixture-1, into each app's test data (see testing.md)
 npm run map:generate -- earth-2 # Rewrite a board's runs, borders and capitals from the ground oracle; earth-1 with none named (see ../../map/README.md)

@@ -27,8 +27,8 @@ func TestAnAnswerGoesToTheNotesAddressAndQuotesTheNote(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, notes.Letter{
-		Note: notes.NoteID{15: 1}, To: "ada@example.com", Subject: "Re: your bug report",
-		Text:   "Fixed, reload the page.\n\nOn 11 October 2026, you wrote:\n> the globe is black\n> on my phone\n",
+		Note: notes.NoteID{15: 1}, To: "ada@example.com", Subject: "Re: your bug report", Answer: "Fixed, reload the page.",
+		Attribution: "On 11 October 2026, you wrote:", Quoted: "the globe is black\non my phone",
 		Thread: thread,
 	}, letter)
 }
