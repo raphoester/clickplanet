@@ -65,6 +65,8 @@ message BombLanded {
   // A wave's: the grounds its water reached, by the tiles it reached on each, most first. None for a bomb on land or a
   // splash.
   repeated GroundHit grounds = 9;
+  // A bomb at sea's: the fish in the sea it filled. None for a bomb on land.
+  optional uint64 fish = 10;
 }
 
 message GroundHit {

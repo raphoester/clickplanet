@@ -68,6 +68,10 @@ make disposable-domains
 # Refresh the vendored historic scripts from Unicode's IdentifierType.txt, then commit them
 make historic-scripts
 
+# Download FishMIP's map of the fish biomass and write the grid planet embeds (cmd/fish), then commit it; see bomb.md,
+# "The fish a bomb at sea fries"
+make fish
+
 # Refresh the vendored Zernio OpenAPI document from upstream, then regenerate the client from it; commit both
 make zernio-spec
 make zernio

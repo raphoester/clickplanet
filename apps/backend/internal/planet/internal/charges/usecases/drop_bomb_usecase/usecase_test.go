@@ -11,6 +11,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/drop_bomb_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/fish"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 )
 
@@ -30,7 +31,7 @@ func (s *stubMap) Within(centre clicks.Vec3, radius float64) []uint32 {
 	return []uint32{9, 10, 11}
 }
 
-func (s *stubMap) Coast(clicks.Vec3, uint32, float64) []clicks.Landfall { return nil }
+func (s *stubMap) Sea(clicks.Vec3, uint32, float64) clicks.Sea { return clicks.Sea{} }
 
 type stubClearer struct{ cleared []clicks.Blast }
 
@@ -51,7 +52,7 @@ var inForce = func() func() charges.Rules {
 	return func() charges.Rules { return rules }
 }()
 
-var rules = charges.NewBombing(inForce, clicks.Spacing(0.005))
+var rules = charges.NewBombing(inForce, clicks.Spacing(0.005), fish.Even(1))
 
 type parts struct {
 	bombs   *charges.MemoryStore
@@ -167,7 +168,7 @@ func TestWhileBombsAreOffADropIsRefusedAndTheBombStaysHeld(t *testing.T) {
 	bombs.Keep(bomber, charges.Held{Bombs: 1})
 	clearer := &stubClearer{}
 	useCase := drop_bomb_usecase.New(charges.NewCharges(bombs, offRules), &stubMap{nearest: 10, arc: 0.001}, clearer,
-		countries{}, charges.NewBombing(offRules, clicks.Spacing(0.005)))
+		countries{}, charges.NewBombing(offRules, clicks.Spacing(0.005), fish.Even(1)))
 
 	_, err := useCase.Execute(dropping(t), drop_bomb_usecase.In{Target: clicks.Vec3{X: 2}, CountryID: "xx"})
 

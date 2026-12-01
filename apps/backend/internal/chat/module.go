@@ -19,6 +19,7 @@ import (
 	moderationdata "github.com/raphoester/clickplanet.lol-backend/generated/moderation"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/postgres_announcement_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/rpc_scoring_results"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_bomb_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_champion_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_mute_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_rally_usecase"
@@ -188,7 +189,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	thread := messages.NewThread(messageStore, cptime.SystemClock{}, window)
 
 	bombs, err := cpredis.Subscribe(ctx, streams, "chat-announcements-bombs",
-		log_subscriber.New(bomb_landed_subscriber.New(announce), props.Logger))
+		log_subscriber.New(bomb_landed_subscriber.New(announce_bomb_usecase.New(authors, announce)), props.Logger))
 	if err != nil {
 		closeStores()
 		return fmt.Errorf("failed to subscribe to planet.v1.BombLanded: %w", err)

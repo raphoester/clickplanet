@@ -1,4 +1,4 @@
-.PHONY: proto map quiz flags moderation letters test lint lint-ci tidy check-format check-quiz check-flags check-moderation check-migrations setup-tools deadcode dBuild vpn-lists disposable-domains historic-scripts zernio zernio-spec metrics
+.PHONY: proto map quiz flags moderation letters test lint lint-ci tidy check-format check-quiz check-flags check-moderation check-migrations setup-tools deadcode dBuild vpn-lists disposable-domains historic-scripts fish zernio zernio-spec metrics
 
 TEST_TAG := testing
 
@@ -197,6 +197,15 @@ historic-scripts:
 			echo; \
 			awk -F'#' '/^[0-9A-F]/ && $$1 ~ /Exclusion/' "$$tmp"; } > $(HISTORIC_SCRIPTS_FILE)
 	@grep -c '^[0-9A-F]' $(HISTORIC_SCRIPTS_FILE)
+
+FISH_URL := https://files.isimip.org/ISIMIP2a/OutputData/marine-fishery_global/MACROECOLOGICAL/gfdl-reanalysis/historical/macroecological_gfdl-reanalysis_nobc_hist_w-diaz_no-fishing_no-oa_tcb_global_annual_1959_2004.nc4
+FISH_FILE := internal/planet/internal/fish/biomass.bin
+
+fish:
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+		curl -sSfL $(FISH_URL) -o "$$tmp/tcb.nc4"; \
+		go run ./cmd/fish -in "$$tmp/tcb.nc4" -out $(FISH_FILE)
+	@ls -l $(FISH_FILE)
 
 OAPI_CODEGEN := go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.8.0
 ZERNIO_SPEC_URL := https://zernio.com/openapi.json

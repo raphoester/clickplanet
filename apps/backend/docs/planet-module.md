@@ -31,6 +31,7 @@ internal/planet/internal/
   rallies/                        a rally's way from the hand to the globe, the account's last one, and what a click inside costs
     postgres_rally_store/
     usecases/
+  fish/                           the fish biomass of the world's sea, embedded, and the fish a bomb at sea fries in it
   notices/                        a spread, a rally and a trap sprung to every stream, a grant to the account's own, a mine or a
                                   trap laid to its flag's
   placements/                     a shield between the hand it left and the map's flush, and the boot that gives it back
@@ -174,6 +175,9 @@ internal/planet/internal/
 - **`rallies/`** — a rally's way from the hand to the globe (`Gate`, `Muster`), the call, the account's last rally in
   postgres (not map state: a ring is a place and a time), and the `Discount` the throttle asks what a click costs. See
   [The rally](rally.md).
+- **`fish/`** — the fish biomass of the world's sea, a 1° grid `make fish` writes from FishMIP's data, read at the boot
+  (`Embedded`), and the fish in a sea a bomb fills (`Biomass.Fish`), which `charges.Bombing` asks. See
+  [The fish a bomb at sea fries](bomb.md#the-fish-a-bomb-at-sea-fries).
 - **`notices/`** — what planet tells the streams open beside the map's changes: a spread and a rally to every one, all a
   signed-in account holds after a grant to its own, a mine or a trap laid to the streams of its flag's players alone
   (each stream knows its caller's flag, and every pledge moves it), and a trap sprung to every one, the taker's own with

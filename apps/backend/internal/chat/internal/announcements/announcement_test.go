@@ -68,8 +68,9 @@ func TestAChampionIsAnnouncedUnderItsSeasonsID(t *testing.T) {
 func TestAFactIsAnnouncedUnderAnIDOfItsOwn(t *testing.T) {
 	ids := map[announcements.AnnouncementID]string{}
 	for name, told := range map[string]func(time.Time) (announcements.Announcement, error){
-		"bomb 7":         announcements.BombOf(7, "fr", "de", 7, 42, 3, []string{}).Announcement,
-		"bomb 8":         announcements.BombOf(8, "fr", "de", 7, 42, 3, []string{}).Announcement,
+		"bomb 7":         announcements.BombOf(7, "le professeur", "fr", "de", 7, 42, 3, []string{}, 0).Announcement,
+		"bomb 8":         announcements.BombOf(8, "le professeur", "fr", "de", 7, 42, 3, []string{}, 0).Announcement,
+		"tsunami 7":      announcements.TsunamiOf(7, "fr", []string{"es"}).Announcement,
 		"fortify 7":      announcements.FortifyOf(7, "fr", "is", 3, 0, 60, cpboards.Earth1()).Announcement,
 		"knock-out 7":    announcements.KnockOutOf(7, "fr", "de").Announcement,
 		"mute 1":         announcements.MutedOf(mutes.MuteID{15: 1}, "guest_a1b2c3", mutes.Chat, time.Hour).Announcement,
@@ -89,7 +90,26 @@ func TestAFactIsAnnouncedUnderAnIDOfItsOwn(t *testing.T) {
 		ids[first.ID()] += name
 	}
 
-	assert.Len(t, ids, 11, "each fact has an id no other fact has")
+	assert.Len(t, ids, 12, "each fact has an id no other fact has")
+}
+
+func TestABombThatRaisedAWaveTellsTheBlastThenTheWave(t *testing.T) {
+	told, err := announcements.BombOf(7, "le professeur", "fr", "", 0, 0, 40, []string{"es", "ma"}, 24_000_000_000).
+		Announcements(at)
+	require.NoError(t, err)
+
+	require.Len(t, told, 2)
+	assert.Equal(t, announcements.KindBomb, told[0].Kind())
+	assert.JSONEq(t, `{"name":"le professeur","country":"fr","cleared":40,"fish":24000000000}`, string(told[0].Payload()),
+		"the blast fried the fish")
+	assert.Equal(t, announcements.KindTsunami, told[1].Kind())
+	assert.JSONEq(t, `{"country":"fr","grounds":["es","ma"]}`, string(told[1].Payload()))
+	assert.True(t, told[1].At().After(told[0].At()), "a read shows the blast first")
+	assert.Equal(t, messages.World, told[1].Room())
+
+	splash, err := announcements.BombOf(8, "le professeur", "fr", "", 0, 0, 0, []string{}, 24_000_000_000).Announcements(at)
+	require.NoError(t, err)
+	assert.Len(t, splash, 1, "no wave, no second line")
 }
 
 func TestAFlagMissionIsToldInItsFlagsRoomAndTheWorld(t *testing.T) {
@@ -105,7 +125,7 @@ func TestAFlagMissionIsToldInItsFlagsRoomAndTheWorld(t *testing.T) {
 }
 
 func TestEveryOtherAnnouncementIsTheWorldsAlone(t *testing.T) {
-	announcement, err := announcements.BombOf(7, "fr", "de", 7, 42, 3, []string{}).Announcement(at)
+	announcement, err := announcements.BombOf(7, "le professeur", "fr", "de", 7, 42, 3, []string{}, 0).Announcement(at)
 	require.NoError(t, err)
 
 	assert.Equal(t, messages.World, announcement.Room())

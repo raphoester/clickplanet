@@ -75,7 +75,7 @@ func groundAt(name BoardName, borders *Borders, capitals *Capitals, provinces *P
 // NoSea is a board's shore with no coast in reach of any point.
 type NoSea struct{}
 
-func (NoSea) Coast(Vec3, uint32, float64) []Landfall { return nil }
+func (NoSea) Sea(Vec3, uint32, float64) Sea { return Sea{} }
 
 // OneGround is the same ground on every board.
 type OneGround struct {

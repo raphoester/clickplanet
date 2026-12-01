@@ -24,6 +24,7 @@ type bombPayload struct {
 	Cleared []changeJSON `json:"cleared,omitempty"`
 	Struck  []strikeJSON `json:"struck,omitempty"`
 	Wave    *wavePayload `json:"wave,omitempty"`
+	Fish    *uint64      `json:"fish,omitempty"`
 }
 
 type wavePayload struct {
@@ -63,6 +64,7 @@ func (b Bombing) Entry() (Entry, error) {
 		Flag:   b.Blast.CountryID,
 		Point:  [3]float64{b.Blast.Point.X, b.Blast.Point.Y, b.Blast.Point.Z},
 		Radius: b.Blast.Radius,
+		Fish:   b.Blast.Fish,
 	}
 
 	entry := Entry{Kind: kindBomb, Tile: b.Blast.Tile, Scope: b.Scope, Account: b.Account, At: b.At}
@@ -102,6 +104,7 @@ func bombingOf(entry Entry) (Event, error) {
 		CountryID: payload.Flag,
 		Point:     clicks.Vec3{X: payload.Point[0], Y: payload.Point[1], Z: payload.Point[2]},
 		Radius:    payload.Radius,
+		Fish:      payload.Fish,
 	}
 	for _, cleared := range payload.Cleared {
 		blast.Cleared = append(blast.Cleared, cleared.Tile)
