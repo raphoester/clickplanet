@@ -358,6 +358,21 @@ open page, a renewal told twice adds one month, and refunds take each month back
 another account then claims; a month paid while the flag waits opens it at its approval, two days later, for a month
 from then.
 
+## The flags that wait
+
+**`flags.v1.InternalService/ListUnpaidSubmissions(approved_after)`** (2026-12-01, `list_unpaid_submissions_handler`,
+`submissions_query.Unpaid`), on the internal listener: every submission approved at `approved_after` or later and not
+opened, with no time paid, whose name no other flag holds now, the newest approval first. Each `UnpaidSubmission` is its
+id, its founder's account, its name, its picture's public URL (public since its approval) and its approval time (its
+`decided_at`). Each one is a flag its founder could pay for today: **the parity test holds it to `GetPayable`**, which
+sells an approved submission exactly when it is listed. Promo asks it, 30 days back, once per round of its marketing
+mails (the `flag-waiting` audience, see [The marketing mails](promo-mails.md#audiences)). The question names no mail:
+the flags module still hears and asks no module. `InvalidArgument` with no `approved_after`. The name taken is the same
+SQL as `ListMySubmissions`' `name_taken` (`nameTaken`), one copy.
+
+`unpaid_test.go` pins it on postgres: the bound itself in, one approved before it out, one whose name an open flag
+holds in any case out, one opened, one waiting and one with time held out, the newest first, its picture's URL.
+
 ## Holders and claims
 
 **A flag lives only while someone pays for it** (the owner, 2026-11-26). Until then a founder kept its flag: a closed

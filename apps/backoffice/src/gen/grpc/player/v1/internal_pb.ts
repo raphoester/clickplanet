@@ -8,6 +8,82 @@ import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
 import { Language, Player } from "./player_pb.js";
 
 /**
+ * @generated from message player.v1.GetLeavingRequest
+ */
+export class GetLeavingRequest extends Message<GetLeavingRequest> {
+  /**
+   * @generated from field: repeated string account_ids = 1;
+   */
+  accountIds: string[] = [];
+
+  constructor(data?: PartialMessage<GetLeavingRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.GetLeavingRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLeavingRequest {
+    return new GetLeavingRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLeavingRequest {
+    return new GetLeavingRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLeavingRequest {
+    return new GetLeavingRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLeavingRequest | PlainMessage<GetLeavingRequest> | undefined, b: GetLeavingRequest | PlainMessage<GetLeavingRequest> | undefined): boolean {
+    return proto3.util.equals(GetLeavingRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message player.v1.GetLeavingResponse
+ */
+export class GetLeavingResponse extends Message<GetLeavingResponse> {
+  /**
+   * The leaving ones among the accounts asked, once each, in no order.
+   *
+   * @generated from field: repeated string account_ids = 1;
+   */
+  accountIds: string[] = [];
+
+  constructor(data?: PartialMessage<GetLeavingResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.GetLeavingResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLeavingResponse {
+    return new GetLeavingResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLeavingResponse {
+    return new GetLeavingResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLeavingResponse {
+    return new GetLeavingResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLeavingResponse | PlainMessage<GetLeavingResponse> | undefined, b: GetLeavingResponse | PlainMessage<GetLeavingResponse> | undefined): boolean {
+    return proto3.util.equals(GetLeavingResponse, a, b);
+  }
+}
+
+/**
  * @generated from message player.v1.IntroducePlayerRequest
  */
 export class IntroducePlayerRequest extends Message<IntroducePlayerRequest> {

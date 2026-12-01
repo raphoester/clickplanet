@@ -44,6 +44,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_flags_handler/flags_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_my_submissions_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_submissions_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_unpaid_submissions_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/open_flag_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/open_submitted_flag_handler"
@@ -295,7 +296,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return flagsv1connect.NewInternalServiceHandler(flagsv1controller.InternalService{
-			GetPayableHandler: get_payable_handler.New(get_payable_usecase.New(submitted, store)),
+			GetPayableHandler:            get_payable_handler.New(get_payable_usecase.New(submitted, store)),
+			ListUnpaidSubmissionsHandler: list_unpaid_submissions_handler.New(submittedQuery),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount flags.v1.InternalService: %w", err)

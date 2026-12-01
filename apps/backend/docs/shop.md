@@ -14,8 +14,13 @@ secrets and the live prices ([deploy/vps/README.md](../../../deploy/vps/README.m
 ## A module of its own
 
 `internal/shop/`, its own schema (`shop`), its own proto package (`shop.v1`, the page's `ShopService`), one postgres
-connection. **It is downstream of the flags**: it asks and hears the flags module in the flags' words, and no module
-hears or asks it (`TestTheShopSpeaksTheFlagsLanguageAloneAndNoModuleSpeaksTheShops`).
+connection. **It is downstream of the flags**: it asks and hears the flags module in the flags' words, and promo alone
+asks it (`TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops`): the shop never learns what a mail is.
+
+- **`shop.v1.InternalService/GetSale`** (2026-12-01, `get_sale_handler`), on the internal listener: the plans and the
+  sale by the server's clock, exactly as `ListPlans` tells the page (the handler reads `ListPlans` itself), for promo's
+  marketing mails, which show a running sale's cut, each plan's price crossed out beside the sale's, and its end (see
+  [The marketing mails](promo-mails.md#the-mail)). No plans while the shop is off; no sale outside one.
 
 - **Before a checkout it asks** `flags.v1.InternalService/GetPayable(account, target)`: may this account buy time for
   this submission or flag now? A submission: its founder alone, while it waits or once approved with no time paid, or
@@ -143,7 +148,8 @@ None, no sale; a sale given in part refuses the boot.
   it.
 - **Nothing else changes**: the time each plan grants, the refunds (of what was paid) and the renewals.
 - **`ListPlans` tells the sale while it runs**: an optional `Sale` beside the plans, which a page of an older build
-  ignores. It answers it from the config at each call, with no deploy at its start or its end.
+  ignores. It answers it from the config at each call, with no deploy at its start or its end. `GetSale` tells promo
+  the same, and a mail sent while it runs is in its sale version.
 
 `BLACKFRIDAY2026` is production's: [deploy/vps/backend.yaml](../../../deploy/vps/backend.yaml).
 

@@ -200,9 +200,17 @@ var builtInNames = func() []string {
 	return names
 }()
 
-// The submissions read that wait or are approved while another flag holds their name, whatever its case: a flag the
-// game ships with, or one opened since that is not removed. GetPayable refuses them by the same rule (catalog.Names),
-// which parity_test.go holds against this one.
+// nameTaken is true for a submission s whose name another flag holds, whatever its case: a flag the game ships with,
+// named by the parameter $builtIn as a text array, or one opened since that is not removed. GetPayable refuses a
+// submission by the same rule (catalog.Names), which parity_test.go holds against this one.
+func nameTaken(builtIn int) string {
+	return fmt.Sprintf(`(
+			EXISTS (SELECT 1 FROM flags f WHERE f.state <> 'removed' AND lower(f.name) = lower(s.name))
+			OR lower(s.name) IN (SELECT lower(b.name) FROM unnest($%d::text[]) AS b(name))
+		)`, builtIn)
+}
+
+// The submissions read that wait or are approved while another flag holds their name.
 func (q PostgresQuery) taken(
 	ctx context.Context, rows []submissions.Snapshot,
 ) (*cpcolls.Set[submissions.SubmissionID], error) {
@@ -212,11 +220,8 @@ func (q PostgresQuery) taken(
 	}
 	read, err := q.db.On(ctx).QueryContext(ctx, `
 		SELECT s.id FROM submissions s
-		WHERE s.id = ANY($1) AND s.state IN ('waiting', 'approved') AND (
-			EXISTS (SELECT 1 FROM flags f WHERE f.state <> 'removed' AND lower(f.name) = lower(s.name))
-			OR lower(s.name) IN (SELECT lower(b.name) FROM unnest($2::text[]) AS b(name))
-		)
-	`, pq.Array(ids), pq.Array(builtInNames))
+		WHERE s.id = ANY($1) AND s.state IN ('waiting', 'approved') AND `+nameTaken(2),
+		pq.Array(ids), pq.Array(builtInNames))
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the names taken: %w", err)
 	}

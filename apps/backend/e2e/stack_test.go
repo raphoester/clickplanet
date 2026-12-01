@@ -42,6 +42,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis/cpredistest"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support"
 )
 
@@ -79,6 +80,8 @@ func startGame(t *testing.T) gameStack {
 		InternalBindAddress: internal.Addr().String(),
 		ConsoleBindAddress:  console.Addr().String(),
 		AdminBindAddress:    admin.Addr().String(),
+		// The page's origin: a mail's links open it.
+		AllowedOrigin: "https://clickplanet.example",
 	}
 
 	authConfig := auth.Config{
@@ -134,11 +137,18 @@ func startGame(t *testing.T) gameStack {
 	supportConfig.Attachments.Bucket.SecretAccessKey = "the-secret-key"
 
 	flagsConfig := flags.Config{Database: postgres.ConfigFor("flags"), Redis: redis}
+	// A flag's picture is public there once approved: a mail shows it.
+	flagsConfig.Pictures.PublicBaseURL = mediaOrigin
 
 	promoConfig := promo.Config{Database: postgres.ConfigFor("promo"), Redis: redis}
 	promoConfig.Backgrounds.Enabled = true
 	promoConfig.Backgrounds.PublicBaseURL = mediaOrigin
 	promoConfig.Backgrounds.Bucket = supportConfig.Attachments.Bucket
+	// A round as often as a test may wait on one; the mails are written to the log.
+	promoConfig.Emails.Interval = 100 * time.Millisecond
+
+	// Off with no Stripe key: promo asks it for the sale, and none runs.
+	shopConfig := shop.Config{Database: postgres.ConfigFor("shop"), Redis: redis}
 
 	authModule, fakes := auth.NewModuleWithFakeProviders(authConfig)
 
@@ -160,6 +170,7 @@ func startGame(t *testing.T) gameStack {
 				progression.NewModule(progressionConfig),
 				chat.NewModule(chatConfig), scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
 				missions.NewModule(missionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
+				shop.NewModule(shopConfig),
 				mcp.NewModule(mcp.Config{Enabled: true, URL: "http://" + server.AdminBindAddress + "/mcp"}),
 			},
 			AdminGate: gate,

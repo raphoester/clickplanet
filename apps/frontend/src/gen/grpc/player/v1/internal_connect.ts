@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetAccountsRequest, GetAccountsResponse, GetEmailRequest, GetEmailResponse, GetLanguagesRequest, GetLanguagesResponse, GetPlayersRequest, GetPlayersResponse, IntroducePlayerRequest, IntroducePlayerResponse } from "./internal_pb.js";
+import { GetAccountsRequest, GetAccountsResponse, GetEmailRequest, GetEmailResponse, GetLanguagesRequest, GetLanguagesResponse, GetLeavingRequest, GetLeavingResponse, GetPlayersRequest, GetPlayersResponse, IntroducePlayerRequest, IntroducePlayerResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -72,6 +72,20 @@ export const InternalService = {
       name: "GetLanguages",
       I: GetLanguagesRequest,
       O: GetLanguagesResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Which of a page of accounts their players asked to delete, and did not bring back since: what PlayerLeaving and
+     * PlayerReturned told, read now, for a module that must not write to such an account and may not have heard every
+     * leaving. InvalidArgument for an id that is not an account's.
+     *
+     * @generated from rpc player.v1.InternalService.GetLeaving
+     */
+    getLeaving: {
+      name: "GetLeaving",
+      I: GetLeavingRequest,
+      O: GetLeavingResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

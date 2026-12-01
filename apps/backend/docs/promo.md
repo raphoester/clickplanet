@@ -2,7 +2,9 @@
 
 **Promo is how the game reaches out: a battle's teaser, and the marketing emails.** The emails are concepts of their
 own beside the teasers, and share no type with the cards. Their design is the root's [Marketing
-emails](../../../docs/emails.md); what is built is [The marketing emails' consent](#the-marketing-emails-consent).
+emails](../../../docs/emails.md); what is built is [The marketing emails' consent](#the-marketing-emails-consent) below,
+and the engine that sends them, its scenarios, sequences, mailings and round, in [The marketing
+mails](promo-mails.md).
 
 **What the game shows of a battle before it starts: a teaser of cards, each a background and words over it.** The
 cards are data, kept per rule set under the set's name, the way planet, the antibot and the offers keep their rules (the owner,
@@ -17,7 +19,9 @@ internal/promo/
     teasers/                        a battle's teaser as a post: when it goes out, its words, the post through
                                     publishing's InternalService (see teasers-job.md)
     teaser_job/                     the teasers job's alone, which the server never builds (see teasers-job.md)
-    migrations/                     backgrounds, cards; optouts, keys, departures
+    migrations/                     backgrounds, cards; optouts, keys, departures; scenarios, sequences, mailings,
+                                    bounced (the mails', see promo-mails.md, with audiences/, scenarios/, sequences/,
+                                    mailings/, bounces/, sales/, rounds/ and mails/)
     accounts/                       AccountID, IDOf: the account every concept of the emails names
     optouts/                        ErrGuest; MemoryStore behind the testing tag
       postgres_optout_store/        Keep (a second no keeps the first's time) and Forget
@@ -185,9 +189,9 @@ second root beside the module (`job.go`, `internal/teaser_job/`), as the clips j
 
 ## The marketing emails' consent
 
-**Slice 2 of [Marketing emails](../../../docs/emails.md), built 2026-11-30: the "no" and the links, before any mail
-goes.** Every signed-in player is in, the ones from before too, and nothing was backfilled: the owner chose an opt-out.
-Slice 3 sends the mails and reads all of this; until then nothing is sent.
+**Slice 2 of [Marketing emails](../../../docs/emails.md), built 2026-11-30: the "no" and the links.** Every signed-in
+player is in, the ones from before too, and nothing was backfilled: the owner chose an opt-out. Slice 3 (2026-12-01)
+sends the mails and reads all of this: see [The marketing mails](promo-mails.md).
 
 ### The opt-out
 
@@ -208,8 +212,8 @@ Slice 3 sends the mails and reads all of this; until then nothing is sent.
 
 - **The key** (`promo.keys`): random, one per account, never expiring, so the link names no account and works for
   good. 32 lowercase hexadecimal characters, 128 random bits (`keys.KeyOf` checks the shape; the table's check holds it
-  too), unique. **It is drawn the first time a mail needs it**, by slice 3's round and its `PreviewMail` and
-  `SendTestMail`: nothing in this slice needs one, so nothing draws one yet, and this slice reads them only.
+  too), unique. **It is drawn the first time a mail needs it**, by the round and by `PreviewMail` and `SendTestMail`
+  (`draw_key_usecase`, see [The marketing mails](promo-mails.md#the-mail)).
 - **`StopEmails(key)` and `ResumeEmails(key)` take no token: the key is the proof** (`set_emails_by_key_usecase`).
   Whoever holds the key, a forward of the mail included, may stop and resume that account's marketing emails, and
   nothing else: no link signs anyone in. `NotFound` for a key no account holds (never drawn, or forgotten with its
@@ -238,27 +242,26 @@ layer](composite-layer.md#every-listener-takes-a-fact-twice-late-or-out-of-order
   scoring keep theirs. The time is the event's own `decided_at`, the moment player decided it. A fact told again is the
   same decision; a leaving heard after a later return, from the other stream, changes nothing; a return heard before
   its leaving is kept, and the leaving finds it later. `Change` reads, decides and writes under an advisory lock of
-  promo's own (`0x70646570`), not the `0x64657061` the other three share. **Slice 3 reads it**: a leaving account gets no
+  promo's own (`0x70646570`), not the `0x64657061` the other three share. **The round reads it**: a leaving account gets no
   marketing mail. A decision with no time is refused (`departures.ErrNoTime`).
 - **A forgotten account loses its opt-out, its key and its departure** (`promo-optouts-forgotten`,
-  `promo-keys-forgotten`, `promo-departures-forgotten`; slice 3 adds its sequences and mailings), each deleting what is
-  left, which is nothing the second time. A mail's link that named the key then reads as a key no account holds.
+  `promo-keys-forgotten`, `promo-departures-forgotten`), and its sequences, mailings and bounced addresses (see [The
+  marketing mails](promo-mails.md#an-account-forgotten)), each deleting what is left, which is nothing the second time. A mail's link that named the key then reads as a key no account holds.
 - **What stays uncertain, on purpose**: a leaving or a return told after the forget would keep a departure row again,
   for an account that no longer exists. It cannot come that late: the purge forgets an account 30 days after its last
   decision, and a fact is tried four minutes today, 24 hours at most once [How long a fact is
   tried](composite-layer.md#how-long-a-fact-is-tried) is built. Such a row names no address and would say `leaving`,
   which mails nothing. A `SetEmails` after the forget cannot come either: a token lives an hour.
 - **The accounts asked deleted before this deploy are not heard leaving.** The new groups read what is left of
-  player's streams, and the trim took the `PlayerLeaving`s every other group had handled. **Before slice 3 sends**,
-  player tells each account still leaving again, or promo asks player at the send: until one of those is built, slice
-  3 could mail an account asked deleted before 2026-11-30's deploy.
+  player's streams, and the trim took the `PlayerLeaving`s every other group had handled. **So the round asks player
+  too** (`InternalService/GetLeaving`, see [The marketing mails](promo-mails.md#what-no-scenario-changes)): no mail goes
+  to an account asked deleted, whenever it was.
 
 ### The deploy
 
 - `promo.redis` in the configuration, the planet's Redis (`TestEveryModuleOfProductionTalksToTheSameRedis`).
 - Caddy: `/promo.v1.EmailService/*` with the game's CORS, `/promo/*` with none, both to the public listener.
-- **To try the page before slice 3**, insert a key for your own account by hand: `INSERT INTO promo.keys (account_id,
-  key, drawn_at) VALUES ('<account>', '<32 hex>', now())`, then open `https://clickplanet.lol/emails?k=<32 hex>`.
+- **To try the page**, `SendTestMail` mails you a step with your own key; its Unsubscribe link opens it.
 
 ## Kept
 
@@ -266,15 +269,18 @@ layer](composite-layer.md#every-listener-takes-a-fact-twice-late-or-out-of-order
 kept_at)` and `cards(rule_set, position, background_id, headline, line)`, keyed by the set and the position, with a
 foreign key to the background. Migration `20261130172953_consent`: `optouts(account_id, opted_out_at)`,
 `keys(account_id, key, drawn_at)`, the key unique and of its shape, and `departures(account_id, leaving, decided_at)`.
-One pool, `promo.database`, and one Redis connection, `promo.redis`, for player's facts: both close after the five
-subscribers return (`cppg.CloseAfter` around `cpredis.CloseAfter`), not as closers, which run before the runners stop.
+Migration `20261201125418_mails`: the mails' `scenarios`, `sequences`, `mailings` and `bounced` (see [The marketing
+mails](promo-mails.md#kept)). One pool, `promo.database`, and one Redis connection, `promo.redis`, for player's facts:
+both close after the eight subscribers and the round's runner return (`cppg.CloseAfter` around `cpredis.CloseAfter`), not as closers, which run before the runners stop.
 
 ## Who it asks and hears
 
-**Promo depends on planet, the offers, the gamemaster, scoring, publishing and player, and nothing depends on promo**,
-which will send every marketing mail. It hears player's `PlayerLeaving`, `PlayerReturned` and `PlayerForgotten` (see
-[An account asked deleted, and one forgotten](#an-account-asked-deleted-and-one-forgotten)); slice 3 asks player the
-address and the language (`GetEmail`, `GetLanguages`), flags and the shop. It asks publishing
+**Promo depends on planet, the offers, the gamemaster, scoring, publishing, player, flags and the shop, and nothing
+depends on promo**, which sends every marketing mail. It hears player's `PlayerLeaving`, `PlayerReturned` and
+`PlayerForgotten` (see [An account asked deleted, and one forgotten](#an-account-asked-deleted-and-one-forgotten)); each
+round of the mails asks flags the flags that wait (`ListUnpaidSubmissions`), the shop its sale (`GetSale`) and player the
+accounts leaving, then each mail's address and language (`GetLeaving`, `GetEmail`, `GetLanguages`; see [The marketing
+mails](promo-mails.md)). It asks publishing
 the posts that tease a battle (`ListPosts`, on each `ListDueTeasers` and `PostTeaser`), a teaser's slot (`PlanPost`
 with `by`) and the post (`SchedulePost`), on its `InternalService` (see [Battle teasers on TikTok and
 YouTube](teasers-job.md)). It asks planet the sets it

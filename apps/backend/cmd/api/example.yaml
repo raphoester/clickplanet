@@ -574,6 +574,18 @@ promo:
       name: clickplanet-media
       accessKeyId: ""
       secretAccessKey: ""
+  # The marketing mails: a round every interval sends the scenarios' due steps. delivery log writes each mail to the
+  # log; cloudflare sends it, as support.email does.
+  emails:
+    delivery: log
+    from: news@clickplanet.lol
+    fromName: ClickPlanet
+    replyTo: support@clickplanet.lol
+    oneClickURL: https://api.clickplanet.lol/promo/unsubscribe
+    interval: 10m
+    cloudflare:
+      accountId: ""
+      apiToken: ""
 
 # The game's posts on its own TikTok and YouTube, through Zernio: how many each platform takes in a day, when each post
 # goes out, and the posts already there, and a snapshot a day of their numbers. The clips job asks it on the console

@@ -42,6 +42,9 @@ const (
 	// EmailServiceResumeEmailsProcedure is the fully-qualified name of the EmailService's ResumeEmails
 	// RPC.
 	EmailServiceResumeEmailsProcedure = "/promo.v1.EmailService/ResumeEmails"
+	// EmailServiceMailClickedProcedure is the fully-qualified name of the EmailService's MailClicked
+	// RPC.
+	EmailServiceMailClickedProcedure = "/promo.v1.EmailService/MailClicked"
 )
 
 // EmailServiceClient is a client for the promo.v1.EmailService service.
@@ -55,6 +58,9 @@ type EmailServiceClient interface {
 	StopEmails(context.Context, *connect.Request[v1.StopEmailsRequest]) (*connect.Response[v1.StopEmailsResponse], error)
 	// Turns them back on, from the same page. NotFound and InvalidArgument as StopEmails.
 	ResumeEmails(context.Context, *connect.Request[v1.ResumeEmailsRequest]) (*connect.Response[v1.ResumeEmailsResponse], error)
+	// A marketing mail's link was opened, the page tells as it opens: the first click is kept. Twice is once, and an id
+	// no mail holds keeps nothing. InvalidArgument for one that is not a mail id's shape.
+	MailClicked(context.Context, *connect.Request[v1.MailClickedRequest]) (*connect.Response[v1.MailClickedResponse], error)
 }
 
 // NewEmailServiceClient constructs a client for the promo.v1.EmailService service. By default, it
@@ -93,6 +99,12 @@ func NewEmailServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(emailServiceMethods.ByName("ResumeEmails")),
 			connect.WithClientOptions(opts...),
 		),
+		mailClicked: connect.NewClient[v1.MailClickedRequest, v1.MailClickedResponse](
+			httpClient,
+			baseURL+EmailServiceMailClickedProcedure,
+			connect.WithSchema(emailServiceMethods.ByName("MailClicked")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -102,6 +114,7 @@ type emailServiceClient struct {
 	setEmails    *connect.Client[v1.SetEmailsRequest, v1.SetEmailsResponse]
 	stopEmails   *connect.Client[v1.StopEmailsRequest, v1.StopEmailsResponse]
 	resumeEmails *connect.Client[v1.ResumeEmailsRequest, v1.ResumeEmailsResponse]
+	mailClicked  *connect.Client[v1.MailClickedRequest, v1.MailClickedResponse]
 }
 
 // GetEmails calls promo.v1.EmailService.GetEmails.
@@ -124,6 +137,11 @@ func (c *emailServiceClient) ResumeEmails(ctx context.Context, req *connect.Requ
 	return c.resumeEmails.CallUnary(ctx, req)
 }
 
+// MailClicked calls promo.v1.EmailService.MailClicked.
+func (c *emailServiceClient) MailClicked(ctx context.Context, req *connect.Request[v1.MailClickedRequest]) (*connect.Response[v1.MailClickedResponse], error) {
+	return c.mailClicked.CallUnary(ctx, req)
+}
+
 // EmailServiceHandler is an implementation of the promo.v1.EmailService service.
 type EmailServiceHandler interface {
 	// Whether the caller's account gets the marketing emails: true until it says no. PermissionDenied for a guest.
@@ -135,6 +153,9 @@ type EmailServiceHandler interface {
 	StopEmails(context.Context, *connect.Request[v1.StopEmailsRequest]) (*connect.Response[v1.StopEmailsResponse], error)
 	// Turns them back on, from the same page. NotFound and InvalidArgument as StopEmails.
 	ResumeEmails(context.Context, *connect.Request[v1.ResumeEmailsRequest]) (*connect.Response[v1.ResumeEmailsResponse], error)
+	// A marketing mail's link was opened, the page tells as it opens: the first click is kept. Twice is once, and an id
+	// no mail holds keeps nothing. InvalidArgument for one that is not a mail id's shape.
+	MailClicked(context.Context, *connect.Request[v1.MailClickedRequest]) (*connect.Response[v1.MailClickedResponse], error)
 }
 
 // NewEmailServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -169,6 +190,12 @@ func NewEmailServiceHandler(svc EmailServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(emailServiceMethods.ByName("ResumeEmails")),
 		connect.WithHandlerOptions(opts...),
 	)
+	emailServiceMailClickedHandler := connect.NewUnaryHandler(
+		EmailServiceMailClickedProcedure,
+		svc.MailClicked,
+		connect.WithSchema(emailServiceMethods.ByName("MailClicked")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/promo.v1.EmailService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case EmailServiceGetEmailsProcedure:
@@ -179,6 +206,8 @@ func NewEmailServiceHandler(svc EmailServiceHandler, opts ...connect.HandlerOpti
 			emailServiceStopEmailsHandler.ServeHTTP(w, r)
 		case EmailServiceResumeEmailsProcedure:
 			emailServiceResumeEmailsHandler.ServeHTTP(w, r)
+		case EmailServiceMailClickedProcedure:
+			emailServiceMailClickedHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -202,4 +231,8 @@ func (UnimplementedEmailServiceHandler) StopEmails(context.Context, *connect.Req
 
 func (UnimplementedEmailServiceHandler) ResumeEmails(context.Context, *connect.Request[v1.ResumeEmailsRequest]) (*connect.Response[v1.ResumeEmailsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("promo.v1.EmailService.ResumeEmails is not implemented"))
+}
+
+func (UnimplementedEmailServiceHandler) MailClicked(context.Context, *connect.Request[v1.MailClickedRequest]) (*connect.Response[v1.MailClickedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("promo.v1.EmailService.MailClicked is not implemented"))
 }

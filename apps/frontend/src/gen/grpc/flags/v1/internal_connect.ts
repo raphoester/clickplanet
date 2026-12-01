@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetPayableRequest, GetPayableResponse } from "./internal_pb.js";
+import { GetPayableRequest, GetPayableResponse, ListUnpaidSubmissionsRequest, ListUnpaidSubmissionsResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -26,6 +26,20 @@ export const InternalService = {
       name: "GetPayable",
       I: GetPayableRequest,
       O: GetPayableResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Every submission approved at approved_after or later and not opened, with no time paid, whose name no other flag
+     * holds now: each one its founder could pay for today. The newest approval first. A submission that waits on a
+     * person, or was rejected, is never one.
+     *
+     * @generated from rpc flags.v1.InternalService.ListUnpaidSubmissions
+     */
+    listUnpaidSubmissions: {
+      name: "ListUnpaidSubmissions",
+      I: ListUnpaidSubmissionsRequest,
+      O: ListUnpaidSubmissionsResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

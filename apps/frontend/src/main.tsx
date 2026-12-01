@@ -56,7 +56,7 @@ import SignInGate from "./app/account/SignInGate.tsx"
 import {useShop} from "./app/shop/shopStore.ts"
 import {callbackOf, CALLBACK_PATH} from "./domain/signInCallback.ts"
 import {ConnectClipsBackend, newClipsServiceClient} from "./backends/clipsBackend.ts"
-import {ConnectEmailsBackend, newEmailServiceClient} from "./backends/emailsBackend.ts"
+import {ConnectEmailKeyBackend, ConnectEmailsBackend, newEmailServiceClient} from "./backends/emailsBackend.ts"
 import {FakeEmailsBackend} from "./backends/fakeEmailsBackend.ts"
 import {FakeClipsBackend} from "./backends/fakeClipsBackend.ts"
 import {FakePromoBackend} from "./backends/fakePromoBackend.ts"
@@ -100,6 +100,8 @@ import {ConnectShop, newShopServiceClient} from "./backends/shopBackend.ts"
 import {FakeShop} from "./backends/fakeShop.ts"
 import type {ShopRefusal} from "./backends/shop.ts"
 import {SHOP_RETURN_PARAM, shopReturnOf, withoutShopReturn} from "./domain/shopReturn.ts"
+import {hasMailLink, mailLinkOf, MailOpens, withoutMailLink} from "./domain/mailLink.ts"
+import {visitFromMail} from "./app/flags/mailVisit.ts"
 import {returnFromShop} from "./app/shop/shopReturn.ts"
 
 // Strip the OAuth code and state from the URL before anything else can read or leak them.
@@ -117,9 +119,12 @@ const speaking = speakChosenLanguage()
 const seen = landingOf(page, handedReferrer() ?? document.referrer)
 const recruiterName = recruiterNameOf(page)
 const shopReturn = shopReturnOf(page)
+const mailLink = mailLinkOf(page)
 if (page.searchParams.has(SHARE_FLAG_PARAM) || page.searchParams.has(SOURCE_TAG_PARAM)
-    || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || page.searchParams.has(SHOP_RETURN_PARAM)) {
-    window.history.replaceState(null, "", withoutShopReturn(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(page))))))
+    || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || page.searchParams.has(SHOP_RETURN_PARAM)
+    || hasMailLink(page)) {
+    window.history.replaceState(null, "",
+        withoutMailLink(withoutShopReturn(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(page)))))))
 }
 
 const connection = new ConnectionHealth()
@@ -195,13 +200,14 @@ function nameRefusedWords(name: string, refused: NameRefusal): string {
     }
 }
 
-function start(backends: Backends) {
+function start(backends: Backends, mailOpens: MailOpens | undefined) {
     void speaking.then(() => root.render(
         <StrictMode>
             <SignInGate callback={callback} account={backends.account}>
                 <PlayScreen linkedShot={shot}
                             showFront={guided}
                             shopReturn={shopReturn}
+                            mailOpens={mailOpens}
                             backends={backends}/>
             </SignInGate>
         </StrictMode>,
@@ -557,7 +563,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             if (back) returnFromShop(back)
             else window.location.assign(url)
         },
-    })
+    }, visitFromMail(mailLink, fakeEmails))
 } else {
     const backend = new PlanetBackend(newClickServiceClient(config), 100, session, newBonusServiceClient(config), boards)
     const board = boards.choose((signal) => backend.readBoard(signal)).then(boardOf)
@@ -634,5 +640,5 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         flagSubmissions: new ConnectFlagSubmissions(newFlagServiceClient(config), session),
         shop: new ConnectShop(newShopServiceClient(config), session),
         toCheckout: (url) => window.location.assign(url),
-    })
+    }, visitFromMail(mailLink, new ConnectEmailKeyBackend(newEmailServiceClient(config))))
 }
