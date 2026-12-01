@@ -945,11 +945,11 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.play(countryId)
         if (this.charges.viruses === 0) throw new BonusLostError()
         const owner = this.tileBindings.get(tileId)
-        if (owner === undefined || owner === countryId || this.shields.has(tileId)) throw new VirusRefusedError()
+        if (owner === countryId || this.shields.has(tileId)) throw new VirusRefusedError()
 
         this.hold({...this.charges, viruses: this.charges.viruses - 1})
         const virus = UUIDv4()
-        this.viruses.set(virus, {flag: countryId, victim: owner, infected: [], infections: 0})
+        this.viruses.set(virus, {flag: countryId, victim: owner ?? "", infected: [], infections: 0})
         this.infect(virus, [tileId])
         const timer = setInterval(() => {
             if (!this.viruses.has(virus)) {
@@ -969,11 +969,9 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         const targets: number[] = []
         for (const from of virus.infected) {
             if (virus.infections + targets.length >= VIRUS_INFECTIONS) break
-            const enemies = tilesWithin(positions, from, this.lengths.spreadRing * 1.3).filter((tile) => {
-                const owner = this.tileBindings.get(tile)
-                return owner !== undefined && owner !== virus.flag && !targets.includes(tile)
-            })
-            if (enemies.length > 0) targets.push(enemies[Math.floor(Math.random() * enemies.length)])
+            const others = tilesWithin(positions, from, this.lengths.spreadRing * 1.3)
+                .filter((tile) => this.tileBindings.get(tile) !== virus.flag && !targets.includes(tile))
+            if (others.length > 0) targets.push(others[Math.floor(Math.random() * others.length)])
         }
         this.infect(id, targets)
     }

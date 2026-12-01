@@ -112,7 +112,8 @@ type ClickServiceClient interface {
 	// How much of each charge a hand holds and what each does, and the map's knobs the page shows.
 	GetChargeRules(context.Context, *connect.Request[v1.GetChargeRulesRequest]) (*connect.Response[v1.GetChargeRulesResponse], error)
 	PlaceShield(context.Context, *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error)
-	// Infects an enemy tile with no shield: it becomes the caller's flag's, and the virus spreads from it on its own.
+	// Infects a blank or enemy tile with no shield: it becomes the caller's flag's, and the virus spreads from it on its
+	// own.
 	UseVirus(context.Context, *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error)
 	// Lays a mine on a tile of the caller's flag with no mine: a take by another flag sets it off.
 	LayMine(context.Context, *connect.Request[v1.LayMineRequest]) (*connect.Response[v1.LayMineResponse], error)
@@ -487,7 +488,8 @@ type ClickServiceHandler interface {
 	// How much of each charge a hand holds and what each does, and the map's knobs the page shows.
 	GetChargeRules(context.Context, *connect.Request[v1.GetChargeRulesRequest]) (*connect.Response[v1.GetChargeRulesResponse], error)
 	PlaceShield(context.Context, *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error)
-	// Infects an enemy tile with no shield: it becomes the caller's flag's, and the virus spreads from it on its own.
+	// Infects a blank or enemy tile with no shield: it becomes the caller's flag's, and the virus spreads from it on its
+	// own.
 	UseVirus(context.Context, *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error)
 	// Lays a mine on a tile of the caller's flag with no mine: a take by another flag sets it off.
 	LayMine(context.Context, *connect.Request[v1.LayMineRequest]) (*connect.Response[v1.LayMineResponse], error)

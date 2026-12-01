@@ -39,7 +39,7 @@ type Contagion struct {
 	snare          Snare
 }
 
-// Start takes the tile the virus is aimed at, which must be an enemy tile with no shield, and infects it.
+// Start takes the tile the virus is aimed at, which must be a blank or enemy tile with no shield, and infects it.
 func (c Contagion) Start(ctx context.Context, virus Virus, most int, next time.Time) (Virus, []Impact, error) {
 	shields := c.shieldsPerTile()
 	var impacts []Impact
@@ -71,8 +71,8 @@ func (c Contagion) Start(ctx context.Context, virus Virus, most int, next time.T
 	return virus, impacts, err //nolint:wrapcheck // a pure delegation: the storage already named what failed.
 }
 
-// Spread plays one tick of the virus: each tile it infected before infects one enemy tile next to it, of any flag,
-// picked at random, until it made its most infections. A tile a shield kept is struck, and stays the other flag's.
+// Spread plays one tick of the virus: each tile it infected before infects one tile next to it, blank or of any other
+// flag, picked at random, until it made its most infections. A tile a shield kept is struck, and stays the other flag's.
 func (c Contagion) Spread(ctx context.Context, id VirusID, most int, next time.Time) (Virus, []Impact, error) {
 	shields := c.shieldsPerTile()
 	var (
@@ -122,7 +122,7 @@ func (c Contagion) takerOf(virus Virus) taker {
 	return taker{payer: virus.TakeSnapshot().Payer(), snare: c.snare}
 }
 
-// infect claims an enemy tile next to the tile; false when it has none.
+// infect claims a tile next to the tile that is not the virus's flag's; false when it has none.
 func (c Contagion) infect(ctx context.Context, tiles Claimable, from uint32, virus Virus, shields int) (Impact, bool, error) {
 	target, ok, err := c.target(tiles, from, virus.flag)
 	if err != nil || !ok {
@@ -135,23 +135,23 @@ func (c Contagion) infect(ctx context.Context, tiles Claimable, from uint32, vir
 	return impact, true, nil
 }
 
-// target is a tile of any flag but the virus's next to the tile, picked at random; false for none. A blank tile is none.
+// target is a tile next to the tile, blank or of any flag but the virus's, picked at random; false for none.
 func (c Contagion) target(tiles Claimable, from uint32, flag string) (uint32, bool, error) {
-	var enemies []uint32
+	var targets []uint32
 	for _, neighbour := range c.ground.Neighbours(from) {
 		tile, err := tiles.Tile(neighbour)
 		if err != nil {
 			return 0, false, err //nolint:wrapcheck // a pure delegation: the storage already named what failed.
 		}
-		if tile.enemyOf(flag) {
-			enemies = append(enemies, neighbour)
+		if tile.foreignTo(flag) {
+			targets = append(targets, neighbour)
 		}
 	}
-	if len(enemies) == 0 {
+	if len(targets) == 0 {
 		return 0, false, nil
 	}
 
-	return enemies[c.pick(len(enemies))], true, nil
+	return targets[c.pick(len(targets))], true, nil
 }
 
 // knockedOutAll asks each take whether it felled a capital once every take is written, as an enclosure does.
