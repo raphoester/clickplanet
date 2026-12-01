@@ -413,7 +413,7 @@ message Narration {
   double seconds = 4;
 }
 
-// Photos on TikTok, their slideshow on YouTube (docs/video-lab.md, "Photos, not a video").
+// Photos on TikTok, and their slideshow as the post's video, on YouTube too until 2026-12-01 (docs/video-lab.md).
 message Carousel {
   // fight-the-most, far-from-home or biggest-empires.
   string list = 1;

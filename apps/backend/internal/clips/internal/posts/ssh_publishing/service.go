@@ -16,7 +16,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -192,11 +191,7 @@ const (
 	photoType = "image/jpeg"
 )
 
-// On every other platform than TikTok the video is the post.
 func (s *Service) photosOf(ctx context.Context, snapshot posts.PostSnapshot) ([]string, error) {
-	if !slices.Contains(snapshot.Platforms, posts.TikTok) {
-		return nil, nil
-	}
 	photos := make([]string, 0, len(snapshot.Photos))
 	for _, photo := range snapshot.Photos {
 		uploaded, err := s.upload(ctx, string(photo), photoType)

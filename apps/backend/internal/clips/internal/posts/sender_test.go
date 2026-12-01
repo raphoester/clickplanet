@@ -142,6 +142,17 @@ func TestAnyOtherRefusalIsNotTriedAgain(t *testing.T) {
 	assert.Empty(t, s.service.Scheduled)
 }
 
+func TestAPostOnNoPlatformIsHeldWithNoCalendarAsked(t *testing.T) {
+	s := send(t)
+
+	_, _, held, err := s.sender.Send(t.Context(), asap.Post(fightCarousel(t), 2, 2, posts.LoadedDice(0)))
+
+	require.NoError(t, err)
+	assert.True(t, held, "a carousel past a run's first place")
+	assert.Empty(t, s.planner.Asked)
+	assert.Empty(t, s.service.Scheduled)
+}
+
 func TestABusyCalendarIsWaitedForAsTheServiceIs(t *testing.T) {
 	s := send(t)
 	s.planner.Failed = busy(0)
