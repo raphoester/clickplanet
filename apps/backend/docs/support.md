@@ -242,10 +242,10 @@ it raw. **All reading is here, in Go.**
 - **Idempotent by its Message-ID**: a mail the conversation holds already is `ErrReceivedAlready`, done with. Two
   deliveries at once both write the same row (the key is the note and the Message-ID).
 - **A stray mail goes to the operator's mailbox** (`receive_reply_usecase.Stray`, logged at Warn with why): a mail
-  that cannot be read, a recipient that names no note (a player who wrote to `support@` itself), a note not kept, **a
-  note with no address** (anonymized: its replies are not kept either). Nothing of it is kept here: the backend answers
-  200, and the mailroom Worker forwards the mail as it came to its `OPERATOR_ADDRESS`. Why not keep it here for the
-  backoffice is in [The mailroom](../../mailroom/docs/mailroom.md#why-a-forward-and-not-a-stray-mail-kept-in-the-backend).
+  that cannot be read, a recipient that names no note (a player who wrote to `support@` or `news@` itself), a note not
+  kept, **a note with no address** (anonymized: its replies are not kept either). Nothing of it is kept here: the
+  backend answers 200, and the mailroom Worker forwards the mail as it came to its `OPERATOR_ADDRESS`. Why not keep it
+  here for the backoffice is in [The mailroom](../../mailroom/docs/mailroom.md#why-a-forward-and-not-a-stray-mail-kept-in-the-backend).
   A kept one is logged at Info, one kept already at Info, one not kept at Error.
 - **The page shows the From when it differs from the note's address**: `ListNotes` gives both.
 - **No secret, no endpoint**: with `support.mailroom.secret` empty, nothing is mounted and no reply is taken. A secret

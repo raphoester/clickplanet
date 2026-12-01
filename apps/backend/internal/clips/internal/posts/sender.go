@@ -45,6 +45,9 @@ type Sender struct {
 // sent: its slot, or the platforms asked when none was given.
 func (s *Sender) Send(ctx context.Context, post Post) (sent Post, scheduled Scheduled, held bool, err error) {
 	asked := post.platforms
+	if len(asked) == 0 {
+		return post, Scheduled{}, true, nil
+	}
 	busy, taken := 0, 0
 	for {
 		slot, found, err := s.planner.Slot(ctx, asked)

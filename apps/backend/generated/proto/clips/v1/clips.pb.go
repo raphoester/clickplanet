@@ -2688,7 +2688,7 @@ func (x *Narration) GetSeconds() float64 {
 	return 0
 }
 
-// Photos on TikTok, their slideshow on YouTube (docs/video-lab.md, "Photos, not a video").
+// Photos on TikTok, and their slideshow as the post's video, on YouTube too until 2026-12-01 (docs/video-lab.md).
 type Carousel struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// fight-the-most, far-from-home or biggest-empires.

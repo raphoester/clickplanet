@@ -416,7 +416,7 @@ func TestACarouselsPhotosAreUploadedAsJPEGsAndPostedInTheirOrderAsTikToksMediaUn
 			Scheduled: &publishingv1.Scheduled{PostId: "post-1"},
 		}}),
 	}, "", 0)
-	post := carouselOf(t, posts.TikTok, posts.YouTube)
+	post := carouselOf(t, posts.TikTok)
 
 	scheduled, err := service(t, fake, client).Schedule(t.Context(), post)
 
@@ -434,28 +434,9 @@ func TestACarouselsPhotosAreUploadedAsJPEGsAndPostedInTheirOrderAsTikToksMediaUn
 
 	var request publishingv1.SchedulePostRequest
 	assert.Equal(t, "SchedulePost", fake.call(t, 4, &request))
-	assert.Equal(t, "https://media.example/clip-1.mp4", request.GetMediaUrl(), "the slideshow, every other platform's")
+	assert.Equal(t, "https://media.example/clip-1.mp4", request.GetMediaUrl(), "the slideshow: the publishing module asks every post for a video")
 	assert.Equal(t, []string{"https://media.example/clip-1-1.jpg", "https://media.example/clip-1-2.jpg"}, request.GetTiktokPhotoUrls())
 	assert.Equal(t, "THE 5 COUNTRIES THAT FIGHT THE MOST", request.GetTiktok().GetTitle())
 	assert.Equal(t, post.TakeSnapshot().TikTok.Caption, request.GetTiktok().GetCaption())
 	assert.Equal(t, "fight-the-most", request.GetMetadata().AsMap()["carouselList"])
-}
-
-func TestACarouselWithNoTikTokInItsSlotIsItsSlideshowAlone(t *testing.T) {
-	store := &storage{status: http.StatusOK}
-	address, client := store.serve(t)
-	fake := ssh(t, []string{
-		mediaLink(address, "clip-1.mp4"),
-		written(t, &publishingv1.SchedulePostResponse{Outcome: &publishingv1.SchedulePostResponse_Scheduled{
-			Scheduled: &publishingv1.Scheduled{PostId: "post-1"},
-		}}),
-	}, "", 0)
-
-	_, err := service(t, fake, client).Schedule(t.Context(), carouselOf(t, posts.YouTube))
-
-	require.NoError(t, err)
-	assert.Equal(t, 1, store.puts)
-	var request publishingv1.SchedulePostRequest
-	assert.Equal(t, "SchedulePost", fake.call(t, 2, &request))
-	assert.Empty(t, request.GetTiktokPhotoUrls())
 }

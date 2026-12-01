@@ -1893,7 +1893,9 @@ parts on Cloudflare, two secrets, the operator's mailbox, and one order.
 
 5. **Email Routing on `clickplanet.lol`** (Compute, Email Service, Email Routing): **Subaddressing** on in Settings, so
    `support+<note id>@` reaches the rule of `support@`, and a rule **`support@clickplanet.lol` → Send to a Worker →
-   `clickplanet-mailroom`**. An address with no rule is refused at once, and the sender does not try again.
+   `clickplanet-mailroom`**. An address with no rule is refused at once, and the sender does not try again. A second
+   rule, **`news@clickplanet.lol` → the same Worker**, takes mail sent to the marketing mails' sender (see
+   [Marketing emails](../../docs/emails.md#the-mail)), which the backend answers as a stray.
 
 **The order**: the frontend that asks a guest for an address (it shipped first), then the secrets (2, 3), the Worker
 (4), the backend and the rule (5). A reply that comes before the backend can take it is tried again by the sending

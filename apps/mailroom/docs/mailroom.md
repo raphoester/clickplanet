@@ -1,11 +1,12 @@
 # The mailroom
 
-**A Cloudflare Worker, `clickplanet-mailroom`, written in Go and built to WebAssembly, with one `email` handler: a
-dumb pipe.** The operator's answer to a note goes out with Reply-To `support+<note id>@clickplanet.lol` (see the
-backend's [Support](../../backend/docs/support.md#answering-a-note)). Cloudflare Email Routing can only forward a mail,
-drop it, or hand it to a Worker, so this Worker hands every mail to that address, and to `support@` itself, to the
-backend as it came. Reading the mail (the note id, the words, the quoted history) is the backend's. The Worker only
-does what the backend's answer says.
+**A Cloudflare Worker, `clickplanet-mailroom`, written in Go and built to WebAssembly, with one `email` handler: a dumb
+pipe.** The operator's answer to a note goes out with Reply-To `support+<note id>@clickplanet.lol` (see the backend's
+[Support](../../backend/docs/support.md#answering-a-note)). Cloudflare Email Routing can only forward a mail, drop it,
+or hand it to a Worker, so this Worker hands every mail to that address, to `support@` itself and to `news@` (the
+marketing mails' sender, see [Marketing emails](../../../docs/emails.md#the-mail)), to the backend as it came. Reading
+the mail (the note id, the words, the quoted history) is the backend's. The Worker only does what the backend's answer
+says.
 
 - **What it posts** (`deliver.go`, `Backend.Deliver`): `POST` to `MAILROOM_URL`
   (`https://api.clickplanet.lol/mailroom/replies`), the raw message as the body (`message/rfc822`), the envelope
@@ -13,8 +14,8 @@ does what the backend's answer says.
   `Authorization: Bearer <MAILROOM_SECRET>`.
 - **What it does with the answer**:
   - **202: kept** in its note (or kept already). Done.
-  - **Any other 2xx: a stray mail**, which no note keeps: a player who wrote to `support@` itself, a reply to a note
-    with no address any more, a mail the backend cannot read. The Worker **forwards it to `OPERATOR_ADDRESS`**
+  - **Any other 2xx: a stray mail**, which no note keeps: a player who wrote to `support@` or `news@` itself, a reply to
+    a note with no address any more, a mail the backend cannot read. The Worker **forwards it to `OPERATOR_ADDRESS`**
     (`Forward`), the operator's own mailbox, as it came. The backend answers 200. Only a 202 ends a mail without the
     operator seeing it, so a wrong `MAILROOM_URL` that answers 200 loses nothing either.
   - **413: rejected for good** (`SetReject`): the sender is told it is too large.
@@ -54,7 +55,11 @@ the operator answers it from that mailbox, not from the backoffice.
 
 - **Email Routing on `clickplanet.lol`** (its MX already point to Cloudflare), with **Subaddressing** on, so
   `support+<id>@` reaches the rule of `support@`.
-- **A routing rule `support@clickplanet.lol` → the Worker `clickplanet-mailroom`.**
+- **A routing rule `support@clickplanet.lol` → the Worker `clickplanet-mailroom`** ("support replies to the
+  mailroom").
+- **A routing rule `news@clickplanet.lol` → the Worker `clickplanet-mailroom`** ("news replies to the mailroom", added
+  2026-12-01), the same as `support@`'s: the marketing mails go from `news@`, so a mail sent to it is a stray, forwarded
+  to the operator. Their Reply-To is `support@`, so a player's reply comes through the rule above.
 - **`OPERATOR_ADDRESS` is a verified destination address** (Email Routing, Destination addresses).
-- **Email Sending sends from `support@clickplanet.lol`**: the domain is onboarded, and the REST API takes any sender on
-  it.
+- **Email Sending sends from `noreply@` (the sign-in codes), `support@` and `news@clickplanet.lol`**: the domain is
+  onboarded, and the REST API takes any sender on it, with nothing to add per address.
