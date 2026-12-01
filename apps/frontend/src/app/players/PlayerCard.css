@@ -18,7 +18,7 @@
 
 .player-card-who {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-2);
     min-width: 0;
     margin-bottom: var(--space-3);
@@ -35,6 +35,7 @@
 
 .player-card-country-name {
     min-width: 0;
+    line-height: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -43,21 +44,28 @@
     color: var(--text-soft);
 }
 
-.player-card-last-active {
+.player-card-seen {
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
-    align-self: center;
     gap: var(--space-1);
-    font-size: var(--text-s);
     font-weight: 600;
+    font-size: var(--text-s);
+    line-height: 1;
     color: var(--text-muted);
     white-space: nowrap;
 }
 
-.player-card-last-active::before {
-    content: "·";
+.player-card-seen-separator {
     margin-inline-end: var(--space-1);
+}
+
+.player-card-online-dot {
+    width: 10px;
+    height: 10px;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: 50%;
+    background: var(--online);
 }
 
 .player-card-who:has(+ .player-card-past-names) {

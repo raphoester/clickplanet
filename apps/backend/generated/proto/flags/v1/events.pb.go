@@ -144,6 +144,68 @@ func (x *FlagOpened) GetPin() *Pin {
 	return nil
 }
 
+// The account holds the flag from held_at: its payment opened the flag, or claimed it from another holder or from none.
+// Told once per change of holder, never again at a boot: the same holder's renewal or reopening tells nothing.
+type FlagHeld struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Flag          string                 `protobuf:"bytes,1,opt,name=flag,proto3" json:"flag,omitempty"`
+	AccountId     string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	HeldAt        *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=held_at,json=heldAt,proto3" json:"held_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlagHeld) Reset() {
+	*x = FlagHeld{}
+	mi := &file_flags_v1_events_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlagHeld) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlagHeld) ProtoMessage() {}
+
+func (x *FlagHeld) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_events_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlagHeld.ProtoReflect.Descriptor instead.
+func (*FlagHeld) Descriptor() ([]byte, []int) {
+	return file_flags_v1_events_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *FlagHeld) GetFlag() string {
+	if x != nil {
+		return x.Flag
+	}
+	return ""
+}
+
+func (x *FlagHeld) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *FlagHeld) GetHeldAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.HeldAt
+	}
+	return nil
+}
+
 // No player may play for the flag from closed_at: its time ended, or the operator removed it. It stays in the catalog:
 // history still names it. A flag removed after its end is told closed again.
 type FlagClosed struct {
@@ -156,7 +218,7 @@ type FlagClosed struct {
 
 func (x *FlagClosed) Reset() {
 	*x = FlagClosed{}
-	mi := &file_flags_v1_events_proto_msgTypes[1]
+	mi := &file_flags_v1_events_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -168,7 +230,7 @@ func (x *FlagClosed) String() string {
 func (*FlagClosed) ProtoMessage() {}
 
 func (x *FlagClosed) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_events_proto_msgTypes[1]
+	mi := &file_flags_v1_events_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -181,7 +243,7 @@ func (x *FlagClosed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlagClosed.ProtoReflect.Descriptor instead.
 func (*FlagClosed) Descriptor() ([]byte, []int) {
-	return file_flags_v1_events_proto_rawDescGZIP(), []int{1}
+	return file_flags_v1_events_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *FlagClosed) GetFlag() string {
@@ -212,7 +274,7 @@ type FlagRenamed struct {
 
 func (x *FlagRenamed) Reset() {
 	*x = FlagRenamed{}
-	mi := &file_flags_v1_events_proto_msgTypes[2]
+	mi := &file_flags_v1_events_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -224,7 +286,7 @@ func (x *FlagRenamed) String() string {
 func (*FlagRenamed) ProtoMessage() {}
 
 func (x *FlagRenamed) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_events_proto_msgTypes[2]
+	mi := &file_flags_v1_events_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -237,7 +299,7 @@ func (x *FlagRenamed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlagRenamed.ProtoReflect.Descriptor instead.
 func (*FlagRenamed) Descriptor() ([]byte, []int) {
-	return file_flags_v1_events_proto_rawDescGZIP(), []int{2}
+	return file_flags_v1_events_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *FlagRenamed) GetFlag() string {
@@ -272,7 +334,7 @@ type AnthemChanged struct {
 
 func (x *AnthemChanged) Reset() {
 	*x = AnthemChanged{}
-	mi := &file_flags_v1_events_proto_msgTypes[3]
+	mi := &file_flags_v1_events_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -284,7 +346,7 @@ func (x *AnthemChanged) String() string {
 func (*AnthemChanged) ProtoMessage() {}
 
 func (x *AnthemChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_events_proto_msgTypes[3]
+	mi := &file_flags_v1_events_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -297,7 +359,7 @@ func (x *AnthemChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnthemChanged.ProtoReflect.Descriptor instead.
 func (*AnthemChanged) Descriptor() ([]byte, []int) {
-	return file_flags_v1_events_proto_rawDescGZIP(), []int{3}
+	return file_flags_v1_events_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *AnthemChanged) GetFlag() string {
@@ -325,7 +387,7 @@ type SubmissionApproved struct {
 
 func (x *SubmissionApproved) Reset() {
 	*x = SubmissionApproved{}
-	mi := &file_flags_v1_events_proto_msgTypes[4]
+	mi := &file_flags_v1_events_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -337,7 +399,7 @@ func (x *SubmissionApproved) String() string {
 func (*SubmissionApproved) ProtoMessage() {}
 
 func (x *SubmissionApproved) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_events_proto_msgTypes[4]
+	mi := &file_flags_v1_events_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -350,7 +412,7 @@ func (x *SubmissionApproved) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmissionApproved.ProtoReflect.Descriptor instead.
 func (*SubmissionApproved) Descriptor() ([]byte, []int) {
-	return file_flags_v1_events_proto_rawDescGZIP(), []int{4}
+	return file_flags_v1_events_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SubmissionApproved) GetSubmissionId() string {
@@ -378,7 +440,7 @@ type SubmissionRejected struct {
 
 func (x *SubmissionRejected) Reset() {
 	*x = SubmissionRejected{}
-	mi := &file_flags_v1_events_proto_msgTypes[5]
+	mi := &file_flags_v1_events_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -390,7 +452,7 @@ func (x *SubmissionRejected) String() string {
 func (*SubmissionRejected) ProtoMessage() {}
 
 func (x *SubmissionRejected) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_events_proto_msgTypes[5]
+	mi := &file_flags_v1_events_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -403,7 +465,7 @@ func (x *SubmissionRejected) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmissionRejected.ProtoReflect.Descriptor instead.
 func (*SubmissionRejected) Descriptor() ([]byte, []int) {
-	return file_flags_v1_events_proto_rawDescGZIP(), []int{5}
+	return file_flags_v1_events_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SubmissionRejected) GetSubmissionId() string {
@@ -432,7 +494,7 @@ type TimeRefused struct {
 
 func (x *TimeRefused) Reset() {
 	*x = TimeRefused{}
-	mi := &file_flags_v1_events_proto_msgTypes[6]
+	mi := &file_flags_v1_events_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -444,7 +506,7 @@ func (x *TimeRefused) String() string {
 func (*TimeRefused) ProtoMessage() {}
 
 func (x *TimeRefused) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_events_proto_msgTypes[6]
+	mi := &file_flags_v1_events_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -457,7 +519,7 @@ func (x *TimeRefused) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimeRefused.ProtoReflect.Descriptor instead.
 func (*TimeRefused) Descriptor() ([]byte, []int) {
-	return file_flags_v1_events_proto_rawDescGZIP(), []int{6}
+	return file_flags_v1_events_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *TimeRefused) GetGrantId() string {
@@ -491,7 +553,7 @@ type ReviewAsked struct {
 
 func (x *ReviewAsked) Reset() {
 	*x = ReviewAsked{}
-	mi := &file_flags_v1_events_proto_msgTypes[7]
+	mi := &file_flags_v1_events_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -503,7 +565,7 @@ func (x *ReviewAsked) String() string {
 func (*ReviewAsked) ProtoMessage() {}
 
 func (x *ReviewAsked) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_events_proto_msgTypes[7]
+	mi := &file_flags_v1_events_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -516,7 +578,7 @@ func (x *ReviewAsked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewAsked.ProtoReflect.Descriptor instead.
 func (*ReviewAsked) Descriptor() ([]byte, []int) {
-	return file_flags_v1_events_proto_rawDescGZIP(), []int{7}
+	return file_flags_v1_events_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ReviewAsked) GetSubmissionId() string {
@@ -564,7 +626,12 @@ const file_flags_v1_events_proto_rawDesc = "" +
 	"\x04flag\x18\x01 \x01(\tR\x04flag\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x127\n" +
 	"\topened_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bopenedAt\x12\x1f\n" +
-	"\x03pin\x18\x04 \x01(\v2\r.flags.v1.PinR\x03pin\"Y\n" +
+	"\x03pin\x18\x04 \x01(\v2\r.flags.v1.PinR\x03pin\"r\n" +
+	"\bFlagHeld\x12\x12\n" +
+	"\x04flag\x18\x01 \x01(\tR\x04flag\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x02 \x01(\tR\taccountId\x123\n" +
+	"\aheld_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x06heldAt\"Y\n" +
 	"\n" +
 	"FlagClosed\x12\x12\n" +
 	"\x04flag\x18\x01 \x01(\tR\x04flag\x127\n" +
@@ -615,36 +682,38 @@ func file_flags_v1_events_proto_rawDescGZIP() []byte {
 }
 
 var file_flags_v1_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_flags_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_flags_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_flags_v1_events_proto_goTypes = []any{
 	(ReviewCause)(0),              // 0: flags.v1.ReviewCause
 	(*FlagOpened)(nil),            // 1: flags.v1.FlagOpened
-	(*FlagClosed)(nil),            // 2: flags.v1.FlagClosed
-	(*FlagRenamed)(nil),           // 3: flags.v1.FlagRenamed
-	(*AnthemChanged)(nil),         // 4: flags.v1.AnthemChanged
-	(*SubmissionApproved)(nil),    // 5: flags.v1.SubmissionApproved
-	(*SubmissionRejected)(nil),    // 6: flags.v1.SubmissionRejected
-	(*TimeRefused)(nil),           // 7: flags.v1.TimeRefused
-	(*ReviewAsked)(nil),           // 8: flags.v1.ReviewAsked
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
-	(*Pin)(nil),                   // 10: flags.v1.Pin
+	(*FlagHeld)(nil),              // 2: flags.v1.FlagHeld
+	(*FlagClosed)(nil),            // 3: flags.v1.FlagClosed
+	(*FlagRenamed)(nil),           // 4: flags.v1.FlagRenamed
+	(*AnthemChanged)(nil),         // 5: flags.v1.AnthemChanged
+	(*SubmissionApproved)(nil),    // 6: flags.v1.SubmissionApproved
+	(*SubmissionRejected)(nil),    // 7: flags.v1.SubmissionRejected
+	(*TimeRefused)(nil),           // 8: flags.v1.TimeRefused
+	(*ReviewAsked)(nil),           // 9: flags.v1.ReviewAsked
+	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
+	(*Pin)(nil),                   // 11: flags.v1.Pin
 }
 var file_flags_v1_events_proto_depIdxs = []int32{
-	9,  // 0: flags.v1.FlagOpened.opened_at:type_name -> google.protobuf.Timestamp
-	10, // 1: flags.v1.FlagOpened.pin:type_name -> flags.v1.Pin
-	9,  // 2: flags.v1.FlagClosed.closed_at:type_name -> google.protobuf.Timestamp
-	9,  // 3: flags.v1.FlagRenamed.renamed_at:type_name -> google.protobuf.Timestamp
-	9,  // 4: flags.v1.AnthemChanged.changed_at:type_name -> google.protobuf.Timestamp
-	9,  // 5: flags.v1.SubmissionApproved.approved_at:type_name -> google.protobuf.Timestamp
-	9,  // 6: flags.v1.SubmissionRejected.rejected_at:type_name -> google.protobuf.Timestamp
-	9,  // 7: flags.v1.TimeRefused.refused_at:type_name -> google.protobuf.Timestamp
-	0,  // 8: flags.v1.ReviewAsked.cause:type_name -> flags.v1.ReviewCause
-	9,  // 9: flags.v1.ReviewAsked.asked_at:type_name -> google.protobuf.Timestamp
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	10, // 0: flags.v1.FlagOpened.opened_at:type_name -> google.protobuf.Timestamp
+	11, // 1: flags.v1.FlagOpened.pin:type_name -> flags.v1.Pin
+	10, // 2: flags.v1.FlagHeld.held_at:type_name -> google.protobuf.Timestamp
+	10, // 3: flags.v1.FlagClosed.closed_at:type_name -> google.protobuf.Timestamp
+	10, // 4: flags.v1.FlagRenamed.renamed_at:type_name -> google.protobuf.Timestamp
+	10, // 5: flags.v1.AnthemChanged.changed_at:type_name -> google.protobuf.Timestamp
+	10, // 6: flags.v1.SubmissionApproved.approved_at:type_name -> google.protobuf.Timestamp
+	10, // 7: flags.v1.SubmissionRejected.rejected_at:type_name -> google.protobuf.Timestamp
+	10, // 8: flags.v1.TimeRefused.refused_at:type_name -> google.protobuf.Timestamp
+	0,  // 9: flags.v1.ReviewAsked.cause:type_name -> flags.v1.ReviewCause
+	10, // 10: flags.v1.ReviewAsked.asked_at:type_name -> google.protobuf.Timestamp
+	11, // [11:11] is the sub-list for method output_type
+	11, // [11:11] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_flags_v1_events_proto_init() }
@@ -659,7 +728,7 @@ func file_flags_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_flags_v1_events_proto_rawDesc), len(file_flags_v1_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   8,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

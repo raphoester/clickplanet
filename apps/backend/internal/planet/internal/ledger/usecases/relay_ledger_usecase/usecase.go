@@ -129,6 +129,8 @@ func (u *UseCase) factsOf(position ledger.Position, on clicks.Stage, event ledge
 		facts = append(facts, knockedOutOf(position, told))
 	case ledger.Switching:
 		facts = append(facts, switchedOf(position, on, told))
+	case ledger.Moving:
+		facts = append(facts, movedOf(position, told))
 	}
 	return facts
 }
@@ -279,5 +281,15 @@ func switchedOf(position ledger.Position, on clicks.Stage, switching ledger.Swit
 		ToTiles:    switching.ToTiles,
 		SwitchedAt: timestamppb.New(switching.At),
 		Position:   uint64(position),
+	}
+}
+
+func movedOf(position ledger.Position, moving ledger.Moving) *planetv1.TilesMoved {
+	return &planetv1.TilesMoved{
+		AccountId: moving.Account,
+		Country:   moving.Country,
+		Tiles:     uint32(len(moving.Moved)), //nolint:gosec // bounded by the map.
+		MovedAt:   timestamppb.New(moving.At),
+		Position:  uint64(position),
 	}
 }

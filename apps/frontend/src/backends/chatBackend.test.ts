@@ -480,6 +480,20 @@ describe("decodedAnnouncement", () => {
         expect(decodedAnnouncement(bomb(`{"name":"le professeur"}`, "rally"))).toBeUndefined()
     })
 
+    it("reads a move: who moved, the flag, and how many tiles", () => {
+        expect(decodedAnnouncement(bomb(`{"name":"Raph","country":"r-bavaria0001","tiles":1240}`, "move"))).toEqual({
+            kind: "move",
+            id: "announcement-1",
+            announcedAt: 1_700_000_000_000,
+            name: "Raph",
+            country: "r-bavaria0001",
+            tiles: 1240,
+        })
+        expect(decodedAnnouncement(bomb(`{"country":"r-bavaria0001","tiles":3}`, "move"))).toBeUndefined()
+        expect(decodedAnnouncement(bomb(`{"name":"Raph","tiles":3}`, "move"))).toBeUndefined()
+        expect(decodedAnnouncement(bomb(`{"name":"Raph","country":"r-bavaria0001"}`, "move"))).toBeUndefined()
+    })
+
     it("drops a kind it does not know, and a payload that is not the kind's", () => {
         expect(decodedAnnouncement(bomb(`{"country":"fr"}`, "meteor"))).toBeUndefined()
         expect(decodedAnnouncement(bomb(`not json`))).toBeUndefined()

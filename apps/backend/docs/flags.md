@@ -49,7 +49,9 @@ once its time ends, any signed-in player may pay for it and hold it, and the ope
 `flags.v1.FlagOpened{flag, name, opened_at, pin}`, `FlagClosed{flag, closed_at}` and `FlagRenamed{flag, name,
 renamed_at}`, and of a submission's verdict `SubmissionApproved{submission_id, approved_at}` and
 `SubmissionRejected{submission_id, rejected_at}`, of a payment refused `TimeRefused{grant_id, refused_at}`
-([Paid time](#paid-time)), and of a flag that waits on a person `ReviewAsked{submission_id, name, cause, why,
+([Paid time](#paid-time)), of a flag's new holder `FlagHeld{flag, account_id, held_at}` (a founder's first
+opening, a claim by another account; never the same holder again, never at a boot: planet offers the holder a move of
+its tiles, see [The move offer](move-offer.md)), and of a flag that waits on a person `ReviewAsked{submission_id, name, cause, why,
 asked_at}` ([Ask a person](#ask-a-person)), through its outbox (a lost one would leave planet refusing a flag for good), in the transaction that changes the flag.
 The outbox's `outbox_event` enum names each. Planet keeps no name, so only the flags module and the alerts hear
 `FlagRenamed`, the operator's rename: the pages read the flag from the table as it is now, and the alerts rename the
@@ -394,6 +396,8 @@ Bavaria came back for its founder alone, for 30 days, and its name was taken for
   claimed the flag, is refused, refunded and its renewal cancelled, open or closed again since. The holder's own late
   renewal still opens its flag again.
 - **A removed flag is no one's to buy** (`ErrRemoved`), and its name is free.
+- **A new holder is told** (`Flag.Handover`, `FlagHeld`), at the founder's first opening and at each claim by another
+  account: planet offers it a move of its tiles to the flag, once per account and flag ([The move offer](move-offer.md)).
 
 `flag_test.go` holds each rule; `grant_time_usecase`'s tests a claim by another account, the holder changing, the old
 holder's late renewal refused once another claimed the flag, open or closed again, and its refund leaving the claim's

@@ -4,12 +4,14 @@ import {cleanup, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {NameColor, PlayerInfo, PlayerInfoBackend, PlayerLine} from "../../backends/player.ts"
 import {useBadges} from "../badges/badgesStore.ts"
+import {useRoster} from "./rosterStore.ts"
 import PlayerCard from "./PlayerCard.tsx"
 
 afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
     useBadges.getState().serve(undefined)
+    useRoster.getState().lose()
 })
 
 const ana: PlayerLine = {accountId: "account-ana", name: "Ana", countryCode: "fr", guest: false, admin: false, color: NameColor.UNSPECIFIED}
@@ -70,16 +72,27 @@ describe("PlayerCard", () => {
         const answering = async (lastPlayedDay: string | undefined) => {
             const view = render(<PlayerCard player={ana} backend={backendAnswering(async () => ({...info, lastPlayedDay}))} onClose={() => {}}/>)
             await screen.findByText("Tiles taken")
-            const shown = screen.queryByTitle("Last active")?.textContent
+            const shown = screen.queryByTitle("Last active")?.getAttribute("aria-label")
             view.unmount()
             return shown
         }
 
-        expect(await answering("2026-12-01")).toBe("Today")
-        expect(await answering("2026-11-30")).toBe("Yesterday")
-        expect(await answering("2026-11-18")).toBe("13 days ago")
+        expect(await answering("2026-12-01")).toBe("Last active: Today")
+        expect(await answering("2026-11-30")).toBe("Last active: Yesterday")
+        expect(await answering("2026-11-18")).toBe("Last active: 13 days ago")
         expect(await answering(undefined)).toBeUndefined()
         vi.useRealTimers()
+    })
+
+    it("says the player is online while it is on the roster, in place of the day it was last active", async () => {
+        useRoster.getState().hear({kind: "roster", entries: [{...ana, key: "1"}]})
+        render(<PlayerCard player={ana}
+                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, lastPlayedDay: "2026-11-02", admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
+                           onClose={() => {}}/>)
+
+        await screen.findByText("Tiles taken")
+        expect(screen.getByText("Online")).toBeDefined()
+        expect(screen.queryByTitle("Last active")).toBeNull()
     })
 
     it("wears the worn title on a banner and in the card's frame, with a medal for each title shown", async () => {

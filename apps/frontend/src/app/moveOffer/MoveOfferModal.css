@@ -1,0 +1,33 @@
+.move-offer-flag {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+}
+
+.move-offer-line {
+    margin: 0;
+    font-size: var(--text-l);
+    text-align: start;
+}
+
+.move-offer-sure {
+    margin: var(--space-3) 0 0;
+    font-family: var(--font-display);
+    font-size: var(--display-s);
+    color: var(--gold);
+    text-align: start;
+}
+
+.move-offer-failed {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-m);
+    color: var(--loss);
+    text-align: start;
+}
+
+.move-offer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    justify-content: flex-end;
+}

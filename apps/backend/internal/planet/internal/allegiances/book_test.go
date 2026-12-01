@@ -251,3 +251,17 @@ func TestThePlayersOfAFlagClosedPickAnotherAtOnceAndKeepItWhileALockHolds(t *tes
 	assert.Equal(t, "de", store.Kept(alice).Flag)
 	require.ErrorIs(t, b.Pledge(t.Context(), clicks.Payer{Account: bob}, rennes), clicks.ErrUnknownCountry)
 }
+
+func TestAnAccountThatMovedItsTilesPlaysForTheFlagAtOnceAndStartsNoWait(t *testing.T) {
+	b, store, clock, told := bookTelling()
+	payer := clicks.Payer{Account: alice}
+	require.NoError(t, b.Pledge(t.Context(), payer, "fr"))
+	require.NoError(t, b.Pledge(t.Context(), payer, "de"))
+	clock.Advance(time.Minute)
+
+	require.NoError(t, b.Move(t.Context(), alice, "r-0000000001"))
+	assert.Equal(t, allegiances.Snapshot{Flag: "r-0000000001"}, store.Kept(alice))
+	assert.Equal(t, allegiances.RecordedPledge{Account: alice, Flag: "r-0000000001", Previous: "de"}, told.Told()[2])
+
+	require.NoError(t, b.Pledge(t.Context(), payer, "fr"), "no wait started")
+}

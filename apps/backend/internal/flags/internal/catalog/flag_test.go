@@ -329,3 +329,25 @@ func TestARenamedFlagKeepsItsCodeAndTellsItsNewName(t *testing.T) {
 	assert.True(t, proto.Equal(&flagsv1.FlagRenamed{Flag: "r-0000000001", Name: "Roazhon", RenamedAt: timestamppb.New(closedAt)},
 		fact), "%v", fact)
 }
+
+func TestAFlagTellsItsHolderOnlyWhenItChanges(t *testing.T) {
+	founded := catalog.HeldFlag("r-0000000001", "Rennes", ada, openedAt)
+	assertFacts(t, []proto.Message{&flagsv1.FlagHeld{
+		Flag: "r-0000000001", AccountId: ada.String(), HeldAt: timestamppb.New(openedAt),
+	}}, founded.Handover(catalog.Flag{}))
+	assert.Empty(t, founded.Handover(founded), "a renewal")
+	assert.Empty(t, catalog.OpenFlag("r-0000000002", "Corsica", openedAt).Handover(catalog.Flag{}), "a flag opened by hand")
+
+	ended := ended(t)
+	back, _, err := ended.Paid(ada, openedAt, catalog.Days(7), endedAt.Add(time.Hour))
+	require.NoError(t, err)
+	assert.Empty(t, back.Handover(ended), "its holder's reopening")
+
+	now := endedAt.Add(time.Hour)
+	claimed, _, err := ended.Paid(bob, now, catalog.Days(7), now)
+	require.NoError(t, err)
+	assertFacts(t, []proto.Message{&flagsv1.FlagHeld{
+		Flag: "r-0000000001", AccountId: bob.String(), HeldAt: timestamppb.New(now),
+	}}, claimed.Handover(ended))
+	assert.Empty(t, ended.Handover(catalog.Flag{}), "a closed flag")
+}

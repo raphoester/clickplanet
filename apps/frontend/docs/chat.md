@@ -361,7 +361,9 @@ and in that flag's room, `knock_out`, every flag an arena knocked out
 ("📣 le professeur calls a rally in Tasmania", `RallyLine`, the landmass named as a fortify's; see [Rally](rally.md)),
 and `board_switched`, the world's map moved onto a larger board ("🌍 The world grew: 4× more ground. Every country kept
 its land.", `WorldGrewLine`, the times rounded from the two boards' tile counts; see [The board the page
-draws](board-reload.md#the-world-grew)).
+draws](board-reload.md#the-world-grew)), and `move`, in the World, a player who moved every tile it held to the flag it
+paid for (`{"name", "country", "tiles"}`: "🚚 Raph moved 1,240 tiles to Bavaria", `MoveLine`; see [The move
+offer](move-offer.md)).
 
 - **Decoded, not trusted**: `decodedAnnouncement` reads the `kind` and parses
   the JSON `payload` into a typed `ChatAnnouncement`. A kind this build does not

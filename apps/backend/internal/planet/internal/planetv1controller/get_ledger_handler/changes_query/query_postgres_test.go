@@ -120,6 +120,8 @@ func everyKind() []ledger.Event {
 		ledger.Taking{Tile: 14, Scope: "198.51.100.4", Country: "fr", Previous: "de", At: at},
 		// A switch of board shows nothing: no tile changed by a player.
 		ledger.Switching{From: "earth-1", To: "earth-2", FromTiles: 260503, ToTiles: 1004682, At: at},
+		// A move shows nothing: no take, and each reader of the ledger counts takes.
+		ledger.Moving{Account: ada, Country: "xb", At: at, Moved: []clicks.Recolored{{Tile: 1, Previous: "fr"}}},
 	}
 }
 
@@ -173,6 +175,9 @@ func (s *testSuite) TestTheQueryAnswersWhatEventShowShowsForEveryKind() {
 		entry, err := event.Entry()
 		s.Require().NoError(err)
 		kinds = append(kinds, entry.Kind)
+		if entry.Kind == "move" {
+			continue
+		}
 		by := "scope:" + entry.Scope
 		if entry.Account != "" {
 			by = "account:" + entry.Account

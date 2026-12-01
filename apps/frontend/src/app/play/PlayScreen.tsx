@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
     AllegianceSource,
+    MoveOfferSource,
     BankFullError,
     Bomber,
     BonusListener,
@@ -44,6 +45,8 @@ import SessionUnavailableModal from "../components/SessionUnavailableModal.tsx";
 import VPNBlockedModal from "../components/VPNBlockedModal.tsx";
 import BannedModal from "../components/BannedModal.tsx";
 import WarningModal from "../components/WarningModal.tsx";
+import MoveOfferModal from "../moveOffer/MoveOfferModal.tsx";
+import {useMoveOfferFeed} from "../moveOffer/useMoveOfferFeed.ts";
 import WelcomeBackModal from "../account/WelcomeBackModal.tsx";
 import SharePlace from "../share/SharePlace.tsx";
 import SharePreview from "../share/SharePreview.tsx";
@@ -186,6 +189,8 @@ export type Backends = {
     trapper: Trapper
     rallier: Rallier
     allegiance: AllegianceSource
+    // The offer to move the account's tiles to a flag it just paid for.
+    moveOffer: MoveOfferSource
     chatBackend: ChatRooms
     account: AccountStore
     presence: PresenceBackend
@@ -296,6 +301,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         xpGained: (gained) => useLevel.getState().gained(gained),
     })
     useWarningFeed(backends.warnings)
+    useMoveOfferFeed(backends.moveOffer)
     const crowd = useRoster(onlineCount)
     useScheduleFeed(backends.turn, backends.standings)
     useTeaserCardsFeed(backends.promo)
@@ -687,6 +693,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         <VPNBlockedModal/>
         <BannedModal/>
         <WarningModal warnings={backends.warnings}/>
+        <MoveOfferModal/>
         {account.kind === 'ready' && account.restored &&
             <WelcomeBackModal onClose={() => backends.account.welcomedBack()}/>}
 

@@ -19,6 +19,14 @@ message FlagOpened {
   Pin pin = 4;
 }
 
+// The account holds the flag from held_at: its payment opened the flag, or claimed it from another holder or from none.
+// Told once per change of holder, never again at a boot: the same holder's renewal or reopening tells nothing.
+message FlagHeld {
+  string flag = 1;
+  string account_id = 2;
+  google.protobuf.Timestamp held_at = 3;
+}
+
 // No player may play for the flag from closed_at: its time ended, or the operator removed it. It stays in the catalog:
 // history still names it. A flag removed after its end is told closed again.
 message FlagClosed {

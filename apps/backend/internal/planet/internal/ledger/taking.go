@@ -25,6 +25,8 @@ type Taking struct {
 	Country  string
 	Previous string
 	At       time.Time
+	// Its holder moved it to another flag: no take, and no player gains or loses it.
+	Moved bool
 }
 
 const kindTake = "take"
@@ -111,7 +113,7 @@ func (t Taking) Cleared() bool {
 }
 
 func (t Taking) Credited() bool {
-	return t.Account != "" && !t.Cleared()
+	return t.Account != "" && !t.Cleared() && !t.Moved
 }
 
 func (c Caller) Made(taking Taking) bool {

@@ -43,6 +43,7 @@ var kinds = map[string]func(Entry) (Event, error){
 	kindCutOff:   cuttingOffOf,
 	kindVirus:    infectingOf,
 	kindMine:     miningOf,
+	kindMove:     movingOf,
 
 	kindBoardSwitched: switchingOf,
 }

@@ -99,6 +99,58 @@ export class FlagOpened extends Message<FlagOpened> {
 }
 
 /**
+ * The account holds the flag from held_at: its payment opened the flag, or claimed it from another holder or from none.
+ * Told once per change of holder, never again at a boot: the same holder's renewal or reopening tells nothing.
+ *
+ * @generated from message flags.v1.FlagHeld
+ */
+export class FlagHeld extends Message<FlagHeld> {
+  /**
+   * @generated from field: string flag = 1;
+   */
+  flag = "";
+
+  /**
+   * @generated from field: string account_id = 2;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp held_at = 3;
+   */
+  heldAt?: Timestamp;
+
+  constructor(data?: PartialMessage<FlagHeld>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.FlagHeld";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "held_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagHeld {
+    return new FlagHeld().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagHeld {
+    return new FlagHeld().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagHeld {
+    return new FlagHeld().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagHeld | PlainMessage<FlagHeld> | undefined, b: FlagHeld | PlainMessage<FlagHeld> | undefined): boolean {
+    return proto3.util.equals(FlagHeld, a, b);
+  }
+}
+
+/**
  * No player may play for the flag from closed_at: its time ended, or the operator removed it. It stays in the catalog:
  * history still names it. A flag removed after its end is told closed again.
  *
