@@ -56,17 +56,18 @@ its player: see [Support](support.md). **The one card open is a store**,
 `PlayersPanel`, the board's `PlayerStandings`, `HolderCard` and `TerritoryCard` open a
 player in it themselves, and the last two close their own card first. `PlayerCardPlace`
 shows the card. The card shows the
-flag and the country, then, for a player with a username, what `PlayerCards` reads: who
+flag and the country, and after them a clock and the UTC day of the player's last tile taken
+(`Stats.streak_last_day`) as "Today", "Yesterday" or "N days ago", counted in UTC days, "Last active" its tooltip (left
+out when it took none: a day and no time, on purpose, since the card is public and a minute would tell anyone when a
+player is online), then, for a player with a username, what `PlayerCards` reads: who
 it is from `player.v1.PlayerService/GetPlayer`, with **"Previously known as"** and the
 last names it left under the country (`PlayerInfo.pastNames`: 5 at most, newest first, never
 the name it holds now, and no line when there are none;
 see the backend's [Player](../../backend/docs/player.md#the-names-a-player-left)), and from
 `progression.v1.ProgressionService/GetProgress` the titles it shows, under the title it wears, which is its badge
 (see [Titles](titles.md) and [Badges](badges.md)), then tiles taken, the current and best
-streak, "Last active", the UTC day of its last tile taken (`Stats.streak_last_day`) as "Today", "Yesterday"
-or "N days ago" counted in UTC days (left out when it took none), and "Playing since", the day the account was made
-(left out when the server does not know it). A day and no time, on purpose: the card is public, and a minute would
-tell anyone when a player is online. Under them, **"Fought for" and "Fought against"**
+streak, and "Playing since", the day the account was made (left out when the
+server does not know it). Under them, **"Fought for" and "Fought against"**
 (`PlayerTakesByCountry`): the countries the player took tiles for, and the ones it took
 them from, each with a bar against the side's first country. Past tense on
 purpose: "You're playing for" at the top of the menu is the flag now, and these
