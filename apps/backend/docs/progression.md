@@ -24,7 +24,7 @@ internal/progression/internal/
       backfill_days_played_usecase/audit_backfill_days_played/  logs every backfill at Warn
     usecases/forgive_missed_day_usecase/  — one missed day counted on an account's streak; AdminService/ForgiveMissedDay
       forgive_missed_day_usecase/audit_forgive_missed_day/  logs every call at Warn, a refusal too
-  titles/                           Title (one type per title), Rank, Track (Conquest, Devotion, Chatter, Defense, Bombs, Loot, Quiz, Missions),
+  titles/                           Title (one type per title), Rank, Track (Conquest, Devotion, Chatter, Defense, Bombs, Loot, Quiz, Missions, Fish),
                                     Place, Standing, Catalog (NewCatalog), Career (CareerOf), Careers (Of, PageOf),
                                     SeasonTitles (any season's ten, in season.go),
                                     Holdings, Reconciliation, Book (Shown, Unheld, Grant); the Store port and its contract suite
@@ -228,6 +228,13 @@ reads player's tables (but once, at its first migration, below).
   no account counts for nobody. None is a take, so none touches the streak, and none is on the wire as a stat: each is
   a track's progress. Counting started with that migration. Bombs and fortifies before it were brought in once from
   planet's ledger, on 2026-10-25, by an operator call since removed; boxes and quizzes before it are nowhere.
+- **The fish fried come with the bomb**: `fish_fried` (migration `20261201120420_fish_fried`) adds each bomb's
+  `BombLanded.fish` (absent, for a bomb on land, adds 0) in the same rule as the bomb (`Stats.WithBomb(position, fish)`),
+  under the bomb's mark, so a bomb told twice fries its fish once. It is the exact sum, never rounded: a `bigint` is 8
+  bytes whatever it holds, its top (9.2 × 10¹⁸) is about 7,000 times every fish in the sea, and a total kept to 3 digits
+  would stop growing (at 12.3 trillion a 14-billion bomb rounds away). It is the `Fish` track's progress, not a stat on
+  the wire. Counting started with that migration, with no backfill: the bombs between #1030's deploy (the first
+  `BombLanded.fish`) and this one fried fish nobody counts.
 - **The missions done come from missions' events**: `missions_done` (player's migration `20261028180000_missions_done`)
   from `missions.v1.MissionsPaid` (`player-stats-missions`, `Stats.WithMissionsPaid`). The event says how many
   missions the account was paid in all, and the stats keep the highest number heard: an event told twice or late
@@ -242,7 +249,7 @@ reads player's tables (but once, at its first migration, below).
   have counted every fact in the streams again (see [Telling other modules what
   happened](composite-layer.md#telling-other-modules-what-happened)).
 - **One way to change the stats.** Each subscriber turns its event into a rule on `Stats` (`stats.TakeAt(position,
-  index, at)`, `stats.MessageAt(at)`, `stats.BombAt(position)`, …) and hands it to `record_stats_usecase`, which calls
+  index, at)`, `stats.MessageAt(at)`, `stats.BombAt(position, fish)`, …) and hands it to `record_stats_usecase`, which calls
   `Store.Record(account, change)` and then publishes `progression.v1.StatsChanged`. `Stats` is built from a
   `StatsSnapshot` (`Restore`) and saved from one (`TakeSnapshot`).
 - **An event may come twice; it counts once.** The stats row keeps a mark per kind of fact (`stats.Counted`): the
@@ -350,7 +357,10 @@ each one; nothing calls it alone.
   `Captain` (10, 100, 500 and 2,500 boxes caught). `Quiz` is `Student`, `Expert`, `Professor` and `Genius` (10, 50, 250
   and 1,000 right answers; a guess is right one time in three, so a wrong answer counts nothing). `Missions` is
   `Rookie`, `Agent`, `Operative` and `Spymaster` (1, 25, 100 and 500 missions done; spy words, so no rank sounds like
-  another track's). `OG` stands alone: an account made before 2026-11-01 UTC (a zero date is not). So does `Halloween
+  another track's). `Fish` is `Fisherman`, `Fish Killer`, `Fish Terminator` and `Sushi Boss` (1 billion, 100 billion, 1
+  trillion and 10 trillion fish fried by the account's bombs at sea; a joke track, so a "Fish" ladder that grows more
+  violent and a funny top, the owner's names of 2026-12-01). Its feat says the number in words ("Fried 1 billion fish",
+  `inWords`), where the other tracks write the digits. `OG` stands alone: an account made before 2026-11-01 UTC (a zero date is not). So does `Halloween
   2026`: a tile taken on 2026-10-31 UTC, read as a streak that covers that day (`Streak.Covers`), so the take itself
   grants it, live. It is a **keepsake** (`titles.Keepsake`): a title for a moment that has passed, which the career
   stops showing once the streak breaks, so the reconciliation never revokes it. So do **each season's ten titles**

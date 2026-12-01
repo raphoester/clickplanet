@@ -130,6 +130,18 @@ func (Missions) Feat(threshold uint64) string {
 	return "Completed " + counted(threshold, "mission", "missions")
 }
 
+type Fish struct{}
+
+func (Fish) ID() TrackID { return "fish" }
+
+func (Fish) Name() string { return "Fish" }
+
+func (Fish) Ranks() []Rank { return []Rank{Fisherman{}, FishKiller{}, FishTerminator{}, SushiBoss{}} }
+
+func (Fish) Progress(career Career) uint64 { return career.Stats().FishFried() }
+
+func (Fish) Feat(threshold uint64) string { return "Fried " + inWords(threshold) + " fish" }
+
 var english = message.NewPrinter(language.English)
 
 func counted(n uint64, one, many string) string {
@@ -137,4 +149,18 @@ func counted(n uint64, one, many string) string {
 		return "1 " + one
 	}
 	return english.Sprintf("%d %s", n, many)
+}
+
+var scales = []struct {
+	size uint64
+	word string
+}{{1_000_000_000_000, "trillion"}, {1_000_000_000, "billion"}, {1_000_000, "million"}}
+
+func inWords(n uint64) string {
+	for _, scale := range scales {
+		if n >= scale.size && n%scale.size == 0 {
+			return english.Sprintf("%d %s", n/scale.size, scale.word)
+		}
+	}
+	return english.Sprintf("%d", n)
 }

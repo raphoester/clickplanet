@@ -54,6 +54,7 @@ type Stats struct {
 	daysPlayed     uint64
 	messagesSent   uint64
 	bombsDropped   uint64
+	fishFried      uint64
 	tilesFortified uint64
 	bonusesClaimed uint64
 	rightAnswers   uint64
@@ -91,6 +92,7 @@ type StatsSnapshot struct {
 	DaysPlayed     uint64
 	MessagesSent   uint64
 	BombsDropped   uint64
+	FishFried      uint64
 	TilesFortified uint64
 	BonusesClaimed uint64
 	RightAnswers   uint64
@@ -109,6 +111,7 @@ func (s StatsSnapshot) Restore() Stats {
 		daysPlayed:     s.DaysPlayed,
 		messagesSent:   s.MessagesSent,
 		bombsDropped:   s.BombsDropped,
+		fishFried:      s.FishFried,
 		tilesFortified: s.TilesFortified,
 		bonusesClaimed: s.BonusesClaimed,
 		rightAnswers:   s.RightAnswers,
@@ -128,6 +131,7 @@ func (s Stats) TakeSnapshot() StatsSnapshot {
 		DaysPlayed:     s.daysPlayed,
 		MessagesSent:   s.messagesSent,
 		BombsDropped:   s.bombsDropped,
+		FishFried:      s.fishFried,
 		TilesFortified: s.tilesFortified,
 		BonusesClaimed: s.bonusesClaimed,
 		RightAnswers:   s.rightAnswers,
@@ -164,6 +168,8 @@ func (s Stats) DaysPlayed() uint64 { return s.daysPlayed }
 func (s Stats) MessagesSent() uint64 { return s.messagesSent }
 
 func (s Stats) BombsDropped() uint64 { return s.bombsDropped }
+
+func (s Stats) FishFried() uint64 { return s.fishFried }
 
 func (s Stats) TilesFortified() uint64 { return s.tilesFortified }
 
@@ -230,8 +236,8 @@ func MessageAt(at time.Time) func(Stats) Stats {
 	return func(s Stats) Stats { return s.WithMessage(at) }
 }
 
-func BombAt(position uint64) func(Stats) Stats {
-	return func(s Stats) Stats { return s.WithBomb(position) }
+func BombAt(position uint64, fish uint64) func(Stats) Stats {
+	return func(s Stats) Stats { return s.WithBomb(position, fish) }
 }
 
 func FortifyAt(position uint64, tiles uint64) func(Stats) Stats {
@@ -308,12 +314,13 @@ func (s Stats) WithMessage(at time.Time) Stats {
 	return s
 }
 
-func (s Stats) WithBomb(position uint64) Stats {
+func (s Stats) WithBomb(position uint64, fish uint64) Stats {
 	if position < s.counted.BombsBelow {
 		return s
 	}
 	s.counted.BombsBelow = position + 1
 	s.bombsDropped++
+	s.fishFried += fish
 	return s
 }
 
