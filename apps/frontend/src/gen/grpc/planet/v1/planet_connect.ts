@@ -122,7 +122,8 @@ export const ClickService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Infects an enemy tile with no shield: it becomes the caller's flag's, and the virus spreads from it on its own.
+     * Infects a blank or enemy tile with no shield: it becomes the caller's flag's, and the virus spreads from it on its
+     * own.
      *
      * @generated from rpc planet.v1.ClickService.UseVirus
      */

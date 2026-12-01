@@ -741,8 +741,8 @@ func (*BombRefusal) Descriptor() ([]byte, []int) {
 	return file_planet_v1_planet_proto_rawDescGZIP(), []int{10}
 }
 
-// The detail of the FailedPrecondition that UseVirus answers for a tile that is no enemy tile, or holds a shield: the
-// virus stays held.
+// The detail of the FailedPrecondition that UseVirus answers for a tile of the caller's flag, or that holds a shield:
+// the virus stays held.
 type VirusRefusal struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -2597,7 +2597,8 @@ type VirusSpread struct {
 	VirusId string                 `protobuf:"bytes,1,opt,name=virus_id,json=virusId,proto3" json:"virus_id,omitempty"`
 	// The flag the virus takes tiles for.
 	CountryId string `protobuf:"bytes,2,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
-	// The flag of the tile it was used on. It spreads into every enemy flag's land, not only this one's.
+	// The flag of the tile it was used on, empty for a blank tile. It spreads into blank tiles and every other flag's
+	// land, not only this one's.
 	VictimCountryId string `protobuf:"bytes,3,opt,name=victim_country_id,json=victimCountryId,proto3" json:"victim_country_id,omitempty"`
 	// Each is country_id's now, and infected.
 	TakenTileIds []uint32 `protobuf:"varint,4,rep,packed,name=taken_tile_ids,json=takenTileIds,proto3" json:"taken_tile_ids,omitempty"`

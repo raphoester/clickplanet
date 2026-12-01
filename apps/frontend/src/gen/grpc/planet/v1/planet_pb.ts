@@ -617,8 +617,8 @@ export class BombRefusal extends Message<BombRefusal> {
 }
 
 /**
- * The detail of the FailedPrecondition that UseVirus answers for a tile that is no enemy tile, or holds a shield: the
- * virus stays held.
+ * The detail of the FailedPrecondition that UseVirus answers for a tile of the caller's flag, or that holds a shield:
+ * the virus stays held.
  *
  * @generated from message planet.v1.VirusRefusal
  */
@@ -2099,7 +2099,8 @@ export class VirusSpread extends Message<VirusSpread> {
   countryId = "";
 
   /**
-   * The flag of the tile it was used on. It spreads into every enemy flag's land, not only this one's.
+   * The flag of the tile it was used on, empty for a blank tile. It spreads into blank tiles and every other flag's
+   * land, not only this one's.
    *
    * @generated from field: string victim_country_id = 3;
    */

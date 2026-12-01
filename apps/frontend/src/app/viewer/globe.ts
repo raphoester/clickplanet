@@ -1735,11 +1735,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         })
     }
 
-    // A tile of no other flag, or with a shield, is refused here before the virus leaves the hand; the server checks again.
+    // A tile of the player's flag, or with a shield, is refused here before the virus leaves the hand; the server checks
+    // again.
     const infect = (tile: number, owner: string | undefined, shields: number) => {
         if (!infector) return
-        if (owner === undefined || owner === country.code || shields > 0) {
-            onNotice("virusNoEnemy")
+        if (owner === country.code || shields > 0) {
+            onNotice("virusRefused")
             playSound("refused")
             return
         }
@@ -1747,7 +1748,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         playSound("click")
         infector.useVirus(tile, country.code).catch((e) => {
             if (lifetime.signal.aborted) return
-            if (e instanceof VirusRefusedError) onNotice("virusNoEnemy")
+            if (e instanceof VirusRefusedError) onNotice("virusRefused")
             else if (e instanceof OutOfReachError) onOutOfReach()
             else if (e instanceof AllegianceLockedError) onAllegianceLocked(e.allegiance)
             else reportClaimFailure(e, {onSessionUnavailable, onBanned})

@@ -125,9 +125,9 @@ and says what is in it. Read the doc before you change its area.
 - [Spread](docs/spread.md), [Bomb](docs/bomb.md), [Enclose](docs/enclose.md), [Refill](docs/refill.md) — what
   each charge does to a click or to the bucket; a bomb at sea raises a wave that floods the coasts in its reach, shields
   its dams (dormant: `charges.bomb.tsunami.off`).
-- [Virus](docs/virus.md) — a charge that takes an enemy tile and spreads every 20 s into that flag's land, 32 infections
-  at most; dormant (weighed 0); map state flushed with the tiles; one `virus_spread` a tick; ledger kind `virus`, whose
-  takes reach `TilesTaken`.
+- [Virus](docs/virus.md) — a charge that takes a blank or enemy tile and spreads every 20 s into the blank and enemy
+  tiles next to it, 32 infections at most; dormant (weighed 0); map state flushed with the tiles; one `virus_spread` a
+  tick; ledger kind `virus`, whose takes reach `TilesTaken`.
 - [Mine](docs/mine.md) — a charge laid on a flag's own tile that only its players see; any enemy take sets it off and
   its 2-ring blast takes the tiles for the flag, every mine reached going off too; a bomb clears it; dormant (weighed 0),
   level 13; map state flushed with the tiles; one `mines_exploded`, `mine_laid` to the flag's streams alone; ledger kind
