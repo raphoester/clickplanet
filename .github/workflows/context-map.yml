@@ -1,0 +1,85 @@
+name: context map
+
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, edited ]
+    paths:
+      - 'apps/backend/**'
+      - 'proto/**'
+      - '.github/workflows/context-map.yml'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: context-map-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/backend
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/backend/go.mod
+          cache-dependency-path: apps/backend/go.sum
+
+      # A pull request's HEAD is its merge commit: HEAD^1 is main as it is now.
+      - name: read and draw the maps
+        id: maps
+        run: |
+          tool="$RUNNER_TEMP/contextmap"
+          go build -o "$tool" ./cmd/contextmap
+          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+          "$tool" read -dir "$RUNNER_TEMP/base/apps/backend" -out "$RUNNER_TEMP/before.json"
+          "$tool" read -dir . -out "$RUNNER_TEMP/after.json"
+          "$tool" draw -before "$RUNNER_TEMP/before.json" -after "$RUNNER_TEMP/after.json" -out "$RUNNER_TEMP/pictures"
+          "$tool" docs -dir . -out "$RUNNER_TEMP/docs"
+          stale=false
+          for file in context-map.svg context-map-arrows.md; do
+            cmp -s "docs/$file" "$RUNNER_TEMP/docs/$file" || stale=true
+          done
+          echo "stale=$stale" >> "$GITHUB_OUTPUT"
+
+      - name: keep the pictures on pr-assets/context-map-${{ github.event.pull_request.number }}
+        id: pictures
+        run: |
+          local=$(git hash-object -w "$RUNNER_TEMP/pictures/local.svg")
+          full=$(git hash-object -w "$RUNNER_TEMP/pictures/full.svg")
+          tree=$(printf '100644 blob %s\tfull.svg\n100644 blob %s\tlocal.svg\n' "$full" "$local" | git mktree)
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$tree" -m "The context map of #$PR")
+          git push --force origin "${commit}:refs/heads/pr-assets/context-map-$PR"
+          echo "images=https://raw.githubusercontent.com/$REPO/$commit" >> "$GITHUB_OUTPUT"
+
+      - name: write the comment
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s' "$BODY" > "$RUNNER_TEMP/body.md"
+          "$RUNNER_TEMP/contextmap" comment -before "$RUNNER_TEMP/before.json" -after "$RUNNER_TEMP/after.json" \
+            -images "${{ steps.pictures.outputs.images }}" -body "$RUNNER_TEMP/body.md" \
+            -stale=${{ steps.maps.outputs.stale }} -out "$RUNNER_TEMP/comment.md"
+
+      - name: post or update the comment
+        run: |
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- context-map -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          fi

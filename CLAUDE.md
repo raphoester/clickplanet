@@ -43,6 +43,9 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
   by province, the locks' switch, the wire, the ledger, the chat line; PR 4 built: the hover and the big flags by
   province, the grey province lines; PR 5 built: the zoom brings the provinces in, the Map setting gone; the PRs in
   order.
+- [The backend's context map](apps/backend/docs/context-map.md) — each PR's comment draws the arrows between the
+  backend's modules that it changes, read from the code; a PR that changes one explains it in a `## Context map`
+  section of its body. Never blocks a merge.
 - [Git hooks](docs/git-hooks.md) — `./.githooks/install`, once per clone; what pre-commit, commit-msg and pre-push
   check.
 - [Local full stack](docs/local-stack.md) — `deploy/docker-compose.yaml`: backend, frontend and postgres together.
