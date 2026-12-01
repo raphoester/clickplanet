@@ -187,6 +187,7 @@
   "player.bestStreak": "Rentetan terbaik",
   "player.playingSince": "Bermain sejak",
   "player.lastActive": "Kali terakhir aktif",
+  "player.online": "Dalam talian",
   "player.activeToday": "Hari ini",
   "player.activeYesterday": "Semalam",
   "player.activeDaysAgo": "{count, plural, other {# hari lalu}}",

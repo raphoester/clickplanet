@@ -187,6 +187,7 @@
   "player.bestStreak": "Nejlepší série",
   "player.playingSince": "Hraje od",
   "player.lastActive": "Naposledy aktivní",
+  "player.online": "Online",
   "player.activeToday": "Dnes",
   "player.activeYesterday": "Včera",
   "player.activeDaysAgo": "{count, plural, one {Před # dnem} few {Před # dny} many {Před # dne} other {Před # dny}}",

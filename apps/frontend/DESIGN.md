@@ -73,6 +73,7 @@ system exists to stop.
 | `--gold` | Reward and progress: panel headers, title names, progress fills, first place |
 | `--xp` (and `-shade`, `-ink`) | The level: its chip, its bar, "XP to level 13", the pill of an XP gain ("+100 XP") and what each way to gain XP pays. Not the level-up moment, which is a reward |
 | `--gain`, `--loss` | Tiles won and lost, nowhere else |
+| `--online` | A player playing now: the dot beside its flag on its card |
 | `--mission` | A mission's place: the ring that names it in a card, the red of the ring and the outline the globe draws for it |
 | `--streak` | The streak flame |
 | `--war`, `--tape` | A battle: its chip, the warning tape along the dock and the chip, the start moment; the Final Battle to come: its face and tape on the season chip, the home page's panel; a battle to come: its teaser, its cards' dots. Nowhere else |

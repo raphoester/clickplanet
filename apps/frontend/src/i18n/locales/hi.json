@@ -187,6 +187,7 @@
   "player.bestStreak": "सबसे अच्छी स्ट्रीक",
   "player.playingSince": "खेल रहा है जब से",
   "player.lastActive": "आख़िरी बार सक्रिय",
+  "player.online": "ऑनलाइन",
   "player.activeToday": "आज",
   "player.activeYesterday": "कल",
   "player.activeDaysAgo": "{count, plural, one {# दिन पहले} other {# दिन पहले}}",
