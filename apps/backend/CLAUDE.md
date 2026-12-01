@@ -10,7 +10,7 @@ and says what is in it. Read the doc before you change its area.
 
 - [Commands](docs/commands.md) — `make test` (Docker for the postgres and Redis tests), `-race`, `make deadcode`,
   `make lint`, `make tidy`, `make check-format`, `go run ./cmd/api`, `make proto`, the vendoring targets (`quiz`, `flags`,
-  `map`, `moderation`, `vpn-lists`, `disposable-domains`, `historic-scripts`, `zernio`), `make letters` (`cmd/letters`,
+  `map`, `moderation`, `vpn-lists`, `disposable-domains`, `historic-scripts`, `fish`, `zernio`), `make letters` (`cmd/letters`,
   the vandal squad's letter network), `make dBuild`, `cmd/clips`, `cmd/teasers` and `cmd/translations`.
 - [Configuration](docs/configuration.md) — `cpconfigs` loads YAML and environment with koanf; the full schema.
 - [Testing](docs/testing.md) — testify; which suites need Docker (postgres, S3, Redis); `e2e/` holds smoke tests
@@ -124,7 +124,8 @@ and says what is in it. Read the doc before you change its area.
   the kinds it grants (drawn by the bonuses module at the catch), `ClaimBox`, `box_offered` and the hourly cap.
 - [Spread](docs/spread.md), [Bomb](docs/bomb.md), [Enclose](docs/enclose.md), [Refill](docs/refill.md) — what
   each charge does to a click or to the bucket; a bomb at sea raises a wave that floods the coasts in its reach, shields
-  its dams (dormant: `charges.bomb.tsunami.off`).
+  its dams (dormant: `charges.bomb.tsunami.off`); the blast fries the fish of the sea in its circle, counted from
+  FishMIP's biomass (`make fish`, `BombLanded.fish`).
 - [Virus](docs/virus.md) — a charge that takes a blank or enemy tile and spreads every 20 s into the blank and enemy
   tiles next to it, 32 infections at most; dormant (weighed 0); map state flushed with the tiles; one `virus_spread` a
   tick; ledger kind `virus`, whose takes reach `TilesTaken`.

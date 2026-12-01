@@ -33,6 +33,15 @@ func TestAPinIsAPointAsTheTilePositionsPlaceIt(t *testing.T) {
 	assert.InDelta(t, 1, clicks.Pin{Longitude: 90}.Point().Z, 1e-9)
 }
 
+func TestAPointIsThePinItWasMadeOf(t *testing.T) {
+	for _, pin := range []clicks.Pin{{Latitude: 48.1173, Longitude: -1.6778}, {Latitude: -33.9, Longitude: 151.2}, {Latitude: 64, Longitude: -179.5}} {
+		at := pin.Point()
+		back := clicks.PinOf(clicks.Vec3{X: 3 * at.X, Y: 3 * at.Y, Z: 3 * at.Z})
+		assert.InDelta(t, pin.Latitude, back.Latitude, 1e-9)
+		assert.InDelta(t, pin.Longitude, back.Longitude, 1e-9)
+	}
+}
+
 func TestAFlagSitsOnTheLandTileNearestItsPin(t *testing.T) {
 	assert.Equal(t, []clicks.Capital{{Country: "r-0000000001", Tile: 6}}, equator().Seats([]clicks.Pinned{at("r-0000000001", 5.1)}))
 }

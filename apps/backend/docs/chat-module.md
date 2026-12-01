@@ -53,6 +53,7 @@ internal/chat/internal/
     inmemory_announcement_storage/      Storage in a slice — behind the testing tag, tests only
     usecases/announce_usecase/          keeps an announcement once, publishes it the first time — Appender, Publisher
     usecases/announce_mute_usecase/     names a muted account, announces it as a Muted — Authors, Announcer
+    usecases/announce_bomb_usecase/     names a bomb's dropper, announces its blast and its wave — Authors, Announcer
     usecases/announce_round_usecase/    reads a round's results by id, announces its podium — Results, Announcer
     usecases/announce_champion_usecase/ reads a closed book's table by id, announces its champion — Results, Announcer
     rpc_scoring_results/                Results, from scoring.v1.InternalService/GetRound and GetTable
@@ -135,7 +136,7 @@ internal/chat/internal/
     chatmute/                           Refusal: a mute as PermissionDenied with a MuteRefusal detail
     chatoperator/                       Of: who calls an admin service, off the context the admin gate filled
   subscribers/                          Timeout
-    bomb_landed_subscriber/             planet.v1.BombLanded → announce_usecase, as a Bomb
+    bomb_landed_subscriber/             planet.v1.BombLanded → announce_bomb_usecase, which names the dropper
     fortified_subscriber/               planet.v1.Fortified → announce_usecase, as a Fortify of 50 tiles or more
     account_muted_subscriber/           chat.v1.AccountMuted → announce_mute_usecase
     day_ended_subscriber/               gamemaster.v1.DayEnded → announce_round_usecase, as a DayOf
