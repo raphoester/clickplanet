@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives"
 )
 
 type Query interface {
@@ -33,6 +34,9 @@ func (h GetLedgerTotalsHandler) GetLedgerTotals(
 		return nil, connect.NewError(connect.CodeInvalidArgument, ErrInvalidWindow)
 	}
 	totals, err := h.query.Totals(ctx, since, until)
+	if errors.Is(err, archives.ErrArchived) {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	}
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}

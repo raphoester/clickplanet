@@ -49,6 +49,11 @@ internal/planet/internal/
   resets/                         the map's resets, each applied once
     postgres_reset_store/
     usecases/
+  archives/                       the ledger's rows before a reset, moved to R2 on the operator's order
+    postgres_archive_store/
+    postgres_archived/
+    s3_archive_bucket/
+    usecases/
   refusals/                       the callers planet refuses, and until when: the latest decision on each
     postgres_refusal_store/
     log_refusals/
@@ -134,6 +139,9 @@ internal/planet/internal/
   after it none of its (see [Arena battles](arenas.md#the-ledgers-readers)). A revert writes no event, and the last second is not
   flushed yet, so the client names the holder only while the tile still wears its `country_id`. A parity test runs
   every kind through both.
+- **`archives/`** — the ledger's rows before a map reset, moved to R2 when the operator orders it (`Order`, `File`,
+  `Count`, `Next`, `Ordered`), and the guard that refuses a read from before an archived reset. See [The ledger's
+  archive](ledger-archive.md).
 - **`refusals/`** — the callers planet refuses, each a scope or an account (`Caller`), until when, and when that was
   decided (`Refusal`, `Decision`). It keeps the latest decision (`Refusal.Decided`), from the commands another module
   sends in planet's words (`RefuseCaller`, `AdmitCaller`). `Book.Refusal(payer)` is what the click, the bomb and the
@@ -218,6 +226,8 @@ because it serves every concept over one Connect service. It only maps.
 | `charges/usecases/place_shield_usecase` | spends a shield on a tile of the caller's flag | `Gate`, `Escrow`, `Tiles` |
 | `placements/usecases/return_placements_usecase` | at boot, gives back every shield a stop left between the hand and the map | `Placements`, `Escrow` |
 | `resets/usecases/reset_map_usecase` | wipes the map once per reset (see [The map reset](map-reset.md)) | `Tiles`, `resets.Store` |
+| `archives/usecases/order_archive_usecase` | the operator orders the rows before a reset to R2, once the ledger's head passed it (see [The ledger's archive](ledger-archive.md)) | `Resets`, `Store` |
+| `archives/usecases/archive_ledger_usecase` | moves the next file of rows an order asked: written to R2, kept, then deleted a step at a time; a `Runner` | `Store`, `Bucket` |
 | `arenas/usecases/open_arena_usecase` | reads the battle's set, saves the world's map and plays the arena's seeded one, once per arena (see [Arena battles](arenas.md)) | `Tiles`, `Setups`, `Arenas`, `InPlay` |
 | `arenas/usecases/close_arena_usecase` | deletes the arena's map and plays the world's again, once per arena | `Tiles`, `Arenas`, `InPlay` |
 | `cprules.PlayUseCase` (shared, see [Shared](shared.md)) | plays the set postgres keeps, at boot and when it changes | `Store`, `Choices`, `Enforcer` |

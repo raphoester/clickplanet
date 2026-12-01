@@ -89,6 +89,10 @@ There is no struct-tag validation and therefore no validator dependency — a ho
   hours](recent-map-history.md))
 - `ledgerStorage.flushInterval` — how often new takes are written to postgres (1s, and on shutdown)
 - `ledgerStorage.maxTakes` — the most takes kept (4M, ~100 MiB); past it the oldest go before the retention
+- `ledgerArchive.enabled`, `.bucket.*` — the files of the ledger's rows before a map reset, under
+  `planet/ledger-archive/`: off, `ArchiveLedger` answers FailedPrecondition and no row leaves postgres. On, the same five
+  bucket keys as `support.attachments.bucket` (production names the same bucket and key), any of them empty refusing the
+  boot. See [The ledger's archive](ledger-archive.md)
 - `tilesStorage.subscriberBuffer` — per-subscriber channel capacity, which is now per connected client rather than per fanout; a subscriber that falls that far behind is closed, never blocked on or skipped
 - **Every game rule is the rule set's, kept in postgres** (`planet.rule_sets`), not a key here: the refill, the bank
   and the scope multipliers, the toll and the charges. See [Rules](rules.md). The boxes and the welcome box are the boxes'

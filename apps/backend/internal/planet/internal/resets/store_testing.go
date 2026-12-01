@@ -4,6 +4,7 @@ package resets
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"sync"
 	"time"
@@ -51,4 +52,19 @@ func (m *MemoryStore) After(_ context.Context, at time.Time) ([]Reset, error) {
 	}
 	slices.SortFunc(after, func(a, b Reset) int { return a.At.Compare(b.At) })
 	return after, nil
+}
+
+func (m *MemoryStore) Of(_ context.Context, id ID) (Reset, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if m.Failing != nil {
+		return Reset{}, m.Failing
+	}
+	for _, kept := range m.kept {
+		if kept.ID == id {
+			return kept, nil
+		}
+	}
+	return Reset{}, fmt.Errorf("%w: %q", ErrUnknown, id)
 }

@@ -62,6 +62,9 @@ const (
 	// AdminServiceSwitchBoardProcedure is the fully-qualified name of the AdminService's SwitchBoard
 	// RPC.
 	AdminServiceSwitchBoardProcedure = "/planet.v1.AdminService/SwitchBoard"
+	// AdminServiceArchiveLedgerProcedure is the fully-qualified name of the AdminService's
+	// ArchiveLedger RPC.
+	AdminServiceArchiveLedgerProcedure = "/planet.v1.AdminService/ArchiveLedger"
 )
 
 // AdminServiceClient is a client for the planet.v1.AdminService service.
@@ -105,6 +108,13 @@ type AdminServiceClient interface {
 	// this build does not carry or has no carry-over to, and for the board the map plays already. Run it with dry_run
 	// first: it answers the same counts and changes nothing.
 	SwitchBoard(context.Context, *connect.Request[v1.SwitchBoardRequest]) (*connect.Response[v1.SwitchBoardResponse], error)
+	// Moves the ledger's rows before a map reset to R2, a gzipped file of JSON lines at a time, each file's rows then
+	// deleted from postgres. It answers at once: the server does it in the background, a file a few seconds, and goes on
+	// after a restart. No revert reaches a row before the last reset, so none of them changes again. Call it only once
+	// the gamemaster kept the replay and the totals of every season before that reset: neither is built again from
+	// rows that left. A history or totals asked from before the reset are refused from then on. Run it with dry_run
+	// first: it answers the same counts and changes nothing.
+	ArchiveLedger(context.Context, *connect.Request[v1.ArchiveLedgerRequest]) (*connect.Response[v1.ArchiveLedgerResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the planet.v1.AdminService service. By default, it
@@ -190,6 +200,12 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("SwitchBoard")),
 			connect.WithClientOptions(opts...),
 		),
+		archiveLedger: connect.NewClient[v1.ArchiveLedgerRequest, v1.ArchiveLedgerResponse](
+			httpClient,
+			baseURL+AdminServiceArchiveLedgerProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ArchiveLedger")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -206,6 +222,7 @@ type adminServiceClient struct {
 	getRules          *connect.Client[v1.GetRulesRequest, v1.GetRulesResponse]
 	saveRuleSet       *connect.Client[v1.SaveRuleSetRequest, v1.SaveRuleSetResponse]
 	switchBoard       *connect.Client[v1.SwitchBoardRequest, v1.SwitchBoardResponse]
+	archiveLedger     *connect.Client[v1.ArchiveLedgerRequest, v1.ArchiveLedgerResponse]
 }
 
 // FindPlayers calls planet.v1.AdminService.FindPlayers.
@@ -263,6 +280,11 @@ func (c *adminServiceClient) SwitchBoard(ctx context.Context, req *connect.Reque
 	return c.switchBoard.CallUnary(ctx, req)
 }
 
+// ArchiveLedger calls planet.v1.AdminService.ArchiveLedger.
+func (c *adminServiceClient) ArchiveLedger(ctx context.Context, req *connect.Request[v1.ArchiveLedgerRequest]) (*connect.Response[v1.ArchiveLedgerResponse], error) {
+	return c.archiveLedger.CallUnary(ctx, req)
+}
+
 // AdminServiceHandler is an implementation of the planet.v1.AdminService service.
 type AdminServiceHandler interface {
 	// Who took tiles for a flag, on one country's ground or the whole map, within the ledger's last 72 hours: one row
@@ -304,6 +326,13 @@ type AdminServiceHandler interface {
 	// this build does not carry or has no carry-over to, and for the board the map plays already. Run it with dry_run
 	// first: it answers the same counts and changes nothing.
 	SwitchBoard(context.Context, *connect.Request[v1.SwitchBoardRequest]) (*connect.Response[v1.SwitchBoardResponse], error)
+	// Moves the ledger's rows before a map reset to R2, a gzipped file of JSON lines at a time, each file's rows then
+	// deleted from postgres. It answers at once: the server does it in the background, a file a few seconds, and goes on
+	// after a restart. No revert reaches a row before the last reset, so none of them changes again. Call it only once
+	// the gamemaster kept the replay and the totals of every season before that reset: neither is built again from
+	// rows that left. A history or totals asked from before the reset are refused from then on. Run it with dry_run
+	// first: it answers the same counts and changes nothing.
+	ArchiveLedger(context.Context, *connect.Request[v1.ArchiveLedgerRequest]) (*connect.Response[v1.ArchiveLedgerResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -385,6 +414,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("SwitchBoard")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceArchiveLedgerHandler := connect.NewUnaryHandler(
+		AdminServiceArchiveLedgerProcedure,
+		svc.ArchiveLedger,
+		connect.WithSchema(adminServiceMethods.ByName("ArchiveLedger")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/planet.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceFindPlayersProcedure:
@@ -409,6 +444,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceSaveRuleSetHandler.ServeHTTP(w, r)
 		case AdminServiceSwitchBoardProcedure:
 			adminServiceSwitchBoardHandler.ServeHTTP(w, r)
+		case AdminServiceArchiveLedgerProcedure:
+			adminServiceArchiveLedgerHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -460,4 +497,8 @@ func (UnimplementedAdminServiceHandler) SaveRuleSet(context.Context, *connect.Re
 
 func (UnimplementedAdminServiceHandler) SwitchBoard(context.Context, *connect.Request[v1.SwitchBoardRequest]) (*connect.Response[v1.SwitchBoardResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.AdminService.SwitchBoard is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ArchiveLedger(context.Context, *connect.Request[v1.ArchiveLedgerRequest]) (*connect.Response[v1.ArchiveLedgerResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.AdminService.ArchiveLedger is not implemented"))
 }

@@ -554,10 +554,16 @@ an answer read within five seconds of a change may still say the turn before it.
 **`GetSeasonTotals(season)` is what the players did on the map during a season that ended**, for the Hall of Fame's
 numbers: planet's `LedgerTotals` (takes, strikes, spreads, encloses, bombs, shields, fortifies, accounts) over the
 season's window, asked through `planet.v1.InternalService/GetLedgerTotals` (`season_totals_query`). NotFound for a
-season that has not ended (`season.ErrNotEnded`), so the public can name no other window. Planet reads the window
-alone, between its positions on the primary key (`postgres_ledger_positions`, see [Inside the planet
-module](planet-module.md)): the query asks once per season and process (`singleflight`, a caller that leaves does not stop it, 2 minutes at
-most) and keeps the answer, since an ended season no longer changes; the cache interceptor lets a browser keep it a day.
+season that has not ended (`season.ErrNotEnded`), so the public can name no other window. **A sealed season's
+totals are the ones kept in `gamemaster.season_totals`**: the `gamemaster-totals` runner (`keep_totals_usecase`,
+`log_keep_totals`, at boot and every 10 minutes) asks planet once for each sealed season with none kept, oldest first,
+and keeps the answer as protojson (`totals ->> 'takes'` in psql; the first kept stays). Sealed is the same rule as the
+replays': the next season's map was reset (`moments.Plan.Sealed`). So the season's rows can then leave planet's ledger
+([The ledger's archive](ledger-archive.md)). An ended season not kept yet, the break before the next reset among them,
+is still asked of planet: it reads the window alone, between its positions on the primary key
+(`postgres_ledger_positions`, see [Inside the planet module](planet-module.md)), once per season and process
+(`singleflight`, a caller that leaves does not stop it, 2 minutes at most). The cache interceptor lets a browser keep
+the answer a day.
 
 **`GetSeasonReplay(season, finale)` is the map during a season that ended, or during its finale**, for the client's
 season map: every 30 minutes over the season, every 10 seconds from the finale's start (`Window.FinaleStartsAt`) to the
@@ -627,6 +633,11 @@ built once, one after the other, none before the reset, and a part planet did no
 staying; `get_season_replay_handler`'s the real Connect client by GET (as the page asks) and by POST, a caller that
 takes no gzip, a part not built (NotFound), a failure that names no cause and a JSON request refused; and
 `gamemasterv1controller`'s that the service routes `GetSeasonReplay` to it and the rest to Connect.
+
+The totals: `keep_totals_usecase`'s each sealed season's totals kept once, oldest first, none before the next reset, and
+a season planet did not answer asked at the next run; `postgres_totals_store`'s each season kept once, the first
+staying, readable in psql; `season_totals_query`'s a sealed season answered from the table without asking planet, and
+an ended one not kept asked of planet once.
 
 **`finalnight`'s test is the safety net for Sat 31 Oct**: season 0 as the migrations seed it, from the start of day 24
 to after 23:00, second by second through `play_schedule_usecase`, `play_plan_usecase`, `play_maps_usecase` and a fake
