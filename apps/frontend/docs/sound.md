@@ -56,7 +56,9 @@ Where each one fires: the click and the refusal in `globe.ts`'s click handler
 not a "nope"); the box appearing and being caught at the same places the box
 itself does; the bomb when its broadcast arrives, with the boom scheduled
 `IMPACT_DELAY` later so it lands with the tiles, quieter for someone else's,
-and a splash instead of a blast when the drop has no tile under it (the ocean);
+and a splash instead of a blast when the drop has no tile under it (the ocean); a wave's
+rumble and wash instead of either when the drop raised a wave, and a clang when its water strikes shields
+(`wave` and `clang`, under the bomb's switch);
 your own spread click and closed shape when their broadcast comes
 back, so each lands with its effect on screen. **Only the player who made one
 hears it.** An enclosure carries `yours`; a spread says nothing of

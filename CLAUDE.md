@@ -66,6 +66,12 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
   code (on Commons, audio, the licence, 30 days old, no problem tag, an MP3), the game's own copy, a Claude judge of the
   file's text (Claude hears no audio), Commons read again weekly; the wire, the page, what it does not do, the PRs in
   order.
+- [Marketing emails](docs/emails.md) — designed 2026-11-30, slice 0 built that day (no time sold for a flag whose name
+  another flag took, and its paywall's "Send it under another name") and slice 2 (consent), the rest not: promo sends every marketing mail, from
+  scenarios kept as data (an audience in code, its steps, waits and words in four versions per language edited
+  through Claude's tools) and one sequence per player; the opt-out (no row means in, the box at sign-in, Unsubscribe
+  and one-click), the caps no scenario changes, the first scenario (a flag approved and never paid), the letterhead
+  every mail wears, `news@`, the funnel to Stripe through an opaque `source`, the map, the slices in order.
 - [Chat moderation](docs/moderation.md) — the three layers (banned phrases at send, raid mode for guests, a Claude Haiku
   judge of reports alone) and the daily Claude audit; the policy the judge sends Claude and the audit reads: what stays,
   what goes, the mute steps capped at 24 hours and counted from the moderation history, usernames, reports, what goes

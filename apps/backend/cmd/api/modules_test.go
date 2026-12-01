@@ -208,3 +208,15 @@ func TestTheFlagsSpeakNoModulesLanguageAndTheModulesThatCheckAFlagSpeakTheirs(t 
 		assert.Contains(t, edges[module], "flags", module)
 	}
 }
+
+// Promo sends every marketing mail, so nothing may depend on it: it hears player's departures and asks the others
+// what a teaser shows, and no module hears or asks promo.
+func TestPromoHearsPlayerAndNoModuleSpeaksPromosLanguage(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t,
+		[]string{"planet", "bonuses", "boxes", "quizzes", "gamemaster", "scoring", "publishing", "player"}, edges["promo"])
+	for module, upstream := range edges {
+		assert.NotContains(t, upstream, "promo", module)
+	}
+}

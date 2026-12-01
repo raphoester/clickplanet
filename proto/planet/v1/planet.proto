@@ -742,6 +742,16 @@ message GetChargeRulesResponse {
 
   // How many clicks a trap takes from the bank of the player whose take sprang it.
   uint32 trap_clicks = 32;
+
+  // A bomb at sea splashes: it raises no wave.
+  bool waves_off = 33;
+
+  // How far a wave's water fills the sea from the point, in radians of arc on the unit globe: the page draws the aim at
+  // it over the sea.
+  double wave_reach = 34;
+
+  // The tiles a wave's water goes inland in the first quarter of its reach; one less each quarter after.
+  uint32 wave_depth = 35;
 }
 
 message TollStep {
@@ -815,8 +825,26 @@ message BombDropped {
 
   MapVersion version = 7;
 
-  // Each lost one shield and kept its flag: with the shields it kept.
+  // Each kept its flag and lost one shield, or, to a wave, as many as its water struck: with the shields it kept.
   repeated TileShields struck = 8;
+
+  // A bomb at sea that reached a coast: its water. Its cleared tiles and its struck come in the order it reached them.
+  Wave wave = 9;
+}
+
+message Wave {
+  // In radians of arc on the unit globe, from the point.
+  double reach = 1;
+  // The tiles the water goes inland in the first quarter of the reach; one less each quarter after.
+  uint32 depth = 2;
+  // Every tile its water reached, a tile nobody held too, first reached first.
+  repeated WaveTile tiles = 3;
+}
+
+message WaveTile {
+  uint32 tile_id = 1;
+  // How long after the impact the water reached it.
+  uint32 after_ms = 2;
 }
 
 // The one event of an enclosure on the stream: no tile_update is sent for the tiles it fills.

@@ -2,6 +2,7 @@ package charges
 
 import (
 	"errors"
+	"math"
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/rules"
@@ -72,6 +73,12 @@ const MostSpreadRings = 3
 const MostMineRings = 3
 
 const (
+	widestWave   = 40
+	deepestWave  = 10
+	mostWaveWork = 10
+)
+
+const (
 	widestRally   = 50
 	shortestRally = 10 * time.Second
 	longestRally  = 30 * time.Minute
@@ -94,6 +101,7 @@ func (r Rules) Validate() error {
 		rules.Positive("spread.rings", r.Spread.Rings),
 		rules.AtMost("spread.rings", r.Spread.Rings, "the widest spread", MostSpreadRings),
 		rules.Positive("bomb.rings", r.Bomb.Rings), rules.Finite("bomb.rings", r.Bomb.Rings),
+		r.Bomb.Tsunami.validate(),
 		rules.Positive("enclose.maxTiles", r.Enclose.MaxTiles),
 		rules.Positive("enclose.held", r.Enclose.Held),
 		rules.Positive("shield.held", r.Shield.Held),
@@ -141,9 +149,34 @@ func (r SpreadRules) validate() error {
 
 // BombRules: a hand holds Held bombs at most. Off, a bomb held is not dropped, and a grant keeps none.
 type BombRules struct {
+	Rings   float64
+	Off     bool
+	Held    int
+	Tsunami TsunamiRules
+}
+
+// Tiles is what a bomb clears inland: a tile each √3/2 square spacing.
+func (r BombRules) Tiles() float64 {
+	return math.Pi * r.Rings * r.Rings * 2 / math.Sqrt(3)
+}
+
+// TsunamiRules: a bomb at sea's wave, Rings spacings wide, Depth tiles deep, of Bombs bombs' work. Off, it splashes.
+type TsunamiRules struct {
 	Rings float64
+	Depth int
+	Bombs float64
 	Off   bool
-	Held  int
+}
+
+func (r TsunamiRules) validate() error {
+	return errors.Join(
+		rules.Positive("bomb.tsunami.rings", r.Rings), rules.Finite("bomb.tsunami.rings", r.Rings),
+		rules.AtMost("bomb.tsunami.rings", r.Rings, "the widest wave", widestWave),
+		rules.Positive("bomb.tsunami.depth", r.Depth),
+		rules.AtMost("bomb.tsunami.depth", r.Depth, "the deepest wave", deepestWave),
+		rules.Positive("bomb.tsunami.bombs", r.Bombs), rules.Finite("bomb.tsunami.bombs", r.Bombs),
+		rules.AtMost("bomb.tsunami.bombs", r.Bombs, "ten bombs", mostWaveWork),
+	)
 }
 
 // EncloseRules: Off, a click with enclose on closes nothing and spends nothing, and a grant keeps none. The enclosures

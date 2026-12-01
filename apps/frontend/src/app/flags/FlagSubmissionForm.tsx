@@ -104,8 +104,11 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
     const change = draft.replaces !== undefined
     // A place has one flag: a name of a flag whose time ended is that flag's claim, never a new flag.
     const free = catalog.claimableNamed(flagNameOf(draft.name))
+    // Sent again once another flag took its name: under another one.
+    const taken = free === undefined && draft.taken !== undefined
+        && flagNameOf(draft.name).toLowerCase() === draft.taken.toLowerCase()
     const busy = state.kind !== "writing"
-    const canSend = !busy && free === undefined && readyToSend(draft, problem)
+    const canSend = !busy && free === undefined && !taken && readyToSend(draft, problem)
     const length = flagNameLength(draft.name)
     const failure = state.kind === "writing" ? state.failure : undefined
 
@@ -218,6 +221,7 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
                     {t("flagSubmission.claim")}
                 </button>
             </div>}
+            {taken && <p className="support-notice" role="status">{t("flagSubmission.nameTakenPickAnother")}</p>}
 
             <span className="menu-label">{t("flagSubmission.picture")}</span>
             <div className="flag-form-picture">
@@ -255,6 +259,7 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
                 </button>
             </div>
             {problem && <p className="support-notice" role="alert">{pictureLine(problem)}</p>}
+            {draft.taken !== undefined && !draft.file && <p className="flag-form-hint">{t("flagSubmission.pictureAgain")}</p>}
 
             <span className="menu-label">{t("flagSubmission.capital")}</span>
             {draft.pinned

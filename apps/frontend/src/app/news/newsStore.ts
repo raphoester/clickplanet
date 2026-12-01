@@ -5,7 +5,7 @@ import {Decided} from "../../domain/flagSubmissions.ts"
 import type {ShopReturn} from "../../domain/shopReturn.ts"
 
 export type News =
-    | {kind: "bomb", drop: BombDrop, land: string | undefined, id: number}
+    | {kind: "bomb", drop: BombDrop, land: string | undefined, grounds: string[], id: number}
     | {kind: "fortify", fortified: Fortified, id: number}
     | {kind: "attack", id: number}
     | {kind: "welcome", recruiter: string, flagName: string, id: number}
@@ -17,7 +17,7 @@ export type News =
 type NewsStore = {
     // The last news of each kind, the newest last.
     told: readonly News[]
-    tellBomb: (drop: BombDrop, land: string | undefined) => void
+    tellBomb: (drop: BombDrop, land: string | undefined, grounds: string[]) => void
     tellFortified: (fortified: Fortified) => void
     tellAttack: () => void
     tellWelcome: (recruiter: string, flagName: string) => void
@@ -36,7 +36,7 @@ export const useNews = create<NewsStore>()((set) => {
 
     return {
         told: [],
-        tellBomb: (drop, land) => tell({kind: "bomb", drop, land, id: ++tellings}),
+        tellBomb: (drop, land, grounds) => tell({kind: "bomb", drop, land, grounds, id: ++tellings}),
         tellFortified: (fortified) => {
             if (fortified.news) tell({kind: "fortify", fortified, id: ++tellings})
         },

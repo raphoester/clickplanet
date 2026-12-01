@@ -53,6 +53,8 @@ export type BombAnnouncement = {
     landmass?: number
     tile?: number
     cleared: number
+    // A wave's: the grounds its water reached, most tiles first.
+    grounds?: string[]
 }
 
 export type FortifyAnnouncement = {

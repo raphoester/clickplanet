@@ -425,6 +425,14 @@ export class BombLanded extends Message<BombLanded> {
    */
   landmassId = 0;
 
+  /**
+   * A wave's: the grounds its water reached, by the tiles it reached on each, most first. None for a bomb on land or a
+   * splash.
+   *
+   * @generated from field: repeated planet.v1.GroundHit grounds = 9;
+   */
+  grounds: GroundHit[] = [];
+
   constructor(data?: PartialMessage<BombLanded>) {
     super();
     proto3.util.initPartial(data, this);
@@ -441,6 +449,7 @@ export class BombLanded extends Message<BombLanded> {
     { no: 6, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "position", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 8, name: "landmass_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "grounds", kind: "message", T: GroundHit, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BombLanded {
@@ -457,6 +466,51 @@ export class BombLanded extends Message<BombLanded> {
 
   static equals(a: BombLanded | PlainMessage<BombLanded> | undefined, b: BombLanded | PlainMessage<BombLanded> | undefined): boolean {
     return proto3.util.equals(BombLanded, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GroundHit
+ */
+export class GroundHit extends Message<GroundHit> {
+  /**
+   * The country whose ground the tiles are.
+   *
+   * @generated from field: string ground = 1;
+   */
+  ground = "";
+
+  /**
+   * @generated from field: uint32 tiles = 2;
+   */
+  tiles = 0;
+
+  constructor(data?: PartialMessage<GroundHit>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GroundHit";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "ground", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GroundHit {
+    return new GroundHit().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GroundHit {
+    return new GroundHit().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GroundHit {
+    return new GroundHit().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GroundHit | PlainMessage<GroundHit> | undefined, b: GroundHit | PlainMessage<GroundHit> | undefined): boolean {
+    return proto3.util.equals(GroundHit, a, b);
   }
 }
 

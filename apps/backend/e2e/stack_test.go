@@ -135,7 +135,7 @@ func startGame(t *testing.T) gameStack {
 
 	flagsConfig := flags.Config{Database: postgres.ConfigFor("flags"), Redis: redis}
 
-	promoConfig := promo.Config{Database: postgres.ConfigFor("promo")}
+	promoConfig := promo.Config{Database: postgres.ConfigFor("promo"), Redis: redis}
 	promoConfig.Backgrounds.Enabled = true
 	promoConfig.Backgrounds.PublicBaseURL = mediaOrigin
 	promoConfig.Backgrounds.Bucket = supportConfig.Attachments.Bucket

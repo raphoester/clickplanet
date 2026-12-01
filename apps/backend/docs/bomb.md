@@ -7,9 +7,10 @@ what it will clear. `DropBomb` spends it through `drop_bomb_usecase` with `Charg
 
 **The client names a point, never a tile.** The sea has no tiles, and whether an
 aim is on land is the server's call: `Geography.Nearest` finds the closest tile,
-and an aim further than one tile spacing from it is **in the sea** — the bomb is
-spent, nothing is cleared, and the blast is still broadcast with tile 0 so every
-screen draws a splash. That was a product decision: a bad aim costs the bomb.
+and an aim further than one tile spacing from it is **in the sea**. There the bomb
+raises a wave (below), or splashes: the bomb is spent, nothing is cleared, and the
+blast is still broadcast with tile 0 so every screen draws a splash. A bad aim far
+from any coast costs the bomb.
 
 On land the tiles are `Geography.Within(centre, radius)`: every tile within
 `radius` of arc of the tile hit — a true circle, ~230 tiles inland, found by a
@@ -75,3 +76,50 @@ bomb is spent, with the same `BanRefusal` as a click (see [A ban is told](antibo
 so the bomb stays in hand. It sits inside the count so the counter can label it.
 `prom_drop_bomb` counts `bonus_bombs_dropped_total{outcome=land|sea|caller_refused|refused}` (bombs off is `refused`)
 and `bonus_bomb_tiles_cleared_total`.
+
+## A bomb at sea raises a wave
+
+The owner's design of 2026-11-30 (the page: https://claude.ai/artifact/Sdn9oRrNggi3boSsdZmLfz). The same bomb charge;
+over the sea its blast is a wave instead of a splash. **Dormant**: `default` holds `charges.bomb.tsunami.off` until the
+page draws the wave.
+
+- **The water fills the sea** joined to the point within `charges.bomb.tsunami.rings` (16) tile spacings, 209 km on
+  `earth-2`. It never crosses land: a coast behind a cape stays dry, and a bomb in a lake floods only that lake's shores.
+- **Each tile next to that sea gets a power**: `ceil(depth × (1 − d / reach))`, with `depth` 4 and `d` the tile's arc
+  from the point. So 4, 3, 2 or 1 by quarter of the reach.
+- **Each tile the water floods costs 1.** Its neighbours get the power less 1.
+- **Shields are dams.** Each shield the water meets takes 1 power and loses 1 charge. A tile with as many shields as
+  the power, or more, stops the water. With fewer, the water goes on behind it with `power − 1 − shields`. The tile
+  keeps its flag, even with 0 shields left. Only that water loses power: water that reaches a tile another way keeps
+  its own. Each tile is met once, by the strongest water that reaches it.
+- **The cap is `.bombs` bombs' work** (2): `.bombs × π × rings² × 2/√3` tiles at `charges.bomb.rings`, so 116 at 4
+  rings. Each tile flooded and each shield charge struck counts 1, a tile nobody held too, as a land bomb's 58 counts
+  them. The water reaches a tile at its sea arc / 9 spacings a second, plus 0.22 s for each step inland (the page's
+  timing). The first hits up to the cap are kept; the rest stay dry.
+- **Mines and traps** on every tile the water reaches are taken off with no blast, as a bomb does.
+- **No coast in reach**, or `.off`: a splash, and the bomb is spent.
+
+**Where each part is.** `charges.Bombing.Blast` decides: past one spacing from the nearest tile, with no `.off` and the
+nearest tile inside the reach, it asks the board for the coast (`clicks.Played.Coast`) and builds a `clicks.Wave` (its
+reach, rings, depth, cap and coast). The flood reads the shields, so it runs under the tiles lock in
+`inmemory_tile_storage.Clear`: `clicks.Wave.Flood` is the rule, pure and tested in the `clicks` root. A wave strikes as
+many charges on one tile as its water broke there (`clicks.WaveHit.Struck`, `Blast.Broke`), so the ledger tells one
+strike for each (`ShieldsStruck`), a revert gives back each one, and the history rewinds each one.
+
+**The sea walk.** `clicks.Geography` knows the land tiles alone. The board adapter (`embedded_board`'s `sea`) walks the
+lattice from the point: from the nearest tile, a step to a closer lattice point until none is closer, then the sea
+points within the reach, across the faces of the icosahedron. It keeps the lattice point of each tile (4 bytes a tile,
+8 on a board in three's order) and no table of the sea's points. About 600 sea points a wave.
+
+**Measured on `earth-2`** (`TestAWaveOnEarth2FloodsAboutOneAndAHalfBombsAndShieldsDamIt`, 600 sea aims 2 to 6 spacings
+from the nearest tile, drawn evenly over the sphere): with no shields, a median of 88 tiles flooded (the page: 87), 20%
+of the waves at the cap (the page: 24%); with a shield on a quarter of the tiles, 62 flooded and 21 charges struck (the
+page: 62 + 21).
+
+**On the wire and in the ledger.** The same `bomb` kind with tile 0, as a sea bomb is. Its payload keeps the wave:
+`reach`, `depth` and every tile the water reached with its time and the charges it struck there (`hits`), a tile nobody
+held too. `BombDropped.wave` carries the reach, the depth and those tiles with `after_ms`; its `cleared_tile_ids` and
+`struck` come in the order the water reached them. `GetChargeRules` answers `waves_off`, `wave_reach` (radians) and
+`wave_depth`, for the aim. `BombLanded.grounds` names the grounds the water reached, by tiles, most first: the chat's
+bomb line keeps them (`grounds` in its payload). `prom_drop_bomb` counts a wave as `outcome=wave`. A sea bomb already
+counts as a bomb dropped for the missions.

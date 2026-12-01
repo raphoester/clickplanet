@@ -15,6 +15,7 @@ type Toll interface {
 
 type Blast interface {
 	Radius() float64
+	Reach() float64
 }
 
 type Ring interface {
@@ -83,6 +84,10 @@ func (h GetChargeRulesHandler) GetChargeRules(
 		Refills: uint32(rules.Refill.Held),
 		Bombs:   uint32(rules.Bomb.Held),
 		Viruses: uint32(rules.Virus.Held),
+
+		WavesOff:  rules.Bomb.Tsunami.Off,
+		WaveReach: h.blast.Reach(),
+		WaveDepth: uint32(rules.Bomb.Tsunami.Depth),
 	}), nil
 }
 

@@ -40,6 +40,9 @@ const (
 	PlayerServiceSetNameProcedure = "/player.v1.PlayerService/SetName"
 	// PlayerServiceSetColorProcedure is the fully-qualified name of the PlayerService's SetColor RPC.
 	PlayerServiceSetColorProcedure = "/player.v1.PlayerService/SetColor"
+	// PlayerServiceSetLanguageProcedure is the fully-qualified name of the PlayerService's SetLanguage
+	// RPC.
+	PlayerServiceSetLanguageProcedure = "/player.v1.PlayerService/SetLanguage"
 	// PlayerServiceAnnounceProcedure is the fully-qualified name of the PlayerService's Announce RPC.
 	PlayerServiceAnnounceProcedure = "/player.v1.PlayerService/Announce"
 	// PlayerServiceLeaveProcedure is the fully-qualified name of the PlayerService's Leave RPC.
@@ -62,6 +65,9 @@ type PlayerServiceClient interface {
 	GetProfile(context.Context, *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error)
 	SetName(context.Context, *connect.Request[v1.SetNameRequest]) (*connect.Response[v1.SetNameResponse], error)
 	SetColor(context.Context, *connect.Request[v1.SetColorRequest]) (*connect.Response[v1.SetColorResponse], error)
+	// Keeps the language the page speaks, for what the server writes to the account away from the page. A signed-in
+	// account only: PermissionDenied for a guest. A language the browser chose never replaces one the player picked.
+	SetLanguage(context.Context, *connect.Request[v1.SetLanguageRequest]) (*connect.Response[v1.SetLanguageResponse], error)
 	Announce(context.Context, *connect.Request[v1.AnnounceRequest]) (*connect.Response[v1.AnnounceResponse], error)
 	Leave(context.Context, *connect.Request[v1.LeaveRequest]) (*connect.Response[v1.LeaveResponse], error)
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.PlayerEvent], error)
@@ -101,6 +107,12 @@ func NewPlayerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			httpClient,
 			baseURL+PlayerServiceSetColorProcedure,
 			connect.WithSchema(playerServiceMethods.ByName("SetColor")),
+			connect.WithClientOptions(opts...),
+		),
+		setLanguage: connect.NewClient[v1.SetLanguageRequest, v1.SetLanguageResponse](
+			httpClient,
+			baseURL+PlayerServiceSetLanguageProcedure,
+			connect.WithSchema(playerServiceMethods.ByName("SetLanguage")),
 			connect.WithClientOptions(opts...),
 		),
 		announce: connect.NewClient[v1.AnnounceRequest, v1.AnnounceResponse](
@@ -150,6 +162,7 @@ type playerServiceClient struct {
 	getProfile      *connect.Client[v1.GetProfileRequest, v1.GetProfileResponse]
 	setName         *connect.Client[v1.SetNameRequest, v1.SetNameResponse]
 	setColor        *connect.Client[v1.SetColorRequest, v1.SetColorResponse]
+	setLanguage     *connect.Client[v1.SetLanguageRequest, v1.SetLanguageResponse]
 	announce        *connect.Client[v1.AnnounceRequest, v1.AnnounceResponse]
 	leave           *connect.Client[v1.LeaveRequest, v1.LeaveResponse]
 	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.PlayerEvent]
@@ -171,6 +184,11 @@ func (c *playerServiceClient) SetName(ctx context.Context, req *connect.Request[
 // SetColor calls player.v1.PlayerService.SetColor.
 func (c *playerServiceClient) SetColor(ctx context.Context, req *connect.Request[v1.SetColorRequest]) (*connect.Response[v1.SetColorResponse], error) {
 	return c.setColor.CallUnary(ctx, req)
+}
+
+// SetLanguage calls player.v1.PlayerService.SetLanguage.
+func (c *playerServiceClient) SetLanguage(ctx context.Context, req *connect.Request[v1.SetLanguageRequest]) (*connect.Response[v1.SetLanguageResponse], error) {
+	return c.setLanguage.CallUnary(ctx, req)
 }
 
 // Announce calls player.v1.PlayerService.Announce.
@@ -208,6 +226,9 @@ type PlayerServiceHandler interface {
 	GetProfile(context.Context, *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error)
 	SetName(context.Context, *connect.Request[v1.SetNameRequest]) (*connect.Response[v1.SetNameResponse], error)
 	SetColor(context.Context, *connect.Request[v1.SetColorRequest]) (*connect.Response[v1.SetColorResponse], error)
+	// Keeps the language the page speaks, for what the server writes to the account away from the page. A signed-in
+	// account only: PermissionDenied for a guest. A language the browser chose never replaces one the player picked.
+	SetLanguage(context.Context, *connect.Request[v1.SetLanguageRequest]) (*connect.Response[v1.SetLanguageResponse], error)
 	Announce(context.Context, *connect.Request[v1.AnnounceRequest]) (*connect.Response[v1.AnnounceResponse], error)
 	Leave(context.Context, *connect.Request[v1.LeaveRequest]) (*connect.Response[v1.LeaveResponse], error)
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.PlayerEvent]) error
@@ -243,6 +264,12 @@ func NewPlayerServiceHandler(svc PlayerServiceHandler, opts ...connect.HandlerOp
 		PlayerServiceSetColorProcedure,
 		svc.SetColor,
 		connect.WithSchema(playerServiceMethods.ByName("SetColor")),
+		connect.WithHandlerOptions(opts...),
+	)
+	playerServiceSetLanguageHandler := connect.NewUnaryHandler(
+		PlayerServiceSetLanguageProcedure,
+		svc.SetLanguage,
+		connect.WithSchema(playerServiceMethods.ByName("SetLanguage")),
 		connect.WithHandlerOptions(opts...),
 	)
 	playerServiceAnnounceHandler := connect.NewUnaryHandler(
@@ -292,6 +319,8 @@ func NewPlayerServiceHandler(svc PlayerServiceHandler, opts ...connect.HandlerOp
 			playerServiceSetNameHandler.ServeHTTP(w, r)
 		case PlayerServiceSetColorProcedure:
 			playerServiceSetColorHandler.ServeHTTP(w, r)
+		case PlayerServiceSetLanguageProcedure:
+			playerServiceSetLanguageHandler.ServeHTTP(w, r)
 		case PlayerServiceAnnounceProcedure:
 			playerServiceAnnounceHandler.ServeHTTP(w, r)
 		case PlayerServiceLeaveProcedure:
@@ -323,6 +352,10 @@ func (UnimplementedPlayerServiceHandler) SetName(context.Context, *connect.Reque
 
 func (UnimplementedPlayerServiceHandler) SetColor(context.Context, *connect.Request[v1.SetColorRequest]) (*connect.Response[v1.SetColorResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("player.v1.PlayerService.SetColor is not implemented"))
+}
+
+func (UnimplementedPlayerServiceHandler) SetLanguage(context.Context, *connect.Request[v1.SetLanguageRequest]) (*connect.Response[v1.SetLanguageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("player.v1.PlayerService.SetLanguage is not implemented"))
 }
 
 func (UnimplementedPlayerServiceHandler) Announce(context.Context, *connect.Request[v1.AnnounceRequest]) (*connect.Response[v1.AnnounceResponse], error) {

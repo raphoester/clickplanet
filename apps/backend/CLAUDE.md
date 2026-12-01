@@ -123,7 +123,8 @@ and says what is in it. Read the doc before you change its area.
 - [Bonus boxes](docs/bonus-boxes.md) — the box each caller is offered on a schedule of its own (the boxes module's),
   the kinds it grants (drawn by the bonuses module at the catch), `ClaimBox`, `box_offered` and the hourly cap.
 - [Spread](docs/spread.md), [Bomb](docs/bomb.md), [Enclose](docs/enclose.md), [Refill](docs/refill.md) — what
-  each charge does to a click or to the bucket.
+  each charge does to a click or to the bucket; a bomb at sea raises a wave that floods the coasts in its reach, shields
+  its dams (dormant: `charges.bomb.tsunami.off`).
 - [Virus](docs/virus.md) — a charge that takes a blank or enemy tile and spreads every 20 s into the blank and enemy
   tiles next to it, 32 infections at most; dormant (weighed 0); map state flushed with the tiles; one `virus_spread` a
   tick; ledger kind `virus`, whose takes reach `TilesTaken`.
@@ -202,7 +203,8 @@ and says what is in it. Read the doc before you change its area.
   told to planet (`FlagOpened.pin`); a signed-in player's submission (several waiting side by side, its picture held in
   private, changed while it waits by one that replaces it, never once decided), the operator's approval (public) or
   rejection with a reason (the picture
-  deleted 30 days later), and the opening of an approved one by hand; the paid time: `GetPayable`, the shop's
+  deleted 30 days later), and the opening of an approved one by hand; the paid time: `GetPayable` (never for a
+  submission whose name another flag took: an approval reserves no name, `name_taken` on `ListMySubmissions`), the shop's
   `GrantTime` (the first payment opens the flag, each one adds its week, month or year, once per payment) and
   `TakeBackTime` (a refund ends the flag that much sooner); the holder, whoever pays for it, and the claim of a flag
   whose time ended by any player, forever; the judge, a Claude model that approves or rejects the clear
@@ -223,7 +225,8 @@ and says what is in it. Read the doc before you change its area.
   account saw; why each context keeps its own history.
 - [Player](docs/player.md) — who an account is: names (a slur or a Nazi reference refused however it is spelled) and
   guest codes, the names a player left (the last 5 on its card, since 2026-11-17), colors, the nameplates the page draws every name
-  from (`GetNameplates`), the player that holds a name (`GetPlayerByName`, for a player's address), who is playing now, and an account
+  from (`GetNameplates`), the player that holds a name (`GetPlayerByName`, for a player's address), who is playing now, the
+  language a signed-in account reads (`SetLanguage`, `GetLanguages`: a pick over the browser's), and an account
   asked deleted, hidden from the other players until it is purged or comes back; what it tells the other modules of
   an account (`PlayerCreated`, `PlayerNamed`, `PlayerSignedIn`, `PlayerLeaving`, `PlayerReturned`, `PlayerForgotten`,
   `GetAccounts`), so no game module but alerts hears or asks auth; the deploy that moved them to it.
@@ -267,7 +270,9 @@ and says what is in it. Read the doc before you change its area.
   plays and the battle's points at each read (`GetTeaser`); the set and times from the gamemaster (`GetBattle`), the
   values from planet, the boxes, the bonuses and the quizzes (`GetRuleSet`), the points from scoring (`GetRankPoints`); the battles to come with their cards
   (`ListTeasers`, from the gamemaster's `GetTimeline`); each battle's teaser posted on TikTok and YouTube through
-  publishing (`ListDueTeasers`, `PostTeaser`).
+  publishing (`ListDueTeasers`, `PostTeaser`); the marketing emails' consent: each signed-in account's no (`optouts`, no
+  row means in), the Unsubscribe link's key (`keys`), `EmailService` (`GetEmails`, `SetEmails`, `StopEmails`,
+  `ResumeEmails`), the one-click `POST /promo/unsubscribe` on the public listener, player's departures heard.
 - [Publishing](docs/publishing.md) — the game's posts on its own TikTok and YouTube through Zernio: the calendar every
   job keeps (an hour apart, 3 a trailing day on TikTok from 14:00 to 20:00 UTC, 12 on YouTube from 07:00 to 23:00), a
   post scheduled ahead held as a reservation, the upload link that keeps every video off the server, `PlanPost` (with
@@ -308,6 +313,10 @@ and says what is in it. Read the doc before you change its area.
 - [Operator tools (`AdminService`)](docs/admin.md) — the console and admin listeners; `GrantCharges`,
   `ReleaseAllegiance`, `GetReplay`, `GetLedger`, `SwitchBoard`, manual bans and warnings, a player's Discord link,
   linking the Discord members.
+- [The ledger's archive](docs/ledger-archive.md) — `ArchiveLedger`: the rows before a map reset moved to R2 as gzipped
+  JSON lines and deleted from postgres, in the background, once the head passed the reset and the gamemaster kept the
+  seasons' replays and totals; what each reader does after it, the guard on older windows, the files' accounts, a file
+  read back.
 - [Claude as a connector](docs/connector.md) — every admin method is a tool Claude calls over MCP, read from the
   admin protos (a method's comment is its description); what is hidden; auth's OAuth 2.1 server and the tokens; the
   bearer path through the gate.

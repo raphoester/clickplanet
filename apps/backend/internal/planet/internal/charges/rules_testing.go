@@ -9,7 +9,7 @@ func TestRules() Rules {
 	return Rules{
 		Refill:  RefillRules{Held: 1},
 		Spread:  SpreadRules{Clicks: 8, Rings: 1},
-		Bomb:    BombRules{Rings: 4, Held: 1},
+		Bomb:    BombRules{Rings: 4, Held: 1, Tsunami: TsunamiRules{Rings: 16, Depth: 4, Bombs: 2, Off: true}},
 		Enclose: EncloseRules{MaxTiles: 25, Held: 3},
 		Shield:  ShieldRules{Held: 30, PerTile: 10},
 		Virus:   VirusRules{Infections: 32, Every: 20 * time.Second, Held: 1},

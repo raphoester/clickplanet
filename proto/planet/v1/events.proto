@@ -62,6 +62,15 @@ message BombLanded {
   string account_id = 6;
   uint64 position = 7;
   uint32 landmass_id = 8;
+  // A wave's: the grounds its water reached, by the tiles it reached on each, most first. None for a bomb on land or a
+  // splash.
+  repeated GroundHit grounds = 9;
+}
+
+message GroundHit {
+  // The country whose ground the tiles are.
+  string ground = 1;
+  uint32 tiles = 2;
 }
 
 // A flag knocked out of an arena: another flag's take felled its capital, and every other tile it held went blank.

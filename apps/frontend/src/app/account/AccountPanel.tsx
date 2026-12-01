@@ -17,6 +17,9 @@ import EmailSignIn from "./EmailSignIn.tsx"
 import ProgressTab from "./ProgressTab.tsx"
 import ClipsSwitch from "../clips/ClipsSwitch.tsx"
 import {ClipsNameBackend} from "../../backends/clips.ts"
+import {MarketingEmailsBackend} from "../../backends/emails.ts"
+import EmailsSwitch from "./EmailsSwitch.tsx"
+import MarketingBox from "./MarketingBox.tsx"
 import {ListenForClicks} from "../clicks/acceptedClicks.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
@@ -32,6 +35,7 @@ export type AccountPanelProps = {
     playerInfo: PlayerInfoBackend
     listenForClicks?: ListenForClicks
     clips: ClipsNameBackend
+    emails: MarketingEmailsBackend
 }
 
 type Tab = "progress" | "settings"
@@ -74,11 +78,14 @@ export default function AccountPanel(props: AccountPanelProps) {
     </div>
 }
 
-export function AccountSettings({state, store, onDelete, linkedMultiplier, clips}: Omit<AccountPanelProps, "playerInfo">) {
+export function AccountSettings({state, store, onDelete, linkedMultiplier, clips, emails}: Omit<AccountPanelProps, "playerInfo">) {
     const busy = state.busy !== undefined
     const linked = state.me.linked
     const toLink = state.offered.filter((p) => !linked.includes(p))
     const buttons = toLink.filter((p) => p !== "email")
+    // A guest's sign-in buttons carry the marketing box; a signed-in account's links do not, its switch is here.
+    const [marketing, setMarketing] = useState(true)
+    const signingIn = linked.length === 0
 
     return <div className="account-panel" aria-busy={busy}>
         {linked.length === 0
@@ -92,14 +99,20 @@ export function AccountSettings({state, store, onDelete, linkedMultiplier, clips
         {linked.length > 0 && <UsernameForm key={state.username ?? ""} state={state} store={store}/>}
         {linked.length > 0 && state.username !== undefined && <ColorPicker name={state.username} state={state} store={store}/>}
         {linked.length > 0 && state.username !== undefined && <ClipsSwitch key={state.accountId} clips={clips}/>}
+        {linked.length > 0 && state.me.hasEmail === true && <EmailsSwitch key={state.accountId} emails={emails}/>}
 
         {buttons.map((provider) => <ProviderButton key={provider}
                                                    provider={provider}
                                                    label={t(linked.length === 0 ? "account.signInWith" : "account.link", {provider: providerName(provider)})}
                                                    disabled={busy}
-                                                   onClick={() => void (linked.length > 0 ? store.link(provider) : store.signIn(provider))}/>)}
+                                                   onClick={() => void (signingIn ? store.signIn(provider, marketing) : store.link(provider))}/>)}
 
-        {toLink.includes("email") && <EmailSignIn state={state} store={store} intent={linked.length === 0 ? "signIn" : "link"}/>}
+        {toLink.includes("email") && <EmailSignIn state={state}
+                                                  store={store}
+                                                  intent={signingIn ? "signIn" : "link"}
+                                                  marketing={signingIn ? marketing : undefined}/>}
+
+        {signingIn && toLink.length > 0 && <MarketingBox ticked={marketing} disabled={busy} onTick={setMarketing}/>}
 
         {linked.length > 0 && <>
             <button type="button"

@@ -13,7 +13,7 @@ describe("createBlasts", () => {
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10)
 
     it("primes by drawing every effect for one frame, unseen, then hides them", () => {
-        const blasts = createBlasts(blastUniforms(false), {value: 1000}, {value: 1})
+        const blasts = createBlasts(blastUniforms(false, 0.004), {value: 1000}, {value: 1})
         const shown = () => blasts.object.children.filter((o) => o.visible)
 
         blasts.prime()

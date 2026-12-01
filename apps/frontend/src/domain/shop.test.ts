@@ -37,6 +37,12 @@ describe("payable", () => {
         expect(payable(submission({state: "rejected"}))).toBe(false)
     })
 
+    it("is never a flag whose name another flag took: it could never open", () => {
+        expect(payable(submission({nameTaken: true}))).toBe(false)
+        expect(payable(submission({state: "waiting", nameTaken: true}))).toBe(false)
+        expect(awaitsPayment([submission({nameTaken: true})])).toBe(false)
+    })
+
     it("tells whether any submission still waits for its payment", () => {
         expect(awaitsPayment([submission({state: "opened"}), submission({id: "s-2", state: "rejected"})])).toBe(false)
         expect(awaitsPayment([submission({id: "s-2", state: "waiting", paid: true})])).toBe(false)

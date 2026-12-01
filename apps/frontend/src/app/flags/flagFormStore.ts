@@ -1,6 +1,6 @@
 import {create} from "zustand"
 import type {Pin} from "../../domain/flags.ts"
-import {flagRowsOf, Submission} from "../../domain/flagSubmissions.ts"
+import {flagRowsOf, renamable, Submission} from "../../domain/flagSubmissions.ts"
 import {useDismissedFlagRows} from "./dismissedFlagRows.ts"
 import {useFlags} from "./flagsStore.ts"
 import {useFlagSubmissions} from "./submissionsStore.ts"
@@ -18,6 +18,8 @@ export type Draft = {
     // The account's submission that waits, which this change of it takes the place of. A new flag replaces none: it
     // waits beside the others.
     replaces?: string
+    // The name another flag took from the flag this one sends again: the form does not send it under that name.
+    taken?: string
 }
 
 // The shop's door opens the account's flags once they are read, or a new one when it has none; the picker's doors a
@@ -58,7 +60,8 @@ type FlagFormStore = {
     putAway: () => void
     // Step 2 for a flag: the one Next sent, reviewed while it is paid for, or the one a change found reviewed already.
     showPaywall: (submission: Submission, typed?: Draft) => void
-    // Back to the flag sent: a change of the one that waits, or after a rejection a new one, with what was typed.
+    // Back to the flag sent: a change of the one that waits, or after a rejection or once another flag took its name a
+    // new one, with what was typed.
     back: (submission: Submission) => void
     close: () => void
 }
@@ -100,7 +103,7 @@ export const useFlagForm = create<FlagFormStore>()((set) => ({
         draft: {...draft, replaces: undefined},
     })),
     back: (submission) => set(({draft}) => {
-        const again = againOf(submission, draft)
+        const again = {...againOf(submission, draft), taken: renamable(submission) ? submission.name : undefined}
         return {step: {kind: "make"}, draft: submission.state === "waiting" ? {...again, replaces: submission.id} : again}
     }),
     close: () => set({shown: false, step: {kind: "door", to: "make"}, aiming: false, draft: EMPTY}),

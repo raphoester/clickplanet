@@ -15,6 +15,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/pictures"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 )
 
@@ -72,11 +74,17 @@ func (q PostgresQuery) Mine(ctx context.Context, account catalog.AccountID) (*fl
 	if err != nil {
 		return nil, err
 	}
+	taken, err := q.taken(ctx, rows)
+	if err != nil {
+		return nil, err
+	}
 	mine := make([]*flagsv1.Submission, 0, len(rows))
 	for _, row := range rows {
-		mine = append(mine, q.messages.Submission(row, submissionmessage.Reviews{
+		message := q.messages.Submission(row, submissionmessage.Reviews{
 			Judgement: judged[row.ID], Appeal: appealed[row.ID],
-		}))
+		})
+		message.NameTaken = taken.Contains(row.ID)
+		mine = append(mine, message)
 	}
 	held, closures, err := q.held(ctx, account)
 	if err != nil {
@@ -180,6 +188,51 @@ func (q PostgresQuery) judgements(
 		return nil, fmt.Errorf("failed to read the judgements: %w", err)
 	}
 	return judged, nil
+}
+
+// builtInNames is the name of every flag the game ships with: no submission opens under one.
+var builtInNames = func() []string {
+	builtIn := cpflags.BuiltIn()
+	names := make([]string, 0, len(builtIn))
+	for _, flag := range builtIn {
+		names = append(names, flag.Name)
+	}
+	return names
+}()
+
+// The submissions read that wait or are approved while another flag holds their name, whatever its case: a flag the
+// game ships with, or one opened since that is not removed. GetPayable refuses them by the same rule (catalog.Names),
+// which parity_test.go holds against this one.
+func (q PostgresQuery) taken(
+	ctx context.Context, rows []submissions.Snapshot,
+) (*cpcolls.Set[submissions.SubmissionID], error) {
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, uuid.UUID(row.ID))
+	}
+	read, err := q.db.On(ctx).QueryContext(ctx, `
+		SELECT s.id FROM submissions s
+		WHERE s.id = ANY($1) AND s.state IN ('waiting', 'approved') AND (
+			EXISTS (SELECT 1 FROM flags f WHERE f.state <> 'removed' AND lower(f.name) = lower(s.name))
+			OR lower(s.name) IN (SELECT lower(b.name) FROM unnest($2::text[]) AS b(name))
+		)
+	`, pq.Array(ids), pq.Array(builtInNames))
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the names taken: %w", err)
+	}
+	taken := cpcolls.NewSet[submissions.SubmissionID]()
+	for read.Next() {
+		var id uuid.UUID
+		if err := read.Scan(&id); err != nil {
+			_ = read.Close()
+			return nil, fmt.Errorf("failed to read a name taken: %w", err)
+		}
+		taken.Add(submissions.SubmissionID(id))
+	}
+	if err := errors.Join(read.Err(), read.Close()); err != nil {
+		return nil, fmt.Errorf("failed to read the names taken: %w", err)
+	}
+	return taken, nil
 }
 
 // The players' appeals of the submissions read, by id.

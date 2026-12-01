@@ -68,6 +68,11 @@ describe("submissionOf", () => {
         expect(submissionOf(new Submission({...waiting(), paid: true}))?.paid).toBe(true)
     })
 
+    it("reads a name another flag took", () => {
+        expect(submissionOf(new Submission({...waiting(), nameTaken: true}))?.nameTaken).toBe(true)
+        expect(submissionOf(new Submission(waiting()))).not.toHaveProperty("nameTaken")
+    })
+
     it("reads the picture an approval makes public, and the flag an opening made", () => {
         const opened = submissionOf(new Submission({
             ...waiting(), state: SubmissionState.OPENED, flag: "r-k3p9x2ma0b",

@@ -24,11 +24,12 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
 - [Translation](docs/i18n.md) — the 19 languages, the catalogue (`src/i18n/locales/en.json` and one file per language), whole
   sentences with slots and ICU plurals, `t`/`rich`/`translator()`, `domain/` returns facts, Intl for every number and
   name, "in" a country as a phrase per language ("au Brésil"), each board's landmass and province names, how the
-  language is chosen (pick, browser), adding a string or a language, a display face per script Luckiest Guy lacks,
+  language is chosen (pick, browser), the server's copy of a signed-in account's (told only when it differs, never the
+  browser's over a pick), adding a string or a language, a display face per script Luckiest Guy lacks,
   Arabic right to left.
 - [Pages and routes](docs/routes.md) — the five pages Vite builds, and their routes; a tracked address, `/t`, `/y`,
   `/r` and `/v`, and a flag's old address, `clickplanet.lol/<flag>/<name>`, which the home page's first script opens
-  on the game.
+  on the game; `/emails?k=<key>`, a mail's Unsubscribe page: one button, never a stop on load, kept from search.
 - [Search](docs/search.md) — what Google reads: the titles, the one description, the JSON-LD that names us
   "Click Planet" too, the sitemap; the Search Console baseline of Nov 2026 and how to
   read it with Composio.
@@ -55,7 +56,9 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   held in `PlayScreen`; never the tiles; the stores the globe's notices go to, and the news line, one at a time.
 - [Sessions](docs/sessions.md) — the click token the backend gates `Click` on.
 - [Sign-in](docs/sign-in.md) — optional sign-in with Google, Discord or an emailed code; usernames; deleting an account,
-  and the welcome back when a sign-in within 30 days brings it back.
+  and the welcome back when a sign-in within 30 days brings it back; the marketing emails: the ticked box beside every
+  sign-in button (unticked, `SetEmails(false)` once the sign-in lands, kept in the tab across the redirect), the switch
+  in You for an account that holds an address.
 - [Arrivals](docs/arrivals.md) — the first page's `?s=`, referrer host and recruiter's account (the name in a
   player's address, read with `GetPlayerByName`), kept and sent with the calls that make an account.
 - [The counts are the server's](docs/counts.md) — every count on screen comes from `GetHoldings` and
@@ -134,7 +137,8 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   sent to its claim, and shows it on the
   game's map at its capital, a shot of the globe with the flag on the tiles around it for one frame, Next sends it and
   the judge reviews it, step 2 is the paywall with the verdict as it comes (Approved, or Rejected with Fix it, before
-  any payment, and "Ask a person to look again" once for the judge's rejection); a flag's own pay page for Add time,
+  any payment, and "Ask a person to look again" once for the judge's rejection; a flag whose name another flag took
+  sells nothing and is sent again under another name); a flag's own pay page for Add time,
   Stop renewal, a removal's note, a claim and the holder's anthem; a guest sees the sign-in buttons; each decision and a close told once on the news line; the fake's `approveSubmission`, `rejectSubmission`,
   `openSubmission`.
 - [The shop](docs/shop.md) — a player pays for a flag's time on Stripe's page: a new flag from its paywall, held until

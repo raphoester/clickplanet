@@ -55,6 +55,8 @@ import SignInGate from "./app/account/SignInGate.tsx"
 import {useShop} from "./app/shop/shopStore.ts"
 import {callbackOf, CALLBACK_PATH} from "./domain/signInCallback.ts"
 import {ConnectClipsBackend, newClipsServiceClient} from "./backends/clipsBackend.ts"
+import {ConnectEmailsBackend, newEmailServiceClient} from "./backends/emailsBackend.ts"
+import {FakeEmailsBackend} from "./backends/fakeEmailsBackend.ts"
 import {FakeClipsBackend} from "./backends/fakeClipsBackend.ts"
 import {FakePromoBackend} from "./backends/fakePromoBackend.ts"
 import {ConnectPromoBackend, newPromoServiceClient} from "./backends/promoBackend.ts"
@@ -84,7 +86,7 @@ import {ConnectRecentHistory} from "./backends/recentHistory.ts"
 import {FakeRecentHistory} from "./backends/fakeRecentHistory.ts"
 import {FakeShownNames} from "./backends/fakeShownNames.ts"
 import {languageInterceptor} from "./backends/language.ts"
-import {speakChosenLanguage} from "./i18n/start.ts"
+import {pageLanguage, speakChosenLanguage} from "./i18n/start.ts"
 import {ConnectFlagsBackend, newFlagServiceClient} from "./backends/flagsBackend.ts"
 import {FakeFlagsBackend, NameRefusal} from "./backends/fakeFlagsBackend.ts"
 import {FakeFlagSubmissions} from "./backends/fakeFlagSubmissions.ts"
@@ -223,10 +225,13 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     nameLandmasses(board)
     const fakePresence = new FakePresenceBackend()
     const fakeAccount = new FakeAccountBackend(fakePresence)
+    const fakeEmails = new FakeEmailsBackend()
     const account = new AccountStore(fakeAccount, fakeAccount, fakeAccount, new NoSession(), {
         navigate: (url) => window.location.assign(url),
         remember: rememberSignIn,
         claimFlag: () => fake.claimFlag(),
+        language: pageLanguage(),
+        optOutOfEmails: () => fakeEmails.setEmailsOn(false),
     })
     const alerts = new DiscordAlerts(new FakeAlertsBackend(async () => (await fakeAccount.me()).linked.length > 0, FAKE_JOIN_LANDS_MS),
         () => account.connectDiscord(), joinDiscord)
@@ -534,6 +539,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         levels: fakeAccount,
         account,
         clips: fakeClips,
+        emails: fakeEmails,
         promo: fakePromo,
         alerts,
         gifs: new FakeGifs(),
@@ -564,12 +570,15 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const missions = new ConnectMissionsBackend(newMissionServiceClient(config), session)
     const support = new ConnectSupportBackend(newSupportServiceClient(config), session)
     const clips = new ConnectClipsBackend(newClipsServiceClient(config), session)
+    const emails = new ConnectEmailsBackend(newEmailServiceClient(config), session)
     const promo = new ConnectPromoBackend(newPromoServiceClient(config))
     const antibot = new ConnectAntibotBackend(newAntibotServiceClient(config), session)
     const account = new AccountStore(new ConnectAccountBackend(authClient, attest, landing), player, progression, session, {
         navigate: (url) => window.location.assign(url),
         remember: rememberSignIn,
         claimFlag: () => backend.claimFlag(),
+        language: pageLanguage(),
+        optOutOfEmails: () => emails.setEmailsOn(false),
     })
     const alerts = new DiscordAlerts(new ConnectAlertsBackend(newAlertsServiceClient(config), session),
         () => account.connectDiscord(), joinDiscord)
@@ -612,6 +621,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         sessions: backend,
         levels: progression,
         clips,
+        emails,
         promo,
         alerts,
         gifs: klipyKey ? new KlipyGifs(klipyKey) : undefined,

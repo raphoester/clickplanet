@@ -37,4 +37,9 @@ func TestAResetIsKeptOnceAndReadByTime(t *testing.T) {
 	after, err = store.After(t.Context(), at)
 	require.NoError(t, err)
 	assert.Equal(t, []resets.Reset{two}, after)
+	named, err := store.Of(t.Context(), "season-2")
+	require.NoError(t, err)
+	assert.Equal(t, two, named)
+	_, err = store.Of(t.Context(), "season-3")
+	require.ErrorIs(t, err, resets.ErrUnknown)
 }

@@ -3,6 +3,7 @@ import {AccountBackend, AuthError, AuthFailure, Me, Provider} from "../../backen
 import {ColoredProfile, NameColor, PlayerBackend, PlayerError, PlayerFailure, Profile, RenameTooSoonError} from "../../backends/player.ts"
 import {TakesByCountry, ProgressionBackend, TitleDashboard} from "../../backends/progression.ts"
 import {SessionProvider} from "../../backends/session.ts"
+import {ChosenLanguage} from "../../i18n/languages.ts"
 import {AccountStore} from "./accountStore.ts"
 import {useBadges} from "../badges/badgesStore.ts"
 
@@ -29,6 +30,7 @@ function fakePlayer(name = "", color = NameColor.UNSPECIFIED): FakePlayer {
         profile: vi.fn(async (): Promise<ColoredProfile> => ({accountId: "account-1", name, color})),
         setName: vi.fn(async (name: string): Promise<Profile> => ({accountId: "account-1", name})),
         setColor: vi.fn(async (color: NameColor): Promise<NameColor> => color),
+        setLanguage: vi.fn(async () => undefined),
     }
 }
 
@@ -54,15 +56,17 @@ function setup(
     backend: Fake,
     player: FakePlayer = fakePlayer(),
     progression: FakeProgression = fakeProgression(),
+    language: ChosenLanguage = {language: "en", picked: false},
 ) {
     const session: SessionProvider = {token: vi.fn(async () => "token"), held: vi.fn(() => "token"), identity: vi.fn(async () => "token"), heldIdentity: vi.fn(() => "token"), invalidate: vi.fn()}
     const navigate = vi.fn()
     const remember = vi.fn()
     const claimFlag = vi.fn(async () => undefined)
+    const optOutOfEmails = vi.fn(async () => undefined)
     const store = new AccountStore(
         backend as unknown as AccountBackend, player as unknown as PlayerBackend, progression as unknown as ProgressionBackend, session,
-        {navigate, remember, claimFlag})
-    return {store, session, navigate, remember, claimFlag, player, progression}
+        {navigate, remember, claimFlag, language, optOutOfEmails})
+    return {store, session, navigate, remember, claimFlag, optOutOfEmails, player, progression}
 }
 
 function held<T>() {
@@ -186,7 +190,7 @@ describe("AccountStore", () => {
             await store.signIn("discord")
 
             expect(backend.startSignIn).toHaveBeenCalledWith("discord", "signIn")
-            expect(remember).toHaveBeenCalledWith("discord", "signIn")
+            expect(remember).toHaveBeenCalledWith("discord", "signIn", true)
             expect(navigate).toHaveBeenCalledWith("https://discord.example/authorize")
         })
 
@@ -198,7 +202,7 @@ describe("AccountStore", () => {
             await store.link("google")
 
             expect(backend.startSignIn).toHaveBeenCalledWith("google", "link")
-            expect(remember).toHaveBeenCalledWith("google", "link")
+            expect(remember).toHaveBeenCalledWith("google", "link", true)
             expect(navigate).toHaveBeenCalledWith("https://google.example/authorize")
         })
 
@@ -227,7 +231,7 @@ describe("AccountStore", () => {
             await store.connectDiscord()
 
             expect(backend.startSignIn).toHaveBeenCalledWith("discord", intent)
-            expect(remember).toHaveBeenCalledWith("discord", intent)
+            expect(remember).toHaveBeenCalledWith("discord", intent, true)
             expect(navigate).toHaveBeenCalledWith("https://discord.example/authorize")
         })
 
@@ -434,7 +438,7 @@ describe("AccountStore", () => {
             backend.me.mockImplementation(async () => ({linked: ["discord"]}))
             const {store} = setup(backend)
 
-            await store.completeSignIn("code", "state", "discord")
+            await store.completeSignIn("code", "state", {provider: "discord", intent: "signIn", emails: true})
 
             expect(store.state()).toMatchObject({kind: "ready", me: {linked: ["discord"]}, joiningDiscord: true})
         })
@@ -445,7 +449,7 @@ describe("AccountStore", () => {
                 backend.me.mockImplementation(async () => ({linked: ["google"]}))
                 const {store} = setup(backend)
 
-                await store.completeSignIn("code", "state", provider)
+                await store.completeSignIn("code", "state", provider && {provider, intent: "signIn", emails: true})
 
                 expect(store.state(), provider).not.toHaveProperty("joiningDiscord")
             }
@@ -774,6 +778,69 @@ describe("AccountStore", () => {
         })
     })
 
+    describe("the page's language", () => {
+        const linked = () => fakeBackend(["google"], {linked: ["google"]})
+        const keeping = (language: ChosenLanguage) => {
+            const player = fakePlayer("ana")
+            player.profile.mockResolvedValue({accountId: "account-1", name: "ana", color: NameColor.UNSPECIFIED, language})
+            return player
+        }
+
+        it("is told to a signed-in account that keeps none, with no username too", async () => {
+            const {store, player} = setup(linked(), fakePlayer(""), fakeProgression(), {language: "fr", picked: true})
+
+            await store.load()
+
+            await vi.waitFor(() => expect(player.setLanguage).toHaveBeenCalledWith({language: "fr", picked: true}))
+            expect(player.setLanguage).toHaveBeenCalledTimes(1)
+        })
+
+        it("is told when it differs from the one the account keeps", async () => {
+            const player = keeping({language: "en", picked: false})
+            const {store} = setup(linked(), player, fakeProgression(), {language: "de", picked: false})
+
+            await store.load()
+
+            await vi.waitFor(() => expect(player.setLanguage).toHaveBeenCalledWith({language: "de", picked: false}))
+        })
+
+        it("is not told when the account keeps it, nor the browser's over the player's pick", async () => {
+            for (const [page, kept] of [
+                [{language: "fr", picked: true}, {language: "fr", picked: true}],
+                [{language: "en", picked: false}, {language: "fr", picked: true}],
+            ] satisfies [ChosenLanguage, ChosenLanguage][]) {
+                const player = keeping(kept)
+                const {store} = setup(linked(), player, fakeProgression(), page)
+
+                await store.load()
+                await vi.waitFor(() => expect(store.state()).toMatchObject({username: "ana"}))
+
+                expect(player.setLanguage).not.toHaveBeenCalled()
+            }
+        })
+
+        it("is not told for a guest", async () => {
+            const {store, player} = setup(fakeBackend(), fakePlayer(), fakeProgression(), {language: "fr", picked: true})
+
+            await store.load()
+
+            expect(player.setLanguage).not.toHaveBeenCalled()
+        })
+
+        it("changes nothing on the page when the server refuses it: the next load tells it again", async () => {
+            const error = vi.spyOn(console, "error").mockImplementation(() => {})
+            const player = fakePlayer("ana")
+            player.setLanguage.mockImplementation(refusingName("failed"))
+            const {store} = setup(linked(), player, fakeProgression(), {language: "fr", picked: true})
+
+            await store.load()
+
+            await vi.waitFor(() => expect(error).toHaveBeenCalled())
+            expect(store.state()).toMatchObject({username: "ana"})
+            error.mockRestore()
+        })
+    })
+
     describe("the color", () => {
         const linked = () => fakeBackend(["google"], {linked: ["google"]})
 
@@ -844,6 +911,100 @@ describe("AccountStore", () => {
             await store.signOut()
 
             expect(store.state()).not.toHaveProperty("color", NameColor.TEAL)
+        })
+    })
+
+    describe("the marketing box at sign-in", () => {
+        it.each([[false], [true]])("goes with the provider the browser leaves for, ticked or not: %s", async (ticked) => {
+            const {store, remember} = setup(fakeBackend())
+            await store.load()
+
+            await store.signIn("google", ticked)
+
+            expect(remember).toHaveBeenCalledWith("google", "signIn", ticked)
+        })
+
+        it.each<[string, (store: AccountStore) => Promise<void>]>([
+            ["a link", (store) => store.link("discord")],
+            ["Discord's join", (store) => store.connectDiscord()],
+        ])("shows nowhere %s goes from, so it says nothing", async (_, leave) => {
+            const {store, remember} = setup(fakeBackend(["google", "discord"], {linked: ["google"]}))
+            await store.load()
+
+            await leave(store)
+
+            expect(remember).toHaveBeenCalledWith("discord", "link", true)
+        })
+
+        it("unticked, says no once the provider's sign-in lands, and once", async () => {
+            const backend = fakeBackend()
+            backend.me.mockImplementation(async () => ({linked: ["google"]}))
+            const {store, optOutOfEmails} = setup(backend)
+
+            await store.completeSignIn("code", "state", {provider: "google", intent: "signIn", emails: false})
+
+            expect(optOutOfEmails).toHaveBeenCalledTimes(1)
+            expect(store.state()).toMatchObject({kind: "ready", me: {linked: ["google"]}})
+        })
+
+        it("ticked, or forgotten by the tab, writes nothing: a player who once said no stays at no", async () => {
+            for (const remembered of [{provider: "google", intent: "signIn", emails: true} as const, undefined]) {
+                const backend = fakeBackend()
+                backend.me.mockImplementation(async () => ({linked: ["google"]}))
+                const {store, optOutOfEmails} = setup(backend)
+
+                await store.completeSignIn("code", "state", remembered)
+
+                expect(optOutOfEmails).not.toHaveBeenCalled()
+            }
+        })
+
+        it("says nothing when the sign-in leaves the page on no account", async () => {
+            const {store, optOutOfEmails} = setup(fakeBackend())
+
+            await store.completeSignIn("code", "state", {provider: "google", intent: "signIn", emails: false})
+
+            expect(optOutOfEmails).not.toHaveBeenCalled()
+        })
+
+        it("unticked, says no once the emailed code signs in, and not for a wrong code", async () => {
+            const backend = fakeBackend(["google", "email"])
+            const {store, optOutOfEmails} = setup(backend)
+            await store.load()
+            await store.sendCode("player@example.com", "signIn")
+
+            backend.completeEmailSignIn.mockImplementationOnce(refusing("wrongCode"))
+            await store.checkCode("999999", false)
+            expect(optOutOfEmails).not.toHaveBeenCalled()
+
+            backend.me.mockImplementation(async () => ({linked: ["email"]}))
+            await store.checkCode("123456", false)
+            expect(optOutOfEmails).toHaveBeenCalledTimes(1)
+        })
+
+        it("ticked, the emailed code writes nothing", async () => {
+            const backend = fakeBackend(["google", "email"])
+            const {store, optOutOfEmails} = setup(backend)
+            await store.load()
+            await store.sendCode("player@example.com", "signIn")
+            backend.me.mockImplementation(async () => ({linked: ["email"]}))
+
+            await store.checkCode("123456")
+
+            expect(optOutOfEmails).not.toHaveBeenCalled()
+        })
+
+        it("lands the sign-in whatever the no answers, and logs a no that failed", async () => {
+            const error = vi.spyOn(console, "error").mockImplementation(() => {})
+            const backend = fakeBackend()
+            backend.me.mockImplementation(async () => ({linked: ["google"]}))
+            const {store, optOutOfEmails} = setup(backend)
+            optOutOfEmails.mockRejectedValue(new Error("down"))
+
+            await store.completeSignIn("code", "state", {provider: "google", intent: "signIn", emails: false})
+
+            expect(store.state()).toMatchObject({kind: "ready", me: {linked: ["google"]}})
+            await vi.waitFor(() => expect(error).toHaveBeenCalled())
         })
     })
 

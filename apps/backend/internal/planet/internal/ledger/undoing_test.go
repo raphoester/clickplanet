@@ -301,6 +301,20 @@ func TestARevertGivesBackTheShieldsItsCallersBombStruck(t *testing.T) {
 	}, b.restorations("A"))
 }
 
+func TestARevertGivesBackEveryShieldItsCallersWaveStruck(t *testing.T) {
+	b := newBoard(t, owners{7: "il"})
+	for range 4 {
+		b.shield(7, "B")
+	}
+	b.record(ledger.Bombing{Scope: "A", Blast: clicks.Blast{
+		Struck: []uint32{7}, Left: []int{1}, StruckOwners: []string{"il"},
+		Wave: &clicks.Wave{Reach: 0.06, Depth: 4, Hits: []clicks.WaveHit{{Tile: 7, Struck: 3}}},
+	}})
+	b.shields[7] = 1
+
+	assert.Equal(t, []clicks.Restoration{{Tile: 7, From: "il", To: "il", Was: 1, Shields: 4}}, b.restorations("A"))
+}
+
 func TestARevertGivesBackNoShieldStruckOnThePaintOfAPlayerRevertedBefore(t *testing.T) {
 	b := newBoard(t, owners{7: "il"})
 	b.take(7, "B", "de")

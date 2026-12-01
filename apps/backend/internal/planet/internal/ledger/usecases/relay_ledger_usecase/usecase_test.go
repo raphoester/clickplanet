@@ -260,6 +260,30 @@ func TestTheShieldsAnEventStruckAreToldTogetherWithWhoseEachWas(t *testing.T) {
 	}
 }
 
+func TestAWaveIsToldWithTheGroundsItsWaterReachedMostFirstAndAStrikeForEachShieldItBroke(t *testing.T) {
+	storage := flushed(t, ledger.Bombing{Scope: "1.2.3.4", Account: ada, At: at, Blast: clicks.Blast{
+		CountryID: "fr", Cleared: []uint32{1, 2}, Owners: []string{"es", "es"},
+		Struck: []uint32{3}, Left: []int{0}, StruckOwners: []string{"ma"},
+		Wave: &clicks.Wave{Reach: 0.06, Depth: 4, Hits: []clicks.WaveHit{
+			{Tile: 3, Struck: 2}, {Tile: 1, After: time.Second}, {Tile: 2, After: time.Second}, {Tile: 4, After: 2 * time.Second},
+		}},
+	}})
+	events := &sender{}
+
+	_, err := relay_ledger_usecase.New(storage, &cursor{}, earth1(borders{1: "es", 2: "es", 3: "ma", 4: "pt"}, positions{}), events).
+		Execute(t.Context())
+	require.NoError(t, err)
+
+	require.Len(t, events.sent, 2)
+	assert.True(t, proto.Equal(&planetv1.ShieldsStruck{AccountId: ada, Country: "fr", StruckAt: timestamppb.New(at), Tiles: []*planetv1.StruckTile{
+		{TileId: 3, Owner: "ma"}, {TileId: 3, Owner: "ma", Index: 1},
+	}}, events.sent[0]), "%v", events.sent[0])
+	assert.True(t, proto.Equal(&planetv1.BombLanded{
+		Country: "fr", Cleared: 2, LandedAt: timestamppb.New(at), AccountId: ada,
+		Grounds: []*planetv1.GroundHit{{Ground: "es", Tiles: 2}, {Ground: "ma", Tiles: 1}, {Ground: "pt", Tiles: 1}},
+	}, events.sent[1]), "%v", events.sent[1])
+}
+
 func TestAFailedSendIsToldAgainNextTime(t *testing.T) {
 	storage := flushed(t, ledger.Taking{Tile: 1, Scope: "1.2.3.4", Account: ada, Country: "fr", At: at})
 	events := &sender{fails: 1}

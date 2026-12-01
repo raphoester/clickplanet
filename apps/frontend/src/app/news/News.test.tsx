@@ -32,7 +32,7 @@ describe("News", () => {
         news(PROGRESS)
         expect(screen.getByRole("progressbar")).toBeTruthy()
 
-        act(() => useNews.getState().tellBomb(DROP, undefined))
+        act(() => useNews.getState().tellBomb(DROP, undefined, []))
         expect(screen.queryByRole("progressbar")).toBeNull()
         expect(screen.getByRole("status").textContent).toContain("France")
 
