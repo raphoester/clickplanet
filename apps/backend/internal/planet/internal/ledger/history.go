@@ -124,7 +124,7 @@ func (h *History) Record(entry Entry) error {
 	event.Replay(func(taking Taking) {
 		h.owners[taking.Tile] = Owner{Country: taking.Country, At: entry.At}
 		h.changed.Add(taking.Tile)
-		if during {
+		if during && !taking.Moved {
 			h.hits[EraTile{Era: h.era, Tile: taking.Tile}]++
 		}
 	})

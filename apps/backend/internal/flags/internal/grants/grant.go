@@ -240,7 +240,7 @@ func (g Grant) toDecided(
 		return g, submission, flag, nil, err //nolint:wrapcheck // the submission names it.
 	}
 	g.granted, g.flag, g.added, g.grantedAt = true, flag.TakeSnapshot().ID, paid.Period.After(now).Sub(now), now
-	return g, submission, flag, flag.Facts(), nil
+	return g, submission, flag, append(flag.Facts(), flag.Handover(catalog.Flag{})...), nil
 }
 
 // ToFlag grants the time of a payment to a flag: its holder's open flag ends a period later; a closed one opens again
@@ -254,7 +254,7 @@ func (g Grant) ToFlag(flag catalog.Flag, paid Paid, now time.Time) (Grant, catal
 	if flag.TakeSnapshot().State == extended.TakeSnapshot().State {
 		return g, extended, nil, nil
 	}
-	return g, extended, extended.Facts(), nil
+	return g, extended, append(extended.Facts(), extended.Handover(flag)...), nil
 }
 
 // TakenBack is the grant once its payment was refunded or lost in a dispute. Once granted, the flag it went to is read

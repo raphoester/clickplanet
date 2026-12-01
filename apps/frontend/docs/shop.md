@@ -137,6 +137,8 @@ and the hash, and hands it to `PlayScreen` (`shopReturn`), which calls `returnFr
   none sent or approved and unpaid (`awaitsPayment`): the server marks a flag sent paid, or opens an approved one, from
   Stripe's webhook a moment after the buyer is back. An opening is then told as any other: "Bavaria is in the game!". Time added to a flag needs no read: the
   flags stream tells the flag's new end.
+- **A payment that opened the flag, or claimed it, offers to move the account's tiles to it**: the window comes on the
+  planet stream, wherever the buyer came back (see [The move offer](move-offer.md)).
 
 ## In fake mode
 

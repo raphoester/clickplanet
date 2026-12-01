@@ -280,6 +280,12 @@ claimed since** (`untold` skips an opened submission whose flag the account no l
 the list of flags is read** (`useFlags.read`): an opened flag would be told open, then closed. The page looks again when the submissions or
 the list of flags change, so a close the flags stream tells is told at once.
 
+## Once the flag opens
+
+**A payment that opens the flag offers its account, once, to move every tile it holds to it**: a window no one closes
+but by an answer, Move or Keep them, each asked once more, and no play of the account until then. See [The move
+offer](move-offer.md).
+
 ## In fake mode
 
 `FakeFlagSubmissions` (`backends/fakeFlagSubmissions.ts`) keeps the submissions in memory, uploads in eight steps so the

@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from "vitest"
 import {beatClock, drawsFrame, reportClaimFailure, reportClickFailure, spins, spinStep, ticksOn, watched} from "./globe.ts"
 import {MIN_ZOOM, RESTING_ZOOM} from "./zoom.ts"
-import {AllegianceLockedError, BannedError, BonusLostError, FrozenError, OutOfReachError, RateLimitedError, VPNBlockedError} from "../../backends/backend.ts"
+import {AllegianceLockedError, BannedError, BonusLostError, FrozenError, MoveOfferWaitsError, OutOfReachError, RateLimitedError, VPNBlockedError} from "../../backends/backend.ts"
 import {SessionUnavailableError} from "../../backends/session.ts"
 
 function handlers() {
@@ -85,6 +85,17 @@ describe("reportClickFailure", () => {
         logged.mockRestore()
     })
 
+    it("plays the refusal of a click while a move offer waits, and leaves the rest to the offer's window", () => {
+        const h = handlers()
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        expect(reportClickFailure(new MoveOfferWaitsError("bavaria"), h)).toBe(true)
+
+        expect(logged).not.toHaveBeenCalled()
+        Object.values(h).forEach((handler) => expect(handler).not.toHaveBeenCalled())
+        logged.mockRestore()
+    })
+
     it("logs anything else and raises no dialog", () => {
         const h = handlers()
         const logged = vi.spyOn(console, "error").mockImplementation(() => {})
@@ -108,6 +119,17 @@ describe("reportClaimFailure", () => {
 
         expect(h.onBanned).toHaveBeenCalledWith(until)
         expect(h.onSessionUnavailable).not.toHaveBeenCalled()
+    })
+
+    it("says nothing of a charge refused while a move offer waits", () => {
+        const h = {onSessionUnavailable: vi.fn(), onBanned: vi.fn()}
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        reportClaimFailure(new MoveOfferWaitsError("bavaria"), h)
+
+        expect(logged).not.toHaveBeenCalled()
+        expect(h.onBanned).not.toHaveBeenCalled()
+        logged.mockRestore()
     })
 
     it("says nothing of a bonus that was lost", () => {

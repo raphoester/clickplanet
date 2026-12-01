@@ -143,6 +143,9 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   Stop renewal, a removal's note, a claim and the holder's anthem; a guest sees the sign-in buttons; each decision and a close told once on the news line; a marketing mail's link
   (`?submission=<id>&m=<mail id>`, `?flags=mine`): its pay page after the sign-in buttons, its first click told to
   promo, `m` kept in the tab; the fake's `approveSubmission`, `rejectSubmission`, `openSubmission`.
+- [The move offer](docs/move-offer.md) — a payment that opens a flag offers, once, to move every tile the account holds
+  to it: the hard window (Move, Keep them, each asked again), `GetMoveOffer` at each stream open and `rules_changed`,
+  `move_offer_changed`, a play refused with the `MoveOffer` detail, the chat's `move` line, the fake's `offerMove`.
 - [The shop](docs/shop.md) — a player pays for a flag's time on Stripe's page: a new flag from its paywall, held until
   the approval, a flag held or one claimed from its pay page; the shop's door (the status bar's bag on a phone, the
   rail's Shop on the desktop, neither while the shop is off) opens "Your flags", the plans on one page only; the plans

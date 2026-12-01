@@ -116,7 +116,10 @@ wait for another flag; `lockFlags()` locks the flags as a battle's rule set does
 [The flag played for](flag.md)); `openFlag("Bavaria", days)` opens a sold flag with a picture, `addTime(code, days)`
 ends it later or brings it back, `endFlag(code)` ends its time (any player may claim it), `claimElsewhere(code)` has
 another player claim it, `renewingElsewhere(code)` keeps another player's renewal running on it, `removeFlag(code)`
-removes it, and `renameFlag(code, name)` renames it (see [The list of flags](flag-catalog.md#in-fake-mode)); once `signIn()` has signed in, a flag sent from the flag picker waits until
+removes it, and `renameFlag(code, name)` renames it (see [The list of flags](flag-catalog.md#in-fake-mode));
+`offerMove(country = "gb-wls", tiles)` offers to move the fake player's tiles to a flag, every play refused until it is
+answered, and `announceMove(name, country, tiles)` writes the World's chat line of a move (see [The move
+offer](move-offer.md#in-fake-mode)); once `signIn()` has signed in, a flag sent from the flag picker waits until
 `approveSubmission()`, `rejectSubmission("hateful", "note")` or, after an approval, `openSubmission(days)`, and
 `refuseSubmissions("waiting")` refuses the next sends (see [Flag submissions](flag-submissions.md#in-fake-mode)),
 and `fakeBackend.shareClicks()` as the

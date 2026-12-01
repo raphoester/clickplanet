@@ -431,3 +431,20 @@ func TestASwitchOfBoardIsToldAsBoardSwitchedAndAsNoTake(t *testing.T) {
 		Position: 0,
 	}, events.sent[0]), "%v", events.sent[0])
 }
+
+func TestAMoveIsToldAsTilesMovedAndNoTake(t *testing.T) {
+	storage := flushed(t,
+		ledger.Moving{Scope: "1.2.3.4", Account: ada, Country: "xb", At: at, Moved: []clicks.Recolored{
+			{Tile: 4, Previous: "fr", Shields: 1}, {Tile: 5, Previous: "de"},
+		}},
+	)
+	events := &sender{}
+
+	_, err := relay_ledger_usecase.New(storage, &cursor{}, earth1(borders{}, positions{}), events).Execute(t.Context())
+	require.NoError(t, err)
+
+	require.Len(t, events.sent, 1)
+	assert.True(t, proto.Equal(&planetv1.TilesMoved{
+		AccountId: ada, Country: "xb", Tiles: 2, MovedAt: timestamppb.New(at),
+	}, events.sent[0]), "%v", events.sent[0])
+}

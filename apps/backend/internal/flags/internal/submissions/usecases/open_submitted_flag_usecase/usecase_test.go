@@ -46,10 +46,13 @@ func TestAnApprovedSubmissionOpensItsFlagForEveryPlayerAtItsPin(t *testing.T) {
 	assert.Equal(t, flag, kept.TakeSnapshot())
 	assert.Equal(t, submissions.Opened, store.Kept()[0].State)
 	assert.Equal(t, catalog.FlagID("r-0000000001"), store.Kept()[0].Flag)
-	require.Len(t, outbox.Recorded(), 1)
+	require.Len(t, outbox.Recorded(), 2)
 	assert.True(t, proto.Equal(&flagsv1.FlagOpened{
 		Flag: "r-0000000001", Name: "Rennes", OpenedAt: timestamppb.New(now), Pin: &flagsv1.Pin{Latitude: 48.1173, Longitude: -1.6778},
 	}, outbox.Recorded()[0]), "%v", outbox.Recorded()[0])
+	assert.True(t, proto.Equal(&flagsv1.FlagHeld{
+		Flag: "r-0000000001", AccountId: catalog.AccountID{15: 1}.String(), HeldAt: timestamppb.New(now),
+	}, outbox.Recorded()[1]), "its founder holds it: %v", outbox.Recorded()[1])
 }
 
 func TestAWaitingSubmissionOpensNoFlag(t *testing.T) {

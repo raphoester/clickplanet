@@ -778,6 +778,72 @@ export class BoardSwitched extends Message<BoardSwitched> {
 }
 
 /**
+ * A player moved every tile it held to the flag it paid for (ClickService/MoveTiles): the account still holds them, with
+ * their shields. No take: no tile of it is in a TilesTaken.
+ *
+ * @generated from message planet.v1.TilesMoved
+ */
+export class TilesMoved extends Message<TilesMoved> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * The flag they wear now.
+   *
+   * @generated from field: string country = 2;
+   */
+  country = "";
+
+  /**
+   * @generated from field: uint32 tiles = 3;
+   */
+  tiles = 0;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp moved_at = 4;
+   */
+  movedAt?: Timestamp;
+
+  /**
+   * @generated from field: uint64 position = 5;
+   */
+  position = protoInt64.zero;
+
+  constructor(data?: PartialMessage<TilesMoved>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.TilesMoved";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "country", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "moved_at", kind: "message", T: Timestamp },
+    { no: 5, name: "position", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TilesMoved {
+    return new TilesMoved().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TilesMoved {
+    return new TilesMoved().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TilesMoved {
+    return new TilesMoved().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TilesMoved | PlainMessage<TilesMoved> | undefined, b: TilesMoved | PlainMessage<TilesMoved> | undefined): boolean {
+    return proto3.util.equals(TilesMoved, a, b);
+  }
+}
+
+/**
  * A shield a player placed, with the tile's shields after it.
  *
  * @generated from message planet.v1.ShieldPlaced

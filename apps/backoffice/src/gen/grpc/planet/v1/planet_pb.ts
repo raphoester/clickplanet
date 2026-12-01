@@ -110,6 +110,268 @@ proto3.util.setEnumType(BonusKind, "planet.v1.BonusKind", [
 ]);
 
 /**
+ * @generated from message planet.v1.GetMoveOfferRequest
+ */
+export class GetMoveOfferRequest extends Message<GetMoveOfferRequest> {
+  constructor(data?: PartialMessage<GetMoveOfferRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetMoveOfferRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMoveOfferRequest {
+    return new GetMoveOfferRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMoveOfferRequest {
+    return new GetMoveOfferRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMoveOfferRequest {
+    return new GetMoveOfferRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMoveOfferRequest | PlainMessage<GetMoveOfferRequest> | undefined, b: GetMoveOfferRequest | PlainMessage<GetMoveOfferRequest> | undefined): boolean {
+    return proto3.util.equals(GetMoveOfferRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetMoveOfferResponse
+ */
+export class GetMoveOfferResponse extends Message<GetMoveOfferResponse> {
+  /**
+   * @generated from field: planet.v1.MoveOffer offer = 1;
+   */
+  offer?: MoveOffer;
+
+  constructor(data?: PartialMessage<GetMoveOfferResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetMoveOfferResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "offer", kind: "message", T: MoveOffer },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMoveOfferResponse {
+    return new GetMoveOfferResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMoveOfferResponse {
+    return new GetMoveOfferResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMoveOfferResponse {
+    return new GetMoveOfferResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMoveOfferResponse | PlainMessage<GetMoveOfferResponse> | undefined, b: GetMoveOfferResponse | PlainMessage<GetMoveOfferResponse> | undefined): boolean {
+    return proto3.util.equals(GetMoveOfferResponse, a, b);
+  }
+}
+
+/**
+ * A flag the account just paid for, which it may move every tile it holds to, once. While it waits, no click, shield or
+ * charge of the account changes the map: the detail of that FailedPrecondition, with no tiles.
+ *
+ * @generated from message planet.v1.MoveOffer
+ */
+export class MoveOffer extends Message<MoveOffer> {
+  /**
+   * @generated from field: string country_id = 1;
+   */
+  countryId = "";
+
+  /**
+   * The tiles the account holds now.
+   *
+   * @generated from field: uint32 tiles = 2;
+   */
+  tiles = 0;
+
+  constructor(data?: PartialMessage<MoveOffer>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.MoveOffer";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveOffer {
+    return new MoveOffer().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveOffer {
+    return new MoveOffer().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveOffer {
+    return new MoveOffer().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveOffer | PlainMessage<MoveOffer> | undefined, b: MoveOffer | PlainMessage<MoveOffer> | undefined): boolean {
+    return proto3.util.equals(MoveOffer, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.MoveTilesRequest
+ */
+export class MoveTilesRequest extends Message<MoveTilesRequest> {
+  /**
+   * The flag of the offer answered: another is FailedPrecondition.
+   *
+   * @generated from field: string country_id = 1;
+   */
+  countryId = "";
+
+  constructor(data?: PartialMessage<MoveTilesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.MoveTilesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveTilesRequest {
+    return new MoveTilesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveTilesRequest {
+    return new MoveTilesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveTilesRequest {
+    return new MoveTilesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveTilesRequest | PlainMessage<MoveTilesRequest> | undefined, b: MoveTilesRequest | PlainMessage<MoveTilesRequest> | undefined): boolean {
+    return proto3.util.equals(MoveTilesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.MoveTilesResponse
+ */
+export class MoveTilesResponse extends Message<MoveTilesResponse> {
+  /**
+   * @generated from field: uint32 tiles = 1;
+   */
+  tiles = 0;
+
+  constructor(data?: PartialMessage<MoveTilesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.MoveTilesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveTilesResponse {
+    return new MoveTilesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveTilesResponse {
+    return new MoveTilesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveTilesResponse {
+    return new MoveTilesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveTilesResponse | PlainMessage<MoveTilesResponse> | undefined, b: MoveTilesResponse | PlainMessage<MoveTilesResponse> | undefined): boolean {
+    return proto3.util.equals(MoveTilesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.KeepTilesRequest
+ */
+export class KeepTilesRequest extends Message<KeepTilesRequest> {
+  /**
+   * The flag of the offer answered: another is FailedPrecondition.
+   *
+   * @generated from field: string country_id = 1;
+   */
+  countryId = "";
+
+  constructor(data?: PartialMessage<KeepTilesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.KeepTilesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): KeepTilesRequest {
+    return new KeepTilesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): KeepTilesRequest {
+    return new KeepTilesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): KeepTilesRequest {
+    return new KeepTilesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: KeepTilesRequest | PlainMessage<KeepTilesRequest> | undefined, b: KeepTilesRequest | PlainMessage<KeepTilesRequest> | undefined): boolean {
+    return proto3.util.equals(KeepTilesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.KeepTilesResponse
+ */
+export class KeepTilesResponse extends Message<KeepTilesResponse> {
+  constructor(data?: PartialMessage<KeepTilesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.KeepTilesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): KeepTilesResponse {
+    return new KeepTilesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): KeepTilesResponse {
+    return new KeepTilesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): KeepTilesResponse {
+    return new KeepTilesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: KeepTilesResponse | PlainMessage<KeepTilesResponse> | undefined, b: KeepTilesResponse | PlainMessage<KeepTilesResponse> | undefined): boolean {
+    return proto3.util.equals(KeepTilesResponse, a, b);
+  }
+}
+
+/**
  * @generated from message planet.v1.GetAllegianceRequest
  */
 export class GetAllegianceRequest extends Message<GetAllegianceRequest> {
@@ -1679,6 +1941,14 @@ export class PlanetEvent extends Message<PlanetEvent> {
      */
     value: TrapSprung;
     case: "trapSprung";
+  } | {
+    /**
+     * Only on the streams of the account offered: its offer, or none once it is answered.
+     *
+     * @generated from field: planet.v1.MoveOfferChanged move_offer_changed = 22;
+     */
+    value: MoveOfferChanged;
+    case: "moveOfferChanged";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<PlanetEvent>) {
@@ -1706,6 +1976,7 @@ export class PlanetEvent extends Message<PlanetEvent> {
     { no: 19, name: "cut_off", kind: "message", T: CutOff, oneof: "event" },
     { no: 20, name: "trap_laid", kind: "message", T: TrapLaid, oneof: "event" },
     { no: 21, name: "trap_sprung", kind: "message", T: TrapSprung, oneof: "event" },
+    { no: 22, name: "move_offer_changed", kind: "message", T: MoveOfferChanged, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlanetEvent {
@@ -1722,6 +1993,45 @@ export class PlanetEvent extends Message<PlanetEvent> {
 
   static equals(a: PlanetEvent | PlainMessage<PlanetEvent> | undefined, b: PlanetEvent | PlainMessage<PlanetEvent> | undefined): boolean {
     return proto3.util.equals(PlanetEvent, a, b);
+  }
+}
+
+/**
+ * The account's offer, or unset for none: it was answered, on this page or another.
+ *
+ * @generated from message planet.v1.MoveOfferChanged
+ */
+export class MoveOfferChanged extends Message<MoveOfferChanged> {
+  /**
+   * @generated from field: planet.v1.MoveOffer offer = 1;
+   */
+  offer?: MoveOffer;
+
+  constructor(data?: PartialMessage<MoveOfferChanged>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.MoveOfferChanged";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "offer", kind: "message", T: MoveOffer },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveOfferChanged {
+    return new MoveOfferChanged().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveOfferChanged {
+    return new MoveOfferChanged().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveOfferChanged {
+    return new MoveOfferChanged().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveOfferChanged | PlainMessage<MoveOfferChanged> | undefined, b: MoveOfferChanged | PlainMessage<MoveOfferChanged> | undefined): boolean {
+    return proto3.util.equals(MoveOfferChanged, a, b);
   }
 }
 

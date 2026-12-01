@@ -49,6 +49,12 @@ type RallyCalled struct {
 	Left  time.Duration
 }
 
+// MoveOffer is the offer an account waits on, told to its own streams: no flag once it is answered.
+type MoveOffer struct {
+	Flag  string
+	Tiles int
+}
+
 // Event is one notice: a spread, what a grant added to an account's hand and all it holds after, a mine or a trap laid,
 // a trap sprung, or a rally called.
 type Event struct {
@@ -58,6 +64,7 @@ type Event struct {
 	TrapLaid   *TrapLaid
 	TrapSprung *TrapSprung
 	Rally      *RallyCalled
+	MoveOffer  *MoveOffer
 }
 
 const buffer = 32
@@ -131,6 +138,15 @@ func (b *Board) PublishGranted(holder charges.Holder, gain charges.Gain) {
 		return
 	}
 	b.send(func(each stream) bool { return each.holder == holder }, Event{Granted: &gain})
+}
+
+// An offer reaches only the streams of the account offered, on every page it has open: an answer on one closes it on
+// every other.
+func (b *Board) PublishMoveOffer(holder charges.Holder, offer MoveOffer) {
+	if holder == charges.NoHolder {
+		return
+	}
+	b.send(func(each stream) bool { return each.holder == holder }, Event{MoveOffer: &offer})
 }
 
 // A rally reaches every stream: every flag sees the ring.
