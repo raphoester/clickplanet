@@ -216,6 +216,13 @@ chat:
       apiKey: env://ANTHROPIC_API_KEY
     callsPerHour: 6
 
+# The game's lines in the chat: it hears the bombs, the podiums, the flags' missions and the rest, and asks the chat
+# to show each. See apps/backend/docs/announcements.md.
+announcements:
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
+
 player:
   database:
     host: postgres

@@ -61,8 +61,9 @@ The table holds **personal data** — IPs next to user-authored text — so the 
 
 ## Announcements
 
-**The chat also says things on its own**: a line between the messages with no sender, which the client draws
-without a bubble. Ten kinds today: `bomb`, every bomb that went off, on land or in the sea, `tsunami`, every wave a bomb at
+**The chat also shows lines with no sender** between the messages, which the client draws without a bubble: its own,
+a mute, and the game's, which the [announcements module](announcements.md) builds from the game's facts and asks it to
+show. Ten kinds today: `bomb`, every bomb that went off, on land or in the sea, `tsunami`, every wave a bomb at
 sea raised, told after its bomb's line (`{country, grounds}`, since 2026-12-01; before, the bomb's line held the
 `grounds`), `mute`, every
 mute an operator gave (see [Mutes](#mutes)), `round`, every day and battle of a season scoring scored, `fortify`, every
@@ -87,22 +88,30 @@ two counts; see [Boards and eras](boards-and-eras.md#the-worlds-switch-of-board-
   optional in the other. So `announcements.Announcement` is `{ID, Kind, At, Room, Payload}`, in `chat.announcements`
   (`id uuid` primary key, `kind` of the type `announcement_kind`, `room`, `payload jsonb`, `announced_at`), with its own store, its own contract suite and
   its own case on the wire (`chat.v1.Announcement`: `kind` and `payload` as a JSON string).
+- **The game's lines come by a call, in the chat's words** (since 2026-12-01; until then the chat heard the facts
+  itself). `chat.v1.InternalService/PostAnnouncement{announcement_id, kind, payload, announced_at, flag_room}`
+  (`post_announcement_handler`) checks that the id is a UUID, the kind one of `chat.v1.AnnouncementKind`'s, the payload
+  a JSON object (`announcements.PayloadOf`) and the time set, refuses anything else with `InvalidArgument`, and hands the
+  line to `announce_usecase`. **The chat knows no game**: it never reads a payload, and the subscribers, the use cases,
+  the payloads and the ids of the kinds below are the announcements module's (`lines`). The mute line alone is the
+  chat's.
 - **The id is the fact's**, `announcements.AnnouncementID` (`type AnnouncementID uuid.UUID`): a SHA-1 UUID of what
   the line tells (`https://clickplanet.lol/ledger/<position>/bomb`, `…/fortify`, `mutes/<mute id>`,
-  `seasons/<n>/rounds/<n>`, `seasons/<n>/champion`, `flag-missions/<mission id>`), built by each value's `Announcement(at)`. So a fact told twice
+  `seasons/<n>/rounds/<n>`, `seasons/<n>/champion`, `flag-missions/<mission id>`), built by each line's `Line(at)` in the announcements module, and by `Muted.Announcement(at)` here. So a fact told twice
   is one row: `announce_usecase` keeps it with `Storage.AppendOnce` (`ON CONFLICT DO NOTHING`, saying whether it did)
   and publishes it only the first time. That is what makes an event the bus delivers again harmless here. A message's
   id is `text` with a `seq` beside it because it is not trusted to be unique; nothing here has that history. A read
   orders by `announced_at`, then `id`.
 - **The payload is the template's values, not the sentence.** The client writes the line, so a new wording, or
-  a translation, needs no migration. Each kind owns its payload's shape: `announcements.Bomb` is
+  a translation, needs no migration. Each kind owns its payload's shape: `lines.Bomb` is
   `{name, country, ground, landmass, tile, cleared, fish}`, `ground` and `tile` absent in the sea, `fish` a sea bomb's
   from 2026-12-01 alone (see [The fish](bomb.md#the-fish-a-bomb-at-sea-fries)): the page's sea line names `name` and
   the fish, and a line with no `fish` keeps its words from before, a line kept from before with its wave's `grounds`
-  too. `announcements.Tsunami` is `{country, grounds}`. **A client shows nothing for a kind
+  too. `lines.Tsunami` is `{country, grounds}`. **A client shows nothing for a kind
   it does not know**, the way it skips an unknown `oneof` case, so a new kind ships server first. On the server
-  it is a value added to `announcement_kind` in a migration, a constant in `announcements.Kinds` and a name in
-  `history_query`'s `kinds`; the parity test writes every one of `announcements.Kinds` through the store and reads
+  it is a value added to `announcement_kind` in a migration, a constant in `announcements.Kinds`, a name in
+  `history_query`'s `kinds`, a value of `chat.v1.AnnouncementKind` with its case in `post_announcement_handler`, and
+  the announcements module's `lines.Kind`; the parity test writes every one of `announcements.Kinds` through the store and reads
   it back.
 - **How a bomb gets here**: the ledger relay tells `planet.v1.BombLanded` once the ledger flushed the bomb, with its
   position and the ground and the landmass read off `clicks.Borders`. The landmass is what the line names: Tasmania's
@@ -111,18 +120,17 @@ two counts; see [Boards and eras](boards-and-eras.md#the-worlds-switch-of-board-
   tries again while player cannot answer), makes it a `Bomb`, and `announce_usecase` keeps it, then publishes it on
   `inprocess_feed`. The announcement's time is the event's
   `landed_at`, to the second the ledger keeps. A bomb Redis did not take is a line missed, never a bomb. **A bomb that
-  raised a wave is two lines** (`Bomb.Announcements`): the blast's, with the fish, then the wave's (`Tsunami`, under
+  raised a wave is two lines** (`Bomb.Lines`): the blast's, with the fish, then the wave's (`Tsunami`, under
   `ledger/<position>/tsunami`), whose time is the blast's and a millisecond: both fall in one second, and the read's order
   by `announced_at` keeps the blast first, on the page too. Each kept once, so a bus that tells the bomb again adds
   neither.
 - **How a round gets here**: the gamemaster calls scoring to close a round; scoring answers it scored, and the
   gamemaster tells, in the game's words, `gamemaster.v1.DayEnded` or `BattleEnded`, with the round's id and no numbers.
   `day_ended_subscriber` (group `chat-announcements-days`) and `battle_ended_subscriber`
-  (`chat-announcements-battles`) name the round, `announcements.DayOf(season, day)` or
-  `announcements.BattleOf(season, number, ends_season, times)`, and `announce_round_usecase` reads its results by
+  (`chat-announcements-battles`) name the round, `lines.DayOf(season, day)` or
+  `lines.BattleOf(season, number, ends_season, times)`, and `announce_round_usecase` reads its results by
   id from `scoring.v1.InternalService/GetRound` on the internal listener (`rpc_scoring_results`, one second), places
-  them (`Round.Placed`: the places ranked 3rd or better that scored, ties included) and hands the line to
-  `announce_usecase`. Payload `{number, podium}`; **a battle** adds `own: true`, its `times`, and `finale: true` when
+  them (`Round.Placed`: the places ranked 3rd or better that scored, ties included) and posts the line. Payload `{number, podium}`; **a battle** adds `own: true`, its `times`, and `finale: true` when
   it ran to the season's end, and is told under an id of its own (`seasons/<season>/own-rounds/<number>`), since its
   number counts the season's battles and not the days. The announcement's time is the event's `ended_at`. A round
   scoring cannot answer for is refused and logged, so the bus delivers it again.
@@ -130,21 +138,21 @@ two counts; see [Boards and eras](boards-and-eras.md#the-worlds-switch-of-board-
   closed, and the gamemaster tells `gamemaster.v1.SeasonEnded` with the book's id. `season_ended_subscriber`
   (`chat-announcements-champions`) and `announce_champion_usecase` read the book's table from
   `InternalService/GetTable` (refused while the book is not closed) and keep the countries ranked 1st
-  (`announcements.ChampionOf`; level on everything, they win together) as a `{season, countries}` payload at the
+  (`lines.ChampionOf`; level on everything, they win together) as a `{season, countries}` payload at the
   season's end. A season nobody scored in announces nothing. Its id is the season's, so a second `SeasonEnded`
   shows nothing new.
 - **How a flag mission gets here**: missions finishes a flag's mission and tells `missions.v1.FlagMissionDone`, from its
   outbox, in the transaction that gives the flag its points: the flag, the mission as its players see it
   (`missions.v1.FlagMission`) and the time of the take or the shield broken that finished it.
-  `flag_mission_done_subscriber` (`chat-announcements-flag-missions`) makes it an `announcements.FlagMission`, under the
+  `flag_mission_done_subscriber` (`chat-announcements-flag-missions`) makes it a `lines.FlagMission`, under the
   mission's id (`flag-missions/<mission id>`), and `announce_usecase` keeps it. Payload `{country, points, mission,
   ground | rival, goal}`: `mission` is `take_in`, with the `ground` to take tiles in, or `break_shields`, with the
   `rival` whose shields to break. **A kind the chat does not know is still told**, as `{country, points}` alone, so a new
   kind of flag mission in missions never silences the line. It is the only kind told in a flag's room: see
   [Rooms](#rooms).
 - **How a knock-out gets here**: the ledger relay tells `planet.v1.FlagKnockedOut` once the ledger flushed the
-  knock-out, with its position. `flag_knocked_out_subscriber` (`chat-announcements-knock-outs`) makes it an
-  `announcements.KnockOut`, under `ledger/<position>/knock-out`, and `announce_usecase` keeps it, in the world.
+  knock-out, with its position. `flag_knocked_out_subscriber` (`chat-announcements-knock-outs`) makes it a
+  `lines.KnockOut`, under `ledger/<position>/knock-out`, and `announce_usecase` keeps it, in the world.
   **Every knock-out is told**, an empty capital's too (the owner, 2026-11-10).
 - **`GetHistory` returns them beside the messages**, in `announcements`, the newest `historySize` within
   `retention`, bounded apart from the messages so a burst of bombs never pushes one out. The client puts the two

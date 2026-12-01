@@ -79,9 +79,9 @@ changes. It is no take:
 | `GetTileHolder` | the holder, under its new flag, since the move |
 | `GetAccountTakes`, `GetPlayDays`, `GetLedgerTotals` | left out |
 
-The relay tells it as **`planet.v1.TilesMoved{account_id, country, tiles, moved_at, position}`**, and the chat
-announces it in the world: "Raph moved 1,240 tiles to Bavaria" (`announce_move_usecase`, kind `move`; see
-[Chat](chat.md)). The day's ranking reads the map, so it counts the move as it is (accepted).
+The relay tells it as **`planet.v1.TilesMoved{account_id, country, tiles, moved_at, position}`**, and the
+[announcements module](announcements.md) has the chat announce it in the world: "Raph moved 1,240 tiles to Bavaria"
+(`announce_move_usecase`, kind `move`; see [Chat](chat.md)). The day's ranking reads the map, so it counts the move as it is (accepted).
 
 ## After
 
