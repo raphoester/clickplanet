@@ -223,6 +223,8 @@
   "title.rightAnswersTo": "{count, plural, other {# câu đúng}} để đạt {next}",
   "title.missions": "{count, plural, other {# nhiệm vụ}}",
   "title.missionsTo": "{count, plural, other {# nhiệm vụ}} để đạt {next}",
+  "title.fish": "{amount} con cá",
+  "title.fishTo": "{amount} con cá để đạt {next}",
   "title.countTo": "{count} để đạt {next}",
   "level.level": "Cấp {level}",
   "level.short": "Lv {level}",

@@ -79,6 +79,8 @@
   "title.boxesTo": "{next} is the name of the next title, e.g. \"40 tiles to Raider\".",
   "title.rightAnswersTo": "{next} is the name of the next title, e.g. \"40 tiles to Raider\".",
   "title.missionsTo": "{next} is the name of the next title, e.g. \"40 tiles to Raider\".",
+  "title.fish": "Fish fried by the player's bombs at sea, under a title. {amount} is the number already in words, e.g. \"100 billion\": no plural on it.",
+  "title.fishTo": "{amount} is the number already in words, e.g. \"986 million\": no plural on it. {next} is the name of the next title, e.g. \"986 million fish to Fisherman\".",
   "settings.countryFlags": "Settings: the label of three options that set how the country flags are drawn on the map when it is zoomed out.",
   "settings.mapViewBig": "An option of \"Country flags\": zoomed out, one big flag of the leading country covers each whole landmass.",
   "settings.mapViewSplit": "An option of \"Country flags\": zoomed out, each tile shows the small flag of the country that holds it.",

@@ -223,6 +223,8 @@
   "title.rightAnswersTo": "还需 {count, plural, other {# 道题答对}} 达到 {next}",
   "title.missions": "{count, plural, other {# 个任务}}",
   "title.missionsTo": "还需 {count, plural, other {# 个任务}} 达到 {next}",
+  "title.fish": "{amount}条鱼",
+  "title.fishTo": "还需 {amount}条鱼 达到 {next}",
   "title.countTo": "还需 {count} 达到 {next}",
   "level.level": "等级 {level}",
   "level.short": "Lv {level}",

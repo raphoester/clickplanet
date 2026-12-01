@@ -37,6 +37,12 @@ const COMPASS = "M30 50 A20 20 0 1 0 70 50 A20 20 0 1 0 30 50"
 const GLOBE = "M31 50 A19 19 0 1 0 69 50 A19 19 0 1 0 31 50 Z"
 const MAP = "M29 37 L42 32 L58 38 L71 33 V63 L58 68 L42 62 L29 67 Z"
 const SCOPE = "M31 50 A19 19 0 1 0 69 50 A19 19 0 1 0 31 50"
+const FISH = "M26 50 C32 38 50 35 62 45 L76 36 V64 L62 55 C50 65 32 62 26 50 Z"
+const FISH_SKULL = "M24 50 C27 41 33 38 40 39 V61 C33 62 27 59 24 50 Z"
+const FISH_TAIL = "M62 50 L76 39 V61 Z"
+const RICE = "M30 54 H70 Q74 54 74 58 V64 Q74 68 70 68 H30 Q26 68 26 64 V58 Q26 54 30 54 Z"
+const SLICE = "M24 52 C24 40 36 34 50 34 C64 34 76 40 76 52 C76 56 72 57 66 56 H34 C28 57 24 56 24 52 Z"
+const NORI = "M45 33 H55 V69 H45 Z"
 const PUMPKIN = "M50 41 C40 37 28 44 28 56 C28 68 39 73 50 71 C61 73 72 68 72 56 C72 44 60 37 50 41 Z"
 const PUMPKIN_FACE = "M38 55 L45 55 L41.5 48 Z M55 55 L62 55 L58.5 48 Z M37 60 L43 64.5 L47 61.5 L50 66 L53 61.5 L57 64.5 L63 60 Q50 72 37 60 Z"
 // Above the disc, in the room only a season medal's smaller disc leaves.
@@ -367,6 +373,33 @@ function icon(title: PlayerTitle, accent: string, cream: string): ReactNode {
                 <circle cx="50" cy="50" r="29" style={{stroke: cream}} strokeWidth="3" strokeDasharray="5 6" fill="none"/>
                 <Target accent={accent} cream={cream} r={21}/>
                 <Shape d={STAR} color={accent} width={2.5} transform="translate(0 8)"/>
+            </>
+        case "fisherman":
+            return <>
+                <Shape d={FISH} color={accent}/>
+                <circle cx="35" cy="47" r="3" style={{fill: INK}}/>
+                <Line d="M31 28 V40 C31 46 23 46 23 41" color={cream} width={3}/>
+            </>
+        case "fish_killer":
+            return <>
+                <Shape d={FISH} color={accent}/>
+                <Line d="M32 44 L38 50 M38 44 L32 50" color={cream} width={2.5}/>
+            </>
+        case "fish_terminator":
+            return <>
+                <Line d="M40 50 H64" color={cream} width={3.5}/>
+                <Line d="M46 41 V59 M52 42 V58 M58 44 V56" color={cream} width={3}/>
+                <Shape d={FISH_SKULL} color={accent}/>
+                <circle cx="32" cy="48" r="3.2" style={{fill: INK}}/>
+                <Shape d={FISH_TAIL} color={accent}/>
+            </>
+        case "sushi_boss":
+            return <>
+                <Shape d={RICE} color={cream}/>
+                <Shape d={SLICE} color={accent}/>
+                <path d="M33 41 Q37 47 36 54 M64 39 Q67 46 66 54" style={{stroke: cream}} strokeWidth="2.5"
+                      strokeLinecap="round" fill="none"/>
+                <Shape d={NORI} color={INK}/>
             </>
         default:
             return <Letters text={title.name.slice(0, 1)} color={accent}/>

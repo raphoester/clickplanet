@@ -223,6 +223,8 @@
   "title.rightAnswersTo": "{next} için {count, plural, one {# doğru cevap} other {# doğru cevap}}",
   "title.missions": "{count, plural, one {# görev} other {# görev}}",
   "title.missionsTo": "{next} için {count, plural, one {# görev} other {# görev}}",
+  "title.fish": "{amount} balık",
+  "title.fishTo": "{next} için {amount} balık",
   "title.countTo": "{next} için {count}",
   "level.level": "Seviye {level}",
   "level.short": "Sv. {level}",

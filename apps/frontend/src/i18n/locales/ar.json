@@ -223,6 +223,8 @@
   "title.rightAnswersTo": "{count, plural, zero {# إجابة صحيحة} one {إجابة صحيحة واحدة} two {إجابتان صحيحتان} few {# إجابات صحيحة} many {# إجابة صحيحة} other {# إجابة صحيحة}} إلى {next}",
   "title.missions": "{count, plural, zero {# مهمة} one {مهمة واحدة} two {مهمتان} few {# مهام} many {# مهمة} other {# مهمة}}",
   "title.missionsTo": "{count, plural, zero {# مهمة} one {مهمة واحدة} two {مهمتان} few {# مهام} many {# مهمة} other {# مهمة}} إلى {next}",
+  "title.fish": "{amount} سمكة",
+  "title.fishTo": "{amount} سمكة حتى {next}",
   "title.countTo": "{count} إلى {next}",
   "level.level": "المستوى {level}",
   "level.short": "م {level}",

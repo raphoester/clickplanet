@@ -29,18 +29,30 @@ type FakeRank = {id: string, name: string, threshold: number}
 
 const amount = new Intl.NumberFormat("en")
 
-const TRACKS: {id: string, name: string, measure: "tiles" | "streak", feat: (n: string) => string, ranks: FakeRank[]}[] = [
-    {id: "conquest", name: "Conquest", measure: "tiles", feat: (n) => `Took ${n} tiles`, ranks: [
+const inWords = new Intl.NumberFormat("en", {notation: "compact", compactDisplay: "long"})
+
+type Measure = "tiles" | "streak" | "fish"
+
+type Reached = Record<Measure, number>
+
+const TRACKS: {id: string, name: string, measure: Measure, feat: (n: number) => string, ranks: FakeRank[]}[] = [
+    {id: "conquest", name: "Conquest", measure: "tiles", feat: (n) => `Took ${amount.format(n)} tiles`, ranks: [
         {id: "settler", name: "Settler", threshold: 100},
         {id: "raider", name: "Raider", threshold: 1_000},
         {id: "warlord", name: "Warlord", threshold: 10_000},
         {id: "conqueror", name: "Conqueror", threshold: 100_000},
         {id: "warmaster", name: "Warmaster", threshold: 1_000_000},
     ]},
-    {id: "devotion", name: "Devotion", measure: "streak", feat: (n) => `Played ${n} days in a row`, ranks: [
+    {id: "devotion", name: "Devotion", measure: "streak", feat: (n) => `Played ${amount.format(n)} days in a row`, ranks: [
         {id: "loyal", name: "Loyal", threshold: 7},
         {id: "devoted", name: "Devoted", threshold: 30},
         {id: "unbroken", name: "Unbroken", threshold: 100},
+    ]},
+    {id: "fish", name: "Fish", measure: "fish", feat: (n) => `Fried ${inWords.format(n)} fish`, ranks: [
+        {id: "fisherman", name: "Fisherman", threshold: 1_000_000_000},
+        {id: "fish_killer", name: "Fish Killer", threshold: 100_000_000_000},
+        {id: "fish_terminator", name: "Fish Terminator", threshold: 1_000_000_000_000},
+        {id: "sushi_boss", name: "Sushi Boss", threshold: 10_000_000_000_000},
     ]},
 ]
 
@@ -53,28 +65,27 @@ function rankedTitle(trackIndex: number, rankIndex: number): PlayerTitle {
         id: rank.id,
         name: rank.name,
         rank: {trackId: track.id, trackName: track.name, number: rankIndex + 1, count: track.ranks.length},
-        feat: track.feat(amount.format(rank.threshold)),
+        feat: track.feat(rank.threshold),
     }
 }
 
-function shownTitles(tilesTaken: number, streakBest: number, createdAt: number): PlayerTitle[] {
+function shownTitles(reached: Reached, createdAt: number): PlayerTitle[] {
     const shown = createdAt < Date.UTC(2026, 10, 1) ? [OG_TITLE] : []
     TRACKS.forEach((track, trackIndex) => {
-        const reached = track.measure === "tiles" ? tilesTaken : streakBest
-        const highest = track.ranks.filter((rank) => reached >= rank.threshold).length - 1
+        const highest = track.ranks.filter((rank) => reached[track.measure] >= rank.threshold).length - 1
         if (highest >= 0) shown.push(rankedTitle(trackIndex, highest))
     })
     return shown
 }
 
-// The tracks as the dashboard of a player that reached tilesTaken and streakBest, every rank earned up to there.
-function dashboardOf(tilesTaken: number, streakBest: number, titles: PlayerTitle[]): TitleDashboard {
+// The tracks as the dashboard of a player that reached so far on each measure, every rank earned up to there.
+function dashboardOf(reached: Reached, titles: PlayerTitle[]): TitleDashboard {
     const tracks = TRACKS.map((track, trackIndex) => {
-        const reached = track.measure === "tiles" ? tilesTaken : streakBest
+        const progress = reached[track.measure]
         return {
-            id: track.id, name: track.name, progress: reached,
+            id: track.id, name: track.name, progress,
             steps: track.ranks.map((rank, rankIndex) => ({
-                title: rankedTitle(trackIndex, rankIndex), threshold: rank.threshold, earned: reached >= rank.threshold,
+                title: rankedTitle(trackIndex, rankIndex), threshold: rank.threshold, earned: progress >= rank.threshold,
             })),
         }
     })
@@ -257,7 +268,7 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
 
     public ownDashboard(): TitleDashboard {
         const career = this.career(YOU)
-        return {...dashboardOf(career.tilesTaken, career.streakBest, career.titles), worn: this.ownWorn()}
+        return {...dashboardOf(career.reached, career.titles), worn: this.ownWorn()}
     }
 
     // WearTitle, for the signed-in player: it answers the title worn now.
@@ -282,9 +293,10 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         const streakBest = player.streak + seed % 40
         const createdAt = this.now() - (1 + seed % 200) * 86_400_000
         const lastPlayedDay = new Date(this.now() - (player.streak > 0 ? 0 : 1 + seed % 30) * 86_400_000).toISOString().slice(0, 10)
-        const titles = shownTitles(tilesTaken, streakBest, createdAt)
+        const reached = {tiles: tilesTaken, streak: streakBest, fish: (seed % 300) * 1_000_000_000}
+        const titles = shownTitles(reached, createdAt)
         return {
-            tilesTaken, streakBest, createdAt, lastPlayedDay, titles, wornTitle: titles.find((title) => title.rank) ?? titles[0],
+            tilesTaken, streakBest, reached, createdAt, lastPlayedDay, titles, wornTitle: titles.find((title) => title.rank) ?? titles[0],
             xp: fakeXpOf(seed),
             pastNames: fakePastNames(seed, this.now()),
             playsFor: countryTilesOf([player.countryCode, ...rivals(player.countryCode, seed, seed % 4)], tilesTaken, 6),

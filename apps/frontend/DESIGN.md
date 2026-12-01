@@ -134,7 +134,7 @@ Every title is a medal, and the medals obey the same rules as everything else:
   under the whole medal.
 - **The track names the center and the ribbon**: Conquest navy and red, Chatter
   teal, Devotion brown and orange, Defense slate and steel, Bombs char and yellow,
-  Loot plum and pink, Quiz green and blue, Missions olive and lime, OG violet. A
+  Loot plum and pink, Quiz green and blue, Missions olive and lime, Fish deep sea and salmon, OG violet. A
   standalone title may have a look of its own: Halloween is a night-green center and
   a stem-green ribbon.
 - **A season's title is the one medal with a frame**: a laurel wreath in its metal

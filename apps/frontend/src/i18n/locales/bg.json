@@ -223,6 +223,8 @@
   "title.rightAnswersTo": "{count, plural, one {# верен отговор} other {# верни отговора}} до {next}",
   "title.missions": "{count, plural, one {# мисия} other {# мисии}}",
   "title.missionsTo": "{count, plural, one {# мисия} other {# мисии}} до {next}",
+  "title.fish": "{amount} риби",
+  "title.fishTo": "{amount} риби до {next}",
   "title.countTo": "{count} до {next}",
   "level.level": "Ниво {level}",
   "level.short": "Н {level}",

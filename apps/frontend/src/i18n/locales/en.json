@@ -223,6 +223,8 @@
   "title.rightAnswersTo": "{count, plural, one {# right answer} other {# right answers}} to {next}",
   "title.missions": "{count, plural, one {# mission} other {# missions}}",
   "title.missionsTo": "{count, plural, one {# mission} other {# missions}} to {next}",
+  "title.fish": "{amount} fish",
+  "title.fishTo": "{amount} fish to {next}",
   "title.countTo": "{count} to {next}",
   "level.level": "Level {level}",
   "level.short": "Lv {level}",

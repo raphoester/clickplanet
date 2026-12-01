@@ -223,6 +223,8 @@
   "title.rightAnswersTo": "{next} तक {count, plural, one {# सही जवाब} other {# सही जवाब}}",
   "title.missions": "{count, plural, one {# मिशन} other {# मिशन}}",
   "title.missionsTo": "{next} तक {count, plural, one {# मिशन} other {# मिशन}}",
+  "title.fish": "{amount} मछलियाँ",
+  "title.fishTo": "{next} तक {amount} मछलियाँ",
   "title.countTo": "{next} तक {count}",
   "level.level": "लेवल {level}",
   "level.short": "Lv {level}",

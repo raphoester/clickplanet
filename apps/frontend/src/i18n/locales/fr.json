@@ -223,6 +223,8 @@
   "title.rightAnswersTo": "{count, plural, one {Encore # bonne réponse} many {Encore # de bonnes réponses} other {Encore # bonnes réponses}} pour {next}",
   "title.missions": "{count, plural, one {# mission} many {# de missions} other {# missions}}",
   "title.missionsTo": "{count, plural, one {Encore # mission} many {Encore # de missions} other {Encore # missions}} pour {next}",
+  "title.fish": "{amount} de poissons",
+  "title.fishTo": "Encore {amount} de poissons pour {next}",
   "title.countTo": "Encore {count} pour {next}",
   "level.level": "Niveau {level}",
   "level.short": "Niv. {level}",

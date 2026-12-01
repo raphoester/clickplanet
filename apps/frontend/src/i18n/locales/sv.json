@@ -223,6 +223,8 @@
   "title.rightAnswersTo": "{count, plural, one {# rätt svar} other {# rätt svar}} till {next}",
   "title.missions": "{count, plural, one {# uppdrag} other {# uppdrag}}",
   "title.missionsTo": "{count, plural, one {# uppdrag} other {# uppdrag}} till {next}",
+  "title.fish": "{amount} fisk",
+  "title.fishTo": "{amount} fisk till {next}",
   "title.countTo": "{count} till {next}",
   "level.level": "Nivå {level}",
   "level.short": "Nv {level}",
