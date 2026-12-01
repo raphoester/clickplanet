@@ -183,6 +183,8 @@ Connect code is:
 - `failed_precondition` with a `FrozenRefusal` detail → `FrozenError`. The rules in
   force freeze the map (see [A frozen map](#a-frozen-map)); the click meter shakes,
   as for the throttle.
+- `failed_precondition` with a `MoveOffer` detail → `MoveOfferWaitsError`, on every play that changes the map: a move
+  offer waits for the account's answer, and the page reads it (see [The move offer](move-offer.md)).
 - `failed_precondition` with a `ReachRefusal` detail → `OutOfReachError`. While
   the reach plays, the tile is next to none of the flag's land and across no bridge from it
   (see [The reach](reach.md)); the meter shakes and says to take a tile next to it.

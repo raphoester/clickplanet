@@ -295,6 +295,12 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         world.flagRoom(flag).announce(announcement)
     }
 
+    // As the server: in the World alone.
+    public announceMove(moved: {name: string, country: string, tiles: number}) {
+        const world = this.world ?? this
+        world.announce({kind: "move", id: UUIDv4(), announcedAt: Date.now(), ...moved})
+    }
+
     private announce(announcement: ChatAnnouncement) {
         this.announcements.push(announcement)
         this.listeners.forEach(listener => listener.announcement?.(announcement))

@@ -18,7 +18,8 @@ import {BoardChanges} from "./backends/boards.ts"
 import type {BoardAsset} from "./domain/board.ts"
 import {scaleOf} from "./domain/boardScale.ts"
 import {landmassNamesOf, provinceNamesOf} from "./i18n/load.ts"
-import {chatterNamed, chatterNameplateOf, FakeChatBackend} from "./backends/fakeChatBackend.ts"
+import {chatterNamed, chatterNameplateOf, FakeChatBackend, OWN_GUEST_NAME} from "./backends/fakeChatBackend.ts"
+import {FAKE_YOU} from "./backends/fakeAccounts.ts"
 import {FakeGifs} from "./backends/fakeGifs.ts"
 import {KlipyGifs} from "./backends/klipyGifs.ts"
 import {FakePresenceBackend} from "./backends/fakePresenceBackend.ts"
@@ -359,6 +360,14 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
                     return nameRefusedWords(name, renamed)
             }
         },
+        offerMove: (country = "gb-wls", tiles?: number) => {
+            const offer = fake.offerMove(country, tiles)
+            return `${offer.countryId} offers to take your ${offer.tiles} tiles: answer it, and every play waits until then`
+        },
+        announceMove: (name = "Raph", country = "gb-wls", tiles = 1240) => {
+            fakeChat.announceMove({name, country, tiles})
+            return `the World's chat says ${name} moved ${tiles} tiles to ${country}`
+        },
         giveBomb: () => {
             const globe = (window as {clickplanetGlobe?: Globe}).clickplanetGlobe
             if (!globe) return "the globe is not loaded yet"
@@ -493,6 +502,9 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     Object.assign(window, {fakeBadges, fakeNameplates})
     const clicker = fakePresence.counting(fakeMissions.counting(fakeStandings.counting(fake)))
     fake.listenForBombs((drop) => fakeChat.announceBomb(drop))
+    fake.listenForMoves(({countryId, tiles}) => fakeChat.announceMove({
+        name: fakeAccount.nameplateOf(FAKE_YOU)?.name ?? OWN_GUEST_NAME, country: countryId, tiles,
+    }))
     fakeMissions.listenForFlagMissionsDone((flag, mission) => fakeChat.announceFlagMission(flag, mission))
     fake.listenForFortifications((fortification) => void Promise.all([borders, provinces]).then(([{codes}, {landmass}]) => {
         const of = landmass[fortification.province]
@@ -517,6 +529,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         trapper: fake,
         rallier: fake,
         allegiance: fake,
+        moveOffer: fake,
         clickBudgetSource: fake,
         connection,
         chatBackend: fakeChat,
@@ -599,6 +612,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         trapper: backend,
         rallier: backend,
         allegiance: backend,
+        moveOffer: backend,
         clickBudgetSource: backend,
         connection,
         chatBackend,

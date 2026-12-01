@@ -2,7 +2,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {cleanup, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import {BombAnnouncement, ChatMessage, FlagMissionAnnouncement, KnockOutAnnouncement, WorldGrewAnnouncement} from "../../backends/chat.ts"
+import {BombAnnouncement, ChatMessage, FlagMissionAnnouncement, KnockOutAnnouncement, MoveAnnouncement, WorldGrewAnnouncement} from "../../backends/chat.ts"
 import {quoteOf} from "../../domain/chatLog.ts"
 import ChatLog from "./ChatLog.tsx"
 import {QUOTE_MAX_LENGTH} from "./QuoteLine.tsx"
@@ -61,6 +61,16 @@ describe("ChatLog's knock-out line", () => {
 
         const line = screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
         expect(line.textContent).toBe("Germany knocked out France")
+    })
+})
+
+describe("ChatLog's move line", () => {
+    it("says who moved how many tiles to which flag", () => {
+        const moved: MoveAnnouncement = {kind: "move", id: "a1", announcedAt: Date.UTC(2026, 11, 1, 12), name: "Raph", country: "de", tiles: 1240}
+        render(<ChatLog loading={false} messages={[]} announcements={[moved]}/>)
+
+        const line = screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
+        expect(line.textContent).toBe("Raph moved 1,240 tiles to Germany")
     })
 })
 

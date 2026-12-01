@@ -1,7 +1,7 @@
 import {Fragment, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {BombAnnouncement, ChampionAnnouncement, ChatAnnouncement, ChatMessage, ChatQuote, FlagMissionAnnouncement,
     FortifyAnnouncement, KnockOutAnnouncement, RallyAnnouncement, MuteAnnouncement, MuteKind, Reaction, RoundAnnouncement,
-    WorldGrewAnnouncement} from "../../backends/chat.ts";
+    WorldGrewAnnouncement, MoveAnnouncement} from "../../backends/chat.ts";
 import AdminCrown from "../components/AdminCrown.tsx";
 import CountryFlag from "../components/CountryFlag.tsx";
 import Streak from "../badges/Streak.tsx";
@@ -358,7 +358,24 @@ function AnnouncementLine({announcement}: {announcement: ChatAnnouncement}) {
             return <RallyLine announcement={announcement}/>
         case "board_switched":
             return <WorldGrewLine announcement={announcement}/>
+        case "move":
+            return <MoveLine announcement={announcement}/>
     }
+}
+
+function MoveLine({announcement}: {announcement: MoveAnnouncement}) {
+    return <li className="chat-announcement" data-at={announcement.announcedAt}>
+        <span className="chat-announcement-icon" aria-hidden="true">🚚</span>
+        <CountryFlag code={announcement.country}/>
+        <span className="chat-announcement-text">
+            {rich("announcement.moved", {
+                player: <strong>{announcement.name}</strong>,
+                tiles: announcement.tiles,
+                country: <strong>{countryName(announcement.country)}</strong>,
+            })}
+        </span>
+        <AnnouncedAt at={announcement.announcedAt}/>
+    </li>
 }
 
 function WorldGrewLine({announcement}: {announcement: WorldGrewAnnouncement}) {

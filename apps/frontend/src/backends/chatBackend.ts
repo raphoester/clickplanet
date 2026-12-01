@@ -414,6 +414,18 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
                 ground: typeof values.ground === "string" && values.ground !== "" ? values.ground : undefined,
                 landmass: typeof values.landmass === "number" && values.landmass > 0 ? values.landmass : undefined,
             }
+        case "move":
+            if (typeof values.name !== "string" || values.name === "") return undefined
+            if (typeof values.country !== "string" || values.country === "") return undefined
+            if (typeof values.tiles !== "number" || !(values.tiles >= 0)) return undefined
+            return {
+                kind: "move",
+                id: announcement.id,
+                announcedAt: Number(announcement.announcedAtUnixMs),
+                name: values.name,
+                country: values.country,
+                tiles: values.tiles,
+            }
         case "board_switched": {
             if (typeof values.fromTiles !== "number" || !(values.fromTiles > 0)) return undefined
             if (typeof values.toTiles !== "number" || !(values.toTiles > 0)) return undefined
