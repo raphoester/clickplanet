@@ -41,7 +41,7 @@ Pay: the player picked a plan twice; then, that day, the plans showed inside the
 - `domain/shop.ts`: `Plan`, `PlanPrice`, `Sale`, `Catalog` (the plans and the sale), `CheckoutTarget` (a submission or
   a flag), `Renewal`; `saleRuns` and `salePriceOf` (a plan's first payment during a sale: half of 400, 1000 and 6000 is
   200, 500 and 3000); `payable` (a new flag not
-  paid: sent, or approved), `awaitsPayment`, `flagRenewal` (the renewal on a flag or on the submission that opened it)
+  paid: sent, or approved, never one whose name another flag took, `nameTaken`), `awaitsPayment`, `flagRenewal` (the renewal on a flag or on the submission that opened it)
   and `flagTimeOf`, the facts a held flag's line says.
 - `backends/shop.ts`: `Shop` and `ShopRefusedError` (`not-yours`, `not-found`, `unavailable`, `invalid`, the codes
   `PermissionDenied`, `NotFound`, `FailedPrecondition`, `InvalidArgument`). `ConnectShop` (`shopBackend.ts`) sends the
@@ -80,7 +80,8 @@ a claim (target the flag; see [A flag's pay page](flag-submissions.md#a-flags-pa
 - **Pay €60**, the plan's price in the button, off until the box is checked. It calls
   `CreateCheckout{plan, submission_id or flag, starts_now: true}` and goes to its `url`. A refusal is one line under the
   button, the plan and the box stay, and Pay is on again; any other failure is "The payment page did not open. Try
-  again."
+  again." The paywall reads the submissions again on `unavailable` (`onRefused`): the server refuses a flag whose name
+  another flag took, and the read says so (see [Flag submissions](flag-submissions.md#step-2-the-paywall)).
 - Under it (`FinePrint`), "Secure payment by Stripe", with "· Stop anytime" for a plan that renews, and the links to the
   terms of sale and the refunds (`/sale`, `/refunds`), in a new tab.
 - **Back beside Pay**: on the paywall while the flag waits unpaid (a change of it), and on a flag's pay page opened from

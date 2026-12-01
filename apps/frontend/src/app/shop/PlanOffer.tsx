@@ -1,5 +1,5 @@
 import {useState} from "react"
-import {PayFailure, Shop, ShopRefusedError} from "../../backends/shop.ts"
+import {PayFailure, Shop, ShopRefusal, ShopRefusedError} from "../../backends/shop.ts"
 import {CheckoutTarget, pickedOf, PlanPrice, salePriceOf} from "../../domain/shop.ts"
 import {t} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
@@ -22,6 +22,8 @@ export type PlanOfferProps = {
     toCheckout: (url: string) => void
     // Back to what was there before the plans.
     onBack?: () => void
+    // The shop refused the checkout: what is shown may be out of date.
+    onRefused?: (refusal: ShopRefusal) => void
 }
 
 const FAILURES: Record<PayFailure, Key> = {
@@ -33,7 +35,7 @@ const FAILURES: Record<PayFailure, Key> = {
 }
 
 // The plans, the buyer's consent that the time starts once the flag is approved or at once, and Pay, to Stripe's page.
-export default function PlanOffer({shop, plans, target, starts, toCheckout, onBack}: PlanOfferProps) {
+export default function PlanOffer({shop, plans, target, starts, toCheckout, onBack, onRefused}: PlanOfferProps) {
     const chosen = useShop((store) => store.chosen)
     const choose = useShop((store) => store.choose)
     const sale = useShop((store) => store.sale)
@@ -54,6 +56,7 @@ export default function PlanOffer({shop, plans, target, starts, toCheckout, onBa
             if (!(e instanceof ShopRefusedError)) console.error("could not open the payment page", e)
             setFailure(e instanceof ShopRefusedError ? e.refusal : "failed")
             setPaying(false)
+            if (e instanceof ShopRefusedError) onRefused?.(e.refusal)
         }
     }
 

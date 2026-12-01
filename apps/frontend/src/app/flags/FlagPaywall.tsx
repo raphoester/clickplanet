@@ -1,7 +1,7 @@
 import {useState} from "react"
 import {AppealRefusal, AppealRefusedError, FlagSubmitter} from "../../backends/flags.ts"
-import {Shop} from "../../backends/shop.ts"
-import {appealable, changeable, shownOf, Submission} from "../../domain/flagSubmissions.ts"
+import {Shop, ShopRefusal} from "../../backends/shop.ts"
+import {appealable, changeable, renamable, shownOf, Submission} from "../../domain/flagSubmissions.ts"
 import {payable} from "../../domain/shop.ts"
 import {t} from "../../i18n/page.ts"
 import Modal from "../components/Modal.tsx"
@@ -32,6 +32,11 @@ export type FlagPaywallProps = {
     toCheckout: (url: string) => void
 }
 
+// A checkout refused for a flag sent: another flag may have taken its name since it was read, which a read tells.
+function readAgain(refusal: ShopRefusal) {
+    if (refusal === "unavailable") useFlagSubmissions.getState().refresh()
+}
+
 // Step 2: the flag made, its review's verdict as it comes, and the plans once. Pay never waits for the verdict; a
 // rejection shows before any payment.
 export default function FlagPaywall({submission: sent, typed, shooter, submitter, shop, toCheckout}: FlagPaywallProps) {
@@ -51,8 +56,11 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
     const toChange = changeable(submission) ? () => back(submission) : undefined
     const capital = typed?.pinned ? capitalOf(typed.pinned) : submission.pin && coordinatesOf(submission.pin)
 
-    const footer = submission.state === "rejected"
-        ? <button type="button" className="button button-action support-wide" onClick={() => back(submission)}>{t("flagSubmission.fix")}</button>
+    // Another flag took its name: it is sent again under another, and nothing is sold for it.
+    const footer = submission.state === "rejected" || renamable(submission)
+        ? <button type="button" className="button button-action support-wide" onClick={() => back(submission)}>
+            {submission.state === "rejected" ? t("flagSubmission.fix") : t("flagSubmission.rename")}
+        </button>
         : toChange && !offered
             ? <button type="button" className="button button-secondary support-wide" onClick={toChange}>{t("common.back")}</button>
             : undefined
@@ -73,7 +81,8 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
                                    target={{kind: "submission", id: submission.id}}
                                    starts="approved"
                                    toCheckout={toCheckout}
-                                   onBack={toChange}/>}
+                                   onBack={toChange}
+                                   onRefused={readAgain}/>}
         </div>
     </Modal>
 }

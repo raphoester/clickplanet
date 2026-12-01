@@ -66,6 +66,12 @@ Opening it reads the submissions and the shop's plans again.
   a new flag took the place of the one that waited unpaid ("This replaces Sardinia, which waits.").
 - **A place has one flag**: a name that is a flag whose time ended (`FlagCatalog.claimableNamed`, whatever its case)
   shows "Bavaria is free. Claim it." under the name with Claim it, its pay page, and Next stays off.
+- **A flag sent again once another flag took its name** (`Draft.taken`, from [the paywall](#step-2-the-paywall)):
+  while the name typed is that name, whatever its case, "Another flag took this name. Give yours another one." under
+  it, and Next stays off. With no picture in the draft (its paywall opened by a door after a reload), "Pick your flag's
+  picture again: the game keeps no copy of it." under the picture: an approved flag's public picture is the server's
+  redraw, which a second redraw would resample, so the page never fetches it back into the form. No other name is
+  checked here: the server sells nothing for a name another flag holds, and the paywall says so.
 - **The name**: 1 to 40 characters once the spaces at its ends are cut, counted as code points (`flagNameLength`, the
   server's `catalog.ParseName`); "7/40" beside its label, red past 40.
 - **The picture**: one file, shown as picked. Its type (PNG, JPEG, WebP) and size (5 MB) are checked as it is picked
@@ -148,6 +154,19 @@ its clock while a sale runs (see [The shop](shop.md#a-sale)). **Pay never waits 
   reviews only the paid ones while the shop sells). "Sent on Nov 24, 2026." while the shop is off.
 - **Approved, not paid**: the Approved chip, its public picture, "Approved! Pick a plan to open it.": paying opens it at
   once. "Approved! It opens soon." while the shop is off. The plan and the consent picked stay as the verdict lands.
+- **Another flag took its name** (`Submission.nameTaken`, the server's `name_taken`, since 2026-11-30; the owner: the
+  first to pay takes a name, an approval reserves none): approved, or waiting, not paid and not appealed (`renamable`),
+  "Another flag took this name.", **no plan and no Pay** (`payable` leaves it out, as the server's `GetPayable`
+  refuses it), and one button, **"Send it under another name"** (`back`, the footer's, in Back's place): step 1 with
+  the name, the capital, the anthem and the picture typed in this visit, the name taken kept as `Draft.taken`. An
+  approved one goes as a new flag beside it (the account's flags wait side by side since 2026-11-29), one that waits as
+  a change of it (`replaces`). Until that day the paywall read "Approved! Pick a plan to open it." and the payment was
+  refunded once the grant was refused: "Heiliges Römisches Reich", approved for a second player 6 minutes before
+  another player's flag of that name opened. A paid one keeps "Paid! We check your flag, then it opens.": the team
+  rejects it as `exists`, and the shop refunds it.
+- **A checkout the shop refuses** ("You can't pay for this flag now.", `unavailable`) reads the submissions again
+  (`PlanOffer.onRefused`, `readAgain`): a name taken while the paywall showed then reads as above, and the plans go
+  with their refusal.
 - **Rejected**: its reason in plain words (not a place, a flag in the game already, "It does not look like a
   flag.", hateful, or "It was not approved."), then the note quoted, then, for a rejection the judge made
   (`Submission.rejectedByJudge`, `appealable`), **"Ask a person to look again"** (`AskAPerson`, the owner,
@@ -183,7 +202,8 @@ second put a big button in each box, "monstrosities").
 - **A flag held** (`ListMySubmissionsResponse.held`, the account's payment opened it or claimed it last): its time line
   (`flagTimeOf`, see [The shop](shop.md#time-for-a-flag-held)) while the shop sells, a removal's at all times; it opens
   [its pay page](#a-flags-pay-page). A flag another player claimed is no longer held: it leaves the list.
-- **A flag sent**: the step 2 line; it opens its paywall (Pay, the verdict, Fix it, the note and the appeal).
+- **A flag sent**: the step 2 line ("Another flag took this name." for one whose name another flag took); it opens its
+  paywall (Pay, the verdict, Fix it, Send it under another name, the note and the appeal).
 - **What shows** (`flagRowsOf`): each flag held, then each flag sent whose flag did not open, **the newest of a name**
   (a second try of Kurdistan hides the first), and **none of a name the account holds** (a Bavaria rejected as `exists`
   while the account holds Bavaria).
@@ -256,6 +276,8 @@ verdict within 3 seconds, as it would the judge's):
   for 30 days by default.
 - `refuseSubmissions("waiting")`: the next sends are refused with that refusal, or `"upload-failed"` for a `PUT` that
   fails; `refuseSubmissions()` lets them through again.
+- `openFlag("Bavaria")` once a Bavaria is sent or approved: another flag takes its name (`FakeFlagsBackend.taken`), so
+  the next read says so, the paywall offers "Send it under another name", and the fake shop refuses its checkout.
 
 The fake shop pays for the flag on the paywall (see [The shop](shop.md#in-fake-mode)): `openSubmission()` is the opening
 of an approved one without the plans.
