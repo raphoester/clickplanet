@@ -64,7 +64,7 @@ slots, which are taller than the clicks. Picked by
   unlocks at level 17", `nextUnlock`), both from the ladder `GetLevel` answers. An account's first level names no kind
   unlocked: the page knew no level before it. Nothing closes it before it has landed. A jump of several levels is one
   `level_reached`, so one moment, which names every kind it passed. A level reached while no tab is open is never
-  announced. **The bonuses a level up fills are not named**: they come as one grant on planet's stream, which says no
+  announced. Closed in one tab, it closes in the others ([the announcements queue](battle.md#the-announcements-queue)). **The bonuses a level up fills are not named**: they come as one grant on planet's stream, which says no
   reason, and a box or a quiz answered right paid at the same moment would be taken for it.
 
 ## The numbers
