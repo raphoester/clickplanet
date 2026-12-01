@@ -43,6 +43,7 @@ export type ChatQuote = {
 
 export type ChatAnnouncement = BombAnnouncement | MuteAnnouncement | RoundAnnouncement | FortifyAnnouncement | ChampionAnnouncement
     | FlagMissionAnnouncement | KnockOutAnnouncement | RallyAnnouncement | WorldGrewAnnouncement | TsunamiAnnouncement
+    | MoveAnnouncement
 
 export type BombAnnouncement = {
     kind: "bomb"
@@ -138,6 +139,16 @@ export type RallyAnnouncement = {
     // None for a tile the server names no landmass of.
     ground?: string
     landmass?: number
+}
+
+// A player moved every tile it held to the flag it paid for.
+export type MoveAnnouncement = {
+    kind: "move"
+    id: string
+    announcedAt: number
+    name: string
+    country: string
+    tiles: number
 }
 
 // The world's map moved onto a board of times as many tiles, its land carried over.
