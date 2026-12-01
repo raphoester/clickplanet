@@ -88,6 +88,8 @@ export type Progress = {
     tilesTaken: number
     streakCurrent: number
     streakBest: number
+    // The UTC day of the last tile taken, as YYYY-MM-DD: unset when none was.
+    lastPlayedDay?: string
     titles: PlayerTitle[]
     wornTitle?: PlayerTitle
     level?: PlayerLevel
