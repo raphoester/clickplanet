@@ -21,6 +21,10 @@ asks it (`TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops`): t
   sale by the server's clock, exactly as `ListPlans` tells the page (the handler reads `ListPlans` itself), for promo's
   marketing mails, which show a running sale's cut, each plan's price crossed out beside the sale's, and its end (see
   [The marketing mails](promo-mails.md#the-mail)). No plans while the shop is off; no sale outside one.
+- **`shop.v1.InternalService/GetSourceFunnel(sources)`** (2026-12-01, slice 4 of the [marketing
+  emails](../../../docs/emails.md#the-funnel), `get_source_funnel_handler`), on the internal listener: per source a
+  checkout carried, the Stripe pages opened and the ones paid, for promo's `ListMailings`. See [A source's
+  funnel](#a-sources-funnel). The shop never learns what a source means.
 
 - **Before a checkout it asks** `flags.v1.InternalService/GetPayable(account, target)`: may this account buy time for
   this submission or flag now? A submission: its founder alone, while it waits or once approved with no time paid, or
@@ -68,21 +72,23 @@ The flags' side is in [The flags module](flags.md#paid-time).
   now)` is the `Offer` a checkout sends: the plan's price and the coupons; `Catalog.SaleAt(now)` is what `ListPlans`
   tells of it. See [A sale](#a-sale).
 - **`orders`**: `AccountID`, `BuyerOf` (a signed-in account alone, as a submission's founder), `Target` (a submission's
-  id or a flag's code), `Order`. `Place` refuses an order without `starts_now` (`ErrNoAgreement`). `Metadata` is what
-  Stripe keeps of the order (`account_id`, `submission_id` or `flag`, `plan`, `starts_now_agreed_at`), and
-  `FromMetadata` reads it back from each event: `ErrNotOurs` for what the shop never sold, since the Stripe account
-  sells other things.
+  id or a flag's code), `Source` (where the buyer came from, below), `Order`. `Place` refuses an order without
+  `starts_now` (`ErrNoAgreement`). `Metadata` is what Stripe keeps of the order (`account_id`, `submission_id` or
+  `flag`, `plan`, `starts_now_agreed_at`, and `source` when it has one), and `FromMetadata` reads it back from each
+  event: `ErrNotOurs` for what the shop never sold, since the Stripe account sells other things. `SourceOf` reads the
+  source back, and a tag that does not read is none: a payment's time never waits on what the funnel counts.
 - **`payments`**: `Payment`, kept once per Stripe object that took the money: a week's Checkout Session (`cs_`) or an
   invoice of a month or a year (`in_`), the first and each renewal. Its PaymentIntent (`pi_`), which a refund and a
   dispute name. `Pay` answers the payment and its `GrantTime`; `TakenBack` its `TakeBackTime`, once. The grant id is
-  `stripe:` and the payment's id.
+  `stripe:` and the payment's id. It keeps the source of the checkout it paid (`Charged.Source`): a week's page, or a
+  month's or a year's first invoice; none for a renewal, which pays for no page opened.
 - **`renewals`**: `Renewal`, a Stripe subscription as Stripe told it last (`renewing`, `stopping`, `ended`, the end of
   the period paid). `Heard` keeps the latest word by the event's time. `StoppedBy` stops it for its buyer alone.
   `NoneRenewing`: no second plan while a renewal of the flag runs (one stopping charges no more). `CancellableOf`: the
   buyer's renewals that may still charge.
-- **`checkouts`**: each Checkout Session the shop opened (`shop.checkouts`: the session, its target, when), kept by
-  `CreateCheckout` so a rejection closes the pages still open (`Checkout.Expirable`: Stripe closes a page itself after
-  a day).
+- **`checkouts`**: each Checkout Session the shop opened (`shop.checkouts`: the session, its target, its source, when),
+  kept by `CreateCheckout` so a rejection closes the pages still open (`Checkout.Expirable`: Stripe closes a page itself
+  after a day), and so the funnel counts the pages opened per source.
 - **`notices`**: what one Stripe event tells, in the shop's words (`Paid`, `TakenBack`, `Renewal`, `Ignored`), the
   `Reader` port, and the `Inbox` of event ids acted on (`shop.stripe_events`).
 - **`stripe_gateway`**: Stripe's API with stripe-go (`github.com/stripe/stripe-go/v87`, API version `2026-10-28.endive`),
@@ -96,9 +102,10 @@ others any token that names the account (`Identified`).
 
 - **`ListPlans`**: the three prices from the config, or none while off, and while a sale runs by the server's clock its
   `Sale` (`percent_off`, `ends_at`): raw facts, the page takes the cut off the prices itself.
-- **`CreateCheckout(plan, submission_id | flag, starts_now)`** (`create_checkout_usecase`): the buyer (a guest is
-  `PermissionDenied`), the plan's price (`FailedPrecondition` while off), the order (`InvalidArgument` without
-  `starts_now`), the flags module's word (`NotFound`, `PermissionDenied`, `FailedPrecondition`, each kept as its code
+- **`CreateCheckout(plan, submission_id | flag, starts_now, source)`** (`create_checkout_usecase`): the buyer (a guest is
+  `PermissionDenied`), the plan's price (`FailedPrecondition` while off), the source (`InvalidArgument` for one of another
+  shape, see [A source's funnel](#a-sources-funnel)), the order (`InvalidArgument` without `starts_now`), the flags
+  module's word (`NotFound`, `PermissionDenied`, `FailedPrecondition`, each kept as its code
   through `rpc_payables`: a name another flag took is `FailedPrecondition` like the other refusals), no renewal running
   for any target of the flag, whoever bought it (`FailedPrecondition`), then a Checkout Session. The page only goes to
   its `url`.
@@ -115,9 +122,9 @@ Elements, no embedded form):
 - `managed_payments[enabled]=true`; `line_items[0]` the plan's price, quantity 1;
 - `mode=payment` for the week, `mode=subscription` for the month and the year;
 - while a sale runs, `discounts[0][coupon]` its coupon (see [A sale](#a-sale)), and outside it no `discounts`;
-- `client_reference_id` the account; `metadata` the order, and the same metadata on `payment_intent_data` (a week) or
-  `subscription_data` (a month or a year), so each invoice of the subscription names the order
-  (`parent.subscription_details.metadata`);
+- `client_reference_id` the account; `metadata` the order and its `source`, and the same metadata on
+  `payment_intent_data` (a week) or `subscription_data` (a month or a year), so each invoice of the subscription names
+  the order and the source (`parent.subscription_details.metadata`);
 - `success_url` `<returnURL>?shop=paid`, `cancel_url` `<returnURL>?shop=cancelled` (see the frontend's
   [The shop](../../frontend/docs/shop.md)).
 
@@ -152,6 +159,38 @@ None, no sale; a sale given in part refuses the boot.
   the same, and a mail sent while it runs is in its sale version.
 
 `BLACKFRIDAY2026` is production's: [deploy/vps/backend.yaml](../../../deploy/vps/backend.yaml).
+
+## A source's funnel
+
+**The page tags a checkout with where its buyer came from, and the shop counts per tag the Stripe pages opened and the
+ones paid** (2026-12-01, slice 4 of the [marketing emails](../../../docs/emails.md#the-funnel)). The page sends
+`source: "mail:<mail id>"` on every checkout of the visit a marketing mail's link started (the frontend's [The
+shop](../../frontend/docs/shop.md#a-mails-visit)); promo asks the shop for its mails' sources and shows the funnel in
+`ListMailings` (see [The marketing mails](promo-mails.md#the-funnel)).
+
+- **A source is opaque** (`orders.Source`): 1 to 64 letters, digits, `:` and `-`, none when empty. `CreateCheckout`
+  refuses any other shape (`InvalidArgument`, `ErrInvalidSource`) before it asks Stripe, so Stripe's metadata (a value
+  of 500 characters at most) never refuses one. The shop reads no source: it keeps it, tells Stripe, and counts it.
+  Teasers or anything else may tag their own later, with no change here.
+- **Where it is kept**: on the checkout row (`shop.checkouts.source`), in Stripe's metadata beside the order's (on the
+  session, and on the payment intent of a week or the subscription of a month or a year, so each payment Stripe tells
+  names it), and on the payment of the page (`shop.payments.source`).
+- **A page paid is a payment that carries its page's source**: a week's Checkout Session paid
+  (`checkout.session.completed` or `async_payment_succeeded`), or a month's or a year's first invoice (`invoice.paid`,
+  `billing_reason` `subscription_create`). A renewal (`subscription_cycle`) keeps none: it pays for no page opened,
+  though its subscription's metadata still names the source. So a month bought from a mail reads one page paid, a year
+  later too.
+- **Each payment once, whatever order Stripe tells it in** (the backend's [Every listener takes a fact twice, late or
+  out of order](composite-layer.md#every-listener-takes-a-fact-twice-late-or-out-of-order)): a payment is a row per
+  Stripe object that took the money (`payments.id`, the session or the invoice), so an event sent again (the inbox), the
+  same payment told by two events (a session completed then its bank debit succeeded, either first), an invoice before
+  its subscription or after it, and a month's `checkout.session.completed`, which the shop leaves to its invoice, each
+  count once. The funnel is read when it is asked (`funnel_query`), never kept as a tally: nothing waits on the order
+  of the facts.
+- **A refund later still counts the page paid**: the mail brought a payment. The payment keeps its row, `taken_back`.
+- **`GetSourceFunnel(sources)`** answers each source asked once, in the order first asked, with zeros for one no
+  checkout carried; `InvalidArgument` for a source of another shape, an empty one, or more than 1,000 (promo lists 500
+  mails at most). A page opened before 2026-12-01, or with none, has no source and counts under none.
 
 ## Stripe's events
 
@@ -196,8 +235,9 @@ check and use cases, events from `stripe listen`, the test card 4242):
 
 ## The schema
 
-`shop.payments` (one per payment, its order, intent, amount, `payment_state`), `shop.renewals` (one per subscription,
-`renewal_state`, the period's end, `decided_at`), `shop.stripe_events`, and the outbox (`outbox_event`:
+`shop.payments` (one per payment, its order, intent, amount, `payment_state`, the source of the page it paid),
+`shop.checkouts` (one per page opened, its target, its source), `shop.renewals` (one per subscription, `renewal_state`,
+the period's end, `decided_at`), `shop.stripe_events`, and the outbox (`outbox_event`:
 `flags.v1.GrantTime`, `flags.v1.TakeBackTime`). Enums `plan`, `target_kind`. A deleted account's payments keep its id:
 the accounts keep the payment (the privacy policy says so).
 
@@ -208,4 +248,9 @@ another API version, the account's other sales) and send the gateway's calls to 
 real one: the session's form (`managed_payments[enabled]`, the mode, the metadata, the URLs, a sale's coupon or none),
 the stop, an invoice's intent. `plans`' tests and `create_checkout_usecase`'s read a sale's edges (its start in, its end
 out), `list_plans_handler`'s the plans with and without a sale. `paid_test.go` posts signed events through the endpoint with postgres and Redis, and sees `GrantTime` and
-`TakeBackTime` reach the flags' command streams once.
+`TakeBackTime` reach the flags' command streams once. The funnel: `create_checkout_usecase`'s tests keep a page's
+source and refuse one of another shape before Stripe; the gateway's send it in the session's and the payment's or the
+subscription's metadata; `notices_test.go` reads it from a week and a first invoice and not from a renewal, and a tag
+that does not read as none; `funnel_query` reads, on postgres, the pages opened and paid per source in the order asked
+(a page refunded still paid, a renewal and a page with none not counted); `funnel_test.go` posts a week's and a month's
+signed events through the endpoint in Stripe's order, the other way, and each again, and reads one page paid each.

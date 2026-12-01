@@ -33,6 +33,12 @@ func MailIDOf(value string) (MailID, error) {
 
 func (id MailID) String() string { return uuid.UUID(id).String() }
 
+// Source is the tag the page sends the shop with each checkout opened in the visit the mail's link started: the shop
+// counts the pages opened and paid per source, and never learns what one means.
+func (id MailID) Source() string { return sourcePrefix + id.String() }
+
+const sourcePrefix = "mail:"
+
 type IDProvider interface {
 	NewMailID() MailID
 }

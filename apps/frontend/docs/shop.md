@@ -43,10 +43,11 @@ Pay: the player picked a plan twice; then, that day, the plans showed inside the
   200, 500 and 3000); `payable` (a new flag not
   paid: sent, or approved, never one whose name another flag took, `nameTaken`), `awaitsPayment`, `flagRenewal` (the renewal on a flag or on the submission that opened it)
   and `flagTimeOf`, the facts a held flag's line says.
-- `backends/shop.ts`: `Shop` and `ShopRefusedError` (`not-yours`, `not-found`, `unavailable`, `invalid`, the codes
-  `PermissionDenied`, `NotFound`, `FailedPrecondition`, `InvalidArgument`). `ConnectShop` (`shopBackend.ts`) sends the
-  token that names the account (`identity()`, as `ListMySubmissions`), `ListPlans` none; the reads are retried, and a
-  checkout is not: each call is a new page on Stripe. `FakeShop` in fake mode.
+- `backends/shop.ts`: `Shop`, `CheckoutRequest` (the plan, the target, `startsNow`, and the visit's `source`) and
+  `ShopRefusedError` (`not-yours`, `not-found`, `unavailable`, `invalid`, the codes `PermissionDenied`, `NotFound`,
+  `FailedPrecondition`, `InvalidArgument`). `ConnectShop` (`shopBackend.ts`) sends the token that names the account
+  (`identity()`, as `ListMySubmissions`), `ListPlans` none; the reads are retried, and a checkout is not: each call is a
+  new page on Stripe. It sends a source only when the request has one. `FakeShop` in fake mode.
 - `app/shop/shopStore.ts`: `useShop`, the plans, the sale and the renewals; the sale is dropped at its end by a timer,
   with no read. `useShopFeed`, in `PlayScreen`, reads the plans at
   load for every page, and a signed-in account's renewals each time the flag's flow or Your flags opens (`refresh`,
@@ -78,7 +79,8 @@ a claim (target the flag; see [A flag's pay page](flag-submissions.md#a-flags-pa
   line, and the box is unticked again. This is the EU right of withdrawal's waiver for digital content: the server
   refuses a checkout without `starts_now`, and the page sends it only once the box is checked.
 - **Pay €60**, the plan's price in the button, off until the box is checked. It calls
-  `CreateCheckout{plan, submission_id or flag, starts_now: true}` and goes to its `url`. A refusal is one line under the
+  `CreateCheckout{plan, submission_id or flag, starts_now: true}`, with the visit's `source` in the visit a mail's link
+  started (see [A mail's visit](#a-mails-visit)), and goes to its `url`. A refusal is one line under the
   button, the plan and the box stay, and Pay is on again; any other failure is "The payment page did not open. Try
   again." The paywall reads the submissions again on `unavailable` (`onRefused`): the server refuses a flag whose name
   another flag took, and the read says so (see [Flag submissions](flag-submissions.md#step-2-the-paywall)).
@@ -107,6 +109,22 @@ starts sees it at its next read of the plans: a load, or the flag's flow or Your
   the button (`shop-door`), which clips its shine: on the rail at its top corner, on the phone's status bar from the
   bag's lower corner, as the bar has no room above.
 - **The nudge**: the sale full screen in the nudge lane (see [Nudges](nudges.md#the-sale)).
+
+## A mail's visit
+
+**Every checkout opened in the visit a marketing mail's link started carries `source: "mail:<mail id>"`** (2026-12-01,
+slice 4 of the [marketing emails](../../../docs/emails.md#the-funnel)): the shop counts per source the Stripe pages
+opened and the ones paid, and promo shows them beside each mail (the backend's [A source's
+funnel](../../backend/docs/shop.md#a-sources-funnel)). Another visit sends none, and counts nothing.
+
+- **The visit is the tab**: the page keeps the mail's `m` in the tab's session storage at the boot
+  (`clickplanet-mail`, see [Flag submissions](flag-submissions.md#a-mails-link)), so it lasts through a Google or
+  Discord sign-in and a round trip to Stripe's page, and a new tab, or the next visit, starts with none. A second
+  mail's link in the same tab replaces it.
+- **`PlanOffer` reads it at each Pay** (`visitSource`, `app/flags/mailVisit.ts`; the tag is `mailSourceOf` in
+  `domain/mailLink.ts`), on the paywall and on a flag's pay page alike: any flag paid in that visit counts for the
+  mail, the one it was about or another. What the tab holds that is no mail's id sends none.
+- **The page never reads the funnel**: no line says where a player came from.
 
 ## Time for a flag held
 
@@ -141,9 +159,10 @@ and the hash, and hands it to `PlayScreen` (`shopReturn`), which calls `returnFr
 ## In fake mode
 
 `FakeShop` (`backends/fakeShop.ts`) sells the three plans (400, 1000 and 6000 eur) and refuses as the server does: a
-guest, no consent, the shop off, a submission paid, rejected or unknown, an open flag the account does not hold, a
+guest, no consent, a source of another shape, the shop off, a submission paid, rejected or unknown, an open flag the account does not hold, a
 removed flag, a flag whose renewal runs (the account's, or another player's: `renewingElsewhere(code)`), and a target
-already paid and not landed yet. A checkout answers
+already paid and not landed yet. It keeps each checkout's source (`sources`), what the server's funnel would count. A
+checkout answers
 `<origin>/play?shop=paid`; `toCheckout` in fake mode comes back in the page (`returnFromShop`), since a load would forget
 the fakes. Two seconds later, as the webhook: a flag sent is paid (`FakeFlagSubmissions.hold`, its time held), an
 approved one opens (`openApproved`, a week, a month or a year), and a flag gets its time or is claimed

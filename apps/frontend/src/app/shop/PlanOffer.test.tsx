@@ -4,6 +4,7 @@ import {cleanup, render, screen} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {Shop, ShopRefusedError} from "../../backends/shop.ts"
 import type {PlanPrice} from "../../domain/shop.ts"
+import {MAIL_KEY} from "../flags/mailVisit.ts"
 import PlanOffer from "./PlanOffer.tsx"
 import {useShop} from "./shopStore.ts"
 
@@ -22,6 +23,7 @@ const shopOf = (checkout: Shop["checkout"] = vi.fn(async () => "https://checkout
 
 afterEach(() => {
     cleanup()
+    sessionStorage.clear()
     vi.restoreAllMocks()
     useShop.setState(useShop.getInitialState(), true)
 })
@@ -85,6 +87,19 @@ describe("PlanOffer", () => {
 
         expect(checkout).toHaveBeenCalledWith({plan: "month", target: {kind: "submission", id: "s-1"}, startsNow: true})
         expect(toCheckout).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_1")
+    })
+
+    it("tags the checkout with the mail the tab's visit came from", async () => {
+        const mail = "e1856fcf-a624-4763-b17c-ee36620bafc7"
+        sessionStorage.setItem(MAIL_KEY, mail)
+        const checkout = vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1")
+        render(<PlanOffer shop={shopOf(checkout)} plans={PLANS} target={{kind: "submission", id: "s-1"}} starts="approved" toCheckout={vi.fn()}/>)
+        const user = userEvent.setup()
+
+        await user.click(screen.getByRole("checkbox"))
+        await user.click(screen.getByRole("button", {name: "Pay €60.50"}))
+
+        expect(checkout).toHaveBeenCalledWith({plan: "year", target: {kind: "submission", id: "s-1"}, startsNow: true, source: `mail:${mail}`})
     })
 
     it("keeps the plan picked for the next offer", async () => {

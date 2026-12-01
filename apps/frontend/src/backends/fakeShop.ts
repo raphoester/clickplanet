@@ -17,6 +17,9 @@ const PLANS: readonly PlanPrice[] = [
 
 const DAYS: Record<Plan, number> = {week: 7, month: 30, year: 365}
 
+// As the server's: 1 to 64 letters, digits, ':' and '-'.
+const SOURCE = /^[A-Za-z0-9:-]{1,64}$/
+
 // The shop module in memory, on by default, with no sale. A checkout is paid at once: the page comes back from "Stripe"
 // with ?shop=paid, and the flag opens or gets its time a moment later, as the webhook would. shopOff() and shopOn() on
 // the console, refuseCheckouts(refusal), renewingElsewhere(code), another player's renewal that still runs on a flag,
@@ -30,6 +33,8 @@ export class FakeShop implements Shop {
     private readonly renewedElsewhere = new Set<string>()
     // Paid, not landed yet: a second checkout of the same target is refused until then.
     private readonly landing = new Set<string>()
+    // Each checkout's source, none for one opened with none: what the server's funnel would count.
+    public readonly sources: (string | undefined)[] = []
 
     constructor(
         private readonly flags: FakeFlagsBackend,
@@ -76,10 +81,11 @@ export class FakeShop implements Shop {
         return saleRuns(this.sale, this.now()) ? {plans, sale: {...this.sale}} : {plans}
     }
 
-    public async checkout({plan, target, startsNow}: CheckoutRequest): Promise<string> {
+    public async checkout({plan, target, startsNow, source}: CheckoutRequest): Promise<string> {
         await this.wait(this.delayMs)
         if (!await this.linked()) throw new ShopRefusedError("not-yours")
         if (!startsNow) throw new ShopRefusedError("invalid")
+        if (source !== undefined && !SOURCE.test(source)) throw new ShopRefusedError("invalid")
         if (!this.on) throw new ShopRefusedError("unavailable")
         if (this.refusal) throw new ShopRefusedError(this.refusal)
         if (this.landing.has(keyOf(target))) throw new ShopRefusedError("unavailable")
@@ -90,6 +96,7 @@ export class FakeShop implements Shop {
             this.renewals.push({id: crypto.randomUUID(), plan, target, state: "renewing", periodEndsAt: this.now() + days * DAY_MS})
         }
         this.landing.add(keyOf(target))
+        this.sources.push(source)
         setTimeout(() => void land().finally(() => this.landing.delete(keyOf(target))), this.paidLandsMs)
         return `${this.origin}/play?shop=paid`
     }

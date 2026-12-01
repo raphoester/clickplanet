@@ -1,7 +1,9 @@
 import type {Catalog, CheckoutTarget, Plan, Renewal} from "../domain/shop.ts"
 
 // startsNow: the buyer asked for the flag to start at once, and knows the right to cancel ends when it starts.
-export type CheckoutRequest = {plan: Plan, target: CheckoutTarget, startsNow: boolean}
+// source: where the buyer came from, an opaque tag the shop counts the pages opened and paid by ("mail:<mail id>" in the
+// visit a marketing mail's link started); none otherwise.
+export type CheckoutRequest = {plan: Plan, target: CheckoutTarget, startsNow: boolean, source?: string}
 
 // Time for a regional flag, paid on Stripe's own page.
 export interface Shop {

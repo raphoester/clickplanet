@@ -3,6 +3,7 @@ import {PayFailure, Shop, ShopRefusal, ShopRefusedError} from "../../backends/sh
 import {CheckoutTarget, pickedOf, PlanPrice, salePriceOf} from "../../domain/shop.ts"
 import {t} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
+import {visitSource} from "../flags/mailVisit.ts"
 import {rich} from "../../i18n/rich.tsx"
 import "../support/Support.css"
 import Money from "./Money.tsx"
@@ -34,7 +35,8 @@ const FAILURES: Record<PayFailure, Key> = {
     "failed": "shop.refusal.failed",
 }
 
-// The plans, the buyer's consent that the time starts once the flag is approved or at once, and Pay, to Stripe's page.
+// The plans, the buyer's consent that the time starts once the flag is approved or at once, and Pay, to Stripe's page,
+// with the source of the visit a mail's link started.
 export default function PlanOffer({shop, plans, target, starts, toCheckout, onBack, onRefused}: PlanOfferProps) {
     const chosen = useShop((store) => store.chosen)
     const choose = useShop((store) => store.choose)
@@ -51,7 +53,8 @@ export default function PlanOffer({shop, plans, target, starts, toCheckout, onBa
         setPaying(true)
         setFailure(undefined)
         try {
-            toCheckout(await shop.checkout({plan: picked.plan, target, startsNow: true}))
+            const source = visitSource()
+            toCheckout(await shop.checkout({plan: picked.plan, target, startsNow: true, ...(source ? {source} : {})}))
         } catch (e) {
             if (!(e instanceof ShopRefusedError)) console.error("could not open the payment page", e)
             setFailure(e instanceof ShopRefusedError ? e.refusal : "failed")

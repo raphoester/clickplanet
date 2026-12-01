@@ -17,6 +17,7 @@ var (
 	ErrInvalidTarget  = errors.New("time is bought for one submission or one flag")
 	ErrNoAgreement    = errors.New("the buyer must ask for the flag to start at once, and so end its right to cancel")
 	ErrNotOurs        = errors.New("not an order of the shop's")
+	ErrInvalidSource  = errors.New("a source is a short tag: 1 to 64 letters, digits, ':' and '-'")
 )
 
 // AccountID is the account that pays: the founder of the flag.
@@ -104,6 +105,27 @@ func TargetOf(kind TargetKind, id string) (Target, error) {
 	return Target{}, fmt.Errorf("%w: a %q", ErrInvalidTarget, kind)
 }
 
+// Source is where a buyer came from, as the page tags its checkout (a marketing mail's visit sends "mail:<mail id>"):
+// an opaque tag the shop keeps, tells Stripe and counts, and never reads. The zero Source is none.
+type Source string
+
+var sourceShape = regexp.MustCompile(`^[A-Za-z0-9:-]{1,64}$`)
+
+// ParseSource is none for an empty tag.
+func ParseSource(s string) (Source, error) {
+	if s == "" {
+		return "", nil
+	}
+	if !sourceShape.MatchString(s) {
+		return "", fmt.Errorf("%w: %q", ErrInvalidSource, s)
+	}
+	return Source(s), nil
+}
+
+func (s Source) String() string {
+	return string(s)
+}
+
 // Order is what a buyer asked for on the page: a plan, for a submission or a flag of its own.
 type Order struct {
 	buyer  AccountID
@@ -111,15 +133,21 @@ type Order struct {
 	target Target
 	// When the buyer asked for the flag to start at once: Stripe keeps it with the payment.
 	agreedAt time.Time
+	source   Source
 }
 
 // Place is the order, once the buyer asked for the flag to start at once and so ended its right to cancel: the EU's
 // rule for digital content supplied at once, which Stripe's page does not ask.
-func Place(buyer AccountID, plan plans.Plan, target Target, startsNow bool, at time.Time) (Order, error) {
+func Place(buyer AccountID, plan plans.Plan, target Target, startsNow bool, source Source, at time.Time) (Order, error) {
 	if !startsNow {
 		return Order{}, ErrNoAgreement
 	}
-	return Order{buyer: buyer, plan: plan, target: target, agreedAt: at}, nil
+	return Order{buyer: buyer, plan: plan, target: target, agreedAt: at, source: source}, nil
+}
+
+// Source is where its buyer came from, none for an order the page tagged with none.
+func (o Order) Source() Source {
+	return o.source
 }
 
 const (
@@ -128,10 +156,11 @@ const (
 	flagKey       = "flag"
 	planKey       = "plan"
 	agreedKey     = "starts_now_agreed_at"
+	sourceKey     = "source"
 )
 
-// Metadata is what Stripe keeps of the order, on the session, and on the subscription that renews it: each payment it
-// tells names the order by it.
+// Metadata is what Stripe keeps of the order, on the session, and on the payment or the subscription that renews it:
+// each payment it tells names the order by it, and the source it came from.
 func (o Order) Metadata() map[string]string {
 	metadata := map[string]string{
 		accountKey: o.buyer.String(), planKey: string(o.plan), agreedKey: o.agreedAt.UTC().Format(time.RFC3339),
@@ -141,7 +170,20 @@ func (o Order) Metadata() map[string]string {
 	} else {
 		metadata[flagKey] = o.target.flag
 	}
+	if o.source != "" {
+		metadata[sourceKey] = o.source.String()
+	}
 	return metadata
+}
+
+// SourceOf is the source Stripe tells an order came from. A tag that does not read is none: a payment's time never
+// waits on what the funnel counts.
+func SourceOf(metadata map[string]string) Source {
+	source, err := ParseSource(metadata[sourceKey])
+	if err != nil {
+		return ""
+	}
+	return source
 }
 
 func (o Order) TakeSnapshot() Snapshot {

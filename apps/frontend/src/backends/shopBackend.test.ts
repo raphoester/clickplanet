@@ -87,6 +87,17 @@ describe("ConnectShop", () => {
         expect(headersOf(createCheckout).get(SESSION_HEADER)).toBe("identity-1")
     })
 
+    it("sends where the buyer came from, and nothing for none", async () => {
+        const createCheckout = vi.fn().mockResolvedValue({url: "https://checkout.stripe.com/c/pay/cs_1"})
+        const shop = new ConnectShop(clientOf({createCheckout}), session())
+
+        await shop.checkout({plan: "week", target: {kind: "submission", id: "s-1"}, startsNow: true, source: "mail:m-1"})
+        await shop.checkout({plan: "week", target: {kind: "submission", id: "s-1"}, startsNow: true})
+
+        expect(createCheckout.mock.calls[0][0]).toMatchObject({source: "mail:m-1"})
+        expect(createCheckout.mock.calls[1][0]).not.toHaveProperty("source")
+    })
+
     it.each([
         [Code.PermissionDenied, "not-yours"],
         [Code.NotFound, "not-found"],

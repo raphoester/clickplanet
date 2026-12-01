@@ -1,4 +1,5 @@
-// Package mailings_query reads the marketing mails kept, the newest first, as the operator's list shows them.
+// Package mailings_query reads the marketing mails kept, the newest first, as the operator's list shows them, with
+// what the shop counts of the visits their links started.
 package mailings_query
 
 import (
@@ -12,6 +13,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	promov1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/promo/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/mailings"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 )
 
@@ -38,12 +40,24 @@ var outcomes = map[string]promov1.MailOutcome{
 	"bounced": promov1.MailOutcome_MAIL_OUTCOME_BOUNCED,
 }
 
-func NewPostgresQuery(db cppg.Conn) PostgresQuery {
-	return PostgresQuery{db: db}
+// Counted is what the shop counts of one source: the Stripe pages opened, and the ones paid.
+type Counted struct {
+	Opened uint32
+	Paid   uint32
+}
+
+// Funnel is the shop's count per source (rpc_shop_funnel): a source it answers nothing for counted none.
+type Funnel interface {
+	Funnel(ctx context.Context, sources []string) (map[string]Counted, error)
+}
+
+func NewPostgresQuery(db cppg.Conn, funnel Funnel) PostgresQuery {
+	return PostgresQuery{db: db, funnel: funnel}
 }
 
 type PostgresQuery struct {
-	db cppg.Conn
+	db     cppg.Conn
+	funnel Funnel
 }
 
 func (q PostgresQuery) Mailings(ctx context.Context, since time.Time) (*promov1.ListMailingsResponse, error) {
@@ -89,5 +103,32 @@ func (q PostgresQuery) Mailings(ctx context.Context, since time.Time) (*promov1.
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to read the mails kept: %w", err)
 	}
+	if err := q.count(ctx, answer.Mailings); err != nil {
+		return nil, err
+	}
 	return answer, nil
+}
+
+// count asks the shop, once for every mail read, the pages opened in the visits each mail's links started and the
+// ones paid: sent → clicked → page opened → paid.
+func (q PostgresQuery) count(ctx context.Context, listed []*promov1.Mailing) error {
+	if len(listed) == 0 {
+		return nil
+	}
+	sources := make([]string, 0, len(listed))
+	for _, mailing := range listed {
+		id, err := mailings.MailIDOf(mailing.GetId())
+		if err != nil {
+			return fmt.Errorf("a mail kept: %w", err)
+		}
+		sources = append(sources, id.Source())
+	}
+	counted, err := q.funnel.Funnel(ctx, sources)
+	if err != nil {
+		return fmt.Errorf("failed to ask the shop what the mails' visits paid: %w", err)
+	}
+	for i, mailing := range listed {
+		mailing.CheckoutsOpened, mailing.Paid = counted[sources[i]].Opened, counted[sources[i]].Paid
+	}
+	return nil
 }

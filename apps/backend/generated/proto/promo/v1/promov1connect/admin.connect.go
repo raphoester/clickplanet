@@ -130,7 +130,8 @@ type AdminServiceClient interface {
 	// holds no address, or a call on the console listener, which has no operator.
 	SendTestMail(context.Context, *connect.Request[v1.SendTestMailRequest]) (*connect.Response[v1.SendTestMailResponse], error)
 	// Every marketing mail kept since a moment, the newest first, 500 at most: its player, its scenario's step, its
-	// version and language, what it was about, what came of the send, and its first click.
+	// version and language, what it was about, what came of the send, its first click, and from the shop the Stripe
+	// pages opened in the visits its links started and the ones paid: sent → clicked → page opened → paid.
 	ListMailings(context.Context, *connect.Request[v1.ListMailingsRequest]) (*connect.Response[v1.ListMailingsResponse], error)
 	// The steps of the running sequences due within a window from now, the most overdue first, the due ones too, by the
 	// scenarios and the sale as they are now. The round checks the cap, the opt-out, the audience and the address only
@@ -396,7 +397,8 @@ type AdminServiceHandler interface {
 	// holds no address, or a call on the console listener, which has no operator.
 	SendTestMail(context.Context, *connect.Request[v1.SendTestMailRequest]) (*connect.Response[v1.SendTestMailResponse], error)
 	// Every marketing mail kept since a moment, the newest first, 500 at most: its player, its scenario's step, its
-	// version and language, what it was about, what came of the send, and its first click.
+	// version and language, what it was about, what came of the send, its first click, and from the shop the Stripe
+	// pages opened in the visits its links started and the ones paid: sent → clicked → page opened → paid.
 	ListMailings(context.Context, *connect.Request[v1.ListMailingsRequest]) (*connect.Response[v1.ListMailingsResponse], error)
 	// The steps of the running sequences due within a window from now, the most overdue first, the due ones too, by the
 	// scenarios and the sale as they are now. The round checks the cap, the opt-out, the audience and the address only

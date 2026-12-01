@@ -142,14 +142,15 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   sells nothing and is sent again under another name); a flag's own pay page for Add time,
   Stop renewal, a removal's note, a claim and the holder's anthem; a guest sees the sign-in buttons; each decision and a close told once on the news line; a marketing mail's link
   (`?submission=<id>&m=<mail id>`, `?flags=mine`): its pay page after the sign-in buttons, its first click told to
-  promo, `m` kept in the tab; the fake's `approveSubmission`, `rejectSubmission`, `openSubmission`.
+  promo, `m` kept in the tab and sent as each checkout's source; the fake's `approveSubmission`, `rejectSubmission`,
+  `openSubmission`.
 - [The shop](docs/shop.md) — a player pays for a flag's time on Stripe's page: a new flag from its paywall, held until
   the approval, a flag held or one claimed from its pay page; the shop's door (the status bar's bag on a phone, the
   rail's Shop on the desktop, neither while the shop is off) opens "Your flags", the plans on one page only; the plans
   priced in the page's language, the consent before Pay, the renewals' lines, `?shop=paid` read and dropped and the
   submissions read again until the flag opens; a sale (Black Friday 2026: its clock, the prices crossed out, the doors'
-  "-50%", dropped at its end); the fake's `shopOff`, `shopOn`, `refuseCheckouts`, `renewingElsewhere`, `startSale`,
-  `endSale`; the terms of sale and refunds pages.
+  "-50%", dropped at its end); a mail's visit, whose checkouts carry `source: "mail:<m>"`; the fake's `shopOff`,
+  `shopOn`, `refuseCheckouts`, `renewingElsewhere`, `startSale`, `endSale`; the terms of sale and refunds pages.
 - [Charges](docs/charges.md) — what a bonus box holds, off by default and one at a time, and the inventory: the kinds
   held on the bar, All's tray of every kind in the order they unlock, a kind locked under its level.
 - [Missions](docs/missions.md) — the Missions tab, its badge, Go, the missions drawn on the map (a ground outlined, a

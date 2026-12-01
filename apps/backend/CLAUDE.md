@@ -220,7 +220,9 @@ and says what is in it. Read the doc before you change its area.
   two moments, Black Friday 2026); the Checkout Session, Stripe's signed events at
   `/stripe/webhook` acted on once each, what each event does and what Stripe's pages leave open (refunds, disputes),
   stopping a renewal; no claim while a renewal runs, a refused payment's renewal cancelled; downstream of the flags,
-  which it asks and commands in their words; `InternalService/GetSale`, which promo alone asks.
+  which it asks and commands in their words; `InternalService/GetSale`, which promo alone asks; a checkout's opaque
+  `source`, kept on the page, in Stripe's metadata and on the payment of the page, and `GetSourceFunnel`, the pages
+  opened and paid per source, each payment once whatever order Stripe tells it in.
 - [Chat](docs/chat.md) — messages, the banned phrases refused at send however they are spelled, each flag's room
   beside the world chat, GIFs, announcements, mutes, removals, the moderation history (every mute, unmute and removal
   with its reason and who made it, kept 90 days), raid mode (no guest posts), the Claude Haiku judge of reports (the
@@ -283,7 +285,8 @@ and says what is in it. Read the doc before you change its area.
   cap of one a day, the version and language, kept then sent), mailings, bounces (`cpmail.ErrBounced`), the accounts
   leaving asked of player, the mail on the letterhead's card from news@ with its headers, the operator's calls
   (`ListScenarios`, `SaveScenario` with its dry run, `PreviewMail`, `SendTestMail`, `ListMailings`, `ListDueMails`),
-  `MailClicked`, `promo.emails`.
+  `MailClicked`, `promo.emails`; each mail's funnel (sent → clicked → page opened → paid), the shop's count of the
+  `mail:<id>` source asked at each `ListMailings`.
 - [Publishing](docs/publishing.md) — the game's posts on its own TikTok and YouTube through Zernio: the calendar every
   job keeps (an hour apart, 3 a trailing day on TikTok from 14:00 to 20:00 UTC, 12 on YouTube from 07:00 to 23:00), a
   post scheduled ahead held as a reservation, the upload link that keeps every video off the server, `PlanPost` (with

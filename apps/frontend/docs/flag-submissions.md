@@ -47,8 +47,9 @@ its holder adds time, and once its time ends any player may claim it (the backen
 
 - **At the boot** (`main.tsx`), the page reads them and drops them from the address bar with the others. **It tells
   promo the first click** (`EmailService/MailClicked(m)`, no token: `ConnectEmailKeyBackend.clicked`, tried again when
-  missed, an error logged and no more), and **keeps `m` in the tab's session storage** (`clickplanet-mail`), which the
-  shop's checkout will carry as its source (slice 4). A refresh or a sign-in tells nothing again: the address no
+  missed, an error logged and no more), and **keeps `m` in the tab's session storage** (`clickplanet-mail`), which each
+  checkout of the visit carries as its source, `mail:<m>` (slice 4, see the shop's [A mail's
+  visit](shop.md#a-mails-visit)). A refresh or a sign-in tells nothing again: the address no
   longer holds it.
 - **What it opens is kept in the tab too** (`clickplanet-mail-opens`, `app/flags/mailVisit.ts`), so a Google or
   Discord sign-in, which leaves the page, opens it again when it comes back. It is forgotten once the flow lands on a

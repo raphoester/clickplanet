@@ -3,8 +3,8 @@
 **Promo is how the game reaches out: a battle's teaser, and the marketing emails.** The emails are concepts of their
 own beside the teasers, and share no type with the cards. Their design is the root's [Marketing
 emails](../../../docs/emails.md); what is built is [The marketing emails' consent](#the-marketing-emails-consent) below,
-and the engine that sends them, its scenarios, sequences, mailings and round, in [The marketing
-mails](promo-mails.md).
+and the engine that sends them, its scenarios, sequences, mailings and round, and each mail's funnel (sent → clicked →
+Stripe's page opened → paid), in [The marketing mails](promo-mails.md).
 
 **What the game shows of a battle before it starts: a teaser of cards, each a background and words over it.** The
 cards are data, kept per rule set under the set's name, the way planet, the antibot and the offers keep their rules (the owner,
@@ -280,7 +280,8 @@ depends on promo**, which sends every marketing mail. It hears player's `PlayerL
 `PlayerForgotten` (see [An account asked deleted, and one forgotten](#an-account-asked-deleted-and-one-forgotten)); each
 round of the mails asks flags the flags that wait (`ListUnpaidSubmissions`), the shop its sale (`GetSale`) and player the
 accounts leaving, then each mail's address and language (`GetLeaving`, `GetEmail`, `GetLanguages`; see [The marketing
-mails](promo-mails.md)). It asks publishing
+mails](promo-mails.md)). Each `ListMailings` asks the shop, once for the mails it lists, the Stripe pages their visits
+opened and the ones paid (`GetSourceFunnel`, see [The marketing mails](promo-mails.md#the-funnel)). It asks publishing
 the posts that tease a battle (`ListPosts`, on each `ListDueTeasers` and `PostTeaser`), a teaser's slot (`PlanPost`
 with `by`) and the post (`SchedulePost`), on its `InternalService` (see [Battle teasers on TikTok and
 YouTube](teasers-job.md)). It asks planet the sets it

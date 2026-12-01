@@ -2,6 +2,7 @@ package create_checkout_usecase_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,13 +37,15 @@ func (p payables) Payable(_ context.Context, _ orders.AccountID, target orders.T
 }
 
 type pages struct {
-	orders []orders.Snapshot
-	offers []plans.Offer
+	orders  []orders.Snapshot
+	offers  []plans.Offer
+	sources []orders.Source
 }
 
 func (p *pages) Checkout(_ context.Context, order orders.Order, offer plans.Offer) (checkouts.Page, error) {
 	p.orders = append(p.orders, order.TakeSnapshot())
 	p.offers = append(p.offers, offer)
+	p.sources = append(p.sources, order.Source())
 	return checkouts.Page{Session: "cs_1", URL: "https://checkout.stripe.com/c/pay/cs_1"}, nil
 }
 
@@ -110,6 +113,52 @@ func TestTheFounderGetsStripesPageForItsOrder(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, kept, 1, "kept, so a rejection closes the page")
 	assert.Equal(t, checkouts.Snapshot{Session: "cs_1", Target: target(t), OpenedAt: now}, kept[0].TakeSnapshot())
+}
+
+const mail = "mail:e1856fcf-a624-4763-b17c-ee36620bafc7"
+
+func TestThePageKeepsTheSourceItsBuyerCameFromAndTellsStripe(t *testing.T) {
+	sold, opened := &pages{}, checkouts.NewMemoryStore()
+	useCase := create_checkout_usecase.New(cptime.NewFixedClock(now), catalog(t), payables{},
+		create_checkout_usecase.Stores{Renewals: renewals.NewMemoryStore(), Checkouts: opened}, sold)
+	tagged := in(t, "week")
+	tagged.Source = mail
+
+	_, err := useCase.Execute(t.Context(), tagged)
+	require.NoError(t, err)
+	_, err = useCase.Execute(t.Context(), in(t, "week"))
+	require.NoError(t, err)
+
+	assert.Equal(t, []orders.Source{mail, ""}, sold.sources, "Stripe keeps it beside the order, and none for none")
+	kept, err := opened.OfTarget(t.Context(), target(t))
+	require.NoError(t, err)
+	require.Len(t, kept, 2)
+	assert.Equal(t, orders.Source(mail), kept[0].TakeSnapshot().Source, "the funnel counts the page opened")
+	assert.Empty(t, kept[1].TakeSnapshot().Source)
+}
+
+func TestASourceOfAnotherShapeOpensNoPage(t *testing.T) {
+	for _, source := range []string{"mail x", "mail:<script>", "mail/1", "é", strings.Repeat("a", 65)} {
+		sold := &pages{}
+		useCase := create_checkout_usecase.New(cptime.NewFixedClock(now), catalog(t), payables{},
+			stores(renewals.NewMemoryStore()), sold)
+		tagged := in(t, "week")
+		tagged.Source = source
+
+		_, err := useCase.Execute(t.Context(), tagged)
+
+		require.ErrorIs(t, err, orders.ErrInvalidSource, source)
+		assert.Empty(t, sold.orders, source)
+	}
+	sold := &pages{}
+	useCase := create_checkout_usecase.New(cptime.NewFixedClock(now), catalog(t), payables{},
+		stores(renewals.NewMemoryStore()), sold)
+	longest := in(t, "week")
+	longest.Source = "teaser:" + strings.Repeat("A-9", 19)
+
+	_, err := useCase.Execute(t.Context(), longest)
+
+	require.NoError(t, err, "64 letters, digits, ':' and '-'")
 }
 
 func TestNoPageIsMadeForWhatTheFlagsModuleRefuses(t *testing.T) {

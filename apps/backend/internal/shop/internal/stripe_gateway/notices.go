@@ -118,7 +118,7 @@ func session(notice *notices.Notice, raw json.RawMessage) error {
 	}
 	notice.Kind, notice.Payment = notices.Paid, payments.Charged{
 		ID: id, Order: order, Intent: intent, Amount: session.AmountTotal, Currency: string(session.Currency),
-		At: notice.At,
+		At: notice.At, Source: orders.SourceOf(session.Metadata),
 	}
 	return nil
 }
@@ -149,6 +149,10 @@ func invoice(notice *notices.Notice, raw json.RawMessage) error {
 	}
 	notice.Kind, notice.Invoice, notice.Payment = notices.Paid, true, payments.Charged{
 		ID: id, Order: order, Amount: invoice.AmountPaid, Currency: string(invoice.Currency), At: notice.At,
+	}
+	// The first invoice pays the page the buyer opened; a renewal pays for none, so the funnel counts a page once.
+	if invoice.BillingReason == stripe.InvoiceBillingReasonSubscriptionCreate {
+		notice.Payment.Source = orders.SourceOf(invoice.Parent.SubscriptionDetails.Metadata)
 	}
 	return nil
 }

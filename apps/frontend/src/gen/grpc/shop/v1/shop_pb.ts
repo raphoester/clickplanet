@@ -296,6 +296,15 @@ export class CreateCheckoutRequest extends Message<CreateCheckoutRequest> {
    */
   startsNow = false;
 
+  /**
+   * Where the buyer came from, as the page tags it (a marketing mail's visit sends "mail:<mail id>"): 1 to 64 letters,
+   * digits, ':' and '-', empty for none. The shop keeps it on the checkout and in Stripe's metadata, counts the pages
+   * opened and paid per source for the module that asks (InternalService/GetSourceFunnel), and never reads one.
+   *
+   * @generated from field: string source = 5;
+   */
+  source = "";
+
   constructor(data?: PartialMessage<CreateCheckoutRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -308,6 +317,7 @@ export class CreateCheckoutRequest extends Message<CreateCheckoutRequest> {
     { no: 2, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 3, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 4, name: "starts_now", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateCheckoutRequest {

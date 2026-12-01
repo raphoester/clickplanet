@@ -53,7 +53,8 @@ type ShopServiceClient interface {
 	// ended (a claim): the page goes to its url, and Stripe sends the buyer back to the game. For a signed-in account
 	// alone. PermissionDenied for a guest, for another account's submission, or for an open flag another account holds;
 	// NotFound for none; FailedPrecondition while the shop is off, for a submission rejected or paid already, a removed
-	// flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, or without starts_now.
+	// flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
+	// for a source of another shape.
 	CreateCheckout(context.Context, *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error)
 	// The caller's plans that renew, each until the end of its period paid. None for a guest.
 	ListMyRenewals(context.Context, *connect.Request[v1.ListMyRenewalsRequest]) (*connect.Response[v1.ListMyRenewalsResponse], error)
@@ -137,7 +138,8 @@ type ShopServiceHandler interface {
 	// ended (a claim): the page goes to its url, and Stripe sends the buyer back to the game. For a signed-in account
 	// alone. PermissionDenied for a guest, for another account's submission, or for an open flag another account holds;
 	// NotFound for none; FailedPrecondition while the shop is off, for a submission rejected or paid already, a removed
-	// flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, or without starts_now.
+	// flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
+	// for a source of another shape.
 	CreateCheckout(context.Context, *connect.Request[v1.CreateCheckoutRequest]) (*connect.Response[v1.CreateCheckoutResponse], error)
 	// The caller's plans that renew, each until the end of its period paid. None for a guest.
 	ListMyRenewals(context.Context, *connect.Request[v1.ListMyRenewalsRequest]) (*connect.Response[v1.ListMyRenewalsResponse], error)

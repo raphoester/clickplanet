@@ -1,5 +1,5 @@
 // Package checkouts keeps each Stripe page the shop opened, so a flag rejected meanwhile closes its page before it is
-// paid.
+// paid, and the source its buyer came from, which the funnel counts.
 package checkouts
 
 import (
@@ -35,15 +35,16 @@ type Page struct {
 	URL     string
 }
 
-// Checkout is a page opened for a target.
+// Checkout is a page opened for a target, tagged with where its buyer came from.
 type Checkout struct {
 	session  SessionID
 	target   orders.Target
+	source   orders.Source
 	openedAt time.Time
 }
 
-func Opened(page Page, target orders.Target, at time.Time) Checkout {
-	return Checkout{session: page.Session, target: target, openedAt: at}
+func Opened(page Page, target orders.Target, source orders.Source, at time.Time) Checkout {
+	return Checkout{session: page.Session, target: target, source: source, openedAt: at}
 }
 
 // Stripe closes a Checkout Session's page after a day.
@@ -55,12 +56,14 @@ func (c Checkout) Expirable(now time.Time) (SessionID, bool) {
 }
 
 func (c Checkout) TakeSnapshot() Snapshot {
-	return Snapshot{Session: c.session, Target: c.target, OpenedAt: c.openedAt}
+	return Snapshot{Session: c.session, Target: c.target, Source: c.source, OpenedAt: c.openedAt}
 }
 
 type Snapshot struct {
-	Session  SessionID
-	Target   orders.Target
+	Session SessionID
+	Target  orders.Target
+	// None for a page the buyer opened with no source.
+	Source   orders.Source
 	OpenedAt time.Time
 }
 
@@ -68,5 +71,8 @@ func (s Snapshot) Restore() (Checkout, error) {
 	if _, err := ParseSessionID(s.Session.String()); err != nil {
 		return Checkout{}, err
 	}
-	return Checkout{session: s.Session, target: s.Target, openedAt: s.OpenedAt}, nil
+	if _, err := orders.ParseSource(s.Source.String()); err != nil {
+		return Checkout{}, fmt.Errorf("the checkout %s: %w", s.Session, err)
+	}
+	return Checkout{session: s.Session, target: s.Target, source: s.Source, openedAt: s.OpenedAt}, nil
 }
