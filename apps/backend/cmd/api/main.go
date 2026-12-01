@@ -16,6 +16,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clips"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp"
@@ -60,6 +61,8 @@ type Config struct {
 	Bonuses bonuses.Config
 	// The quizzes, the bank and how hard each question is.
 	Quizzes quizzes.Config
+	// The coins each account earns by playing, and what the game pays in them.
+	Coins   coins.Config
 	Support support.Config
 	MCP     mcp.Config
 	// Who each clip names and who keeps out, the names a post may show, and the operator's videos.
@@ -115,6 +118,7 @@ func describeModules(config Config) []cpbootstrap.Module {
 		boxes.NewModule(config.Boxes),
 		bonuses.NewModule(config.Bonuses),
 		quizzes.NewModule(config.Quizzes),
+		coins.NewModule(config.Coins),
 		antibot.NewModule(config.AntiBot),
 		chat.NewModule(config.Chat),
 		announcements.NewModule(config.Announcements),
@@ -162,6 +166,7 @@ func (c Config) Validate() error {
 		c.Boxes.Validate(),
 		c.Bonuses.Validate(),
 		c.Quizzes.Validate(),
+		c.Coins.Validate(),
 		c.Support.Validate(),
 		c.Clips.Validate(),
 		c.Alerts.Validate(),

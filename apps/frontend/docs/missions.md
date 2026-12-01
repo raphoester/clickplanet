@@ -4,7 +4,7 @@ The player's own missions, one after another (since 2026-12-02; until then four 
 one drawn as soon as one is done, at most 5 done in any 24 hours, each drawn for the flag the player plays: two in three
 take tiles (a few banks for the flag, tiles from a rival, tiles on a big country's ground), the third is another kind
 (boxes, quizzes, bombs on a country, tiles at 10 shields, tiles fortified, tiles of a rival in a country), each
-paying XP: its goal times its kind's rate. The backend's [Missions doc](../../backend/docs/missions.md) has the
+paying XP, its goal times its kind's rate, and coins at the coins' rate of its kind (see [Coins](coins.md)). The backend's [Missions doc](../../backend/docs/missions.md) has the
 rules; the client only shows them: a mission done pays itself, with nothing to press.
 
 - **A place of its own**: the Missions tab (phone) and menu tab (desktop), `app/missions/MissionsPlace.tsx`.
@@ -13,7 +13,7 @@ rules; the client only shows them: a mission done pays itself, with nothing to p
   is "in" the country as the language says it ("Drop 2 bombs in 🇧🇷 Brazil", "au 🇧🇷 Brésil", see
   [Translation](i18n.md#a-country-inside-a-sentence)), and a bar
   with how far it went (`reachedOf`) over its goal, the XP it pays in gold ("+120 XP", as the flag's mission shows its
-  points), and
+  points) and its coins after it ("+16", `MissionCoins`, signed in only), and
   **Done** once the backend says so (`done`: the client does not decide it). A guest sees
   the same rows and **Sign in to get it** on a mission done, which opens the sign-in pitch: its
   pay waits for the sign-in, within two days. The list shows the missions done in the last 24 hours, then the ones
@@ -78,7 +78,7 @@ rules; the client only shows them: a mission done pays itself, with nothing to p
   `localStorage` (`clickplanet-missions-seen`, the store `useSeenMissions` in `seenMissionsStore.ts`),
   with the shown day's ids alone.
 - **A mission paid has its own card**, `MissionsDone`: "Mission done", or "3 missions done" for a
-  burst, then each order with its flag and the XP it paid. One card for all the missions of a read,
+  burst, then each order with its flag, the XP and the coins it paid. One card for all the missions of a read,
   never a card each; it goes by itself like a box's card (`usePassing`, 2.9 s). The store's `hear`
   compares each day with the one before (`newlyPaid`; the first day of the page tells nothing), and keeps what was
   paid (`paid`) until the card goes. The mission's progress line waits while the card shows. A mission grants no
@@ -86,7 +86,8 @@ rules; the client only shows them: a mission done pays itself, with nothing to p
 - **The XP is the page's sum: the goal times the kind's rate** (`xpOf` in `domain/missions.ts`), floored as the
   server does it. The rates are progression's, from the page's one read of `GetLevel` (`readLevel`, `mission_rates`,
   see [The level](level.md)), each `xp` for every `per` of the goal, never a float, so the page's number is the
-  server's. `useLevel` keeps them (`missionRates`). A kind with no rate, or rates not read yet, shows no XP. The wire's reward is `xp` with no amount; until the reveal it was a charge, drawn with
+  server's. `useLevel` keeps them (`missionRates`). A kind with no rate, or rates not read yet, shows no XP. Its coins are the same sum on the coins' rates, from
+  `GetBalance` ([Coins](coins.md)). The wire's reward is `xp` with no amount; until the reveal it was a charge, drawn with
   the day.
 - **A `Mission` is its id, its `order`, `done` and `paid`.** The order is one shape per kind
   (`MissionOrder`: `TileOrder` and `RaidOrder` count `taken`, `BombOrder`, `ShieldOrder` and `CountOrder` count

@@ -867,6 +867,7 @@
   "mission.flagMission": "Mission du drapeau",
   "mission.flagPoints": "{points, plural, one {+# point} many {+# de points} other {+# points}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, one {# pièce} many {# de pièces} other {# pièces}}",
   "mission.done": "Réussie",
   "mission.go": "Y aller",
   "mission.signInToGetIt": "Connecte-toi pour l’avoir",

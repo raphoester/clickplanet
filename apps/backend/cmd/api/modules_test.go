@@ -278,3 +278,14 @@ func TestTheMissionsSpeakNoGamemasterAndTheGamemasterPlaysTheirSets(t *testing.T
 	assert.NotContains(t, edges["missions"], "scoring", "a player's missions grant no season points")
 	assert.Contains(t, edges["gamemaster"], "missions", "the gamemaster plays the missions' rule sets")
 }
+
+// The coins hear the missions done and the players forgotten, and keep their rates in a document of their own. No
+// module hears or asks the coins.
+func TestTheCoinsSpeakMissionsAndPlayersLanguageAloneAndNoModuleSpeaksTheirs(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{"missions", "player"}, edges["coins"])
+	for module, upstream := range edges {
+		assert.NotContains(t, upstream, "coins", module)
+	}
+}

@@ -867,6 +867,7 @@
   "mission.flagMission": "Mise vlajky",
   "mission.flagPoints": "{points, plural, one {+# bod} few {+# body} many {+# bodu} other {+# bodů}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, one {# mince} few {# mince} many {# mince} other {# mincí}}",
   "mission.done": "Hotovo",
   "mission.go": "Vpřed",
   "mission.signInToGetIt": "Přihlas se pro odměnu",

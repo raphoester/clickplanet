@@ -867,6 +867,7 @@
   "mission.flagMission": "Bayrak görevi",
   "mission.flagPoints": "{points, plural, one {+# puan} other {+# puan}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, one {# madeni para} other {# madeni para}}",
   "mission.done": "Bitti",
   "mission.go": "Git",
   "mission.signInToGetIt": "Almak için giriş yap",

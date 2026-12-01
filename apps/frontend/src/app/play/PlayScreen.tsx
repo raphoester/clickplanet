@@ -78,9 +78,12 @@ import {usePresence} from "../players/usePresence.ts";
 import {useRosterFeed} from "../players/useRosterFeed.ts";
 import {useProgressionEvents} from "../account/useProgressionEvents.ts";
 import {LevelReader, ProgressionListener} from "../../backends/progression.ts";
+import {CoinsReader} from "../../backends/coins.ts";
 import {useGatesFeed} from "../bonus/gatesFeed.ts";
 import {useLevel, useLevelFeed} from "../level/levelStore.ts";
 import LevelLine from "../level/LevelLine.tsx";
+import {CoinBalance} from "../coins/Coins.tsx";
+import {useCoinsFeed} from "../coins/coinsStore.ts";
 import {WarningAcknowledger, WarningsListener} from "../../backends/antibot.ts";
 import {useWarningFeed} from "../warning/useWarningFeed.ts";
 import {useBadges} from "../badges/badgesStore.ts";
@@ -211,6 +214,8 @@ export type Backends = {
     sessions: SessionSource
     // The player's level on its bar, and the level each gated bonus opens at.
     levels: LevelReader
+    // The player's coins, and what each kind of mission pays in coins.
+    coins: CoinsReader
     clips: ClipsBackend & ClipsNameBackend
     // The player's own yes or no to the marketing emails, in You.
     emails: MarketingEmailsBackend
@@ -327,6 +332,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const [accepted] = useState(acceptedClicks)
     useGuidedTakes(props.showFront ?? false, accepted.listenForClicks)
     useLevelFeed(backends.levels, backends.sessions, {accountId: ownAccountId, linked, listenForClicks: accepted.listenForClicks})
+    useCoinsFeed(backends.coins, {accountId: ownAccountId, linked})
     useGatesFeed(backends.grantRules)
     const mood = moodOf(turn, frozen)
     useMood(mood)
@@ -562,7 +568,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                                     onSignIn={openPitch}
                                     compact={compact}
                                     popover={clicks}
-                                    footer={<LevelLine/>}>
+                                    footer={<><LevelLine/><CoinBalance/></>}>
             <Inventory onToggle={toggleSwitch}
                        onToggleBomb={toggleBomb}
                        onToggleVirus={toggleVirus}

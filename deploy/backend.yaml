@@ -137,6 +137,18 @@ quizzes:
   redis:
     address: redis:6379
 
+coins:
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: coins
+  redis:
+    address: redis:6379
+
 missions:
   database:
     host: postgres

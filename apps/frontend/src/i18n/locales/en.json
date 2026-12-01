@@ -867,6 +867,7 @@
   "mission.flagMission": "Flag mission",
   "mission.flagPoints": "{points, plural, one {+# point} other {+# points}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, one {# coin} other {# coins}}",
   "mission.done": "Done",
   "mission.go": "Go",
   "mission.signInToGetIt": "Sign in to get it",

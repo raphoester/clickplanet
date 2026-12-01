@@ -161,7 +161,11 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
 - [Charges](docs/charges.md) — what a bonus box holds, off by default and one at a time, and the inventory: the kinds
   held on the bar, All's tray of every kind in the order they unlock, a kind locked under its level.
 - [Missions](docs/missions.md) — the Missions tab, its badge, Go, the missions drawn on the map (a ground outlined, a
-  rival's tiles ringed in red), the progress line, a mission paid, the XP each pays (goal × progression's rate), and the
+  rival's tiles ringed in red), the progress line, a mission paid, the XP each pays (goal × progression's rate) and its
+  coins, and the fake.
+- [Coins](docs/coins.md) — the game's money, earned by missions alone: the chip at the end of the dock's level line,
+  each mission's coins beside its XP and on the "Mission done" card, signed in only; `GetBalance` read at load, on a
+  change of account and back in view, a mission's coins added at once and read again 3 s later; one line, one icon; the
   fake.
 - [Quizzes](docs/quizzes.md), [Bombs](docs/bombs.md), [Shields](docs/shields.md), [Fortify](docs/fortify.md) —
   each bonus on the client.

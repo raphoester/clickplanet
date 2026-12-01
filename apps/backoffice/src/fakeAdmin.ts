@@ -71,6 +71,13 @@ import {
     SaveRuleSetResponse as MissionsSaveRuleSetResponse,
 } from "./gen/grpc/missions/v1/admin_pb.ts"
 import {Rules as MissionsRules} from "./gen/grpc/missions/v1/rules_pb.ts"
+import {
+    GetRulesRequest as CoinsGetRulesRequest,
+    GetRulesResponse as CoinsGetRulesResponse,
+    SaveRulesRequest as CoinsSaveRulesRequest,
+    SaveRulesResponse as CoinsSaveRulesResponse,
+} from "./gen/grpc/coins/v1/admin_pb.ts"
+import {Rules as CoinsRules} from "./gen/grpc/coins/v1/rules_pb.ts"
 import {MuteKind} from "./gen/grpc/chat/v1/chat_pb.ts"
 import {
     DiscordLink,
@@ -284,7 +291,7 @@ import {
     ReopenSubmissionResponse,
 } from "./gen/grpc/flags/v1/admin_pb.ts"
 import {
-    AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, FlagsAdmin, GamemasterAdmin, FlagMissionsAdmin, MissionsAdmin,
+    AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, CoinsAdmin, FlagsAdmin, GamemasterAdmin, FlagMissionsAdmin, MissionsAdmin,
     PlanetAdmin, PlayerAdmin, ProgressionAdmin, PromoAdmin, QuizzesAdmin, SupportAdmin, VandalsquadAdmin,
 } from "./clients.ts"
 
@@ -309,6 +316,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     readonly boxes: FakeBoxes = new FakeBoxes(this)
     readonly quizzes: FakeQuizzes = new FakeQuizzes(this)
     readonly missions: FakeMissions = new FakeMissions(this)
+    readonly coins: FakeCoins = new FakeCoins(this)
     readonly alerts: FakeAlerts = new FakeAlerts(this)
     readonly progression: FakeProgression = new FakeProgression(this)
     readonly gamemaster: FakeGamemaster = new FakeGamemaster(this)
@@ -531,6 +539,13 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     missionRuleSets = new MissionsGetRulesResponse({sets: [
         new MissionsRuleSet({name: "default", rules: MissionsRules.fromJson({off: false, maxDonePerDay: 5, open: 3})}),
     ], playing: "default"})
+
+    // The coins' rates the migration keeps: what each kind of mission pays, coins for every per units of its goal.
+    coinRules = CoinsRules.fromJson({missions: {
+        takeFor: {coins: 1, per: 10}, takeFrom: {coins: 1, per: 5}, takeIn: {coins: 0, per: 1}, takeFromIn: {coins: 3, per: 5},
+        catchBoxes: {coins: 10, per: 1}, answerQuizzes: {coins: 15, per: 1}, bombIn: {coins: 25, per: 1},
+        shieldTiles: {coins: 20, per: 1}, fortifyTiles: {coins: 1, per: 1},
+    }})
     roster = [
         new RosterEntry({key: "1", accountId: ACCOUNT, name: "BraveFox42", countryId: "fr"}),
         new RosterEntry({key: "2", accountId: "account-guest", name: "guest_a1b2c3", countryId: "dz", guest: true}),
@@ -587,7 +602,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         return {
             alerts: this.alerts, antibot: this.antibot, bonuses: this.bonuses, boxes: this.boxes, chat: this, planet: this, player: this, progression: this.progression,
             gamemaster: this.gamemaster, flagMissions: this.flagMissions, support: this, clips: this, promo: this.promo,
-            publishing: this, quizzes: this.quizzes, missions: this.missions, vandalsquad: this.vandalsquad, auth: this, flags: this.flags,
+            publishing: this, quizzes: this.quizzes, missions: this.missions, coins: this.coins, vandalsquad: this.vandalsquad, auth: this, flags: this.flags,
         }
     }
 
@@ -1415,6 +1430,25 @@ export class FakeMissions implements MissionsAdmin {
                 sets: setsWith(this.admin.missionRuleSets.sets, new MissionsRuleSet(request.set)),
                 playing: this.admin.missionRuleSets.playing,
             })
+        }
+        return answer
+    }
+}
+
+// coins.v1's rates, asked of the same fake as getCoinRules and saveCoinRules: missions.v1 and flagmissions.v1 have a
+// getRules of their own.
+export class FakeCoins implements CoinsAdmin {
+    constructor(private readonly admin: FakeAdmin) {}
+
+    getRules(request: PartialMessage<CoinsGetRulesRequest>): Promise<CoinsGetRulesResponse> {
+        return this.admin.answer("getCoinRules", request, new CoinsGetRulesResponse({rules: this.admin.coinRules}))
+    }
+
+    // Kept whole, as the server keeps it.
+    saveRules(request: PartialMessage<CoinsSaveRulesRequest>): Promise<CoinsSaveRulesResponse> {
+        const answer = this.admin.answer("saveCoinRules", request, new CoinsSaveRulesResponse())
+        if (!this.admin.refusals.has("saveCoinRules") && request.rules !== undefined) {
+            this.admin.coinRules = new CoinsRules(request.rules)
         }
         return answer
     }

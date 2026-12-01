@@ -1856,7 +1856,7 @@ To check it: `curl -sI https://media.clickplanet.lol/promo/does-not-exist` answe
   gave one to the bonuses module, support one to the vandal squad, the alerts one to the quizzes, progression one to
   the boxes, player one to the flags module, the antibot one to the shop, and missions one to the flag missions. Each
   has its own back since: promo, support, the alerts, the antibot and missions 2, player and progression 4, and the
-  flag missions 1 of their own. **A deploy that changes `max_connections` recreates the postgres container**: a few
+  flag missions 1 of their own. The coins module came after, with 1 of its own (2026-12-02). **A deploy that changes `max_connections` recreates the postgres container**: a few
   seconds with no database, so every module's writes fail and are tried again. Send it at a quiet time.
 
 ## 14. Answering notes by email

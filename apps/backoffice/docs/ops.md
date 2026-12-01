@@ -186,6 +186,19 @@ A number left empty or not whole is named and keeps the save off (`flawOf`); the
 quoted. A save saves every number, and the form stays, with "Saved." and what was saved as what the next save changes
 from. The question says when it plays: a flag draws its mission once a day, so most flags see it the next day.
 
+**Coin rules** (`CoinRulesPanel`, `coinRules.ts`) is `coins.v1.AdminService/GetRules` and `SaveRules` (the backend's
+[coins](../../backend/docs/coins.md)): what each kind of mission pays in coins once done, **one document and no sets**,
+as the Mission rules' (the gamemaster plays no coin set: coins hears missions, which hears the gamemaster, so the
+schedule never names the coins). A group per kind of mission (`KINDS`, in `missions.v1.MissionKind`'s order; a test
+fails when `coins.v1.MissionCoins` gains a kind the form does not name): take tiles for a country, take a country's
+tiles, take tiles on a country's land, take a country's tiles on another's land, catch boxes, answer quizzes, bomb a
+country's land, shield tiles and fortify tiles. Each has two whole numbers, "Coins, 0 is XP only" and "Per, tiles" (or
+the kind's unit): a mission done pays floor(goal × coins / per) coins, and 0 coins pays its XP alone. What a save
+changes, and a save that asks first. A value left empty or not whole is named and keeps the save off (`flawOf`); the
+server checks the rest (every kind there, per 1 at least) and its words are quoted. A save saves every rate, and the
+form stays, with "Saved." and what was saved as what the next save changes from. An account's coins are not here:
+`GetCoins`, `GrantCoins` and `TakeCoins` are the connector's (`CoinsAdmin` picks `getRules` and `saveRules` alone).
+
 **Rule schedule** (`SchedulePanel`, `schedule.ts`) is `gamemaster.v1.AdminService` (the backend's
 [gamemaster module](../../backend/docs/gamemaster.md)), with planet's, the antibot's, the boxes' (`boxes.v1`), the bonuses' (`bonuses.v1`) and
 the quizzes' (`quizzes.v1`) and, since 2026-12-02, the missions' (`missions.v1`) `GetRules` beside it: the gamemaster

@@ -170,6 +170,8 @@ There is no struct-tag validation and therefore no validator dependency — a ho
 - `quizzes.database.*` — the quizzes' rule sets, the answers counted, each question's rating and the outbox, schema
   `quizzes`, one connection in production; required. See [The quizzes](quizzes-module.md)
 - `quizzes.offers.forgetAfter`, `quizzes.offers.sweepInterval` — the same as the boxes', for the quizzes (5m, 1s)
+- `coins.database.*` — the coin rates, each account's wallet, its goals paid and its ledger, schema `coins`, one
+  connection of its own in production; required. See [Coins](coins.md)
 - `missions.database.*` — the briefs, the sheets, the progress, the payments and the days, same shape as `database`, schema `missions`; required. `missions.database.password` belongs in the environment
 - `flagMissions.database.*` — the flags' days, their missions, the days told and the numbers a flag's mission is drawn with, same shape as `database`, schema `flagmissions`; required. `flagMissions.database.password` belongs in the environment. In production its pool holds 1 connection of its own, and missions keeps its 2
 - `scoring.database.*` — the standings and the rounds, same shape as `database`, schema `scoring`; required. `scoring.database.password` belongs in the environment

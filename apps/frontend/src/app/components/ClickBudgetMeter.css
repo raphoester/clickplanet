@@ -14,9 +14,19 @@
     transition: border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
+/* The player's own line: its level, and its coins at the end. */
 .click-budget-footer {
     order: 1;
     flex: 1 0 100%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-3);
+}
+
+.click-budget-footer > .level-line {
+    flex: 1 1 auto;
     min-width: 0;
 }
 

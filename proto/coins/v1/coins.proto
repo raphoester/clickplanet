@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package coins.v1;
+
+import "missions/v1/kind.proto";
+
+// The game's coins: earned by playing, never bought. Only missions earn them for now.
+service CoinService {
+  // The caller's coins, and what each kind of mission pays in coins. Unauthenticated without a token.
+  rpc GetBalance(GetBalanceRequest) returns (GetBalanceResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetBalanceRequest {}
+
+message GetBalanceResponse {
+  // 0 for an account that never earned any.
+  uint64 balance = 1;
+  // One per missions.v1.MissionKind but UNSPECIFIED, as the coins pay now.
+  repeated MissionRate mission_rates = 2;
+}
+
+// A mission of this kind pays coins for every per units of its goal, floored. 0 coins: it pays XP alone.
+message MissionRate {
+  missions.v1.MissionKind kind = 1;
+  uint32 coins = 2;
+  uint32 per = 3;
+}

@@ -867,6 +867,7 @@
   "mission.flagMission": "Misión de bandera",
   "mission.flagPoints": "{points, plural, one {+# punto} many {+# de puntos} other {+# puntos}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, one {# moneda} many {# de monedas} other {# monedas}}",
   "mission.done": "Hecha",
   "mission.go": "Ir",
   "mission.signInToGetIt": "Inicia sesión para recibirlo",
