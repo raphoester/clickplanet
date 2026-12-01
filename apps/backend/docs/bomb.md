@@ -100,8 +100,8 @@ page draws the wave.
 - **No coast in reach**, or `.off`: a splash, and the bomb is spent.
 
 **Where each part is.** `charges.Bombing.Blast` decides: past one spacing from the nearest tile, with no `.off` and the
-nearest tile inside the reach, it asks the board for the coast (`clicks.Played.Coast`) and builds a `clicks.Wave` (its
-reach, rings, depth, cap and coast). The flood reads the shields, so it runs under the tiles lock in
+nearest tile inside the reach, it asks the board for the sea in the reach (`clicks.Played.Sea`) and, with a coast in it,
+builds a `clicks.Wave` (its reach, rings, depth, cap and coast). The flood reads the shields, so it runs under the tiles lock in
 `inmemory_tile_storage.Clear`: `clicks.Wave.Flood` is the rule, pure and tested in the `clicks` root. A wave strikes as
 many charges on one tile as its water broke there (`clicks.WaveHit.Struck`, `Blast.Broke`), so the ledger tells one
 strike for each (`ShieldsStruck`), a revert gives back each one, and the history rewinds each one.
@@ -109,7 +109,7 @@ strike for each (`ShieldsStruck`), a revert gives back each one, and the history
 **The sea walk.** `clicks.Geography` knows the land tiles alone. The board adapter (`embedded_board`'s `sea`) walks the
 lattice from the point: from the nearest tile, a step to a closer lattice point until none is closer, then the sea
 points within the reach, across the faces of the icosahedron. It keeps the lattice point of each tile (4 bytes a tile,
-8 on a board in three's order) and no table of the sea's points. About 600 sea points a wave.
+8 on a board in three's order) and no table of the sea's points. About 700 sea points a wave on `earth-2`.
 
 **Measured on `earth-2`** (`TestAWaveOnEarth2FloodsAboutOneAndAHalfBombsAndShieldsDamIt`, 600 sea aims 2 to 6 spacings
 from the nearest tile, drawn evenly over the sphere): with no shields, a median of 88 tiles flooded (the page: 87), 20%
@@ -121,5 +121,42 @@ page: 62 + 21).
 held too. `BombDropped.wave` carries the reach, the depth and those tiles with `after_ms`; its `cleared_tile_ids` and
 `struck` come in the order the water reached them. `GetChargeRules` answers `waves_off`, `wave_reach` (radians) and
 `wave_depth`, for the aim. `BombLanded.grounds` names the grounds the water reached, by tiles, most first: the chat's
-bomb line keeps them (`grounds` in its payload). `prom_drop_bomb` counts a wave as `outcome=wave`. A sea bomb already
+tsunami line keeps them (`grounds` in its payload; a bomb line kept from before 2026-12-01 holds them itself). `prom_drop_bomb` counts a wave as `outcome=wave`. A sea bomb already
 counts as a bomb dropped for the missions.
+
+## The fish a bomb at sea fries
+
+Players asked how many fish their bomb killed (2026-12-01). A bomb at sea counts them from real data, at the drop, and
+the chat's line says it. A bomb on land fries none.
+
+- **Which water.** The blast's, never the wave's (the owner, 2026-12-01: a tsunami frying fish makes no sense): the sea
+  points inside the bomb's circle (`charges.bomb.rings`), joined to the point (`clicks.Sea.Within`), with or without a
+  wave. A blast next to a coast has land in its circle, and counts only its sea. Each point stands for the board's area
+  per lattice point, `√3/2 × (spacing × 6,371 km)²` (147.6 km² on `earth-2`).
+- **How many fish a m².** The density of the point's 1° cell, in g C per m², × `wetGramsPerCarbonGram` (10: a gram of
+  carbon is about 10 g of wet fish) ÷ `meanFishGrams` (ln 10⁶ ≈ 13.8 g). The mean is that of animals from 1 g to 1 t
+  with as much biomass in each tenfold step of size, as size-spectrum models find: each step holds ten times fewer
+  animals than the one below, the count of a mass m falls as 1/m², and the mean mass is ln 10⁶ / (1 − 10⁻⁶) g. Both are
+  constants in `fish/biomass.go`; the rule is `fish.Biomass.Fish`.
+- **Where.** `charges.Bombing.Blast` counts them where it decides the wave (`Blast.Fish`), from the sea the board gave it
+  and the biomass planet embeds (`fish.Embedded`, read at the boot). The ledger keeps them in the bomb's payload
+  (`fish`, absent for a bomb on land and for every bomb before), and the relay tells them on `BombLanded.fish`
+  (`optional`). The chat's bomb line keeps them (`fish` in its payload) and names the dropper; a wave gets a line of its
+  own after it, with no fish (see [Announcements](chat.md#announcements)). A later mission or title can hear them on
+  `BombLanded`.
+
+**The data.** FishMIP (ISIMIP2a), the Cefas macroecological model (Jennings & Collingridge): `tcb`, the total consumer
+biomass density in g C per m², a 1° grid each year from 1959 to 2004, forced by GFDL's reanalysis with no fishing. Under
+CC BY 4.0, which asks for this credit: _FishMIP / ISIMIP2a, macroecological model (Cefas), CC BY 4.0_. The page
+credits no data source yet: an open point. `make fish` downloads the 5.4 MB file and `cmd/fish` writes the grid planet
+embeds (`internal/planet/internal/fish/biomass.bin`): the mean of the last 10 years of each cell, 180 rows from 90°N
+and 360 columns from 180°W of little-endian float32s, 259,200 bytes. The model leaves out 26,689 of the 64,800 cells,
+its land: each takes the value of the nearest cell it holds (by the arc between the centres), because a coast's sea
+points, where waves hit, often fall in one.
+
+**Measured.** The grid holds 1.2 quadrillion fish in the sea of the world. On `earth-2`
+(`TestABombAtSeaOnEarth2FriesBillionsOfFish`, aims drawn evenly over the sphere): a bomb in open ocean (further than a
+wave's reach from land) fries 1.7 to 148 billion fish, 14 billion at the median; one next to a coast (2 to 6 spacings
+from it, where waves rise) 1.9 to 190 billion, 15 billion at the median: richer water, but land in part of its circle.
+The design session measured 24 billion at the median in open ocean. The rule is the same: the ocean's median cell,
+weighed by its area, holds 2.1 g C per m², 13 billion fish in a blast's circle, so the gap is in how the aims were drawn.

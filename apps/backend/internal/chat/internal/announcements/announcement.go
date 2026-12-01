@@ -30,6 +30,7 @@ const (
 	KindRally       Kind = "rally"
 	// The world's map moved onto a larger board (planet's BoardSwitched).
 	KindBoardSwitched Kind = "board_switched"
+	KindTsunami       Kind = "tsunami"
 )
 
 var ErrUnknownKind = errors.New("an announcement of a kind nobody knows")
@@ -37,6 +38,7 @@ var ErrUnknownKind = errors.New("an announcement of a kind nobody knows")
 func Kinds() []Kind {
 	return []Kind{
 		KindBomb, KindMute, KindRound, KindFortify, KindChampion, KindFlagMission, KindKnockOut, KindRally, KindBoardSwitched,
+		KindTsunami,
 	}
 }
 
@@ -80,6 +82,7 @@ func toldOnce(fact string) AnnouncementID {
 
 type Bomb struct {
 	position uint64
+	name     string
 	country  string
 	ground   string
 	landmass uint32
@@ -87,34 +90,80 @@ type Bomb struct {
 	cleared  uint32
 	// A wave's: the grounds its water reached, most tiles first.
 	grounds []string
+	fish    uint64
 }
 
 func BombOf(
-	position uint64, country string, ground string, landmass uint32, tile uint32, cleared uint32, grounds []string,
+	position uint64, name string, country string, ground string, landmass uint32, tile uint32, cleared uint32,
+	grounds []string, fish uint64,
 ) Bomb {
 	return Bomb{
-		position: position, country: country, ground: ground, landmass: landmass, tile: tile, cleared: cleared,
-		grounds: grounds,
+		position: position, name: name, country: country, ground: ground, landmass: landmass, tile: tile,
+		cleared: cleared, grounds: grounds, fish: fish,
 	}
 }
 
 type bombPayload struct {
-	Country  string   `json:"country"`
-	Ground   string   `json:"ground,omitempty"`
-	Landmass uint32   `json:"landmass,omitempty"`
-	Tile     uint32   `json:"tile,omitempty"`
-	Cleared  uint32   `json:"cleared"`
-	Grounds  []string `json:"grounds,omitempty"`
+	Name     string `json:"name,omitempty"`
+	Country  string `json:"country"`
+	Ground   string `json:"ground,omitempty"`
+	Landmass uint32 `json:"landmass,omitempty"`
+	Tile     uint32 `json:"tile,omitempty"`
+	Cleared  uint32 `json:"cleared"`
+	Fish     uint64 `json:"fish,omitempty"`
 }
 
 func (b Bomb) Announcement(at time.Time) (Announcement, error) {
 	payload, err := json.Marshal(bombPayload{
-		Country: b.country, Ground: b.ground, Landmass: b.landmass, Tile: b.tile, Cleared: b.cleared, Grounds: b.grounds,
+		Name: b.name, Country: b.country, Ground: b.ground, Landmass: b.landmass, Tile: b.tile, Cleared: b.cleared,
+		Fish: b.fish,
 	})
 	if err != nil {
 		return Announcement{}, fmt.Errorf("failed to encode a bomb announcement: %w", err)
 	}
 	return NewAnnouncement(toldOnce(fmt.Sprintf("ledger/%d/bomb", b.position)), KindBomb, at, payload), nil
+}
+
+// A read orders the lines by time: the wave's line comes this long after the blast's, which keeps it second.
+const waveAfterBlast = time.Millisecond
+
+func (b Bomb) Announcements(at time.Time) ([]Announcement, error) {
+	blast, err := b.Announcement(at)
+	if err != nil {
+		return nil, err
+	}
+	if len(b.grounds) == 0 {
+		return []Announcement{blast}, nil
+	}
+	wave, err := TsunamiOf(b.position, b.country, b.grounds).Announcement(at.Add(waveAfterBlast))
+	if err != nil {
+		return nil, err
+	}
+	return []Announcement{blast, wave}, nil
+}
+
+// Tsunami is the wave a bomb at sea raised, and the grounds its water reached, most tiles first.
+type Tsunami struct {
+	position uint64
+	country  string
+	grounds  []string
+}
+
+func TsunamiOf(position uint64, country string, grounds []string) Tsunami {
+	return Tsunami{position: position, country: country, grounds: grounds}
+}
+
+type tsunamiPayload struct {
+	Country string   `json:"country"`
+	Grounds []string `json:"grounds"`
+}
+
+func (t Tsunami) Announcement(at time.Time) (Announcement, error) {
+	payload, err := json.Marshal(tsunamiPayload{Country: t.country, Grounds: t.grounds})
+	if err != nil {
+		return Announcement{}, fmt.Errorf("failed to encode a tsunami announcement: %w", err)
+	}
+	return NewAnnouncement(toldOnce(fmt.Sprintf("ledger/%d/tsunami", t.position)), KindTsunami, at, payload), nil
 }
 
 // Below this many of earth-1's tiles a fortify is a small island somewhere, and the chat says nothing of it: on another

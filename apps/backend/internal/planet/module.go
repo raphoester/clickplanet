@@ -76,6 +76,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras/usecases/switch_board_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras/usecases/switch_board_usecase/log_switch_board"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/facts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/fish"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/inmemory_ledger_storage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/postgres_ledger_store"
@@ -242,6 +243,10 @@ func NewModule(config Config) cpbootstrap.Module {
 			registry := embedded_board.New(cpboards.Files(), mapdata.Carries(), cpflags.IsBuiltIn, props.Logger)
 			if err := registry.Load(); err != nil {
 				return fmt.Errorf("failed to read the boards: %w", err)
+			}
+			biomass, err := fish.Embedded()
+			if err != nil {
+				return fmt.Errorf("failed to read the fish biomass: %w", err)
 			}
 
 			db := cppg.New(config.Database)
@@ -418,7 +423,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			writer := ledger.NewRecording(tilesStorage,
 				clicks.NewClaiming(tilesStorage, func() int { return chargeRules().Shield.PerTile }, snare), takings, clock)
 
-			bombing := charges.NewBombing(chargeRules, played)
+			bombing := charges.NewBombing(chargeRules, played, biomass)
 
 			rallyStore := postgres_rally_store.New(db)
 			muster := rallies.NewMuster(chargeRules, played, uuid_rally_ids.Provider{}, clock)

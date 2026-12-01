@@ -24,7 +24,7 @@ type Ground struct {
 
 // Shore is the sea of a board, which holds no tile: near is the tile nearest the point.
 type Shore interface {
-	Coast(point Vec3, near uint32, reach float64) []Landfall
+	Sea(point Vec3, near uint32, reach float64) Sea
 }
 
 // NewGround refuses files of another size than the geography's: they are another board's. The spacing is measured once.
@@ -120,8 +120,8 @@ func (p *Played) Within(centre Vec3, radius float64) []uint32 {
 func (p *Played) Nearest(point Vec3) (uint32, float64) { return p.in().geography.Nearest(point) }
 
 // Coast is every tile next to the sea joined to the point within reach of it, with its arc from the point.
-func (p *Played) Coast(point Vec3, near uint32, reach float64) []Landfall {
-	return p.in().shore.Coast(point, near, reach)
+func (p *Played) Sea(point Vec3, near uint32, reach float64) Sea {
+	return p.in().shore.Sea(point, near, reach)
 }
 
 // CountryOf is the country whose ground the tile is.

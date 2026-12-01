@@ -47,6 +47,7 @@ func TestABombingIsWrittenDownOnTheTileItHit(t *testing.T) {
 }
 
 func TestAWaveIsWrittenDownWithEveryTileItsWaterReachedAndOneStrikeForEachShieldItBroke(t *testing.T) {
+	fish := uint64(412_000_000_000)
 	wave := ledger.Bombing{Scope: "A", At: start, Blast: clicks.Blast{
 		CountryID: "fr", Point: clicks.Vec3{Y: 1}, Radius: 0.032, Cleared: []uint32{7}, Owners: []string{"il"},
 		Struck: []uint32{8, 9}, Left: []int{0, 4}, StruckOwners: []string{"de", "pl"},
@@ -55,6 +56,7 @@ func TestAWaveIsWrittenDownWithEveryTileItsWaterReachedAndOneStrikeForEachShield
 			{Tile: 7, After: 340 * time.Millisecond},
 			{Tile: 9, After: 560 * time.Millisecond, Struck: 1},
 		}},
+		Fish: &fish,
 	}}
 
 	entry, err := wave.Entry()
@@ -66,7 +68,7 @@ func TestAWaveIsWrittenDownWithEveryTileItsWaterReachedAndOneStrikeForEachShield
 	assert.JSONEq(t, `{"flag": "fr", "point": [0, 1, 0], "radius": 0.032, "cleared": [{"tile": 7, "owner": "il"}],
 		"struck": [{"tile": 8, "owner": "de", "shields": 0}, {"tile": 9, "owner": "pl", "shields": 4}],
 		"wave": {"reach": 0.128, "depth": 4, "hits": [{"tile": 8, "ms": 120, "struck": 3}, {"tile": 7, "ms": 340},
-			{"tile": 9, "ms": 560, "struck": 1}]}}`, string(entry.Payload))
+			{"tile": 9, "ms": 560, "struck": 1}]}, "fish": 412000000000}`, string(entry.Payload))
 	assert.Equal(t, []uint32{8, 8, 8, 9}, strikes)
 }
 
@@ -129,6 +131,7 @@ func TestAFortifyMadeBeforeProvincesReadsBackWithItsLandmass(t *testing.T) {
 }
 
 func TestEveryKindReadsBackAsItWasWrittenDown(t *testing.T) {
+	fried := uint64(412_000_000_000)
 	for _, event := range []ledger.Event{
 		ledger.Taking{Tile: 7, Scope: "A", Account: "guest", Country: "fr", Previous: "il", At: start},
 		ledger.Taking{Tile: 7, Scope: "A", Previous: "pl", At: start},
@@ -147,6 +150,7 @@ func TestEveryKindReadsBackAsItWasWrittenDown(t *testing.T) {
 			Wave: &clicks.Wave{Reach: 0.128, Depth: 4, Hits: []clicks.WaveHit{
 				{Tile: 8, After: 120 * time.Millisecond, Struck: 3}, {Tile: 7, After: 340 * time.Millisecond}, {Tile: 6, After: time.Second},
 			}},
+			Fish: &fried,
 		}},
 		ledger.Striking{Tile: 3, Scope: "A", Account: "guest", Country: "fr", Owner: "pl", Shields: 2, At: start},
 		ledger.Spreading{Tile: 1, Scope: "A", Account: "guest", Country: "fr", At: start, Impacts: []clicks.Impact{
