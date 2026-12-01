@@ -3,6 +3,8 @@ package departures
 import (
 	"context"
 	"errors"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/accounts"
@@ -62,5 +64,39 @@ func (s Snapshot) Restore() Departure {
 
 type Store interface {
 	Change(ctx context.Context, account AccountID, change func(Departure) Departure) error
+	// The accounts among those asked that are leaving, by the latest decision kept, once each.
+	Leaving(ctx context.Context, accounts []AccountID) ([]AccountID, error)
 	Forget(ctx context.Context, account AccountID) error
+}
+
+// Leavers is who is leaving among a page of accounts, for the marketing mails, which go to none of them.
+type Leavers interface {
+	Leaving(ctx context.Context, accounts []AccountID) ([]AccountID, error)
+}
+
+// Either is leaving when one of them says so: promo's own record of player's facts, and player asked at the send,
+// which knows the accounts asked deleted before promo heard player's streams.
+func Either(heard, asked Leavers) Leavers {
+	return either{heard: heard, asked: asked}
+}
+
+type either struct {
+	heard, asked Leavers
+}
+
+func (e either) Leaving(ctx context.Context, accounts []AccountID) ([]AccountID, error) {
+	if len(accounts) == 0 {
+		return nil, nil
+	}
+	heard, err := e.heard.Leaving(ctx, accounts)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the store names it.
+	}
+	asked, err := e.asked.Leaving(ctx, accounts)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the adapter names it.
+	}
+	both := slices.Concat(heard, asked)
+	slices.SortFunc(both, func(a, b AccountID) int { return strings.Compare(a.String(), b.String()) })
+	return slices.Compact(both), nil
 }

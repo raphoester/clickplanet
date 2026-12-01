@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/postgres_flag_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/flagmessage"
@@ -18,11 +19,12 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/postgres_submission_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg/cppgtest"
 )
 
-// The page reads a name taken exactly when GetPayable refuses the submission for it: the two copies of
-// catalog.Names, over the same rows.
+// The page reads a name taken exactly when GetPayable refuses the submission for it, and promo hears of an approved one
+// exactly when GetPayable sells it: the two copies of catalog.Names, over the same rows.
 func TestANameTakenIsWhatGetPayableRefusesForIt(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenSchema(t, "flags", migrations.FS)
 	store, flags := postgres_submission_store.New(db), postgres_flag_store.New(db)
@@ -72,11 +74,21 @@ func TestANameTakenIsWhatGetPayableRefusesForIt(t *testing.T) {
 	}, read, "an open flag's name whatever its case, a closed one's, the game's own; a removed flag's is free, "+
 		"its own flag's is its own, a rejected one opens none")
 
+	unpaid, err := query.Unpaid(t.Context(), at.Add(-time.Hour))
+	require.NoError(t, err)
+	listed := cpcolls.NewSet[string]()
+	for _, submission := range unpaid.GetSubmissions() {
+		listed.Add(submission.GetId())
+	}
+
 	payable := get_payable_usecase.New(store, flags)
 	for _, submission := range mine.GetSubmissions() {
 		target, err := grants.ParseTarget(submission.GetId(), "")
 		require.NoError(t, err)
 		_, err = payable.Execute(t.Context(), get_payable_usecase.In{Account: ada.String(), Target: target})
 		assert.Equal(t, submission.GetNameTaken(), errors.Is(err, catalog.ErrNameTaken), submission.GetName())
+		assert.Equal(t, submission.GetState() == flagsv1.SubmissionState_SUBMISSION_STATE_APPROVED && err == nil,
+			listed.Contains(submission.GetId()), "promo mails of an approved flag exactly when it may be paid for: %s",
+			submission.GetName())
 	}
 }

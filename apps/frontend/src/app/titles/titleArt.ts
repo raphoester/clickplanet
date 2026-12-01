@@ -1,10 +1,11 @@
 import {PlayerTitle, TitleTrack} from "../../backends/progression.ts"
 import {Key} from "../../i18n/translator.ts"
+import {Values} from "../../i18n/translator.ts"
 import {t, translator} from "../../i18n/page.ts"
 
 export type Metal = "bronze" | "silver" | "gold" | "platinum" | "prism" | "holo" | "pumpkin"
 
-const TRACKS = ["conquest", "chatter", "devotion", "defense", "bombs", "loot", "quiz", "missions"] as const
+const TRACKS = ["conquest", "chatter", "devotion", "defense", "bombs", "loot", "quiz", "missions", "fish"] as const
 
 type Track = typeof TRACKS[number] | "og" | "halloween" | "season"
 
@@ -85,6 +86,10 @@ const TITLE_METALS: Partial<Record<string, Metal>> = {
     agent: "silver",
     operative: "gold",
     spymaster: "prism",
+    fisherman: "bronze",
+    fish_killer: "silver",
+    fish_terminator: "gold",
+    sushi_boss: "prism",
 }
 
 export function metalOf(title: PlayerTitle): Metal {
@@ -134,7 +139,9 @@ export function filledOf(track: TitleTrack): number {
     return (reached + within) / (steps.length - 1)
 }
 
-const TRACK_LINES: Partial<Record<string, {step: Key, left: Key}>> = {
+type TrackLines = {step: Key, left: Key, inWords?: true}
+
+const TRACK_LINES: Partial<Record<string, TrackLines>> = {
     conquest: {step: "title.tiles", left: "title.tilesTo"},
     devotion: {step: "title.daysInARow", left: "title.dayMoreTo"},
     chatter: {step: "title.messages", left: "title.messagesTo"},
@@ -143,13 +150,21 @@ const TRACK_LINES: Partial<Record<string, {step: Key, left: Key}>> = {
     loot: {step: "title.boxes", left: "title.boxesTo"},
     quiz: {step: "title.rightAnswers", left: "title.rightAnswersTo"},
     missions: {step: "title.missions", left: "title.missionsTo"},
+    fish: {step: "title.fish", left: "title.fishTo", inWords: true},
+}
+
+const IN_WORDS: Intl.NumberFormatOptions = {notation: "compact", compactDisplay: "long"}
+
+function amountOf(lines: TrackLines | undefined, n: number): Values {
+    return lines?.inWords ? {amount: translator().number(n, IN_WORDS)} : {count: n}
 }
 
 export function stepLabel(trackId: string, threshold: number): string {
     const lines = TRACK_LINES[trackId]
-    return lines ? t(lines.step, {count: threshold}) : translator().number(threshold)
+    return lines ? t(lines.step, amountOf(lines, threshold)) : translator().number(threshold)
 }
 
 export function leftLabel(trackId: string, remaining: number, next: string, progress: number): string {
-    return t(TRACK_LINES[trackId]?.left ?? "title.countTo", {count: remaining, next, day: progress})
+    const lines = TRACK_LINES[trackId]
+    return t(lines?.left ?? "title.countTo", {...amountOf(lines, remaining), next, day: progress})
 }

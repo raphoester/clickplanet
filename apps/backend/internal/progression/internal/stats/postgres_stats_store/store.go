@@ -27,7 +27,7 @@ type Store struct {
 const statsColumns = `account_id, tiles_taken, streak_current, streak_best, streak_last_day, messages_sent,
 	bombs_dropped, tiles_fortified, bonuses_claimed, right_answers, missions_done, counted_takes_below, counted_bombs_below,
 	counted_fortifies_below, counted_messages_until, counted_bonuses_until, counted_answers_until, counted_takes_below_index,
-	days_played, missions_by_kind, forgiven_days`
+	days_played, missions_by_kind, forgiven_days, fish_fried`
 
 func (s *Store) Stats(ctx context.Context, account accounts.AccountID) (stats.Stats, error) {
 	return statsOf(s.db.On(ctx).QueryRowContext(ctx, `SELECT `+statsColumns+` FROM stats WHERE account_id = $1`, uuid.UUID(account)))
@@ -58,7 +58,7 @@ func (s *Store) Record(ctx context.Context, account accounts.AccountID, change f
 		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO stats (`+statsColumns+`)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
 			ON CONFLICT (account_id) DO UPDATE SET
 				tiles_taken = excluded.tiles_taken,
 				streak_current = excluded.streak_current,
@@ -79,7 +79,8 @@ func (s *Store) Record(ctx context.Context, account accounts.AccountID, change f
 				counted_takes_below_index = excluded.counted_takes_below_index,
 				days_played = excluded.days_played,
 				missions_by_kind = excluded.missions_by_kind,
-				forgiven_days = excluded.forgiven_days
+				forgiven_days = excluded.forgiven_days,
+				fish_fried = excluded.fish_fried
 		`, uuid.UUID(account), int64(next.TilesTaken), //nolint:gosec // counted an act at a time: never past int64.
 			int64(next.Streak.Days()), int64(next.StreakBest), nullableDay(next.Streak.LastDay()),
 			int64(next.MessagesSent), int64(next.BombsDropped), int64(next.TilesFortified), //nolint:gosec // as above.
@@ -87,7 +88,8 @@ func (s *Store) Record(ctx context.Context, account accounts.AccountID, change f
 			int64(next.Counted.TakesBelow.Position), int64(next.Counted.BombsBelow), int64(next.Counted.FortifiesBelow), //nolint:gosec // ledger positions fit in int64.
 			nullableTime(next.Counted.MessagesUntil), nullableTime(next.Counted.BonusesUntil),
 			nullableTime(next.Counted.AnswersUntil), int64(next.Counted.TakesBelow.Index),
-			int64(next.DaysPlayed), missions, pq.Array(dayStrings(next.ForgivenDays))); err != nil { //nolint:gosec // one a day: never past int64.
+			int64(next.DaysPlayed), missions, pq.Array(dayStrings(next.ForgivenDays)), //nolint:gosec // one a day: never past int64.
+			int64(next.FishFried)); err != nil { //nolint:gosec // 190 billion a bomb at most: never past int64.
 			return fmt.Errorf("failed to save the stats: %w", err)
 		}
 		return nil
@@ -126,6 +128,7 @@ func statsOf(row scanner) (stats.Stats, error) {
 	var (
 		account                                                                            uuid.UUID
 		tiles, current, best, played, messages, bombs, fortified, claimed, right, missions int64
+		fish                                                                               int64
 		takesPosition, takesIndex, bombsBelow, fortifiesBelow                              int64
 		lastDay, messagesUntil, bonusesUntil, answersUntil                                 sql.NullTime
 		byKind                                                                             []byte
@@ -133,7 +136,7 @@ func statsOf(row scanner) (stats.Stats, error) {
 	)
 	err := row.Scan(&account, &tiles, &current, &best, &lastDay, &messages, &bombs, &fortified, &claimed, &right, &missions,
 		&takesPosition, &bombsBelow, &fortifiesBelow, &messagesUntil, &bonusesUntil, &answersUntil, &takesIndex, &played,
-		&byKind, &forgiven)
+		&byKind, &forgiven, &fish)
 	if errors.Is(err, sql.ErrNoRows) {
 		return stats.Stats{}, stats.ErrNoStats
 	}
@@ -162,6 +165,7 @@ func statsOf(row scanner) (stats.Stats, error) {
 		DaysPlayed:     uint64(played),                       //nolint:gosec // as above.
 		MessagesSent:   uint64(messages),                     //nolint:gosec // as above.
 		BombsDropped:   uint64(bombs),                        //nolint:gosec // as above.
+		FishFried:      uint64(fish),                         //nolint:gosec // as above.
 		TilesFortified: uint64(fortified),                    //nolint:gosec // as above.
 		BonusesClaimed: uint64(claimed),                      //nolint:gosec // as above.
 		RightAnswers:   uint64(right),                        //nolint:gosec // as above.

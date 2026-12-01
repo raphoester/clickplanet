@@ -9,6 +9,7 @@ import (
 	"regexp"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/accounts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsecrets"
 )
 
 type AccountID = accounts.AccountID
@@ -28,4 +29,13 @@ func KeyOf(text string) (Key, error) {
 		return "", fmt.Errorf("%w: %d characters", ErrInvalidKey, len(text))
 	}
 	return Key(text), nil
+}
+
+// Draw is a new key, 128 random bits.
+func Draw() (Key, error) {
+	drawn, err := cpsecrets.RandomHex()
+	if err != nil {
+		return "", fmt.Errorf("failed to draw an unsubscribe key: %w", err)
+	}
+	return KeyOf(drawn)
 }

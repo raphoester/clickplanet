@@ -17,6 +17,10 @@ const CloudflareAPI = "https://api.cloudflare.com/client/v4"
 
 const maxBodyBytes = 1 << 16
 
+// ErrBounced is Cloudflare's answer that the address is a permanent bounce: nothing went, and a mail sent to it again
+// would bounce again. The sign-in code and support's mail still try it; promo sends it no marketing mail again.
+var ErrBounced = errors.New("the address bounced for good")
+
 type CloudflareConfig struct {
 	AccountID string
 	APIToken  string
@@ -105,7 +109,7 @@ func (c *Cloudflare) Send(ctx context.Context, mail Mail) (MessageID, error) {
 		return "", errors.New("cloudflare answered no result")
 	}
 	if slices.Contains(answer.Result.PermanentBounces, string(mail.To)) {
-		return "", errors.New("the address bounced")
+		return "", fmt.Errorf("%w: %s", ErrBounced, mail.To)
 	}
 	id, err := MessageIDOf(answer.Result.MessageID)
 	if err != nil {

@@ -188,12 +188,17 @@ func TestTheModulesThatPlayHearOrReadTheQuizzesSpeakTheirLanguage(t *testing.T) 
 }
 
 // The shop is downstream of the flags: it asks the flags module whether time may be bought, and tells it each
-// payment's time as a command in the flags' words. No module hears or asks the shop.
-func TestTheShopSpeaksTheFlagsLanguageAloneAndNoModuleSpeaksTheShops(t *testing.T) {
+// payment's time as a command in the flags' words. Promo alone asks the shop, the sale a mail shows: the shop never
+// learns what a mail is.
+func TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops(t *testing.T) {
 	edges := moduleEdges(t)
 
 	assert.ElementsMatch(t, []string{"flags"}, edges["shop"])
 	for module, upstream := range edges {
+		if module == "promo" {
+			assert.Contains(t, upstream, "shop", module)
+			continue
+		}
 		assert.NotContains(t, upstream, "shop", module)
 	}
 }
@@ -209,13 +214,15 @@ func TestTheFlagsSpeakNoModulesLanguageAndTheModulesThatCheckAFlagSpeakTheirs(t 
 	}
 }
 
-// Promo sends every marketing mail, so nothing may depend on it: it hears player's departures and asks the others
-// what a teaser shows, and no module hears or asks promo.
+// Promo sends every marketing mail, so nothing may depend on it: it hears player's departures and asks player an
+// account's address, language and departure, flags the flags that wait, the shop its sale, and the others what a
+// teaser shows. No module hears or asks promo.
 func TestPromoHearsPlayerAndNoModuleSpeaksPromosLanguage(t *testing.T) {
 	edges := moduleEdges(t)
 
-	assert.ElementsMatch(t,
-		[]string{"planet", "bonuses", "boxes", "quizzes", "gamemaster", "scoring", "publishing", "player"}, edges["promo"])
+	assert.ElementsMatch(t, []string{
+		"planet", "bonuses", "boxes", "quizzes", "gamemaster", "scoring", "publishing", "player", "flags", "shop",
+	}, edges["promo"])
 	for module, upstream := range edges {
 		assert.NotContains(t, upstream, "promo", module)
 	}

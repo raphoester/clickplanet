@@ -1,7 +1,7 @@
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
 import {createConnectTransport} from "@connectrpc/connect-web"
 import {EmailService} from "../gen/grpc/promo/v1/emails_connect.ts"
-import {EmailKeyBackend, KeyOutcome, MarketingEmailsBackend} from "./emails.ts"
+import {EmailKeyBackend, KeyOutcome, MailClicksBackend, MarketingEmailsBackend} from "./emails.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {Config, retrying} from "./transport.ts"
 
@@ -42,7 +42,7 @@ export class ConnectEmailsBackend implements MarketingEmailsBackend {
     }
 }
 
-export class ConnectEmailKeyBackend implements EmailKeyBackend {
+export class ConnectEmailKeyBackend implements EmailKeyBackend, MailClicksBackend {
     constructor(private readonly client: PromiseClient<typeof EmailService>) {
     }
 
@@ -52,6 +52,11 @@ export class ConnectEmailKeyBackend implements EmailKeyBackend {
 
     public resume(key: string): Promise<KeyOutcome> {
         return outcomeOf(() => this.client.resumeEmails({key}), "ResumeEmails")
+    }
+
+    // Twice is once: a call missed is sent again.
+    public async clicked(mail: string): Promise<void> {
+        await retrying(() => this.client.mailClicked({mailId: mail}), "MailClicked")
     }
 }
 

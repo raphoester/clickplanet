@@ -29,7 +29,8 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   Arabic right to left.
 - [Pages and routes](docs/routes.md) — the five pages Vite builds, and their routes; a tracked address, `/t`, `/y`,
   `/r` and `/v`, and a flag's old address, `clickplanet.lol/<flag>/<name>`, which the home page's first script opens
-  on the game; `/emails?k=<key>`, a mail's Unsubscribe page: one button, never a stop on load, kept from search.
+  on the game; a mail's links, `/play?submission=<id>&m=<mail id>` and `?flags=mine`; `/emails?k=<key>`, a mail's
+  Unsubscribe page: one button, never a stop on load, kept from search.
 - [Search](docs/search.md) — what Google reads: the titles, the one description, the JSON-LD that names us
   "Click Planet" too, the sitemap; the Search Console baseline of Nov 2026 and how to
   read it with Composio.
@@ -107,7 +108,7 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   ("See the rules", the teaser with no entrance), and the
   battle look: the mood, the chip and its clock, the start moment, the debrief's three screens when the gamemaster
   debriefs its round, matched by the round's id, and the announcements queue that shows one full-screen moment at a
-  time.
+  time, a title, level up or flag's mission closed in every tab at once.
 - [Nudges](docs/nudges.md) — the next battle's teaser, the shop's sale and the asks (coffee, TikTok, YouTube) in the
   announcements queue: moments first, the teaser first, then the sale (black and gold, once a day and in its last 6
   hours) in the asks' place, else one ask each 12 hours in turn, none on a first visit or in a battle.
@@ -139,8 +140,9 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   the judge reviews it, step 2 is the paywall with the verdict as it comes (Approved, or Rejected with Fix it, before
   any payment, and "Ask a person to look again" once for the judge's rejection; a flag whose name another flag took
   sells nothing and is sent again under another name); a flag's own pay page for Add time,
-  Stop renewal, a removal's note, a claim and the holder's anthem; a guest sees the sign-in buttons; each decision and a close told once on the news line; the fake's `approveSubmission`, `rejectSubmission`,
-  `openSubmission`.
+  Stop renewal, a removal's note, a claim and the holder's anthem; a guest sees the sign-in buttons; each decision and a close told once on the news line; a marketing mail's link
+  (`?submission=<id>&m=<mail id>`, `?flags=mine`): its pay page after the sign-in buttons, its first click told to
+  promo, `m` kept in the tab; the fake's `approveSubmission`, `rejectSubmission`, `openSubmission`.
 - [The move offer](docs/move-offer.md) — a payment that opens a flag offers, once, to move every tile the account holds
   to it: the hard window (Move, Keep them, each asked again), `GetMoveOffer` at each stream open and `rules_changed`,
   `move_offer_changed`, a play refused with the `MoveOffer` detail, the chat's `move` line, the fake's `offerMove`.

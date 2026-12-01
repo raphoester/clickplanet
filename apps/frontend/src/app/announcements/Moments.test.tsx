@@ -16,6 +16,7 @@ import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useShop} from "../shop/shopStore.ts"
 import {useAnnouncements} from "./announcementsStore.ts"
 import Moments from "./Moments.tsx"
+import {MOMENTS_CHANNEL} from "./useMomentsAcrossTabs.ts"
 import {boardOf} from "../viewer/boards.ts"
 import {WORLD_GREW_STORAGE_KEY} from "../../domain/worldGrew.ts"
 
@@ -51,7 +52,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup()
-    useAnnouncements.setState({queue: []})
+    useAnnouncements.setState({queue: [], dismissed: undefined, closedElsewhere: new Set()})
     useSchedule.setState(NO_SCHEDULE)
     useTeaserCards.getState().serve(undefined)
     useShop.setState(useShop.getInitialState(), true)
@@ -91,6 +92,35 @@ describe("Moments", () => {
 
         expect(screen.getByRole("dialog", {name: "Congratulations! France"})).toBeDefined()
         expect(useAnnouncements.getState().queue).toHaveLength(1)
+    })
+
+    it("closes a title another tab of the page closed, and keeps it closed", async () => {
+        useAnnouncements.getState().announce({kind: "title", title: raider})
+        render(moments(true))
+        expect(screen.getByRole("dialog", {name: "New title! Raider"})).toBeDefined()
+        const otherTab = new BroadcastChannel(MOMENTS_CHANNEL)
+
+        otherTab.postMessage({closed: "title:raider"})
+
+        await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+        act(() => useAnnouncements.getState().announce({kind: "title", title: raider}))
+        expect(screen.queryByRole("dialog")).toBeNull()
+        otherTab.close()
+    })
+
+    it("tells the other tabs of the page when the player closes a title", async () => {
+        useAnnouncements.getState().announce({kind: "title", title: raider})
+        render(moments(true))
+        const otherTab = new BroadcastChannel(MOMENTS_CHANNEL)
+        const told = new Promise((resolve) => {
+            otherTab.onmessage = (event: MessageEvent) => resolve(event.data)
+        })
+
+        act(() => vi.advanceTimersByTime(TITLE_REVEAL.ready * 1000))
+        await userEvent.setup({advanceTimers: vi.advanceTimersByTime}).click(screen.getByRole("button", {name: "Close"}))
+
+        expect(await told).toEqual({closed: "title:raider"})
+        otherTab.close()
     })
 
     it("teases the next battle with its cards once the map settled, before any ask, and keeps that it did once closed", async () => {

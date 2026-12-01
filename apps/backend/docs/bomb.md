@@ -142,8 +142,9 @@ the chat's line says it. A bomb on land fries none.
   and the biomass planet embeds (`fish.Embedded`, read at the boot). The ledger keeps them in the bomb's payload
   (`fish`, absent for a bomb on land and for every bomb before), and the relay tells them on `BombLanded.fish`
   (`optional`). The chat's bomb line keeps them (`fish` in its payload) and names the dropper; a wave gets a line of its
-  own after it, with no fish (see [Announcements](chat.md#announcements)). A later mission or title can hear them on
-  `BombLanded`.
+  own after it, with no fish (see [Announcements](chat.md#announcements)). Progression adds them to the dropper's stats,
+  the `Fish` title track's progress (see [Progression](progression.md#the-stats)). A later mission can hear them on
+  `BombLanded` too.
 
 **The data.** FishMIP (ISIMIP2a), the Cefas macroecological model (Jennings & Collingridge): `tcb`, the total consumer
 biomass density in g C per m², a 1° grid each year from 1959 to 2004, forced by GFDL's reanalysis with no fishing. Under

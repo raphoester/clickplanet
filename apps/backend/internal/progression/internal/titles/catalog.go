@@ -18,7 +18,7 @@ type Catalog struct {
 func NewCatalog() Catalog {
 	return CatalogOf(
 		[]Standalone{OG{}, Halloween2026{}},
-		Conquest{}, Devotion{}, Chatter{}, Defense{}, Bombs{}, Loot{}, Quiz{}, Missions{},
+		Conquest{}, Devotion{}, Chatter{}, Defense{}, Bombs{}, Loot{}, Quiz{}, Missions{}, Fish{},
 	)
 }
 
@@ -549,3 +549,45 @@ func (Genius) Name() string { return "Genius" }
 func (Genius) Threshold() uint64 { return 1_000 }
 
 func (g Genius) EarnedBy(career Career) bool { return career.stats.RightAnswers() >= g.Threshold() }
+
+type Fisherman struct{}
+
+func (Fisherman) ID() ID { return "fisherman" }
+
+func (Fisherman) Name() string { return "Fisherman" }
+
+func (Fisherman) Threshold() uint64 { return 1_000_000_000 }
+
+func (f Fisherman) EarnedBy(career Career) bool { return career.stats.FishFried() >= f.Threshold() }
+
+type FishKiller struct{}
+
+func (FishKiller) ID() ID { return "fish_killer" }
+
+func (FishKiller) Name() string { return "Fish Killer" }
+
+func (FishKiller) Threshold() uint64 { return 100_000_000_000 }
+
+func (f FishKiller) EarnedBy(career Career) bool { return career.stats.FishFried() >= f.Threshold() }
+
+type FishTerminator struct{}
+
+func (FishTerminator) ID() ID { return "fish_terminator" }
+
+func (FishTerminator) Name() string { return "Fish Terminator" }
+
+func (FishTerminator) Threshold() uint64 { return 1_000_000_000_000 }
+
+func (f FishTerminator) EarnedBy(career Career) bool {
+	return career.stats.FishFried() >= f.Threshold()
+}
+
+type SushiBoss struct{}
+
+func (SushiBoss) ID() ID { return "sushi_boss" }
+
+func (SushiBoss) Name() string { return "Sushi Boss" }
+
+func (SushiBoss) Threshold() uint64 { return 10_000_000_000_000 }
+
+func (s SushiBoss) EarnedBy(career Career) bool { return career.stats.FishFried() >= s.Threshold() }

@@ -286,3 +286,73 @@ export class ResumeEmailsResponse extends Message<ResumeEmailsResponse> {
   }
 }
 
+/**
+ * @generated from message promo.v1.MailClickedRequest
+ */
+export class MailClickedRequest extends Message<MailClickedRequest> {
+  /**
+   * The m of clickplanet.lol/play?submission=<id>&m=<mail id>: a UUID.
+   *
+   * @generated from field: string mail_id = 1;
+   */
+  mailId = "";
+
+  constructor(data?: PartialMessage<MailClickedRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.MailClickedRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "mail_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MailClickedRequest {
+    return new MailClickedRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MailClickedRequest {
+    return new MailClickedRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MailClickedRequest {
+    return new MailClickedRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MailClickedRequest | PlainMessage<MailClickedRequest> | undefined, b: MailClickedRequest | PlainMessage<MailClickedRequest> | undefined): boolean {
+    return proto3.util.equals(MailClickedRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.MailClickedResponse
+ */
+export class MailClickedResponse extends Message<MailClickedResponse> {
+  constructor(data?: PartialMessage<MailClickedResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.MailClickedResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MailClickedResponse {
+    return new MailClickedResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MailClickedResponse {
+    return new MailClickedResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MailClickedResponse {
+    return new MailClickedResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MailClickedResponse | PlainMessage<MailClickedResponse> | undefined, b: MailClickedResponse | PlainMessage<MailClickedResponse> | undefined): boolean {
+    return proto3.util.equals(MailClickedResponse, a, b);
+  }
+}
+

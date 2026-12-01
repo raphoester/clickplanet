@@ -7,7 +7,9 @@ is the player's own view.
 - **Most titles are ranks on a track** (`TitleRank`: the track, the rank's
   number, how many ranks). Conquest counts tiles taken, Devotion the streak,
   Chatter messages, Defense fortified tiles, Bombs bombs dropped, Loot boxes
-  caught, Quiz right answers and Missions the missions done; OG stands alone, and so do each season's titles
+  caught, Quiz right answers, Missions the missions done and Fish the fish the player's bombs fried at sea (Fisherman,
+  Fish Killer, Fish Terminator and Sushi Boss: a fish, a dead fish with crosses for eyes, a fish's bones and a nigiri,
+  in deep sea and salmon); OG stands alone, and so do each season's titles
   (Season N Gold, Silver and Bronze, a trophy with the place number in their metal, Gold crowned, Season N Top 1, 2
   and 3, a star and the place, Season N Battle Top 1, 2 and 3, "#1", "#2" and "#3", both in the same metals, and Season N Veteran, a star over crossed swords in
   platinum), and Halloween 2026, a lit jack-o'-lantern in a look of its own: the ribbed pumpkin metal, a
@@ -39,7 +41,9 @@ is the player's own view.
   `radiogroup` of the titles that can be worn; a press sends `WearTitle` and reads
   the titles again), and one `TrackPath` per track: every rank, its threshold
   (`stepLabel`), a bar filled up to the progress (`filledOf`), and in its header
-  what is left to the next rank (`leftLabel`). The path scrolls sideways and opens
+  what is left to the next rank (`leftLabel`). Fish counts in billions, so its numbers are in words, Intl's compact form
+  ("100 billion fish", "86 billion fish to Fish Killer", `inWords` in `TRACK_LINES`), as the chat's bomb line says
+  them; the other tracks write the digits. The path scrolls sideways and opens
   centred on the next rank. `useTitles` reads `GetTitles` (`AccountStore.titles`, the click token, as
   `GetProfile`) each time the panel opens and after a run of clicks, at the pace
   of `useMySeason`; a failed read says so. Then **"Fought for" and "Fought
@@ -74,7 +78,7 @@ is the player's own view.
   Escape works. The server sends only the highest
   rank per track of what one take earned, so a jump of two ranks is one overlay.
   A title earned while no tab is open is never announced; it is simply there next
-  time.
+  time. Closed in one tab, it closes in the others ([the announcements queue](battle.md#the-announcements-queue)).
 - **The worn title follows the name** in the chat, the roster, the season
   board, a tile's holder, the Hall of Fame's and the debrief's players, as a small medal, and on the player card's
   banner: it is a badge, kept by account in the badges store, which `WearTitle`, `GetTitles` and a title earned

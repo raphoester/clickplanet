@@ -69,3 +69,16 @@ func (s *StoreContractSuite) TestAForgottenAccountHasTheZeroDepartureAgain() {
 	s.Equal(Departure{}, s.departure(1))
 	s.True(s.departure(2).leaving)
 }
+
+func (s *StoreContractSuite) TestTheAccountsLeavingAreThoseWhoseLatestDecisionIsALeaving() {
+	s.decide(1, Leaves(contractStart))
+	s.decide(2, Leaves(contractStart))
+	s.decide(2, Returns(contractStart.Add(time.Hour)))
+	s.decide(3, Returns(contractStart.Add(time.Hour)))
+	s.decide(3, Leaves(contractStart))
+
+	leaving, err := s.store.Leaving(s.T().Context(),
+		[]AccountID{{15: 1}, {15: 2}, {15: 3}, {15: 4}, {15: 1}})
+	s.Require().NoError(err)
+	s.Equal([]AccountID{{15: 1}}, leaving, "once each; a return after its leaving, or heard before it, brings it back")
+}

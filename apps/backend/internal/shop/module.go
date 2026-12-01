@@ -40,6 +40,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/rpc_payables"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/create_checkout_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_sale_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_my_renewals_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_my_renewals_handler/renewals_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_plans_handler"
@@ -134,10 +135,11 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger, rejected, refused,
 		cpoutbox.NewRelay("shop-outbox", db, streams.Commands(), props.Logger))))
 
+	plansListed := list_plans_handler.New(catalog, clock)
 	if err := props.RPC.Mount(
 		func(options ...connect.HandlerOption) (string, http.Handler) {
 			return shopv1connect.NewShopServiceHandler(shopv1controller.ShopService{
-				ListPlansHandler: list_plans_handler.New(catalog, clock),
+				ListPlansHandler: plansListed,
 				CreateCheckoutHandler: create_checkout_handler.New(create_checkout_usecase.New(
 					clock, catalog, rpc_payables.New(flags),
 					create_checkout_usecase.Stores{Renewals: renewed, Checkouts: opened}, stripeAPI,
@@ -149,6 +151,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		shopv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
 	); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.ShopService: %w", err)
+	}
+	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return shopv1connect.NewInternalServiceHandler(shopv1controller.InternalService{
+			GetSaleHandler: get_sale_handler.New(plansListed),
+		}, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount shop.v1.InternalService: %w", err)
 	}
 
 	// No secret, no notice: a request nobody can sign is never served.

@@ -13,6 +13,16 @@ describe("TitleEmblem", () => {
         expect(container.querySelector("text")?.textContent).toBe("G")
     })
 
+    it("draws each fish rank as a picture, not a letter", () => {
+        for (const [id, name] of [
+            ["fisherman", "Fisherman"], ["fish_killer", "Fish Killer"], ["fish_terminator", "Fish Terminator"],
+            ["sushi_boss", "Sushi Boss"],
+        ]) {
+            const {container} = render(<TitleEmblem title={{id, name}} size={56}/>)
+            expect(container.querySelector("text"), id).toBeNull()
+        }
+    })
+
     it("gives each medal its own masks, so two on one page do not share one", () => {
         const {container} = render(<>
             <TitleEmblem title={{id: "settler", name: "Settler"}} size={56}/>
@@ -43,7 +53,7 @@ describe("TitleEmblem", () => {
         const fills = (container: HTMLElement) => [...container.querySelectorAll("path, circle")]
             .map((shape) => (shape as SVGElement).style.fill)
 
-        for (const track of ["defense", "bombs", "loot", "quiz", "missions"]) {
+        for (const track of ["defense", "bombs", "loot", "quiz", "missions", "fish"]) {
             const {container} = render(<TitleEmblem title={ranked(`${track}-rank`, track)} size={56} ribbon/>)
             expect(fills(container)).toContain(`var(--${track})`)
             expect(fills(container)).toContain(`var(--${track}-enamel)`)

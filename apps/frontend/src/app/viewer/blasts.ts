@@ -9,7 +9,7 @@ import ringFragment from "./shaders/ring/fragment.glsl"
 
 const DEBRIS_PER_BLAST = 140
 
-const RING_MARGIN = 1.2
+const RING_MARGIN = 1.5
 
 const INCOMING_REACH = 2.4
 

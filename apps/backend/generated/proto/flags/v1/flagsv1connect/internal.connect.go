@@ -36,6 +36,9 @@ const (
 	// InternalServiceGetPayableProcedure is the fully-qualified name of the InternalService's
 	// GetPayable RPC.
 	InternalServiceGetPayableProcedure = "/flags.v1.InternalService/GetPayable"
+	// InternalServiceListUnpaidSubmissionsProcedure is the fully-qualified name of the
+	// InternalService's ListUnpaidSubmissions RPC.
+	InternalServiceListUnpaidSubmissionsProcedure = "/flags.v1.InternalService/ListUnpaidSubmissions"
 )
 
 // InternalServiceClient is a client for the flags.v1.InternalService service.
@@ -47,6 +50,10 @@ type InternalServiceClient interface {
 	// another account's submission, or an open flag another account holds; FailedPrecondition for a submission that waits
 	// with time paid already or was rejected, and for a removed flag.
 	GetPayable(context.Context, *connect.Request[v1.GetPayableRequest]) (*connect.Response[v1.GetPayableResponse], error)
+	// Every submission approved at approved_after or later and not opened, with no time paid, whose name no other flag
+	// holds now: each one its founder could pay for today. The newest approval first. A submission that waits on a
+	// person, or was rejected, is never one.
+	ListUnpaidSubmissions(context.Context, *connect.Request[v1.ListUnpaidSubmissionsRequest]) (*connect.Response[v1.ListUnpaidSubmissionsResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the flags.v1.InternalService service. By
@@ -67,17 +74,30 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		listUnpaidSubmissions: connect.NewClient[v1.ListUnpaidSubmissionsRequest, v1.ListUnpaidSubmissionsResponse](
+			httpClient,
+			baseURL+InternalServiceListUnpaidSubmissionsProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("ListUnpaidSubmissions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	getPayable *connect.Client[v1.GetPayableRequest, v1.GetPayableResponse]
+	getPayable            *connect.Client[v1.GetPayableRequest, v1.GetPayableResponse]
+	listUnpaidSubmissions *connect.Client[v1.ListUnpaidSubmissionsRequest, v1.ListUnpaidSubmissionsResponse]
 }
 
 // GetPayable calls flags.v1.InternalService.GetPayable.
 func (c *internalServiceClient) GetPayable(ctx context.Context, req *connect.Request[v1.GetPayableRequest]) (*connect.Response[v1.GetPayableResponse], error) {
 	return c.getPayable.CallUnary(ctx, req)
+}
+
+// ListUnpaidSubmissions calls flags.v1.InternalService.ListUnpaidSubmissions.
+func (c *internalServiceClient) ListUnpaidSubmissions(ctx context.Context, req *connect.Request[v1.ListUnpaidSubmissionsRequest]) (*connect.Response[v1.ListUnpaidSubmissionsResponse], error) {
+	return c.listUnpaidSubmissions.CallUnary(ctx, req)
 }
 
 // InternalServiceHandler is an implementation of the flags.v1.InternalService service.
@@ -89,6 +109,10 @@ type InternalServiceHandler interface {
 	// another account's submission, or an open flag another account holds; FailedPrecondition for a submission that waits
 	// with time paid already or was rejected, and for a removed flag.
 	GetPayable(context.Context, *connect.Request[v1.GetPayableRequest]) (*connect.Response[v1.GetPayableResponse], error)
+	// Every submission approved at approved_after or later and not opened, with no time paid, whose name no other flag
+	// holds now: each one its founder could pay for today. The newest approval first. A submission that waits on a
+	// person, or was rejected, is never one.
+	ListUnpaidSubmissions(context.Context, *connect.Request[v1.ListUnpaidSubmissionsRequest]) (*connect.Response[v1.ListUnpaidSubmissionsResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -105,10 +129,19 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceListUnpaidSubmissionsHandler := connect.NewUnaryHandler(
+		InternalServiceListUnpaidSubmissionsProcedure,
+		svc.ListUnpaidSubmissions,
+		connect.WithSchema(internalServiceMethods.ByName("ListUnpaidSubmissions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/flags.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceGetPayableProcedure:
 			internalServiceGetPayableHandler.ServeHTTP(w, r)
+		case InternalServiceListUnpaidSubmissionsProcedure:
+			internalServiceListUnpaidSubmissionsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -120,4 +153,8 @@ type UnimplementedInternalServiceHandler struct{}
 
 func (UnimplementedInternalServiceHandler) GetPayable(context.Context, *connect.Request[v1.GetPayableRequest]) (*connect.Response[v1.GetPayableResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.InternalService.GetPayable is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) ListUnpaidSubmissions(context.Context, *connect.Request[v1.ListUnpaidSubmissionsRequest]) (*connect.Response[v1.ListUnpaidSubmissionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.InternalService.ListUnpaidSubmissions is not implemented"))
 }

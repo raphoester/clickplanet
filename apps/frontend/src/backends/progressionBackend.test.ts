@@ -175,7 +175,7 @@ describe("ConnectProgressionBackend public card", () => {
         }))
 
         expect(await backendWith({getProgress}, session).progress("account-1")).toEqual({
-            tilesTaken: 1234, streakCurrent: 3, streakBest: 7,
+            tilesTaken: 1234, streakCurrent: 3, streakBest: 7, lastPlayedDay: "2026-09-17",
             titles: [{id: "og", name: "OG", feat: "Joined before November 2026"}, settler],
             wornTitle: settler,
             playsFor: [{countryCode: "fr", tiles: 1200}, {countryCode: "be", tiles: 34}],

@@ -26,7 +26,8 @@ void main() {
     }
 
     vec3 hot = mix(colour, vec3(1.0, 0.92, 0.6), charged);
-    float alpha = max(max(max(edge, fill), charged), band) * opacity;
+    float inside = 1.0 - smoothstep(1.35, 1.5, r);
+    float alpha = max(max(max(edge, fill), charged), band) * inside * opacity;
     if (alpha < 0.004) discard;
 
     gl_FragColor = vec4(hot, alpha);

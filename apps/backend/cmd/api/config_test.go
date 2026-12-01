@@ -553,6 +553,35 @@ func TestTheProductionConfigAnswersNotesThroughCloudflareAndTakesTheReplies(t *t
 	assert.Equal(t, "the-mailroom-secret-of-at-least-32-characters", config.Support.Mailroom.Secret)
 }
 
+// The marketing mails go from news@, so a mail marked as spam weighs less on the sign-in codes, with the codes' token.
+func TestTheProductionConfigSendsTheMarketingMailsFromNewsThroughCloudflare(t *testing.T) {
+	config := productionConfig(t)
+
+	emails := config.Promo.Emails
+	assert.Equal(t, "cloudflare", emails.Delivery)
+	assert.Equal(t, "news@clickplanet.lol", emails.From)
+	assert.Equal(t, "ClickPlanet", emails.FromName)
+	assert.Equal(t, "support@clickplanet.lol", emails.ReplyTo)
+	assert.Equal(t, "https://api.clickplanet.lol/promo/unsubscribe", emails.OneClickURL)
+	assert.Equal(t, config.Auth.Email.Cloudflare, emails.Cloudflare, "auth's token sends them")
+	require.NoError(t, config.Promo.Validate())
+
+	config.Promo.Emails.OneClickURL = "http://api.clickplanet.lol/promo/unsubscribe"
+	require.ErrorContains(t, config.Promo.Validate(), "promo.emails.oneClickURL")
+	config.Promo.Emails.OneClickURL, config.Promo.Emails.ReplyTo = "", "support"
+	require.ErrorContains(t, config.Promo.Validate(), "promo.emails.replyTo")
+}
+
+func TestTheExampleAndTheLocalStackWriteTheMarketingMailsToTheLog(t *testing.T) {
+	for _, path := range []string{"example.yaml", "../../../../deploy/backend.yaml"} {
+		var config Config
+		require.NoError(t, cpconfigs.Load(&config, cpconfigs.FromFile(path)))
+
+		assert.Equal(t, "log", config.Promo.Emails.Delivery, path)
+		require.NoError(t, config.Promo.Validate(), path)
+	}
+}
+
 // The antibot's rules are kept in postgres (antibot.rule_sets): a rule left in a file would be read by nothing.
 func TestEveryAntibotKeyIsOneTheConfigReads(t *testing.T) {
 	for _, path := range []string{"example.yaml", "../../../../deploy/vps/backend.yaml", "../../../../deploy/backend.yaml"} {

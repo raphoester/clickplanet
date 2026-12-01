@@ -65,3 +65,12 @@ export function announced(queue: readonly Announcement[], next: Announcement): r
     if (queue.some((announcement) => announcementKeyOf(announcement) === key)) return queue
     return [...queue, next]
 }
+
+export function closesInEveryTab(announcement: Announcement): boolean {
+    return announcement.kind === "title" || announcement.kind === "level" || announcement.kind === "flagMission"
+}
+
+export function withdrawn(queue: readonly Announcement[], key: string): readonly Announcement[] {
+    if (!queue.some((announcement) => announcementKeyOf(announcement) === key)) return queue
+    return queue.filter((announcement) => announcementKeyOf(announcement) !== key)
+}

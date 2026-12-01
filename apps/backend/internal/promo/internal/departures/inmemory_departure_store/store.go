@@ -4,6 +4,7 @@ package inmemory_departure_store
 
 import (
 	"context"
+	"slices"
 	"sync"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/departures"
@@ -31,6 +32,18 @@ func (s *Store) Change(_ context.Context, account departures.AccountID, change f
 	defer s.mu.Unlock()
 	s.kept[account] = change(s.kept[account])
 	return nil
+}
+
+func (s *Store) Leaving(_ context.Context, accounts []departures.AccountID) ([]departures.AccountID, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var leaving []departures.AccountID
+	for _, account := range accounts {
+		if s.kept[account].TakeSnapshot().Leaving && !slices.Contains(leaving, account) {
+			leaving = append(leaving, account)
+		}
+	}
+	return leaving, nil
 }
 
 func (s *Store) Forget(_ context.Context, account departures.AccountID) error {

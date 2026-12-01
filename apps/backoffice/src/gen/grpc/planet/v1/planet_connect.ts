@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CallRallyRequest, CallRallyResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetAllegianceRequest, GetAllegianceResponse, GetBudgetRequest, GetBudgetResponse, GetChargeRulesRequest, GetChargeRulesResponse, GetChargesRequest, GetChargesResponse, GetFortressesRequest, GetFortressesResponse, GetHoldingsRequest, GetHoldingsResponse, GetLandmassRequest, GetLandmassResponse, GetMapRequest, GetMapResponse, GetMinesRequest, GetMinesResponse, GetProvinceRequest, GetProvinceResponse, GetRalliesRequest, GetRalliesResponse, GetRecentMapHistoryRequest, GetRecentMapHistoryResponse, GetTileHolderRequest, GetTileHolderResponse, GetTrapsRequest, GetTrapsResponse, LayMineRequest, LayMineResponse, LayTrapRequest, LayTrapResponse, ListenForEventsRequest, MapDensityRequest, MapDensityResponse, PlaceShieldRequest, PlaceShieldResponse, PlanetEvent, PledgeAllegianceRequest, PledgeAllegianceResponse, UseRefillRequest, UseRefillResponse, UseVirusRequest, UseVirusResponse } from "./planet_pb.js";
+import { CallRallyRequest, CallRallyResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetAllegianceRequest, GetAllegianceResponse, GetBudgetRequest, GetBudgetResponse, GetChargeRulesRequest, GetChargeRulesResponse, GetChargesRequest, GetChargesResponse, GetFortressesRequest, GetFortressesResponse, GetHoldingsRequest, GetHoldingsResponse, GetLandmassRequest, GetLandmassResponse, GetMapRequest, GetMapResponse, GetMinesRequest, GetMinesResponse, GetMoveOfferRequest, GetMoveOfferResponse, GetProvinceRequest, GetProvinceResponse, GetRalliesRequest, GetRalliesResponse, GetRecentMapHistoryRequest, GetRecentMapHistoryResponse, GetTileHolderRequest, GetTileHolderResponse, GetTrapsRequest, GetTrapsResponse, KeepTilesRequest, KeepTilesResponse, LayMineRequest, LayMineResponse, LayTrapRequest, LayTrapResponse, ListenForEventsRequest, MapDensityRequest, MapDensityResponse, MoveTilesRequest, MoveTilesResponse, PlaceShieldRequest, PlaceShieldResponse, PlanetEvent, PledgeAllegianceRequest, PledgeAllegianceResponse, UseRefillRequest, UseRefillResponse, UseVirusRequest, UseVirusResponse } from "./planet_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -277,6 +277,40 @@ export const ClickService = {
       name: "PledgeAllegiance",
       I: PledgeAllegianceRequest,
       O: PledgeAllegianceResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The offer the caller's account waits on: the flag it just paid for, and the tiles it holds now. Unset for none. Not
+     * NO_SIDE_EFFECTS: the answer is about one caller now, and a cached one lies.
+     *
+     * @generated from rpc planet.v1.ClickService.GetMoveOffer
+     */
+    getMoveOffer: {
+      name: "GetMoveOffer",
+      I: GetMoveOfferRequest,
+      O: GetMoveOfferResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Answers the offer: every tile the account holds now goes to the flag, which it plays for from now, with no wait.
+     *
+     * @generated from rpc planet.v1.ClickService.MoveTiles
+     */
+    moveTiles: {
+      name: "MoveTiles",
+      I: MoveTilesRequest,
+      O: MoveTilesResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Answers the offer: the tiles and the flag stay, and the account may change its flag once, with no wait.
+     *
+     * @generated from rpc planet.v1.ClickService.KeepTiles
+     */
+    keepTiles: {
+      name: "KeepTiles",
+      I: KeepTilesRequest,
+      O: KeepTilesResponse,
       kind: MethodKind.Unary,
     },
   }

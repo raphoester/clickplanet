@@ -1,5 +1,6 @@
 import {create} from "zustand"
 import type {Pin} from "../../domain/flags.ts"
+import type {MailOpens} from "../../domain/mailLink.ts"
 import {flagRowsOf, renamable, Submission} from "../../domain/flagSubmissions.ts"
 import {useDismissedFlagRows} from "./dismissedFlagRows.ts"
 import {useFlags} from "./flagsStore.ts"
@@ -25,7 +26,7 @@ export type Draft = {
 // The shop's door opens the account's flags once they are read, or a new one when it has none; the picker's doors a
 // new flag. A flag is made, then paid; a flag held gets its time, and one whose time ended is claimed, on its own page.
 export type Step =
-    | {kind: "door", to: "hub" | "make"}
+    | {kind: "door", to: Door}
     | {kind: "hub"}
     | {kind: "make"}
     // As sent, and what was typed for it: a read may come back before the server lists it, and the page keeps its
@@ -33,6 +34,10 @@ export type Step =
     | {kind: "pay", submission: Submission, typed?: Draft}
     // Add time to a flag held, or claim one whose time ended. fromHub: Back goes to the account's flags.
     | {kind: "flag", flag: string, fromHub: boolean}
+
+// Where a door lands once the submissions are read: the account's flags, a new flag, or one submission's page, which a
+// mail's link opens.
+type Door = "hub" | "make" | {submission: string}
 
 const EMPTY: Draft = {name: ""}
 
@@ -45,6 +50,8 @@ type FlagFormStore = {
     open: (typed?: string) => void
     // The shop's door: the account's flags, or a new one when it has none.
     openShop: () => void
+    // A mail's link: that flag's pay page, or the account's flags. A flag the account did not send opens its own.
+    openMail: (opens: MailOpens) => void
     // From the account's flags: a new flag, beside the ones that wait.
     addNew: () => void
     // The pay page of a flag: its holder's Add time, or a claim.
@@ -66,9 +73,15 @@ type FlagFormStore = {
     close: () => void
 }
 
-function landed(to: "hub" | "make", typed: string): Pick<FlagFormStore, "step" | "draft"> {
+function landed(to: Door, typed: string): Pick<FlagFormStore, "step" | "draft"> {
     const {read, submissions, held} = useFlagSubmissions.getState()
     if (!read) return {step: {kind: "door", to}, draft: {name: typed}}
+    if (typeof to === "object") {
+        const id = to.submission
+        const sent = submissions.find((submission) => submission.id === id)
+        if (sent) return {step: {kind: "pay", submission: sent}, draft: EMPTY}
+        to = "hub"
+    }
     const rows = flagRowsOf({submissions, held}, useFlags.getState().catalog, useDismissedFlagRows.getState().dismissed)
     if (to === "hub" && rows.length > 0) return {step: {kind: "hub"}, draft: EMPTY}
     return {step: {kind: "make"}, draft: {name: typed}}
@@ -87,6 +100,9 @@ export const useFlagForm = create<FlagFormStore>()((set) => ({
     draft: EMPTY,
     open: (typed = "") => set({shown: true, aiming: false, ...landed("make", typed.trim())}),
     openShop: () => set({shown: true, aiming: false, ...landed("hub", "")}),
+    openMail: (opens) => set({
+        shown: true, aiming: false, ...landed(opens.kind === "flags" ? "hub" : {submission: opens.id}, ""),
+    }),
     addNew: () => set({shown: true, aiming: false, step: {kind: "make"}, draft: EMPTY}),
     payFor: (flag, fromHub = false) => set({shown: true, aiming: false, step: {kind: "flag", flag, fromHub}, draft: EMPTY}),
     toHub: () => set({shown: true, aiming: false, step: {kind: "hub"}, draft: EMPTY}),

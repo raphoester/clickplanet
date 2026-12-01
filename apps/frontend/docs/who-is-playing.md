@@ -56,7 +56,10 @@ its player: see [Support](support.md). **The one card open is a store**,
 `PlayersPanel`, the board's `PlayerStandings`, `HolderCard` and `TerritoryCard` open a
 player in it themselves, and the last two close their own card first. `PlayerCardPlace`
 shows the card. The card shows the
-flag and the country, then, for a player with a username, what `PlayerCards` reads: who
+flag and the country, and after them a clock and the UTC day of the player's last tile taken
+(`Stats.streak_last_day`) as "Today", "Yesterday" or "N days ago", counted in UTC days, "Last active" its tooltip (left
+out when it took none: a day and no time, on purpose, since the card is public and a minute would tell anyone when a
+player is online), then, for a player with a username, what `PlayerCards` reads: who
 it is from `player.v1.PlayerService/GetPlayer`, with **"Previously known as"** and the
 last names it left under the country (`PlayerInfo.pastNames`: 5 at most, newest first, never
 the name it holds now, and no line when there are none;

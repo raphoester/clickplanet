@@ -64,6 +64,24 @@ describe("PlayerCard", () => {
         expect(screen.queryByText("Playing since")).toBeNull()
     })
 
+    it("shows the day the player last took a tile, and nothing when it took none", async () => {
+        vi.useFakeTimers({toFake: ["Date"], now: Date.UTC(2026, 11, 1, 9)})
+        const info = {name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 0, streakBest: 1, admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}
+        const answering = async (lastPlayedDay: string | undefined) => {
+            const view = render(<PlayerCard player={ana} backend={backendAnswering(async () => ({...info, lastPlayedDay}))} onClose={() => {}}/>)
+            await screen.findByText("Tiles taken")
+            const shown = screen.queryByTitle("Last active")?.textContent
+            view.unmount()
+            return shown
+        }
+
+        expect(await answering("2026-12-01")).toBe("Today")
+        expect(await answering("2026-11-30")).toBe("Yesterday")
+        expect(await answering("2026-11-18")).toBe("13 days ago")
+        expect(await answering(undefined)).toBeUndefined()
+        vi.useRealTimers()
+    })
+
     it("wears the worn title on a banner and in the card's frame, with a medal for each title shown", async () => {
         const warlord = {id: "warlord", name: "Warlord", rank: {trackId: "conquest", trackName: "Conquest", number: 3, count: 5}}
         const devoted = {id: "devoted", name: "Devoted", rank: {trackId: "devotion", trackName: "Devotion", number: 2, count: 3}}

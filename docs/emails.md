@@ -1,7 +1,7 @@
 # Marketing emails
 
-**Designed 2026-11-28 to 2026-11-30, with the owner. Slices 0, 1 and 2 are built (2026-11-30); the rest is not, and
-no marketing mail is sent yet.** The game mails a player to bring them back
+**Designed 2026-11-28 to 2026-11-30, with the owner. Slices 0, 1 and 2 are built (2026-11-30), and slice 3, the
+engine and its first scenario, on 2026-12-01: the marketing mails send themselves.** The game mails a player to bring them back
 to something they started, beginning with a flag approved and never paid for. Every marketing mail goes out through the
 promo module, from scenarios the operator edits as data. The players' "no" is promo's own. Every mail the game sends,
 the sign-in code too, wears one letterhead in the game's colours. Each slice below turns its part of this doc into "how
@@ -243,14 +243,19 @@ Each is one PR, on its own branch, in this order; each passing its app's checks 
    (`promo.departures`); promo depends on player. The page: the box at sign-in, the switch, `/emails`. How it works:
    the backend's [Promo](../apps/backend/docs/promo.md#the-marketing-emails-consent), the frontend's
    [Sign-in](../apps/frontend/docs/sign-in.md#the-marketing-emails) and [Pages and
-   routes](../apps/frontend/docs/routes.md). **Left to slice 3**: drawing a key (the first mail that needs one), and the
-   accounts asked deleted before this deploy, which promo did not hear leaving: player tells them again, or promo asks
-   player at the send, before any mail goes.
-3. **The engine and a flag waiting** (flags, the shop, promo, the page, `deploy/`). **Not built.** The key drawn the
-   first time a mail needs it; the accounts leaving before slice 2's deploy told to promo or asked at the send; flags'
-   `ListUnpaidSubmissions`; the shop's `InternalService/GetSale` and the pinned rule's change; promo's audiences,
-   scenarios, sequences, mailings, bounces, the round and the cap, the admin calls, `MailClicked`, the seeded scenario
-   and `promo.emails` in the configuration; the page's `?submission=&m=`.
+   routes](../apps/frontend/docs/routes.md). What it left to slice 3 (drawing a key, the accounts asked deleted before
+   its deploy) slice 3 built.
+3. **The engine and a flag waiting** (flags, the shop, promo, player, the page, `deploy/`). **Built 2026-12-01.** The key
+   drawn the first time a mail needs it; the accounts leaving before slice 2's deploy asked of player at each round
+   (`player.v1.InternalService/GetLeaving`); flags' `ListUnpaidSubmissions`; the shop's `InternalService/GetSale` and the
+   pinned rule's change (`TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops`); promo's audiences,
+   scenarios, sequences, mailings, bounces (`cpmail.ErrBounced`), the round and the cap, the admin calls, `MailClicked`,
+   the seeded scenario and `promo.emails` in the configuration; the page's `?submission=&m=` and `?flags=mine`. Two
+   things the design left open, decided in the build: a several version has a sixth field, `more` ("and {flags.more}
+   more"), and the footer, the sale box and the plans' names are the game's words, in English, out of an edit's reach.
+   How it works: the backend's [The marketing mails](../apps/backend/docs/promo-mails.md), [The flags
+   module](../apps/backend/docs/flags.md#the-flags-that-wait) and [The shop](../apps/backend/docs/shop.md), the
+   frontend's [Flag submissions](../apps/frontend/docs/flag-submissions.md#a-mails-link).
 4. **The funnel** (the shop, the page, promo). **Not built.** `source` at the checkout and `GetSourceFunnel`; the page
    carries `m` to the checkout; `ListMailings` reads the funnel.
 5. **The backoffice's page** for the mailings and the scenarios. Later, when the owner asks.

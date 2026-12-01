@@ -50,7 +50,7 @@ rules; the client only shows them: a mission done pays itself, with nothing to p
   a round's champion is (no medal: medals are titles'), its name, the season points won and the order done. Every player of the flag sees it at the read that first says it
   is done (`useFlagMissionDone`, `newlyDoneFlagMission`: the same mission read not done before; the first read of
   the page tells nothing), so a player who stopped clicking sees it at the next run of clicks. It plays through the
-  announcements queue (see [Battles](battle.md#the-announcements-queue)). Until 2026-10-29 nothing said it, and the
+  announcements queue (see [Battles](battle.md#the-announcements-queue)), and closed in one tab it closes in the others. Until 2026-10-29 nothing said it, and the
   owner, who finished France's, could not tell if the points were granted. **Every other player reads it in the chat**:
   the server announces each flag mission done in the World and in the flag's room (see the
   [Live chat](chat.md#announcements)).

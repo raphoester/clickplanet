@@ -119,7 +119,7 @@ func (s *testSuite) TestTheDaysPlayedAreTheOnesKept() {
 func (s *testSuite) TestTheLevelKeptTheXPTheStatsGiveAndTheMissionsByKindAreRead() {
 	ctx := s.T().Context()
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.TakeAt(0, 0, monday)))
-	s.Require().NoError(s.stats.Record(ctx, ada, stats.BombAt(1)))
+	s.Require().NoError(s.stats.Record(ctx, ada, stats.BombAt(1, 0)))
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.FortifyAt(2, 50)))
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.BonusAt(monday)))
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.RightAnswerAt(monday)))

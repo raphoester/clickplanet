@@ -132,6 +132,8 @@ import {Shop} from "../../backends/shop.ts";
 import {useShopFeed} from "../shop/shopStore.ts";
 import {useShopReturn} from "../shop/shopReturn.ts";
 import type {ShopReturn} from "../../domain/shopReturn.ts";
+import {useMailVisit} from "../flags/mailVisit.ts";
+import type {MailOpens} from "../../domain/mailLink.ts";
 import ScheduleChip, {BattleSheet, SeasonSheet} from "../battle/ScheduleChip.tsx";
 import {useMood} from "../battle/useMood.ts";
 import {moodOf} from "../../domain/mood.ts";
@@ -236,6 +238,8 @@ export type PlayScreenProps = {
     showFront?: boolean
     // Back from Stripe's page.
     shopReturn?: ShopReturn
+    // What a marketing mail's link opens: a flag's pay page, or the account's flags.
+    mailOpens?: MailOpens
     backends: Backends
 }
 
@@ -306,6 +310,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         account.kind !== 'ready' ? "nobody" : linked ? "player" : account.offered.length > 0 ? "guest" : "nobody")
     useShopFeed(backends.shop, linked)
     useShopReturn(props.shopReturn)
+    useMailVisit(props.mailOpens)
     useHeldFlagClosings(backends.allegiance, allegiance?.countryId)
     const turn = useSchedule((schedule) => schedule.turn)
     const battle = useSchedule((schedule) => schedule.battle)

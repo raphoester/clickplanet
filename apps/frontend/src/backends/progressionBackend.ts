@@ -250,6 +250,7 @@ function progressOf(progress: ProgressPb | undefined): Progress {
         tilesTaken: Number(progress?.stats?.tilesTaken ?? 0),
         streakCurrent: progress?.stats?.streakCurrent ?? 0,
         streakBest: progress?.stats?.streakBest ?? 0,
+        lastPlayedDay: progress?.stats?.streakLastDay || undefined,
         titles: (progress?.titles ?? []).flatMap((title) => titleOf(title) ?? []),
         wornTitle: titleOf(progress?.wornTitle),
         playsFor: (progress?.playsFor ?? []).map(countryTilesOf),
