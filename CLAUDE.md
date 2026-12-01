@@ -70,7 +70,8 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
 - [Marketing emails](docs/emails.md) — designed 2026-11-30, slices 0 to 2 built that day (no time sold for a flag
   whose name another flag took, and its paywall's "Send it under another name"; the letterhead every mail wears,
   `cpletterhead`, the sign-in code and support's mails on it; consent), slice 3 on 2026-12-01 (the engine and its
-  first scenario, a flag waiting, live at once), the rest not: promo sends every marketing mail,
+  first scenario, a flag waiting, live at once) and slice 4 that day (each mail's funnel: sent, clicked, Stripe's
+  page opened, paid), the backoffice's page not: promo sends every marketing mail,
   from scenarios kept as data (an audience in code, its steps, waits and words in four versions per language edited
   through Claude's tools) and one sequence per player; the opt-out (no row means in, the box at sign-in, Unsubscribe
   and one-click), the caps no scenario changes, the first scenario (a flag approved and never paid), the letterhead

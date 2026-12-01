@@ -1,6 +1,8 @@
 package mailings_query_test
 
 import (
+	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -22,8 +24,24 @@ import (
 
 var noon = time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 
+var server cppgtest.Server
+
+func TestMain(m *testing.M) { server.Run(m) }
+
+// funnel answers what the shop counted per source, and keeps each call's sources.
+type funnel struct {
+	counted map[string]mailings_query.Counted
+	asked   [][]string
+	err     error
+}
+
+func (f *funnel) Funnel(_ context.Context, sources []string) (map[string]mailings_query.Counted, error) {
+	f.asked = append(f.asked, sources)
+	return f.counted, f.err
+}
+
 func TestTheOperatorReadsEachMailSinceAMomentTheNewestFirstWithWhatCameOfIt(t *testing.T) {
-	db := cppgtest.StartServer(t).OpenSchema(t, "promo", migrations.FS)
+	db := server.CreateDatabase(t).OpenSchema(t, "promo", migrations.FS)
 	store, running := postgres_mailing_store.New(db), postgres_sequence_store.New(db)
 	ada := mailings.AccountID{15: 1}
 	outcomes := []mailings.Outcome{mailings.Sent, mailings.Failed, mailings.Bounced, mailings.Kept}
@@ -43,7 +61,10 @@ func TestTheOperatorReadsEachMailSinceAMomentTheNewestFirstWithWhatCameOfIt(t *t
 	require.NoError(t, store.Click(t.Context(), mailings.MailID{15: 4}, noon.Add(4*time.Hour)))
 	require.NoError(t, store.Click(t.Context(), mailings.MailID{15: 4}, noon.Add(5*time.Hour)))
 
-	read, err := mailings_query.NewPostgresQuery(db).Mailings(t.Context(), noon.Add(time.Hour))
+	shop := &funnel{counted: map[string]mailings_query.Counted{
+		mailings.MailID{15: 4}.Source(): {Opened: 2, Paid: 1}, "mail:00000000-0000-0000-0000-000000000009": {Opened: 7},
+	}}
+	read, err := mailings_query.NewPostgresQuery(db, shop).Mailings(t.Context(), noon.Add(time.Hour))
 	require.NoError(t, err)
 
 	require.Len(t, read.GetMailings(), 3, "the one kept before the moment is left out")
@@ -58,8 +79,16 @@ func TestTheOperatorReadsEachMailSinceAMomentTheNewestFirstWithWhatCameOfIt(t *t
 	assert.Equal(t, []string{"Kurdistan", "Rennes"}, []string{latest.GetItems()[0].GetName(), latest.GetItems()[1].GetName()})
 	assert.Equal(t, "s-2", latest.GetItems()[0].GetId())
 	assert.Nil(t, read.GetMailings()[1].GetClickedAt())
+	assert.Equal(t, [][]string{{
+		"mail:00000000-0000-0000-0000-000000000004", "mail:00000000-0000-0000-0000-000000000003",
+		"mail:00000000-0000-0000-0000-000000000002",
+	}}, shop.asked, "the shop asked once, for the source each mail's visits sent")
+	assert.Equal(t, []uint32{2, 1}, []uint32{latest.GetCheckoutsOpened(), latest.GetPaid()},
+		"sent, clicked, two pages opened, one paid")
+	assert.Equal(t, []uint32{0, 0}, []uint32{read.GetMailings()[1].GetCheckoutsOpened(), read.GetMailings()[1].GetPaid()},
+		"a source the shop counted nothing for")
 
-	every, err := mailings_query.NewPostgresQuery(db).Mailings(t.Context(), noon)
+	every, err := mailings_query.NewPostgresQuery(db, &funnel{}).Mailings(t.Context(), noon)
 	require.NoError(t, err)
 	for i, mailing := range every.GetMailings() {
 		kind, ok := scenariomessage.KindOf(mailing.GetVersion())
@@ -73,4 +102,23 @@ func TestTheOperatorReadsEachMailSinceAMomentTheNewestFirstWithWhatCameOfIt(t *t
 		every.GetMailings()[0].GetOutcome(), every.GetMailings()[1].GetOutcome(), every.GetMailings()[2].GetOutcome(),
 		every.GetMailings()[3].GetOutcome(),
 	}, "every outcome the round keeps reads back")
+}
+
+func TestNoMailAsksTheShopNothingAndAShopThatFailsFailsTheRead(t *testing.T) {
+	db := server.CreateDatabase(t).OpenSchema(t, "promo", migrations.FS)
+	shop := &funnel{err: errors.New("down")}
+
+	read, err := mailings_query.NewPostgresQuery(db, shop).Mailings(t.Context(), noon)
+	require.NoError(t, err)
+	assert.Empty(t, read.GetMailings())
+	assert.Empty(t, shop.asked)
+
+	sequence := sequences.Start(sequences.SequenceID{15: 1}, mailings.AccountID{15: 1}, "flag-waiting", noon, noon)
+	require.NoError(t, postgres_sequence_store.New(db).Save(t.Context(), sequence))
+	_, err = postgres_mailing_store.New(db).Keep(t.Context(), mailings.New(mailings.MailID{15: 1}, sequence,
+		scenarios.Kinds()[0], "en", nil, noon))
+	require.NoError(t, err)
+
+	_, err = mailings_query.NewPostgresQuery(db, shop).Mailings(t.Context(), noon)
+	require.Error(t, err, "zeros would read as a funnel that sold nothing")
 }

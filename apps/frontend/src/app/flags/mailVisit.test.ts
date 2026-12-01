@@ -3,7 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {renderHook} from "@testing-library/react"
 import {MailOpens} from "../../domain/mailLink.ts"
 import {useFlagForm} from "./flagFormStore.ts"
-import {MAIL_KEY, MAIL_OPENS_KEY, useMailVisit, visitFromMail} from "./mailVisit.ts"
+import {MAIL_KEY, MAIL_OPENS_KEY, useMailVisit, visitFromMail, visitSource} from "./mailVisit.ts"
 import {useFlagSubmissions} from "./submissionsStore.ts"
 
 const SUBMISSION = "67a7dec1-69c9-440c-a492-f2b28f6c3a86"
@@ -83,5 +83,26 @@ describe("useMailVisit", () => {
         useFlagForm.getState().close()
 
         expect(storage.getItem(MAIL_OPENS_KEY)).toBeNull()
+    })
+})
+
+describe("visitSource", () => {
+    it("tags every checkout of the visit a mail's link started with the mail, through a sign-in", () => {
+        const storage = new TabStorage()
+        visitFromMail({mail: MAIL, opens: {kind: "submission", id: SUBMISSION}}, {clicked: vi.fn(async () => {})}, storage)
+
+        expect(visitSource(storage)).toBe(`mail:${MAIL}`)
+        visitFromMail(undefined, {clicked: vi.fn(async () => {})}, storage)
+        expect(visitSource(storage), "back from Google's, Discord's or Stripe's page").toBe(`mail:${MAIL}`)
+    })
+
+    it("tags none in a visit no mail's link started, nor with what the tab holds that is no mail", () => {
+        const storage = new TabStorage()
+        expect(visitSource(storage)).toBeUndefined()
+        visitFromMail({opens: {kind: "flags"}}, {clicked: vi.fn(async () => {})}, storage)
+        expect(visitSource(storage), "a link that carried no mail").toBeUndefined()
+        storage.setItem(MAIL_KEY, "mail x")
+        expect(visitSource(storage)).toBeUndefined()
+        expect(visitSource(null), "no storage").toBeUndefined()
     })
 })

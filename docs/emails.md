@@ -1,7 +1,8 @@
 # Marketing emails
 
-**Designed 2026-11-28 to 2026-11-30, with the owner. Slices 0, 1 and 2 are built (2026-11-30), and slice 3, the
-engine and its first scenario, on 2026-12-01: the marketing mails send themselves.** The game mails a player to bring them back
+**Designed 2026-11-28 to 2026-11-30, with the owner. Slices 0, 1 and 2 are built (2026-11-30), slice 3, the engine
+and its first scenario, on 2026-12-01: the marketing mails send themselves; and slice 4, each mail's funnel, the same
+day.** The game mails a player to bring them back
 to something they started, beginning with a flag approved and never paid for. Every marketing mail goes out through the
 promo module, from scenarios the operator edits as data. The players' "no" is promo's own. Every mail the game sends,
 the sign-in code too, wears one letterhead in the game's colours. Each slice below turns its part of this doc into "how
@@ -222,6 +223,10 @@ Seeded by promo's migration, **on**, audience `flag-waiting`, `reenterAfter` 7 d
   counts nothing.
 - **Promo asks the shop** and shows the four steps in `ListMailings`. No tracking pixel: a mail opened says less than a
   flag paid. Teasers or anything else may tag their own sources later.
+- **Decided in the build** (slice 4): a page paid is a week's page or a month's or a year's first invoice, never a
+  renewal; each payment counts once whatever order Stripe tells it in; a refund later still counts it; the funnel is
+  read from the shop when the operator asks, never kept by promo. See the backend's [A source's
+  funnel](../apps/backend/docs/shop.md#a-sources-funnel).
 
 ## The slices
 
@@ -256,8 +261,13 @@ Each is one PR, on its own branch, in this order; each passing its app's checks 
    How it works: the backend's [The marketing mails](../apps/backend/docs/promo-mails.md), [The flags
    module](../apps/backend/docs/flags.md#the-flags-that-wait) and [The shop](../apps/backend/docs/shop.md), the
    frontend's [Flag submissions](../apps/frontend/docs/flag-submissions.md#a-mails-link).
-4. **The funnel** (the shop, the page, promo). **Not built.** `source` at the checkout and `GetSourceFunnel`; the page
-   carries `m` to the checkout; `ListMailings` reads the funnel.
+4. **The funnel** (the shop, the page, promo). **Built 2026-12-01.** `source` at the checkout (1 to 64 letters, digits,
+   `:` and `-`), kept on the page (`shop.checkouts.source`), in Stripe's metadata beside the order's and on the payment
+   of the page (`shop.payments.source`), and `InternalService/GetSourceFunnel`; the page carries `m` to every checkout
+   of the visit as `mail:<m>`; `ListMailings` reads the funnel (`checkouts_opened`, `paid`). How it works: the
+   backend's [The shop](../apps/backend/docs/shop.md#a-sources-funnel) and [The marketing
+   mails](../apps/backend/docs/promo-mails.md#the-funnel), the frontend's [The
+   shop](../apps/frontend/docs/shop.md#a-mails-visit).
 5. **The backoffice's page** for the mailings and the scenarios. Later, when the owner asks.
 
 **Before slice 3 ships**: Cloudflare sends from `news@clickplanet.lol` for the account's sending domain, and an Email

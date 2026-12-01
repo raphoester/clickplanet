@@ -18,7 +18,7 @@ import (
 // A player's flag approved three hours ago and never paid for is mailed at the next round, by the scenario promo's
 // migration seeds: promo asks flags for the flags that wait, the shop for its sale, player for the account's address
 // and language, and keeps the mail before it sends it. The operator reads it, and the page tells promo that its link
-// was opened, with no token.
+// was opened, with no token. The operator then reads the Stripe page the visit opened, which promo asks the shop.
 func (s *testSuite) TestAFlagWaitingIsMailedAndItsFirstClickKept() {
 	t := s.T()
 	ctx := t.Context()
@@ -63,11 +63,23 @@ func (s *testSuite) TestAFlagWaitingIsMailedAndItsFirstClickKept() {
 	_, err = emails.MailClicked(ctx, connect.NewRequest(&promov1.MailClickedRequest{MailId: mail.GetId()}))
 	require.NoError(t, err)
 
+	// The stack's shop is off, so no Stripe page opens: written here as CreateCheckout keeps one with the visit's source.
+	_, err = s.game.schema(t, "shop").On(ctx).ExecContext(ctx, `
+		INSERT INTO checkouts (session_id, target_kind, target, source, opened_at)
+		VALUES ($1, 'submission', $2, $3, now())
+	`, "cs_"+strings.ReplaceAll(mail.GetId(), "-", ""), submission.String(), "mail:"+mail.GetId())
+	require.NoError(t, err)
+
 	listed, err := operator.ListMailings(ctx, connect.NewRequest(&promov1.ListMailingsRequest{Since: since}))
 	require.NoError(t, err)
+	var read *promov1.Mailing
 	for _, mailing := range listed.Msg.GetMailings() {
 		if mailing.GetId() == mail.GetId() {
-			assert.NotNil(t, mailing.GetClickedAt(), "the page's link, opened")
+			read = mailing
 		}
 	}
+	require.NotNil(t, read)
+	assert.NotNil(t, read.GetClickedAt(), "the page's link, opened")
+	assert.Equal(t, uint32(1), read.GetCheckoutsOpened(), "the shop's count, over the internal listener")
+	assert.Equal(t, uint32(0), read.GetPaid())
 }

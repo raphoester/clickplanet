@@ -72,7 +72,8 @@ service AdminService {
   // holds no address, or a call on the console listener, which has no operator.
   rpc SendTestMail(SendTestMailRequest) returns (SendTestMailResponse);
   // Every marketing mail kept since a moment, the newest first, 500 at most: its player, its scenario's step, its
-  // version and language, what it was about, what came of the send, and its first click.
+  // version and language, what it was about, what came of the send, its first click, and from the shop the Stripe
+  // pages opened in the visits its links started and the ones paid: sent → clicked → page opened → paid.
   rpc ListMailings(ListMailingsRequest) returns (ListMailingsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }

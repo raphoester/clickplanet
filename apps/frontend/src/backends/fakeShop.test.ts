@@ -78,6 +78,7 @@ describe("FakeShop", () => {
         const target: CheckoutTarget = {kind: "submission", id}
 
         expect(await refusalOf(shop.checkout({plan: "week", target, startsNow: false}))).toBe("invalid")
+        expect(await refusalOf(shop.checkout({plan: "week", target, startsNow: true, source: "mail x"}))).toBe("invalid")
         expect(await refusalOf(shop.checkout({plan: "week", target: {kind: "submission", id: "s-none"}, startsNow: true}))).toBe("not-found")
         expect(await refusalOf(shop.checkout({plan: "week", target: {kind: "flag", flag: "xb"}, startsNow: true}))).toBe("not-yours")
         shop.turn(false)
@@ -91,7 +92,8 @@ describe("FakeShop", () => {
         const {shop, submissions, flags} = await setup()
         const id = await approved(submissions)
 
-        expect(await shop.checkout({plan: "month", target: {kind: "submission", id}, startsNow: true})).toBe(`${ORIGIN}/play?shop=paid`)
+        expect(await shop.checkout({plan: "month", target: {kind: "submission", id}, startsNow: true, source: "mail:m-1"})).toBe(`${ORIGIN}/play?shop=paid`)
+        expect(shop.sources, "the source the server's funnel would count").toEqual(["mail:m-1"])
         expect((await submissions.myFlags()).submissions[0].state).toBe("approved")
         expect(await refusalOf(shop.checkout({plan: "week", target: {kind: "submission", id}, startsNow: true}))).toBe("unavailable")
 

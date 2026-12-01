@@ -1,7 +1,7 @@
 # The marketing mails (`internal/promo/`)
 
-**Slice 3 of [Marketing emails](../../../docs/emails.md), built 2026-12-01: the engine, and its first scenario, a flag
-approved and never paid for.** Every marketing mail goes out through promo, from scenarios the operator edits as data.
+**Slices 3 and 4 of [Marketing emails](../../../docs/emails.md), built 2026-12-01: the engine, its first scenario, a
+flag approved and never paid for, and each mail's funnel.** Every marketing mail goes out through promo, from scenarios the operator edits as data.
 Who may enter a scenario is code (an audience); everything else (its waits, its words, on or off) is data. **Live at
 once**: the owner chose no dry run, and the deploy mails every account whose flag waits, from the last 30 days, at its
 first round. The consent the mails read (the opt-out, the keys, the departures) is [Promo](promo.md#the-marketing-emails-consent).
@@ -36,8 +36,8 @@ internal/promo/internal/
     uuid_ids/                    a random id per sequence and per mail
     usecases/write_mail_usecase/  usecases/send_test_mail_usecase/
   promov1controller/             list_scenarios_handler/scenarios_query, save_scenario_handler, preview_mail_handler,
-                                 send_test_mail_handler, list_mailings_handler/mailings_query, list_due_mails_handler,
-                                 mail_clicked_handler
+                                 send_test_mail_handler, list_mailings_handler/mailings_query (its funnel from the
+                                 shop's GetSourceFunnel, rpc_shop_funnel), list_due_mails_handler, mail_clicked_handler
 ```
 
 ## Audiences
@@ -155,7 +155,8 @@ headline, the line, one item as the big card with its button, or several as a ro
 at the send).
 
 - **Every link carries the mail's id**, `m=<mail id>`: `clickplanet.lol/play?submission=<id>&m=<mail id>` and
-  `/play?flags=mine&m=<mail id>`. The id is random (a UUID) and names no account.
+  `/play?flags=mine&m=<mail id>`. The id is random (a UUID) and names no account. The page keeps it for the visit, and
+  tags each checkout of the visit with it (see [The funnel](#the-funnel)).
 - **From `ClickPlanet <news@clickplanet.lol>`, Reply-To `support@clickplanet.lol`** (`promo.emails`), so a mail marked as
   spam weighs less on the sign-in codes, and a reply reaches the operator through the mailroom's forward of a stray.
 - **Every marketing mail ends with Unsubscribe**, `clickplanet.lol/emails?k=<key>`, under "You get this mail because
@@ -190,8 +191,9 @@ at the send).
   counted or capped. `FailedPrecondition` for an operator with no address, or on the console listener, which has no
   operator.
 - **`ListMailings(since)`**: every mail kept since a moment, the newest first, 500 at most: its id, account, scenario,
-  step (1 for the first), version, language, items, when it was kept, its outcome, and its first click
-  (`mailings_query`). The funnel (checkouts opened and paid) is slice 4's.
+  step (1 for the first), version, language, items, when it was kept, its outcome, its first click, and its funnel:
+  the Stripe pages its visits opened and the ones paid (`checkouts_opened`, `paid`; `mailings_query`, see [The
+  funnel](#the-funnel)).
 - **`ListDueMails(within)`**: each running sequence's step due within the window (up to 30 days), the due ones too, by
   its due time and whether a sale's last day moved it. **Not a plain query**: the due time is a rule (the wait,
   `lastCall`, the sale), read through `rounds.DueWithin` with the scenarios and the sale as they are now. The cap, the
@@ -204,6 +206,23 @@ frontend's [Flag submissions](../../frontend/docs/flag-submissions.md#a-mails-li
 mailing (`clicked_at`); a later one changes nothing, and an id no mail holds keeps nothing (a test mail's link, a link
 opened again): twice is once. `InvalidArgument` for an id that is not a UUID. Caddy routes it already, with the game's
 CORS (`/promo.v1.EmailService/*`).
+
+## The funnel
+
+**Each mail reads sent → clicked → Stripe's page opened → paid** (slice 4, 2026-12-01). Sent is the mailing's outcome,
+clicked its first click (above); the last two are the shop's.
+
+- **The page tags each checkout of the visit a mail's link started** with `source: "mail:<mail id>"`
+  (`MailID.Source()`; the frontend's [The shop](../../frontend/docs/shop.md#a-mails-visit)): the tab keeps `m` through
+  a sign-in and Stripe's page, and another tab or visit sends none. So a page opened twice in one visit counts two, and
+  two flags paid from one mail count two.
+- **`ListMailings` asks the shop once** for the sources of every mail it read (`rpc_shop_funnel`,
+  `shop.v1.InternalService/GetSourceFunnel`) and fills each mail's `checkouts_opened` and `paid`. The shop counts a
+  page paid once, whatever order Stripe tells it in, and a refund later still counts it (the backend's [A source's
+  funnel](shop.md#a-sources-funnel)). A source the shop answers nothing for counts none. **A shop that fails fails the
+  read**: zeros would read as a funnel that sold nothing.
+- **Promo keeps no copy of it**: the shop's count is read when the operator asks, so nothing waits on the order
+  Stripe's events come in. No tracking pixel: a mail opened says less than a flag paid.
 
 ## An account forgotten
 
@@ -285,19 +304,19 @@ same words, and the store's test holds the seed to it.
 - **The stores and queries on postgres**: each store's contract on memory and postgres (a scenario whole, one sequence
   running per entry, the last end, a step kept once, the cap's read, a bounce in any case, each forget twice); the
   seed held to `TestFlagWaiting`; `ListScenarios` as saved; `ListMailings` since a moment with every version and outcome
-  read back and the first click; the keys drawn once.
+  read back, the first click, and the shop's funnel asked once for the mails' sources (none asked for no mail, and a
+  shop that fails failing the read); the keys drawn once.
 - **The listeners**: each forget told twice, and an account promo never mailed (`forget_*_usecase`).
-- **The adapters**: flag-waiting from flags' answer, the shop's sale, player's address, language and leaving.
+- **The adapters**: flag-waiting from flags' answer, the shop's sale and funnel, player's address, language and
+  leaving.
 - **The smoke test** `TestAFlagWaitingIsMailedAndItsFirstClickKept` (`e2e/mails_test.go`): a player linked with an
   address, its submission approved three hours ago, mailed by the seeded scenario at the next round (flags, the shop and
   player over the internal listener), read on the console listener, its link's click told on the public one with no
-  token. The e2e stack runs a round every 100 ms, with the shop (off) and the page's and the media's origins.
+  token, and a page its visit opened (written in the shop's schema, the stack's shop being off) read back as the shop's
+  count. The e2e stack runs a round every 100 ms, with the shop (off) and the page's and the media's origins.
 
 ## What is left
 
-- **The funnel** (slice 4): the page carries `m` to the checkout as `source: "mail:<m>"`, the shop answers per source
-  the checkouts opened and paid (`GetSourceFunnel`), and `ListMailings` shows them. The page keeps `m` in the tab
-  already.
 - **The words in other languages**: the scenario starts with English alone; the footer and the sale box are English
   in code.
 - **The backoffice's page** for the mailings and the scenarios (slice 5).

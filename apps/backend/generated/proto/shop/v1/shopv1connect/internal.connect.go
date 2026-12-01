@@ -35,6 +35,9 @@ const (
 const (
 	// InternalServiceGetSaleProcedure is the fully-qualified name of the InternalService's GetSale RPC.
 	InternalServiceGetSaleProcedure = "/shop.v1.InternalService/GetSale"
+	// InternalServiceGetSourceFunnelProcedure is the fully-qualified name of the InternalService's
+	// GetSourceFunnel RPC.
+	InternalServiceGetSourceFunnelProcedure = "/shop.v1.InternalService/GetSourceFunnel"
 )
 
 // InternalServiceClient is a client for the shop.v1.InternalService service.
@@ -42,6 +45,11 @@ type InternalServiceClient interface {
 	// The sale that runs now, by the server's clock, and the plans with their prices, as ListPlans tells the page. No
 	// plans while the shop is off, and no sale outside one.
 	GetSale(context.Context, *connect.Request[v1.GetSaleRequest]) (*connect.Response[v1.GetSaleResponse], error)
+	// Per source a checkout carried (CreateCheckoutRequest.source), the Stripe pages opened, and the ones paid: a week's
+	// page paid, or a month's or a year's first invoice, never a renewal, each payment once whatever order Stripe told
+	// it in, and still counted once refunded. Each source asked once, in the order first asked, zeros for one no
+	// checkout carried. InvalidArgument for a source of another shape, or for more than 1,000.
+	GetSourceFunnel(context.Context, *connect.Request[v1.GetSourceFunnelRequest]) (*connect.Response[v1.GetSourceFunnelResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the shop.v1.InternalService service. By default,
@@ -62,12 +70,20 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getSourceFunnel: connect.NewClient[v1.GetSourceFunnelRequest, v1.GetSourceFunnelResponse](
+			httpClient,
+			baseURL+InternalServiceGetSourceFunnelProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetSourceFunnel")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	getSale *connect.Client[v1.GetSaleRequest, v1.GetSaleResponse]
+	getSale         *connect.Client[v1.GetSaleRequest, v1.GetSaleResponse]
+	getSourceFunnel *connect.Client[v1.GetSourceFunnelRequest, v1.GetSourceFunnelResponse]
 }
 
 // GetSale calls shop.v1.InternalService.GetSale.
@@ -75,11 +91,21 @@ func (c *internalServiceClient) GetSale(ctx context.Context, req *connect.Reques
 	return c.getSale.CallUnary(ctx, req)
 }
 
+// GetSourceFunnel calls shop.v1.InternalService.GetSourceFunnel.
+func (c *internalServiceClient) GetSourceFunnel(ctx context.Context, req *connect.Request[v1.GetSourceFunnelRequest]) (*connect.Response[v1.GetSourceFunnelResponse], error) {
+	return c.getSourceFunnel.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the shop.v1.InternalService service.
 type InternalServiceHandler interface {
 	// The sale that runs now, by the server's clock, and the plans with their prices, as ListPlans tells the page. No
 	// plans while the shop is off, and no sale outside one.
 	GetSale(context.Context, *connect.Request[v1.GetSaleRequest]) (*connect.Response[v1.GetSaleResponse], error)
+	// Per source a checkout carried (CreateCheckoutRequest.source), the Stripe pages opened, and the ones paid: a week's
+	// page paid, or a month's or a year's first invoice, never a renewal, each payment once whatever order Stripe told
+	// it in, and still counted once refunded. Each source asked once, in the order first asked, zeros for one no
+	// checkout carried. InvalidArgument for a source of another shape, or for more than 1,000.
+	GetSourceFunnel(context.Context, *connect.Request[v1.GetSourceFunnelRequest]) (*connect.Response[v1.GetSourceFunnelResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -96,10 +122,19 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGetSourceFunnelHandler := connect.NewUnaryHandler(
+		InternalServiceGetSourceFunnelProcedure,
+		svc.GetSourceFunnel,
+		connect.WithSchema(internalServiceMethods.ByName("GetSourceFunnel")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/shop.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceGetSaleProcedure:
 			internalServiceGetSaleHandler.ServeHTTP(w, r)
+		case InternalServiceGetSourceFunnelProcedure:
+			internalServiceGetSourceFunnelHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -111,4 +146,8 @@ type UnimplementedInternalServiceHandler struct{}
 
 func (UnimplementedInternalServiceHandler) GetSale(context.Context, *connect.Request[v1.GetSaleRequest]) (*connect.Response[v1.GetSaleResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.InternalService.GetSale is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetSourceFunnel(context.Context, *connect.Request[v1.GetSourceFunnelRequest]) (*connect.Response[v1.GetSourceFunnelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.InternalService.GetSourceFunnel is not implemented"))
 }

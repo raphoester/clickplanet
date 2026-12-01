@@ -471,7 +471,11 @@ type Mailing struct {
 	KeptAt  *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=kept_at,json=keptAt,proto3" json:"kept_at,omitempty"`
 	Outcome MailOutcome            `protobuf:"varint,9,opt,name=outcome,proto3,enum=promo.v1.MailOutcome" json:"outcome,omitempty"`
 	// The first click on one of its links, unset until one.
-	ClickedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=clicked_at,json=clickedAt,proto3,oneof" json:"clicked_at,omitempty"`
+	ClickedAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=clicked_at,json=clickedAt,proto3,oneof" json:"clicked_at,omitempty"`
+	// The Stripe pages opened in the visits its links started (the shop's checkouts of source "mail:<id>").
+	CheckoutsOpened uint32 `protobuf:"varint,11,opt,name=checkouts_opened,json=checkoutsOpened,proto3" json:"checkouts_opened,omitempty"`
+	// Of them, the ones paid: a refund later still counts.
+	Paid          uint32 `protobuf:"varint,12,opt,name=paid,proto3" json:"paid,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -574,6 +578,20 @@ func (x *Mailing) GetClickedAt() *timestamppb.Timestamp {
 		return x.ClickedAt
 	}
 	return nil
+}
+
+func (x *Mailing) GetCheckoutsOpened() uint32 {
+	if x != nil {
+		return x.CheckoutsOpened
+	}
+	return 0
+}
+
+func (x *Mailing) GetPaid() uint32 {
+	if x != nil {
+		return x.Paid
+	}
+	return 0
 }
 
 type MailItem struct {
@@ -739,7 +757,7 @@ const file_promo_v1_mails_proto_rawDesc = "" +
 	"\x04line\x18\x03 \x01(\tR\x04line\x12\x16\n" +
 	"\x06button\x18\x04 \x01(\tR\x06button\x12\x12\n" +
 	"\x04fine\x18\x05 \x01(\tR\x04fine\x12\x12\n" +
-	"\x04more\x18\x06 \x01(\tR\x04more\"\x98\x03\n" +
+	"\x04more\x18\x06 \x01(\tR\x04more\"\xd7\x03\n" +
 	"\aMailing\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -753,7 +771,9 @@ const file_promo_v1_mails_proto_rawDesc = "" +
 	"\aoutcome\x18\t \x01(\x0e2\x15.promo.v1.MailOutcomeR\aoutcome\x12>\n" +
 	"\n" +
 	"clicked_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tclickedAt\x88\x01\x01B\r\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tclickedAt\x88\x01\x01\x12)\n" +
+	"\x10checkouts_opened\x18\v \x01(\rR\x0fcheckoutsOpened\x12\x12\n" +
+	"\x04paid\x18\f \x01(\rR\x04paidB\r\n" +
 	"\v_clicked_at\".\n" +
 	"\bMailItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +

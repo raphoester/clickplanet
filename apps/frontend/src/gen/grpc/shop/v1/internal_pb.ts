@@ -83,3 +83,130 @@ export class GetSaleResponse extends Message<GetSaleResponse> {
   }
 }
 
+/**
+ * @generated from message shop.v1.GetSourceFunnelRequest
+ */
+export class GetSourceFunnelRequest extends Message<GetSourceFunnelRequest> {
+  /**
+   * @generated from field: repeated string sources = 1;
+   */
+  sources: string[] = [];
+
+  constructor(data?: PartialMessage<GetSourceFunnelRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.GetSourceFunnelRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "sources", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetSourceFunnelRequest {
+    return new GetSourceFunnelRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetSourceFunnelRequest {
+    return new GetSourceFunnelRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetSourceFunnelRequest {
+    return new GetSourceFunnelRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetSourceFunnelRequest | PlainMessage<GetSourceFunnelRequest> | undefined, b: GetSourceFunnelRequest | PlainMessage<GetSourceFunnelRequest> | undefined): boolean {
+    return proto3.util.equals(GetSourceFunnelRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.GetSourceFunnelResponse
+ */
+export class GetSourceFunnelResponse extends Message<GetSourceFunnelResponse> {
+  /**
+   * @generated from field: repeated shop.v1.SourceFunnel funnels = 1;
+   */
+  funnels: SourceFunnel[] = [];
+
+  constructor(data?: PartialMessage<GetSourceFunnelResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.GetSourceFunnelResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "funnels", kind: "message", T: SourceFunnel, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetSourceFunnelResponse {
+    return new GetSourceFunnelResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetSourceFunnelResponse {
+    return new GetSourceFunnelResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetSourceFunnelResponse {
+    return new GetSourceFunnelResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetSourceFunnelResponse | PlainMessage<GetSourceFunnelResponse> | undefined, b: GetSourceFunnelResponse | PlainMessage<GetSourceFunnelResponse> | undefined): boolean {
+    return proto3.util.equals(GetSourceFunnelResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.SourceFunnel
+ */
+export class SourceFunnel extends Message<SourceFunnel> {
+  /**
+   * @generated from field: string source = 1;
+   */
+  source = "";
+
+  /**
+   * The checkouts that carried it: each a Stripe page opened.
+   *
+   * @generated from field: uint32 opened = 2;
+   */
+  opened = 0;
+
+  /**
+   * Of them, the ones paid.
+   *
+   * @generated from field: uint32 paid = 3;
+   */
+  paid = 0;
+
+  constructor(data?: PartialMessage<SourceFunnel>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.SourceFunnel";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "opened", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "paid", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SourceFunnel {
+    return new SourceFunnel().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SourceFunnel {
+    return new SourceFunnel().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SourceFunnel {
+    return new SourceFunnel().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SourceFunnel | PlainMessage<SourceFunnel> | undefined, b: SourceFunnel | PlainMessage<SourceFunnel> | undefined): boolean {
+    return proto3.util.equals(SourceFunnel, a, b);
+  }
+}
+

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetSaleRequest, GetSaleResponse } from "./internal_pb.js";
+import { GetSaleRequest, GetSaleResponse, GetSourceFunnelRequest, GetSourceFunnelResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -24,6 +24,21 @@ export const InternalService = {
       name: "GetSale",
       I: GetSaleRequest,
       O: GetSaleResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Per source a checkout carried (CreateCheckoutRequest.source), the Stripe pages opened, and the ones paid: a week's
+     * page paid, or a month's or a year's first invoice, never a renewal, each payment once whatever order Stripe told
+     * it in, and still counted once refunded. Each source asked once, in the order first asked, zeros for one no
+     * checkout carried. InvalidArgument for a source of another shape, or for more than 1,000.
+     *
+     * @generated from rpc shop.v1.InternalService.GetSourceFunnel
+     */
+    getSourceFunnel: {
+      name: "GetSourceFunnel",
+      I: GetSourceFunnelRequest,
+      O: GetSourceFunnelResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

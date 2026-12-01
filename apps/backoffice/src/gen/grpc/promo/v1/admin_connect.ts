@@ -189,7 +189,8 @@ export const AdminService = {
     },
     /**
      * Every marketing mail kept since a moment, the newest first, 500 at most: its player, its scenario's step, its
-     * version and language, what it was about, what came of the send, and its first click.
+     * version and language, what it was about, what came of the send, its first click, and from the shop the Stripe
+     * pages opened in the visits its links started and the ones paid: sent → clicked → page opened → paid.
      *
      * @generated from rpc promo.v1.AdminService.ListMailings
      */

@@ -38,6 +38,8 @@ type In struct {
 	Plan      string
 	Target    orders.Target
 	StartsNow bool
+	// Where the buyer came from, as the page tagged it: none for an empty one.
+	Source string
 }
 
 func New(clock cptime.Clock, catalog plans.Catalog, payables Payables, stores Stores, pages Pages) *UseCase {
@@ -52,7 +54,8 @@ type UseCase struct {
 	pages    Pages
 }
 
-// Execute answers Stripe's page for the order, at the sale's price while a sale runs.
+// Execute answers Stripe's page for the order, at the sale's price while a sale runs, and keeps the page with the
+// source its buyer came from.
 func (u *UseCase) Execute(ctx context.Context, in In) (string, error) {
 	now := u.clock.Now()
 	buyer, err := orders.BuyerOf(in.Account, in.Linked)
@@ -67,7 +70,11 @@ func (u *UseCase) Execute(ctx context.Context, in In) (string, error) {
 	if err != nil {
 		return "", err //nolint:wrapcheck // the catalog names it.
 	}
-	order, err := orders.Place(buyer, plan, in.Target, in.StartsNow, now)
+	source, err := orders.ParseSource(in.Source)
+	if err != nil {
+		return "", err //nolint:wrapcheck // the parse names it.
+	}
+	order, err := orders.Place(buyer, plan, in.Target, in.StartsNow, source, now)
 	if err != nil {
 		return "", err //nolint:wrapcheck // the order names it.
 	}
@@ -90,7 +97,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to make the checkout: %w", err)
 	}
-	if err := u.stores.Checkouts.Save(ctx, checkouts.Opened(page, in.Target, now)); err != nil {
+	if err := u.stores.Checkouts.Save(ctx, checkouts.Opened(page, in.Target, source, now)); err != nil {
 		return "", fmt.Errorf("failed to keep the checkout: %w", err)
 	}
 	return page.URL, nil

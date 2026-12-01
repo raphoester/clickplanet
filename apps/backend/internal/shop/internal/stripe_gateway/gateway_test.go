@@ -72,11 +72,16 @@ func gateway(t *testing.T, answer string) (stripe_gateway.Gateway, *fakeStripe) 
 
 func order(t *testing.T, plan plans.Plan) orders.Order {
 	t.Helper()
+	return orderFrom(t, plan, "")
+}
+
+func orderFrom(t *testing.T, plan plans.Plan, source orders.Source) orders.Order {
+	t.Helper()
 	buyer, err := orders.ParseAccountID(account)
 	require.NoError(t, err)
 	target, err := orders.ParseTarget(submission, "")
 	require.NoError(t, err)
-	placed, err := orders.Place(buyer, plan, target, true, time.Date(2026, 11, 24, 9, 0, 0, 0, time.UTC))
+	placed, err := orders.Place(buyer, plan, target, true, source, time.Date(2026, 11, 24, 9, 0, 0, 0, time.UTC))
 	require.NoError(t, err)
 	return placed
 }
@@ -118,6 +123,24 @@ func TestAWeekIsSoldOnStripesPageUnderManagedPayments(t *testing.T) {
 	}
 	assert.False(t, sent.form.Has("subscription_data[metadata][plan]"))
 	assert.False(t, sent.form.Has("discounts[0][coupon]"), "no sale runs")
+	assert.False(t, sent.form.Has("metadata[source]"), "no source, none told")
+}
+
+// Each payment Stripe tells names its order's metadata: the session's and the payment's for a week, the
+// subscription's for each invoice of a month or a year.
+func TestTheSourceGoesToStripeBesideTheOrder(t *testing.T) {
+	const mail = "mail:e1856fcf-a624-4763-b17c-ee36620bafc7"
+	gate, fake := gateway(t, `{"id":"cs_1","object":"checkout.session","url":"https://checkout.stripe.com/c/pay/cs_1"}`)
+
+	_, err := gate.Checkout(t.Context(), orderFrom(t, plans.Week, mail), fullPrice(week))
+	require.NoError(t, err)
+	assert.Equal(t, mail, fake.last().form.Get("metadata[source]"))
+	assert.Equal(t, mail, fake.last().form.Get("payment_intent_data[metadata][source]"))
+
+	_, err = gate.Checkout(t.Context(), orderFrom(t, plans.Month, mail), fullPrice(month))
+	require.NoError(t, err)
+	assert.Equal(t, mail, fake.last().form.Get("metadata[source]"))
+	assert.Equal(t, mail, fake.last().form.Get("subscription_data[metadata][source]"))
 }
 
 func TestAMonthIsSoldAsASubscriptionThatCarriesItsOrder(t *testing.T) {

@@ -434,6 +434,20 @@ export class Mailing extends Message<Mailing> {
    */
   clickedAt?: Timestamp;
 
+  /**
+   * The Stripe pages opened in the visits its links started (the shop's checkouts of source "mail:<id>").
+   *
+   * @generated from field: uint32 checkouts_opened = 11;
+   */
+  checkoutsOpened = 0;
+
+  /**
+   * Of them, the ones paid: a refund later still counts.
+   *
+   * @generated from field: uint32 paid = 12;
+   */
+  paid = 0;
+
   constructor(data?: PartialMessage<Mailing>) {
     super();
     proto3.util.initPartial(data, this);
@@ -452,6 +466,8 @@ export class Mailing extends Message<Mailing> {
     { no: 8, name: "kept_at", kind: "message", T: Timestamp },
     { no: 9, name: "outcome", kind: "enum", T: proto3.getEnumType(MailOutcome) },
     { no: 10, name: "clicked_at", kind: "message", T: Timestamp, opt: true },
+    { no: 11, name: "checkouts_opened", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 12, name: "paid", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Mailing {

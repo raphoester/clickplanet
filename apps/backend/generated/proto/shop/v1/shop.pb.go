@@ -352,7 +352,11 @@ type CreateCheckoutRequest struct {
 	//	*CreateCheckoutRequest_Flag
 	Target isCreateCheckoutRequest_Target `protobuf_oneof:"target"`
 	// The buyer asked for the flag to start at once, and knows that the right to cancel ends when it starts.
-	StartsNow     bool `protobuf:"varint,4,opt,name=starts_now,json=startsNow,proto3" json:"starts_now,omitempty"`
+	StartsNow bool `protobuf:"varint,4,opt,name=starts_now,json=startsNow,proto3" json:"starts_now,omitempty"`
+	// Where the buyer came from, as the page tags it (a marketing mail's visit sends "mail:<mail id>"): 1 to 64 letters,
+	// digits, ':' and '-', empty for none. The shop keeps it on the checkout and in Stripe's metadata, counts the pages
+	// opened and paid per source for the module that asks (InternalService/GetSourceFunnel), and never reads one.
+	Source        string `protobuf:"bytes,5,opt,name=source,proto3" json:"source,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -424,6 +428,13 @@ func (x *CreateCheckoutRequest) GetStartsNow() bool {
 		return x.StartsNow
 	}
 	return false
+}
+
+func (x *CreateCheckoutRequest) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
 }
 
 type isCreateCheckoutRequest_Target interface {
@@ -790,13 +801,14 @@ const file_shop_v1_shop_proto_rawDesc = "" +
 	"\x04plan\x18\x01 \x01(\x0e2\r.shop.v1.PlanR\x04plan\x12\x16\n" +
 	"\x06amount\x18\x02 \x01(\rR\x06amount\x12\x1a\n" +
 	"\bcurrency\x18\x03 \x01(\tR\bcurrency\x12\x16\n" +
-	"\x06renews\x18\x04 \x01(\bR\x06renews\"\xa0\x01\n" +
+	"\x06renews\x18\x04 \x01(\bR\x06renews\"\xb8\x01\n" +
 	"\x15CreateCheckoutRequest\x12!\n" +
 	"\x04plan\x18\x01 \x01(\x0e2\r.shop.v1.PlanR\x04plan\x12%\n" +
 	"\rsubmission_id\x18\x02 \x01(\tH\x00R\fsubmissionId\x12\x14\n" +
 	"\x04flag\x18\x03 \x01(\tH\x00R\x04flag\x12\x1d\n" +
 	"\n" +
-	"starts_now\x18\x04 \x01(\bR\tstartsNowB\b\n" +
+	"starts_now\x18\x04 \x01(\bR\tstartsNow\x12\x16\n" +
+	"\x06source\x18\x05 \x01(\tR\x06sourceB\b\n" +
 	"\x06target\"*\n" +
 	"\x16CreateCheckoutResponse\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\"\x17\n" +

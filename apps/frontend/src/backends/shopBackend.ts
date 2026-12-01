@@ -87,13 +87,14 @@ export class ConnectShop implements Shop {
     }
 
     // Not retried: each call is a new page on Stripe.
-    public async checkout({plan, target, startsNow}: CheckoutRequest): Promise<string> {
+    public async checkout({plan, target, startsNow, source}: CheckoutRequest): Promise<string> {
         const headers = await this.headers()
         try {
             const res = await this.client.createCheckout({
                 plan: PLANS_PB[plan],
                 target: target.kind === "submission" ? {case: "submissionId", value: target.id} : {case: "flag", value: target.flag},
                 startsNow,
+                ...(source === undefined ? {} : {source}),
             }, {headers})
             if (res.url === "") throw new Error("the shop answered no page")
             return res.url

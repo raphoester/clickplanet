@@ -1,6 +1,6 @@
 // A marketing mail's links open the game on what the mail is about: /play?submission=<id>&m=<mail id> that flag's pay
 // page, and /play?flags=mine&m=<mail id> (its "and 2 more") the account's flags. m is the mail's id: promo keeps its
-// first click, and the shop will count the checkouts of the visit it started.
+// first click, and the shop counts the checkouts of the visit it started, by their source.
 export const SUBMISSION_PARAM = "submission"
 export const FLAGS_PARAM = "flags"
 export const MAIL_PARAM = "m"
@@ -54,4 +54,10 @@ export function mailOpensOf(kept: string | null): MailOpens | undefined {
         return undefined
     }
     return undefined
+}
+
+// The source a checkout opened in the visit a mail's link started carries: the shop counts the pages opened and paid
+// by it, and promo reads them back for the mail.
+export function mailSourceOf(mail: string): string | undefined {
+    return UUID.test(mail) ? `mail:${mail}` : undefined
 }

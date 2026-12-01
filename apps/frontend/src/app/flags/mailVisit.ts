@@ -1,8 +1,8 @@
 import {useEffect} from "react"
-import {MailLink, MailOpens, mailOpensOf} from "../../domain/mailLink.ts"
+import {MailLink, MailOpens, mailOpensOf, mailSourceOf} from "../../domain/mailLink.ts"
 import {useFlagForm} from "./flagFormStore.ts"
 
-// The mail this tab's visit came from: the shop will count the checkouts it opens after it.
+// The mail this tab's visit came from: the shop counts the checkouts opened after it, by its source.
 export const MAIL_KEY = "clickplanet-mail"
 // What the link opens, kept through a sign-in that leaves the page for Google's or Discord's.
 export const MAIL_OPENS_KEY = "clickplanet-mail-opens"
@@ -39,6 +39,13 @@ export function useMailVisit(opens: MailOpens | undefined, storage: Storage | nu
         })
         return stop
     }, [opens, storage])
+}
+
+// The source every checkout of this tab's visit carries, from the mail its link came from: none for a visit no mail's
+// link started, which counts nothing. The tab keeps it through a sign-in and Stripe's page; another tab starts its own.
+export function visitSource(storage: Storage | null = tabStorage()): string | undefined {
+    const mail = read(storage, MAIL_KEY)
+    return mail === null ? undefined : mailSourceOf(mail)
 }
 
 // None where the browser refuses it: the link still opens, a sign-in that leaves the page loses it.

@@ -77,6 +77,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_due_teasers_handler/due_teasers_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_mailings_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_mailings_handler/mailings_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_mailings_handler/mailings_query/rpc_shop_funnel"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_scenarios_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_scenarios_handler/scenarios_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo/internal/promov1controller/list_teasers_handler"
@@ -236,7 +237,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		PreviewMailHandler: preview_mail_handler.New(writer),
 		SendTestMailHandler: send_test_mail_handler.New(
 			send_test_mail_usecase.New(writer, addressees, mailer, from, replyTo)),
-		ListMailingsHandler: list_mailings_handler.New(mailings_query.NewPostgresQuery(db)),
+		ListMailingsHandler: list_mailings_handler.New(mailings_query.NewPostgresQuery(db, rpc_shop_funnel.New(shop))),
 		ListDueMailsHandler: list_due_mails_handler.New(list_due_usecase.New(scenarioStore, sequenceStore, sale, clock)),
 	}
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {

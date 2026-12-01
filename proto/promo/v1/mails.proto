@@ -89,6 +89,10 @@ message Mailing {
   MailOutcome outcome = 9;
   // The first click on one of its links, unset until one.
   optional google.protobuf.Timestamp clicked_at = 10;
+  // The Stripe pages opened in the visits its links started (the shop's checkouts of source "mail:<id>").
+  uint32 checkouts_opened = 11;
+  // Of them, the ones paid: a refund later still counts.
+  uint32 paid = 12;
 }
 
 message MailItem {
