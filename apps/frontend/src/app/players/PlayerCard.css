@@ -43,6 +43,23 @@
     color: var(--text-soft);
 }
 
+.player-card-last-active {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    align-self: center;
+    gap: var(--space-1);
+    font-size: var(--text-s);
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.player-card-last-active::before {
+    content: "·";
+    margin-inline-end: var(--space-1);
+}
+
 .player-card-who:has(+ .player-card-past-names) {
     margin-bottom: var(--space-1);
 }

@@ -7,6 +7,7 @@ import {authorStyle} from "../chat/authorStyle.ts"
 import AdminCrown from "../components/AdminCrown.tsx"
 import Bubble, {BUBBLE_MS} from "../components/Bubble.tsx"
 import CountryFlag from "../components/CountryFlag.tsx"
+import {ClockIcon} from "../components/icons.tsx"
 import Modal from "../components/Modal.tsx"
 import {StatTile, StatTiles} from "../components/StatTiles.tsx"
 import ReportPlayerModal from "../support/ReportPlayerModal.tsx"
@@ -72,6 +73,7 @@ export default function PlayerCard({player, backend, reporter, onClose}: PlayerC
                 <CountryFlag code={player.countryCode}/>
             </span>
             <span className="player-card-country-name">{country}</span>
+            {info?.lastPlayedDay !== undefined && <LastActive day={info.lastPlayedDay}/>}
         </div>
         {info && <PastNames names={info.pastNames}/>}
 
@@ -143,15 +145,20 @@ export function PlayerStats({info}: {info: PlayerInfo}) {
         <StatTile label={t("player.tilesTaken")} value={translator().number(info.tilesTaken)}/>
         <StatTile label={t("player.streak")} value={t("common.days", {count: info.streakCurrent})}/>
         <StatTile label={t("player.bestStreak")} value={t("common.days", {count: info.streakBest})}/>
-        {info.lastPlayedDay !== undefined && <StatTile label={t("player.lastActive")}
-                                                       value={lastActive(daysSince(info.lastPlayedDay, Date.now()))}/>}
         {info.createdAt !== undefined && <StatTile label={t("player.playingSince")}
                                                    value={translator().dateTime(info.createdAt, {dateStyle: "medium"})}/>}
     </StatTiles>
 }
 
-function lastActive(days: number): string {
-    if (days === 0) return t("player.activeToday")
-    if (days === 1) return t("player.activeYesterday")
-    return t("player.activeDaysAgo", {count: days})
+// The day the player last took a tile, beside its flag.
+function LastActive({day}: {day: string}) {
+    const days = daysSince(day, Date.now())
+    const label = t("player.lastActive")
+    const when = days === 0 ? t("player.activeToday")
+        : days === 1 ? t("player.activeYesterday")
+            : t("player.activeDaysAgo", {count: days})
+    return <span className="player-card-last-active" title={label} aria-label={`${label}: ${when}`} role="note">
+        <ClockIcon size={14}/>
+        <span aria-hidden="true">{when}</span>
+    </span>
 }

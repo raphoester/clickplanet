@@ -70,7 +70,7 @@ describe("PlayerCard", () => {
         const answering = async (lastPlayedDay: string | undefined) => {
             const view = render(<PlayerCard player={ana} backend={backendAnswering(async () => ({...info, lastPlayedDay}))} onClose={() => {}}/>)
             await screen.findByText("Tiles taken")
-            const shown = screen.queryByText("Last active")?.nextElementSibling?.textContent
+            const shown = screen.queryByTitle("Last active")?.textContent
             view.unmount()
             return shown
         }
