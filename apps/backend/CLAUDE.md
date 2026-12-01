@@ -118,6 +118,10 @@ and says what is in it. Read the doc before you change its area.
   each cache built again after a revert (`forgetting`); a revert forgets the current season's events alone; each event
   forgotten told to the other modules (`TakesForgotten`, through `ledger_forgotten_untold`); production's rows put
   right; what is left.
+- [The move offer](docs/move-offer.md) — a payment that opens or claims a flag for a new holder (flags' `FlagHeld`)
+  offers it once to move every tile it holds there, shields kept; every map write refused until it answers (the
+  `MoveOffer` detail), none during a battle or for no tile; `MoveTiles` paced as the revert, one `move` ledger event
+  that is no take, `TilesMoved` and the chat's line; `KeepTiles` frees its flag; every tab told on the stream.
 - [Charges](docs/charges.md) — every bonus is a charge, kept until the player uses it; every kind a count, stacked to
   its `charges.*.held` (refills, bombs and viruses too since 2026-11-16), none kept of a kind the rules turn off.
 - [Bonus boxes](docs/bonus-boxes.md) — the box each caller is offered on a schedule of its own (the boxes module's),

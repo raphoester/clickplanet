@@ -24,18 +24,24 @@ type Clearer interface {
 	Clear(ctx context.Context, blast clicks.Blast) (clicks.Blast, error)
 }
 
+// Block refuses a drop of an account whose offer to move its tiles waits.
+type Block interface {
+	Refusal(ctx context.Context, payer clicks.Payer) error
+}
+
 type In struct {
 	Target    clicks.Vec3
 	CountryID string
 }
 
-func New(bombs Bombs, geography Map, clearer Clearer, countries clicks.Flags, rules charges.Bombing) *UseCase {
+func New(bombs Bombs, geography Map, clearer Clearer, countries clicks.Flags, rules charges.Bombing, block Block) *UseCase {
 	return &UseCase{
 		bombs:     bombs,
 		geography: geography,
 		clearer:   clearer,
 		countries: countries,
 		rules:     rules,
+		block:     block,
 	}
 }
 
@@ -45,6 +51,7 @@ type UseCase struct {
 	clearer   Clearer
 	countries clicks.Flags
 	rules     charges.Bombing
+	block     Block
 }
 
 // Execute refuses a drop while bombs are off before anything else, so the bomb stays held: DropBomb has no throttle,
@@ -55,6 +62,9 @@ func (u *UseCase) Execute(ctx context.Context, in In) (clicks.Blast, error) {
 	}
 	if err := clicks.CheckFlag(ctx, u.countries, in.CountryID); err != nil {
 		return clicks.Blast{}, err //nolint:wrapcheck // the check names it.
+	}
+	if err := u.block.Refusal(ctx, clicks.PayerOf(ctx)); err != nil {
+		return clicks.Blast{}, err //nolint:wrapcheck // the block names it.
 	}
 
 	tile, arc := u.geography.Nearest(in.Target)

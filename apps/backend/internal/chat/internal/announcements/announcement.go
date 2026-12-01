@@ -30,13 +30,15 @@ const (
 	KindRally       Kind = "rally"
 	// The world's map moved onto a larger board (planet's BoardSwitched).
 	KindBoardSwitched Kind = "board_switched"
+	// A player moved every tile it held to the flag it paid for (planet's TilesMoved).
+	KindMove Kind = "move"
 )
 
 var ErrUnknownKind = errors.New("an announcement of a kind nobody knows")
 
 func Kinds() []Kind {
 	return []Kind{
-		KindBomb, KindMute, KindRound, KindFortify, KindChampion, KindFlagMission, KindKnockOut, KindRally, KindBoardSwitched,
+		KindBomb, KindMute, KindRound, KindFortify, KindChampion, KindFlagMission, KindKnockOut, KindRally, KindBoardSwitched, KindMove,
 	}
 }
 
@@ -251,6 +253,32 @@ func (r Rally) Announcement(at time.Time) (Announcement, error) {
 	}
 	return NewAnnouncement(toldOnce("rallies/"+string(r.id)), KindRally, at, payload).
 		WithRoom(messages.FlagRoom(r.country)), nil
+}
+
+// Move is a player who moved every tile it held to the flag it paid for: told in the world.
+type Move struct {
+	position uint64
+	name     string
+	country  string
+	tiles    uint32
+}
+
+func MoveOf(position uint64, name string, country string, tiles uint32) Move {
+	return Move{position: position, name: name, country: country, tiles: tiles}
+}
+
+type movePayload struct {
+	Name    string `json:"name"`
+	Country string `json:"country"`
+	Tiles   uint32 `json:"tiles"`
+}
+
+func (m Move) Announcement(at time.Time) (Announcement, error) {
+	payload, err := json.Marshal(movePayload{Name: m.name, Country: m.country, Tiles: m.tiles})
+	if err != nil {
+		return Announcement{}, fmt.Errorf("failed to encode a move announcement: %w", err)
+	}
+	return NewAnnouncement(toldOnce(fmt.Sprintf("ledger/%d/move", m.position)), KindMove, at, payload), nil
 }
 
 type Muted struct {

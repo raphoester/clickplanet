@@ -95,6 +95,12 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/mines/usecases/detonate_mines_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/mines/usecases/detonate_mines_usecase/log_detonate_mines"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/mines/usecases/lay_mine_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/move_streams"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/postgres_move_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/keep_tiles_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/move_tiles_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/moves/usecases/offer_move_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/notices"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/placements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/placements/postgres_placement_store"
@@ -135,6 +141,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_map_history_handler/history_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_mines_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_mines_handler/mines_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_move_offer_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_play_days_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_play_days_handler/play_days_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_province_handler"
@@ -161,10 +168,12 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/grant_charges_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/internal_fill_charges_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/internal_grant_charges_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/keep_tiles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/lay_mine_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/lay_trap_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/map_density_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/move_tiles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/open_arena_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/place_shield_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/play_rule_set_handler"
@@ -193,6 +202,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/rules/parts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/seeds"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/flag_closed_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/flag_held_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/flag_opened_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/player_forgotten_subscriber"
@@ -383,11 +393,21 @@ func NewModule(config Config) cpbootstrap.Module {
 				return fmt.Errorf("failed to subscribe the catalog to flags.v1.FlagClosed: %w", err)
 			}
 
+			moveStore := postgres_move_store.New(db)
+			offers := moves.NewOffers(moveStore, flagCatalog, func() bool { return bool(lock()) }, tilesStorage, tilesStorage, clock)
+			moveTeller := move_streams.New(board)
+			flagsHeld, err := cpredis.Subscribe(ctx, streams, "planet-flags-held", log_subscriber.New(
+				flag_held_subscriber.New(offer_move_usecase.New(moveStore, offers, moveTeller)), props.Logger))
+			if err != nil {
+				closeStores()
+				return fmt.Errorf("failed to subscribe the moves to flags.v1.FlagHeld: %w", err)
+			}
+
 			told := facts.NewLog(clock)
 
 			// Not closers: closers run before the runners' last flush, and the relays' last send.
 			props.Runners.Add(cppg.CloseAfter(db, props.Logger, tilesStorage, takings,
-				cpredis.CloseAfter(streams, props.Logger, deletions, relay, relayForgotten, grants, refused, admitted, flagsOpened, flagsClosed,
+				cpredis.CloseAfter(streams, props.Logger, deletions, relay, relayForgotten, grants, refused, admitted, flagsOpened, flagsClosed, flagsHeld,
 					facts.NewRelay(told, streams, factsRelayInterval))))
 			props.Runners.Add(ledger.NewRetention(config.Ledger, takings, clock))
 			archiveStore := postgres_archive_store.New(db)
@@ -414,6 +434,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			book := allegiances.NewBook(postgres_allegiance_store.New(db), flagCatalog, lock, tilesStorage, clock,
 				allegiances.Tellers{allegiance_facts.New(told), allegiance_streams.New(board)})
 			flags := log_allegiances.New(book, props.Logger)
+			block := moves.NewBlock(offers, flags)
 
 			writer := ledger.NewRecording(tilesStorage,
 				clicks.NewClaiming(tilesStorage, func() int { return chargeRules().Shield.PerTile }, snare), takings, clock)
@@ -440,7 +461,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			clickUseCase = reach_click.New(clickUseCase, reach)
 
 			// Outside the throttle, so a click refused for its flag spends nothing.
-			clickUseCase = allegiance_click.New(clickUseCase, flags)
+			clickUseCase = allegiance_click.New(clickUseCase, block)
 
 			// Outside the throttle: a refused click must not spend a token, or the client shows a 429.
 			clickUseCase = refusal_click.New(clickUseCase, refusing, props.Metrics)
@@ -553,7 +574,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			}
 
 			dropBomb := prom_drop_bomb.New(
-				refusal_drop_bomb.New(drop_bomb_usecase.New(hands, played, writer, flagCatalog, bombing), refusing),
+				refusal_drop_bomb.New(drop_bomb_usecase.New(hands, played, writer, flagCatalog, bombing, block), refusing),
 				props.Metrics)
 
 			service := planetv1controller.ClickService{
@@ -570,19 +591,19 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetChargeRulesHandler: get_charge_rules_handler.New(chargeRules, bombing, muster, pricer,
 					cprules.Reader(inForce, clicks.ReachPart), cprules.Reader(inForce, clicks.CapitalsPart)),
 				PlaceShieldHandler: place_shield_handler.New(refusal_place_shield.New(
-					place_shield_usecase.New(placements.NewGate(tilesStorage, flagCatalog, flags, chargeRules), escrow, writer),
+					place_shield_usecase.New(placements.NewGate(tilesStorage, flagCatalog, block, chargeRules), escrow, writer),
 					refusing)),
 				UseVirusHandler: use_virus_handler.New(use_virus_usecase.New(
-					viruses.NewGate(tilesStorage, flagCatalog, flags, reach, refusing), uuid_virus_ids.Provider{}, hands, infections,
+					viruses.NewGate(tilesStorage, flagCatalog, block, reach, refusing), uuid_virus_ids.Provider{}, hands, infections,
 					outbreak)),
 				LayMineHandler: lay_mine_handler.New(lay_mine_usecase.New(
-					mines.NewGate(tilesStorage, capitalPlay, flagCatalog, flags, refusing), hands, minefield, board)),
+					mines.NewGate(tilesStorage, capitalPlay, flagCatalog, block, refusing), hands, minefield, board)),
 				GetMinesHandler: get_mines_handler.New(mines_query.NewMemoryQuery(tilesStorage, book)),
 				LayTrapHandler: lay_trap_handler.New(lay_trap_usecase.New(
-					traps.NewGate(tilesStorage, flagCatalog, flags, refusing), hands, clicks.NewTrapline(tilesStorage), board)),
+					traps.NewGate(tilesStorage, flagCatalog, block, refusing), hands, clicks.NewTrapline(tilesStorage), board)),
 				GetTrapsHandler: get_traps_handler.New(traps_query.NewMemoryQuery(tilesStorage, book)),
 				CallRallyHandler: call_rally_handler.New(call_rally_usecase.New(
-					rallies.NewGate(flagCatalog, flags, refusing, rallyStore, clock), hands, muster, rallyStore,
+					rallies.NewGate(flagCatalog, block, refusing, rallyStore, clock), hands, muster, rallyStore,
 					rallies.Tellers{rally_streams.New(board), rally_facts.New(told, played, played)})),
 				GetRalliesHandler:    get_rallies_handler.New(rallies_query.NewPostgresQuery(db, clock)),
 				GetFortressesHandler: get_fortresses_handler.New(fortresses_query.NewMemoryQuery(tilesStorage)),
@@ -596,6 +617,10 @@ func NewModule(config Config) cpbootstrap.Module {
 					clock),
 				GetAllegianceHandler:    get_allegiance_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
 				PledgeAllegianceHandler: pledge_allegiance_handler.New(book),
+				GetMoveOfferHandler:     get_move_offer_handler.New(offers),
+				MoveTilesHandler: move_tiles_handler.New(move_tiles_usecase.New(offers,
+					ledger.NewMoveRecording(tilesStorage, tilesStorage, takings, pace, clock), book, moveTeller)),
+				KeepTilesHandler: keep_tiles_handler.New(keep_tiles_usecase.New(offers, book, moveTeller)),
 			}
 
 			return props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {

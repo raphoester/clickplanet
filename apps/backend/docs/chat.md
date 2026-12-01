@@ -75,7 +75,10 @@ rally a player called, in its flag's room (`{name, country, ground, landmass}`, 
 the landmass as a fortify's; see [The rally](rally.md#the-line-in-the-flags-room)), and `board_switched`, the world's map
 moved onto a larger board (`{from, to, fromTiles, toTiles}`: the client says "The world grew: 4× more ground", from the
 two counts; see [Boards and eras](boards-and-eras.md#the-worlds-switch-of-board-switchboard)), heard from planet's
-`BoardSwitched` (`board_switched_subscriber`, an arena's map told nothing) and named `ledger/<position>/board-switched`.
+`BoardSwitched` (`board_switched_subscriber`, an arena's map told nothing) and named `ledger/<position>/board-switched`. And
+`move`, a player who moved every tile it held to the flag it paid for, in the world, under its name now, from planet's
+`TilesMoved` (`tiles_moved_subscriber`, `announce_move_usecase`), named `ledger/<position>/move` (see
+[The move offer](move-offer.md)).
 
 - **A separate type and a separate table, not a message with no author.** An announcement has no name, tag, IP,
   text or reactions, and a message has no kind or payload; sharing a base would make every column of one
