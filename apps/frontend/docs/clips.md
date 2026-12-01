@@ -510,7 +510,9 @@ lab](../../../docs/video-lab.md), "Photos, not a video"): the same page, the sam
   at the 1st. Each photo is drawn 8 frames of the virtual clock before it is taken.
 - **The files**: `render.mjs` takes each photo as a JPEG of quality 92 at 1080×1920 (`clip-<n>-1.jpg` to
   `clip-<n>-7.jpg`), then their slideshow as `clip-<n>.mp4`, 3 s a photo (`scripts/slideshow.mjs`, the teasers'
-  ffmpeg, which their renderer shares), and names the photos in the `Clip` (`photos`, beside its `list`). Its record is
+  ffmpeg, which their renderer shares), and names the photos in the `Clip` (`photos`, beside its `list`). A carousel
+  goes to TikTok alone since 2026-12-01 (the backend's [The clips job](../../backend/docs/clips-job.md), "The lab"): the
+  slideshow is no longer YouTube's post, but stays the post's video, which the publishing module asks of every post. Its record is
   `format: carousel` with its section (`carouselRecordOf`: the list, the codes of its ranks, 7 photos, 3 s each) and
   no `globe`. 20 s on a laptop from a replay of 12 hours, the most of it the page reading the replay.
 

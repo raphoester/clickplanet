@@ -24,9 +24,6 @@ func (w wording) youtube(clip Clip) YouTubeWords {
 	tags := tagsOf(clip)
 	hashtags := hashtagged(tags[:min(len(tags), youtubeHashtags)])
 	lines := append(append(fightersLine(clip), w.callAndCredit(clip, youtubeSite)...), hashtags)
-	if clip.carousel() {
-		lines = []string{carouselQuestion, youtubeSite, hashtags}
-	}
 	return YouTubeWords{Title: w.youtubeTitle(), Description: strings.Join(lines, "\n"), Tags: within(tags, youtubeTagsLength)}
 }
 

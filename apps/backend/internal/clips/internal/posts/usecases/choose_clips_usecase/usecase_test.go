@@ -48,6 +48,18 @@ type history struct {
 	left    map[posts.Platform]int
 	roomErr error
 	asked   [][]posts.Platform
+	// Whether a post goes out now: a slot on every platform asked unless closed, and the platforms asked.
+	closed  bool
+	slotErr error
+	planned [][]posts.Platform
+}
+
+func (h *history) Slot(_ context.Context, platforms []posts.Platform) (posts.Slot, bool, error) {
+	h.planned = append(h.planned, platforms)
+	if h.closed || h.slotErr != nil {
+		return posts.Slot{}, false, h.slotErr
+	}
+	return posts.Slot{At: now.Add(5 * time.Minute), Platforms: platforms}, true, nil
 }
 
 func (h *history) Told(_ context.Context, since time.Time) ([]posts.Telling, error) {
@@ -301,4 +313,61 @@ func TestAWarReportTheWriterGivesNoVoiceLeavesItsPickToTheControlsNextStory(t *t
 func with(story posts.Story, headline, hook string) posts.Story {
 	story.Headline, story.Hook = headline, hook
 	return story
+}
+
+var carousel = posts.Experiment{Name: "carousel", Brief: "A list of countries.", Format: posts.Carousel}
+
+// LoadedDice(0): the carousel at the first pick, as the job plans a run.
+func carouselRun(t *testing.T, calendar *history, told []posts.Telling) (*editor, error) {
+	t.Helper()
+	lab, err := posts.LabOf(carousel)
+	require.NoError(t, err)
+	carousels := room
+	carousels.Plan.BestOnly = []posts.Platform{posts.TikTok}
+	carousels.Lab = lab
+	model := answering(battle)
+
+	_, err = choose_clips_usecase.New(written{findings: found}, &history{told: told}, calendar, cptime.NewFixedClock(now), carousels, model, &narrator{}, posts.LoadedDice(0)).
+		Execute(t.Context())
+	return model, err
+}
+
+var dayWonTold = []posts.Telling{{Key: day18, Title: "PALAU WINS DAY 18", At: now.Add(-2 * time.Hour)}}
+
+func TestACarouselAtTheFirstPickIsOfferedWhenTheCalendarTakesATikTokPostNow(t *testing.T) {
+	calendar := &history{}
+
+	model, err := carouselRun(t, calendar, dayWonTold)
+
+	require.NoError(t, err)
+	require.Len(t, model.offers, 1)
+	assert.Equal(t, posts.LabSlot{At: 1, Experiment: carousel}, model.offers[0].Lab)
+	assert.Equal(t, [][]posts.Platform{{posts.TikTok}}, calendar.planned)
+}
+
+func TestACarouselTikTokWouldNotPostNowLeavesTheRunToTheControl(t *testing.T) {
+	model, err := carouselRun(t, &history{closed: true}, dayWonTold)
+
+	require.NoError(t, err)
+	require.Len(t, model.offers, 1)
+	assert.False(t, model.offers[0].Lab.On(), "out of TikTok's hours")
+}
+
+func TestACarouselTheDayWonPushesPastTheFirstPickLeavesTheRunToTheControl(t *testing.T) {
+	calendar := &history{}
+
+	model, err := carouselRun(t, calendar, nil)
+
+	require.NoError(t, err)
+	require.Len(t, model.offers, 1)
+	assert.False(t, model.offers[0].Lab.On(), "TikTok takes the first pick alone")
+	assert.Empty(t, calendar.planned)
+}
+
+func TestACalendarThatCannotSayWhetherTikTokTakesTheCarouselFailsTheRun(t *testing.T) {
+	unreachable := errors.New("ssh failed to ask PlanPost")
+
+	_, err := carouselRun(t, &history{slotErr: unreachable}, dayWonTold)
+
+	require.ErrorIs(t, err, unreachable)
 }

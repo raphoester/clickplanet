@@ -20,7 +20,8 @@ type History interface {
 }
 
 // The publishing module's calendar.
-type Rooms interface {
+type Calendar interface {
+	posts.Planner
 	// How many more posts each platform takes now, by hand or not.
 	Room(ctx context.Context, platforms []posts.Platform) (map[posts.Platform]int, error)
 }
@@ -46,14 +47,14 @@ type Executor interface {
 	Execute(ctx context.Context) (posts.Choice, error)
 }
 
-func New(findings Findings, history History, rooms Rooms, clock cptime.Clock, room Room, editor Editor, narrator Narrator, dice posts.Dice) *UseCase {
-	return &UseCase{findings: findings, history: history, rooms: rooms, clock: clock, room: room, editor: editor, narrator: narrator, dice: dice}
+func New(findings Findings, history History, calendar Calendar, clock cptime.Clock, room Room, editor Editor, narrator Narrator, dice posts.Dice) *UseCase {
+	return &UseCase{findings: findings, history: history, calendar: calendar, clock: clock, room: room, editor: editor, narrator: narrator, dice: dice}
 }
 
 type UseCase struct {
 	findings Findings
 	history  History
-	rooms    Rooms
+	calendar Calendar
 	clock    cptime.Clock
 	room     Room
 	editor   Editor
@@ -74,13 +75,19 @@ func (u *UseCase) Execute(ctx context.Context) (posts.Choice, error) {
 	if err != nil {
 		return posts.Choice{}, fmt.Errorf("failed to read the stories already told: %w", err)
 	}
-	room, err := u.rooms.Room(ctx, u.room.Plan.Platforms)
+	room, err := u.calendar.Room(ctx, u.room.Plan.Platforms)
 	if err != nil {
 		return posts.Choice{}, fmt.Errorf("failed to read what each platform has room for: %w", err)
 	}
 	count := u.room.Plan.Clips(u.room.PerRun, room)
+	// Past the seasonal stories, where its story is told.
+	placed := findings.Offer(count, told, now, u.room.Lab.Slot(count, u.dice)).Lab
+	lab, err := u.room.Plan.LabSlot(ctx, placed, u.calendar)
+	if err != nil {
+		return posts.Choice{}, fmt.Errorf("failed to read whether a platform takes the lab's carousel now: %w", err)
+	}
 
-	return EditNarrated(ctx, u.editor, u.narrator, findings, count, told, now, u.room.Lab.Slot(count, u.dice)), nil
+	return EditNarrated(ctx, u.editor, u.narrator, findings, count, told, now, lab), nil
 }
 
 // No call when nothing is left to decide; an editor that cannot answer leaves the run its seasonal stories. lab: the
