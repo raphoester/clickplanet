@@ -187,6 +187,7 @@
   "player.bestStreak": "Beste Serie",
   "player.playingSince": "Spielt seit",
   "player.lastActive": "Zuletzt aktiv",
+  "player.online": "Online",
   "player.activeToday": "Heute",
   "player.activeYesterday": "Gestern",
   "player.activeDaysAgo": "{count, plural, one {Vor # Tag} other {Vor # Tagen}}",

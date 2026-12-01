@@ -187,6 +187,7 @@
   "player.bestStreak": "En iyi seri",
   "player.playingSince": "Başlangıç tarihi",
   "player.lastActive": "Son etkinlik",
+  "player.online": "Çevrimiçi",
   "player.activeToday": "Bugün",
   "player.activeYesterday": "Dün",
   "player.activeDaysAgo": "{count, plural, one {# gün önce} other {# gün önce}}",

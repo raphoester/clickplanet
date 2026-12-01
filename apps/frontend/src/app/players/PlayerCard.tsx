@@ -19,6 +19,7 @@ import {metalOf, OG} from "../titles/titleArt.ts"
 import {truncate} from "../truncate.ts"
 import {daysSince} from "../../domain/lastActive.ts"
 import PlayerTakesByCountry from "./PlayerTakesByCountry.tsx"
+import {rosterEntries, useRoster} from "./rosterStore.ts"
 import {usePlayerInfo} from "./usePlayerInfo.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
@@ -39,6 +40,7 @@ export default function PlayerCard({player, backend, reporter, onClose}: PlayerC
     const state = usePlayerInfo(backend, player)
     const badge = useBadge(player.accountId)
     const country = translator().country(player.countryCode)
+    const online = useRoster((roster) => rosterEntries(roster).some((entry) => entry.accountId === player.accountId))
 
     const admin = player.admin || (state.kind === "ready" && state.info.admin)
     const color = state.kind === "ready" ? state.info.color : player.color
@@ -73,7 +75,7 @@ export default function PlayerCard({player, backend, reporter, onClose}: PlayerC
                 <CountryFlag code={player.countryCode}/>
             </span>
             <span className="player-card-country-name">{country}</span>
-            {info?.lastPlayedDay !== undefined && <LastActive day={info.lastPlayedDay}/>}
+            {online ? <Online/> : info?.lastPlayedDay !== undefined && <LastActive day={info.lastPlayedDay}/>}
         </div>
         {info && <PastNames names={info.pastNames}/>}
 
@@ -150,6 +152,15 @@ export function PlayerStats({info}: {info: PlayerInfo}) {
     </StatTiles>
 }
 
+// The player is on the roster now, beside its flag.
+function Online() {
+    return <span className="player-card-seen">
+        <span className="player-card-seen-separator" aria-hidden="true">·</span>
+        <span className="player-card-online-dot" aria-hidden="true"/>
+        {t("player.online")}
+    </span>
+}
+
 // The day the player last took a tile, beside its flag.
 function LastActive({day}: {day: string}) {
     const days = daysSince(day, Date.now())
@@ -157,7 +168,8 @@ function LastActive({day}: {day: string}) {
     const when = days === 0 ? t("player.activeToday")
         : days === 1 ? t("player.activeYesterday")
             : t("player.activeDaysAgo", {count: days})
-    return <span className="player-card-last-active" title={label} aria-label={`${label}: ${when}`} role="note">
+    return <span className="player-card-seen" title={label} aria-label={`${label}: ${when}`} role="note">
+        <span className="player-card-seen-separator" aria-hidden="true">·</span>
         <ClockIcon size={14}/>
         <span aria-hidden="true">{when}</span>
     </span>

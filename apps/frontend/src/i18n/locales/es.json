@@ -187,6 +187,7 @@
   "player.bestStreak": "Mejor racha",
   "player.playingSince": "Juega desde",
   "player.lastActive": "Última actividad",
+  "player.online": "En línea",
   "player.activeToday": "Hoy",
   "player.activeYesterday": "Ayer",
   "player.activeDaysAgo": "{count, plural, one {Hace # día} many {Hace # de días} other {Hace # días}}",

@@ -187,6 +187,7 @@
   "player.bestStreak": "Bästa svit",
   "player.playingSince": "Spelar sedan",
   "player.lastActive": "Senast aktiv",
+  "player.online": "Online",
   "player.activeToday": "I dag",
   "player.activeYesterday": "I går",
   "player.activeDaysAgo": "{count, plural, one {För # dag sedan} other {För # dagar sedan}}",

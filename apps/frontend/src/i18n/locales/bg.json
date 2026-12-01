@@ -187,6 +187,7 @@
   "player.bestStreak": "Най-добра серия",
   "player.playingSince": "Играе от",
   "player.lastActive": "Последна активност",
+  "player.online": "Онлайн",
   "player.activeToday": "Днес",
   "player.activeYesterday": "Вчера",
   "player.activeDaysAgo": "{count, plural, one {Преди # ден} other {Преди # дни}}",
