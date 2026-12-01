@@ -54,12 +54,24 @@ jobs:
           done
           echo "stale=$stale" >> "$GITHUB_OUTPUT"
 
+      # The GitHub app cannot open an SVG, so each map goes as a PNG too, drawn dark by Chrome at twice its size.
+      - name: draw the pictures as PNG
+        working-directory: ${{ runner.temp }}/pictures
+        run: |
+          for name in local full; do
+            sed 's/<svg /<svg class="dark" /' "$name.svg" > "$name-dark.svg"
+            width=$(grep -o 'width="[0-9]*"' "$name.svg" | head -n 1 | tr -dc 0-9)
+            height=$(grep -o 'height="[0-9]*"' "$name.svg" | head -n 1 | tr -dc 0-9)
+            google-chrome --headless --disable-gpu --no-sandbox --hide-scrollbars --force-device-scale-factor=2 \
+              --window-size="$width,$height" --screenshot="$PWD/$name.png" "file://$PWD/$name-dark.svg"
+          done
+
       - name: keep the pictures on pr-assets/context-map-${{ github.event.pull_request.number }}
         id: pictures
         run: |
-          local=$(git hash-object -w "$RUNNER_TEMP/pictures/local.svg")
-          full=$(git hash-object -w "$RUNNER_TEMP/pictures/full.svg")
-          tree=$(printf '100644 blob %s\tfull.svg\n100644 blob %s\tlocal.svg\n' "$full" "$local" | git mktree)
+          tree=$(for file in full.png full.svg local.png local.svg; do
+            printf '100644 blob %s\t%s\n' "$(git hash-object -w "$RUNNER_TEMP/pictures/$file")" "$file"
+          done | git mktree)
           commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit-tree "$tree" -m "The context map of #$PR")
           git push --force origin "${commit}:refs/heads/pr-assets/context-map-$PR"

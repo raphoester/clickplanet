@@ -15,7 +15,7 @@ var (
 		Modules: []string{"promo", "shop"},
 		Arrows:  []arrows.Arrow{{From: "promo", To: "shop", Kind: arrows.Calls, Items: []string{"InternalService/GetSale"}}},
 	}
-	images = comment.Images{Local: "https://assets/local.svg", Full: "https://assets/full.svg"}
+	images = comment.Images{Local: "https://assets/local", Full: "https://assets/full"}
 )
 
 func TestAnArrowTheBodyNamesIsExplained(t *testing.T) {
@@ -25,7 +25,8 @@ func TestAnArrowTheBodyNamesIsExplained(t *testing.T) {
 
 	assert.Contains(t, text, "| + | `promo → shop` | call (sync Connect) | +`InternalService/GetSale` | ✅ |")
 	assert.NotContains(t, text, "does not name")
-	assert.Contains(t, text, "https://assets/local.svg")
+	assert.Contains(t, text, "![The local context map](https://assets/local.png)")
+	assert.Contains(t, text, "[Open the SVG](https://assets/local.svg)")
 }
 
 func TestAnArrowNamedOutsideTheSectionIsNotExplained(t *testing.T) {
@@ -40,7 +41,7 @@ func TestNoChangeSaysSoAndShowsTheFullMapAlone(t *testing.T) {
 	text := comment.Text(arrows.Compare(after, after), images, "", true)
 
 	assert.Contains(t, text, "No change to the context map.")
-	assert.NotContains(t, text, "local.svg")
-	assert.Contains(t, text, "https://assets/full.svg")
+	assert.NotContains(t, text, "https://assets/local")
+	assert.Contains(t, text, "https://assets/full.png")
 	assert.Contains(t, text, "make context-map")
 }

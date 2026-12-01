@@ -17,6 +17,10 @@ type Images struct {
 	Full  string
 }
 
+func picture(alt, path string) string {
+	return fmt.Sprintf("![%s](%s.png)\n\n[Open the SVG](%s.svg)", alt, path, path)
+}
+
 func Text(c arrows.Comparison, images Images, body string, stale bool) string {
 	var text strings.Builder
 	text.WriteString(Marker + "\n## Context map\n\n")
@@ -24,7 +28,7 @@ func Text(c arrows.Comparison, images Images, body string, stale bool) string {
 	if c.Empty() {
 		text.WriteString("No change to the context map.\n\n")
 	} else {
-		fmt.Fprintf(&text, "%s\n\n![The local context map](%s)\n\n", summaryOf(c), images.Local)
+		fmt.Fprintf(&text, "%s\n\n%s\n\n", summaryOf(c), picture("The local context map", images.Local))
 		text.WriteString("| | arrow | pattern | what | in the PR body |\n|---|---|---|---|---|\n")
 		explanation := explanationIn(body)
 		var unexplained []string
@@ -49,7 +53,7 @@ func Text(c arrows.Comparison, images Images, body string, stale bool) string {
 	if stale {
 		text.WriteString("⚠️ `apps/backend/docs/context-map.svg` or `context-map-arrows.md` is stale: run `make context-map`.\n\n")
 	}
-	fmt.Fprintf(&text, "<details><summary>The full backend map</summary>\n\n![The full context map](%s)\n\n</details>\n", images.Full)
+	fmt.Fprintf(&text, "<details><summary>The full backend map</summary>\n\n%s\n\n</details>\n", picture("The full context map", images.Full))
 	return text.String()
 }
 

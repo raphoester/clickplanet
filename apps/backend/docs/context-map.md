@@ -38,7 +38,7 @@ and at the merge commit, and posts one comment, which it updates after each push
 - **The full map**, folded.
 - With no change: "No change to the context map", and the full map.
 
-The pictures are SVG files kept on the branch `pr-assets/context-map-<PR number>` and linked at their commit. The
+The pictures are kept on the branch `pr-assets/context-map-<PR number>` and linked at their commit: a PNG of each, drawn dark by headless Chrome, because the GitHub app cannot open an SVG, and a link to the SVG, whose arrows name their items on hover. The
 comment never fails the workflow, and nothing blocks a merge: it is a review aid.
 
 ## What the author writes

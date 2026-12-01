@@ -89,7 +89,7 @@ func writeComment(config flags.Config) error {
 		}
 		body = string(read)
 	}
-	images := comment.Images{Local: config.Images + "/local.svg", Full: config.Images + "/full.svg"}
+	images := comment.Images{Local: config.Images + "/local", Full: config.Images + "/full"}
 	return writeFile(config.Out, []byte(comment.Text(arrows.Compare(before, after), images, body, config.Stale)))
 }
 

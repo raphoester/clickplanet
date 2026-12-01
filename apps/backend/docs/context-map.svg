@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2116 640" width="2116" height="640" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"><style>
 svg{--card:#ffffff;--border:#d0d7de;--node:#f6f8fa;--text:#1f2328;--muted:#8c959f;--calls:#0969da;--hears:#1b7c83;--commands:#9a6700;--shared:#8250df;--speaks:#cf222e;--new:#1a7f37;--gone:#cf222e}
+svg.dark{--card:#0d1117;--border:#30363d;--node:#161b22;--text:#e6edf3;--muted:#7d8590;--calls:#4493f8;--hears:#39c5cf;--commands:#d29922;--shared:#ab7df8;--speaks:#f85149;--new:#3fb950;--gone:#f85149}
 @media (prefers-color-scheme: dark){svg{--card:#0d1117;--border:#30363d;--node:#161b22;--text:#e6edf3;--muted:#7d8590;--calls:#4493f8;--hears:#39c5cf;--commands:#d29922;--shared:#ab7df8;--speaks:#f85149;--new:#3fb950;--gone:#f85149}}
 .card{fill:var(--card);stroke:var(--border)}
 .node rect{fill:var(--node);stroke:var(--border)}
