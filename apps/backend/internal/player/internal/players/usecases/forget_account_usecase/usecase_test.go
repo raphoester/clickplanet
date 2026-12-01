@@ -1,6 +1,7 @@
 package forget_account_usecase_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -18,6 +19,15 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 )
 
+type fakeLastSeen struct {
+	forgotten []players.AccountID
+}
+
+func (f *fakeLastSeen) Forget(_ context.Context, account players.AccountID) error {
+	f.forgotten = append(f.forgotten, account)
+	return nil
+}
+
 func TestTheProfileIsForgottenAndTheOtherModulesAreTold(t *testing.T) {
 	store, outbox := inmemory_player_store.New(), &cpatomic.FakeOutbox{}
 	gone, kept := players.AccountID{15: 1}, players.AccountID{15: 2}
@@ -25,7 +35,7 @@ func TestTheProfileIsForgottenAndTheOtherModulesAreTold(t *testing.T) {
 		require.NoError(t, store.SaveProfile(t.Context(), players.NewProfile(account, name, time.Now())))
 	}
 
-	require.NoError(t, forget_account_usecase.New(cpatomic.FakeTransactioner{}, store, inmemory_rename_store.New(), outbox).Execute(t.Context(), gone))
+	require.NoError(t, forget_account_usecase.New(cpatomic.FakeTransactioner{}, store, inmemory_rename_store.New(), &fakeLastSeen{}, outbox).Execute(t.Context(), gone))
 
 	_, err := store.Profile(t.Context(), gone)
 	require.ErrorIs(t, err, players.ErrNoProfile)
@@ -38,7 +48,7 @@ func TestTheProfileIsForgottenAndTheOtherModulesAreTold(t *testing.T) {
 func TestAnAccountPlayerNeverKnewIsToldForgottenToo(t *testing.T) {
 	outbox := &cpatomic.FakeOutbox{}
 
-	require.NoError(t, forget_account_usecase.New(cpatomic.FakeTransactioner{}, inmemory_player_store.New(), inmemory_rename_store.New(), outbox).
+	require.NoError(t, forget_account_usecase.New(cpatomic.FakeTransactioner{}, inmemory_player_store.New(), inmemory_rename_store.New(), &fakeLastSeen{}, outbox).
 		Execute(t.Context(), players.AccountID{15: 3}))
 
 	require.Len(t, outbox.Recorded(), 1, "another module may keep its stats")
@@ -48,7 +58,7 @@ func TestAStoreFailureIsAnErrorAndTellsNothing(t *testing.T) {
 	store, outbox := inmemory_player_store.New(), &cpatomic.FakeOutbox{}
 	store.FailWith(errors.New("postgres is down"))
 
-	require.Error(t, forget_account_usecase.New(cpatomic.FakeTransactioner{}, store, inmemory_rename_store.New(), outbox).Execute(t.Context(), players.AccountID{15: 1}))
+	require.Error(t, forget_account_usecase.New(cpatomic.FakeTransactioner{}, store, inmemory_rename_store.New(), &fakeLastSeen{}, outbox).Execute(t.Context(), players.AccountID{15: 1}))
 	assert.Empty(t, outbox.Recorded())
 }
 
@@ -62,11 +72,21 @@ func TestTheAccountsRenamesAreForgottenWithItAndAnOperatorIsTakenOffItsOwn(t *te
 		require.NoError(t, history.Record(t.Context(), renames.NewRename(before, after, time.Now(), "a Nazi name", by)))
 	}
 
-	forget := forget_account_usecase.New(cpatomic.FakeTransactioner{}, store, history, &cpatomic.FakeOutbox{})
+	forget := forget_account_usecase.New(cpatomic.FakeTransactioner{}, store, history, &fakeLastSeen{}, &cpatomic.FakeOutbox{})
 	require.NoError(t, forget.Execute(t.Context(), gone))
 	require.NoError(t, forget.Execute(t.Context(), operator))
 
 	require.Len(t, history.Kept(), 1)
 	assert.Equal(t, kept, history.Kept()[0].Account)
 	assert.Equal(t, renames.OperatorOf(players.AccountID{}, "Claude"), history.Kept()[0].By)
+}
+
+func TestWhenTheAccountWasSeenIsForgottenWithIt(t *testing.T) {
+	lastSeen := &fakeLastSeen{}
+	gone := players.AccountID{15: 1}
+
+	require.NoError(t, forget_account_usecase.New(cpatomic.FakeTransactioner{}, inmemory_player_store.New(), inmemory_rename_store.New(), lastSeen, &cpatomic.FakeOutbox{}).
+		Execute(t.Context(), gone))
+
+	assert.Equal(t, []players.AccountID{gone}, lastSeen.forgotten)
 }

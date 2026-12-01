@@ -188,6 +188,7 @@
   "player.playingSince": "Játszik ez óta",
   "player.lastActive": "Utoljára aktív",
   "player.online": "Online",
+  "player.seenJustNow": "Épp most",
   "player.activeToday": "Ma",
   "player.activeYesterday": "Tegnap",
   "player.activeDaysAgo": "{count, plural, one {# napja} other {# napja}}",

@@ -155,6 +155,9 @@ message GetPlayerResponse {
   // The last usernames its player chose to leave, newest first, at most 5, each once and never the name it holds now.
   // Kept since 2026-11-17; a name an operator replaced is not one. Empty for a guest.
   repeated PastName past_names = 2;
+  // When a page of the account last announced it or left, to the minute while it plays. Unset for a guest, and for an
+  // account no page announced since 2026-12-01.
+  optional int64 last_seen_at_unix_ms = 3;
 }
 
 // A username a player held, and when it chose another.

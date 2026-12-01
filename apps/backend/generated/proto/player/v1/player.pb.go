@@ -1189,9 +1189,12 @@ type GetPlayerResponse struct {
 	Player *Player                `protobuf:"bytes,1,opt,name=player,proto3" json:"player,omitempty"`
 	// The last usernames its player chose to leave, newest first, at most 5, each once and never the name it holds now.
 	// Kept since 2026-11-17; a name an operator replaced is not one. Empty for a guest.
-	PastNames     []*PastName `protobuf:"bytes,2,rep,name=past_names,json=pastNames,proto3" json:"past_names,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	PastNames []*PastName `protobuf:"bytes,2,rep,name=past_names,json=pastNames,proto3" json:"past_names,omitempty"`
+	// When a page of the account last announced it or left, to the minute while it plays. Unset for a guest, and for an
+	// account no page announced since 2026-12-01.
+	LastSeenAtUnixMs *int64 `protobuf:"varint,3,opt,name=last_seen_at_unix_ms,json=lastSeenAtUnixMs,proto3,oneof" json:"last_seen_at_unix_ms,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *GetPlayerResponse) Reset() {
@@ -1236,6 +1239,13 @@ func (x *GetPlayerResponse) GetPastNames() []*PastName {
 		return x.PastNames
 	}
 	return nil
+}
+
+func (x *GetPlayerResponse) GetLastSeenAtUnixMs() int64 {
+	if x != nil && x.LastSeenAtUnixMs != nil {
+		return *x.LastSeenAtUnixMs
+	}
+	return 0
 }
 
 // A username a player held, and when it chose another.
@@ -1705,11 +1715,13 @@ const file_player_v1_player_proto_rawDesc = "" +
 	"\tHeartbeat\"=\n" +
 	"\x10GetPlayerRequest\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x02 \x01(\tR\taccountIdJ\x04\b\x01\x10\x02R\x04name\"r\n" +
+	"account_id\x18\x02 \x01(\tR\taccountIdJ\x04\b\x01\x10\x02R\x04name\"\xc0\x01\n" +
 	"\x11GetPlayerResponse\x12)\n" +
 	"\x06player\x18\x01 \x01(\v2\x11.player.v1.PlayerR\x06player\x122\n" +
 	"\n" +
-	"past_names\x18\x02 \x03(\v2\x13.player.v1.PastNameR\tpastNames\"E\n" +
+	"past_names\x18\x02 \x03(\v2\x13.player.v1.PastNameR\tpastNames\x123\n" +
+	"\x14last_seen_at_unix_ms\x18\x03 \x01(\x03H\x00R\x10lastSeenAtUnixMs\x88\x01\x01B\x17\n" +
+	"\x15_last_seen_at_unix_ms\"E\n" +
 	"\bPastName\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12%\n" +
 	"\x0fleft_at_unix_ms\x18\x02 \x01(\x03R\fleftAtUnixMs\"\x93\x02\n" +
@@ -1866,6 +1878,7 @@ func file_player_v1_player_proto_init() {
 		(*PlayerEvent_Left)(nil),
 		(*PlayerEvent_Heartbeat)(nil),
 	}
+	file_player_v1_player_proto_msgTypes[24].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

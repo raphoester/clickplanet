@@ -188,6 +188,7 @@
   "player.playingSince": "Bermain sejak",
   "player.lastActive": "Kali terakhir aktif",
   "player.online": "Dalam talian",
+  "player.seenJustNow": "Baru sahaja",
   "player.activeToday": "Hari ini",
   "player.activeYesterday": "Semalam",
   "player.activeDaysAgo": "{count, plural, other {# hari lalu}}",

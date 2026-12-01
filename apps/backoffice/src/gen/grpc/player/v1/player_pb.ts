@@ -973,6 +973,14 @@ export class GetPlayerResponse extends Message<GetPlayerResponse> {
    */
   pastNames: PastName[] = [];
 
+  /**
+   * When a page of the account last announced it or left, to the minute while it plays. Unset for a guest, and for an
+   * account no page announced since 2026-12-01.
+   *
+   * @generated from field: optional int64 last_seen_at_unix_ms = 3;
+   */
+  lastSeenAtUnixMs?: bigint;
+
   constructor(data?: PartialMessage<GetPlayerResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -983,6 +991,7 @@ export class GetPlayerResponse extends Message<GetPlayerResponse> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "player", kind: "message", T: Player },
     { no: 2, name: "past_names", kind: "message", T: PastName, repeated: true },
+    { no: 3, name: "last_seen_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetPlayerResponse {
