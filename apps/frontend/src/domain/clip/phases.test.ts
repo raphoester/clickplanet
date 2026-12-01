@@ -1,0 +1,63 @@
+import {describe, expect, it} from "vitest"
+import {TileChange} from "./changes.ts"
+import {Point} from "./geometry.ts"
+import {phasesOf} from "./phases.ts"
+
+// Tiles on the equator, one every 0.01 rad: tile 1 at 0.01.
+const pointOf = (tile: number): Point => ({x: Math.sin(tile / 100), y: 0, z: Math.cos(tile / 100)})
+
+const takes = (to: string, from: string | undefined, tiles: readonly number[], at: number): TileChange[] =>
+    tiles.map((tile, i) => ({tile, from, to, at: at + i}))
+
+const range = (from: number, to: number) => Array.from({length: to - from + 1}, (_, i) => from + i)
+
+describe("the phases of a front", () => {
+    const groundOf = (tile: number) => tile <= 50 ? "gr" : "tr"
+
+    it("is one phase when one flag took it all in one country", () => {
+        const phases = phasesOf(takes("it", "gr", range(1, 40), 0), new Map(), pointOf, groundOf)
+
+        expect(phases).toHaveLength(1)
+        expect(phases[0]).toMatchObject({leader: "it", took: 40, tookFrom: {gr: 40}, countries: {gr: 40}})
+    })
+
+    it("turns where another flag takes the most", () => {
+        const changes = [...takes("tr", "gr", range(1, 40), 0), ...takes("it", "tr", range(1, 40), 1000)]
+
+        const phases = phasesOf(changes, new Map(), pointOf, groundOf)
+
+        expect(phases.map(({leader}) => leader)).toEqual(["tr", "it"])
+        expect(phases[1]).toMatchObject({took: 40, tookFrom: {tr: 40}, since: 1000, until: 1039})
+    })
+
+    it("turns where the same flag moves on to another country", () => {
+        const changes = [...takes("sa", "tr", range(1, 40), 0), ...takes("sa", "tr", range(61, 100), 1000)]
+
+        expect(phasesOf(changes, new Map(), pointOf, groundOf).map(({countries}) => countries)).toEqual([{gr: 40}, {tr: 40}])
+    })
+
+    it("leaves a short burst inside the phase around it", () => {
+        const changes = [...takes("tr", "gr", range(1, 45), 0), ...takes("gr", "tr", range(1, 3), 100), ...takes("tr", "gr", range(46, 50), 200)]
+
+        expect(phasesOf(changes, new Map(), pointOf, groundOf).map(({leader}) => leader)).toEqual(["tr"])
+    })
+
+    it("tells four phases at most", () => {
+        const changes = ["a", "b", "c", "d", "e", "f"].flatMap((flag, i) => takes(flag, "gr", range(1, 30), i * 1000))
+
+        expect(phasesOf(changes, new Map(), pointOf, groundOf).length).toBeLessThanOrEqual(4)
+    })
+
+    it("strikes from the leader's land outside the ground it took", () => {
+        const opening = new Map([...range(1, 40).map((tile) => [tile, "gr"] as const), [20, "it"], [70, "it"]])
+
+        const [phase] = phasesOf(takes("it", "gr", range(1, 40), 0), opening, pointOf, groundOf)
+
+        expect(phase.origin.x).toBeCloseTo(Math.sin(0.7), 2)
+        expect(phase.target.x).toBeLessThan(Math.sin(0.41))
+    })
+
+    it("is none with nothing taken", () => {
+        expect(phasesOf([{tile: 1, from: "gr", to: undefined, at: 0}], new Map(), pointOf, groundOf)).toEqual([])
+    })
+})
