@@ -6,8 +6,8 @@ changes, commit-msg enforces conventional commits, and pre-push runs the
 backend's tests, dead-code check, linter and format check concurrently, checks
 that the backend's copies of the quiz bank and of the moderation policy are the
 ones in `quiz/` and `docs/`, and checks the backend's migrations against
-`origin/main` ([Migrations](../apps/backend/docs/migrations.md)). All three take
-`--no-verify`.
+`origin/main` ([Migrations](../apps/backend/docs/migrations.md)). Each of the three can be
+skipped with `--no-verify`.
 
 pre-push runs its checks only when a pushed commit changes what they read:
 `apps/backend/`, `proto/`, `quiz/`, `docs/moderation.md`, and `deploy/`, whose
