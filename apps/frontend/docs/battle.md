@@ -252,6 +252,13 @@ reads a battle's screens waits its turn, the season's results wait for the debri
 queued before them, and nothing is drawn over anything. The one fact queued later than it arrives is a battle's start,
 held for the day it ended (above).
 
+**A moment from the account's or the flag's stream closes in every tab.** A title unlocked, a level up and the
+flag's mission done reach every open tab of the page at once (`closesInEveryTab` in `domain/announcements.ts`). When the
+player closes one, `useMomentsAcrossTabs` (which `Moments` runs) says its key on a `BroadcastChannel`
+(`MOMENTS_CHANNEL`), and each other tab withdraws it from its queue, shown or waiting (`closeElsewhere`, `withdrawn`),
+and drops it if it comes later, for the life of the page. Before 2026-12-01 the player closed the same title on
+each tab. The other moments keep their own rules below, so two tabs open at once can still each show one.
+
 The round's "once per browser" and the battle's keep their own rule (`useRoundReveal`,
 `useBattleReveal`): the queue only orders what is due.
 

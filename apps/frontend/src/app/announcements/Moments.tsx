@@ -33,6 +33,7 @@ import {useCountry} from "../countryStore.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useShop} from "../shop/shopStore.ts"
 import {useAnnouncements} from "./announcementsStore.ts"
+import {useMomentsAcrossTabs} from "./useMomentsAcrossTabs.ts"
 
 export type MomentsProps = {
     shown: boolean
@@ -59,6 +60,7 @@ export default function Moments(props: MomentsProps) {
     const current = useAnnouncements((announcements) => announcements.queue[0])
     const announce = useAnnouncements((announcements) => announcements.announce)
     const dismiss = useAnnouncements((announcements) => announcements.dismiss)
+    useMomentsAcrossTabs()
 
     const countryCode = useCountry((store) => store.country.code)
     const battle = useSchedule((schedule) => schedule.battle)

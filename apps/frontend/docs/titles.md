@@ -74,7 +74,7 @@ is the player's own view.
   Escape works. The server sends only the highest
   rank per track of what one take earned, so a jump of two ranks is one overlay.
   A title earned while no tab is open is never announced; it is simply there next
-  time.
+  time. Closed in one tab, it closes in the others ([the announcements queue](battle.md#the-announcements-queue)).
 - **The worn title follows the name** in the chat, the roster, the season
   board, a tile's holder, the Hall of Fame's and the debrief's players, as a small medal, and on the player card's
   banner: it is a badge, kept by account in the badges store, which `WearTitle`, `GetTitles` and a title earned

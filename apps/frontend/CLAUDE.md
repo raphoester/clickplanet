@@ -107,7 +107,7 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   ("See the rules", the teaser with no entrance), and the
   battle look: the mood, the chip and its clock, the start moment, the debrief's three screens when the gamemaster
   debriefs its round, matched by the round's id, and the announcements queue that shows one full-screen moment at a
-  time.
+  time, a title, level up or flag's mission closed in every tab at once.
 - [Nudges](docs/nudges.md) — the next battle's teaser, the shop's sale and the asks (coffee, TikTok, YouTube) in the
   announcements queue: moments first, the teaser first, then the sale (black and gold, once a day and in its last 6
   hours) in the asks' place, else one ask each 12 hours in turn, none on a first visit or in a battle.
