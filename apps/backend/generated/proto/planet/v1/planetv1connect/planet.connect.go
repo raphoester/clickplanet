@@ -94,6 +94,13 @@ const (
 	// ClickServicePledgeAllegianceProcedure is the fully-qualified name of the ClickService's
 	// PledgeAllegiance RPC.
 	ClickServicePledgeAllegianceProcedure = "/planet.v1.ClickService/PledgeAllegiance"
+	// ClickServiceGetMoveOfferProcedure is the fully-qualified name of the ClickService's GetMoveOffer
+	// RPC.
+	ClickServiceGetMoveOfferProcedure = "/planet.v1.ClickService/GetMoveOffer"
+	// ClickServiceMoveTilesProcedure is the fully-qualified name of the ClickService's MoveTiles RPC.
+	ClickServiceMoveTilesProcedure = "/planet.v1.ClickService/MoveTiles"
+	// ClickServiceKeepTilesProcedure is the fully-qualified name of the ClickService's KeepTiles RPC.
+	ClickServiceKeepTilesProcedure = "/planet.v1.ClickService/KeepTiles"
 )
 
 // ClickServiceClient is a client for the planet.v1.ClickService service.
@@ -143,6 +150,13 @@ type ClickServiceClient interface {
 	// Refused within the hour after a change, and while the rules in force lock the flags, as a click for another flag
 	// is.
 	PledgeAllegiance(context.Context, *connect.Request[v1.PledgeAllegianceRequest]) (*connect.Response[v1.PledgeAllegianceResponse], error)
+	// The offer the caller's account waits on: the flag it just paid for, and the tiles it holds now. Unset for none. Not
+	// NO_SIDE_EFFECTS: the answer is about one caller now, and a cached one lies.
+	GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error)
+	// Answers the offer: every tile the account holds now goes to the flag, which it plays for from now, with no wait.
+	MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error)
+	// Answers the offer: the tiles and the flag stay, and the account may change its flag once, with no wait.
+	KeepTiles(context.Context, *connect.Request[v1.KeepTilesRequest]) (*connect.Response[v1.KeepTilesResponse], error)
 }
 
 // NewClickServiceClient constructs a client for the planet.v1.ClickService service. By default, it
@@ -315,6 +329,24 @@ func NewClickServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(clickServiceMethods.ByName("PledgeAllegiance")),
 			connect.WithClientOptions(opts...),
 		),
+		getMoveOffer: connect.NewClient[v1.GetMoveOfferRequest, v1.GetMoveOfferResponse](
+			httpClient,
+			baseURL+ClickServiceGetMoveOfferProcedure,
+			connect.WithSchema(clickServiceMethods.ByName("GetMoveOffer")),
+			connect.WithClientOptions(opts...),
+		),
+		moveTiles: connect.NewClient[v1.MoveTilesRequest, v1.MoveTilesResponse](
+			httpClient,
+			baseURL+ClickServiceMoveTilesProcedure,
+			connect.WithSchema(clickServiceMethods.ByName("MoveTiles")),
+			connect.WithClientOptions(opts...),
+		),
+		keepTiles: connect.NewClient[v1.KeepTilesRequest, v1.KeepTilesResponse](
+			httpClient,
+			baseURL+ClickServiceKeepTilesProcedure,
+			connect.WithSchema(clickServiceMethods.ByName("KeepTiles")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -345,6 +377,9 @@ type clickServiceClient struct {
 	getRecentMapHistory *connect.Client[v1.GetRecentMapHistoryRequest, v1.GetRecentMapHistoryResponse]
 	getAllegiance       *connect.Client[v1.GetAllegianceRequest, v1.GetAllegianceResponse]
 	pledgeAllegiance    *connect.Client[v1.PledgeAllegianceRequest, v1.PledgeAllegianceResponse]
+	getMoveOffer        *connect.Client[v1.GetMoveOfferRequest, v1.GetMoveOfferResponse]
+	moveTiles           *connect.Client[v1.MoveTilesRequest, v1.MoveTilesResponse]
+	keepTiles           *connect.Client[v1.KeepTilesRequest, v1.KeepTilesResponse]
 }
 
 // Click calls planet.v1.ClickService.Click.
@@ -472,6 +507,21 @@ func (c *clickServiceClient) PledgeAllegiance(ctx context.Context, req *connect.
 	return c.pledgeAllegiance.CallUnary(ctx, req)
 }
 
+// GetMoveOffer calls planet.v1.ClickService.GetMoveOffer.
+func (c *clickServiceClient) GetMoveOffer(ctx context.Context, req *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error) {
+	return c.getMoveOffer.CallUnary(ctx, req)
+}
+
+// MoveTiles calls planet.v1.ClickService.MoveTiles.
+func (c *clickServiceClient) MoveTiles(ctx context.Context, req *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error) {
+	return c.moveTiles.CallUnary(ctx, req)
+}
+
+// KeepTiles calls planet.v1.ClickService.KeepTiles.
+func (c *clickServiceClient) KeepTiles(ctx context.Context, req *connect.Request[v1.KeepTilesRequest]) (*connect.Response[v1.KeepTilesResponse], error) {
+	return c.keepTiles.CallUnary(ctx, req)
+}
+
 // ClickServiceHandler is an implementation of the planet.v1.ClickService service.
 type ClickServiceHandler interface {
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
@@ -519,6 +569,13 @@ type ClickServiceHandler interface {
 	// Refused within the hour after a change, and while the rules in force lock the flags, as a click for another flag
 	// is.
 	PledgeAllegiance(context.Context, *connect.Request[v1.PledgeAllegianceRequest]) (*connect.Response[v1.PledgeAllegianceResponse], error)
+	// The offer the caller's account waits on: the flag it just paid for, and the tiles it holds now. Unset for none. Not
+	// NO_SIDE_EFFECTS: the answer is about one caller now, and a cached one lies.
+	GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error)
+	// Answers the offer: every tile the account holds now goes to the flag, which it plays for from now, with no wait.
+	MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error)
+	// Answers the offer: the tiles and the flag stay, and the account may change its flag once, with no wait.
+	KeepTiles(context.Context, *connect.Request[v1.KeepTilesRequest]) (*connect.Response[v1.KeepTilesResponse], error)
 }
 
 // NewClickServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -687,6 +744,24 @@ func NewClickServiceHandler(svc ClickServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(clickServiceMethods.ByName("PledgeAllegiance")),
 		connect.WithHandlerOptions(opts...),
 	)
+	clickServiceGetMoveOfferHandler := connect.NewUnaryHandler(
+		ClickServiceGetMoveOfferProcedure,
+		svc.GetMoveOffer,
+		connect.WithSchema(clickServiceMethods.ByName("GetMoveOffer")),
+		connect.WithHandlerOptions(opts...),
+	)
+	clickServiceMoveTilesHandler := connect.NewUnaryHandler(
+		ClickServiceMoveTilesProcedure,
+		svc.MoveTiles,
+		connect.WithSchema(clickServiceMethods.ByName("MoveTiles")),
+		connect.WithHandlerOptions(opts...),
+	)
+	clickServiceKeepTilesHandler := connect.NewUnaryHandler(
+		ClickServiceKeepTilesProcedure,
+		svc.KeepTiles,
+		connect.WithSchema(clickServiceMethods.ByName("KeepTiles")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/planet.v1.ClickService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ClickServiceClickProcedure:
@@ -739,6 +814,12 @@ func NewClickServiceHandler(svc ClickServiceHandler, opts ...connect.HandlerOpti
 			clickServiceGetAllegianceHandler.ServeHTTP(w, r)
 		case ClickServicePledgeAllegianceProcedure:
 			clickServicePledgeAllegianceHandler.ServeHTTP(w, r)
+		case ClickServiceGetMoveOfferProcedure:
+			clickServiceGetMoveOfferHandler.ServeHTTP(w, r)
+		case ClickServiceMoveTilesProcedure:
+			clickServiceMoveTilesHandler.ServeHTTP(w, r)
+		case ClickServiceKeepTilesProcedure:
+			clickServiceKeepTilesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -846,4 +927,16 @@ func (UnimplementedClickServiceHandler) GetAllegiance(context.Context, *connect.
 
 func (UnimplementedClickServiceHandler) PledgeAllegiance(context.Context, *connect.Request[v1.PledgeAllegianceRequest]) (*connect.Response[v1.PledgeAllegianceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.ClickService.PledgeAllegiance is not implemented"))
+}
+
+func (UnimplementedClickServiceHandler) GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.ClickService.GetMoveOffer is not implemented"))
+}
+
+func (UnimplementedClickServiceHandler) MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.ClickService.MoveTiles is not implemented"))
+}
+
+func (UnimplementedClickServiceHandler) KeepTiles(context.Context, *connect.Request[v1.KeepTilesRequest]) (*connect.Response[v1.KeepTilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.ClickService.KeepTiles is not implemented"))
 }

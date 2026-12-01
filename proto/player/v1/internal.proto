@@ -31,6 +31,22 @@ service InternalService {
   rpc GetLanguages(GetLanguagesRequest) returns (GetLanguagesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Which of a page of accounts their players asked to delete, and did not bring back since: what PlayerLeaving and
+  // PlayerReturned told, read now, for a module that must not write to such an account and may not have heard every
+  // leaving. InvalidArgument for an id that is not an account's.
+  rpc GetLeaving(GetLeavingRequest) returns (GetLeavingResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetLeavingRequest {
+  repeated string account_ids = 1;
+}
+
+message GetLeavingResponse {
+  // The leaving ones among the accounts asked, once each, in no order.
+  repeated string account_ids = 1;
 }
 
 message IntroducePlayerRequest {

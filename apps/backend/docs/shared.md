@@ -72,20 +72,22 @@ the request it failed on, key and all. **It knows no model, no prompt and no tim
 per request, so one client serves calls of any length. The clips job's editor, the clips module's name judge
 (`claude_name_judge`, see [The names a post may show](clip-name-verdicts.md)) and the chat's judge (see
 [The judge](chat.md#the-judge)) are its callers today.
-`cpmail` is email, for auth's codes and support's answers and letters. `AddressOf` takes one bare address (no name, no comment,
+`cpmail` is email, for auth's codes, support's answers and letters, and promo's marketing mails. `AddressOf` takes one bare address (no name, no comment,
 no quotes, a domain of letters, digits and hyphens with a dot, 254 bytes at most), trimmed and in lower case, or
 refuses it (`ErrAddressInvalid`). `MessageID` is a Message-ID without its angle brackets (`Header()` writes them).
 `Mail` (from, to, reply-to, subject, text, HTML, headers) goes through a `Mailer`: `Cloudflare`, Cloudflare Email
 Sending's REST API, which answers the message id it sent, or `Log`, which writes the mail to the server log at `WARN`
-and draws an id. `Config` (`delivery`, `from`, `fromName`, `cloudflare.accountId`, `cloudflare.apiToken`) is each
+and draws an id. **A permanent bounce of the address is `ErrBounced`** (2026-12-01), apart from every other refusal:
+nothing went, and promo keeps the address and sends it no marketing mail again (see [The marketing
+mails](promo-mails.md#what-no-scenario-changes)); auth and support read it as any failure. `Config` (`delivery`, `from`, `fromName`, `cloudflare.accountId`, `cloudflare.apiToken`) is each
 module's block, and `New` builds its mailer. It knows no letter: each module writes its own, on `cpletterhead`.
 
 `cpletterhead` is **the letterhead every mail of the game wears** (2026-11-30, slice 1 of the [marketing
 emails](../../../docs/emails.md#the-slices)): an HTML shell in the game's colours and its plain-text twin, around one of
 two bodies. **It holds no rule and no words but the game's name**: each caller passes what it says, already in its
 language, and hands the two forms (`Written{HTML, Text}`) to `cpmail`. It is beside `cpmail` and not in it because
-`cpmail` reads the same in any program and the letterhead is the game's own, as `cpflags` is; auth and support import it,
-and promo will.
+`cpmail` reads the same in any program and the letterhead is the game's own, as `cpflags` is; auth, support and promo
+import it (promo's marketing mails on its card, see [The marketing mails](promo-mails.md#the-mail)).
 - **The shell**: the wordmark centred at the top, linking `clickplanet.lol`; the body on a panel; under it
   "ClickPlanet · clickplanet.lol" in `--text-muted`. The twin ends with a signature, `-- `, "ClickPlanet" and the
   address.

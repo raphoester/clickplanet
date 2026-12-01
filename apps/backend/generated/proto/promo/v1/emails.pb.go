@@ -350,6 +350,87 @@ func (*ResumeEmailsResponse) Descriptor() ([]byte, []int) {
 	return file_promo_v1_emails_proto_rawDescGZIP(), []int{7}
 }
 
+type MailClickedRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The m of clickplanet.lol/play?submission=<id>&m=<mail id>: a UUID.
+	MailId        string `protobuf:"bytes,1,opt,name=mail_id,json=mailId,proto3" json:"mail_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MailClickedRequest) Reset() {
+	*x = MailClickedRequest{}
+	mi := &file_promo_v1_emails_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MailClickedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MailClickedRequest) ProtoMessage() {}
+
+func (x *MailClickedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_emails_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MailClickedRequest.ProtoReflect.Descriptor instead.
+func (*MailClickedRequest) Descriptor() ([]byte, []int) {
+	return file_promo_v1_emails_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *MailClickedRequest) GetMailId() string {
+	if x != nil {
+		return x.MailId
+	}
+	return ""
+}
+
+type MailClickedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MailClickedResponse) Reset() {
+	*x = MailClickedResponse{}
+	mi := &file_promo_v1_emails_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MailClickedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MailClickedResponse) ProtoMessage() {}
+
+func (x *MailClickedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_emails_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MailClickedResponse.ProtoReflect.Descriptor instead.
+func (*MailClickedResponse) Descriptor() ([]byte, []int) {
+	return file_promo_v1_emails_proto_rawDescGZIP(), []int{9}
+}
+
 var File_promo_v1_emails_proto protoreflect.FileDescriptor
 
 const file_promo_v1_emails_proto_rawDesc = "" +
@@ -367,13 +448,17 @@ const file_promo_v1_emails_proto_rawDesc = "" +
 	"\x12StopEmailsResponse\"'\n" +
 	"\x13ResumeEmailsRequest\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\"\x16\n" +
-	"\x14ResumeEmailsResponse2\xb7\x02\n" +
+	"\x14ResumeEmailsResponse\"-\n" +
+	"\x12MailClickedRequest\x12\x17\n" +
+	"\amail_id\x18\x01 \x01(\tR\x06mailId\"\x15\n" +
+	"\x13MailClickedResponse2\x83\x03\n" +
 	"\fEmailService\x12I\n" +
 	"\tGetEmails\x12\x1a.promo.v1.GetEmailsRequest\x1a\x1b.promo.v1.GetEmailsResponse\"\x03\x90\x02\x01\x12D\n" +
 	"\tSetEmails\x12\x1a.promo.v1.SetEmailsRequest\x1a\x1b.promo.v1.SetEmailsResponse\x12G\n" +
 	"\n" +
 	"StopEmails\x12\x1b.promo.v1.StopEmailsRequest\x1a\x1c.promo.v1.StopEmailsResponse\x12M\n" +
-	"\fResumeEmails\x12\x1d.promo.v1.ResumeEmailsRequest\x1a\x1e.promo.v1.ResumeEmailsResponseB\xac\x01\n" +
+	"\fResumeEmails\x12\x1d.promo.v1.ResumeEmailsRequest\x1a\x1e.promo.v1.ResumeEmailsResponse\x12J\n" +
+	"\vMailClicked\x12\x1c.promo.v1.MailClickedRequest\x1a\x1d.promo.v1.MailClickedResponseB\xac\x01\n" +
 	"\fcom.promo.v1B\vEmailsProtoP\x01ZNgithub.com/raphoester/clickplanet.lol-backend/generated/proto/promo/v1;promov1\xa2\x02\x03PXX\xaa\x02\bPromo.V1\xca\x02\bPromo\\V1\xe2\x02\x14Promo\\V1\\GPBMetadata\xea\x02\tPromo::V1b\x06proto3"
 
 var (
@@ -388,7 +473,7 @@ func file_promo_v1_emails_proto_rawDescGZIP() []byte {
 	return file_promo_v1_emails_proto_rawDescData
 }
 
-var file_promo_v1_emails_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_promo_v1_emails_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_promo_v1_emails_proto_goTypes = []any{
 	(*GetEmailsRequest)(nil),     // 0: promo.v1.GetEmailsRequest
 	(*GetEmailsResponse)(nil),    // 1: promo.v1.GetEmailsResponse
@@ -398,18 +483,22 @@ var file_promo_v1_emails_proto_goTypes = []any{
 	(*StopEmailsResponse)(nil),   // 5: promo.v1.StopEmailsResponse
 	(*ResumeEmailsRequest)(nil),  // 6: promo.v1.ResumeEmailsRequest
 	(*ResumeEmailsResponse)(nil), // 7: promo.v1.ResumeEmailsResponse
+	(*MailClickedRequest)(nil),   // 8: promo.v1.MailClickedRequest
+	(*MailClickedResponse)(nil),  // 9: promo.v1.MailClickedResponse
 }
 var file_promo_v1_emails_proto_depIdxs = []int32{
 	0, // 0: promo.v1.EmailService.GetEmails:input_type -> promo.v1.GetEmailsRequest
 	2, // 1: promo.v1.EmailService.SetEmails:input_type -> promo.v1.SetEmailsRequest
 	4, // 2: promo.v1.EmailService.StopEmails:input_type -> promo.v1.StopEmailsRequest
 	6, // 3: promo.v1.EmailService.ResumeEmails:input_type -> promo.v1.ResumeEmailsRequest
-	1, // 4: promo.v1.EmailService.GetEmails:output_type -> promo.v1.GetEmailsResponse
-	3, // 5: promo.v1.EmailService.SetEmails:output_type -> promo.v1.SetEmailsResponse
-	5, // 6: promo.v1.EmailService.StopEmails:output_type -> promo.v1.StopEmailsResponse
-	7, // 7: promo.v1.EmailService.ResumeEmails:output_type -> promo.v1.ResumeEmailsResponse
-	4, // [4:8] is the sub-list for method output_type
-	0, // [0:4] is the sub-list for method input_type
+	8, // 4: promo.v1.EmailService.MailClicked:input_type -> promo.v1.MailClickedRequest
+	1, // 5: promo.v1.EmailService.GetEmails:output_type -> promo.v1.GetEmailsResponse
+	3, // 6: promo.v1.EmailService.SetEmails:output_type -> promo.v1.SetEmailsResponse
+	5, // 7: promo.v1.EmailService.StopEmails:output_type -> promo.v1.StopEmailsResponse
+	7, // 8: promo.v1.EmailService.ResumeEmails:output_type -> promo.v1.ResumeEmailsResponse
+	9, // 9: promo.v1.EmailService.MailClicked:output_type -> promo.v1.MailClickedResponse
+	5, // [5:10] is the sub-list for method output_type
+	0, // [0:5] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -426,7 +515,7 @@ func file_promo_v1_emails_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_promo_v1_emails_proto_rawDesc), len(file_promo_v1_emails_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

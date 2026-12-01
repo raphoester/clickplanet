@@ -92,7 +92,48 @@ service ClickService {
   // Refused within the hour after a change, and while the rules in force lock the flags, as a click for another flag
   // is.
   rpc PledgeAllegiance(PledgeAllegianceRequest) returns (PledgeAllegianceResponse);
+
+  // The offer the caller's account waits on: the flag it just paid for, and the tiles it holds now. Unset for none. Not
+  // NO_SIDE_EFFECTS: the answer is about one caller now, and a cached one lies.
+  rpc GetMoveOffer(GetMoveOfferRequest) returns (GetMoveOfferResponse);
+
+  // Answers the offer: every tile the account holds now goes to the flag, which it plays for from now, with no wait.
+  rpc MoveTiles(MoveTilesRequest) returns (MoveTilesResponse);
+
+  // Answers the offer: the tiles and the flag stay, and the account may change its flag once, with no wait.
+  rpc KeepTiles(KeepTilesRequest) returns (KeepTilesResponse);
 }
+
+message GetMoveOfferRequest {}
+
+message GetMoveOfferResponse {
+  MoveOffer offer = 1;
+}
+
+// A flag the account just paid for, which it may move every tile it holds to, once. While it waits, no click, shield or
+// charge of the account changes the map: the detail of that FailedPrecondition, with no tiles.
+message MoveOffer {
+  string country_id = 1;
+
+  // The tiles the account holds now.
+  uint32 tiles = 2;
+}
+
+message MoveTilesRequest {
+  // The flag of the offer answered: another is FailedPrecondition.
+  string country_id = 1;
+}
+
+message MoveTilesResponse {
+  uint32 tiles = 1;
+}
+
+message KeepTilesRequest {
+  // The flag of the offer answered: another is FailedPrecondition.
+  string country_id = 1;
+}
+
+message KeepTilesResponse {}
 
 message GetAllegianceRequest {}
 
@@ -375,7 +416,15 @@ message PlanetEvent {
     TrapLaid trap_laid = 20;
 
     TrapSprung trap_sprung = 21;
+
+    // Only on the streams of the account offered: its offer, or none once it is answered.
+    MoveOfferChanged move_offer_changed = 22;
   }
+}
+
+// The account's offer, or unset for none: it was answered, on this page or another.
+message MoveOfferChanged {
+  MoveOffer offer = 1;
 }
 
 // A trap a player of the flag laid. The tile holds it only while it has not changed since version.

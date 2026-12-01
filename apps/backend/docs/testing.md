@@ -79,7 +79,13 @@ condition.
 - Claude connects with the operator's yes, lists the tools and calls one as the operator; a refusal is the tool's
   result (`connector_test.go`);
 - an operator uploads a background and writes a set's cards, and a page reads the battle's teaser with the values the
-  set plays and the points the battle gives (`promo_test.go`).
+  set plays and the points the battle gives (`promo_test.go`);
+- a player says no to the marketing mails, its key turns them back on with no token and the mailbox's one-click POST
+  stops them, and promo hears it leaving then forgotten (`emails_test.go`);
+- a player's flag approved three hours ago and never paid for is mailed by the seeded scenario at the next round of
+  the marketing mails, which asks flags, the shop and player over the internal listener; the operator reads the mail
+  and the page tells its link's click with no token (`mails_test.go`). The stack runs a round every 100 ms, with the
+  shop (off, no Stripe key) and the page's and the media's origins, so a mail's links are whole.
 
 **One test there is not a smoke test and does not run by default**: `TestGiantEnclosuresOnTheWholeStack`
 (`giant_enclosure_test.go`) is a measure, skipped unless `CP_GIANT_SCENARIOS` names the rings it plays; see

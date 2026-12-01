@@ -98,3 +98,18 @@ describe("FakeEmailsBackend", () => {
         expect(await fake.emailsOn()).toBe(true)
     })
 })
+
+describe("ConnectEmailKeyBackend's clicks", () => {
+    it("tells a mail's click with no token, again when the call was missed", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const mailClicked = vi.fn()
+            .mockRejectedValueOnce(new ConnectError("down", Code.Unavailable))
+            .mockResolvedValueOnce({})
+        const backend = new ConnectEmailKeyBackend({mailClicked} as never)
+
+        await backend.clicked("e1856fcf-a624-4763-b17c-ee36620bafc7")
+
+        expect(mailClicked).toHaveBeenCalledTimes(2)
+        expect(mailClicked).toHaveBeenCalledWith({mailId: "e1856fcf-a624-4763-b17c-ee36620bafc7"})
+    })
+})

@@ -5,6 +5,7 @@ package keys
 import (
 	"context"
 	"sync"
+	"time"
 )
 
 type MemoryStore struct {
@@ -46,4 +47,14 @@ func (s *MemoryStore) KeyOf(account AccountID) (Key, bool) {
 	defer s.mu.Unlock()
 	key, held := s.keys[account]
 	return key, held
+}
+
+func (s *MemoryStore) Drawn(_ context.Context, account AccountID, key Key, _ time.Time) (Key, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if held, ok := s.keys[account]; ok {
+		return held, nil
+	}
+	s.keys[account] = key
+	return key, nil
 }

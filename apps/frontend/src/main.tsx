@@ -18,7 +18,8 @@ import {BoardChanges} from "./backends/boards.ts"
 import type {BoardAsset} from "./domain/board.ts"
 import {scaleOf} from "./domain/boardScale.ts"
 import {landmassNamesOf, provinceNamesOf} from "./i18n/load.ts"
-import {chatterNamed, chatterNameplateOf, FakeChatBackend} from "./backends/fakeChatBackend.ts"
+import {chatterNamed, chatterNameplateOf, FakeChatBackend, OWN_GUEST_NAME} from "./backends/fakeChatBackend.ts"
+import {FAKE_YOU} from "./backends/fakeAccounts.ts"
 import {FakeGifs} from "./backends/fakeGifs.ts"
 import {KlipyGifs} from "./backends/klipyGifs.ts"
 import {FakePresenceBackend} from "./backends/fakePresenceBackend.ts"
@@ -56,7 +57,7 @@ import SignInGate from "./app/account/SignInGate.tsx"
 import {useShop} from "./app/shop/shopStore.ts"
 import {callbackOf, CALLBACK_PATH} from "./domain/signInCallback.ts"
 import {ConnectClipsBackend, newClipsServiceClient} from "./backends/clipsBackend.ts"
-import {ConnectEmailsBackend, newEmailServiceClient} from "./backends/emailsBackend.ts"
+import {ConnectEmailKeyBackend, ConnectEmailsBackend, newEmailServiceClient} from "./backends/emailsBackend.ts"
 import {FakeEmailsBackend} from "./backends/fakeEmailsBackend.ts"
 import {FakeClipsBackend} from "./backends/fakeClipsBackend.ts"
 import {FakePromoBackend} from "./backends/fakePromoBackend.ts"
@@ -100,6 +101,8 @@ import {ConnectShop, newShopServiceClient} from "./backends/shopBackend.ts"
 import {FakeShop} from "./backends/fakeShop.ts"
 import type {ShopRefusal} from "./backends/shop.ts"
 import {SHOP_RETURN_PARAM, shopReturnOf, withoutShopReturn} from "./domain/shopReturn.ts"
+import {hasMailLink, mailLinkOf, MailOpens, withoutMailLink} from "./domain/mailLink.ts"
+import {visitFromMail} from "./app/flags/mailVisit.ts"
 import {returnFromShop} from "./app/shop/shopReturn.ts"
 
 // Strip the OAuth code and state from the URL before anything else can read or leak them.
@@ -117,9 +120,12 @@ const speaking = speakChosenLanguage()
 const seen = landingOf(page, handedReferrer() ?? document.referrer)
 const recruiterName = recruiterNameOf(page)
 const shopReturn = shopReturnOf(page)
+const mailLink = mailLinkOf(page)
 if (page.searchParams.has(SHARE_FLAG_PARAM) || page.searchParams.has(SOURCE_TAG_PARAM)
-    || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || page.searchParams.has(SHOP_RETURN_PARAM)) {
-    window.history.replaceState(null, "", withoutShopReturn(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(page))))))
+    || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || page.searchParams.has(SHOP_RETURN_PARAM)
+    || hasMailLink(page)) {
+    window.history.replaceState(null, "",
+        withoutMailLink(withoutShopReturn(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(page)))))))
 }
 
 const connection = new ConnectionHealth()
@@ -195,13 +201,14 @@ function nameRefusedWords(name: string, refused: NameRefusal): string {
     }
 }
 
-function start(backends: Backends) {
+function start(backends: Backends, mailOpens: MailOpens | undefined) {
     void speaking.then(() => root.render(
         <StrictMode>
             <SignInGate callback={callback} account={backends.account}>
                 <PlayScreen linkedShot={shot}
                             showFront={guided}
                             shopReturn={shopReturn}
+                            mailOpens={mailOpens}
                             backends={backends}/>
             </SignInGate>
         </StrictMode>,
@@ -360,6 +367,14 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
                     return nameRefusedWords(name, renamed)
             }
         },
+        offerMove: (country = "gb-wls", tiles?: number) => {
+            const offer = fake.offerMove(country, tiles)
+            return `${offer.countryId} offers to take your ${offer.tiles} tiles: answer it, and every play waits until then`
+        },
+        announceMove: (name = "Raph", country = "gb-wls", tiles = 1240) => {
+            fakeChat.announceMove({name, country, tiles})
+            return `the World's chat says ${name} moved ${tiles} tiles to ${country}`
+        },
         giveBomb: () => {
             const globe = (window as {clickplanetGlobe?: Globe}).clickplanetGlobe
             if (!globe) return "the globe is not loaded yet"
@@ -495,6 +510,9 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const clicker = fakePresence.counting(fakeMissions.counting(fakeStandings.counting(fake)))
     fake.listenForBombs((drop) => void borders.then(({assignment, codes}) =>
         fakeChat.announceBomb(drop, drop.wave ? groundsHit(drop.wave, (tile) => codes[assignment[tile - 1] ?? 0]) : [])))
+    fake.listenForMoves(({countryId, tiles}) => fakeChat.announceMove({
+        name: fakeAccount.nameplateOf(FAKE_YOU)?.name ?? OWN_GUEST_NAME, country: countryId, tiles,
+    }))
     fakeMissions.listenForFlagMissionsDone((flag, mission) => fakeChat.announceFlagMission(flag, mission))
     fake.listenForFortifications((fortification) => void Promise.all([borders, provinces]).then(([{codes}, {landmass}]) => {
         const of = landmass[fortification.province]
@@ -519,6 +537,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         trapper: fake,
         rallier: fake,
         allegiance: fake,
+        moveOffer: fake,
         clickBudgetSource: fake,
         connection,
         chatBackend: fakeChat,
@@ -557,7 +576,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             if (back) returnFromShop(back)
             else window.location.assign(url)
         },
-    })
+    }, visitFromMail(mailLink, fakeEmails))
 } else {
     const backend = new PlanetBackend(newClickServiceClient(config), 100, session, newBonusServiceClient(config), boards)
     const board = boards.choose((signal) => backend.readBoard(signal)).then(boardOf)
@@ -601,6 +620,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         trapper: backend,
         rallier: backend,
         allegiance: backend,
+        moveOffer: backend,
         clickBudgetSource: backend,
         connection,
         chatBackend,
@@ -634,5 +654,5 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         flagSubmissions: new ConnectFlagSubmissions(newFlagServiceClient(config), session),
         shop: new ConnectShop(newShopServiceClient(config), session),
         toCheckout: (url) => window.location.assign(url),
-    })
+    }, visitFromMail(mailLink, new ConnectEmailKeyBackend(newEmailServiceClient(config))))
 }

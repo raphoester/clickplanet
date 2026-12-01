@@ -208,13 +208,22 @@ There is no struct-tag validation and therefore no validator dependency — a ho
 - `clips.videos.bucket.*` — the same five keys as `support.attachments.bucket`; production names the same bucket and key. Any of them empty with videos on refuses the boot
 - `clips.judge.anthropic.apiKey` — the name judge's key to Anthropic's API, `env://ANTHROPIC_API_KEY` in production, the chat judge's own; empty sends nothing, no cast names anyone, and the module does not hear the names set (`PlayerNamed`). `clips.judge.anthropic.baseURL` is a test's fake. See [The names a post may show](clip-name-verdicts.md)
 - `clips.judge.model` — the name judge's model (`claude-haiku-5-5`)
-- `promo.database.*` — the teasers' backgrounds and each rule set's cards, and the marketing emails' opt-outs, keys and departures, same shape as `database`, schema `promo`; required. `promo.database.password` belongs in the environment. See [Promo](promo.md)
+- `promo.database.*` — the teasers' backgrounds and each rule set's cards, and the marketing emails' opt-outs, keys, departures, scenarios, sequences, mailings and bounces, same shape as `database`, schema `promo`; required. `promo.database.password` belongs in the environment. See [Promo](promo.md)
 - `promo.redis.*` — player's facts of an account's departure (`PlayerLeaving`, `PlayerReturned`, `PlayerForgotten`), same shape as `redis`; required, and production names the planet's Redis
 - `promo.backgrounds.enabled` — off, every background call of `promo.v1.AdminService` is refused and the bucket block is not read, so no card is saved and no battle is teased
 - `promo.backgrounds.maxBytes` — the most bytes of one background (2097152, 2 MiB)
 - `promo.backgrounds.uploadTTL` — how long an upload link is good for (10m). More than 7 days refuses the boot
 - `promo.backgrounds.publicBaseURL` — the public domain's origin the backgrounds are read from, `https://media.clickplanet.lol` in production: an `https` scheme and a host, no path. Anything else with backgrounds on refuses the boot
 - `promo.backgrounds.bucket.*` — the same five keys as `support.attachments.bucket`; production names the same bucket and key. Any of them empty with backgrounds on refuses the boot
+- `promo.emails.delivery`, `from`, `fromName`, `cloudflare.accountId`, `cloudflare.apiToken` — the marketing mails'
+  sender, a `cpmail.Config` as `support.email`: `log` unless set (each mail written to the log, and a warning at boot),
+  `news@clickplanet.lol` and `ClickPlanet`. Production sends through Cloudflare with `env://CLOUDFLARE_EMAIL_TOKEN`,
+  auth's token. See [The marketing mails](promo-mails.md)
+- `promo.emails.replyTo` — where a reply goes (`support@clickplanet.lol`); not an address refuses the boot
+- `promo.emails.oneClickURL` — the one-click unsubscribe as Gmail's and Yahoo's servers reach it, every mail's
+  `List-Unsubscribe` with `?k=<key>` (`https://api.clickplanet.lol/promo/unsubscribe`); not `https`, or with a query,
+  refuses the boot. The Unsubscribe link and the items' links are on `httpServer.allowedOrigin`
+- `promo.emails.interval` — how often a round runs (10m)
 - `publishing.zernio.apiKey` — the posting service's key, `env://ZERNIO_API_KEY` in `deploy/vps/backend.yaml`, the repository's Actions secret, which only the deploy reads since 2026-11-10; empty leaves the module off, every call of `publishing.v1.AdminService` refused, and the server runs. See [Publishing](publishing.md)
 - `publishing.zernio.baseURL` — a test's fake; empty is Zernio's own API. One that is no `http` or `https` address refuses the boot
 - `publishing.database.*` — the daily snapshots of the posts' numbers, same shape as `database`, schema `publishing`, one connection in production. No host: no snapshot is taken and the two lists are refused, and posting still works. See [The posts' numbers](post-stats.md)

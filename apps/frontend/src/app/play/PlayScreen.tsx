@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
     AllegianceSource,
+    MoveOfferSource,
     BankFullError,
     Bomber,
     BonusListener,
@@ -44,6 +45,8 @@ import SessionUnavailableModal from "../components/SessionUnavailableModal.tsx";
 import VPNBlockedModal from "../components/VPNBlockedModal.tsx";
 import BannedModal from "../components/BannedModal.tsx";
 import WarningModal from "../components/WarningModal.tsx";
+import MoveOfferModal from "../moveOffer/MoveOfferModal.tsx";
+import {useMoveOfferFeed} from "../moveOffer/useMoveOfferFeed.ts";
 import WelcomeBackModal from "../account/WelcomeBackModal.tsx";
 import SharePlace from "../share/SharePlace.tsx";
 import SharePreview from "../share/SharePreview.tsx";
@@ -129,6 +132,8 @@ import {Shop} from "../../backends/shop.ts";
 import {useShopFeed} from "../shop/shopStore.ts";
 import {useShopReturn} from "../shop/shopReturn.ts";
 import type {ShopReturn} from "../../domain/shopReturn.ts";
+import {useMailVisit} from "../flags/mailVisit.ts";
+import type {MailOpens} from "../../domain/mailLink.ts";
 import ScheduleChip, {BattleSheet, SeasonSheet} from "../battle/ScheduleChip.tsx";
 import {useMood} from "../battle/useMood.ts";
 import {moodOf} from "../../domain/mood.ts";
@@ -184,6 +189,8 @@ export type Backends = {
     trapper: Trapper
     rallier: Rallier
     allegiance: AllegianceSource
+    // The offer to move the account's tiles to a flag it just paid for.
+    moveOffer: MoveOfferSource
     chatBackend: ChatRooms
     account: AccountStore
     presence: PresenceBackend
@@ -231,6 +238,8 @@ export type PlayScreenProps = {
     showFront?: boolean
     // Back from Stripe's page.
     shopReturn?: ShopReturn
+    // What a marketing mail's link opens: a flag's pay page, or the account's flags.
+    mailOpens?: MailOpens
     backends: Backends
 }
 
@@ -292,6 +301,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         xpGained: (gained) => useLevel.getState().gained(gained),
     })
     useWarningFeed(backends.warnings)
+    useMoveOfferFeed(backends.moveOffer)
     const crowd = useRoster(onlineCount)
     useScheduleFeed(backends.turn, backends.standings)
     useTeaserCardsFeed(backends.promo)
@@ -300,6 +310,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         account.kind !== 'ready' ? "nobody" : linked ? "player" : account.offered.length > 0 ? "guest" : "nobody")
     useShopFeed(backends.shop, linked)
     useShopReturn(props.shopReturn)
+    useMailVisit(props.mailOpens)
     useHeldFlagClosings(backends.allegiance, allegiance?.countryId)
     const turn = useSchedule((schedule) => schedule.turn)
     const battle = useSchedule((schedule) => schedule.battle)
@@ -682,6 +693,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         <VPNBlockedModal/>
         <BannedModal/>
         <WarningModal warnings={backends.warnings}/>
+        <MoveOfferModal/>
         {account.kind === 'ready' && account.restored &&
             <WelcomeBackModal onClose={() => backends.account.welcomedBack()}/>}
 

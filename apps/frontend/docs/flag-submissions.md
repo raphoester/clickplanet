@@ -39,6 +39,26 @@ its holder adds time, and once its time ends any player may claim it (the backen
   `SignInButtons` (Google, Discord, the emailed code), in the same modal. Signed in by email there, the door lands once
   the submissions are read.
 
+## A mail's link
+
+**A marketing mail's links open the flow** (2026-12-01, slice 3 of the [marketing emails](../../../docs/emails.md)):
+`/play?submission=<id>&m=<mail id>`, a flag's button, and `/play?flags=mine&m=<mail id>`, its "and 2 more"
+(`domain/mailLink.ts`, read like `shopReturn` and `discordJoin`).
+
+- **At the boot** (`main.tsx`), the page reads them and drops them from the address bar with the others. **It tells
+  promo the first click** (`EmailService/MailClicked(m)`, no token: `ConnectEmailKeyBackend.clicked`, tried again when
+  missed, an error logged and no more), and **keeps `m` in the tab's session storage** (`clickplanet-mail`), which the
+  shop's checkout will carry as its source (slice 4). A refresh or a sign-in tells nothing again: the address no
+  longer holds it.
+- **What it opens is kept in the tab too** (`clickplanet-mail-opens`, `app/flags/mailVisit.ts`), so a Google or
+  Discord sign-in, which leaves the page, opens it again when it comes back. It is forgotten once the flow lands on a
+  page, or the player closes it.
+- **It opens the flow** (`useFlagForm.openMail`, from `PlayScreen`'s `useMailVisit`): a door that lands once the
+  submissions are read. **A submission the account sent opens its pay page** (`pay`: the paywall, as its row in Your
+  flags does). **A browser not signed in sees the sign-in buttons first**, as at every door; signed in as another
+  account, the submission is not its own, and the door lands on that account's own flags (Your flags, or step 1 with
+  none). `flags=mine` opens Your flags.
+
 ## The place
 
 **`FlagSubmissionPlace` is mounted with the game** (`PlayScreen`, once the globe is ready), not inside the picker: the
@@ -259,6 +279,12 @@ under the key `<id>/appeal`: the final rejection is news too. **Nothing is told 
 claimed since** (`untold` skips an opened submission whose flag the account no longer holds). **Nothing is told before
 the list of flags is read** (`useFlags.read`): an opened flag would be told open, then closed. The page looks again when the submissions or
 the list of flags change, so a close the flags stream tells is told at once.
+
+## Once the flag opens
+
+**A payment that opens the flag offers its account, once, to move every tile it holds to it**: a window no one closes
+but by an answer, Move or Keep them, each asked once more, and no play of the account until then. See [The move
+offer](move-offer.md).
 
 ## In fake mode
 

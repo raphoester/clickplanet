@@ -4,8 +4,149 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3 } from "@bufbuild/protobuf";
+import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { TimeTarget } from "./time_pb.js";
+
+/**
+ * @generated from message flags.v1.ListUnpaidSubmissionsRequest
+ */
+export class ListUnpaidSubmissionsRequest extends Message<ListUnpaidSubmissionsRequest> {
+  /**
+   * @generated from field: google.protobuf.Timestamp approved_after = 1;
+   */
+  approvedAfter?: Timestamp;
+
+  constructor(data?: PartialMessage<ListUnpaidSubmissionsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.ListUnpaidSubmissionsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "approved_after", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListUnpaidSubmissionsRequest {
+    return new ListUnpaidSubmissionsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListUnpaidSubmissionsRequest {
+    return new ListUnpaidSubmissionsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListUnpaidSubmissionsRequest {
+    return new ListUnpaidSubmissionsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListUnpaidSubmissionsRequest | PlainMessage<ListUnpaidSubmissionsRequest> | undefined, b: ListUnpaidSubmissionsRequest | PlainMessage<ListUnpaidSubmissionsRequest> | undefined): boolean {
+    return proto3.util.equals(ListUnpaidSubmissionsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.ListUnpaidSubmissionsResponse
+ */
+export class ListUnpaidSubmissionsResponse extends Message<ListUnpaidSubmissionsResponse> {
+  /**
+   * @generated from field: repeated flags.v1.UnpaidSubmission submissions = 1;
+   */
+  submissions: UnpaidSubmission[] = [];
+
+  constructor(data?: PartialMessage<ListUnpaidSubmissionsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.ListUnpaidSubmissionsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "submissions", kind: "message", T: UnpaidSubmission, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListUnpaidSubmissionsResponse {
+    return new ListUnpaidSubmissionsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListUnpaidSubmissionsResponse {
+    return new ListUnpaidSubmissionsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListUnpaidSubmissionsResponse {
+    return new ListUnpaidSubmissionsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListUnpaidSubmissionsResponse | PlainMessage<ListUnpaidSubmissionsResponse> | undefined, b: ListUnpaidSubmissionsResponse | PlainMessage<ListUnpaidSubmissionsResponse> | undefined): boolean {
+    return proto3.util.equals(ListUnpaidSubmissionsResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.UnpaidSubmission
+ */
+export class UnpaidSubmission extends Message<UnpaidSubmission> {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id = "";
+
+  /**
+   * Its founder, the one account that may pay for it.
+   *
+   * @generated from field: string account_id = 2;
+   */
+  accountId = "";
+
+  /**
+   * As the judge or the operator approved it.
+   *
+   * @generated from field: string name = 3;
+   */
+  name = "";
+
+  /**
+   * Its picture, public since its approval: a PNG on the media domain.
+   *
+   * @generated from field: string picture_url = 4;
+   */
+  pictureUrl = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp approved_at = 5;
+   */
+  approvedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<UnpaidSubmission>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.UnpaidSubmission";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "picture_url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "approved_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UnpaidSubmission {
+    return new UnpaidSubmission().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UnpaidSubmission {
+    return new UnpaidSubmission().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UnpaidSubmission {
+    return new UnpaidSubmission().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UnpaidSubmission | PlainMessage<UnpaidSubmission> | undefined, b: UnpaidSubmission | PlainMessage<UnpaidSubmission> | undefined): boolean {
+    return proto3.util.equals(UnpaidSubmission, a, b);
+  }
+}
 
 /**
  * @generated from message flags.v1.GetPayableRequest

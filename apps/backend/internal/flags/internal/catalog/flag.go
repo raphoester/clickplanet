@@ -226,6 +226,17 @@ func (f Flag) Facts() []proto.Message {
 	return nil
 }
 
+// Handover is what the other modules hear when the open flag's holder is not the one before: a founder's first opening,
+// a claim. The same holder opening it again tells nothing.
+func (f Flag) Handover(before Flag) []proto.Message {
+	if f.state != Open || f.holder == (AccountID{}) || f.holder == before.holder {
+		return nil
+	}
+	return []proto.Message{&flagsv1.FlagHeld{
+		Flag: f.id.String(), AccountId: f.holder.String(), HeldAt: timestamppb.New(f.decidedAt),
+	}}
+}
+
 func (f Flag) TakeSnapshot() Snapshot {
 	return Snapshot{
 		ID: f.id, Name: f.name, Picture: f.picture.TakeSnapshot(), Pin: f.pin, State: f.state, DecidedAt: f.decidedAt,

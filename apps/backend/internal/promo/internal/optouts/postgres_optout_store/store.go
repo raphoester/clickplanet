@@ -29,6 +29,27 @@ func (s *Store) Keep(ctx context.Context, account optouts.AccountID, at time.Tim
 	return nil
 }
 
+// All is every account that said no.
+func (s *Store) All(ctx context.Context) ([]optouts.AccountID, error) {
+	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT account_id FROM optouts`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the accounts out of the marketing emails: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var all []optouts.AccountID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("failed to read an account out of the marketing emails: %w", err)
+		}
+		all = append(all, optouts.AccountID(id))
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to read the accounts out of the marketing emails: %w", err)
+	}
+	return all, nil
+}
+
 func (s *Store) Forget(ctx context.Context, account optouts.AccountID) error {
 	if _, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM optouts WHERE account_id = $1`, uuid.UUID(account)); err != nil {
 		return fmt.Errorf("failed to forget the account's no to the marketing emails: %w", err)

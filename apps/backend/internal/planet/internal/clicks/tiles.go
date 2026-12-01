@@ -100,3 +100,10 @@ type Restoration struct {
 func (r Restoration) ShieldsBack() int {
 	return r.Shields - r.Was
 }
+
+// Recolored is a tile its holder moved to another flag: Previous is the flag it wore, and it keeps its shields.
+type Recolored struct {
+	Tile     uint32
+	Previous string
+	Shields  int
+}

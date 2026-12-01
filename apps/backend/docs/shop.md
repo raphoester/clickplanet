@@ -5,6 +5,8 @@ the flag with that time, and a rejection is refunded** (step 4 of the regional f
 owner's word that day: a buyer who waits for the review to pay may change their mind). The shop sells three plans: a week at €4 paid once, a month at €10 and a year at €60
 that renew, prices with VAT. It is **Stripe Managed Payments**: Stripe, through Link, is the merchant of record. It
 charges the VAT, sends the receipts, and handles refunds and disputes. The shop keeps no name, address or card.
+Once the payment opens or claims the flag, its buyer may move every tile it holds to it, once
+([The move offer](move-offer.md)).
 
 **Off by default.** With no Stripe key or no webhook secret (`shop.stripe`), `ListPlans` answers none, the page shows no
 pay button, every call that would reach Stripe is `FailedPrecondition`, and Stripe's webhook endpoint is not served. The
@@ -14,8 +16,13 @@ secrets and the live prices ([deploy/vps/README.md](../../../deploy/vps/README.m
 ## A module of its own
 
 `internal/shop/`, its own schema (`shop`), its own proto package (`shop.v1`, the page's `ShopService`), one postgres
-connection. **It is downstream of the flags**: it asks and hears the flags module in the flags' words, and no module
-hears or asks it (`TestTheShopSpeaksTheFlagsLanguageAloneAndNoModuleSpeaksTheShops`).
+connection. **It is downstream of the flags**: it asks and hears the flags module in the flags' words, and promo alone
+asks it (`TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops`): the shop never learns what a mail is.
+
+- **`shop.v1.InternalService/GetSale`** (2026-12-01, `get_sale_handler`), on the internal listener: the plans and the
+  sale by the server's clock, exactly as `ListPlans` tells the page (the handler reads `ListPlans` itself), for promo's
+  marketing mails, which show a running sale's cut, each plan's price crossed out beside the sale's, and its end (see
+  [The marketing mails](promo-mails.md#the-mail)). No plans while the shop is off; no sale outside one.
 
 - **Before a checkout it asks** `flags.v1.InternalService/GetPayable(account, target)`: may this account buy time for
   this submission or flag now? A submission: its founder alone, while it waits or once approved with no time paid, or
@@ -143,7 +150,8 @@ None, no sale; a sale given in part refuses the boot.
   it.
 - **Nothing else changes**: the time each plan grants, the refunds (of what was paid) and the renewals.
 - **`ListPlans` tells the sale while it runs**: an optional `Sale` beside the plans, which a page of an older build
-  ignores. It answers it from the config at each call, with no deploy at its start or its end.
+  ignores. It answers it from the config at each call, with no deploy at its start or its end. `GetSale` tells promo
+  the same, and a mail sent while it runs is in its sale version.
 
 `BLACKFRIDAY2026` is production's: [deploy/vps/backend.yaml](../../../deploy/vps/backend.yaml).
 

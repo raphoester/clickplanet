@@ -1628,11 +1628,672 @@ func (x *TeaserBusy) GetRetryAfter() *durationpb.Duration {
 	return nil
 }
 
+type ListScenariosRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListScenariosRequest) Reset() {
+	*x = ListScenariosRequest{}
+	mi := &file_promo_v1_admin_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListScenariosRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListScenariosRequest) ProtoMessage() {}
+
+func (x *ListScenariosRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListScenariosRequest.ProtoReflect.Descriptor instead.
+func (*ListScenariosRequest) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{29}
+}
+
+type ListScenariosResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// By name.
+	Scenarios []*Scenario `protobuf:"bytes,1,rep,name=scenarios,proto3" json:"scenarios,omitempty"`
+	// The audiences a scenario may name.
+	Audiences     []string `protobuf:"bytes,2,rep,name=audiences,proto3" json:"audiences,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListScenariosResponse) Reset() {
+	*x = ListScenariosResponse{}
+	mi := &file_promo_v1_admin_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListScenariosResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListScenariosResponse) ProtoMessage() {}
+
+func (x *ListScenariosResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListScenariosResponse.ProtoReflect.Descriptor instead.
+func (*ListScenariosResponse) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ListScenariosResponse) GetScenarios() []*Scenario {
+	if x != nil {
+		return x.Scenarios
+	}
+	return nil
+}
+
+func (x *ListScenariosResponse) GetAudiences() []string {
+	if x != nil {
+		return x.Audiences
+	}
+	return nil
+}
+
+type SaveScenarioRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Scenario      *Scenario              `protobuf:"bytes,1,opt,name=scenario,proto3" json:"scenario,omitempty"`
+	DryRun        bool                   `protobuf:"varint,2,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveScenarioRequest) Reset() {
+	*x = SaveScenarioRequest{}
+	mi := &file_promo_v1_admin_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveScenarioRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveScenarioRequest) ProtoMessage() {}
+
+func (x *SaveScenarioRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveScenarioRequest.ProtoReflect.Descriptor instead.
+func (*SaveScenarioRequest) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *SaveScenarioRequest) GetScenario() *Scenario {
+	if x != nil {
+		return x.Scenario
+	}
+	return nil
+}
+
+func (x *SaveScenarioRequest) GetDryRun() bool {
+	if x != nil {
+		return x.DryRun
+	}
+	return false
+}
+
+type SaveScenarioResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What the save changes, one line each: none for a scenario saved as it was.
+	Changes []string `protobuf:"bytes,1,rep,name=changes,proto3" json:"changes,omitempty"`
+	// Every reason the rules refuse it: a dry run alone answers them, a save is InvalidArgument.
+	Refusals []string `protobuf:"bytes,2,rep,name=refusals,proto3" json:"refusals,omitempty"`
+	// The running sequences that read the edit at their next step.
+	Running uint32 `protobuf:"varint,3,opt,name=running,proto3" json:"running,omitempty"`
+	// Of those, the ones waiting on a step the edit removes, which end.
+	Ending        uint32 `protobuf:"varint,4,opt,name=ending,proto3" json:"ending,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveScenarioResponse) Reset() {
+	*x = SaveScenarioResponse{}
+	mi := &file_promo_v1_admin_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveScenarioResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveScenarioResponse) ProtoMessage() {}
+
+func (x *SaveScenarioResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveScenarioResponse.ProtoReflect.Descriptor instead.
+func (*SaveScenarioResponse) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *SaveScenarioResponse) GetChanges() []string {
+	if x != nil {
+		return x.Changes
+	}
+	return nil
+}
+
+func (x *SaveScenarioResponse) GetRefusals() []string {
+	if x != nil {
+		return x.Refusals
+	}
+	return nil
+}
+
+func (x *SaveScenarioResponse) GetRunning() uint32 {
+	if x != nil {
+		return x.Running
+	}
+	return 0
+}
+
+func (x *SaveScenarioResponse) GetEnding() uint32 {
+	if x != nil {
+		return x.Ending
+	}
+	return 0
+}
+
+type PreviewMailRequest struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Scenario string                 `protobuf:"bytes,1,opt,name=scenario,proto3" json:"scenario,omitempty"`
+	// 1 for the first.
+	Step    uint32          `protobuf:"varint,2,opt,name=step,proto3" json:"step,omitempty"`
+	Version MailVersionKind `protobuf:"varint,3,opt,name=version,proto3,enum=promo.v1.MailVersionKind" json:"version,omitempty"`
+	// A language tag of the step's words; empty for "en". A tag it has no words in reads "en", as a player's would.
+	Language string `protobuf:"bytes,4,opt,name=language,proto3" json:"language,omitempty"`
+	// A player the audience names: its items now. Empty for sample items.
+	AccountId     string `protobuf:"bytes,5,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewMailRequest) Reset() {
+	*x = PreviewMailRequest{}
+	mi := &file_promo_v1_admin_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewMailRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewMailRequest) ProtoMessage() {}
+
+func (x *PreviewMailRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewMailRequest.ProtoReflect.Descriptor instead.
+func (*PreviewMailRequest) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *PreviewMailRequest) GetScenario() string {
+	if x != nil {
+		return x.Scenario
+	}
+	return ""
+}
+
+func (x *PreviewMailRequest) GetStep() uint32 {
+	if x != nil {
+		return x.Step
+	}
+	return 0
+}
+
+func (x *PreviewMailRequest) GetVersion() MailVersionKind {
+	if x != nil {
+		return x.Version
+	}
+	return MailVersionKind_MAIL_VERSION_KIND_UNSPECIFIED
+}
+
+func (x *PreviewMailRequest) GetLanguage() string {
+	if x != nil {
+		return x.Language
+	}
+	return ""
+}
+
+func (x *PreviewMailRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+type PreviewMailResponse struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Subject string                 `protobuf:"bytes,1,opt,name=subject,proto3" json:"subject,omitempty"`
+	Html    string                 `protobuf:"bytes,2,opt,name=html,proto3" json:"html,omitempty"`
+	Text    string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	// The language the words were read in.
+	Language      string `protobuf:"bytes,4,opt,name=language,proto3" json:"language,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewMailResponse) Reset() {
+	*x = PreviewMailResponse{}
+	mi := &file_promo_v1_admin_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewMailResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewMailResponse) ProtoMessage() {}
+
+func (x *PreviewMailResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewMailResponse.ProtoReflect.Descriptor instead.
+func (*PreviewMailResponse) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *PreviewMailResponse) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *PreviewMailResponse) GetHtml() string {
+	if x != nil {
+		return x.Html
+	}
+	return ""
+}
+
+func (x *PreviewMailResponse) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *PreviewMailResponse) GetLanguage() string {
+	if x != nil {
+		return x.Language
+	}
+	return ""
+}
+
+type SendTestMailRequest struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Scenario string                 `protobuf:"bytes,1,opt,name=scenario,proto3" json:"scenario,omitempty"`
+	// 1 for the first.
+	Step    uint32          `protobuf:"varint,2,opt,name=step,proto3" json:"step,omitempty"`
+	Version MailVersionKind `protobuf:"varint,3,opt,name=version,proto3,enum=promo.v1.MailVersionKind" json:"version,omitempty"`
+	// As PreviewMail's.
+	Language      string `protobuf:"bytes,4,opt,name=language,proto3" json:"language,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendTestMailRequest) Reset() {
+	*x = SendTestMailRequest{}
+	mi := &file_promo_v1_admin_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendTestMailRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendTestMailRequest) ProtoMessage() {}
+
+func (x *SendTestMailRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendTestMailRequest.ProtoReflect.Descriptor instead.
+func (*SendTestMailRequest) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *SendTestMailRequest) GetScenario() string {
+	if x != nil {
+		return x.Scenario
+	}
+	return ""
+}
+
+func (x *SendTestMailRequest) GetStep() uint32 {
+	if x != nil {
+		return x.Step
+	}
+	return 0
+}
+
+func (x *SendTestMailRequest) GetVersion() MailVersionKind {
+	if x != nil {
+		return x.Version
+	}
+	return MailVersionKind_MAIL_VERSION_KIND_UNSPECIFIED
+}
+
+func (x *SendTestMailRequest) GetLanguage() string {
+	if x != nil {
+		return x.Language
+	}
+	return ""
+}
+
+type SendTestMailResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The address it went to: the operator's own.
+	To            string `protobuf:"bytes,1,opt,name=to,proto3" json:"to,omitempty"`
+	Subject       string `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendTestMailResponse) Reset() {
+	*x = SendTestMailResponse{}
+	mi := &file_promo_v1_admin_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendTestMailResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendTestMailResponse) ProtoMessage() {}
+
+func (x *SendTestMailResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendTestMailResponse.ProtoReflect.Descriptor instead.
+func (*SendTestMailResponse) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *SendTestMailResponse) GetTo() string {
+	if x != nil {
+		return x.To
+	}
+	return ""
+}
+
+func (x *SendTestMailResponse) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+type ListMailingsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Since         *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=since,proto3" json:"since,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMailingsRequest) Reset() {
+	*x = ListMailingsRequest{}
+	mi := &file_promo_v1_admin_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMailingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMailingsRequest) ProtoMessage() {}
+
+func (x *ListMailingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMailingsRequest.ProtoReflect.Descriptor instead.
+func (*ListMailingsRequest) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ListMailingsRequest) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
+type ListMailingsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Mailings      []*Mailing             `protobuf:"bytes,1,rep,name=mailings,proto3" json:"mailings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMailingsResponse) Reset() {
+	*x = ListMailingsResponse{}
+	mi := &file_promo_v1_admin_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMailingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMailingsResponse) ProtoMessage() {}
+
+func (x *ListMailingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMailingsResponse.ProtoReflect.Descriptor instead.
+func (*ListMailingsResponse) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ListMailingsResponse) GetMailings() []*Mailing {
+	if x != nil {
+		return x.Mailings
+	}
+	return nil
+}
+
+type ListDueMailsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Within        *durationpb.Duration   `protobuf:"bytes,1,opt,name=within,proto3" json:"within,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListDueMailsRequest) Reset() {
+	*x = ListDueMailsRequest{}
+	mi := &file_promo_v1_admin_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListDueMailsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListDueMailsRequest) ProtoMessage() {}
+
+func (x *ListDueMailsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListDueMailsRequest.ProtoReflect.Descriptor instead.
+func (*ListDueMailsRequest) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *ListDueMailsRequest) GetWithin() *durationpb.Duration {
+	if x != nil {
+		return x.Within
+	}
+	return nil
+}
+
+type ListDueMailsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Due           []*DueMail             `protobuf:"bytes,1,rep,name=due,proto3" json:"due,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListDueMailsResponse) Reset() {
+	*x = ListDueMailsResponse{}
+	mi := &file_promo_v1_admin_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListDueMailsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListDueMailsResponse) ProtoMessage() {}
+
+func (x *ListDueMailsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_promo_v1_admin_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListDueMailsResponse.ProtoReflect.Descriptor instead.
+func (*ListDueMailsResponse) Descriptor() ([]byte, []int) {
+	return file_promo_v1_admin_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *ListDueMailsResponse) GetDue() []*DueMail {
+	if x != nil {
+		return x.Due
+	}
+	return nil
+}
+
 var File_promo_v1_admin_proto protoreflect.FileDescriptor
 
 const file_promo_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x14promo/v1/admin.proto\x12\bpromo.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14promo/v1/promo.proto\"a\n" +
+	"\x14promo/v1/admin.proto\x12\bpromo.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14promo/v1/mails.proto\x1a\x14promo/v1/promo.proto\"a\n" +
 	"\x1dCreateBackgroundUploadRequest\x12!\n" +
 	"\fcontent_type\x18\x01 \x01(\tR\vcontentType\x12\x1d\n" +
 	"\n" +
@@ -1729,7 +2390,47 @@ const file_promo_v1_admin_proto_rawDesc = "" +
 	"TeaserBusy\x12\x16\n" +
 	"\x06reason\x18\x01 \x01(\tR\x06reason\x12:\n" +
 	"\vretry_after\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\n" +
-	"retryAfter2\x8a\x06\n" +
+	"retryAfter\"\x16\n" +
+	"\x14ListScenariosRequest\"g\n" +
+	"\x15ListScenariosResponse\x120\n" +
+	"\tscenarios\x18\x01 \x03(\v2\x12.promo.v1.ScenarioR\tscenarios\x12\x1c\n" +
+	"\taudiences\x18\x02 \x03(\tR\taudiences\"^\n" +
+	"\x13SaveScenarioRequest\x12.\n" +
+	"\bscenario\x18\x01 \x01(\v2\x12.promo.v1.ScenarioR\bscenario\x12\x17\n" +
+	"\adry_run\x18\x02 \x01(\bR\x06dryRun\"~\n" +
+	"\x14SaveScenarioResponse\x12\x18\n" +
+	"\achanges\x18\x01 \x03(\tR\achanges\x12\x1a\n" +
+	"\brefusals\x18\x02 \x03(\tR\brefusals\x12\x18\n" +
+	"\arunning\x18\x03 \x01(\rR\arunning\x12\x16\n" +
+	"\x06ending\x18\x04 \x01(\rR\x06ending\"\xb4\x01\n" +
+	"\x12PreviewMailRequest\x12\x1a\n" +
+	"\bscenario\x18\x01 \x01(\tR\bscenario\x12\x12\n" +
+	"\x04step\x18\x02 \x01(\rR\x04step\x123\n" +
+	"\aversion\x18\x03 \x01(\x0e2\x19.promo.v1.MailVersionKindR\aversion\x12\x1a\n" +
+	"\blanguage\x18\x04 \x01(\tR\blanguage\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x05 \x01(\tR\taccountId\"s\n" +
+	"\x13PreviewMailResponse\x12\x18\n" +
+	"\asubject\x18\x01 \x01(\tR\asubject\x12\x12\n" +
+	"\x04html\x18\x02 \x01(\tR\x04html\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12\x1a\n" +
+	"\blanguage\x18\x04 \x01(\tR\blanguage\"\x96\x01\n" +
+	"\x13SendTestMailRequest\x12\x1a\n" +
+	"\bscenario\x18\x01 \x01(\tR\bscenario\x12\x12\n" +
+	"\x04step\x18\x02 \x01(\rR\x04step\x123\n" +
+	"\aversion\x18\x03 \x01(\x0e2\x19.promo.v1.MailVersionKindR\aversion\x12\x1a\n" +
+	"\blanguage\x18\x04 \x01(\tR\blanguage\"@\n" +
+	"\x14SendTestMailResponse\x12\x0e\n" +
+	"\x02to\x18\x01 \x01(\tR\x02to\x12\x18\n" +
+	"\asubject\x18\x02 \x01(\tR\asubject\"G\n" +
+	"\x13ListMailingsRequest\x120\n" +
+	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\"E\n" +
+	"\x14ListMailingsResponse\x12-\n" +
+	"\bmailings\x18\x01 \x03(\v2\x11.promo.v1.MailingR\bmailings\"H\n" +
+	"\x13ListDueMailsRequest\x121\n" +
+	"\x06within\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\x06within\";\n" +
+	"\x14ListDueMailsResponse\x12#\n" +
+	"\x03due\x18\x01 \x03(\v2\x11.promo.v1.DueMailR\x03due2\xf3\t\n" +
 	"\fAdminService\x12k\n" +
 	"\x16CreateBackgroundUpload\x12'.promo.v1.CreateBackgroundUploadRequest\x1a(.promo.v1.CreateBackgroundUploadResponse\x12S\n" +
 	"\x0eKeepBackground\x12\x1f.promo.v1.KeepBackgroundRequest\x1a .promo.v1.KeepBackgroundResponse\x12[\n" +
@@ -1740,7 +2441,13 @@ const file_promo_v1_admin_proto_rawDesc = "" +
 	"\vListTeasers\x12\x1c.promo.v1.ListTeasersRequest\x1a\x1d.promo.v1.ListTeasersResponse\"\x03\x90\x02\x01\x12X\n" +
 	"\x0eListDueTeasers\x12\x1f.promo.v1.ListDueTeasersRequest\x1a .promo.v1.ListDueTeasersResponse\"\x03\x90\x02\x01\x12G\n" +
 	"\n" +
-	"PostTeaser\x12\x1b.promo.v1.PostTeaserRequest\x1a\x1c.promo.v1.PostTeaserResponseB\xab\x01\n" +
+	"PostTeaser\x12\x1b.promo.v1.PostTeaserRequest\x1a\x1c.promo.v1.PostTeaserResponse\x12U\n" +
+	"\rListScenarios\x12\x1e.promo.v1.ListScenariosRequest\x1a\x1f.promo.v1.ListScenariosResponse\"\x03\x90\x02\x01\x12M\n" +
+	"\fSaveScenario\x12\x1d.promo.v1.SaveScenarioRequest\x1a\x1e.promo.v1.SaveScenarioResponse\x12J\n" +
+	"\vPreviewMail\x12\x1c.promo.v1.PreviewMailRequest\x1a\x1d.promo.v1.PreviewMailResponse\x12M\n" +
+	"\fSendTestMail\x12\x1d.promo.v1.SendTestMailRequest\x1a\x1e.promo.v1.SendTestMailResponse\x12R\n" +
+	"\fListMailings\x12\x1d.promo.v1.ListMailingsRequest\x1a\x1e.promo.v1.ListMailingsResponse\"\x03\x90\x02\x01\x12R\n" +
+	"\fListDueMails\x12\x1d.promo.v1.ListDueMailsRequest\x1a\x1e.promo.v1.ListDueMailsResponse\"\x03\x90\x02\x01B\xab\x01\n" +
 	"\fcom.promo.v1B\n" +
 	"AdminProtoP\x01ZNgithub.com/raphoester/clickplanet.lol-backend/generated/proto/promo/v1;promov1\xa2\x02\x03PXX\xaa\x02\bPromo.V1\xca\x02\bPromo\\V1\xe2\x02\x14Promo\\V1\\GPBMetadata\xea\x02\tPromo::V1b\x06proto3"
 
@@ -1756,7 +2463,7 @@ func file_promo_v1_admin_proto_rawDescGZIP() []byte {
 	return file_promo_v1_admin_proto_rawDescData
 }
 
-var file_promo_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_promo_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
 var file_promo_v1_admin_proto_goTypes = []any{
 	(*CreateBackgroundUploadRequest)(nil),  // 0: promo.v1.CreateBackgroundUploadRequest
 	(*CreateBackgroundUploadResponse)(nil), // 1: promo.v1.CreateBackgroundUploadResponse
@@ -1787,58 +2494,94 @@ var file_promo_v1_admin_proto_goTypes = []any{
 	(*TeaserRefusal)(nil),                  // 26: promo.v1.TeaserRefusal
 	(*TeaserNotPosted)(nil),                // 27: promo.v1.TeaserNotPosted
 	(*TeaserBusy)(nil),                     // 28: promo.v1.TeaserBusy
-	(*timestamppb.Timestamp)(nil),          // 29: google.protobuf.Timestamp
-	(*TeaserCard)(nil),                     // 30: promo.v1.TeaserCard
-	(*durationpb.Duration)(nil),            // 31: google.protobuf.Duration
+	(*ListScenariosRequest)(nil),           // 29: promo.v1.ListScenariosRequest
+	(*ListScenariosResponse)(nil),          // 30: promo.v1.ListScenariosResponse
+	(*SaveScenarioRequest)(nil),            // 31: promo.v1.SaveScenarioRequest
+	(*SaveScenarioResponse)(nil),           // 32: promo.v1.SaveScenarioResponse
+	(*PreviewMailRequest)(nil),             // 33: promo.v1.PreviewMailRequest
+	(*PreviewMailResponse)(nil),            // 34: promo.v1.PreviewMailResponse
+	(*SendTestMailRequest)(nil),            // 35: promo.v1.SendTestMailRequest
+	(*SendTestMailResponse)(nil),           // 36: promo.v1.SendTestMailResponse
+	(*ListMailingsRequest)(nil),            // 37: promo.v1.ListMailingsRequest
+	(*ListMailingsResponse)(nil),           // 38: promo.v1.ListMailingsResponse
+	(*ListDueMailsRequest)(nil),            // 39: promo.v1.ListDueMailsRequest
+	(*ListDueMailsResponse)(nil),           // 40: promo.v1.ListDueMailsResponse
+	(*timestamppb.Timestamp)(nil),          // 41: google.protobuf.Timestamp
+	(*TeaserCard)(nil),                     // 42: promo.v1.TeaserCard
+	(*durationpb.Duration)(nil),            // 43: google.protobuf.Duration
+	(*Scenario)(nil),                       // 44: promo.v1.Scenario
+	(MailVersionKind)(0),                   // 45: promo.v1.MailVersionKind
+	(*Mailing)(nil),                        // 46: promo.v1.Mailing
+	(*DueMail)(nil),                        // 47: promo.v1.DueMail
 }
 var file_promo_v1_admin_proto_depIdxs = []int32{
 	6,  // 0: promo.v1.ListBackgroundsResponse.backgrounds:type_name -> promo.v1.Background
-	29, // 1: promo.v1.Background.kept_at:type_name -> google.protobuf.Timestamp
+	41, // 1: promo.v1.Background.kept_at:type_name -> google.protobuf.Timestamp
 	12, // 2: promo.v1.GetCardsResponse.sets:type_name -> promo.v1.SetCards
 	15, // 3: promo.v1.GetCardsResponse.placeholders:type_name -> promo.v1.Placeholder
 	11, // 4: promo.v1.GetCardsResponse.example_battle:type_name -> promo.v1.ExampleBattle
 	15, // 5: promo.v1.ExampleBattle.placeholders:type_name -> promo.v1.Placeholder
 	13, // 6: promo.v1.SetCards.cards:type_name -> promo.v1.Card
 	14, // 7: promo.v1.Card.draft:type_name -> promo.v1.CardDraft
-	30, // 8: promo.v1.Card.filled:type_name -> promo.v1.TeaserCard
+	42, // 8: promo.v1.Card.filled:type_name -> promo.v1.TeaserCard
 	14, // 9: promo.v1.SaveCardsRequest.cards:type_name -> promo.v1.CardDraft
-	31, // 10: promo.v1.ListTeasersRequest.within:type_name -> google.protobuf.Duration
+	43, // 10: promo.v1.ListTeasersRequest.within:type_name -> google.protobuf.Duration
 	20, // 11: promo.v1.ListTeasersResponse.teasers:type_name -> promo.v1.Teaser
-	29, // 12: promo.v1.Teaser.starts_at:type_name -> google.protobuf.Timestamp
-	29, // 13: promo.v1.Teaser.ends_at:type_name -> google.protobuf.Timestamp
-	30, // 14: promo.v1.Teaser.cards:type_name -> promo.v1.TeaserCard
+	41, // 12: promo.v1.Teaser.starts_at:type_name -> google.protobuf.Timestamp
+	41, // 13: promo.v1.Teaser.ends_at:type_name -> google.protobuf.Timestamp
+	42, // 14: promo.v1.Teaser.cards:type_name -> promo.v1.TeaserCard
 	20, // 15: promo.v1.ListDueTeasersResponse.teasers:type_name -> promo.v1.Teaser
 	25, // 16: promo.v1.PostTeaserResponse.posted:type_name -> promo.v1.TeaserPosted
 	27, // 17: promo.v1.PostTeaserResponse.held:type_name -> promo.v1.TeaserNotPosted
 	27, // 18: promo.v1.PostTeaserResponse.skipped:type_name -> promo.v1.TeaserNotPosted
 	28, // 19: promo.v1.PostTeaserResponse.busy:type_name -> promo.v1.TeaserBusy
 	27, // 20: promo.v1.PostTeaserResponse.failed:type_name -> promo.v1.TeaserNotPosted
-	29, // 21: promo.v1.TeaserPosted.at:type_name -> google.protobuf.Timestamp
+	41, // 21: promo.v1.TeaserPosted.at:type_name -> google.protobuf.Timestamp
 	26, // 22: promo.v1.TeaserPosted.refusals:type_name -> promo.v1.TeaserRefusal
-	31, // 23: promo.v1.TeaserBusy.retry_after:type_name -> google.protobuf.Duration
-	0,  // 24: promo.v1.AdminService.CreateBackgroundUpload:input_type -> promo.v1.CreateBackgroundUploadRequest
-	2,  // 25: promo.v1.AdminService.KeepBackground:input_type -> promo.v1.KeepBackgroundRequest
-	4,  // 26: promo.v1.AdminService.ListBackgrounds:input_type -> promo.v1.ListBackgroundsRequest
-	7,  // 27: promo.v1.AdminService.RemoveBackground:input_type -> promo.v1.RemoveBackgroundRequest
-	9,  // 28: promo.v1.AdminService.GetCards:input_type -> promo.v1.GetCardsRequest
-	16, // 29: promo.v1.AdminService.SaveCards:input_type -> promo.v1.SaveCardsRequest
-	18, // 30: promo.v1.AdminService.ListTeasers:input_type -> promo.v1.ListTeasersRequest
-	21, // 31: promo.v1.AdminService.ListDueTeasers:input_type -> promo.v1.ListDueTeasersRequest
-	23, // 32: promo.v1.AdminService.PostTeaser:input_type -> promo.v1.PostTeaserRequest
-	1,  // 33: promo.v1.AdminService.CreateBackgroundUpload:output_type -> promo.v1.CreateBackgroundUploadResponse
-	3,  // 34: promo.v1.AdminService.KeepBackground:output_type -> promo.v1.KeepBackgroundResponse
-	5,  // 35: promo.v1.AdminService.ListBackgrounds:output_type -> promo.v1.ListBackgroundsResponse
-	8,  // 36: promo.v1.AdminService.RemoveBackground:output_type -> promo.v1.RemoveBackgroundResponse
-	10, // 37: promo.v1.AdminService.GetCards:output_type -> promo.v1.GetCardsResponse
-	17, // 38: promo.v1.AdminService.SaveCards:output_type -> promo.v1.SaveCardsResponse
-	19, // 39: promo.v1.AdminService.ListTeasers:output_type -> promo.v1.ListTeasersResponse
-	22, // 40: promo.v1.AdminService.ListDueTeasers:output_type -> promo.v1.ListDueTeasersResponse
-	24, // 41: promo.v1.AdminService.PostTeaser:output_type -> promo.v1.PostTeaserResponse
-	33, // [33:42] is the sub-list for method output_type
-	24, // [24:33] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	43, // 23: promo.v1.TeaserBusy.retry_after:type_name -> google.protobuf.Duration
+	44, // 24: promo.v1.ListScenariosResponse.scenarios:type_name -> promo.v1.Scenario
+	44, // 25: promo.v1.SaveScenarioRequest.scenario:type_name -> promo.v1.Scenario
+	45, // 26: promo.v1.PreviewMailRequest.version:type_name -> promo.v1.MailVersionKind
+	45, // 27: promo.v1.SendTestMailRequest.version:type_name -> promo.v1.MailVersionKind
+	41, // 28: promo.v1.ListMailingsRequest.since:type_name -> google.protobuf.Timestamp
+	46, // 29: promo.v1.ListMailingsResponse.mailings:type_name -> promo.v1.Mailing
+	43, // 30: promo.v1.ListDueMailsRequest.within:type_name -> google.protobuf.Duration
+	47, // 31: promo.v1.ListDueMailsResponse.due:type_name -> promo.v1.DueMail
+	0,  // 32: promo.v1.AdminService.CreateBackgroundUpload:input_type -> promo.v1.CreateBackgroundUploadRequest
+	2,  // 33: promo.v1.AdminService.KeepBackground:input_type -> promo.v1.KeepBackgroundRequest
+	4,  // 34: promo.v1.AdminService.ListBackgrounds:input_type -> promo.v1.ListBackgroundsRequest
+	7,  // 35: promo.v1.AdminService.RemoveBackground:input_type -> promo.v1.RemoveBackgroundRequest
+	9,  // 36: promo.v1.AdminService.GetCards:input_type -> promo.v1.GetCardsRequest
+	16, // 37: promo.v1.AdminService.SaveCards:input_type -> promo.v1.SaveCardsRequest
+	18, // 38: promo.v1.AdminService.ListTeasers:input_type -> promo.v1.ListTeasersRequest
+	21, // 39: promo.v1.AdminService.ListDueTeasers:input_type -> promo.v1.ListDueTeasersRequest
+	23, // 40: promo.v1.AdminService.PostTeaser:input_type -> promo.v1.PostTeaserRequest
+	29, // 41: promo.v1.AdminService.ListScenarios:input_type -> promo.v1.ListScenariosRequest
+	31, // 42: promo.v1.AdminService.SaveScenario:input_type -> promo.v1.SaveScenarioRequest
+	33, // 43: promo.v1.AdminService.PreviewMail:input_type -> promo.v1.PreviewMailRequest
+	35, // 44: promo.v1.AdminService.SendTestMail:input_type -> promo.v1.SendTestMailRequest
+	37, // 45: promo.v1.AdminService.ListMailings:input_type -> promo.v1.ListMailingsRequest
+	39, // 46: promo.v1.AdminService.ListDueMails:input_type -> promo.v1.ListDueMailsRequest
+	1,  // 47: promo.v1.AdminService.CreateBackgroundUpload:output_type -> promo.v1.CreateBackgroundUploadResponse
+	3,  // 48: promo.v1.AdminService.KeepBackground:output_type -> promo.v1.KeepBackgroundResponse
+	5,  // 49: promo.v1.AdminService.ListBackgrounds:output_type -> promo.v1.ListBackgroundsResponse
+	8,  // 50: promo.v1.AdminService.RemoveBackground:output_type -> promo.v1.RemoveBackgroundResponse
+	10, // 51: promo.v1.AdminService.GetCards:output_type -> promo.v1.GetCardsResponse
+	17, // 52: promo.v1.AdminService.SaveCards:output_type -> promo.v1.SaveCardsResponse
+	19, // 53: promo.v1.AdminService.ListTeasers:output_type -> promo.v1.ListTeasersResponse
+	22, // 54: promo.v1.AdminService.ListDueTeasers:output_type -> promo.v1.ListDueTeasersResponse
+	24, // 55: promo.v1.AdminService.PostTeaser:output_type -> promo.v1.PostTeaserResponse
+	30, // 56: promo.v1.AdminService.ListScenarios:output_type -> promo.v1.ListScenariosResponse
+	32, // 57: promo.v1.AdminService.SaveScenario:output_type -> promo.v1.SaveScenarioResponse
+	34, // 58: promo.v1.AdminService.PreviewMail:output_type -> promo.v1.PreviewMailResponse
+	36, // 59: promo.v1.AdminService.SendTestMail:output_type -> promo.v1.SendTestMailResponse
+	38, // 60: promo.v1.AdminService.ListMailings:output_type -> promo.v1.ListMailingsResponse
+	40, // 61: promo.v1.AdminService.ListDueMails:output_type -> promo.v1.ListDueMailsResponse
+	47, // [47:62] is the sub-list for method output_type
+	32, // [32:47] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_promo_v1_admin_proto_init() }
@@ -1846,6 +2589,7 @@ func file_promo_v1_admin_proto_init() {
 	if File_promo_v1_admin_proto != nil {
 		return
 	}
+	file_promo_v1_mails_proto_init()
 	file_promo_v1_promo_proto_init()
 	file_promo_v1_admin_proto_msgTypes[24].OneofWrappers = []any{
 		(*PostTeaserResponse_Posted)(nil),
@@ -1860,7 +2604,7 @@ func file_promo_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_promo_v1_admin_proto_rawDesc), len(file_promo_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   29,
+			NumMessages:   41,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

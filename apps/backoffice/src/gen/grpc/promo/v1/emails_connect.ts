@@ -3,13 +3,14 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetEmailsRequest, GetEmailsResponse, ResumeEmailsRequest, ResumeEmailsResponse, SetEmailsRequest, SetEmailsResponse, StopEmailsRequest, StopEmailsResponse } from "./emails_pb.js";
+import { GetEmailsRequest, GetEmailsResponse, MailClickedRequest, MailClickedResponse, ResumeEmailsRequest, ResumeEmailsResponse, SetEmailsRequest, SetEmailsResponse, StopEmailsRequest, StopEmailsResponse } from "./emails_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
  * A player's marketing emails, on the public router: every signed-in account gets them until it says no, and the "no"
  * is promo's own. GetEmails and SetEmails need the identity token and act on the caller's account alone. StopEmails
- * and ResumeEmails take no token: the key in a mail's Unsubscribe link is the proof.
+ * and ResumeEmails take no token: the key in a mail's Unsubscribe link is the proof. MailClicked takes none either: a
+ * mail's links name no account.
  *
  * @generated from service promo.v1.EmailService
  */
@@ -60,6 +61,18 @@ export const EmailService = {
       name: "ResumeEmails",
       I: ResumeEmailsRequest,
       O: ResumeEmailsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * A marketing mail's link was opened, the page tells as it opens: the first click is kept. Twice is once, and an id
+     * no mail holds keeps nothing. InvalidArgument for one that is not a mail id's shape.
+     *
+     * @generated from rpc promo.v1.EmailService.MailClicked
+     */
+    mailClicked: {
+      name: "MailClicked",
+      I: MailClickedRequest,
+      O: MailClickedResponse,
       kind: MethodKind.Unary,
     },
   }

@@ -362,5 +362,10 @@
   "shop.stopRenewal": "A short button: stop paying for this flag's plan each month or year. The time already paid stays.",
   "news.shop.paid": "A line over the globe when the player comes back from the payment page after paying.",
   "news.shop.cancelled": "A line over the globe when the player comes back from the payment page without paying.",
-  "flagSubmission.appeal": "A link under a rejected regional flag: it opens an email to the game's team, who look at the flag again. The first review may have been automatic. Keep it short."
+  "flagSubmission.appeal": "A link under a rejected regional flag: it opens an email to the game's team, who look at the flag again. The first review may have been automatic. Keep it short.",
+  "moveOffer.question": "A window that opens once a player's payment opens a regional flag: it asks whether to move every tile the player holds to that flag. {flag} is the flag's name.",
+  "moveOffer.move": "Button of moveOffer.question: move the tiles to the new flag.",
+  "moveOffer.keep": "Button of moveOffer.question: keep the tiles on the flag the player plays for now.",
+  "moveOffer.sure": "Shown after the player pressed Move or Keep them, before the answer is sent: the choice is final.",
+  "announcement.moved": "Chat line: a player moved every tile they held to a regional flag they paid for. {country} is the flag's name."
 }
