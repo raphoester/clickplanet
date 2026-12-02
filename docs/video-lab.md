@@ -178,7 +178,7 @@ dropped, and the coin draws between the two, a carousel at a pick TikTok will no
     a day: more posts read in the experiment's 10 days. With two experiments on since 2026-12-01 it is half of the
     lab's slots, up to 4 or 5 of the 9 runs.
 - **The war report in phases** (designed 2026-12-01 with the owner, its renderer built for the bench the same day,
-  round 5 won by the phases on 2026-12-02, its arrows redesigned that day for a second look): the war report's story told phase by phase, each sentence playing its own
+  round 5 won by the phases on 2026-12-02, its arrows redesigned that day and kept by the owner): the war report's story told phase by phase, each sentence playing its own
   part of the map. **Why**: the clip plays all of a front at once, every flag moving and every bomb and bonus going off,
   so a stranger who does not know the game sees motion and no story; the voice helps, but says one thing while the map
   shows another. Round 1 found the same thing from the words' side: a front fought back and forth was confusing in
@@ -455,4 +455,5 @@ words are tuned on real stories, in several tones, and compared by the owner, be
   softened colour): "still not smooth", "weird pauses", parallel arrows "completely useless", a triangle at birth not
   read as an arrow, "curvatures allowed", and a Saudi arrow crossing Turkey from one front to the other. The fourth:
   one curved campaign-map arrow a push, the push a run of touching takes, kept only over ground the flag holds,
-  growing on the voice's clock from a small whole arrow.
+  growing on the voice's clock from a small whole arrow. **Kept by the owner on 2026-12-02** ("on garde ça"): the
+  phases go to production with these arrows.
