@@ -19,6 +19,8 @@ const found: Found = {
         {code: "tr", continent: "Middle East", took: 3000, filled: 0, lost: 5000, tookFrom: {fr: 3000}, solidity: 0.9,
             flippedByContinent: {}, fighters: [], players: 0}],
         bombs: 3, spreads: 0, enclosures: 1, score: 3886.52,
+        phases: [{since: Date.UTC(2026, 9, 26, 15), until: Date.UTC(2026, 9, 26, 16), leader: "fr", took: 4000, tookFrom: {tr: 4000},
+            countries: {tr: 4000}, lost: 200, others: {tr: 150}, first: 0, last: 99, thrusts: [], won: []}],
     }],
     tours: [{
         since: Date.UTC(2026, 9, 26, 8), until: Date.UTC(2026, 9, 26, 20), flag: "fr", took: 27000, byContinent: {Europe: 12000, "South Asia": 9000},
@@ -71,6 +73,8 @@ describe("the findings", () => {
                 scope: "tr", since: "2026-10-26T15:00:00Z", tilesChanged: 9000, captured: 8400, score: 3886.5, bombs: 3, enclosures: 1,
                 countries: [{code: "tr", continent: "Middle East", holdersEnd: {fr: 1500, tr: 900}, takers: {fr: 5000}}],
                 flags: [{code: "fr", took: 5000, lost: 3000, tookFrom: {tr: 4800}, solidity: 0.86, flippedByContinent: {"Middle East": 2400}}, {code: "tr"}],
+                phases: [{since: "2026-10-26T15:00:00Z", until: "2026-10-26T16:00:00Z", leader: "fr", took: 4000, tookFrom: {tr: 4000},
+                    countries: {tr: 4000}, lost: 200, othersTook: {tr: 150}}],
             }],
             tours: [{flag: "fr", took: 27000, byContinent: {Europe: 12000, "South Asia": 9000}, nextTook: 9000, flippedByContinent: {"South Asia": 6246}}],
             places: [{kind: "continent", continent: "South Asia", holder: "fr", share: 0.643, rivals: {dz: 1200}, changed: 6000, flippedByContinent: {"South Asia": 5200}}],

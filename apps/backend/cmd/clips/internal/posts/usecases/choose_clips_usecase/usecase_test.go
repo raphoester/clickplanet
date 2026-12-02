@@ -101,7 +101,7 @@ type narrator struct {
 	told    [][]posts.Telling
 }
 
-func (n *narrator) Narrate(_ context.Context, _ posts.Findings, story posts.Story, told []posts.Telling) (narration.Script, posts.Spend, error) {
+func (n *narrator) Narrate(_ context.Context, _ posts.Findings, story posts.Story, told []posts.Telling, _ posts.Experiment) (narration.Script, posts.Spend, error) {
 	n.stories = append(n.stories, story)
 	n.told = append(n.told, told)
 	return n.script, n.spend, n.err

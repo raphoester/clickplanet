@@ -356,13 +356,15 @@ async function choose(): Promise<Chosen> {
         const flips = flipsOf(borders.assignment, backend.opening, changes, front.changes.map(({tile}) => tile), scale)
         const facts = frontFactsOf(front.changes, backend.opening, ownersAfter(backend.opening, changes), ground, pointAt, flips,
             castWithin(cast, backend.since, backend.until))
+        // The phases a war report in phases tells: of the whole front, as its clip plays it (reviewOf).
+        const phases = phasesOf([...front.changes].sort((a, b) => a.at - b.at), backend.opening, pointAt, groundAt)
         const inSight = inSightOf(front, pointAt, groundAt, scope)
         const effects = backend.effects().filter(({tile}) => inSight(tile))
         return {
             scope, since: backend.since, until: backend.until, ...facts,
             bombs: backend.drops().filter(({drop}) => drop.tile !== undefined && inSight(drop.tile)).length,
             spreads: effects.filter(({kind}) => kind === "spread").length,
-            enclosures: effects.filter(({kind}) => kind === "enclosure").length, score,
+            enclosures: effects.filter(({kind}) => kind === "enclosure").length, score, phases,
         }
     }
 
@@ -524,7 +526,8 @@ async function choose(): Promise<Chosen> {
         if (!found) throw new Error(`no front number ${told.front}: the findings hold ${fronts.length}`)
         const {story} = told
         const fighters = fightersOf(story, regionOf)
-        const own = frontOf(found.inside.filter(({tile, from, to}) =>
+        // A war report in phases plays the whole front: its phases are the findings', which its voice tells.
+        const own = phasesParam() !== undefined ? found.front : frontOf(found.inside.filter(({tile, from, to}) =>
             (fighters(to) || fighters(from)) && inPlace(story.place, groundAt(tile), regionOf)), pointAt)
         if (!own) throw new Error(`no side of the ${story.kind} of ${nameOf(story.attacker)} fought in ${placeName(story.place)} on front ${told.front}`)
         const backend = cutOf(own, found.candidate)

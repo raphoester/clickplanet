@@ -106,7 +106,8 @@ func Trial(out io.Writer, trial clips.Trial, promptOnly bool) error {
 	}
 
 	page.WriteString(editorialOf(trial.Choice.Editorial) + labOf(trial.Choice) + narrationOf(trial.Choice.Narration))
-	for _, skipped := range trial.Choice.Skipped {
+	for i := range trial.Choice.Skipped {
+		skipped := &trial.Choice.Skipped[i]
 		fmt.Fprintf(&page, "skipped %s: %s\n", skipped.Story.Names(), oneLine(skipped.Why))
 	}
 	for i := range trial.Choice.Chosen {

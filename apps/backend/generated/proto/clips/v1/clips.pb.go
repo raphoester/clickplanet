@@ -973,11 +973,14 @@ type Front struct {
 	// Where, by tiles changed, most first.
 	Countries []*FrontCountry `protobuf:"bytes,6,rep,name=countries,proto3" json:"countries,omitempty"`
 	// Who, by tiles taken and lost, most first.
-	Flags         []*FrontFlag `protobuf:"bytes,7,rep,name=flags,proto3" json:"flags,omitempty"`
-	Bombs         uint32       `protobuf:"varint,8,opt,name=bombs,proto3" json:"bombs,omitempty"`
-	Spreads       uint32       `protobuf:"varint,9,opt,name=spreads,proto3" json:"spreads,omitempty"`
-	Enclosures    uint32       `protobuf:"varint,10,opt,name=enclosures,proto3" json:"enclosures,omitempty"`
-	Score         float64      `protobuf:"fixed64,11,opt,name=score,proto3" json:"score,omitempty"`
+	Flags      []*FrontFlag `protobuf:"bytes,7,rep,name=flags,proto3" json:"flags,omitempty"`
+	Bombs      uint32       `protobuf:"varint,8,opt,name=bombs,proto3" json:"bombs,omitempty"`
+	Spreads    uint32       `protobuf:"varint,9,opt,name=spreads,proto3" json:"spreads,omitempty"`
+	Enclosures uint32       `protobuf:"varint,10,opt,name=enclosures,proto3" json:"enclosures,omitempty"`
+	Score      float64      `protobuf:"fixed64,11,opt,name=score,proto3" json:"score,omitempty"`
+	// Its stretches in time where one flag did most of the taking in one country, 4 at most, in time: what a war report in
+	// phases tells, a phase at a time (docs/video-lab.md).
+	Phases        []*FrontPhase `protobuf:"bytes,12,rep,name=phases,proto3" json:"phases,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1089,6 +1092,115 @@ func (x *Front) GetScore() float64 {
 	return 0
 }
 
+func (x *Front) GetPhases() []*FrontPhase {
+	if x != nil {
+		return x.Phases
+	}
+	return nil
+}
+
+type FrontPhase struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Since *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=since,proto3" json:"since,omitempty"`
+	Until *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=until,proto3" json:"until,omitempty"`
+	// The flag that took the most in it, what it took from another flag, from whom, and on whose ground.
+	Leader    string            `protobuf:"bytes,3,opt,name=leader,proto3" json:"leader,omitempty"`
+	Took      uint32            `protobuf:"varint,4,opt,name=took,proto3" json:"took,omitempty"`
+	TookFrom  map[string]uint32 `protobuf:"bytes,5,rep,name=took_from,json=tookFrom,proto3" json:"took_from,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	Countries map[string]uint32 `protobuf:"bytes,6,rep,name=countries,proto3" json:"countries,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	// What the leader lost in it, and the other flags that took there.
+	Lost          uint32            `protobuf:"varint,7,opt,name=lost,proto3" json:"lost,omitempty"`
+	OthersTook    map[string]uint32 `protobuf:"bytes,8,rep,name=others_took,json=othersTook,proto3" json:"others_took,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FrontPhase) Reset() {
+	*x = FrontPhase{}
+	mi := &file_clips_v1_clips_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FrontPhase) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FrontPhase) ProtoMessage() {}
+
+func (x *FrontPhase) ProtoReflect() protoreflect.Message {
+	mi := &file_clips_v1_clips_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FrontPhase.ProtoReflect.Descriptor instead.
+func (*FrontPhase) Descriptor() ([]byte, []int) {
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *FrontPhase) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
+func (x *FrontPhase) GetUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Until
+	}
+	return nil
+}
+
+func (x *FrontPhase) GetLeader() string {
+	if x != nil {
+		return x.Leader
+	}
+	return ""
+}
+
+func (x *FrontPhase) GetTook() uint32 {
+	if x != nil {
+		return x.Took
+	}
+	return 0
+}
+
+func (x *FrontPhase) GetTookFrom() map[string]uint32 {
+	if x != nil {
+		return x.TookFrom
+	}
+	return nil
+}
+
+func (x *FrontPhase) GetCountries() map[string]uint32 {
+	if x != nil {
+		return x.Countries
+	}
+	return nil
+}
+
+func (x *FrontPhase) GetLost() uint32 {
+	if x != nil {
+		return x.Lost
+	}
+	return 0
+}
+
+func (x *FrontPhase) GetOthersTook() map[string]uint32 {
+	if x != nil {
+		return x.OthersTook
+	}
+	return nil
+}
+
 type FrontCountry struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Code      string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
@@ -1106,7 +1218,7 @@ type FrontCountry struct {
 
 func (x *FrontCountry) Reset() {
 	*x = FrontCountry{}
-	mi := &file_clips_v1_clips_proto_msgTypes[12]
+	mi := &file_clips_v1_clips_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1118,7 +1230,7 @@ func (x *FrontCountry) String() string {
 func (*FrontCountry) ProtoMessage() {}
 
 func (x *FrontCountry) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[12]
+	mi := &file_clips_v1_clips_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1131,7 +1243,7 @@ func (x *FrontCountry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FrontCountry.ProtoReflect.Descriptor instead.
 func (*FrontCountry) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{12}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *FrontCountry) GetCode() string {
@@ -1207,7 +1319,7 @@ type FrontFlag struct {
 
 func (x *FrontFlag) Reset() {
 	*x = FrontFlag{}
-	mi := &file_clips_v1_clips_proto_msgTypes[13]
+	mi := &file_clips_v1_clips_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1219,7 +1331,7 @@ func (x *FrontFlag) String() string {
 func (*FrontFlag) ProtoMessage() {}
 
 func (x *FrontFlag) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[13]
+	mi := &file_clips_v1_clips_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1232,7 +1344,7 @@ func (x *FrontFlag) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FrontFlag.ProtoReflect.Descriptor instead.
 func (*FrontFlag) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{13}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *FrontFlag) GetCode() string {
@@ -1317,7 +1429,7 @@ type TopFighter struct {
 
 func (x *TopFighter) Reset() {
 	*x = TopFighter{}
-	mi := &file_clips_v1_clips_proto_msgTypes[14]
+	mi := &file_clips_v1_clips_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1329,7 +1441,7 @@ func (x *TopFighter) String() string {
 func (*TopFighter) ProtoMessage() {}
 
 func (x *TopFighter) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[14]
+	mi := &file_clips_v1_clips_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1342,7 +1454,7 @@ func (x *TopFighter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TopFighter.ProtoReflect.Descriptor instead.
 func (*TopFighter) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{14}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *TopFighter) GetNumber() uint32 {
@@ -1392,7 +1504,7 @@ type Tour struct {
 
 func (x *Tour) Reset() {
 	*x = Tour{}
-	mi := &file_clips_v1_clips_proto_msgTypes[15]
+	mi := &file_clips_v1_clips_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1404,7 +1516,7 @@ func (x *Tour) String() string {
 func (*Tour) ProtoMessage() {}
 
 func (x *Tour) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[15]
+	mi := &file_clips_v1_clips_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1417,7 +1529,7 @@ func (x *Tour) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Tour.ProtoReflect.Descriptor instead.
 func (*Tour) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{15}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Tour) GetFlag() string {
@@ -1533,7 +1645,7 @@ type Place struct {
 
 func (x *Place) Reset() {
 	*x = Place{}
-	mi := &file_clips_v1_clips_proto_msgTypes[16]
+	mi := &file_clips_v1_clips_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1545,7 +1657,7 @@ func (x *Place) String() string {
 func (*Place) ProtoMessage() {}
 
 func (x *Place) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[16]
+	mi := &file_clips_v1_clips_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1558,7 +1670,7 @@ func (x *Place) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Place.ProtoReflect.Descriptor instead.
 func (*Place) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{16}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Place) GetKind() string {
@@ -1658,7 +1770,7 @@ type Seasonal struct {
 
 func (x *Seasonal) Reset() {
 	*x = Seasonal{}
-	mi := &file_clips_v1_clips_proto_msgTypes[17]
+	mi := &file_clips_v1_clips_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1670,7 +1782,7 @@ func (x *Seasonal) String() string {
 func (*Seasonal) ProtoMessage() {}
 
 func (x *Seasonal) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[17]
+	mi := &file_clips_v1_clips_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1683,7 +1795,7 @@ func (x *Seasonal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Seasonal.ProtoReflect.Descriptor instead.
 func (*Seasonal) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{17}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Seasonal) GetTitle() string {
@@ -1751,7 +1863,7 @@ type StoryFacts struct {
 
 func (x *StoryFacts) Reset() {
 	*x = StoryFacts{}
-	mi := &file_clips_v1_clips_proto_msgTypes[18]
+	mi := &file_clips_v1_clips_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1763,7 +1875,7 @@ func (x *StoryFacts) String() string {
 func (*StoryFacts) ProtoMessage() {}
 
 func (x *StoryFacts) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[18]
+	mi := &file_clips_v1_clips_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1776,7 +1888,7 @@ func (x *StoryFacts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoryFacts.ProtoReflect.Descriptor instead.
 func (*StoryFacts) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{18}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *StoryFacts) GetKind() string {
@@ -1992,7 +2104,7 @@ type Pick struct {
 
 func (x *Pick) Reset() {
 	*x = Pick{}
-	mi := &file_clips_v1_clips_proto_msgTypes[19]
+	mi := &file_clips_v1_clips_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2004,7 +2116,7 @@ func (x *Pick) String() string {
 func (*Pick) ProtoMessage() {}
 
 func (x *Pick) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[19]
+	mi := &file_clips_v1_clips_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2017,7 +2129,7 @@ func (x *Pick) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Pick.ProtoReflect.Descriptor instead.
 func (*Pick) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{19}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Pick) GetFront() uint32 {
@@ -2211,16 +2323,19 @@ func (x *Pick) GetScript() *Script {
 
 // What a war report's voice says, a sentence a line in the order said, and the post's title.
 type Script struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Title         string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
-	Lines         []string               `protobuf:"bytes,2,rep,name=lines,proto3" json:"lines,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Title string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Lines []string               `protobuf:"bytes,2,rep,name=lines,proto3" json:"lines,omitempty"`
+	// A war report in phases': the phase of its front each line tells, from 1, one a line, in order. Empty for one told
+	// whole.
+	Phases        []uint32 `protobuf:"varint,3,rep,packed,name=phases,proto3" json:"phases,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Script) Reset() {
 	*x = Script{}
-	mi := &file_clips_v1_clips_proto_msgTypes[20]
+	mi := &file_clips_v1_clips_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2232,7 +2347,7 @@ func (x *Script) String() string {
 func (*Script) ProtoMessage() {}
 
 func (x *Script) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[20]
+	mi := &file_clips_v1_clips_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2245,7 +2360,7 @@ func (x *Script) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Script.ProtoReflect.Descriptor instead.
 func (*Script) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{20}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Script) GetTitle() string {
@@ -2262,6 +2377,13 @@ func (x *Script) GetLines() []string {
 	return nil
 }
 
+func (x *Script) GetPhases() []uint32 {
+	if x != nil {
+		return x.Phases
+	}
+	return nil
+}
+
 // An entry of a carousel's list, and the words under its name; the number beside them is the generator's.
 type Rank struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2274,7 +2396,7 @@ type Rank struct {
 
 func (x *Rank) Reset() {
 	*x = Rank{}
-	mi := &file_clips_v1_clips_proto_msgTypes[21]
+	mi := &file_clips_v1_clips_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2286,7 +2408,7 @@ func (x *Rank) String() string {
 func (*Rank) ProtoMessage() {}
 
 func (x *Rank) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[21]
+	mi := &file_clips_v1_clips_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2299,7 +2421,7 @@ func (x *Rank) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Rank.ProtoReflect.Descriptor instead.
 func (*Rank) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{21}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Rank) GetCode() string {
@@ -2343,7 +2465,7 @@ type Clip struct {
 
 func (x *Clip) Reset() {
 	*x = Clip{}
-	mi := &file_clips_v1_clips_proto_msgTypes[22]
+	mi := &file_clips_v1_clips_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2355,7 +2477,7 @@ func (x *Clip) String() string {
 func (*Clip) ProtoMessage() {}
 
 func (x *Clip) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[22]
+	mi := &file_clips_v1_clips_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2368,7 +2490,7 @@ func (x *Clip) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Clip.ProtoReflect.Descriptor instead.
 func (*Clip) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{22}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Clip) GetPick() uint32 {
@@ -2481,7 +2603,7 @@ type ClipFighter struct {
 
 func (x *ClipFighter) Reset() {
 	*x = ClipFighter{}
-	mi := &file_clips_v1_clips_proto_msgTypes[23]
+	mi := &file_clips_v1_clips_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2493,7 +2615,7 @@ func (x *ClipFighter) String() string {
 func (*ClipFighter) ProtoMessage() {}
 
 func (x *ClipFighter) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[23]
+	mi := &file_clips_v1_clips_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2506,7 +2628,7 @@ func (x *ClipFighter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClipFighter.ProtoReflect.Descriptor instead.
 func (*ClipFighter) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{23}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ClipFighter) GetNumber() uint32 {
@@ -2546,7 +2668,7 @@ type ClipRecord struct {
 
 func (x *ClipRecord) Reset() {
 	*x = ClipRecord{}
-	mi := &file_clips_v1_clips_proto_msgTypes[24]
+	mi := &file_clips_v1_clips_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2558,7 +2680,7 @@ func (x *ClipRecord) String() string {
 func (*ClipRecord) ProtoMessage() {}
 
 func (x *ClipRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[24]
+	mi := &file_clips_v1_clips_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2571,7 +2693,7 @@ func (x *ClipRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClipRecord.ProtoReflect.Descriptor instead.
 func (*ClipRecord) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{24}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ClipRecord) GetFormat() string {
@@ -2632,7 +2754,7 @@ type Narration struct {
 
 func (x *Narration) Reset() {
 	*x = Narration{}
-	mi := &file_clips_v1_clips_proto_msgTypes[25]
+	mi := &file_clips_v1_clips_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2644,7 +2766,7 @@ func (x *Narration) String() string {
 func (*Narration) ProtoMessage() {}
 
 func (x *Narration) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[25]
+	mi := &file_clips_v1_clips_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2657,7 +2779,7 @@ func (x *Narration) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Narration.ProtoReflect.Descriptor instead.
 func (*Narration) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{25}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Narration) GetLines() []string {
@@ -2704,7 +2826,7 @@ type Carousel struct {
 
 func (x *Carousel) Reset() {
 	*x = Carousel{}
-	mi := &file_clips_v1_clips_proto_msgTypes[26]
+	mi := &file_clips_v1_clips_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2716,7 +2838,7 @@ func (x *Carousel) String() string {
 func (*Carousel) ProtoMessage() {}
 
 func (x *Carousel) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[26]
+	mi := &file_clips_v1_clips_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2729,7 +2851,7 @@ func (x *Carousel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Carousel.ProtoReflect.Descriptor instead.
 func (*Carousel) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{26}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *Carousel) GetList() string {
@@ -2776,7 +2898,7 @@ type ClipCommon struct {
 
 func (x *ClipCommon) Reset() {
 	*x = ClipCommon{}
-	mi := &file_clips_v1_clips_proto_msgTypes[27]
+	mi := &file_clips_v1_clips_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2788,7 +2910,7 @@ func (x *ClipCommon) String() string {
 func (*ClipCommon) ProtoMessage() {}
 
 func (x *ClipCommon) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[27]
+	mi := &file_clips_v1_clips_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2801,7 +2923,7 @@ func (x *ClipCommon) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClipCommon.ProtoReflect.Descriptor instead.
 func (*ClipCommon) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{27}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ClipCommon) GetDurationSeconds() float64 {
@@ -2877,7 +2999,7 @@ type GlobeReplay struct {
 
 func (x *GlobeReplay) Reset() {
 	*x = GlobeReplay{}
-	mi := &file_clips_v1_clips_proto_msgTypes[28]
+	mi := &file_clips_v1_clips_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2889,7 +3011,7 @@ func (x *GlobeReplay) String() string {
 func (*GlobeReplay) ProtoMessage() {}
 
 func (x *GlobeReplay) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[28]
+	mi := &file_clips_v1_clips_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2902,7 +3024,7 @@ func (x *GlobeReplay) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GlobeReplay.ProtoReflect.Descriptor instead.
 func (*GlobeReplay) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{28}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GlobeReplay) GetCamera() string {
@@ -3063,7 +3185,7 @@ type PostRecord struct {
 
 func (x *PostRecord) Reset() {
 	*x = PostRecord{}
-	mi := &file_clips_v1_clips_proto_msgTypes[29]
+	mi := &file_clips_v1_clips_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3075,7 +3197,7 @@ func (x *PostRecord) String() string {
 func (*PostRecord) ProtoMessage() {}
 
 func (x *PostRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[29]
+	mi := &file_clips_v1_clips_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3088,7 +3210,7 @@ func (x *PostRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostRecord.ProtoReflect.Descriptor instead.
 func (*PostRecord) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{29}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *PostRecord) GetSchema() string {
@@ -3128,7 +3250,7 @@ type PostFacts struct {
 
 func (x *PostFacts) Reset() {
 	*x = PostFacts{}
-	mi := &file_clips_v1_clips_proto_msgTypes[30]
+	mi := &file_clips_v1_clips_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3140,7 +3262,7 @@ func (x *PostFacts) String() string {
 func (*PostFacts) ProtoMessage() {}
 
 func (x *PostFacts) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[30]
+	mi := &file_clips_v1_clips_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3153,7 +3275,7 @@ func (x *PostFacts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostFacts.ProtoReflect.Descriptor instead.
 func (*PostFacts) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{30}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *PostFacts) GetTeaser() string {
@@ -3208,7 +3330,7 @@ type TaggedCountry struct {
 
 func (x *TaggedCountry) Reset() {
 	*x = TaggedCountry{}
-	mi := &file_clips_v1_clips_proto_msgTypes[31]
+	mi := &file_clips_v1_clips_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3220,7 +3342,7 @@ func (x *TaggedCountry) String() string {
 func (*TaggedCountry) ProtoMessage() {}
 
 func (x *TaggedCountry) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[31]
+	mi := &file_clips_v1_clips_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3233,7 +3355,7 @@ func (x *TaggedCountry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaggedCountry.ProtoReflect.Descriptor instead.
 func (*TaggedCountry) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{31}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *TaggedCountry) GetCode() string {
@@ -3262,7 +3384,7 @@ type StoryKey struct {
 
 func (x *StoryKey) Reset() {
 	*x = StoryKey{}
-	mi := &file_clips_v1_clips_proto_msgTypes[32]
+	mi := &file_clips_v1_clips_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3274,7 +3396,7 @@ func (x *StoryKey) String() string {
 func (*StoryKey) ProtoMessage() {}
 
 func (x *StoryKey) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[32]
+	mi := &file_clips_v1_clips_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3287,7 +3409,7 @@ func (x *StoryKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoryKey.ProtoReflect.Descriptor instead.
 func (*StoryKey) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{32}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *StoryKey) GetFlag() string {
@@ -3335,7 +3457,7 @@ type Cast struct {
 
 func (x *Cast) Reset() {
 	*x = Cast{}
-	mi := &file_clips_v1_clips_proto_msgTypes[33]
+	mi := &file_clips_v1_clips_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3347,7 +3469,7 @@ func (x *Cast) String() string {
 func (*Cast) ProtoMessage() {}
 
 func (x *Cast) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[33]
+	mi := &file_clips_v1_clips_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3360,7 +3482,7 @@ func (x *Cast) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Cast.ProtoReflect.Descriptor instead.
 func (*Cast) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{33}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *Cast) GetId() string {
@@ -3408,7 +3530,7 @@ type Fighter struct {
 
 func (x *Fighter) Reset() {
 	*x = Fighter{}
-	mi := &file_clips_v1_clips_proto_msgTypes[34]
+	mi := &file_clips_v1_clips_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3420,7 +3542,7 @@ func (x *Fighter) String() string {
 func (*Fighter) ProtoMessage() {}
 
 func (x *Fighter) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[34]
+	mi := &file_clips_v1_clips_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3433,7 +3555,7 @@ func (x *Fighter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Fighter.ProtoReflect.Descriptor instead.
 func (*Fighter) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{34}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *Fighter) GetNumber() uint32 {
@@ -3463,7 +3585,7 @@ type CastTake struct {
 
 func (x *CastTake) Reset() {
 	*x = CastTake{}
-	mi := &file_clips_v1_clips_proto_msgTypes[35]
+	mi := &file_clips_v1_clips_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3475,7 +3597,7 @@ func (x *CastTake) String() string {
 func (*CastTake) ProtoMessage() {}
 
 func (x *CastTake) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_clips_proto_msgTypes[35]
+	mi := &file_clips_v1_clips_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3488,7 +3610,7 @@ func (x *CastTake) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CastTake.ProtoReflect.Descriptor instead.
 func (*CastTake) Descriptor() ([]byte, []int) {
-	return file_clips_v1_clips_proto_rawDescGZIP(), []int{35}
+	return file_clips_v1_clips_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *CastTake) GetAt() *timestamppb.Timestamp {
@@ -3617,7 +3739,7 @@ const file_clips_v1_clips_proto_rawDesc = "" +
 	"\tContinent\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04flag\x18\x02 \x01(\tR\x04flag\x12\x14\n" +
-	"\x05tiles\x18\x03 \x01(\rR\x05tiles\"\x89\x03\n" +
+	"\x05tiles\x18\x03 \x01(\rR\x05tiles\"\xb7\x03\n" +
 	"\x05Front\x12\x14\n" +
 	"\x05scope\x18\x01 \x01(\tR\x05scope\x120\n" +
 	"\x05since\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
@@ -3632,7 +3754,28 @@ const file_clips_v1_clips_proto_rawDesc = "" +
 	"enclosures\x18\n" +
 	" \x01(\rR\n" +
 	"enclosures\x12\x14\n" +
-	"\x05score\x18\v \x01(\x01R\x05score\"\xff\x03\n" +
+	"\x05score\x18\v \x01(\x01R\x05score\x12,\n" +
+	"\x06phases\x18\f \x03(\v2\x14.clips.v1.FrontPhaseR\x06phases\"\xb5\x04\n" +
+	"\n" +
+	"FrontPhase\x120\n" +
+	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
+	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\x12\x16\n" +
+	"\x06leader\x18\x03 \x01(\tR\x06leader\x12\x12\n" +
+	"\x04took\x18\x04 \x01(\rR\x04took\x12?\n" +
+	"\ttook_from\x18\x05 \x03(\v2\".clips.v1.FrontPhase.TookFromEntryR\btookFrom\x12A\n" +
+	"\tcountries\x18\x06 \x03(\v2#.clips.v1.FrontPhase.CountriesEntryR\tcountries\x12\x12\n" +
+	"\x04lost\x18\a \x01(\rR\x04lost\x12E\n" +
+	"\vothers_took\x18\b \x03(\v2$.clips.v1.FrontPhase.OthersTookEntryR\n" +
+	"othersTook\x1a;\n" +
+	"\rTookFromEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\rR\x05value:\x028\x01\x1a<\n" +
+	"\x0eCountriesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\rR\x05value:\x028\x01\x1a=\n" +
+	"\x0fOthersTookEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\rR\x05value:\x028\x01\"\xff\x03\n" +
 	"\fFrontCountry\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x1c\n" +
 	"\tcontinent\x18\x02 \x01(\tR\tcontinent\x12\x14\n" +
@@ -3788,10 +3931,11 @@ const file_clips_v1_clips_proto_rawDesc = "" +
 	"\blanguage\x18\x19 \x01(\tR\blanguage\x12\x12\n" +
 	"\x04list\x18\x1a \x01(\tR\x04list\x12$\n" +
 	"\x05ranks\x18\x1b \x03(\v2\x0e.clips.v1.RankR\x05ranks\x12(\n" +
-	"\x06script\x18\x1c \x01(\v2\x10.clips.v1.ScriptR\x06scriptJ\x04\b\x15\x10\x16R\x05reign\"4\n" +
+	"\x06script\x18\x1c \x01(\v2\x10.clips.v1.ScriptR\x06scriptJ\x04\b\x15\x10\x16R\x05reign\"L\n" +
 	"\x06Script\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x14\n" +
-	"\x05lines\x18\x02 \x03(\tR\x05lines\".\n" +
+	"\x05lines\x18\x02 \x03(\tR\x05lines\x12\x16\n" +
+	"\x06phases\x18\x03 \x03(\rR\x06phases\".\n" +
 	"\x04Rank\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04line\x18\x02 \x01(\tR\x04line\"\xe3\x03\n" +
@@ -3924,7 +4068,7 @@ func file_clips_v1_clips_proto_rawDescGZIP() []byte {
 	return file_clips_v1_clips_proto_rawDescData
 }
 
-var file_clips_v1_clips_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
+var file_clips_v1_clips_proto_msgTypes = make([]protoimpl.MessageInfo, 53)
 var file_clips_v1_clips_proto_goTypes = []any{
 	(*Findings)(nil),              // 0: clips.v1.Findings
 	(*Lists)(nil),                 // 1: clips.v1.Lists
@@ -3938,121 +4082,131 @@ var file_clips_v1_clips_proto_goTypes = []any{
 	(*Reign)(nil),                 // 9: clips.v1.Reign
 	(*Continent)(nil),             // 10: clips.v1.Continent
 	(*Front)(nil),                 // 11: clips.v1.Front
-	(*FrontCountry)(nil),          // 12: clips.v1.FrontCountry
-	(*FrontFlag)(nil),             // 13: clips.v1.FrontFlag
-	(*TopFighter)(nil),            // 14: clips.v1.TopFighter
-	(*Tour)(nil),                  // 15: clips.v1.Tour
-	(*Place)(nil),                 // 16: clips.v1.Place
-	(*Seasonal)(nil),              // 17: clips.v1.Seasonal
-	(*StoryFacts)(nil),            // 18: clips.v1.StoryFacts
-	(*Pick)(nil),                  // 19: clips.v1.Pick
-	(*Script)(nil),                // 20: clips.v1.Script
-	(*Rank)(nil),                  // 21: clips.v1.Rank
-	(*Clip)(nil),                  // 22: clips.v1.Clip
-	(*ClipFighter)(nil),           // 23: clips.v1.ClipFighter
-	(*ClipRecord)(nil),            // 24: clips.v1.ClipRecord
-	(*Narration)(nil),             // 25: clips.v1.Narration
-	(*Carousel)(nil),              // 26: clips.v1.Carousel
-	(*ClipCommon)(nil),            // 27: clips.v1.ClipCommon
-	(*GlobeReplay)(nil),           // 28: clips.v1.GlobeReplay
-	(*PostRecord)(nil),            // 29: clips.v1.PostRecord
-	(*PostFacts)(nil),             // 30: clips.v1.PostFacts
-	(*TaggedCountry)(nil),         // 31: clips.v1.TaggedCountry
-	(*StoryKey)(nil),              // 32: clips.v1.StoryKey
-	(*Cast)(nil),                  // 33: clips.v1.Cast
-	(*Fighter)(nil),               // 34: clips.v1.Fighter
-	(*CastTake)(nil),              // 35: clips.v1.CastTake
-	nil,                           // 36: clips.v1.Findings.NamesEntry
-	nil,                           // 37: clips.v1.PathMark.TilesByContinentEntry
-	nil,                           // 38: clips.v1.FrontCountry.HoldersStartEntry
-	nil,                           // 39: clips.v1.FrontCountry.HoldersEndEntry
-	nil,                           // 40: clips.v1.FrontCountry.TakersEntry
-	nil,                           // 41: clips.v1.FrontFlag.TookFromEntry
-	nil,                           // 42: clips.v1.FrontFlag.FlippedByContinentEntry
-	nil,                           // 43: clips.v1.Tour.ByContinentEntry
-	nil,                           // 44: clips.v1.Tour.TookFromEntry
-	nil,                           // 45: clips.v1.Tour.FlippedByContinentEntry
-	nil,                           // 46: clips.v1.Place.RivalsEntry
-	nil,                           // 47: clips.v1.Place.FlippedByContinentEntry
-	nil,                           // 48: clips.v1.StoryFacts.NamesEntry
-	(*timestamppb.Timestamp)(nil), // 49: google.protobuf.Timestamp
+	(*FrontPhase)(nil),            // 12: clips.v1.FrontPhase
+	(*FrontCountry)(nil),          // 13: clips.v1.FrontCountry
+	(*FrontFlag)(nil),             // 14: clips.v1.FrontFlag
+	(*TopFighter)(nil),            // 15: clips.v1.TopFighter
+	(*Tour)(nil),                  // 16: clips.v1.Tour
+	(*Place)(nil),                 // 17: clips.v1.Place
+	(*Seasonal)(nil),              // 18: clips.v1.Seasonal
+	(*StoryFacts)(nil),            // 19: clips.v1.StoryFacts
+	(*Pick)(nil),                  // 20: clips.v1.Pick
+	(*Script)(nil),                // 21: clips.v1.Script
+	(*Rank)(nil),                  // 22: clips.v1.Rank
+	(*Clip)(nil),                  // 23: clips.v1.Clip
+	(*ClipFighter)(nil),           // 24: clips.v1.ClipFighter
+	(*ClipRecord)(nil),            // 25: clips.v1.ClipRecord
+	(*Narration)(nil),             // 26: clips.v1.Narration
+	(*Carousel)(nil),              // 27: clips.v1.Carousel
+	(*ClipCommon)(nil),            // 28: clips.v1.ClipCommon
+	(*GlobeReplay)(nil),           // 29: clips.v1.GlobeReplay
+	(*PostRecord)(nil),            // 30: clips.v1.PostRecord
+	(*PostFacts)(nil),             // 31: clips.v1.PostFacts
+	(*TaggedCountry)(nil),         // 32: clips.v1.TaggedCountry
+	(*StoryKey)(nil),              // 33: clips.v1.StoryKey
+	(*Cast)(nil),                  // 34: clips.v1.Cast
+	(*Fighter)(nil),               // 35: clips.v1.Fighter
+	(*CastTake)(nil),              // 36: clips.v1.CastTake
+	nil,                           // 37: clips.v1.Findings.NamesEntry
+	nil,                           // 38: clips.v1.PathMark.TilesByContinentEntry
+	nil,                           // 39: clips.v1.FrontPhase.TookFromEntry
+	nil,                           // 40: clips.v1.FrontPhase.CountriesEntry
+	nil,                           // 41: clips.v1.FrontPhase.OthersTookEntry
+	nil,                           // 42: clips.v1.FrontCountry.HoldersStartEntry
+	nil,                           // 43: clips.v1.FrontCountry.HoldersEndEntry
+	nil,                           // 44: clips.v1.FrontCountry.TakersEntry
+	nil,                           // 45: clips.v1.FrontFlag.TookFromEntry
+	nil,                           // 46: clips.v1.FrontFlag.FlippedByContinentEntry
+	nil,                           // 47: clips.v1.Tour.ByContinentEntry
+	nil,                           // 48: clips.v1.Tour.TookFromEntry
+	nil,                           // 49: clips.v1.Tour.FlippedByContinentEntry
+	nil,                           // 50: clips.v1.Place.RivalsEntry
+	nil,                           // 51: clips.v1.Place.FlippedByContinentEntry
+	nil,                           // 52: clips.v1.StoryFacts.NamesEntry
+	(*timestamppb.Timestamp)(nil), // 53: google.protobuf.Timestamp
 }
 var file_clips_v1_clips_proto_depIdxs = []int32{
-	49, // 0: clips.v1.Findings.since:type_name -> google.protobuf.Timestamp
-	49, // 1: clips.v1.Findings.until:type_name -> google.protobuf.Timestamp
+	53, // 0: clips.v1.Findings.since:type_name -> google.protobuf.Timestamp
+	53, // 1: clips.v1.Findings.until:type_name -> google.protobuf.Timestamp
 	11, // 2: clips.v1.Findings.fronts:type_name -> clips.v1.Front
-	15, // 3: clips.v1.Findings.tours:type_name -> clips.v1.Tour
-	16, // 4: clips.v1.Findings.places:type_name -> clips.v1.Place
-	17, // 5: clips.v1.Findings.seasonal:type_name -> clips.v1.Seasonal
-	36, // 6: clips.v1.Findings.names:type_name -> clips.v1.Findings.NamesEntry
+	16, // 3: clips.v1.Findings.tours:type_name -> clips.v1.Tour
+	17, // 4: clips.v1.Findings.places:type_name -> clips.v1.Place
+	18, // 5: clips.v1.Findings.seasonal:type_name -> clips.v1.Seasonal
+	37, // 6: clips.v1.Findings.names:type_name -> clips.v1.Findings.NamesEntry
 	10, // 7: clips.v1.Findings.continents:type_name -> clips.v1.Continent
 	5,  // 8: clips.v1.Findings.sagas:type_name -> clips.v1.Saga
 	7,  // 9: clips.v1.Findings.paths:type_name -> clips.v1.Path
 	1,  // 10: clips.v1.Findings.lists:type_name -> clips.v1.Lists
 	3,  // 11: clips.v1.Lists.far_from_home:type_name -> clips.v1.FarLand
 	4,  // 12: clips.v1.Lists.biggest_empires:type_name -> clips.v1.Empire
-	49, // 13: clips.v1.Lists.fought_since:type_name -> google.protobuf.Timestamp
+	53, // 13: clips.v1.Lists.fought_since:type_name -> google.protobuf.Timestamp
 	2,  // 14: clips.v1.Lists.fight_the_most:type_name -> clips.v1.FightingFlag
 	9,  // 15: clips.v1.Saga.reigns:type_name -> clips.v1.Reign
-	49, // 16: clips.v1.Saga.since:type_name -> google.protobuf.Timestamp
-	49, // 17: clips.v1.Saga.until:type_name -> google.protobuf.Timestamp
+	53, // 16: clips.v1.Saga.since:type_name -> google.protobuf.Timestamp
+	53, // 17: clips.v1.Saga.until:type_name -> google.protobuf.Timestamp
 	6,  // 18: clips.v1.Saga.contenders:type_name -> clips.v1.Contender
-	49, // 19: clips.v1.Contender.since:type_name -> google.protobuf.Timestamp
-	49, // 20: clips.v1.Contender.until:type_name -> google.protobuf.Timestamp
+	53, // 19: clips.v1.Contender.since:type_name -> google.protobuf.Timestamp
+	53, // 20: clips.v1.Contender.until:type_name -> google.protobuf.Timestamp
 	8,  // 21: clips.v1.Path.marks:type_name -> clips.v1.PathMark
-	49, // 22: clips.v1.PathMark.at:type_name -> google.protobuf.Timestamp
-	37, // 23: clips.v1.PathMark.tiles_by_continent:type_name -> clips.v1.PathMark.TilesByContinentEntry
-	49, // 24: clips.v1.Reign.pushed_at:type_name -> google.protobuf.Timestamp
-	49, // 25: clips.v1.Reign.since:type_name -> google.protobuf.Timestamp
-	49, // 26: clips.v1.Reign.until:type_name -> google.protobuf.Timestamp
-	49, // 27: clips.v1.Front.since:type_name -> google.protobuf.Timestamp
-	49, // 28: clips.v1.Front.until:type_name -> google.protobuf.Timestamp
-	12, // 29: clips.v1.Front.countries:type_name -> clips.v1.FrontCountry
-	13, // 30: clips.v1.Front.flags:type_name -> clips.v1.FrontFlag
-	38, // 31: clips.v1.FrontCountry.holders_start:type_name -> clips.v1.FrontCountry.HoldersStartEntry
-	39, // 32: clips.v1.FrontCountry.holders_end:type_name -> clips.v1.FrontCountry.HoldersEndEntry
-	40, // 33: clips.v1.FrontCountry.takers:type_name -> clips.v1.FrontCountry.TakersEntry
-	41, // 34: clips.v1.FrontFlag.took_from:type_name -> clips.v1.FrontFlag.TookFromEntry
-	42, // 35: clips.v1.FrontFlag.flipped_by_continent:type_name -> clips.v1.FrontFlag.FlippedByContinentEntry
-	14, // 36: clips.v1.FrontFlag.fighters:type_name -> clips.v1.TopFighter
-	49, // 37: clips.v1.Tour.since:type_name -> google.protobuf.Timestamp
-	49, // 38: clips.v1.Tour.until:type_name -> google.protobuf.Timestamp
-	43, // 39: clips.v1.Tour.by_continent:type_name -> clips.v1.Tour.ByContinentEntry
-	44, // 40: clips.v1.Tour.took_from:type_name -> clips.v1.Tour.TookFromEntry
-	45, // 41: clips.v1.Tour.flipped_by_continent:type_name -> clips.v1.Tour.FlippedByContinentEntry
-	14, // 42: clips.v1.Tour.fighters:type_name -> clips.v1.TopFighter
-	46, // 43: clips.v1.Place.rivals:type_name -> clips.v1.Place.RivalsEntry
-	47, // 44: clips.v1.Place.flipped_by_continent:type_name -> clips.v1.Place.FlippedByContinentEntry
-	14, // 45: clips.v1.Place.fighters:type_name -> clips.v1.TopFighter
-	32, // 46: clips.v1.Seasonal.key:type_name -> clips.v1.StoryKey
-	18, // 47: clips.v1.Seasonal.facts:type_name -> clips.v1.StoryFacts
-	48, // 48: clips.v1.StoryFacts.names:type_name -> clips.v1.StoryFacts.NamesEntry
-	49, // 49: clips.v1.StoryFacts.story_ended_at:type_name -> google.protobuf.Timestamp
-	49, // 50: clips.v1.Pick.since:type_name -> google.protobuf.Timestamp
-	21, // 51: clips.v1.Pick.ranks:type_name -> clips.v1.Rank
-	20, // 52: clips.v1.Pick.script:type_name -> clips.v1.Script
-	32, // 53: clips.v1.Clip.key:type_name -> clips.v1.StoryKey
-	31, // 54: clips.v1.Clip.countries:type_name -> clips.v1.TaggedCountry
-	24, // 55: clips.v1.Clip.record:type_name -> clips.v1.ClipRecord
-	23, // 56: clips.v1.Clip.fighters:type_name -> clips.v1.ClipFighter
-	27, // 57: clips.v1.ClipRecord.common:type_name -> clips.v1.ClipCommon
-	28, // 58: clips.v1.ClipRecord.globe:type_name -> clips.v1.GlobeReplay
-	26, // 59: clips.v1.ClipRecord.carousel:type_name -> clips.v1.Carousel
-	25, // 60: clips.v1.ClipRecord.narration:type_name -> clips.v1.Narration
-	49, // 61: clips.v1.GlobeReplay.story_ended_at:type_name -> google.protobuf.Timestamp
-	24, // 62: clips.v1.PostRecord.clip:type_name -> clips.v1.ClipRecord
-	30, // 63: clips.v1.PostRecord.post:type_name -> clips.v1.PostFacts
-	49, // 64: clips.v1.PostFacts.scheduled_at:type_name -> google.protobuf.Timestamp
-	49, // 65: clips.v1.Cast.since:type_name -> google.protobuf.Timestamp
-	49, // 66: clips.v1.Cast.until:type_name -> google.protobuf.Timestamp
-	34, // 67: clips.v1.Cast.fighters:type_name -> clips.v1.Fighter
-	35, // 68: clips.v1.Cast.takes:type_name -> clips.v1.CastTake
-	49, // 69: clips.v1.CastTake.at:type_name -> google.protobuf.Timestamp
-	70, // [70:70] is the sub-list for method output_type
-	70, // [70:70] is the sub-list for method input_type
-	70, // [70:70] is the sub-list for extension type_name
-	70, // [70:70] is the sub-list for extension extendee
-	0,  // [0:70] is the sub-list for field type_name
+	53, // 22: clips.v1.PathMark.at:type_name -> google.protobuf.Timestamp
+	38, // 23: clips.v1.PathMark.tiles_by_continent:type_name -> clips.v1.PathMark.TilesByContinentEntry
+	53, // 24: clips.v1.Reign.pushed_at:type_name -> google.protobuf.Timestamp
+	53, // 25: clips.v1.Reign.since:type_name -> google.protobuf.Timestamp
+	53, // 26: clips.v1.Reign.until:type_name -> google.protobuf.Timestamp
+	53, // 27: clips.v1.Front.since:type_name -> google.protobuf.Timestamp
+	53, // 28: clips.v1.Front.until:type_name -> google.protobuf.Timestamp
+	13, // 29: clips.v1.Front.countries:type_name -> clips.v1.FrontCountry
+	14, // 30: clips.v1.Front.flags:type_name -> clips.v1.FrontFlag
+	12, // 31: clips.v1.Front.phases:type_name -> clips.v1.FrontPhase
+	53, // 32: clips.v1.FrontPhase.since:type_name -> google.protobuf.Timestamp
+	53, // 33: clips.v1.FrontPhase.until:type_name -> google.protobuf.Timestamp
+	39, // 34: clips.v1.FrontPhase.took_from:type_name -> clips.v1.FrontPhase.TookFromEntry
+	40, // 35: clips.v1.FrontPhase.countries:type_name -> clips.v1.FrontPhase.CountriesEntry
+	41, // 36: clips.v1.FrontPhase.others_took:type_name -> clips.v1.FrontPhase.OthersTookEntry
+	42, // 37: clips.v1.FrontCountry.holders_start:type_name -> clips.v1.FrontCountry.HoldersStartEntry
+	43, // 38: clips.v1.FrontCountry.holders_end:type_name -> clips.v1.FrontCountry.HoldersEndEntry
+	44, // 39: clips.v1.FrontCountry.takers:type_name -> clips.v1.FrontCountry.TakersEntry
+	45, // 40: clips.v1.FrontFlag.took_from:type_name -> clips.v1.FrontFlag.TookFromEntry
+	46, // 41: clips.v1.FrontFlag.flipped_by_continent:type_name -> clips.v1.FrontFlag.FlippedByContinentEntry
+	15, // 42: clips.v1.FrontFlag.fighters:type_name -> clips.v1.TopFighter
+	53, // 43: clips.v1.Tour.since:type_name -> google.protobuf.Timestamp
+	53, // 44: clips.v1.Tour.until:type_name -> google.protobuf.Timestamp
+	47, // 45: clips.v1.Tour.by_continent:type_name -> clips.v1.Tour.ByContinentEntry
+	48, // 46: clips.v1.Tour.took_from:type_name -> clips.v1.Tour.TookFromEntry
+	49, // 47: clips.v1.Tour.flipped_by_continent:type_name -> clips.v1.Tour.FlippedByContinentEntry
+	15, // 48: clips.v1.Tour.fighters:type_name -> clips.v1.TopFighter
+	50, // 49: clips.v1.Place.rivals:type_name -> clips.v1.Place.RivalsEntry
+	51, // 50: clips.v1.Place.flipped_by_continent:type_name -> clips.v1.Place.FlippedByContinentEntry
+	15, // 51: clips.v1.Place.fighters:type_name -> clips.v1.TopFighter
+	33, // 52: clips.v1.Seasonal.key:type_name -> clips.v1.StoryKey
+	19, // 53: clips.v1.Seasonal.facts:type_name -> clips.v1.StoryFacts
+	52, // 54: clips.v1.StoryFacts.names:type_name -> clips.v1.StoryFacts.NamesEntry
+	53, // 55: clips.v1.StoryFacts.story_ended_at:type_name -> google.protobuf.Timestamp
+	53, // 56: clips.v1.Pick.since:type_name -> google.protobuf.Timestamp
+	22, // 57: clips.v1.Pick.ranks:type_name -> clips.v1.Rank
+	21, // 58: clips.v1.Pick.script:type_name -> clips.v1.Script
+	33, // 59: clips.v1.Clip.key:type_name -> clips.v1.StoryKey
+	32, // 60: clips.v1.Clip.countries:type_name -> clips.v1.TaggedCountry
+	25, // 61: clips.v1.Clip.record:type_name -> clips.v1.ClipRecord
+	24, // 62: clips.v1.Clip.fighters:type_name -> clips.v1.ClipFighter
+	28, // 63: clips.v1.ClipRecord.common:type_name -> clips.v1.ClipCommon
+	29, // 64: clips.v1.ClipRecord.globe:type_name -> clips.v1.GlobeReplay
+	27, // 65: clips.v1.ClipRecord.carousel:type_name -> clips.v1.Carousel
+	26, // 66: clips.v1.ClipRecord.narration:type_name -> clips.v1.Narration
+	53, // 67: clips.v1.GlobeReplay.story_ended_at:type_name -> google.protobuf.Timestamp
+	25, // 68: clips.v1.PostRecord.clip:type_name -> clips.v1.ClipRecord
+	31, // 69: clips.v1.PostRecord.post:type_name -> clips.v1.PostFacts
+	53, // 70: clips.v1.PostFacts.scheduled_at:type_name -> google.protobuf.Timestamp
+	53, // 71: clips.v1.Cast.since:type_name -> google.protobuf.Timestamp
+	53, // 72: clips.v1.Cast.until:type_name -> google.protobuf.Timestamp
+	35, // 73: clips.v1.Cast.fighters:type_name -> clips.v1.Fighter
+	36, // 74: clips.v1.Cast.takes:type_name -> clips.v1.CastTake
+	53, // 75: clips.v1.CastTake.at:type_name -> google.protobuf.Timestamp
+	76, // [76:76] is the sub-list for method output_type
+	76, // [76:76] is the sub-list for method input_type
+	76, // [76:76] is the sub-list for extension type_name
+	76, // [76:76] is the sub-list for extension extendee
+	0,  // [0:76] is the sub-list for field type_name
 }
 
 func init() { file_clips_v1_clips_proto_init() }
@@ -4066,7 +4220,7 @@ func file_clips_v1_clips_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_clips_v1_clips_proto_rawDesc), len(file_clips_v1_clips_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   49,
+			NumMessages:   53,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
