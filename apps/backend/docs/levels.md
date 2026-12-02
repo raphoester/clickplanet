@@ -277,6 +277,11 @@ has the gates on and `kinds.rally` at 0.5; the rallies it holds stay, as a gate 
 
 `ProgressionService/GetLevel` answers the ladder (`unlocks`) for the page to draw a locked kind with its level.
 
+**`progression.v1.InternalService/GetLockedKinds(account_id)`** answers the ladder's kinds above the level kept, in
+planet's words (`Ladder.LockedAt`; every rung for an account with no row, a guest's), for the coins' shop, which sells
+no kind a level has not unlocked ([Coins](coins.md#the-offers)). An outcome, not the ladder: the coins know no level.
+A read, so no command and no copy kept in the coins; `NO_SIDE_EFFECTS`, `get_locked_kinds_handler`.
+
 ## Forgotten
 
 `player.v1.PlayerForgotten` deletes the account's level (group `progression-levels-forgotten`, `forget_level_usecase`).
