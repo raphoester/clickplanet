@@ -14,7 +14,7 @@ go test -tags testing ./... -race
 # Fail on any unreachable function, production or test helper
 make deadcode
 
-# Lint. Needs golangci-lint on PATH at the pinned version: make setup-tools
+# Lint, with the pinned golangci-lint (downloaded to bin/ on first use) and go.mod's Go
 make lint
 
 # gofumpt every Go file and run go mod tidy — rewrites in place
