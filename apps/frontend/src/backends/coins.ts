@@ -21,26 +21,40 @@ export interface CoinsReader {
     readBalance(): Promise<CoinsRead | undefined>
 }
 
-// quantity charges of a kind for price coins, as GetOffers lists them.
-export type BonusOffer = {
-    kind: ChargeKind
-    quantity: number
-    price: number
+// What an offer sells: charges of a kind, which planet keeps, or streak freezes, which progression keeps.
+export type ShopItem =
+    | {kind: "charges", charge: ChargeKind, quantity: number}
+    | {kind: "streakFreezes", quantity: number}
+
+// Whether two offers sell the same item, whatever their price.
+export function sameItem(a: ShopItem, b: ShopItem): boolean {
+    if (a.kind === "charges" && b.kind === "charges") return a.charge === b.charge && a.quantity === b.quantity
+    return a.kind === b.kind && a.quantity === b.quantity
 }
 
-// One press of Buy: the same id on a retry, so the server spends the coins once.
-export type Purchase = BonusOffer & {
+// What an offer costs. Coins alone for now: a price in euros would be another case of this union.
+export type Price = {coins: number}
+
+// One item for its price, as GetOffers lists them.
+export type Offer = {
+    item: ShopItem
+    price: Price
+}
+
+// One press of Buy: the offer as shown, price included, and the same id on a retry, so the server spends the coins once.
+export type Purchase = {
+    offer: Offer
     requestId: string
 }
 
 export interface CoinsShop {
     // The same list for everyone, in the order it is shown.
-    readOffers(): Promise<BonusOffer[]>
-    // The balance once the price is spent. The charges come on planet's stream a moment later.
+    readOffers(): Promise<Offer[]>
+    // The balance once the price is spent. The item reaches the module that keeps it a moment later.
     buy(purchase: Purchase): Promise<number>
 }
 
-// The server refused the purchase: the offer is no longer on sale at that price, the level has not unlocked its kind,
+// The server refused the purchase: the offer is no longer on sale at that price, the level has not unlocked its kind of charge,
 // or the balance is under its price. It does not say which.
 export class PurchaseRefusedError extends Error {
     constructor(cause: unknown) {

@@ -1,23 +1,31 @@
-.coin-shop {
+.shop-panel {
     text-align: start;
 }
 
-.coin-shop-balance {
+.shop-panel-balance {
     margin-bottom: var(--space-3);
     font-size: var(--text-m);
 }
 
-.coin-shop-balance .coin-icon {
+.shop-panel-balance .coin-icon {
     width: 16px;
     height: 16px;
 }
 
-.coin-shop-loading {
+.shop-panel-loading {
     margin: 0;
     color: var(--text-soft);
 }
 
-.coin-shop-offers {
+.shop-panel-section + .shop-panel-section {
+    margin-top: var(--space-3);
+}
+
+.shop-panel .shop-panel-section-title {
+    margin: 0 0 var(--space-2);
+}
+
+.shop-panel-offers {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -27,7 +35,7 @@
 }
 
 /* What, its price, Buy: one row. A refusal takes a line of its own under it. */
-.coin-shop-offer {
+.shop-panel-offer {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
@@ -35,58 +43,68 @@
     padding: var(--space-2) var(--space-3);
 }
 
-.coin-shop-what {
+.shop-panel-what {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     flex-wrap: wrap;
     column-gap: var(--space-2);
     min-width: 0;
     font-size: var(--text-m);
 }
 
-.coin-shop-quantity {
+/* A streak freeze's ice cube, as wide as a bonus's box beside it. */
+.shop-panel-freeze {
+    display: inline-flex;
+}
+
+.shop-panel-freeze .freeze-icon {
+    width: 1.5em;
+    height: 1.5em;
+}
+
+.shop-panel-quantity {
     font-weight: 700;
     color: var(--text-soft);
     font-variant-numeric: tabular-nums;
 }
 
-.coin-shop-price {
+.shop-panel-price {
     font-weight: 700;
     color: var(--text);
 }
 
-.coin-shop-buy {
+.shop-panel-buy {
     min-width: 72px;
     justify-content: center;
 }
 
-.coin-shop-offer--locked {
+.shop-panel-offer--locked {
     background: var(--panel-sunk);
 }
 
-.coin-shop-offer--locked .coin-shop-what,
-.coin-shop-offer--locked .coin-shop-price {
+.shop-panel-offer--locked .shop-panel-what,
+.shop-panel-offer--locked .shop-panel-price {
     color: var(--text-faint);
 }
 
-.coin-shop-offer--locked .bonus-name-box {
+.shop-panel-offer--locked .bonus-name-box {
     filter: saturate(0.5) brightness(0.6);
 }
 
-.coin-shop-offer--locked .bonus-name-text {
+.shop-panel-offer--locked .bonus-name-text {
     color: var(--text-faint);
 }
 
-.coin-shop-unlock {
+.shop-panel-unlock {
     gap: 2px;
     min-width: 72px;
 }
 
-.coin-shop-unlock svg {
+.shop-panel-unlock svg {
     margin-top: -2px;
 }
 
-.coin-shop-refusal {
+.shop-panel-refusal {
     grid-column: 1 / -1;
     margin: var(--space-1) 0 0;
     font-size: var(--text-s);
