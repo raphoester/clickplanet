@@ -15,8 +15,8 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `alerts → player` | call (sync Connect) | `InternalService/GetPlayers` |
 | `alerts → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerLeaving`, `PlayerNamed`, `PlayerReturned` |
 | `announcements → chat` | call (sync Connect) | `InternalService/PostAnnouncement` |
+| `announcements → flagmissions` | event (Redis Streams) | `FlagMissionDone` |
 | `announcements → gamemaster` | event (Redis Streams) | `BattleEnded`, `DayEnded`, `SeasonEnded` |
-| `announcements → missions` | event (Redis Streams) | `FlagMissionDone` |
 | `announcements → planet` | event (Redis Streams) | `BoardSwitched`, `BombLanded`, `FlagKnockedOut`, `Fortified`, `RallyCalled`, `TilesMoved` |
 | `announcements → player` | call (sync Connect) | `InternalService/IntroducePlayer` |
 | `announcements → scoring` | call (sync Connect) | `InternalService/GetTable`, `ScoringService/GetRound` |
@@ -39,6 +39,11 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `clips → player` | call (sync Connect) | `InternalService/GetPlayers` |
 | `clips → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerNamed` |
 | `clips → publishing` | call (sync Connect) | `InternalService/GetPostLinks` |
+| `flagmissions → gamemaster` | event (Redis Streams) | `DayStarted` |
+| `flagmissions → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetCountrySizes`, `InternalService/GetTerritories` |
+| `flagmissions → planet` | event (Redis Streams) | `ShieldsStruck`, `TilesTaken` |
+| `flagmissions → scoring` | call (sync Connect) | `InternalService/GetTable` |
+| `flagmissions → scoring` | command (Redis) | `GrantPoints` |
 | `gamemaster → antibot` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → bonuses` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → boxes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
@@ -49,12 +54,10 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `missions → boxes` | event (Redis Streams) | `BoxClaimed` |
 | `missions → gamemaster` | event (Redis Streams) | `DayStarted` |
 | `missions → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetCountrySizes`, `InternalService/GetTerritories` |
-| `missions → planet` | event (Redis Streams) | `BombLanded`, `Fortified`, `ShieldPlaced`, `ShieldsStruck`, `TilesTaken` |
+| `missions → planet` | event (Redis Streams) | `BombLanded`, `Fortified`, `ShieldPlaced`, `TilesTaken` |
 | `missions → player` | call (sync Connect) | `InternalService/GetAccounts` |
 | `missions → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerSignedIn` |
 | `missions → quizzes` | event (Redis Streams) | `QuizAnswered` |
-| `missions → scoring` | call (sync Connect) | `InternalService/GetTable` |
-| `missions → scoring` | command (Redis) | `GrantPoints` |
 | `planet → flags` | event (Redis Streams) | `FlagClosed`, `FlagHeld`, `FlagOpened` |
 | `planet → player` | event (Redis Streams) | `PlayerForgotten` |
 | `player → auth` | call (sync Connect) | `InternalService/GetAccount`, `InternalService/GetAccounts`, `InternalService/GetEmail`, `InternalService/SearchEmails` |

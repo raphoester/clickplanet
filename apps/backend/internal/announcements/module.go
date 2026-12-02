@@ -101,11 +101,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to subscribe to planet.v1.TilesMoved: %w", err)
 	}
 
-	flagMissions, err := cpredis.Subscribe(ctx, streams, "chat-announcements-flag-missions",
+	// The flag missions tell their missions done since 2026-12-02: the group handles what the missions module's stream
+	// held first.
+	flagMissions, err := cpredis.SubscribeMoved(ctx, streams, "missions.v1.FlagMissionDone", "chat-announcements-flag-missions",
 		log_subscriber.New(flag_mission_done_subscriber.New(chat), props.Logger))
 	if err != nil {
 		_ = streams.Close()
-		return fmt.Errorf("failed to subscribe to missions.v1.FlagMissionDone: %w", err)
+		return fmt.Errorf("failed to subscribe to flagmissions.v1.FlagMissionDone: %w", err)
 	}
 
 	days, err := cpredis.Subscribe(ctx, streams, "chat-announcements-days",

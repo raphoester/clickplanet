@@ -26,6 +26,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses"
 	"github.com/raphoester/clickplanet.lol-backend/internal/boxes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp"
@@ -113,6 +114,8 @@ func startGame(t *testing.T) gameStack {
 
 	missionsConfig := missions.Config{Database: postgres.ConfigFor("missions"), Redis: redis}
 
+	flagMissionsConfig := flagmissions.Config{Database: postgres.ConfigFor("flagmissions"), Redis: redis}
+
 	boxesConfig := boxes.Config{Database: postgres.ConfigFor("boxes"), Redis: redis}
 
 	bonusesConfig := bonuses.Config{Database: postgres.ConfigFor("bonuses"), Redis: redis}
@@ -171,7 +174,7 @@ func startGame(t *testing.T) gameStack {
 				progression.NewModule(progressionConfig),
 				chat.NewModule(chatConfig), announcements.NewModule(announcements.Config{Redis: redis}),
 				scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
-				missions.NewModule(missionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
+				missions.NewModule(missionsConfig), flagmissions.NewModule(flagMissionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
 				shop.NewModule(shopConfig),
 				mcp.NewModule(mcp.Config{Enabled: true, URL: "http://" + server.AdminBindAddress + "/mcp"}),
 			},

@@ -33,16 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// AdminServiceListFlagDaysProcedure is the fully-qualified name of the AdminService's ListFlagDays
-	// RPC.
-	AdminServiceListFlagDaysProcedure = "/missions.v1.AdminService/ListFlagDays"
 	// AdminServiceGetMissionTotalsProcedure is the fully-qualified name of the AdminService's
 	// GetMissionTotals RPC.
 	AdminServiceGetMissionTotalsProcedure = "/missions.v1.AdminService/GetMissionTotals"
-	// AdminServiceGetRulesProcedure is the fully-qualified name of the AdminService's GetRules RPC.
-	AdminServiceGetRulesProcedure = "/missions.v1.AdminService/GetRules"
-	// AdminServiceSaveRulesProcedure is the fully-qualified name of the AdminService's SaveRules RPC.
-	AdminServiceSaveRulesProcedure = "/missions.v1.AdminService/SaveRules"
 	// AdminServiceRetellMissionsDoneProcedure is the fully-qualified name of the AdminService's
 	// RetellMissionsDone RPC.
 	AdminServiceRetellMissionsDoneProcedure = "/missions.v1.AdminService/RetellMissionsDone"
@@ -50,24 +43,12 @@ const (
 
 // AdminServiceClient is a client for the missions.v1.AdminService service.
 type AdminServiceClient interface {
-	// Each day the gamemaster told that started in the window, oldest first, with every flag's day in it: the flag's
-	// mission as its players saw it (its target, goal, progress, points and whether it was done), and what all its
-	// players did that day: tiles taken, those of them another flag held, and shields broken. The tiles another flag held
-	// and the shields broken size the next day's goal. A flag nobody played or read its missions in a day has no flag
-	// day. A window of 7 days at most: InvalidArgument otherwise.
-	ListFlagDays(context.Context, *connect.Request[v1.ListFlagDaysRequest]) (*connect.Response[v1.ListFlagDaysResponse], error)
 	// Each day the gamemaster told that started in the window, oldest first, with the players' own missions counted:
 	// how many accounts had a brief and how many finished one or all of their missions, and by kind how many missions
 	// were drawn, started, done and paid, with their goals and progress summed. A brief is drawn at an account's first
 	// read or take of the day, so it does not prove the player saw it. A guest's mission done is paid only once it
 	// signs in that day. A window of 31 days at most: InvalidArgument otherwise.
 	GetMissionTotals(context.Context, *connect.Request[v1.GetMissionTotalsRequest]) (*connect.Response[v1.GetMissionTotalsResponse], error)
-	// The numbers missions draws with now: a flag mission's goal and points. SaveRules changes them.
-	GetRules(context.Context, *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error)
-	// Replaces the numbers missions draws with, every one of them. They play at once, for every mission drawn after:
-	// a flag draws its mission once a day, at its first take, shield broken or read, so in practice from the next day.
-	// InvalidArgument for numbers that cannot play, with every reason.
-	SaveRules(context.Context, *connect.Request[v1.SaveRulesRequest]) (*connect.Response[v1.SaveRulesResponse], error)
 	// Tells MissionsDone for every account that has done a mission: how many in all and, by kind, how many and their
 	// goals summed, as a fact that finishes a mission tells them, so the listeners hear the missions done before
 	// MissionsDone was told. Run once after that deploy, dry_run first. Players see nothing: nothing is granted, and a
@@ -86,31 +67,11 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 	baseURL = strings.TrimRight(baseURL, "/")
 	adminServiceMethods := v1.File_missions_v1_admin_proto.Services().ByName("AdminService").Methods()
 	return &adminServiceClient{
-		listFlagDays: connect.NewClient[v1.ListFlagDaysRequest, v1.ListFlagDaysResponse](
-			httpClient,
-			baseURL+AdminServiceListFlagDaysProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("ListFlagDays")),
-			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-			connect.WithClientOptions(opts...),
-		),
 		getMissionTotals: connect.NewClient[v1.GetMissionTotalsRequest, v1.GetMissionTotalsResponse](
 			httpClient,
 			baseURL+AdminServiceGetMissionTotalsProcedure,
 			connect.WithSchema(adminServiceMethods.ByName("GetMissionTotals")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-			connect.WithClientOptions(opts...),
-		),
-		getRules: connect.NewClient[v1.GetRulesRequest, v1.GetRulesResponse](
-			httpClient,
-			baseURL+AdminServiceGetRulesProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("GetRules")),
-			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-			connect.WithClientOptions(opts...),
-		),
-		saveRules: connect.NewClient[v1.SaveRulesRequest, v1.SaveRulesResponse](
-			httpClient,
-			baseURL+AdminServiceSaveRulesProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("SaveRules")),
 			connect.WithClientOptions(opts...),
 		),
 		retellMissionsDone: connect.NewClient[v1.RetellMissionsDoneRequest, v1.RetellMissionsDoneResponse](
@@ -124,31 +85,13 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	listFlagDays       *connect.Client[v1.ListFlagDaysRequest, v1.ListFlagDaysResponse]
 	getMissionTotals   *connect.Client[v1.GetMissionTotalsRequest, v1.GetMissionTotalsResponse]
-	getRules           *connect.Client[v1.GetRulesRequest, v1.GetRulesResponse]
-	saveRules          *connect.Client[v1.SaveRulesRequest, v1.SaveRulesResponse]
 	retellMissionsDone *connect.Client[v1.RetellMissionsDoneRequest, v1.RetellMissionsDoneResponse]
-}
-
-// ListFlagDays calls missions.v1.AdminService.ListFlagDays.
-func (c *adminServiceClient) ListFlagDays(ctx context.Context, req *connect.Request[v1.ListFlagDaysRequest]) (*connect.Response[v1.ListFlagDaysResponse], error) {
-	return c.listFlagDays.CallUnary(ctx, req)
 }
 
 // GetMissionTotals calls missions.v1.AdminService.GetMissionTotals.
 func (c *adminServiceClient) GetMissionTotals(ctx context.Context, req *connect.Request[v1.GetMissionTotalsRequest]) (*connect.Response[v1.GetMissionTotalsResponse], error) {
 	return c.getMissionTotals.CallUnary(ctx, req)
-}
-
-// GetRules calls missions.v1.AdminService.GetRules.
-func (c *adminServiceClient) GetRules(ctx context.Context, req *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error) {
-	return c.getRules.CallUnary(ctx, req)
-}
-
-// SaveRules calls missions.v1.AdminService.SaveRules.
-func (c *adminServiceClient) SaveRules(ctx context.Context, req *connect.Request[v1.SaveRulesRequest]) (*connect.Response[v1.SaveRulesResponse], error) {
-	return c.saveRules.CallUnary(ctx, req)
 }
 
 // RetellMissionsDone calls missions.v1.AdminService.RetellMissionsDone.
@@ -158,24 +101,12 @@ func (c *adminServiceClient) RetellMissionsDone(ctx context.Context, req *connec
 
 // AdminServiceHandler is an implementation of the missions.v1.AdminService service.
 type AdminServiceHandler interface {
-	// Each day the gamemaster told that started in the window, oldest first, with every flag's day in it: the flag's
-	// mission as its players saw it (its target, goal, progress, points and whether it was done), and what all its
-	// players did that day: tiles taken, those of them another flag held, and shields broken. The tiles another flag held
-	// and the shields broken size the next day's goal. A flag nobody played or read its missions in a day has no flag
-	// day. A window of 7 days at most: InvalidArgument otherwise.
-	ListFlagDays(context.Context, *connect.Request[v1.ListFlagDaysRequest]) (*connect.Response[v1.ListFlagDaysResponse], error)
 	// Each day the gamemaster told that started in the window, oldest first, with the players' own missions counted:
 	// how many accounts had a brief and how many finished one or all of their missions, and by kind how many missions
 	// were drawn, started, done and paid, with their goals and progress summed. A brief is drawn at an account's first
 	// read or take of the day, so it does not prove the player saw it. A guest's mission done is paid only once it
 	// signs in that day. A window of 31 days at most: InvalidArgument otherwise.
 	GetMissionTotals(context.Context, *connect.Request[v1.GetMissionTotalsRequest]) (*connect.Response[v1.GetMissionTotalsResponse], error)
-	// The numbers missions draws with now: a flag mission's goal and points. SaveRules changes them.
-	GetRules(context.Context, *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error)
-	// Replaces the numbers missions draws with, every one of them. They play at once, for every mission drawn after:
-	// a flag draws its mission once a day, at its first take, shield broken or read, so in practice from the next day.
-	// InvalidArgument for numbers that cannot play, with every reason.
-	SaveRules(context.Context, *connect.Request[v1.SaveRulesRequest]) (*connect.Response[v1.SaveRulesResponse], error)
 	// Tells MissionsDone for every account that has done a mission: how many in all and, by kind, how many and their
 	// goals summed, as a fact that finishes a mission tells them, so the listeners hear the missions done before
 	// MissionsDone was told. Run once after that deploy, dry_run first. Players see nothing: nothing is granted, and a
@@ -190,31 +121,11 @@ type AdminServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	adminServiceMethods := v1.File_missions_v1_admin_proto.Services().ByName("AdminService").Methods()
-	adminServiceListFlagDaysHandler := connect.NewUnaryHandler(
-		AdminServiceListFlagDaysProcedure,
-		svc.ListFlagDays,
-		connect.WithSchema(adminServiceMethods.ByName("ListFlagDays")),
-		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-		connect.WithHandlerOptions(opts...),
-	)
 	adminServiceGetMissionTotalsHandler := connect.NewUnaryHandler(
 		AdminServiceGetMissionTotalsProcedure,
 		svc.GetMissionTotals,
 		connect.WithSchema(adminServiceMethods.ByName("GetMissionTotals")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-		connect.WithHandlerOptions(opts...),
-	)
-	adminServiceGetRulesHandler := connect.NewUnaryHandler(
-		AdminServiceGetRulesProcedure,
-		svc.GetRules,
-		connect.WithSchema(adminServiceMethods.ByName("GetRules")),
-		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-		connect.WithHandlerOptions(opts...),
-	)
-	adminServiceSaveRulesHandler := connect.NewUnaryHandler(
-		AdminServiceSaveRulesProcedure,
-		svc.SaveRules,
-		connect.WithSchema(adminServiceMethods.ByName("SaveRules")),
 		connect.WithHandlerOptions(opts...),
 	)
 	adminServiceRetellMissionsDoneHandler := connect.NewUnaryHandler(
@@ -225,14 +136,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 	)
 	return "/missions.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case AdminServiceListFlagDaysProcedure:
-			adminServiceListFlagDaysHandler.ServeHTTP(w, r)
 		case AdminServiceGetMissionTotalsProcedure:
 			adminServiceGetMissionTotalsHandler.ServeHTTP(w, r)
-		case AdminServiceGetRulesProcedure:
-			adminServiceGetRulesHandler.ServeHTTP(w, r)
-		case AdminServiceSaveRulesProcedure:
-			adminServiceSaveRulesHandler.ServeHTTP(w, r)
 		case AdminServiceRetellMissionsDoneProcedure:
 			adminServiceRetellMissionsDoneHandler.ServeHTTP(w, r)
 		default:
@@ -244,20 +149,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 // UnimplementedAdminServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAdminServiceHandler struct{}
 
-func (UnimplementedAdminServiceHandler) ListFlagDays(context.Context, *connect.Request[v1.ListFlagDaysRequest]) (*connect.Response[v1.ListFlagDaysResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("missions.v1.AdminService.ListFlagDays is not implemented"))
-}
-
 func (UnimplementedAdminServiceHandler) GetMissionTotals(context.Context, *connect.Request[v1.GetMissionTotalsRequest]) (*connect.Response[v1.GetMissionTotalsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("missions.v1.AdminService.GetMissionTotals is not implemented"))
-}
-
-func (UnimplementedAdminServiceHandler) GetRules(context.Context, *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("missions.v1.AdminService.GetRules is not implemented"))
-}
-
-func (UnimplementedAdminServiceHandler) SaveRules(context.Context, *connect.Request[v1.SaveRulesRequest]) (*connect.Response[v1.SaveRulesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("missions.v1.AdminService.SaveRules is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) RetellMissionsDone(context.Context, *connect.Request[v1.RetellMissionsDoneRequest]) (*connect.Response[v1.RetellMissionsDoneResponse], error) {

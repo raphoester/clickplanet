@@ -3,7 +3,7 @@ import {Code} from "@connectrpc/connect"
 import {cleanup, fireEvent, render, screen, waitFor} from "@testing-library/react"
 import {afterEach, describe, expect, it} from "vitest"
 import {FakeAdmin} from "../fakeAdmin.ts"
-import {SaveRulesRequest} from "../gen/grpc/missions/v1/admin_pb.ts"
+import {SaveRulesRequest} from "../gen/grpc/flagmissions/v1/admin_pb.ts"
 import {MissionRulesPanel} from "./MissionRulesPanel.tsx"
 
 afterEach(cleanup)
@@ -14,8 +14,8 @@ const type = (label: string, value: string) =>
 const saveButton = () => screen.getByRole("button", {name: "Save"}) as HTMLButtonElement
 
 describe("the mission rules page", () => {
-    it("shows the numbers missions draws with", async () => {
-        render(<MissionRulesPanel missions={new FakeAdmin().missions}/>)
+    it("shows the numbers a flag's mission is drawn with", async () => {
+        render(<MissionRulesPanel missions={new FakeAdmin().flagMissions}/>)
 
         expect(await screen.findByLabelText("Goal, % of what the flag did to other flags the day before")).toHaveProperty("value", "30")
         expect(screen.getByLabelText("Least goal, tiles or shields")).toHaveProperty("value", "250")
@@ -27,7 +27,7 @@ describe("the mission rules page", () => {
 
     it("asks first, says what changes, then saves every number", async () => {
         const admin = new FakeAdmin()
-        render(<MissionRulesPanel missions={admin.missions}/>)
+        render(<MissionRulesPanel missions={admin.flagMissions}/>)
         await screen.findByLabelText("Least goal, tiles or shields")
 
         type("Least goal, tiles or shields", "300")
@@ -41,16 +41,14 @@ describe("the mission rules page", () => {
 
         expect(await screen.findByRole("status")).toHaveProperty("textContent", "Saved.")
         const [saved] = admin.askedFor("saveMissionRules") as SaveRulesRequest[]
-        expect(saved.rules?.toJson()).toEqual({
-            flagMissions: {goalPercent: 30, leastGoal: 300, mostGoal: 4000, fewestPoints: 3, mostPoints: 10},
-        })
+        expect(saved.rules?.toJson()).toEqual({goalPercent: 30, leastGoal: 300, mostGoal: 4000, fewestPoints: 3, mostPoints: 10})
         await waitFor(() => expect(screen.getByText("No change yet")).toBeTruthy())
         expect(screen.getByRole("status").textContent).toBe("Saved.")
         expect(admin.askedFor("getMissionRules")).toHaveLength(1)
     })
 
     it("keeps a number that is not whole from the server", async () => {
-        render(<MissionRulesPanel missions={new FakeAdmin().missions}/>)
+        render(<MissionRulesPanel missions={new FakeAdmin().flagMissions}/>)
         await screen.findByLabelText("Points for the season's leader")
 
         type("Points for the season's leader", "")
@@ -62,7 +60,7 @@ describe("the mission rules page", () => {
     it("quotes the server when it refuses the numbers", async () => {
         const admin = new FakeAdmin()
         admin.refuse("saveMissionRules", Code.InvalidArgument)
-        render(<MissionRulesPanel missions={admin.missions}/>)
+        render(<MissionRulesPanel missions={admin.flagMissions}/>)
         await screen.findByLabelText("Points for the season's leader")
 
         type("Points for the season's leader", "11")

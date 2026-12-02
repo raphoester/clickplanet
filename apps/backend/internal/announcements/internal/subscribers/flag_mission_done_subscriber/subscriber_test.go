@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
+	flagmissionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flagmissions/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/subscribers/flag_mission_done_subscriber"
 )
@@ -19,21 +19,21 @@ func subscriber(poster *lines.RecordedPoster) flag_mission_done_subscriber.Subsc
 	return flag_mission_done_subscriber.New(poster)
 }
 
-func done(kind any) *missionsv1.FlagMissionDone {
-	mission := &missionsv1.FlagMission{Id: "f1", Points: 6, Done: true}
+func done(kind any) *flagmissionsv1.FlagMissionDone {
+	mission := &flagmissionsv1.FlagMission{Id: "f1", Points: 6, Done: true}
 	switch kind := kind.(type) {
-	case *missionsv1.TakeIn:
-		mission.Kind = &missionsv1.FlagMission_TakeIn{TakeIn: kind}
-	case *missionsv1.BreakShields:
-		mission.Kind = &missionsv1.FlagMission_BreakShields{BreakShields: kind}
+	case *flagmissionsv1.TakeIn:
+		mission.Kind = &flagmissionsv1.FlagMission_TakeIn{TakeIn: kind}
+	case *flagmissionsv1.BreakShields:
+		mission.Kind = &flagmissionsv1.FlagMission_BreakShields{BreakShields: kind}
 	}
-	return &missionsv1.FlagMissionDone{Flag: "fr", Mission: mission, DoneAt: timestamppb.New(at)}
+	return &flagmissionsv1.FlagMissionDone{Flag: "fr", Mission: mission, DoneAt: timestamppb.New(at)}
 }
 
 func TestAFlagMissionDoneIsAnnouncedInItsFlagsRoomAndTheWorld(t *testing.T) {
 	poster := &lines.RecordedPoster{}
 
-	require.NoError(t, subscriber(poster).Handle(t.Context(), done(&missionsv1.TakeIn{CountryId: "br", Goal: 3_000, Taken: 3_000})))
+	require.NoError(t, subscriber(poster).Handle(t.Context(), done(&flagmissionsv1.TakeIn{CountryId: "br", Goal: 3_000, Taken: 3_000})))
 
 	kept := poster.Posted()
 	require.Len(t, kept, 1)
@@ -46,7 +46,7 @@ func TestAFlagMissionDoneIsAnnouncedInItsFlagsRoomAndTheWorld(t *testing.T) {
 func TestAShieldMissionNamesTheRival(t *testing.T) {
 	poster := &lines.RecordedPoster{}
 
-	require.NoError(t, subscriber(poster).Handle(t.Context(), done(&missionsv1.BreakShields{CountryId: "de", Goal: 300, Broken: 300})))
+	require.NoError(t, subscriber(poster).Handle(t.Context(), done(&flagmissionsv1.BreakShields{CountryId: "de", Goal: 300, Broken: 300})))
 
 	require.Len(t, poster.Posted(), 1)
 	assert.JSONEq(t, `{"country":"fr","points":6,"mission":"break_shields","rival":"de","goal":300}`,
@@ -64,7 +64,7 @@ func TestAKindTheChatDoesNotKnowIsStillToldAsAMissionDone(t *testing.T) {
 
 func TestAMissionToldTwiceIsAnnouncedOnce(t *testing.T) {
 	poster := &lines.RecordedPoster{}
-	told := done(&missionsv1.TakeIn{CountryId: "br", Goal: 3_000, Taken: 3_000})
+	told := done(&flagmissionsv1.TakeIn{CountryId: "br", Goal: 3_000, Taken: 3_000})
 
 	require.NoError(t, subscriber(poster).Handle(t.Context(), told))
 	require.NoError(t, subscriber(poster).Handle(t.Context(), told))
@@ -73,10 +73,10 @@ func TestAMissionToldTwiceIsAnnouncedOnce(t *testing.T) {
 }
 
 func TestAMissionWithNoFlagNoIDOrNoTimeIsRefused(t *testing.T) {
-	for name, broken := range map[string]func(*missionsv1.FlagMissionDone){
-		"no flag": func(event *missionsv1.FlagMissionDone) { event.Flag = "" },
-		"no id":   func(event *missionsv1.FlagMissionDone) { event.Mission.Id = "" },
-		"no time": func(event *missionsv1.FlagMissionDone) { event.DoneAt = nil },
+	for name, broken := range map[string]func(*flagmissionsv1.FlagMissionDone){
+		"no flag": func(event *flagmissionsv1.FlagMissionDone) { event.Flag = "" },
+		"no id":   func(event *flagmissionsv1.FlagMissionDone) { event.Mission.Id = "" },
+		"no time": func(event *flagmissionsv1.FlagMissionDone) { event.DoneAt = nil },
 	} {
 		poster := &lines.RecordedPoster{}
 		event := done(nil)

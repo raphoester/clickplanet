@@ -368,8 +368,26 @@ missions:
     dbName: clickplanet
     sslMode: disable
     schema: missions
+    # One since the flag missions took the other (2026-12-02), so the sum below max_connections did not grow.
     pool:
-      maxOpenConns: 2
+      maxOpenConns: 1
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
+
+# Each flag's mission of the day, worth season points: it hears the gamemaster's days, and asks scoring the season's
+# table and planet the map.
+flagMissions:
+  database:
+    host: postgres
+    password: env://POSTGRES_PASSWORD
+    port: "5432"
+    user: clickplanet
+    dbName: clickplanet
+    sslMode: disable
+    schema: flagmissions
+    pool:
+      maxOpenConns: 1
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD

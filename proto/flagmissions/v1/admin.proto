@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package flagmissions.v1;
+
+import "flagmissions/v1/flagmissions.proto";
+import "flagmissions/v1/rules.proto";
+import "google/protobuf/timestamp.proto";
+
+// The flags' missions the game gave and how far their players took them, and the numbers they are drawn with. No
+// authentication of its own: served on the console listener, and on the admin listener behind its gate. Never the
+// public router.
+service AdminService {
+  // Each day the gamemaster told that started in the window, oldest first, with every flag's day in it: the flag's
+  // mission as its players saw it (its target, goal, progress, points and whether it was done), and what all its
+  // players did that day: tiles taken, those of them another flag held, and shields broken. The tiles another flag held
+  // and the shields broken size the next day's goal. A flag nobody played or read its mission in a day has no flag
+  // day. A window of 7 days at most: InvalidArgument otherwise.
+  rpc ListFlagDays(ListFlagDaysRequest) returns (ListFlagDaysResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // The numbers a flag's mission is drawn with now: its goal and its points. SaveRules changes them.
+  rpc GetRules(GetRulesRequest) returns (GetRulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Replaces the numbers a flag's mission is drawn with, every one of them. They play at once, for every mission drawn
+  // after: a flag draws its mission once a day, at its first take, shield broken or read, so in practice from the next
+  // day. InvalidArgument for numbers that cannot play, with every reason.
+  rpc SaveRules(SaveRulesRequest) returns (SaveRulesResponse);
+}
+
+message ListFlagDaysRequest {
+  // The days that started at or after it.
+  google.protobuf.Timestamp since = 1;
+  // The days that started before it. Unset is now.
+  google.protobuf.Timestamp until = 2;
+}
+
+message ListFlagDaysResponse {
+  repeated FlagDays days = 1;
+}
+
+// A day and the day of every flag played in it.
+message FlagDays {
+  Day day = 1;
+  // By flag.
+  repeated FlagDay flags = 2;
+}
+
+// A day as the gamemaster told it.
+message Day {
+  // The id of the day's round in scoring, as "season-1/day-5".
+  string id = 1;
+  google.protobuf.Timestamp starts_at = 2;
+  google.protobuf.Timestamp ends_at = 3;
+}
+
+message FlagDay {
+  string country_id = 1;
+  // Tiles taken for the flag that day, anywhere, blank ones too.
+  uint64 tiles_taken = 2;
+  // Shields of other flags the flag broke that day.
+  uint64 shields_broken = 3;
+  // Unset when the map had nothing to aim at.
+  FlagMission mission = 4;
+  // Of the tiles taken, the ones another flag held. Unset for a day counted before this count existed: its next day's
+  // goal was sized from every tile taken.
+  optional uint64 tiles_taken_from_flags = 5;
+}
+
+message GetRulesRequest {}
+
+message GetRulesResponse {
+  Rules rules = 1;
+}
+
+message SaveRulesRequest {
+  Rules rules = 1;
+}
+
+message SaveRulesResponse {}

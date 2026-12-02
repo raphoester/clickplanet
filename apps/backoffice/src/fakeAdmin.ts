@@ -236,12 +236,12 @@ import {
 } from "./gen/grpc/support/v1/admin_pb.ts"
 import {threadOf, waitsOf} from "./support/letters.ts"
 import {
-    GetRulesRequest as MissionsGetRulesRequest,
-    GetRulesResponse as MissionsGetRulesResponse,
+    GetRulesRequest as FlagMissionsGetRulesRequest,
+    GetRulesResponse as FlagMissionsGetRulesResponse,
     SaveRulesRequest,
     SaveRulesResponse,
-} from "./gen/grpc/missions/v1/admin_pb.ts"
-import {Rules as MissionRules} from "./gen/grpc/missions/v1/rules_pb.ts"
+} from "./gen/grpc/flagmissions/v1/admin_pb.ts"
+import {Rules as FlagMissionRules} from "./gen/grpc/flagmissions/v1/rules_pb.ts"
 import {
     Appeal, Flag, ListFlagsRequest, ListFlagsResponse, Picture, Pin, Rejection, RejectionReason, Sold, SubmissionState,
 } from "./gen/grpc/flags/v1/flags_pb.ts"
@@ -270,7 +270,7 @@ import {
     ReopenSubmissionResponse,
 } from "./gen/grpc/flags/v1/admin_pb.ts"
 import {
-    AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, FlagsAdmin, GamemasterAdmin, MissionsAdmin,
+    AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, FlagsAdmin, GamemasterAdmin, FlagMissionsAdmin,
     PlanetAdmin, PlayerAdmin, ProgressionAdmin, PromoAdmin, QuizzesAdmin, SupportAdmin, VandalsquadAdmin,
 } from "./clients.ts"
 
@@ -297,7 +297,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     readonly alerts: FakeAlerts = new FakeAlerts(this)
     readonly progression: FakeProgression = new FakeProgression(this)
     readonly gamemaster: FakeGamemaster = new FakeGamemaster(this)
-    readonly missions: FakeMissions = new FakeMissions(this)
+    readonly flagMissions: FakeFlagMissions = new FakeFlagMissions(this)
     readonly promo: FakePromo = new FakePromo(this)
     readonly vandalsquad: FakeVandalsquad = new FakeVandalsquad(this)
     readonly flags: FakeFlags = new FakeFlags(this)
@@ -365,8 +365,8 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     inspection = new InspectPlayerResponse({accountId: "account-reported", clicks: 42, banned: false})
     warning = new WarnPlayerResponse({accountId: ACCOUNT, warnedAt: Timestamp.fromDate(AT)})
     // The set the migration keeps, in part: the fake keeps what it is given and checks nothing.
-    // The numbers missions draws with, as migration 20261106180000_rules seeds them.
-    missionRules = MissionRules.fromJson({flagMissions: {goalPercent: 30, leastGoal: 250, mostGoal: 5000, fewestPoints: 3, mostPoints: 10}})
+    // The numbers a flag's mission is drawn with, as the flag missions' migration seeds them.
+    missionRules = FlagMissionRules.fromJson({goalPercent: 30, leastGoal: 250, mostGoal: 5000, fewestPoints: 3, mostPoints: 10})
     antibotRules = new AntibotGetRulesResponse({
         sets: [new AntibotRuleSet({
             name: "default",
@@ -567,7 +567,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     clients(): Clients {
         return {
             alerts: this.alerts, antibot: this.antibot, bonuses: this.bonuses, boxes: this.boxes, chat: this, planet: this, player: this, progression: this.progression,
-            gamemaster: this.gamemaster, missions: this.missions, support: this, clips: this, promo: this.promo,
+            gamemaster: this.gamemaster, flagMissions: this.flagMissions, support: this, clips: this, promo: this.promo,
             publishing: this, quizzes: this.quizzes, vandalsquad: this.vandalsquad, auth: this, flags: this.flags,
         }
     }
@@ -1382,19 +1382,19 @@ function setsWith<S extends {name: string}>(sets: S[], saved: S): S[] {
         .sort((a, b) => Number(a.name !== "default") - Number(b.name !== "default") || a.name.localeCompare(b.name))
 }
 
-// missions.v1's rules, asked of the same fake: planet.v1 and antibot.v1 have a getRules of their own. A save replaces
-// them whole, as the server does, and checks nothing.
-export class FakeMissions implements MissionsAdmin {
+// flagmissions.v1's rules, asked of the same fake: planet.v1 and antibot.v1 have a getRules of their own. A save
+// replaces them whole, as the server does, and checks nothing.
+export class FakeFlagMissions implements FlagMissionsAdmin {
     constructor(private readonly admin: FakeAdmin) {}
 
-    getRules(request: PartialMessage<MissionsGetRulesRequest>): Promise<MissionsGetRulesResponse> {
-        return this.admin.answer("getMissionRules", request, new MissionsGetRulesResponse({rules: this.admin.missionRules}))
+    getRules(request: PartialMessage<FlagMissionsGetRulesRequest>): Promise<FlagMissionsGetRulesResponse> {
+        return this.admin.answer("getMissionRules", request, new FlagMissionsGetRulesResponse({rules: this.admin.missionRules}))
     }
 
     saveRules(request: PartialMessage<SaveRulesRequest>): Promise<SaveRulesResponse> {
         const answer = this.admin.answer("saveMissionRules", request, new SaveRulesResponse())
         if (!this.admin.refusals.has("saveMissionRules") && request.rules !== undefined) {
-            this.admin.missionRules = new MissionRules(request.rules)
+            this.admin.missionRules = new FlagMissionRules(request.rules)
         }
         return answer
     }

@@ -50,7 +50,7 @@ import {
 } from "./backends/playerBackend.ts"
 import {ConnectProgressionBackend, newProgressionServiceClient} from "./backends/progressionBackend.ts"
 import {PlayerCards} from "./backends/playerCards.ts"
-import {ConnectMissionsBackend, newMissionServiceClient} from "./backends/missionsBackend.ts"
+import {ConnectMissionsBackend, newFlagMissionServiceClient, newMissionServiceClient} from "./backends/missionsBackend.ts"
 import {AccountStore} from "./app/account/accountStore.ts"
 import {rememberSignIn} from "./app/account/rememberedSignIn.ts"
 import SignInGate from "./app/account/SignInGate.tsx"
@@ -588,7 +588,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const player = new ConnectPlayerBackend(newPlayerServiceClient(config), session, newKeepalivePlayerServiceClient(config))
     const progression = new ConnectProgressionBackend(newProgressionServiceClient(config), session)
     const standings = new ConnectStandingsBackend(newScoringServiceClient(config), session)
-    const missions = new ConnectMissionsBackend(newMissionServiceClient(config), session)
+    const missions = new ConnectMissionsBackend(newMissionServiceClient(config), newFlagMissionServiceClient(config), session)
     const support = new ConnectSupportBackend(newSupportServiceClient(config), session)
     const clips = new ConnectClipsBackend(newClipsServiceClient(config), session)
     const emails = new ConnectEmailsBackend(newEmailServiceClient(config), session)

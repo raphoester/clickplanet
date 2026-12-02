@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
+	flagmissionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flagmissions/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/subscribers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
@@ -23,14 +23,14 @@ type Subscriber struct {
 	poster Poster
 }
 
-var _ cpredis.Handler[*missionsv1.FlagMissionDone] = Subscriber{}
+var _ cpredis.Handler[*flagmissionsv1.FlagMissionDone] = Subscriber{}
 
 var (
 	errNoTime = errors.New("the flag mission has no time")
 	errNoFlag = errors.New("the flag mission has no flag")
 )
 
-func (s Subscriber) Handle(ctx context.Context, event *missionsv1.FlagMissionDone) error {
+func (s Subscriber) Handle(ctx context.Context, event *flagmissionsv1.FlagMissionDone) error {
 	if err := event.GetDoneAt().CheckValid(); err != nil {
 		return fmt.Errorf("%w: %w", errNoTime, err)
 	}
@@ -54,13 +54,13 @@ func (s Subscriber) Handle(ctx context.Context, event *missionsv1.FlagMissionDon
 }
 
 // A kind the chat does not know is still told, as a mission done.
-func missionOf(id lines.FlagMissionID, event *missionsv1.FlagMissionDone) lines.FlagMission {
+func missionOf(id lines.FlagMissionID, event *flagmissionsv1.FlagMissionDone) lines.FlagMission {
 	mission := event.GetMission()
 	done := lines.FlagMissionOf(id, event.GetFlag(), mission.GetPoints())
 	switch kind := mission.GetKind().(type) {
-	case *missionsv1.FlagMission_TakeIn:
+	case *flagmissionsv1.FlagMission_TakeIn:
 		return done.TakingIn(kind.TakeIn.GetCountryId(), kind.TakeIn.GetGoal())
-	case *missionsv1.FlagMission_BreakShields:
+	case *flagmissionsv1.FlagMission_BreakShields:
 		return done.BreakingShieldsOf(kind.BreakShields.GetCountryId(), kind.BreakShields.GetGoal())
 	}
 	return done

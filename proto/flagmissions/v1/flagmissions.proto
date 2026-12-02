@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package flagmissions.v1;
+
+service FlagMissionService {
+  rpc GetFlagMission(GetFlagMissionRequest) returns (GetFlagMissionResponse);
+
+  rpc ListenForEvents(ListenForEventsRequest) returns (stream FlagMissionEvent);
+}
+
+message GetFlagMissionRequest {}
+
+message ListenForEventsRequest {}
+
+message FlagMissionEvent {
+  oneof event {
+    // The caller's flag mission as GetFlagMission answers it: once as the stream opens, then after each fact of its
+    // own, once a second at most.
+    GetFlagMissionResponse flag_mission = 1;
+    Heartbeat heartbeat = 2;
+  }
+}
+
+message Heartbeat {}
+
+message GetFlagMissionResponse {
+  // The day's mission of the flag the caller plays now, the same for each of its players. Unset with no flag, no day,
+  // or no mission yet.
+  FlagMission flag_mission = 1;
+}
+
+// Done once for the whole flag, it gives the flag `points` in the season. A client skips a kind it does not know. Its
+// fields and numbers are missions.v1.FlagMission's, which it was until 2026-12-02.
+message FlagMission {
+  string id = 1;
+  uint32 points = 2;
+  bool done = 3;
+
+  oneof kind {
+    TakeIn take_in = 10;
+    BreakShields break_shields = 11;
+  }
+}
+
+// Take goal tiles on country_id's land.
+message TakeIn {
+  string country_id = 1;
+  uint32 goal = 2;
+  uint32 taken = 3;
+}
+
+// Break goal shields of country_id.
+message BreakShields {
+  string country_id = 1;
+  uint32 goal = 2;
+  uint32 broken = 3;
+}

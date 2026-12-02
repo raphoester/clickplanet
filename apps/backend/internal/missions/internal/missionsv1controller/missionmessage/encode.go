@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/flagmissions/flagmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/usecases/get_missions_usecase"
 )
@@ -23,13 +22,6 @@ func Day(day get_missions_usecase.Out) (*missionsv1.GetMissionsResponse, error) 
 			return nil, err
 		}
 		encoded.Missions = append(encoded.Missions, mission)
-	}
-	if status, ok := day.Flag.Status(); ok {
-		flag, err := flagmessage.Mission(status)
-		if err != nil {
-			return nil, fmt.Errorf("failed to encode the flag's mission: %w", err)
-		}
-		encoded.FlagMission = flag
 	}
 	return encoded, nil
 }

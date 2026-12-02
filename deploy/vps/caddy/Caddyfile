@@ -160,6 +160,12 @@
 		}
 	}
 
+	handle /flagmissions.v1.FlagMissionService/* {
+		reverse_proxy backend:8080 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
 	handle /clips.v1.ClipsService/* {
 		reverse_proxy backend:8080 {
 			header_up X-Real-IP {client_ip}
