@@ -72,9 +72,9 @@ func TestABadRequestIsAnInvalidArgumentAndAsksNothing(t *testing.T) {
 
 func TestEachRefusalHasItsCode(t *testing.T) {
 	for err, code := range map[error]connect.Code{
-		stats.ErrNoStats:        connect.CodeNotFound,
-		stats.ErrNoFreezes:      connect.CodeInvalidArgument,
-		stats.ErrGrantedAlready: connect.CodeAlreadyExists,
+		stats.ErrNoStats:                                connect.CodeNotFound,
+		stats.ErrNoFreezes:                              connect.CodeInvalidArgument,
+		stats.ErrGrantedAlready:                         connect.CodeAlreadyExists,
 		fmt.Errorf("refused: %w", stats.ErrFreezesFull): connect.CodeFailedPrecondition,
 	} {
 		_, got := grant(t, newStub(grant_freezes_usecase.Granted{}, err), &progressionv1.GrantFreezesRequest{
