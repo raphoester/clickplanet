@@ -19,7 +19,7 @@ var server cppgtest.Server
 func TestMain(m *testing.M) { server.Run(m) }
 
 func TestThePostgresStoreKeepsTheContract(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "gamemaster", migrations.FS)
+	db := server.OpenNewSchema(t, "gamemaster", migrations.FS)
 
 	suite.Run(t, &season.StoreContractSuite{
 		NewStore: func() season.Store {
@@ -30,7 +30,7 @@ func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 }
 
 func TestSeasonZeroIsSeededWithItsFinalBattleOn31OctoberFrom21To23(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "gamemaster", migrations.FS)
+	db := server.OpenNewSchema(t, "gamemaster", migrations.FS)
 
 	calendar, err := postgres_season_store.New(db).Calendar(t.Context())
 

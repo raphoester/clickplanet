@@ -31,7 +31,7 @@ func (s *testSuite) SetupSuite() {
 }
 
 func (s *testSuite) SetupTest() {
-	s.db = s.server.CreateDatabase(s.T()).OpenSchema(s.T(), "missions", migrations.FS)
+	s.db = s.server.OpenNewSchema(s.T(), "missions", migrations.FS)
 	s.store = postgres_rules_store.New(s.db)
 }
 

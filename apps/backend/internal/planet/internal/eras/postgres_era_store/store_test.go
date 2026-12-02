@@ -18,6 +18,6 @@ func TestMain(m *testing.M) { server.Run(m) }
 // Each test opens a database of its own: the suite reads the rows the migration seeds.
 func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 	suite.Run(t, &eras.StoreContractSuite{NewStore: func() eras.Store {
-		return postgres_era_store.New(server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS))
+		return postgres_era_store.New(server.OpenNewSchema(t, "planet", migrations.FS))
 	}})
 }

@@ -86,7 +86,7 @@ func (r countingRunner) Run(ctx context.Context) {
 }
 
 func TestCloseAfterClosesThePoolOnceEveryRunnerStopped(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "closing", fstest.MapFS{
+	db := server.OpenNewSchema(t, "closing", fstest.MapFS{
 		"1_create_things.up.sql":   {Data: []byte(`CREATE TABLE things (id integer PRIMARY KEY)`)},
 		"1_create_things.down.sql": {Data: []byte(`DROP TABLE things`)},
 	})

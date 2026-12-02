@@ -18,7 +18,7 @@ import (
 )
 
 func TestThePostgresStoreKeepsTheContract(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "quizzes", migrations.FS)
+	db := server.OpenNewSchema(t, "quizzes", migrations.FS)
 
 	suite.Run(t, &cprules.StoreContractSuite[*quizzesv1.Rules]{
 		NewStore: func() cprules.Store[*quizzesv1.Rules] {
@@ -37,7 +37,7 @@ func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 }
 
 func TestAFrozenSetIsReadFrozen(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "quizzes", migrations.FS)
+	db := server.OpenNewSchema(t, "quizzes", migrations.FS)
 	_, err := db.On(t.Context()).ExecContext(t.Context(), `INSERT INTO rule_sets (name, rules) VALUES ('frozen', '{"frozen": true}')`)
 	require.NoError(t, err)
 

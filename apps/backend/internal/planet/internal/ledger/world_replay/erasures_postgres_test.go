@@ -50,7 +50,7 @@ type noCarry struct{}
 func (noCarry) Each(func(child, parent uint32)) {}
 
 func (s *erasuresSuite) SetupSuite() {
-	s.db = server.CreateDatabase(s.T()).OpenSchema(s.T(), "planet", migrations.FS)
+	s.db = server.OpenNewSchema(s.T(), "planet", migrations.FS)
 	s.store = postgres_ledger_store.New(s.db)
 }
 

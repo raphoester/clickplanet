@@ -21,7 +21,7 @@ var server cppgtest.Server
 func TestMain(m *testing.M) { server.Run(m) }
 
 func TestASetPlaysItsOwnValuesOverDefaults(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	rush, err := cprules.Snapshot[*planetv1.Rules]{Name: "rush", Rules: &planetv1.Rules{
 		Clicks: &planetv1.ClickRules{Tempo: proto.Float64(3)},
 	}}.Restore(parts.All(), rules.Seeded())
@@ -38,7 +38,7 @@ func TestASetPlaysItsOwnValuesOverDefaults(t *testing.T) {
 }
 
 func TestDefaultPlaysAlone(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 
 	played, err := rule_set_query.NewPostgresQuery(db).Played(t.Context(), "default")
 
@@ -47,7 +47,7 @@ func TestDefaultPlaysAlone(t *testing.T) {
 }
 
 func TestASetNotKeptIsNone(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 
 	_, err := rule_set_query.NewPostgresQuery(db).Played(t.Context(), "rush")
 

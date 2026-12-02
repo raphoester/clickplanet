@@ -54,7 +54,7 @@ func rows(t *testing.T, db *cppg.Postgres) []string {
 }
 
 func TestADumpedSpanLoadsBackIntoTheLedgerAsItWas(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	record(t, db)
 	store := postgres_archive_store.New(db)
 	before := rows(t, db)
@@ -76,7 +76,7 @@ func TestADumpedSpanLoadsBackIntoTheLedgerAsItWas(t *testing.T) {
 }
 
 func TestTheRowsBeforeAResetAreCountedFoundAndHeldByTheirFile(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	record(t, db)
 	_, err := db.On(t.Context()).ExecContext(t.Context(), `INSERT INTO map_resets (id, at) VALUES ('season-2', $1)`, seasonTwo)
 	require.NoError(t, err)
