@@ -870,7 +870,7 @@
   "mission.flagPoints": "{points, plural, one {+# pont} other {+# pont}}",
   "mission.xp": "+{xp} XP",
   "coin.count": "{count, plural, one {# érme} other {# érme}}",
-  "coinShop.title": "Bónusz bolt",
+  "coinShop.title": "Bolt",
   "coinShop.buy": "Vásárlás",
   "coinShop.bought": "Megvéve!",
   "coinShop.quantity": "×{count}",
@@ -1043,5 +1043,6 @@
   "coinShop.flagTime": "Zászlóidő",
   "coinShop.buyFlagTime": "Vegyél {time} zászlóidőt: {price}",
   "coinShop.daysLocked": "{count, plural, one {Feloldódik # játéknap után} other {Feloldódik # játéknap után}}",
-  "coinShop.useFlagTime": "Használd zászlón"
+  "coinShop.useFlagTime": "Használd zászlón",
+  "coinShop.bonuses": "Bónuszok"
 }

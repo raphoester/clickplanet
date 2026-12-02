@@ -870,7 +870,7 @@
   "mission.flagPoints": "{points, plural, one {+# punto} many {+# de puntos} other {+# puntos}}",
   "mission.xp": "+{xp} XP",
   "coin.count": "{count, plural, one {# moneda} many {# de monedas} other {# monedas}}",
-  "coinShop.title": "Tienda de bonus",
+  "coinShop.title": "Tienda",
   "coinShop.buy": "Comprar",
   "coinShop.bought": "¡Comprado!",
   "coinShop.quantity": "×{count}",
@@ -1043,5 +1043,6 @@
   "coinShop.flagTime": "Tiempo de bandera",
   "coinShop.buyFlagTime": "Comprar {time} de tiempo de bandera por {price}",
   "coinShop.daysLocked": "{count, plural, one {Se desbloquea tras # día de juego} many {Se desbloquea tras # de días de juego} other {Se desbloquea tras # días de juego}}",
-  "coinShop.useFlagTime": "Usar en una bandera"
+  "coinShop.useFlagTime": "Usar en una bandera",
+  "coinShop.bonuses": "Bonus"
 }

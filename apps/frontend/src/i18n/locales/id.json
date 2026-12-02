@@ -870,7 +870,7 @@
   "mission.flagPoints": "+{points} poin",
   "mission.xp": "+{xp} XP",
   "coin.count": "{count, plural, other {# koin}}",
-  "coinShop.title": "Toko bonus",
+  "coinShop.title": "Toko",
   "coinShop.buy": "Beli",
   "coinShop.bought": "Sudah dibeli!",
   "coinShop.quantity": "×{count}",
@@ -1043,5 +1043,6 @@
   "coinShop.flagTime": "Waktu bendera",
   "coinShop.buyFlagTime": "Beli waktu bendera {time} seharga {price}",
   "coinShop.daysLocked": "{count, plural, other {Terbuka setelah # hari bermain}}",
-  "coinShop.useFlagTime": "Pakai di bendera"
+  "coinShop.useFlagTime": "Pakai di bendera",
+  "coinShop.bonuses": "Bonus"
 }

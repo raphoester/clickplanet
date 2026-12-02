@@ -870,7 +870,7 @@
   "mission.flagPoints": "{points, plural, one {+# очко} few {+# очка} many {+# очков} other {+# очка}}",
   "mission.xp": "+{xp} XP",
   "coin.count": "{count, plural, one {# монета} few {# монеты} many {# монет} other {# монеты}}",
-  "coinShop.title": "Магазин бонусов",
+  "coinShop.title": "Магазин",
   "coinShop.buy": "Купить",
   "coinShop.bought": "Куплено!",
   "coinShop.quantity": "×{count}",
@@ -1043,5 +1043,6 @@
   "coinShop.flagTime": "Время флага",
   "coinShop.buyFlagTime": "Купить время флага: {time} за {price}",
   "coinShop.daysLocked": "{count, plural, one {Откроется после # дня игры} few {Откроется после # дней игры} many {Откроется после # дней игры} other {Откроется после # дня игры}}",
-  "coinShop.useFlagTime": "Использовать на флаге"
+  "coinShop.useFlagTime": "Использовать на флаге",
+  "coinShop.bonuses": "Бонусы"
 }

@@ -870,7 +870,7 @@
   "mission.flagPoints": "13805e2867c260f5",
   "mission.xp": "0cb34d515b61a28e",
   "coin.count": "6695e08b8bcbf121",
-  "coinShop.title": "818616d616c1c10a",
+  "coinShop.title": "d00aae6b7fbf77a4",
   "coinShop.buy": "64e3cb0e4960ba69",
   "coinShop.bought": "b651b374dc5ffddb",
   "coinShop.quantity": "816c0b505ef0ed3a",
@@ -1043,5 +1043,6 @@
   "coinShop.flagTime": "f8c354ded3c3133e",
   "coinShop.buyFlagTime": "d5f619ac6e317499",
   "coinShop.daysLocked": "aafd34241e58152c",
-  "coinShop.useFlagTime": "663829bb846d41ec"
+  "coinShop.useFlagTime": "663829bb846d41ec",
+  "coinShop.bonuses": "67bcb5484e24045a"
 }

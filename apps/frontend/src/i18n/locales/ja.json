@@ -870,7 +870,7 @@
   "mission.flagPoints": "{points, plural, other {+#ポイント}}",
   "mission.xp": "+{xp} XP",
   "coin.count": "{count, plural, other {#コイン}}",
-  "coinShop.title": "ボーナスショップ",
+  "coinShop.title": "ショップ",
   "coinShop.buy": "購入",
   "coinShop.bought": "購入しました！",
   "coinShop.quantity": "×{count}",
@@ -1043,5 +1043,6 @@
   "coinShop.flagTime": "旗の時間",
   "coinShop.buyFlagTime": "{price}で{time}の旗の時間を買う",
   "coinShop.daysLocked": "{count, plural, other {プレイ#日で解放}}",
-  "coinShop.useFlagTime": "旗に使う"
+  "coinShop.useFlagTime": "旗に使う",
+  "coinShop.bonuses": "ボーナス"
 }
