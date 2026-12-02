@@ -266,7 +266,8 @@ and says what is in it. Read the doc before you change its area.
   by the gamemaster's calls (a round or book never opened answered missed, and kept so no open lands after), each round placed by its ranking: a battle on the countries that fought, by the tiles held and the tiles taken, a knock-out battle on the flags still standing first, then the last out first, a day on that rank plus its rank on the tiles held; no season, day, battle or clock; who a
   board may rank, kept from player's events.
 - [The gamemaster](docs/gamemaster.md) — every moment of the game: the rule schedule that calls planet, the antibot,
-  the boxes, the bonuses, the quizzes and the missions, the seasons, days and battles it opens and closes in scoring's books, the map swaps on a runner of their own, each season's finale (the Final
+  the boxes, the bonuses, the quizzes and the missions (a module that keeps none of a set plays its own default, and
+  says so), the seasons, days and battles it opens and closes in scoring's books, the map swaps on a runner of their own, each season's finale (the Final
   Battle), the events in the game's words (each season, day and battle as it starts), each ended season's replay (a
   snapshot built once on R2 after the next reset, streamed as it comes by a handler that speaks Connect itself), and
   how to freeze the map over the break between two seasons.

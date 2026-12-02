@@ -42,7 +42,7 @@ alerts module lent it one from 2026-11-13 to 2026-12-02, when `max_connections` 
     address. **A quiz goes only to a caller with this stream open.**
 - **Events** (`events.proto`): `QuizAnswered`, with `bonuses.v1.QuizAnswered`'s first three fields and numbers, so a payload
   the offers told reads as the new type, plus `token` (it names the answer) and `welcome` (a newcomer's first quiz).
-- **`InternalService`**: `PlayRuleSet`, `GetRuleSetNames`, `GetRuleSet`, for the gamemaster and promo.
+- **`InternalService`**: `PlayRuleSet` (`default` for a set kept none of, said in `played`: see [A set a module lacks](gamemaster.md#a-set-a-module-lacks)), `GetRuleSetNames`, `GetRuleSet`, for the gamemaster and promo.
 - **`AdminService`**: `GetRules`, `SaveRuleSet` and `ListQuizQuestions`, which the backoffice's Box & quiz rules page and
   Claude call (`quizzes_get_rules`, `quizzes_save_rule_set`, `quizzes_list_quiz_questions`;
   [Claude as a connector](connector.md)).

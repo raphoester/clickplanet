@@ -19,10 +19,11 @@ type Seasons interface {
 }
 
 type Commands interface {
-	// Play tells planet, the antibot, the boxes, the bonuses and the quizzes modules the turn's set: nil once all play it.
-	Play(ctx context.Context, turn schedule.Turn, decidedAt time.Time) error
+	// Play tells planet, the antibot, the boxes, the bonuses, the quizzes and the missions modules the turn's set: no
+	// error once all play it, each that keeps none of it its own default, which the Defaults name.
+	Play(ctx context.Context, turn schedule.Turn, decidedAt time.Time) (schedule.Defaults, error)
 	// PlayAntibot tells the antibot alone: planet's set, and the offers', wait for its battle's map.
-	PlayAntibot(ctx context.Context, turn schedule.Turn, decidedAt time.Time) error
+	PlayAntibot(ctx context.Context, turn schedule.Turn, decidedAt time.Time) (schedule.Defaults, error)
 }
 
 type Battles interface {
@@ -121,7 +122,9 @@ func (u *UseCase) planetWaits(ctx context.Context, turn schedule.Turn, now time.
 
 func (u *UseCase) send(ctx context.Context, turn schedule.Turn, planetWaits bool) error {
 	if planetWaits {
-		return u.commands.PlayAntibot(ctx, turn, u.decidedAt) //nolint:wrapcheck // the adapter names the set.
+		_, err := u.commands.PlayAntibot(ctx, turn, u.decidedAt)
+		return err //nolint:wrapcheck // the adapter names the set.
 	}
-	return u.commands.Play(ctx, turn, u.decidedAt) //nolint:wrapcheck // the adapter names the set.
+	_, err := u.commands.Play(ctx, turn, u.decidedAt)
+	return err //nolint:wrapcheck // the adapter names the set.
 }

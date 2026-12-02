@@ -14,8 +14,9 @@ export const InternalService = {
   methods: {
     /**
      * Plays the rule set of this name. The bonuses module keeps the latest decision by decided_at, so a call made twice, or
-     * after a newer one, changes nothing. FailedPrecondition for a name it keeps no set of, or a set it cannot play: it
-     * plays on the set it plays.
+     * after a newer one, changes nothing. A name it keeps no set of plays default,
+     * which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
+     * kept that cannot play: it plays on the set it plays.
      *
      * @generated from rpc bonuses.v1.InternalService.PlayRuleSet
      */

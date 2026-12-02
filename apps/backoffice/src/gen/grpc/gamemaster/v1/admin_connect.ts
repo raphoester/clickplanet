@@ -29,8 +29,9 @@ export const AdminService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Adds an entry that starts later. Its set must be one planet and the antibot keep, and a battle must start or end at
-     * the daily cutoff, overlap no other battle nor a season's finale, and leave each day some time: FailedPrecondition
+     * Adds an entry that starts later. Its set must be one at least one module keeps (planet, the antibot, the boxes, the
+     * bonuses, the quizzes or the missions): each module that keeps none of it plays its own default. A battle must start
+     * or end at the daily cutoff, overlap no other battle nor a season's finale, and leave each day some time: FailedPrecondition
      * otherwise.
      *
      * @generated from rpc gamemaster.v1.AdminService.AddEntry
@@ -79,7 +80,7 @@ export const AdminService = {
     },
     /**
      * Adds a season after the last one, under the next number: it starts a break after the last one's end, and must
-     * start after now. Its finale's set must be one planet and the antibot keep, and it fits between the days like any
+     * start after now. Its finale's set must be one at least one module keeps, as AddEntry's, and it fits between the days like any
      * battle of AddEntry: FailedPrecondition otherwise.
      *
      * @generated from rpc gamemaster.v1.AdminService.AddSeason

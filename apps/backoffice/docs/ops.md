@@ -189,27 +189,29 @@ from. The question says when it plays: a flag draws its mission once a day, so m
 **Rule schedule** (`SchedulePanel`, `schedule.ts`) is `gamemaster.v1.AdminService` (the backend's
 [gamemaster module](../../backend/docs/gamemaster.md)), with planet's, the antibot's, the boxes' (`boxes.v1`), the bonuses' (`bonuses.v1`) and
 the quizzes' (`quizzes.v1`) and, since 2026-12-02, the missions' (`missions.v1`) `GetRules` beside it: the gamemaster
-plays its set in every one of them, and keeps an entry only of a set they all keep.
+plays its set in every one of them, and keeps an entry of a set one of them keeps at least: each that keeps none of
+it plays its own default (since 2026-12-02; the backend's [A set a module
+lacks](../../backend/docs/gamemaster.md#a-set-a-module-lacks)).
 
 - **What plays now, its kind and since when**, from `GetSchedule.playing`, and what planet, the antibot, the boxes, the
   bonuses, the quizzes and the missions each play ("Planet plays calm, the antibot plays calm, the boxes play calm, the
-  bonuses play calm, the quizzes play calm, the missions play calm."). When a module does not play the schedule's set, the page says so in red ("The boxes do
-  not play calm."): a module refused it, since it keeps no
-  such set.
+  bonuses play calm, the quizzes play calm, the missions play calm."). When a module plays neither the schedule's set nor its default for a set it keeps none
+  of (`plays`), the page says so in red ("The boxes do not play calm."): a module refused it, a set that cannot play.
 - **The schedule**: every entry, by start, with its start and end on one line, what they share said once ("5 nov.
   2026, 22:00 – 23:00", `spanOf`), its kind, a battle's times (`3×`) and its description (cut at 60 characters, whole
   on hover), the row playing marked, an ended one muted. A row that has not ended and names a set a module keeps none
-  of says which ("No set rush in planet, the antibot, the boxes, the bonuses or the quizzes.", `lacking`).
+  of says which play their default, as information ("missions: default, quizzes: default", `lacking`); a set no
+  module keeps (saved before the rule) is the one warning, in red.
 - **On a phone (below 720px) each entry is a card**, not a row of seven columns: its set, kind, times and priority on
   the first line, then its span, its description and its buttons (`.schedule` in `index.css`). A cell breaks a word
   only when it cannot fit, so no column is squeezed to a letter wide.
 - **Only an entry to come has Edit and Delete.** A running entry runs to its end; to change what plays, add an entry
   at a higher priority. There is no button that changes which set plays at once; the set playing is edited on its rules page.
-- **Add an entry** opens a form: the set (only the ones all four modules keep, `playable`), its kind, a battle's times, its description, its start and
+- **Add an entry** opens a form: the set (every set one module keeps at least, planet's first, `playable`), its kind, a battle's times, its description, its start and
   end (`datetime-local`, in the operator's own time zone, named above the fields) and its priority (the higher plays).
   For a battle, the form says when days end ("Days end at 23:00.", from `GetSeasons.daily_cutoff`) and warns in red of
   one that neither starts nor ends then (`offCutoffOf`); Add stays on. Add, Save and Delete ask first
-  (`ConfirmAction`); the server's refusal is quoted, its times in the operator's own (a set a module lacks, an entry
+  (`ConfirmAction`); the server's refusal is quoted, its times in the operator's own (a set no module keeps, an entry
   that started, a start in the past), and the form stays.
 - **The description is the entry's words for the players**, plain text the game client shows behind the battle chip
   ("Triple points. A bonus box every minute."): the client cannot know a set's values, so the operator writes them.

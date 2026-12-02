@@ -92,8 +92,9 @@ const (
 // InternalServiceClient is a client for the planet.v1.InternalService service.
 type InternalServiceClient interface {
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
-	// newer one, changes nothing. FailedPrecondition for a name planet keeps no set of, or a set it cannot play: planet
-	// plays on the set it plays.
+	// newer one, changes nothing. A name it keeps no set of plays default,
+	// which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
+	// kept that cannot play: planet plays on the set it plays.
 	PlayRuleSet(context.Context, *connect.Request[v1.PlayRuleSetRequest]) (*connect.Response[v1.PlayRuleSetResponse], error)
 	// Wipes the map: every tile goes blank, with no holder and no shield, and every fortify lock goes. The map starts a
 	// new epoch, so every client reads it again. Planet keeps each reset_id it applied, so a reset asked twice wipes
@@ -408,8 +409,9 @@ func (c *internalServiceClient) GetTiles(ctx context.Context, req *connect.Reque
 // InternalServiceHandler is an implementation of the planet.v1.InternalService service.
 type InternalServiceHandler interface {
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
-	// newer one, changes nothing. FailedPrecondition for a name planet keeps no set of, or a set it cannot play: planet
-	// plays on the set it plays.
+	// newer one, changes nothing. A name it keeps no set of plays default,
+	// which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
+	// kept that cannot play: planet plays on the set it plays.
 	PlayRuleSet(context.Context, *connect.Request[v1.PlayRuleSetRequest]) (*connect.Response[v1.PlayRuleSetResponse], error)
 	// Wipes the map: every tile goes blank, with no holder and no shield, and every fortify lock goes. The map starts a
 	// new epoch, so every client reads it again. Planet keeps each reset_id it applied, so a reset asked twice wipes

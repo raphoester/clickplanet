@@ -72,6 +72,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule/rpc_planet_rule_sets"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule/rpc_quizzes_rule_sets"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule/rpc_rule_set_plays"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule/rpc_rule_set_plays/log_rule_set_plays"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule/usecases/add_entry_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule/usecases/add_entry_usecase/audit_add_entry"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule/usecases/delete_entry_usecase"
@@ -171,7 +172,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	judged := postgres_arena_store.New(db)
 	planner := moments.NewPlanner(seasons, entries, heard, judged, cutoff, clock)
 	ruleSchedule := play_schedule_usecase.NewRunner(scheduleCheck, log_play_schedule.New(
-		play_schedule_usecase.New(entries, seasons, planner, rpc_rule_set_plays.New(planet, antibot, boxes, bonuses, quizzes, missions), clock, callAgain),
+		play_schedule_usecase.New(entries, seasons, planner,
+			log_rule_set_plays.New(rpc_rule_set_plays.New(planet, antibot, boxes, bonuses, quizzes, missions), props.Logger), clock, callAgain),
 		props.Logger))
 	told := outbox_moment_events.New(cpoutbox.New(db))
 	scoring := rpc_scoring_books.New(scoringv1connect.NewInternalServiceClient(internal, baseURL))

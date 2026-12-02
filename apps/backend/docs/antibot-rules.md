@@ -124,14 +124,15 @@ judgement sees one set.
   (`Play`, from `antibotv1controller/play_rule_set_handler`); the same turn called again, with the same `decided_at`, is
   no newer and changes nothing (see [The gamemaster as a reconciler](gamemaster-reconciler.md)). After each save, `Execute` plays the set chosen last again (see [The
   operator](#the-operator)), so a save of the set in force takes over at once. Each time it reads the set to play from the store, which restores it, and enforces it when its
-  values changed (`Set.Equal`), one play at a time under a lock. A missing set at boot refuses the boot. A failed read,
+  values changed (`Set.Equal`), one play at a time under a lock. A kept choice whose set is gone plays `default` at boot; a broken set refuses it. A failed read,
   or a kept set that cannot play, keeps the rules in force; the caller gets the error and `cprules.LoggedPlay` logs it.
   Until 2026-10-26 a runner read postgres every second; with the schedule and the operator's saves as the only things
   that change the rules in force, a push is enough, and a hand edit in SQL takes effect at the next play or boot.
 - **The choice is kept** in `antibot.rule_set_choice` (`cprules.Choice`, one row, `cprules.PostgresChoices`): a later
-  decision overrules it, and an older one or one sent again changes nothing. A set the antibot keeps none of is
-  refused (`FailedPrecondition`): the rules in force stay, the choice is not kept, and the schedule calls again each
-  minute.
+  decision overrules it, and an older one or one sent again changes nothing. A set the antibot keeps none of
+  plays `default`, the choice kept and the call answered with `played: "default"` (see [A set a module
+  lacks](gamemaster.md#a-set-a-module-lacks)); one that cannot play is refused (`FailedPrecondition`): the rules in
+  force stay, the choice is not kept, and the schedule calls again each minute.
 - **Each set taken tells planet every running ban again** (`bans.Book.Restate`, the play use case's `cprules.Hook`;
   planet and the offers play with none), under the set's `bans.enforce`: a set that stops enforcing admits the banned
   callers at once, and one that enforces refuses them again. The first take is at
@@ -156,7 +157,7 @@ on its own, so planet never hears of a crowd, and the antibot never follows plan
 
 - **The antibot has no switch of its own for which set plays.** No operator call picks the set in force.
 - **`antibot.v1.InternalService/GetRuleSetNames`** answers the names of the sets postgres keeps, so the gamemaster module
-  refuses an entry of a set the antibot lacks.
+  refuses an entry of a set no module keeps.
 - **For the Final Battle** (Sat 31 Oct 2026, 21:00–23:00 UTC), an entry plays `rush`. An antibot set `rush` that holds
   `cohort.certainMembers` 50 makes the crowd bound 50 for the evening, and judges with default's for the rest. It must
   be saved before 21:00: an antibot with no `rush` refuses the call and keeps `default`. A save of `rush` while it
