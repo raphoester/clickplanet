@@ -14,7 +14,7 @@ const flag = (done: boolean): FlagMission => ({
 
 const ready = (flagMission: FlagMission): MissionsState => ({
     kind: "ready",
-    day: {endsAt: 0, missions: [], flagMission},
+    day: {paused: false, missions: [], flagMission},
 })
 
 describe("useFlagMissionDone", () => {

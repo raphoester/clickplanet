@@ -6,22 +6,17 @@ import (
 	"slices"
 	"time"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/donemessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 )
 
-type Calendar interface {
-	DayAt(ctx context.Context, at time.Time) (days.Day, error)
-}
-
 type Briefing interface {
-	Of(ctx context.Context, day days.Day, account missions.AccountID) (missions.Brief, error)
+	Of(ctx context.Context, account missions.AccountID, at time.Time) (missions.Slate, error)
 }
 
-type Sheets interface {
-	ChangeSheet(ctx context.Context, day days.Day, account missions.AccountID, change func(missions.Sheet) missions.Sheet) error
+type Slates interface {
+	ChangeSlate(ctx context.Context, account missions.AccountID, since time.Time, change func(missions.Slate) missions.Slate) error
 }
 
 type Done interface {
@@ -29,7 +24,7 @@ type Done interface {
 }
 
 type Payroll interface {
-	Pay(ctx context.Context, day days.Day, account missions.AccountID) error
+	Pay(ctx context.Context, account missions.AccountID, at time.Time) error
 }
 
 type Streams interface {
@@ -43,76 +38,82 @@ type In struct {
 }
 
 func New(
-	calendar Calendar, briefing Briefing, sheets Sheets, done Done, transactioner cpatomic.Transactioner,
+	briefing Briefing, slates Slates, done Done, rules func() missions.Rules, transactioner cpatomic.Transactioner,
 	outbox cpatomic.Outbox, payroll Payroll, streams Streams,
 ) *UseCase {
 	return &UseCase{
-		calendar: calendar, briefing: briefing, sheets: sheets, done: done, transactioner: transactioner, outbox: outbox,
+		briefing: briefing, slates: slates, done: done, rules: rules, transactioner: transactioner, outbox: outbox,
 		payroll: payroll, streams: streams,
 	}
 }
 
 type UseCase struct {
-	calendar      Calendar
 	briefing      Briefing
-	sheets        Sheets
+	slates        Slates
 	done          Done
+	rules         func() missions.Rules
 	transactioner cpatomic.Transactioner
 	outbox        cpatomic.Outbox
 	payroll       Payroll
 	streams       Streams
 }
 
-// Execute counts each fact on the missions of its account's day: one transaction per day and account, however many
+// Execute counts each fact on the missions its account had open then: one transaction per account, however many
 // facts, so an enclose of a continent is one write. Each account's streams wake once, after.
 func (u *UseCase) Execute(ctx context.Context, facts ...In) error {
-	groups, err := days.GroupsOf(ctx, u.calendar, facts, func(in In) (time.Time, missions.AccountID) { return in.At, in.Account })
-	if err != nil {
-		return fmt.Errorf("failed to read the days of the facts: %w", err)
+	var accounts []missions.AccountID
+	byAccount := map[missions.AccountID][]In{}
+	for _, in := range facts {
+		if !slices.Contains(accounts, in.Account) {
+			accounts = append(accounts, in.Account)
+		}
+		byAccount[in.Account] = append(byAccount[in.Account], in)
 	}
 
-	woken := make([]missions.AccountID, 0, len(groups))
-	for _, group := range groups {
-		if err := u.record(ctx, group); err != nil {
+	for _, account := range accounts {
+		if err := u.record(ctx, account, byAccount[account]); err != nil {
 			return err
 		}
-		if !slices.Contains(woken, group.Key) {
-			woken = append(woken, group.Key)
-		}
 	}
-	for _, account := range woken {
+	for _, account := range accounts {
 		u.streams.Publish(account)
 	}
 	return nil
 }
 
-func (u *UseCase) record(ctx context.Context, group days.Group[missions.AccountID, In]) error {
-	brief, err := u.briefing.Of(ctx, group.Day, group.Key)
-	if err != nil {
+func (u *UseCase) record(ctx context.Context, account missions.AccountID, facts []In) error {
+	last := facts[0].At
+	for _, in := range facts {
+		if in.At.After(last) {
+			last = in.At
+		}
+	}
+	if _, err := u.briefing.Of(ctx, account, last); err != nil {
 		return fmt.Errorf("failed to read the account's missions: %w", err)
 	}
 
+	rules := u.rules()
 	return u.transactioner.InTx(ctx, func(ctx context.Context) error {
 		finished := false
-		if err := u.sheets.ChangeSheet(ctx, group.Day, group.Key, func(sheet missions.Sheet) missions.Sheet {
-			next := sheet
-			for _, in := range group.Facts {
-				next = next.WithFact(in.Fact, brief)
+		if err := u.slates.ChangeSlate(ctx, account, missions.Since(last), func(slate missions.Slate) missions.Slate {
+			next := slate
+			for _, in := range facts {
+				next = next.WithFact(in.Fact, in.At, rules)
 			}
-			_, dueBefore := sheet.WithPayments(brief)
-			_, dueAfter := next.WithPayments(brief)
+			_, dueBefore := slate.WithPayments()
+			_, dueAfter := next.WithPayments()
 			finished = len(dueAfter) > len(dueBefore)
 			return next
 		}); err != nil {
-			return fmt.Errorf("failed to count the facts on the day's missions: %w", err)
+			return fmt.Errorf("failed to count the facts on the account's missions: %w", err)
 		}
 		if !finished {
 			return nil
 		}
-		if err := u.tellDone(ctx, group.Key); err != nil {
+		if err := u.tellDone(ctx, account); err != nil {
 			return err
 		}
-		return u.payroll.Pay(ctx, group.Day, group.Key) //nolint:wrapcheck // the payroll named it.
+		return u.payroll.Pay(ctx, account, last) //nolint:wrapcheck // the payroll named it.
 	})
 }
 

@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, it} from "vitest"
-import {DayMissions, Mission} from "../../backends/missions.ts"
+import {MissionSlate, Mission} from "../../backends/missions.ts"
 import {NO_MISSIONS, useMissions} from "./missionsStore.ts"
 
 const mission = (overrides: Partial<Mission>): Mission => ({
@@ -10,7 +10,7 @@ const mission = (overrides: Partial<Mission>): Mission => ({
     ...overrides,
 })
 
-const day = (...missions: Mission[]): DayMissions => ({endsAt: 0, missions})
+const day = (...missions: Mission[]): MissionSlate => ({paused: false, missions})
 
 const missions = () => useMissions.getState()
 

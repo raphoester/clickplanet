@@ -3,7 +3,6 @@ package postgres_mission_store
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -11,9 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/lib/pq"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 )
 
@@ -27,132 +24,110 @@ type Store struct {
 
 var _ missions.Store = (*Store)(nil)
 
-const sheetLock = 0x6d697373
+const slateLock = 0x6d697373
 
-func (s *Store) Brief(ctx context.Context, day days.Day, account missions.AccountID) (missions.Brief, error) {
-	var kept []byte
-	err := s.db.On(ctx).QueryRowContext(ctx, `
-		SELECT missions FROM mission_briefs WHERE day = $1 AND account_id = $2
-	`, day.String(), uuid.UUID(account)).Scan(&kept)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return missions.Brief{}, missions.ErrNoBrief
-	case err != nil:
-		return missions.Brief{}, fmt.Errorf("failed to read the day's brief: %w", err)
-	}
-
-	var records []missionRecord
-	if err := json.Unmarshal(kept, &records); err != nil {
-		return missions.Brief{}, fmt.Errorf("failed to decode the day's brief: %w", err)
-	}
-	snapshots := make([]missions.MissionSnapshot, 0, len(records))
-	for _, record := range records {
-		snapshot, err := record.snapshot()
-		if err != nil {
-			return missions.Brief{}, fmt.Errorf("failed to read the day's brief: %w", err)
-		}
-		snapshots = append(snapshots, snapshot)
-	}
-	return missions.BriefOf(snapshots) //nolint:wrapcheck // the domain named it.
+func (s *Store) Slate(ctx context.Context, account missions.AccountID, since time.Time) (missions.Slate, error) {
+	return slateOf(ctx, s.db.On(ctx), account, since)
 }
 
-func (s *Store) KeepBrief(
-	ctx context.Context, day days.Day, account missions.AccountID, brief missions.Brief,
-) (missions.Brief, error) {
-	drawn := brief.Snapshot()
-	records := make([]missionRecord, 0, len(drawn))
-	for _, mission := range drawn {
-		record, err := recordOf(mission)
-		if err != nil {
-			return missions.Brief{}, fmt.Errorf("failed to keep the day's brief: %w", err)
-		}
-		records = append(records, record)
+func slateOf(ctx context.Context, db cppg.Querier, account missions.AccountID, since time.Time) (missions.Slate, error) {
+	var snapshot missions.SlateSnapshot
+
+	if err := db.QueryRowContext(ctx, `
+		SELECT coalesce(max(number), 0) FROM drawn_missions WHERE account_id = $1
+	`, uuid.UUID(account)).Scan(&snapshot.Last); err != nil {
+		return missions.Slate{}, fmt.Errorf("failed to read the account's last mission: %w", err)
 	}
-	encoded, err := json.Marshal(records)
+
+	counted, err := countedOf(ctx, db, account)
 	if err != nil {
-		return missions.Brief{}, fmt.Errorf("failed to encode the day's brief: %w", err)
+		return missions.Slate{}, err
 	}
+	snapshot.Counted = counted
 
-	if _, err := s.db.On(ctx).ExecContext(ctx, `
-		INSERT INTO mission_briefs (day, account_id, missions) VALUES ($1, $2, $3::jsonb)
-		ON CONFLICT (day, account_id) DO NOTHING
-	`, day.String(), uuid.UUID(account), encoded); err != nil {
-		return missions.Brief{}, fmt.Errorf("failed to keep the day's brief: %w", err)
+	rows, err := db.QueryContext(ctx, `
+		SELECT mission_id, number, kind::text, payload, drawn_at, progress, done_at, paid
+		FROM drawn_missions WHERE account_id = $1 AND drawn_at >= $2 ORDER BY number
+	`, uuid.UUID(account), since)
+	if err != nil {
+		return missions.Slate{}, fmt.Errorf("failed to read the account's missions: %w", err)
 	}
-	return s.Brief(ctx, day, account)
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var (
+			record   missionRecord
+			drawn    missions.DrawnSnapshot
+			progress int64
+			doneAt   sql.NullTime
+		)
+		if err := rows.Scan(&record.ID, &drawn.Number, &record.Kind, &record.Payload, &drawn.DrawnAt, &progress, &doneAt,
+			&drawn.Paid); err != nil {
+			return missions.Slate{}, fmt.Errorf("failed to read a mission: %w", err)
+		}
+		if drawn.Mission, err = record.snapshot(); err != nil {
+			return missions.Slate{}, fmt.Errorf("failed to read a mission: %w", err)
+		}
+		drawn.DrawnAt = drawn.DrawnAt.UTC()
+		drawn.Progress = uint32(progress) //nolint:gosec // CHECK (progress >= 0), and a goal fits in uint32.
+		drawn.DoneAt = timeOf(doneAt)
+		snapshot.Missions = append(snapshot.Missions, drawn)
+	}
+	if err := rows.Err(); err != nil {
+		return missions.Slate{}, fmt.Errorf("failed to read the account's missions: %w", err)
+	}
+	return missions.SlateOf(snapshot) //nolint:wrapcheck // the domain named it.
 }
 
-func (s *Store) Sheet(ctx context.Context, day days.Day, account missions.AccountID) (missions.Sheet, error) {
-	return sheetOf(ctx, s.db.On(ctx), day, account)
-}
-
-func sheetOf(ctx context.Context, db cppg.Querier, day days.Day, account missions.AccountID) (missions.Sheet, error) {
-	snapshot := missions.SheetSnapshot{Progress: map[missions.MissionID]uint32{}, Paid: cpcolls.NewSet[missions.MissionID]()}
-
+func countedOf(ctx context.Context, db cppg.Querier, account missions.AccountID) (missions.Counted, error) {
 	var (
 		takes, bombs, shields, fortifies, takesIndex int64
 		boxes, answers                               sql.NullTime
 	)
 	err := db.QueryRowContext(ctx, `
-		SELECT `+countedColumns+` FROM mission_sheets WHERE day = $1 AND account_id = $2
-	`, day.String(), uuid.UUID(account)).Scan(&takes, &bombs, &shields, &fortifies, &boxes, &answers, &takesIndex)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return missions.Sheet{}, fmt.Errorf("failed to read the day's last facts: %w", err)
+		SELECT `+countedColumns+` FROM mission_marks WHERE account_id = $1
+	`, uuid.UUID(account)).Scan(&takes, &bombs, &shields, &fortifies, &boxes, &answers, &takesIndex)
+	if errors.Is(err, sql.ErrNoRows) {
+		return missions.Counted{}, nil
 	}
-	snapshot.Counted = missions.Counted{
+	if err != nil {
+		return missions.Counted{}, fmt.Errorf("failed to read the account's last facts: %w", err)
+	}
+	return missions.Counted{
 		TakesBelow:     missions.LedgerMark{Position: uint64(takes), Index: uint32(takesIndex)}, //nolint:gosec // CHECK (>= 0).
 		BombsBelow:     uint64(bombs),                                                           //nolint:gosec // as above.
 		ShieldsBelow:   uint64(shields),                                                         //nolint:gosec // as above.
 		FortifiesBelow: uint64(fortifies),                                                       //nolint:gosec // as above.
 		BoxesUntil:     timeOf(boxes),
 		AnswersUntil:   timeOf(answers),
-	}
-
-	if err := perMission(ctx, db, `SELECT mission_id, progress FROM mission_progress WHERE day = $1 AND account_id = $2`,
-		day, account, func(id missions.MissionID, progress uint32) { snapshot.Progress[id] = progress }); err != nil {
-		return missions.Sheet{}, fmt.Errorf("failed to read the day's progress: %w", err)
-	}
-	if err := perMission(ctx, db, `SELECT mission_id, 1 FROM mission_payments WHERE day = $1 AND account_id = $2`,
-		day, account, func(id missions.MissionID, _ uint32) { snapshot.Paid.Add(id) }); err != nil {
-		return missions.Sheet{}, fmt.Errorf("failed to read the day's payments: %w", err)
-	}
-
-	return missions.SheetOf(snapshot), nil
+	}, nil
 }
 
-func perMission(
-	ctx context.Context, db cppg.Querier, query string, day days.Day, account missions.AccountID,
-	see func(missions.MissionID, uint32),
-) error {
-	rows, err := db.QueryContext(ctx, query, day.String(), uuid.UUID(account))
+func (s *Store) Keep(ctx context.Context, account missions.AccountID, drawn missions.DrawnSnapshot) error {
+	record, err := recordOf(drawn.Mission)
 	if err != nil {
-		return err //nolint:wrapcheck // the caller says what was read.
+		return fmt.Errorf("failed to keep a mission: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
-		var (
-			id    uuid.UUID
-			count uint32
-		)
-		if err := rows.Scan(&id, &count); err != nil {
-			return err //nolint:wrapcheck // the caller says what was read.
-		}
-		see(missions.MissionID(id), count)
+	if _, err := s.db.On(ctx).ExecContext(ctx, `
+		INSERT INTO drawn_missions (mission_id, account_id, number, kind, payload, drawn_at, progress, done_at, paid)
+		VALUES ($1, $2, $3, $4::mission_kind, $5::jsonb, $6, $7, $8, $9)
+		ON CONFLICT DO NOTHING
+	`, record.ID, uuid.UUID(account), drawn.Number, record.Kind, []byte(record.Payload), drawn.DrawnAt.UTC(),
+		int64(drawn.Progress), nullableTime(drawn.DoneAt), drawn.Paid); err != nil {
+		return fmt.Errorf("failed to keep a mission: %w", err)
 	}
-	return rows.Err() //nolint:wrapcheck // the caller says what was read.
+	return nil
 }
 
-func (s *Store) ChangeSheet(
-	ctx context.Context, day days.Day, account missions.AccountID, change func(missions.Sheet) missions.Sheet,
+func (s *Store) ChangeSlate(
+	ctx context.Context, account missions.AccountID, since time.Time, change func(missions.Slate) missions.Slate,
 ) error {
 	return s.db.InTx(ctx, func(ctx context.Context) error {
 		tx := s.db.On(ctx)
-		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1, hashtext($2))`, sheetLock, account.String()); err != nil {
+		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1, hashtext($2))`, slateLock, account.String()); err != nil {
 			return fmt.Errorf("failed to lock the account's missions: %w", err)
 		}
 
-		current, err := sheetOf(ctx, tx, day, account)
+		current, err := slateOf(ctx, tx, account, since)
 		if err != nil {
 			return err
 		}
@@ -160,8 +135,8 @@ func (s *Store) ChangeSheet(
 
 		if counted := after.Counted; counted != before.Counted {
 			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO mission_sheets (day, account_id, `+countedColumns+`) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-				ON CONFLICT (day, account_id) DO UPDATE SET
+				INSERT INTO mission_marks (account_id, `+countedColumns+`) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+				ON CONFLICT (account_id) DO UPDATE SET
 					counted_takes_below = excluded.counted_takes_below,
 					counted_bombs_below = excluded.counted_bombs_below,
 					counted_shields_below = excluded.counted_shields_below,
@@ -169,35 +144,27 @@ func (s *Store) ChangeSheet(
 					counted_boxes_until = excluded.counted_boxes_until,
 					counted_answers_until = excluded.counted_answers_until,
 					counted_takes_below_index = excluded.counted_takes_below_index
-			`, day.String(), uuid.UUID(account),
+			`, uuid.UUID(account),
 				int64(counted.TakesBelow.Position), int64(counted.BombsBelow), //nolint:gosec // ledger positions fit in int64.
 				int64(counted.ShieldsBelow), int64(counted.FortifiesBelow), //nolint:gosec // as above.
 				nullableTime(counted.BoxesUntil), nullableTime(counted.AnswersUntil), int64(counted.TakesBelow.Index)); err != nil {
-				return fmt.Errorf("failed to keep the day's last facts: %w", err)
+				return fmt.Errorf("failed to keep the account's last facts: %w", err)
 			}
 		}
-		for id, progress := range after.Progress {
-			if progress == before.Progress[id] {
+
+		kept := make(map[int]missions.DrawnSnapshot, len(before.Missions))
+		for _, each := range before.Missions {
+			kept[each.Number] = each
+		}
+		for _, each := range after.Missions {
+			was := kept[each.Number]
+			if was.Progress == each.Progress && was.DoneAt.Equal(each.DoneAt) && was.Paid == each.Paid {
 				continue
 			}
 			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO mission_progress (day, account_id, mission_id, progress) VALUES ($1, $2, $3, $4)
-				ON CONFLICT (day, account_id, mission_id) DO UPDATE SET progress = excluded.progress
-			`, day.String(), uuid.UUID(account), uuid.UUID(id), int64(progress)); err != nil {
-				return fmt.Errorf("failed to keep the progress of mission %s: %w", id, err)
-			}
-		}
-		var paid []missions.MissionID
-		after.Paid.ForEach(func(id missions.MissionID) {
-			if !before.Paid.Contains(id) {
-				paid = append(paid, id)
-			}
-		})
-		for _, id := range paid {
-			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO mission_payments (day, account_id, mission_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
-			`, day.String(), uuid.UUID(account), uuid.UUID(id)); err != nil {
-				return fmt.Errorf("failed to keep the payment of mission %s: %w", id, err)
+				UPDATE drawn_missions SET progress = $3, done_at = $4, paid = $5 WHERE account_id = $1 AND number = $2
+			`, uuid.UUID(account), each.Number, int64(each.Progress), nullableTime(each.DoneAt), each.Paid); err != nil {
+				return fmt.Errorf("failed to keep mission %s: %w", each.Mission.ID, err)
 			}
 		}
 		return nil
@@ -207,7 +174,7 @@ func (s *Store) ChangeSheet(
 func (s *Store) PaidInAll(ctx context.Context, account missions.AccountID) (uint64, error) {
 	var paid int64
 	if err := s.db.On(ctx).QueryRowContext(ctx, `
-		SELECT count(*) FROM mission_payments WHERE account_id = $1
+		SELECT count(*) FROM drawn_missions WHERE account_id = $1 AND paid
 	`, uuid.UUID(account)).Scan(&paid); err != nil {
 		return 0, fmt.Errorf("failed to count the account's payments: %w", err)
 	}
@@ -224,13 +191,9 @@ func (s *Store) DoneBy(ctx context.Context, account missions.AccountID) (mission
 
 func (s *Store) DoneAfter(ctx context.Context, after missions.AccountID, limit int) ([]missions.AccountDone, error) {
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
-		SELECT DISTINCT brief.account_id
-		FROM mission_briefs AS brief
-		CROSS JOIN LATERAL jsonb_array_elements(brief.missions) AS m
-		JOIN mission_progress AS p
-			ON p.day = brief.day AND p.account_id = brief.account_id AND p.mission_id = (m->>'id')::uuid
-		WHERE brief.account_id > $1 AND p.progress >= (m->'payload'->>'goal')::bigint
-		ORDER BY brief.account_id LIMIT $2
+		SELECT DISTINCT account_id FROM drawn_missions
+		WHERE account_id > $1 AND done_at IS NOT NULL
+		ORDER BY account_id LIMIT $2
 	`, uuid.UUID(after), limit)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read a page of the accounts with a mission done: %w", err)
@@ -260,17 +223,12 @@ func (s *Store) DoneAfter(ctx context.Context, after missions.AccountID, limit i
 	return page, nil
 }
 
-// Each account's missions done, by kind, with their goals summed: a mission of a day's brief whose progress reached
-// its goal, every kind's rule, as totals_query reads it. From the account's briefs (mission_briefs_account), each
-// mission's progress by its key.
+// Each account's missions done, by kind, with their goals summed, as totals_query reads them.
 const doneByKind = `
-	SELECT brief.account_id, m->>'kind', count(*), sum((m->'payload'->>'goal')::bigint)
-	FROM mission_briefs AS brief
-	CROSS JOIN LATERAL jsonb_array_elements(brief.missions) AS m
-	JOIN mission_progress AS p
-		ON p.day = brief.day AND p.account_id = brief.account_id AND p.mission_id = (m->>'id')::uuid
-	WHERE brief.account_id = ANY($1::uuid[]) AND p.progress >= (m->'payload'->>'goal')::bigint
-	GROUP BY brief.account_id, m->>'kind'`
+	SELECT account_id, kind::text, count(*), sum((payload->>'goal')::bigint)
+	FROM drawn_missions
+	WHERE account_id = ANY($1::uuid[]) AND done_at IS NOT NULL
+	GROUP BY account_id, kind`
 
 func doneBy(ctx context.Context, db cppg.Querier, accounts []missions.AccountID) (map[missions.AccountID]missions.Done, error) {
 	done := make(map[missions.AccountID]missions.Done, len(accounts))
@@ -328,11 +286,11 @@ func nullableTime(at time.Time) sql.NullTime {
 }
 
 func (s *Store) DeleteAccount(ctx context.Context, account missions.AccountID) error {
-	if _, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM mission_sheets WHERE account_id = $1`, uuid.UUID(account)); err != nil {
-		return fmt.Errorf("failed to forget the account's days: %w", err)
+	if _, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM mission_marks WHERE account_id = $1`, uuid.UUID(account)); err != nil {
+		return fmt.Errorf("failed to forget the account's last facts: %w", err)
 	}
-	if _, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM mission_briefs WHERE account_id = $1`, uuid.UUID(account)); err != nil {
-		return fmt.Errorf("failed to forget the account's briefs: %w", err)
+	if _, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM drawn_missions WHERE account_id = $1`, uuid.UUID(account)); err != nil {
+		return fmt.Errorf("failed to forget the account's missions: %w", err)
 	}
 	return nil
 }

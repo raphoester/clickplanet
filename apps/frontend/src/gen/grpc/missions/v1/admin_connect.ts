@@ -3,11 +3,12 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetMissionTotalsRequest, GetMissionTotalsResponse, RetellMissionsDoneRequest, RetellMissionsDoneResponse } from "./admin_pb.js";
+import { GetMissionTotalsRequest, GetMissionTotalsResponse, GetRulesRequest, GetRulesResponse, RetellMissionsDoneRequest, RetellMissionsDoneResponse, SaveRuleSetRequest, SaveRuleSetResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
- * The missions the game gave and how far the players took them, to tune their goals. No authentication of
+ * The rules a player's missions run by, and the missions the game gave and how far the players took them, to tune their
+ * goals. No authentication of
  * its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
  *
  * @generated from service missions.v1.AdminService
@@ -16,11 +17,37 @@ export const AdminService = {
   typeName: "missions.v1.AdminService",
   methods: {
     /**
-     * Each day the gamemaster told that started in the window, oldest first, with the players' own missions counted:
-     * how many accounts had a brief and how many finished one or all of their missions, and by kind how many missions
-     * were drawn, started, done and paid, with their goals and progress summed. A brief is drawn at an account's first
-     * read or take of the day, so it does not prove the player saw it. A guest's mission done is paid only once it
-     * signs in that day. A window of 31 days at most: InvalidArgument otherwise.
+     * Every rule set the missions keep, and the one they play now: whether missions run, how many an account finishes in
+     * 24 hours and how many it has open. SaveRuleSet changes one.
+     *
+     * @generated from rpc missions.v1.AdminService.GetRules
+     */
+    getRules: {
+      name: "GetRules",
+      I: GetRulesRequest,
+      O: GetRulesResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Makes a set, or replaces its values. A save of the set that plays now takes over at once. A save of default is
+     * refused while another set could not play over it.
+     *
+     * @generated from rpc missions.v1.AdminService.SaveRuleSet
+     */
+    saveRuleSet: {
+      name: "SaveRuleSet",
+      I: SaveRuleSetRequest,
+      O: SaveRuleSetResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Each UTC day that started in the window, oldest first, with the players' missions drawn that day counted: how many
+     * accounts were drawn one and how many finished one of them, and by kind how many missions were drawn, started,
+     * done and paid, with their goals and progress summed. A mission is drawn at a read or a take, once one before it is
+     * done or lapsed, so it does not prove the player saw it. A guest's mission done is paid only once it signs in, within
+     * two days. Until 2026-12-02 a day was the gamemaster's, which ran from 21:00 UTC. A window of 31 days at most:
+     * InvalidArgument otherwise.
      *
      * @generated from rpc missions.v1.AdminService.GetMissionTotals
      */

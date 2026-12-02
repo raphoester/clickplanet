@@ -11,6 +11,7 @@ import (
 	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	bonusesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/bonuses/v1"
 	boxesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/boxes/v1"
+	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	quizzesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/quizzes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule"
@@ -42,20 +43,26 @@ type Quizzes interface {
 }
 
 // The antibot takes a set with its running bans restated.
-const playTimeout = time.Minute
-
-func New(planet Planet, antibot Antibot, boxes Boxes, bonuses Bonuses, quizzes Quizzes) Plays {
-	return Plays{planet: planet, antibot: antibot, boxes: boxes, bonuses: bonuses, quizzes: quizzes}
+type Missions interface {
+	PlayRuleSet(ctx context.Context, req *connect.Request[missionsv1.PlayRuleSetRequest],
+	) (*connect.Response[missionsv1.PlayRuleSetResponse], error)
 }
 
-// Plays tells planet, the antibot, the boxes, the bonuses module and the quizzes, each in its own words, the set the
-// schedule plays.
+const playTimeout = time.Minute
+
+func New(planet Planet, antibot Antibot, boxes Boxes, bonuses Bonuses, quizzes Quizzes, missions Missions) Plays {
+	return Plays{planet: planet, antibot: antibot, boxes: boxes, bonuses: bonuses, quizzes: quizzes, missions: missions}
+}
+
+// Plays tells planet, the antibot, the boxes, the bonuses module, the quizzes and the missions, each in its own words,
+// the set the schedule plays.
 type Plays struct {
-	planet  Planet
-	antibot Antibot
-	boxes   Boxes
-	bonuses Bonuses
-	quizzes Quizzes
+	planet   Planet
+	antibot  Antibot
+	boxes    Boxes
+	bonuses  Bonuses
+	quizzes  Quizzes
+	missions Missions
 }
 
 func (p Plays) Play(ctx context.Context, turn schedule.Turn, decidedAt time.Time) error {
@@ -71,7 +78,8 @@ func (p Plays) Play(ctx context.Context, turn schedule.Turn, decidedAt time.Time
 	})); err != nil {
 		return fmt.Errorf("planet did not play the rule set %q: %w", set, err)
 	}
-	// The boxes, what they hold and the quizzes play with planet: a battle's boxes and quizzes come with its map.
+	// The boxes, what they hold, the quizzes and the missions play with planet: a battle's boxes, quizzes and missions
+	// come with its map.
 	if _, err := p.boxes.PlayRuleSet(ctx, connect.NewRequest(&boxesv1.PlayRuleSetRequest{
 		RuleSet: set, DecidedAt: timestamppb.New(decidedAt),
 	})); err != nil {
@@ -86,6 +94,11 @@ func (p Plays) Play(ctx context.Context, turn schedule.Turn, decidedAt time.Time
 		RuleSet: set, DecidedAt: timestamppb.New(decidedAt),
 	})); err != nil {
 		return fmt.Errorf("the quizzes module did not play the rule set %q: %w", set, err)
+	}
+	if _, err := p.missions.PlayRuleSet(ctx, connect.NewRequest(&missionsv1.PlayRuleSetRequest{
+		RuleSet: set, DecidedAt: timestamppb.New(decidedAt),
+	})); err != nil {
+		return fmt.Errorf("the missions module did not play the rule set %q: %w", set, err)
 	}
 	return nil
 }

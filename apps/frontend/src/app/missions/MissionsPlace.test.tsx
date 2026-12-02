@@ -5,7 +5,7 @@ import MissionsPlace, {MissionsPlaceProps} from "./MissionsPlace.tsx"
 import {useLevel} from "../level/levelStore.ts"
 import {MissionsState, NO_MISSIONS, useMissions} from "./missionsStore.ts"
 import {useSeenMissions} from "./seenMissionsStore.ts"
-import {DayMissions, Mission} from "../../backends/missions.ts"
+import {MissionSlate, Mission} from "../../backends/missions.ts"
 
 const now = Date.UTC(2026, 9, 26, 12, 0)
 
@@ -19,9 +19,9 @@ const mission = (overrides: Partial<Mission>): Mission => ({
 
 const doneBank: Partial<Mission> = {order: {kind: "takeFor", country: "fr", goal: 60, taken: 60}, done: true}
 
-const day = (...missions: Mission[]): {kind: "ready", day: DayMissions} => ({
+const day = (...missions: Mission[]): {kind: "ready", day: MissionSlate} => ({
     kind: "ready",
-    day: {endsAt: Date.UTC(2026, 9, 26, 21, 0), missions},
+    day: {paused: false, missions},
 })
 
 function place(state: MissionsState, props: MissionsPlaceProps = {}) {
@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 describe("MissionsPlace", () => {
-    it("lists each mission with its country, how far it went and when the day ends", () => {
+    it("lists each mission with its country and how far it went", () => {
         vi.useFakeTimers({now})
         render(place(day(
             mission({id: "bank", order: {kind: "takeFor", country: "fr", goal: 60, taken: 37}}),
@@ -47,12 +47,25 @@ describe("MissionsPlace", () => {
             mission({id: "ground", order: {kind: "takeIn", country: "br", goal: 200, taken: 0}}),
         )))
 
-        expect(screen.getByText("Ends in 9h 00m")).toBeDefined()
+        expect(screen.queryByText(/Next mission in/)).toBeNull()
         expect(screen.getByText(/Take 60 tiles for/).textContent).toContain("France")
         expect(screen.getByText(/Take 40 tiles from/).textContent).toContain("Algeria")
         expect(screen.getByText(/Take 200 tiles in/).textContent).toContain("Brazil")
         expect(screen.getByText("37/60")).toBeDefined()
         expect(screen.queryByRole("button")).toBeNull()
+    })
+
+    it("says when the next mission comes once the player finished its most", () => {
+        vi.useFakeTimers({now})
+        render(place({kind: "ready", day: {paused: false, nextAt: now + 3 * 3600_000 + 20 * 60_000, missions: [mission(doneBank)]}}))
+
+        expect(screen.getByText("Next mission in 3h 20m")).toBeDefined()
+    })
+
+    it("says the missions are paused while the rules play none", () => {
+        render(place({kind: "ready", day: {paused: true, missions: [mission({})]}}))
+
+        expect(screen.getByText("Paused")).toBeDefined()
     })
 
     it("shows the XP each mission pays, its goal times its kind's rate", () => {

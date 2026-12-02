@@ -97,7 +97,7 @@ type MissionEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Event:
 	//
-	//	*MissionEvent_Day
+	//	*MissionEvent_Missions
 	//	*MissionEvent_Heartbeat
 	Event         isMissionEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
@@ -141,10 +141,10 @@ func (x *MissionEvent) GetEvent() isMissionEvent_Event {
 	return nil
 }
 
-func (x *MissionEvent) GetDay() *GetMissionsResponse {
+func (x *MissionEvent) GetMissions() *GetMissionsResponse {
 	if x != nil {
-		if x, ok := x.Event.(*MissionEvent_Day); ok {
-			return x.Day
+		if x, ok := x.Event.(*MissionEvent_Missions); ok {
+			return x.Missions
 		}
 	}
 	return nil
@@ -163,16 +163,17 @@ type isMissionEvent_Event interface {
 	isMissionEvent_Event()
 }
 
-type MissionEvent_Day struct {
-	// The caller's day as GetMissions answers it: once as the stream opens, then after each fact of its own, once a second at most.
-	Day *GetMissionsResponse `protobuf:"bytes,1,opt,name=day,proto3,oneof"`
+type MissionEvent_Missions struct {
+	// The caller's missions as GetMissions answers them: once as the stream opens, then after each fact of its own,
+	// once a second at most.
+	Missions *GetMissionsResponse `protobuf:"bytes,1,opt,name=missions,proto3,oneof"`
 }
 
 type MissionEvent_Heartbeat struct {
 	Heartbeat *Heartbeat `protobuf:"bytes,2,opt,name=heartbeat,proto3,oneof"`
 }
 
-func (*MissionEvent_Day) isMissionEvent_Event() {}
+func (*MissionEvent_Missions) isMissionEvent_Event() {}
 
 func (*MissionEvent_Heartbeat) isMissionEvent_Event() {}
 
@@ -212,11 +213,17 @@ func (*Heartbeat) Descriptor() ([]byte, []int) {
 	return file_missions_v1_missions_proto_rawDescGZIP(), []int{3}
 }
 
-// The caller's own missions of the day, drawn at its first read or take for the flag it played then.
+// The caller's own missions, one after another: the ones it finished in the last 24 hours, then the ones open, in the
+// order they were drawn, each for the flag it played then. A mission finished brings the next at once, until the
+// account finished max_done_per_day of the rule set in force in the last 24 hours.
 type GetMissionsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	EndsAtUnixMs  int64                  `protobuf:"varint,3,opt,name=ends_at_unix_ms,json=endsAtUnixMs,proto3" json:"ends_at_unix_ms,omitempty"`
-	Missions      []*Mission             `protobuf:"bytes,4,rep,name=missions,proto3" json:"missions,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Missions []*Mission             `protobuf:"bytes,4,rep,name=missions,proto3" json:"missions,omitempty"`
+	// The rule set in force plays no missions, as a battle may: a fact counts nothing and none is drawn.
+	Paused bool `protobuf:"varint,6,opt,name=paused,proto3" json:"paused,omitempty"`
+	// Set once the account finished as many missions as the rule set allows in 24 hours: when the oldest of them is 24
+	// hours old, and the next mission comes.
+	NextAtUnixMs  *int64 `protobuf:"varint,7,opt,name=next_at_unix_ms,json=nextAtUnixMs,proto3,oneof" json:"next_at_unix_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -251,18 +258,25 @@ func (*GetMissionsResponse) Descriptor() ([]byte, []int) {
 	return file_missions_v1_missions_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *GetMissionsResponse) GetEndsAtUnixMs() int64 {
-	if x != nil {
-		return x.EndsAtUnixMs
-	}
-	return 0
-}
-
 func (x *GetMissionsResponse) GetMissions() []*Mission {
 	if x != nil {
 		return x.Missions
 	}
 	return nil
+}
+
+func (x *GetMissionsResponse) GetPaused() bool {
+	if x != nil {
+		return x.Paused
+	}
+	return false
+}
+
+func (x *GetMissionsResponse) GetNextAtUnixMs() int64 {
+	if x != nil && x.NextAtUnixMs != nil {
+		return *x.NextAtUnixMs
+	}
+	return 0
 }
 
 // What every mission has. What it asks is its kind's own message: a client skips a kind it does not know.
@@ -271,8 +285,10 @@ type Mission struct {
 	Id     string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Reward *MissionReward         `protobuf:"bytes,2,opt,name=reward,proto3" json:"reward,omitempty"`
 	Done   bool                   `protobuf:"varint,3,opt,name=done,proto3" json:"done,omitempty"`
-	// A done mission is paid at once, or a guest's when it signs in that day.
+	// A done mission is paid at once, or a guest's when it signs in within two days.
 	Paid bool `protobuf:"varint,4,opt,name=paid,proto3" json:"paid,omitempty"`
+	// An open mission lapses 24 hours after it was drawn, and another takes its place. Unset once done.
+	LapsesAtUnixMs *int64 `protobuf:"varint,5,opt,name=lapses_at_unix_ms,json=lapsesAtUnixMs,proto3,oneof" json:"lapses_at_unix_ms,omitempty"`
 	// Types that are valid to be assigned to Kind:
 	//
 	//	*Mission_TakeFor
@@ -345,6 +361,13 @@ func (x *Mission) GetPaid() bool {
 		return x.Paid
 	}
 	return false
+}
+
+func (x *Mission) GetLapsesAtUnixMs() int64 {
+	if x != nil && x.LapsesAtUnixMs != nil {
+		return *x.LapsesAtUnixMs
+	}
+	return 0
 }
 
 func (x *Mission) GetKind() isMission_Kind {
@@ -1137,21 +1160,24 @@ const file_missions_v1_missions_proto_rawDesc = "" +
 	"\n" +
 	"\x1amissions/v1/missions.proto\x12\vmissions.v1\"\x14\n" +
 	"\x12GetMissionsRequest\"\x18\n" +
-	"\x16ListenForEventsRequest\"\x85\x01\n" +
-	"\fMissionEvent\x124\n" +
-	"\x03day\x18\x01 \x01(\v2 .missions.v1.GetMissionsResponseH\x00R\x03day\x126\n" +
+	"\x16ListenForEventsRequest\"\x8f\x01\n" +
+	"\fMissionEvent\x12>\n" +
+	"\bmissions\x18\x01 \x01(\v2 .missions.v1.GetMissionsResponseH\x00R\bmissions\x126\n" +
 	"\theartbeat\x18\x02 \x01(\v2\x16.missions.v1.HeartbeatH\x00R\theartbeatB\a\n" +
 	"\x05event\"\v\n" +
-	"\tHeartbeat\"\xa4\x01\n" +
-	"\x13GetMissionsResponse\x12%\n" +
-	"\x0fends_at_unix_ms\x18\x03 \x01(\x03R\fendsAtUnixMs\x120\n" +
-	"\bmissions\x18\x04 \x03(\v2\x14.missions.v1.MissionR\bmissionsJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03J\x04\b\x05\x10\x06R\n" +
-	"country_idR\benlistedR\fflag_mission\"\x85\x05\n" +
+	"\tHeartbeat\"\xec\x01\n" +
+	"\x13GetMissionsResponse\x120\n" +
+	"\bmissions\x18\x04 \x03(\v2\x14.missions.v1.MissionR\bmissions\x12\x16\n" +
+	"\x06paused\x18\x06 \x01(\bR\x06paused\x12*\n" +
+	"\x0fnext_at_unix_ms\x18\a \x01(\x03H\x00R\fnextAtUnixMs\x88\x01\x01B\x12\n" +
+	"\x10_next_at_unix_msJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x05\x10\x06R\n" +
+	"country_idR\benlistedR\x0fends_at_unix_msR\fflag_mission\"\xcb\x05\n" +
 	"\aMission\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x122\n" +
 	"\x06reward\x18\x02 \x01(\v2\x1a.missions.v1.MissionRewardR\x06reward\x12\x12\n" +
 	"\x04done\x18\x03 \x01(\bR\x04done\x12\x12\n" +
-	"\x04paid\x18\x04 \x01(\bR\x04paid\x121\n" +
+	"\x04paid\x18\x04 \x01(\bR\x04paid\x12.\n" +
+	"\x11lapses_at_unix_ms\x18\x05 \x01(\x03H\x01R\x0elapsesAtUnixMs\x88\x01\x01\x121\n" +
 	"\btake_for\x18\n" +
 	" \x01(\v2\x14.missions.v1.TakeForH\x00R\atakeFor\x124\n" +
 	"\ttake_from\x18\v \x01(\v2\x15.missions.v1.TakeFromH\x00R\btakeFrom\x12.\n" +
@@ -1164,7 +1190,8 @@ const file_missions_v1_missions_proto_rawDesc = "" +
 	"\abomb_in\x18\x10 \x01(\v2\x13.missions.v1.BombInH\x00R\x06bombIn\x12=\n" +
 	"\fshield_tiles\x18\x11 \x01(\v2\x18.missions.v1.ShieldTilesH\x00R\vshieldTiles\x12@\n" +
 	"\rfortify_tiles\x18\x12 \x01(\v2\x19.missions.v1.FortifyTilesH\x00R\ffortifyTilesB\x06\n" +
-	"\x04kind\"R\n" +
+	"\x04kindB\x14\n" +
+	"\x12_lapses_at_unix_ms\"R\n" +
 	"\aTakeFor\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12\x12\n" +
@@ -1248,7 +1275,7 @@ var file_missions_v1_missions_proto_goTypes = []any{
 	(*Xp)(nil),                     // 16: missions.v1.Xp
 }
 var file_missions_v1_missions_proto_depIdxs = []int32{
-	4,  // 0: missions.v1.MissionEvent.day:type_name -> missions.v1.GetMissionsResponse
+	4,  // 0: missions.v1.MissionEvent.missions:type_name -> missions.v1.GetMissionsResponse
 	3,  // 1: missions.v1.MissionEvent.heartbeat:type_name -> missions.v1.Heartbeat
 	5,  // 2: missions.v1.GetMissionsResponse.missions:type_name -> missions.v1.Mission
 	15, // 3: missions.v1.Mission.reward:type_name -> missions.v1.MissionReward
@@ -1279,9 +1306,10 @@ func file_missions_v1_missions_proto_init() {
 		return
 	}
 	file_missions_v1_missions_proto_msgTypes[2].OneofWrappers = []any{
-		(*MissionEvent_Day)(nil),
+		(*MissionEvent_Missions)(nil),
 		(*MissionEvent_Heartbeat)(nil),
 	}
+	file_missions_v1_missions_proto_msgTypes[4].OneofWrappers = []any{}
 	file_missions_v1_missions_proto_msgTypes[5].OneofWrappers = []any{
 		(*Mission_TakeFor)(nil),
 		(*Mission_TakeFrom)(nil),

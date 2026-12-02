@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { Message, proto3 } from "@bufbuild/protobuf";
 
 /**
  * @generated from message missions.v1.GetMissionsRequest
@@ -77,12 +77,13 @@ export class MissionEvent extends Message<MissionEvent> {
    */
   event: {
     /**
-     * The caller's day as GetMissions answers it: once as the stream opens, then after each fact of its own, once a second at most.
+     * The caller's missions as GetMissions answers them: once as the stream opens, then after each fact of its own,
+     * once a second at most.
      *
-     * @generated from field: missions.v1.GetMissionsResponse day = 1;
+     * @generated from field: missions.v1.GetMissionsResponse missions = 1;
      */
     value: GetMissionsResponse;
-    case: "day";
+    case: "missions";
   } | {
     /**
      * @generated from field: missions.v1.Heartbeat heartbeat = 2;
@@ -99,7 +100,7 @@ export class MissionEvent extends Message<MissionEvent> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "missions.v1.MissionEvent";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "day", kind: "message", T: GetMissionsResponse, oneof: "event" },
+    { no: 1, name: "missions", kind: "message", T: GetMissionsResponse, oneof: "event" },
     { no: 2, name: "heartbeat", kind: "message", T: Heartbeat, oneof: "event" },
   ]);
 
@@ -152,20 +153,32 @@ export class Heartbeat extends Message<Heartbeat> {
 }
 
 /**
- * The caller's own missions of the day, drawn at its first read or take for the flag it played then.
+ * The caller's own missions, one after another: the ones it finished in the last 24 hours, then the ones open, in the
+ * order they were drawn, each for the flag it played then. A mission finished brings the next at once, until the
+ * account finished max_done_per_day of the rule set in force in the last 24 hours.
  *
  * @generated from message missions.v1.GetMissionsResponse
  */
 export class GetMissionsResponse extends Message<GetMissionsResponse> {
   /**
-   * @generated from field: int64 ends_at_unix_ms = 3;
-   */
-  endsAtUnixMs = protoInt64.zero;
-
-  /**
    * @generated from field: repeated missions.v1.Mission missions = 4;
    */
   missions: Mission[] = [];
+
+  /**
+   * The rule set in force plays no missions, as a battle may: a fact counts nothing and none is drawn.
+   *
+   * @generated from field: bool paused = 6;
+   */
+  paused = false;
+
+  /**
+   * Set once the account finished as many missions as the rule set allows in 24 hours: when the oldest of them is 24
+   * hours old, and the next mission comes.
+   *
+   * @generated from field: optional int64 next_at_unix_ms = 7;
+   */
+  nextAtUnixMs?: bigint;
 
   constructor(data?: PartialMessage<GetMissionsResponse>) {
     super();
@@ -175,8 +188,9 @@ export class GetMissionsResponse extends Message<GetMissionsResponse> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "missions.v1.GetMissionsResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 3, name: "ends_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 4, name: "missions", kind: "message", T: Mission, repeated: true },
+    { no: 6, name: "paused", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "next_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMissionsResponse {
@@ -218,11 +232,18 @@ export class Mission extends Message<Mission> {
   done = false;
 
   /**
-   * A done mission is paid at once, or a guest's when it signs in that day.
+   * A done mission is paid at once, or a guest's when it signs in within two days.
    *
    * @generated from field: bool paid = 4;
    */
   paid = false;
+
+  /**
+   * An open mission lapses 24 hours after it was drawn, and another takes its place. Unset once done.
+   *
+   * @generated from field: optional int64 lapses_at_unix_ms = 5;
+   */
+  lapsesAtUnixMs?: bigint;
 
   /**
    * @generated from oneof missions.v1.Mission.kind
@@ -295,6 +316,7 @@ export class Mission extends Message<Mission> {
     { no: 2, name: "reward", kind: "message", T: MissionReward },
     { no: 3, name: "done", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 4, name: "paid", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "lapses_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
     { no: 10, name: "take_for", kind: "message", T: TakeFor, oneof: "kind" },
     { no: 11, name: "take_from", kind: "message", T: TakeFrom, oneof: "kind" },
     { no: 12, name: "take_in", kind: "message", T: TakeIn, oneof: "kind" },

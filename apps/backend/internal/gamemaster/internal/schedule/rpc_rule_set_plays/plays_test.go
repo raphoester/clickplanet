@@ -13,6 +13,7 @@ import (
 	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	bonusesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/bonuses/v1"
 	boxesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/boxes/v1"
+	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	quizzesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/quizzes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/schedule"
@@ -63,6 +64,17 @@ func (b *boxes) PlayRuleSet(_ context.Context, req *connect.Request[boxesv1.Play
 	return connect.NewResponse(&boxesv1.PlayRuleSetResponse{}), b.err
 }
 
+type missions struct {
+	asked []*missionsv1.PlayRuleSetRequest
+	err   error
+}
+
+func (m *missions) PlayRuleSet(_ context.Context, req *connect.Request[missionsv1.PlayRuleSetRequest],
+) (*connect.Response[missionsv1.PlayRuleSetResponse], error) {
+	m.asked = append(m.asked, req.Msg)
+	return connect.NewResponse(&missionsv1.PlayRuleSetResponse{}), m.err
+}
+
 type quizzes struct {
 	asked []*quizzesv1.PlayRuleSetRequest
 	err   error
@@ -81,9 +93,9 @@ func turnOf(set schedule.SetName) schedule.Turn {
 }
 
 func TestEveryModulePlaysTheSetWithItsDecisionTime(t *testing.T) {
-	toPlanet, toAntibot, toBoxes, toBonuses, toQuizzes := &planet{}, &antibot{}, &boxes{}, &bonuses{}, &quizzes{}
+	toPlanet, toAntibot, toBoxes, toBonuses, toQuizzes, toMissions := &planet{}, &antibot{}, &boxes{}, &bonuses{}, &quizzes{}, &missions{}
 
-	require.NoError(t, rpc_rule_set_plays.New(toPlanet, toAntibot, toBoxes, toBonuses, toQuizzes).
+	require.NoError(t, rpc_rule_set_plays.New(toPlanet, toAntibot, toBoxes, toBonuses, toQuizzes, toMissions).
 		Play(t.Context(), turnOf("storm"), decided))
 
 	require.Len(t, toPlanet.asked, 1)
@@ -97,6 +109,9 @@ func TestEveryModulePlaysTheSetWithItsDecisionTime(t *testing.T) {
 	assert.Equal(t, decided, toBonuses.asked[0].GetDecidedAt().AsTime())
 	assert.Equal(t, "storm", toQuizzes.asked[0].GetRuleSet())
 	assert.Equal(t, decided, toQuizzes.asked[0].GetDecidedAt().AsTime())
+	require.Len(t, toMissions.asked, 1)
+	assert.Equal(t, "storm", toMissions.asked[0].GetRuleSet())
+	assert.Equal(t, decided, toMissions.asked[0].GetDecidedAt().AsTime())
 	assert.Equal(t, "storm", toPlanet.asked[0].GetRuleSet())
 	assert.Equal(t, decided, toPlanet.asked[0].GetDecidedAt().AsTime())
 	assert.Equal(t, "storm", toAntibot.asked[0].GetRuleSet())
@@ -104,37 +119,43 @@ func TestEveryModulePlaysTheSetWithItsDecisionTime(t *testing.T) {
 }
 
 func TestTheAntibotAloneLeavesPlanetTheBoxesTheOffersAndTheQuizzesOnTheirSet(t *testing.T) {
-	toPlanet, toAntibot, toBoxes, toBonuses, toQuizzes := &planet{}, &antibot{}, &boxes{}, &bonuses{}, &quizzes{}
+	toPlanet, toAntibot, toBoxes, toBonuses, toQuizzes, toMissions := &planet{}, &antibot{}, &boxes{}, &bonuses{}, &quizzes{}, &missions{}
 
-	require.NoError(t, rpc_rule_set_plays.New(toPlanet, toAntibot, toBoxes, toBonuses, toQuizzes).
+	require.NoError(t, rpc_rule_set_plays.New(toPlanet, toAntibot, toBoxes, toBonuses, toQuizzes, toMissions).
 		PlayAntibot(t.Context(), turnOf("storm"), decided))
 
 	assert.Empty(t, toPlanet.asked)
 	assert.Empty(t, toBoxes.asked, "the boxes wait for the battle's map with planet")
 	assert.Empty(t, toBonuses.asked, "the offers wait for the battle's map with planet")
 	assert.Empty(t, toQuizzes.asked, "and so do the quizzes")
+	assert.Empty(t, toMissions.asked, "and the missions")
 	assert.Len(t, toAntibot.asked, 1)
 }
 
 func TestAModuleThatRefusesIsAnError(t *testing.T) {
 	refused := connect.NewError(connect.CodeFailedPrecondition, errors.New("no such set"))
 
-	err := rpc_rule_set_plays.New(&planet{err: refused}, &antibot{}, &boxes{}, &bonuses{}, &quizzes{}).
+	err := rpc_rule_set_plays.New(&planet{err: refused}, &antibot{}, &boxes{}, &bonuses{}, &quizzes{}, &missions{}).
 		Play(t.Context(), turnOf("storm"), decided)
 
 	require.ErrorIs(t, err, refused)
 
-	err = rpc_rule_set_plays.New(&planet{}, &antibot{}, &boxes{}, &bonuses{err: refused}, &quizzes{}).
+	err = rpc_rule_set_plays.New(&planet{}, &antibot{}, &boxes{}, &bonuses{err: refused}, &quizzes{}, &missions{}).
 		Play(t.Context(), turnOf("storm"), decided)
 
 	require.ErrorIs(t, err, refused, "the offers' refusal is the schedule's too: it calls again")
 
-	err = rpc_rule_set_plays.New(&planet{}, &antibot{}, &boxes{}, &bonuses{}, &quizzes{err: refused}).
+	err = rpc_rule_set_plays.New(&planet{}, &antibot{}, &boxes{}, &bonuses{}, &quizzes{err: refused}, &missions{}).
 		Play(t.Context(), turnOf("storm"), decided)
 
 	require.ErrorIs(t, err, refused, "and so is the quizzes'")
 
-	err = rpc_rule_set_plays.New(&planet{}, &antibot{}, &boxes{err: refused}, &bonuses{}, &quizzes{}).
+	err = rpc_rule_set_plays.New(&planet{}, &antibot{}, &boxes{}, &bonuses{}, &quizzes{}, &missions{err: refused}).
+		Play(t.Context(), turnOf("storm"), decided)
+
+	require.ErrorIs(t, err, refused, "and so is the missions'")
+
+	err = rpc_rule_set_plays.New(&planet{}, &antibot{}, &boxes{err: refused}, &bonuses{}, &quizzes{}, &missions{}).
 		Play(t.Context(), turnOf("storm"), decided)
 
 	require.ErrorIs(t, err, refused, "and the boxes'")

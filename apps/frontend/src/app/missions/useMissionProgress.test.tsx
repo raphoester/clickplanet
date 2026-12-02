@@ -2,7 +2,7 @@
 import {StrictMode} from "react"
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, renderHook} from "@testing-library/react"
-import {DayMissions, Mission, MissionOrder} from "../../backends/missions.ts"
+import {MissionSlate, Mission, MissionOrder} from "../../backends/missions.ts"
 import {PROGRESS_LINE_MS, useMissionProgress} from "./useMissionProgress.ts"
 import {MissionsState} from "./missionsStore.ts"
 
@@ -14,7 +14,7 @@ const rival = (taken: number, done = false) => mission("rival", {kind: "takeFrom
 const ground = (taken: number) => mission("ground", {kind: "takeIn", country: "kz", goal: 300, taken})
 
 function ready(...missions: Mission[]): MissionsState {
-    const day: DayMissions = {endsAt: 0, missions}
+    const day: MissionSlate = {paused: false, missions}
     return {kind: "ready", day}
 }
 

@@ -1,8 +1,5 @@
 import {AllegianceSource, TileClicker} from "./backend.ts"
-import {DayMissions, FlagMission, Mission, MissionOrder, MissionRates, MissionsBackend} from "./missions.ts"
-
-const DAY_MS = 24 * 3600_000
-const CUTOFF_MS = 21 * 3600_000
+import {MissionSlate, FlagMission, Mission, MissionOrder, MissionRates, MissionsBackend} from "./missions.ts"
 
 // Progression's rates, as GetLevel answers them.
 export const FAKE_MISSION_RATES: MissionRates = {
@@ -24,14 +21,11 @@ export class FakeMissionsBackend implements MissionsBackend {
     private primed = false
     private finished = false
     private readonly paid = new Set<string>()
-    private readonly followers = new Set<(day: DayMissions) => void>()
+    private readonly followers = new Set<(day: MissionSlate) => void>()
     private readonly flagMissionsDone = new Set<(flag: string, mission: FlagMission) => void>()
     private flagMissionTold = false
 
-    constructor(
-        allegiance: AllegianceSource,
-        private readonly now: () => number = Date.now,
-    ) {
+    constructor(allegiance: AllegianceSource) {
         allegiance.listenForAllegiance((held) => {
             this.pledged = held?.countryId
         })
@@ -54,11 +48,11 @@ export class FakeMissionsBackend implements MissionsBackend {
         this.primed = true
     }
 
-    public async missions(): Promise<DayMissions> {
+    public async missions(): Promise<MissionSlate> {
         return this.day()
     }
 
-    public follow(onDay: (day: DayMissions) => void): () => void {
+    public follow(onDay: (day: MissionSlate) => void): () => void {
         this.followers.add(onDay)
         onDay(this.day())
         return () => this.followers.delete(onDay)
@@ -70,10 +64,10 @@ export class FakeMissionsBackend implements MissionsBackend {
         return () => this.flagMissionsDone.delete(onDone)
     }
 
-    private day(): DayMissions {
+    private day(): MissionSlate {
         this.flag ??= this.pledged
-        if (!this.flag) return {endsAt: this.endOfDay(), missions: []}
-        return {endsAt: this.endOfDay(), missions: this.brief(this.flag), flagMission: this.flagMission(this.flag)}
+        if (!this.flag) return {paused: false, missions: []}
+        return {paused: false, missions: this.brief(this.flag), flagMission: this.flagMission(this.flag)}
     }
 
     private payDone(): void {
@@ -118,12 +112,6 @@ export class FakeMissionsBackend implements MissionsBackend {
             mission("raid", {kind: "takeFromIn", country: rival, ground: "br", goal: 60, taken: 0}, 0.1),
             mission("walls", {kind: "shieldTiles", shields: 10, goal: 2, reached: 0}, 0.01),
         ]
-    }
-
-    private endOfDay(): number {
-        const now = this.now()
-        const cutoff = Math.floor(now / DAY_MS) * DAY_MS + CUTOFF_MS
-        return now < cutoff ? cutoff : cutoff + DAY_MS
     }
 }
 

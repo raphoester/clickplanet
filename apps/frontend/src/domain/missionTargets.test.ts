@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {DayMissions, Mission, MissionOrder} from "../backends/missions.ts"
+import {MissionSlate, Mission, MissionOrder} from "../backends/missions.ts"
 import {
     MissionGround, MissionMarks, missionsOnTerritory, missionsOnTile, nearestPlayable, openTargetsOf, targetOf,
 } from "./missionTargets.ts"
@@ -37,8 +37,8 @@ describe("targetOf", () => {
 
 describe("openTargetsOf", () => {
     it("leaves out the missions done, the flag's included", () => {
-        const day: DayMissions = {
-            endsAt: 0,
+        const day: MissionSlate = {
+            paused: false,
             missions: [
                 mission({kind: "takeFrom", country: "ie", goal: 80, taken: 80}, true),
                 mission({kind: "takeIn", country: "kz", goal: 300, taken: 12}),
@@ -117,8 +117,8 @@ describe("nearestPlayable", () => {
 })
 
 describe("the missions on a tile and on a territory", () => {
-    const day: DayMissions = {
-        endsAt: 0,
+    const day: MissionSlate = {
+        paused: false,
         missions: [
             mission({kind: "takeIn", country: "kz", goal: 300, taken: 0}),
             mission({kind: "takeFromIn", country: "ie", ground: "ru", goal: 40, taken: 0}),

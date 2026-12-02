@@ -9,11 +9,18 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+
+	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/inprocess_day_feed"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/inprocess_missions_feed"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/usecases/get_missions_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/usecases/listen_for_events_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/rules"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/rules/parts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cprules"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 var ada = missions.AccountID{15: 1}
@@ -39,7 +46,7 @@ type recordingSink struct {
 	err        error
 }
 
-func (s *recordingSink) SendDay(get_missions_usecase.Out) error {
+func (s *recordingSink) SendMissions(get_missions_usecase.Out) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -63,15 +70,40 @@ func (s *recordingSink) sent() (int, int) {
 }
 
 func listen(
-	ctx context.Context, feed *inprocess_day_feed.Feed, days *countingDays, sink *recordingSink, heartbeat, gap time.Duration,
+	ctx context.Context, feed *inprocess_missions_feed.Feed, days *countingDays, sink *recordingSink, heartbeat, gap time.Duration,
+) <-chan error {
+	return listenWith(ctx, feed, cprules.NewInForce[*missionsv1.Rules](cptime.SystemClock{}), days, sink, heartbeat, gap)
+}
+
+func listenWith(
+	ctx context.Context, feed *inprocess_missions_feed.Feed, inForce *cprules.InForce[*missionsv1.Rules], days *countingDays,
+	sink *recordingSink, heartbeat, gap time.Duration,
 ) <-chan error {
 	done := make(chan error, 1)
-	go func() { done <- listen_for_events_usecase.New(feed, days, heartbeat, gap).Execute(ctx, ada, sink) }()
+	go func() {
+		done <- listen_for_events_usecase.New(feed, days, inForce, heartbeat, gap).Execute(ctx, ada, sink)
+	}()
 	return done
 }
 
-func TestTheDayIsSentAtOnceThenAgainAtEachChange(t *testing.T) {
-	feed := inprocess_day_feed.New()
+func TestTheMissionsAreSentAgainWhenARuleSetIsPlayed(t *testing.T) {
+	feed, inForce := inprocess_missions_feed.New(), cprules.NewInForce[*missionsv1.Rules](cptime.SystemClock{})
+	days, sink := &countingDays{}, &recordingSink{}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	listenWith(ctx, feed, inForce, days, sink, time.Hour, time.Hour)
+	require.Eventually(t, func() bool { sent, _ := sink.sent(); return sent == 1 }, time.Second, time.Millisecond)
+
+	battle, err := rules.Named("battle", func(r *missionsv1.Rules) { r.Off = proto.Bool(true) }).Restore(parts.All(), rules.Seeded())
+	require.NoError(t, err)
+	inForce.Enforce(battle)
+
+	require.Eventually(t, func() bool { sent, _ := sink.sent(); return sent == 2 }, time.Second, time.Millisecond,
+		"a battle's set pauses the missions at once, whatever the gap")
+}
+
+func TestTheMissionsAreSentAtOnceThenAgainAtEachChange(t *testing.T) {
+	feed := inprocess_missions_feed.New()
 	days, sink := &countingDays{}, &recordingSink{}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := listen(ctx, feed, days, sink, time.Hour, 0)
@@ -86,7 +118,7 @@ func TestTheDayIsSentAtOnceThenAgainAtEachChange(t *testing.T) {
 }
 
 func TestAnotherAccountsChangeSendsNothing(t *testing.T) {
-	feed := inprocess_day_feed.New()
+	feed := inprocess_missions_feed.New()
 	days, sink := &countingDays{}, &recordingSink{}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := listen(ctx, feed, days, sink, time.Hour, 0)
@@ -102,7 +134,7 @@ func TestAnotherAccountsChangeSendsNothing(t *testing.T) {
 }
 
 func TestChangesWithinTheGapAreOneDay(t *testing.T) {
-	feed := inprocess_day_feed.New()
+	feed := inprocess_missions_feed.New()
 	days, sink := &countingDays{}, &recordingSink{}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := listen(ctx, feed, days, sink, time.Hour, 100*time.Millisecond)
@@ -122,7 +154,7 @@ func TestChangesWithinTheGapAreOneDay(t *testing.T) {
 }
 
 func TestAQuietStreamGetsHeartbeats(t *testing.T) {
-	feed := inprocess_day_feed.New()
+	feed := inprocess_missions_feed.New()
 	sink := &recordingSink{}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := listen(ctx, feed, &countingDays{}, sink, time.Millisecond, 0)
@@ -136,7 +168,7 @@ func TestAQuietStreamGetsHeartbeats(t *testing.T) {
 func TestAFailedReadEndsTheStream(t *testing.T) {
 	failed := errors.New("postgres is gone")
 
-	err := <-listen(t.Context(), inprocess_day_feed.New(), &countingDays{err: failed}, &recordingSink{}, time.Hour, 0)
+	err := <-listen(t.Context(), inprocess_missions_feed.New(), &countingDays{err: failed}, &recordingSink{}, time.Hour, 0)
 
 	require.ErrorIs(t, err, failed)
 }
@@ -144,7 +176,7 @@ func TestAFailedReadEndsTheStream(t *testing.T) {
 func TestASinkFailureEndsTheStream(t *testing.T) {
 	gone := errors.New("the stream is gone")
 
-	err := <-listen(t.Context(), inprocess_day_feed.New(), &countingDays{}, &recordingSink{err: gone}, time.Hour, 0)
+	err := <-listen(t.Context(), inprocess_missions_feed.New(), &countingDays{}, &recordingSink{err: gone}, time.Hour, 0)
 
 	require.ErrorIs(t, err, gone)
 }

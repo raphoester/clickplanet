@@ -15,9 +15,12 @@ import (
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	gamemasterv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1/gamemasterv1connect"
+	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1/missionsv1connect"
 	scoringv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1/scoringv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements"
@@ -60,14 +63,14 @@ const (
 )
 
 type gameStack struct {
-	baseURL    string
-	consoleURL string
-	adminURL   string
-	fakes      auth.FakeProviders
-	postgres   *cppgtest.Server
-	missions   *cppg.Postgres
-	auth       *cppg.Postgres
-	redis      cpredis.Config
+	baseURL      string
+	consoleURL   string
+	adminURL     string
+	fakes        auth.FakeProviders
+	postgres     *cppgtest.Server
+	flagMissions *cppg.Postgres
+	auth         *cppg.Postgres
+	redis        cpredis.Config
 }
 
 func startGame(t *testing.T) gameStack {
@@ -196,7 +199,8 @@ func startGame(t *testing.T) gameStack {
 		postgres:   postgres,
 		redis:      redis,
 	}
-	stack.missions = stack.schema(t, "missions")
+	stack.flagMissions = stack.schema(t, "flagmissions")
+	stack.openEveryMission(t)
 	stack.auth = stack.schema(t, "auth")
 	stack.today(t)
 	return stack
@@ -298,10 +302,10 @@ func (s gameStack) today(t check) today {
 			GetRound(t.Context(), connect.NewRequest(&scoringv1.GetRoundRequest{RoundId: found.round}))
 		require.NoError(c, err)
 		var told bool
-		require.NoError(c, s.missions.On(t.Context()).QueryRowContext(t.Context(),
-			`SELECT EXISTS (SELECT 1 FROM mission_days WHERE day_id = $1)`, found.round).Scan(&told))
+		require.NoError(c, s.flagMissions.On(t.Context()).QueryRowContext(t.Context(),
+			`SELECT EXISTS (SELECT 1 FROM days WHERE day_id = $1)`, found.round).Scan(&told))
 		require.True(c, told)
-	}, 10*time.Second, 50*time.Millisecond, "the gamemaster opens the season's book and today's round in scoring, and tells missions the day")
+	}, 10*time.Second, 50*time.Millisecond, "the gamemaster opens the season's book and today's round in scoring, and tells the flag missions the day")
 	return found
 }
 
@@ -367,4 +371,16 @@ func (b *fakeBucket) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
+}
+
+// Nine missions open and fifty a day: every kind the map allows is open at once, the bank among them, and no test meets
+// the cap.
+func (s gameStack) openEveryMission(t *testing.T) {
+	t.Helper()
+
+	_, err := missionsv1connect.NewAdminServiceClient(http.DefaultClient, s.consoleURL).SaveRuleSet(t.Context(),
+		connect.NewRequest(&missionsv1.SaveRuleSetRequest{Set: &missionsv1.RuleSet{Name: "default", Rules: &missionsv1.Rules{
+			Off: proto.Bool(false), MaxDonePerDay: proto.Uint32(50), Open: proto.Uint32(9),
+		}}}))
+	require.NoError(t, err)
 }

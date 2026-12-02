@@ -35,7 +35,9 @@ export default function MissionsPlace({onSignIn, onGo}: MissionsPlaceProps) {
         : <p className="missions-text">{t("mission.none")}</p>
 
     return <div className="missions">
-        <p className="missions-left">{t("mission.endsIn", {time: translator().countdown(timeLeft(state.day.endsAt, now), 2)})}</p>
+        {state.day.paused && <p className="missions-left">{t("mission.paused")}</p>}
+        {!state.day.paused && state.day.nextAt !== undefined &&
+            <p className="missions-left">{t("mission.nextIn", {time: translator().countdown(timeLeft(state.day.nextAt, now), 2)})}</p>}
         {state.day.flagMission && <FlagMissionRow mission={state.day.flagMission} onGo={onGo}/>}
         <ol className="missions-list">
             {state.day.missions.map((mission) => <MissionRow key={mission.id} mission={mission} onSignIn={onSignIn} onGo={onGo}/>)}

@@ -39,7 +39,7 @@ made again a minute later, and planet's swap goes on meanwhile:
 
 **The one rule behind the waits is the plan's** (`moments.Plan`, which the Planner builds `With` the arena battles
 kept): **nothing opens on the map while an arena battle that ended before it has its arena open** (`Plan.Waits`). It
-holds a round's and a book's open (`DueAt`), the day told (`DayAt`, so `DayStarted` and the missions' draw come after
+holds a round's and a book's open (`DueAt`), the day told (`DayAt`, so `DayStarted` and the flag missions' draw come after
 the map is back), a season's reset (`play_resets_usecase`: a reset before the restore would be undone by it) and the
 next arena (`ArenasDueAt`). **Each wait is on the answer to a close, and every close is answered** (see [The gamemaster
 as a reconciler](gamemaster-reconciler.md)): a round scoring never opened is answered missed, and an arena planet never
@@ -216,8 +216,9 @@ the screen. `siege-1` has 27,259 tiles, 79 km apart: with no spread, 15 players 
 minutes, and France is about 100 tiles. `charges.spread.off` keeps the spread clicks a player brought from the world for
 after the battle ([Spreads off](spread.md#spreads-off-chargesspreadoff)); without it they still spread there.
 - **XP from a battle drops to a tile a click** (about 19 a click before, at a disc of 2 rings): progression counts every
-  `TilesTaken`, an arena's too, a tile each ([Levels](levels.md)), and a spread's tiles counted one each. Missions count
-  nothing in any battle, before and after. Wanted (no inflation); players will notice.
+  `TilesTaken`, an arena's too, a tile each ([Levels](levels.md)), and a spread's tiles counted one each. A flag's mission
+  counts nothing in any battle; a player's missions run as the battle's set says (`missions.off`, off in every battle
+  set kept on 2026-12-02). Wanted (no inflation); players will notice.
 - **Capital shields stay at 50.** The march to a capital is about a third as many tiles as on `earth-1`; the owner
   decides after the first battle on `siege-1`.
 - **No rally** (the owner, 2026-11-18). A ring is `charges.rally.rings` × the spacing of the board in play: `default`'s
@@ -325,8 +326,10 @@ readers told an arena's events apart by time, after its open and before the seco
 
 **What counts takes sees the arena's**, as the world's: scoring's round numbers (`GetRound`, Battle Top 1-3, the
 chat's podium) and season standings, progression's `tiles_taken`, streaks, fortifies and takes by country, the Hall of Fame's
-totals (`GetLedgerTotals`), `TopPlayers` and `FindPlayers`' takes, the antibot and the alerts' attack pings. Missions
-count none: a fact counts only inside a day, and a battle is no day.
+totals (`GetLedgerTotals`), `TopPlayers` and `FindPlayers`' takes, the antibot and the alerts' attack pings, and a player's missions when the battle's set keeps them on
+(`missions.off` unset): a take for the flag is a take for the flag on any map, and a mission drawn on the arena's map
+names a flag or a country the world's map has too; a target gone from it lapses a day after its draw (see
+[Missions](missions.md)). The flag missions count none: a fact counts only inside a day, and a battle is no day.
 
 ## Known gaps
 

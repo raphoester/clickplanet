@@ -266,18 +266,20 @@ and says what is in it. Read the doc before you change its area.
   by the gamemaster's calls (a round or book never opened answered missed, and kept so no open lands after), each round placed by its ranking: a battle on the countries that fought, by the tiles held and the tiles taken, a knock-out battle on the flags still standing first, then the last out first, a day on that rank plus its rank on the tiles held; no season, day, battle or clock; who a
   board may rank, kept from player's events.
 - [The gamemaster](docs/gamemaster.md) — every moment of the game: the rule schedule that calls planet, the antibot,
-  the boxes, the bonuses and the quizzes, the seasons, days and battles it opens and closes in scoring's books, the map swaps on a runner of their own, each season's finale (the Final
+  the boxes, the bonuses, the quizzes and the missions, the seasons, days and battles it opens and closes in scoring's books, the map swaps on a runner of their own, each season's finale (the Final
   Battle), the events in the game's words (each season, day and battle as it starts), each ended season's replay (a
   snapshot built once on R2 after the next reset, streamed as it comes by a handler that speaks Connect itself), and
   how to freeze the map over the break between two seasons.
 - [The gamemaster as a reconciler](docs/gamemaster-reconciler.md) — each second, what the game wants against what the
   modules answered: each change an RPC called until it answers, kept right after the call, no call before the ones ahead
   of it answered, a refusal for good, a call cut by its timeout, the reset after the book before it, the boot, the cost.
-- [Missions](docs/missions.md) — four or five missions a day per player, in the days the gamemaster tells
-  (`DayStarted`), counted from planet's, the boxes' and the quizzes' facts (takes, boxes, right answers, bombs, shields,
-  fortifies), paid once done in XP, which progression counts, and no charge (the reveal set); why progress is not read
-  from the ledger; the operator's read of what was given and done (`GetMissionTotals`); `MissionsDone`, every account's
-  missions done by kind, a guest's too, with no reward in it, and `RetellMissionsDone`.
+- [Missions](docs/missions.md) — a player's missions one after another (since 2026-12-02: no day): up to 3 open, the
+  next drawn as one is done or lapses after 24 hours, at most 5 finished in any 24 hours, counted from planet's, the
+  boxes' and the quizzes' facts (takes, boxes, right answers, bombs, shields, fortifies), paid once done in XP, which
+  progression counts, and no charge; the missions' rule sets (`off`, `maxDonePerDay`, `open`), which the gamemaster
+  plays, so a battle can pause them; why progress is not read from the ledger; the operator's read by UTC day
+  (`GetMissionTotals`); `MissionsDone`, every account's missions done by kind, and `RetellMissionsDone`; the deploy
+  that took the days away.
 - [Flag missions](docs/flagmissions.md) — one mission a day per flag, worth season points (`GrantPoints` to scoring),
   the fewer the more the flag won in the season (scoring's `GetTable`, the draw waiting for the rounds before the day
   to be scored), told done to the announcements (`FlagMissionDone`); its own read and stream (`GetFlagMission`); its

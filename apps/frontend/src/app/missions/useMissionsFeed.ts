@@ -13,7 +13,7 @@ export function useMissionsFeed(
     const [read, setRead] = useState(0)
     const streamed = useRef(0)
     const reads = useReadsAfterClicks(listenForClicks)
-    const endsAt = useMissions((missions) => missions.state.kind === "ready" ? missions.state.day.endsAt : undefined)
+    const nextAt = useMissions((missions) => missions.state.kind === "ready" ? missions.state.day.nextAt : undefined)
 
     useEffect(() => {
         let stale = false
@@ -41,11 +41,12 @@ export function useMissionsFeed(
         })
     }, [backend, account])
 
+    // Once the account may finish missions again, the next ones are drawn at a read.
     useEffect(() => {
-        if (endsAt === undefined) return
-        const turn = setTimeout(() => setRead((n) => n + 1), Math.max(0, endsAt - Date.now()) + 1000)
+        if (nextAt === undefined) return
+        const turn = setTimeout(() => setRead((n) => n + 1), Math.max(0, nextAt - Date.now()) + 1000)
         return () => clearTimeout(turn)
-    }, [endsAt])
+    }, [nextAt])
 
     useEffect(() => () => useMissions.setState(NO_MISSIONS), [])
 }

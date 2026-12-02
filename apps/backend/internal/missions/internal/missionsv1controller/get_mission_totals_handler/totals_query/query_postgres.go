@@ -44,35 +44,32 @@ type PostgresQuery struct {
 	clock cptime.Clock
 }
 
-// Every mission of the briefs of the days told in the window. Every kind's order is done once its progress reaches its
+// Every mission drawn in each UTC day that started in the window. A mission is done once its progress reaches its
 // goal, and progress stops there.
 const drawn = `
 	WITH told AS (
-		SELECT day_id, starts_at, ends_at FROM mission_days WHERE starts_at >= $1 AND starts_at < $2
+		SELECT to_char(starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day_id, starts_at, starts_at + interval '1 day' AS ends_at
+		FROM generate_series(
+			date_trunc('day', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC', $2::timestamptz, interval '1 day'
+		) AS starts_at
+		WHERE starts_at >= $1 AND starts_at < $2
 	), drawn AS (
-		SELECT b.day, b.account_id, m->>'kind' AS kind, (m->'payload'->>'goal')::bigint AS goal,
-		       COALESCE(p.progress, 0)::bigint AS progress, pay.mission_id IS NOT NULL AS paid
+		SELECT told.day_id AS day, m.account_id, m.kind::text AS kind, (m.payload->>'goal')::bigint AS goal,
+		       m.progress::bigint AS progress, m.done_at IS NOT NULL AS done, m.paid
 		FROM told
-		JOIN mission_briefs AS b ON b.day = told.day_id
-		CROSS JOIN LATERAL jsonb_array_elements(b.missions) AS m
-		LEFT JOIN mission_progress AS p
-			ON p.day = b.day AND p.account_id = b.account_id AND p.mission_id = (m->>'id')::uuid
-		LEFT JOIN mission_payments AS pay
-			ON pay.day = b.day AND pay.account_id = b.account_id AND pay.mission_id = (m->>'id')::uuid
+		JOIN drawn_missions AS m ON m.drawn_at >= told.starts_at AND m.drawn_at < told.ends_at
 	)`
 
 const byDay = drawn + `
-	SELECT told.day_id, told.starts_at, told.ends_at, count(a.account_id),
-	       count(a.account_id) FILTER (WHERE a.done > 0), count(a.account_id) FILTER (WHERE a.done = a.drawn)
+	SELECT told.day_id, told.starts_at, told.ends_at, count(a.account_id), count(a.account_id) FILTER (WHERE a.done > 0)
 	FROM told LEFT JOIN (
-		SELECT day, account_id, count(*) AS drawn, count(*) FILTER (WHERE progress >= goal) AS done
-		FROM drawn GROUP BY day, account_id
+		SELECT day, account_id, count(*) FILTER (WHERE done) AS done FROM drawn GROUP BY day, account_id
 	) AS a ON a.day = told.day_id
 	GROUP BY told.day_id, told.starts_at, told.ends_at
 	ORDER BY told.starts_at`
 
 const byKind = drawn + `
-	SELECT day, kind, count(*), count(*) FILTER (WHERE progress > 0), count(*) FILTER (WHERE progress >= goal),
+	SELECT day, kind, count(*), count(*) FILTER (WHERE progress > 0), count(*) FILTER (WHERE done),
 	       count(*) FILTER (WHERE paid), sum(goal), sum(progress)
 	FROM drawn GROUP BY day, kind`
 
@@ -101,7 +98,7 @@ func (q *PostgresQuery) Totals(ctx context.Context, since, until time.Time) (*mi
 func (q *PostgresQuery) days(ctx context.Context, since, until time.Time) ([]*missionsv1.DayTotals, error) {
 	rows, err := q.db.On(ctx).QueryContext(ctx, byDay, since, until)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read the days' briefs: %w", err)
+		return nil, fmt.Errorf("failed to read the days' missions: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -111,14 +108,14 @@ func (q *PostgresQuery) days(ctx context.Context, since, until time.Time) ([]*mi
 			day              = &missionsv1.DayTotals{Day: &missionsv1.Day{}}
 			startsAt, endsAt time.Time
 		)
-		if err := rows.Scan(&day.Day.Id, &startsAt, &endsAt, &day.Briefs, &day.FinishedAny, &day.FinishedAll); err != nil {
-			return nil, fmt.Errorf("failed to read a day's briefs: %w", err)
+		if err := rows.Scan(&day.Day.Id, &startsAt, &endsAt, &day.Briefs, &day.FinishedAny); err != nil {
+			return nil, fmt.Errorf("failed to read a day's missions: %w", err)
 		}
 		day.Day.StartsAt, day.Day.EndsAt = timestamppb.New(startsAt), timestamppb.New(endsAt)
 		days = append(days, day)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed to read the days' briefs: %w", err)
+		return nil, fmt.Errorf("failed to read the days' missions: %w", err)
 	}
 	return days, nil
 }
@@ -148,7 +145,6 @@ func (q *PostgresQuery) kinds(ctx context.Context, since, until time.Time, days 
 			return fmt.Errorf("%w: %q", ErrUnknownKind, name)
 		}
 		totals.Kind = kind
-		// A day told between the two reads is not in the answer.
 		if day, ok := byID[dayID]; ok {
 			day.Kinds = append(day.Kinds, totals)
 		}

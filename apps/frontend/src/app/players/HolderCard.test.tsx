@@ -151,7 +151,7 @@ describe("HolderCard", () => {
     })
 
     it("names the missions the map draws on the tile, after a ring of their red", () => {
-        show(FOX, {missions: {endsAt: 0, missions: [
+        show(FOX, {missions: {paused: false, missions: [
             {id: "rival", order: {kind: "takeFrom", country: "fr", goal: 80, taken: 3}, done: false, paid: false},
             {id: "ground", order: {kind: "takeIn", country: "br", goal: 300, taken: 0}, done: false, paid: false},
         ]}})
@@ -161,7 +161,7 @@ describe("HolderCard", () => {
     })
 
     it("names no mission on a tile the map draws nothing on", () => {
-        show(FOX, {missions: {endsAt: 0, missions: [
+        show(FOX, {missions: {paused: false, missions: [
             {id: "ground", order: {kind: "takeIn", country: "br", goal: 300, taken: 0}, done: false, paid: false},
         ]}})
 

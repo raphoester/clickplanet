@@ -1,4 +1,4 @@
-import {DayMissions} from "../../backends/missions.ts"
+import {MissionSlate} from "../../backends/missions.ts"
 import {missionsOnTile} from "../../domain/missionTargets.ts"
 import {authorStyle} from "../chat/authorStyle.ts"
 import AdminCrown from "../components/AdminCrown.tsx"
@@ -19,7 +19,7 @@ const FLAGS_SHOWN = 3
 
 export type HolderCardProps = {
     holder: HolderShown
-    missions?: DayMissions
+    missions?: MissionSlate
     now?: number
     onHold: (held: boolean) => void
     onClose: () => void

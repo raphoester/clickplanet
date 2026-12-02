@@ -265,3 +265,16 @@ func TestTheFlagMissionsSpeakTheGamemastersPlanetsAndScoringsLanguageAlone(t *te
 	}
 	assert.NotContains(t, edges["missions"], "scoring", "a player's missions grant no season points")
 }
+
+// A player's missions come one after another, with no day since 2026-12-02: they hear planet's, the boxes' and the
+// quizzes' facts and player's accounts, and speak no gamemaster and no scoring. The gamemaster plays their rule sets
+// by name, so it is downstream of them, and so is a module that pays for a mission done and keeps sets the gamemaster
+// plays.
+func TestTheMissionsSpeakNoGamemasterAndTheGamemasterPlaysTheirSets(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{"boxes", "planet", "player", "quizzes"}, edges["missions"])
+	assert.NotContains(t, edges["missions"], "gamemaster", "a player's missions know no day")
+	assert.NotContains(t, edges["missions"], "scoring", "a player's missions grant no season points")
+	assert.Contains(t, edges["gamemaster"], "missions", "the gamemaster plays the missions' rule sets")
+}

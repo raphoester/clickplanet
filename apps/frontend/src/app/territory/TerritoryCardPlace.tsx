@@ -1,6 +1,6 @@
 import {useEffect, useMemo} from "react"
 import {LandmassReader, ProvinceFortification, ProvinceReader} from "../../backends/backend.ts"
-import {DayMissions} from "../../backends/missions.ts"
+import {MissionSlate} from "../../backends/missions.ts"
 import {PlayerInfoBackend} from "../../backends/player.ts"
 import {deletedLineOf, playerLineOf} from "../players/tileHolder.ts"
 import TerritoryCard from "./TerritoryCard.tsx"
@@ -15,7 +15,7 @@ export type TerritoryCardPlaceProps = {
     reader: LandmassReader
     provinces: ProvinceReader
     players: PlayerInfoBackend
-    missions?: DayMissions
+    missions?: MissionSlate
     onHold: (held: boolean) => void
     onClose: () => void
 }

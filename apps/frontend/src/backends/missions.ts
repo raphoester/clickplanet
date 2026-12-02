@@ -61,17 +61,20 @@ export type FlagMission = {
     done: boolean
 }
 
-export type DayMissions = {
-    endsAt: number
+// The player's missions, one after another: the ones it finished in the last 24 hours, then the ones open. Paused
+// while the rules in force play none, as a battle may; nextAt is when the next comes once it finished its most.
+export type MissionSlate = {
     missions: Mission[]
+    paused: boolean
+    nextAt?: number
     flagMission?: FlagMission
 }
 
 export interface MissionsBackend {
-    missions(): Promise<DayMissions>
+    missions(): Promise<MissionSlate>
 
-    // The day at once, then again after each fact of the caller, once a second at most.
-    follow(onDay: (day: DayMissions) => void): () => void
+    // The missions at once, then again after each fact of the caller, once a second at most.
+    follow(onDay: (day: MissionSlate) => void): () => void
 }
 
 // XP for every `per` of a mission's goal, floored, as the server counts it.
