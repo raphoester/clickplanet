@@ -45,18 +45,12 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: backend-go-${{ runner.os }}-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
-          restore-keys: backend-go-${{ runner.os }}-${{ hashFiles('apps/backend/go.sum') }}-
+          key: backend-go-${{ runner.os }}-check-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
+          restore-keys: backend-go-${{ runner.os }}-check-${{ hashFiles('apps/backend/go.sum') }}-
 
       - run: go build ./...
 
       - run: go vet -tags testing ./...
-
-      # The cache keeps the compiled packages, never a test's result: every test runs.
-      - run: make test
-        env:
-          GOFLAGS: -count=1
-          GOTMPDIR: /dev/shm
 
       - run: make deadcode
 
@@ -66,7 +60,7 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: backend-go-${{ runner.os }}-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
+          key: backend-go-${{ runner.os }}-check-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
 
       - run: make check-quiz
 
@@ -95,3 +89,39 @@ jobs:
 
       - run: make check-format
         working-directory: apps/backend
+
+  # Three runners, a third of the packages each: one runner spent most of its time linking the test binaries.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ 1, 2, 3 ]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/backend/go.mod
+          cache: false
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: backend-go-${{ runner.os }}-test-${{ matrix.shard }}-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
+          restore-keys: backend-go-${{ runner.os }}-test-${{ matrix.shard }}-${{ hashFiles('apps/backend/go.sum') }}-
+
+      # The cache keeps the compiled packages, never a test's result: every test runs.
+      - run: make test SHARD=${{ matrix.shard }}/3
+        env:
+          GOFLAGS: -count=1
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: backend-go-${{ runner.os }}-test-${{ matrix.shard }}-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
