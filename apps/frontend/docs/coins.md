@@ -1,8 +1,11 @@
 # Coins
 
-The game's money, from the backend's `coins` module (`coins.v1.CoinService`). V1 only earns them: each mission paid
-pays its coins beside its XP, and nothing spends them yet. **The page computes no balance**: it draws what `GetBalance`
-answers, and adds a mission's coins for the moment the server takes to credit them.
+The game's money, from the backend's `coins` module (`coins.v1.CoinService`). Each mission paid pays its coins beside its
+XP, and the bonus shop spends them on charges. **The page computes no balance**: it draws what `GetBalance` answers,
+adds a mission's coins and takes a purchase's price off for the moment the server takes to say its own number.
+
+Coins are never bought with money: the page has no "get more coins" door, and no line says what a coin is worth, how a
+price is set, or anything of euros or days of play.
 
 "Coins" is a name the owner may change. The word is in one line, `coin.count` ("12 coins"), and the picture is one
 component, `CoinIcon` (`app/coins/Coins.tsx`), a flat gold disc on the ink outline: a rename changes one line in each
@@ -14,6 +17,16 @@ language.
   `footer`, after `LevelLine`, see [The level](level.md)), on the phone and the desktop alike. The player's own
   status lives there, so it is seen at each take, and the line still holds two things: the level and the coins. It is
   a sibling of `LevelLine`, not inside it: `XpHelp`'s button covers the whole level line.
+- **The bonus shop**, which a press on that chip opens (`CoinShop`, a `Modal`): the balance, then one row per offer in
+  the server's order: the kind's box and name as the level draws them (`BonusName`), how many ("×4"), the price and the
+  coin, and Buy. Buy is off while the balance is under the price, and for every row while one purchase is on its way.
+  "Bought!" stays on the row's button 2 s (`BOUGHT_MS`). A refusal says why in one short line under its row: "Not
+  enough coins", "Not unlocked yet", "The price changed", or "Not bought. Try again" for a call that failed.
+- **A kind the level has not unlocked** is drawn as the inventory draws a locked slot: dimmed on a sunk row, and its
+  level in the gold-edged level chip with a padlock in place of Buy ("Unlocks at level 13" for a screen reader). It
+  reads the ladder alone (`ladderLockedAt`: `GetLevel`'s `unlocks` against the player's level), not the bonus gates,
+  because the server's shop refuses what the account has not unlocked, gates on or off (it asks the bonuses module,
+which keeps progression's unlocks and the kinds open to everyone). A kind the ladder names no level for is open.
 - **Each mission's row** in the Missions place, and **the "Mission done" card**: `MissionCoins`, "+16" and the coin
   in the mission's gold, after its "+80 XP" (one `mission-rewards` span: the reward is one thing on the line).
 - **Nothing for a guest**, as it sees no XP: the server keeps a guest's coins and carries them at the sign-in, but the
@@ -36,11 +49,34 @@ language.
 - **A read sent before coins were earned on the page keeps its rates but not its balance**: it would take them back
   off. The count of earnings is bookkeeping in the store's module, not state.
 
+## The shop
+
+- **The offers** (`useCoins.offers`) are the same for everyone: `readOffers` reads `GetOffers` the first time the shop
+  opens, and never again but after a refusal.
+- **`buy`** (`coinsStore.ts`) sends one purchase at a time, with a new request id (a UUID) for each press of Buy; the
+  adapter's retries send the same one, so the server spends the coins once. The price comes off the balance at once
+  (`spend`), and the server's balance replaces it (`settle`). `GetBalance` is read again `COINS_READ_AGAIN_MS` (3 s)
+  later: the charges reach planet about a second after the purchase, and when the hand's stack is full planet keeps
+  fewer and coins pays the rest back a moment later.
+- **A refusal is one code** (`FailedPrecondition`, read as `PurchaseRefusedError`) for three causes the server does not
+  tell apart. The price goes back on the balance (`putBack`), then `GetOffers` and `GetBalance` are read again: an offer
+  no longer on sale at that price is "The price changed", a balance under the price is "Not enough coins", and else the
+  level has not unlocked the kind. Any other error is "Not bought. Try again", with no read.
+- **Earnings and spendings are both counted** (`changesSoFar`): a read sent before either keeps its rates but not its
+  balance.
+- The charges bought come on planet's stream as `charges_granted`, as any grant (see [Charges](charges.md)); the shop
+  draws nothing of them.
+
 ## The backend
 
-`backends/coins.ts` is the contract, `CoinsReader.readBalance` (`CoinsRead`: the balance and `missionRates`).
-`ConnectCoinsBackend` (`coinsBackend.ts`) reads it with the token held, as `readLevel` does, and nothing with none, so it
-never makes a session; a kind it does not know, or a rate with no `per`, is left out. The mission kinds are read by
+`backends/coins.ts` is the contract: `CoinsReader.readBalance` (`CoinsRead`: the balance and `missionRates`), and
+`CoinsShop`'s `readOffers` (`BonusOffer`: a `ChargeKind`, its quantity and price) and `buy` (a `Purchase`: an offer and
+its `requestId`; it answers the balance). `ConnectCoinsBackend` (`coinsBackend.ts`) reads the balance with the token
+held, as `readLevel` does, and nothing with none, so it never makes a session; a kind it does not know, or a rate with
+no `per`, is left out. It reads the offers with no token, leaving out a kind it does not know, and buys with the token
+held (none held: it throws, and sends nothing), the kind as `bonusKindOf` names it on the wire; `FailedPrecondition` is
+thrown as `PurchaseRefusedError`, any other error as it came (`PermissionDenied` for a guest, which the page never
+sends). The mission kinds are read by
 `orderKindOf` (`missionKind.ts`), shared with progression's rates. `Backends.coins` is the one reader the page gets.
 
 ## The fake
@@ -49,3 +85,10 @@ never makes a session; a kind it does not know, or a rate with no `per`, is left
 (`FAKE_COIN_RATES`: a take for the flag 1 per 10, from a rival 1 per 5, in a country 0, a rival in a country 3 per 5,
 a box 10, a quiz 15, a shield 20, a fortify 1, a bomb 25). `signIn()`, take a tile, then `finishMissions()` and a take
 pays them: the coins show on the card and the chip.
+
+It sells the default offers (`FAKE_OFFERS`: a refill 1 for 25, spread clicks 4 for 25, shields 20 for 25, enclose
+clicks 3 for 50, a bomb 1 for 50, a virus 1 for 100, mines 2 for 100, traps 2 for 100, a rally 1 for 100), refuses a
+price no offer has or a balance under it, and answers a request id it saw with no second spend. The charges go to the
+fake planet's hand (`FakeBackend.grantCharges`, capped at the hand's size), and what it did not keep is paid back
+`FAKE_REFUND_MS` (1 s) later, as the server counts it. It refuses no kind for its level. `giveCoins(200)` in the console
+adds coins; the page reads them when it comes back in view, or after a purchase or a mission paid.

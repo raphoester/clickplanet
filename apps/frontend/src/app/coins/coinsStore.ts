@@ -1,18 +1,30 @@
 import {useEffect, useState} from "react"
+import {v4 as UUIDv4} from "uuid"
 import {create} from "zustand"
-import {CoinRates, CoinsRead, CoinsReader} from "../../backends/coins.ts"
+import {BonusOffer, CoinRates, CoinsRead, CoinsReader, CoinsShop, PurchaseRefusedError} from "../../backends/coins.ts"
 import {coinsPaid} from "../../domain/coins.ts"
 import {newlyPaid} from "../../domain/missions.ts"
 import {useMissions} from "../missions/missionsStore.ts"
 import {usePageVisible} from "../usePageVisible.ts"
 
+// Why the shop did not sell an offer: the server says only that it refused, the reads after it say why.
+export type Refusal = "tooFew" | "locked" | "priceChanged" | "failed"
+
 // What GetBalance answered a signed-in player, for the dock's chip and each mission's coins. None for a guest.
+// The shop's offers, the one being bought, and the last one refused.
 type CoinsStore = {
     balance?: number
     rates: CoinRates
-    // `since` is the count of earnings when the read was sent.
+    offers?: readonly BonusOffer[]
+    buying?: BonusOffer
+    refused?: {offer: BonusOffer, why: Refusal}
+    // `since` is the count of changes when the read was sent.
     read: (read: CoinsRead, since: number) => void
     earn: (coins: number) => void
+    spend: (offer: BonusOffer) => void
+    settle: (balance: number) => void
+    putBack: (offer: BonusOffer) => void
+    refuse: (offer: BonusOffer, why: Refusal) => void
     forget: () => void
 }
 
@@ -21,25 +33,102 @@ const NO_RATES: CoinRates = {}
 // Missions paid on the page before the server credits them: the read is put off this long after the last.
 export const COINS_READ_AGAIN_MS = 3_000
 
-// Bookkeeping, not state: a read sent before coins were earned on the page would take them back off.
-let earnings = 0
+// Bookkeeping, not state: a read sent before coins were earned or spent on the page would undo them.
+let changes = 0
 
-export function earningsSoFar(): number {
-    return earnings
+export function changesSoFar(): number {
+    return changes
 }
 
 export const useCoins = create<CoinsStore>()((set) => ({
     rates: NO_RATES,
-    read: (read, since) => set(since === earnings
+    read: (read, since) => set(since === changes
         ? {balance: read.balance, rates: read.missionRates}
         : {rates: read.missionRates}),
     earn: (coins) => {
         if (coins <= 0) return
-        earnings++
+        changes++
         set((state) => state.balance === undefined ? state : {balance: state.balance + coins})
     },
-    forget: () => set({balance: undefined, rates: NO_RATES}),
+    spend: (offer) => {
+        changes++
+        set((state) => ({
+            buying: offer,
+            refused: undefined,
+            balance: state.balance === undefined ? undefined : state.balance - offer.price,
+        }))
+    },
+    settle: (balance) => {
+        changes++
+        set({buying: undefined, balance})
+    },
+    putBack: (offer) => {
+        changes++
+        set((state) => ({balance: state.balance === undefined ? undefined : state.balance + offer.price}))
+    },
+    refuse: (offer, why) => set({buying: undefined, refused: {offer, why}}),
+    forget: () => set({balance: undefined, rates: NO_RATES, buying: undefined, refused: undefined}),
 }))
+
+export type CoinsBackend = CoinsReader & CoinsShop
+
+// The offers are the same for everyone: read once, when the shop first opens.
+export async function readOffers(shop: CoinsShop): Promise<void> {
+    if (useCoins.getState().offers) return
+    try {
+        const offers = await shop.readOffers()
+        useCoins.setState({offers})
+    } catch (e) {
+        console.error("Could not read the coins' offers", e)
+    }
+}
+
+// The price comes off at once and the server's balance replaces it. Refused, it goes back, and the reads after say
+// why. The balance is read again a moment later: what the hand did not keep is paid back then.
+export async function buy(backend: CoinsBackend, offer: BonusOffer): Promise<boolean> {
+    const store = useCoins.getState()
+    if (store.buying) return false
+    store.spend(offer)
+    try {
+        const balance = await backend.buy({...offer, requestId: UUIDv4()})
+        useCoins.getState().settle(balance)
+        readAgainLater(backend)
+        return true
+    } catch (e) {
+        useCoins.getState().putBack(offer)
+        if (!(e instanceof PurchaseRefusedError)) console.error("Could not buy", e)
+        useCoins.getState().refuse(offer, e instanceof PurchaseRefusedError ? await whyRefused(backend, offer) : "failed")
+        return false
+    }
+}
+
+function readAgainLater(reader: CoinsReader) {
+    setTimeout(() => void readBalance(reader), COINS_READ_AGAIN_MS)
+}
+
+async function readBalance(reader: CoinsReader): Promise<number | undefined> {
+    const since = changesSoFar()
+    try {
+        const read = await reader.readBalance()
+        if (read) useCoins.getState().read(read, since)
+        return read?.balance
+    } catch (e) {
+        console.error("Could not read the coins", e)
+        return undefined
+    }
+}
+
+async function whyRefused(backend: CoinsBackend, offer: BonusOffer): Promise<Refusal> {
+    const [offers, balance] = await Promise.all([backend.readOffers().catch(() => undefined), readBalance(backend)])
+    if (offers) useCoins.setState({offers})
+    if (offers && !offers.some((other) => sameOffer(other, offer) && other.price === offer.price)) return "priceChanged"
+    if (balance !== undefined && balance < offer.price) return "tooFew"
+    return "locked"
+}
+
+export function sameOffer(a: BonusOffer, b: BonusOffer): boolean {
+    return a.kind === b.kind && a.quantity === b.quantity
+}
 
 export type CoinsCaller = {
     accountId: string | undefined
@@ -55,7 +144,7 @@ export function useCoinsFeed(reader: CoinsReader, {accountId, linked}: CoinsCall
     useEffect(() => {
         if (!linked || !visible) return
         let stale = false
-        const since = earningsSoFar()
+        const since = changesSoFar()
         reader.readBalance().then(
             (read) => {
                 if (!stale && read) useCoins.getState().read(read, since)
