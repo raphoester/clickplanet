@@ -159,30 +159,39 @@ func TestAnAccountFinishesAtMostTheRulesMostInADay(t *testing.T) {
 
 	_, capped = slate.NextAt(noon.Add(missions.Window), rules)
 	assert.False(t, capped)
-	assert.Equal(t, 3, slate.Due(noon.Add(missions.Window), rules))
+	assert.Equal(t, 1, slate.Due(noon.Add(missions.Window), rules), "the other four are still in the day")
 }
 
-func TestAMissionOpenCountsNothingOnceTheAccountFinishedItsMost(t *testing.T) {
+func TestNoMoreMissionsAreDrawnThanTheAccountMayStillFinish(t *testing.T) {
+	at := noon.Add(4 * time.Hour)
+
+	assert.Equal(t, 2, finished(t, 3).Due(at, rules), "three done leave room for two")
+	assert.Equal(t, 1, finished(t, 4).Due(at, rules))
+
 	snapshot := finished(t, 4).Snapshot()
 	snapshot.Missions = append(snapshot.Missions,
-		missions.DrawnSnapshot{Mission: missions.MissionSnapshot{ID: bank, Order: orders[bank]}, Number: 5, DrawnAt: noon, Progress: 1},
-		missions.DrawnSnapshot{Mission: missions.MissionSnapshot{ID: ground, Order: missions.TakeIn{Ground: "br", Goal: 1}}, Number: 6, DrawnAt: noon},
+		missions.DrawnSnapshot{Mission: missions.MissionSnapshot{ID: bank, Order: orders[bank]}, Number: 5, DrawnAt: noon},
+	)
+	snapshot.Last = 5
+	slate, err := missions.SlateOf(snapshot)
+	require.NoError(t, err)
+	assert.Zero(t, slate.Due(at, rules), "the one open is the fifth")
+}
+
+func TestAMissionOpenCountsOnceTheAccountFinishedItsMost(t *testing.T) {
+	snapshot := finished(t, 5).Snapshot()
+	snapshot.Missions = append(snapshot.Missions,
+		missions.DrawnSnapshot{Mission: missions.MissionSnapshot{ID: bank, Order: orders[bank]}, Number: 6, DrawnAt: noon, Progress: 1},
 	)
 	snapshot.Last = 6
 	slate, err := missions.SlateOf(snapshot)
 	require.NoError(t, err)
-	at := noon.Add(4 * time.Hour)
+	at := noon.Add(5 * time.Hour)
 
-	slate = slate.WithFact(take("fr", "", "br"), at, rules)
+	slate = slate.WithFact(take("fr", "", ""), at, rules)
 
-	done := 0
-	for _, each := range slate.Snapshot().Missions[4:] {
-		if !each.DoneAt.IsZero() {
-			done++
-		}
-	}
-	assert.Equal(t, 1, done, "one more makes five: the other stays as it was")
-	assert.Equal(t, slate.Snapshot(), slate.WithFact(take("fr", "", "br"), at, rules).Snapshot(), "and the next counts nothing")
+	assert.Equal(t, at, slate.Snapshot().Missions[5].DoneAt, "a mission the player sees open can be finished")
+	assert.Zero(t, slate.Due(at, rules))
 }
 
 func TestEachMissionDoneIsPaidOnce(t *testing.T) {

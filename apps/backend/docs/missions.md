@@ -49,17 +49,21 @@ internal/missions/internal/
   (`drawn_missions.number`), when it was drawn, how far it went, when it was done and whether it was paid. A mission is
   **open** until it is done or **lapses**, 24 hours after it was drawn (`Lapse`): a rival gone from the map or a ground
   taken whole would hold a slot forever. A lapse costs nothing, and the next mission takes its place.
-  - **What is due** (`Slate.Due`): the rules' `open` (3) less the missions open, none while the rules are off or once
-    the account finished `maxDonePerDay` (5) in the last 24 hours (`Window`, a rolling window: no clock of the missions'
-    own). `NextAt` is when the oldest of those is 24 hours old, and a mission may be finished again.
+  - **What is due** (`Slate.Due`): the rules' `open` (3) less the missions open, and never more than the account may
+    still finish: `maxDonePerDay` (5) less the missions it finished in the last 24 hours (`Window`, a rolling window: no
+    clock of the missions' own) and the ones open. None while the rules are off. With 3 done, 2 are open; with 4, 1.
+    `NextAt` is when the oldest of 5 done is 24 hours old, and a mission may be drawn again.
   - **Drawn at a read or a fact** (`Briefing.Of`): what is due is drawn for the flag the account plays then
     (`rpc_planet_allegiance`), from the map then (`rpc_planet_world`), and kept under its number: the store's first
     `Keep` of a number wins, so two reads racing draw one mission. An account that never pledged a flag is drawn none.
     The stream reads the slate again after each fact, so a mission done brings the next within a second.
-  - **The cap is exact** (`Slate.WithFact`): a fact counts on each mission open at its time, up to the most the account
-    may finish in the window; a mission it would finish past that counts nothing of it. So an account finishes at most
-    `maxDonePerDay` in any 24 hours, whatever its open missions. A fact told after a read drew a mission counts on it
-    too, though it happened a moment before: only a lapse ends a mission.
+  - **The cap is kept by the draw, and every mission open counts** (`Slate.WithFact`): a fact counts on each mission
+    open at its time, done or not. Since `Due` draws no mission the account may not finish, an account finishes at most
+    `maxDonePerDay` in any 24 hours. A mission open past the cap (a cap lowered, or a mission the day migration left
+    open) is finished too: a player never sees a mission it cannot finish. Until 2026-12-02 the cap was in `WithFact`:
+    the draw filled 3 open whatever was done, and once 5 were done the ones open showed but counted nothing, which the
+    players read as missions broken. A fact told after a read drew a mission counts on it too, though it happened a
+    moment before: only a lapse ends a mission.
   - **Read since two days** (`missions.Since`): a mission drawn earlier can be neither open, nor finished in the window,
     nor paid any more, so a slate reads 48 hours of rows and the number of the last one ever drawn.
 - **Why a cap of 5 and 3 open** (the owner, 2026-12-02): a day had 4 or 5 missions and levels and XP were paced on that.
