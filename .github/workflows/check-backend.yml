@@ -66,10 +66,10 @@ jobs:
           go-version-file: apps/backend/go.mod
           cache-dependency-path: apps/backend/go.sum
 
-      # version must match GOLANGCI_LINT_VERSION in apps/backend/Makefile.
+      # The hooks' make targets read the same .golangci-lint-version and go.mod's Go.
       - uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.13.1
+          version-file: .golangci-lint-version
           working-directory: apps/backend
 
       - run: make check-format
