@@ -16,7 +16,7 @@ export const AdminService = {
   typeName: "coins.v1.AdminService",
   methods: {
     /**
-     * What each kind of mission pays in coins and the bonuses on sale now: one document. SaveRules changes it.
+     * What each kind of mission pays in coins and what is on sale now: one document. SaveRules changes it.
      *
      * @generated from rpc coins.v1.AdminService.GetRules
      */
@@ -28,9 +28,9 @@ export const AdminService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Replaces what each kind of mission pays in coins, every kind at once, and the bonuses on sale. It pays the missions
+     * Replaces what each kind of mission pays in coins, every kind at once, and what is on sale. It pays the missions
      * done and sells the purchases from then on: the coins paid and spent before stay. InvalidArgument for a kind left
-     * out, a per of 0, an offer of no kind, no quantity or no price, or two offers of one kind and quantity.
+     * out, a per of 0, an offer of no item, no quantity or no price, or two offers of one item and quantity.
      *
      * @generated from rpc coins.v1.AdminService.SaveRules
      */

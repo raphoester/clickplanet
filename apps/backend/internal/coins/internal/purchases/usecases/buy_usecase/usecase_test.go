@@ -1,4 +1,4 @@
-package buy_bonus_usecase_test
+package buy_usecase_test
 
 import (
 	"testing"
@@ -14,7 +14,7 @@ import (
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases"
-	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/usecases/buy_bonus_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/usecases/buy_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets/inmemory_wallet_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
@@ -25,26 +25,27 @@ var (
 	ada     = wallets.AccountID(uuid.MustParse("0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"))
 	request = purchases.RequestID(uuid.MustParse("5f0e6a3c-2b1d-4c7e-9a8f-1e2d3c4b5a69"))
 	at      = time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
-	bomb    = offers.Offer{Kind: "bomb", Quantity: 1, Price: 50}
-	mines   = offers.Offer{Kind: "mine", Quantity: 2, Price: 100}
+	bomb    = offers.Offer{Item: "bomb", Quantity: 1, Price: 50}
+	mines   = offers.Offer{Item: "mine", Quantity: 2, Price: 100}
+	freeze  = offers.Offer{Item: offers.StreakFreeze, Quantity: 1, Price: 100}
 )
 
 type fixture struct {
 	wallets   *inmemory_wallet_store.Store
 	purchases *purchases.MemoryStore
 	outbox    *cpatomic.FakeOutbox
-	useCase   *buy_bonus_usecase.UseCase
+	useCase   *buy_usecase.UseCase
 }
 
-func setUp(t *testing.T, balance uint64, unlocked ...offers.Kind) fixture {
+func setUp(t *testing.T, balance uint64, unlocked ...offers.Item) fixture {
 	t.Helper()
 
 	f := fixture{wallets: inmemory_wallet_store.New(), purchases: purchases.NewMemoryStore(), outbox: &cpatomic.FakeOutbox{}}
 	if balance > 0 {
 		require.NoError(t, f.wallets.Save(t.Context(), wallets.Snapshot{Account: ada, Balance: balance}.Restore()))
 	}
-	shelf := offers.NewShelf(offers.NewMemoryStore(offers.Offers{bomb, mines}), offers.FixedUnlocks(unlocked))
-	f.useCase = buy_bonus_usecase.New(cpatomic.FakeTransactioner{}, f.wallets, f.purchases, shelf, f.outbox,
+	shelf := offers.NewShelf(offers.NewMemoryStore(offers.Offers{bomb, mines, freeze}), offers.FixedUnlocks(unlocked))
+	f.useCase = buy_usecase.New(cpatomic.FakeTransactioner{}, f.wallets, f.purchases, shelf, f.outbox,
 		cptime.NewFixedClock(at))
 	return f
 }
@@ -57,10 +58,10 @@ func (f fixture) balance(t *testing.T) uint64 {
 	return wallet.TakeSnapshot().Balance
 }
 
-func buy(f fixture, t *testing.T, wanted offers.Offer) (buy_bonus_usecase.Out, error) {
+func buy(f fixture, t *testing.T, wanted offers.Offer) (buy_usecase.Out, error) {
 	t.Helper()
 
-	return f.useCase.Execute(t.Context(), buy_bonus_usecase.In{Account: ada, Request: request, Wanted: wanted})
+	return f.useCase.Execute(t.Context(), buy_usecase.In{Account: ada, Request: request, Wanted: wanted})
 }
 
 func TestABuyTakesThePriceKeepsThePurchaseAndTellsIt(t *testing.T) {
@@ -74,9 +75,12 @@ func TestABuyTakesThePriceKeepsThePurchaseAndTellsIt(t *testing.T) {
 	id := purchases.IDOf(ada, request)
 	assert.Equal(t, []purchases.Snapshot{{ID: id, Account: ada, Offer: mines, BoughtAt: at}}, f.purchases.Kept())
 	require.Len(t, f.outbox.Recorded(), 1)
-	assert.True(t, proto.Equal(&coinsv1.BonusBought{
-		PurchaseId: id.String(), AccountId: uuid.UUID(ada).String(), Kind: planetv1.BonusKind_BONUS_KIND_MINE,
-		Quantity: 2, BoughtAt: timestamppb.New(at),
+	assert.True(t, proto.Equal(&coinsv1.OfferBought{
+		PurchaseId: id.String(), AccountId: uuid.UUID(ada).String(), BoughtAt: timestamppb.New(at),
+		Offer: &coinsv1.Offer{
+			Item:  &coinsv1.Offer_Charges{Charges: &coinsv1.Charges{Kind: planetv1.BonusKind_BONUS_KIND_MINE, Quantity: 2}},
+			Price: 100,
+		},
 	}, f.outbox.Recorded()[0]), "%v", f.outbox.Recorded()[0])
 }
 
@@ -94,12 +98,21 @@ func TestARequestSentAgainBuysNothingMoreAndAnswersTheBalance(t *testing.T) {
 	require.ErrorIs(t, err, purchases.ErrAnother)
 }
 
+func TestAFreezeNeedsNoLevel(t *testing.T) {
+	f := setUp(t, 120)
+
+	_, err := buy(f, t, freeze)
+
+	require.NoError(t, err)
+	assert.Equal(t, uint64(20), f.balance(t))
+}
+
 func TestTwoBuysNeverSpendACoinTwice(t *testing.T) {
 	f := setUp(t, 150, "mine")
 	_, err := buy(f, t, mines)
 	require.NoError(t, err)
 
-	_, err = f.useCase.Execute(t.Context(), buy_bonus_usecase.In{Account: ada, Request: purchases.RequestID{15: 1}, Wanted: mines})
+	_, err = f.useCase.Execute(t.Context(), buy_usecase.In{Account: ada, Request: purchases.RequestID{15: 1}, Wanted: mines})
 
 	require.ErrorIs(t, err, wallets.ErrTooFew)
 	assert.Equal(t, uint64(50), f.balance(t))
@@ -111,7 +124,7 @@ func TestALockedKindOrAnOfferNotOnSaleIsRefusedAndTakesNothing(t *testing.T) {
 
 	_, err := buy(f, t, mines)
 	require.ErrorIs(t, err, offers.ErrLocked)
-	_, err = buy(f, t, offers.Offer{Kind: "bomb", Quantity: 1, Price: 10})
+	_, err = buy(f, t, offers.Offer{Item: "bomb", Quantity: 1, Price: 10})
 	require.ErrorIs(t, err, offers.ErrNotOnSale)
 
 	assert.Equal(t, uint64(120), f.balance(t))

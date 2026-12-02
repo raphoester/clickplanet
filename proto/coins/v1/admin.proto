@@ -4,19 +4,18 @@ package coins.v1;
 
 import "coins/v1/rules.proto";
 import "google/protobuf/timestamp.proto";
-import "planet/v1/planet.proto";
 
 // The coins of each account and what the game pays in them. No authentication of its own: served on the console
 // listener, and on the admin listener behind its gate. Never the public router.
 service AdminService {
-  // What each kind of mission pays in coins and the bonuses on sale now: one document. SaveRules changes it.
+  // What each kind of mission pays in coins and what is on sale now: one document. SaveRules changes it.
   rpc GetRules(GetRulesRequest) returns (GetRulesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Replaces what each kind of mission pays in coins, every kind at once, and the bonuses on sale. It pays the missions
+  // Replaces what each kind of mission pays in coins, every kind at once, and what is on sale. It pays the missions
   // done and sells the purchases from then on: the coins paid and spent before stay. InvalidArgument for a kind left
-  // out, a per of 0, an offer of no kind, no quantity or no price, or two offers of one kind and quantity.
+  // out, a per of 0, an offer of no item, no quantity or no price, or two offers of one item and quantity.
   rpc SaveRules(SaveRulesRequest) returns (SaveRulesResponse);
 
   // An account's coins, the last entries of its ledger, newest first: each credit and debit with its id, what made it
@@ -62,22 +61,23 @@ message GetCoinsResponse {
 message Purchase {
   // Its debit's id in the ledger.
   string id = 1;
-  planet.v1.BonusKind kind = 2;
-  uint32 quantity = 3;
-  uint64 price = 4;
+  reserved 2, 3, 4;
+  reserved "kind", "quantity", "price";
+  // What was bought, at the price paid.
+  Offer offer = 9;
   google.protobuf.Timestamp bought_at = 5;
   PurchaseState state = 6;
-  // How many of the charges the hand kept, once delivered.
+  // How many of the items the keeper kept, once delivered.
   uint32 kept = 7;
-  // The coins paid back for the charges the hand did not keep.
+  // The coins paid back for the items not kept.
   uint64 refunded = 8;
 }
 
 enum PurchaseState {
   PURCHASE_STATE_UNSPECIFIED = 0;
-  // Paid, the charges not granted yet.
+  // Paid, the item not granted yet.
   PURCHASE_STATE_PAID = 1;
-  // Granted: the hand kept them all, or some and the rest was paid back.
+  // Granted: its keeper kept them all, or some and the rest was paid back.
   PURCHASE_STATE_DELIVERED = 2;
 }
 

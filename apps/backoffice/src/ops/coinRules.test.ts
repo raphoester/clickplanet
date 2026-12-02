@@ -3,9 +3,13 @@ import {FakeAdmin} from "../fakeAdmin.ts"
 import {SaveRulesRequest} from "../gen/grpc/coins/v1/admin_pb.ts"
 import {MissionCoins, Rules} from "../gen/grpc/coins/v1/rules_pb.ts"
 import {BonusKind} from "../gen/grpc/planet/v1/planet_pb.ts"
-import {changesOf, CHARGES, draftOf, flawOf, KINDS, offerChangesOf, offerFlawOf, offersOf, rulesOf, saveRules} from "./coinRules.ts"
+import {
+    changesOf, CHARGES, draftOf, flawOf, ITEMS, KINDS, OfferDraft, offerChangesOf, offerFlawOf, offersOf, rulesOf, saveRules,
+} from "./coinRules.ts"
 
 const played = () => new FakeAdmin().coinRules
+
+const BOMB: OfferDraft = {item: {case: "charges", kind: BonusKind.BOMB}, quantity: "1", price: "50"}
 
 describe("the coin rules", () => {
     it("names every kind of mission the rates have", () => {
@@ -56,30 +60,52 @@ describe("the coin rules", () => {
         expect(asked.rules?.missions?.answerQuizzes?.coins).toBe(20)
         expect(asked.rules?.missions?.takeFor?.per).toBe(10)
         expect(admin.coinRules.missions?.answerQuizzes?.coins).toBe(20)
-        expect(asked.rules?.bonuses).toHaveLength(9)
+        expect(asked.rules?.offers).toHaveLength(10)
     })
 
     it("names every kind of charge planet has", () => {
         const kinds = Object.values(BonusKind).filter(kind => typeof kind === "number" && kind !== BonusKind.UNSPECIFIED)
 
         expect(CHARGES.map(charge => charge.kind).sort()).toEqual([...kinds].sort())
+        expect(ITEMS.map(choice => choice.label)).toEqual([...CHARGES.map(charge => charge.label), "Streak freeze"])
     })
 
     it("edits the offers as they are, in their order", () => {
         const offers = offersOf(played())
 
-        expect(offers[4]).toEqual({kind: BonusKind.BOMB, quantity: "1", price: "50"})
+        expect(offers[4]).toEqual({item: {case: "charges", kind: BonusKind.BOMB}, quantity: "1", price: "50"})
+        expect(offers[9]).toEqual({item: {case: "streakFreezes"}, quantity: "1", price: "100"})
         expect(offerFlawOf(offers)).toBeUndefined()
-        expect(offerFlawOf([{kind: BonusKind.BOMB, quantity: "0", price: "50"}])).toBe("Offer 1 · Quantity: a whole number above 0.")
-        expect(offerFlawOf([{kind: BonusKind.BOMB, quantity: "1", price: ""}])).toBe("Offer 1 · Price: a whole number above 0.")
+        expect(offerFlawOf([{...BOMB, quantity: "0"}])).toBe("Offer 1 · Quantity: a whole number above 0.")
+        expect(offerFlawOf([{...BOMB, price: ""}])).toBe("Offer 1 · Price: a whole number above 0.")
+    })
+
+    it("leaves out an offer of no item", () => {
+        expect(offersOf(Rules.fromJson({offers: [{price: "5"}, {streakFreezes: {quantity: 2}, price: "150"}]}))).toEqual([
+            {item: {case: "streakFreezes"}, quantity: "2", price: "150"},
+        ])
+    })
+
+    it("sends a streak freeze's offer as one", () => {
+        const rules = rulesOf(draftOf(played()), [BOMB, {item: {case: "streakFreezes"}, quantity: "1", price: " 120 "}])
+
+        expect(rules.toJson()).toMatchObject({offers: [
+            {charges: {kind: "BONUS_KIND_BOMB", quantity: 1}, price: "50"},
+            {streakFreezes: {quantity: 1}, price: "120"},
+        ]})
     })
 
     it("says the offers changed, before and after", () => {
         const kept = offersOf(played()).slice(0, 2)
 
         expect(offerChangesOf(kept, kept)).toEqual([])
+        expect(offerChangesOf(kept, [kept[0], {item: {case: "streakFreezes"}, quantity: "1", price: "100"}])).toEqual([{
+            label: "Offers",
+            before: "1 × Refill for 25 coins; 4 × Spread clicks for 25 coins",
+            after: "1 × Refill for 25 coins; 1 × Streak freeze for 100 coins",
+        }])
         expect(offerChangesOf(kept, [kept[0]])).toEqual([{
-            label: "Bonuses for sale",
+            label: "Offers",
             before: "1 × Refill for 25 coins; 4 × Spread clicks for 25 coins",
             after: "1 × Refill for 25 coins",
         }])

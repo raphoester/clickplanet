@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {Mission, MissionSlate} from "./missions.ts"
-import {PurchaseRefusedError} from "./coins.ts"
-import {FAKE_COIN_RATES, FAKE_OFFERS, FAKE_REFUND_MS, FakeCoinsBackend, FakeHand} from "./fakeCoinsBackend.ts"
+import {Offer, PurchaseRefusedError} from "./coins.ts"
+import {FAKE_COIN_RATES, FAKE_OFFERS, FAKE_REFUND_MS, FakeCoinsBackend, FakeFreezes, FakeHand} from "./fakeCoinsBackend.ts"
 
 const bank = (paid: boolean): Mission =>
     ({id: "bank", order: {kind: "takeFor", country: "fr", goal: 180, taken: 180}, done: true, paid})
@@ -21,7 +21,14 @@ function following() {
 const keepingAll = (): FakeHand & {grantCharges: ReturnType<typeof vi.fn>} =>
     ({grantCharges: vi.fn((_kind: string, quantity: number) => quantity)})
 
+const keepingFreezes = (): FakeFreezes & {grantFreezes: ReturnType<typeof vi.fn>} =>
+    ({grantFreezes: vi.fn((quantity: number) => quantity)})
+
 const none = following().missions
+
+const offer = (charge: "bomb" | "refill" | "mine", quantity: number, coins: number): Offer =>
+    ({item: {kind: "charges", charge, quantity}, price: {coins}})
+const FREEZE: Offer = {item: {kind: "streakFreezes", quantity: 1}, price: {coins: 100}}
 
 afterEach(() => {
     vi.useRealTimers()
@@ -30,7 +37,7 @@ afterEach(() => {
 describe("FakeCoinsBackend", () => {
     it("credits each mission paid once, at its kind's rate", async () => {
         const {missions, tell} = following()
-        const coins = new FakeCoinsBackend(missions, keepingAll())
+        const coins = new FakeCoinsBackend(missions, keepingAll(), keepingFreezes())
 
         tell(bank(false))
         expect((await coins.readBalance()).balance).toBe(0)
@@ -41,41 +48,56 @@ describe("FakeCoinsBackend", () => {
     })
 
     it("sells the default offers, in their order", async () => {
-        const offers = await new FakeCoinsBackend(none, keepingAll()).readOffers()
+        const offers = await new FakeCoinsBackend(none, keepingAll(), keepingFreezes()).readOffers()
 
         expect(offers).toEqual(FAKE_OFFERS)
-        expect(offers[0]).toEqual({kind: "refill", quantity: 1, price: 25})
+        expect(offers[0]).toEqual(offer("refill", 1, 25))
+        expect(offers.at(-1)).toEqual(FREEZE)
     })
 
     it("spends the price and grants the charges to the hand, once per request", async () => {
         const hand = keepingAll()
-        const coins = new FakeCoinsBackend(none, hand)
+        const coins = new FakeCoinsBackend(none, hand, keepingFreezes())
         coins.giveCoins(120)
 
-        expect(await coins.buy({requestId: "r-1", kind: "bomb", quantity: 1, price: 50})).toBe(70)
-        expect(await coins.buy({requestId: "r-1", kind: "bomb", quantity: 1, price: 50})).toBe(70)
+        expect(await coins.buy({requestId: "r-1", offer: offer("bomb", 1, 50)})).toBe(70)
+        expect(await coins.buy({requestId: "r-1", offer: offer("bomb", 1, 50)})).toBe(70)
 
         expect(hand.grantCharges).toHaveBeenCalledTimes(1)
         expect(hand.grantCharges).toHaveBeenCalledWith("bomb", 1)
     })
 
     it("refuses too few coins, and a price no offer has", async () => {
-        const coins = new FakeCoinsBackend(none, keepingAll())
+        const coins = new FakeCoinsBackend(none, keepingAll(), keepingFreezes())
         coins.giveCoins(30)
 
-        await expect(coins.buy({requestId: "r-1", kind: "bomb", quantity: 1, price: 50})).rejects.toBeInstanceOf(PurchaseRefusedError)
-        await expect(coins.buy({requestId: "r-2", kind: "refill", quantity: 1, price: 10})).rejects.toBeInstanceOf(PurchaseRefusedError)
+        await expect(coins.buy({requestId: "r-1", offer: offer("bomb", 1, 50)})).rejects.toBeInstanceOf(PurchaseRefusedError)
+        await expect(coins.buy({requestId: "r-2", offer: offer("refill", 1, 10)})).rejects.toBeInstanceOf(PurchaseRefusedError)
         expect((await coins.readBalance()).balance).toBe(30)
     })
 
     it("pays back a moment later what the hand did not keep", async () => {
         vi.useFakeTimers()
-        const coins = new FakeCoinsBackend(none, {grantCharges: () => 1})
+        const coins = new FakeCoinsBackend(none, {grantCharges: () => 1}, keepingFreezes())
         coins.giveCoins(100)
 
-        expect(await coins.buy({requestId: "r-1", kind: "mine", quantity: 2, price: 100})).toBe(0)
+        expect(await coins.buy({requestId: "r-1", offer: offer("mine", 2, 100)})).toBe(0)
         await vi.advanceTimersByTimeAsync(FAKE_REFUND_MS)
 
         expect((await coins.readBalance()).balance).toBe(50)
+    })
+
+    it("grants a streak freeze to progression, and pays it back when progression keeps none", async () => {
+        vi.useFakeTimers()
+        const freezes = {grantFreezes: vi.fn().mockReturnValueOnce(1).mockReturnValueOnce(0)}
+        const coins = new FakeCoinsBackend(none, keepingAll(), freezes)
+        coins.giveCoins(200)
+
+        expect(await coins.buy({requestId: "r-1", offer: FREEZE})).toBe(100)
+        expect(await coins.buy({requestId: "r-2", offer: FREEZE})).toBe(0)
+        await vi.advanceTimersByTimeAsync(FAKE_REFUND_MS)
+
+        expect(freezes.grantFreezes).toHaveBeenCalledWith(1)
+        expect((await coins.readBalance()).balance).toBe(100)
     })
 })

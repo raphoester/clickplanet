@@ -29,7 +29,7 @@ func TestSavedOffersAreReadBackAndLeaveTheRatesAsTheyWere(t *testing.T) {
 	store := postgres_offers_store.New(db)
 	rates, err := postgres_rates_store.New(db).Rates(t.Context())
 	require.NoError(t, err)
-	want := offers.Offers{{Kind: "bomb", Quantity: 2, Price: 90}}
+	want := offers.Offers{{Item: "bomb", Quantity: 2, Price: 90}, {Item: offers.StreakFreeze, Quantity: 1, Price: 80}}
 
 	require.NoError(t, store.Save(t.Context(), want))
 	kept, err := store.Offers(t.Context())

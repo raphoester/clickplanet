@@ -187,19 +187,20 @@ quoted. A save saves every number, and the form stays, with "Saved." and what wa
 from. The question says when it plays: a flag draws its mission once a day, so most flags see it the next day.
 
 **Coin rules** (`CoinRulesPanel`, `coinRules.ts`) is `coins.v1.AdminService/GetRules` and `SaveRules` (the backend's
-[coins](../../backend/docs/coins.md)): what each kind of mission pays in coins once done, and the bonuses on sale for
-coins, **one document and no sets** (the gamemaster plays no coin set: no battle sells at other prices). A group per kind of mission (`KINDS`, in `missions.v1.MissionKind`'s order; a test fails when
+[coins](../../backend/docs/coins.md)): what each kind of mission pays in coins once done, and the items on sale for
+coins (`Rules.offers`), **one document and no sets** (the gamemaster plays no coin set: no battle sells at other prices). A group per kind of mission (`KINDS`, in `missions.v1.MissionKind`'s order; a test fails when
 `coins.v1.MissionCoins` gains a kind the form does not name), each with two whole numbers, "Coins, 0 is XP only" and
-"Per, tiles" (or the kind's unit): a mission done pays floor(goal × coins / per) coins. Then **Bonuses for sale**: one
-row per offer, in the order the page shows them, with its charge (`CHARGES`, one per `planet.v1.BonusKind`; a test
-fails on a kind the form does not name), its quantity and its price in coins, a Remove button, and "Add an offer". The
-change list says the offers before and after as one line. A value left empty, not whole, or an offer of 0 is named
-before the save; the server names the rest (two offers of one kind and quantity). The rates and the offers are saved
+"Per, tiles" (or the kind's unit): a mission done pays floor(goal × coins / per) coins. Then **Offers**: one row per
+offer, in the order the page shows them, with its item (`ITEMS`: each charge of `CHARGES`, one per
+`planet.v1.BonusKind`, a test failing on a kind the form does not name, then "Streak freeze"), its quantity and its price
+in coins, a Remove button, and "Add an offer". An offer read with no item is left out: the server keeps none. The change
+list says the offers before and after as one line ("1 × Streak freeze for 100 coins"). A value left empty, not whole, or
+an offer of 0 is named before the save; the server names the rest (two offers of one item and quantity). The rates and the offers are saved
 whole and together, so a save never drops the offers. After a save the form stays, with "Saved.".
 
 **An account's coins** are the player page's Coins tool (`players/CoinsPanel.tsx`, `players/coins.ts`): `GetCoins`
-with 50 entries, the balance, the purchases (what was bought, for how much, and what the hand kept and how many coins
-came back, or "Paid, not granted yet") and the ledger, each entry's source (missions, operator, purchase, refund).
+with 50 entries, the balance, the purchases (`purchase.offer` in the offers' words, and what its keeper kept and how
+many coins came back, or "Paid, not granted yet": "1 × Streak freeze for 100 coins · Kept 0, 100 coins back") and the ledger, each entry's source (missions, operator, purchase, refund).
 `GrantCoins` and `TakeCoins` stay the connector's (`CoinsAdmin` picks `getRules`, `saveRules` and `getCoins`).
 
 **Rule schedule** (`SchedulePanel`, `schedule.ts`) is `gamemaster.v1.AdminService` (the backend's

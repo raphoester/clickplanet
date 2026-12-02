@@ -1,4 +1,4 @@
-import {BonusOffer, CoinRates, CoinsRead, CoinsReader, CoinsShop, Purchase, PurchaseRefusedError} from "./coins.ts"
+import {CoinRates, CoinsRead, CoinsReader, CoinsShop, Offer, Purchase, PurchaseRefusedError, sameItem, ShopItem} from "./coins.ts"
 import {MissionsBackend} from "./missions.ts"
 import {ChargeKind} from "../domain/bonus.ts"
 import {coinsOf} from "../domain/coins.ts"
@@ -16,17 +16,21 @@ export const FAKE_COIN_RATES: CoinRates = {
     bombIn: {coins: 25, per: 1},
 }
 
+const charges = (charge: ChargeKind, quantity: number, coins: number): Offer =>
+    ({item: {kind: "charges", charge, quantity}, price: {coins}})
+
 // The default rule set's offers, as GetOffers answers them.
-export const FAKE_OFFERS: readonly BonusOffer[] = [
-    {kind: "refill", quantity: 1, price: 25},
-    {kind: "spreadClicks", quantity: 4, price: 25},
-    {kind: "shields", quantity: 20, price: 25},
-    {kind: "encloseClicks", quantity: 3, price: 50},
-    {kind: "bomb", quantity: 1, price: 50},
-    {kind: "virus", quantity: 1, price: 100},
-    {kind: "mine", quantity: 2, price: 100},
-    {kind: "trap", quantity: 2, price: 100},
-    {kind: "rally", quantity: 1, price: 100},
+export const FAKE_OFFERS: readonly Offer[] = [
+    charges("refill", 1, 25),
+    charges("spreadClicks", 4, 25),
+    charges("shields", 20, 25),
+    charges("encloseClicks", 3, 50),
+    charges("bomb", 1, 50),
+    charges("virus", 1, 100),
+    charges("mine", 2, 100),
+    charges("trap", 2, 100),
+    charges("rally", 1, 100),
+    {item: {kind: "streakFreezes", quantity: 1}, price: {coins: 100}},
 ]
 
 // The fake planet's hand: how many of the charges granted it kept.
@@ -34,17 +38,27 @@ export type FakeHand = {
     grantCharges(kind: ChargeKind, quantity: number): number
 }
 
+// The fake progression: how many of the streak freezes granted it kept.
+export type FakeFreezes = {
+    grantFreezes(quantity: number): number
+}
+
 // How long the fake waits before it pays back what the hand did not keep, as the server's coins module does.
 export const FAKE_REFUND_MS = 1_000
 
 // Credits each mission the fake missions pay, once, as the server does when missions tell it done. Sells the default
-// offers: the price spent at once, the charges granted to the hand, and what it did not keep paid back a moment later.
+// offers: the price spent at once, the charges granted to the hand and the freezes to progression, and what they did not
+// keep paid back a moment later.
 export class FakeCoinsBackend implements CoinsReader, CoinsShop {
     private balance = 0
     private readonly credited = new Set<string>()
     private readonly bought = new Map<string, number>()
 
-    constructor(missions: Pick<MissionsBackend, "follow">, private readonly hand: FakeHand) {
+    constructor(
+        missions: Pick<MissionsBackend, "follow">,
+        private readonly hand: FakeHand,
+        private readonly freezes: FakeFreezes,
+    ) {
         missions.follow((day) => {
             for (const mission of day.missions) {
                 if (!mission.paid || this.credited.has(mission.id)) continue
@@ -58,21 +72,31 @@ export class FakeCoinsBackend implements CoinsReader, CoinsShop {
         return {balance: this.balance, missionRates: FAKE_COIN_RATES}
     }
 
-    public async readOffers(): Promise<BonusOffer[]> {
+    public async readOffers(): Promise<Offer[]> {
         return [...FAKE_OFFERS]
     }
 
-    public async buy({requestId, kind, quantity, price}: Purchase): Promise<number> {
+    public async buy({requestId, offer}: Purchase): Promise<number> {
         if (this.bought.has(requestId)) return this.balance
-        const onSale = FAKE_OFFERS.some((offer) => offer.kind === kind && offer.quantity === quantity && offer.price === price)
+        const price = offer.price.coins
+        const onSale = FAKE_OFFERS.some((other) => sameItem(other.item, offer.item) && other.price.coins === price)
         if (!onSale || this.balance < price) throw new PurchaseRefusedError(new Error("refused by the fake"))
 
         this.balance -= price
         this.bought.set(requestId, price)
-        const kept = this.hand.grantCharges(kind, quantity)
-        const back = price - Math.floor(price * kept / quantity)
+        const kept = this.grant(offer.item)
+        const back = price - Math.floor(price * kept / offer.item.quantity)
         if (back > 0) setTimeout(() => this.balance += back, FAKE_REFUND_MS)
         return this.balance
+    }
+
+    private grant(item: ShopItem): number {
+        switch (item.kind) {
+            case "charges":
+                return this.hand.grantCharges(item.charge, item.quantity)
+            case "streakFreezes":
+                return this.freezes.grantFreezes(item.quantity)
+        }
     }
 
     // The console's: coins out of nowhere, as an operator's grant.

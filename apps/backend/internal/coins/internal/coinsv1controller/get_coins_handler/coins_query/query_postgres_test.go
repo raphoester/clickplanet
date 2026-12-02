@@ -70,7 +70,7 @@ func TestAPurchaseIsInTheLedgerAndAmongThePurchasesWithWhatItKept(t *testing.T) 
 	walletStore, purchaseStore := postgres_wallet_store.New(db), postgres_purchase_store.New(db)
 	id := purchases.ID{15: 1}
 
-	bought, paid, debit, err := purchases.Bought(id, offers.Offer{Kind: "mine", Quantity: 2, Price: 100}, wallets.Snapshot{Account: account, Balance: 100}.Restore(), at)
+	bought, paid, debit, err := purchases.Bought(id, offers.Offer{Item: "mine", Quantity: 2, Price: 100}, wallets.Snapshot{Account: account, Balance: 100}.Restore(), at)
 	require.NoError(t, err)
 	require.NoError(t, walletStore.Save(t.Context(), paid, debit))
 	delivered, refunded, refunds, err := bought.Delivered(1, paid, at.Add(time.Second))
@@ -88,7 +88,10 @@ func TestAPurchaseIsInTheLedgerAndAmongThePurchasesWithWhatItKept(t *testing.T) 
 	assert.Equal(t, id.String(), coins.GetEntries()[1].GetId())
 	require.Len(t, coins.GetPurchases(), 1)
 	assert.True(t, proto.Equal(&coinsv1.Purchase{
-		Id: id.String(), Kind: planetv1.BonusKind_BONUS_KIND_MINE, Quantity: 2, Price: 100, BoughtAt: timestamppb.New(at),
+		Id: id.String(), BoughtAt: timestamppb.New(at), Offer: &coinsv1.Offer{
+			Item:  &coinsv1.Offer_Charges{Charges: &coinsv1.Charges{Kind: planetv1.BonusKind_BONUS_KIND_MINE, Quantity: 2}},
+			Price: 100,
+		},
 		State: coinsv1.PurchaseState_PURCHASE_STATE_DELIVERED, Kept: 1, Refunded: 50,
 	}, coins.GetPurchases()[0]), "%v", coins.GetPurchases()[0])
 }

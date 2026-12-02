@@ -1,4 +1,4 @@
-package buy_bonus_handler_test
+package buy_handler_test
 
 import (
 	"context"
@@ -11,10 +11,10 @@ import (
 
 	coinsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1"
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
-	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/buy_bonus_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/buy_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases"
-	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/usecases/buy_bonus_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/usecases/buy_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 )
@@ -25,13 +25,13 @@ const (
 )
 
 type useCase struct {
-	asked []buy_bonus_usecase.In
+	asked []buy_usecase.In
 	err   error
 }
 
-func (u *useCase) Execute(_ context.Context, in buy_bonus_usecase.In) (buy_bonus_usecase.Out, error) {
+func (u *useCase) Execute(_ context.Context, in buy_usecase.In) (buy_usecase.Out, error) {
 	u.asked = append(u.asked, in)
-	return buy_bonus_usecase.Out{Balance: 20}, u.err
+	return buy_usecase.Out{Balance: 20}, u.err
 }
 
 func signedIn(t *testing.T) context.Context {
@@ -40,9 +40,11 @@ func signedIn(t *testing.T) context.Context {
 	return cpctx.AddLinkedToContext(cpctx.AddAccountToContext(t.Context(), ada))
 }
 
-func buy(ctx context.Context, buying *useCase, kind planetv1.BonusKind) (*connect.Response[coinsv1.BuyBonusResponse], error) {
-	return buy_bonus_handler.New(buying).BuyBonus(ctx, connect.NewRequest(&coinsv1.BuyBonusRequest{ //nolint:wrapcheck // the handler's answer, as the page reads it.
-		RequestId: request, Kind: kind, Quantity: 2, Price: 100,
+func buy(ctx context.Context, buying *useCase, kind planetv1.BonusKind) (*connect.Response[coinsv1.BuyResponse], error) {
+	return buy_handler.New(buying).Buy(ctx, connect.NewRequest(&coinsv1.BuyRequest{ //nolint:wrapcheck // the handler's answer, as the page reads it.
+		RequestId: request, Offer: &coinsv1.Offer{
+			Item: &coinsv1.Offer_Charges{Charges: &coinsv1.Charges{Kind: kind, Quantity: 2}}, Price: 100,
+		},
 	}))
 }
 
@@ -53,9 +55,9 @@ func TestABuyIsTheCallersInTheCoinsWords(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, uint64(20), res.Msg.GetBalance())
-	assert.Equal(t, []buy_bonus_usecase.In{{
+	assert.Equal(t, []buy_usecase.In{{
 		Account: wallets.AccountID(uuid.MustParse(ada)), Request: purchases.RequestID(uuid.MustParse(request)),
-		Wanted: offers.Offer{Kind: "mine", Quantity: 2, Price: 100},
+		Wanted: offers.Offer{Item: "mine", Quantity: 2, Price: 100},
 	}}, buying.asked)
 }
 

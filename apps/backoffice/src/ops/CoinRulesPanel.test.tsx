@@ -28,7 +28,9 @@ describe("the coin rules page", () => {
         expect(fieldOf("Take tiles on a country's land", COINS).value).toBe("0")
         expect(fieldOf("Answer quizzes", "Per, right answers").value).toBe("1")
         expect(fieldOf("Bomb a country's land", COINS).value).toBe("25")
-        expect(screen.getAllByRole("group", {name: /^Offer /})).toHaveLength(9)
+        expect(screen.getAllByRole("group", {name: /^Offer /})).toHaveLength(10)
+        expect((within(screen.getByRole("group", {name: "Offer 10"})).getByLabelText("Item") as HTMLSelectElement).value)
+            .toBe("streakFreezes")
         expect(saveButton().disabled).toBe(true)
     })
 
@@ -57,7 +59,7 @@ describe("the coin rules page", () => {
             catchBoxes: {coins: 12, per: 1}, answerQuizzes: {coins: 15, per: 1}, bombIn: {coins: 25, per: 1},
             shieldTiles: {coins: 20, per: 1}, fortifyTiles: {coins: 1, per: 1},
         }})
-        expect(saved.rules?.bonuses).toHaveLength(9)
+        expect(saved.rules?.offers).toHaveLength(10)
         await waitFor(() => expect(screen.getByText("No change yet")).toBeTruthy())
         expect(admin.askedFor("getCoinRules")).toHaveLength(1)
     })
@@ -74,8 +76,31 @@ describe("the coin rules page", () => {
 
         expect(await screen.findByRole("status")).toHaveProperty("textContent", "Saved.")
         const [saved] = admin.askedFor("saveCoinRules") as SaveRulesRequest[]
-        expect(saved.rules?.bonuses).toHaveLength(8)
-        expect(admin.coinRules.bonuses[0].quantity).toBe(4)
+        expect(saved.rules?.offers).toHaveLength(9)
+        expect(admin.coinRules.offers[0].item.value?.quantity).toBe(4)
+    })
+
+    it("adds a streak freeze's offer, says it, and saves it with the rates", async () => {
+        const admin = new FakeAdmin()
+        render(<CoinRulesPanel coins={admin.coins}/>)
+        await screen.findByRole("group", {name: "Offer 1"})
+
+        fireEvent.click(screen.getByRole("button", {name: "Add an offer"}))
+        const added = within(screen.getByRole("group", {name: "Offer 11"}))
+        fireEvent.change(added.getByLabelText("Item"), {target: {value: "streakFreezes"}})
+        fireEvent.change(added.getByLabelText("Quantity"), {target: {value: "2"}})
+        fireEvent.change(added.getByLabelText("Price, coins"), {target: {value: "180"}})
+        fireEvent.click(saveButton())
+
+        const [change] = within(screen.getByRole("list", {name: "What changes"})).getAllByRole("listitem")
+        expect(change.textContent).toContain("1 × Streak freeze for 100 coins → ")
+        expect(change.textContent).toMatch(/1 × Streak freeze for 100 coins; 2 × Streak freeze for 180 coins$/)
+        fireEvent.click(screen.getByRole("button", {name: "Yes, save"}))
+
+        expect(await screen.findByRole("status")).toHaveProperty("textContent", "Saved.")
+        const [saved] = admin.askedFor("saveCoinRules") as SaveRulesRequest[]
+        expect(saved.rules?.toJson()).toMatchObject({missions: {takeFor: {coins: 1, per: 10}}})
+        expect(saved.rules?.offers.at(-1)?.toJson()).toEqual({streakFreezes: {quantity: 2}, price: "180"})
     })
 
     it("keeps a value that is not whole from the server", async () => {

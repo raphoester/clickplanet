@@ -32,7 +32,7 @@ func (p *planet) GrantCharges(
 	return connect.NewResponse(&planetv1.InternalGrantChargesResponse{Kept: p.kept}), nil
 }
 
-var grant = purchases.Grant{Purchase: purchases.ID{15: 1}, Account: wallets.AccountID{15: 2}, Kind: "mine", Quantity: 2}
+var grant = purchases.Grant{Purchase: purchases.ID{15: 1}, Account: wallets.AccountID{15: 2}, Item: "mine", Quantity: 2}
 
 func TestAPurchaseIsGrantedForGoodUnderItsIDAndAnswersWhatWasKept(t *testing.T) {
 	asked := &planet{kept: 1}

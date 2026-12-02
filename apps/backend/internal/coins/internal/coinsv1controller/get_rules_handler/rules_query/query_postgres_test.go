@@ -21,6 +21,6 @@ func TestTheRulesAreTheDocumentKept(t *testing.T) {
 	require.NoError(t, err)
 
 	want := rates.Seeded()
-	want.Bonuses = offers.Seeded()
+	want.Offers = offers.Seeded()
 	assert.True(t, proto.Equal(want, answer.GetRules()), "%v", answer.GetRules())
 }

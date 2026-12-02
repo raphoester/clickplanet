@@ -7,7 +7,6 @@
 package coinsv1
 
 import (
-	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -27,9 +26,9 @@ type PurchaseState int32
 
 const (
 	PurchaseState_PURCHASE_STATE_UNSPECIFIED PurchaseState = 0
-	// Paid, the charges not granted yet.
+	// Paid, the item not granted yet.
 	PurchaseState_PURCHASE_STATE_PAID PurchaseState = 1
-	// Granted: the hand kept them all, or some and the rest was paid back.
+	// Granted: its keeper kept them all, or some and the rest was paid back.
 	PurchaseState_PURCHASE_STATE_DELIVERED PurchaseState = 2
 )
 
@@ -410,15 +409,14 @@ func (x *GetCoinsResponse) GetPurchases() []*Purchase {
 type Purchase struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Its debit's id in the ledger.
-	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Kind     v1.BonusKind           `protobuf:"varint,2,opt,name=kind,proto3,enum=planet.v1.BonusKind" json:"kind,omitempty"`
-	Quantity uint32                 `protobuf:"varint,3,opt,name=quantity,proto3" json:"quantity,omitempty"`
-	Price    uint64                 `protobuf:"varint,4,opt,name=price,proto3" json:"price,omitempty"`
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// What was bought, at the price paid.
+	Offer    *Offer                 `protobuf:"bytes,9,opt,name=offer,proto3" json:"offer,omitempty"`
 	BoughtAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=bought_at,json=boughtAt,proto3" json:"bought_at,omitempty"`
 	State    PurchaseState          `protobuf:"varint,6,opt,name=state,proto3,enum=coins.v1.PurchaseState" json:"state,omitempty"`
-	// How many of the charges the hand kept, once delivered.
+	// How many of the items the keeper kept, once delivered.
 	Kept uint32 `protobuf:"varint,7,opt,name=kept,proto3" json:"kept,omitempty"`
-	// The coins paid back for the charges the hand did not keep.
+	// The coins paid back for the items not kept.
 	Refunded      uint64 `protobuf:"varint,8,opt,name=refunded,proto3" json:"refunded,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -461,25 +459,11 @@ func (x *Purchase) GetId() string {
 	return ""
 }
 
-func (x *Purchase) GetKind() v1.BonusKind {
+func (x *Purchase) GetOffer() *Offer {
 	if x != nil {
-		return x.Kind
+		return x.Offer
 	}
-	return v1.BonusKind(0)
-}
-
-func (x *Purchase) GetQuantity() uint32 {
-	if x != nil {
-		return x.Quantity
-	}
-	return 0
-}
-
-func (x *Purchase) GetPrice() uint64 {
-	if x != nil {
-		return x.Price
-	}
-	return 0
+	return nil
 }
 
 func (x *Purchase) GetBoughtAt() *timestamppb.Timestamp {
@@ -857,7 +841,7 @@ var File_coins_v1_admin_proto protoreflect.FileDescriptor
 
 const file_coins_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x14coins/v1/admin.proto\x12\bcoins.v1\x1a\x14coins/v1/rules.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16planet/v1/planet.proto\"\x11\n" +
+	"\x14coins/v1/admin.proto\x12\bcoins.v1\x1a\x14coins/v1/rules.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x11\n" +
 	"\x0fGetRulesRequest\"9\n" +
 	"\x10GetRulesResponse\x12%\n" +
 	"\x05rules\x18\x01 \x01(\v2\x0f.coins.v1.RulesR\x05rules\"9\n" +
@@ -871,16 +855,14 @@ const file_coins_v1_admin_proto_rawDesc = "" +
 	"\x10GetCoinsResponse\x12\x18\n" +
 	"\abalance\x18\x01 \x01(\x04R\abalance\x12/\n" +
 	"\aentries\x18\x02 \x03(\v2\x15.coins.v1.LedgerEntryR\aentries\x120\n" +
-	"\tpurchases\x18\x03 \x03(\v2\x12.coins.v1.PurchaseR\tpurchases\"\x8e\x02\n" +
+	"\tpurchases\x18\x03 \x03(\v2\x12.coins.v1.PurchaseR\tpurchases\"\x82\x02\n" +
 	"\bPurchase\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12(\n" +
-	"\x04kind\x18\x02 \x01(\x0e2\x14.planet.v1.BonusKindR\x04kind\x12\x1a\n" +
-	"\bquantity\x18\x03 \x01(\rR\bquantity\x12\x14\n" +
-	"\x05price\x18\x04 \x01(\x04R\x05price\x127\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12%\n" +
+	"\x05offer\x18\t \x01(\v2\x0f.coins.v1.OfferR\x05offer\x127\n" +
 	"\tbought_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bboughtAt\x12-\n" +
 	"\x05state\x18\x06 \x01(\x0e2\x17.coins.v1.PurchaseStateR\x05state\x12\x12\n" +
 	"\x04kept\x18\a \x01(\rR\x04kept\x12\x1a\n" +
-	"\brefunded\x18\b \x01(\x04R\brefunded\"\xee\x01\n" +
+	"\brefunded\x18\b \x01(\x04R\brefundedJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\x04kindR\bquantityR\x05price\"\xee\x01\n" +
 	"\vLedgerEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05coins\x18\x02 \x01(\x03R\x05coins\x12-\n" +
@@ -957,7 +939,7 @@ var file_coins_v1_admin_proto_goTypes = []any{
 	(*TakeCoinsRequest)(nil),      // 12: coins.v1.TakeCoinsRequest
 	(*TakeCoinsResponse)(nil),     // 13: coins.v1.TakeCoinsResponse
 	(*Rules)(nil),                 // 14: coins.v1.Rules
-	(v1.BonusKind)(0),             // 15: planet.v1.BonusKind
+	(*Offer)(nil),                 // 15: coins.v1.Offer
 	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
 }
 var file_coins_v1_admin_proto_depIdxs = []int32{
@@ -965,7 +947,7 @@ var file_coins_v1_admin_proto_depIdxs = []int32{
 	14, // 1: coins.v1.SaveRulesRequest.rules:type_name -> coins.v1.Rules
 	9,  // 2: coins.v1.GetCoinsResponse.entries:type_name -> coins.v1.LedgerEntry
 	8,  // 3: coins.v1.GetCoinsResponse.purchases:type_name -> coins.v1.Purchase
-	15, // 4: coins.v1.Purchase.kind:type_name -> planet.v1.BonusKind
+	15, // 4: coins.v1.Purchase.offer:type_name -> coins.v1.Offer
 	16, // 5: coins.v1.Purchase.bought_at:type_name -> google.protobuf.Timestamp
 	0,  // 6: coins.v1.Purchase.state:type_name -> coins.v1.PurchaseState
 	1,  // 7: coins.v1.LedgerEntry.source:type_name -> coins.v1.EntrySource

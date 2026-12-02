@@ -6,13 +6,12 @@ import {FailureNotice} from "../components/FailureNotice.tsx"
 import {wordsOf} from "../refusal.ts"
 import {changesWord} from "../support/labels.ts"
 import {useCall} from "../useCall.ts"
-import {BonusKind} from "../gen/grpc/planet/v1/planet_pb.ts"
 import {
-    changesOf, CHARGES, COINS, Draft, draftOf, flawOf, KINDS, OfferDraft, offerChangesOf, offerFlawOf, offersOf, perLabel,
-    rulesOf, saveRules,
+    changesOf, COINS, Draft, draftOf, flawOf, itemOf, ITEMS, itemValue, KINDS, OfferDraft, offerChangesOf, offerFlawOf,
+    offersOf, perLabel, rulesOf, saveRules,
 } from "./coinRules.ts"
 
-// What each kind of mission pays in coins, and the bonuses on sale for coins: one document, saved whole.
+// What each kind of mission pays in coins, and the items on sale for coins: one document, saved whole.
 export function CoinRulesPanel({coins}: {coins: CoinsAdmin}) {
     const read = useCallback((signal: AbortSignal) => coins.getRules({}, {signal}), [coins])
     const [rules, again] = useCall(read)
@@ -70,7 +69,7 @@ function CoinsForm({coins, read, readOffers}: {coins: CoinsAdmin, read: Draft, r
                     disabled={flaw !== undefined || changes.length === 0}
                     question={(
                         <>
-                            <p>Pay every mission done and sell every bonus from now on at these values?</p>
+                            <p>Pay every mission done and sell every offer from now on at these values?</p>
                             <ChangeList changes={changes}/>
                         </>
                     )}
@@ -89,21 +88,21 @@ function CoinsForm({coins, read, readOffers}: {coins: CoinsAdmin, read: Draft, r
     )
 }
 
-// The bonuses on sale, in the order the page shows them. The prices come from the formula in the coins' docs.
+// The offers on sale, in the order the page shows them. The prices come from the formula in the coins' docs.
 function OffersEditor({offers, onChange}: {offers: OfferDraft[], onChange: (offers: OfferDraft[]) => void}) {
     const changed = (at: number, change: Partial<OfferDraft>) =>
         onChange(offers.map((offer, i) => i === at ? {...offer, ...change} : offer))
 
     return (
         <fieldset className="rule-group">
-            <legend>Bonuses for sale</legend>
+            <legend>Offers</legend>
             {offers.length === 0 && <p className="muted">Nothing on sale.</p>}
             {offers.map((offer, i) => (
                 <div key={i} role="group" aria-label={`Offer ${i + 1}`} className="fields">
                     <label className="field">
-                        <span className="muted">Charge</span>
-                        <select value={offer.kind} onChange={e => changed(i, {kind: Number(e.target.value) as BonusKind})}>
-                            {CHARGES.map(charge => <option key={charge.kind} value={charge.kind}>{charge.label}</option>)}
+                        <span className="muted">Item</span>
+                        <select value={itemValue(offer.item)} onChange={e => changed(i, {item: itemOf(e.target.value)})}>
+                            {ITEMS.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
                         </select>
                     </label>
                     <label className="field">
@@ -121,7 +120,7 @@ function OffersEditor({offers, onChange}: {offers: OfferDraft[], onChange: (offe
                 </div>
             ))}
             <button type="button" className="button-small"
-                    onClick={() => onChange([...offers, {kind: BonusKind.REFILL, quantity: "1", price: "25"}])}>
+                    onClick={() => onChange([...offers, {item: ITEMS[0].item, quantity: "1", price: "25"}])}>
                 Add an offer
             </button>
         </fieldset>

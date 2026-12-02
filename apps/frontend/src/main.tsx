@@ -253,7 +253,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakeShop = new FakeShop(fakeFlags, fakeSubmissions, async () => (await fakeAccount.me()).linked.length > 0, window.location.origin)
     const fakePromo = new FakePromoBackend()
     const fakeMissions = new FakeMissionsBackend(fake)
-    const fakeCoins = new FakeCoinsBackend(fakeMissions, fake)
+    const fakeCoins = new FakeCoinsBackend(fakeMissions, fake, fakePresence)
     const endDayAt = (endedAt: number) => {
         const today = fakeTurn.today()
         if (!today) return "no day runs"

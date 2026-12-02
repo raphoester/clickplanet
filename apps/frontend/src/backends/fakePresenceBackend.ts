@@ -192,6 +192,14 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         return {streak: this.ownStreak, freezesHeld: this.ownFreezes}
     }
 
+    // As a purchase's grant: all of them kept, or none when the account would hold more than the cap. Answers how many
+    // were kept.
+    public grantFreezes(freezes: number): number {
+        if (this.ownFreezes + freezes > FAKE_FREEZES_HELD) return 0
+        this.ownFreezes += freezes
+        return freezes
+    }
+
     // As the operator's GrantFreezes, but kept to the cap rather than refused.
     public giveFreezes(freezes: number): number {
         this.ownFreezes = Math.min(FAKE_FREEZES_HELD, this.ownFreezes + freezes)

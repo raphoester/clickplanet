@@ -11,9 +11,10 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/bonuses/v1/bonusesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1/coinsv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1/progressionv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/adjust_coins_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/buy_bonus_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/buy_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/get_balance_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/get_balance_handler/balance_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/get_coins_handler"
@@ -27,17 +28,19 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers/postgres_offers_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers/rpc_bonuses_unlocks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/postgres_purchase_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/rpc_planet_grants"
-	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/usecases/buy_bonus_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/rpc_progression_freezes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/usecases/buy_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/usecases/deliver_purchase_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/usecases/forget_purchases_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/rates/postgres_rates_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/rules/save_rules_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/rules/save_rules_usecase/audit_save_rules"
-	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/subscribers/bonus_bought_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/subscribers/missions_done_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/subscribers/offer_bought_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/subscribers/player_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets/postgres_wallet_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets/usecases/adjust_coins_usecase"
@@ -92,6 +95,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	planet := planetv1connect.NewInternalServiceClient(internal, baseURL)
 	bonuses := bonusesv1connect.NewInternalServiceClient(internal, baseURL)
+	progression := progressionv1connect.NewInternalServiceClient(internal, baseURL)
 
 	coinRates := postgres_rates_store.New(db)
 	onSale := postgres_offers_store.New(db)
@@ -103,9 +107,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		log_subscriber.New(player_forgotten_subscriber.New(forget_wallet_usecase.New(store)), props.Logger))
 	purchasesForgotten, purchasesForgottenErr := cpredis.Subscribe(ctx, streams, "coins-purchases-forgotten",
 		log_subscriber.New(player_forgotten_subscriber.New(forget_purchases_usecase.New(bought)), props.Logger))
-	bonusesBought, bonusesBoughtErr := cpredis.Subscribe(ctx, streams, "coins-bonuses-bought",
-		log_subscriber.New(bonus_bought_subscriber.New(deliver_purchase_usecase.New(
-			db, rpc_planet_grants.New(planet), store, bought, clock)), props.Logger))
+	bonusesBought, bonusesBoughtErr := cpredis.Subscribe(ctx, streams, "coins-offers-bought",
+		log_subscriber.New(offer_bought_subscriber.New(deliver_purchase_usecase.New(
+			db, purchases.NewKeepers(rpc_planet_grants.New(planet), rpc_progression_freezes.New(progression)), store, bought, clock)), props.Logger))
 	if err := errors.Join(missionsErr, forgottenErr, purchasesForgottenErr, bonusesBoughtErr); err != nil {
 		closeStores()
 		return fmt.Errorf("failed to subscribe the coins module: %w", err)
@@ -117,7 +121,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	service := coinsv1controller.CoinService{
 		GetBalanceHandler: get_balance_handler.New(balance_query.NewPostgresQuery(db)),
 		GetOffersHandler:  get_offers_handler.New(offers_query.NewPostgresQuery(db)),
-		BuyBonusHandler: buy_bonus_handler.New(buy_bonus_usecase.New(
+		BuyHandler: buy_handler.New(buy_usecase.New(
 			db, store, bought, offers.NewShelf(onSale, rpc_bonuses_unlocks.New(bonuses)), cpoutbox.New(db), clock)),
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {

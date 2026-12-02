@@ -10,7 +10,7 @@ import (
 // Unlocks are the kinds the buyer has: the ones open to everyone and the ones its level unlocked, the bonuses' word on
 // it, as progression told them.
 type Unlocks interface {
-	Unlocked(ctx context.Context, account cpsession.AccountID) ([]Kind, error)
+	Unlocked(ctx context.Context, account cpsession.AccountID) ([]Item, error)
 }
 
 func NewShelf(store Store, unlocks Unlocks) Shelf {

@@ -5,8 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
-import { Rules } from "./rules_pb.js";
-import { BonusKind } from "../../planet/v1/planet_pb.js";
+import { Offer, Rules } from "./rules_pb.js";
 
 /**
  * @generated from enum coins.v1.PurchaseState
@@ -18,14 +17,14 @@ export enum PurchaseState {
   UNSPECIFIED = 0,
 
   /**
-   * Paid, the charges not granted yet.
+   * Paid, the item not granted yet.
    *
    * @generated from enum value: PURCHASE_STATE_PAID = 1;
    */
   PAID = 1,
 
   /**
-   * Granted: the hand kept them all, or some and the rest was paid back.
+   * Granted: its keeper kept them all, or some and the rest was paid back.
    *
    * @generated from enum value: PURCHASE_STATE_DELIVERED = 2;
    */
@@ -328,19 +327,11 @@ export class Purchase extends Message<Purchase> {
   id = "";
 
   /**
-   * @generated from field: planet.v1.BonusKind kind = 2;
+   * What was bought, at the price paid.
+   *
+   * @generated from field: coins.v1.Offer offer = 9;
    */
-  kind = BonusKind.UNSPECIFIED;
-
-  /**
-   * @generated from field: uint32 quantity = 3;
-   */
-  quantity = 0;
-
-  /**
-   * @generated from field: uint64 price = 4;
-   */
-  price = protoInt64.zero;
+  offer?: Offer;
 
   /**
    * @generated from field: google.protobuf.Timestamp bought_at = 5;
@@ -353,14 +344,14 @@ export class Purchase extends Message<Purchase> {
   state = PurchaseState.UNSPECIFIED;
 
   /**
-   * How many of the charges the hand kept, once delivered.
+   * How many of the items the keeper kept, once delivered.
    *
    * @generated from field: uint32 kept = 7;
    */
   kept = 0;
 
   /**
-   * The coins paid back for the charges the hand did not keep.
+   * The coins paid back for the items not kept.
    *
    * @generated from field: uint64 refunded = 8;
    */
@@ -375,9 +366,7 @@ export class Purchase extends Message<Purchase> {
   static readonly typeName = "coins.v1.Purchase";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "kind", kind: "enum", T: proto3.getEnumType(BonusKind) },
-    { no: 3, name: "quantity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 4, name: "price", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 9, name: "offer", kind: "message", T: Offer },
     { no: 5, name: "bought_at", kind: "message", T: Timestamp },
     { no: 6, name: "state", kind: "enum", T: proto3.getEnumType(PurchaseState) },
     { no: 7, name: "kept", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },

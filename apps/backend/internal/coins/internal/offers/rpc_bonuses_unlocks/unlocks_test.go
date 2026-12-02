@@ -35,7 +35,7 @@ func TestTheKindsTheBonusesSayUnlockedAreReadInTheCoinsWords(t *testing.T) {
 	unlocked, err := rpc_bonuses_unlocks.New(asked).Unlocked(t.Context(), cpsession.AccountID(ada))
 	require.NoError(t, err)
 
-	assert.Equal(t, []offers.Kind{"refill", "bomb"}, unlocked)
+	assert.Equal(t, []offers.Item{"refill", "bomb"}, unlocked)
 	assert.Equal(t, []string{ada.String()}, asked.asked)
 }
 

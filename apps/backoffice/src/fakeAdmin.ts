@@ -543,17 +543,18 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     ], playing: "default"})
 
     // The coins' rules the migrations keep: what each kind of mission pays, coins for every per units of its goal, and
-    // the bonuses on sale.
+    // the offers on sale: the charges, then a streak freeze.
     coinRules = CoinsRules.fromJson({missions: {
         takeFor: {coins: 1, per: 10}, takeFrom: {coins: 1, per: 5}, takeIn: {coins: 0, per: 1}, takeFromIn: {coins: 3, per: 5},
         catchBoxes: {coins: 10, per: 1}, answerQuizzes: {coins: 15, per: 1}, bombIn: {coins: 25, per: 1},
         shieldTiles: {coins: 20, per: 1}, fortifyTiles: {coins: 1, per: 1},
-    }, bonuses: [
-        {kind: "BONUS_KIND_REFILL", quantity: 1, price: "25"}, {kind: "BONUS_KIND_SPREAD_CLICKS", quantity: 4, price: "25"},
-        {kind: "BONUS_KIND_SHIELDS", quantity: 20, price: "25"}, {kind: "BONUS_KIND_ENCLOSE_CLICKS", quantity: 3, price: "50"},
-        {kind: "BONUS_KIND_BOMB", quantity: 1, price: "50"}, {kind: "BONUS_KIND_VIRUS", quantity: 1, price: "100"},
-        {kind: "BONUS_KIND_MINE", quantity: 2, price: "100"}, {kind: "BONUS_KIND_TRAP", quantity: 2, price: "100"},
-        {kind: "BONUS_KIND_RALLY", quantity: 1, price: "100"},
+    }, offers: [
+        ...([
+            ["BONUS_KIND_REFILL", 1, "25"], ["BONUS_KIND_SPREAD_CLICKS", 4, "25"], ["BONUS_KIND_SHIELDS", 20, "25"],
+            ["BONUS_KIND_ENCLOSE_CLICKS", 3, "50"], ["BONUS_KIND_BOMB", 1, "50"], ["BONUS_KIND_VIRUS", 1, "100"],
+            ["BONUS_KIND_MINE", 2, "100"], ["BONUS_KIND_TRAP", 2, "100"], ["BONUS_KIND_RALLY", 1, "100"],
+        ] as const).map(([kind, quantity, price]) => ({charges: {kind, quantity}, price})),
+        {streakFreezes: {quantity: 1}, price: "100"},
     ]})
     // An account's coins: a mission day, a mine bought into a stack with room for one, the other paid back.
     coinsHeld = GetCoinsResponse.fromJson({
@@ -564,7 +565,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
             {id: "e1", coins: "130", source: "ENTRY_SOURCE_MISSIONS", at: "2026-12-01T18:00:00Z"},
         ],
         purchases: [{
-            id: "p1", kind: "BONUS_KIND_MINE", quantity: 2, price: "100", boughtAt: "2026-12-02T12:00:00Z",
+            id: "p1", offer: {charges: {kind: "BONUS_KIND_MINE", quantity: 2}, price: "100"}, boughtAt: "2026-12-02T12:00:00Z",
             state: "PURCHASE_STATE_DELIVERED", kept: 1, refunded: "50",
         }],
     })

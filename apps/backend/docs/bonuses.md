@@ -50,8 +50,7 @@ Its postgres schema is `bonuses` (`bonuses.rule_sets`, `bonuses.rule_set_choice`
   `NotFound`), for the gamemaster and promo.
 - **`InternalService/GetUnlockedKinds(account_id)`** → the kinds the account has whatever `gates.on`: the set in
   force's `gates.open` and the ones progression unlocked for it (`Rules.Available`), in planet's words, for the coins'
-  shop, which sells no other ([Coins](coins.md#the-offers)). A read of what the module keeps: progression stays a
-  sink nothing asks.
+  shop, which sells no other ([Coins](coins.md#the-offers)). A read of what the module keeps, as progression told it.
 - **`AdminService`**: `GetRules` and `SaveRuleSet`, which the backoffice's Box & quiz rules page calls and Claude calls as
   `bonuses_get_rules` and `bonuses_save_rule_set` ([Claude as a connector](connector.md)).
 

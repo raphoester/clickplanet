@@ -17,7 +17,7 @@ import (
 var (
 	ErrInvalidRequest = errors.New("not a purchase request id")
 	ErrDelivered      = errors.New("this purchase was delivered already")
-	ErrKeptTooMany    = errors.New("the hand cannot keep more than was bought")
+	ErrKeptTooMany    = errors.New("no keeper keeps more than was bought")
 	ErrAnother        = errors.New("this request bought something else")
 )
 
@@ -96,13 +96,13 @@ func Bought(id ID, offer offers.Offer, wallet wallets.Wallet, at time.Time) (Pur
 // Again is the purchase a request sent again names: the same offer, or ErrAnother.
 func (p Purchase) Again(offer offers.Offer) error {
 	if p.offer != offer {
-		return fmt.Errorf("%w: %d %s", ErrAnother, p.offer.Quantity, p.offer.Kind)
+		return fmt.Errorf("%w: %d %s", ErrAnother, p.offer.Quantity, p.offer.Item)
 	}
 	return nil
 }
 
-// Delivered is the purchase once planet answered what the hand kept: what it did not keep is paid back, rounded up for
-// the buyer.
+// Delivered is the purchase once its keeper answered what it kept: what it did not keep is paid back, rounded up for the
+// buyer.
 func (p Purchase) Delivered(kept uint32, wallet wallets.Wallet, at time.Time) (Purchase, wallets.Wallet, []wallets.Entry, error) {
 	if p.delivered {
 		return Purchase{}, wallets.Wallet{}, nil, ErrDelivered
@@ -123,13 +123,12 @@ func (p Purchase) Delivered(kept uint32, wallet wallets.Wallet, at time.Time) (P
 	return delivered, refunded, []wallets.Entry{entry}, nil
 }
 
-// Told is the fact of the purchase, which the coins hear to grant its charges.
-func (p Purchase) Told() *coinsv1.BonusBought {
-	return &coinsv1.BonusBought{
+// Told is the fact of the purchase, which the coins hear to hand its item to the module that keeps it.
+func (p Purchase) Told() *coinsv1.OfferBought {
+	return &coinsv1.OfferBought{
 		PurchaseId: p.id.String(),
 		AccountId:  uuid.UUID(p.account).String(),
-		Kind:       p.offer.Kind.Theirs(),
-		Quantity:   p.offer.Quantity,
+		Offer:      p.offer.Snapshot(),
 		BoughtAt:   timestamppb.New(p.boughtAt),
 	}
 }
