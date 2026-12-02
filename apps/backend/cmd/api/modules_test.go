@@ -227,3 +227,18 @@ func TestPromoHearsPlayerAndNoModuleSpeaksPromosLanguage(t *testing.T) {
 		assert.NotContains(t, upstream, "promo", module)
 	}
 }
+
+// The chat knows no game: the announcements module hears the game's facts and asks the chat, in the chat's words, to
+// show each line. So the chat speaks no gamemaster, missions or scoring, and no module speaks the announcements'.
+func TestTheChatSpeaksNoGameAndNoModuleSpeaksTheAnnouncements(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{"flags", "planet", "player", "support"}, edges["chat"])
+	for _, game := range []string{"gamemaster", "missions", "scoring"} {
+		assert.NotContains(t, edges["chat"], game, "the chat speaks %s's language", game)
+	}
+	assert.ElementsMatch(t, []string{"chat", "gamemaster", "missions", "planet", "player", "scoring"}, edges["announcements"])
+	for module, upstream := range edges {
+		assert.NotContains(t, upstream, "announcements", module)
+	}
+}

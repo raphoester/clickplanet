@@ -25,8 +25,8 @@ and says what is in it. Read the doc before you change its area.
 
 ## How the code is shaped
 
-- [Twenty bounded contexts, one process](docs/bounded-contexts.md) — flags, shop, planet, boxes, bonuses, quizzes, chat, auth, player,
-  progression, scoring, support, missions, antibot, gamemaster, alerts, clips, promo, publishing and vandalsquad. A module publishes its root package and hides the rest; the
+- [Twenty-one bounded contexts, one process](docs/bounded-contexts.md) — flags, shop, planet, boxes, bonuses, quizzes, chat,
+  announcements, auth, player, progression, scoring, support, missions, antibot, gamemaster, alerts, clips, promo, publishing and vandalsquad. A module publishes its root package and hides the rest; the
   modules depend on each other with no cycle, and only player and alerts speak auth's language.
 - [The context map](docs/context-map.md) — `cmd/contextmap` reads the arrows between the modules from the code
   (calls, events heard, commands, shared kernel, and `speaks` for any other use); `make context-map` and the full map
@@ -236,6 +236,9 @@ and says what is in it. Read the doc before you change its area.
   with its reason and who made it, kept 90 days), raid mode (no guest posts), the Claude Haiku judge of reports (the
   steps applied in code, one judgement per report and per message, an hourly cap), replies, reactions, and what each
   account saw; why each context keeps its own history.
+- [The announcements](docs/announcements.md) — the game's lines in the chat (a bomb, a podium, a flag's mission done):
+  a module that hears the game's facts and asks the chat to show each line (`chat.v1.InternalService/PostAnnouncement`),
+  under the fact's id; why a module of its own, its groups that kept the chat's names, and the deploy that moved them.
 - [Player](docs/player.md) — who an account is: names (a slur or a Nazi reference refused however it is spelled) and
   guest codes, the names a player left (the last 5 on its card, since 2026-11-17), colors, the nameplates the page draws every name
   from (`GetNameplates`), the player that holds a name (`GetPlayerByName`, for a player's address), who is playing now and when a player was last seen, the

@@ -162,6 +162,13 @@ chat:
     burst: 10
   blockedIPs: []
 
+# The game's lines in the chat: it hears the bombs, the podiums, the flags' missions and the rest, and asks the chat
+# to show each (chat.v1.InternalService/PostAnnouncement). See apps/backend/docs/announcements.md.
+announcements:
+  redis:
+    address: localhost:6379
+    password: ""
+
 auth:
   enabled: false
   # The admin page, with auth on: its origin (e.g. http://localhost:5174), its own Google client and callback.

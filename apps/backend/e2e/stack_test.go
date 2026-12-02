@@ -20,6 +20,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1/gamemasterv1connect"
 	scoringv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1/scoringv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/announcements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses"
@@ -168,7 +169,8 @@ func startGame(t *testing.T) gameStack {
 				antibot.NewModule(antibotConfig),
 				player.NewModule(playerConfig),
 				progression.NewModule(progressionConfig),
-				chat.NewModule(chatConfig), scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
+				chat.NewModule(chatConfig), announcements.NewModule(announcements.Config{Redis: redis}),
+				scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
 				missions.NewModule(missionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
 				shop.NewModule(shopConfig),
 				mcp.NewModule(mcp.Config{Enabled: true, URL: "http://" + server.AdminBindAddress + "/mcp"}),

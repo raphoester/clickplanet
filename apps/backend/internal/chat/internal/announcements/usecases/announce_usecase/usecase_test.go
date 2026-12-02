@@ -28,12 +28,11 @@ func (failingAppender) AppendOnce(context.Context, announcements.Announcement) (
 	return false, errors.New("postgres is down")
 }
 
-func bomb(t *testing.T, position uint64, at time.Time) announcements.Announcement {
+func bomb(t *testing.T, position byte, at time.Time) announcements.Announcement {
 	t.Helper()
 
-	announcement, err := announcements.BombOf(position, "le professeur", "fr", "de", 7, 42, 3, []string{}, 0).Announcement(at)
-	require.NoError(t, err)
-	return announcement
+	return announcements.NewAnnouncement(announcements.AnnouncementID{15: position}, announcements.KindBomb, at,
+		json.RawMessage(`{"country":"fr","cleared":3}`))
 }
 
 func TestAnAnnouncementIsKeptThenPublished(t *testing.T) {

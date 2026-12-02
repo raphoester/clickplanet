@@ -47,6 +47,10 @@ chat:
     perSecond: 0.33
     burst: 5
 
+announcements:
+  redis:
+    address: redis:6379
+
 player:
   database:
     host: postgres

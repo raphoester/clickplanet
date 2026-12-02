@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/announcements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses"
@@ -41,14 +42,16 @@ type Config struct {
 	// The catalog of flags: the ones the game ships with, and the ones opened since.
 	Flags flags.Config
 	// Time for a regional flag, paid on Stripe's page. Off with no Stripe key.
-	Shop        shop.Config
-	AntiBot     antibot.Config
-	Chat        chat.Config
-	Player      player.Config
-	Progression progression.Config
-	Scoring     scoring.Config
-	Gamemaster  gamemaster.Config
-	Missions    missions.Config
+	Shop    shop.Config
+	AntiBot antibot.Config
+	Chat    chat.Config
+	// The game's lines in the chat: a bomb, a podium, a flag's mission done.
+	Announcements announcements.Config
+	Player        player.Config
+	Progression   progression.Config
+	Scoring       scoring.Config
+	Gamemaster    gamemaster.Config
+	Missions      missions.Config
 	// The boxes each caller is offered.
 	Boxes boxes.Config
 	// What a box, a right answer and a sign-in grant.
@@ -112,6 +115,7 @@ func describeModules(config Config) []cpbootstrap.Module {
 		quizzes.NewModule(config.Quizzes),
 		antibot.NewModule(config.AntiBot),
 		chat.NewModule(config.Chat),
+		announcements.NewModule(config.Announcements),
 		player.NewModule(config.Player),
 		progression.NewModule(config.Progression),
 		scoring.NewModule(config.Scoring),
@@ -142,6 +146,7 @@ func (c Config) Validate() error {
 		c.Planet.Validate(),
 		c.AntiBot.Validate(),
 		c.Chat.Validate(),
+		c.Announcements.Validate(),
 		c.Auth.Validate(),
 		c.Flags.Validate(),
 		c.Shop.Validate(),

@@ -101,8 +101,9 @@ what the click took, so half a click at the plain tempo reads 2. The metronome r
 
 ## The line in the flag's room
 
-Chat hears `planet.v1.RallyCalled` (`rally_called_subscriber`, group `chat-announcements-rallies`) and
-`announce_rally_usecase` names the caller as player names it now, then keeps a `rally` announcement
+The [announcements module](announcements.md) hears `planet.v1.RallyCalled` (`rally_called_subscriber`, group
+`chat-announcements-rallies`) and `announce_rally_usecase` names the caller as player names it now, then has the chat
+keep a `rally` announcement
 `{name, country, ground, landmass}` in the flag's room (the world shows every one, see
 [Announcements](chat.md#announcements)), its id the rally's, so a fact told twice is one line. Migration
 `20261116152300_rally_announcements` adds the kind. **Planet's facts log is at most once**: a restart in the tenth of a
@@ -163,4 +164,4 @@ store's contract on memory and on postgres; `call_rally_usecase` (the spend, the
 refusal, a second tab, none held, no account, a store down, no point). `throttle_click`'s cost and `try_click`'s tempo;
 `notices`' board (a rally to every stream); the sink; `call_rally_handler`'s codes; `rallies_query`; `rally_facts` (the
 landmass inside the ring, none beyond); `GetChargeRules`. The planet rules' bounds, and the bonuses' rules pin that
-`default` weighs the rally 0 and gives one. Chat's announcement, `announce_rally_usecase` and the subscriber.
+`default` weighs the rally 0 and gives one. The announcements module's line, `announce_rally_usecase` and the subscriber.

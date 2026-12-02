@@ -166,6 +166,8 @@ clips:
 promo:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: promo}
   redis: {address: localhost:6379}
+announcements:
+  redis: {address: localhost:6379}
 auth:
   enabled: true
   secret: "%s"
@@ -655,7 +657,8 @@ func TestEveryModuleOfProductionTalksToTheSameRedis(t *testing.T) {
 	config := productionConfig(t)
 
 	for name, redis := range map[string]cpredis.Config{
-		"auth": config.Auth.Redis, "chat": config.Chat.Redis, "player": config.Player.Redis,
+		"auth": config.Auth.Redis, "chat": config.Chat.Redis, "announcements": config.Announcements.Redis,
+		"player":      config.Player.Redis,
 		"progression": config.Progression.Redis,
 		"scoring":     config.Scoring.Redis, "support": config.Support.Redis, "missions": config.Missions.Redis,
 		"boxes": config.Boxes.Redis, "bonuses": config.Bonuses.Redis, "quizzes": config.Quizzes.Redis,
