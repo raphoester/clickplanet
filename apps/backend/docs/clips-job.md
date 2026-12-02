@@ -1,4 +1,4 @@
-# The clips job (`internal/clips/`, `cmd/clips`)
+# The clips job (`cmd/clips`)
 
 **Every 2 hours from 06:17 to 22:17 UTC a workflow makes the best clips of the last 12 hours and posts them on TikTok and YouTube Shorts**
 (`.github/workflows/clips.yml`; the frontend's [Clips](../../frontend/docs/clips.md) has the four jobs and how a clip is made). The
@@ -98,7 +98,7 @@ clips edit -findings <findings.json> [-count 2] [-experiment <name>] [-prompt]
     command line.
   - **The work returns values and prints nothing**: `clips.Fetch`, `clips.Choose` (the stories, and how the editor's
     call went), `clips.Edit` (the editor's trial) and `clips.Schedule` (the `Report`), in
-    `internal/clips/job.go`, which wires the objects as a `module.go` does.
+    `cmd/clips/internal/clips/job.go`, which wires the objects as a `module.go` does.
     A clip or a platform the service refused is in the report, not in the error: the error is for a run that
     could not be made at all.
   - **The display owns the output and says how it went** (`cmd/clips/internal/display`): `display.Picks`
@@ -255,7 +255,7 @@ and what it is, in the root's [The video lab](../../../docs/video-lab.md), "The 
 - **`clips edit -experiment war-report`** tries the editor and the writer by hand on saved findings: the script is in
   the story it prints.
 
-**`clips bench` is the war report's bench, since 2026-11-20** (`internal/narration/`; why and how a round goes, in the
+**`clips bench` is the war report's bench, since 2026-11-20** (`cmd/clips/internal/narration/`; why and how a round goes, in the
 root's [The video lab](../../../docs/video-lab.md), "The war report's bench"). It posts nothing and asks no backend: a
 run's findings, and `ANTHROPIC_API_KEY`.
 
@@ -435,7 +435,7 @@ makes the stories since 2026-10-27). The renderer and its camera are as they wer
   Messages API on `httptest` (`cpanthropic.Config.BaseURL`), which pins the request whole: the cached instructions,
   the schema, the prompt.
 
-**`internal/clips/internal/replays/` is the fetch**, a concept of its own beside `posts`:
+**`cmd/clips/internal/replays/` is the fetch**, a concept of its own beside `posts`:
 
 - **`Request.Window(now)`** is which stretch: `Span` back from `Until`, or from now when no end is asked for. A
   span of nothing or less is refused before anything is asked of the backend.
@@ -459,7 +459,7 @@ makes the stories since 2026-10-27). The renderer and its camera are as they wer
   and `log_fetch_round` do the same for the round.
 - Its test runs a fake `ssh`, a shell script that keeps its arguments. No test runs the real one.
 
-**`internal/clips/internal/posts/` is the domain of the rest**, with no file, no HTTP and no clock of its own:
+**`cmd/clips/internal/posts/` is the domain of the rest**, with no file, no HTTP and no clock of its own:
 
 - **`Findings`, `Story` and `Choice`** are above: what the generator found, what the editor made of it, and the run.
   `generator_output.FindingsFile` reads the generator's `clips.v1.Findings` (`protojson`, unknown fields dropped, so

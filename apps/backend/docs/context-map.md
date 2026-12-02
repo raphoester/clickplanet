@@ -23,8 +23,9 @@ five kinds of arrow, each with its items:
 | `shared` | a shared kernel | imports `shared/cpflags`, the flags module's | `cpflags` |
 | `speaks` | none known | uses another module's proto types in any other way, with no arrow of the four above to it | the types |
 
-A `speaks` arrow is a question for the review: the tool does not know its pattern. A call made over ssh, as the clips
-job makes, is a `calls` arrow: it decodes the method's response.
+A `speaks` arrow is a question for the review: the tool does not know its pattern. A call made over ssh by a module's
+code is a `calls` arrow: it decodes the method's response. A job under `cmd/` is not read: its ssh calls are an
+operator's, not a module's (the clips job, `cmd/clips/internal/`, see [Bounded contexts](bounded-contexts.md)).
 
 ## On each pull request
 

@@ -242,3 +242,12 @@ func TestTheChatSpeaksNoGameAndNoModuleSpeaksTheAnnouncements(t *testing.T) {
 		assert.NotContains(t, upstream, "announcements", module)
 	}
 }
+
+func TestTheClipsSpeakPlanetsPlayersAndPublishingsLanguageAlone(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{"planet", "player", "publishing"}, edges["clips"])
+	for module, upstream := range edges {
+		assert.NotContains(t, upstream, "clips", module)
+	}
+}
