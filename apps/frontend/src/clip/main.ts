@@ -39,6 +39,9 @@ import {blendedPaceOf, paceOf, playedAt, PODIUM_ENDING_SECONDS, timelineFor, tim
 import {framedTilesOf, pathsOf, sagasOf} from "../domain/clip/saga.ts"
 import {stopsOf, tourOf, tourSecondsOf, Visit} from "../domain/clip/tour.ts"
 import {Said, subtitlesOf, VOICE_AT_SECONDS, voicedTimelineOf} from "../domain/clip/voice.ts"
+import {Phase, phasesOf} from "../domain/clip/phases.ts"
+import {arrowAt, inPhaseAt, phasedCameraOf, spokenOf} from "../domain/clip/phased.ts"
+import {createArrows} from "./arrows.ts"
 import {flagsZoomOf, tilesZoomOf} from "../app/viewer/pointSize.ts"
 import {mulberry32} from "../app/viewer/stars.ts"
 import {installVirtualClock} from "./virtualClock.ts"
@@ -80,6 +83,8 @@ export type Recording = {
     secondsPerPhoto: number
     // A war report's voice: when it starts in the clip, how long it says, and the pieces of its subtitles.
     voice: {at: number, seconds: number, subtitles: number} | undefined
+    // A front's phases, each told in a line, for a war report in phases: none for a story of another kind.
+    phases: string[]
 }
 
 export type Recorder = {
@@ -224,6 +229,19 @@ function voiceParam(): Said[] | undefined {
         && lines.every((line) => typeof line?.text === "string" && typeof line.from === "number" && typeof line.to === "number")
     if (!read) throw new Error(`a voice's lines are each a text, a from and a to: ${json.slice(0, 200)}`)
     return lines
+}
+
+// The phase each line of the voice tells, from 1 in the page's address: a war report in phases.
+function phasesParam(): number[] | undefined {
+    const listed = params.get("phases")
+    return listed === null ? undefined : listed.split(",").map((phase) => Number(phase) - 1)
+}
+
+function phaseLine(phase: Phase, i: number): string {
+    const counts = (counts: Record<string, number>) => Object.entries(counts).map(([code, count]) => `${code} ${count}`).join(", ")
+    return `${i + 1}. ${new Date(phase.since).toISOString().slice(11, 16)} to ${new Date(phase.until).toISOString().slice(11, 16)}: `
+        + `${phase.leader} took ${phase.took} (from ${counts(phase.tookFrom)}) in ${counts(phase.countries)}, lost ${phase.lost}`
+        + `${Object.keys(phase.others).length > 0 ? `; others took: ${counts(phase.others)}` : ""}`
 }
 
 function storyParam(): ReturnType<typeof toldOf> {
@@ -587,6 +605,7 @@ async function choose(): Promise<Chosen> {
             photos: photos.length,
             secondsPerPhoto: SECONDS_PER_PHOTO,
             voice: undefined,
+            phases: [],
         }
     }
 
@@ -633,10 +652,21 @@ async function choose(): Promise<Chosen> {
         if (world && stops.length === 0) throw new Error(`no painted flag switches to ${nameOf(story.attacker)}: a tour shows nothing`)
         // A war report is a clip given a voice: it lasts as long as the voice says.
         const said = voiceParam()
+        // A front's phases, in time: a war report in phases plays each while its line is said, with no bomb or bonus
+        // effect on screen, and an arrow from the flag that strikes to what it takes.
+        const inTime = [...front.changes].sort((a, b) => a.at - b.at)
+        const phases = world || saga || seasonal ? [] : phasesOf(inTime, backend.opening, pointAt, groundAt)
+        const phaseOfLine = phasesParam()
+        if (phaseOfLine !== undefined && said === undefined) throw new Error("a war report in phases says each phase: it needs a voice")
+        const spoken = phaseOfLine === undefined || said === undefined ? undefined : spokenOf(said, phaseOfLine, phases.length)
+        const paces = phases.map(({first, last, since: from, until: to}) => paceOf(inTime.slice(first, last + 1).map(({at}) => at), from, to))
         const timeline = said !== undefined ? voicedTimelineOf(said, seasonal ? PODIUM_ENDING_SECONDS : undefined)
             : world ? timelineFor(tourSecondsOf(stops.length), numberParam("seconds"))
             : saga ? timelineFor(SAGA_PLAY_SECONDS, numberParam("seconds"))
             : timelineOf(screens, numberParam("seconds"), seasonal ? PODIUM_ENDING_SECONDS : undefined)
+        const phasedCamera = spoken === undefined ? undefined : phasedCameraOf(phases, spoken,
+            ({won}) => won.filter((_, i) => i % Math.max(1, Math.ceil(won.length / 300)) === 0).map(pointAt),
+            overview, close, aspect)
         const camera = world ? tourOf(stops, aspect, timeline.seconds - timeline.ending, flagsZoomOf(root.clientHeight, scale))
             : saga ? sagaCameraOf(wide, flagsZoomOf(root.clientHeight, scale))
             : cameraOf(overview, front.changes.map(({tile, at}) => ({share: pace.shareOf(at), point: pointAt(tile)})), {
@@ -657,9 +687,10 @@ async function choose(): Promise<Chosen> {
                 held.set(sideOf(owner), (held.get(sideOf(owner)) ?? 0) + 1)
             }
         }
-        backend.listenForUpdates((update) => own(update.tile, update.newCountry))
-        backend.listenForBombs((drop) => drop.cleared.forEach((tile) => own(tile, undefined)))
-        backend.listenForBonuses({
+        const player = spoken === undefined ? backend : backend.plain()
+        player.listenForUpdates((update) => own(update.tile, update.newCountry))
+        player.listenForBombs((drop) => drop.cleared.forEach((tile) => own(tile, undefined)))
+        player.listenForBonuses({
             onEnclosed: (enclosure) => takenOf(enclosure).forEach((tile) => own(tile, enclosure.countryId)),
             onVirusSpread: (spread) => spread.taken.forEach((tile) => own(tile, spread.countryId)),
             onMinesExploded: (explosion) => explosion.blasts.forEach((blast) => blast.taken.forEach((tile) => own(tile, blast.countryId))),
@@ -674,8 +705,10 @@ async function choose(): Promise<Chosen> {
         const hashtags = hashtagsOf(story)
 
         let played = 0
-        const globe = await globeOf(backend, story.attacker, () => camera(played))
+        let now = 0
+        const globe = await globeOf(player, story.attacker, () => phasedCamera === undefined ? camera(played) : phasedCamera(now))
         await globe.tilesRead
+        const arrows = spoken === undefined ? undefined : createArrows(root, stage)
 
         await textures()
         await document.fonts.ready
@@ -685,10 +718,15 @@ async function choose(): Promise<Chosen> {
 
         frame = (index) => {
             const seconds = index / fps
+            now = seconds
             played = playedAt(timeline, seconds)
-            const replayAt = pace.timeAt(played)
-            backend.advanceTo(replayAt)
+            const at = spoken === undefined ? undefined : inPhaseAt(spoken, seconds)
+            const replayAt = at === undefined ? pace.timeAt(played) : paces[at.phase].timeAt(at.share)
+            player.advanceTo(replayAt)
             clock.advance(1000 / fps)
+            if (arrows !== undefined && spoken !== undefined && phasedCamera !== undefined) {
+                arrows.draw(arrowAt(phases, spoken, seconds, phasedCamera(seconds), aspect))
+            }
 
             const ending = timeline.seconds - timeline.ending
             overlay.show({seconds, replayAt, played, held, ending: seconds - ending})
@@ -739,6 +777,7 @@ async function choose(): Promise<Chosen> {
             photos: 0,
             secondsPerPhoto: 0,
             voice: said === undefined ? undefined : {at: VOICE_AT_SECONDS, seconds: said.at(-1)?.to ?? 0, subtitles: subtitles.length},
+            phases: phases.map(phaseLine),
         }
     }
 

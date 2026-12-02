@@ -6,7 +6,8 @@ a list of countries in photos, on from its merge. PR 6 is built (2026-11-23): th
 4's renderer is built (2026-11-23): the war report's voice and subtitles in the clip. PR 4 is built (2026-11-25): the
 war report, signed off by the owner after round 2 of its bench, written in the clips job, voiced in the render job and
 posted, on from its merge. The first verdicts are the owner's of 2026-12-01: far invasion dropped, the carousel kept on
-TikTok and off YouTube (the lab's log).** The clips had one format, and the experiments of October only tuned it.
+TikTok and off YouTube (the lab's log). The war report in phases is designed the same day, its renderer built for
+round 5 of the bench.** The clips had one format, and the experiments of October only tuned it.
 The lab runs other formats beside it, on the two accounts the game already has, two or three at once, each post marked
 with the experiment it belongs to, and keeps a format only when its numbers beat the clips' of the same days. How the
 frame works is the backend's [The clips job](../apps/backend/docs/clips-job.md), "The lab", and the hook the
@@ -176,6 +177,35 @@ dropped, and the coin draws between the two, a carousel at a pick TikTok will no
     and the day, so two the same day go on from each other. **The owner kept it so on 2026-11-25**, over a cap of one
     a day: more posts read in the experiment's 10 days. With two experiments on since 2026-12-01 it is half of the
     lab's slots, up to 4 or 5 of the 9 runs.
+- **The war report in phases** (designed 2026-12-01 with the owner, its renderer built for the bench the same day,
+  round 5 waiting on the owner's verdict): the war report's story told phase by phase, each sentence playing its own
+  part of the map. **Why**: the clip plays all of a front at once, every flag moving and every bomb and bonus going off,
+  so a stranger who does not know the game sees motion and no story; the voice helps, but says one thing while the map
+  shows another. Round 1 found the same thing from the words' side: a front fought back and forth was confusing in
+  every tone, and the brief has kept such fronts out since. Phases make them tellable, and they are often the best
+  stories: a comeback, a third flag coming in.
+  - **The generator finds the phases, never the writer** (`phasesOf`, `domain/clip/phases.ts`): the front's changes in
+    16 bins of as many changes each, each bin named by the flag that took the most in it and the country it took most
+    in; a run of bins named alike is a phase; a phase under 12% of the changes joins its neighbour (the one with its
+    leader first); 4 phases at most. Each phase says when, its leader, what it took and from whom, on whose ground,
+    what it lost and who else took there. On the run of 2026-12-01 18:29: Saudi Arabia's comeback on Turkey in 3
+    phases (its own land, then Syria and Jordan, then Iraq and into Turkey); Germany pushing Poland out, Italy hitting
+    Germany in France, Germany back at Poland, 3; Turkey in Greece then Italy taking all of it, 2; Italy against Germany
+    in Indonesia, 1, since Germany's takes back were too scattered to lead any bin.
+  - **The writer tells every phase, in order, a sentence or two each**, each line naming the phase it tells; the first
+    is the hook, the last the close. It is told no direction, so it says none (round 5's first scripts said "Italy came
+    in from the west", copied from the instructions' own example, under an arrow that came from the north).
+  - **Each phase plays while its lines are said** (`--phases`, the frontend's [Clips](../apps/frontend/docs/clips.md),
+    "A war report in phases"): the replay's clock runs through the phase from the first word of its first line to the
+    last of its last, and holds on the breath between two; the camera is framed on the tiles the leader took and
+    closes in a little, flies to the next phase on the breath, and pulls back out to the whole front after the last
+    word; a gold arrow grows from the leader's land outside what it took to the heart of it, its flag at the tail, at
+    least a third of the screen long; no bomb, spread or enclosure goes off on screen, their tiles change hands as
+    clicks do. The subtitles, the counters, the anthem and the call are the war report's.
+  - **Round 5 of the bench** (below, "The war report's bench") compares it with the war report as it posts. If the
+    owner keeps it, it replaces the war report's look rather than joining the lab as a fourth experiment: the phases
+    go in the findings (`clips.v1.Front`), the writer's answer takes a phase per line and its instructions the phases'
+    rules, the brief lets a front fought back and forth through, and the render job passes `--phases`.
 - **POV, the game itself: "POV: IT'S 3AM AND YOU'RE THE LAST BELGIAN"**: the play screen and not the cinematic globe,
   its bar and counters, a finger tapping, bombs going off. The play page driven by the replay in the recorder, and a
   drawn finger. The biggest build of the list.
@@ -305,7 +335,9 @@ words are tuned on real stories, in several tones, and compared by the owner, be
   voice (it does since the same day, `--voice`). **The owner signed one off on 2026-11-25: the storyteller, written by
   Sonnet 5.5, said by Adam at 1.15**, and the war report is an experiment of the lab since the merge of PR 4. The bench
   stays, to try a change of tone, model or voice before it posts. 4. history and memes, the writer's instructions of
-  2026-11-26 against the ones before, on the winner, 3 stories: 9 scripts, run 2026-11-26 (the lab's log).
+  2026-11-26 against the ones before, on the winner, 3 stories: 9 scripts, run 2026-11-26 (the lab's log). 5. the war
+  report in phases against the war report as it posts, 3 stories, by Sonnet in the storyteller's tone, said by Adam at
+  1.15, whole videos compared blind: run 2026-12-01 (the lab's log).
 
 ## What it costs
 
@@ -398,3 +430,12 @@ words are tuned on real stories, in several tones, and compared by the owner, be
   1,006; the 5 posts older than 40 hours got 1,008 to 1,310 each. TikTok: 2 posts, one of 174 views (the same as that
   day's two control posts, 176 and 177), and one of 153 at 13 hours old. With far invasion off, it has half of the
   lab's slots from 2026-12-01.
+  Round 5 on 2026-12-01, in a session: the war report in phases (above, "The formats"). The findings and the replay of
+  clips run 46715392579 (until 2026-12-01T18:30Z, the season's day 3), three fronts chosen by hand for their turns: front 1
+  (Saudi Arabia's comeback on Turkey, 3 phases), front 2 told in Germany and France (Germany pushes Poland out, Italy
+  hits Germany in France, Germany goes back at Poland, 3) and front 12 (Turkey in Greece, then Italy takes all of it,
+  2). Each story twice, by Sonnet 5.5 in the storyteller's tone with the writer's instructions, said by Adam at 1.15:
+  the war report as it posts (54 to 68 words, clips of 19 to 23 s), and in phases, with the phases' rules and facts
+  after the instructions (47 to 55 words, 17 to 18 s). Rendered on a laptop, a clip in about 2 minutes. The owner
+  compares each pair blind on a page, A and B in a random order, and picks the one that made them understand what
+  happened; the verdict is to come.

@@ -317,6 +317,23 @@ What chooses, when a clip goes out, the client of the service and the run's summ
     it with the brand. The headline stays the `Clip`'s title and the `.txt`'s.
   - **Measured on 2026-11-25** on round 2's findings (saga 5, Palau in Russia, a script of 58 words): the voice 17.5 s
     in 5 s on a laptop's CPU, the clip 20.8 s, 16 subtitles.
+- **A war report in phases** (`--phases 1,1,2,3`, built 2026-12-01 for round 5 of the bench; the root's [The video
+  lab](../../../docs/video-lab.md), "The formats"): a front's story, its phases each played while the lines that tell
+  them are said. `--plan` lists a front's phases (`phasesOf`, `domain/clip/phases.ts`: when, the flag that took the
+  most, from whom, on whose ground), and `--phases` names the phase each line of the voice tells, from 1, in order.
+  - **The clock** (`spokenOf`, `inPhaseAt`, `domain/clip/phased.ts`): a phase runs from the first word of its first
+    line to the last word of its last, its replay paced by its own changes as any clip's (`paceOf`); before the first
+    word the replay waits at the first phase's start, and on the breath between two it holds the phase just told.
+  - **The camera** (`phasedCameraOf`): each phase framed on the tiles its leader took, at the clip's dive at most and the
+    whole front's overview at least, closing in by 15% while it is said; a flight of 0.8 s centred on the breath to
+    the next; the whole front's overview over the 1.2 s after the last word.
+  - **The arrow** (`arrowAt`, `src/clip/arrows.ts`): from the leader's land nearest to what it took, outside the 80%
+    of it nearest its heart (a flag holding part of the ground already strikes from around it), to that heart, at
+    least 30% of the screen's width long, arcing a little off the globe. It grows over the first 45% of its phase,
+    fades in 0.3 s after its last word, in the game's gold with a dark casing, the leader's flag at its tail; an SVG
+    over the globe and under the words, projected from the shot each frame (`onScreen`).
+  - **No effect on screen** (`ReplayBackend.plain`): a bomb's crater and an enclosure's tiles change hands as clicks,
+    a spread shows only its tiles.
 - **A lab story's hook is read alone first** (`.clip-hook`, `HOOK_SECONDS`): big gold words over the first 1.5 s,
   "WHY IS HUNGARY IN INDONESIA?", below where the headline then fades in over half a second as the hook fades out, so
   the two never cross. The map plays under it from the first frame, and the counter shows. A hook in letters Luckiest
