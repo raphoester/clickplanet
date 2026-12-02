@@ -42,6 +42,9 @@ const (
 	// InternalServiceGetRuleSetProcedure is the fully-qualified name of the InternalService's
 	// GetRuleSet RPC.
 	InternalServiceGetRuleSetProcedure = "/bonuses.v1.InternalService/GetRuleSet"
+	// InternalServiceGetUnlockedKindsProcedure is the fully-qualified name of the InternalService's
+	// GetUnlockedKinds RPC.
+	InternalServiceGetUnlockedKindsProcedure = "/bonuses.v1.InternalService/GetUnlockedKinds"
 )
 
 // InternalServiceClient is a client for the bonuses.v1.InternalService service.
@@ -54,6 +57,9 @@ type InternalServiceClient interface {
 	GetRuleSetNames(context.Context, *connect.Request[v1.GetRuleSetNamesRequest]) (*connect.Response[v1.GetRuleSetNamesResponse], error)
 	// The values a set plays: default's, with the set's own written over them. NotFound for a set postgres does not keep.
 	GetRuleSet(context.Context, *connect.Request[v1.GetRuleSetRequest]) (*connect.Response[v1.GetRuleSetResponse], error)
+	// The kinds an account has, whatever the gates: the ones the set in force opens to everyone, and the ones progression
+	// unlocked for it. A guest has the open ones. InvalidArgument for a bad id.
+	GetUnlockedKinds(context.Context, *connect.Request[v1.GetUnlockedKindsRequest]) (*connect.Response[v1.GetUnlockedKindsResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the bonuses.v1.InternalService service. By
@@ -88,14 +94,22 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getUnlockedKinds: connect.NewClient[v1.GetUnlockedKindsRequest, v1.GetUnlockedKindsResponse](
+			httpClient,
+			baseURL+InternalServiceGetUnlockedKindsProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetUnlockedKinds")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	playRuleSet     *connect.Client[v1.PlayRuleSetRequest, v1.PlayRuleSetResponse]
-	getRuleSetNames *connect.Client[v1.GetRuleSetNamesRequest, v1.GetRuleSetNamesResponse]
-	getRuleSet      *connect.Client[v1.GetRuleSetRequest, v1.GetRuleSetResponse]
+	playRuleSet      *connect.Client[v1.PlayRuleSetRequest, v1.PlayRuleSetResponse]
+	getRuleSetNames  *connect.Client[v1.GetRuleSetNamesRequest, v1.GetRuleSetNamesResponse]
+	getRuleSet       *connect.Client[v1.GetRuleSetRequest, v1.GetRuleSetResponse]
+	getUnlockedKinds *connect.Client[v1.GetUnlockedKindsRequest, v1.GetUnlockedKindsResponse]
 }
 
 // PlayRuleSet calls bonuses.v1.InternalService.PlayRuleSet.
@@ -113,6 +127,11 @@ func (c *internalServiceClient) GetRuleSet(ctx context.Context, req *connect.Req
 	return c.getRuleSet.CallUnary(ctx, req)
 }
 
+// GetUnlockedKinds calls bonuses.v1.InternalService.GetUnlockedKinds.
+func (c *internalServiceClient) GetUnlockedKinds(ctx context.Context, req *connect.Request[v1.GetUnlockedKindsRequest]) (*connect.Response[v1.GetUnlockedKindsResponse], error) {
+	return c.getUnlockedKinds.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the bonuses.v1.InternalService service.
 type InternalServiceHandler interface {
 	// Plays the rule set of this name. The bonuses module keeps the latest decision by decided_at, so a call made twice, or
@@ -123,6 +142,9 @@ type InternalServiceHandler interface {
 	GetRuleSetNames(context.Context, *connect.Request[v1.GetRuleSetNamesRequest]) (*connect.Response[v1.GetRuleSetNamesResponse], error)
 	// The values a set plays: default's, with the set's own written over them. NotFound for a set postgres does not keep.
 	GetRuleSet(context.Context, *connect.Request[v1.GetRuleSetRequest]) (*connect.Response[v1.GetRuleSetResponse], error)
+	// The kinds an account has, whatever the gates: the ones the set in force opens to everyone, and the ones progression
+	// unlocked for it. A guest has the open ones. InvalidArgument for a bad id.
+	GetUnlockedKinds(context.Context, *connect.Request[v1.GetUnlockedKindsRequest]) (*connect.Response[v1.GetUnlockedKindsResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -153,6 +175,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGetUnlockedKindsHandler := connect.NewUnaryHandler(
+		InternalServiceGetUnlockedKindsProcedure,
+		svc.GetUnlockedKinds,
+		connect.WithSchema(internalServiceMethods.ByName("GetUnlockedKinds")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/bonuses.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServicePlayRuleSetProcedure:
@@ -161,6 +190,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceGetRuleSetNamesHandler.ServeHTTP(w, r)
 		case InternalServiceGetRuleSetProcedure:
 			internalServiceGetRuleSetHandler.ServeHTTP(w, r)
+		case InternalServiceGetUnlockedKindsProcedure:
+			internalServiceGetUnlockedKindsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -180,4 +211,8 @@ func (UnimplementedInternalServiceHandler) GetRuleSetNames(context.Context, *con
 
 func (UnimplementedInternalServiceHandler) GetRuleSet(context.Context, *connect.Request[v1.GetRuleSetRequest]) (*connect.Response[v1.GetRuleSetResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("bonuses.v1.InternalService.GetRuleSet is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetUnlockedKinds(context.Context, *connect.Request[v1.GetUnlockedKindsRequest]) (*connect.Response[v1.GetUnlockedKindsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("bonuses.v1.InternalService.GetUnlockedKinds is not implemented"))
 }

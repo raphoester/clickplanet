@@ -4,10 +4,11 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3 } from "@bufbuild/protobuf";
+import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { BonusKind } from "../../planet/v1/planet_pb.js";
 
 /**
- * What the game pays in coins, one document the operator edits. Postgres keeps it as protojson (coins.rates).
+ * What the game pays and sells in coins, one document the operator edits. Postgres keeps it as protojson (coins.rules).
  *
  * @generated from message coins.v1.Rules
  */
@@ -19,6 +20,13 @@ export class Rules extends Message<Rules> {
    */
   missions?: MissionCoins;
 
+  /**
+   * The bonuses on sale for coins, in the order the page shows them. Empty: the shop sells nothing.
+   *
+   * @generated from field: repeated coins.v1.BonusOffer bonuses = 2;
+   */
+  bonuses: BonusOffer[] = [];
+
   constructor(data?: PartialMessage<Rules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -28,6 +36,7 @@ export class Rules extends Message<Rules> {
   static readonly typeName = "coins.v1.Rules";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "missions", kind: "message", T: MissionCoins },
+    { no: 2, name: "bonuses", kind: "message", T: BonusOffer, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Rules {
@@ -44,6 +53,61 @@ export class Rules extends Message<Rules> {
 
   static equals(a: Rules | PlainMessage<Rules> | undefined, b: Rules | PlainMessage<Rules> | undefined): boolean {
     return proto3.util.equals(Rules, a, b);
+  }
+}
+
+/**
+ * quantity charges of a kind for price coins. One offer per kind and quantity.
+ *
+ * @generated from message coins.v1.BonusOffer
+ */
+export class BonusOffer extends Message<BonusOffer> {
+  /**
+   * @generated from field: planet.v1.BonusKind kind = 1;
+   */
+  kind = BonusKind.UNSPECIFIED;
+
+  /**
+   * At least 1.
+   *
+   * @generated from field: uint32 quantity = 2;
+   */
+  quantity = 0;
+
+  /**
+   * At least 1.
+   *
+   * @generated from field: uint64 price = 3;
+   */
+  price = protoInt64.zero;
+
+  constructor(data?: PartialMessage<BonusOffer>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.BonusOffer";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "kind", kind: "enum", T: proto3.getEnumType(BonusKind) },
+    { no: 2, name: "quantity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "price", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BonusOffer {
+    return new BonusOffer().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BonusOffer {
+    return new BonusOffer().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BonusOffer {
+    return new BonusOffer().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BonusOffer | PlainMessage<BonusOffer> | undefined, b: BonusOffer | PlainMessage<BonusOffer> | undefined): boolean {
+    return proto3.util.equals(BonusOffer, a, b);
   }
 }
 

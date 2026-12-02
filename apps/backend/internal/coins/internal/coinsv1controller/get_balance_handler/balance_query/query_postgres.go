@@ -30,7 +30,7 @@ type PostgresQuery struct {
 
 func (q *PostgresQuery) Balance(ctx context.Context, account wallets.AccountID) (*coinsv1.GetBalanceResponse, error) {
 	var kept []byte
-	if err := q.db.On(ctx).QueryRowContext(ctx, `SELECT rates FROM rates`).Scan(&kept); err != nil {
+	if err := q.db.On(ctx).QueryRowContext(ctx, `SELECT rules FROM rules`).Scan(&kept); err != nil {
 		return nil, fmt.Errorf("failed to read the coin rates: %w", err)
 	}
 	var document coinsv1.Rules

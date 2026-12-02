@@ -23,7 +23,7 @@ type Store struct {
 
 func (s *Store) Rates(ctx context.Context) (rates.Rates, error) {
 	var kept []byte
-	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT rates FROM rates`).Scan(&kept); err != nil {
+	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT rules FROM rules`).Scan(&kept); err != nil {
 		return nil, fmt.Errorf("failed to read the coin rates: %w", err)
 	}
 	var message coinsv1.Rules
@@ -34,12 +34,12 @@ func (s *Store) Rates(ctx context.Context) (rates.Rates, error) {
 }
 
 func (s *Store) Save(ctx context.Context, kept rates.Rates) error {
-	document, err := protojson.Marshal(kept.Snapshot())
+	document, err := protojson.Marshal(kept.Snapshot().GetMissions())
 	if err != nil {
 		return fmt.Errorf("failed to write the coin rates: %w", err)
 	}
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
-		INSERT INTO rates (rates) VALUES ($1) ON CONFLICT (singleton) DO UPDATE SET rates = EXCLUDED.rates
+		UPDATE rules SET rules = jsonb_set(rules, '{missions}', $1::jsonb)
 	`, string(document)); err != nil {
 		return fmt.Errorf("failed to keep the coin rates: %w", err)
 	}

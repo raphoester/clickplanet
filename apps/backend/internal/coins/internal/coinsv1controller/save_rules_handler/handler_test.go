@@ -10,14 +10,20 @@ import (
 
 	coinsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/save_rules_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/rates"
-	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/rates/usecases/save_rates_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/rules/save_rules_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 )
+
+func handler(store *rates.MemoryStore) save_rules_handler.SaveRulesHandler {
+	return save_rules_handler.New(save_rules_usecase.New(cpatomic.FakeTransactioner{}, store, offers.NewMemoryStore(offers.Offers{})))
+}
 
 func TestRatesThatPlayAreSaved(t *testing.T) {
 	store := rates.NewMemoryStore(rates.Rates{})
 
-	_, err := save_rules_handler.New(save_rates_usecase.New(store)).SaveRules(t.Context(),
+	_, err := handler(store).SaveRules(t.Context(),
 		connect.NewRequest(&coinsv1.SaveRulesRequest{Rules: rates.Seeded()}))
 	require.NoError(t, err)
 
@@ -30,9 +36,18 @@ func TestRatesThatCannotPlayAreAnInvalidArgument(t *testing.T) {
 	broken := rates.Seeded()
 	broken.Missions.TakeFor.Per = proto.Uint32(0)
 
-	_, err := save_rules_handler.New(save_rates_usecase.New(rates.NewMemoryStore(rates.Rates{}))).SaveRules(t.Context(),
+	_, err := handler(rates.NewMemoryStore(rates.Rates{})).SaveRules(t.Context(),
 		connect.NewRequest(&coinsv1.SaveRulesRequest{Rules: broken}))
 
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 	assert.Contains(t, err.Error(), "missions.take_for.per is 0")
+}
+
+func TestOffersThatCannotBeSoldAreAnInvalidArgument(t *testing.T) {
+	broken := rates.Seeded()
+	broken.Bonuses = []*coinsv1.BonusOffer{{Quantity: 1, Price: 5}}
+
+	_, err := handler(rates.NewMemoryStore(rates.Rates{})).SaveRules(t.Context(), connect.NewRequest(&coinsv1.SaveRulesRequest{Rules: broken}))
+
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/get_rules_handler/rules_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/migrations"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/rates"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg/cppgtest"
 )
@@ -19,5 +20,7 @@ func TestTheRulesAreTheDocumentKept(t *testing.T) {
 	answer, err := rules_query.NewPostgresQuery(db).Rules(t.Context())
 	require.NoError(t, err)
 
-	assert.True(t, proto.Equal(rates.Seeded(), answer.GetRules()), "%v", answer.GetRules())
+	want := rates.Seeded()
+	want.Bonuses = offers.Seeded()
+	assert.True(t, proto.Equal(want, answer.GetRules()), "%v", answer.GetRules())
 }

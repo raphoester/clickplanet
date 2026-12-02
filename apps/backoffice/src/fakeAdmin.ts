@@ -72,6 +72,8 @@ import {
 } from "./gen/grpc/missions/v1/admin_pb.ts"
 import {Rules as MissionsRules} from "./gen/grpc/missions/v1/rules_pb.ts"
 import {
+    GetCoinsRequest,
+    GetCoinsResponse,
     GetRulesRequest as CoinsGetRulesRequest,
     GetRulesResponse as CoinsGetRulesResponse,
     SaveRulesRequest as CoinsSaveRulesRequest,
@@ -540,12 +542,32 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         new MissionsRuleSet({name: "default", rules: MissionsRules.fromJson({off: false, maxDonePerDay: 5, open: 3})}),
     ], playing: "default"})
 
-    // The coins' rates the migration keeps: what each kind of mission pays, coins for every per units of its goal.
+    // The coins' rules the migrations keep: what each kind of mission pays, coins for every per units of its goal, and
+    // the bonuses on sale.
     coinRules = CoinsRules.fromJson({missions: {
         takeFor: {coins: 1, per: 10}, takeFrom: {coins: 1, per: 5}, takeIn: {coins: 0, per: 1}, takeFromIn: {coins: 3, per: 5},
         catchBoxes: {coins: 10, per: 1}, answerQuizzes: {coins: 15, per: 1}, bombIn: {coins: 25, per: 1},
         shieldTiles: {coins: 20, per: 1}, fortifyTiles: {coins: 1, per: 1},
-    }})
+    }, bonuses: [
+        {kind: "BONUS_KIND_REFILL", quantity: 1, price: "25"}, {kind: "BONUS_KIND_SPREAD_CLICKS", quantity: 4, price: "25"},
+        {kind: "BONUS_KIND_SHIELDS", quantity: 20, price: "25"}, {kind: "BONUS_KIND_ENCLOSE_CLICKS", quantity: 3, price: "50"},
+        {kind: "BONUS_KIND_BOMB", quantity: 1, price: "50"}, {kind: "BONUS_KIND_VIRUS", quantity: 1, price: "100"},
+        {kind: "BONUS_KIND_MINE", quantity: 2, price: "100"}, {kind: "BONUS_KIND_TRAP", quantity: 2, price: "100"},
+        {kind: "BONUS_KIND_RALLY", quantity: 1, price: "100"},
+    ]})
+    // An account's coins: a mission day, a mine bought into a stack with room for one, the other paid back.
+    coinsHeld = GetCoinsResponse.fromJson({
+        balance: "80",
+        entries: [
+            {id: "e3", coins: "50", source: "ENTRY_SOURCE_REFUND", at: "2026-12-02T12:00:02Z"},
+            {id: "p1", coins: "-100", source: "ENTRY_SOURCE_PURCHASE", at: "2026-12-02T12:00:00Z"},
+            {id: "e1", coins: "130", source: "ENTRY_SOURCE_MISSIONS", at: "2026-12-01T18:00:00Z"},
+        ],
+        purchases: [{
+            id: "p1", kind: "BONUS_KIND_MINE", quantity: 2, price: "100", boughtAt: "2026-12-02T12:00:00Z",
+            state: "PURCHASE_STATE_DELIVERED", kept: 1, refunded: "50",
+        }],
+    })
     roster = [
         new RosterEntry({key: "1", accountId: ACCOUNT, name: "BraveFox42", countryId: "fr"}),
         new RosterEntry({key: "2", accountId: "account-guest", name: "guest_a1b2c3", countryId: "dz", guest: true}),
@@ -1442,6 +1464,10 @@ export class FakeCoins implements CoinsAdmin {
 
     getRules(request: PartialMessage<CoinsGetRulesRequest>): Promise<CoinsGetRulesResponse> {
         return this.admin.answer("getCoinRules", request, new CoinsGetRulesResponse({rules: this.admin.coinRules}))
+    }
+
+    getCoins(request: PartialMessage<GetCoinsRequest>): Promise<GetCoinsResponse> {
+        return this.admin.answer("getCoins", request, this.admin.coinsHeld)
     }
 
     // Kept whole, as the server keeps it.

@@ -28,7 +28,7 @@ describe("the coin rules page", () => {
         expect(fieldOf("Take tiles on a country's land", COINS).value).toBe("0")
         expect(fieldOf("Answer quizzes", "Per, right answers").value).toBe("1")
         expect(fieldOf("Bomb a country's land", COINS).value).toBe("25")
-        expect(screen.getAllByRole("group")).toHaveLength(9)
+        expect(screen.getAllByRole("group", {name: /^Offer /})).toHaveLength(9)
         expect(saveButton().disabled).toBe(true)
     })
 
@@ -52,13 +52,30 @@ describe("the coin rules page", () => {
 
         expect(await screen.findByRole("status")).toHaveProperty("textContent", "Saved.")
         const [saved] = admin.askedFor("saveCoinRules") as SaveRulesRequest[]
-        expect(saved.rules?.toJson()).toEqual({missions: {
+        expect(saved.rules?.toJson()).toMatchObject({missions: {
             takeFor: {coins: 1, per: 10}, takeFrom: {coins: 1, per: 4}, takeIn: {coins: 0, per: 1}, takeFromIn: {coins: 3, per: 5},
             catchBoxes: {coins: 12, per: 1}, answerQuizzes: {coins: 15, per: 1}, bombIn: {coins: 25, per: 1},
             shieldTiles: {coins: 20, per: 1}, fortifyTiles: {coins: 1, per: 1},
         }})
+        expect(saved.rules?.bonuses).toHaveLength(9)
         await waitFor(() => expect(screen.getByText("No change yet")).toBeTruthy())
         expect(admin.askedFor("getCoinRules")).toHaveLength(1)
+    })
+
+    it("removes an offer and saves the rest", async () => {
+        const admin = new FakeAdmin()
+        render(<CoinRulesPanel coins={admin.coins}/>)
+        await screen.findByRole("group", {name: "Offer 1"})
+
+        fireEvent.click(screen.getByRole("button", {name: "Remove offer 1"}))
+        expect(screen.getByText("1 change")).toBeTruthy()
+        fireEvent.click(saveButton())
+        fireEvent.click(screen.getByRole("button", {name: "Yes, save"}))
+
+        expect(await screen.findByRole("status")).toHaveProperty("textContent", "Saved.")
+        const [saved] = admin.askedFor("saveCoinRules") as SaveRulesRequest[]
+        expect(saved.rules?.bonuses).toHaveLength(8)
+        expect(admin.coinRules.bonuses[0].quantity).toBe(4)
     })
 
     it("keeps a value that is not whole from the server", async () => {

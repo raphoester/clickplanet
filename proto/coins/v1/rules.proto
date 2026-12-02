@@ -2,10 +2,23 @@ syntax = "proto3";
 
 package coins.v1;
 
-// What the game pays in coins, one document the operator edits. Postgres keeps it as protojson (coins.rates).
+import "planet/v1/planet.proto";
+
+// What the game pays and sells in coins, one document the operator edits. Postgres keeps it as protojson (coins.rules).
 message Rules {
   // What a mission pays in coins once done, by its kind: one field per missions.v1.MissionKind, named as it is.
   MissionCoins missions = 1;
+  // The bonuses on sale for coins, in the order the page shows them. Empty: the shop sells nothing.
+  repeated BonusOffer bonuses = 2;
+}
+
+// quantity charges of a kind for price coins. One offer per kind and quantity.
+message BonusOffer {
+  planet.v1.BonusKind kind = 1;
+  // At least 1.
+  uint32 quantity = 2;
+  // At least 1.
+  uint64 price = 3;
 }
 
 message MissionCoins {

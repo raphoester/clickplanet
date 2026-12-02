@@ -110,3 +110,27 @@ func checked(coins uint64, reason string) error {
 	}
 	return nil
 }
+
+func (w Wallet) Spent(id EntryID, coins uint64, at time.Time) (Wallet, Entry, error) {
+	if coins == 0 {
+		return Wallet{}, Entry{}, ErrNoCoins
+	}
+	if coins > w.balance {
+		return Wallet{}, Entry{}, fmt.Errorf("%w: %d asked, %d held", ErrTooFew, coins, w.balance)
+	}
+	spent := w.TakeSnapshot().Restore()
+	spent.balance -= coins
+	return spent, Entry{ID: id, Account: w.account, Coins: -int64(coins), Source: ForPurchase, At: at}, nil //nolint:gosec // under the balance, a bigint.
+}
+
+func (w Wallet) Refunded(id EntryID, coins uint64, at time.Time) (Wallet, Entry, error) {
+	if coins == 0 {
+		return Wallet{}, Entry{}, ErrNoCoins
+	}
+	if coins > math.MaxInt64 {
+		return Wallet{}, Entry{}, fmt.Errorf("%w: %d", ErrTooMany, coins)
+	}
+	refunded := w.TakeSnapshot().Restore()
+	refunded.balance += coins
+	return refunded, Entry{ID: id, Account: w.account, Coins: int64(coins), Source: FromRefund, At: at}, nil
+}

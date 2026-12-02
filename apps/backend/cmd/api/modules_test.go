@@ -279,12 +279,14 @@ func TestTheMissionsSpeakNoGamemasterAndTheGamemasterPlaysTheirSets(t *testing.T
 	assert.Contains(t, edges["gamemaster"], "missions", "the gamemaster plays the missions' rule sets")
 }
 
-// The coins hear the missions done and the players forgotten, and keep their rates in a document of their own. No
-// module hears or asks the coins.
-func TestTheCoinsSpeakMissionsAndPlayersLanguageAloneAndNoModuleSpeaksTheirs(t *testing.T) {
+// The coins hear the missions done and the players forgotten, ask the bonuses what a buyer unlocked (nothing asks
+// progression; it tells the bonuses), grant what they sell through planet's wallet, and keep their rates and
+// offers in a document of their own: the gamemaster plays none of it. No module hears or asks the coins.
+func TestTheCoinsSpeakMissionsPlayersPlanetsAndTheBonusesLanguageAloneAndNoModuleSpeaksTheirs(t *testing.T) {
 	edges := moduleEdges(t)
 
-	assert.ElementsMatch(t, []string{"missions", "player"}, edges["coins"])
+	assert.ElementsMatch(t, []string{"bonuses", "missions", "planet", "player"}, edges["coins"])
+	assert.NotContains(t, edges["gamemaster"], "coins", "the gamemaster plays no coin rules")
 	for module, upstream := range edges {
 		assert.NotContains(t, upstream, "coins", module)
 	}

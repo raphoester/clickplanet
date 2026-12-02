@@ -4,21 +4,23 @@ package coins.v1;
 
 import "coins/v1/rules.proto";
 import "google/protobuf/timestamp.proto";
+import "planet/v1/planet.proto";
 
 // The coins of each account and what the game pays in them. No authentication of its own: served on the console
 // listener, and on the admin listener behind its gate. Never the public router.
 service AdminService {
-  // What each kind of mission pays in coins now: one document. SaveRules changes it.
+  // What each kind of mission pays in coins and the bonuses on sale now: one document. SaveRules changes it.
   rpc GetRules(GetRulesRequest) returns (GetRulesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Replaces what each kind of mission pays in coins, every kind at once. It pays the missions done from then on: the
-  // coins paid before stay. InvalidArgument for a kind left out or a per of 0.
+  // Replaces what each kind of mission pays in coins, every kind at once, and the bonuses on sale. It pays the missions
+  // done and sells the purchases from then on: the coins paid and spent before stay. InvalidArgument for a kind left
+  // out, a per of 0, an offer of no kind, no quantity or no price, or two offers of one kind and quantity.
   rpc SaveRules(SaveRulesRequest) returns (SaveRulesResponse);
 
-  // An account's coins, and the last entries of its ledger, newest first: each credit and debit with its id, what made
-  // it and when.
+  // An account's coins, the last entries of its ledger, newest first: each credit and debit with its id, what made it
+  // and when, and its last purchases.
   rpc GetCoins(GetCoinsRequest) returns (GetCoinsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -53,6 +55,30 @@ message GetCoinsRequest {
 message GetCoinsResponse {
   uint64 balance = 1;
   repeated LedgerEntry entries = 2;
+  // As many as the entries asked, newest first.
+  repeated Purchase purchases = 3;
+}
+
+message Purchase {
+  // Its debit's id in the ledger.
+  string id = 1;
+  planet.v1.BonusKind kind = 2;
+  uint32 quantity = 3;
+  uint64 price = 4;
+  google.protobuf.Timestamp bought_at = 5;
+  PurchaseState state = 6;
+  // How many of the charges the hand kept, once delivered.
+  uint32 kept = 7;
+  // The coins paid back for the charges the hand did not keep.
+  uint64 refunded = 8;
+}
+
+enum PurchaseState {
+  PURCHASE_STATE_UNSPECIFIED = 0;
+  // Paid, the charges not granted yet.
+  PURCHASE_STATE_PAID = 1;
+  // Granted: the hand kept them all, or some and the rest was paid back.
+  PURCHASE_STATE_DELIVERED = 2;
 }
 
 message LedgerEntry {
@@ -76,6 +102,10 @@ enum EntrySource {
   ENTRY_SOURCE_MISSIONS = 1;
   // An operator's GrantCoins or TakeCoins.
   ENTRY_SOURCE_OPERATOR = 2;
+  // A purchase's price.
+  ENTRY_SOURCE_PURCHASE = 3;
+  // What a purchase paid for and the hand did not keep.
+  ENTRY_SOURCE_REFUND = 4;
 }
 
 message GrantCoinsRequest {

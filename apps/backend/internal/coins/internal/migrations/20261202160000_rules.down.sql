@@ -1,0 +1,2 @@
+ALTER TABLE rules RENAME COLUMN rules TO rates;
+ALTER TABLE rules RENAME TO rates;

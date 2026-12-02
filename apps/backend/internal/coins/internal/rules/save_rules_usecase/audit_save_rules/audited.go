@@ -1,4 +1,4 @@
-package audit_save_rates
+package audit_save_rules
 
 import (
 	"context"
@@ -23,11 +23,11 @@ type Audited struct {
 }
 
 func (a *Audited) Execute(ctx context.Context, in *coinsv1.Rules) error {
-	rates := slog.String("rates", protojson.Format(in))
+	rules := slog.String("rules", protojson.Format(in))
 	if err := a.inner.Execute(ctx, in); err != nil {
-		a.logger.Warn("admin coin rates refused", rates, slog.Any("error", err))
+		a.logger.Warn("admin coin rules refused", rules, slog.Any("error", err))
 		return err //nolint:wrapcheck // a decorator adds a log line, not a sentence.
 	}
-	a.logger.Warn("admin coin rates saved", rates)
+	a.logger.Warn("admin coin rules saved", rules)
 	return nil
 }

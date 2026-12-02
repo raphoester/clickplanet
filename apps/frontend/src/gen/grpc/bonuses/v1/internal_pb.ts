@@ -5,7 +5,82 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
+import { BonusKind } from "../../planet/v1/planet_pb.js";
 import { Rules } from "./rules_pb.js";
+
+/**
+ * @generated from message bonuses.v1.GetUnlockedKindsRequest
+ */
+export class GetUnlockedKindsRequest extends Message<GetUnlockedKindsRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  constructor(data?: PartialMessage<GetUnlockedKindsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "bonuses.v1.GetUnlockedKindsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetUnlockedKindsRequest {
+    return new GetUnlockedKindsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetUnlockedKindsRequest {
+    return new GetUnlockedKindsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetUnlockedKindsRequest {
+    return new GetUnlockedKindsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetUnlockedKindsRequest | PlainMessage<GetUnlockedKindsRequest> | undefined, b: GetUnlockedKindsRequest | PlainMessage<GetUnlockedKindsRequest> | undefined): boolean {
+    return proto3.util.equals(GetUnlockedKindsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message bonuses.v1.GetUnlockedKindsResponse
+ */
+export class GetUnlockedKindsResponse extends Message<GetUnlockedKindsResponse> {
+  /**
+   * @generated from field: repeated planet.v1.BonusKind kinds = 1;
+   */
+  kinds: BonusKind[] = [];
+
+  constructor(data?: PartialMessage<GetUnlockedKindsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "bonuses.v1.GetUnlockedKindsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "kinds", kind: "enum", T: proto3.getEnumType(BonusKind), repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetUnlockedKindsResponse {
+    return new GetUnlockedKindsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetUnlockedKindsResponse {
+    return new GetUnlockedKindsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetUnlockedKindsResponse {
+    return new GetUnlockedKindsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetUnlockedKindsResponse | PlainMessage<GetUnlockedKindsResponse> | undefined, b: GetUnlockedKindsResponse | PlainMessage<GetUnlockedKindsResponse> | undefined): boolean {
+    return proto3.util.equals(GetUnlockedKindsResponse, a, b);
+  }
+}
 
 /**
  * @generated from message bonuses.v1.PlayRuleSetRequest

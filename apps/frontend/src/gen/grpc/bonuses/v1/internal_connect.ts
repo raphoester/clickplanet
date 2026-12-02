@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, PlayRuleSetRequest, PlayRuleSetResponse } from "./internal_pb.js";
+import { GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetUnlockedKindsRequest, GetUnlockedKindsResponse, PlayRuleSetRequest, PlayRuleSetResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -46,6 +46,19 @@ export const InternalService = {
       name: "GetRuleSet",
       I: GetRuleSetRequest,
       O: GetRuleSetResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The kinds an account has, whatever the gates: the ones the set in force opens to everyone, and the ones progression
+     * unlocked for it. A guest has the open ones. InvalidArgument for a bad id.
+     *
+     * @generated from rpc bonuses.v1.InternalService.GetUnlockedKinds
+     */
+    getUnlockedKinds: {
+      name: "GetUnlockedKinds",
+      I: GetUnlockedKindsRequest,
+      O: GetUnlockedKindsResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

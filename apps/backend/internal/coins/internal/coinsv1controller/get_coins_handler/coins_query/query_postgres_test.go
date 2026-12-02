@@ -7,10 +7,16 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	coinsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1"
+	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/get_coins_handler/coins_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/migrations"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/postgres_purchase_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/rates"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets/postgres_wallet_store"
@@ -55,4 +61,34 @@ func TestAnAccountWithNoCoinsHasNone(t *testing.T) {
 
 	assert.Zero(t, coins.GetBalance())
 	assert.Empty(t, coins.GetEntries())
+}
+
+func TestAPurchaseIsInTheLedgerAndAmongThePurchasesWithWhatItKept(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenSchema(t, "coins", migrations.FS)
+	account := wallets.AccountID(uuid.MustParse("0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"))
+	at := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	walletStore, purchaseStore := postgres_wallet_store.New(db), postgres_purchase_store.New(db)
+	id := purchases.ID{15: 1}
+
+	bought, paid, debit, err := purchases.Bought(id, offers.Offer{Kind: "mine", Quantity: 2, Price: 100}, wallets.Snapshot{Account: account, Balance: 100}.Restore(), at)
+	require.NoError(t, err)
+	require.NoError(t, walletStore.Save(t.Context(), paid, debit))
+	delivered, refunded, refunds, err := bought.Delivered(1, paid, at.Add(time.Second))
+	require.NoError(t, err)
+	require.NoError(t, walletStore.Save(t.Context(), refunded, refunds...))
+	require.NoError(t, purchaseStore.Save(t.Context(), delivered))
+
+	coins, err := coins_query.NewPostgresQuery(db).Coins(t.Context(), account, 50)
+	require.NoError(t, err)
+
+	assert.Equal(t, uint64(50), coins.GetBalance())
+	require.Len(t, coins.GetEntries(), 2)
+	assert.Equal(t, coinsv1.EntrySource_ENTRY_SOURCE_REFUND, coins.GetEntries()[0].GetSource())
+	assert.Equal(t, coinsv1.EntrySource_ENTRY_SOURCE_PURCHASE, coins.GetEntries()[1].GetSource())
+	assert.Equal(t, id.String(), coins.GetEntries()[1].GetId())
+	require.Len(t, coins.GetPurchases(), 1)
+	assert.True(t, proto.Equal(&coinsv1.Purchase{
+		Id: id.String(), Kind: planetv1.BonusKind_BONUS_KIND_MINE, Quantity: 2, Price: 100, BoughtAt: timestamppb.New(at),
+		State: coinsv1.PurchaseState_PURCHASE_STATE_DELIVERED, Kept: 1, Refunded: 50,
+	}, coins.GetPurchases()[0]), "%v", coins.GetPurchases()[0])
 }

@@ -7,6 +7,7 @@
 package bonusesv1
 
 import (
+	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -22,6 +23,94 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type GetUnlockedKindsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUnlockedKindsRequest) Reset() {
+	*x = GetUnlockedKindsRequest{}
+	mi := &file_bonuses_v1_internal_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUnlockedKindsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUnlockedKindsRequest) ProtoMessage() {}
+
+func (x *GetUnlockedKindsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bonuses_v1_internal_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUnlockedKindsRequest.ProtoReflect.Descriptor instead.
+func (*GetUnlockedKindsRequest) Descriptor() ([]byte, []int) {
+	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GetUnlockedKindsRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+type GetUnlockedKindsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kinds         []v1.BonusKind         `protobuf:"varint,1,rep,packed,name=kinds,proto3,enum=planet.v1.BonusKind" json:"kinds,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUnlockedKindsResponse) Reset() {
+	*x = GetUnlockedKindsResponse{}
+	mi := &file_bonuses_v1_internal_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUnlockedKindsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUnlockedKindsResponse) ProtoMessage() {}
+
+func (x *GetUnlockedKindsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_bonuses_v1_internal_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUnlockedKindsResponse.ProtoReflect.Descriptor instead.
+func (*GetUnlockedKindsResponse) Descriptor() ([]byte, []int) {
+	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetUnlockedKindsResponse) GetKinds() []v1.BonusKind {
+	if x != nil {
+		return x.Kinds
+	}
+	return nil
+}
+
 type PlayRuleSetRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RuleSet       string                 `protobuf:"bytes,1,opt,name=rule_set,json=ruleSet,proto3" json:"rule_set,omitempty"`
@@ -32,7 +121,7 @@ type PlayRuleSetRequest struct {
 
 func (x *PlayRuleSetRequest) Reset() {
 	*x = PlayRuleSetRequest{}
-	mi := &file_bonuses_v1_internal_proto_msgTypes[0]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -44,7 +133,7 @@ func (x *PlayRuleSetRequest) String() string {
 func (*PlayRuleSetRequest) ProtoMessage() {}
 
 func (x *PlayRuleSetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bonuses_v1_internal_proto_msgTypes[0]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -57,7 +146,7 @@ func (x *PlayRuleSetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayRuleSetRequest.ProtoReflect.Descriptor instead.
 func (*PlayRuleSetRequest) Descriptor() ([]byte, []int) {
-	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{0}
+	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *PlayRuleSetRequest) GetRuleSet() string {
@@ -85,7 +174,7 @@ type PlayRuleSetResponse struct {
 
 func (x *PlayRuleSetResponse) Reset() {
 	*x = PlayRuleSetResponse{}
-	mi := &file_bonuses_v1_internal_proto_msgTypes[1]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -97,7 +186,7 @@ func (x *PlayRuleSetResponse) String() string {
 func (*PlayRuleSetResponse) ProtoMessage() {}
 
 func (x *PlayRuleSetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_bonuses_v1_internal_proto_msgTypes[1]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -110,7 +199,7 @@ func (x *PlayRuleSetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayRuleSetResponse.ProtoReflect.Descriptor instead.
 func (*PlayRuleSetResponse) Descriptor() ([]byte, []int) {
-	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{1}
+	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *PlayRuleSetResponse) GetPlayed() string {
@@ -128,7 +217,7 @@ type GetRuleSetNamesRequest struct {
 
 func (x *GetRuleSetNamesRequest) Reset() {
 	*x = GetRuleSetNamesRequest{}
-	mi := &file_bonuses_v1_internal_proto_msgTypes[2]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -140,7 +229,7 @@ func (x *GetRuleSetNamesRequest) String() string {
 func (*GetRuleSetNamesRequest) ProtoMessage() {}
 
 func (x *GetRuleSetNamesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bonuses_v1_internal_proto_msgTypes[2]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -153,7 +242,7 @@ func (x *GetRuleSetNamesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRuleSetNamesRequest.ProtoReflect.Descriptor instead.
 func (*GetRuleSetNamesRequest) Descriptor() ([]byte, []int) {
-	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{2}
+	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{4}
 }
 
 // The name of every rule set postgres keeps.
@@ -166,7 +255,7 @@ type GetRuleSetNamesResponse struct {
 
 func (x *GetRuleSetNamesResponse) Reset() {
 	*x = GetRuleSetNamesResponse{}
-	mi := &file_bonuses_v1_internal_proto_msgTypes[3]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -178,7 +267,7 @@ func (x *GetRuleSetNamesResponse) String() string {
 func (*GetRuleSetNamesResponse) ProtoMessage() {}
 
 func (x *GetRuleSetNamesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_bonuses_v1_internal_proto_msgTypes[3]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -191,7 +280,7 @@ func (x *GetRuleSetNamesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRuleSetNamesResponse.ProtoReflect.Descriptor instead.
 func (*GetRuleSetNamesResponse) Descriptor() ([]byte, []int) {
-	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{3}
+	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetRuleSetNamesResponse) GetNames() []string {
@@ -210,7 +299,7 @@ type GetRuleSetRequest struct {
 
 func (x *GetRuleSetRequest) Reset() {
 	*x = GetRuleSetRequest{}
-	mi := &file_bonuses_v1_internal_proto_msgTypes[4]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -222,7 +311,7 @@ func (x *GetRuleSetRequest) String() string {
 func (*GetRuleSetRequest) ProtoMessage() {}
 
 func (x *GetRuleSetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bonuses_v1_internal_proto_msgTypes[4]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -235,7 +324,7 @@ func (x *GetRuleSetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRuleSetRequest.ProtoReflect.Descriptor instead.
 func (*GetRuleSetRequest) Descriptor() ([]byte, []int) {
-	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{4}
+	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetRuleSetRequest) GetName() string {
@@ -255,7 +344,7 @@ type GetRuleSetResponse struct {
 
 func (x *GetRuleSetResponse) Reset() {
 	*x = GetRuleSetResponse{}
-	mi := &file_bonuses_v1_internal_proto_msgTypes[5]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -267,7 +356,7 @@ func (x *GetRuleSetResponse) String() string {
 func (*GetRuleSetResponse) ProtoMessage() {}
 
 func (x *GetRuleSetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_bonuses_v1_internal_proto_msgTypes[5]
+	mi := &file_bonuses_v1_internal_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -280,7 +369,7 @@ func (x *GetRuleSetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRuleSetResponse.ProtoReflect.Descriptor instead.
 func (*GetRuleSetResponse) Descriptor() ([]byte, []int) {
-	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{5}
+	return file_bonuses_v1_internal_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetRuleSetResponse) GetPlayed() *Rules {
@@ -295,7 +384,12 @@ var File_bonuses_v1_internal_proto protoreflect.FileDescriptor
 const file_bonuses_v1_internal_proto_rawDesc = "" +
 	"\n" +
 	"\x19bonuses/v1/internal.proto\x12\n" +
-	"bonuses.v1\x1a\x16bonuses/v1/rules.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"j\n" +
+	"bonuses.v1\x1a\x16bonuses/v1/rules.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16planet/v1/planet.proto\"8\n" +
+	"\x17GetUnlockedKindsRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\"F\n" +
+	"\x18GetUnlockedKindsResponse\x12*\n" +
+	"\x05kinds\x18\x01 \x03(\x0e2\x14.planet.v1.BonusKindR\x05kinds\"j\n" +
 	"\x12PlayRuleSetRequest\x12\x19\n" +
 	"\brule_set\x18\x01 \x01(\tR\aruleSet\x129\n" +
 	"\n" +
@@ -308,12 +402,13 @@ const file_bonuses_v1_internal_proto_rawDesc = "" +
 	"\x11GetRuleSetRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"?\n" +
 	"\x12GetRuleSetResponse\x12)\n" +
-	"\x06played\x18\x01 \x01(\v2\x11.bonuses.v1.RulesR\x06played2\x99\x02\n" +
+	"\x06played\x18\x01 \x01(\v2\x11.bonuses.v1.RulesR\x06played2\xfd\x02\n" +
 	"\x0fInternalService\x12S\n" +
 	"\vPlayRuleSet\x12\x1e.bonuses.v1.PlayRuleSetRequest\x1a\x1f.bonuses.v1.PlayRuleSetResponse\"\x03\x90\x02\x02\x12_\n" +
 	"\x0fGetRuleSetNames\x12\".bonuses.v1.GetRuleSetNamesRequest\x1a#.bonuses.v1.GetRuleSetNamesResponse\"\x03\x90\x02\x01\x12P\n" +
 	"\n" +
-	"GetRuleSet\x12\x1d.bonuses.v1.GetRuleSetRequest\x1a\x1e.bonuses.v1.GetRuleSetResponse\"\x03\x90\x02\x01B\xbc\x01\n" +
+	"GetRuleSet\x12\x1d.bonuses.v1.GetRuleSetRequest\x1a\x1e.bonuses.v1.GetRuleSetResponse\"\x03\x90\x02\x01\x12b\n" +
+	"\x10GetUnlockedKinds\x12#.bonuses.v1.GetUnlockedKindsRequest\x1a$.bonuses.v1.GetUnlockedKindsResponse\"\x03\x90\x02\x01B\xbc\x01\n" +
 	"\x0ecom.bonuses.v1B\rInternalProtoP\x01ZRgithub.com/raphoester/clickplanet.lol-backend/generated/proto/bonuses/v1;bonusesv1\xa2\x02\x03BXX\xaa\x02\n" +
 	"Bonuses.V1\xca\x02\n" +
 	"Bonuses\\V1\xe2\x02\x16Bonuses\\V1\\GPBMetadata\xea\x02\vBonuses::V1b\x06proto3"
@@ -330,31 +425,37 @@ func file_bonuses_v1_internal_proto_rawDescGZIP() []byte {
 	return file_bonuses_v1_internal_proto_rawDescData
 }
 
-var file_bonuses_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_bonuses_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_bonuses_v1_internal_proto_goTypes = []any{
-	(*PlayRuleSetRequest)(nil),      // 0: bonuses.v1.PlayRuleSetRequest
-	(*PlayRuleSetResponse)(nil),     // 1: bonuses.v1.PlayRuleSetResponse
-	(*GetRuleSetNamesRequest)(nil),  // 2: bonuses.v1.GetRuleSetNamesRequest
-	(*GetRuleSetNamesResponse)(nil), // 3: bonuses.v1.GetRuleSetNamesResponse
-	(*GetRuleSetRequest)(nil),       // 4: bonuses.v1.GetRuleSetRequest
-	(*GetRuleSetResponse)(nil),      // 5: bonuses.v1.GetRuleSetResponse
-	(*timestamppb.Timestamp)(nil),   // 6: google.protobuf.Timestamp
-	(*Rules)(nil),                   // 7: bonuses.v1.Rules
+	(*GetUnlockedKindsRequest)(nil),  // 0: bonuses.v1.GetUnlockedKindsRequest
+	(*GetUnlockedKindsResponse)(nil), // 1: bonuses.v1.GetUnlockedKindsResponse
+	(*PlayRuleSetRequest)(nil),       // 2: bonuses.v1.PlayRuleSetRequest
+	(*PlayRuleSetResponse)(nil),      // 3: bonuses.v1.PlayRuleSetResponse
+	(*GetRuleSetNamesRequest)(nil),   // 4: bonuses.v1.GetRuleSetNamesRequest
+	(*GetRuleSetNamesResponse)(nil),  // 5: bonuses.v1.GetRuleSetNamesResponse
+	(*GetRuleSetRequest)(nil),        // 6: bonuses.v1.GetRuleSetRequest
+	(*GetRuleSetResponse)(nil),       // 7: bonuses.v1.GetRuleSetResponse
+	(v1.BonusKind)(0),                // 8: planet.v1.BonusKind
+	(*timestamppb.Timestamp)(nil),    // 9: google.protobuf.Timestamp
+	(*Rules)(nil),                    // 10: bonuses.v1.Rules
 }
 var file_bonuses_v1_internal_proto_depIdxs = []int32{
-	6, // 0: bonuses.v1.PlayRuleSetRequest.decided_at:type_name -> google.protobuf.Timestamp
-	7, // 1: bonuses.v1.GetRuleSetResponse.played:type_name -> bonuses.v1.Rules
-	0, // 2: bonuses.v1.InternalService.PlayRuleSet:input_type -> bonuses.v1.PlayRuleSetRequest
-	2, // 3: bonuses.v1.InternalService.GetRuleSetNames:input_type -> bonuses.v1.GetRuleSetNamesRequest
-	4, // 4: bonuses.v1.InternalService.GetRuleSet:input_type -> bonuses.v1.GetRuleSetRequest
-	1, // 5: bonuses.v1.InternalService.PlayRuleSet:output_type -> bonuses.v1.PlayRuleSetResponse
-	3, // 6: bonuses.v1.InternalService.GetRuleSetNames:output_type -> bonuses.v1.GetRuleSetNamesResponse
-	5, // 7: bonuses.v1.InternalService.GetRuleSet:output_type -> bonuses.v1.GetRuleSetResponse
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	8,  // 0: bonuses.v1.GetUnlockedKindsResponse.kinds:type_name -> planet.v1.BonusKind
+	9,  // 1: bonuses.v1.PlayRuleSetRequest.decided_at:type_name -> google.protobuf.Timestamp
+	10, // 2: bonuses.v1.GetRuleSetResponse.played:type_name -> bonuses.v1.Rules
+	2,  // 3: bonuses.v1.InternalService.PlayRuleSet:input_type -> bonuses.v1.PlayRuleSetRequest
+	4,  // 4: bonuses.v1.InternalService.GetRuleSetNames:input_type -> bonuses.v1.GetRuleSetNamesRequest
+	6,  // 5: bonuses.v1.InternalService.GetRuleSet:input_type -> bonuses.v1.GetRuleSetRequest
+	0,  // 6: bonuses.v1.InternalService.GetUnlockedKinds:input_type -> bonuses.v1.GetUnlockedKindsRequest
+	3,  // 7: bonuses.v1.InternalService.PlayRuleSet:output_type -> bonuses.v1.PlayRuleSetResponse
+	5,  // 8: bonuses.v1.InternalService.GetRuleSetNames:output_type -> bonuses.v1.GetRuleSetNamesResponse
+	7,  // 9: bonuses.v1.InternalService.GetRuleSet:output_type -> bonuses.v1.GetRuleSetResponse
+	1,  // 10: bonuses.v1.InternalService.GetUnlockedKinds:output_type -> bonuses.v1.GetUnlockedKindsResponse
+	7,  // [7:11] is the sub-list for method output_type
+	3,  // [3:7] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_bonuses_v1_internal_proto_init() }
@@ -369,7 +470,7 @@ func file_bonuses_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_bonuses_v1_internal_proto_rawDesc), len(file_bonuses_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
