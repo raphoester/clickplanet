@@ -29,3 +29,20 @@
     width: 14px;
     height: 14px;
 }
+
+/* The chip is the shop's door: a press shows it pressed, as a small button. */
+button.coin-balance {
+    cursor: pointer;
+    box-shadow: var(--drop-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+button.coin-balance:active {
+    transform: translateY(1px);
+    box-shadow: none;
+}
+
+button.coin-balance:focus-visible {
+    outline: var(--outline-thin) solid var(--gold);
+    outline-offset: 2px;
+}

@@ -102,6 +102,19 @@ const RALLY_RADIUS = 18 * 0.004
 const RALLY_LASTS_MS = 180_000
 const RALLY_COST = 0.5
 const SHIELDS = 30
+
+// Where a hand holds each kind, and how many it holds at most.
+const HANDS: Record<BonusReward["kind"], [keyof Charges, number]> = {
+    refill: ["refills", REFILLS],
+    bomb: ["bombs", BOMBS],
+    spreadClicks: ["spreadClicksLeft", SPREAD_CLICKS],
+    encloseClicks: ["enclosures", ENCLOSURES],
+    shields: ["shields", SHIELDS],
+    virus: ["viruses", VIRUSES],
+    mine: ["mines", MINES],
+    rally: ["rallies", RALLIES],
+    trap: ["traps", TRAPS],
+}
 const SHIELDS_MIN_PER_BOX = 5
 const SHIELDS_PER_BOX = 20
 const TILE_SHIELDS = 10
@@ -472,6 +485,15 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.applyClick(tile, countryId)
         spread.forEach(id => this.applyClick(id, countryId, false))
         this.bonusCallbacks.forEach(handlers => handlers.onSpread({countryId, tile, spread}))
+    }
+
+    // quantity charges of a kind, as a purchase's grant: capped at the hand's size. Answers how many were kept.
+    public grantCharges(kind: BonusReward["kind"], quantity: number): number {
+        const [field, size] = HANDS[kind]
+        const held = this.charges[field]
+        const kept = Math.max(0, Math.min(held + quantity, size) - held)
+        this.hold({...this.charges, [field]: held + kept})
+        return kept
     }
 
     public grantBonus(kind: Exclude<BonusReward["kind"], "bomb">): ClaimedBonus {

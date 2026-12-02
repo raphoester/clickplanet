@@ -100,6 +100,13 @@ export function lockedAt(kind: ChargeKind, gates: Gates, level: number): number 
     return at > level ? at : undefined
 }
 
+// The level a kind opens at, by the ladder alone, while the player is below it: what the coins' shop sells by, the gates
+// on or off. A kind the ladder names no level for is open.
+export function ladderLockedAt(kind: ChargeKind, {level, unlocks}: Ladder): number | undefined {
+    const at = unlocks[kind]
+    return at !== undefined && at > level ? at : undefined
+}
+
 // The order given while no open kind is told: the ladder alone would put the gated kinds first.
 export function inUnlockOrder(kinds: readonly ChargeKind[], gates: Gates): ChargeKind[] {
     if (gates.open.length === 0) return [...kinds]

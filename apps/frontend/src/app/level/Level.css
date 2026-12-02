@@ -148,6 +148,7 @@
 .bonus-name--virus { --bonus-box: var(--virus); }
 .bonus-name--mine { --bonus-box: var(--mine); }
 .bonus-name--rally { --bonus-box: var(--rally); }
+.bonus-name--trap { --bonus-box: var(--trap); }
 
 .level-line .xp-bar {
     flex: 1;

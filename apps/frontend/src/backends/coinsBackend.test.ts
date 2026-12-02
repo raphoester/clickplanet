@@ -1,6 +1,15 @@
 import {describe, expect, it, vi} from "vitest"
-import {GetBalanceResponse, MissionRate as MissionRatePb} from "../gen/grpc/coins/v1/coins_pb.ts"
+import {Code, ConnectError} from "@connectrpc/connect"
+import {
+    BuyBonusResponse,
+    GetBalanceResponse,
+    GetOffersResponse,
+    MissionRate as MissionRatePb,
+} from "../gen/grpc/coins/v1/coins_pb.ts"
+import {BonusOffer as BonusOfferPb} from "../gen/grpc/coins/v1/rules_pb.ts"
 import {MissionKind as MissionKindPb} from "../gen/grpc/missions/v1/kind_pb.ts"
+import {BonusKind} from "../gen/grpc/planet/v1/planet_pb.ts"
+import {PurchaseRefusedError} from "./coins.ts"
 import {ConnectCoinsBackend} from "./coinsBackend.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 
@@ -54,5 +63,59 @@ describe("ConnectCoinsBackend", () => {
         expect(await backendWith({getBalance}, session).readBalance()).toBeUndefined()
         expect(getBalance).not.toHaveBeenCalled()
         expect(session.token).not.toHaveBeenCalled()
+    })
+
+    it("reads the offers in their order, with no token, and leaves out a kind it does not know", async () => {
+        const getOffers = vi.fn(async () => new GetOffersResponse({
+            offers: [
+                new BonusOfferPb({kind: BonusKind.REFILL, quantity: 1, price: 25n}),
+                new BonusOfferPb({kind: 99 as BonusKind, quantity: 1, price: 5n}),
+                new BonusOfferPb({kind: BonusKind.SHIELDS, quantity: 20, price: 25n}),
+            ],
+        }))
+        const session = holding(undefined)
+
+        expect(await backendWith({getOffers}, session).readOffers()).toEqual([
+            {kind: "refill", quantity: 1, price: 25},
+            {kind: "shields", quantity: 20, price: 25},
+        ])
+        expect(session.token).not.toHaveBeenCalled()
+    })
+
+    it("buys with the token held, the request's id, and the price shown", async () => {
+        const buyBonus = vi.fn(async () => new BuyBonusResponse({balance: 75n}))
+        const session = holding("token-1")
+
+        const balance = await backendWith({buyBonus}, session)
+            .buy({requestId: "request-1", kind: "encloseClicks", quantity: 3, price: 50})
+
+        expect(balance).toBe(75)
+        expect((buyBonus.mock.calls[0] as unknown[])[0]).toEqual(
+            {requestId: "request-1", kind: BonusKind.ENCLOSE_CLICKS, quantity: 3, price: 50n})
+        expect(headersOf(buyBonus).headers.get(SESSION_HEADER)).toBe("token-1")
+        expect(session.token).not.toHaveBeenCalled()
+    })
+
+    it("reads a refusal as a purchase refused, and lets any other error through", async () => {
+        const refusing = vi.fn(async () => {
+            throw new ConnectError("too few coins", Code.FailedPrecondition)
+        })
+        const denying = vi.fn(async () => {
+            throw new ConnectError("a guest", Code.PermissionDenied)
+        })
+        const purchase = {requestId: "request-1", kind: "bomb" as const, quantity: 1, price: 50}
+
+        await expect(backendWith({buyBonus: refusing}, holding("token-1")).buy(purchase))
+            .rejects.toBeInstanceOf(PurchaseRefusedError)
+        await expect(backendWith({buyBonus: denying}, holding("token-1")).buy(purchase))
+            .rejects.toSatisfy((e) => e instanceof ConnectError && e.code === Code.PermissionDenied)
+    })
+
+    it("buys nothing while no session is held", async () => {
+        const buyBonus = vi.fn()
+
+        await expect(backendWith({buyBonus}, holding(undefined))
+            .buy({requestId: "request-1", kind: "bomb", quantity: 1, price: 50})).rejects.toThrow()
+        expect(buyBonus).not.toHaveBeenCalled()
     })
 })
