@@ -39,6 +39,10 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `clips → player` | call (sync Connect) | `InternalService/GetPlayers` |
 | `clips → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerNamed` |
 | `clips → publishing` | call (sync Connect) | `InternalService/GetPostLinks` |
+| `coins → bonuses` | call (sync Connect) | `InternalService/GetUnlockedKinds` |
+| `coins → missions` | event (Redis Streams) | `MissionsDone` |
+| `coins → planet` | call (sync Connect) | `InternalService/GrantCharges` |
+| `coins → player` | event (Redis Streams) | `PlayerForgotten` |
 | `flagmissions → gamemaster` | event (Redis Streams) | `DayStarted` |
 | `flagmissions → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetCountrySizes`, `InternalService/GetTerritories` |
 | `flagmissions → planet` | event (Redis Streams) | `ShieldsStruck`, `TilesTaken` |
