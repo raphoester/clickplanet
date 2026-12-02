@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "أبلغت عن هذا اللاعب اليوم بالفعل.",
   "support.failure.noReplyAddress": "أضف بريدك الإلكتروني.",
   "support.failure.invalidReplyAddress": "هذا ليس بريدًا إلكترونيًا.",
-  "support.failure.failed": "تعذّر الإرسال. حاول مرة أخرى."
+  "support.failure.failed": "تعذّر الإرسال. حاول مرة أخرى.",
+  "credit.use": "استخدم {time}",
+  "credit.held": "{count, plural, zero {# × {time} من وقت العلم} one {{time} من وقت العلم} two {# × {time} من وقت العلم} few {# × {time} من وقت العلم} many {# × {time} من وقت العلم} other {# × {time} من وقت العلم}}",
+  "credit.refused": "لا يمكنك استخدامه على هذا العلم الآن.",
+  "credit.failed": "لم تنجح العملية. حاول مرة أخرى."
 }

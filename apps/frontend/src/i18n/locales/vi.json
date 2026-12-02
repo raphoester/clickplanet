@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "Hôm nay bạn đã báo cáo người chơi này rồi.",
   "support.failure.noReplyAddress": "Thêm email của bạn.",
   "support.failure.invalidReplyAddress": "Đây không phải địa chỉ email.",
-  "support.failure.failed": "Không gửi được. Thử lại nhé."
+  "support.failure.failed": "Không gửi được. Thử lại nhé.",
+  "credit.use": "Dùng {time}",
+  "credit.held": "{count, plural, other {# × {time} thời gian cờ}}",
+  "credit.refused": "Lúc này bạn không dùng được cho cờ này.",
+  "credit.failed": "Không được. Thử lại nhé."
 }

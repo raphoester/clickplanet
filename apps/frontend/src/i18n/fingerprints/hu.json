@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "cb8a9b0c758b3742",
   "support.failure.noReplyAddress": "9dda8ab630ea058e",
   "support.failure.invalidReplyAddress": "8bcac4563e381c45",
-  "support.failure.failed": "3e2d5127d6623edd"
+  "support.failure.failed": "3e2d5127d6623edd",
+  "credit.use": "ef9cb5a7f20d5b17",
+  "credit.held": "d263242c26469f37",
+  "credit.refused": "7bb28af50619f735",
+  "credit.failed": "fa6ad49a809bff1f"
 }

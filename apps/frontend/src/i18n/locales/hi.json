@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "तुमने इस खिलाड़ी की आज पहले ही रिपोर्ट कर दी है।",
   "support.failure.noReplyAddress": "अपना ईमेल डालो।",
   "support.failure.invalidReplyAddress": "यह ईमेल पता नहीं है।",
-  "support.failure.failed": "नहीं भेजा जा सका। फिर कोशिश करो।"
+  "support.failure.failed": "नहीं भेजा जा सका। फिर कोशिश करो।",
+  "credit.use": "{time} इस्तेमाल करो",
+  "credit.held": "{count, plural, one {{time} झंडे का समय} other {# × {time} झंडे का समय}}",
+  "credit.refused": "तुम इसे इस झंडे पर अभी इस्तेमाल नहीं कर सकते।",
+  "credit.failed": "काम नहीं हुआ। फिर से कोशिश करो।"
 }

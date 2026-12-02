@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "Ya reportaste a este jugador hoy.",
   "support.failure.noReplyAddress": "Añade tu correo.",
   "support.failure.invalidReplyAddress": "Esto no es una dirección de correo.",
-  "support.failure.failed": "No se pudo enviar. Inténtalo de nuevo."
+  "support.failure.failed": "No se pudo enviar. Inténtalo de nuevo.",
+  "credit.use": "Usar {time}",
+  "credit.held": "{count, plural, one {{time} de tiempo de bandera} many {# × {time} de tiempo de bandera} other {# × {time} de tiempo de bandera}}",
+  "credit.refused": "No puedes usarlo en esta bandera ahora.",
+  "credit.failed": "No funcionó. Inténtalo de nuevo."
 }

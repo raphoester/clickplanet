@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "このプレイヤーは今日すでに通報済みです。",
   "support.failure.noReplyAddress": "メールを入力してね。",
   "support.failure.invalidReplyAddress": "メールアドレスではありません。",
-  "support.failure.failed": "送れませんでした。もう一度試してね。"
+  "support.failure.failed": "送れませんでした。もう一度試してね。",
+  "credit.use": "{time}を使う",
+  "credit.held": "{count, plural, other {# × {time}の旗の時間}}",
+  "credit.refused": "今はこの旗には使えない。",
+  "credit.failed": "うまくいかなかった。もう一度試して。"
 }

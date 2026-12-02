@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "Ты уже пожаловался на этого игрока сегодня.",
   "support.failure.noReplyAddress": "Добавьте почту.",
   "support.failure.invalidReplyAddress": "Это не адрес почты.",
-  "support.failure.failed": "Не удалось отправить. Попробуйте ещё раз."
+  "support.failure.failed": "Не удалось отправить. Попробуйте ещё раз.",
+  "credit.use": "Использовать {time}",
+  "credit.held": "{count, plural, one {{time} времени флага} few {# × {time} времени флага} many {# × {time} времени флага} other {# × {time} времени флага}}",
+  "credit.refused": "Сейчас это нельзя использовать на этом флаге.",
+  "credit.failed": "Не сработало. Попробуй ещё раз."
 }

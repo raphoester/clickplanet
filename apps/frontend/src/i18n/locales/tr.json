@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "Bu oyuncuyu bugün zaten bildirdin.",
   "support.failure.noReplyAddress": "E-postanı ekle.",
   "support.failure.invalidReplyAddress": "Bu bir e-posta adresi değil.",
-  "support.failure.failed": "Gönderilemedi. Tekrar dene."
+  "support.failure.failed": "Gönderilemedi. Tekrar dene.",
+  "credit.use": "{time} kullan",
+  "credit.held": "{count, plural, one {{time} bayrak süresi} other {# × {time} bayrak süresi}}",
+  "credit.refused": "Bu bayrakta şimdi kullanamazsın.",
+  "credit.failed": "Olmadı. Tekrar dene."
 }

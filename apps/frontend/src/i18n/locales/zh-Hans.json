@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "你今天已经举报过这名玩家了。",
   "support.failure.noReplyAddress": "请添加你的邮箱。",
   "support.failure.invalidReplyAddress": "这不是一个邮箱地址。",
-  "support.failure.failed": "无法发送，请再试一次。"
+  "support.failure.failed": "无法发送，请再试一次。",
+  "credit.use": "使用{time}",
+  "credit.held": "{count, plural, other {#×{time}的国旗时长}}",
+  "credit.refused": "你现在不能在这面国旗上使用它。",
+  "credit.failed": "没成功，再试一次。"
 }

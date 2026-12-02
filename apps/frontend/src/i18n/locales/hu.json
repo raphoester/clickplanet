@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "Ezt a játékost ma már jelentetted.",
   "support.failure.noReplyAddress": "Add meg az e-mailed.",
   "support.failure.invalidReplyAddress": "Ez nem e-mail-cím.",
-  "support.failure.failed": "Nem sikerült elküldeni. Próbáld újra."
+  "support.failure.failed": "Nem sikerült elküldeni. Próbáld újra.",
+  "credit.use": "{time} felhasználása",
+  "credit.held": "{count, plural, one {{time} zászló-idő} other {# × {time} zászló-idő}}",
+  "credit.refused": "Ezt most nem használhatod ezen a zászlón.",
+  "credit.failed": "Nem sikerült. Próbáld újra."
 }

@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "Du har redan anmält den här spelaren idag.",
   "support.failure.noReplyAddress": "Lägg till din e-post.",
   "support.failure.invalidReplyAddress": "Det här är inte en e-postadress.",
-  "support.failure.failed": "Det kunde inte skickas. Försök igen."
+  "support.failure.failed": "Det kunde inte skickas. Försök igen.",
+  "credit.use": "Använd {time}",
+  "credit.held": "{count, plural, one {{time} på flaggan} other {# × {time} på flaggan}}",
+  "credit.refused": "Du kan inte använda den på flaggan nu.",
+  "credit.failed": "Det gick inte. Försök igen."
 }

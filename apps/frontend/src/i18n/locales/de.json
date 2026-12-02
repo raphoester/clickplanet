@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "Du hast diesen Spieler heute schon gemeldet.",
   "support.failure.noReplyAddress": "Gib deine E-Mail ein.",
   "support.failure.invalidReplyAddress": "Das ist keine E-Mail-Adresse.",
-  "support.failure.failed": "Das konnte nicht gesendet werden. Versuch es nochmal."
+  "support.failure.failed": "Das konnte nicht gesendet werden. Versuch es nochmal.",
+  "credit.use": "{time} nutzen",
+  "credit.held": "{count, plural, one {{time} Flaggenzeit} other {# × {time} Flaggenzeit}}",
+  "credit.refused": "Du kannst es jetzt nicht auf dieser Flagge nutzen.",
+  "credit.failed": "Hat nicht geklappt. Versuch es nochmal."
 }

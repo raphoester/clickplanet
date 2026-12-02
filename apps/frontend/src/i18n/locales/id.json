@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "Kamu udah melaporkan pemain ini hari ini.",
   "support.failure.noReplyAddress": "Isi email kamu.",
   "support.failure.invalidReplyAddress": "Ini bukan alamat email.",
-  "support.failure.failed": "Gagal dikirim. Coba lagi."
+  "support.failure.failed": "Gagal dikirim. Coba lagi.",
+  "credit.use": "Pakai {time}",
+  "credit.held": "{count, plural, other {# × {time} waktu bendera}}",
+  "credit.refused": "Kamu tidak bisa memakainya di bendera ini sekarang.",
+  "credit.failed": "Tidak berhasil. Coba lagi."
 }

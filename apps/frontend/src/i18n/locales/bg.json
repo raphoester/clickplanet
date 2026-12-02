@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "Вече подаде сигнал за този играч днес.",
   "support.failure.noReplyAddress": "Добави имейла си.",
   "support.failure.invalidReplyAddress": "Това не е имейл адрес.",
-  "support.failure.failed": "Не можа да се изпрати. Опитай пак."
+  "support.failure.failed": "Не можа да се изпрати. Опитай пак.",
+  "credit.use": "Използвай {time}",
+  "credit.held": "{count, plural, one {{time} от времето на знамето} other {# × {time} от времето на знамето}}",
+  "credit.refused": "Не можеш да го използваш на това знаме сега.",
+  "credit.failed": "Не се получи. Опитай отново."
 }

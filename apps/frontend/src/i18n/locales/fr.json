@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "Tu as déjà signalé ce joueur aujourd’hui.",
   "support.failure.noReplyAddress": "Ajoute ton e-mail.",
   "support.failure.invalidReplyAddress": "Ce n’est pas une adresse e-mail.",
-  "support.failure.failed": "Impossible d’envoyer. Réessaie."
+  "support.failure.failed": "Impossible d’envoyer. Réessaie.",
+  "credit.use": "Utiliser {time}",
+  "credit.held": "{count, plural, one {{time} de temps de drapeau} many {# × {time} de temps de drapeau} other {# × {time} de temps de drapeau}}",
+  "credit.refused": "Tu ne peux pas l'utiliser sur ce drapeau maintenant.",
+  "credit.failed": "Ça n'a pas marché. Réessaie."
 }

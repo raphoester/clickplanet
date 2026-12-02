@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "Tohoto hráče máš dnes už nahlášeného.",
   "support.failure.noReplyAddress": "Přidej svůj e-mail.",
   "support.failure.invalidReplyAddress": "Tohle není e-mailová adresa.",
-  "support.failure.failed": "Nepodařilo se to odeslat. Zkus to znovu."
+  "support.failure.failed": "Nepodařilo se to odeslat. Zkus to znovu.",
+  "credit.use": "Použij {time}",
+  "credit.held": "{count, plural, one {{time} času vlajky} few {# × {time} času vlajky} many {# × {time} času vlajky} other {# × {time} času vlajky}}",
+  "credit.refused": "Na této vlajce to teď nejde použít.",
+  "credit.failed": "Nepovedlo se to. Zkus to znovu."
 }
