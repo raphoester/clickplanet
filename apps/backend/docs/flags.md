@@ -648,4 +648,5 @@ Production, in order, each with the owner's yes:
 
 ## The pool
 
-The flags module holds 1 postgres connection; player went from 4 to 3, so `max_connections` stays 42.
+The flags module holds 1 postgres connection of its own (player lent it one from 2026-11-23 to 2026-12-02, when
+`max_connections` went to 100).

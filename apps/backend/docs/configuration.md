@@ -171,7 +171,7 @@ There is no struct-tag validation and therefore no validator dependency — a ho
   `quizzes`, one connection in production; required. See [The quizzes](quizzes-module.md)
 - `quizzes.offers.forgetAfter`, `quizzes.offers.sweepInterval` — the same as the boxes', for the quizzes (5m, 1s)
 - `missions.database.*` — the briefs, the sheets, the progress, the payments and the days, same shape as `database`, schema `missions`; required. `missions.database.password` belongs in the environment
-- `flagMissions.database.*` — the flags' days, their missions, the days told and the numbers a flag's mission is drawn with, same shape as `database`, schema `flagmissions`; required. `flagMissions.database.password` belongs in the environment. In production its pool holds 1 connection, which was the missions module's second
+- `flagMissions.database.*` — the flags' days, their missions, the days told and the numbers a flag's mission is drawn with, same shape as `database`, schema `flagmissions`; required. `flagMissions.database.password` belongs in the environment. In production its pool holds 1 connection of its own, and missions keeps its 2
 - `scoring.database.*` — the standings and the rounds, same shape as `database`, schema `scoring`; required. `scoring.database.password` belongs in the environment
 - `gamemaster.dailyCutoff` — the time of day, UTC, every day of a season ends at, as a duration from midnight (`21h`); 0s
   to under 24h. A day is a round the gamemaster tells scoring to score, and tells the flag missions as it starts (see [The gamemaster module](gamemaster.md))
