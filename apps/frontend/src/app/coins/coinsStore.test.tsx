@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, render} from "@testing-library/react"
-import {CoinsRead, CoinsReader} from "../../backends/coins.ts"
+import {BonusOffer, CoinsRead, CoinsReader, Purchase, PurchaseRefusedError} from "../../backends/coins.ts"
 import {Mission, MissionSlate} from "../../backends/missions.ts"
 import {NO_MISSIONS, useMissions} from "../missions/missionsStore.ts"
-import {COINS_READ_AGAIN_MS, useCoins, useCoinsFeed} from "./coinsStore.ts"
+import {buy, COINS_READ_AGAIN_MS, CoinsBackend, readOffers, useCoins, useCoinsFeed} from "./coinsStore.ts"
 
 const missionRates = {takeFor: {coins: 1, per: 10}, takeIn: {coins: 0, per: 1}}
 
@@ -38,6 +38,7 @@ function comeBack() {
 afterEach(() => {
     cleanup()
     useCoins.getState().forget()
+    useCoins.setState({offers: undefined})
     useMissions.setState(NO_MISSIONS)
     vi.useRealTimers()
 })
@@ -122,5 +123,145 @@ describe("useCoinsFeed", () => {
         rerender(<Harness reader={reader} linked={false}/>)
 
         expect(useCoins.getState()).toMatchObject({balance: undefined, rates: {}})
+    })
+})
+
+const BOMB: BonusOffer = {kind: "bomb", quantity: 1, price: 50}
+const OFFERS: BonusOffer[] = [{kind: "refill", quantity: 1, price: 25}, BOMB]
+
+type Shop = CoinsBackend & {
+    readBalance: ReturnType<typeof vi.fn<() => Promise<CoinsRead | undefined>>>
+    readOffers: ReturnType<typeof vi.fn<() => Promise<BonusOffer[]>>>
+    buy: ReturnType<typeof vi.fn<(purchase: Purchase) => Promise<number>>>
+}
+
+function shop({balance = 120, offers = OFFERS, buys = async () => 70}: {
+    balance?: number
+    offers?: BonusOffer[]
+    buys?: (purchase: Purchase) => Promise<number>
+} = {}): Shop {
+    return {
+        readBalance: vi.fn(async () => ({balance, missionRates})),
+        readOffers: vi.fn(async () => offers),
+        buy: vi.fn(buys),
+    }
+}
+
+const refused = async (): Promise<number> => {
+    throw new PurchaseRefusedError(new Error("refused"))
+}
+
+describe("buy", () => {
+    it("takes the price off at once, then shows the server's balance", async () => {
+        let answer: (balance: number) => void = () => {}
+        const backend = shop({buys: () => new Promise((resolve) => answer = resolve)})
+        useCoins.setState({balance: 120})
+
+        const bought = buy(backend, BOMB)
+        expect(useCoins.getState()).toMatchObject({balance: 70, buying: BOMB})
+        answer(68)
+
+        expect(await bought).toBe(true)
+        expect(useCoins.getState()).toMatchObject({balance: 68, buying: undefined, refused: undefined})
+        const [purchase] = backend.buy.mock.calls[0]
+        expect(purchase).toMatchObject(BOMB)
+        expect(purchase.requestId).toMatch(/^[0-9a-f-]{36}$/)
+    })
+
+    it("sends a new request id for each purchase", async () => {
+        const backend = shop()
+        useCoins.setState({balance: 120})
+
+        await buy(backend, BOMB)
+        await buy(backend, BOMB)
+
+        expect(backend.buy.mock.calls[0][0].requestId).not.toBe(backend.buy.mock.calls[1][0].requestId)
+    })
+
+    it("reads the balance again a moment later, for what the hand did not keep", async () => {
+        vi.useFakeTimers()
+        const backend = shop({balance: 95})
+        useCoins.setState({balance: 120})
+
+        await buy(backend, BOMB)
+        expect(useCoins.getState().balance).toBe(70)
+        expect(backend.readBalance).not.toHaveBeenCalled()
+
+        await vi.advanceTimersByTimeAsync(COINS_READ_AGAIN_MS)
+        expect(backend.readBalance).toHaveBeenCalledTimes(1)
+        expect(useCoins.getState().balance).toBe(95)
+    })
+
+    it("buys one offer at a time", async () => {
+        const backend = shop({buys: () => new Promise(() => {})})
+        useCoins.setState({balance: 120})
+
+        void buy(backend, BOMB)
+        expect(await buy(backend, OFFERS[0])).toBe(false)
+
+        expect(backend.buy).toHaveBeenCalledTimes(1)
+    })
+
+    it("puts the price back on a refusal, and says the price changed when the offer is no longer on sale", async () => {
+        const backend = shop({buys: refused, offers: [{...BOMB, price: 60}]})
+        useCoins.setState({balance: 120, offers: OFFERS})
+
+        expect(await buy(backend, BOMB)).toBe(false)
+
+        expect(useCoins.getState()).toMatchObject({
+            balance: 120, buying: undefined, refused: {offer: BOMB, why: "priceChanged"}, offers: [{...BOMB, price: 60}],
+        })
+    })
+
+    it("says too few coins when the server's balance is under the price", async () => {
+        const backend = shop({buys: refused, balance: 30})
+        useCoins.setState({balance: 120})
+
+        await buy(backend, BOMB)
+
+        expect(useCoins.getState()).toMatchObject({balance: 30, refused: {offer: BOMB, why: "tooFew"}})
+    })
+
+    it("says the kind is not unlocked when the offer is on sale and the coins are there", async () => {
+        const backend = shop({buys: refused, balance: 120})
+        useCoins.setState({balance: 120})
+
+        await buy(backend, BOMB)
+
+        expect(useCoins.getState()).toMatchObject({balance: 120, refused: {offer: BOMB, why: "locked"}})
+    })
+
+    it("puts the price back when the call fails, and reads nothing to say why", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const backend = shop({buys: async () => {
+            throw new Error("offline")
+        }})
+        useCoins.setState({balance: 120})
+
+        await buy(backend, BOMB)
+
+        expect(useCoins.getState()).toMatchObject({balance: 120, refused: {offer: BOMB, why: "failed"}})
+        expect(backend.readBalance).not.toHaveBeenCalled()
+        vi.mocked(console.error).mockRestore()
+    })
+
+    it("clears the last refusal on the next purchase", async () => {
+        useCoins.setState({balance: 120, refused: {offer: BOMB, why: "tooFew"}})
+
+        await buy(shop(), OFFERS[0])
+
+        expect(useCoins.getState().refused).toBeUndefined()
+    })
+})
+
+describe("readOffers", () => {
+    it("reads the offers once", async () => {
+        const backend = shop()
+
+        await readOffers(backend)
+        await readOffers(backend)
+
+        expect(useCoins.getState().offers).toEqual(OFFERS)
+        expect(backend.readOffers).toHaveBeenCalledTimes(1)
     })
 })

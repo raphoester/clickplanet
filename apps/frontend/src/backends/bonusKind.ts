@@ -26,6 +26,22 @@ export function chargeKindOf(kind: BonusKind): ChargeKind | undefined {
     }
 }
 
+const BONUS_KINDS: Record<ChargeKind, BonusKind> = {
+    refill: BonusKind.REFILL,
+    spreadClicks: BonusKind.SPREAD_CLICKS,
+    bomb: BonusKind.BOMB,
+    encloseClicks: BonusKind.ENCLOSE_CLICKS,
+    shields: BonusKind.SHIELDS,
+    virus: BonusKind.VIRUS,
+    mine: BonusKind.MINE,
+    rally: BonusKind.RALLY,
+    trap: BonusKind.TRAP,
+}
+
+export function bonusKindOf(kind: ChargeKind): BonusKind {
+    return BONUS_KINDS[kind]
+}
+
 type RewardRules = Pick<BonusRules, "blastRadius" | "enclosureMaxTiles">
 
 const NO_REWARD_RULES: RewardRules = {blastRadius: 0, enclosureMaxTiles: 0}

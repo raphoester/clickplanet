@@ -1,5 +1,6 @@
-import {CoinRates, CoinsRead, CoinsReader} from "./coins.ts"
+import {BonusOffer, CoinRates, CoinsRead, CoinsReader, CoinsShop, Purchase, PurchaseRefusedError} from "./coins.ts"
 import {MissionsBackend} from "./missions.ts"
+import {ChargeKind} from "../domain/bonus.ts"
 import {coinsOf} from "../domain/coins.ts"
 
 // The default rule set's rates, as GetBalance answers them.
@@ -15,12 +16,35 @@ export const FAKE_COIN_RATES: CoinRates = {
     bombIn: {coins: 25, per: 1},
 }
 
-// Credits each mission the fake missions pay, once, as the server does when missions tell it done.
-export class FakeCoinsBackend implements CoinsReader {
+// The default rule set's offers, as GetOffers answers them.
+export const FAKE_OFFERS: readonly BonusOffer[] = [
+    {kind: "refill", quantity: 1, price: 25},
+    {kind: "spreadClicks", quantity: 4, price: 25},
+    {kind: "shields", quantity: 20, price: 25},
+    {kind: "encloseClicks", quantity: 3, price: 50},
+    {kind: "bomb", quantity: 1, price: 50},
+    {kind: "virus", quantity: 1, price: 100},
+    {kind: "mine", quantity: 2, price: 100},
+    {kind: "trap", quantity: 2, price: 100},
+    {kind: "rally", quantity: 1, price: 100},
+]
+
+// The fake planet's hand: how many of the charges granted it kept.
+export type FakeHand = {
+    grantCharges(kind: ChargeKind, quantity: number): number
+}
+
+// How long the fake waits before it pays back what the hand did not keep, as the server's coins module does.
+export const FAKE_REFUND_MS = 1_000
+
+// Credits each mission the fake missions pay, once, as the server does when missions tell it done. Sells the default
+// offers: the price spent at once, the charges granted to the hand, and what it did not keep paid back a moment later.
+export class FakeCoinsBackend implements CoinsReader, CoinsShop {
     private balance = 0
     private readonly credited = new Set<string>()
+    private readonly bought = new Map<string, number>()
 
-    constructor(missions: Pick<MissionsBackend, "follow">) {
+    constructor(missions: Pick<MissionsBackend, "follow">, private readonly hand: FakeHand) {
         missions.follow((day) => {
             for (const mission of day.missions) {
                 if (!mission.paid || this.credited.has(mission.id)) continue
@@ -32,5 +56,27 @@ export class FakeCoinsBackend implements CoinsReader {
 
     public async readBalance(): Promise<CoinsRead> {
         return {balance: this.balance, missionRates: FAKE_COIN_RATES}
+    }
+
+    public async readOffers(): Promise<BonusOffer[]> {
+        return [...FAKE_OFFERS]
+    }
+
+    public async buy({requestId, kind, quantity, price}: Purchase): Promise<number> {
+        if (this.bought.has(requestId)) return this.balance
+        const onSale = FAKE_OFFERS.some((offer) => offer.kind === kind && offer.quantity === quantity && offer.price === price)
+        if (!onSale || this.balance < price) throw new PurchaseRefusedError(new Error("refused by the fake"))
+
+        this.balance -= price
+        this.bought.set(requestId, price)
+        const kept = this.hand.grantCharges(kind, quantity)
+        const back = price - Math.floor(price * kept / quantity)
+        if (back > 0) setTimeout(() => this.balance += back, FAKE_REFUND_MS)
+        return this.balance
+    }
+
+    // The console's: coins out of nowhere, as an operator's grant.
+    public giveCoins(coins: number): void {
+        this.balance += coins
     }
 }
