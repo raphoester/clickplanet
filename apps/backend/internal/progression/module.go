@@ -44,7 +44,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_badges_handler/badges_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_level_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_level_handler/level_query"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_locked_kinds_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_progress_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_progress_handler/progress_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_rules_handler"
@@ -291,15 +290,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return progressionv1connect.NewAdminServiceHandler(adminService, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount progression.v1.AdminService: %w", err)
-	}
-
-	internalService := progressionv1controller.InternalService{
-		GetLockedKindsHandler: get_locked_kinds_handler.New(levelBook),
-	}
-	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
-		return progressionv1connect.NewInternalServiceHandler(internalService, options...)
-	}); err != nil {
-		return fmt.Errorf("failed to mount progression.v1.InternalService: %w", err)
 	}
 
 	props.Logger.Info("progression built", slog.String("schema", config.Database.Schema))

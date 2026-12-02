@@ -7,19 +7,20 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
 
-// Locks are the kinds the buyer's level has not unlocked yet: progression's word on it.
-type Locks interface {
-	Locked(ctx context.Context, account cpsession.AccountID) ([]Kind, error)
+// Unlocks are the kinds the buyer has: the ones open to everyone and the ones its level unlocked, the bonuses' word on
+// it, as progression told them.
+type Unlocks interface {
+	Unlocked(ctx context.Context, account cpsession.AccountID) ([]Kind, error)
 }
 
-func NewShelf(store Store, locks Locks) Shelf {
-	return Shelf{store: store, locks: locks}
+func NewShelf(store Store, unlocks Unlocks) Shelf {
+	return Shelf{store: store, unlocks: unlocks}
 }
 
-// Shelf is what the shop sells an account now: the offers on sale, of the kinds its level unlocked.
+// Shelf is what the shop sells an account now: the offers on sale, of the kinds it unlocked.
 type Shelf struct {
-	store Store
-	locks Locks
+	store   Store
+	unlocks Unlocks
 }
 
 func (s Shelf) Sold(ctx context.Context, account cpsession.AccountID, wanted Offer) (Offer, error) {
@@ -27,9 +28,9 @@ func (s Shelf) Sold(ctx context.Context, account cpsession.AccountID, wanted Off
 	if err != nil {
 		return Offer{}, fmt.Errorf("failed to read the offers: %w", err)
 	}
-	locked, err := s.locks.Locked(ctx, account)
+	unlocked, err := s.unlocks.Unlocked(ctx, account)
 	if err != nil {
-		return Offer{}, fmt.Errorf("failed to read what %s has not unlocked: %w", account, err)
+		return Offer{}, fmt.Errorf("failed to read what %s has unlocked: %w", account, err)
 	}
-	return onSale.Sold(wanted, locked)
+	return onSale.Sold(wanted, unlocked)
 }

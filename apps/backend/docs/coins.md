@@ -12,10 +12,10 @@ internal/coins/internal/
                                   MemoryStore (testing tag)
     postgres_rates_store/         the Store over coins.rules' missions half
   offers/                         Kind (planet's words), Offer, Offers (OffersOf, Snapshot, Sold), ErrInvalidOffers,
-                                  ErrNotOnSale, ErrLocked; Shelf (the offers and the Locks port); the Store port;
-                                  Seeded, MemoryStore and FixedLocks (testing tag)
+                                  ErrNotOnSale, ErrLocked; Shelf (the offers and the Unlocks port); the Store port;
+                                  Seeded, MemoryStore and FixedUnlocks (testing tag)
     postgres_offers_store/        the Store over coins.rules' bonuses half
-    rpc_progression_locks/        Locks over progression.v1.InternalService/GetLockedKinds
+    rpc_bonuses_unlocks/          Unlocks over bonuses.v1.InternalService/GetUnlockedKinds
   rules/save_rules_usecase/       the rates and the offers saved in one transaction; audit_save_rules/
   wallets/                        AccountID, Wallet (Paid, Granted, Taken, Spent, Refunded; Snapshot), MissionsDone,
                                   Entry, EntryID (MissionsEntryOf), Source, Operator; the Store port and its contract
@@ -40,18 +40,20 @@ internal/coins/internal/
 
 ## Where it sits
 
-**Downstream of missions, player, planet and progression, and nobody hears or asks it** (`cmd/api/modules_test.go`).
+**Downstream of missions, player, planet and the bonuses, and nobody hears or asks it** (`cmd/api/modules_test.go`).
 It hears `missions.v1.MissionsDone` (group `coins-missions-done`), `player.v1.PlayerForgotten` (`coins-forgotten` for
 the wallet, `coins-purchases-forgotten` for the purchases) and its own `coins.v1.BonusBought` (`coins-bonuses-bought`).
-It asks progression what a buyer's level has not unlocked (`GetLockedKinds`) and grants what it sells through planet's
-wallet (`GrantCharges`), each in that module's words, as the shop asks the flags. It never holds a charge.
+It asks the bonuses what a buyer unlocked (`GetUnlockedKinds`) and grants what it sells through planet's wallet
+(`GrantCharges`), each in that module's words, as the shop asks the flags. It never holds a charge. It never asks
+progression: nothing does (`TestNothingButTheBrowserAndTheOperatorTalksToProgression`), and progression already tells
+the bonuses each account's unlocks.
 
 **Its rates and its offers are one document the operator edits, not rule sets the gamemaster plays** (decided
-2026-12-02, V2). The old cycle (gamemaster → coins → missions → gamemaster) is gone since missions hears no gamemaster,
-but a new one would take its place: the coins ask progression, and progression hears the gamemaster, so a gamemaster
-that played the coins' sets would close gamemaster → coins → progression → gamemaster. A battle that needs other prices
-is the only reason to pay that, and none does: what a battle turns off (a bomb while `charges.bomb.off`), planet's wallet
-keeps none of, and the purchase is paid back. So the operator edits one document, and a battle cannot change a price.
+2026-12-02, V2). No cycle forces it any more: missions hears no gamemaster since 2026-12-02, and the bonuses the coins
+ask are upstream of the gamemaster too, so the gamemaster could play coin sets. None needs to: a battle that needs other
+prices is the only reason, and what a battle turns off (a bomb while `charges.bomb.off`) planet's wallet keeps none of,
+and the purchase is paid back. A document is one thing to edit and read; it can become rule sets the day a battle sells
+at other prices.
 
 ## What a mission pays
 
@@ -138,12 +140,12 @@ planet does not name, a quantity or a price of 0, and two offers of one kind and
 transaction (`save_rules_usecase`), each half into its own key of `coins.rules` (`jsonb_set`), so a reader of one half
 never sees the other's change.
 
-**Only the kinds the buyer's level unlocked are sold**: progression keeps the ladder, and answers
-`progression.v1.InternalService/GetLockedKinds(account_id)` with the ladder's kinds above the account's level (every
-rung for an account with no level). The coins know no level: they refuse a kind in that list (`offers.ErrLocked`). A
-kind not on the ladder (the refill) is never locked. The bonuses' `gates` do not apply: they decide what a box is drawn
-as, not what is sold. The page reads the ladder and the level from progression's `GetLevel` itself, and shows a locked
-kind as locked.
+**Only the kinds the buyer unlocked are sold**: progression keeps the ladder and tells the bonuses each account's
+unlocks (`KeepUnlocks`); the bonuses answer `bonuses.v1.InternalService/GetUnlockedKinds(account_id)` with the kinds
+the set in force opens to everyone (`gates.open`: the refill) and the ones progression unlocked for the account,
+whatever `gates.on` (`Rules.Available`). The coins refuse any other kind (`offers.ErrLocked`) and know no level. A
+battle that turns the gates off does not open the shop: the gates decide what a box is drawn as, not what is sold. The
+page reads the ladder and the level from progression's `GetLevel` itself, and shows a locked kind as locked.
 
 ### The starting prices (for the owner's review)
 

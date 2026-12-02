@@ -87,14 +87,3 @@ func (l Ladder) UnlockedAt(level Level) []Kind {
 	}
 	return kinds
 }
-
-// LockedAt is every kind the ladder holds above the level, in its order: every one for no level.
-func (l Ladder) LockedAt(level Level) []Kind {
-	kinds := []Kind{}
-	for _, unlock := range l.Unlocks() {
-		if unlock.Level() > level {
-			kinds = append(kinds, unlock.Kind())
-		}
-	}
-	return kinds
-}

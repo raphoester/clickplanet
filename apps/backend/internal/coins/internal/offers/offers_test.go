@@ -49,17 +49,19 @@ func TestAnOfferOfNoKindNoQuantityNoPriceOrSoldTwiceCannotBeSold(t *testing.T) {
 	assert.Contains(t, err.Error(), "bonuses[3] sells 2 mine again")
 }
 
-func TestAnOfferIsSoldAtThePriceOnSaleOfAKindNotLocked(t *testing.T) {
+func TestAnOfferIsSoldAtThePriceOnSaleOfAKindUnlocked(t *testing.T) {
 	onSale := offers.Offers{{Kind: "bomb", Quantity: 1, Price: 50}, {Kind: "mine", Quantity: 2, Price: 100}}
 
-	sold, err := onSale.Sold(offers.Offer{Kind: "bomb", Quantity: 1, Price: 50}, []offers.Kind{"mine"})
+	unlocked := []offers.Kind{"refill", "bomb"}
+
+	sold, err := onSale.Sold(offers.Offer{Kind: "bomb", Quantity: 1, Price: 50}, unlocked)
 	require.NoError(t, err)
 	assert.Equal(t, onSale[0], sold)
 
-	_, err = onSale.Sold(offers.Offer{Kind: "bomb", Quantity: 1, Price: 40}, nil)
+	_, err = onSale.Sold(offers.Offer{Kind: "bomb", Quantity: 1, Price: 40}, unlocked)
 	require.ErrorIs(t, err, offers.ErrNotOnSale, "a price the page read before a change")
-	_, err = onSale.Sold(offers.Offer{Kind: "bomb", Quantity: 3, Price: 50}, nil)
+	_, err = onSale.Sold(offers.Offer{Kind: "bomb", Quantity: 3, Price: 50}, unlocked)
 	require.ErrorIs(t, err, offers.ErrNotOnSale)
-	_, err = onSale.Sold(offers.Offer{Kind: "mine", Quantity: 2, Price: 100}, []offers.Kind{"mine"})
+	_, err = onSale.Sold(offers.Offer{Kind: "mine", Quantity: 2, Price: 100}, unlocked)
 	require.ErrorIs(t, err, offers.ErrLocked)
 }

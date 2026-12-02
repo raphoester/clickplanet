@@ -188,8 +188,7 @@ from. The question says when it plays: a flag draws its mission once a day, so m
 
 **Coin rules** (`CoinRulesPanel`, `coinRules.ts`) is `coins.v1.AdminService/GetRules` and `SaveRules` (the backend's
 [coins](../../backend/docs/coins.md)): what each kind of mission pays in coins once done, and the bonuses on sale for
-coins, **one document and no sets** (the gamemaster plays no coin set: the coins ask progression, which hears the
-gamemaster). A group per kind of mission (`KINDS`, in `missions.v1.MissionKind`'s order; a test fails when
+coins, **one document and no sets** (the gamemaster plays no coin set: no battle sells at other prices). A group per kind of mission (`KINDS`, in `missions.v1.MissionKind`'s order; a test fails when
 `coins.v1.MissionCoins` gains a kind the form does not name), each with two whole numbers, "Coins, 0 is XP only" and
 "Per, tiles" (or the kind's unit): a mission done pays floor(goal × coins / per) coins. Then **Bonuses for sale**: one
 row per offer, in the order the page shows them, with its charge (`CHARGES`, one per `planet.v1.BonusKind`; a test

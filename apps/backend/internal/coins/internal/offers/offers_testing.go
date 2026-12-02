@@ -52,8 +52,8 @@ func (s *MemoryStore) Save(_ context.Context, offers Offers) error {
 	return nil
 }
 
-type FixedLocks []Kind
+type FixedUnlocks []Kind
 
-func (l FixedLocks) Locked(context.Context, cpsession.AccountID) ([]Kind, error) {
-	return l, nil
+func (u FixedUnlocks) Unlocked(context.Context, cpsession.AccountID) ([]Kind, error) {
+	return u, nil
 }

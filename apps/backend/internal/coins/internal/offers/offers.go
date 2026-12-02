@@ -15,7 +15,7 @@ import (
 var (
 	ErrInvalidOffers = errors.New("these offers cannot be sold")
 	ErrNotOnSale     = errors.New("no such offer on sale at this price")
-	ErrLocked        = errors.New("the buyer's level has not unlocked this kind")
+	ErrLocked        = errors.New("the buyer has not unlocked this kind")
 )
 
 // Kind is a kind of charge, in planet's words: planet.v1.BonusKind without its prefix, in lower case.
@@ -78,9 +78,9 @@ func (o Offers) Snapshot() []*coinsv1.BonusOffer {
 	return listed
 }
 
-// Sold is the offer the buyer asked, when it is on sale at the price the buyer saw and of a kind not locked for it.
-func (o Offers) Sold(wanted Offer, locked []Kind) (Offer, error) {
-	if slices.Contains(locked, wanted.Kind) {
+// Sold is the offer the buyer asked, when it is on sale at the price the buyer saw and of a kind it unlocked.
+func (o Offers) Sold(wanted Offer, unlocked []Kind) (Offer, error) {
+	if !slices.Contains(unlocked, wanted.Kind) {
 		return Offer{}, fmt.Errorf("%w: %s", ErrLocked, wanted.Kind)
 	}
 	if !slices.Contains(o, wanted) {

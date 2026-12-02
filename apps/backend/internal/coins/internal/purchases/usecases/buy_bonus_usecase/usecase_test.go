@@ -36,14 +36,14 @@ type fixture struct {
 	useCase   *buy_bonus_usecase.UseCase
 }
 
-func setUp(t *testing.T, balance uint64, locked ...offers.Kind) fixture {
+func setUp(t *testing.T, balance uint64, unlocked ...offers.Kind) fixture {
 	t.Helper()
 
 	f := fixture{wallets: inmemory_wallet_store.New(), purchases: purchases.NewMemoryStore(), outbox: &cpatomic.FakeOutbox{}}
 	if balance > 0 {
 		require.NoError(t, f.wallets.Save(t.Context(), wallets.Snapshot{Account: ada, Balance: balance}.Restore()))
 	}
-	shelf := offers.NewShelf(offers.NewMemoryStore(offers.Offers{bomb, mines}), offers.FixedLocks(locked))
+	shelf := offers.NewShelf(offers.NewMemoryStore(offers.Offers{bomb, mines}), offers.FixedUnlocks(unlocked))
 	f.useCase = buy_bonus_usecase.New(cpatomic.FakeTransactioner{}, f.wallets, f.purchases, shelf, f.outbox,
 		cptime.NewFixedClock(at))
 	return f
@@ -64,7 +64,7 @@ func buy(f fixture, t *testing.T, wanted offers.Offer) (buy_bonus_usecase.Out, e
 }
 
 func TestABuyTakesThePriceKeepsThePurchaseAndTellsIt(t *testing.T) {
-	f := setUp(t, 120)
+	f := setUp(t, 120, "mine")
 
 	out, err := buy(f, t, mines)
 	require.NoError(t, err)
@@ -81,7 +81,7 @@ func TestABuyTakesThePriceKeepsThePurchaseAndTellsIt(t *testing.T) {
 }
 
 func TestARequestSentAgainBuysNothingMoreAndAnswersTheBalance(t *testing.T) {
-	f := setUp(t, 120)
+	f := setUp(t, 120, "mine", "bomb")
 	_, err := buy(f, t, mines)
 	require.NoError(t, err)
 
@@ -95,7 +95,7 @@ func TestARequestSentAgainBuysNothingMoreAndAnswersTheBalance(t *testing.T) {
 }
 
 func TestTwoBuysNeverSpendACoinTwice(t *testing.T) {
-	f := setUp(t, 150)
+	f := setUp(t, 150, "mine")
 	_, err := buy(f, t, mines)
 	require.NoError(t, err)
 
@@ -107,7 +107,7 @@ func TestTwoBuysNeverSpendACoinTwice(t *testing.T) {
 }
 
 func TestALockedKindOrAnOfferNotOnSaleIsRefusedAndTakesNothing(t *testing.T) {
-	f := setUp(t, 120, "mine")
+	f := setUp(t, 120, "bomb")
 
 	_, err := buy(f, t, mines)
 	require.ErrorIs(t, err, offers.ErrLocked)

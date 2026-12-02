@@ -8,9 +8,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/bonuses/v1/bonusesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1/coinsv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
-	"github.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1/progressionv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/adjust_coins_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/buy_bonus_handler"
@@ -26,7 +26,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers/postgres_offers_store"
-	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers/rpc_progression_locks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers/rpc_bonuses_unlocks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/postgres_purchase_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/rpc_planet_grants"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/usecases/buy_bonus_usecase"
@@ -91,7 +91,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to dial the other modules: %w", err)
 	}
 	planet := planetv1connect.NewInternalServiceClient(internal, baseURL)
-	progression := progressionv1connect.NewInternalServiceClient(internal, baseURL)
+	bonuses := bonusesv1connect.NewInternalServiceClient(internal, baseURL)
 
 	coinRates := postgres_rates_store.New(db)
 	onSale := postgres_offers_store.New(db)
@@ -118,7 +118,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		GetBalanceHandler: get_balance_handler.New(balance_query.NewPostgresQuery(db)),
 		GetOffersHandler:  get_offers_handler.New(offers_query.NewPostgresQuery(db)),
 		BuyBonusHandler: buy_bonus_handler.New(buy_bonus_usecase.New(
-			db, store, bought, offers.NewShelf(onSale, rpc_progression_locks.New(progression)), cpoutbox.New(db), clock)),
+			db, store, bought, offers.NewShelf(onSale, rpc_bonuses_unlocks.New(bonuses)), cpoutbox.New(db), clock)),
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return coinsv1connect.NewCoinServiceHandler(service, options...)
