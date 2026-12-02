@@ -884,6 +884,8 @@
   "world.grew.head": "Мир вырос",
   "world.grew.times": "в {times}× больше земли",
   "world.grew.kept": "Каждая страна сохранила свою землю.",
+  "streak.moment.extended": "Серия продлена!",
+  "streak.moment.days": "{days, plural, one {# день подряд} few {# дня подряд} many {# дней подряд} other {# дня подряд}}",
   "quiz.label": "Квиз",
   "quiz.banner.label": "Ответьте на вопрос за бонус",
   "quiz.banner.title": "Квиз!",

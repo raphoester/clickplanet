@@ -8,6 +8,7 @@ import {teaserKeyOf} from "./battleTeaser.ts"
 import {Ask, saleKeyOf} from "./nudges.ts"
 import {Reveal, revealKeyOf} from "./roundReveal.ts"
 import {Sale} from "./shop.ts"
+import {StreakMoment, streakMomentKeyOf} from "./streakMoment.ts"
 import {VideoStory} from "./video/story.ts"
 import {WorldGrew} from "./worldGrew.ts"
 
@@ -15,6 +16,8 @@ export type Announcement =
     | {kind: "title", title: PlayerTitle}
     // From the level shown before it: a jump unlocks every kind it passed. None for the account's first level.
     | {kind: "level", level: PlayerLevel, from?: number}
+    // The streak went up since the page last showed it.
+    | {kind: "streak", moment: StreakMoment}
     | {kind: "battle", battle: Battle}
     // A battle's teaser, due by its time rules, or asked for by the player (`asked`): then it plays no entrance.
     | {kind: "teaser", battle: BattleToCome, cards: readonly TeaserCard[], asked?: boolean}
@@ -35,6 +38,8 @@ export function announcementKeyOf(announcement: Announcement): string {
             return `title:${announcement.title.id}`
         case "level":
             return `level:${announcement.level.level}`
+        case "streak":
+            return `streak:${streakMomentKeyOf(announcement.moment)}`
         case "battle":
             return `battle:${battleKeyOf(announcement.battle)}`
         case "teaser":
@@ -67,7 +72,8 @@ export function announced(queue: readonly Announcement[], next: Announcement): r
 }
 
 export function closesInEveryTab(announcement: Announcement): boolean {
-    return announcement.kind === "title" || announcement.kind === "level" || announcement.kind === "flagMission"
+    return announcement.kind === "title" || announcement.kind === "level" || announcement.kind === "streak"
+        || announcement.kind === "flagMission"
 }
 
 export function withdrawn(queue: readonly Announcement[], key: string): readonly Announcement[] {

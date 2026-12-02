@@ -884,6 +884,8 @@
   "world.grew.head": "Dunia membesar",
   "world.grew.times": "{times}× lebih tanah",
   "world.grew.kept": "Setiap negara kekal dengan tanahnya.",
+  "streak.moment.extended": "Rentetan bertambah!",
+  "streak.moment.days": "{days, plural, other {# hari berturut-turut}}",
   "quiz.label": "Kuiz",
   "quiz.banner.label": "Jawab soalan untuk dapatkan bonus",
   "quiz.banner.title": "Kuiz!",

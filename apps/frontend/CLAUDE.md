@@ -96,6 +96,10 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   the bubble on what the bar is, the next unlock and what each way to gain XP pays, the level-up moment and the bonus it
   unlocked; read from `GetLevel`, the stream (`level_reached`, `xp_gained`) and the card; nothing for a guest. Held for
   the reveal.
+- [The streak moment](docs/streak-moment.md) — the streak gone up since this browser last showed it ("Streak extended!",
+  the count turning under the flame), on arrival or after the day's first take, read from the own badge and compared
+  with the streak kept in storage; nothing on a first visit, for a guest or a streak started again; the "freeze used"
+  kind planned for V4.
 - [Nameplates](docs/nameplates.md) — a player's name, color and crown, read by account id from one store that batches,
   knows the roster and the page's own name at once, and holds a chat message until its names are read; the readers.
 - [Badges](docs/badges.md) — a name's streak and worn title, read by account id from one store that batches,

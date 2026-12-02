@@ -884,6 +884,8 @@
   "world.grew.head": "Светът порасна",
   "world.grew.times": "{times}× повече земя",
   "world.grew.kept": "Всяка държава запази земята си.",
+  "streak.moment.extended": "Серията продължи!",
+  "streak.moment.days": "{days, plural, one {# ден подред} other {# дни подред}}",
   "quiz.label": "Куиз",
   "quiz.banner.label": "Отговори на въпрос за бонус",
   "quiz.banner.title": "Куиз!",

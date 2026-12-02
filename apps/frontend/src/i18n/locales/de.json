@@ -884,6 +884,8 @@
   "world.grew.head": "Die Welt ist gewachsen",
   "world.grew.times": "{times}× mehr Land",
   "world.grew.kept": "Jedes Land hat sein Gebiet behalten.",
+  "streak.moment.extended": "Serie verlängert!",
+  "streak.moment.days": "{days, plural, one {# Tag in Folge} other {# Tage in Folge}}",
   "quiz.label": "Quiz",
   "quiz.banner.label": "Beantworte eine Frage und hol dir einen Bonus",
   "quiz.banner.title": "Quiz!",

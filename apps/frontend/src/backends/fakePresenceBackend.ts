@@ -117,6 +117,8 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
     private ownXp?: number
     // Whether this page took a tile yet: its first take is the day's, worth a day played.
     private tookToday = false
+    // The signed-in player's streak: the day's first take adds one, as the server's.
+    private ownStreak = YOU.streak
     private readonly listeners = new Set<ProgressionEvents>()
 
     constructor(private readonly now: () => number = () => Date.now()) {
@@ -161,6 +163,7 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
             clickTile: async (tileId, countryId, switches) => {
                 await clicker.clickTile(tileId, countryId, switches)
                 const day = this.tookToday ? [] : [{source: "daysPlayed" as const, xp: 100}]
+                if (!this.tookToday) this.ownStreak++
                 this.tookToday = true
                 this.gain([{source: "tilesTaken", xp: 1}, ...day])
             },
@@ -237,7 +240,7 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         const career = this.career(player)
         return {
             tilesTaken: career.tilesTaken,
-            streakCurrent: player.streak,
+            streakCurrent: player === YOU ? this.ownStreak : player.streak,
             streakBest: career.streakBest,
             lastPlayedDay: career.lastPlayedDay,
             titles: career.titles,
@@ -252,7 +255,7 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
     // show. Undefined for an account this fake does not know.
     public badgeOf(accountId: string): Badge | undefined {
         if (accountId === fakeAccountId(OWN_GUEST_NAME)) return {streak: 0}
-        if (accountId === FAKE_YOU) return {streak: YOU.streak, wornTitle: this.ownWorn()}
+        if (accountId === FAKE_YOU) return {streak: this.ownStreak, wornTitle: this.ownWorn()}
         const player = PLAYERS.find((p) => p.accountId === accountId)
         if (!player) return undefined
         if (player.guest) return {streak: 0}

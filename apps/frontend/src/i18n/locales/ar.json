@@ -884,6 +884,8 @@
   "world.grew.head": "كبُر العالم",
   "world.grew.times": "{times}× أرض أكثر",
   "world.grew.kept": "احتفظت كل دولة بأرضها.",
+  "streak.moment.extended": "تم تمديد السلسلة!",
+  "streak.moment.days": "{days, plural, zero {# يوم متتالٍ} one {يوم واحد متتالٍ} two {يومان متتاليان} few {# أيام متتالية} many {# يومًا متتاليًا} other {# يوم متتالٍ}}",
   "quiz.label": "مسابقة",
   "quiz.banner.label": "أجب عن سؤال لتحصل على مكافأة",
   "quiz.banner.title": "مسابقة!",

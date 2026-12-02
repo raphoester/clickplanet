@@ -239,7 +239,8 @@ screen and the rays in `--war`.
 **One full-screen moment at a time, in the order they arrive.** `domain/announcements.ts`
 and the store `useAnnouncements` (`app/announcements/announcementsStore.ts`, see [Stores](stores.md)) keep the
 queue: a title unlocked, a battle's start, a battle's teaser, a day closed (the cutoff's reveal), a battle's
-three debrief screens, the season's results, a clip that names the player (see
+three debrief screens, the season's results, the streak gone up (see [The streak moment](streak-moment.md)), a clip
+that names the player (see
 [In a clip](clip-appearances.md)), the flag's mission done (see [Missions](missions.md)), the world grew (see [The board
 the page draws](board-reload.md#the-world-grew)), the shop's sale or an ask (see [Nudges](nudges.md)).
 `app/announcements/Moments.tsx` runs the hooks that say what is due (`useRoundReveal`, `useBattleReveal`,
@@ -252,8 +253,8 @@ reads a battle's screens waits its turn, the season's results wait for the debri
 queued before them, and nothing is drawn over anything. The one fact queued later than it arrives is a battle's start,
 held for the day it ended (above).
 
-**A moment from the account's or the flag's stream closes in every tab.** A title unlocked, a level up and the
-flag's mission done reach every open tab of the page at once (`closesInEveryTab` in `domain/announcements.ts`). When the
+**A moment from the account's or the flag's stream closes in every tab.** A title unlocked, a level up, the streak
+gone up and the flag's mission done reach every open tab of the page at once (`closesInEveryTab` in `domain/announcements.ts`). When the
 player closes one, `useMomentsAcrossTabs` (which `Moments` runs) says its key on a `BroadcastChannel`
 (`MOMENTS_CHANNEL`), and each other tab withdraws it from its queue, shown or waiting (`closeElsewhere`, `withdrawn`),
 and drops it if it comes later, for the life of the page. Before 2026-12-01 the player closed the same title on

@@ -298,7 +298,11 @@ export default function PlayScreen(props: PlayScreenProps) {
             useLevel.getState().reached(level)
             announce({kind: "level", level, from})
         },
-        xpGained: (gained) => useLevel.getState().gained(gained),
+        xpGained: (gained) => {
+            useLevel.getState().gained(gained)
+            // The day's first take moved the streak: the next read of this player's badge says how far.
+            if (ownAccountId && gained.gains.some(({source}) => source === "daysPlayed")) useBadges.getState().expire(ownAccountId)
+        },
     })
     useWarningFeed(backends.warnings)
     useMoveOfferFeed(backends.moveOffer)
@@ -668,6 +672,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                  listenForClicks={accepted.listenForClicks}
                  clips={backends.clips}
                  clipsAccount={linked && username !== undefined ? ownAccountId : undefined}
+                 streakAccount={linked ? ownAccountId : undefined}
                  accountId={ownAccountId}
                  play={sound.play}
                  onWear={backends.account.wearTitle}
