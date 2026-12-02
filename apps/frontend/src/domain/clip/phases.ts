@@ -1,7 +1,7 @@
 import {heartOf} from "./camera.ts"
 import {ranked, tally, TileChange} from "./changes.ts"
 import {Counts, top} from "./findings.ts"
-import {dot, Point} from "./geometry.ts"
+import {angleBetween, dot, meanOf, Point} from "./geometry.ts"
 
 // A stretch of a front where one flag did most of the taking, in one country: what a war report in phases tells in one
 // sentence, and plays while that sentence is said.
@@ -19,12 +19,14 @@ export type Phase = {
     // The front's changes in it, by their place in the front's.
     first: number
     last: number
-    // The arrow: from the leader's own land nearest to what it took, to the heart of what it took.
-    origin: Point
-    target: Point
+    // The arrows: one for each place the leader pushed in, the way its takes went.
+    thrusts: Thrust[]
     // The tiles it took, where the camera frames the phase.
     won: number[]
 }
+
+// Where a push went, in time: an arrow drawn through its keys as the replay reaches each.
+export type Thrust = {keys: {point: Point, at: number}[]}
 
 // Bins of as many changes each: a quiet hour weighs nothing, as the clip's pace spends nothing on it.
 const BINS = 16
@@ -42,6 +44,25 @@ const ORIGIN_TILES = 40
 const TAKEN_QUANTILE = 0.8
 
 const MOST_COUNTRIES = 3
+
+// A phase pushes in 3 places at most, each at least this share of what it took.
+const MOST_THRUSTS = 3
+
+const LEAST_THRUST = 0.15
+
+// Two places are apart when no take of one is within this share of the phase's spread of a take of the other.
+const APART = 0.25
+
+const MOST_SAMPLES = 600
+
+// A push's way: the heart of its takes at as many moments, each over this share of them around it.
+const THRUST_KEYS = 6
+
+const KEY_WINDOW = 0.25
+
+// A push whose first takes and last are closer than this share of its spread went no way: it took all over at once,
+// and its arrow comes from the leader's land.
+const CLEAR_WAY = 0.35
 
 type Run = {first: number, last: number}
 
@@ -112,8 +133,7 @@ export function phasesOf(
         const took = inside.filter((change) => change.to === leader && change.from !== undefined && change.from !== leader)
         const won = inside.filter((change) => change.to === leader && change.from !== leader)
         const points = won.map(({tile}) => pointOf(tile))
-        const target = heartOf(points)
-        if (target === undefined) return []
+        if (heartOf(points) === undefined) return []
         const others = tally(inside.flatMap(({to, from}) => to !== undefined && to !== leader && to !== from ? [to] : []))
         return [{
             since: inside[0].at, until: inside.at(-1)!.at, leader, took: took.length,
@@ -122,7 +142,8 @@ export function phasesOf(
             lost: inside.filter(({from, to}) => from === leader && to !== leader).length,
             others: top(others, MOST_COUNTRIES),
             first: run.first, last: run.last,
-            origin: originOf(before, leader, target, points, pointOf), target, won: won.map(({tile}) => tile),
+            thrusts: thrustsOf(won.map(({at}, i) => ({point: points[i], at})), before, leader, pointOf),
+            won: won.map(({tile}) => tile),
         }]
     })
 }
@@ -145,4 +166,81 @@ function originOf(
     if (held.length === 0) return target
     held.sort((a, b) => b.near - a.near)
     return heartOf(held.slice(0, ORIGIN_TILES).map(({point}) => point)) ?? held[0].point
+}
+
+// The places a phase pushed in, apart from each other, and the way each went: from where its first takes landed to
+// where its last did.
+function thrustsOf(
+    taken: readonly {point: Point, at: number}[], owners: ReadonlyMap<number, string>, leader: string, pointOf: (tile: number) => Point,
+): Thrust[] {
+    const spread = spreadOf(taken.map(({point}) => point))
+    const step = Math.max(1, Math.ceil(taken.length / MOST_SAMPLES))
+    const samples = taken.filter((_, i) => i % step === 0).map(({point}) => point)
+    const placeOfSample = placesOf(samples, Math.cos(Math.max(spread * APART, 1e-4)))
+    const places = new Map<number, {point: Point, at: number}[]>()
+    for (const take of taken) {
+        let nearest = 0
+        samples.forEach((sample, i) => {
+            if (dot(sample, take.point) > dot(samples[nearest], take.point)) nearest = i
+        })
+        const place = places.get(placeOfSample[nearest])
+        if (place === undefined) places.set(placeOfSample[nearest], [take])
+        else place.push(take)
+    }
+    return [...places.values()]
+        .filter((members) => members.length >= taken.length * LEAST_THRUST)
+        .sort((a, b) => b.length - a.length)
+        .slice(0, MOST_THRUSTS)
+        .flatMap((members) => {
+            const keys = wayOf(members)
+            const first = keys[0]
+            const last = keys.at(-1)!
+            const points = members.map(({point}) => point)
+            if (angleBetween(first.point, last.point) >= CLEAR_WAY * spreadOf(points)) return [{keys}]
+            const heart = heartOf(points) ?? last.point
+            const origin = originOf(owners, leader, heart, points, pointOf)
+            return angleBetween(origin, heart) < 1e-4 ? [] : [{keys: [{point: origin, at: first.at}, {point: heart, at: last.at}]}]
+        })
+}
+
+// Which place each point is in: two points closer than near (a cosine) are in the same.
+function placesOf(points: readonly Point[], near: number): number[] {
+    const place = points.map(() => -1)
+    let places = 0
+    points.forEach((_, start) => {
+        if (place[start] !== -1) return
+        place[start] = places
+        const open = [start]
+        while (open.length > 0) {
+            const i = open.pop()!
+            points.forEach((point, j) => {
+                if (place[j] === -1 && dot(points[i], point) >= near) {
+                    place[j] = places
+                    open.push(j)
+                }
+            })
+        }
+        places++
+    })
+    return place
+}
+
+function wayOf(members: readonly {point: Point, at: number}[]): {point: Point, at: number}[] {
+    const inTime = [...members].sort((a, b) => a.at - b.at)
+    const n = inTime.length
+    return Array.from({length: THRUST_KEYS}, (_, k) => {
+        const share = k / (THRUST_KEYS - 1)
+        const from = Math.max(0, Math.floor((share - KEY_WINDOW) * n))
+        const to = Math.min(n, Math.max(from + 1, Math.ceil((share + KEY_WINDOW) * n)))
+        const point = meanOf(inTime.slice(from, to).map(({point}) => point)) ?? inTime[from].point
+        return {point, at: inTime[Math.round(share * (n - 1))].at}
+    })
+}
+
+// How far most points are from their heart.
+function spreadOf(points: readonly Point[]): number {
+    const heart = heartOf(points)
+    if (heart === undefined) return 0
+    const angles = points.map((point) => angleBetween(point, heart)).sort((a, b) => a - b)
+    return angles[Math.min(angles.length - 1, Math.floor(angles.length * TAKEN_QUANTILE))]
 }

@@ -1,6 +1,6 @@
 import {between, blend, clamp, framingOf, Shot, smooth} from "./camera.ts"
-import {dot, meanOf, Point} from "./geometry.ts"
-import {Phase} from "./phases.ts"
+import {angleBetween, dot, meanOf, Point} from "./geometry.ts"
+import {Phase, Thrust} from "./phases.ts"
 import {Said, VOICE_AT_SECONDS} from "./voice.ts"
 
 // When a phase is said: seconds into the clip, from its first line's first word to its last line's last.
@@ -15,11 +15,8 @@ const FLIGHT_SECONDS = 0.8
 // Over a phase the camera closes in this much, so it never sits still.
 const PUSH = 1.15
 
-// The framing of a phase is a little wider than its fighting, so the arrow's tail shows too.
+// The framing of a phase is a little wider than its fighting, so the arrows' tails show too.
 const PHASE_CONTEXT = 0.85
-
-// The arrow grows over this share of its phase, then holds.
-const ARROW_GROWS = 0.45
 
 const ARROW_FADES_SECONDS = 0.3
 
@@ -28,8 +25,8 @@ const ARROW_LIFT = 0.12
 
 const ARROW_STEPS = 24
 
-// An arrow is at least this share of the screen's width: a flag striking from next door still shows where from.
-const SHORTEST_ARROW = 0.3
+// An arrow is at least this share of the screen's width, its tail drawn back: a short push still shows its way.
+const SHORTEST_ARROW = 0.12
 
 // The pull back out to the whole front, after the last word.
 const PULL_BACK_SECONDS = 1.2
@@ -69,7 +66,7 @@ export function phasedCameraOf(
     aspect: number,
 ): (seconds: number) => Shot {
     const framed = phases.map((phase) => {
-        const {direction, zoom} = framingOf([...points(phase), phase.target], aspect)
+        const {direction, zoom} = framingOf([...points(phase), ...phase.thrusts.flatMap(({keys}) => keys.map(({point}) => point))], aspect)
         return {direction, zoom: Math.max(overview.zoom, Math.min(close, zoom * PHASE_CONTEXT))}
     })
     const shotIn = (k: number, seconds: number): Shot => {
@@ -95,31 +92,57 @@ export function phasedCameraOf(
     }
 }
 
-// An arrow as it is drawn on a frame: its path on the screen, from 0 to 1 across and down, its flag, and how opaque.
-export type DrawnArrow = {path: {x: number, y: number}[], leader: string, opacity: number}
+// An arrow as it is drawn on a frame: its path on the screen, from 0 to 1 across and down, and how opaque.
+export type DrawnArrow = {path: {x: number, y: number}[], opacity: number}
 
-// The arrow of the phase being said: it grows from the leader's land to what it took, holds, and fades on the breath
-// before the next phase.
-export function arrowAt(phases: readonly Phase[], spoken: readonly Spoken[], seconds: number, shot: Shot, aspect: number): DrawnArrow | undefined {
+// The arrows of the phase being said: each push's, its tip on the push's latest takes as the replay reaches them, so it
+// grows with the front; they hold on the breath and fade before the next phase.
+export function arrowsAt(
+    phases: readonly Phase[], spoken: readonly Spoken[], seconds: number, replayAt: number, shot: Shot, aspect: number,
+): DrawnArrow[] {
     const k = spoken.findIndex(({from, to}) => seconds >= from - FLIGHT_SECONDS / 2 && seconds < to + ARROW_FADES_SECONDS)
-    if (k === -1) return undefined
+    if (k === -1) return []
     const {phase, from, to} = spoken[k]
-    const {target, leader} = phases[phase]
-    const away = Math.acos(Math.min(1, dot(phases[phase].origin, target)))
-    if (away < 1e-4) return undefined
-    const grown = smooth(clamp((seconds - from) / (ARROW_GROWS * Math.max(1e-3, to - from))))
     const opacity = clamp((to + ARROW_FADES_SECONDS - seconds) / ARROW_FADES_SECONDS) * clamp((seconds - from + FLIGHT_SECONDS / 2) / 0.2)
-    if (grown <= 0 || opacity <= 0) return undefined
-    // The screen's width is 2 × aspect / zoom radians of the globe.
-    const span = Math.max(away, SHORTEST_ARROW * 2 * aspect / shot.zoom)
-    const origin = blend(target, phases[phase].origin, span / away)
-    const path = Array.from({length: ARROW_STEPS + 1}, (_, i) => {
-        const t = grown * i / ARROW_STEPS
-        const ground = blend(origin, target, t)
-        const lift = 1 + ARROW_LIFT * span * Math.sin(Math.PI * t)
-        return onScreen({x: ground.x * lift, y: ground.y * lift, z: ground.z * lift}, shot, aspect)
+    if (opacity <= 0) return []
+    const shortest = SHORTEST_ARROW * 2 * aspect / shot.zoom
+    return phases[phase].thrusts.flatMap((thrust) => {
+        const path = groundOf(thrust, shortest)
+        const reached = reachedOf(thrust, replayAt)
+        if (reached <= 0) return []
+        const steps = Math.max(1, Math.round(reached * ARROW_STEPS))
+        const span = angleBetween(path(0), path(1))
+        return [{
+            path: Array.from({length: steps + 1}, (_, i) => {
+                const t = reached * i / steps
+                const ground = path(t)
+                const lift = 1 + ARROW_LIFT * span * Math.sin(Math.PI * t)
+                return onScreen({x: ground.x * lift, y: ground.y * lift, z: ground.z * lift}, shot, aspect)
+            }),
+            opacity,
+        }]
     })
-    return {path, leader, opacity}
+}
+
+// How far along its way a push is at a time of the replay, from 0 before its first key to 1 at its last.
+function reachedOf({keys}: Thrust, replayAt: number): number {
+    if (replayAt < keys[0].at) return 0
+    for (let i = 1; i < keys.length; i++) {
+        if (replayAt < keys[i].at) return (i - 1 + (replayAt - keys[i - 1].at) / Math.max(1, keys[i].at - keys[i - 1].at)) / (keys.length - 1)
+    }
+    return 1
+}
+
+// A push's way on the ground, from 0 to 1 through its keys; a way shorter than shortest starts further back.
+function groundOf({keys}: Thrust, shortest: number): (t: number) => Point {
+    const points = keys.map(({point}) => point)
+    const span = angleBetween(points[0], points.at(-1)!)
+    if (span > 1e-4 && span < shortest) points[0] = blend(points.at(-1)!, points[0], shortest / span)
+    return (t) => {
+        const position = t * (points.length - 1)
+        const i = Math.min(points.length - 2, Math.floor(position))
+        return blend(points[i], points[i + 1], position - i)
+    }
 }
 
 // Where a point of the scene is on the screen, from 0 to 1 across and down, for the clip's camera: orthographic, looking

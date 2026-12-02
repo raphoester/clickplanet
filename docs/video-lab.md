@@ -178,7 +178,7 @@ dropped, and the coin draws between the two, a carousel at a pick TikTok will no
     a day: more posts read in the experiment's 10 days. With two experiments on since 2026-12-01 it is half of the
     lab's slots, up to 4 or 5 of the 9 runs.
 - **The war report in phases** (designed 2026-12-01 with the owner, its renderer built for the bench the same day,
-  round 5 waiting on the owner's verdict): the war report's story told phase by phase, each sentence playing its own
+  round 5 won by the phases on 2026-12-02, its arrows redesigned that day for a second look): the war report's story told phase by phase, each sentence playing its own
   part of the map. **Why**: the clip plays all of a front at once, every flag moving and every bomb and bonus going off,
   so a stranger who does not know the game sees motion and no story; the voice helps, but says one thing while the map
   shows another. Round 1 found the same thing from the words' side: a front fought back and forth was confusing in
@@ -199,8 +199,9 @@ dropped, and the coin draws between the two, a carousel at a pick TikTok will no
     "A war report in phases"): the replay's clock runs through the phase from the first word of its first line to the
     last of its last, and holds on the breath between two; the camera is framed on the tiles the leader took and
     closes in a little, flies to the next phase on the breath, and pulls back out to the whole front after the last
-    word; a gold arrow grows from the leader's land outside what it took to the heart of it, its flag at the tail, at
-    least a third of the screen long; no bomb, spread or enclosure goes off on screen, their tiles change hands as
+    word; a thin gold arrow for each place the leader pushed in, 3 at most, goes the way its takes went, from its
+    first to its last, its tip on the latest the replay has reached (round 5's single arrow, from the leader's land to
+    the heart of what it took, its flag at the tail, pointed the wrong way in Greece and hid the fighting); no bomb, spread or enclosure goes off on screen, their tiles change hands as
     clicks do. The subtitles, the counters, the anthem and the call are the war report's.
   - **Round 5 of the bench** (below, "The war report's bench") compares it with the war report as it posts. If the
     owner keeps it, it replaces the war report's look rather than joining the lab as a fourth experiment: the phases
@@ -437,5 +438,12 @@ words are tuned on real stories, in several tones, and compared by the owner, be
   2). Each story twice, by Sonnet 5.5 in the storyteller's tone with the writer's instructions, said by Adam at 1.15:
   the war report as it posts (54 to 68 words, clips of 19 to 23 s), and in phases, with the phases' rules and facts
   after the instructions (47 to 55 words, 17 to 18 s). Rendered on a laptop, a clip in about 2 minutes. The owner
-  compares each pair blind on a page, A and B in a random order, and picks the one that made them understand what
-  happened; the verdict is to come.
+  compared each pair on a page, A and B in a random order, and picked the one that made them understand what
+  happened. The order hid nothing: the arrows show which clip is in phases.
+  **Verdict on 2026-12-02: the phases, 3 stories of 3**; "the arrows format is better, we just need to fine tune it".
+  The notes were all on the arrow: one thick arrow hid what changed under it and did not follow the front; in Greece
+  it went north to south while Turkey pushed south to north (it came from Turkey's land nearest the takes, not from
+  the way they went); Italy's last arrow was in the wrong place; the flag at the tail hid the arrow and was not
+  needed; "maybe more smaller arrows to show multiple parts pushing at once". The arrows were redesigned the same day
+  (above, "The formats") and the 3 stories rendered again with the same voices, for the owner's second look before the
+  phases go to production.

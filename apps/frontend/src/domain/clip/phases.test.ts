@@ -48,13 +48,32 @@ describe("the phases of a front", () => {
         expect(phasesOf(changes, new Map(), pointOf, groundOf).length).toBeLessThanOrEqual(4)
     })
 
-    it("strikes from the leader's land outside the ground it took", () => {
-        const opening = new Map([...range(1, 40).map((tile) => [tile, "gr"] as const), [20, "it"], [70, "it"]])
+    it("points the way the takes went", () => {
+        const [phase] = phasesOf(takes("it", "gr", range(1, 40).reverse(), 0), new Map(), pointOf, groundOf)
 
-        const [phase] = phasesOf(takes("it", "gr", range(1, 40), 0), opening, pointOf, groundOf)
+        expect(phase.thrusts).toHaveLength(1)
+        const {keys} = phase.thrusts[0]
+        expect(keys[0].point.x).toBeGreaterThan(keys.at(-1)!.point.x)
+        expect(keys[0].at).toBe(0)
+        expect(keys.at(-1)!.at).toBe(39)
+    })
 
-        expect(phase.origin.x).toBeCloseTo(Math.sin(0.7), 2)
-        expect(phase.target.x).toBeLessThan(Math.sin(0.41))
+    it("pushes in each place apart", () => {
+        const changes = range(1, 30).flatMap((tile, i) => [{tile, from: "gr", to: "it", at: 2 * i}, {tile: tile + 200, from: "gr", to: "it", at: 2 * i + 1}])
+
+        const [phase] = phasesOf(changes, new Map(), pointOf, () => "gr")
+
+        expect(phase.thrusts).toHaveLength(2)
+    })
+
+    it("strikes from the leader's land when its takes went no way", () => {
+        const tiles = range(1, 20).flatMap((tile) => [tile, 41 - tile])
+        const opening = new Map([...range(1, 40).map((tile) => [tile, "gr"] as const), [70, "it"]])
+
+        const [phase] = phasesOf(takes("it", "gr", tiles, 0), opening, pointOf, groundOf)
+
+        expect(phase.thrusts).toHaveLength(1)
+        expect(phase.thrusts[0].keys[0].point.x).toBeCloseTo(Math.sin(0.7), 2)
     })
 
     it("is none with nothing taken", () => {

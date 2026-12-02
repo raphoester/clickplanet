@@ -327,11 +327,15 @@ What chooses, when a clip goes out, the client of the service and the run's summ
   - **The camera** (`phasedCameraOf`): each phase framed on the tiles its leader took, at the clip's dive at most and the
     whole front's overview at least, closing in by 15% while it is said; a flight of 0.8 s centred on the breath to
     the next; the whole front's overview over the 1.2 s after the last word.
-  - **The arrow** (`arrowAt`, `src/clip/arrows.ts`): from the leader's land nearest to what it took, outside the 80%
-    of it nearest its heart (a flag holding part of the ground already strikes from around it), to that heart, at
-    least 30% of the screen's width long, arcing a little off the globe. It grows over the first 45% of its phase,
-    fades in 0.3 s after its last word, in the game's gold with a dark casing, the leader's flag at its tail; an SVG
-    over the globe and under the words, projected from the shot each frame (`onScreen`).
+  - **The arrows** (`arrowsAt`, `src/clip/arrows.ts`; redesigned 2026-12-02 on the owner's notes on round 5): one for
+    each place the phase's leader pushed in (`thrusts`, `phasesOf`), 3 at most, each at least 15% of what it took; two
+    places are apart when no take of one is within a quarter of the phase's spread of the other. An arrow goes the way
+    its push went: through the hearts of its takes at 6 moments, from its first takes to its last, its tip on the
+    latest the replay has reached, so it grows with the front. A push whose first and last takes are close (under 35%
+    of its spread: it took all over at once) comes from the leader's land nearest to it, outside 80% of what it took.
+    At least 12% of the screen's width, its tail drawn back; arcing a little off the globe; a thin gold line with a
+    dark casing and no flag, fading in 0.3 s after the phase's last word; an SVG over the globe and under the words,
+    projected from the shot each frame (`onScreen`). `--plan` lists each phase's pushes, from where to where.
   - **No effect on screen** (`ReplayBackend.plain`): a bomb's crater and an enclosure's tiles change hands as clicks,
     a spread shows only its tiles.
 - **A lab story's hook is read alone first** (`.clip-hook`, `HOOK_SECONDS`): big gold words over the first 1.5 s,
