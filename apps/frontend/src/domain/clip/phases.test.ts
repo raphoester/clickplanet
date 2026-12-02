@@ -52,12 +52,23 @@ describe("the phases of a front", () => {
         const [phase] = phasesOf(takes("it", "gr", range(1, 40).reverse(), 0), new Map(), pointOf, groundOf)
 
         expect(phase.thrusts).toHaveLength(1)
-        const {legs} = phase.thrusts[0]
-        expect(legs).toHaveLength(3)
-        legs.forEach(({from, to}) => expect(from.x).toBeGreaterThan(to.x))
-        expect(legs[0].since).toBe(0)
-        expect(legs.at(-1)!.until).toBe(39)
-        expect(legs[1].since).toBeLessThan(legs[0].until)
+        const {lanes, reach} = phase.thrusts[0]
+        expect(lanes).toHaveLength(1)
+        expect(lanes[0].from.x).toBeGreaterThan(lanes[0].to.x)
+        expect(reach[0]).toBe(0)
+        expect(reach.at(-1)).toBe(39)
+    })
+
+    it("goes in lanes side by side across a wide front", () => {
+        const wide = (tile: number): Point => ({x: Math.sin(tile % 10 / 100), y: Math.floor(tile / 10) / 100, z: 1})
+        const tiles = range(0, 99).sort((a, b) => a % 10 - b % 10)
+        const [phase] = phasesOf(takes("it", "gr", tiles, 0), new Map(), (tile) => {
+            const {x, y, z} = wide(tile)
+            const length = Math.hypot(x, y, z)
+            return {x: x / length, y: y / length, z: z / length}
+        }, () => "gr")
+
+        expect(phase.thrusts[0].lanes.length).toBeGreaterThan(1)
     })
 
     it("pushes in each place apart", () => {
@@ -75,8 +86,8 @@ describe("the phases of a front", () => {
         const [phase] = phasesOf(takes("it", "gr", tiles, 0), opening, pointOf, groundOf)
 
         expect(phase.thrusts).toHaveLength(1)
-        expect(phase.thrusts[0].legs).toHaveLength(1)
-        expect(phase.thrusts[0].legs[0].from.x).toBeCloseTo(Math.sin(0.7), 2)
+        expect(phase.thrusts[0].lanes).toHaveLength(1)
+        expect(phase.thrusts[0].lanes[0].from.x).toBeCloseTo(Math.sin(0.7), 2)
     })
 
     it("is none with nothing taken", () => {

@@ -1,4 +1,6 @@
 import {DrawnArrow} from "../domain/clip/phased.ts"
+import {arrowColoursOf, Colour, coloursOf} from "../domain/clip/flagColors.ts"
+import {flagPictureUrl} from "../app/flags/flagPicture.ts"
 
 const SVG = "http://www.w3.org/2000/svg"
 
@@ -11,8 +13,10 @@ export type Arrows = {
 type Drawn = {group: SVGGElement, casing: SVGPathElement, line: SVGPathElement, headCasing: SVGPolygonElement, head: SVGPolygonElement}
 
 // A war report in phases: the arrows of the phase being said, over the globe and under the words, each the way a push
-// went. Set from JS each frame, as everything on the clip's page.
-export function createArrows(root: HTMLElement, stage: HTMLElement): Arrows {
+// went, in its flag's colour. Set from JS each frame, as everything on the clip's page. leaders: the phases', in order.
+export async function createArrows(root: HTMLElement, stage: HTMLElement, leaders: readonly string[]): Promise<Arrows> {
+    const read = new Map(await Promise.all([...new Set(leaders)].map(async (leader) => [leader, await pictureColoursOf(leader)] as const)))
+    const colours = arrowColoursOf(leaders, (leader) => read.get(leader) ?? [])
     const width = root.clientWidth
     const height = root.clientHeight
     const svg = document.createElementNS(SVG, "svg")
@@ -45,6 +49,9 @@ export function createArrows(root: HTMLElement, stage: HTMLElement): Arrows {
                 const arrow = arrows[i]
                 one.group.style.opacity = String(arrow === undefined || arrow.path.length < 2 ? 0 : arrow.opacity)
                 if (arrow === undefined || arrow.path.length < 2) return
+                const colour = colours.get(arrow.leader) ?? "var(--gold)"
+                one.line.style.stroke = colour
+                one.head.style.fill = colour
                 const points = arrow.path.map(({x, y}) => ({x: x * width, y: y * height}))
                 const tip = points.at(-1)!
                 // The head points along the last stretch of the line long enough to have a direction.
@@ -65,5 +72,23 @@ export function createArrows(root: HTMLElement, stage: HTMLElement): Arrows {
                 one.head.setAttribute("points", corners)
             })
         },
+    }
+}
+
+// The colours of a flag's picture, none when it cannot be read.
+async function pictureColoursOf(leader: string): Promise<Colour[]> {
+    const picture = new Image()
+    picture.crossOrigin = "anonymous"
+    picture.src = flagPictureUrl(leader)
+    try {
+        await picture.decode()
+        const canvas = document.createElement("canvas")
+        canvas.width = 60
+        canvas.height = 40
+        const context = canvas.getContext("2d", {willReadFrequently: true})!
+        context.drawImage(picture, 0, 0, canvas.width, canvas.height)
+        return coloursOf(context.getImageData(0, 0, canvas.width, canvas.height).data)
+    } catch {
+        return []
     }
 }

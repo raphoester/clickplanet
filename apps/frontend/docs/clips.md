@@ -327,18 +327,23 @@ What chooses, when a clip goes out, the client of the service and the run's summ
   - **The camera** (`phasedCameraOf`): each phase framed on the tiles its leader took, at the clip's dive at most and the
     whole front's overview at least, closing in by 15% while it is said; a flight of 0.8 s centred on the breath to
     the next; the whole front's overview over the 1.2 s after the last word.
-  - **The arrows** (`arrowsAt`, `src/clip/arrows.ts`; redesigned 2026-12-02 on the owner's notes on round 5): one for
-    each place the phase's leader pushed in (`thrusts`, `phasesOf`), 3 at most, each at least 15% of what it took; two
-    places are apart when no take of one is within a quarter of the phase's spread of the other. A push goes in legs
-    (`legsOf`): its takes in time cut into 4 groups, each leg a short arrow from the heart of one group to the next,
-    drawn while the replay plays the two groups; it grows over the first 40% of that time and fades over the last 25%,
-    so the next leg takes over halfway through it, and a push's last leg holds. A leg's tail and tip are fixed: it
-    never turns, and it arcs a little off the globe along the great circle, with no corner (2026-12-02, round 5's
-    second look: a line through the takes' path turned as it grew and read as a glitch). A leg shorter than 15% of its
-    push's spread is left out; a push with no leg left (it took all over at once) gets one, from the leader's land
-    nearest to it, outside 80% of what it took. At least 12% of the screen's width, its tail drawn back; a thin gold
-    line, a small head and a thin dark casing, and no flag, all faded out 0.3 s after the phase's last word; an SVG
-    over the globe and under the words, projected from the shot each frame (`onScreen`). `--plan` lists each phase's pushes, from where to where.
+  - **The arrows** (`arrowsAt`, `src/clip/arrows.ts`; redesigned 2026-12-02 on the owner's notes on round 5): one push
+    for each place the phase's leader pushed in (`thrusts`, `phasesOf`), 3 at most, each at least 15% of what it took;
+    two places are apart when no take of one is within a quarter of the phase's spread of the other. A push has one
+    way, fixed: from the heart of its first quarter of takes to the heart of its last, along the great circle, arcing a
+    little off the globe, never turning. Across a wide front it is drawn as arrows side by side (`lanesOf`), one more
+    for each time the front (between the 15th and 85th percentile of the takes across the way) is 80% of the way's
+    length wide, 3 at most. They all grow together from tail to tip as the push's takes are made (`reach`, the times of
+    each tenth of them), and hold at the end. A push whose ends are closer than 35% of its spread (it took all over at
+    once) comes from the leader's land nearest to it, outside 80% of what it took. At least 22% of the screen's width,
+    its tail drawn back. Each in its flag's colour (`arrowColoursOf`, `domain/clip/flagColors.ts`): the colour that
+    covers most of its picture, white, grey and black only when it has no other, a second flag of the story taking its
+    next colour when its first is the hue of one before it, softened (saturation × 0.8, lightness held between 45% and
+    62%) to read over the painted flags; a small head, a thin dark casing, no flag at the tail. All faded out 0.3 s
+    after the phase's last word; an SVG over the globe and under the words, projected from the shot each frame
+    (`onScreen`). `--plan` lists each phase's pushes and their lanes, from where to where.
+    Tried and dropped the same day: one arrow drawn through the takes' path as it grew (it turned, and read as a
+    glitch); short legs in turn, each fixed (not smooth).
   - **No effect on screen** (`ReplayBackend.plain`): a bomb's crater and an enclosure's tiles change hands as clicks,
     a spread shows only its tiles.
 - **A lab story's hook is read alone first** (`.clip-hook`, `HOOK_SECONDS`): big gold words over the first 1.5 s,

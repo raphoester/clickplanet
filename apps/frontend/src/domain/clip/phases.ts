@@ -25,10 +25,11 @@ export type Phase = {
     won: number[]
 }
 
-// Where a push went, leg by leg: each leg a short arrow of its own, drawn while the replay plays its time.
-export type Thrust = {legs: Leg[]}
+// Where a push went: one way for the whole push, drawn as arrows side by side across its front, all growing together
+// as its takes are made. reach: the times by which each tenth of its takes was made, from the first take to the last.
+export type Thrust = {lanes: Lane[], reach: number[]}
 
-export type Leg = {from: Point, to: Point, since: number, until: number}
+export type Lane = {from: Point, to: Point}
 
 // Bins of as many changes each: a quiet hour weighs nothing, as the clip's pace spends nothing on it.
 const BINS = 16
@@ -57,12 +58,22 @@ const APART = 0.25
 
 const MOST_SAMPLES = 600
 
-// A push's way: its takes in time cut into as many groups plus one; a leg goes from the heart of one group to the next,
-// over the time of both, and the next leg takes over halfway through it.
-const LEGS = 3
+// A push's way: from the heart of its first takes, this share of them, to the heart of its last.
+const ENDS = 0.25
 
-// A leg shorter than this share of its push's spread went no way: the takes moved nowhere then.
-const LEAST_LEG = 0.15
+// A push whose two ends are closer than this share of its spread went no way: it took all over at once, and comes from
+// the leader's land.
+const CLEAR_WAY = 0.35
+
+// Arrows side by side, 3 at most, one more for each time the front is this share of the way's length wide.
+const MOST_LANES = 3
+
+const LANE_WIDTH = 0.8
+
+// The front's width: between these quantiles of the takes across the way.
+const FRONT_QUANTILE = 0.15
+
+const REACH_STEPS = 10
 
 type Run = {first: number, last: number}
 
@@ -192,15 +203,16 @@ function thrustsOf(
         .sort((a, b) => b.length - a.length)
         .slice(0, MOST_THRUSTS)
         .flatMap((members) => {
-            const legs = legsOf(members)
-            if (legs.length > 0) return [{legs}]
-            // A push that went no way comes from the leader's land.
-            const points = members.map(({point}) => point)
-            const heart = heartOf(points) ?? points[0]
+            const inTime = [...members].sort((a, b) => a.at - b.at)
+            const points = inTime.map(({point}) => point)
+            const reach = Array.from({length: REACH_STEPS + 1}, (_, k) => inTime[Math.round(k * (inTime.length - 1) / REACH_STEPS)].at)
+            const ends = Math.max(1, Math.round(inTime.length * ENDS))
+            const first = meanOf(points.slice(0, ends))!
+            const last = meanOf(points.slice(-ends))!
+            if (angleBetween(first, last) >= CLEAR_WAY * spreadOf(points)) return [{lanes: lanesOf(first, last, points), reach}]
+            const heart = heartOf(points) ?? last
             const origin = originOf(owners, leader, heart, points, pointOf)
-            const times = members.map(({at}) => at)
-            return angleBetween(origin, heart) < 1e-4 ? []
-                : [{legs: [{from: origin, to: heart, since: Math.min(...times), until: Math.max(...times)}]}]
+            return angleBetween(origin, heart) < 1e-4 ? [] : [{lanes: [{from: origin, to: heart}], reach}]
         })
 }
 
@@ -226,15 +238,29 @@ function placesOf(points: readonly Point[], near: number): number[] {
     return place
 }
 
-function legsOf(members: readonly {point: Point, at: number}[]): Leg[] {
-    const inTime = [...members].sort((a, b) => a.at - b.at)
-    const groups = Array.from({length: LEGS + 1}, (_, k) =>
-        inTime.slice(Math.floor(k * inTime.length / (LEGS + 1)), Math.floor((k + 1) * inTime.length / (LEGS + 1))))
-    if (groups.some((group) => group.length === 0)) return []
-    const hearts = groups.map((group) => meanOf(group.map(({point}) => point))!)
-    const least = LEAST_LEG * spreadOf(inTime.map(({point}) => point))
-    return Array.from({length: LEGS}, (_, k) => ({from: hearts[k], to: hearts[k + 1], since: groups[k][0].at, until: groups[k + 1].at(-1)!.at}))
-        .filter(({from, to}) => angleBetween(from, to) >= least)
+// The way from first to last, as lanes side by side across the front the takes spread over.
+function lanesOf(first: Point, last: Point, points: readonly Point[]): Lane[] {
+    const length = angleBetween(first, last)
+    const middle = meanOf([first, last])!
+    const across = normalized(cross(middle, {x: last.x - first.x, y: last.y - first.y, z: last.z - first.z}))
+    const offsets = points.map((point) => dot(point, across)).sort((a, b) => a - b)
+    const low = offsets[Math.floor(offsets.length * FRONT_QUANTILE)]
+    const high = offsets[Math.min(offsets.length - 1, Math.floor(offsets.length * (1 - FRONT_QUANTILE)))]
+    const lanes = Math.min(MOST_LANES, 1 + Math.floor((high - low) / (LANE_WIDTH * length)))
+    const shift = (point: Point, by: number) => meanOf([point, {x: across.x * by, y: across.y * by, z: across.z * by}])!
+    return Array.from({length: lanes}, (_, k) => {
+        const by = lanes === 1 ? 0 : low + (high - low) * (k + 0.5) / lanes
+        return {from: shift(first, by), to: shift(last, by)}
+    })
+}
+
+function cross(a: Point, b: Point): Point {
+    return {x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x}
+}
+
+function normalized(point: Point): Point {
+    const length = Math.hypot(point.x, point.y, point.z) || 1
+    return {x: point.x / length, y: point.y / length, z: point.z / length}
 }
 
 // How far most points are from their heart.
