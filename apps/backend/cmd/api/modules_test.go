@@ -207,7 +207,7 @@ func TestTheFlagsSpeakNoModulesLanguageAndTheShippedFlagsAreNotTheirs(t *testing
 			speakers = append(speakers, module)
 		}
 	}
-	assert.ElementsMatch(t, []string{"alerts", "clips", "planet", "promo", "shop"}, speakers)
+	assert.ElementsMatch(t, []string{"alerts", "planet", "promo", "shop"}, speakers)
 }
 
 // Promo sends every marketing mail, so nothing may depend on it: it hears player's departures and asks player an
@@ -236,5 +236,14 @@ func TestTheChatSpeaksNoGameAndNoModuleSpeaksTheAnnouncements(t *testing.T) {
 	assert.ElementsMatch(t, []string{"chat", "gamemaster", "missions", "planet", "player", "scoring"}, edges["announcements"])
 	for module, upstream := range edges {
 		assert.NotContains(t, upstream, "announcements", module)
+	}
+}
+
+func TestTheClipsSpeakPlanetsPlayersAndPublishingsLanguageAlone(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{"planet", "player", "publishing"}, edges["clips"])
+	for module, upstream := range edges {
+		assert.NotContains(t, upstream, "clips", module)
 	}
 }

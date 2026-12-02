@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/clips"
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/clips"
 )
 
 const timeLayout = "Mon 2 Jan, 15:04 UTC"

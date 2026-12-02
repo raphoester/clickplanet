@@ -184,8 +184,8 @@ module](publishing.md): a carousel of the cards on TikTok, a slideshow of them o
 battles within 36 hours that no post teases yet; **`PostTeaser(battle_id, photo_urls, video_url)`** checks the battle is
 still due, writes the words, plans the slot and posts it, and answers posted, held, skipped, busy or failed. The
 teasers job only renders the cards, which needs a browser, and uploads them. **The job is in this package too**, a
-second root beside the module (`job.go`, `internal/teaser_job/`), as the clips job is in clips': its own binary,
-`cmd/teasers`. See [Battle teasers on TikTok and YouTube](teasers-job.md).
+second root beside the module (`job.go`, `internal/teaser_job/`): its own binary, `cmd/teasers`. The clips job was the
+same until 2026-12-02, and lives under `cmd/clips/internal/` now (see [Bounded contexts](bounded-contexts.md)). See [Battle teasers on TikTok and YouTube](teasers-job.md).
 
 ## The marketing emails' consent
 

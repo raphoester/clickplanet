@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/clips"
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/clips"
 )
 
 // How the editor's call went, added to the summary file: what it cost and its reason, or why no answer was had, and

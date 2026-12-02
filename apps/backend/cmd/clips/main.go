@@ -10,9 +10,9 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/clips"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/display"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/flags"
-	"github.com/raphoester/clickplanet.lol-backend/internal/clips"
 )
 
 var (

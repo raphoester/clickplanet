@@ -26,8 +26,9 @@ A package under `internal/shared/` is the platform's, not a module's, and draws 
 game ships with and the shape of a code, is read by modules that speak no flags. Until 2026-12-02 it was a `shared`
 arrow to `flags`.
 
-A `speaks` arrow is a question for the review: the tool does not know its pattern. A call made over ssh, as the clips
-job makes, is a `calls` arrow: it decodes the method's response.
+A `speaks` arrow is a question for the review: the tool does not know its pattern. A call made over ssh by a module's
+code is a `calls` arrow: it decodes the method's response. A job under `cmd/` is not read: its ssh calls are an
+operator's, not a module's (the clips job, `cmd/clips/internal/`, see [Bounded contexts](bounded-contexts.md)).
 
 ## On each pull request
 

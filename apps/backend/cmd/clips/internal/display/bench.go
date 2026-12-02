@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/clips"
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/clips"
 )
 
 // A round as the voice and the owner's page read it: each script with its id, what it says in one string, and how it

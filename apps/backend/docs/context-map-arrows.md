@@ -35,13 +35,10 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `chat → player` | event (Redis Streams) | `PlayerForgotten` |
 | `chat → support` | command (Redis) | `DecideReport` |
 | `chat → support` | event (Redis Streams) | `PlayerReported` |
-| `clips → flags` | call (sync Connect) | `FlagService/ListFlags` |
-| `clips → gamemaster` | call (sync Connect) | `GamemasterService/GetTurn` |
-| `clips → planet` | call (sync Connect) | `AdminService/GetReplay`, `InternalService/GetLedger`, `InternalService/GetMapHistory` |
+| `clips → planet` | call (sync Connect) | `InternalService/GetLedger` |
 | `clips → player` | call (sync Connect) | `InternalService/GetPlayers` |
 | `clips → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerNamed` |
-| `clips → publishing` | call (sync Connect) | `AdminService/CreateMediaUpload`, `AdminService/GetRoom`, `InternalService/GetPostLinks`, `InternalService/ListPosts`, `InternalService/PlanPost`, `InternalService/SchedulePost` |
-| `clips → scoring` | call (sync Connect) | `ScoringService/GetRound` |
+| `clips → publishing` | call (sync Connect) | `InternalService/GetPostLinks` |
 | `gamemaster → antibot` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → bonuses` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → boxes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
