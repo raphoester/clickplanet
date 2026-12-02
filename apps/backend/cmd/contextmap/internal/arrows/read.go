@@ -20,7 +20,6 @@ import (
 var (
 	modulePackage = regexp.MustCompile(`/internal/([a-z]+)(?:/|$)`)
 	protoPackage  = regexp.MustCompile(`/generated/proto/([a-z]+)/v1(?:/|$)`)
-	sharedKernels = map[string]string{"cpflags": "flags"}
 	errLoad       = errors.New("the code does not load")
 )
 
@@ -130,12 +129,6 @@ func (r reading) readPackage(p *packages.Package) {
 	}
 	module := match[1]
 	for _, file := range p.Syntax {
-		for _, imported := range file.Imports {
-			path := strings.Trim(imported.Path.Value, `"`)
-			if owner, ok := sharedKernels[filepath.Base(path)]; ok && strings.Contains(path, "/internal/shared/") && owner != module {
-				r.add(module, owner, Shared, filepath.Base(path))
-			}
-		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			switch node := node.(type) {
 			case *ast.Ident:

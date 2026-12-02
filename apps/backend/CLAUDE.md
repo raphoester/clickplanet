@@ -29,7 +29,7 @@ and says what is in it. Read the doc before you change its area.
   announcements, auth, player, progression, scoring, support, missions, antibot, gamemaster, alerts, clips, promo, publishing and vandalsquad. A module publishes its root package and hides the rest; the
   modules depend on each other with no cycle, and only player and alerts speak auth's language.
 - [The context map](docs/context-map.md) — `cmd/contextmap` reads the arrows between the modules from the code
-  (calls, events heard, commands, shared kernel, and `speaks` for any other use); `make context-map` and the full map
+  (calls, events heard, commands, and `speaks` for any other use); `make context-map` and the full map
   ([picture](docs/context-map.svg), [every arrow](docs/context-map-arrows.md)); each PR's comment with its local map;
   the `## Context map` section a PR that changes an arrow writes.
 - [The composite layer](docs/composite-layer.md) — each context wires itself in its `module.go`; how a module

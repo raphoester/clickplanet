@@ -13,11 +13,10 @@ const (
 	Calls    Kind = "calls"
 	Hears    Kind = "hears"
 	Commands Kind = "commands"
-	Shared   Kind = "shared"
 	Speaks   Kind = "speaks"
 )
 
-var Kinds = []Kind{Calls, Hears, Commands, Shared, Speaks}
+var Kinds = []Kind{Calls, Hears, Commands, Speaks}
 
 func (k Kind) Pattern() string {
 	switch k {
@@ -27,8 +26,6 @@ func (k Kind) Pattern() string {
 		return "event (Redis Streams)"
 	case Commands:
 		return "command (Redis)"
-	case Shared:
-		return "shared kernel"
 	case Speaks:
 		return "no known pattern"
 	default:

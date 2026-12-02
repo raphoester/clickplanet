@@ -9,12 +9,17 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `alerts → auth` | call (sync Connect) | `InternalService/GetDiscordGrant`, `InternalService/GetDiscordUsers` |
 | `alerts → auth` | event (Redis Streams) | `DiscordJoinGranted` |
 | `alerts → flags` | event (Redis Streams) | `FlagOpened`, `FlagRenamed`, `ReviewAsked` |
-| `alerts → flags` | shared kernel | `cpflags` |
 | `alerts → gamemaster` | event (Redis Streams) | `BattleStarted`, `SeasonStarted` |
 | `alerts → planet` | call (sync Connect) | `InternalService/GetAllegianceOf` |
 | `alerts → planet` | event (Redis Streams) | `AllegiancePledged`, `BoardSwitched`, `TilesTaken` |
 | `alerts → player` | call (sync Connect) | `InternalService/GetPlayers` |
 | `alerts → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerLeaving`, `PlayerNamed`, `PlayerReturned` |
+| `announcements → chat` | call (sync Connect) | `InternalService/PostAnnouncement` |
+| `announcements → gamemaster` | event (Redis Streams) | `BattleEnded`, `DayEnded`, `SeasonEnded` |
+| `announcements → missions` | event (Redis Streams) | `FlagMissionDone` |
+| `announcements → planet` | event (Redis Streams) | `BoardSwitched`, `BombLanded`, `FlagKnockedOut`, `Fortified`, `RallyCalled`, `TilesMoved` |
+| `announcements → player` | call (sync Connect) | `InternalService/IntroducePlayer` |
+| `announcements → scoring` | call (sync Connect) | `InternalService/GetTable`, `ScoringService/GetRound` |
 | `antibot → boxes` | event (Redis Streams) | `BoxCaught`, `BoxLapsed`, `ForeignBoxClaimed` |
 | `antibot → planet` | command (Redis) | `AdmitCaller`, `RefuseCaller` |
 | `antibot → planet` | event (Redis Streams) | `ClickTried`, `MapRead`, `StreamOpened` |
@@ -24,14 +29,10 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `bonuses → quizzes` | event (Redis Streams) | `QuizAnswered` |
 | `boxes → planet` | call (sync Connect) | `InternalService/GetFreeze` |
 | `boxes → planet` | event (Redis Streams) | `ClickTried` |
-| `chat → flags` | shared kernel | `cpflags` |
-| `chat → gamemaster` | event (Redis Streams) | `BattleEnded`, `DayEnded`, `SeasonEnded` |
-| `chat → missions` | event (Redis Streams) | `FlagMissionDone` |
 | `chat → planet` | call (sync Connect) | `InternalService/GetAllegianceOf` |
-| `chat → planet` | event (Redis Streams) | `AllegiancePledged`, `BoardSwitched`, `BombLanded`, `FlagKnockedOut`, `Fortified`, `RallyCalled`, `TilesMoved` |
+| `chat → planet` | event (Redis Streams) | `AllegiancePledged` |
 | `chat → player` | call (sync Connect) | `InternalService/GetPlayers`, `InternalService/IntroducePlayer` |
 | `chat → player` | event (Redis Streams) | `PlayerForgotten` |
-| `chat → scoring` | call (sync Connect) | `InternalService/GetTable`, `ScoringService/GetRound` |
 | `chat → support` | command (Redis) | `DecideReport` |
 | `chat → support` | event (Redis Streams) | `PlayerReported` |
 | `clips → flags` | call (sync Connect) | `FlagService/ListFlags` |
@@ -58,11 +59,9 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `missions → scoring` | call (sync Connect) | `InternalService/GetTable` |
 | `missions → scoring` | command (Redis) | `GrantPoints` |
 | `planet → flags` | event (Redis Streams) | `FlagClosed`, `FlagHeld`, `FlagOpened` |
-| `planet → flags` | shared kernel | `cpflags` |
 | `planet → player` | event (Redis Streams) | `PlayerForgotten` |
 | `player → auth` | call (sync Connect) | `InternalService/GetAccount`, `InternalService/GetAccounts`, `InternalService/GetEmail`, `InternalService/SearchEmails` |
 | `player → auth` | event (Redis Streams) | `AccountDeleted`, `AccountDeletionRequested`, `AccountRestored`, `SignedIn`, `SignedOut` |
-| `player → flags` | shared kernel | `cpflags` |
 | `progression → bonuses` | command (Redis) | `KeepUnlocks`, `PayLevelUp` |
 | `progression → boxes` | event (Redis Streams) | `BoxClaimed` |
 | `progression → chat` | event (Redis Streams) | `MessageSent` |
@@ -88,7 +87,6 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `quizzes → planet` | call (sync Connect) | `InternalService/GetFreeze`, `InternalService/GetTerritories` |
 | `quizzes → planet` | event (Redis Streams) | `ClickTried` |
 | `quizzes → player` | event (Redis Streams) | `PlayerForgotten` |
-| `scoring → flags` | shared kernel | `cpflags` |
 | `scoring → planet` | call (sync Connect) | `InternalService/GetTerritories` |
 | `scoring → planet` | event (Redis Streams) | `TilesTaken` |
 | `scoring → player` | event (Redis Streams) | `PlayerCreated`, `PlayerForgotten`, `PlayerLeaving`, `PlayerReturned` |

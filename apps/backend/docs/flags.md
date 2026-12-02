@@ -104,7 +104,9 @@ there shows as its code with a grey flag on the page, and a board of it is empty
 `main`'s, with `cpflags.Codes{}` in place of `cpcountries.New()`.
 
 **`shared/cpflags` holds what more than one module needs**: the flags the game ships with (planet, the flags module,
-the alerts, the chat, scoring and player) and the shape of a code opened since.
+the alerts, the chat, scoring and player) and the shape of a code opened since. It is the platform's data, not the
+flags module's language: a module that reads it does not depend on the flags module (see
+[Bounded contexts](bounded-contexts.md)).
 
 **A closed flag is refused as an unknown one** (`clicks.ErrUnknownCountry`) for a click, a pledge and every charge. Its
 land stays, shields too: the game never removes land by itself, and rivals take it over time. Its season points stay

@@ -29,7 +29,7 @@ func (l label) height() float64 {
 	return float64(len(l.lines)+1)*lineHeight + 8
 }
 
-var strength = []arrows.Kind{arrows.Commands, arrows.Calls, arrows.Hears, arrows.Shared, arrows.Speaks}
+var strength = []arrows.Kind{arrows.Commands, arrows.Calls, arrows.Hears, arrows.Speaks}
 
 func Full(m arrows.Map) []byte {
 	strongest := map[[2]string]arrows.Arrow{}
@@ -131,7 +131,7 @@ func drawn(c arrows.Comparison, l layout, labels map[int]label, tone func(arrows
 	fmt.Fprintf(&svg, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %.0f %.0f" width="%.0f" height="%.0f" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">`, l.width, l.height, l.width, l.height)
 	svg.WriteString(style)
 	svg.WriteString(`<defs>`)
-	for _, name := range []string{"calls", "hears", "commands", "shared", "speaks", "kept", "new", "gone"} {
+	for _, name := range []string{"calls", "hears", "commands", "speaks", "kept", "new", "gone"} {
 		fmt.Fprintf(&svg, `<marker id="m-%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head %s"/></marker>`, name, name)
 	}
 	svg.WriteString(`</defs>`)
@@ -258,9 +258,9 @@ func localLegend(svg *strings.Builder) float64 {
 }
 
 const style = `<style>
-svg{--card:#ffffff;--border:#d0d7de;--node:#f6f8fa;--text:#1f2328;--muted:#8c959f;--calls:#0969da;--hears:#1b7c83;--commands:#9a6700;--shared:#8250df;--speaks:#cf222e;--new:#1a7f37;--gone:#cf222e}
-svg.dark{--card:#0d1117;--border:#30363d;--node:#161b22;--text:#e6edf3;--muted:#7d8590;--calls:#4493f8;--hears:#39c5cf;--commands:#d29922;--shared:#ab7df8;--speaks:#f85149;--new:#3fb950;--gone:#f85149}
-@media (prefers-color-scheme: dark){svg{--card:#0d1117;--border:#30363d;--node:#161b22;--text:#e6edf3;--muted:#7d8590;--calls:#4493f8;--hears:#39c5cf;--commands:#d29922;--shared:#ab7df8;--speaks:#f85149;--new:#3fb950;--gone:#f85149}}
+svg{--card:#ffffff;--border:#d0d7de;--node:#f6f8fa;--text:#1f2328;--muted:#8c959f;--calls:#0969da;--hears:#1b7c83;--commands:#9a6700;--speaks:#cf222e;--new:#1a7f37;--gone:#cf222e}
+svg.dark{--card:#0d1117;--border:#30363d;--node:#161b22;--text:#e6edf3;--muted:#7d8590;--calls:#4493f8;--hears:#39c5cf;--commands:#d29922;--speaks:#f85149;--new:#3fb950;--gone:#f85149}
+@media (prefers-color-scheme: dark){svg{--card:#0d1117;--border:#30363d;--node:#161b22;--text:#e6edf3;--muted:#7d8590;--calls:#4493f8;--hears:#39c5cf;--commands:#d29922;--speaks:#f85149;--new:#3fb950;--gone:#f85149}}
 .card{fill:var(--card);stroke:var(--border)}
 .node rect{fill:var(--node);stroke:var(--border)}
 .node text{fill:var(--text);font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -275,14 +275,12 @@ svg.dark{--card:#0d1117;--border:#30363d;--node:#161b22;--text:#e6edf3;--muted:#
 .edge.calls{stroke:var(--calls)}
 .edge.hears{stroke:var(--hears)}
 .edge.commands{stroke:var(--commands)}
-.edge.shared{stroke:var(--shared)}
 .edge.speaks{stroke:var(--speaks)}
 .k-hears{stroke-dasharray:7 4}
 .k-commands{stroke-dasharray:12 3 2 3}
-.k-shared{stroke-dasharray:2 3}
 .k-speaks{stroke-dasharray:1 5;stroke-linecap:round}
 .head.kept{fill:var(--muted)}.head.new{fill:var(--new)}.head.gone{fill:var(--gone)}
-.head.calls{fill:var(--calls)}.head.hears{fill:var(--hears)}.head.commands{fill:var(--commands)}.head.shared{fill:var(--shared)}.head.speaks{fill:var(--speaks)}
+.head.calls{fill:var(--calls)}.head.hears{fill:var(--hears)}.head.commands{fill:var(--commands)}.head.speaks{fill:var(--speaks)}
 .label rect{fill:var(--card);opacity:.92}
 .label .header{font-size:11px;font-weight:700}
 .label .item{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
