@@ -5,6 +5,7 @@ import {RuleSet as AntibotRuleSet} from "../gen/grpc/antibot/v1/admin_pb.ts"
 import {GetRulesResponse as BonusesRules, RuleSet as BonusesRuleSet} from "../gen/grpc/bonuses/v1/admin_pb.ts"
 import {RuleSet as BoxesRuleSet} from "../gen/grpc/boxes/v1/admin_pb.ts"
 import {RuleSet as QuizzesRuleSet} from "../gen/grpc/quizzes/v1/admin_pb.ts"
+import {GetRulesResponse as MissionsRules, RuleSet as MissionsRuleSet} from "../gen/grpc/missions/v1/admin_pb.ts"
 import {RuleSet} from "../gen/grpc/planet/v1/admin_pb.ts"
 import {EntryKind} from "../gen/grpc/gamemaster/v1/gamemaster_pb.ts"
 import {changeable, complete, draftOf, ended, kinds, lacking, playable, questionOf, rowsOf, shortOf, timesOf, wordOf} from "./schedule.ts"
@@ -23,21 +24,23 @@ describe("the schedule's rows", () => {
     })
 })
 
+// The missions keep a set of each name planet keeps, as their migration made them.
 function modulesOf(admin: FakeAdmin) {
     return {
         planet: admin.rules, antibot: admin.antibotRules, boxes: admin.boxRules, bonuses: admin.bonusRules,
         quizzes: admin.quizRules,
+        missions: new MissionsRules({sets: admin.rules.sets.map(set => new MissionsRuleSet({name: set.name}))}),
     }
 }
 
 describe("the sets", () => {
-    it("an entry plays are the ones every module keeps: planet, the antibot, the boxes, the bonuses and the quizzes", () => {
+    it("an entry plays are the ones every module keeps: planet, the antibot, the boxes, the bonuses, the quizzes and the missions", () => {
         const admin = new FakeAdmin()
         const modules = modulesOf(admin)
 
         expect(playable(modules)).toEqual(["default"])
-        expect(lacking("rush", modules)).toEqual(["planet", "the antibot", "the boxes", "the bonuses", "the quizzes"])
-        expect(lacking("frozen", modules)).toEqual(["planet", "the antibot", "the boxes", "the bonuses", "the quizzes"])
+        expect(lacking("rush", modules)).toEqual(["planet", "the antibot", "the boxes", "the bonuses", "the quizzes", "the missions"])
+        expect(lacking("frozen", modules)).toEqual(["planet", "the antibot", "the boxes", "the bonuses", "the quizzes", "the missions"])
         expect(lacking("default", modules)).toEqual([])
     })
 
@@ -55,6 +58,19 @@ describe("the sets", () => {
         const kept = {...modules, bonuses: new BonusesRules({sets: [...admin.bonusRules.sets, new BonusesRuleSet({name: "rush"})]})}
         expect(playable(kept)).toEqual(["default", "rush"])
         expect(lacking("rush", kept)).toEqual([])
+    })
+
+    it("are not the ones the missions lack", () => {
+        const admin = new FakeAdmin()
+        const modules = modulesOf(admin)
+        admin.rules.sets.push(new RuleSet({name: "rush"}))
+        admin.antibotRules.sets.push(new AntibotRuleSet({name: "rush"}))
+        admin.boxRules.sets.push(new BoxesRuleSet({name: "rush"}))
+        admin.bonusRules.sets.push(new BonusesRuleSet({name: "rush"}))
+        admin.quizRules.sets.push(new QuizzesRuleSet({name: "rush"}))
+
+        expect(playable(modules)).toEqual(["default"])
+        expect(lacking("rush", modules)).toEqual(["the missions"])
     })
 
     it("are not the ones the quizzes lack", () => {

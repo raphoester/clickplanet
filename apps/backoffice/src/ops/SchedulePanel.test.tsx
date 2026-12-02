@@ -9,6 +9,7 @@ import {GetRulesResponse as BonusesRules, RuleSet as BonusesRuleSet} from "../ge
 import {GetRulesResponse as BoxesRules, RuleSet as BoxesRuleSet} from "../gen/grpc/boxes/v1/admin_pb.ts"
 import {GetRulesResponse, RuleSet} from "../gen/grpc/planet/v1/admin_pb.ts"
 import {GetRulesResponse as QuizzesRules, RuleSet as QuizzesRuleSet} from "../gen/grpc/quizzes/v1/admin_pb.ts"
+import {GetRulesResponse as MissionsRules, RuleSet as MissionsRuleSet} from "../gen/grpc/missions/v1/admin_pb.ts"
 import {AddEntryRequest, EditEntryRequest, Playing} from "../gen/grpc/gamemaster/v1/admin_pb.ts"
 import {EntryKind} from "../gen/grpc/gamemaster/v1/gamemaster_pb.ts"
 import {SchedulePanel} from "./SchedulePanel.tsx"
@@ -21,7 +22,7 @@ const rowOf = (set: string) =>
 const type = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), {target: {value}})
 
-// Planet, the antibot, the boxes, the bonuses and the quizzes keep calm and frozen too, and play calm.
+// Planet, the antibot, the boxes, the bonuses, the quizzes and the missions keep calm and frozen too, and play calm.
 function keeping(): FakeAdmin {
     const admin = new FakeAdmin()
     const planetDefault = admin.rules.sets[0]
@@ -49,11 +50,15 @@ function keeping(): FakeAdmin {
         sets: ["default", "calm", "frozen", "rush"].map(name => new QuizzesRuleSet({name, rules: quizzesDefault.rules?.clone()})),
         playing: "calm",
     })
+    admin.missionRuleSets = new MissionsRules({
+        sets: ["default", "calm", "frozen", "rush"].map(name => new MissionsRuleSet({name})),
+        playing: "calm",
+    })
     return admin
 }
 
 function show(admin: FakeAdmin) {
-    render(<SchedulePanel gamemaster={admin.gamemaster} planet={admin} antibot={admin.antibot} boxes={admin.boxes} bonuses={admin.bonuses} quizzes={admin.quizzes}/>)
+    render(<SchedulePanel gamemaster={admin.gamemaster} planet={admin} antibot={admin.antibot} boxes={admin.boxes} bonuses={admin.bonuses} quizzes={admin.quizzes} missions={admin.missions}/>)
 }
 
 describe("the rule schedule page", () => {
@@ -73,7 +78,7 @@ describe("the rule schedule page", () => {
         expect(within(rowOf("calm")).queryByText(/×/)).toBeNull()
         expect(screen.getByText(/a plain entry, since/)).toBeTruthy()
         expect(screen.getByText(/Planet plays/).textContent?.replace(/\s+/g, " "))
-            .toBe("Planet plays calm, the antibot plays calm, the boxes play calm, the bonuses play calm, the quizzes play calm.")
+            .toBe("Planet plays calm, the antibot plays calm, the boxes play calm, the bonuses play calm, the quizzes play calm, the missions play calm.")
         expect(screen.queryByRole("alert")).toBeNull()
     })
 
@@ -127,9 +132,9 @@ describe("the rule schedule page", () => {
         show(new FakeAdmin())
 
         await screen.findByRole("table")
-        expect(within(rowOf("frozen")).getByText("No set frozen in planet, the antibot, the boxes, the bonuses or the quizzes."))
+        expect(within(rowOf("frozen")).getByText("No set frozen in planet, the antibot, the boxes, the bonuses, the quizzes or the missions."))
             .toBeTruthy()
-        expect(within(rowOf("calm")).getByText("No set calm in planet, the antibot, the boxes, the bonuses or the quizzes."))
+        expect(within(rowOf("calm")).getByText("No set calm in planet, the antibot, the boxes, the bonuses, the quizzes or the missions."))
             .toBeTruthy()
         expect(within(rowOf("rush")).queryByRole("alert")).toBeNull()
     })
