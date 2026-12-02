@@ -26,6 +26,7 @@ import {FakePresenceBackend} from "./backends/fakePresenceBackend.ts"
 import {FakeBadges} from "./backends/fakeBadges.ts"
 import {FakeNameplates} from "./backends/fakeNameplates.ts"
 import {FakeMissionsBackend} from "./backends/fakeMissionsBackend.ts"
+import {FakeCoinsBackend} from "./backends/fakeCoinsBackend.ts"
 import {newScoringServiceClient} from "./backends/scoringBackend.ts"
 import {closedOf} from "./domain/debrief.ts"
 import {groundsHit} from "./domain/blast.ts"
@@ -51,6 +52,7 @@ import {
 import {ConnectProgressionBackend, newProgressionServiceClient} from "./backends/progressionBackend.ts"
 import {PlayerCards} from "./backends/playerCards.ts"
 import {ConnectMissionsBackend, newFlagMissionServiceClient, newMissionServiceClient} from "./backends/missionsBackend.ts"
+import {ConnectCoinsBackend, newCoinServiceClient} from "./backends/coinsBackend.ts"
 import {AccountStore} from "./app/account/accountStore.ts"
 import {rememberSignIn} from "./app/account/rememberedSignIn.ts"
 import SignInGate from "./app/account/SignInGate.tsx"
@@ -558,6 +560,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         grantRules: fake,
         sessions: {listenForSessions: () => () => {}},
         levels: fakeAccount,
+        coins: new FakeCoinsBackend(fakeMissions),
         account,
         clips: fakeClips,
         emails: fakeEmails,
@@ -642,6 +645,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         grantRules: backend,
         sessions: backend,
         levels: progression,
+        coins: new ConnectCoinsBackend(newCoinServiceClient(config), session),
         clips,
         emails,
         promo,

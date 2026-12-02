@@ -354,6 +354,24 @@ quizzes:
     forgetAfter: 5m
     sweepInterval: 1s
 
+# The coins each account earns by playing. What the game pays in them is the rule sets postgres keeps
+# (coins.rule_sets), edited on the backoffice.
+coins:
+  database:
+    host: postgres
+    password: env://POSTGRES_PASSWORD
+    port: "5432"
+    user: clickplanet
+    dbName: clickplanet
+    sslMode: disable
+    schema: coins
+    # Its rule sets and each mission done paid, a few thousand a day.
+    pool:
+      maxOpenConns: 1
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
+
 missions:
   database:
     host: postgres

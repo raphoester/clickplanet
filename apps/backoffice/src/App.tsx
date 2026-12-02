@@ -14,6 +14,7 @@ import {RulesPanel} from "./ops/RulesPanel.tsx"
 import {AntibotRulesPanel} from "./ops/AntibotRulesPanel.tsx"
 import {BonusRulesPanel} from "./ops/BonusRulesPanel.tsx"
 import {MissionRulesPanel} from "./ops/MissionRulesPanel.tsx"
+import {CoinRulesPanel} from "./ops/CoinRulesPanel.tsx"
 import {DiscordMembersPanel} from "./ops/DiscordMembersPanel.tsx"
 import {SchedulePanel} from "./ops/SchedulePanel.tsx"
 import {SeasonsPanel} from "./ops/SeasonsPanel.tsx"
@@ -156,6 +157,7 @@ function Console({operator, onSignedOut}: {operator: string, onSignedOut: () => 
                 )}
                 {page === "antibotRules" && <AntibotRulesPanel antibot={CLIENTS.antibot}/>}
                 {page === "missionRules" && <MissionRulesPanel missions={CLIENTS.missions} flagMissions={CLIENTS.flagMissions}/>}
+                {page === "coinRules" && <CoinRulesPanel coins={CLIENTS.coins}/>}
                 {page === "schedule" && (
                     <SchedulePanel
                         gamemaster={CLIENTS.gamemaster} planet={CLIENTS.planet} antibot={CLIENTS.antibot}

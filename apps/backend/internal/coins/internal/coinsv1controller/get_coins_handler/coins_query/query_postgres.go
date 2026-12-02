@@ -1,0 +1,79 @@
+package coins_query
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	coinsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+)
+
+func NewPostgresQuery(db cppg.Conn) *PostgresQuery {
+	return &PostgresQuery{db: db}
+}
+
+type PostgresQuery struct {
+	db cppg.Conn
+}
+
+var sources = map[string]coinsv1.EntrySource{
+	string(wallets.FromMissions): coinsv1.EntrySource_ENTRY_SOURCE_MISSIONS,
+	string(wallets.FromOperator): coinsv1.EntrySource_ENTRY_SOURCE_OPERATOR,
+}
+
+var ErrUnknownSource = errors.New("an entry source the wire does not name")
+
+func (q *PostgresQuery) Coins(ctx context.Context, account wallets.AccountID, limit int) (*coinsv1.GetCoinsResponse, error) {
+	coins := &coinsv1.GetCoinsResponse{}
+	var balance int64
+	err := q.db.On(ctx).QueryRowContext(ctx, `SELECT balance FROM wallets WHERE account_id = $1`, uuid.UUID(account)).Scan(&balance)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("failed to read the balance: %w", err)
+	}
+	coins.Balance = uint64(balance) //nolint:gosec // a bigint column with a CHECK (>= 0).
+
+	rows, err := q.db.On(ctx).QueryContext(ctx, `
+		SELECT id, coins, source, at, operator_account, operator_client, reason FROM ledger
+		WHERE account_id = $1 ORDER BY at DESC, id DESC LIMIT $2
+	`, uuid.UUID(account), limit)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the ledger: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var (
+			id       uuid.UUID
+			amount   int64
+			source   string
+			at       time.Time
+			operator uuid.NullUUID
+			client   string
+			reason   string
+		)
+		if err := rows.Scan(&id, &amount, &source, &at, &operator, &client, &reason); err != nil {
+			return nil, fmt.Errorf("failed to read an entry: %w", err)
+		}
+		wire, known := sources[source]
+		if !known {
+			return nil, fmt.Errorf("%w: %q", ErrUnknownSource, source)
+		}
+		entry := &coinsv1.LedgerEntry{
+			Id: id.String(), Coins: amount, Source: wire, At: timestamppb.New(at), Client: client, Reason: reason,
+		}
+		if operator.Valid {
+			entry.OperatorAccountId = operator.UUID.String()
+		}
+		coins.Entries = append(coins.Entries, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to read the ledger: %w", err)
+	}
+	return coins, nil
+}

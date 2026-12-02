@@ -867,6 +867,7 @@
   "mission.flagMission": "Misja flagi",
   "mission.flagPoints": "{points, plural, one {+# punkt} few {+# punkty} many {+# punktów} other {+# punktu}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, one {# moneta} few {# monety} many {# monet} other {# monety}}",
   "mission.done": "Zrobione",
   "mission.go": "Leć",
   "mission.signInToGetIt": "Zaloguj się po nagrodę",

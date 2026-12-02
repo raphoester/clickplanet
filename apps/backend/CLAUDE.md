@@ -25,7 +25,7 @@ and says what is in it. Read the doc before you change its area.
 
 ## How the code is shaped
 
-- [Twenty-two bounded contexts, one process](docs/bounded-contexts.md) — flags, shop, planet, boxes, bonuses, quizzes, chat,
+- [Twenty-three bounded contexts, one process](docs/bounded-contexts.md) — flags, shop, planet, boxes, bonuses, quizzes, coins, chat,
   announcements, auth, player, progression, scoring, support, missions, flag missions, antibot, gamemaster, alerts, clips, promo, publishing and vandalsquad. A module publishes its root package and hides the rest; the
   modules depend on each other with no cycle, and only player and alerts speak auth's language.
 - [The context map](docs/context-map.md) — `cmd/contextmap` reads the arrows between the modules from the code
@@ -278,15 +278,19 @@ and says what is in it. Read the doc before you change its area.
 - [Missions](docs/missions.md) — a player's missions one after another (since 2026-12-02: no day): up to 3 open, the
   next drawn as one is done or lapses after 24 hours, at most 5 finished in any 24 hours, counted from planet's, the
   boxes' and the quizzes' facts (takes, boxes, right answers, bombs, shields, fortifies), paid once done in XP, which
-  progression counts, and no charge; the missions' rule sets (`off`, `maxDonePerDay`, `open`), which the gamemaster
-  plays, so a battle can pause them; why progress is not read from the ledger; the operator's read by UTC day
-  (`GetMissionTotals`); `MissionsDone`, every account's missions done by kind, and `RetellMissionsDone`; the deploy
-  that took the days away.
+  progression counts, and in coins, which the coins module pays, and no charge; the missions' rule sets (`off`,
+  `maxDonePerDay`, `open`), which the gamemaster plays, so a battle can pause them; why progress is not read from the
+  ledger; the operator's read by UTC day (`GetMissionTotals`); `MissionsDone`, every account's missions done by kind,
+  and `RetellMissionsDone`; the deploy that took the days away.
 - [Flag missions](docs/flagmissions.md) — one mission a day per flag, worth season points (`GrantPoints` to scoring),
   the fewer the more the flag won in the season (scoring's `GetTable`, the draw waiting for the rounds before the day
   to be scored), told done to the announcements (`FlagMissionDone`); its own read and stream (`GetFlagMission`); its
   numbers, one document the operator edits (`GetRules`, `SaveRules`); `ListFlagDays`; why it left the missions module
   on 2026-12-02, and the move with nothing lost.
+- [Coins](docs/coins.md) — a soft currency earned by playing, never bought: each `MissionsDone` pays the goals past the
+  ones paid at today's rate (never totals × rate), one ledger entry named by the totals; the rates, one document by
+  kind (0 is XP alone, not played by the gamemaster: a cycle); back-pay at the first event; guests; `GetBalance`, no
+  stream; the operator's ledger, grants and takes; the plan V2 to V5.
 - [Promo](docs/promo.md) — a battle's teaser: each rule set's cards, kept under its name, over backgrounds the operator
   uploads to the bucket and Cloudflare serves publicly; words with `{path}` placeholders filled from the values the set
   plays and the battle's points at each read (`GetTeaser`); the set and times from the gamemaster (`GetBattle`), the

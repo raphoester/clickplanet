@@ -867,6 +867,7 @@
   "mission.flagMission": "フラッグミッション",
   "mission.flagPoints": "{points, plural, other {+#ポイント}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, other {#コイン}}",
   "mission.done": "達成",
   "mission.go": "行く",
   "mission.signInToGetIt": "ログインして受け取る",

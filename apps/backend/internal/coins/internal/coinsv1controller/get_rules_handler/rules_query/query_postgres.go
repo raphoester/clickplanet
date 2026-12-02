@@ -1,0 +1,33 @@
+package rules_query
+
+import (
+	"context"
+	"fmt"
+
+	"google.golang.org/protobuf/encoding/protojson"
+
+	coinsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+)
+
+func NewPostgresQuery(db cppg.Conn) *PostgresQuery {
+	return &PostgresQuery{db: db}
+}
+
+type PostgresQuery struct {
+	db cppg.Conn
+}
+
+var document = protojson.UnmarshalOptions{DiscardUnknown: true}
+
+func (q *PostgresQuery) Rules(ctx context.Context) (*coinsv1.GetRulesResponse, error) {
+	var kept []byte
+	if err := q.db.On(ctx).QueryRowContext(ctx, `SELECT rates FROM rates`).Scan(&kept); err != nil {
+		return nil, fmt.Errorf("failed to read the coin rates: %w", err)
+	}
+	var rules coinsv1.Rules
+	if err := document.Unmarshal(kept, &rules); err != nil {
+		return nil, fmt.Errorf("the coin rates kept are no coins.v1.Rules: %w", err)
+	}
+	return &coinsv1.GetRulesResponse{Rules: &rules}, nil
+}

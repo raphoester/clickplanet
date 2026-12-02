@@ -1,0 +1,109 @@
+syntax = "proto3";
+
+package coins.v1;
+
+import "coins/v1/rules.proto";
+import "google/protobuf/timestamp.proto";
+
+// The coins of each account and what the game pays in them. No authentication of its own: served on the console
+// listener, and on the admin listener behind its gate. Never the public router.
+service AdminService {
+  // What each kind of mission pays in coins now: one document. SaveRules changes it.
+  rpc GetRules(GetRulesRequest) returns (GetRulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Replaces what each kind of mission pays in coins, every kind at once. It pays the missions done from then on: the
+  // coins paid before stay. InvalidArgument for a kind left out or a per of 0.
+  rpc SaveRules(SaveRulesRequest) returns (SaveRulesResponse);
+
+  // An account's coins, and the last entries of its ledger, newest first: each credit and debit with its id, what made
+  // it and when.
+  rpc GetCoins(GetCoinsRequest) returns (GetCoinsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Gives an account coins, written in its ledger with the operator and the reason. The player sees them at its next
+  // read of the page.
+  rpc GrantCoins(GrantCoinsRequest) returns (GrantCoinsResponse);
+
+  // Takes coins from an account, written in its ledger with the operator and the reason. FailedPrecondition when it
+  // holds fewer: a balance never goes below 0.
+  rpc TakeCoins(TakeCoinsRequest) returns (TakeCoinsResponse);
+}
+
+message GetRulesRequest {}
+
+message GetRulesResponse {
+  Rules rules = 1;
+}
+
+message SaveRulesRequest {
+  Rules rules = 1;
+}
+
+message SaveRulesResponse {}
+
+message GetCoinsRequest {
+  string account_id = 1;
+  // How many entries, newest first: 50 when 0, 500 at most.
+  uint32 limit = 2;
+}
+
+message GetCoinsResponse {
+  uint64 balance = 1;
+  repeated LedgerEntry entries = 2;
+}
+
+message LedgerEntry {
+  string id = 1;
+  // Positive for a credit, negative for a debit.
+  int64 coins = 2;
+  EntrySource source = 3;
+  google.protobuf.Timestamp at = 4;
+  // The operator's account, for an operator's entry made from the admin page or by an app it connected; empty on the
+  // console.
+  string operator_account_id = 5;
+  // Why, for an operator's entry.
+  string reason = 6;
+  // The app the operator connected ("Claude"), empty for its own page.
+  string client = 7;
+}
+
+enum EntrySource {
+  ENTRY_SOURCE_UNSPECIFIED = 0;
+  // Missions done, paid at the rates the coins played when they heard them.
+  ENTRY_SOURCE_MISSIONS = 1;
+  // An operator's GrantCoins or TakeCoins.
+  ENTRY_SOURCE_OPERATOR = 2;
+}
+
+message GrantCoinsRequest {
+  string account_id = 1;
+  // At least 1.
+  uint64 coins = 2;
+  // Why, kept in the ledger. Required.
+  string reason = 3;
+  // Says the balance before and after, and writes nothing.
+  bool dry_run = 4;
+}
+
+message GrantCoinsResponse {
+  uint64 before = 1;
+  uint64 after = 2;
+}
+
+message TakeCoinsRequest {
+  string account_id = 1;
+  // At least 1.
+  uint64 coins = 2;
+  // Why, kept in the ledger. Required.
+  string reason = 3;
+  // Says the balance before and after, and writes nothing.
+  bool dry_run = 4;
+}
+
+message TakeCoinsResponse {
+  uint64 before = 1;
+  uint64 after = 2;
+}

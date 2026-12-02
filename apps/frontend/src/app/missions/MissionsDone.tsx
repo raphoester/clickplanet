@@ -3,6 +3,7 @@ import {xpOf} from "../../domain/missions.ts"
 import {t} from "../../i18n/page.ts"
 import {usePassing} from "../bonus/BonusAward.tsx"
 import {useLevel} from "../level/levelStore.ts"
+import {MissionCoins} from "../coins/Coins.tsx"
 import {useMissions} from "./missionsStore.ts"
 import {partsOf} from "./orderParts.tsx"
 import "../bonus/BonusAward.css"
@@ -35,7 +36,10 @@ function Card({missions, rates, onDone}: CardProps) {
                     const xp = xpOf(mission.order, rates)
                     return <li key={mission.id} className="missions-done-row">
                         <span className="missions-done-order">{partsOf(mission.order).line}</span>
-                        {xp !== undefined && <span className="mission-reward mission-points">{t("mission.xp", {xp})}</span>}
+                        <span className="mission-rewards">
+                            {xp !== undefined && <span className="mission-reward mission-points">{t("mission.xp", {xp})}</span>}
+                            <MissionCoins order={mission.order}/>
+                        </span>
                     </li>
                 })}
             </ul>

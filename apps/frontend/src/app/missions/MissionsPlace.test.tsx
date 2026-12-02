@@ -3,6 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {cleanup, fireEvent, render, screen} from "@testing-library/react"
 import MissionsPlace, {MissionsPlaceProps} from "./MissionsPlace.tsx"
 import {useLevel} from "../level/levelStore.ts"
+import {useCoins} from "../coins/coinsStore.ts"
 import {MissionsState, NO_MISSIONS, useMissions} from "./missionsStore.ts"
 import {useSeenMissions} from "./seenMissionsStore.ts"
 import {MissionSlate, Mission} from "../../backends/missions.ts"
@@ -35,6 +36,7 @@ afterEach(() => {
     useSeenMissions.setState({seen: {}})
     useMissions.setState(NO_MISSIONS)
     useLevel.getState().forget()
+    useCoins.getState().forget()
     vi.useRealTimers()
 })
 
@@ -79,6 +81,24 @@ describe("MissionsPlace", () => {
         expect(screen.getByText("+60 XP")).toBeDefined()
         expect(screen.getByText("+120 XP")).toBeDefined()
         expect(screen.getAllByText(/XP/)).toHaveLength(2)
+    })
+
+    it("shows the coins each mission pays beside its XP, and none for a kind that pays XP alone", () => {
+        useCoins.setState({rates: {takeFrom: {coins: 1, per: 5}, takeIn: {coins: 0, per: 1}}})
+        render(place(day(
+            mission({id: "rival", order: {kind: "takeFrom", country: "dz", goal: 80, taken: 0}}),
+            mission({id: "ground", order: {kind: "takeIn", country: "br", goal: 200, taken: 0}}),
+            mission({id: "boxes", order: {kind: "catchBoxes", goal: 4, reached: 0}}),
+        )))
+
+        expect(screen.getByRole("img", {name: "16 coins"}).textContent).toBe("+16")
+        expect(screen.getAllByRole("img", {name: /coin/})).toHaveLength(1)
+    })
+
+    it("shows no coins while the rates are not read, as for a guest", () => {
+        render(place(day(mission({id: "rival", order: {kind: "takeFrom", country: "dz", goal: 80, taken: 0}}))))
+
+        expect(screen.queryByRole("img", {name: /coin/})).toBeNull()
     })
 
     it("shows the flag's mission above the player's, with the points it gives the flag", () => {

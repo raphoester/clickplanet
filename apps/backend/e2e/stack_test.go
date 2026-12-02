@@ -29,6 +29,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses"
 	"github.com/raphoester/clickplanet.lol-backend/internal/boxes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
@@ -125,6 +126,8 @@ func startGame(t *testing.T) gameStack {
 
 	quizzesConfig := quizzes.Config{Database: postgres.ConfigFor("quizzes"), Redis: redis}
 
+	coinsConfig := coins.Config{Database: postgres.ConfigFor("coins"), Redis: redis}
+
 	gamemasterConfig := gamemaster.Config{Database: postgres.ConfigFor("gamemaster"), Redis: redis, DailyCutoff: 21 * time.Hour}
 	seasonRuns(t, gamemasterConfig.Database)
 
@@ -171,7 +174,7 @@ func startGame(t *testing.T) gameStack {
 			Logger: logger,
 			Modules: []cpbootstrap.Module{
 				authModule, flags.NewModule(flagsConfig), planet.NewModule(planetConfig), boxes.NewModule(boxesConfig), bonuses.NewModule(bonusesConfig),
-				quizzes.NewModule(quizzesConfig),
+				quizzes.NewModule(quizzesConfig), coins.NewModule(coinsConfig),
 				antibot.NewModule(antibotConfig),
 				player.NewModule(playerConfig),
 				progression.NewModule(progressionConfig),

@@ -64,6 +64,14 @@
     color: var(--text);
 }
 
+/* What a mission pays, its XP then its coins: one thing on the line. */
+.mission-rewards {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+}
+
 .mission-reward {
     display: inline-flex;
     flex-shrink: 0;

@@ -28,6 +28,9 @@ card) and `ProgressionListener` (the titles it earns and the levels it reaches, 
 `GetLevel` and the stream's `level_reached`, is the level the server keeps on its bar (`PlayerLevel`), or none when it
 keeps none (see the backend's [Levels](../../backend/docs/levels.md#the-public-reads)). `playerCards.ts` reads the
 two halves of a public card side by side (see [Who is playing](who-is-playing.md)).
+`coins.ts` is the player's coins and what each kind of mission pays in them: `CoinsReader`, which
+`ConnectCoinsBackend` (`coinsBackend.ts`) implements against `coins.v1.CoinService` and `FakeCoinsBackend` in fake mode
+(see [Coins](coins.md)).
 `support.ts` is what a player sends the operator —
 see [Support](support.md). `clips.ts` is the clips that name the player — see [In a
 clip](clip-appearances.md). `emails.ts` is the player's own yes or no to the marketing emails, and the `/emails` page's

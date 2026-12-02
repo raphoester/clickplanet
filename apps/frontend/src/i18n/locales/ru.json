@@ -867,6 +867,7 @@
   "mission.flagMission": "Миссия флага",
   "mission.flagPoints": "{points, plural, one {+# очко} few {+# очка} many {+# очков} other {+# очка}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, one {# монета} few {# монеты} many {# монет} other {# монеты}}",
   "mission.done": "Готово",
   "mission.go": "Перейти",
   "mission.signInToGetIt": "Войдите, чтобы получить",

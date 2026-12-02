@@ -867,6 +867,7 @@
   "mission.flagMission": "Zászló-küldetés",
   "mission.flagPoints": "{points, plural, one {+# pont} other {+# pont}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, one {# érme} other {# érme}}",
   "mission.done": "Kész",
   "mission.go": "Irány",
   "mission.signInToGetIt": "Jelentkezz be, hogy megkapd",

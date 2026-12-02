@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package coins.v1;
+
+// What the game pays in coins, one document the operator edits. Postgres keeps it as protojson (coins.rates).
+message Rules {
+  // What a mission pays in coins once done, by its kind: one field per missions.v1.MissionKind, named as it is.
+  MissionCoins missions = 1;
+}
+
+message MissionCoins {
+  CoinRate take_for = 1;
+  CoinRate take_from = 2;
+  CoinRate take_in = 3;
+  CoinRate take_from_in = 4;
+  CoinRate catch_boxes = 5;
+  CoinRate answer_quizzes = 6;
+  CoinRate bomb_in = 7;
+  CoinRate shield_tiles = 8;
+  CoinRate fortify_tiles = 9;
+}
+
+// coins for every per units of a goal, floored. 0 coins: the kind pays XP alone.
+message CoinRate {
+  optional uint32 coins = 1;
+  optional uint32 per = 2;
+}

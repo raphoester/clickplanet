@@ -88,6 +88,12 @@
 		}
 	}
 
+	handle /coins.v1.CoinService/* {
+		reverse_proxy backend:8080 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
 	handle /boxes.v1.BoxService/* {
 		reverse_proxy backend:8080 {
 			header_up X-Real-IP {client_ip}

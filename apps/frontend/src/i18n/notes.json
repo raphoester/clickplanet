@@ -217,6 +217,7 @@
   "inventory.state.aim": "A small chip on the bomb's slot: the bomb is being aimed (an imperative is fine).",
   "inventory.state.full": "A small chip on an inventory slot: the clicks or the tile are full already.",
   "inventory.state.new": "A small chip on an inventory slot: a bonus the player has never used.",
+  "coin.count": "An amount of the game's money, earned by finishing missions: the plain everyday word for coins, as in a game's shop. Read aloud for the number beside a small coin picture.",
   "mission.order.takeFor": "{flag} is the player's flag: its picture and its country's name.",
   "mission.order.takeFrom": "{flag} is a rival flag: its picture and its country's name.",
   "mission.order.takeIn": "{where} is \"in\" a country's land on the map, as the language says it inside a sentence, with its flag's picture: \"in Argentina\", \"en Argentine\", \"w Argentynie\", \"Arjantin'de\". Write no preposition around it.",

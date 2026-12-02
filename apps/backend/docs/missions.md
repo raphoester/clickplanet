@@ -1,7 +1,7 @@
 # Missions (`internal/missions/`)
 
 **A player's missions come one after another: up to 3 open at once, a new one drawn as soon as one is done or lapsed,
-until the account finished 5 in the last 24 hours. Each pays XP once done.** No day: since 2026-12-02 the missions
+until the account finished 5 in the last 24 hours. Each pays XP once done, and coins by its kind.** No day: since 2026-12-02 the missions
 know no gamemaster (the owner: "a player gets a new mission as soon as they finish one"). How many are open, how many
 an account finishes in a day and whether missions run at all are the missions' own rule sets, which the gamemaster
 plays by name, so a battle's set can turn them off (see [The rules](#the-rules)). Each flag's mission of the day, which
@@ -9,7 +9,8 @@ gives the flag season points, is the flag missions' (see [Flag missions](flagmis
 It reads planet's facts (`TilesTaken`, `BombLanded`, `ShieldPlaced`, `Fortified`, `GetTerritories`,
 `GetCountrySizes`, `GetAllegianceOf`), the boxes' (`BoxClaimed`, planet's `BonusClaimed` until 2026-11-11 and the bonuses module's until 2026-11-15), the quizzes' (`QuizAnswered`, the offers' until 2026-11-13), and player's
 word on an account (`PlayerSignedIn`, `PlayerForgotten`, `GetAccounts`). It tells what it did (`MissionsDone`,
-`MissionsPaid`) to whoever listens: progression, which turns the missions done into XP. Missions grants no charge (see
+`MissionsPaid`) to whoever listens: progression, which turns the missions done into XP, and the coins, which pay them in coins (see
+[Coins](coins.md)). Missions grants no charge (see
 [Missions pay XP](#missions-pay-xp)).
 Its public route, `/missions.v1.MissionService/*`, is listed in `deploy/vps/caddy/Caddyfile`, as every service's is.
 
@@ -219,9 +220,10 @@ internal/missions/internal/
 
 ## Missions pay XP
 
-**A player's mission pays XP only: its goal times its kind's rate.** Progression owns the rates and counts the XP
-from `MissionsDone` (see [What a mission pays](levels.md#what-a-mission-pays)); missions knows no XP and grants no
-charge. It ships in the reveal set, with the level on the page (see [The reveal](levels.md#the-reveal)): before it,
+**A player's mission pays XP, its goal times its kind's rate, and coins, its goal times its kind's coin rate.**
+Progression owns the XP rates and counts the XP from `MissionsDone` (see [What a mission pays](levels.md#what-a-mission-pays));
+the coins module owns the coin rates and pays the coins from the same event (see [Coins](coins.md)), a kind at 0 coins
+paying XP alone. Missions knows no XP and no coin, and grants no charge. It ships in the reveal set, with the level on the page (see [The reveal](levels.md#the-reveal)): before it,
 nothing showed the XP, and missions paid charges too. A flag's mission still gives season points (see [Flag
 missions](flagmissions.md)).
 

@@ -867,6 +867,7 @@
   "mission.flagMission": "Flaggans uppdrag",
   "mission.flagPoints": "{points, plural, one {+# poäng} other {+# poäng}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, one {# mynt} other {# mynt}}",
   "mission.done": "Klart",
   "mission.go": "Gå",
   "mission.signInToGetIt": "Logga in för att få det",

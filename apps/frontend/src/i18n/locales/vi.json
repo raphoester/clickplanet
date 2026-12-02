@@ -867,6 +867,7 @@
   "mission.flagMission": "Nhiệm vụ cờ",
   "mission.flagPoints": "{points, plural, other {+# điểm}}",
   "mission.xp": "+{xp} XP",
+  "coin.count": "{count, plural, other {# đồng xu}}",
   "mission.done": "Xong",
   "mission.go": "Đi",
   "mission.signInToGetIt": "Đăng nhập để nhận",

@@ -1,6 +1,5 @@
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
 import {createConnectTransport} from "@connectrpc/connect-web"
-import {MissionKind} from "../gen/grpc/missions/v1/kind_pb.ts"
 import {ProgressionService} from "../gen/grpc/progression/v1/progression_connect.ts"
 import {
     CountryTiles as CountryTilesPb,
@@ -17,7 +16,8 @@ import {
 import {AccountBadge, BadgesBackend} from "./badges.ts"
 import {UnlockLevels} from "../domain/bonus.ts"
 import {chargeKindOf} from "./bonusKind.ts"
-import {MissionOrder, MissionRates} from "./missions.ts"
+import {orderKindOf} from "./missionKind.ts"
+import {MissionRates} from "./missions.ts"
 import {
     CountryTiles,
     TakesByCountry,
@@ -193,31 +193,6 @@ function xpSourceOf(source: XpSourcePb): XpSource | undefined {
         case XpSourcePb.UNSPECIFIED:
             return undefined
         default:
-            return undefined
-    }
-}
-
-function orderKindOf(kind: MissionKind): MissionOrder["kind"] | undefined {
-    switch (kind) {
-        case MissionKind.TAKE_FOR:
-            return "takeFor"
-        case MissionKind.TAKE_FROM:
-            return "takeFrom"
-        case MissionKind.TAKE_IN:
-            return "takeIn"
-        case MissionKind.TAKE_FROM_IN:
-            return "takeFromIn"
-        case MissionKind.CATCH_BOXES:
-            return "catchBoxes"
-        case MissionKind.ANSWER_QUIZZES:
-            return "answerQuizzes"
-        case MissionKind.BOMB_IN:
-            return "bombIn"
-        case MissionKind.SHIELD_TILES:
-            return "shieldTiles"
-        case MissionKind.FORTIFY_TILES:
-            return "fortifyTiles"
-        case MissionKind.UNSPECIFIED:
             return undefined
     }
 }

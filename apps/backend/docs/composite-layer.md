@@ -243,6 +243,7 @@ outage.
 | `player-stats-messages`, `player-stats-bonuses`, `player-stats-quizzes` | the same with the time of the last message, box and right answer counted, compared to the microsecond postgres keeps |
 | `player-stats-missions` | `missions.v1.MissionsPaid` says how many missions the account was paid in all; the stats keep the highest number heard |
 | `progression-stats-missions-done` | `missions.v1.MissionsDone` says each kind's missions done in all and their goals; the stats keep each kind's highest |
+| `coins-missions-done` | the same event; the wallet keeps each kind's goals paid and pays only past them, and the ledger refuses the entry of totals told twice (see [Coins](coins.md)) |
 | `progression-levels` | the level only goes up (`levels.Store.Raise`): a fact told again reaches the level kept, and nothing is written |
 | `seasons-standings` | the tally keeps the position and index past the last take it counted (`standings.Tally.TakesBelow`: two columns of each contributions row, the highest pair is the tally's), written with each account's takes of a batch in one transaction per book; a batch told again, or one event at a time after it failed, finds its takes under the mark |
 | `seasons-rounds` | each round keeps the position and index past the last take it counted (`rounds.counted_takes_below`, `counted_takes_below_index`), locked and moved in the one transaction that counts a batch's takes past it (`books.TakeMark.Uncounted`) |

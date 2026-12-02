@@ -154,6 +154,9 @@ bonuses:
 quizzes:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: quizzes}
   redis: {address: localhost:6379}
+coins:
+  database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: coins}
+  redis: {address: localhost:6379}
 support:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: support}
   redis: {address: localhost:6379}
@@ -264,6 +267,18 @@ func TestTheExampleConfigReachesTheBoxesBlock(t *testing.T) {
 
 func TestTheBoxesModuleWithNoDatabaseIsRefused(t *testing.T) {
 	assert.ErrorContains(t, Config{}.Validate(), "boxes.database")
+}
+
+func TestTheExampleConfigReachesTheCoinsBlock(t *testing.T) {
+	var config Config
+	require.NoError(t, cpconfigs.Load(&config, cpconfigs.FromFile("example.yaml")))
+
+	assert.Equal(t, "coins", config.Coins.Database.Schema)
+	require.NoError(t, config.Coins.Validate())
+}
+
+func TestTheCoinsModuleWithNoDatabaseIsRefused(t *testing.T) {
+	assert.ErrorContains(t, Config{}.Validate(), "coins.database")
 }
 
 func TestTheExampleConfigReachesTheQuizzesBlock(t *testing.T) {
@@ -669,6 +684,7 @@ func TestEveryModuleOfProductionTalksToTheSameRedis(t *testing.T) {
 		"progression": config.Progression.Redis,
 		"scoring":     config.Scoring.Redis, "support": config.Support.Redis, "missions": config.Missions.Redis, "flagMissions": config.FlagMissions.Redis,
 		"boxes": config.Boxes.Redis, "bonuses": config.Bonuses.Redis, "quizzes": config.Quizzes.Redis,
+		"coins":   config.Coins.Redis,
 		"antiBot": config.AntiBot.Redis, "gamemaster": config.Gamemaster.Redis, "clips": config.Clips.Redis,
 		"alerts": config.Alerts.Redis, "vandalSquad": config.VandalSquad.Redis, "flags": config.Flags.Redis,
 		"promo": config.Promo.Redis,

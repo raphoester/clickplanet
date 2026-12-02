@@ -365,6 +365,23 @@ quizzes:
     # How often the quizzes look for whom a quiz is due.
     sweepInterval: 1s
 
+# The coins each account earns by playing. What the game pays in them is the rule sets postgres keeps
+# (coins.rule_sets), edited on the backoffice.
+coins:
+  database:
+    host: localhost
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: coins
+    pool:
+      maxOpenConns: 2
+  redis:
+    address: localhost:6379
+    password: ""
+
 missions:
   database:
     host: localhost
