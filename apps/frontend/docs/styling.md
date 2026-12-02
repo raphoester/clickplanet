@@ -122,6 +122,9 @@ nine). A side is `start` or `end`, never `left` or `right`, since Arabic mirrors
   not fit beside a button (the phone's "Tu joues pour"), and the dock's "+1 dans 1s" goes under its "1,5× moins
   vite" chip when the wider bonus names leave no room beside it. The 1280px measure missed it: it ran with a full
   bank, where the countdown does not show.
+- **A hero word that cannot wrap** is sized to its box too: one word wider than its box spills to the end side and
+  looks off centre ("Congratulations!" in the flag mission's moment, Dec 2026). Its box is a container
+  (`container-type: inline-size`) and the font size has a `cqi` bound.
 - **A fixed column** (the board's numbers) keeps its width, and its head is a short word: the head's note in
   `notes.json` says so to the translator.
 
