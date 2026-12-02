@@ -26,6 +26,7 @@ import {useTakesByCountry, useTitles} from "./useProgress.ts"
 import DeleteAccountModal from "./DeleteAccountModal.tsx"
 import {t, translator} from "../../i18n/page.ts"
 import LevelProgress from "../level/LevelProgress.tsx"
+import FreezeIcon from "../streak/FreezeIcon.tsx"
 import "./ProfileModal.css"
 
 type Ready = Extract<AccountState, {kind: "ready"}>
@@ -151,11 +152,12 @@ function OwnStats({backend, accountId, listenForClicks}: {backend: PlayerInfoBac
         <Stat label={t("profile.tilesTaken")} value={translator().number(info.tilesTaken + takenCount(takes))}/>
         <Stat label={t("profile.streak")} value={t("common.days", {count: info.streakCurrent})} flame/>
         <Stat label={t("profile.bestStreak")} value={t("common.days", {count: info.streakBest})} flame faded/>
+        {info.freezesHeld > 0 && <Stat label={t("profile.freezes")} value={translator().number(info.freezesHeld)} freeze/>}
         {info.createdAt !== undefined && <Stat label={t("profile.playingSince")} value={translator().dateTime(info.createdAt, DAY)}/>}
     </dl>
 }
 
-function Stat({label, value, flame, faded}: {label: string, value: string, flame?: boolean, faded?: boolean}) {
+function Stat({label, value, flame, faded, freeze}: {label: string, value: string, flame?: boolean, faded?: boolean, freeze?: boolean}) {
     return <div className="profile-stat">
         <dt>{label}</dt>
         <dd>
@@ -165,6 +167,7 @@ function Stat({label, value, flame, faded}: {label: string, value: string, flame
                                    height={28}
                                    draggable={false}
                                    className={faded ? "profile-stat-flame profile-stat-flame--faded" : "profile-stat-flame"}/>}
+            {freeze && <FreezeIcon size={28}/>}
             {value}
         </dd>
     </div>

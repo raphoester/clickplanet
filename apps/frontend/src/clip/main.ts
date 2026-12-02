@@ -21,7 +21,7 @@ import {Countries} from "../domain/countries.ts"
 import {isOpenedCode} from "../domain/flags.ts"
 import {continents, flagOfContinent, regionOf} from "../domain/regions.ts"
 import {foughtOver, ownersAfter, ranked as rankedBy, tally, TileChange} from "../domain/clip/changes.ts"
-import {cellOf, meanOf, pointOf} from "../domain/clip/geometry.ts"
+import {cellOf, meanOf, Point, pointOf} from "../domain/clip/geometry.ts"
 import {startOf} from "../domain/clip/music.ts"
 import {ANTHEMS} from "../app/anthem/anthemsAsset.ts"
 import {HIGHLIGHTS} from "./anthemHighlightsAsset.ts"
@@ -40,7 +40,7 @@ import {framedTilesOf, pathsOf, sagasOf} from "../domain/clip/saga.ts"
 import {stopsOf, tourOf, tourSecondsOf, Visit} from "../domain/clip/tour.ts"
 import {Said, subtitlesOf, VOICE_AT_SECONDS, voicedTimelineOf} from "../domain/clip/voice.ts"
 import {Phase, phasesOf} from "../domain/clip/phases.ts"
-import {arrowAt, inPhaseAt, phasedCameraOf, spokenOf} from "../domain/clip/phased.ts"
+import {arrowsAt, inPhaseAt, phasedCameraOf, spokenOf} from "../domain/clip/phased.ts"
 import {createArrows} from "./arrows.ts"
 import {flagsZoomOf, tilesZoomOf} from "../app/viewer/pointSize.ts"
 import {mulberry32} from "../app/viewer/stars.ts"
@@ -242,6 +242,13 @@ function phaseLine(phase: Phase, i: number): string {
     return `${i + 1}. ${new Date(phase.since).toISOString().slice(11, 16)} to ${new Date(phase.until).toISOString().slice(11, 16)}: `
         + `${phase.leader} took ${phase.took} (from ${counts(phase.tookFrom)}) in ${counts(phase.countries)}, lost ${phase.lost}`
         + `${Object.keys(phase.others).length > 0 ? `; others took: ${counts(phase.others)}` : ""}`
+        + phase.thrusts.map(({curve}) => `; push ${latitudeLongitude(curve[0])} by ${latitudeLongitude(curve[curve.length >> 1])} to ${latitudeLongitude(curve.at(-1)!)}`).join("")
+}
+
+function latitudeLongitude({x, y, z}: Point): string {
+    const latitude = Math.asin(Math.min(1, Math.max(-1, y))) * 180 / Math.PI
+    const longitude = Math.atan2(z, -x) * 180 / Math.PI
+    return `${Math.abs(latitude).toFixed(1)}${latitude < 0 ? "S" : "N"} ${Math.abs(longitude).toFixed(1)}${longitude < 0 ? "W" : "E"}`
 }
 
 function storyParam(): ReturnType<typeof toldOf> {
@@ -708,7 +715,7 @@ async function choose(): Promise<Chosen> {
         let now = 0
         const globe = await globeOf(player, story.attacker, () => phasedCamera === undefined ? camera(played) : phasedCamera(now))
         await globe.tilesRead
-        const arrows = spoken === undefined ? undefined : createArrows(root, stage)
+        const arrows = spoken === undefined ? undefined : await createArrows(root, stage, phases.map(({leader}) => leader))
 
         await textures()
         await document.fonts.ready
@@ -725,7 +732,7 @@ async function choose(): Promise<Chosen> {
             player.advanceTo(replayAt)
             clock.advance(1000 / fps)
             if (arrows !== undefined && spoken !== undefined && phasedCamera !== undefined) {
-                arrows.draw(arrowAt(phases, spoken, seconds, phasedCamera(seconds), aspect))
+                arrows.draw(arrowsAt(phases, spoken, seconds, phasedCamera(seconds), aspect))
             }
 
             const ending = timeline.seconds - timeline.ending

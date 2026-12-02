@@ -6,6 +6,37 @@
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 import { Rules } from "./rules_pb.js";
+import { BonusKind } from "../../planet/v1/planet_pb.js";
+
+/**
+ * @generated from enum coins.v1.PurchaseState
+ */
+export enum PurchaseState {
+  /**
+   * @generated from enum value: PURCHASE_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Paid, the charges not granted yet.
+   *
+   * @generated from enum value: PURCHASE_STATE_PAID = 1;
+   */
+  PAID = 1,
+
+  /**
+   * Granted: the hand kept them all, or some and the rest was paid back.
+   *
+   * @generated from enum value: PURCHASE_STATE_DELIVERED = 2;
+   */
+  DELIVERED = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(PurchaseState)
+proto3.util.setEnumType(PurchaseState, "coins.v1.PurchaseState", [
+  { no: 0, name: "PURCHASE_STATE_UNSPECIFIED" },
+  { no: 1, name: "PURCHASE_STATE_PAID" },
+  { no: 2, name: "PURCHASE_STATE_DELIVERED" },
+]);
 
 /**
  * @generated from enum coins.v1.EntrySource
@@ -29,12 +60,28 @@ export enum EntrySource {
    * @generated from enum value: ENTRY_SOURCE_OPERATOR = 2;
    */
   OPERATOR = 2,
+
+  /**
+   * A purchase's price.
+   *
+   * @generated from enum value: ENTRY_SOURCE_PURCHASE = 3;
+   */
+  PURCHASE = 3,
+
+  /**
+   * What a purchase paid for and the hand did not keep.
+   *
+   * @generated from enum value: ENTRY_SOURCE_REFUND = 4;
+   */
+  REFUND = 4,
 }
 // Retrieve enum metadata with: proto3.getEnumType(EntrySource)
 proto3.util.setEnumType(EntrySource, "coins.v1.EntrySource", [
   { no: 0, name: "ENTRY_SOURCE_UNSPECIFIED" },
   { no: 1, name: "ENTRY_SOURCE_MISSIONS" },
   { no: 2, name: "ENTRY_SOURCE_OPERATOR" },
+  { no: 3, name: "ENTRY_SOURCE_PURCHASE" },
+  { no: 4, name: "ENTRY_SOURCE_REFUND" },
 ]);
 
 /**
@@ -232,6 +279,13 @@ export class GetCoinsResponse extends Message<GetCoinsResponse> {
    */
   entries: LedgerEntry[] = [];
 
+  /**
+   * As many as the entries asked, newest first.
+   *
+   * @generated from field: repeated coins.v1.Purchase purchases = 3;
+   */
+  purchases: Purchase[] = [];
+
   constructor(data?: PartialMessage<GetCoinsResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -242,6 +296,7 @@ export class GetCoinsResponse extends Message<GetCoinsResponse> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "balance", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 2, name: "entries", kind: "message", T: LedgerEntry, repeated: true },
+    { no: 3, name: "purchases", kind: "message", T: Purchase, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCoinsResponse {
@@ -258,6 +313,91 @@ export class GetCoinsResponse extends Message<GetCoinsResponse> {
 
   static equals(a: GetCoinsResponse | PlainMessage<GetCoinsResponse> | undefined, b: GetCoinsResponse | PlainMessage<GetCoinsResponse> | undefined): boolean {
     return proto3.util.equals(GetCoinsResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message coins.v1.Purchase
+ */
+export class Purchase extends Message<Purchase> {
+  /**
+   * Its debit's id in the ledger.
+   *
+   * @generated from field: string id = 1;
+   */
+  id = "";
+
+  /**
+   * @generated from field: planet.v1.BonusKind kind = 2;
+   */
+  kind = BonusKind.UNSPECIFIED;
+
+  /**
+   * @generated from field: uint32 quantity = 3;
+   */
+  quantity = 0;
+
+  /**
+   * @generated from field: uint64 price = 4;
+   */
+  price = protoInt64.zero;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp bought_at = 5;
+   */
+  boughtAt?: Timestamp;
+
+  /**
+   * @generated from field: coins.v1.PurchaseState state = 6;
+   */
+  state = PurchaseState.UNSPECIFIED;
+
+  /**
+   * How many of the charges the hand kept, once delivered.
+   *
+   * @generated from field: uint32 kept = 7;
+   */
+  kept = 0;
+
+  /**
+   * The coins paid back for the charges the hand did not keep.
+   *
+   * @generated from field: uint64 refunded = 8;
+   */
+  refunded = protoInt64.zero;
+
+  constructor(data?: PartialMessage<Purchase>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.Purchase";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "kind", kind: "enum", T: proto3.getEnumType(BonusKind) },
+    { no: 3, name: "quantity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "price", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 5, name: "bought_at", kind: "message", T: Timestamp },
+    { no: 6, name: "state", kind: "enum", T: proto3.getEnumType(PurchaseState) },
+    { no: 7, name: "kept", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "refunded", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Purchase {
+    return new Purchase().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Purchase {
+    return new Purchase().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Purchase {
+    return new Purchase().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Purchase | PlainMessage<Purchase> | undefined, b: Purchase | PlainMessage<Purchase> | undefined): boolean {
+    return proto3.util.equals(Purchase, a, b);
   }
 }
 

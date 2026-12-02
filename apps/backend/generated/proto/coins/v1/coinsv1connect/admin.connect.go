@@ -47,13 +47,14 @@ const (
 
 // AdminServiceClient is a client for the coins.v1.AdminService service.
 type AdminServiceClient interface {
-	// What each kind of mission pays in coins now: one document. SaveRules changes it.
+	// What each kind of mission pays in coins and the bonuses on sale now: one document. SaveRules changes it.
 	GetRules(context.Context, *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error)
-	// Replaces what each kind of mission pays in coins, every kind at once. It pays the missions done from then on: the
-	// coins paid before stay. InvalidArgument for a kind left out or a per of 0.
+	// Replaces what each kind of mission pays in coins, every kind at once, and the bonuses on sale. It pays the missions
+	// done and sells the purchases from then on: the coins paid and spent before stay. InvalidArgument for a kind left
+	// out, a per of 0, an offer of no kind, no quantity or no price, or two offers of one kind and quantity.
 	SaveRules(context.Context, *connect.Request[v1.SaveRulesRequest]) (*connect.Response[v1.SaveRulesResponse], error)
-	// An account's coins, and the last entries of its ledger, newest first: each credit and debit with its id, what made
-	// it and when.
+	// An account's coins, the last entries of its ledger, newest first: each credit and debit with its id, what made it
+	// and when, and its last purchases.
 	GetCoins(context.Context, *connect.Request[v1.GetCoinsRequest]) (*connect.Response[v1.GetCoinsResponse], error)
 	// Gives an account coins, written in its ledger with the operator and the reason. The player sees them at its next
 	// read of the page.
@@ -145,13 +146,14 @@ func (c *adminServiceClient) TakeCoins(ctx context.Context, req *connect.Request
 
 // AdminServiceHandler is an implementation of the coins.v1.AdminService service.
 type AdminServiceHandler interface {
-	// What each kind of mission pays in coins now: one document. SaveRules changes it.
+	// What each kind of mission pays in coins and the bonuses on sale now: one document. SaveRules changes it.
 	GetRules(context.Context, *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error)
-	// Replaces what each kind of mission pays in coins, every kind at once. It pays the missions done from then on: the
-	// coins paid before stay. InvalidArgument for a kind left out or a per of 0.
+	// Replaces what each kind of mission pays in coins, every kind at once, and the bonuses on sale. It pays the missions
+	// done and sells the purchases from then on: the coins paid and spent before stay. InvalidArgument for a kind left
+	// out, a per of 0, an offer of no kind, no quantity or no price, or two offers of one kind and quantity.
 	SaveRules(context.Context, *connect.Request[v1.SaveRulesRequest]) (*connect.Response[v1.SaveRulesResponse], error)
-	// An account's coins, and the last entries of its ledger, newest first: each credit and debit with its id, what made
-	// it and when.
+	// An account's coins, the last entries of its ledger, newest first: each credit and debit with its id, what made it
+	// and when, and its last purchases.
 	GetCoins(context.Context, *connect.Request[v1.GetCoinsRequest]) (*connect.Response[v1.GetCoinsResponse], error)
 	// Gives an account coins, written in its ledger with the operator and the reason. The player sees them at its next
 	// read of the page.

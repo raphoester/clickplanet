@@ -4,6 +4,7 @@ package bonuses.v1;
 
 import "bonuses/v1/rules.proto";
 import "google/protobuf/timestamp.proto";
+import "planet/v1/planet.proto";
 
 service InternalService {
   // Plays the rule set of this name. The bonuses module keeps the latest decision by decided_at, so a call made twice, or
@@ -22,6 +23,20 @@ service InternalService {
   rpc GetRuleSet(GetRuleSetRequest) returns (GetRuleSetResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // The kinds an account has, whatever the gates: the ones the set in force opens to everyone, and the ones progression
+  // unlocked for it. A guest has the open ones. InvalidArgument for a bad id.
+  rpc GetUnlockedKinds(GetUnlockedKindsRequest) returns (GetUnlockedKindsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetUnlockedKindsRequest {
+  string account_id = 1;
+}
+
+message GetUnlockedKindsResponse {
+  repeated planet.v1.BonusKind kinds = 1;
 }
 
 message PlayRuleSetRequest {

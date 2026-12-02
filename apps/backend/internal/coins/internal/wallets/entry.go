@@ -25,6 +25,8 @@ type Source string
 const (
 	FromMissions Source = "missions"
 	FromOperator Source = "operator"
+	ForPurchase  Source = "purchase"
+	FromRefund   Source = "refund"
 )
 
 type Operator struct {

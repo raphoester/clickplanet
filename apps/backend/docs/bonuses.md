@@ -48,6 +48,10 @@ Its postgres schema is `bonuses` (`bonuses.rule_sets`, `bonuses.rule_set_choice`
 - **`InternalService`**: `PlayRuleSet` (the gamemaster's; the latest `decided_at` wins; `default` for a set it keeps none of, said in
   `played`; `FailedPrecondition` for one it cannot play), `GetRuleSetNames` and `GetRuleSet` (default's values with the set's own over them;
   `NotFound`), for the gamemaster and promo.
+- **`InternalService/GetUnlockedKinds(account_id)`** → the kinds the account has whatever `gates.on`: the set in
+  force's `gates.open` and the ones progression unlocked for it (`Rules.Available`), in planet's words, for the coins'
+  shop, which sells no other ([Coins](coins.md#the-offers)). A read of what the module keeps: progression stays a
+  sink nothing asks.
 - **`AdminService`**: `GetRules` and `SaveRuleSet`, which the backoffice's Box & quiz rules page calls and Claude calls as
   `bonuses_get_rules` and `bonuses_save_rule_set` ([Claude as a connector](connector.md)).
 

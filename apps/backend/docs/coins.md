@@ -1,39 +1,59 @@
 # Coins (`internal/coins/`)
 
-**A soft currency an account earns by playing and never buys.** "Coins" is a placeholder name: the module, the proto
-package (`coins.v1`) and the page's one line (`coin.count`) are the places to rename. Only missions earn coins for now.
-Coins are never reset at a season's end. **Euros never turn into coins**: no call of the shop, of Stripe or of any
-module credits them; only missions done and the operator do.
+**A soft currency an account earns by playing and never buys, and spends on bonuses.** "Coins" is a placeholder name:
+the module, the proto package (`coins.v1`) and the page's lines (`coin.*`) are the places to rename. Only missions earn
+coins for now. Coins are never reset at a season's end. **Euros never turn into coins or bonuses**: no call of the
+shop, of Stripe or of any module credits them; only missions done, a refund and the operator do. Coins buy bonuses, and
+that is not pay-to-win, because coins cannot be bought.
 
 ```
 internal/coins/internal/
   rates/                          Kind, Rate, Rates (RatesOf, Snapshot), ErrInvalidRates; the Store port; Seeded and
                                   MemoryStore (testing tag)
-    postgres_rates_store/         the Store over coins.rates, one document
-    usecases/save_rates_usecase/  audit_save_rates/
-  wallets/                        AccountID, Wallet (Paid, Granted, Taken; Snapshot), MissionsDone, Entry, EntryID
-                                  (MissionsEntryOf), Source, Operator; the Store port and its contract suite
+    postgres_rates_store/         the Store over coins.rules' missions half
+  offers/                         Kind (planet's words), Offer, Offers (OffersOf, Snapshot, Sold), ErrInvalidOffers,
+                                  ErrNotOnSale, ErrLocked; Shelf (the offers and the Unlocks port); the Store port;
+                                  Seeded, MemoryStore and FixedUnlocks (testing tag)
+    postgres_offers_store/        the Store over coins.rules' bonuses half
+    rpc_bonuses_unlocks/          Unlocks over bonuses.v1.InternalService/GetUnlockedKinds
+  rules/save_rules_usecase/       the rates and the offers saved in one transaction; audit_save_rules/
+  wallets/                        AccountID, Wallet (Paid, Granted, Taken, Spent, Refunded; Snapshot), MissionsDone,
+                                  Entry, EntryID (MissionsEntryOf), Source, Operator; the Store port and its contract
+                                  suite
     postgres_wallet_store/        the Store over coins.wallets, paid_goals and ledger, under a lock per account
     inmemory_wallet_store/        the same port in maps, behind the testing tag
     usecases/pay_missions_usecase/  adjust_coins_usecase/ (audit_adjust_coins/)  forget_wallet_usecase/
+  purchases/                      RequestID, ID (IDOf), Purchase (Bought, Again, Delivered, Told; Snapshot), Grant and
+                                  the Planet port, ErrRefused; the Store port and its contract suite; MemoryStore
+    postgres_purchase_store/      the Store over coins.purchases
+    rpc_planet_grants/            Planet over planet.v1.InternalService/GrantCharges, lasting
+    usecases/buy_bonus_usecase/  deliver_purchase_usecase/  forget_purchases_usecase/
   coinsv1controller/              CoinService and AdminService (bags), the session interceptor, the caller
-    get_balance_handler/balance_query/  get_coins_handler/coins_query/  get_rules_handler/rules_query/
-    save_rules_handler/  adjust_coins_handler/ (GrantCoins and TakeCoins)
-  subscribers/                    missions_done_subscriber/  player_forgotten_subscriber/  log_subscriber/
-  migrations/                     rates (the default rates seeded), wallets (wallets, paid_goals, ledger)
+    get_balance_handler/balance_query/  get_offers_handler/offers_query/  buy_bonus_handler/
+    get_coins_handler/coins_query/  get_rules_handler/rules_query/  save_rules_handler/
+    adjust_coins_handler/ (GrantCoins and TakeCoins)
+  subscribers/                    missions_done_subscriber/  player_forgotten_subscriber/  bonus_bought_subscriber/
+                                  log_subscriber/
+  migrations/                     rates (the default rates seeded), wallets (wallets, paid_goals, ledger), rules (the
+                                  table renamed, the offers seeded), purchases (purchases, the outbox)
 ```
 
 ## Where it sits
 
-**Downstream of missions and player, and nobody hears or asks it** (`cmd/api/modules_test.go`). It hears
-`missions.v1.MissionsDone` (group `coins-missions-done`) and `player.v1.PlayerForgotten` (`coins-forgotten`), and
-tells no event. Later slices will command the module that owns each item bought (planet's wallet, progression,
-flags), in that module's words, as the shop commands the flags.
+**Downstream of missions, player, planet and the bonuses, and nobody hears or asks it** (`cmd/api/modules_test.go`).
+It hears `missions.v1.MissionsDone` (group `coins-missions-done`), `player.v1.PlayerForgotten` (`coins-forgotten` for
+the wallet, `coins-purchases-forgotten` for the purchases) and its own `coins.v1.BonusBought` (`coins-bonuses-bought`).
+It asks the bonuses what a buyer unlocked (`GetUnlockedKinds`) and grants what it sells through planet's wallet
+(`GrantCharges`), each in that module's words, as the shop asks the flags. It never holds a charge. It never asks
+progression: nothing does (`TestNothingButTheBrowserAndTheOperatorTalksToProgression`), and progression already tells
+the bonuses each account's unlocks.
 
-**Its rates are one document the operator edits, not rule sets the gamemaster plays.** A battle cannot change what a
-mission pays in coins. When the module was written, missions heard the gamemaster's days, and gamemaster → coins →
-missions → gamemaster would have been a cycle. Missions hears no gamemaster since 2026-12-02, so the rates could become
-rule sets the gamemaster plays.
+**Its rates and its offers are one document the operator edits, not rule sets the gamemaster plays** (decided
+2026-12-02, V2). No cycle forces it any more: missions hears no gamemaster since 2026-12-02, and the bonuses the coins
+ask are upstream of the gamemaster too, so the gamemaster could play coin sets. None needs to: a battle that needs other
+prices is the only reason, and what a battle turns off (a bomb while `charges.bomb.off`) planet's wallet keeps none of,
+and the purchase is paid back. A document is one thing to edit and read; it can become rule sets the day a battle sells
+at other prices.
 
 ## What a mission pays
 
@@ -95,13 +115,115 @@ totals, so after the deploy every account holds its missions done × today's rat
 
 **A guest earns coins as it earns missions done**: missions tells a guest's totals too, and the wallet is the
 account's, so a guest that links keeps them, as its XP counts once it links ([Guests](levels.md#guests)). The page
-shows them only to a signed-in player, as it does the level. Spending, in a later slice, will need a sign-in.
+shows them only to a signed-in player, as it does the level. Spending needs a sign-in: a guest's `BuyBonus` is `PermissionDenied`.
 
 ## The ledger
 
 `coins.ledger(id, account_id, coins, source, at, operator_account, operator_client, reason)`: every credit and
-debit, `coins` signed and never 0, `source` an enum (`missions`, `operator`). An entry of the missions has no operator
-and an empty reason. `coins.wallets(account_id, balance >= 0)` is the balance, written in the transaction of its entry.
+debit, `coins` signed and never 0, `source` an enum (`missions`, `operator`, `purchase`, `refund`). An entry of the
+missions or of a purchase has no operator and an empty reason. A purchase's debit is named by the purchase's id; its
+refund by a SHA-1 of it. `coins.wallets(account_id, balance >= 0)` is the balance, written in the transaction of its
+entry.
+
+## The shop: bonuses for coins
+
+**A second shop, paid in coins.** The coins module keeps the balance, the offers and the purchases, and asks planet's
+wallet for the charges in planet's words. It never holds a charge: the rule of the cut stays "granting is not holding"
+([Charges](charges.md)).
+
+### The offers
+
+**`coins.v1.Rules.bonuses`**, in the same document as the rates: a list of `BonusOffer{kind, quantity, price}`, the
+kind in planet's words (`planet.v1.BonusKind`), in the order the page shows them. `offers.OffersOf` refuses a kind
+planet does not name, a quantity or a price of 0, and two offers of one kind and quantity, each named
+(`bonuses[3] sells 2 mine again`). An empty list sells nothing. `SaveRules` saves the rates and the offers in one
+transaction (`save_rules_usecase`), each half into its own key of `coins.rules` (`jsonb_set`), so a reader of one half
+never sees the other's change.
+
+**Only the kinds the buyer unlocked are sold**: progression keeps the ladder and tells the bonuses each account's
+unlocks (`KeepUnlocks`); the bonuses answer `bonuses.v1.InternalService/GetUnlockedKinds(account_id)` with the kinds
+the set in force opens to everyone (`gates.open`: the refill) and the ones progression unlocked for the account,
+whatever `gates.on` (`Rules.Available`). The coins refuse any other kind (`offers.ErrLocked`) and know no level. A
+battle that turns the gates off does not open the shop: the gates decide what a box is drawn as, not what is sold. The
+page reads the ladder and the level from progression's `GetLevel` itself, and shows a locked kind as locked.
+
+### The starting prices (for the owner's review)
+
+**Prices come from "days of play per euro", never shown to players.** The formula:
+
+```
+price = coins a player earns in a day × days of play per euro × the pack's worth in euros
+```
+
+- **Coins a day: 48.** Measured with `missions_get_mission_totals` over 2026-11-25 to 2026-12-01 at the V1 rates: each
+  day, the sum over kinds of missions done × the average goal drawn × the kind's rate, divided by the accounts that
+  finished a mission that day. 41 to 53 a day, 48 on average; about 1.8 missions done each. A player who does every
+  mission (the "full day" above) earns about 100.
+- **Days of play per euro: 2** (Claude's proposal), so €1 is about 96 coins. A week of flag time (€4) would cost
+  8 days of play when V5 sells it for coins.
+- **A pack is what one box holds at most** (the bonuses' `maxPerBox`): a bought pack is a box the player chose.
+- **Its worth in three tiers**, by how often a box draws the kind (the bonuses' `default` weights) and how far the
+  ladder puts it:
+
+| Tier | Worth | Price | Kinds, pack | Box weight | Unlocked at |
+| ---- | ----- | ----- | ----------- | ---------- | ----------- |
+| 1 | €0.25, half a day | 25 | refill 1, spread clicks 4, shields 20 | 5, 3, 4 of 17.5 | open, 2, 3 |
+| 2 | €0.50, a day | 50 | enclose clicks 3, bomb 1 | 2, 1 | 5, 7 |
+| 3 | €1, two days | 100 | virus 1, mine 2, trap 2, rally 1 | 0.5 to 1 | 10 to 17 |
+
+The migration `…_rules` seeds these. The owner tunes them on the backoffice's Coin rules page; a change applies to the
+purchases after it.
+
+### A purchase
+
+**`CoinService/BuyBonus{request_id, kind, quantity, price}`** → `{balance}`, the caller's, behind the session
+interceptor (`Identified`: it writes only the caller's own state). A guest is `PermissionDenied`: spending needs a
+sign-in.
+
+1. **The debit and the fact, in one transaction** (`buy_bonus_usecase`): the wallet read under its lock per account
+   (`pg_advisory_xact_lock`), so two buys at once never spend one coin twice: the balance is checked inside the debit
+   (`Wallet.Spent`, `ErrTooFew`). The purchase is kept (`coins.purchases`, `delivered` false) and
+   `coins.v1.BonusBought` recorded in the coins' outbox (`cpoutbox`, relayed every second by `coins-outbox`).
+2. **The grant, from the coins' own subscriber** (`coins-bonuses-bought`, `deliver_purchase_usecase`): it calls
+   planet's `GrantCharges` with the purchase's id as the grant id, `lasting`, and the quantity. Planet keeps what fits
+   the stack, and answers `kept`; asked again, the same `kept` ([Charges](charges.md)).
+3. **What the hand did not keep is paid back** (`Purchase.Delivered`): `price − floor(price × kept / quantity)`,
+   rounded up for the buyer, as a `refund` entry, and the purchase marked delivered with its `kept` and `refunded`, in
+   one transaction under the wallet's lock. A full stack, a kind planet's rules turn off, or a refusal for good
+   (`InvalidArgument`, `FailedPrecondition`: `purchases.ErrRefused`) keeps none and pays all back.
+
+**Why an outbox and a subscriber, not a call in the request**: it is the repo's rule for a module that makes another
+change its state ([Asking another module to change something: a
+call](composite-layer.md#asking-another-module-to-change-something-a-call)). The outbox row and the pending fact are
+the purchase's to-do list, and the purchase row is the saga's state (paid, then delivered). A crash between the debit
+and the call leaves the outbox row or the pending fact, and the call is made again; a crash between the call and the
+refund makes the call again, and planet answers the same `kept`; a fact told twice finds the purchase delivered
+(`ErrDelivered`) and pays nothing back twice. Any other error is no answer: the fact is tried again.
+
+**Idempotent at every step**:
+- **A request sent again buys nothing more**: the purchase is named by the buyer and the page's `request_id`
+  (`purchases.IDOf`, a SHA-1), found under the wallet's lock, and answered with the balance. The same id for another
+  offer is `FailedPrecondition` (`ErrAnother`). The page makes one `request_id` per tap and sends it again on a retry.
+- **The name is the server's**: a page picks the request id, never the purchase id, so it cannot name another account's
+  purchase, nor a grant id another module uses at planet.
+- **The debit and the refund are named by the purchase**, and the ledger refuses an id twice.
+
+**A refusal takes nothing**: `FailedPrecondition` for an offer not on sale at the price the page showed
+(`ErrNotOnSale`: a price changed since the page read it), a locked kind (`ErrLocked`) or too few coins (`ErrTooFew`).
+
+**The charges reach the page on planet's stream** (`charges_granted`), about a second after the answer, and a full
+stack is told with 0 kept, as a box's. The refund reaches the balance at the page's next `GetBalance` read.
+
+**Not built yet**: a fact the subscriber fails for about four minutes (`redis.maxDeliveries`) is buried in
+`events:dead`, and the purchase stays paid, not delivered (see [How long a fact is
+tried](composite-layer.md#how-long-a-fact-is-tried)). Planet runs in the same process, so this needs postgres or the
+internal listener down that long. The operator sees it in `GetCoins` (`PURCHASE_STATE_PAID`) and pays it back with
+`GrantCoins`.
+
+### The page's reads
+
+- **`CoinService/GetOffers`** → every offer on sale, the same for everyone; no session (the page shows it to the
+  signed-in player alone). The page reads it when the shop opens ([the frontend's Coins](../../frontend/docs/coins.md)).
 
 ## Reads
 
@@ -114,7 +236,9 @@ and an empty reason. `coins.wallets(account_id, balance >= 0)` is the balance, w
 
 ## The operator
 
-- **`AdminService/GetCoins(account_id, limit)`** → the balance and the last entries, newest first (50, 500 at most).
+- **`AdminService/GetCoins(account_id, limit)`** → the balance, the last entries, newest first (50, 500 at most),
+  and as many last purchases (`Purchase{id, kind, quantity, price, bought_at, state, kept, refunded}`, the id its
+  debit's). The backoffice's player page shows it (the Coins tool), and Claude as `coins_get_coins`.
 - **`GrantCoins` and `TakeCoins(account_id, coins, reason, dry_run)`** → `{before, after}`: one entry with the operator
   the gate let in and its app (`cpctx.GetOperator`), and the reason, required. A take never goes below 0
   (`FailedPrecondition`). `dry_run` says the balance after and writes nothing. `audit_adjust_coins` logs each at Warn
@@ -122,21 +246,27 @@ and an empty reason. `coins.wallets(account_id, balance >= 0)` is the balance, w
 
 ## Forgotten
 
-`player.v1.PlayerForgotten` deletes the account's wallet, its goals paid and its ledger (`forget_wallet_usecase`).
+`player.v1.PlayerForgotten` deletes the account's wallet, its goals paid and its ledger (`forget_wallet_usecase`), and
+its purchases (`forget_purchases_usecase`). A purchase told after its account was forgotten is granted by planet and
+then dropped (`ErrNoPurchase`).
 
 ## After the deploy
+
+V1's (2026-12-01):
 
 1. `missions_retell_missions_done`, dry run first, then for real: every account's totals reach the coins, which pay
    them (see [The first event](#the-first-event-back-pay)).
 2. Spot-check a few accounts with `coins_get_coins` against `missions_get_mission_totals`.
 
-## The plan (designed, not built)
+V2's (the shop): nothing to run. The migration renames `coins.rates` to `coins.rules` and seeds the offers above;
+`coins_get_rules` shows them.
+
+## The plan
 
 The module is a second shop, paid in coins: it keeps the balance, the catalog and the purchases, and commands the
 module that owns each item; a refusal refunds the coins.
 
-- **V2, bonuses for coins**: a catalog document of its own; only the kinds progression unlocked; planet's
-  `GrantCharges` answering what it granted.
+- **V2, bonuses for coins**: built 2026-12-02, see [The shop](#the-shop-bonuses-for-coins).
 - **V3, the streak shown on arrival**: the page only.
 - **V4, a streak freeze**: held in progression, bought with coins.
 - **V5, flag time**: credits held in the flags module ([Flag time held](flags.md#flag-time-held), built

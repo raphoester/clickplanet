@@ -6,9 +6,13 @@ import {FailureNotice} from "../components/FailureNotice.tsx"
 import {wordsOf} from "../refusal.ts"
 import {changesWord} from "../support/labels.ts"
 import {useCall} from "../useCall.ts"
-import {changesOf, COINS, Draft, draftOf, flawOf, KINDS, perLabel, rulesOf, saveRules} from "./coinRules.ts"
+import {BonusKind} from "../gen/grpc/planet/v1/planet_pb.ts"
+import {
+    changesOf, CHARGES, COINS, Draft, draftOf, flawOf, KINDS, OfferDraft, offerChangesOf, offerFlawOf, offersOf, perLabel,
+    rulesOf, saveRules,
+} from "./coinRules.ts"
 
-// What each kind of mission pays in coins: one document, saved whole.
+// What each kind of mission pays in coins, and the bonuses on sale for coins: one document, saved whole.
 export function CoinRulesPanel({coins}: {coins: CoinsAdmin}) {
     const read = useCallback((signal: AbortSignal) => coins.getRules({}, {signal}), [coins])
     const [rules, again] = useCall(read)
@@ -17,17 +21,21 @@ export function CoinRulesPanel({coins}: {coins: CoinsAdmin}) {
         <section aria-label="Coin rules" className="detail">
             {rules.state === "loading" && <p className="muted">Loading…</p>}
             {rules.state === "failed" && <FailureNotice failure={rules} onRetry={again}/>}
-            {rules.state === "done" && <CoinsForm coins={coins} read={draftOf(rules.value.rules)}/>}
+            {rules.state === "done" && (
+                <CoinsForm coins={coins} read={draftOf(rules.value.rules)} readOffers={offersOf(rules.value.rules)}/>
+            )}
         </section>
     )
 }
 
 // What a save kept is what the next save changes from, so the form stays, with what the server said.
-function CoinsForm({coins, read}: {coins: CoinsAdmin, read: Draft}) {
+function CoinsForm({coins, read, readOffers}: {coins: CoinsAdmin, read: Draft, readOffers: OfferDraft[]}) {
     const [kept, setKept] = useState(read)
     const [draft, setDraft] = useState(read)
-    const changes = changesOf(kept, draft)
-    const flaw = flawOf(draft)
+    const [keptOffers, setKeptOffers] = useState(readOffers)
+    const [offers, setOffers] = useState(readOffers)
+    const changes = [...changesOf(kept, draft), ...offerChangesOf(keptOffers, offers)]
+    const flaw = flawOf(draft) ?? offerFlawOf(offers)
     const typed = (kind: keyof Draft, value: "coins" | "per", text: string) =>
         setDraft(was => ({...was, [kind]: {...was[kind], [value]: text}}))
 
@@ -53,6 +61,7 @@ function CoinsForm({coins, read}: {coins: CoinsAdmin, read: Draft}) {
                     </fieldset>
                 ))}
             </div>
+            <OffersEditor offers={offers} onChange={setOffers}/>
             {flaw !== undefined && <p className="action-refused" role="alert">{flaw}</p>}
             <div className="save-bar">
                 <span className={changes.length === 0 ? "muted" : "save-count"}>{changesWord(changes.length)}</span>
@@ -61,16 +70,60 @@ function CoinsForm({coins, read}: {coins: CoinsAdmin, read: Draft}) {
                     disabled={flaw !== undefined || changes.length === 0}
                     question={(
                         <>
-                            <p>Pay every mission done from now on at these rates?</p>
+                            <p>Pay every mission done and sell every bonus from now on at these values?</p>
                             <ChangeList changes={changes}/>
                         </>
                     )}
-                    run={() => saveRules(coins, draft)}
+                    run={() => saveRules(coins, draft, offers)}
                     said={() => "Saved."}
                     refusal={wordsOf}
-                    onDone={() => setKept(draftOf(rulesOf(draft)))}
+                    onDone={() => {
+                        const saved = rulesOf(draft, offers)
+                        setKept(draftOf(saved))
+                        setKeptOffers(offersOf(saved))
+                        setOffers(offersOf(saved))
+                    }}
                 />
             </div>
         </>
+    )
+}
+
+// The bonuses on sale, in the order the page shows them. The prices come from the formula in the coins' docs.
+function OffersEditor({offers, onChange}: {offers: OfferDraft[], onChange: (offers: OfferDraft[]) => void}) {
+    const changed = (at: number, change: Partial<OfferDraft>) =>
+        onChange(offers.map((offer, i) => i === at ? {...offer, ...change} : offer))
+
+    return (
+        <fieldset className="rule-group">
+            <legend>Bonuses for sale</legend>
+            {offers.length === 0 && <p className="muted">Nothing on sale.</p>}
+            {offers.map((offer, i) => (
+                <div key={i} role="group" aria-label={`Offer ${i + 1}`} className="fields">
+                    <label className="field">
+                        <span className="muted">Charge</span>
+                        <select value={offer.kind} onChange={e => changed(i, {kind: Number(e.target.value) as BonusKind})}>
+                            {CHARGES.map(charge => <option key={charge.kind} value={charge.kind}>{charge.label}</option>)}
+                        </select>
+                    </label>
+                    <label className="field">
+                        <span className="muted">Quantity</span>
+                        <input type="number" inputMode="numeric" min={1} value={offer.quantity}
+                               onChange={e => changed(i, {quantity: e.target.value})}/>
+                    </label>
+                    <label className="field">
+                        <span className="muted">Price, coins</span>
+                        <input type="number" inputMode="numeric" min={1} value={offer.price}
+                               onChange={e => changed(i, {price: e.target.value})}/>
+                    </label>
+                    <button type="button" className="button-small" aria-label={`Remove offer ${i + 1}`}
+                            onClick={() => onChange(offers.filter((_, at) => at !== i))}>Remove</button>
+                </div>
+            ))}
+            <button type="button" className="button-small"
+                    onClick={() => onChange([...offers, {kind: BonusKind.REFILL, quantity: "1", price: "25"}])}>
+                Add an offer
+            </button>
+        </fieldset>
     )
 }

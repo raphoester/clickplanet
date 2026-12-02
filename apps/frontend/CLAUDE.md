@@ -96,10 +96,11 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   the bubble on what the bar is, the next unlock and what each way to gain XP pays, the level-up moment and the bonus it
   unlocked; read from `GetLevel`, the stream (`level_reached`, `xp_gained`) and the card; nothing for a guest. Held for
   the reveal.
-- [The streak moment](docs/streak-moment.md) — the streak gone up since this browser last showed it ("Streak extended!",
-  the count turning under the flame), on arrival or after the day's first take, read from the own badge and compared
-  with the streak kept in storage; nothing on a first visit, for a guest or a streak started again; the "freeze used"
-  kind planned for V4.
+- [The streak moment](docs/streak-moment.md) — what the streak did since this browser last showed it: gone up ("Streak
+  extended!", the count turning under the flame), kept by a freeze through a missed day ("Streak saved!", the ice
+  breaking on the flame, the freezes left) or broken ("Streak lost", grey, the best streak); on arrival or after the
+  day's first take, read from the own `GetProgress` and compared with the streak and the last day frozen kept in
+  storage; nothing on a first visit or for a guest; the freezes held in You; the fake's `missDays`.
 - [Nameplates](docs/nameplates.md) — a player's name, color and crown, read by account id from one store that batches,
   knows the roster and the page's own name at once, and holds a chat message until its names are read; the readers.
 - [Badges](docs/badges.md) — a name's streak and worn title, read by account id from one store that batches,
@@ -193,7 +194,7 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   hands to the backend's clips job, the bench's voice (`scripts/clip/voice/`, Kokoro), and a war report: a clip given
   that voice (`--voice`), its subtitles in place of the headline, said in the clips' render job from its pick's script,
   the writer's title its one teaser, what it said kept in its record; a war report in phases (`--phases`), each phase
-  played while its lines are said, framed, with a gold arrow and no effects.
+  played while its lines are said, framed, with a curved arrow in its flag's colour for each push and no effects.
 - [Battle teasers, as posts](docs/teasers.md) — `npm run teaser`: a battle's cards in a frame that says when it
   starts, as the stills of a TikTok carousel and a slideshow for YouTube, which the backend's promo module posts.
 - [In a clip](docs/clip-appearances.md) — "You are in a clip!" with links to watch it, and the switch that keeps

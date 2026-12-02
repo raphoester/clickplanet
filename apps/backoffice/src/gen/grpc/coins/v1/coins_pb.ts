@@ -6,6 +6,8 @@
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
 import { MissionKind } from "../../missions/v1/kind_pb.js";
+import { BonusOffer } from "./rules_pb.js";
+import { BonusKind } from "../../planet/v1/planet_pb.js";
 
 /**
  * @generated from message coins.v1.GetBalanceRequest
@@ -133,6 +135,172 @@ export class MissionRate extends Message<MissionRate> {
 
   static equals(a: MissionRate | PlainMessage<MissionRate> | undefined, b: MissionRate | PlainMessage<MissionRate> | undefined): boolean {
     return proto3.util.equals(MissionRate, a, b);
+  }
+}
+
+/**
+ * @generated from message coins.v1.GetOffersRequest
+ */
+export class GetOffersRequest extends Message<GetOffersRequest> {
+  constructor(data?: PartialMessage<GetOffersRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.GetOffersRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetOffersRequest {
+    return new GetOffersRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetOffersRequest {
+    return new GetOffersRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetOffersRequest {
+    return new GetOffersRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetOffersRequest | PlainMessage<GetOffersRequest> | undefined, b: GetOffersRequest | PlainMessage<GetOffersRequest> | undefined): boolean {
+    return proto3.util.equals(GetOffersRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message coins.v1.GetOffersResponse
+ */
+export class GetOffersResponse extends Message<GetOffersResponse> {
+  /**
+   * @generated from field: repeated coins.v1.BonusOffer offers = 1;
+   */
+  offers: BonusOffer[] = [];
+
+  constructor(data?: PartialMessage<GetOffersResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.GetOffersResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "offers", kind: "message", T: BonusOffer, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetOffersResponse {
+    return new GetOffersResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetOffersResponse {
+    return new GetOffersResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetOffersResponse {
+    return new GetOffersResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetOffersResponse | PlainMessage<GetOffersResponse> | undefined, b: GetOffersResponse | PlainMessage<GetOffersResponse> | undefined): boolean {
+    return proto3.util.equals(GetOffersResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message coins.v1.BuyBonusRequest
+ */
+export class BuyBonusRequest extends Message<BuyBonusRequest> {
+  /**
+   * The page's id for this purchase, a UUID: sent again, it buys nothing more and answers the same.
+   *
+   * @generated from field: string request_id = 1;
+   */
+  requestId = "";
+
+  /**
+   * @generated from field: planet.v1.BonusKind kind = 2;
+   */
+  kind = BonusKind.UNSPECIFIED;
+
+  /**
+   * @generated from field: uint32 quantity = 3;
+   */
+  quantity = 0;
+
+  /**
+   * The price the page showed.
+   *
+   * @generated from field: uint64 price = 4;
+   */
+  price = protoInt64.zero;
+
+  constructor(data?: PartialMessage<BuyBonusRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.BuyBonusRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "request_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "kind", kind: "enum", T: proto3.getEnumType(BonusKind) },
+    { no: 3, name: "quantity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "price", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BuyBonusRequest {
+    return new BuyBonusRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BuyBonusRequest {
+    return new BuyBonusRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BuyBonusRequest {
+    return new BuyBonusRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BuyBonusRequest | PlainMessage<BuyBonusRequest> | undefined, b: BuyBonusRequest | PlainMessage<BuyBonusRequest> | undefined): boolean {
+    return proto3.util.equals(BuyBonusRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message coins.v1.BuyBonusResponse
+ */
+export class BuyBonusResponse extends Message<BuyBonusResponse> {
+  /**
+   * The caller's coins after the purchase.
+   *
+   * @generated from field: uint64 balance = 1;
+   */
+  balance = protoInt64.zero;
+
+  constructor(data?: PartialMessage<BuyBonusResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.BuyBonusResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "balance", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BuyBonusResponse {
+    return new BuyBonusResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BuyBonusResponse {
+    return new BuyBonusResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BuyBonusResponse {
+    return new BuyBonusResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BuyBonusResponse | PlainMessage<BuyBonusResponse> | undefined, b: BuyBonusResponse | PlainMessage<BuyBonusResponse> | undefined): boolean {
+    return proto3.util.equals(BuyBonusResponse, a, b);
   }
 }
 

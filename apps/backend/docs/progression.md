@@ -353,7 +353,7 @@ migration `20261201183141_streak_freezes`), so a take reads and uses them under 
   forgiven day; the best streak rises with it. A freeze used is not given back.
 - **The reads apply it as of today, before that take**: `progressionread.StreakNow`, `FreezesNow` and `FrozenNow`, so a
   player who comes back after a covered gap sees its streak alive, the freezes left and the days frozen. The page shows
-  "freeze used, streak saved" from them (built after the streak's arrival moment). They are on `Stats`
+  "Streak saved!" from them (the frontend's [streak moment](../../frontend/docs/streak-moment.md)). They are on `Stats`
   (`freezes_held`, `frozen_days`: the days frozen on the streak as of today, the days missed since its last day too), in
   the public card's `GetProgress` and the operator's. The badges' and the tracks' streak read the same rule.
 - **A frozen day is no take**: the days played, the tiles and the XP stay. The days played backfill takes the frozen

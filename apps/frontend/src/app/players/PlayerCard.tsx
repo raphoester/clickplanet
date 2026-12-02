@@ -142,11 +142,13 @@ function HeldTitle({title}: {title: PlayerTitle}) {
     </>
 }
 
-export function PlayerStats({info}: {info: PlayerInfo}) {
+// The streak freezes held are the own account's alone: another player's card passes none.
+export function PlayerStats({info, freezes}: {info: PlayerInfo, freezes?: number}) {
     return <StatTiles>
         <StatTile label={t("player.tilesTaken")} value={translator().number(info.tilesTaken)}/>
         <StatTile label={t("player.streak")} value={t("common.days", {count: info.streakCurrent})}/>
         <StatTile label={t("player.bestStreak")} value={t("common.days", {count: info.streakBest})}/>
+        {freezes !== undefined && freezes > 0 && <StatTile label={t("player.freezes")} value={translator().number(freezes)}/>}
         {info.createdAt !== undefined && <StatTile label={t("player.playingSince")}
                                                    value={translator().dateTime(info.createdAt, {dateStyle: "medium"})}/>}
     </StatTiles>

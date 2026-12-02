@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package coins.v1;
+
+import "google/protobuf/timestamp.proto";
+import "planet/v1/planet.proto";
+
+// What the coins tell over Redis Streams.
+
+// An account paid coins for bonuses, in the transaction that took them. The coins hear it and grant the charges.
+message BonusBought {
+  string purchase_id = 1;
+  string account_id = 2;
+  planet.v1.BonusKind kind = 3;
+  uint32 quantity = 4;
+  google.protobuf.Timestamp bought_at = 5;
+}

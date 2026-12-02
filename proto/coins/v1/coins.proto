@@ -2,13 +2,28 @@ syntax = "proto3";
 
 package coins.v1;
 
+import "coins/v1/rules.proto";
 import "missions/v1/kind.proto";
+import "planet/v1/planet.proto";
 
-// The game's coins: earned by playing, never bought. Only missions earn them for now.
+// The game's coins: earned by playing, never bought. Missions earn them, bonuses cost them.
 service CoinService {
   // The caller's coins, and what each kind of mission pays in coins. Unauthenticated without a token.
   rpc GetBalance(GetBalanceRequest) returns (GetBalanceResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Every bonus on sale for coins, whoever asks: a kind the caller's level has not unlocked is refused at the purchase.
+  rpc GetOffers(GetOffersRequest) returns (GetOffersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Buys an offer with the caller's coins, once per request_id. The charges come on planet's stream a moment later; what
+  // the caller's hand does not keep is paid back in coins. Unauthenticated without a token, PermissionDenied for a
+  // guest, InvalidArgument for a bad request_id, FailedPrecondition for an offer not on sale at that price, a kind the
+  // caller's level has not unlocked, or too few coins.
+  rpc BuyBonus(BuyBonusRequest) returns (BuyBonusResponse) {
+    option idempotency_level = IDEMPOTENT;
   }
 }
 
@@ -26,4 +41,24 @@ message MissionRate {
   missions.v1.MissionKind kind = 1;
   uint32 coins = 2;
   uint32 per = 3;
+}
+
+message GetOffersRequest {}
+
+message GetOffersResponse {
+  repeated BonusOffer offers = 1;
+}
+
+message BuyBonusRequest {
+  // The page's id for this purchase, a UUID: sent again, it buys nothing more and answers the same.
+  string request_id = 1;
+  planet.v1.BonusKind kind = 2;
+  uint32 quantity = 3;
+  // The price the page showed.
+  uint64 price = 4;
+}
+
+message BuyBonusResponse {
+  // The caller's coins after the purchase.
+  uint64 balance = 1;
 }
