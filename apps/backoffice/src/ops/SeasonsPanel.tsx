@@ -1,6 +1,6 @@
 import {ConnectError, Code} from "@connectrpc/connect"
 import {useCallback, useState} from "react"
-import {AntibotAdmin, BonusesAdmin, BoxesAdmin, QuizzesAdmin, GamemasterAdmin, PlanetAdmin} from "../clients.ts"
+import {AntibotAdmin, BonusesAdmin, BoxesAdmin, MissionsAdmin, QuizzesAdmin, GamemasterAdmin, PlanetAdmin} from "../clients.ts"
 import {ConfirmAction} from "../components/ConfirmAction.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {zoneOf} from "../components/time.ts"
@@ -27,19 +27,20 @@ const refusal = (err: unknown) => {
 // Editing: a season that has not ended, or undefined for a new one.
 type Editing = {row: Row | undefined}
 
-export function SeasonsPanel({gamemaster, planet, antibot, boxes, bonuses, quizzes}: {
+export function SeasonsPanel({gamemaster, planet, antibot, boxes, bonuses, quizzes, missions}: {
     gamemaster: GamemasterAdmin, planet: PlanetAdmin, antibot: AntibotAdmin, boxes: BoxesAdmin, bonuses: BonusesAdmin,
-    quizzes: QuizzesAdmin,
+    quizzes: QuizzesAdmin, missions: MissionsAdmin,
 }) {
     const read = useCallback(async (signal: AbortSignal): Promise<Read> => {
-        const [seasons, planetRules, antibotRules, boxRules, bonusRules, quizRules] = await Promise.all([
+        const [seasons, planetRules, antibotRules, boxRules, bonusRules, quizRules, missionRules] = await Promise.all([
             gamemaster.getSeasons({}, {signal}), planet.getRules({}, {signal}), antibot.getRules({}, {signal}),
-            boxes.getRules({}, {signal}), bonuses.getRules({}, {signal}), quizzes.getRules({}, {signal}),
+            boxes.getRules({}, {signal}), bonuses.getRules({}, {signal}), quizzes.getRules({}, {signal}), missions.getRules({}, {signal}),
         ])
         return {
             seasons, planet: planetRules, antibot: antibotRules, boxes: boxRules, bonuses: bonusRules, quizzes: quizRules,
+            missions: missionRules,
         }
-    }, [gamemaster, planet, antibot, boxes, bonuses, quizzes])
+    }, [gamemaster, planet, antibot, boxes, bonuses, quizzes, missions])
     const [state, again] = useCall(read)
     const [editing, setEditing] = useState<Editing | undefined>(undefined)
 

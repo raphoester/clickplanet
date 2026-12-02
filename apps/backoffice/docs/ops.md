@@ -173,7 +173,12 @@ in the form, and is never listed as a watchdog turned off.
   which value is missing or no number (`flawOf`). A part's line shows its switch as the set plays it, "(default)" when
   it is default's.
 
-**Mission rules** (`MissionRulesPanel`, `missionRules.ts`) is `flagmissions.v1.AdminService/GetRules` and `SaveRules`
+**Mission rules** (`MissionRulesPanel`) holds two things. First **Player missions**, the missions' rule sets
+(`missionRuleSets.ts`, `missions.v1.AdminService/GetRules` and `SaveRuleSet`, see the backend's
+[missions' rules](../../backend/docs/missions.md#the-rules)), in the same list and form as the quizzes' (`RuleSetsPanel`):
+each set with what it plays (`5 a day, 3 open`, or `Off`, `playsOf`), `off`, `maxDonePerDay` and `open`. The schedule
+plays them by name, so a set a battle plays needs one here too, or the schedule page says the missions lack it. Then
+the flag missions' numbers: `missionRules.ts`, `flagmissions.v1.AdminService/GetRules` and `SaveRules`
 (the backend's [flag missions' rules](../../backend/docs/flagmissions.md#the-rules), `missions.v1`'s until 2026-12-02):
 the five numbers a flag mission is drawn with, one document and no sets, so no list: a field each, labelled by what it
 does (`FIELDS`; a test fails when `flagmissions.v1.Rules` gains a number the form does not name), what a save changes, and a save that asks first.
@@ -183,12 +188,12 @@ from. The question says when it plays: a flag draws its mission once a day, so m
 
 **Rule schedule** (`SchedulePanel`, `schedule.ts`) is `gamemaster.v1.AdminService` (the backend's
 [gamemaster module](../../backend/docs/gamemaster.md)), with planet's, the antibot's, the boxes' (`boxes.v1`), the bonuses' (`bonuses.v1`) and
-the quizzes' (`quizzes.v1`) `GetRules` beside it: the gamemaster plays its set in all four, and keeps an entry only of a set
-all four keep.
+the quizzes' (`quizzes.v1`) and, since 2026-12-02, the missions' (`missions.v1`) `GetRules` beside it: the gamemaster
+plays its set in every one of them, and keeps an entry only of a set they all keep.
 
 - **What plays now, its kind and since when**, from `GetSchedule.playing`, and what planet, the antibot, the boxes, the
-  bonuses and the quizzes each play ("Planet plays calm, the antibot plays calm, the boxes play calm, the bonuses play
-  calm, the quizzes play calm."). When a module does not play the schedule's set, the page says so in red ("The boxes do
+  bonuses, the quizzes and the missions each play ("Planet plays calm, the antibot plays calm, the boxes play calm, the
+  bonuses play calm, the quizzes play calm, the missions play calm."). When a module does not play the schedule's set, the page says so in red ("The boxes do
   not play calm."): a module refused it, since it keeps no
   such set.
 - **The schedule**: every entry, by start, with its start and end on one line, what they share said once ("5 nov.

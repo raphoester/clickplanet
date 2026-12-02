@@ -63,6 +63,14 @@ import {
     SaveRuleSetResponse as QuizzesSaveRuleSetResponse,
 } from "./gen/grpc/quizzes/v1/admin_pb.ts"
 import {Rules as QuizzesRules} from "./gen/grpc/quizzes/v1/rules_pb.ts"
+import {
+    GetRulesRequest as MissionsGetRulesRequest,
+    GetRulesResponse as MissionsGetRulesResponse,
+    RuleSet as MissionsRuleSet,
+    SaveRuleSetRequest as MissionsSaveRuleSetRequest,
+    SaveRuleSetResponse as MissionsSaveRuleSetResponse,
+} from "./gen/grpc/missions/v1/admin_pb.ts"
+import {Rules as MissionsRules} from "./gen/grpc/missions/v1/rules_pb.ts"
 import {MuteKind} from "./gen/grpc/chat/v1/chat_pb.ts"
 import {
     DiscordLink,
@@ -270,7 +278,7 @@ import {
     ReopenSubmissionResponse,
 } from "./gen/grpc/flags/v1/admin_pb.ts"
 import {
-    AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, FlagsAdmin, GamemasterAdmin, FlagMissionsAdmin,
+    AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, FlagsAdmin, GamemasterAdmin, FlagMissionsAdmin, MissionsAdmin,
     PlanetAdmin, PlayerAdmin, ProgressionAdmin, PromoAdmin, QuizzesAdmin, SupportAdmin, VandalsquadAdmin,
 } from "./clients.ts"
 
@@ -294,6 +302,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     readonly bonuses: FakeBonuses = new FakeBonuses(this)
     readonly boxes: FakeBoxes = new FakeBoxes(this)
     readonly quizzes: FakeQuizzes = new FakeQuizzes(this)
+    readonly missions: FakeMissions = new FakeMissions(this)
     readonly alerts: FakeAlerts = new FakeAlerts(this)
     readonly progression: FakeProgression = new FakeProgression(this)
     readonly gamemaster: FakeGamemaster = new FakeGamemaster(this)
@@ -512,6 +521,10 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         welcome: {within: "600s"},
         frozen: false,
     })})], playing: "default"})
+    // The missions' sets as the migration seeds them: default, and a battle's set that turns them off.
+    missionRuleSets = new MissionsGetRulesResponse({sets: [
+        new MissionsRuleSet({name: "default", rules: MissionsRules.fromJson({off: false, maxDonePerDay: 5, open: 3})}),
+    ], playing: "default"})
     roster = [
         new RosterEntry({key: "1", accountId: ACCOUNT, name: "BraveFox42", countryId: "fr"}),
         new RosterEntry({key: "2", accountId: "account-guest", name: "guest_a1b2c3", countryId: "dz", guest: true}),
@@ -568,7 +581,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         return {
             alerts: this.alerts, antibot: this.antibot, bonuses: this.bonuses, boxes: this.boxes, chat: this, planet: this, player: this, progression: this.progression,
             gamemaster: this.gamemaster, flagMissions: this.flagMissions, support: this, clips: this, promo: this.promo,
-            publishing: this, quizzes: this.quizzes, vandalsquad: this.vandalsquad, auth: this, flags: this.flags,
+            publishing: this, quizzes: this.quizzes, missions: this.missions, vandalsquad: this.vandalsquad, auth: this, flags: this.flags,
         }
     }
 
@@ -1364,6 +1377,27 @@ export class FakeQuizzes implements QuizzesAdmin {
     // No page reads it: Claude does, through the connector.
     listQuizQuestions(request: PartialMessage<ListQuizQuestionsRequest>): Promise<ListQuizQuestionsResponse> {
         return this.admin.answer("listQuizQuestions", request, new ListQuizQuestionsResponse())
+    }
+}
+
+// missions.v1's rule sets, asked of the same fake as getMissionRuleSets and saveMissionRuleSet.
+export class FakeMissions implements MissionsAdmin {
+    constructor(private readonly admin: FakeAdmin) {}
+
+    getRules(request: PartialMessage<MissionsGetRulesRequest>): Promise<MissionsGetRulesResponse> {
+        return this.admin.answer("getMissionRuleSets", request, this.admin.missionRuleSets)
+    }
+
+    // Kept as the server keeps it: a set of the same name is replaced.
+    saveRuleSet(request: PartialMessage<MissionsSaveRuleSetRequest>): Promise<MissionsSaveRuleSetResponse> {
+        const answer = this.admin.answer("saveMissionRuleSet", request, new MissionsSaveRuleSetResponse())
+        if (!this.admin.refusals.has("saveMissionRuleSet") && request.set !== undefined) {
+            this.admin.missionRuleSets = new MissionsGetRulesResponse({
+                sets: setsWith(this.admin.missionRuleSets.sets, new MissionsRuleSet(request.set)),
+                playing: this.admin.missionRuleSets.playing,
+            })
+        }
+        return answer
     }
 }
 

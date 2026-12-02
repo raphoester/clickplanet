@@ -14,6 +14,7 @@ import {AdminService as GamemasterAdmin} from "../gen/grpc/gamemaster/v1/admin_c
 import {AdminService as FlagMissionsAdmin} from "../gen/grpc/flagmissions/v1/admin_connect.ts"
 import {AdminService as PromoAdmin} from "../gen/grpc/promo/v1/admin_connect.ts"
 import {AdminService as QuizzesAdmin} from "../gen/grpc/quizzes/v1/admin_connect.ts"
+import {AdminService as MissionsAdmin} from "../gen/grpc/missions/v1/admin_connect.ts"
 import {AdminService as PublishingAdmin} from "../gen/grpc/publishing/v1/admin_connect.ts"
 import {AdminService as SupportAdmin} from "../gen/grpc/support/v1/admin_connect.ts"
 import {AdminService as VandalsquadAdmin} from "../gen/grpc/vandalsquad/v1/admin_connect.ts"
@@ -42,6 +43,7 @@ const transport = createRouterTransport(router => {
     router.service(PromoAdmin, admin.demoPromo)
     router.service(PublishingAdmin, admin)
     router.service(QuizzesAdmin, admin.quizzes)
+    router.service(MissionsAdmin, admin.missions)
     router.service(VandalsquadAdmin, admin.vandalsquad)
 })
 
@@ -62,6 +64,7 @@ export const supportAdmin = createPromiseClient(SupportAdmin, transport)
 export const promoAdmin = createPromiseClient(PromoAdmin, transport)
 export const publishingAdmin = createPromiseClient(PublishingAdmin, transport)
 export const quizzesAdmin = createPromiseClient(QuizzesAdmin, transport)
+export const missionsAdmin = createPromiseClient(MissionsAdmin, transport)
 export const vandalsquadAdmin = createPromiseClient(VandalsquadAdmin, transport)
 
 export const LONG_CALL_MS = 120_000

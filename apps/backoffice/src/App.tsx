@@ -155,17 +155,19 @@ function Console({operator, onSignedOut}: {operator: string, onSignedOut: () => 
                     <BonusRulesPanel bonuses={CLIENTS.bonuses} boxes={CLIENTS.boxes} quizzes={CLIENTS.quizzes}/>
                 )}
                 {page === "antibotRules" && <AntibotRulesPanel antibot={CLIENTS.antibot}/>}
-                {page === "missionRules" && <MissionRulesPanel missions={CLIENTS.flagMissions}/>}
+                {page === "missionRules" && <MissionRulesPanel missions={CLIENTS.missions} flagMissions={CLIENTS.flagMissions}/>}
                 {page === "schedule" && (
                     <SchedulePanel
                         gamemaster={CLIENTS.gamemaster} planet={CLIENTS.planet} antibot={CLIENTS.antibot}
                         bonuses={CLIENTS.bonuses} boxes={CLIENTS.boxes} quizzes={CLIENTS.quizzes}
+                        missions={CLIENTS.missions}
                     />
                 )}
                 {page === "seasons" && (
                     <SeasonsPanel
                         gamemaster={CLIENTS.gamemaster} planet={CLIENTS.planet} antibot={CLIENTS.antibot}
                         bonuses={CLIENTS.bonuses} boxes={CLIENTS.boxes} quizzes={CLIENTS.quizzes}
+                        missions={CLIENTS.missions}
                     />
                 )}
                 {page === "timeline" && <TimelinePanel gamemaster={CLIENTS.gamemaster} planet={CLIENTS.planet}/>}

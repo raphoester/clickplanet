@@ -16,6 +16,7 @@ import {AdminService as GamemasterAdmin} from "./gen/grpc/gamemaster/v1/admin_co
 import {AdminService as FlagMissionsAdmin} from "./gen/grpc/flagmissions/v1/admin_connect.ts"
 import {AdminService as PromoAdmin} from "./gen/grpc/promo/v1/admin_connect.ts"
 import {AdminService as QuizzesAdmin} from "./gen/grpc/quizzes/v1/admin_connect.ts"
+import {AdminService as MissionsAdmin} from "./gen/grpc/missions/v1/admin_connect.ts"
 import {AdminService as SupportAdmin} from "./gen/grpc/support/v1/admin_connect.ts"
 import {AdminService as VandalsquadAdmin} from "./gen/grpc/vandalsquad/v1/admin_connect.ts"
 
@@ -47,6 +48,7 @@ export const supportAdmin = createPromiseClient(SupportAdmin, transport)
 export const promoAdmin = createPromiseClient(PromoAdmin, transport)
 export const publishingAdmin = createPromiseClient(PublishingAdmin, transport)
 export const quizzesAdmin = createPromiseClient(QuizzesAdmin, transport)
+export const missionsAdmin = createPromiseClient(MissionsAdmin, transport)
 export const vandalsquadAdmin = createPromiseClient(VandalsquadAdmin, transport)
 
 // For the calls that walk the whole map or every player: a revert, a replay, a reconciliation.

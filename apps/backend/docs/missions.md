@@ -274,7 +274,8 @@ pattern: `missions.rule_sets`, `rule_set_choice`). `missions.v1.Rules`, each val
 so the schedule finds every set it plays; a set a battle entry or a season's finale plays turns the missions off
 (`{"off": true}`), as no mission ran in a battle until then, and every other plays default's (`{}`). A set made later
 in planet needs one here too, or the missions refuse the schedule's call (see [A set a module lacks once the entry
-runs](gamemaster.md#a-set-a-module-lacks-once-the-entry-runs)). `GetRules` and `SaveRuleSet` are on
+runs](gamemaster.md#a-set-a-module-lacks-once-the-entry-runs)); the backoffice edits them on its Mission rules page and
+its schedule page names the missions when they lack a set. `GetRules` and `SaveRuleSet` are on
 `missions.v1.AdminService`, `PlayRuleSet`, `GetRuleSetNames` and `GetRuleSet` on its `InternalService`; each set taken
 is logged at Warn (`mission rules in force`), each save too (`admin mission rule set saved` or `refused`).
 

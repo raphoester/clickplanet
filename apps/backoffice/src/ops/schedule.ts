@@ -6,6 +6,7 @@ import {GetRulesResponse as BonusesRules} from "../gen/grpc/bonuses/v1/admin_pb.
 import {GetRulesResponse as BoxesRules} from "../gen/grpc/boxes/v1/admin_pb.ts"
 import {GetRulesResponse as PlanetRules} from "../gen/grpc/planet/v1/admin_pb.ts"
 import {GetRulesResponse as QuizzesRules} from "../gen/grpc/quizzes/v1/admin_pb.ts"
+import {GetRulesResponse as MissionsRules} from "../gen/grpc/missions/v1/admin_pb.ts"
 import {Entry, GetScheduleResponse, ScheduledFinale} from "../gen/grpc/gamemaster/v1/admin_pb.ts"
 import {EntryKind} from "../gen/grpc/gamemaster/v1/gamemaster_pb.ts"
 import {Cutoff, offCutoffWords} from "./cutoff.ts"
@@ -39,16 +40,17 @@ export function changeable(row: Row, now: Date): boolean {
 }
 
 // What each module the schedule commands keeps and plays: planet, the antibot, the boxes (boxes.v1), whose sets say
-// when a box comes, the bonuses module (bonuses.v1), whose sets say what a box or a right answer grants, and the quizzes
-// (quizzes.v1).
+// when a box comes, the bonuses module (bonuses.v1), whose sets say what a box or a right answer grants, the quizzes
+// (quizzes.v1) and the missions (missions.v1), whose sets say whether a player's missions run.
 export type Modules = {
     planet: PlanetRules, antibot: AntibotRules, boxes: BoxesRules, bonuses: BonusesRules, quizzes: QuizzesRules,
+    missions: MissionsRules,
 }
 
 // Each module in the operator's words, in the order the page names them.
 const MODULES: {key: keyof Modules, name: string}[] = [
     {key: "planet", name: "planet"}, {key: "antibot", name: "the antibot"}, {key: "boxes", name: "the boxes"},
-    {key: "bonuses", name: "the bonuses"}, {key: "quizzes", name: "the quizzes"},
+    {key: "bonuses", name: "the bonuses"}, {key: "quizzes", name: "the quizzes"}, {key: "missions", name: "the missions"},
 ]
 
 // The modules that keep no set of this name.

@@ -1,7 +1,7 @@
 import {PromiseClient} from "@connectrpc/connect"
 import {
     alertsAdmin, antibotAdmin, authAdmin, bonusesAdmin, boxesAdmin, chatAdmin, clipsAdmin, flagsAdmin, gamemasterAdmin, flagMissionsAdmin, planetAdmin, playerAdmin,
-    progressionAdmin, promoAdmin, publishingAdmin, quizzesAdmin, supportAdmin, vandalsquadAdmin,
+    progressionAdmin, promoAdmin, publishingAdmin, quizzesAdmin, missionsAdmin, supportAdmin, vandalsquadAdmin,
 } from "./api.ts"
 import {AdminService as AlertsAdminService} from "./gen/grpc/alerts/v1/admin_connect.ts"
 import {AdminService as AntibotAdminService} from "./gen/grpc/antibot/v1/admin_connect.ts"
@@ -19,6 +19,7 @@ import {AdminService as FlagMissionsAdminService} from "./gen/grpc/flagmissions/
 import {AdminService as PromoAdminService} from "./gen/grpc/promo/v1/admin_connect.ts"
 import {AdminService as PublishingAdminService} from "./gen/grpc/publishing/v1/admin_connect.ts"
 import {AdminService as QuizzesAdminService} from "./gen/grpc/quizzes/v1/admin_connect.ts"
+import {AdminService as MissionsAdminService} from "./gen/grpc/missions/v1/admin_connect.ts"
 import {AdminService as SupportAdminService} from "./gen/grpc/support/v1/admin_connect.ts"
 import {AdminService as VandalsquadAdminService} from "./gen/grpc/vandalsquad/v1/admin_connect.ts"
 
@@ -39,6 +40,8 @@ export type PlanetAdmin = PromiseClient<typeof PlanetAdminService>
 export type PlayerAdmin = PromiseClient<typeof PlayerAdminService>
 export type ProgressionAdmin = PromiseClient<typeof ProgressionAdminService>
 export type GamemasterAdmin = PromiseClient<typeof GamemasterAdminService>
+// The rule sets a player's missions run by: whether they run, how many are done in a day and open at once.
+export type MissionsAdmin = Pick<PromiseClient<typeof MissionsAdminService>, "getRules" | "saveRuleSet">
 // The numbers a flag's mission is drawn with. The flag days are the connector's read.
 export type FlagMissionsAdmin = Pick<PromiseClient<typeof FlagMissionsAdminService>, "getRules" | "saveRules">
 export type SupportAdmin = Pick<
@@ -70,11 +73,11 @@ export type FlagsAdmin = PromiseClient<typeof FlagsAdminService>
 export type Clients = {
     alerts: AlertsAdmin, antibot: AntibotAdmin, auth: AuthAdmin, bonuses: BonusesAdmin, boxes: BoxesAdmin, chat: ChatAdmin, planet: PlanetAdmin, player: PlayerAdmin,
     progression: ProgressionAdmin, gamemaster: GamemasterAdmin, flagMissions: FlagMissionsAdmin, support: SupportAdmin, clips: ClipsAdmin,
-    promo: PromoAdmin, publishing: PublishingAdmin, quizzes: QuizzesAdmin, vandalsquad: VandalsquadAdmin, flags: FlagsAdmin,
+    promo: PromoAdmin, publishing: PublishingAdmin, quizzes: QuizzesAdmin, missions: MissionsAdmin, vandalsquad: VandalsquadAdmin, flags: FlagsAdmin,
 }
 
 export const CLIENTS: Clients = {
     alerts: alertsAdmin, antibot: antibotAdmin, auth: authAdmin, bonuses: bonusesAdmin, boxes: boxesAdmin, chat: chatAdmin, planet: planetAdmin, player: playerAdmin,
     progression: progressionAdmin, gamemaster: gamemasterAdmin, flagMissions: flagMissionsAdmin, support: supportAdmin, clips: clipsAdmin,
-    promo: promoAdmin, publishing: publishingAdmin, quizzes: quizzesAdmin, vandalsquad: vandalsquadAdmin, flags: flagsAdmin,
+    promo: promoAdmin, publishing: publishingAdmin, quizzes: quizzesAdmin, missions: missionsAdmin, vandalsquad: vandalsquadAdmin, flags: flagsAdmin,
 }

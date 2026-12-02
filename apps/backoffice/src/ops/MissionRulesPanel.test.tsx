@@ -14,8 +14,15 @@ const type = (label: string, value: string) =>
 const saveButton = () => screen.getByRole("button", {name: "Save"}) as HTMLButtonElement
 
 describe("the mission rules page", () => {
+    it("lists the player missions' rule sets, what each plays and the one playing", async () => {
+        render(<MissionRulesPanel missions={new FakeAdmin().missions} flagMissions={new FakeAdmin().flagMissions}/>)
+
+        expect(await screen.findByText("5 a day, 3 open")).toBeTruthy()
+        expect(screen.getByRole("heading", {name: "Player missions"})).toBeTruthy()
+    })
+
     it("shows the numbers a flag's mission is drawn with", async () => {
-        render(<MissionRulesPanel missions={new FakeAdmin().flagMissions}/>)
+        render(<MissionRulesPanel missions={new FakeAdmin().missions} flagMissions={new FakeAdmin().flagMissions}/>)
 
         expect(await screen.findByLabelText("Goal, % of what the flag did to other flags the day before")).toHaveProperty("value", "30")
         expect(screen.getByLabelText("Least goal, tiles or shields")).toHaveProperty("value", "250")
@@ -27,7 +34,7 @@ describe("the mission rules page", () => {
 
     it("asks first, says what changes, then saves every number", async () => {
         const admin = new FakeAdmin()
-        render(<MissionRulesPanel missions={admin.flagMissions}/>)
+        render(<MissionRulesPanel missions={admin.missions} flagMissions={admin.flagMissions}/>)
         await screen.findByLabelText("Least goal, tiles or shields")
 
         type("Least goal, tiles or shields", "300")
@@ -48,7 +55,7 @@ describe("the mission rules page", () => {
     })
 
     it("keeps a number that is not whole from the server", async () => {
-        render(<MissionRulesPanel missions={new FakeAdmin().flagMissions}/>)
+        render(<MissionRulesPanel missions={new FakeAdmin().missions} flagMissions={new FakeAdmin().flagMissions}/>)
         await screen.findByLabelText("Points for the season's leader")
 
         type("Points for the season's leader", "")
@@ -60,7 +67,7 @@ describe("the mission rules page", () => {
     it("quotes the server when it refuses the numbers", async () => {
         const admin = new FakeAdmin()
         admin.refuse("saveMissionRules", Code.InvalidArgument)
-        render(<MissionRulesPanel missions={admin.flagMissions}/>)
+        render(<MissionRulesPanel missions={admin.missions} flagMissions={admin.flagMissions}/>)
         await screen.findByLabelText("Points for the season's leader")
 
         type("Points for the season's leader", "11")

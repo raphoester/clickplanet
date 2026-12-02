@@ -195,7 +195,7 @@ the antibot turned on after the entry was saved), it is loud, not silent:
 - **The module refuses the call** (`FailedPrecondition`) and plays on with its set; its log and the gamemaster's say so
   at Error (`failed to play the rules`, `failed to play the schedule`).
 - **The backoffice warns** on each entry that has not ended and names a set a module lacks ("No set rush in planet,
-  the antibot, the boxes, the bonuses or the quizzes."), from each module's `GetRules`, and says when a module does not play what the schedule plays.
+  the antibot, the boxes, the bonuses, the quizzes or the missions."), from each module's `GetRules`, and says when a module does not play what the schedule plays.
 - **The fix is the set**: mend or make it. The schedule calls the turn again each minute while a module refuses it (see
   [Calling the turn](#calling-the-turn)), so the module plays it within a minute, with no new entry. Until 2026-11-10 the
   turn was sent only at a change, and the fix was an entry at a higher priority.
