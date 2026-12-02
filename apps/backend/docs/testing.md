@@ -25,9 +25,17 @@ because the first upload through it got `EOF`. So `cps3test.StartServer` waits u
 answers 200 through the mapped port, as the tests reach it. A new container waits on a real answer too (an HTTP call, a
 log line the server writes once it serves), never on the port alone.
 
-**One container per package, never one per test.** A container costs seconds to start; a new database or a `Purge` costs far less.
+**One postgres per run of `go test`, one database per package, never a container per test.** A container costs
+seconds to start; a new database or a `Purge` costs far less. Every package's process of one run finds the same
+container (testcontainers' reuse, named after the run's session, `testcontainers.SessionID()`) and works in a database
+of its own (`test_<random>`), so no package reads another's rows, as with a container each. Testcontainers' reaper
+removes it once no process of the run holds it for `TESTCONTAINERS_RYUK_RECONNECTION_TIMEOUT` (`make test` sets 1m,
+the default is 10s); a process that finds it as it goes tries three times. Until December 2026 each of the 204
+packages started its own: 20 minutes locally, 13 in CI, where a start under load failed one run in a few (`port "5432"
+not found`). The server runs with `fsync`, `synchronous_commit` and `full_page_writes` off, since no test crashes it,
+and `max_connections=1000`, since the pools have no cap and twelve packages run at once.
 
-- A package with one suite starts its server in `SetupSuite` with `cppgtest.StartServer(s.T())`. The server stops when the suite ends. The suite opens and migrates its schema with `OpenSchema(t, schema, migrations.FS)` and empties it in `SetupTest` with `Purge`. **A planet suite then seeds `earth-1` and the world's era again** (`eras.Reseed`): `Purge` empties `boards` too, and every tile, lock, mine, virus and event names a board.
+- A package with one suite starts its server in `SetupSuite` with `cppgtest.StartServer(s.T())`, which makes the suite's database on the run's server. The suite's or the package's database is left to the container, which the reaper removes. The suite opens and migrates its schema with `OpenSchema(t, schema, migrations.FS)` and empties it in `SetupTest` with `Purge`. **A planet suite then seeds `earth-1` and the world's era again** (`eras.Reseed`): `Purge` empties `boards` too, and every tile, lock, mine, virus and event names a board.
 
 **A second board for the tests: the fixture** (`cpboards.Fixture`, `fixture-1`): a coarse earth cut from `earth-1` at
 `cols` 31, 2,998 tiles about 9.7 times as far apart, its own positions hash (`cb8330a8`). It is embedded under the
@@ -38,12 +46,17 @@ needs its row: `planet.Migrate` keeps it for the e2e stack, and a suite that nee
 (`eras.Fixture`, `eras.CarryingFixture`). `embedded_board.Shipped` is a board's ground, loaded once per binary, for a
 test of the real map. A test of anything sized from the board runs on `earth-1` (every value unchanged) and on the
 fixture (scaled): see [Sized from the board](board-scale.md).
-- A package of plain test functions, or with more than one test that needs the server, starts it in `TestMain`: `var server cppgtest.Server` and `func TestMain(m *testing.M) { server.Run(m) }`. `Run` stops it after the tests.
-- A test that needs the rows the migrations seed (the rule sets' `default`, season 0), or that used to start a container of its own, opens its schema in a new database: `server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)`. Nothing that another test wrote is in that database. A `Purge` would delete the seeded rows too.
+- A package of plain test functions, or with more than one test that needs the server, starts it in `TestMain`: `var server cppgtest.Server` and `func TestMain(m *testing.M) { server.Run(m) }`.
+- A test that needs the rows the migrations seed (the rule sets' `default`, season 0), or that used to start a container of its own, opens its schema in a new database: `server.OpenNewSchema(t, "planet", migrations.FS)`. Nothing that another test wrote is in that database. A `Purge` would delete the seeded rows too. **The database is a copy of a template**: the first process of a run that asks for a schema migrates it into `template_<schema>_<hash of the migrations>`, under an advisory lock the others wait on, and every new database of that schema is a `CREATE DATABASE … TEMPLATE` of it, about 20 ms against a second or more for planet's 85 migrations. The template is built under another name and renamed once migrated, so a process that dies half way leaves none that a later one would copy. `server.CreateDatabase(t)` is an empty database, for a test that migrates by hand (`MigrateTo`) or boots a module on it.
 - `cpredis`'s tests share one Redis the same way and empty it with `server.Flush(t)` at the start of each test, since every stream is named after its event's type.
 - An internal test (`package x`, not `x_test`) cannot see the external tests' `server`, and `cpredis`'s cannot even import `cpredistest`, which imports `cpredis`. So every test of a package that needs the server is external, and an `export_test.go` hands it the unexported thing it reads: the SQL that planet's plan tests `EXPLAIN` (`changes_query.Changes`, …), and the group that `cpredis`'s trim test reads, acks and trims.
 
-There is no container shared across packages: `go test` runs each package as its own process, up to `-p` (GOMAXPROCS) at once.
+`go test` runs each package as its own process, up to `-p` (GOMAXPROCS) at once. Redis and the S3 gateway still start
+a container per package: five packages and four.
+
+**`make test` builds with `-vet=off` and `-ldflags=-w`.** `go test` runs a part of vet on each package before its
+tests; CI's `go vet -tags testing ./...` and golangci-lint's `govet` (pre-push and CI) run all of it. `-w` leaves the
+DWARF out of each test binary, which is most of the link, and a test needs none: a panic's trace does not read it.
 
 **`e2e/` holds smoke tests, and nothing else.** They check that the main happy paths work and that the modules are wired together: the boot, the four listeners, the calls over the internal listener and the events over Redis. A rule, an edge case, a refusal or an error code is pinned lower down: a use case with fakes, a store's contract suite, a query's postgres suite or a handler test. Each lower test runs in milliseconds and names the rule it breaks; an e2e test costs a stack and says only that something, somewhere, went wrong. In October 2026 the package had grown to 107 tests that took six minutes of every `make test`; each was mapped to the lower tests that pin what it checked, the missing ones were written, and seven were kept. Each module or path between modules added since has one more.
 
