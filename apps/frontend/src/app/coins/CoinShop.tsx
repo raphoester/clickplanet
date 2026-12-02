@@ -9,12 +9,12 @@ import {LockIcon} from "../components/icons.tsx"
 import BonusName from "../level/BonusName.tsx"
 import {useLevel} from "../level/levelStore.ts"
 import {CoinAmount} from "./Coins.tsx"
-import {buy, CoinsBackend, readOffers, Refusal, sameOffer, useCoins} from "./coinsStore.ts"
+import {BOUGHT_MS, buy, CoinsBackend, readOffers, Refusal, sameOffer, useCoins} from "./coinsStore.ts"
+import FlagTimeSection from "./FlagTimeSection.tsx"
 import "../level/Level.css"
 import "./CoinShop.css"
 
-// How long a row says "Bought!".
-export const BOUGHT_MS = 2_000
+export {BOUGHT_MS} from "./coinsStore.ts"
 
 const REFUSALS: Record<Refusal, Key> = {
     tooFew: "coinShop.tooFew",
@@ -28,7 +28,7 @@ type CoinShopProps = {
     onClose: () => void
 }
 
-// The bonuses a signed-in player buys with its coins: one row per offer, in the server's order.
+// What a signed-in player buys with its coins: the bonuses, one row per offer in the server's order, then flag time.
 export default function CoinShop({backend, onClose}: CoinShopProps) {
     const balance = useCoins((coins) => coins.balance)
     const offers = useCoins((coins) => coins.offers)
@@ -69,6 +69,7 @@ export default function CoinShop({backend, onClose}: CoinShopProps) {
                                                  refusal={refused && sameOffer(refused.offer, offer) ? refused.why : undefined}
                                                  onBuy={() => void press(offer)}/>)}
             </ul>}
+        <FlagTimeSection backend={backend} onUse={onClose}/>
     </Modal>
 }
 

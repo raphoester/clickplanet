@@ -3,6 +3,7 @@ syntax = "proto3";
 package coins.v1;
 
 import "google/protobuf/timestamp.proto";
+import "flags/v1/time.proto";
 import "planet/v1/planet.proto";
 
 // What the coins tell over Redis Streams.
@@ -14,4 +15,13 @@ message BonusBought {
   planet.v1.BonusKind kind = 3;
   uint32 quantity = 4;
   google.protobuf.Timestamp bought_at = 5;
+}
+
+// An account paid coins for flag time, in the transaction that took them. The coins hear it and ask the flags module to
+// hold it for the account.
+message FlagTimeBought {
+  string purchase_id = 1;
+  string account_id = 2;
+  flags.v1.TimePeriod period = 3;
+  google.protobuf.Timestamp bought_at = 4;
 }

@@ -7,6 +7,7 @@
 package coinsv1
 
 import (
+	v11 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -100,11 +101,81 @@ func (x *BonusBought) GetBoughtAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// An account paid coins for flag time, in the transaction that took them. The coins hear it and ask the flags module to
+// hold it for the account.
+type FlagTimeBought struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PurchaseId    string                 `protobuf:"bytes,1,opt,name=purchase_id,json=purchaseId,proto3" json:"purchase_id,omitempty"`
+	AccountId     string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Period        v11.TimePeriod         `protobuf:"varint,3,opt,name=period,proto3,enum=flags.v1.TimePeriod" json:"period,omitempty"`
+	BoughtAt      *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=bought_at,json=boughtAt,proto3" json:"bought_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlagTimeBought) Reset() {
+	*x = FlagTimeBought{}
+	mi := &file_coins_v1_events_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlagTimeBought) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlagTimeBought) ProtoMessage() {}
+
+func (x *FlagTimeBought) ProtoReflect() protoreflect.Message {
+	mi := &file_coins_v1_events_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlagTimeBought.ProtoReflect.Descriptor instead.
+func (*FlagTimeBought) Descriptor() ([]byte, []int) {
+	return file_coins_v1_events_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *FlagTimeBought) GetPurchaseId() string {
+	if x != nil {
+		return x.PurchaseId
+	}
+	return ""
+}
+
+func (x *FlagTimeBought) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *FlagTimeBought) GetPeriod() v11.TimePeriod {
+	if x != nil {
+		return x.Period
+	}
+	return v11.TimePeriod(0)
+}
+
+func (x *FlagTimeBought) GetBoughtAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.BoughtAt
+	}
+	return nil
+}
+
 var File_coins_v1_events_proto protoreflect.FileDescriptor
 
 const file_coins_v1_events_proto_rawDesc = "" +
 	"\n" +
-	"\x15coins/v1/events.proto\x12\bcoins.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16planet/v1/planet.proto\"\xcc\x01\n" +
+	"\x15coins/v1/events.proto\x12\bcoins.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x13flags/v1/time.proto\x1a\x16planet/v1/planet.proto\"\xcc\x01\n" +
 	"\vBonusBought\x12\x1f\n" +
 	"\vpurchase_id\x18\x01 \x01(\tR\n" +
 	"purchaseId\x12\x1d\n" +
@@ -112,7 +183,14 @@ const file_coins_v1_events_proto_rawDesc = "" +
 	"account_id\x18\x02 \x01(\tR\taccountId\x12(\n" +
 	"\x04kind\x18\x03 \x01(\x0e2\x14.planet.v1.BonusKindR\x04kind\x12\x1a\n" +
 	"\bquantity\x18\x04 \x01(\rR\bquantity\x127\n" +
-	"\tbought_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bboughtAtB\xac\x01\n" +
+	"\tbought_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bboughtAt\"\xb7\x01\n" +
+	"\x0eFlagTimeBought\x12\x1f\n" +
+	"\vpurchase_id\x18\x01 \x01(\tR\n" +
+	"purchaseId\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x02 \x01(\tR\taccountId\x12,\n" +
+	"\x06period\x18\x03 \x01(\x0e2\x14.flags.v1.TimePeriodR\x06period\x127\n" +
+	"\tbought_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bboughtAtB\xac\x01\n" +
 	"\fcom.coins.v1B\vEventsProtoP\x01ZNgithub.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1;coinsv1\xa2\x02\x03CXX\xaa\x02\bCoins.V1\xca\x02\bCoins\\V1\xe2\x02\x14Coins\\V1\\GPBMetadata\xea\x02\tCoins::V1b\x06proto3"
 
 var (
@@ -127,20 +205,24 @@ func file_coins_v1_events_proto_rawDescGZIP() []byte {
 	return file_coins_v1_events_proto_rawDescData
 }
 
-var file_coins_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_coins_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_coins_v1_events_proto_goTypes = []any{
 	(*BonusBought)(nil),           // 0: coins.v1.BonusBought
-	(v1.BonusKind)(0),             // 1: planet.v1.BonusKind
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
+	(*FlagTimeBought)(nil),        // 1: coins.v1.FlagTimeBought
+	(v1.BonusKind)(0),             // 2: planet.v1.BonusKind
+	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
+	(v11.TimePeriod)(0),           // 4: flags.v1.TimePeriod
 }
 var file_coins_v1_events_proto_depIdxs = []int32{
-	1, // 0: coins.v1.BonusBought.kind:type_name -> planet.v1.BonusKind
-	2, // 1: coins.v1.BonusBought.bought_at:type_name -> google.protobuf.Timestamp
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	2, // 0: coins.v1.BonusBought.kind:type_name -> planet.v1.BonusKind
+	3, // 1: coins.v1.BonusBought.bought_at:type_name -> google.protobuf.Timestamp
+	4, // 2: coins.v1.FlagTimeBought.period:type_name -> flags.v1.TimePeriod
+	3, // 3: coins.v1.FlagTimeBought.bought_at:type_name -> google.protobuf.Timestamp
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_coins_v1_events_proto_init() }
@@ -154,7 +236,7 @@ func file_coins_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_coins_v1_events_proto_rawDesc), len(file_coins_v1_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

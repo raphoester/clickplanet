@@ -6,8 +6,9 @@
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
 import { MissionKind } from "../../missions/v1/kind_pb.js";
-import { BonusOffer } from "./rules_pb.js";
+import { BonusOffer, FlagTimeSale } from "./rules_pb.js";
 import { BonusKind } from "../../planet/v1/planet_pb.js";
+import { TimePeriod } from "../../flags/v1/time_pb.js";
 
 /**
  * @generated from message coins.v1.GetBalanceRequest
@@ -58,6 +59,13 @@ export class GetBalanceResponse extends Message<GetBalanceResponse> {
    */
   missionRates: MissionRate[] = [];
 
+  /**
+   * The days the caller played, as progression last told the coins: flag time is sold from FlagTimeSale.days_played.
+   *
+   * @generated from field: uint64 days_played = 3;
+   */
+  daysPlayed = protoInt64.zero;
+
   constructor(data?: PartialMessage<GetBalanceResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -68,6 +76,7 @@ export class GetBalanceResponse extends Message<GetBalanceResponse> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "balance", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 2, name: "mission_rates", kind: "message", T: MissionRate, repeated: true },
+    { no: 3, name: "days_played", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetBalanceResponse {
@@ -178,6 +187,11 @@ export class GetOffersResponse extends Message<GetOffersResponse> {
    */
   offers: BonusOffer[] = [];
 
+  /**
+   * @generated from field: coins.v1.FlagTimeSale flag_time = 2;
+   */
+  flagTime?: FlagTimeSale;
+
   constructor(data?: PartialMessage<GetOffersResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -187,6 +201,7 @@ export class GetOffersResponse extends Message<GetOffersResponse> {
   static readonly typeName = "coins.v1.GetOffersResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "offers", kind: "message", T: BonusOffer, repeated: true },
+    { no: 2, name: "flag_time", kind: "message", T: FlagTimeSale },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetOffersResponse {
@@ -301,6 +316,98 @@ export class BuyBonusResponse extends Message<BuyBonusResponse> {
 
   static equals(a: BuyBonusResponse | PlainMessage<BuyBonusResponse> | undefined, b: BuyBonusResponse | PlainMessage<BuyBonusResponse> | undefined): boolean {
     return proto3.util.equals(BuyBonusResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message coins.v1.BuyFlagTimeRequest
+ */
+export class BuyFlagTimeRequest extends Message<BuyFlagTimeRequest> {
+  /**
+   * The page's, one per tap, sent again on a retry.
+   *
+   * @generated from field: string request_id = 1;
+   */
+  requestId = "";
+
+  /**
+   * @generated from field: flags.v1.TimePeriod period = 2;
+   */
+  period = TimePeriod.UNSPECIFIED;
+
+  /**
+   * The price the page showed.
+   *
+   * @generated from field: uint64 price = 3;
+   */
+  price = protoInt64.zero;
+
+  constructor(data?: PartialMessage<BuyFlagTimeRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.BuyFlagTimeRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "request_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "period", kind: "enum", T: proto3.getEnumType(TimePeriod) },
+    { no: 3, name: "price", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BuyFlagTimeRequest {
+    return new BuyFlagTimeRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BuyFlagTimeRequest {
+    return new BuyFlagTimeRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BuyFlagTimeRequest {
+    return new BuyFlagTimeRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BuyFlagTimeRequest | PlainMessage<BuyFlagTimeRequest> | undefined, b: BuyFlagTimeRequest | PlainMessage<BuyFlagTimeRequest> | undefined): boolean {
+    return proto3.util.equals(BuyFlagTimeRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message coins.v1.BuyFlagTimeResponse
+ */
+export class BuyFlagTimeResponse extends Message<BuyFlagTimeResponse> {
+  /**
+   * The caller's coins after the purchase.
+   *
+   * @generated from field: uint64 balance = 1;
+   */
+  balance = protoInt64.zero;
+
+  constructor(data?: PartialMessage<BuyFlagTimeResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.BuyFlagTimeResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "balance", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BuyFlagTimeResponse {
+    return new BuyFlagTimeResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BuyFlagTimeResponse {
+    return new BuyFlagTimeResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BuyFlagTimeResponse {
+    return new BuyFlagTimeResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BuyFlagTimeResponse | PlainMessage<BuyFlagTimeResponse> | undefined, b: BuyFlagTimeResponse | PlainMessage<BuyFlagTimeResponse> | undefined): boolean {
+    return proto3.util.equals(BuyFlagTimeResponse, a, b);
   }
 }
 

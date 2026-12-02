@@ -1039,5 +1039,9 @@
   "credit.use": "Use {time}",
   "credit.held": "{count, plural, one {{time} of flag time} other {# × {time} of flag time}}",
   "credit.refused": "You can't use it on this flag now.",
-  "credit.failed": "It did not work. Try again."
+  "credit.failed": "It did not work. Try again.",
+  "coinShop.flagTime": "Flag time",
+  "coinShop.buyFlagTime": "Buy {time} of flag time for {price}",
+  "coinShop.daysLocked": "{count, plural, one {Unlocks after # day of play} other {Unlocks after # days of play}}",
+  "coinShop.useFlagTime": "Use on a flag"
 }

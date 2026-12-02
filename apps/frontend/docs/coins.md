@@ -67,6 +67,18 @@ which keeps progression's unlocks and the kinds open to everyone). A kind the la
 - The charges bought come on planet's stream as `charges_granted`, as any grant (see [Charges](charges.md)); the shop
   draws nothing of them.
 
+## Flag time in the shop
+
+**The shop's second section, "Flag time"** (`FlagTimeSection`, under the bonuses): one row per length on sale
+(`readFlagTime`, `GetOffers.flag_time`, read each time the shop opens), its price and Buy, or a lock chip with the days
+of play it needs ("Unlocks after 7 days of play") while `GetBalance.days_played` is under the sale's. Buy sends
+`BuyFlagTime` with a new request id, takes the server's balance (`settle`), and reads the account's flags again 3 s
+later, when the flags module holds the credit. A refusal reads the sale and the balance again: "The price changed",
+"Not enough coins", else "Not unlocked yet". Under the rows, each length held ("2 × 1 month of flag time") and "Use on
+a flag", which closes the shop and opens Your flags, where a flag's page spends it (the frontend's
+[Flag time held](flag-submissions.md#flag-time-held)). This is the start of the one shop page: the euro flag shop moves
+here in a later vertical.
+
 ## The backend
 
 `backends/coins.ts` is the contract: `CoinsReader.readBalance` (`CoinsRead`: the balance and `missionRates`), and
@@ -92,3 +104,7 @@ price no offer has or a balance under it, and answers a request id it saw with n
 fake planet's hand (`FakeBackend.grantCharges`, capped at the hand's size), and what it did not keep is paid back
 `FAKE_REFUND_MS` (1 s) later, as the server counts it. It refuses no kind for its level. `giveCoins(200)` in the console
 adds coins; the page reads them when it comes back in view, or after a purchase or a mission paid.
+
+It sells flag time as the server seeds it (`FAKE_FLAG_TIME`: 7 days of play, a week 384, a month 960, a year 5,760),
+the account at 10 days played (`playDays(n)` in the console), and the credit lands in the fake flags' credits
+(`FakeFlagSubmissions.grantCredit`) a second later.

@@ -3,6 +3,7 @@ syntax = "proto3";
 package coins.v1;
 
 import "coins/v1/rules.proto";
+import "flags/v1/time.proto";
 import "missions/v1/kind.proto";
 import "planet/v1/planet.proto";
 
@@ -25,6 +26,14 @@ service CoinService {
   rpc BuyBonus(BuyBonusRequest) returns (BuyBonusResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+
+  // Buys flag time with the caller's coins, once per request_id: the flags module holds it for the caller, who uses it
+  // on a flag (flags.v1.FlagService/UseCredit) a moment later. A purchase the flags module refuses is paid back in full.
+  // Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or period,
+  // FailedPrecondition for an offer not on sale at that price, too few days played, or too few coins.
+  rpc BuyFlagTime(BuyFlagTimeRequest) returns (BuyFlagTimeResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
 
 message GetBalanceRequest {}
@@ -34,6 +43,8 @@ message GetBalanceResponse {
   uint64 balance = 1;
   // One per missions.v1.MissionKind but UNSPECIFIED, as the coins pay now.
   repeated MissionRate mission_rates = 2;
+  // The days the caller played, as progression last told the coins: flag time is sold from FlagTimeSale.days_played.
+  uint64 days_played = 3;
 }
 
 // A mission of this kind pays coins for every per units of its goal, floored. 0 coins: it pays XP alone.
@@ -47,6 +58,7 @@ message GetOffersRequest {}
 
 message GetOffersResponse {
   repeated BonusOffer offers = 1;
+  FlagTimeSale flag_time = 2;
 }
 
 message BuyBonusRequest {
@@ -59,6 +71,19 @@ message BuyBonusRequest {
 }
 
 message BuyBonusResponse {
+  // The caller's coins after the purchase.
+  uint64 balance = 1;
+}
+
+message BuyFlagTimeRequest {
+  // The page's, one per tap, sent again on a retry.
+  string request_id = 1;
+  flags.v1.TimePeriod period = 2;
+  // The price the page showed.
+  uint64 price = 3;
+}
+
+message BuyFlagTimeResponse {
   // The caller's coins after the purchase.
   uint64 balance = 1;
 }

@@ -19,6 +19,8 @@ function shop(buys: (purchase: Purchase) => Promise<number> = async () => 25): C
         readBalance: vi.fn(async (): Promise<CoinsRead> => ({balance: 25, missionRates: {}})),
         readOffers: vi.fn(async () => OFFERS),
         buy: vi.fn(buys),
+        readFlagTime: vi.fn(async () => ({daysPlayed: 7, offers: []})),
+        buyFlagTime: vi.fn(),
     }
 }
 

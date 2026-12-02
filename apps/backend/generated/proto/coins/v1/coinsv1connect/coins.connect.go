@@ -39,6 +39,8 @@ const (
 	CoinServiceGetOffersProcedure = "/coins.v1.CoinService/GetOffers"
 	// CoinServiceBuyBonusProcedure is the fully-qualified name of the CoinService's BuyBonus RPC.
 	CoinServiceBuyBonusProcedure = "/coins.v1.CoinService/BuyBonus"
+	// CoinServiceBuyFlagTimeProcedure is the fully-qualified name of the CoinService's BuyFlagTime RPC.
+	CoinServiceBuyFlagTimeProcedure = "/coins.v1.CoinService/BuyFlagTime"
 )
 
 // CoinServiceClient is a client for the coins.v1.CoinService service.
@@ -52,6 +54,11 @@ type CoinServiceClient interface {
 	// guest, InvalidArgument for a bad request_id, FailedPrecondition for an offer not on sale at that price, a kind the
 	// caller's level has not unlocked, or too few coins.
 	BuyBonus(context.Context, *connect.Request[v1.BuyBonusRequest]) (*connect.Response[v1.BuyBonusResponse], error)
+	// Buys flag time with the caller's coins, once per request_id: the flags module holds it for the caller, who uses it
+	// on a flag (flags.v1.FlagService/UseCredit) a moment later. A purchase the flags module refuses is paid back in full.
+	// Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or period,
+	// FailedPrecondition for an offer not on sale at that price, too few days played, or too few coins.
+	BuyFlagTime(context.Context, *connect.Request[v1.BuyFlagTimeRequest]) (*connect.Response[v1.BuyFlagTimeResponse], error)
 }
 
 // NewCoinServiceClient constructs a client for the coins.v1.CoinService service. By default, it
@@ -86,14 +93,22 @@ func NewCoinServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		buyFlagTime: connect.NewClient[v1.BuyFlagTimeRequest, v1.BuyFlagTimeResponse](
+			httpClient,
+			baseURL+CoinServiceBuyFlagTimeProcedure,
+			connect.WithSchema(coinServiceMethods.ByName("BuyFlagTime")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // coinServiceClient implements CoinServiceClient.
 type coinServiceClient struct {
-	getBalance *connect.Client[v1.GetBalanceRequest, v1.GetBalanceResponse]
-	getOffers  *connect.Client[v1.GetOffersRequest, v1.GetOffersResponse]
-	buyBonus   *connect.Client[v1.BuyBonusRequest, v1.BuyBonusResponse]
+	getBalance  *connect.Client[v1.GetBalanceRequest, v1.GetBalanceResponse]
+	getOffers   *connect.Client[v1.GetOffersRequest, v1.GetOffersResponse]
+	buyBonus    *connect.Client[v1.BuyBonusRequest, v1.BuyBonusResponse]
+	buyFlagTime *connect.Client[v1.BuyFlagTimeRequest, v1.BuyFlagTimeResponse]
 }
 
 // GetBalance calls coins.v1.CoinService.GetBalance.
@@ -111,6 +126,11 @@ func (c *coinServiceClient) BuyBonus(ctx context.Context, req *connect.Request[v
 	return c.buyBonus.CallUnary(ctx, req)
 }
 
+// BuyFlagTime calls coins.v1.CoinService.BuyFlagTime.
+func (c *coinServiceClient) BuyFlagTime(ctx context.Context, req *connect.Request[v1.BuyFlagTimeRequest]) (*connect.Response[v1.BuyFlagTimeResponse], error) {
+	return c.buyFlagTime.CallUnary(ctx, req)
+}
+
 // CoinServiceHandler is an implementation of the coins.v1.CoinService service.
 type CoinServiceHandler interface {
 	// The caller's coins, and what each kind of mission pays in coins. Unauthenticated without a token.
@@ -122,6 +142,11 @@ type CoinServiceHandler interface {
 	// guest, InvalidArgument for a bad request_id, FailedPrecondition for an offer not on sale at that price, a kind the
 	// caller's level has not unlocked, or too few coins.
 	BuyBonus(context.Context, *connect.Request[v1.BuyBonusRequest]) (*connect.Response[v1.BuyBonusResponse], error)
+	// Buys flag time with the caller's coins, once per request_id: the flags module holds it for the caller, who uses it
+	// on a flag (flags.v1.FlagService/UseCredit) a moment later. A purchase the flags module refuses is paid back in full.
+	// Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or period,
+	// FailedPrecondition for an offer not on sale at that price, too few days played, or too few coins.
+	BuyFlagTime(context.Context, *connect.Request[v1.BuyFlagTimeRequest]) (*connect.Response[v1.BuyFlagTimeResponse], error)
 }
 
 // NewCoinServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -152,6 +177,13 @@ func NewCoinServiceHandler(svc CoinServiceHandler, opts ...connect.HandlerOption
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	coinServiceBuyFlagTimeHandler := connect.NewUnaryHandler(
+		CoinServiceBuyFlagTimeProcedure,
+		svc.BuyFlagTime,
+		connect.WithSchema(coinServiceMethods.ByName("BuyFlagTime")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/coins.v1.CoinService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case CoinServiceGetBalanceProcedure:
@@ -160,6 +192,8 @@ func NewCoinServiceHandler(svc CoinServiceHandler, opts ...connect.HandlerOption
 			coinServiceGetOffersHandler.ServeHTTP(w, r)
 		case CoinServiceBuyBonusProcedure:
 			coinServiceBuyBonusHandler.ServeHTTP(w, r)
+		case CoinServiceBuyFlagTimeProcedure:
+			coinServiceBuyFlagTimeHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -179,4 +213,8 @@ func (UnimplementedCoinServiceHandler) GetOffers(context.Context, *connect.Reque
 
 func (UnimplementedCoinServiceHandler) BuyBonus(context.Context, *connect.Request[v1.BuyBonusRequest]) (*connect.Response[v1.BuyBonusResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("coins.v1.CoinService.BuyBonus is not implemented"))
+}
+
+func (UnimplementedCoinServiceHandler) BuyFlagTime(context.Context, *connect.Request[v1.BuyFlagTimeRequest]) (*connect.Response[v1.BuyFlagTimeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("coins.v1.CoinService.BuyFlagTime is not implemented"))
 }

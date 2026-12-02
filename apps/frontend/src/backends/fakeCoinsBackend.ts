@@ -1,7 +1,18 @@
-import {BonusOffer, CoinRates, CoinsRead, CoinsReader, CoinsShop, Purchase, PurchaseRefusedError} from "./coins.ts"
+import {
+    BonusOffer,
+    CoinRates,
+    CoinsRead,
+    CoinsReader,
+    CoinsShop,
+    FlagTimePurchase,
+    FlagTimeSale,
+    Purchase,
+    PurchaseRefusedError,
+} from "./coins.ts"
 import {MissionsBackend} from "./missions.ts"
 import {ChargeKind} from "../domain/bonus.ts"
 import {coinsOf} from "../domain/coins.ts"
+import {Plan} from "../domain/shop.ts"
 
 // The default rule set's rates, as GetBalance answers them.
 export const FAKE_COIN_RATES: CoinRates = {
@@ -29,6 +40,17 @@ export const FAKE_OFFERS: readonly BonusOffer[] = [
     {kind: "rally", quantity: 1, price: 100},
 ]
 
+// The default flag time on sale, as GetOffers answers it.
+export const FAKE_FLAG_TIME: FlagTimeSale = {
+    daysPlayed: 7,
+    offers: [{period: "week", price: 384}, {period: "month", price: 960}, {period: "year", price: 5760}],
+}
+
+// The fake flags module: the time bought, held as a credit.
+export type FakeFlagTime = {
+    grantCredit(period: Plan): unknown
+}
+
 // The fake planet's hand: how many of the charges granted it kept.
 export type FakeHand = {
     grantCharges(kind: ChargeKind, quantity: number): number
@@ -43,8 +65,13 @@ export class FakeCoinsBackend implements CoinsReader, CoinsShop {
     private balance = 0
     private readonly credited = new Set<string>()
     private readonly bought = new Map<string, number>()
+    private daysPlayed = 10
 
-    constructor(missions: Pick<MissionsBackend, "follow">, private readonly hand: FakeHand) {
+    constructor(
+        missions: Pick<MissionsBackend, "follow">,
+        private readonly hand: FakeHand,
+        private readonly flagTime: FakeFlagTime = {grantCredit: () => undefined},
+    ) {
         missions.follow((day) => {
             for (const mission of day.missions) {
                 if (!mission.paid || this.credited.has(mission.id)) continue
@@ -55,7 +82,7 @@ export class FakeCoinsBackend implements CoinsReader, CoinsShop {
     }
 
     public async readBalance(): Promise<CoinsRead> {
-        return {balance: this.balance, missionRates: FAKE_COIN_RATES}
+        return {balance: this.balance, missionRates: FAKE_COIN_RATES, daysPlayed: this.daysPlayed}
     }
 
     public async readOffers(): Promise<BonusOffer[]> {
@@ -73,6 +100,27 @@ export class FakeCoinsBackend implements CoinsReader, CoinsShop {
         const back = price - Math.floor(price * kept / quantity)
         if (back > 0) setTimeout(() => this.balance += back, FAKE_REFUND_MS)
         return this.balance
+    }
+
+    public async readFlagTime(): Promise<FlagTimeSale> {
+        return {daysPlayed: FAKE_FLAG_TIME.daysPlayed, offers: [...FAKE_FLAG_TIME.offers]}
+    }
+
+    public async buyFlagTime({requestId, period, price}: FlagTimePurchase): Promise<number> {
+        if (this.bought.has(requestId)) return this.balance
+        const onSale = FAKE_FLAG_TIME.offers.some((offer) => offer.period === period && offer.price === price)
+        if (!onSale || this.balance < price || this.daysPlayed < FAKE_FLAG_TIME.daysPlayed) {
+            throw new PurchaseRefusedError(new Error("refused by the fake"))
+        }
+        this.balance -= price
+        this.bought.set(requestId, price)
+        setTimeout(() => this.flagTime.grantCredit(period), FAKE_REFUND_MS)
+        return this.balance
+    }
+
+    // The console's: the days played progression tells the coins.
+    public playDays(days: number): void {
+        this.daysPlayed = days
     }
 
     // The console's: coins out of nowhere, as an operator's grant.

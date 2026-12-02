@@ -51,9 +51,15 @@ func (q *PostgresQuery) Balance(ctx context.Context, account wallets.AccountID) 
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("failed to read the balance: %w", err)
 	}
+	var played int64
+	err = q.db.On(ctx).QueryRowContext(ctx, `SELECT days FROM days_played WHERE account_id = $1`, uuid.UUID(account)).Scan(&played)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("failed to read the days played: %w", err)
+	}
 	return &coinsv1.GetBalanceResponse{
 		Balance:      uint64(balance), //nolint:gosec // a bigint column with a CHECK (>= 0).
 		MissionRates: missionRates,
+		DaysPlayed:   uint64(played), //nolint:gosec // a bigint column with a CHECK (>= 0).
 	}, nil
 }
 
