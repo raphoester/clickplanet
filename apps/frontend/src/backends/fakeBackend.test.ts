@@ -109,3 +109,14 @@ describe("the fake planet's move offer", () => {
         expect(held()).toEqual({countryId: "fr"})
     })
 })
+
+describe("the fake planet's charges granted by a purchase", () => {
+    it("keeps what the hand holds room for, and says how many", () => {
+        const {backend} = fakePlanet()
+
+        expect(backend.grantCharges("mine", 2)).toBe(2)
+        expect(backend.grantCharges("mine", 2)).toBe(1)
+        expect(backend.grantCharges("mine", 2)).toBe(0)
+        expect(backend.grantCharges("shields", 20)).toBe(20)
+    })
+})

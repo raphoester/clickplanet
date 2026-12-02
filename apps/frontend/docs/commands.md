@@ -72,7 +72,8 @@ mission's, `giveXp(30, "boxesCaught")` as any source's (`tilesTaken`, `daysPlaye
 `boxesCaught`, `rightAnswers`, `tilesFortified`): the gain shows on the XP bar, and the level-up plays when it passes a
 level, once for a jump of several. Each take of a signed-in page is 1 XP, its first 100 more (see [The
 level](level.md)), and its first adds a day to the player's streak (9), which plays the streak moment (see [The streak
-moment](streak-moment.md#in-fake-mode)). `closeDay()` closes the
+moment](streak-moment.md#in-fake-mode)). `giveCoins(200)` gives coins to spend in the bonus shop (see
+[Coins](coins.md#the-fake)). `closeDay()` closes the
 fake's day: scoring scores today's round, its countries with a little luck, the
 fake gamemaster debriefs it and the next day runs, and the chat announces the
 podium, so the cutoff plays (see [The cutoff, revealed](cutoff.md)). Each call

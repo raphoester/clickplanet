@@ -25,14 +25,6 @@ export function CoinAmount({count, gain = false, className}: CoinAmountProps) {
     </span>
 }
 
-// The signed-in player's coins, on the dock beside its level. Nothing for a guest, or before the read.
-export function CoinBalance() {
-    const balance = useCoins((coins) => coins.balance)
-    if (balance === undefined) return null
-
-    return <CoinAmount count={balance} className="chip coin-balance"/>
-}
-
 // What a mission pays in coins. Nothing when its kind pays XP alone, or while the rates are not read.
 export function MissionCoins({order}: {order: MissionOrder}) {
     const coins = useCoins((store) => coinsOf(order.goal, store.rates[order.kind]))

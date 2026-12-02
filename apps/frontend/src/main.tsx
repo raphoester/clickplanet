@@ -252,6 +252,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakeShop = new FakeShop(fakeFlags, fakeSubmissions, async () => (await fakeAccount.me()).linked.length > 0, window.location.origin)
     const fakePromo = new FakePromoBackend()
     const fakeMissions = new FakeMissionsBackend(fake)
+    const fakeCoins = new FakeCoinsBackend(fakeMissions, fake)
     const endDayAt = (endedAt: number) => {
         const today = fakeTurn.today()
         if (!today) return "no day runs"
@@ -446,6 +447,10 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             fakeMissions.prime()
             return "every mission is one tile from done: take a tile for your flag to finish and get them"
         },
+        giveCoins: (coins = 200) => {
+            fakeCoins.giveCoins(coins)
+            return `${coins} coins given: a signed-in page reads them when it comes back in view`
+        },
         closeDay: () => endDayAt(Date.now()),
         closeBattle: () => {
             const round = fakeStandings.closeBattle()
@@ -560,7 +565,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         grantRules: fake,
         sessions: {listenForSessions: () => () => {}},
         levels: fakeAccount,
-        coins: new FakeCoinsBackend(fakeMissions),
+        coins: fakeCoins,
         account,
         clips: fakeClips,
         emails: fakeEmails,

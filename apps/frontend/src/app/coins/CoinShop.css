@@ -1,0 +1,95 @@
+.coin-shop {
+    text-align: start;
+}
+
+.coin-shop-balance {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-m);
+}
+
+.coin-shop-balance .coin-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.coin-shop-loading {
+    margin: 0;
+    color: var(--text-soft);
+}
+
+.coin-shop-offers {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* What, its price, Buy: one row. A refusal takes a line of its own under it. */
+.coin-shop-offer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+}
+
+.coin-shop-what {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    min-width: 0;
+    font-size: var(--text-m);
+}
+
+.coin-shop-quantity {
+    font-weight: 700;
+    color: var(--text-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+.coin-shop-price {
+    font-weight: 700;
+    color: var(--text);
+}
+
+.coin-shop-buy {
+    min-width: 72px;
+    justify-content: center;
+}
+
+.coin-shop-offer--locked {
+    background: var(--panel-sunk);
+}
+
+.coin-shop-offer--locked .coin-shop-what,
+.coin-shop-offer--locked .coin-shop-price {
+    color: var(--text-faint);
+}
+
+.coin-shop-offer--locked .bonus-name-box {
+    filter: saturate(0.5) brightness(0.6);
+}
+
+.coin-shop-offer--locked .bonus-name-text {
+    color: var(--text-faint);
+}
+
+.coin-shop-unlock {
+    gap: 2px;
+    min-width: 72px;
+}
+
+.coin-shop-unlock svg {
+    margin-top: -2px;
+}
+
+.coin-shop-refusal {
+    grid-column: 1 / -1;
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-s);
+    font-weight: 700;
+    color: var(--action-light);
+}
