@@ -15,26 +15,42 @@ type Store struct {
 	keep time.Duration
 
 	mu       sync.Mutex
-	recorded map[charges.GrantID]time.Time
+	recorded map[charges.GrantID]grant
 	swept    time.Time
 }
 
+type grant struct {
+	at   time.Time
+	kept int
+}
+
 func New(keep time.Duration) *Store {
-	return &Store{keep: keep, recorded: make(map[charges.GrantID]time.Time)}
+	return &Store{keep: keep, recorded: make(map[charges.GrantID]grant)}
 }
 
 // Record is not undone by the payment's rollback: a payment that failed is lost, and one asked again is told again.
-func (s *Store) Record(_ context.Context, grant charges.GrantID, at time.Time) (bool, error) {
+func (s *Store) Record(_ context.Context, id charges.GrantID, at time.Time) (bool, int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	s.forget(at)
-	if _, kept := s.recorded[grant]; kept {
-		return false, nil
+	if before, kept := s.recorded[id]; kept {
+		return false, before.kept, nil
 	}
-	s.recorded[grant] = at
+	s.recorded[id] = grant{at: at}
 
-	return true, nil
+	return true, 0, nil
+}
+
+func (s *Store) Settle(_ context.Context, id charges.GrantID, kept int) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if recorded, found := s.recorded[id]; found {
+		recorded.kept = kept
+		s.recorded[id] = recorded
+	}
+	return nil
 }
 
 // forget walks the grants at most once per keep, so each is kept for keep at least and twice that at most.
@@ -43,9 +59,9 @@ func (s *Store) forget(now time.Time) {
 		return
 	}
 
-	for grant, at := range s.recorded {
-		if now.Sub(at) >= s.keep {
-			delete(s.recorded, grant)
+	for id, recorded := range s.recorded {
+		if now.Sub(recorded.at) >= s.keep {
+			delete(s.recorded, id)
 		}
 	}
 	s.swept = now

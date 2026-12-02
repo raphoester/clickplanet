@@ -103,7 +103,8 @@ service InternalService {
   }
 
   // Grants charges to an account at once, and answers what fit its stack and all it holds after. Planet grants each
-  // grant_id once: a call made again keeps nothing and answers the hand as it is. What does not fit is not granted.
+  // grant_id once: a call made again keeps nothing more, and answers what the first call kept and the hand as it is.
+  // What does not fit is not granted.
   // InvalidArgument for a bad id, an unknown kind or no amount.
   rpc GrantCharges(InternalGrantChargesRequest) returns (InternalGrantChargesResponse) {
     option idempotency_level = IDEMPOTENT;
@@ -327,7 +328,8 @@ message InternalGrantChargesRequest {
 }
 
 message InternalGrantChargesResponse {
-  // How many of the kind the stack kept: fewer than the amount when it is full, none for a grant_id granted before.
+  // How many of the kind the stack kept: fewer than the amount when it is full; for a grant_id granted before, what the
+  // first call kept.
   uint32 kept = 1;
   ChargesHeld charges = 2;
 }

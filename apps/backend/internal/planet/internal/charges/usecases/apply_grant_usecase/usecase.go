@@ -11,7 +11,9 @@ import (
 )
 
 type Grants interface {
-	Record(ctx context.Context, grant charges.GrantID, at time.Time) (bool, error)
+	// Record answers whether this call recorded the grant, or what the grant kept when it was recorded before.
+	Record(ctx context.Context, grant charges.GrantID, at time.Time) (first bool, kept int, err error)
+	Settle(ctx context.Context, grant charges.GrantID, kept int) error
 }
 
 type Charger interface {
@@ -54,7 +56,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 
 	var granted *charges.Gain
 	if err := u.transactioner.InTx(ctx, func(ctx context.Context) error {
-		first, err := u.grants.Record(ctx, in.Grant, u.clock.Now())
+		first, _, err := u.grants.Record(ctx, in.Grant, u.clock.Now())
 		if err != nil {
 			return err //nolint:wrapcheck // the store named it.
 		}
@@ -66,7 +68,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 			return err //nolint:wrapcheck // the charger named it.
 		}
 		granted = &gain
-		return nil
+		return u.grants.Settle(ctx, in.Grant, gain.Kept()) //nolint:wrapcheck // the store named it.
 	}); err != nil {
 		return err
 	}

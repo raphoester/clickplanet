@@ -94,17 +94,19 @@ func TestAPaymentOfAKindTheRulesTurnOffKeepsNothing(t *testing.T) {
 	assert.Equal(t, charges.Held{}, hands.Kept(alice))
 }
 
-func TestAPaymentToldAgainKeepsNothingAndAnswersTheHandAsItIs(t *testing.T) {
+func TestAPaymentToldAgainKeepsNothingMoreAndAnswersWhatItKeptTheFirstTime(t *testing.T) {
 	useCase, hands := setUp()
-	in := pay_usecase.In{Grant: charges.GrantID{15: 1}, Holder: alice, Kind: charges.KindShields, Amount: 5}
+	hands.Keep(alice, charges.Held{SpreadClicks: 7})
+	in := pay_usecase.In{Grant: charges.GrantID{15: 1}, Holder: alice, Kind: charges.KindSpreadClicks, Amount: 4}
 
 	_, err := useCase.Execute(t.Context(), in)
 	require.NoError(t, err)
+	hands.Keep(alice, charges.Held{Shields: 5})
 	again, err := useCase.Execute(t.Context(), in)
 	require.NoError(t, err)
 
-	assert.Zero(t, again.Kept)
-	assert.Equal(t, charges.Held{Shields: 5}, again.Held)
+	assert.Equal(t, 1, again.Kept, "the pool holds 8, and 7 were in it")
+	assert.Equal(t, charges.Held{Shields: 5}, again.Held, "the hand as it is")
 	assert.Equal(t, charges.Held{Shields: 5}, hands.Kept(alice), "granted once")
 }
 
@@ -150,8 +152,12 @@ func TestACallerWithNoAccountIsPaidNothing(t *testing.T) {
 
 type failingGrants struct{}
 
-func (failingGrants) Record(context.Context, charges.GrantID, time.Time) (bool, error) {
-	return false, errors.New("postgres is down")
+func (failingGrants) Record(context.Context, charges.GrantID, time.Time) (bool, int, error) {
+	return false, 0, errors.New("postgres is down")
+}
+
+func (failingGrants) Settle(context.Context, charges.GrantID, int) error {
+	return errors.New("postgres is down")
 }
 
 func TestAGrantThatCannotBeKeptIsNotPaid(t *testing.T) {

@@ -140,7 +140,8 @@ type InternalServiceClient interface {
 	// a set postgres does not keep.
 	GetRuleSet(context.Context, *connect.Request[v1.GetRuleSetRequest]) (*connect.Response[v1.GetRuleSetResponse], error)
 	// Grants charges to an account at once, and answers what fit its stack and all it holds after. Planet grants each
-	// grant_id once: a call made again keeps nothing and answers the hand as it is. What does not fit is not granted.
+	// grant_id once: a call made again keeps nothing more, and answers what the first call kept and the hand as it is.
+	// What does not fit is not granted.
 	// InvalidArgument for a bad id, an unknown kind or no amount.
 	GrantCharges(context.Context, *connect.Request[v1.InternalGrantChargesRequest]) (*connect.Response[v1.InternalGrantChargesResponse], error)
 	// Fills each stack named up to its size, at once, in one grant. Planet keeps the grant_id for good and grants it
@@ -457,7 +458,8 @@ type InternalServiceHandler interface {
 	// a set postgres does not keep.
 	GetRuleSet(context.Context, *connect.Request[v1.GetRuleSetRequest]) (*connect.Response[v1.GetRuleSetResponse], error)
 	// Grants charges to an account at once, and answers what fit its stack and all it holds after. Planet grants each
-	// grant_id once: a call made again keeps nothing and answers the hand as it is. What does not fit is not granted.
+	// grant_id once: a call made again keeps nothing more, and answers what the first call kept and the hand as it is.
+	// What does not fit is not granted.
 	// InvalidArgument for a bad id, an unknown kind or no amount.
 	GrantCharges(context.Context, *connect.Request[v1.InternalGrantChargesRequest]) (*connect.Response[v1.InternalGrantChargesResponse], error)
 	// Fills each stack named up to its size, at once, in one grant. Planet keeps the grant_id for good and grants it

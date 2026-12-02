@@ -1877,7 +1877,8 @@ func (x *InternalGrantChargesRequest) GetLasting() bool {
 
 type InternalGrantChargesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// How many of the kind the stack kept: fewer than the amount when it is full, none for a grant_id granted before.
+	// How many of the kind the stack kept: fewer than the amount when it is full; for a grant_id granted before, what the
+	// first call kept.
 	Kept          uint32       `protobuf:"varint,1,opt,name=kept,proto3" json:"kept,omitempty"`
 	Charges       *ChargesHeld `protobuf:"bytes,2,opt,name=charges,proto3" json:"charges,omitempty"`
 	unknownFields protoimpl.UnknownFields
