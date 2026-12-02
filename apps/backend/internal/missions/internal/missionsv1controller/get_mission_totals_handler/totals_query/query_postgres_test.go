@@ -1,7 +1,6 @@
 package totals_query_test
 
 import (
-	"fmt"
 	"testing"
 	"time"
 
@@ -10,13 +9,10 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days/postgres_day_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/postgres_mission_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/get_mission_totals_handler/totals_query"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg/cppgtest"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
@@ -29,20 +25,18 @@ func TestRunSuite(t *testing.T) {
 type testSuite struct {
 	suite.Suite
 
-	db       *cppg.Postgres
-	calendar *postgres_day_store.Store
-	store    *postgres_mission_store.Store
+	db    *cppg.Postgres
+	store *postgres_mission_store.Store
 }
 
 var (
 	ada, bob, cleo = missions.AccountID{15: 1}, missions.AccountID{15: 2}, missions.AccountID{15: 3}
-	firstStart     = time.Date(2026, 11, 1, 6, 0, 0, 0, time.UTC)
-	now            = firstStart.Add(72 * time.Hour)
+	firstDay       = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	now            = firstDay.Add(72 * time.Hour)
 )
 
 func (s *testSuite) SetupSuite() {
 	s.db = cppgtest.StartServer(s.T()).OpenSchema(s.T(), "missions", migrations.FS)
-	s.calendar = postgres_day_store.New(s.db)
 	s.store = postgres_mission_store.New(s.db)
 }
 
@@ -54,136 +48,113 @@ func (s *testSuite) query() *totals_query.PostgresQuery {
 	return totals_query.NewPostgresQuery(s.db, cptime.NewFixedClock(now))
 }
 
-// The day told n days after the first.
-func (s *testSuite) told(n int) days.Day {
-	starts := firstStart.Add(time.Duration(n) * 24 * time.Hour)
-	day, err := days.DayOf(days.DaySnapshot{
-		ID: days.DayID(fmt.Sprintf("season-1/day-%d", n+1)), Book: "season-1", Season: 1, Number: uint32(n + 1), //nolint:gosec // a few days.
-		StartsAt: starts, EndsAt: starts.Add(24 * time.Hour),
-	})
-	s.Require().NoError(err)
-	s.Require().NoError(s.calendar.KeepDay(s.T().Context(), day))
-	return day
+// The UTC day n days after the first.
+func day(n int) time.Time {
+	return firstDay.AddDate(0, 0, n)
 }
 
-// Keeps the brief of the orders, then the progress and the payments, through the real store.
-func (s *testSuite) played(day days.Day, account missions.AccountID, orders []missions.Order, progress []uint32, paid ...int) missions.Brief {
-	snapshots := make([]missions.MissionSnapshot, 0, len(orders))
-	sheet := missions.SheetSnapshot{
-		Progress: map[missions.MissionID]uint32{}, Paid: cpcolls.NewSet[missions.MissionID](),
-		Counted: missions.Counted{TakesBelow: missions.LedgerMark{Position: 1}},
-	}
-	for n, order := range orders {
-		id := missions.MissionID{0: account[15], 15: byte(n + 1)}
-		snapshots = append(snapshots, missions.MissionSnapshot{ID: id, Order: order})
-		if progress[n] > 0 {
-			sheet.Progress[id] = progress[n]
-		}
-	}
-	for _, n := range paid {
-		sheet.Paid.Add(snapshots[n].ID)
-	}
-	brief, err := missions.BriefOf(snapshots)
-	s.Require().NoError(err)
-	_, err = s.store.KeepBrief(s.T().Context(), day, account, brief)
-	s.Require().NoError(err)
-	s.Require().NoError(s.store.ChangeSheet(s.T().Context(), day, account, func(missions.Sheet) missions.Sheet {
-		return missions.SheetOf(sheet)
-	}))
-	return brief
-}
-
-func (s *testSuite) protoOf(day days.Day) *missionsv1.Day {
-	snapshot := day.Snapshot()
+func protoOf(starts time.Time) *missionsv1.Day {
 	return &missionsv1.Day{
-		Id: string(snapshot.ID), StartsAt: timestamppb.New(snapshot.StartsAt), EndsAt: timestamppb.New(snapshot.EndsAt),
+		Id: starts.Format(time.DateOnly), StartsAt: timestamppb.New(starts), EndsAt: timestamppb.New(starts.AddDate(0, 0, 1)),
 	}
 }
 
-func (s *testSuite) TestEveryKindIsCountedDoneAndPaidAsTheSheetSaysItIs() {
-	day := s.told(0)
+var numbers = map[missions.AccountID]int{}
+
+// Keeps a mission drawn to the account at at, through the real store: done once progress reaches the goal.
+func (s *testSuite) drawn(account missions.AccountID, at time.Time, order missions.Order, progress uint32, paid bool) missions.DrawnSnapshot {
+	numbers[account]++
+	kept := missions.DrawnSnapshot{
+		Mission:  missions.MissionSnapshot{ID: missions.MissionID{0: account[15], 14: byte(numbers[account] >> 8), 15: byte(numbers[account])}, Order: order}, //nolint:gosec // a few.
+		Number:   numbers[account],
+		DrawnAt:  at,
+		Progress: progress,
+		Paid:     paid,
+	}
+	if progress >= missions.MissionOrderGoal(order) {
+		kept.DoneAt = at.Add(time.Minute)
+	}
+	s.Require().NoError(s.store.Keep(s.T().Context(), account, kept))
+	return kept
+}
+
+func (s *testSuite) TestEveryKindIsCountedDoneAndPaidAsTheSlateSaysItIs() {
+	at := day(0).Add(12 * time.Hour)
 	drawn := []struct {
 		order    missions.Order
 		kind     missionsv1.MissionKind
 		goal     uint64
 		progress uint32
+		paid     bool
 	}{
-		{missions.TakeFor{Flag: "fr", Goal: 120}, missionsv1.MissionKind_MISSION_KIND_TAKE_FOR, 120, 120},
-		{missions.TakeFrom{Flag: "ie", Goal: 80}, missionsv1.MissionKind_MISSION_KIND_TAKE_FROM, 80, 10},
-		{missions.TakeIn{Ground: "ru", Goal: 300}, missionsv1.MissionKind_MISSION_KIND_TAKE_IN, 300, 0},
-		{missions.TakeFromIn{Flag: "ie", Ground: "ca", Goal: 40}, missionsv1.MissionKind_MISSION_KIND_TAKE_FROM_IN, 40, 40},
-		{missions.CatchBoxes{Goal: 3}, missionsv1.MissionKind_MISSION_KIND_CATCH_BOXES, 3, 3},
-		{missions.AnswerQuizzes{Goal: 2}, missionsv1.MissionKind_MISSION_KIND_ANSWER_QUIZZES, 2, 1},
-		{missions.BombIn{Ground: "aq", Goal: 1}, missionsv1.MissionKind_MISSION_KIND_BOMB_IN, 1, 1},
-		{missions.ShieldTiles{Shields: 10, Goal: 2}, missionsv1.MissionKind_MISSION_KIND_SHIELD_TILES, 2, 0},
-		{missions.FortifyTiles{Goal: 20}, missionsv1.MissionKind_MISSION_KIND_FORTIFY_TILES, 20, 20},
+		{missions.TakeFor{Flag: "fr", Goal: 120}, missionsv1.MissionKind_MISSION_KIND_TAKE_FOR, 120, 120, true},
+		{missions.TakeFrom{Flag: "ie", Goal: 80}, missionsv1.MissionKind_MISSION_KIND_TAKE_FROM, 80, 10, false},
+		{missions.TakeIn{Ground: "ru", Goal: 300}, missionsv1.MissionKind_MISSION_KIND_TAKE_IN, 300, 0, false},
+		{missions.TakeFromIn{Flag: "ie", Ground: "ca", Goal: 40}, missionsv1.MissionKind_MISSION_KIND_TAKE_FROM_IN, 40, 40, false},
+		{missions.CatchBoxes{Goal: 3}, missionsv1.MissionKind_MISSION_KIND_CATCH_BOXES, 3, 3, true},
+		{missions.AnswerQuizzes{Goal: 2}, missionsv1.MissionKind_MISSION_KIND_ANSWER_QUIZZES, 2, 1, false},
+		{missions.BombIn{Ground: "aq", Goal: 1}, missionsv1.MissionKind_MISSION_KIND_BOMB_IN, 1, 1, true},
+		{missions.ShieldTiles{Shields: 10, Goal: 2}, missionsv1.MissionKind_MISSION_KIND_SHIELD_TILES, 2, 0, false},
+		{missions.FortifyTiles{Goal: 20}, missionsv1.MissionKind_MISSION_KIND_FORTIFY_TILES, 20, 20, true},
 	}
-	orders, progress := make([]missions.Order, 0, len(drawn)), make([]uint32, 0, len(drawn))
+	want := &missionsv1.DayTotals{Day: protoOf(day(0)), Briefs: 1, FinishedAny: 1}
 	for _, mission := range drawn {
-		orders, progress = append(orders, mission.order), append(progress, mission.progress)
-	}
-	brief := s.played(day, ada, orders, progress, 0, 4, 6, 8)
-	sheet, err := s.store.Sheet(s.T().Context(), day, ada)
-	s.Require().NoError(err)
-
-	answer, err := s.query().Totals(s.T().Context(), firstStart, now)
-
-	s.Require().NoError(err)
-	want := &missionsv1.DayTotals{Day: s.protoOf(day), Briefs: 1, FinishedAny: 1}
-	for n, status := range sheet.Statuses(brief) {
-		totals := &missionsv1.KindTotals{Kind: drawn[n].kind, Drawn: 1, Goals: drawn[n].goal, Progress: uint64(status.Progress)}
-		if status.Progress > 0 {
+		kept := s.drawn(ada, at, mission.order, mission.progress, mission.paid)
+		totals := &missionsv1.KindTotals{Kind: mission.kind, Drawn: 1, Goals: mission.goal, Progress: uint64(mission.progress)}
+		if mission.progress > 0 {
 			totals.Started = 1
 		}
-		if status.Done {
+		if !kept.DoneAt.IsZero() {
 			totals.Done = 1
 		}
-		if status.Paid {
+		if mission.paid {
 			totals.Paid = 1
 		}
 		want.Kinds = append(want.Kinds, totals)
 	}
+
+	answer, err := s.query().Totals(s.T().Context(), day(0), day(1))
+
+	s.Require().NoError(err)
 	s.True(proto.Equal(&missionsv1.GetMissionTotalsResponse{Days: []*missionsv1.DayTotals{want}}, answer), "%v", answer)
 }
 
-func (s *testSuite) TestTheDaysCountTheBriefsAndWhoFinishedOneOrAllOfThem() {
-	quiet, played := s.told(0), s.told(1)
-	s.played(played, ada, []missions.Order{missions.CatchBoxes{Goal: 3}, missions.CatchBoxes{Goal: 5}}, []uint32{3, 2}, 0)
-	s.played(played, bob, []missions.Order{missions.CatchBoxes{Goal: 3}, missions.AnswerQuizzes{Goal: 2}}, []uint32{3, 2}, 0, 1)
-	s.played(played, cleo, []missions.Order{missions.CatchBoxes{Goal: 4}}, []uint32{0})
+func (s *testSuite) TestTheDaysCountTheAccountsDrawnAndWhoFinishedOne() {
+	at := day(1).Add(time.Hour)
+	s.drawn(ada, at, missions.CatchBoxes{Goal: 3}, 3, true)
+	s.drawn(ada, at, missions.CatchBoxes{Goal: 5}, 2, false)
+	s.drawn(bob, at, missions.AnswerQuizzes{Goal: 2}, 2, true)
+	s.drawn(cleo, at, missions.CatchBoxes{Goal: 4}, 0, false)
 
-	answer, err := s.query().Totals(s.T().Context(), firstStart, now)
+	answer, err := s.query().Totals(s.T().Context(), day(0), day(2))
 
 	s.Require().NoError(err)
 	s.True(proto.Equal(&missionsv1.GetMissionTotalsResponse{Days: []*missionsv1.DayTotals{
-		{Day: s.protoOf(quiet)},
-		{Day: s.protoOf(played), Briefs: 3, FinishedAny: 2, FinishedAll: 1, Kinds: []*missionsv1.KindTotals{
-			{Kind: missionsv1.MissionKind_MISSION_KIND_CATCH_BOXES, Drawn: 4, Started: 3, Done: 2, Paid: 2, Goals: 15, Progress: 8},
+		{Day: protoOf(day(0))},
+		{Day: protoOf(day(1)), Briefs: 3, FinishedAny: 2, Kinds: []*missionsv1.KindTotals{
+			{Kind: missionsv1.MissionKind_MISSION_KIND_CATCH_BOXES, Drawn: 3, Started: 2, Done: 1, Paid: 1, Goals: 12, Progress: 5},
 			{Kind: missionsv1.MissionKind_MISSION_KIND_ANSWER_QUIZZES, Drawn: 1, Started: 1, Done: 1, Paid: 1, Goals: 2, Progress: 2},
 		}},
 	}}, answer), "%v", answer)
 }
 
 func (s *testSuite) TestOnlyTheDaysThatStartedInTheWindowAreReadOldestFirst() {
-	before, first, second, after := s.told(0), s.told(1), s.told(2), s.told(3)
-	for _, day := range []days.Day{before, second, first, after} {
-		s.played(day, ada, []missions.Order{missions.CatchBoxes{Goal: 3}}, []uint32{1})
+	for _, n := range []int{0, 2, 1, 3} {
+		s.drawn(ada, day(n).Add(6*time.Hour), missions.CatchBoxes{Goal: 3}, 1, false)
 	}
 
-	answer, err := s.query().Totals(s.T().Context(), firstStart.Add(time.Hour), firstStart.Add(72*time.Hour))
+	answer, err := s.query().Totals(s.T().Context(), day(0).Add(time.Hour), day(3))
 
 	s.Require().NoError(err)
 	kinds := []*missionsv1.KindTotals{{Kind: missionsv1.MissionKind_MISSION_KIND_CATCH_BOXES, Drawn: 1, Started: 1, Goals: 3, Progress: 1}}
 	s.True(proto.Equal(&missionsv1.GetMissionTotalsResponse{Days: []*missionsv1.DayTotals{
-		{Day: s.protoOf(first), Briefs: 1, Kinds: kinds},
-		{Day: s.protoOf(second), Briefs: 1, Kinds: kinds},
+		{Day: protoOf(day(1)), Briefs: 1, Kinds: kinds},
+		{Day: protoOf(day(2)), Briefs: 1, Kinds: kinds},
 	}}, answer), "%v", answer)
 }
 
 func (s *testSuite) TestAnUnsetUntilIsNow() {
-	s.told(3)
-
-	answer, err := s.query().Totals(s.T().Context(), firstStart, time.Time{})
+	answer, err := s.query().Totals(s.T().Context(), day(3).Add(-time.Hour), time.Time{})
 
 	s.Require().NoError(err)
 	s.Empty(answer.GetDays(), "the day starts at now, so not before it")
@@ -193,7 +164,7 @@ func (s *testSuite) TestAWindowThatIsNoneOrLongerThanAMonthIsRefused() {
 	for _, window := range [][2]time.Time{
 		{{}, now},
 		{now, now},
-		{now, firstStart},
+		{now, firstDay},
 		{now.Add(-31*24*time.Hour - time.Nanosecond), now},
 	} {
 		_, err := s.query().Totals(s.T().Context(), window[0], window[1])

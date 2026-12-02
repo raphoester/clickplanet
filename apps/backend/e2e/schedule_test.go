@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
@@ -18,6 +19,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/boxes/v1/boxesv1connect"
 	gamemasterv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1/gamemasterv1connect"
+	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1/missionsv1connect"
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	quizzesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/quizzes/v1"
@@ -27,7 +30,7 @@ import (
 )
 
 // It runs last, by its name: the battle takes the rest of today, and the other tests need a day.
-func (s *testSuite) TestLastABattleOfTheScheduleIsPlayedByPlanetTheAntibotTheBoxesTheOffersAndTheQuizzesAndScoredByScoring() {
+func (s *testSuite) TestLastABattleOfTheScheduleIsPlayedByPlanetTheAntibotTheBoxesTheOffersTheQuizzesAndTheMissionsAndScoredByScoring() {
 	t := s.T()
 	ctx := t.Context()
 	planet := planetv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL)
@@ -35,6 +38,7 @@ func (s *testSuite) TestLastABattleOfTheScheduleIsPlayedByPlanetTheAntibotTheBox
 	offers := bonusesv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL)
 	quizzes := quizzesv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL)
 	boxes := boxesv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL)
+	missions := missionsv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL)
 	schedule := gamemasterv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL)
 
 	planetRules, err := planet.GetRules(ctx, connect.NewRequest(&planetv1.GetRulesRequest{}))
@@ -61,6 +65,10 @@ func (s *testSuite) TestLastABattleOfTheScheduleIsPlayedByPlanetTheAntibotTheBox
 		Set: &boxesv1.RuleSet{Name: "encore", Rules: &boxesv1.Rules{}},
 	}))
 	require.NoError(t, err, "and one that changes none of the boxes'")
+	_, err = missions.SaveRuleSet(ctx, connect.NewRequest(&missionsv1.SaveRuleSetRequest{
+		Set: &missionsv1.RuleSet{Name: "encore", Rules: &missionsv1.Rules{Off: proto.Bool(true)}},
+	}))
+	require.NoError(t, err, "and one that turns the missions off for the battle")
 
 	startsAt := time.Now().Add(2 * time.Second)
 	endsAt := startsAt.UTC().Truncate(24 * time.Hour).Add(21 * time.Hour)
@@ -72,7 +80,7 @@ func (s *testSuite) TestLastABattleOfTheScheduleIsPlayedByPlanetTheAntibotTheBox
 		StartsAt: timestamppb.New(startsAt), EndsAt: timestamppb.New(endsAt), Priority: 1, Times: 2,
 	}))
 	require.NoError(t, err,
-		"the gamemaster module asks planet, the antibot, the boxes, the offers and the quizzes over the internal listener whether they keep the set")
+		"the gamemaster module asks planet, the antibot, the boxes, the offers, the quizzes and the missions over the internal listener whether they keep the set")
 
 	scoring := scoringv1connect.NewScoringServiceClient(http.DefaultClient, s.game.baseURL)
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
@@ -91,10 +99,13 @@ func (s *testSuite) TestLastABattleOfTheScheduleIsPlayedByPlanetTheAntibotTheBox
 		boxRules, err := boxes.GetRules(ctx, connect.NewRequest(&boxesv1.GetRulesRequest{}))
 		require.NoError(c, err)
 		assert.Equal(c, "encore", boxRules.Msg.GetPlaying())
+		missionRules, err := missions.GetRules(ctx, connect.NewRequest(&missionsv1.GetRulesRequest{}))
+		require.NoError(c, err)
+		assert.Equal(c, "encore", missionRules.Msg.GetPlaying())
 		round, err := scoring.GetRound(ctx, connect.NewRequest(&scoringv1.GetRoundRequest{RoundId: added.Msg.GetId()}))
 		require.NoError(c, err)
 		assert.Equal(c, uint32(2), round.Msg.GetRound().GetTimes())
-	}, 15*time.Second, 100*time.Millisecond, "the gamemaster commands the set to planet, the antibot, the boxes, the offers and the quizzes, and opens the battle's round in scoring")
+	}, 15*time.Second, 100*time.Millisecond, "the gamemaster commands the set to planet, the antibot, the boxes, the offers, the quizzes and the missions, and opens the battle's round in scoring")
 
 	playing, err := schedule.GetSchedule(ctx, connect.NewRequest(&gamemasterv1.GetScheduleRequest{}))
 	require.NoError(t, err)

@@ -2,23 +2,18 @@ package missions
 
 import (
 	"context"
-	"errors"
 	"fmt"
-
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
+	"time"
 )
 
-var ErrNoBrief = errors.New("no brief was drawn for the account that day")
-
 type Store interface {
-	Brief(ctx context.Context, day days.Day, account AccountID) (Brief, error)
-	// The first brief kept for the day and the account wins, and is the answer.
-	KeepBrief(ctx context.Context, day days.Day, account AccountID, brief Brief) (Brief, error)
-
-	Sheet(ctx context.Context, day days.Day, account AccountID) (Sheet, error)
-	ChangeSheet(ctx context.Context, day days.Day, account AccountID, change func(Sheet) Sheet) error
+	// The account's missions drawn since, in the order drawn, with the number of the last one ever drawn.
+	Slate(ctx context.Context, account AccountID, since time.Time) (Slate, error)
+	// The first mission kept under its number for the account wins: one drawn again under it keeps nothing.
+	Keep(ctx context.Context, account AccountID, mission DrawnSnapshot) error
+	ChangeSlate(ctx context.Context, account AccountID, since time.Time, change func(Slate) Slate) error
 	PaidInAll(ctx context.Context, account AccountID) (uint64, error)
-	// Every mission the account has done, every day, paid or not.
+	// Every mission the account has done, paid or not.
 	DoneBy(ctx context.Context, account AccountID) (Done, error)
 	// The accounts that have done at least one mission, after the one given, in order, a page of at most limit.
 	DoneAfter(ctx context.Context, after AccountID, limit int) ([]AccountDone, error)
@@ -34,33 +29,47 @@ type Allegiances interface {
 	FlagOf(ctx context.Context, account AccountID) (string, error)
 }
 
-func NewBriefing(store Store, planet Planet, allegiances Allegiances) Briefing {
-	return Briefing{store: store, planet: planet, allegiances: allegiances}
+func NewBriefing(store Store, planet Planet, allegiances Allegiances, rules func() Rules) Briefing {
+	return Briefing{store: store, planet: planet, allegiances: allegiances, rules: rules}
 }
 
+// Briefing keeps an account's slate full: what is due is drawn at its read or its fact, for the flag the account plays
+// then, from the map then. An account that never pledged a flag is drawn none.
 type Briefing struct {
 	store       Store
 	planet      Planet
 	allegiances Allegiances
+	rules       func() Rules
 }
 
-// Drawn once a day, for the flag the account plays then.
-func (b Briefing) Of(ctx context.Context, day days.Day, account AccountID) (Brief, error) {
-	brief, err := b.store.Brief(ctx, day, account)
-	if !errors.Is(err, ErrNoBrief) {
-		return brief, err //nolint:wrapcheck // the store named it.
+func (b Briefing) Of(ctx context.Context, account AccountID, at time.Time) (Slate, error) {
+	slate, err := b.store.Slate(ctx, account, Since(at))
+	if err != nil {
+		return Slate{}, err //nolint:wrapcheck // the store named it.
+	}
+	due := slate.Due(at, b.rules())
+	if due == 0 {
+		return slate, nil
 	}
 
 	flag, err := b.allegiances.FlagOf(ctx, account)
 	if err != nil {
-		return Brief{}, fmt.Errorf("failed to read the flag the account plays for: %w", err)
+		return Slate{}, fmt.Errorf("failed to read the flag the account plays for: %w", err)
 	}
 	if flag == "" {
-		return Brief{}, nil
+		return slate, nil
 	}
 	world, err := b.planet.World(ctx)
 	if err != nil {
-		return Brief{}, fmt.Errorf("failed to read the map to draw %s's missions: %w", flag, err)
+		return Slate{}, fmt.Errorf("failed to read the map to draw %s's missions: %w", flag, err)
 	}
-	return b.store.KeepBrief(ctx, day, account, Draw(day, account, flag, world)) //nolint:wrapcheck // the store named it.
+	open := slate.OpenKinds(at)
+	for number := slate.Next(); number < slate.Next()+due; number++ {
+		mission := Draw(account, number, flag, world, open)
+		open = append(open, mission.order.kind())
+		if err := b.store.Keep(ctx, account, DrawnSnapshot{Mission: mission.Snapshot(), Number: number, DrawnAt: at}); err != nil {
+			return Slate{}, err //nolint:wrapcheck // the store named it.
+		}
+	}
+	return b.store.Slate(ctx, account, Since(at)) //nolint:wrapcheck // the store named it.
 }

@@ -37,7 +37,7 @@ func (h GetMissionsHandler) GetMissions(
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}
 
-	answer, err := missionmessage.Day(out)
+	answer, err := missionmessage.Missions(out)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}

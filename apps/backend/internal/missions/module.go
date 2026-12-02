@@ -8,15 +8,14 @@ import (
 
 	"connectrpc.com/connect"
 
+	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1/missionsv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days/postgres_day_store"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days/usecases/keep_day_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/inprocess_day_feed"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/inprocess_missions_feed"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/payroll"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/postgres_mission_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/rpc_planet_allegiance"
@@ -33,11 +32,19 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/get_mission_totals_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/get_mission_totals_handler/totals_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/get_missions_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/get_rule_set_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/get_rule_set_handler/rule_set_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/get_rule_set_names_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/get_rule_set_names_handler/rule_set_names_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/get_rules_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/get_rules_handler/rule_sets_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/listen_for_events_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/play_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/retell_missions_done_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/save_rule_set_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/rules/parts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/subscribers/bomb_landed_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/subscribers/box_claimed_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/subscribers/day_started_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/subscribers/fortified_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/subscribers/missions_paid_subscriber"
@@ -50,6 +57,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cprules"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -94,20 +102,25 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		_ = db.Close()
 	}
 
-	calendar := postgres_day_store.New(db)
+	ruleParts := parts.All()
+	ruleSets := cprules.NewPostgresStore(db, ruleParts)
+	inForce := cprules.NewInForce[*missionsv1.Rules](clock)
+	playRules := cprules.NewLoggedPlay(cprules.NewPlayUseCase(ruleSets, cprules.NewPostgresChoices(db), inForce, nil),
+		props.Logger, cprules.PlayLog{Taken: "mission rules in force", Failed: "failed to play the mission rules"})
+	if _, _, err := playRules.Execute(ctx); err != nil {
+		closeStores()
+		return fmt.Errorf("failed to play the missions' rules postgres keeps: %w", err)
+	}
+	missionRules := cprules.Reader(inForce, missions.Part)
+
 	store := postgres_mission_store.New(db)
 	world, allegiances, outbox := rpc_planet_world.New(planet), rpc_planet_allegiance.New(planet), cpoutbox.New(db)
-	briefing := missions.NewBriefing(store, world, allegiances)
+	briefing := missions.NewBriefing(store, world, allegiances, missionRules)
 	pay := payroll.New(store, rpc_player_accounts.New(player), outbox)
 
-	told, err := cpredis.Subscribe(ctx, streams, "missions-days",
-		log_subscriber.New(day_started_subscriber.New(keep_day_usecase.New(calendar)), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to subscribe to gamemaster.v1.DayStarted: %w", err)
-	}
-	changes := inprocess_day_feed.New()
-	facts, err := subscribeFacts(ctx, streams, record_fact_usecase.New(calendar, briefing, store, store, db, outbox, pay, changes), props.Logger)
+	changes := inprocess_missions_feed.New()
+	facts, err := subscribeFacts(ctx, streams,
+		record_fact_usecase.New(briefing, store, store, missionRules, db, outbox, pay, changes), props.Logger)
 	if err != nil {
 		closeStores()
 		return err
@@ -119,7 +132,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to subscribe to player.v1.PlayerForgotten: %w", err)
 	}
 	signIns, err := cpredis.Subscribe(ctx, streams, "missions-signed-in",
-		log_subscriber.New(player_signed_in_subscriber.New(pay_signed_in_usecase.New(calendar, clock, db, pay)), props.Logger))
+		log_subscriber.New(player_signed_in_subscriber.New(pay_signed_in_usecase.New(clock, db, pay)), props.Logger))
 	if err != nil {
 		closeStores()
 		return fmt.Errorf("failed to subscribe to player.v1.PlayerSignedIn: %w", err)
@@ -132,13 +145,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
-		append(facts, told, deletions, signIns, paid, cpoutbox.NewRelay("missions-outbox", db, streams, props.Logger))...)))
+		append(facts, deletions, signIns, paid, cpoutbox.NewRelay("missions-outbox", db, streams, props.Logger))...)))
 
-	getMissions := get_missions_usecase.New(calendar, clock, store, briefing)
+	getMissions := get_missions_usecase.New(clock, briefing, missionRules)
 	service := missionsv1controller.MissionService{
 		GetMissionsHandler: get_missions_handler.New(getMissions),
 		ListenForEventsHandler: listen_for_events_handler.New(
-			listen_for_events_usecase.New(changes, getMissions, props.Server.StreamHeartbeat, listen_for_events_usecase.DefaultGap),
+			listen_for_events_usecase.New(changes, getMissions, inForce, props.Server.StreamHeartbeat, listen_for_events_usecase.DefaultGap),
 		),
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
@@ -149,6 +162,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	adminService := missionsv1controller.AdminService{
+		GetRulesHandler: get_rules_handler.New(rule_sets_query.NewPostgresQuery(db), inForce),
+		SaveRuleSetHandler: save_rule_set_handler.New(
+			cprules.NewAuditedSave(cprules.NewSaveUseCase(db, ruleSets, ruleParts, playRules), props.Logger,
+				cprules.SaveLog{Saved: "admin mission rule set saved", Refused: "admin mission rule set refused"})),
 		GetMissionTotalsHandler: get_mission_totals_handler.New(totals_query.NewPostgresQuery(db, clock)),
 		RetellMissionsDoneHandler: retell_missions_done_handler.New(
 			audit_retell_missions_done.New(retell_missions_done_usecase.New(store, db, outbox), props.Logger),
@@ -158,6 +175,17 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return missionsv1connect.NewAdminServiceHandler(adminService, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount missions.v1.AdminService: %w", err)
+	}
+
+	internalService := missionsv1controller.InternalService{
+		PlayRuleSetHandler:     play_rule_set_handler.New(playRules),
+		GetRuleSetNamesHandler: get_rule_set_names_handler.New(rule_set_names_query.NewPostgresQuery(db)),
+		GetRuleSetHandler:      get_rule_set_handler.New(rule_set_query.NewPostgresQuery(db)),
+	}
+	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return missionsv1connect.NewInternalServiceHandler(internalService, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount missions.v1.InternalService: %w", err)
 	}
 
 	props.Logger.Info("missions built", slog.String("schema", config.Database.Schema))

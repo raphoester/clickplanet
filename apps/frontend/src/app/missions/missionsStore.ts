@@ -1,11 +1,11 @@
 import {create} from "zustand"
-import {DayMissions, Mission} from "../../backends/missions.ts"
+import {MissionSlate, Mission} from "../../backends/missions.ts"
 import {newlyPaid} from "../../domain/missions.ts"
 
 export type MissionsState =
     | {kind: "loading"}
     | {kind: "failed"}
-    | {kind: "ready", day: DayMissions}
+    | {kind: "ready", day: MissionSlate}
 
 type Missions = {
     state: MissionsState
@@ -14,7 +14,7 @@ type Missions = {
 }
 
 type MissionsStore = Missions & {
-    hear: (day: DayMissions) => void
+    hear: (day: MissionSlate) => void
     fail: () => void
     dismissPaid: () => void
 }

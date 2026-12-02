@@ -344,6 +344,41 @@ func (p *gamer) missions() []*missionsv1.Mission {
 	return res.Msg.GetMissions()
 }
 
+// The first mission open that takes tiles for a flag: with every kind open, there is one.
+func (p *gamer) bank() *missionsv1.Mission {
+	p.t.Helper()
+
+	for _, mission := range p.missions() {
+		if mission.GetTakeFor() != nil && !mission.GetDone() {
+			return mission
+		}
+	}
+	require.Fail(p.t, "no mission takes tiles for the flag")
+	return nil
+}
+
+func (p *gamer) mission(id string) *missionsv1.Mission {
+	p.t.Helper()
+
+	for _, mission := range p.missions() {
+		if mission.GetId() == id {
+			return mission
+		}
+	}
+	return &missionsv1.Mission{}
+}
+
+// The most tiles any mission open has counted for the flag.
+func (p *gamer) takenForTheFlag() uint32 {
+	p.t.Helper()
+
+	var taken uint32
+	for _, mission := range p.missions() {
+		taken = max(taken, mission.GetTakeFor().GetTaken())
+	}
+	return taken
+}
+
 func (p *gamer) myTally() *scoringv1.GetMyTallyResponse {
 	p.t.Helper()
 

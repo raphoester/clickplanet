@@ -229,7 +229,6 @@
   "mission.reachedOfGoal": "How far a mission went over its goal, beside its progress bar: \"37/60\".",
   "mission.done": "A chip on a mission the player has finished.",
   "mission.go": "A button on a mission: the camera flies to where the mission is played.",
-  "mission.endsIn": "{time} is the time left in the day, as \"9h 00m\".",
   "mission.here.mission": "{order} is a mission's order, as \"Take 40 tiles from (flag) Algeria\".",
   "mission.here.flagMission": "A mission the whole flag plays for season points. {order} is its order, as \"Break 300 shields of (flag) Algeria\".",
   "mission.flagMission": "A mission the whole flag plays for season points, not a bonus.",
@@ -367,5 +366,6 @@
   "moveOffer.move": "Button of moveOffer.question: move the tiles to the new flag.",
   "moveOffer.keep": "Button of moveOffer.question: keep the tiles on the flag the player plays for now.",
   "moveOffer.sure": "Shown after the player pressed Move or Keep them, before the answer is sent: the choice is final.",
-  "announcement.moved": "Chat line: a player moved every tile they held to a regional flag they paid for. {country} is the flag's name."
+  "announcement.moved": "Chat line: a player moved every tile they held to a regional flag they paid for. {country} is the flag's name.",
+  "mission.nextIn": "{time} is the time left until the next mission comes, as \"3h 20m\"."
 }

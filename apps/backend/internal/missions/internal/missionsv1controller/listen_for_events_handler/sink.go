@@ -21,13 +21,13 @@ type Sink struct {
 
 var _ listen_for_events_usecase.Sink = Sink{}
 
-func (s Sink) SendDay(day get_missions_usecase.Out) error {
-	encoded, err := missionmessage.Day(day)
+func (s Sink) SendMissions(read get_missions_usecase.Out) error {
+	encoded, err := missionmessage.Missions(read)
 	if err != nil {
 		return err //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}
 
-	return s.stream.Send(&missionsv1.MissionEvent{Event: &missionsv1.MissionEvent_Day{Day: encoded}})
+	return s.stream.Send(&missionsv1.MissionEvent{Event: &missionsv1.MissionEvent_Missions{Missions: encoded}})
 }
 
 func (s Sink) SendHeartbeat() error {

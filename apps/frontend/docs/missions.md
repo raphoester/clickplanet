@@ -1,7 +1,8 @@
 # Missions
 
-Four or five missions a day of the player's own, drawn for the flag it played at its first read: a few
-banks for the flag, tiles from a rival, tiles on a big country's ground, then one or two of the other kinds
+The player's own missions, one after another (since 2026-12-02; until then four or five a day): up to 3 open, a new
+one drawn as soon as one is done, at most 5 done in any 24 hours, each drawn for the flag the player plays: two in three
+take tiles (a few banks for the flag, tiles from a rival, tiles on a big country's ground), the third is another kind
 (boxes, quizzes, bombs on a country, tiles at 10 shields, tiles fortified, tiles of a rival in a country), each
 paying XP: its goal times its kind's rate. The backend's [Missions doc](../../backend/docs/missions.md) has the
 rules; the client only shows them: a mission done pays itself, with nothing to press.
@@ -15,8 +16,10 @@ rules; the client only shows them: a mission done pays itself, with nothing to p
   points), and
   **Done** once the backend says so (`done`: the client does not decide it). A guest sees
   the same rows and **Sign in to get it** on a mission done, which opens the sign-in pitch: its
-  pay waits for the sign-in that day. "Ends in" is the day's own end, 21:00 UTC. With no mission (no flag
-  pledged yet, or no day), a guest sees "Sign in to get missions." and a **Sign in** button to the pitch, a
+  pay waits for the sign-in, within two days. The list shows the missions done in the last 24 hours, then the ones
+  open. Once the player has done its most, "Next mission in" counts down to when the next comes (`nextAt`), and the
+  feed reads the missions again then; while the rule set in force turns them off, as a battle may, it says "Paused"
+  (`paused`). With no mission (no flag pledged yet), a guest sees "Sign in to get missions." and a **Sign in** button to the pitch, a
   signed-in player "No missions right now.": an empty place looked broken.
 - **Go**, on each mission open with a place (`GoButton`, the flag's included): the sheet closes and the camera flies
   down to the nearest tile, from where it looks, that counts on it (`Globe.flyToMission`, `nearestPlayable` in
@@ -58,7 +61,7 @@ rules; the client only shows them: a mission done pays itself, with nothing to p
   by the place, so the badge is right with the tab closed (see [Stores](stores.md)). `MissionsPlace` and
   `MissionsDone` read the store. The feed reads `GetMissions` at load, on a change of the account or of the pledged
   flag (`useAllegiance`), after
-  each run of clicks (`useReadsAfterClicks`, 2 s after the last one, for the bars), and once the day ends.
+  each run of clicks (`useReadsAfterClicks`, 2 s after the last one, for the bars), and once the next mission is due (`nextAt`).
   **Progress and payments come on the missions stream** (`MissionsBackend.follow`, `MissionService.ListenForEvents`,
   and the flag's mission on its own beside it, `FlagMissionService.ListenForEvents`, which `follow` folds into the
   same day, the last flag mission heard with the last day), followed while the account is known and again when it

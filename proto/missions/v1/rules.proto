@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package missions.v1;
+
+// Whether a player's missions run, and how many it may finish. "default" holds every value; another set holds the
+// values it changes, and plays default's for every value it leaves unset. Postgres keeps it as protojson
+// (missions.rule_sets.rules). The gamemaster plays a set by name, as it plays planet's: a battle's set turns them off.
+message Rules {
+  // No fact counts and no mission is drawn; the missions open stay, and their progress.
+  optional bool off = 1;
+  // The most missions an account finishes in any 24 hours: 1 to 50.
+  optional uint32 max_done_per_day = 2;
+  // How many missions an account has open at once: 1 to 9.
+  optional uint32 open = 3;
+}

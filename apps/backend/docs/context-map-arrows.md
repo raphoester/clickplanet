@@ -47,12 +47,12 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `gamemaster → antibot` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → bonuses` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → boxes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
+| `gamemaster → missions` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → planet` | call (sync Connect) | `InternalService/CloseArena`, `InternalService/GetLedgerTotals`, `InternalService/GetMapHistory`, `InternalService/GetRuleSet`, `InternalService/GetRuleSetNames`, `InternalService/OpenArena`, `InternalService/PlayRuleSet`, `InternalService/ResetMap` |
 | `gamemaster → quizzes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → scoring` | call (sync Connect) | `InternalService/CloseBook`, `InternalService/CloseRound`, `InternalService/OpenBook`, `InternalService/OpenRound` |
 | `mcp → auth` | call (sync Connect) | `InternalService/GetTokenOperator` |
 | `missions → boxes` | event (Redis Streams) | `BoxClaimed` |
-| `missions → gamemaster` | event (Redis Streams) | `DayStarted` |
 | `missions → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetCountrySizes`, `InternalService/GetTerritories` |
 | `missions → planet` | event (Redis Streams) | `BombLanded`, `Fortified`, `ShieldPlaced`, `TilesTaken` |
 | `missions → player` | call (sync Connect) | `InternalService/GetAccounts` |

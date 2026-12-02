@@ -4,9 +4,11 @@
 Planet keeps its game rules in its sets (see [Rules](rules.md)), the antibot its bounds in its own (see [The antibot's
 rules](antibot-rules.md)), the boxes when a box comes in theirs (see [The boxes](boxes-module.md#its-rule-sets),
 2026-11-15), the bonuses module what a box or a right answer grants in its own (see [The bonuses](bonuses.md#its-rule-sets),
-2026-11-11), and the quizzes when a quiz comes in theirs (see [The quizzes](quizzes-module.md#its-rule-sets), 2026-11-13).
-The gamemaster module never holds a rule: it picks which set each module plays, by name, so a set of planet, one of the
-antibot, one of the boxes, one of the bonuses and one of the quizzes play as one. No module picks the set it plays: the gamemaster's schedule does,
+2026-11-11), the quizzes when a quiz comes in theirs (see [The quizzes](quizzes-module.md#its-rule-sets), 2026-11-13),
+and the missions whether a player's missions run and how many in theirs (see [Missions](missions.md#the-rules),
+2026-12-02). The gamemaster module never holds a rule: it picks which set each module plays, by name, so a set of
+planet, one of the antibot, one of the boxes, one of the bonuses, one of the quizzes and one of the missions play as
+one. No module picks the set it plays: the gamemaster's schedule does,
 and no operator call changes it at once (the user's rule, 2026-10-26: "there needs to be a schedule of overrides with
 a hierarchy … they have to use schedules and priority orders, always").
 
@@ -45,7 +47,9 @@ internal/gamemaster/
       rpc_bonuses_rule_sets/        Keeper, from bonuses.v1.InternalService/GetRuleSetNames
       rpc_boxes_rule_sets/          Keeper, from boxes.v1.InternalService/GetRuleSetNames
       rpc_quizzes_rule_sets/        Keeper, from quizzes.v1.InternalService/GetRuleSetNames
-      rpc_rule_set_plays/           planet.v1, antibot.v1, boxes.v1, bonuses.v1 and quizzes.v1 InternalService/PlayRuleSet
+      rpc_missions_rule_sets/       Keeper, from missions.v1.InternalService/GetRuleSetNames
+      rpc_rule_set_plays/           planet.v1, antibot.v1, boxes.v1, bonuses.v1, quizzes.v1 and missions.v1
+                                    InternalService/PlayRuleSet
       usecases/add_entry_usecase/     audit_add_entry/
       usecases/edit_entry_usecase/    audit_edit_entry/
       usecases/delete_entry_usecase/  audit_delete_entry/
@@ -174,7 +178,8 @@ even when it plays the set already playing, so it is called again.
 - **A battle fits between the season's days** (`Plan.Clashes`, `FailedPrecondition`; see [A battle and the
   days](#a-battle-and-the-days)): a new or edited entry is judged in the plan with it (`Planner.With`), in place of the
   one kept. A plain entry is never judged, and may overlap anything.
-- **A new or edited entry must name a set planet, the antibot, the boxes, the bonuses and the quizzes all keep**
+- **A new or edited entry must name a set planet, the antibot, the boxes, the bonuses, the quizzes and the missions all
+  keep**
   (`schedule.Playable`): the module asks
   each, in its own words, which sets it keeps (`GetRuleSetNames` on its internal service), and the refusal names each
   module that lacks it (`planet keeps no rule set of this name: "rush"`). **An antibot that is off** serves no route
@@ -215,8 +220,9 @@ See [Arena battles](arenas.md#the-order).
 it in memory; a crash is followed by the boot's call. The clock decides, so no transaction holds the call.
 
 **`rpc_rule_set_plays` calls each module, in its words** (`Play`, the antibot, then planet, then the boxes, the bonuses
-module and the quizzes, or `PlayAntibot` alone while planet's set waits): `planet.v1.InternalService/PlayRuleSet{rule_set,
-decided_at}`, `antibot.v1`'s, `boxes.v1`'s (2026-11-15), `bonuses.v1`'s (2026-11-11) and `quizzes.v1`'s (2026-11-13): a
+module, the quizzes and the missions, or `PlayAntibot` alone while planet's set waits): `planet.v1.InternalService/PlayRuleSet{rule_set,
+decided_at}`, `antibot.v1`'s, `boxes.v1`'s (2026-11-15), `bonuses.v1`'s (2026-11-11), `quizzes.v1`'s (2026-11-13) and
+`missions.v1`'s (2026-12-02): a
 minute at most for the antibot's, since it restates its bans under a new set, and a minute for the others together. `decided_at` is the runner's now when the turn changed, or at the boot, and stays the same when
 the turn is called again. Scoring plays no rule set: a battle reaches it as a round (see [Calling
 scoring](#calling-scoring)).
@@ -306,7 +312,7 @@ times. Now the fact "ends season S" is the season's own.
   and the finale's length and set stay** (`ErrFinaleStarted`, `FailedPrecondition`), **and its times and description
   still change until the season ends** (`Finale.sameBattle`; the owner, 2026-11-28, after season 1's finale went to
   ×10 an hour before it and its players asked for ×3 back once it ran): its round in scoring takes the new times (see
-  [Calling scoring](#calling-scoring)); a finale that is added, changed otherwise or moved starts after now; **its set is one planet, the antibot, the boxes, the bonuses and the quizzes keep** (`schedule.Playable`, `FailedPrecondition`); **it fits
+  [Calling scoring](#calling-scoring)); a finale that is added, changed otherwise or moved starts after now; **its set is one planet, the antibot, the boxes, the bonuses, the quizzes and the missions keep** (`schedule.Playable`, `FailedPrecondition`); **it fits
   between the days like any battle** (see [A battle and the days](#a-battle-and-the-days)): it starts at the season's
   last cutoff, or the season ends at a cutoff, and no battle overlaps it. It is judged on the season's add and edit with
   every battle that has not ended, and on every battle added or edited.
@@ -337,7 +343,8 @@ and two are never scored at once. Before, a battle ran inside a day and both sco
   18:00 and itself at 21:00; a battle 21:00 to 23:00 scores day K at 21:00, itself at 23:00, and day K+1 runs from
   23:00 to the next 21:00. So something is scored at every cutoff. `today` is unset while a battle runs, and the
   `DayStarted`, the `DayEnded`, the debrief and `GetSeasons` tell the day as it is cut: a battle added or moved during
-  a day moves its end, which `DayStarted` tells again. Missions count nothing while a battle runs: no day, no missions.
+  a day moves its end, which `DayStarted` tells again. A flag's mission counts nothing while a battle runs: no day, no
+  flag mission. A player's missions know no day: the battle's set says whether they run (see [Missions](missions.md)).
 - **`Plan.Clashes(now)`** judges every battle that has not ended, the finale included, and names each one that breaks
   a rule (every reason found by `errors.Is`, `FailedPrecondition`):
   - it starts or ends at the daily cutoff (`ErrOffCutoff`): a battle across a cutoff would score nothing at it;
@@ -465,14 +472,14 @@ table and, **only when it is new** (or a day whose end moved), records its event
   its `entry_id` is empty. A battle that starts in a break is no round, and is not told.
 
 **A day that starts after an arena battle is told once the map from before the arena battle is back** (`Plan.DayAt` waits as
-the opens do; see [Arena battles](arenas.md)), so missions draws on the world's map played again.
+the opens do; see [Arena battles](arenas.md)), so the flag missions draw on the world's map played again.
 
 **Level-triggered**: a boot tells what runs if it was never told, late (so the first boot with `told_seasons` tells the
 season that runs then); **never what ended**: a season, a day or a battle that started and ended while the server was
 down is not told. No day runs between two seasons, nor from a season's last cutoff to its end, nor while a battle runs,
 so no day is told then. `log_tell_starts` logs each one told at Info (`season told` with its `book`, `day told` and
 `battle told` with their `round`; each with `starts_at` and `ends_at`), and a failure at Error (`failed to tell what
-starts`). Missions hears `DayStarted` (see [Missions](missions.md)). Migration `20261102120000_told_battles_and_seasons`
+starts`). The flag missions hear `DayStarted` (see [Flag missions](flagmissions.md)); the missions did until 2026-12-02. Migration `20261102120000_told_battles_and_seasons`
 adds the two tables and the outbox's `gamemaster.v1.BattleStarted` and `gamemaster.v1.SeasonStarted`.
 
 ## What scoring's answers tell

@@ -10,7 +10,7 @@ import {
     MissionReward as MissionRewardPb,
 } from "../gen/grpc/missions/v1/missions_pb.ts"
 import {
-    DayMissions,
+    MissionSlate,
     FlagMission,
     FlagMissionOrder,
     Mission,
@@ -47,16 +47,16 @@ export class ConnectMissionsBackend implements MissionsBackend {
     ) {
     }
 
-    public async missions(): Promise<DayMissions> {
+    public async missions(): Promise<MissionSlate> {
         const [day, flag] = await Promise.all([
             this.authenticated((headers) => retrying(() => this.client.getMissions({}, {headers}), "GetMissions")),
             this.authenticated((headers) => retrying(() => this.flags.getFlagMission({}, {headers}), "GetFlagMission")),
         ])
-        return {...dayOf(day), flagMission: flag.flagMission && flagMissionOf(flag.flagMission)}
+        return {...slateOf(day), flagMission: flag.flagMission && flagMissionOf(flag.flagMission)}
     }
 
-    public follow(onDay: (day: DayMissions) => void): () => void {
-        let mine: DayMissions | undefined
+    public follow(onDay: (day: MissionSlate) => void): () => void {
+        let mine: MissionSlate | undefined
         let flagMission: FlagMission | undefined
         const tell = () => {
             if (mine) onDay({...mine, flagMission})
@@ -64,8 +64,8 @@ export class ConnectMissionsBackend implements MissionsBackend {
         const stopMine = this.listen(
             (signal, headers) => this.client.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT, headers}),
             (event: MissionEvent) => {
-                if (event.event.case !== "day") return
-                mine = dayOf(event.event.value)
+                if (event.event.case !== "missions") return
+                mine = slateOf(event.event.value)
                 tell()
             },
             "missions",
@@ -134,10 +134,11 @@ export class ConnectMissionsBackend implements MissionsBackend {
     }
 }
 
-function dayOf(res: GetMissionsResponse): DayMissions {
+function slateOf(res: GetMissionsResponse): MissionSlate {
     return {
-        endsAt: Number(res.endsAtUnixMs),
         missions: res.missions.flatMap((mission) => missionOf(mission) ?? []),
+        paused: res.paused,
+        ...(res.nextAtUnixMs === undefined ? {} : {nextAt: Number(res.nextAtUnixMs)}),
     }
 }
 

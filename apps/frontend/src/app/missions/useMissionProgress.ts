@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from "react"
-import {DayMissions} from "../../backends/missions.ts"
+import {MissionSlate} from "../../backends/missions.ts"
 import {Moved, movedOf, nearestDone, stillOpen} from "../../domain/missionProgress.ts"
 import {MissionsState} from "./missionsStore.ts"
 
@@ -7,7 +7,7 @@ export const PROGRESS_LINE_MS = 3000
 
 export function useMissionProgress(state: MissionsState, off: boolean): Moved | undefined {
     const [line, setLine] = useState<Moved>()
-    const last = useRef<DayMissions | undefined>(undefined)
+    const last = useRef<MissionSlate | undefined>(undefined)
 
     useEffect(() => {
         if (state.kind !== "ready") return

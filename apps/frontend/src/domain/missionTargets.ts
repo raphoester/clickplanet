@@ -1,4 +1,4 @@
-import {DayMissions, FlagMissionOrder, MissionOrder} from "../backends/missions.ts"
+import {MissionSlate, FlagMissionOrder, MissionOrder} from "../backends/missions.ts"
 import {dot, Point, pointOf} from "./clip/geometry.ts"
 import {FrontChanges} from "./front.ts"
 import {Territory} from "./territory.ts"
@@ -35,18 +35,18 @@ export type OpenMission = {
     flag: boolean
 }
 
-function openOf(day: DayMissions): OpenMission[] {
+function openOf(day: MissionSlate): OpenMission[] {
     return [
         ...day.missions.filter((mission) => !mission.done).map(({id, order}) => ({id, order, flag: false})),
         ...(day.flagMission && !day.flagMission.done ? [{id: day.flagMission.id, order: day.flagMission.order, flag: true}] : []),
     ]
 }
 
-export function openTargetsOf(day: DayMissions): MissionTarget[] {
+export function openTargetsOf(day: MissionSlate): MissionTarget[] {
     return openOf(day).map(({order}) => targetOf(order)).filter((target) => target !== undefined)
 }
 
-function aimedBy(day: DayMissions, aims: (target: MissionTarget) => boolean): OpenMission[] {
+function aimedBy(day: MissionSlate, aims: (target: MissionTarget) => boolean): OpenMission[] {
     return openOf(day).filter(({order}) => {
         const target = targetOf(order)
         return target !== undefined && aims(target)
@@ -54,11 +54,11 @@ function aimedBy(day: DayMissions, aims: (target: MissionTarget) => boolean): Op
 }
 
 // What the map draws on it: its ring, or the outline of its ground.
-export function missionsOnTile(day: DayMissions, tile: TileFacts): OpenMission[] {
+export function missionsOnTile(day: MissionSlate, tile: TileFacts): OpenMission[] {
     return aimedBy(day, (target) => target.ground !== undefined && tile.ground === target.ground || counts(target, tile))
 }
 
-export function missionsOnTerritory(day: DayMissions, territory: Pick<Territory, "ground" | "holdings">): OpenMission[] {
+export function missionsOnTerritory(day: MissionSlate, territory: Pick<Territory, "ground" | "holdings">): OpenMission[] {
     return aimedBy(day, (target) => target.ground !== undefined
         ? territory.ground === target.ground
         : territory.holdings.some(({flag}) => flag === target.flag))

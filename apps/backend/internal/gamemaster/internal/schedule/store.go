@@ -16,7 +16,8 @@ type Store interface {
 	Delete(ctx context.Context, id EntryID) error
 }
 
-// Keeper is a module that plays the schedule's sets: planet, the antibot, the boxes, the bonuses and the quizzes modules.
+// Keeper is a module that plays the schedule's sets: planet, the antibot, the boxes, the bonuses, the quizzes and the
+// missions modules.
 type Keeper interface {
 	// Keeps is nil when the module keeps a set of this name, and an ErrUnknownSet that names the module when not.
 	Keeps(ctx context.Context, set SetName) error

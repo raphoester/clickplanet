@@ -22,10 +22,232 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// A day as the gamemaster told it.
+type GetRulesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRulesRequest) Reset() {
+	*x = GetRulesRequest{}
+	mi := &file_missions_v1_admin_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRulesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRulesRequest) ProtoMessage() {}
+
+func (x *GetRulesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_missions_v1_admin_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRulesRequest.ProtoReflect.Descriptor instead.
+func (*GetRulesRequest) Descriptor() ([]byte, []int) {
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{0}
+}
+
+type GetRulesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Every set postgres keeps, "default" first, as kept: one that cannot play too, so it can be mended.
+	Sets []*RuleSet `protobuf:"bytes,1,rep,name=sets,proto3" json:"sets,omitempty"`
+	// The set the missions play now: the one the schedule played last, or "default".
+	Playing       string `protobuf:"bytes,2,opt,name=playing,proto3" json:"playing,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRulesResponse) Reset() {
+	*x = GetRulesResponse{}
+	mi := &file_missions_v1_admin_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRulesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRulesResponse) ProtoMessage() {}
+
+func (x *GetRulesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_missions_v1_admin_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRulesResponse.ProtoReflect.Descriptor instead.
+func (*GetRulesResponse) Descriptor() ([]byte, []int) {
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetRulesResponse) GetSets() []*RuleSet {
+	if x != nil {
+		return x.Sets
+	}
+	return nil
+}
+
+func (x *GetRulesResponse) GetPlaying() string {
+	if x != nil {
+		return x.Playing
+	}
+	return ""
+}
+
+type RuleSet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Rules         *Rules                 `protobuf:"bytes,2,opt,name=rules,proto3" json:"rules,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RuleSet) Reset() {
+	*x = RuleSet{}
+	mi := &file_missions_v1_admin_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RuleSet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RuleSet) ProtoMessage() {}
+
+func (x *RuleSet) ProtoReflect() protoreflect.Message {
+	mi := &file_missions_v1_admin_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RuleSet.ProtoReflect.Descriptor instead.
+func (*RuleSet) Descriptor() ([]byte, []int) {
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *RuleSet) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *RuleSet) GetRules() *Rules {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+type SaveRuleSetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Set           *RuleSet               `protobuf:"bytes,1,opt,name=set,proto3" json:"set,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveRuleSetRequest) Reset() {
+	*x = SaveRuleSetRequest{}
+	mi := &file_missions_v1_admin_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveRuleSetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveRuleSetRequest) ProtoMessage() {}
+
+func (x *SaveRuleSetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_missions_v1_admin_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveRuleSetRequest.ProtoReflect.Descriptor instead.
+func (*SaveRuleSetRequest) Descriptor() ([]byte, []int) {
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SaveRuleSetRequest) GetSet() *RuleSet {
+	if x != nil {
+		return x.Set
+	}
+	return nil
+}
+
+type SaveRuleSetResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveRuleSetResponse) Reset() {
+	*x = SaveRuleSetResponse{}
+	mi := &file_missions_v1_admin_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveRuleSetResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveRuleSetResponse) ProtoMessage() {}
+
+func (x *SaveRuleSetResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_missions_v1_admin_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveRuleSetResponse.ProtoReflect.Descriptor instead.
+func (*SaveRuleSetResponse) Descriptor() ([]byte, []int) {
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{4}
+}
+
+// A UTC day.
 type Day struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The id of the day's round in scoring, as "season-1/day-5".
+	// Its date, as "2026-12-02".
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	StartsAt      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	EndsAt        *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
@@ -35,7 +257,7 @@ type Day struct {
 
 func (x *Day) Reset() {
 	*x = Day{}
-	mi := &file_missions_v1_admin_proto_msgTypes[0]
+	mi := &file_missions_v1_admin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -47,7 +269,7 @@ func (x *Day) String() string {
 func (*Day) ProtoMessage() {}
 
 func (x *Day) ProtoReflect() protoreflect.Message {
-	mi := &file_missions_v1_admin_proto_msgTypes[0]
+	mi := &file_missions_v1_admin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -60,7 +282,7 @@ func (x *Day) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Day.ProtoReflect.Descriptor instead.
 func (*Day) Descriptor() ([]byte, []int) {
-	return file_missions_v1_admin_proto_rawDescGZIP(), []int{0}
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Day) GetId() string {
@@ -96,7 +318,7 @@ type GetMissionTotalsRequest struct {
 
 func (x *GetMissionTotalsRequest) Reset() {
 	*x = GetMissionTotalsRequest{}
-	mi := &file_missions_v1_admin_proto_msgTypes[1]
+	mi := &file_missions_v1_admin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -108,7 +330,7 @@ func (x *GetMissionTotalsRequest) String() string {
 func (*GetMissionTotalsRequest) ProtoMessage() {}
 
 func (x *GetMissionTotalsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_missions_v1_admin_proto_msgTypes[1]
+	mi := &file_missions_v1_admin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -121,7 +343,7 @@ func (x *GetMissionTotalsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMissionTotalsRequest.ProtoReflect.Descriptor instead.
 func (*GetMissionTotalsRequest) Descriptor() ([]byte, []int) {
-	return file_missions_v1_admin_proto_rawDescGZIP(), []int{1}
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetMissionTotalsRequest) GetSince() *timestamppb.Timestamp {
@@ -147,7 +369,7 @@ type GetMissionTotalsResponse struct {
 
 func (x *GetMissionTotalsResponse) Reset() {
 	*x = GetMissionTotalsResponse{}
-	mi := &file_missions_v1_admin_proto_msgTypes[2]
+	mi := &file_missions_v1_admin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -159,7 +381,7 @@ func (x *GetMissionTotalsResponse) String() string {
 func (*GetMissionTotalsResponse) ProtoMessage() {}
 
 func (x *GetMissionTotalsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_missions_v1_admin_proto_msgTypes[2]
+	mi := &file_missions_v1_admin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -172,7 +394,7 @@ func (x *GetMissionTotalsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMissionTotalsResponse.ProtoReflect.Descriptor instead.
 func (*GetMissionTotalsResponse) Descriptor() ([]byte, []int) {
-	return file_missions_v1_admin_proto_rawDescGZIP(), []int{2}
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetMissionTotalsResponse) GetDays() []*DayTotals {
@@ -185,12 +407,10 @@ func (x *GetMissionTotalsResponse) GetDays() []*DayTotals {
 type DayTotals struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Day   *Day                   `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
-	// Accounts with a brief that day.
+	// Accounts drawn a mission that day.
 	Briefs uint32 `protobuf:"varint,2,opt,name=briefs,proto3" json:"briefs,omitempty"`
-	// Of them, the ones that finished at least one of their missions.
+	// Of them, the ones that finished at least one of the missions drawn that day.
 	FinishedAny uint32 `protobuf:"varint,3,opt,name=finished_any,json=finishedAny,proto3" json:"finished_any,omitempty"`
-	// Of them, the ones that finished every one of their missions.
-	FinishedAll uint32 `protobuf:"varint,4,opt,name=finished_all,json=finishedAll,proto3" json:"finished_all,omitempty"`
 	// Every kind drawn that day, in the order of MissionKind.
 	Kinds         []*KindTotals `protobuf:"bytes,5,rep,name=kinds,proto3" json:"kinds,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -199,7 +419,7 @@ type DayTotals struct {
 
 func (x *DayTotals) Reset() {
 	*x = DayTotals{}
-	mi := &file_missions_v1_admin_proto_msgTypes[3]
+	mi := &file_missions_v1_admin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -211,7 +431,7 @@ func (x *DayTotals) String() string {
 func (*DayTotals) ProtoMessage() {}
 
 func (x *DayTotals) ProtoReflect() protoreflect.Message {
-	mi := &file_missions_v1_admin_proto_msgTypes[3]
+	mi := &file_missions_v1_admin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -224,7 +444,7 @@ func (x *DayTotals) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DayTotals.ProtoReflect.Descriptor instead.
 func (*DayTotals) Descriptor() ([]byte, []int) {
-	return file_missions_v1_admin_proto_rawDescGZIP(), []int{3}
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *DayTotals) GetDay() *Day {
@@ -248,13 +468,6 @@ func (x *DayTotals) GetFinishedAny() uint32 {
 	return 0
 }
 
-func (x *DayTotals) GetFinishedAll() uint32 {
-	if x != nil {
-		return x.FinishedAll
-	}
-	return 0
-}
-
 func (x *DayTotals) GetKinds() []*KindTotals {
 	if x != nil {
 		return x.Kinds
@@ -265,7 +478,7 @@ func (x *DayTotals) GetKinds() []*KindTotals {
 type KindTotals struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Kind  MissionKind            `protobuf:"varint,1,opt,name=kind,proto3,enum=missions.v1.MissionKind" json:"kind,omitempty"`
-	// Missions of the kind in the day's briefs.
+	// Missions of the kind drawn that day.
 	Drawn uint32 `protobuf:"varint,2,opt,name=drawn,proto3" json:"drawn,omitempty"`
 	// Of them, the ones with some progress.
 	Started uint32 `protobuf:"varint,3,opt,name=started,proto3" json:"started,omitempty"`
@@ -283,7 +496,7 @@ type KindTotals struct {
 
 func (x *KindTotals) Reset() {
 	*x = KindTotals{}
-	mi := &file_missions_v1_admin_proto_msgTypes[4]
+	mi := &file_missions_v1_admin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -295,7 +508,7 @@ func (x *KindTotals) String() string {
 func (*KindTotals) ProtoMessage() {}
 
 func (x *KindTotals) ProtoReflect() protoreflect.Message {
-	mi := &file_missions_v1_admin_proto_msgTypes[4]
+	mi := &file_missions_v1_admin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -308,7 +521,7 @@ func (x *KindTotals) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KindTotals.ProtoReflect.Descriptor instead.
 func (*KindTotals) Descriptor() ([]byte, []int) {
-	return file_missions_v1_admin_proto_rawDescGZIP(), []int{4}
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *KindTotals) GetKind() MissionKind {
@@ -370,7 +583,7 @@ type RetellMissionsDoneRequest struct {
 
 func (x *RetellMissionsDoneRequest) Reset() {
 	*x = RetellMissionsDoneRequest{}
-	mi := &file_missions_v1_admin_proto_msgTypes[5]
+	mi := &file_missions_v1_admin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -382,7 +595,7 @@ func (x *RetellMissionsDoneRequest) String() string {
 func (*RetellMissionsDoneRequest) ProtoMessage() {}
 
 func (x *RetellMissionsDoneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_missions_v1_admin_proto_msgTypes[5]
+	mi := &file_missions_v1_admin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -395,7 +608,7 @@ func (x *RetellMissionsDoneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetellMissionsDoneRequest.ProtoReflect.Descriptor instead.
 func (*RetellMissionsDoneRequest) Descriptor() ([]byte, []int) {
-	return file_missions_v1_admin_proto_rawDescGZIP(), []int{5}
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RetellMissionsDoneRequest) GetDryRun() bool {
@@ -415,7 +628,7 @@ type RetellMissionsDoneResponse struct {
 
 func (x *RetellMissionsDoneResponse) Reset() {
 	*x = RetellMissionsDoneResponse{}
-	mi := &file_missions_v1_admin_proto_msgTypes[6]
+	mi := &file_missions_v1_admin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -427,7 +640,7 @@ func (x *RetellMissionsDoneResponse) String() string {
 func (*RetellMissionsDoneResponse) ProtoMessage() {}
 
 func (x *RetellMissionsDoneResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_missions_v1_admin_proto_msgTypes[6]
+	mi := &file_missions_v1_admin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -440,7 +653,7 @@ func (x *RetellMissionsDoneResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetellMissionsDoneResponse.ProtoReflect.Descriptor instead.
 func (*RetellMissionsDoneResponse) Descriptor() ([]byte, []int) {
-	return file_missions_v1_admin_proto_rawDescGZIP(), []int{6}
+	return file_missions_v1_admin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RetellMissionsDoneResponse) GetAccounts() uint32 {
@@ -454,7 +667,17 @@ var File_missions_v1_admin_proto protoreflect.FileDescriptor
 
 const file_missions_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x17missions/v1/admin.proto\x12\vmissions.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16missions/v1/kind.proto\"\x83\x01\n" +
+	"\x17missions/v1/admin.proto\x12\vmissions.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16missions/v1/kind.proto\x1a\x17missions/v1/rules.proto\"\x11\n" +
+	"\x0fGetRulesRequest\"V\n" +
+	"\x10GetRulesResponse\x12(\n" +
+	"\x04sets\x18\x01 \x03(\v2\x14.missions.v1.RuleSetR\x04sets\x12\x18\n" +
+	"\aplaying\x18\x02 \x01(\tR\aplaying\"G\n" +
+	"\aRuleSet\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12(\n" +
+	"\x05rules\x18\x02 \x01(\v2\x12.missions.v1.RulesR\x05rules\"<\n" +
+	"\x12SaveRuleSetRequest\x12&\n" +
+	"\x03set\x18\x01 \x01(\v2\x14.missions.v1.RuleSetR\x03set\"\x15\n" +
+	"\x13SaveRuleSetResponse\"\x83\x01\n" +
 	"\x03Day\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x127\n" +
 	"\tstarts_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bstartsAt\x123\n" +
@@ -463,13 +686,12 @@ const file_missions_v1_admin_proto_rawDesc = "" +
 	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
 	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\"F\n" +
 	"\x18GetMissionTotalsResponse\x12*\n" +
-	"\x04days\x18\x01 \x03(\v2\x16.missions.v1.DayTotalsR\x04days\"\xbc\x01\n" +
+	"\x04days\x18\x01 \x03(\v2\x16.missions.v1.DayTotalsR\x04days\"\xad\x01\n" +
 	"\tDayTotals\x12\"\n" +
 	"\x03day\x18\x01 \x01(\v2\x10.missions.v1.DayR\x03day\x12\x16\n" +
 	"\x06briefs\x18\x02 \x01(\rR\x06briefs\x12!\n" +
-	"\ffinished_any\x18\x03 \x01(\rR\vfinishedAny\x12!\n" +
-	"\ffinished_all\x18\x04 \x01(\rR\vfinishedAll\x12-\n" +
-	"\x05kinds\x18\x05 \x03(\v2\x17.missions.v1.KindTotalsR\x05kinds\"\xc4\x01\n" +
+	"\ffinished_any\x18\x03 \x01(\rR\vfinishedAny\x12-\n" +
+	"\x05kinds\x18\x05 \x03(\v2\x17.missions.v1.KindTotalsR\x05kindsJ\x04\b\x04\x10\x05R\ffinished_all\"\xc4\x01\n" +
 	"\n" +
 	"KindTotals\x12,\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x18.missions.v1.MissionKindR\x04kind\x12\x14\n" +
@@ -482,8 +704,10 @@ const file_missions_v1_admin_proto_rawDesc = "" +
 	"\x19RetellMissionsDoneRequest\x12\x17\n" +
 	"\adry_run\x18\x01 \x01(\bR\x06dryRun\"8\n" +
 	"\x1aRetellMissionsDoneResponse\x12\x1a\n" +
-	"\baccounts\x18\x01 \x01(\rR\baccounts2\xdb\x01\n" +
-	"\fAdminService\x12d\n" +
+	"\baccounts\x18\x01 \x01(\rR\baccounts2\xfb\x02\n" +
+	"\fAdminService\x12L\n" +
+	"\bGetRules\x12\x1c.missions.v1.GetRulesRequest\x1a\x1d.missions.v1.GetRulesResponse\"\x03\x90\x02\x01\x12P\n" +
+	"\vSaveRuleSet\x12\x1f.missions.v1.SaveRuleSetRequest\x1a .missions.v1.SaveRuleSetResponse\x12d\n" +
 	"\x10GetMissionTotals\x12$.missions.v1.GetMissionTotalsRequest\x1a%.missions.v1.GetMissionTotalsResponse\"\x03\x90\x02\x01\x12e\n" +
 	"\x12RetellMissionsDone\x12&.missions.v1.RetellMissionsDoneRequest\x1a'.missions.v1.RetellMissionsDoneResponseB\xc0\x01\n" +
 	"\x0fcom.missions.v1B\n" +
@@ -501,36 +725,49 @@ func file_missions_v1_admin_proto_rawDescGZIP() []byte {
 	return file_missions_v1_admin_proto_rawDescData
 }
 
-var file_missions_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_missions_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_missions_v1_admin_proto_goTypes = []any{
-	(*Day)(nil),                        // 0: missions.v1.Day
-	(*GetMissionTotalsRequest)(nil),    // 1: missions.v1.GetMissionTotalsRequest
-	(*GetMissionTotalsResponse)(nil),   // 2: missions.v1.GetMissionTotalsResponse
-	(*DayTotals)(nil),                  // 3: missions.v1.DayTotals
-	(*KindTotals)(nil),                 // 4: missions.v1.KindTotals
-	(*RetellMissionsDoneRequest)(nil),  // 5: missions.v1.RetellMissionsDoneRequest
-	(*RetellMissionsDoneResponse)(nil), // 6: missions.v1.RetellMissionsDoneResponse
-	(*timestamppb.Timestamp)(nil),      // 7: google.protobuf.Timestamp
-	(MissionKind)(0),                   // 8: missions.v1.MissionKind
+	(*GetRulesRequest)(nil),            // 0: missions.v1.GetRulesRequest
+	(*GetRulesResponse)(nil),           // 1: missions.v1.GetRulesResponse
+	(*RuleSet)(nil),                    // 2: missions.v1.RuleSet
+	(*SaveRuleSetRequest)(nil),         // 3: missions.v1.SaveRuleSetRequest
+	(*SaveRuleSetResponse)(nil),        // 4: missions.v1.SaveRuleSetResponse
+	(*Day)(nil),                        // 5: missions.v1.Day
+	(*GetMissionTotalsRequest)(nil),    // 6: missions.v1.GetMissionTotalsRequest
+	(*GetMissionTotalsResponse)(nil),   // 7: missions.v1.GetMissionTotalsResponse
+	(*DayTotals)(nil),                  // 8: missions.v1.DayTotals
+	(*KindTotals)(nil),                 // 9: missions.v1.KindTotals
+	(*RetellMissionsDoneRequest)(nil),  // 10: missions.v1.RetellMissionsDoneRequest
+	(*RetellMissionsDoneResponse)(nil), // 11: missions.v1.RetellMissionsDoneResponse
+	(*Rules)(nil),                      // 12: missions.v1.Rules
+	(*timestamppb.Timestamp)(nil),      // 13: google.protobuf.Timestamp
+	(MissionKind)(0),                   // 14: missions.v1.MissionKind
 }
 var file_missions_v1_admin_proto_depIdxs = []int32{
-	7,  // 0: missions.v1.Day.starts_at:type_name -> google.protobuf.Timestamp
-	7,  // 1: missions.v1.Day.ends_at:type_name -> google.protobuf.Timestamp
-	7,  // 2: missions.v1.GetMissionTotalsRequest.since:type_name -> google.protobuf.Timestamp
-	7,  // 3: missions.v1.GetMissionTotalsRequest.until:type_name -> google.protobuf.Timestamp
-	3,  // 4: missions.v1.GetMissionTotalsResponse.days:type_name -> missions.v1.DayTotals
-	0,  // 5: missions.v1.DayTotals.day:type_name -> missions.v1.Day
-	4,  // 6: missions.v1.DayTotals.kinds:type_name -> missions.v1.KindTotals
-	8,  // 7: missions.v1.KindTotals.kind:type_name -> missions.v1.MissionKind
-	1,  // 8: missions.v1.AdminService.GetMissionTotals:input_type -> missions.v1.GetMissionTotalsRequest
-	5,  // 9: missions.v1.AdminService.RetellMissionsDone:input_type -> missions.v1.RetellMissionsDoneRequest
-	2,  // 10: missions.v1.AdminService.GetMissionTotals:output_type -> missions.v1.GetMissionTotalsResponse
-	6,  // 11: missions.v1.AdminService.RetellMissionsDone:output_type -> missions.v1.RetellMissionsDoneResponse
-	10, // [10:12] is the sub-list for method output_type
-	8,  // [8:10] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	2,  // 0: missions.v1.GetRulesResponse.sets:type_name -> missions.v1.RuleSet
+	12, // 1: missions.v1.RuleSet.rules:type_name -> missions.v1.Rules
+	2,  // 2: missions.v1.SaveRuleSetRequest.set:type_name -> missions.v1.RuleSet
+	13, // 3: missions.v1.Day.starts_at:type_name -> google.protobuf.Timestamp
+	13, // 4: missions.v1.Day.ends_at:type_name -> google.protobuf.Timestamp
+	13, // 5: missions.v1.GetMissionTotalsRequest.since:type_name -> google.protobuf.Timestamp
+	13, // 6: missions.v1.GetMissionTotalsRequest.until:type_name -> google.protobuf.Timestamp
+	8,  // 7: missions.v1.GetMissionTotalsResponse.days:type_name -> missions.v1.DayTotals
+	5,  // 8: missions.v1.DayTotals.day:type_name -> missions.v1.Day
+	9,  // 9: missions.v1.DayTotals.kinds:type_name -> missions.v1.KindTotals
+	14, // 10: missions.v1.KindTotals.kind:type_name -> missions.v1.MissionKind
+	0,  // 11: missions.v1.AdminService.GetRules:input_type -> missions.v1.GetRulesRequest
+	3,  // 12: missions.v1.AdminService.SaveRuleSet:input_type -> missions.v1.SaveRuleSetRequest
+	6,  // 13: missions.v1.AdminService.GetMissionTotals:input_type -> missions.v1.GetMissionTotalsRequest
+	10, // 14: missions.v1.AdminService.RetellMissionsDone:input_type -> missions.v1.RetellMissionsDoneRequest
+	1,  // 15: missions.v1.AdminService.GetRules:output_type -> missions.v1.GetRulesResponse
+	4,  // 16: missions.v1.AdminService.SaveRuleSet:output_type -> missions.v1.SaveRuleSetResponse
+	7,  // 17: missions.v1.AdminService.GetMissionTotals:output_type -> missions.v1.GetMissionTotalsResponse
+	11, // 18: missions.v1.AdminService.RetellMissionsDone:output_type -> missions.v1.RetellMissionsDoneResponse
+	15, // [15:19] is the sub-list for method output_type
+	11, // [11:15] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_missions_v1_admin_proto_init() }
@@ -539,13 +776,14 @@ func file_missions_v1_admin_proto_init() {
 		return
 	}
 	file_missions_v1_kind_proto_init()
+	file_missions_v1_rules_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_missions_v1_admin_proto_rawDesc), len(file_missions_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
