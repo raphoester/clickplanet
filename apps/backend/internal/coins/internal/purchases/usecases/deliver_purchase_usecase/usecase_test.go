@@ -22,9 +22,9 @@ import (
 var (
 	ada   = wallets.AccountID(uuid.MustParse("0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"))
 	at    = time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
-	mines = offers.Offer{Kind: "mine", Quantity: 2, Price: 100}
+	mines = offers.Offer{Item: "mine", Quantity: 2, Price: 100}
 	id    = purchases.ID{15: 7}
-	grant = purchases.Grant{Purchase: id, Account: ada, Kind: "mine", Quantity: 2}
+	grant = purchases.Grant{Purchase: id, Account: ada, Item: "mine", Quantity: 2}
 )
 
 type planet struct {

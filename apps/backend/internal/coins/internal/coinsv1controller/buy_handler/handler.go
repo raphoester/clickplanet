@@ -1,9 +1,8 @@
-package buy_bonus_handler
+package buy_handler
 
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"connectrpc.com/connect"
 
@@ -11,31 +10,28 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/caller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases"
-	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/usecases/buy_bonus_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/usecases/buy_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 )
 
-var (
-	ErrGuest       = errors.New("a guest spends no coins; sign in first")
-	ErrUnknownKind = errors.New("not a kind of charge")
-)
+var ErrGuest = errors.New("a guest spends no coins; sign in first")
 
 type UseCase interface {
-	Execute(ctx context.Context, in buy_bonus_usecase.In) (buy_bonus_usecase.Out, error)
+	Execute(ctx context.Context, in buy_usecase.In) (buy_usecase.Out, error)
 }
 
-func New(useCase UseCase) BuyBonusHandler {
-	return BuyBonusHandler{useCase: useCase}
+func New(useCase UseCase) BuyHandler {
+	return BuyHandler{useCase: useCase}
 }
 
-type BuyBonusHandler struct {
+type BuyHandler struct {
 	useCase UseCase
 }
 
-func (h BuyBonusHandler) BuyBonus(
-	ctx context.Context, req *connect.Request[coinsv1.BuyBonusRequest],
-) (*connect.Response[coinsv1.BuyBonusResponse], error) {
+func (h BuyHandler) Buy(
+	ctx context.Context, req *connect.Request[coinsv1.BuyRequest],
+) (*connect.Response[coinsv1.BuyResponse], error) {
 	account, err := caller.AccountOf(ctx)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // already the connect error the caller reads.
@@ -47,18 +43,15 @@ func (h BuyBonusHandler) BuyBonus(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	kind, known := offers.KindOf(req.Msg.GetKind())
-	if !known {
-		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("%w: %s", ErrUnknownKind, req.Msg.GetKind()))
+	wanted, err := offers.OfferOf(req.Msg.GetOffer(), "offer")
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 
-	out, err := h.useCase.Execute(ctx, buy_bonus_usecase.In{
-		Account: account, Request: request,
-		Wanted: offers.Offer{Kind: kind, Quantity: req.Msg.GetQuantity(), Price: req.Msg.GetPrice()},
-	})
+	out, err := h.useCase.Execute(ctx, buy_usecase.In{Account: account, Request: request, Wanted: wanted})
 	switch {
 	case err == nil:
-		return connect.NewResponse(&coinsv1.BuyBonusResponse{Balance: out.Balance}), nil
+		return connect.NewResponse(&coinsv1.BuyResponse{Balance: out.Balance}), nil
 	case errors.Is(err, offers.ErrNotOnSale), errors.Is(err, offers.ErrLocked), errors.Is(err, wallets.ErrTooFew),
 		errors.Is(err, purchases.ErrAnother):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)

@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package progression.v1;
+
+// What another backend module asks of progression. Never the public router.
+service InternalService {
+  // Gives an account streak freezes, once per grant_id, and answers how many it kept: all of them, or none when the
+  // account would hold more than the rules let it. Asked again for a grant it gave, it answers the freezes given.
+  // InvalidArgument for a bad id or no freeze.
+  rpc GrantFreezes(InternalGrantFreezesRequest) returns (InternalGrantFreezesResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message InternalGrantFreezesRequest {
+  // The caller's id for the grant, 1 to 64 characters.
+  string grant_id = 1;
+  string account_id = 2;
+  uint32 freezes = 3;
+}
+
+message InternalGrantFreezesResponse {
+  uint32 kept = 1;
+}

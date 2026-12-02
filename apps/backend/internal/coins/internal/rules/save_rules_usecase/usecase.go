@@ -22,7 +22,7 @@ type UseCase struct {
 
 func (u *UseCase) Execute(ctx context.Context, in *coinsv1.Rules) error {
 	paid, ratesErr := rates.RatesOf(in)
-	sold, offersErr := offers.OffersOf(in.GetBonuses())
+	sold, offersErr := offers.OffersOf(in.GetOffers())
 	if err := errors.Join(ratesErr, offersErr); err != nil {
 		return err //nolint:wrapcheck // each names every value that cannot play.
 	}

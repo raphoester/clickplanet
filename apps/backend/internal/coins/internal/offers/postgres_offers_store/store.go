@@ -32,16 +32,16 @@ func (s *Store) Offers(ctx context.Context) (offers.Offers, error) {
 	if err := document.Unmarshal(kept, &message); err != nil {
 		return nil, fmt.Errorf("the coin rules kept are no coins.v1.Rules: %w", err)
 	}
-	return offers.OffersOf(message.GetBonuses()) //nolint:wrapcheck // it names every offer that cannot be sold.
+	return offers.OffersOf(message.GetOffers()) //nolint:wrapcheck // it names every offer that cannot be sold.
 }
 
 func (s *Store) Save(ctx context.Context, kept offers.Offers) error {
-	document, err := protojson.Marshal(&coinsv1.Rules{Bonuses: kept.Snapshot()})
+	document, err := protojson.Marshal(&coinsv1.Rules{Offers: kept.Snapshot()})
 	if err != nil {
 		return fmt.Errorf("failed to write the offers: %w", err)
 	}
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
-		UPDATE rules SET rules = jsonb_set(rules, '{bonuses}', coalesce($1::jsonb -> 'bonuses', '[]'::jsonb))
+		UPDATE rules SET rules = jsonb_set(rules, '{offers}', coalesce($1::jsonb -> 'offers', '[]'::jsonb))
 	`, string(document)); err != nil {
 		return fmt.Errorf("failed to keep the offers: %w", err)
 	}

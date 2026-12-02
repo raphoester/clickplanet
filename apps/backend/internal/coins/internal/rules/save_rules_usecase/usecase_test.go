@@ -16,7 +16,7 @@ import (
 
 func seeded() *coinsv1.Rules {
 	rules := rates.Seeded()
-	rules.Bonuses = offers.Seeded()
+	rules.Offers = offers.Seeded()
 	return rules
 }
 
@@ -37,7 +37,7 @@ func TestRulesThatCannotPlayAreRefusedWithEveryReasonAndNothingIsKept(t *testing
 	rated, sold := rates.NewMemoryStore(rates.Rates{}), offers.NewMemoryStore(offers.Offers{})
 	broken := seeded()
 	broken.Missions.BombIn.Per = proto.Uint32(0)
-	broken.Bonuses[0].Price = 0
+	broken.Offers[0].Price = 0
 
 	err := save_rules_usecase.New(cpatomic.FakeTransactioner{}, rated, sold).Execute(t.Context(), broken)
 

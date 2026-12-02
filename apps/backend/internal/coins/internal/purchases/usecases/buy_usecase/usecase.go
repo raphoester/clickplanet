@@ -1,4 +1,4 @@
-package buy_bonus_usecase
+package buy_usecase
 
 import (
 	"context"
@@ -66,7 +66,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
 			return fmt.Errorf("failed to read the purchase: %w", err)
 		}
 		if refused != nil {
-			return fmt.Errorf("cannot buy %d %s: %w", in.Wanted.Quantity, in.Wanted.Kind, refused)
+			return fmt.Errorf("cannot buy %d %s: %w", in.Wanted.Quantity, in.Wanted.Item, refused)
 		}
 
 		bought, paid, debit, err := purchases.Bought(id, offer, wallet, u.clock.Now())

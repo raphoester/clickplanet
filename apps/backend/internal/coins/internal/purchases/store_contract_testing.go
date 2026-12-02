@@ -30,18 +30,20 @@ func (s *StoreContractSuite) TestAPurchaseNeverSavedIsNone() {
 	s.Require().ErrorIs(err, ErrNoPurchase)
 }
 
-func (s *StoreContractSuite) TestAPurchaseOfEachKindIsReadBackPaidThenDelivered() {
+func (s *StoreContractSuite) TestAPurchaseOfEachItemIsReadBackPaidThenDelivered() {
 	store := s.NewStore()
+	items := []offers.Item{offers.StreakFreeze}
 	for number := range planetv1.BonusKind_name {
-		kind, known := offers.KindOf(planetv1.BonusKind(number))
-		if !known {
-			continue
+		if charge, known := offers.ChargeOf(planetv1.BonusKind(number)); known {
+			items = append(items, charge)
 		}
+	}
+	for i, item := range items {
 		paid := Snapshot{
-			ID: ID{0: byte(number)}, Account: contractAccount, Offer: offers.Offer{Kind: kind, Quantity: 3, Price: 90},
+			ID: ID{0: byte(i + 1)}, Account: contractAccount, Offer: offers.Offer{Item: item, Quantity: 3, Price: 90},
 			BoughtAt: contractAt,
 		}
-		s.Require().NoError(store.Save(s.T().Context(), paid.Restore()), "%s", kind)
+		s.Require().NoError(store.Save(s.T().Context(), paid.Restore()), "%s", item)
 		delivered := paid
 		delivered.Delivered, delivered.Kept, delivered.Refunded = true, 1, 60
 		s.Require().NoError(store.Save(s.T().Context(), delivered.Restore()))
@@ -54,7 +56,7 @@ func (s *StoreContractSuite) TestAPurchaseOfEachKindIsReadBackPaidThenDelivered(
 
 func (s *StoreContractSuite) TestAForgottenAccountsPurchasesAreGone() {
 	store := s.NewStore()
-	other := Snapshot{ID: ID{15: 2}, Account: wallets.AccountID{15: 9}, Offer: offers.Offer{Kind: "bomb", Quantity: 1, Price: 50}, BoughtAt: contractAt}
+	other := Snapshot{ID: ID{15: 2}, Account: wallets.AccountID{15: 9}, Offer: offers.Offer{Item: "bomb", Quantity: 1, Price: 50}, BoughtAt: contractAt}
 	s.Require().NoError(store.Save(s.T().Context(), Snapshot{ID: ID{15: 1}, Account: contractAccount, Offer: other.Offer, BoughtAt: contractAt}.Restore()))
 	s.Require().NoError(store.Save(s.T().Context(), other.Restore()))
 

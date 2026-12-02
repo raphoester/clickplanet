@@ -17,7 +17,7 @@ var (
 	ada     = wallets.AccountID(uuid.MustParse("0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"))
 	request = purchases.RequestID(uuid.MustParse("5f0e6a3c-2b1d-4c7e-9a8f-1e2d3c4b5a69"))
 	at      = time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
-	mines   = offers.Offer{Kind: "mine", Quantity: 3, Price: 100}
+	mines   = offers.Offer{Item: "mine", Quantity: 3, Price: 100}
 )
 
 func walletOf(balance uint64) wallets.Wallet {
@@ -53,7 +53,7 @@ func TestARequestSentAgainForAnotherOfferIsRefused(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, bought.Again(mines))
-	require.ErrorIs(t, bought.Again(offers.Offer{Kind: "bomb", Quantity: 1, Price: 100}), purchases.ErrAnother)
+	require.ErrorIs(t, bought.Again(offers.Offer{Item: "bomb", Quantity: 1, Price: 100}), purchases.ErrAnother)
 }
 
 func TestAPurchaseKeptWholeIsDeliveredWithNoRefund(t *testing.T) {

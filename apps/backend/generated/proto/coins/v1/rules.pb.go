@@ -27,8 +27,8 @@ type Rules struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// What a mission pays in coins once done, by its kind: one field per missions.v1.MissionKind, named as it is.
 	Missions *MissionCoins `protobuf:"bytes,1,opt,name=missions,proto3" json:"missions,omitempty"`
-	// The bonuses on sale for coins, in the order the page shows them. Empty: the shop sells nothing.
-	Bonuses       []*BonusOffer `protobuf:"bytes,2,rep,name=bonuses,proto3" json:"bonuses,omitempty"`
+	// What is on sale for coins, in the order the shop shows them. Empty: the shop sells nothing for coins.
+	Offers        []*Offer `protobuf:"bytes,3,rep,name=offers,proto3" json:"offers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -70,39 +70,41 @@ func (x *Rules) GetMissions() *MissionCoins {
 	return nil
 }
 
-func (x *Rules) GetBonuses() []*BonusOffer {
+func (x *Rules) GetOffers() []*Offer {
 	if x != nil {
-		return x.Bonuses
+		return x.Offers
 	}
 	return nil
 }
 
-// quantity charges of a kind for price coins. One offer per kind and quantity.
-type BonusOffer struct {
+// One item for price coins. One offer per item and quantity.
+type Offer struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Kind  v1.BonusKind           `protobuf:"varint,1,opt,name=kind,proto3,enum=planet.v1.BonusKind" json:"kind,omitempty"`
-	// At least 1.
-	Quantity uint32 `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	// Types that are valid to be assigned to Item:
+	//
+	//	*Offer_Charges
+	//	*Offer_StreakFreezes
+	Item isOffer_Item `protobuf_oneof:"item"`
 	// At least 1.
 	Price         uint64 `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *BonusOffer) Reset() {
-	*x = BonusOffer{}
+func (x *Offer) Reset() {
+	*x = Offer{}
 	mi := &file_coins_v1_rules_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *BonusOffer) String() string {
+func (x *Offer) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*BonusOffer) ProtoMessage() {}
+func (*Offer) ProtoMessage() {}
 
-func (x *BonusOffer) ProtoReflect() protoreflect.Message {
+func (x *Offer) ProtoReflect() protoreflect.Message {
 	mi := &file_coins_v1_rules_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -114,28 +116,155 @@ func (x *BonusOffer) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use BonusOffer.ProtoReflect.Descriptor instead.
-func (*BonusOffer) Descriptor() ([]byte, []int) {
+// Deprecated: Use Offer.ProtoReflect.Descriptor instead.
+func (*Offer) Descriptor() ([]byte, []int) {
 	return file_coins_v1_rules_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *BonusOffer) GetKind() v1.BonusKind {
+func (x *Offer) GetItem() isOffer_Item {
+	if x != nil {
+		return x.Item
+	}
+	return nil
+}
+
+func (x *Offer) GetCharges() *Charges {
+	if x != nil {
+		if x, ok := x.Item.(*Offer_Charges); ok {
+			return x.Charges
+		}
+	}
+	return nil
+}
+
+func (x *Offer) GetStreakFreezes() *StreakFreezes {
+	if x != nil {
+		if x, ok := x.Item.(*Offer_StreakFreezes); ok {
+			return x.StreakFreezes
+		}
+	}
+	return nil
+}
+
+func (x *Offer) GetPrice() uint64 {
+	if x != nil {
+		return x.Price
+	}
+	return 0
+}
+
+type isOffer_Item interface {
+	isOffer_Item()
+}
+
+type Offer_Charges struct {
+	Charges *Charges `protobuf:"bytes,1,opt,name=charges,proto3,oneof"`
+}
+
+type Offer_StreakFreezes struct {
+	StreakFreezes *StreakFreezes `protobuf:"bytes,2,opt,name=streak_freezes,json=streakFreezes,proto3,oneof"`
+}
+
+func (*Offer_Charges) isOffer_Item() {}
+
+func (*Offer_StreakFreezes) isOffer_Item() {}
+
+// Charges of a kind, which planet's wallet keeps.
+type Charges struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Kind  v1.BonusKind           `protobuf:"varint,1,opt,name=kind,proto3,enum=planet.v1.BonusKind" json:"kind,omitempty"`
+	// At least 1.
+	Quantity      uint32 `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Charges) Reset() {
+	*x = Charges{}
+	mi := &file_coins_v1_rules_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Charges) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Charges) ProtoMessage() {}
+
+func (x *Charges) ProtoReflect() protoreflect.Message {
+	mi := &file_coins_v1_rules_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Charges.ProtoReflect.Descriptor instead.
+func (*Charges) Descriptor() ([]byte, []int) {
+	return file_coins_v1_rules_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *Charges) GetKind() v1.BonusKind {
 	if x != nil {
 		return x.Kind
 	}
 	return v1.BonusKind(0)
 }
 
-func (x *BonusOffer) GetQuantity() uint32 {
+func (x *Charges) GetQuantity() uint32 {
 	if x != nil {
 		return x.Quantity
 	}
 	return 0
 }
 
-func (x *BonusOffer) GetPrice() uint64 {
+// Streak freezes, which progression keeps.
+type StreakFreezes struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// At least 1.
+	Quantity      uint32 `protobuf:"varint,1,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StreakFreezes) Reset() {
+	*x = StreakFreezes{}
+	mi := &file_coins_v1_rules_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StreakFreezes) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StreakFreezes) ProtoMessage() {}
+
+func (x *StreakFreezes) ProtoReflect() protoreflect.Message {
+	mi := &file_coins_v1_rules_proto_msgTypes[3]
 	if x != nil {
-		return x.Price
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StreakFreezes.ProtoReflect.Descriptor instead.
+func (*StreakFreezes) Descriptor() ([]byte, []int) {
+	return file_coins_v1_rules_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *StreakFreezes) GetQuantity() uint32 {
+	if x != nil {
+		return x.Quantity
 	}
 	return 0
 }
@@ -157,7 +286,7 @@ type MissionCoins struct {
 
 func (x *MissionCoins) Reset() {
 	*x = MissionCoins{}
-	mi := &file_coins_v1_rules_proto_msgTypes[2]
+	mi := &file_coins_v1_rules_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -169,7 +298,7 @@ func (x *MissionCoins) String() string {
 func (*MissionCoins) ProtoMessage() {}
 
 func (x *MissionCoins) ProtoReflect() protoreflect.Message {
-	mi := &file_coins_v1_rules_proto_msgTypes[2]
+	mi := &file_coins_v1_rules_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -182,7 +311,7 @@ func (x *MissionCoins) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MissionCoins.ProtoReflect.Descriptor instead.
 func (*MissionCoins) Descriptor() ([]byte, []int) {
-	return file_coins_v1_rules_proto_rawDescGZIP(), []int{2}
+	return file_coins_v1_rules_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *MissionCoins) GetTakeFor() *CoinRate {
@@ -259,7 +388,7 @@ type CoinRate struct {
 
 func (x *CoinRate) Reset() {
 	*x = CoinRate{}
-	mi := &file_coins_v1_rules_proto_msgTypes[3]
+	mi := &file_coins_v1_rules_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -271,7 +400,7 @@ func (x *CoinRate) String() string {
 func (*CoinRate) ProtoMessage() {}
 
 func (x *CoinRate) ProtoReflect() protoreflect.Message {
-	mi := &file_coins_v1_rules_proto_msgTypes[3]
+	mi := &file_coins_v1_rules_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -284,7 +413,7 @@ func (x *CoinRate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoinRate.ProtoReflect.Descriptor instead.
 func (*CoinRate) Descriptor() ([]byte, []int) {
-	return file_coins_v1_rules_proto_rawDescGZIP(), []int{3}
+	return file_coins_v1_rules_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CoinRate) GetCoins() uint32 {
@@ -305,15 +434,20 @@ var File_coins_v1_rules_proto protoreflect.FileDescriptor
 
 const file_coins_v1_rules_proto_rawDesc = "" +
 	"\n" +
-	"\x14coins/v1/rules.proto\x12\bcoins.v1\x1a\x16planet/v1/planet.proto\"k\n" +
+	"\x14coins/v1/rules.proto\x12\bcoins.v1\x1a\x16planet/v1/planet.proto\"s\n" +
 	"\x05Rules\x122\n" +
-	"\bmissions\x18\x01 \x01(\v2\x16.coins.v1.MissionCoinsR\bmissions\x12.\n" +
-	"\abonuses\x18\x02 \x03(\v2\x14.coins.v1.BonusOfferR\abonuses\"h\n" +
-	"\n" +
-	"BonusOffer\x12(\n" +
+	"\bmissions\x18\x01 \x01(\v2\x16.coins.v1.MissionCoinsR\bmissions\x12'\n" +
+	"\x06offers\x18\x03 \x03(\v2\x0f.coins.v1.OfferR\x06offersJ\x04\b\x02\x10\x03R\abonuses\"\x96\x01\n" +
+	"\x05Offer\x12-\n" +
+	"\acharges\x18\x01 \x01(\v2\x11.coins.v1.ChargesH\x00R\acharges\x12@\n" +
+	"\x0estreak_freezes\x18\x02 \x01(\v2\x17.coins.v1.StreakFreezesH\x00R\rstreakFreezes\x12\x14\n" +
+	"\x05price\x18\x03 \x01(\x04R\x05priceB\x06\n" +
+	"\x04item\"O\n" +
+	"\aCharges\x12(\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x14.planet.v1.BonusKindR\x04kind\x12\x1a\n" +
-	"\bquantity\x18\x02 \x01(\rR\bquantity\x12\x14\n" +
-	"\x05price\x18\x03 \x01(\x04R\x05price\"\xde\x03\n" +
+	"\bquantity\x18\x02 \x01(\rR\bquantity\"+\n" +
+	"\rStreakFreezes\x12\x1a\n" +
+	"\bquantity\x18\x01 \x01(\rR\bquantity\"\xde\x03\n" +
 	"\fMissionCoins\x12-\n" +
 	"\btake_for\x18\x01 \x01(\v2\x12.coins.v1.CoinRateR\atakeFor\x12/\n" +
 	"\ttake_from\x18\x02 \x01(\v2\x12.coins.v1.CoinRateR\btakeFrom\x12+\n" +
@@ -346,32 +480,36 @@ func file_coins_v1_rules_proto_rawDescGZIP() []byte {
 	return file_coins_v1_rules_proto_rawDescData
 }
 
-var file_coins_v1_rules_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_coins_v1_rules_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_coins_v1_rules_proto_goTypes = []any{
-	(*Rules)(nil),        // 0: coins.v1.Rules
-	(*BonusOffer)(nil),   // 1: coins.v1.BonusOffer
-	(*MissionCoins)(nil), // 2: coins.v1.MissionCoins
-	(*CoinRate)(nil),     // 3: coins.v1.CoinRate
-	(v1.BonusKind)(0),    // 4: planet.v1.BonusKind
+	(*Rules)(nil),         // 0: coins.v1.Rules
+	(*Offer)(nil),         // 1: coins.v1.Offer
+	(*Charges)(nil),       // 2: coins.v1.Charges
+	(*StreakFreezes)(nil), // 3: coins.v1.StreakFreezes
+	(*MissionCoins)(nil),  // 4: coins.v1.MissionCoins
+	(*CoinRate)(nil),      // 5: coins.v1.CoinRate
+	(v1.BonusKind)(0),     // 6: planet.v1.BonusKind
 }
 var file_coins_v1_rules_proto_depIdxs = []int32{
-	2,  // 0: coins.v1.Rules.missions:type_name -> coins.v1.MissionCoins
-	1,  // 1: coins.v1.Rules.bonuses:type_name -> coins.v1.BonusOffer
-	4,  // 2: coins.v1.BonusOffer.kind:type_name -> planet.v1.BonusKind
-	3,  // 3: coins.v1.MissionCoins.take_for:type_name -> coins.v1.CoinRate
-	3,  // 4: coins.v1.MissionCoins.take_from:type_name -> coins.v1.CoinRate
-	3,  // 5: coins.v1.MissionCoins.take_in:type_name -> coins.v1.CoinRate
-	3,  // 6: coins.v1.MissionCoins.take_from_in:type_name -> coins.v1.CoinRate
-	3,  // 7: coins.v1.MissionCoins.catch_boxes:type_name -> coins.v1.CoinRate
-	3,  // 8: coins.v1.MissionCoins.answer_quizzes:type_name -> coins.v1.CoinRate
-	3,  // 9: coins.v1.MissionCoins.bomb_in:type_name -> coins.v1.CoinRate
-	3,  // 10: coins.v1.MissionCoins.shield_tiles:type_name -> coins.v1.CoinRate
-	3,  // 11: coins.v1.MissionCoins.fortify_tiles:type_name -> coins.v1.CoinRate
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	4,  // 0: coins.v1.Rules.missions:type_name -> coins.v1.MissionCoins
+	1,  // 1: coins.v1.Rules.offers:type_name -> coins.v1.Offer
+	2,  // 2: coins.v1.Offer.charges:type_name -> coins.v1.Charges
+	3,  // 3: coins.v1.Offer.streak_freezes:type_name -> coins.v1.StreakFreezes
+	6,  // 4: coins.v1.Charges.kind:type_name -> planet.v1.BonusKind
+	5,  // 5: coins.v1.MissionCoins.take_for:type_name -> coins.v1.CoinRate
+	5,  // 6: coins.v1.MissionCoins.take_from:type_name -> coins.v1.CoinRate
+	5,  // 7: coins.v1.MissionCoins.take_in:type_name -> coins.v1.CoinRate
+	5,  // 8: coins.v1.MissionCoins.take_from_in:type_name -> coins.v1.CoinRate
+	5,  // 9: coins.v1.MissionCoins.catch_boxes:type_name -> coins.v1.CoinRate
+	5,  // 10: coins.v1.MissionCoins.answer_quizzes:type_name -> coins.v1.CoinRate
+	5,  // 11: coins.v1.MissionCoins.bomb_in:type_name -> coins.v1.CoinRate
+	5,  // 12: coins.v1.MissionCoins.shield_tiles:type_name -> coins.v1.CoinRate
+	5,  // 13: coins.v1.MissionCoins.fortify_tiles:type_name -> coins.v1.CoinRate
+	14, // [14:14] is the sub-list for method output_type
+	14, // [14:14] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_coins_v1_rules_proto_init() }
@@ -379,14 +517,18 @@ func file_coins_v1_rules_proto_init() {
 	if File_coins_v1_rules_proto != nil {
 		return
 	}
-	file_coins_v1_rules_proto_msgTypes[3].OneofWrappers = []any{}
+	file_coins_v1_rules_proto_msgTypes[1].OneofWrappers = []any{
+		(*Offer_Charges)(nil),
+		(*Offer_StreakFreezes)(nil),
+	}
+	file_coins_v1_rules_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_coins_v1_rules_proto_rawDesc), len(file_coins_v1_rules_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

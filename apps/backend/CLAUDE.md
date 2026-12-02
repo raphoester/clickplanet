@@ -290,9 +290,10 @@ and says what is in it. Read the doc before you change its area.
 - [Coins](docs/coins.md) — a soft currency earned by playing, never bought: each `MissionsDone` pays the goals past the
   ones paid at today's rate (never totals × rate), one ledger entry named by the totals; the rates, one document by
   kind (0 is XP alone, not played by the gamemaster: a cycle); back-pay at the first event; guests; `GetBalance`, no
-  stream; the shop (V2): offers in the same document, only the kinds the buyer unlocked (asked of the bonuses), the starting prices from
-  days of play per euro, `BuyBonus` (debit and fact in one transaction, planet's grant from its own subscriber, what
-  the hand did not keep paid back); the operator's ledger, purchases, grants and takes; the plan V3 to V5.
+  stream; the shop (V2): offers of charges and streak freezes in the same document, only the kinds the buyer unlocked
+  (asked of the bonuses), the starting prices from days of play per euro, `Buy` (debit and fact in one transaction,
+  the item's keeper, planet or progression, called from its own subscriber, what it did not keep paid back); the
+  operator's ledger, purchases, grants and takes; the plan V3 to V5.
 - [Promo](docs/promo.md) — a battle's teaser: each rule set's cards, kept under its name, over backgrounds the operator
   uploads to the bucket and Cloudflare serves publicly; words with `{path}` placeholders filled from the values the set
   plays and the battle's points at each read (`GetTeaser`); the set and times from the gamemaster (`GetBattle`), the

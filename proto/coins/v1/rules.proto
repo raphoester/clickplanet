@@ -8,17 +8,33 @@ import "planet/v1/planet.proto";
 message Rules {
   // What a mission pays in coins once done, by its kind: one field per missions.v1.MissionKind, named as it is.
   MissionCoins missions = 1;
-  // The bonuses on sale for coins, in the order the page shows them. Empty: the shop sells nothing.
-  repeated BonusOffer bonuses = 2;
+  reserved 2;
+  reserved "bonuses";
+  // What is on sale for coins, in the order the shop shows them. Empty: the shop sells nothing for coins.
+  repeated Offer offers = 3;
 }
 
-// quantity charges of a kind for price coins. One offer per kind and quantity.
-message BonusOffer {
+// One item for price coins. One offer per item and quantity.
+message Offer {
+  oneof item {
+    Charges charges = 1;
+    StreakFreezes streak_freezes = 2;
+  }
+  // At least 1.
+  uint64 price = 3;
+}
+
+// Charges of a kind, which planet's wallet keeps.
+message Charges {
   planet.v1.BonusKind kind = 1;
   // At least 1.
   uint32 quantity = 2;
+}
+
+// Streak freezes, which progression keeps.
+message StreakFreezes {
   // At least 1.
-  uint64 price = 3;
+  uint32 quantity = 1;
 }
 
 message MissionCoins {

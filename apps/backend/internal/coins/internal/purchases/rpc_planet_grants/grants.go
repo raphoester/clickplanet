@@ -25,13 +25,13 @@ type Grants struct {
 	planet Planet
 }
 
-var _ purchases.Planet = Grants{}
+var _ purchases.Keeper = Grants{}
 
 func (g Grants) Grant(ctx context.Context, grant purchases.Grant) (uint32, error) {
 	res, err := g.planet.GrantCharges(ctx, connect.NewRequest(&planetv1.InternalGrantChargesRequest{
 		GrantId:   grant.Purchase.String(),
 		AccountId: uuid.UUID(grant.Account).String(),
-		Kind:      grant.Kind.Theirs(),
+		Kind:      grant.Item.Theirs(),
 		Amount:    grant.Quantity,
 		Lasting:   true,
 	}))

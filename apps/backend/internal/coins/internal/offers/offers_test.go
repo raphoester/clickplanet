@@ -16,52 +16,67 @@ func TestOffersAreReadAsTheDocumentListsThem(t *testing.T) {
 	read, err := offers.OffersOf(offers.Seeded())
 	require.NoError(t, err)
 
-	assert.Equal(t, offers.Offer{Kind: "bomb", Quantity: 1, Price: 50}, read[4])
-	assert.Len(t, read, len(offers.Seeded()))
+	assert.Equal(t, offers.Offer{Item: "bomb", Quantity: 1, Price: 50}, read[4])
+	assert.Equal(t, offers.Offer{Item: offers.StreakFreeze, Quantity: 1, Price: 100}, read[9])
+	require.Len(t, read, len(offers.Seeded()))
 	for i, offer := range read.Snapshot() {
 		assert.True(t, proto.Equal(offers.Seeded()[i], offer), "%v", offer)
 	}
 }
 
-func TestEveryKindOfChargeIsAnOfferOnSale(t *testing.T) {
+func TestEveryKindOfChargeIsAnItem(t *testing.T) {
 	for number := range planetv1.BonusKind_name {
 		if number == int32(planetv1.BonusKind_BONUS_KIND_UNSPECIFIED) {
 			continue
 		}
-		kind, known := offers.KindOf(planetv1.BonusKind(number))
+		item, known := offers.ChargeOf(planetv1.BonusKind(number))
 		require.True(t, known)
-		assert.Equal(t, planetv1.BonusKind(number), kind.Theirs())
+		assert.True(t, item.Charge())
+		assert.Equal(t, planetv1.BonusKind(number), item.Theirs())
 	}
+	assert.False(t, offers.StreakFreeze.Charge())
 }
 
-func TestAnOfferOfNoKindNoQuantityNoPriceOrSoldTwiceCannotBeSold(t *testing.T) {
-	_, err := offers.OffersOf([]*coinsv1.BonusOffer{
-		{Kind: planetv1.BonusKind_BONUS_KIND_UNSPECIFIED, Quantity: 1, Price: 5},
-		{Kind: planetv1.BonusKind_BONUS_KIND_BOMB, Quantity: 0, Price: 5},
-		{Kind: planetv1.BonusKind_BONUS_KIND_MINE, Quantity: 2, Price: 0},
-		{Kind: planetv1.BonusKind_BONUS_KIND_MINE, Quantity: 2, Price: 9},
+func TestAnOfferOfNoItemNoQuantityNoPriceOrSoldTwiceCannotBeSold(t *testing.T) {
+	charges := func(kind planetv1.BonusKind, quantity uint32) *coinsv1.Offer_Charges {
+		return &coinsv1.Offer_Charges{Charges: &coinsv1.Charges{Kind: kind, Quantity: quantity}}
+	}
+	_, err := offers.OffersOf([]*coinsv1.Offer{
+		{Item: charges(planetv1.BonusKind_BONUS_KIND_UNSPECIFIED, 1), Price: 5},
+		{Item: charges(planetv1.BonusKind_BONUS_KIND_BOMB, 0), Price: 5},
+		{Item: charges(planetv1.BonusKind_BONUS_KIND_MINE, 2), Price: 0},
+		{Item: charges(planetv1.BonusKind_BONUS_KIND_MINE, 2), Price: 9},
+		{Price: 9},
+		{Item: &coinsv1.Offer_StreakFreezes{StreakFreezes: &coinsv1.StreakFreezes{}}, Price: 9},
 	})
 
 	require.ErrorIs(t, err, offers.ErrInvalidOffers)
-	assert.Contains(t, err.Error(), "bonuses[0].kind is BONUS_KIND_UNSPECIFIED")
-	assert.Contains(t, err.Error(), "bonuses[1].quantity is 0")
-	assert.Contains(t, err.Error(), "bonuses[2].price is 0")
-	assert.Contains(t, err.Error(), "bonuses[3] sells 2 mine again")
+	assert.Contains(t, err.Error(), "offers[0].charges.kind is BONUS_KIND_UNSPECIFIED")
+	assert.Contains(t, err.Error(), "offers[1].charges.quantity is 0")
+	assert.Contains(t, err.Error(), "offers[2].price is 0")
+	assert.Contains(t, err.Error(), "offers[3] sells 2 mine again")
+	assert.Contains(t, err.Error(), "an offer of no item: offers[4]")
+	assert.Contains(t, err.Error(), "offers[5].streak_freezes.quantity is 0")
 }
 
 func TestAnOfferIsSoldAtThePriceOnSaleOfAKindUnlocked(t *testing.T) {
-	onSale := offers.Offers{{Kind: "bomb", Quantity: 1, Price: 50}, {Kind: "mine", Quantity: 2, Price: 100}}
+	onSale := offers.Offers{
+		{Item: "bomb", Quantity: 1, Price: 50},
+		{Item: "mine", Quantity: 2, Price: 100},
+		{Item: offers.StreakFreeze, Quantity: 1, Price: 100},
+	}
+	unlocked := []offers.Item{"refill", "bomb"}
 
-	unlocked := []offers.Kind{"refill", "bomb"}
-
-	sold, err := onSale.Sold(offers.Offer{Kind: "bomb", Quantity: 1, Price: 50}, unlocked)
+	sold, err := onSale.Sold(offers.Offer{Item: "bomb", Quantity: 1, Price: 50}, unlocked)
 	require.NoError(t, err)
 	assert.Equal(t, onSale[0], sold)
+	_, err = onSale.Sold(onSale[2], unlocked)
+	require.NoError(t, err, "a freeze needs no level")
 
-	_, err = onSale.Sold(offers.Offer{Kind: "bomb", Quantity: 1, Price: 40}, unlocked)
+	_, err = onSale.Sold(offers.Offer{Item: "bomb", Quantity: 1, Price: 40}, unlocked)
 	require.ErrorIs(t, err, offers.ErrNotOnSale, "a price the page read before a change")
-	_, err = onSale.Sold(offers.Offer{Kind: "bomb", Quantity: 3, Price: 50}, unlocked)
+	_, err = onSale.Sold(offers.Offer{Item: "bomb", Quantity: 3, Price: 50}, unlocked)
 	require.ErrorIs(t, err, offers.ErrNotOnSale)
-	_, err = onSale.Sold(offers.Offer{Kind: "mine", Quantity: 2, Price: 100}, unlocked)
+	_, err = onSale.Sold(offers.Offer{Item: "mine", Quantity: 2, Price: 100}, unlocked)
 	require.ErrorIs(t, err, offers.ErrLocked)
 }
