@@ -242,7 +242,7 @@ function phaseLine(phase: Phase, i: number): string {
     return `${i + 1}. ${new Date(phase.since).toISOString().slice(11, 16)} to ${new Date(phase.until).toISOString().slice(11, 16)}: `
         + `${phase.leader} took ${phase.took} (from ${counts(phase.tookFrom)}) in ${counts(phase.countries)}, lost ${phase.lost}`
         + `${Object.keys(phase.others).length > 0 ? `; others took: ${counts(phase.others)}` : ""}`
-        + phase.thrusts.map(({keys}) => `; push ${latitudeLongitude(keys[0].point)} to ${latitudeLongitude(keys.at(-1)!.point)}`).join("")
+        + phase.thrusts.map(({legs}) => `; push ${legs.map(({from, to}) => `${latitudeLongitude(from)} to ${latitudeLongitude(to)}`).join(", ")}`).join("")
 }
 
 function latitudeLongitude({x, y, z}: Point): string {

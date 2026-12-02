@@ -7,7 +7,7 @@ const at = (angle: number): Point => ({x: Math.sin(angle), y: 0, z: Math.cos(ang
 
 const phaseAt = (angle: number, leader: string): Phase => ({
     since: 0, until: 1, leader, took: 10, tookFrom: {}, countries: {}, lost: 0, others: {}, first: 0, last: 0,
-    thrusts: [{keys: [{point: at(angle - 0.04), at: 0}, {point: at(angle), at: 1}]}], won: [],
+    thrusts: [{legs: [{from: at(angle - 0.04), to: at(angle), since: 0, until: 1}]}], won: [],
 })
 
 const lines = [{text: "One.", from: 0, to: 2}, {text: "Two.", from: 2.3, to: 4}, {text: "Three.", from: 4.3, to: 7}]
@@ -60,7 +60,16 @@ describe("the arrows of a phase", () => {
 
         expect(grown.path.at(-1)!.x).toBeCloseTo(0.5)
         expect(grown.path[0].x).toBeLessThan(0.5)
-        expect(arrowsAt(phases, spoken, 3, 0.5, shot, 0.5625)[0].path.at(-1)!.x).toBeLessThan(0.5)
+        expect(arrowsAt(phases, spoken, 3, 0.2, shot, 0.5625)[0].path.at(-1)!.x).toBeLessThan(0.5)
+    })
+
+    it("fades a leg as the next takes over, and holds the last", () => {
+        const legs = [{from: at(-0.1), to: at(-0.05), since: 0, until: 10}, {from: at(-0.05), to: at(0), since: 5, until: 15}]
+        const twoLegs = [{...phaseAt(0, "tr"), thrusts: [{legs}]}]
+
+        expect(arrowsAt(twoLegs, spoken, 3, 7, shot, 0.5625).map(({opacity}) => opacity)).toEqual([1, 1])
+        expect(arrowsAt(twoLegs, spoken, 3, 9, shot, 0.5625)[0].opacity).toBeCloseTo(0.4)
+        expect(arrowsAt(twoLegs, spoken, 3, 15, shot, 0.5625)).toHaveLength(1)
     })
 
     it("is not there before the push's first take", () => {

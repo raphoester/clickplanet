@@ -44,7 +44,7 @@ html, body {
 .clip-arrow-casing {
     fill: var(--ink);
     stroke: var(--ink);
-    stroke-width: 12px;
+    stroke-width: 8px;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
@@ -56,7 +56,7 @@ path.clip-arrow-casing {
 .clip-arrow-line {
     fill: none;
     stroke: var(--gold);
-    stroke-width: 6px;
+    stroke-width: 5px;
     stroke-linecap: round;
     stroke-linejoin: round;
 }

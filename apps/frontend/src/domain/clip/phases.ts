@@ -25,8 +25,10 @@ export type Phase = {
     won: number[]
 }
 
-// Where a push went, in time: an arrow drawn through its keys as the replay reaches each.
-export type Thrust = {keys: {point: Point, at: number}[]}
+// Where a push went, leg by leg: each leg a short arrow of its own, drawn while the replay plays its time.
+export type Thrust = {legs: Leg[]}
+
+export type Leg = {from: Point, to: Point, since: number, until: number}
 
 // Bins of as many changes each: a quiet hour weighs nothing, as the clip's pace spends nothing on it.
 const BINS = 16
@@ -55,14 +57,12 @@ const APART = 0.25
 
 const MOST_SAMPLES = 600
 
-// A push's way: the heart of its takes at as many moments, each over this share of them around it.
-const THRUST_KEYS = 6
+// A push's way: its takes in time cut into as many groups plus one; a leg goes from the heart of one group to the next,
+// over the time of both, and the next leg takes over halfway through it.
+const LEGS = 3
 
-const KEY_WINDOW = 0.25
-
-// A push whose first takes and last are closer than this share of its spread went no way: it took all over at once,
-// and its arrow comes from the leader's land.
-const CLEAR_WAY = 0.35
+// A leg shorter than this share of its push's spread went no way: the takes moved nowhere then.
+const LEAST_LEG = 0.15
 
 type Run = {first: number, last: number}
 
@@ -192,14 +192,15 @@ function thrustsOf(
         .sort((a, b) => b.length - a.length)
         .slice(0, MOST_THRUSTS)
         .flatMap((members) => {
-            const keys = wayOf(members)
-            const first = keys[0]
-            const last = keys.at(-1)!
+            const legs = legsOf(members)
+            if (legs.length > 0) return [{legs}]
+            // A push that went no way comes from the leader's land.
             const points = members.map(({point}) => point)
-            if (angleBetween(first.point, last.point) >= CLEAR_WAY * spreadOf(points)) return [{keys}]
-            const heart = heartOf(points) ?? last.point
+            const heart = heartOf(points) ?? points[0]
             const origin = originOf(owners, leader, heart, points, pointOf)
-            return angleBetween(origin, heart) < 1e-4 ? [] : [{keys: [{point: origin, at: first.at}, {point: heart, at: last.at}]}]
+            const times = members.map(({at}) => at)
+            return angleBetween(origin, heart) < 1e-4 ? []
+                : [{legs: [{from: origin, to: heart, since: Math.min(...times), until: Math.max(...times)}]}]
         })
 }
 
@@ -225,16 +226,15 @@ function placesOf(points: readonly Point[], near: number): number[] {
     return place
 }
 
-function wayOf(members: readonly {point: Point, at: number}[]): {point: Point, at: number}[] {
+function legsOf(members: readonly {point: Point, at: number}[]): Leg[] {
     const inTime = [...members].sort((a, b) => a.at - b.at)
-    const n = inTime.length
-    return Array.from({length: THRUST_KEYS}, (_, k) => {
-        const share = k / (THRUST_KEYS - 1)
-        const from = Math.max(0, Math.floor((share - KEY_WINDOW) * n))
-        const to = Math.min(n, Math.max(from + 1, Math.ceil((share + KEY_WINDOW) * n)))
-        const point = meanOf(inTime.slice(from, to).map(({point}) => point)) ?? inTime[from].point
-        return {point, at: inTime[Math.round(share * (n - 1))].at}
-    })
+    const groups = Array.from({length: LEGS + 1}, (_, k) =>
+        inTime.slice(Math.floor(k * inTime.length / (LEGS + 1)), Math.floor((k + 1) * inTime.length / (LEGS + 1))))
+    if (groups.some((group) => group.length === 0)) return []
+    const hearts = groups.map((group) => meanOf(group.map(({point}) => point))!)
+    const least = LEAST_LEG * spreadOf(inTime.map(({point}) => point))
+    return Array.from({length: LEGS}, (_, k) => ({from: hearts[k], to: hearts[k + 1], since: groups[k][0].at, until: groups[k + 1].at(-1)!.at}))
+        .filter(({from, to}) => angleBetween(from, to) >= least)
 }
 
 // How far most points are from their heart.

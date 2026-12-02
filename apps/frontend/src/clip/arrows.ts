@@ -2,7 +2,7 @@ import {DrawnArrow} from "../domain/clip/phased.ts"
 
 const SVG = "http://www.w3.org/2000/svg"
 
-const HEAD = 22
+const HEAD = 15
 
 export type Arrows = {
     draw(arrows: readonly DrawnArrow[]): void

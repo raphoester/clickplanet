@@ -199,8 +199,8 @@ dropped, and the coin draws between the two, a carousel at a pick TikTok will no
     "A war report in phases"): the replay's clock runs through the phase from the first word of its first line to the
     last of its last, and holds on the breath between two; the camera is framed on the tiles the leader took and
     closes in a little, flies to the next phase on the breath, and pulls back out to the whole front after the last
-    word; a thin gold arrow for each place the leader pushed in, 3 at most, goes the way its takes went, from its
-    first to its last, its tip on the latest the replay has reached (round 5's single arrow, from the leader's land to
+    word; for each place the leader pushed in, 3 at most, short thin gold arrows in turn, each from where the push's
+    takes were to where they went next, fixed and with no corner, the next taking over as one fades (round 5's single arrow, from the leader's land to
     the heart of what it took, its flag at the tail, pointed the wrong way in Greece and hid the fighting); no bomb, spread or enclosure goes off on screen, their tiles change hands as
     clicks do. The subtitles, the counters, the anthem and the call are the war report's.
   - **Round 5 of the bench** (below, "The war report's bench") compares it with the war report as it posts. If the
@@ -446,4 +446,7 @@ words are tuned on real stories, in several tones, and compared by the owner, be
   the way they went); Italy's last arrow was in the wrong place; the flag at the tail hid the arrow and was not
   needed; "maybe more smaller arrows to show multiple parts pushing at once". The arrows were redesigned the same day
   (above, "The formats") and the 3 stories rendered again with the same voices, for the owner's second look before the
-  phases go to production.
+  phases go to production. A first redesign, one arrow a push drawn through its takes' path as it grew, lost on every
+  count: "the angled arrows read as glitchy and bugged", the head's thick outline hid the map; "more short lived
+  arrows that each don't change their mind mid course. Curvature allowed, not angles". The second gives each push
+  short fixed legs in turn, a smaller head and a thinner outline.

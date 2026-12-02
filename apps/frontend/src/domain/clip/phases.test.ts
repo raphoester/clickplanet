@@ -52,10 +52,12 @@ describe("the phases of a front", () => {
         const [phase] = phasesOf(takes("it", "gr", range(1, 40).reverse(), 0), new Map(), pointOf, groundOf)
 
         expect(phase.thrusts).toHaveLength(1)
-        const {keys} = phase.thrusts[0]
-        expect(keys[0].point.x).toBeGreaterThan(keys.at(-1)!.point.x)
-        expect(keys[0].at).toBe(0)
-        expect(keys.at(-1)!.at).toBe(39)
+        const {legs} = phase.thrusts[0]
+        expect(legs).toHaveLength(3)
+        legs.forEach(({from, to}) => expect(from.x).toBeGreaterThan(to.x))
+        expect(legs[0].since).toBe(0)
+        expect(legs.at(-1)!.until).toBe(39)
+        expect(legs[1].since).toBeLessThan(legs[0].until)
     })
 
     it("pushes in each place apart", () => {
@@ -73,7 +75,8 @@ describe("the phases of a front", () => {
         const [phase] = phasesOf(takes("it", "gr", tiles, 0), opening, pointOf, groundOf)
 
         expect(phase.thrusts).toHaveLength(1)
-        expect(phase.thrusts[0].keys[0].point.x).toBeCloseTo(Math.sin(0.7), 2)
+        expect(phase.thrusts[0].legs).toHaveLength(1)
+        expect(phase.thrusts[0].legs[0].from.x).toBeCloseTo(Math.sin(0.7), 2)
     })
 
     it("is none with nothing taken", () => {
