@@ -1,10 +1,11 @@
 import {CoinsAdmin} from "../clients.ts"
 import {Change} from "../components/Changes.tsx"
-import {BonusOffer, CoinRate, MissionCoins, Rules} from "../gen/grpc/coins/v1/rules_pb.ts"
+import {CoinRate, MissionCoins, Offer, Rules} from "../gen/grpc/coins/v1/rules_pb.ts"
 import {BonusKind} from "../gen/grpc/planet/v1/planet_pb.ts"
 
-// What each kind of mission pays in coins once done, floor(goal × coins / per), and the bonuses on sale for coins: one
-// document, saved whole. The mission itself, and its XP, are the missions module's; the charges, planet's.
+// What each kind of mission pays in coins once done, floor(goal × coins / per), and the items on sale for coins: one
+// document, saved whole. The mission itself, and its XP, are the missions module's; the charges, planet's; the streak
+// freezes, progression's.
 
 // MissionCoins' rates, by their protojson names.
 export type Kind = {[K in keyof MissionCoins]-?: MissionCoins[K] extends CoinRate | undefined ? K : never}[keyof MissionCoins]
@@ -77,17 +78,50 @@ export function chargeLabel(kind: BonusKind): string {
     return CHARGES.find(charge => charge.kind === kind)?.label ?? `Kind ${kind}`
 }
 
-// The offers on sale, in the page's order, as typed.
-export type OfferDraft = {kind: BonusKind, quantity: string, price: string}
+// What an offer sells: charges of a kind, or streak freezes.
+export type Item = {case: "charges", kind: BonusKind} | {case: "streakFreezes"}
+
+// Every item an offer can sell, as the form's list names it: the charges in the ladder's order, then the freeze.
+export const ITEMS: {item: Item, value: string, label: string}[] = [
+    ...CHARGES.map(({kind, label}) => ({item: {case: "charges" as const, kind}, value: `charges:${kind}`, label})),
+    {item: {case: "streakFreezes"}, value: "streakFreezes", label: "Streak freeze"},
+]
+
+export function itemValue(item: Item): string {
+    return item.case === "charges" ? `charges:${item.kind}` : item.case
+}
+
+export function itemOf(value: string): Item {
+    return ITEMS.find(choice => choice.value === value)?.item ?? ITEMS[0].item
+}
+
+export function itemLabel(item: Item): string {
+    return item.case === "charges" ? chargeLabel(item.kind) : "Streak freeze"
+}
+
+// The offers on sale, in the page's order, as typed. An offer of no item, or one the form does not know, is left out:
+// the server refuses to keep one.
+export type OfferDraft = {item: Item, quantity: string, price: string}
 
 export function offersOf(rules: Rules | undefined): OfferDraft[] {
-    return (rules?.bonuses ?? []).map(offer => ({
-        kind: offer.kind, quantity: String(offer.quantity), price: String(offer.price),
-    }))
+    return (rules?.offers ?? []).flatMap(draftsOf)
+}
+
+// The offer as typed: none for an offer of no item.
+export function draftsOf(offer: Offer): OfferDraft[] {
+    const price = String(offer.price)
+    switch (offer.item.case) {
+        case "charges":
+            return [{item: {case: "charges", kind: offer.item.value.kind}, quantity: String(offer.item.value.quantity), price}]
+        case "streakFreezes":
+            return [{item: {case: "streakFreezes"}, quantity: String(offer.item.value.quantity), price}]
+        case undefined:
+            return []
+    }
 }
 
 export function offerWords(offer: OfferDraft): string {
-    return `${offer.quantity.trim()} × ${chargeLabel(offer.kind)} for ${offer.price.trim()} coins`
+    return `${offer.quantity.trim()} × ${itemLabel(offer.item)} for ${offer.price.trim()} coins`
 }
 
 // The first offer whose quantity or price is not a whole number above 0. The server checks the rest, and says each.
@@ -106,7 +140,7 @@ function above0(typed: string): boolean {
 export function offerChangesOf(kept: OfferDraft[], draft: OfferDraft[]): Change[] {
     const before = kept.map(offerWords).join("; ")
     const after = draft.map(offerWords).join("; ")
-    return before === after ? [] : [{label: "Bonuses for sale", before: before || "none", after: after || "none"}]
+    return before === after ? [] : [{label: "Offers", before: before || "none", after: after || "none"}]
 }
 
 export function rulesOf(draft: Draft, offers: OfferDraft[]): Rules {
@@ -114,10 +148,18 @@ export function rulesOf(draft: Draft, offers: OfferDraft[]): Rules {
         missions: new MissionCoins(Object.fromEntries(KINDS.map(({kind}) => [kind, new CoinRate({
             coins: Number(draft[kind].coins), per: Number(draft[kind].per),
         })]))),
-        bonuses: offers.map(offer => new BonusOffer({
-            kind: offer.kind, quantity: Number(offer.quantity), price: BigInt(offer.price.trim()),
-        })),
+        offers: offers.map(offerOf),
     })
+}
+
+function offerOf({item, quantity, price}: OfferDraft): Offer {
+    const typed = {quantity: Number(quantity), price: BigInt(price.trim())}
+    switch (item.case) {
+        case "charges":
+            return new Offer({item: {case: "charges", value: {kind: item.kind, quantity: typed.quantity}}, price: typed.price})
+        case "streakFreezes":
+            return new Offer({item: {case: "streakFreezes", value: {quantity: typed.quantity}}, price: typed.price})
+    }
 }
 
 export async function saveRules(coins: CoinsAdmin, draft: Draft, offers: OfferDraft[]): Promise<void> {
