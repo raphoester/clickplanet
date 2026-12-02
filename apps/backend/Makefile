@@ -83,7 +83,7 @@ dBuild:
 
 # bash -o pipefail, not .SHELLFLAGS: macOS ships GNU Make 3.81.
 test:
-	@bash -o pipefail -c "TESTCONTAINERS_RYUK_RECONNECTION_TIMEOUT=1m go test -v -trimpath -vet=off -ldflags=-w -tags $(TEST_TAG) ./... | grep -v 'no test files'"
+	@bash -o pipefail -c "TESTCONTAINERS_RYUK_RECONNECTION_TIMEOUT=1m go test -v -trimpath -vet=off -ldflags='-s -w' -tags $(TEST_TAG) ./... | grep -v 'no test files'"
 
 DEADCODE := go run golang.org/x/tools/cmd/deadcode@v0.50.0
 
