@@ -90,13 +90,13 @@ jobs:
       - run: make check-format
         working-directory: apps/backend
 
-  # Three runners, a third of the packages each: one runner spent most of its time linking the test binaries.
+  # One runner spent most of its time linking the test binaries: each of these links and runs a share of the packages.
   test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [ 1, 2, 3 ]
+        shard: [ 1, 2, 3, 4, 5, 6 ]
     steps:
       - uses: actions/checkout@v5
 
@@ -114,7 +114,7 @@ jobs:
           restore-keys: backend-go-${{ runner.os }}-test-${{ matrix.shard }}-${{ hashFiles('apps/backend/go.sum') }}-
 
       # The cache keeps the compiled packages, never a test's result: every test runs.
-      - run: make test SHARD=${{ matrix.shard }}/3
+      - run: make test SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           GOFLAGS: -count=1
 
