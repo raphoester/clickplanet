@@ -1,6 +1,10 @@
+.flag-mission-done .title-reveal-stage {
+    container-type: inline-size;
+}
+
 .flag-mission-done-head {
     max-width: 100%;
-    font-size: clamp(var(--display-l), min(9.5vw, 9vh), var(--display-hero));
+    font-size: clamp(var(--display-l), min(9.5vw, 9vh, 10cqi), var(--display-hero));
     white-space: normal;
     text-wrap: balance;
 }
