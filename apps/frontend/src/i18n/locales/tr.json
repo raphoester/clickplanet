@@ -1039,5 +1039,9 @@
   "credit.use": "{time} kullan",
   "credit.held": "{count, plural, one {{time} bayrak süresi} other {# × {time} bayrak süresi}}",
   "credit.refused": "Bu bayrakta şimdi kullanamazsın.",
-  "credit.failed": "Olmadı. Tekrar dene."
+  "credit.failed": "Olmadı. Tekrar dene.",
+  "coinShop.flagTime": "Bayrak süresi",
+  "coinShop.buyFlagTime": "{price} karşılığında {time} bayrak süresi al",
+  "coinShop.daysLocked": "{count, plural, one {# oyun günü sonra açılır} other {# oyun günü sonra açılır}}",
+  "coinShop.useFlagTime": "Bayrakta kullan"
 }

@@ -1039,5 +1039,9 @@
   "credit.use": "{time}を使う",
   "credit.held": "{count, plural, other {# × {time}の旗の時間}}",
   "credit.refused": "今はこの旗には使えない。",
-  "credit.failed": "うまくいかなかった。もう一度試して。"
+  "credit.failed": "うまくいかなかった。もう一度試して。",
+  "coinShop.flagTime": "旗の時間",
+  "coinShop.buyFlagTime": "{price}で{time}の旗の時間を買う",
+  "coinShop.daysLocked": "{count, plural, other {プレイ#日で解放}}",
+  "coinShop.useFlagTime": "旗に使う"
 }

@@ -1039,5 +1039,9 @@
   "credit.use": "Guna {time}",
   "credit.held": "{count, plural, other {# × {time} masa bendera}}",
   "credit.refused": "Tak boleh guna pada bendera ini sekarang.",
-  "credit.failed": "Tidak berjaya. Cuba lagi."
+  "credit.failed": "Tidak berjaya. Cuba lagi.",
+  "coinShop.flagTime": "Masa bendera",
+  "coinShop.buyFlagTime": "Beli {time} masa bendera untuk {price}",
+  "coinShop.daysLocked": "{count, plural, other {Dibuka selepas # hari bermain}}",
+  "coinShop.useFlagTime": "Guna pada bendera"
 }

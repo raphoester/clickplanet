@@ -1039,5 +1039,9 @@
   "credit.use": "Utiliser {time}",
   "credit.held": "{count, plural, one {{time} de temps de drapeau} many {# × {time} de temps de drapeau} other {# × {time} de temps de drapeau}}",
   "credit.refused": "Tu ne peux pas l'utiliser sur ce drapeau maintenant.",
-  "credit.failed": "Ça n'a pas marché. Réessaie."
+  "credit.failed": "Ça n'a pas marché. Réessaie.",
+  "coinShop.flagTime": "Durée du drapeau",
+  "coinShop.buyFlagTime": "Acheter {time} de durée de drapeau pour {price}",
+  "coinShop.daysLocked": "{count, plural, one {Se débloque après # jour de jeu} many {Se débloque après # de jours de jeu} other {Se débloque après # jours de jeu}}",
+  "coinShop.useFlagTime": "Utiliser sur un drapeau"
 }

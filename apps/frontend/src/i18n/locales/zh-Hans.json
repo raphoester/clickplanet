@@ -1039,5 +1039,9 @@
   "credit.use": "使用{time}",
   "credit.held": "{count, plural, other {#×{time}的国旗时长}}",
   "credit.refused": "你现在不能在这面国旗上使用它。",
-  "credit.failed": "没成功，再试一次。"
+  "credit.failed": "没成功，再试一次。",
+  "coinShop.flagTime": "国旗时长",
+  "coinShop.buyFlagTime": "以{price}购买{time}国旗时长",
+  "coinShop.daysLocked": "{count, plural, other {游玩 # 天后解锁}}",
+  "coinShop.useFlagTime": "用于国旗"
 }

@@ -1039,5 +1039,9 @@
   "credit.use": "{time} इस्तेमाल करो",
   "credit.held": "{count, plural, one {{time} झंडे का समय} other {# × {time} झंडे का समय}}",
   "credit.refused": "तुम इसे इस झंडे पर अभी इस्तेमाल नहीं कर सकते।",
-  "credit.failed": "काम नहीं हुआ। फिर से कोशिश करो।"
+  "credit.failed": "काम नहीं हुआ। फिर से कोशिश करो।",
+  "coinShop.flagTime": "झंडे का समय",
+  "coinShop.buyFlagTime": "{price} में {time} झंडे का समय खरीदो",
+  "coinShop.daysLocked": "{count, plural, one {# दिन खेलने के बाद अनलॉक होगा} other {# दिन खेलने के बाद अनलॉक होगा}}",
+  "coinShop.useFlagTime": "झंडे पर इस्तेमाल करो"
 }

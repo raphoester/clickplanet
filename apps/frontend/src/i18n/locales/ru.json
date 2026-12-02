@@ -1039,5 +1039,9 @@
   "credit.use": "Использовать {time}",
   "credit.held": "{count, plural, one {{time} времени флага} few {# × {time} времени флага} many {# × {time} времени флага} other {# × {time} времени флага}}",
   "credit.refused": "Сейчас это нельзя использовать на этом флаге.",
-  "credit.failed": "Не сработало. Попробуй ещё раз."
+  "credit.failed": "Не сработало. Попробуй ещё раз.",
+  "coinShop.flagTime": "Время флага",
+  "coinShop.buyFlagTime": "Купить время флага: {time} за {price}",
+  "coinShop.daysLocked": "{count, plural, one {Откроется после # дня игры} few {Откроется после # дней игры} many {Откроется после # дней игры} other {Откроется после # дня игры}}",
+  "coinShop.useFlagTime": "Использовать на флаге"
 }

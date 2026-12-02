@@ -1039,5 +1039,9 @@
   "credit.use": "Använd {time}",
   "credit.held": "{count, plural, one {{time} på flaggan} other {# × {time} på flaggan}}",
   "credit.refused": "Du kan inte använda den på flaggan nu.",
-  "credit.failed": "Det gick inte. Försök igen."
+  "credit.failed": "Det gick inte. Försök igen.",
+  "coinShop.flagTime": "Flaggtid",
+  "coinShop.buyFlagTime": "Köp {time} flaggtid för {price}",
+  "coinShop.daysLocked": "{count, plural, one {Låses upp efter # spelad dag} other {Låses upp efter # spelade dagar}}",
+  "coinShop.useFlagTime": "Använd på en flagga"
 }

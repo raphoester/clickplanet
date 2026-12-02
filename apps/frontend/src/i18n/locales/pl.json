@@ -1039,5 +1039,9 @@
   "credit.use": "Użyj {time}",
   "credit.held": "{count, plural, one {{time} czasu flagi} few {# × {time} czasu flagi} many {# × {time} czasu flagi} other {# × {time} czasu flagi}}",
   "credit.refused": "Teraz nie możesz tego użyć na tej fladze.",
-  "credit.failed": "Nie udało się. Spróbuj jeszcze raz."
+  "credit.failed": "Nie udało się. Spróbuj jeszcze raz.",
+  "coinShop.flagTime": "Czas flagi",
+  "coinShop.buyFlagTime": "Kup czas flagi: {time} za {price}",
+  "coinShop.daysLocked": "{count, plural, one {Odblokuje się po # dniu gry} few {Odblokuje się po # dniach gry} many {Odblokuje się po # dniach gry} other {Odblokuje się po # dniach gry}}",
+  "coinShop.useFlagTime": "Użyj na fladze"
 }

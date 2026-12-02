@@ -1039,5 +1039,9 @@
   "credit.use": "Dùng {time}",
   "credit.held": "{count, plural, other {# × {time} thời gian cờ}}",
   "credit.refused": "Lúc này bạn không dùng được cho cờ này.",
-  "credit.failed": "Không được. Thử lại nhé."
+  "credit.failed": "Không được. Thử lại nhé.",
+  "coinShop.flagTime": "Thời gian cờ",
+  "coinShop.buyFlagTime": "Mua {time} thời gian cờ với giá {price}",
+  "coinShop.daysLocked": "{count, plural, other {Mở khóa sau # ngày chơi}}",
+  "coinShop.useFlagTime": "Dùng cho cờ"
 }

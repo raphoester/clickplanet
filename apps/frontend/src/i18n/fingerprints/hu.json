@@ -1039,5 +1039,9 @@
   "credit.use": "ef9cb5a7f20d5b17",
   "credit.held": "d263242c26469f37",
   "credit.refused": "7bb28af50619f735",
-  "credit.failed": "fa6ad49a809bff1f"
+  "credit.failed": "fa6ad49a809bff1f",
+  "coinShop.flagTime": "f8c354ded3c3133e",
+  "coinShop.buyFlagTime": "d5f619ac6e317499",
+  "coinShop.daysLocked": "aafd34241e58152c",
+  "coinShop.useFlagTime": "663829bb846d41ec"
 }

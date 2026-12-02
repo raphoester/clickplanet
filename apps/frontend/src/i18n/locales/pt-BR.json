@@ -1039,5 +1039,9 @@
   "credit.use": "Usar {time}",
   "credit.held": "{count, plural, one {{time} na bandeira} many {# × {time} na bandeira} other {# × {time} na bandeira}}",
   "credit.refused": "Não dá pra usar nesta bandeira agora.",
-  "credit.failed": "Não deu certo. Tente de novo."
+  "credit.failed": "Não deu certo. Tente de novo.",
+  "coinShop.flagTime": "Tempo de bandeira",
+  "coinShop.buyFlagTime": "Comprar {time} de tempo de bandeira por {price}",
+  "coinShop.daysLocked": "{count, plural, one {Desbloqueia após # dia de jogo} many {Desbloqueia após # milhões de dias de jogo} other {Desbloqueia após # dias de jogo}}",
+  "coinShop.useFlagTime": "Usar em uma bandeira"
 }
