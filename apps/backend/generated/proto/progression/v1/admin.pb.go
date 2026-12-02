@@ -993,11 +993,358 @@ func (x *MissionTally) GetGoals() uint64 {
 	return 0
 }
 
+type GrantFreezesRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	AccountId string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	// How many freezes to give: at least one.
+	Freezes uint32 `protobuf:"varint,2,opt,name=freezes,proto3" json:"freezes,omitempty"`
+	// The caller's id for this grant, 1 to 64 characters: a grant told twice gives its freezes once.
+	GrantId string `protobuf:"bytes,3,opt,name=grant_id,json=grantId,proto3" json:"grant_id,omitempty"`
+	// Answers what would change, and writes nothing.
+	DryRun        bool `protobuf:"varint,4,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantFreezesRequest) Reset() {
+	*x = GrantFreezesRequest{}
+	mi := &file_progression_v1_admin_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantFreezesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantFreezesRequest) ProtoMessage() {}
+
+func (x *GrantFreezesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_admin_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantFreezesRequest.ProtoReflect.Descriptor instead.
+func (*GrantFreezesRequest) Descriptor() ([]byte, []int) {
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GrantFreezesRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *GrantFreezesRequest) GetFreezes() uint32 {
+	if x != nil {
+		return x.Freezes
+	}
+	return 0
+}
+
+func (x *GrantFreezesRequest) GetGrantId() string {
+	if x != nil {
+		return x.GrantId
+	}
+	return ""
+}
+
+func (x *GrantFreezesRequest) GetDryRun() bool {
+	if x != nil {
+		return x.DryRun
+	}
+	return false
+}
+
+type GrantFreezesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The freezes held as kept before the call.
+	HeldBefore uint32 `protobuf:"varint,1,opt,name=held_before,json=heldBefore,proto3" json:"held_before,omitempty"`
+	// The freezes held as kept after it, or as they would be after a dry run.
+	HeldAfter     uint32 `protobuf:"varint,2,opt,name=held_after,json=heldAfter,proto3" json:"held_after,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantFreezesResponse) Reset() {
+	*x = GrantFreezesResponse{}
+	mi := &file_progression_v1_admin_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantFreezesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantFreezesResponse) ProtoMessage() {}
+
+func (x *GrantFreezesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_admin_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantFreezesResponse.ProtoReflect.Descriptor instead.
+func (*GrantFreezesResponse) Descriptor() ([]byte, []int) {
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *GrantFreezesResponse) GetHeldBefore() uint32 {
+	if x != nil {
+		return x.HeldBefore
+	}
+	return 0
+}
+
+func (x *GrantFreezesResponse) GetHeldAfter() uint32 {
+	if x != nil {
+		return x.HeldAfter
+	}
+	return 0
+}
+
+type GetRulesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRulesRequest) Reset() {
+	*x = GetRulesRequest{}
+	mi := &file_progression_v1_admin_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRulesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRulesRequest) ProtoMessage() {}
+
+func (x *GetRulesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_admin_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRulesRequest.ProtoReflect.Descriptor instead.
+func (*GetRulesRequest) Descriptor() ([]byte, []int) {
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{18}
+}
+
+type GetRulesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Every set postgres keeps, "default" first, as kept: one that cannot play too, so it can be mended.
+	Sets []*RuleSet `protobuf:"bytes,1,rep,name=sets,proto3" json:"sets,omitempty"`
+	// The set progression plays now: "default".
+	Playing       string `protobuf:"bytes,2,opt,name=playing,proto3" json:"playing,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRulesResponse) Reset() {
+	*x = GetRulesResponse{}
+	mi := &file_progression_v1_admin_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRulesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRulesResponse) ProtoMessage() {}
+
+func (x *GetRulesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_admin_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRulesResponse.ProtoReflect.Descriptor instead.
+func (*GetRulesResponse) Descriptor() ([]byte, []int) {
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *GetRulesResponse) GetSets() []*RuleSet {
+	if x != nil {
+		return x.Sets
+	}
+	return nil
+}
+
+func (x *GetRulesResponse) GetPlaying() string {
+	if x != nil {
+		return x.Playing
+	}
+	return ""
+}
+
+type RuleSet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Rules         *Rules                 `protobuf:"bytes,2,opt,name=rules,proto3" json:"rules,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RuleSet) Reset() {
+	*x = RuleSet{}
+	mi := &file_progression_v1_admin_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RuleSet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RuleSet) ProtoMessage() {}
+
+func (x *RuleSet) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_admin_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RuleSet.ProtoReflect.Descriptor instead.
+func (*RuleSet) Descriptor() ([]byte, []int) {
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *RuleSet) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *RuleSet) GetRules() *Rules {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+type SaveRuleSetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Set           *RuleSet               `protobuf:"bytes,1,opt,name=set,proto3" json:"set,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveRuleSetRequest) Reset() {
+	*x = SaveRuleSetRequest{}
+	mi := &file_progression_v1_admin_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveRuleSetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveRuleSetRequest) ProtoMessage() {}
+
+func (x *SaveRuleSetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_admin_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveRuleSetRequest.ProtoReflect.Descriptor instead.
+func (*SaveRuleSetRequest) Descriptor() ([]byte, []int) {
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *SaveRuleSetRequest) GetSet() *RuleSet {
+	if x != nil {
+		return x.Set
+	}
+	return nil
+}
+
+type SaveRuleSetResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveRuleSetResponse) Reset() {
+	*x = SaveRuleSetResponse{}
+	mi := &file_progression_v1_admin_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveRuleSetResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveRuleSetResponse) ProtoMessage() {}
+
+func (x *SaveRuleSetResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_admin_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveRuleSetResponse.ProtoReflect.Descriptor instead.
+func (*SaveRuleSetResponse) Descriptor() ([]byte, []int) {
+	return file_progression_v1_admin_proto_rawDescGZIP(), []int{22}
+}
+
 var File_progression_v1_admin_proto protoreflect.FileDescriptor
 
 const file_progression_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x1aprogression/v1/admin.proto\x12\x0eprogression.v1\x1a progression/v1/progression.proto\x1a\x1aprogression/v1/title.proto\"\x18\n" +
+	"\x1aprogression/v1/admin.proto\x12\x0eprogression.v1\x1a progression/v1/progression.proto\x1a\x1aprogression/v1/rules.proto\x1a\x1aprogression/v1/title.proto\"\x18\n" +
 	"\x16ReconcileTitlesRequest\"M\n" +
 	"\x17ReconcileTitlesResponse\x12\x18\n" +
 	"\agranted\x18\x01 \x01(\rR\agranted\x12\x18\n" +
@@ -1067,14 +1414,38 @@ const file_progression_v1_admin_proto_rawDesc = "" +
 	"\fMissionTally\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
 	"\x04done\x18\x02 \x01(\x04R\x04done\x12\x14\n" +
-	"\x05goals\x18\x03 \x01(\x04R\x05goals2\xeb\x05\n" +
+	"\x05goals\x18\x03 \x01(\x04R\x05goals\"\x82\x01\n" +
+	"\x13GrantFreezesRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12\x18\n" +
+	"\afreezes\x18\x02 \x01(\rR\afreezes\x12\x19\n" +
+	"\bgrant_id\x18\x03 \x01(\tR\agrantId\x12\x17\n" +
+	"\adry_run\x18\x04 \x01(\bR\x06dryRun\"V\n" +
+	"\x14GrantFreezesResponse\x12\x1f\n" +
+	"\vheld_before\x18\x01 \x01(\rR\n" +
+	"heldBefore\x12\x1d\n" +
+	"\n" +
+	"held_after\x18\x02 \x01(\rR\theldAfter\"\x11\n" +
+	"\x0fGetRulesRequest\"Y\n" +
+	"\x10GetRulesResponse\x12+\n" +
+	"\x04sets\x18\x01 \x03(\v2\x17.progression.v1.RuleSetR\x04sets\x12\x18\n" +
+	"\aplaying\x18\x02 \x01(\tR\aplaying\"J\n" +
+	"\aRuleSet\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12+\n" +
+	"\x05rules\x18\x02 \x01(\v2\x15.progression.v1.RulesR\x05rules\"?\n" +
+	"\x12SaveRuleSetRequest\x12)\n" +
+	"\x03set\x18\x01 \x01(\v2\x17.progression.v1.RuleSetR\x03set\"\x15\n" +
+	"\x13SaveRuleSetResponse2\xf2\a\n" +
 	"\fAdminService\x12b\n" +
 	"\x0fReconcileTitles\x12&.progression.v1.ReconcileTitlesRequest\x1a'.progression.v1.ReconcileTitlesResponse\x12k\n" +
 	"\x12BackfillDaysPlayed\x12).progression.v1.BackfillDaysPlayedRequest\x1a*.progression.v1.BackfillDaysPlayedResponse\x12w\n" +
 	"\x16BackfillTakesByCountry\x12-.progression.v1.BackfillTakesByCountryRequest\x1a..progression.v1.BackfillTakesByCountryResponse\x12b\n" +
 	"\x0fReconcileLevels\x12&.progression.v1.ReconcileLevelsRequest\x1a'.progression.v1.ReconcileLevelsResponse\x12e\n" +
 	"\x10ForgiveMissedDay\x12'.progression.v1.ForgiveMissedDayRequest\x1a(.progression.v1.ForgiveMissedDayResponse\x12_\n" +
-	"\x0eGrantSeasonTop\x12%.progression.v1.GrantSeasonTopRequest\x1a&.progression.v1.GrantSeasonTopResponse\x12e\n" +
+	"\x0eGrantSeasonTop\x12%.progression.v1.GrantSeasonTopRequest\x1a&.progression.v1.GrantSeasonTopResponse\x12Y\n" +
+	"\fGrantFreezes\x12#.progression.v1.GrantFreezesRequest\x1a$.progression.v1.GrantFreezesResponse\x12R\n" +
+	"\bGetRules\x12\x1f.progression.v1.GetRulesRequest\x1a .progression.v1.GetRulesResponse\"\x03\x90\x02\x01\x12V\n" +
+	"\vSaveRuleSet\x12\".progression.v1.SaveRuleSetRequest\x1a#.progression.v1.SaveRuleSetResponse\x12e\n" +
 	"\vGetProgress\x12'.progression.v1.AdminGetProgressRequest\x1a(.progression.v1.AdminGetProgressResponse\"\x03\x90\x02\x01B\xd5\x01\n" +
 	"\x12com.progression.v1B\n" +
 	"AdminProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1;progressionv1\xa2\x02\x03PXX\xaa\x02\x0eProgression.V1\xca\x02\x0eProgression\\V1\xe2\x02\x1aProgression\\V1\\GPBMetadata\xea\x02\x0fProgression::V1b\x06proto3"
@@ -1091,7 +1462,7 @@ func file_progression_v1_admin_proto_rawDescGZIP() []byte {
 	return file_progression_v1_admin_proto_rawDescData
 }
 
-var file_progression_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_progression_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_progression_v1_admin_proto_goTypes = []any{
 	(*ReconcileTitlesRequest)(nil),         // 0: progression.v1.ReconcileTitlesRequest
 	(*ReconcileTitlesResponse)(nil),        // 1: progression.v1.ReconcileTitlesResponse
@@ -1109,40 +1480,57 @@ var file_progression_v1_admin_proto_goTypes = []any{
 	(*AdminGetProgressResponse)(nil),       // 13: progression.v1.AdminGetProgressResponse
 	(*XpBreakdown)(nil),                    // 14: progression.v1.XpBreakdown
 	(*MissionTally)(nil),                   // 15: progression.v1.MissionTally
-	(*Stats)(nil),                          // 16: progression.v1.Stats
-	(*Title)(nil),                          // 17: progression.v1.Title
-	(*CountryTiles)(nil),                   // 18: progression.v1.CountryTiles
+	(*GrantFreezesRequest)(nil),            // 16: progression.v1.GrantFreezesRequest
+	(*GrantFreezesResponse)(nil),           // 17: progression.v1.GrantFreezesResponse
+	(*GetRulesRequest)(nil),                // 18: progression.v1.GetRulesRequest
+	(*GetRulesResponse)(nil),               // 19: progression.v1.GetRulesResponse
+	(*RuleSet)(nil),                        // 20: progression.v1.RuleSet
+	(*SaveRuleSetRequest)(nil),             // 21: progression.v1.SaveRuleSetRequest
+	(*SaveRuleSetResponse)(nil),            // 22: progression.v1.SaveRuleSetResponse
+	(*Stats)(nil),                          // 23: progression.v1.Stats
+	(*Title)(nil),                          // 24: progression.v1.Title
+	(*CountryTiles)(nil),                   // 25: progression.v1.CountryTiles
+	(*Rules)(nil),                          // 26: progression.v1.Rules
 }
 var file_progression_v1_admin_proto_depIdxs = []int32{
-	16, // 0: progression.v1.ForgiveMissedDayResponse.before:type_name -> progression.v1.Stats
-	16, // 1: progression.v1.ForgiveMissedDayResponse.after:type_name -> progression.v1.Stats
-	17, // 2: progression.v1.GrantSeasonTopResponse.title:type_name -> progression.v1.Title
-	16, // 3: progression.v1.AdminGetProgressResponse.stats:type_name -> progression.v1.Stats
-	17, // 4: progression.v1.AdminGetProgressResponse.titles:type_name -> progression.v1.Title
-	17, // 5: progression.v1.AdminGetProgressResponse.worn_title:type_name -> progression.v1.Title
-	18, // 6: progression.v1.AdminGetProgressResponse.plays_for:type_name -> progression.v1.CountryTiles
-	18, // 7: progression.v1.AdminGetProgressResponse.plays_against:type_name -> progression.v1.CountryTiles
+	23, // 0: progression.v1.ForgiveMissedDayResponse.before:type_name -> progression.v1.Stats
+	23, // 1: progression.v1.ForgiveMissedDayResponse.after:type_name -> progression.v1.Stats
+	24, // 2: progression.v1.GrantSeasonTopResponse.title:type_name -> progression.v1.Title
+	23, // 3: progression.v1.AdminGetProgressResponse.stats:type_name -> progression.v1.Stats
+	24, // 4: progression.v1.AdminGetProgressResponse.titles:type_name -> progression.v1.Title
+	24, // 5: progression.v1.AdminGetProgressResponse.worn_title:type_name -> progression.v1.Title
+	25, // 6: progression.v1.AdminGetProgressResponse.plays_for:type_name -> progression.v1.CountryTiles
+	25, // 7: progression.v1.AdminGetProgressResponse.plays_against:type_name -> progression.v1.CountryTiles
 	14, // 8: progression.v1.AdminGetProgressResponse.xp:type_name -> progression.v1.XpBreakdown
 	15, // 9: progression.v1.AdminGetProgressResponse.missions_by_kind:type_name -> progression.v1.MissionTally
-	0,  // 10: progression.v1.AdminService.ReconcileTitles:input_type -> progression.v1.ReconcileTitlesRequest
-	2,  // 11: progression.v1.AdminService.BackfillDaysPlayed:input_type -> progression.v1.BackfillDaysPlayedRequest
-	4,  // 12: progression.v1.AdminService.BackfillTakesByCountry:input_type -> progression.v1.BackfillTakesByCountryRequest
-	6,  // 13: progression.v1.AdminService.ReconcileLevels:input_type -> progression.v1.ReconcileLevelsRequest
-	8,  // 14: progression.v1.AdminService.ForgiveMissedDay:input_type -> progression.v1.ForgiveMissedDayRequest
-	10, // 15: progression.v1.AdminService.GrantSeasonTop:input_type -> progression.v1.GrantSeasonTopRequest
-	12, // 16: progression.v1.AdminService.GetProgress:input_type -> progression.v1.AdminGetProgressRequest
-	1,  // 17: progression.v1.AdminService.ReconcileTitles:output_type -> progression.v1.ReconcileTitlesResponse
-	3,  // 18: progression.v1.AdminService.BackfillDaysPlayed:output_type -> progression.v1.BackfillDaysPlayedResponse
-	5,  // 19: progression.v1.AdminService.BackfillTakesByCountry:output_type -> progression.v1.BackfillTakesByCountryResponse
-	7,  // 20: progression.v1.AdminService.ReconcileLevels:output_type -> progression.v1.ReconcileLevelsResponse
-	9,  // 21: progression.v1.AdminService.ForgiveMissedDay:output_type -> progression.v1.ForgiveMissedDayResponse
-	11, // 22: progression.v1.AdminService.GrantSeasonTop:output_type -> progression.v1.GrantSeasonTopResponse
-	13, // 23: progression.v1.AdminService.GetProgress:output_type -> progression.v1.AdminGetProgressResponse
-	17, // [17:24] is the sub-list for method output_type
-	10, // [10:17] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	20, // 10: progression.v1.GetRulesResponse.sets:type_name -> progression.v1.RuleSet
+	26, // 11: progression.v1.RuleSet.rules:type_name -> progression.v1.Rules
+	20, // 12: progression.v1.SaveRuleSetRequest.set:type_name -> progression.v1.RuleSet
+	0,  // 13: progression.v1.AdminService.ReconcileTitles:input_type -> progression.v1.ReconcileTitlesRequest
+	2,  // 14: progression.v1.AdminService.BackfillDaysPlayed:input_type -> progression.v1.BackfillDaysPlayedRequest
+	4,  // 15: progression.v1.AdminService.BackfillTakesByCountry:input_type -> progression.v1.BackfillTakesByCountryRequest
+	6,  // 16: progression.v1.AdminService.ReconcileLevels:input_type -> progression.v1.ReconcileLevelsRequest
+	8,  // 17: progression.v1.AdminService.ForgiveMissedDay:input_type -> progression.v1.ForgiveMissedDayRequest
+	10, // 18: progression.v1.AdminService.GrantSeasonTop:input_type -> progression.v1.GrantSeasonTopRequest
+	16, // 19: progression.v1.AdminService.GrantFreezes:input_type -> progression.v1.GrantFreezesRequest
+	18, // 20: progression.v1.AdminService.GetRules:input_type -> progression.v1.GetRulesRequest
+	21, // 21: progression.v1.AdminService.SaveRuleSet:input_type -> progression.v1.SaveRuleSetRequest
+	12, // 22: progression.v1.AdminService.GetProgress:input_type -> progression.v1.AdminGetProgressRequest
+	1,  // 23: progression.v1.AdminService.ReconcileTitles:output_type -> progression.v1.ReconcileTitlesResponse
+	3,  // 24: progression.v1.AdminService.BackfillDaysPlayed:output_type -> progression.v1.BackfillDaysPlayedResponse
+	5,  // 25: progression.v1.AdminService.BackfillTakesByCountry:output_type -> progression.v1.BackfillTakesByCountryResponse
+	7,  // 26: progression.v1.AdminService.ReconcileLevels:output_type -> progression.v1.ReconcileLevelsResponse
+	9,  // 27: progression.v1.AdminService.ForgiveMissedDay:output_type -> progression.v1.ForgiveMissedDayResponse
+	11, // 28: progression.v1.AdminService.GrantSeasonTop:output_type -> progression.v1.GrantSeasonTopResponse
+	17, // 29: progression.v1.AdminService.GrantFreezes:output_type -> progression.v1.GrantFreezesResponse
+	19, // 30: progression.v1.AdminService.GetRules:output_type -> progression.v1.GetRulesResponse
+	22, // 31: progression.v1.AdminService.SaveRuleSet:output_type -> progression.v1.SaveRuleSetResponse
+	13, // 32: progression.v1.AdminService.GetProgress:output_type -> progression.v1.AdminGetProgressResponse
+	23, // [23:33] is the sub-list for method output_type
+	13, // [13:23] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_progression_v1_admin_proto_init() }
@@ -1151,6 +1539,7 @@ func file_progression_v1_admin_proto_init() {
 		return
 	}
 	file_progression_v1_progression_proto_init()
+	file_progression_v1_rules_proto_init()
 	file_progression_v1_title_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -1158,7 +1547,7 @@ func file_progression_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_progression_v1_admin_proto_rawDesc), len(file_progression_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

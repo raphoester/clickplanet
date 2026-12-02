@@ -118,6 +118,23 @@ func (s *StoreContractSuite) TestTheForgivenDaysReadBack() {
 	s.Nil(s.stats(2).ForgivenDays(), "an account never forgiven keeps no day")
 }
 
+func (s *StoreContractSuite) TestTheFreezesHeldUsedAndGrantedReadBack() {
+	grant := FreezeGrant{ID: "operator:gift", Freezes: 2}
+	s.recordTake(1, 0, contractAt)
+	s.record(1, FreezesGranted(grant, FreezeRules{Held: 3}))
+	s.recordTake(1, 1, contractAt.Add(48*time.Hour))
+	s.recordTake(2, 2, contractAt)
+
+	want := NewStats(accounts.AccountID{15: 1}).WithTake(0, 0, contractAt)
+	want, err := want.WithFreezesGranted(grant, FreezeRules{Held: 3})
+	s.Require().NoError(err)
+	s.Equal(want.WithTake(1, 0, contractAt.Add(48*time.Hour)), s.stats(1))
+	s.Equal(uint32(1), s.stats(1).FreezesHeld())
+	s.Equal([]Day{DayOf(contractAt.Add(24 * time.Hour))}, s.stats(1).FrozenDays())
+	s.True(s.stats(1).Granted(grant.ID))
+	s.Equal(NewStats(accounts.AccountID{15: 2}).WithTake(2, 0, contractAt), s.stats(2), "an account given none keeps none")
+}
+
 func (s *StoreContractSuite) TestTheMissionsByKindReadBackWithTheHighestTotalsOfEachKind() {
 	s.record(1, MissionsDone(map[MissionKind]MissionTally{"take_for": {Done: 2, Goals: 360}, "bomb_in": {Done: 1, Goals: 2}}))
 	s.record(1, MissionsDone(map[MissionKind]MissionTally{"take_for": {Done: 1, Goals: 180}, "catch_boxes": {Done: 1, Goals: 4}}))

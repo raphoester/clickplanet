@@ -139,6 +139,21 @@ func (s *testSuite) TestTheStreakIsReadAsOfToday() {
 	s.Equal(uint32(1), counted.GetStreakBest())
 }
 
+func (s *testSuite) TestADayMissedThatAFreezeCoversKeepsTheStreakAndShowsTheFreezeUsed() {
+	s.Require().NoError(s.stats.Record(s.T().Context(), ada, stats.Changes(
+		stats.TakeAt(5, 0, monday),
+		stats.FreezesGranted(stats.FreezeGrant{ID: "operator:gift", Freezes: 2}, stats.FreezeRules{Held: 2}),
+	)))
+	s.clock.Advance(48 * time.Hour)
+
+	counted := s.progress(ada).GetStats()
+
+	s.True(proto.Equal(&progressionv1.Stats{
+		TilesTaken: 1, StreakCurrent: 2, StreakBest: 1, StreakLastDay: "2026-09-14", FreezesHeld: 1,
+		FrozenDays: []string{"2026-09-15"},
+	}, counted), "%v", counted)
+}
+
 func (s *testSuite) TestAGuestOrAnAccountNeverNamedIsNotShown() {
 	guest := accounts.AccountID{15: 3}
 	s.Require().NoError(s.stats.Record(s.T().Context(), guest, stats.TakeAt(3, 0, monday)))

@@ -246,7 +246,8 @@ and says what is in it. Read the doc before you change its area.
   asked deleted, hidden from the other players until it is purged or comes back; what it tells the other modules of
   an account (`PlayerCreated`, `PlayerNamed`, `PlayerSignedIn`, `PlayerLeaving`, `PlayerReturned`, `PlayerForgotten`,
   `GetAccounts`), so no game module but alerts hears or asks auth; the deploy that moved them to it.
-- [Progression](docs/progression.md) — how far an account went: stats, streaks (a missed day the operator forgives),
+- [Progression](docs/progression.md) — how far an account went: stats, streaks (a missed day the operator forgives, the
+  streak freezes an account holds, used on their own on a missed day, capped by progression's rule set, granted by id),
   titles and their tracks, the title worn, the takes by country (a read projection of planet's takes and reverts, each
   fact applied once in any order, no domain, and its backfill), the badges, the title-earned stream and the reconciliation; why it left `player`,
   and its tables moved from schema `player`.

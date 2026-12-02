@@ -99,6 +99,11 @@ type Stats struct {
 	StreakCurrent uint32                 `protobuf:"varint,2,opt,name=streak_current,json=streakCurrent,proto3" json:"streak_current,omitempty"`
 	StreakBest    uint32                 `protobuf:"varint,3,opt,name=streak_best,json=streakBest,proto3" json:"streak_best,omitempty"`
 	StreakLastDay string                 `protobuf:"bytes,4,opt,name=streak_last_day,json=streakLastDay,proto3" json:"streak_last_day,omitempty"`
+	// The streak freezes held as of today: the ones that keep the streak through the days missed since its last day are
+	// used already.
+	FreezesHeld uint32 `protobuf:"varint,5,opt,name=freezes_held,json=freezesHeld,proto3" json:"freezes_held,omitempty"`
+	// The days a freeze kept on the streak as of today, as YYYY-MM-DD, in order: the days missed since its last day too.
+	FrozenDays    []string `protobuf:"bytes,6,rep,name=frozen_days,json=frozenDays,proto3" json:"frozen_days,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -159,6 +164,20 @@ func (x *Stats) GetStreakLastDay() string {
 		return x.StreakLastDay
 	}
 	return ""
+}
+
+func (x *Stats) GetFreezesHeld() uint32 {
+	if x != nil {
+		return x.FreezesHeld
+	}
+	return 0
+}
+
+func (x *Stats) GetFrozenDays() []string {
+	if x != nil {
+		return x.FrozenDays
+	}
+	return nil
 }
 
 type CountryTiles struct {
@@ -1629,14 +1648,17 @@ var File_progression_v1_progression_proto protoreflect.FileDescriptor
 
 const file_progression_v1_progression_proto_rawDesc = "" +
 	"\n" +
-	" progression/v1/progression.proto\x12\x0eprogression.v1\x1a\x16missions/v1/kind.proto\x1a\x16planet/v1/planet.proto\x1a\x1aprogression/v1/title.proto\"\x98\x01\n" +
+	" progression/v1/progression.proto\x12\x0eprogression.v1\x1a\x16missions/v1/kind.proto\x1a\x16planet/v1/planet.proto\x1a\x1aprogression/v1/title.proto\"\xdc\x01\n" +
 	"\x05Stats\x12\x1f\n" +
 	"\vtiles_taken\x18\x01 \x01(\x04R\n" +
 	"tilesTaken\x12%\n" +
 	"\x0estreak_current\x18\x02 \x01(\rR\rstreakCurrent\x12\x1f\n" +
 	"\vstreak_best\x18\x03 \x01(\rR\n" +
 	"streakBest\x12&\n" +
-	"\x0fstreak_last_day\x18\x04 \x01(\tR\rstreakLastDay\"C\n" +
+	"\x0fstreak_last_day\x18\x04 \x01(\tR\rstreakLastDay\x12!\n" +
+	"\ffreezes_held\x18\x05 \x01(\rR\vfreezesHeld\x12\x1f\n" +
+	"\vfrozen_days\x18\x06 \x03(\tR\n" +
+	"frozenDays\"C\n" +
 	"\fCountryTiles\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12\x14\n" +

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AdminGetProgressRequest, AdminGetProgressResponse, BackfillDaysPlayedRequest, BackfillDaysPlayedResponse, BackfillTakesByCountryRequest, BackfillTakesByCountryResponse, ForgiveMissedDayRequest, ForgiveMissedDayResponse, GrantSeasonTopRequest, GrantSeasonTopResponse, ReconcileLevelsRequest, ReconcileLevelsResponse, ReconcileTitlesRequest, ReconcileTitlesResponse } from "./admin_pb.js";
+import { AdminGetProgressRequest, AdminGetProgressResponse, BackfillDaysPlayedRequest, BackfillDaysPlayedResponse, BackfillTakesByCountryRequest, BackfillTakesByCountryResponse, ForgiveMissedDayRequest, ForgiveMissedDayResponse, GetRulesRequest, GetRulesResponse, GrantFreezesRequest, GrantFreezesResponse, GrantSeasonTopRequest, GrantSeasonTopResponse, ReconcileLevelsRequest, ReconcileLevelsResponse, ReconcileTitlesRequest, ReconcileTitlesResponse, SaveRuleSetRequest, SaveRuleSetResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -103,6 +103,48 @@ export const AdminService = {
       name: "GrantSeasonTop",
       I: GrantSeasonTopRequest,
       O: GrantSeasonTopResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Gives an account streak freezes. A freeze is used on its own when the account misses a UTC day: the first take
+     * after k missed days uses k freezes and the streak runs through them, as through a forgiven day; a gap longer than
+     * the freezes held breaks the streak and uses none. A frozen day is no take: the days played and the XP stay. The
+     * grant_id is the caller's, any text of 1 to 64 characters: a second call with the same id grants nothing. Refused:
+     * NotFound for an account with no stats, InvalidArgument for no freezes or a bad grant_id, AlreadyExists for a
+     * grant_id granted already, FailedPrecondition for a grant that would hold more than streak.freezesHeld (GetRules).
+     * Run it with dry_run first.
+     *
+     * @generated from rpc progression.v1.AdminService.GrantFreezes
+     */
+    grantFreezes: {
+      name: "GrantFreezes",
+      I: GrantFreezesRequest,
+      O: GrantFreezesResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Every rule set progression keeps, and the one it plays now: the most streak freezes an account may hold.
+     * SaveRuleSet changes one. Progression plays "default": the schedule names none of its sets.
+     *
+     * @generated from rpc progression.v1.AdminService.GetRules
+     */
+    getRules: {
+      name: "GetRules",
+      I: GetRulesRequest,
+      O: GetRulesResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Makes a set, or replaces its values. A save of the set that plays now takes over at once. A save of default is
+     * refused while another set could not play over it.
+     *
+     * @generated from rpc progression.v1.AdminService.SaveRuleSet
+     */
+    saveRuleSet: {
+      name: "SaveRuleSet",
+      I: SaveRuleSetRequest,
+      O: SaveRuleSetResponse,
       kind: MethodKind.Unary,
     },
     /**

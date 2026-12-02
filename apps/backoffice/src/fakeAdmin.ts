@@ -209,12 +209,18 @@ import {
     BackfillTakesByCountryResponse,
     ForgiveMissedDayRequest,
     ForgiveMissedDayResponse,
+    GetRulesRequest as ProgressionGetRulesRequest,
+    GetRulesResponse as ProgressionGetRulesResponse,
+    GrantFreezesRequest,
+    GrantFreezesResponse,
     GrantSeasonTopRequest,
     GrantSeasonTopResponse,
     ReconcileLevelsRequest,
     ReconcileLevelsResponse,
     ReconcileTitlesRequest,
     ReconcileTitlesResponse,
+    SaveRuleSetRequest as ProgressionSaveRuleSetRequest,
+    SaveRuleSetResponse as ProgressionSaveRuleSetResponse,
 } from "./gen/grpc/progression/v1/admin_pb.ts"
 import {CountryTiles, Stats} from "./gen/grpc/progression/v1/progression_pb.ts"
 import {Title} from "./gen/grpc/progression/v1/title_pb.ts"
@@ -1267,6 +1273,19 @@ export class FakeProgression implements ProgressionAdmin {
         return this.admin.answer("grantSeasonTop", request, new GrantSeasonTopResponse({
             title: new Title({id, name: `Season ${request.season ?? 0} Top ${request.place ?? 0}`}), granted: true,
         }))
+    }
+
+    // No page calls these yet: the operator gives freezes and sets their cap through the connector.
+    grantFreezes(request: PartialMessage<GrantFreezesRequest>): Promise<GrantFreezesResponse> {
+        return this.admin.answer("grantFreezes", request, new GrantFreezesResponse({heldBefore: 0, heldAfter: request.freezes ?? 0}))
+    }
+
+    getRules(request: PartialMessage<ProgressionGetRulesRequest>): Promise<ProgressionGetRulesResponse> {
+        return this.admin.answer("getRules", request, new ProgressionGetRulesResponse({playing: "default"}))
+    }
+
+    saveRuleSet(request: PartialMessage<ProgressionSaveRuleSetRequest>): Promise<ProgressionSaveRuleSetResponse> {
+        return this.admin.answer("saveRuleSet", request, new ProgressionSaveRuleSetResponse())
     }
 }
 

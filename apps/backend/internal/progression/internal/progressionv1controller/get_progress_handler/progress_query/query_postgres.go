@@ -53,6 +53,8 @@ const progress = `
 		` + progressionread.StreakNow + `,
 		COALESCE(stats.streak_best, 0),
 		COALESCE(to_char(stats.streak_last_day, 'YYYY-MM-DD'), ''),
+		` + progressionread.FreezesNow + `,
+		` + progressionread.FrozenNow + `,
 		COALESCE(worn_titles.title, ''),
 		COALESCE(
 			(SELECT array_agg(titles.title ORDER BY titles.earned_at, titles.title) FROM titles WHERE titles.account_id = asked.account_id),
@@ -79,7 +81,7 @@ func (q *PostgresQuery) Progress(ctx context.Context, account accounts.AccountID
 	)
 	into := []any{
 		&answer.Stats.TilesTaken, &answer.Stats.StreakCurrent, &answer.Stats.StreakBest, &answer.Stats.StreakLastDay,
-		&choice, pq.Array(&held),
+		&answer.Stats.FreezesHeld, pq.Array(&answer.Stats.FrozenDays), &choice, pq.Array(&held),
 	}
 	into = append(append(into, record.Into()...), &kept)
 	err := q.db.On(ctx).QueryRowContext(ctx, progress, uuid.UUID(account), q.clock.Now().UTC().Format(time.DateOnly)).Scan(into...)
