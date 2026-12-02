@@ -104,21 +104,35 @@ deadcode:
 		exit 1; \
 	fi
 
-GOLANGCI_LINT_VERSION := v2.13.1
+# CI's lint job reads the same two pins: the action takes .golangci-lint-version, setup-go takes go.mod's go line.
+# The linter reads what that Go compiled, so another Go can make it fail or find other things.
+GOLANGCI_LINT_VERSION := $(shell cat .golangci-lint-version)
+GOLANGCI_LINT_BIN := bin/golangci-lint-$(GOLANGCI_LINT_VERSION)
+GOLANGCI_LINT := GOTOOLCHAIN=go$(shell sed -n 's/^go //p' go.mod) $(GOLANGCI_LINT_BIN)
 
-lint:
-	@golangci-lint run --timeout=10m
+# Installs into a temporary directory first, because pre-push runs two targets that need it at once.
+$(GOLANGCI_LINT_BIN):
+	@mkdir -p bin
+	@tmp=$$(mktemp -d bin/.install.XXXXXX) && \
+	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/$(GOLANGCI_LINT_VERSION)/install.sh \
+		| sh -s -- -b $$tmp $(GOLANGCI_LINT_VERSION) && \
+	mv $$tmp/golangci-lint $@ && rm -rf $$tmp
 
-lint-ci:
-	@golangci-lint run --timeout=10m --allow-parallel-runners
+setup-tools: $(GOLANGCI_LINT_BIN)
 
-tidy:
+lint: $(GOLANGCI_LINT_BIN)
+	@$(GOLANGCI_LINT) run --timeout=10m
+
+lint-ci: $(GOLANGCI_LINT_BIN)
+	@$(GOLANGCI_LINT) run --timeout=10m --allow-parallel-runners
+
+tidy: $(GOLANGCI_LINT_BIN)
 	@go mod tidy
-	@golangci-lint fmt
+	@$(GOLANGCI_LINT) fmt
 
 # golangci-lint fmt --diff exits 0 either way, so test its output.
-check-format:
-	@out=$$(golangci-lint fmt --diff 2>&1); \
+check-format: $(GOLANGCI_LINT_BIN)
+	@out=$$($(GOLANGCI_LINT) fmt --diff 2>&1); \
 	if [ -n "$$out" ]; then \
 		echo "These files are not formatted. Run 'make tidy':"; \
 		printf '%s\n' "$$out" | grep '^diff ' | awk '{print "  " $$3}'; \
@@ -127,10 +141,6 @@ check-format:
 	@go mod tidy -diff || { \
 		echo "go.mod or go.sum is not tidy. Run 'make tidy' and commit the result."; \
 		exit 1; }
-
-setup-tools:
-	@curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh \
-		| sh -s -- -b $$(go env GOPATH)/bin $(GOLANGCI_LINT_VERSION)
 
 VPN_LISTS_URL := https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output
 VPN_LISTS_DIR := internal/shared/cpipblock/cpdata

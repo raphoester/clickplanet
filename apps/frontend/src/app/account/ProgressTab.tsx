@@ -91,5 +91,5 @@ function OwnStats({backend, accountId, listenForClicks}: OwnStatsProps) {
     const takes = useOwnTakes(listenForClicks)
     useOwnStreak(accountId, state.kind === "ready" ? state.info.streakCurrent : undefined)
     if (state.kind !== "ready") return null
-    return <PlayerStats info={{...state.info, tilesTaken: state.info.tilesTaken + takenCount(takes)}}/>
+    return <PlayerStats info={{...state.info, tilesTaken: state.info.tilesTaken + takenCount(takes)}} freezes={state.info.freezesHeld}/>
 }

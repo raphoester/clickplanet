@@ -88,6 +88,10 @@ export type Progress = {
     tilesTaken: number
     streakCurrent: number
     streakBest: number
+    // The streak freezes held as of today, and the days a freeze kept on the streak, as YYYY-MM-DD in order: the days
+    // missed since its last day too.
+    freezesHeld: number
+    frozenDays: string[]
     // The UTC day of the last tile taken, as YYYY-MM-DD: unset when none was.
     lastPlayedDay?: string
     titles: PlayerTitle[]
@@ -96,7 +100,7 @@ export type Progress = {
 } & TakesByCountry
 
 export const NO_PROGRESS: Progress = {
-    tilesTaken: 0, streakCurrent: 0, streakBest: 0, titles: [], playsFor: [], playsAgainst: [],
+    tilesTaken: 0, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], titles: [], playsFor: [], playsAgainst: [],
 }
 
 export interface ProgressReader {
