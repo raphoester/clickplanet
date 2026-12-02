@@ -128,44 +128,37 @@ describe("the rule schedule page", () => {
         expect(within(rowOf("rush")).queryByRole("button")).toBeNull()
     })
 
-    it("warns of a set a module does not keep, on an entry that has not ended", async () => {
+    it("warns of a set no module keeps, on an entry that has not ended", async () => {
         show(new FakeAdmin())
 
         await screen.findByRole("table")
-        expect(within(rowOf("frozen")).getByText("No set frozen in planet, the antibot, the boxes, the bonuses, the quizzes or the missions."))
-            .toBeTruthy()
-        expect(within(rowOf("calm")).getByText("No set calm in planet, the antibot, the boxes, the bonuses, the quizzes or the missions."))
-            .toBeTruthy()
+        expect(within(rowOf("frozen")).getByText("No module keeps frozen: every one plays default.")).toBeTruthy()
+        expect(within(rowOf("calm")).getByText("No module keeps calm: every one plays default.")).toBeTruthy()
         expect(within(rowOf("rush")).queryByRole("alert")).toBeNull()
     })
 
-    it("warns of a set the bonuses alone do not keep", async () => {
+    it("says which modules play their default for a set they do not keep, as no warning", async () => {
         const admin = keeping()
         admin.bonusRules = new BonusesRules({sets: admin.bonusRules.sets.filter(set => set.name !== "frozen"), playing: "calm"})
+        admin.missionRuleSets = new MissionsRules({sets: admin.missionRuleSets.sets.filter(set => set.name !== "frozen"), playing: "calm"})
         show(admin)
 
         await screen.findByRole("table")
-        expect(within(rowOf("frozen")).getByText("No set frozen in the bonuses.")).toBeTruthy()
-        expect(within(rowOf("calm")).queryByRole("alert")).toBeNull()
+        expect(within(rowOf("frozen")).getByText("bonuses: default, missions: default")).toBeTruthy()
+        expect(within(rowOf("frozen")).queryByRole("alert")).toBeNull()
+        expect(within(rowOf("calm")).queryByText(/default/)).toBeNull()
     })
 
-    it("says when a module does not play what the schedule plays", async () => {
-        show(new FakeAdmin())
+    it("says when a module plays neither the schedule's set nor its default for it", async () => {
+        const admin = new FakeAdmin()
+        admin.schedule.playing = new Playing({ruleSet: "rush", kind: EntryKind.BATTLE})
+        admin.rules.sets.push(new RuleSet({name: "rush"}))
+        admin.rules.playing = "default"
+        show(admin)
 
         expect(await screen.findByText(/Planet does not play/)).toBeTruthy()
-        expect(screen.getByText(/The antibot does not play/)).toBeTruthy()
-        expect(screen.getByText(/The boxes do not play/)).toBeTruthy()
-        expect(screen.getByText(/The bonuses do not play/)).toBeTruthy()
-        expect(screen.getByText(/The quizzes do not play/)).toBeTruthy()
-    })
-
-    it("warns of a set the quizzes alone do not keep", async () => {
-        const admin = keeping()
-        admin.quizRules = new QuizzesRules({sets: admin.quizRules.sets.filter(set => set.name !== "frozen"), playing: "calm"})
-        show(admin)
-
-        await screen.findByRole("table")
-        expect(within(rowOf("frozen")).getByText("No set frozen in the quizzes.")).toBeTruthy()
+        expect(screen.queryByText(/The antibot does not play/)).toBeNull()
+        expect(screen.queryByText(/The missions do not play/)).toBeNull()
     })
 
     it("says when the bonuses alone do not play what the schedule plays", async () => {
@@ -176,13 +169,13 @@ describe("the rule schedule page", () => {
         expect((await screen.findByRole("alert")).textContent).toBe("The bonuses do not play calm.")
     })
 
-    it("warns of a set the boxes alone do not keep, and says when they alone do not play it", async () => {
+    it("says the boxes alone play their default for a set they do not keep, and when they alone do not play it", async () => {
         const admin = keeping()
         admin.boxRules = new BoxesRules({sets: admin.boxRules.sets.filter(set => set.name !== "frozen"), playing: "default"})
         show(admin)
 
         await screen.findByRole("table")
-        expect(within(rowOf("frozen")).getByText("No set frozen in the boxes.")).toBeTruthy()
+        expect(within(rowOf("frozen")).getByText("boxes: default")).toBeTruthy()
         expect(screen.getAllByRole("alert").map(alert => alert.textContent)).toContain("The boxes do not play calm.")
     })
 
@@ -251,16 +244,16 @@ describe("the rule schedule page", () => {
         expect(screen.queryByRole("alert")).toBeNull()
     })
 
-    it("offers only the sets planet, the antibot and the offers all keep", async () => {
-        const admin = keeping()
-        admin.antibotRules = new AntibotRules({sets: [admin.antibotRules.sets[0], admin.antibotRules.sets[2], admin.antibotRules.sets[3]], playing: "calm"})
-        admin.bonusRules = new BonusesRules({sets: [admin.bonusRules.sets[0], admin.bonusRules.sets[1], admin.bonusRules.sets[3]], playing: "calm"})
+    it("offers every set one module keeps at least, planet's first", async () => {
+        const admin = new FakeAdmin()
+        admin.antibotRules.sets.push(new AntibotRuleSet({name: "quiet"}))
+        admin.missionRuleSets.sets.push(new MissionsRuleSet({name: "siege"}))
         show(admin)
 
         fireEvent.click(await screen.findByRole("button", {name: "Add an entry"}))
 
         const options = within(screen.getByLabelText("Set")).getAllByRole("option").map(option => option.textContent)
-        expect(options).toEqual(["default", "rush"])
+        expect(options).toEqual(["default", "quiet", "siege"])
     })
 
     it("offers every kind in the proto's order, a battle picked", async () => {

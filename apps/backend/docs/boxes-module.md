@@ -40,7 +40,7 @@ is written there. Its config is the `boxes:` block: `database`, `redis`, and `of
 - **Events** (`events.proto`): `BoxClaimed`, with `bonuses.v1.BonusClaimed`'s two fields and numbers, so a payload the
   bonuses module told reads as the new type, plus `token` (it names the catch) and `welcome` (a newcomer's early box);
   and the box facts `BoxCaught`, `BoxLapsed`, `ForeignBoxClaimed`, with `bonuses.v1`'s fields and numbers.
-- **`InternalService`**: `PlayRuleSet`, `GetRuleSetNames`, `GetRuleSet`, for the gamemaster and promo.
+- **`InternalService`**: `PlayRuleSet` (`default` for a set kept none of, said in `played`: see [A set a module lacks](gamemaster.md#a-set-a-module-lacks)), `GetRuleSetNames`, `GetRuleSet`, for the gamemaster and promo.
 - **`AdminService`**: `GetRules` and `SaveRuleSet`, which the backoffice's Box & quiz rules page and Claude call
   (`boxes_get_rules`, `boxes_save_rule_set`; [Claude as a connector](connector.md)).
 

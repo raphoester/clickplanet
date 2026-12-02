@@ -55,6 +55,7 @@ var (
 	ErrStarted         = errors.New("this entry has started, and runs to its end: schedule another at a higher priority")
 	ErrUnknownEntry    = errors.New("no entry has this id")
 	ErrUnknownSet      = errors.New("keeps no rule set of this name")
+	ErrNoSets          = errors.New("keeps no rule set at all")
 	ErrUnknownKind     = errors.New("no entry is of this kind: plain or battle")
 	ErrLongDescription = errors.New("the description is too long")
 )

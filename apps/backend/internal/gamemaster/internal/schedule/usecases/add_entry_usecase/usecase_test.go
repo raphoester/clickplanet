@@ -64,7 +64,18 @@ func TestAnEntryToComeOfASetEveryModuleKeepsIsKept(t *testing.T) {
 	}, entry.TakeSnapshot())
 }
 
-func TestASetAModuleLacksIsRefusedAndNamesTheModule(t *testing.T) {
+func TestASetOneModuleKeepsIsKeptAndTheOthersPlayTheirDefault(t *testing.T) {
+	store := inmemory_entry_store.New()
+
+	_, err := adding(store, keepers([]schedule.SetName{"default", "rush"}, nil)).Execute(t.Context(), rush)
+
+	require.NoError(t, err)
+	unended, err := store.Unended(t.Context(), now)
+	require.NoError(t, err)
+	assert.Len(t, unended, 1)
+}
+
+func TestASetNoModuleKeepsIsRefusedAndNamesEachModule(t *testing.T) {
 	store := inmemory_entry_store.New()
 
 	_, err := adding(store, keepers([]schedule.SetName{"default"}, nil)).Execute(t.Context(), rush)

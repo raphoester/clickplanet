@@ -44,8 +44,9 @@ const (
 // InternalServiceClient is a client for the antibot.v1.InternalService service.
 type InternalServiceClient interface {
 	// Judges with the rule set of this name. The antibot keeps the latest decision by decided_at, so a call made twice,
-	// or after a newer one, changes nothing. FailedPrecondition for a name the antibot keeps no set of, or a set it cannot
-	// play: it judges on with the set it plays.
+	// or after a newer one, changes nothing. A name it keeps no set of plays default,
+	// which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
+	// kept that cannot play: it judges on with the set it judges with.
 	PlayRuleSet(context.Context, *connect.Request[v1.PlayRuleSetRequest]) (*connect.Response[v1.PlayRuleSetResponse], error)
 	GetRuleSetNames(context.Context, *connect.Request[v1.GetRuleSetNamesRequest]) (*connect.Response[v1.GetRuleSetNamesResponse], error)
 }
@@ -97,8 +98,9 @@ func (c *internalServiceClient) GetRuleSetNames(ctx context.Context, req *connec
 // InternalServiceHandler is an implementation of the antibot.v1.InternalService service.
 type InternalServiceHandler interface {
 	// Judges with the rule set of this name. The antibot keeps the latest decision by decided_at, so a call made twice,
-	// or after a newer one, changes nothing. FailedPrecondition for a name the antibot keeps no set of, or a set it cannot
-	// play: it judges on with the set it plays.
+	// or after a newer one, changes nothing. A name it keeps no set of plays default,
+	// which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
+	// kept that cannot play: it judges on with the set it judges with.
 	PlayRuleSet(context.Context, *connect.Request[v1.PlayRuleSetRequest]) (*connect.Response[v1.PlayRuleSetResponse], error)
 	GetRuleSetNames(context.Context, *connect.Request[v1.GetRuleSetNamesRequest]) (*connect.Response[v1.GetRuleSetNamesResponse], error)
 }

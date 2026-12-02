@@ -178,35 +178,50 @@ even when it plays the set already playing, so it is called again.
 - **A battle fits between the season's days** (`Plan.Clashes`, `FailedPrecondition`; see [A battle and the
   days](#a-battle-and-the-days)): a new or edited entry is judged in the plan with it (`Planner.With`), in place of the
   one kept. A plain entry is never judged, and may overlap anything.
-- **A new or edited entry must name a set planet, the antibot, the boxes, the bonuses, the quizzes and the missions all
-  keep**
-  (`schedule.Playable`): the module asks
-  each, in its own words, which sets it keeps (`GetRuleSetNames` on its internal service), and the refusal names each
-  module that lacks it (`planet keeps no rule set of this name: "rush"`). **An antibot that is off** serves no route
-  (`Unimplemented`): it judges with no set, so it lacks none. Scoring keeps no sets: a battle's times are the entry's.
+- **A new or edited entry must name a set one module keeps at least** (`schedule.Playable`): the module asks each, in
+  its own words, which sets it keeps (`GetRuleSetNames` on its internal service). A set one module keeps saves, and
+  each module that keeps none of it plays its own `default` (see [A set a module lacks](#a-set-a-module-lacks)). A
+  name no module keeps is a typo: the refusal names each module (`planet keeps no rule set of this name: "rusj"`).
+  **An antibot that is off** serves no route (`Unimplemented`): it keeps no set, and is left out of the refusal
+  (`schedule.ErrNoSets`). Scoring keeps no sets: a battle's times are the entry's. Until 2026-12-02 every module had to
+  keep the set.
 - Each change is logged at Warn by its audit decorator (`admin schedule entry added`, `edited`, `deleted`, or
   `refused`, with the set, the kind, the description, the times and the priority).
 
-## A set a module lacks once the entry runs
+## A set a module lacks
 
-An entry is checked when it is saved. If a module lacks its set when it starts (a set kept that no longer restores, or
-the antibot turned on after the entry was saved), it is loud, not silent:
+**A module asked to play a set it keeps none of plays its own `default`**, keeps the choice as the schedule made it,
+and answers the call as played, with `played: "default"` (the owner, 2026-12-02). One rule for every module, in
+`cprules.PlayUseCase`: so a set made for one module's battle (planet's arena, say) needs no copy in the five others.
 
-- **The module refuses the call** (`FailedPrecondition`) and plays on with its set; its log and the gamemaster's say so
-  at Error (`failed to play the rules`, `failed to play the schedule`).
-- **The backoffice warns** on each entry that has not ended and names a set a module lacks ("No set rush in planet,
-  the antibot, the boxes, the bonuses, the quizzes or the missions."), from each module's `GetRules`, and says when a module does not play what the schedule plays.
-- **The fix is the set**: mend or make it. The schedule calls the turn again each minute while a module refuses it (see
-  [Calling the turn](#calling-the-turn)), so the module plays it within a minute, with no new entry. Until 2026-11-10 the
-  turn was sent only at a change, and the fix was an entry at a higher priority.
+- **The gamemaster hears it**: `rpc_rule_set_plays` reads each answer's `played`, and `log_rule_set_plays` says at Warn
+  which modules play their default for the schedule's set (`modules play their default for the schedule's set`,
+  `set`, `modules`).
+- **The choice is kept as asked**: a set of that name made later plays at the module's next replay (a save of any of
+  its sets), or at the next call of the schedule.
+- **A set kept that cannot play is still refused** (`FailedPrecondition`): a broken set is a mistake to mend, not a
+  name to fall back from. The module plays on with its set, its log and the gamemaster's say so at Error, and the
+  schedule calls again each minute while it refuses (see [Calling the turn](#calling-the-turn)).
+- **At boot, a kept choice whose set is gone plays `default` too** (deleted by hand since): the schedule's next call
+  says what plays, and `default` is the set the module plays whenever none is chosen, so nothing new is trusted. A
+  kept set that cannot play, or a `default` that cannot, still refuses the boot.
+- **The backoffice says it, as no warning**: each entry that has not ended names the modules that will play their
+  default for it ("missions: default"), from each module's `GetRules`; a set no module keeps (an entry saved before the
+  rule) is the one warning left. Its "X does not play Y" counts a module that plays its default for a set it keeps none
+  of as playing it.
+- **The risk the owner took** (2026-12-02): a battle set made only in planet runs with the missions on, since the
+  missions' `default` is on; the same holds for every module's `default` (the boxes come, the quizzes come). A battle
+  that wants the missions off needs a set of its name in the missions with `off` set, made before it starts.
+- Until 2026-12-02 the module refused a set it kept none of (`FailedPrecondition`) and played on with the set before,
+  and the backoffice warned on each entry whose set a module lacked.
 
 ## Calling the turn
 
 **`play_schedule_usecase` runs every second** (`gamemaster-schedule`): it reads the entries that end after now
 (`Store.Unended`) and takes the turn at now. **It calls the turn when it changes, and once at each boot**, when it
 remembers none: a module may have kept a stale set. **It calls until every module plays it**: a call with no answer, or a
-set refused, is made again a minute later with the same `decided_at` (see [The gamemaster as a
-reconciler](gamemaster-reconciler.md)), so a module that refused its set plays it once the set is made. Once all
+set refused (one that cannot play), is made again a minute later with the same `decided_at` (see [The gamemaster as a
+reconciler](gamemaster-reconciler.md)), so a module that refused its set plays it once the set is mended. Once all
 answered, the turn is not called again. `log_play_schedule` logs each turn a module played at Warn (`the schedule
 plays`, `set`, `entry`).
 
@@ -229,17 +244,19 @@ scoring](#calling-scoring)).
 
 ## Playing it
 
-Planet, the antibot and the offers do the same thing, each with its own `cprules.PlayUseCase` (see [Shared](shared.md)):
+Planet, the antibot, the boxes, the bonuses, the quizzes and the missions do the same thing, each with its own
+`cprules.PlayUseCase` (see [Shared](shared.md)):
 
 - **The latest decision wins** (`cprules.Choice.Overrules`): a call decided at or before the one kept changes nothing, so
   a call made again, or an older one, is harmless, and answered as played.
 - **A newer one reads its set, keeps the choice, and enforces it** in the atomic pointer (`cprules.InForce`). The choice
   is kept in each module's `rule_set_choice` (one row), in the module's own schema.
-- **At boot each module plays the choice it kept**, and `default` until it was told one. A kept choice whose set is
-  missing or cannot play refuses the boot, as a broken `default` does.
-- **A set the module does not keep, or one that cannot play, is refused** (`FailedPrecondition`, from
-  `play_rule_set_handler` on its internal service): the rules in force stay, the choice is not kept, the log says so,
-  and the schedule calls it again within a minute.
+- **At boot each module plays the choice it kept**, and `default` until it was told one. A kept choice whose set is gone
+  plays `default`; one whose set cannot play refuses the boot, as a broken `default` does.
+- **A set the module does not keep plays `default`**, the choice kept and the call answered with `played: "default"`
+  (see [A set a module lacks](#a-set-a-module-lacks)). **A set kept that cannot play is refused** (`FailedPrecondition`,
+  from `play_rule_set_handler` on its internal service): the rules in force stay, the choice is not kept, the log says
+  so, and the schedule calls it again within a minute.
 - **A choice that cannot be kept** (postgres down) fails the call (`Internal`), and the schedule calls again a minute
   later.
 - The antibot also tells planet every running ban again under each set it takes (`bans.Book.Restate`). A failed

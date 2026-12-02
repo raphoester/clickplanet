@@ -265,7 +265,7 @@ describe("the seasons page", () => {
         expect(asked.finale?.times).toBe(3)
     })
 
-    it("offers a final battle only a set planet, the antibot, the boxes, the bonuses, the quizzes and the missions all keep", async () => {
+    it("offers a final battle every set one module keeps at least", async () => {
         const admin = new FakeAdmin()
         admin.rules.sets.push(new RuleSet({name: "rush"}), new RuleSet({name: "urf"}), new RuleSet({name: "storm"}),
             new RuleSet({name: "calm"}))
@@ -282,6 +282,6 @@ describe("the seasons page", () => {
         fireEvent.click(screen.getByLabelText("Ends with a final battle"))
 
         expect(within(screen.getByLabelText("Rule set")).getAllByRole("option").map(option => option.textContent))
-            .toEqual(["Pick a set", "default", "urf"])
+            .toEqual(["Pick a set", "default", "rush", "urf", "storm", "calm"])
     })
 })

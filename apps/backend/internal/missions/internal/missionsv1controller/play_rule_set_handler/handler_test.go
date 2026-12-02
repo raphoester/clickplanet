@@ -56,14 +56,19 @@ func TestTheSetNamedPlays(t *testing.T) {
 	assert.True(t, finale.Equal(kept.DecidedAt))
 }
 
-func TestASetTheMissionsDoNotKeepIsAFailedPrecondition(t *testing.T) {
-	handler, _, inForce := booted(t)
+func TestASetTheMissionsDoNotKeepPlaysDefaultAndSaysSo(t *testing.T) {
+	handler, choices, inForce := booted(t)
 
-	err := play(t, handler, "rush", finale)
+	res, err := handler.PlayRuleSet(t.Context(), connect.NewRequest(&missionsv1.PlayRuleSetRequest{
+		RuleSet: "rush", DecidedAt: timestamppb.New(finale),
+	}))
 
-	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
-	require.ErrorIs(t, err, cprules.ErrUnknownSet)
+	require.NoError(t, err)
+	assert.Equal(t, "default", res.Msg.GetPlayed())
 	assert.Equal(t, cprules.Default, inForce.Name())
+	kept, _, err := choices.Choice(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, cprules.SetName("rush"), kept.Set, "the choice is kept")
 }
 
 func TestASetThatCannotPlayIsAFailedPrecondition(t *testing.T) {

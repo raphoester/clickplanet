@@ -49,18 +49,35 @@ export type Modules = {
 
 // Each module in the operator's words, in the order the page names them.
 const MODULES: {key: keyof Modules, name: string}[] = [
-    {key: "planet", name: "planet"}, {key: "antibot", name: "the antibot"}, {key: "boxes", name: "the boxes"},
-    {key: "bonuses", name: "the bonuses"}, {key: "quizzes", name: "the quizzes"}, {key: "missions", name: "the missions"},
+    {key: "planet", name: "planet"}, {key: "antibot", name: "antibot"}, {key: "boxes", name: "boxes"},
+    {key: "bonuses", name: "bonuses"}, {key: "quizzes", name: "quizzes"}, {key: "missions", name: "missions"},
 ]
 
-// The modules that keep no set of this name.
+// The modules that keep no set of this name, and play their own default for it.
 export function lacking(set: string, modules: Modules): string[] {
     return MODULES.filter(({key}) => !modules[key].sets.some(kept => kept.name === set)).map(({name}) => name)
 }
 
-// The sets an entry may play: the ones every module keeps.
+// The sets an entry may play: every set one module keeps at least, planet's first. A module that keeps none of the
+// set plays its default.
 export function playable(modules: Modules): string[] {
-    return modules.planet.sets.map(set => set.name).filter(name => lacking(name, modules).length === 0)
+    const names: string[] = []
+    for (const {key} of MODULES) {
+        for (const set of modules[key].sets) {
+            if (!names.includes(set.name)) names.push(set.name)
+        }
+    }
+    return names
+}
+
+// Whether one module keeps the set at least: the server saves no entry of a set none keeps, a typo.
+export function keptAnywhere(set: string, modules: Modules): boolean {
+    return lacking(set, modules).length < MODULES.length
+}
+
+// Whether a module plays what the schedule asks: the set, or its default when it keeps none of it.
+export function plays(playing: string, set: string, sets: {name: string}[]): boolean {
+    return playing === set || (playing === "default" && !sets.some(kept => kept.name === set))
 }
 
 // The kinds an entry may be, read off the proto, so a new one shows with no edit here.

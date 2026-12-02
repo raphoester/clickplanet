@@ -56,6 +56,13 @@ export class PlayRuleSetRequest extends Message<PlayRuleSetRequest> {
  * @generated from message bonuses.v1.PlayRuleSetResponse
  */
 export class PlayRuleSetResponse extends Message<PlayRuleSetResponse> {
+  /**
+   * The set played: the one asked for, or "default" when the module keeps no set of that name.
+   *
+   * @generated from field: string played = 1;
+   */
+  played = "";
+
   constructor(data?: PartialMessage<PlayRuleSetResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -64,6 +71,7 @@ export class PlayRuleSetResponse extends Message<PlayRuleSetResponse> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "bonuses.v1.PlayRuleSetResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "played", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlayRuleSetResponse {

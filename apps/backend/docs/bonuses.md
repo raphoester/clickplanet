@@ -45,8 +45,8 @@ Its postgres schema is `bonuses` (`bonuses.rule_sets`, `bonuses.rule_set_choice`
   (`commands:bonuses.v1.…`, see [The gates](#the-gates) and [A level reached](#a-level-reached)).
 - **Events**: none. `BonusClaimed` and the box facts are the boxes' since 2026-11-15 (`boxes.v1.BoxClaimed`, `BoxCaught`,
   `BoxLapsed`, `ForeignBoxClaimed`), `QuizAnswered` the quizzes' since 2026-11-13.
-- **`InternalService`**: `PlayRuleSet` (the gamemaster's; the latest `decided_at` wins; `FailedPrecondition` for a set
-  it keeps none of or cannot play), `GetRuleSetNames` and `GetRuleSet` (default's values with the set's own over them;
+- **`InternalService`**: `PlayRuleSet` (the gamemaster's; the latest `decided_at` wins; `default` for a set it keeps none of, said in
+  `played`; `FailedPrecondition` for one it cannot play), `GetRuleSetNames` and `GetRuleSet` (default's values with the set's own over them;
   `NotFound`), for the gamemaster and promo.
 - **`AdminService`**: `GetRules` and `SaveRuleSet`, which the backoffice's Box & quiz rules page calls and Claude calls as
   `bonuses_get_rules` and `bonuses_save_rule_set` ([Claude as a connector](connector.md)).

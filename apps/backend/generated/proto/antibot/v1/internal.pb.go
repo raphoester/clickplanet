@@ -157,7 +157,9 @@ func (x *PlayRuleSetRequest) GetDecidedAt() *timestamppb.Timestamp {
 
 // The antibot judges with the latest decision.
 type PlayRuleSetResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The set played: the one asked for, or "default" when the module keeps no set of that name.
+	Played        string `protobuf:"bytes,1,opt,name=played,proto3" json:"played,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -192,6 +194,13 @@ func (*PlayRuleSetResponse) Descriptor() ([]byte, []int) {
 	return file_antibot_v1_internal_proto_rawDescGZIP(), []int{3}
 }
 
+func (x *PlayRuleSetResponse) GetPlayed() string {
+	if x != nil {
+		return x.Played
+	}
+	return ""
+}
+
 var File_antibot_v1_internal_proto protoreflect.FileDescriptor
 
 const file_antibot_v1_internal_proto_rawDesc = "" +
@@ -204,8 +213,9 @@ const file_antibot_v1_internal_proto_rawDesc = "" +
 	"\x12PlayRuleSetRequest\x12\x19\n" +
 	"\brule_set\x18\x01 \x01(\tR\aruleSet\x129\n" +
 	"\n" +
-	"decided_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tdecidedAt\"\x15\n" +
-	"\x13PlayRuleSetResponse2\xc7\x01\n" +
+	"decided_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tdecidedAt\"-\n" +
+	"\x13PlayRuleSetResponse\x12\x16\n" +
+	"\x06played\x18\x01 \x01(\tR\x06played2\xc7\x01\n" +
 	"\x0fInternalService\x12S\n" +
 	"\vPlayRuleSet\x12\x1e.antibot.v1.PlayRuleSetRequest\x1a\x1f.antibot.v1.PlayRuleSetResponse\"\x03\x90\x02\x02\x12_\n" +
 	"\x0fGetRuleSetNames\x12\".antibot.v1.GetRuleSetNamesRequest\x1a#.antibot.v1.GetRuleSetNamesResponse\"\x03\x90\x02\x01B\xbc\x01\n" +
