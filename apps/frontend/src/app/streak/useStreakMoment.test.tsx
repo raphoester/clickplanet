@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
-import {act, cleanup, renderHook} from "@testing-library/react"
+import {act, cleanup, renderHook, waitFor} from "@testing-library/react"
+import {NO_PROGRESS, Progress, ProgressReader} from "../../backends/progression.ts"
 import {STREAK_SHOWN_STORAGE_KEY} from "../../domain/streakMoment.ts"
 import {useBadges} from "../badges/badgesStore.ts"
-import {useStreakMoment} from "./useStreakMoment.ts"
+import {StreakAccount, useStreakMoment} from "./useStreakMoment.ts"
 
 const ana = "0d6a2f4e-1111-4c3b-9a55-6b0f1c2d3e4f"
 
@@ -12,8 +13,24 @@ function shown(): unknown {
     return raw === null ? null : JSON.parse(raw)
 }
 
-function streakRead(streak: number) {
-    act(() => useBadges.getState().setStreak(ana, streak))
+function keep(kept: object) {
+    window.localStorage.setItem(STREAK_SHOWN_STORAGE_KEY, JSON.stringify(kept))
+}
+
+// The account's progress as the server reads it, and the badge that brings the read: the badge's streak changes as
+// the progress's does.
+function progression(start: Partial<Progress>) {
+    let now: Progress = {...NO_PROGRESS, ...start}
+    const reader: ProgressReader = {progress: vi.fn(async () => now)}
+    const account: StreakAccount = {accountId: ana, progress: reader}
+    return {
+        account,
+        reader,
+        read: (next: Partial<Progress>) => {
+            now = {...now, ...next}
+            act(() => useBadges.getState().setStreak(ana, now.streakCurrent))
+        },
+    }
 }
 
 afterEach(() => {
@@ -24,66 +41,103 @@ afterEach(() => {
 })
 
 describe("useStreakMoment", () => {
-    it("remembers the streak of a first visit and plays nothing", () => {
-        const {result} = renderHook(() => useStreakMoment(ana))
-        streakRead(5)
+    it("remembers the streak of a first visit and plays nothing", async () => {
+        const server = progression({streakCurrent: 5, frozenDays: ["2026-12-01"]})
+        const {result} = renderHook(() => useStreakMoment(server.account))
+        server.read({})
 
+        await waitFor(() => expect(shown()).toEqual({accountId: ana, streak: 5, frozen: "2026-12-01"}))
         expect(result.current.moment).toBeUndefined()
-        expect(shown()).toEqual({accountId: ana, streak: 5})
     })
 
-    it("plays the streak gone up, and remembers it once closed", () => {
-        window.localStorage.setItem(STREAK_SHOWN_STORAGE_KEY, JSON.stringify({accountId: ana, streak: 4}))
-        const {result} = renderHook(() => useStreakMoment(ana))
-        streakRead(5)
+    it("plays the streak gone up, and remembers it once closed", async () => {
+        keep({accountId: ana, streak: 4})
+        const server = progression({streakCurrent: 5})
+        const {result} = renderHook(() => useStreakMoment(server.account))
+        server.read({})
 
-        const moment = result.current.moment
-        expect(moment).toEqual({kind: "extended", accountId: ana, from: 4, to: 5})
+        await waitFor(() => expect(result.current.moment).toEqual({kind: "extended", accountId: ana, from: 4, to: 5}))
         expect(shown()).toEqual({accountId: ana, streak: 4})
 
-        act(() => result.current.dismiss(moment!))
+        act(() => result.current.dismiss(result.current.moment!))
         expect(result.current.moment).toBeUndefined()
         expect(shown()).toEqual({accountId: ana, streak: 5})
     })
 
-    it("plays the rise the day's first take brings", () => {
-        window.localStorage.setItem(STREAK_SHOWN_STORAGE_KEY, JSON.stringify({accountId: ana, streak: 4}))
-        const {result} = renderHook(() => useStreakMoment(ana))
-        streakRead(4)
+    it("plays the rise the day's first take brings", async () => {
+        keep({accountId: ana, streak: 4})
+        const server = progression({streakCurrent: 4})
+        const {result} = renderHook(() => useStreakMoment(server.account))
+        server.read({})
+        await waitFor(() => expect(server.reader.progress).toHaveBeenCalledTimes(1))
         expect(result.current.moment).toBeUndefined()
 
-        streakRead(5)
-        expect(result.current.moment).toEqual({kind: "extended", accountId: ana, from: 4, to: 5})
+        server.read({streakCurrent: 5})
+        await waitFor(() => expect(result.current.moment).toEqual({kind: "extended", accountId: ana, from: 4, to: 5}))
     })
 
-    it("plays nothing for a broken streak, and remembers it", () => {
-        window.localStorage.setItem(STREAK_SHOWN_STORAGE_KEY, JSON.stringify({accountId: ana, streak: 9}))
-        const {result} = renderHook(() => useStreakMoment(ana))
-        streakRead(1)
+    it("plays a missed day a freeze kept once, across reloads", async () => {
+        keep({accountId: ana, streak: 9})
+        const server = progression({streakCurrent: 10, freezesHeld: 1, frozenDays: ["2026-12-01"]})
+        const first = renderHook(() => useStreakMoment(server.account))
+        server.read({})
 
-        expect(result.current.moment).toBeUndefined()
-        expect(shown()).toEqual({accountId: ana, streak: 1})
+        const frozen = {kind: "frozen", accountId: ana, from: 9, to: 10, freezesUsed: 1, lastFrozen: "2026-12-01", freezesHeld: 1}
+        await waitFor(() => expect(first.result.current.moment).toEqual(frozen))
+        first.unmount()
+        useBadges.getState().serve(undefined)
+
+        const reloaded = renderHook(() => useStreakMoment(server.account))
+        server.read({})
+        await waitFor(() => expect(reloaded.result.current.moment).toEqual(frozen))
+
+        act(() => reloaded.result.current.dismiss(reloaded.result.current.moment!))
+        expect(shown()).toEqual({accountId: ana, streak: 10, frozen: "2026-12-01"})
+        reloaded.unmount()
+        useBadges.getState().serve(undefined)
+
+        const again = renderHook(() => useStreakMoment(server.account))
+        server.read({})
+        await waitFor(() => expect(server.reader.progress).toHaveBeenCalledTimes(3))
+        expect(again.result.current.moment).toBeUndefined()
     })
 
-    it("plays nothing for a guest", () => {
-        window.localStorage.setItem(STREAK_SHOWN_STORAGE_KEY, JSON.stringify({accountId: ana, streak: 4}))
+    it("plays a broken streak with the best one", async () => {
+        keep({accountId: ana, streak: 9})
+        const server = progression({streakCurrent: 0, streakBest: 23, freezesHeld: 1})
+        const {result} = renderHook(() => useStreakMoment(server.account))
+        server.read({})
+
+        await waitFor(() => expect(result.current.moment)
+            .toEqual({kind: "broken", accountId: ana, from: 9, to: 0, best: 23, freezesHeld: 1}))
+        act(() => result.current.dismiss(result.current.moment!))
+        expect(shown()).toEqual({accountId: ana, streak: 0})
+    })
+
+    it("plays nothing for a guest", async () => {
+        keep({accountId: ana, streak: 4})
+        const server = progression({streakCurrent: 5})
         const {result} = renderHook(() => useStreakMoment(undefined))
-        streakRead(5)
+        server.read({})
 
+        await Promise.resolve()
+        expect(server.reader.progress).not.toHaveBeenCalled()
         expect(result.current.moment).toBeUndefined()
         expect(shown()).toEqual({accountId: ana, streak: 4})
     })
 
-    it("plays nothing and breaks nothing when the browser keeps no storage", () => {
+    it("plays nothing and breaks nothing when the browser keeps no storage", async () => {
         vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
             throw new Error("denied")
         })
         vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
             throw new Error("denied")
         })
-        const {result} = renderHook(() => useStreakMoment(ana))
-        streakRead(5)
+        const server = progression({streakCurrent: 5, frozenDays: ["2026-12-01"]})
+        const {result} = renderHook(() => useStreakMoment(server.account))
+        server.read({})
 
+        await waitFor(() => expect(server.reader.progress).toHaveBeenCalledTimes(1))
         expect(result.current.moment).toBeUndefined()
     })
 })
