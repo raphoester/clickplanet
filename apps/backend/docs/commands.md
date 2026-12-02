@@ -43,6 +43,10 @@ make moderation
 # Refresh the embedded boards from the shared /map/boards, then commit them
 make map
 
+# Read the arrows between the modules from the code and write the full map (docs/context-map.svg and
+# docs/context-map-arrows.md), then commit them; see docs/context-map.md
+make context-map
+
 # The game page's translations, for Claude Code's translate skill (.claude/skills/translate): plan writes the new or
 # changed lines as batch files, apply writes the answers back into ../frontend/src/i18n with their fingerprints. No
 # network, no key (see the frontend's i18n.md, "Translating")
