@@ -35,9 +35,13 @@ CREATE TABLE mission_marks (
 -- Every mission of every day's brief, numbered per account by its day and its place in the brief, drawn as its day
 -- started. A mission done is done as its day started, so the missions done in the day that runs count against the cap
 -- until the day's start is a day old, about its end; a mission not done lapses then too. A day the gamemaster never
--- told, of season 0's first rows, started on 2026-10-07.
+-- told, of season 0's first rows, started on 2026-10-07. Days 19 to 21 of season 0 gave several accounts the same
+-- mission id: each of those rows takes an id of its own, drawn from its account and the id shared.
 INSERT INTO drawn_missions (mission_id, account_id, number, kind, payload, drawn_at, progress, done_at, paid)
-SELECT drawn.id, drawn.account_id,
+SELECT CASE WHEN count(*) OVER (PARTITION BY drawn.id) > 1
+            THEN md5(drawn.account_id::text || ':' || drawn.id::text)::uuid
+            ELSE drawn.id END,
+       drawn.account_id,
        row_number() OVER (PARTITION BY drawn.account_id ORDER BY drawn.starts_at, drawn.day, drawn.place),
        drawn.kind::mission_kind, drawn.payload, drawn.starts_at, drawn.progress,
        CASE WHEN drawn.progress >= drawn.goal OR drawn.paid THEN drawn.starts_at END, drawn.paid
