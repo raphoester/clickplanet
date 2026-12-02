@@ -54,9 +54,16 @@ fixture (scaled): see [Sized from the board](board-scale.md).
 `go test` runs each package as its own process, up to `-p` (GOMAXPROCS) at once. Redis and the S3 gateway still start
 a container per package: five packages and four.
 
-**`make test` builds with `-vet=off` and `-ldflags=-w`.** `go test` runs a part of vet on each package before its
-tests; CI's `go vet -tags testing ./...` and golangci-lint's `govet` (pre-push and CI) run all of it. `-w` leaves the
-DWARF out of each test binary, which is most of the link, and a test needs none: a panic's trace does not read it.
+**`make test` builds with `-vet=off`.** `go test` runs a part of vet on each package before its tests; CI's
+`go vet -tags testing ./...` and golangci-lint's `govet` (pre-push and CI) run all of it.
+
+**CI runs the tests on six runners** (`check backend`'s `test` jobs), each `make test SHARD=i/6`: every sixth package of
+`go list -tags testing ./...`, so the six cover every package once. `make test` alone runs them all. On one runner,
+linking the 1,260 test binaries took more time than their tests: about 0.5 s of CPU each, on 4 cores. Each job keeps
+its Go build cache (the compiled packages, never a test's result: `GOFLAGS=-count=1`), saved from main and restored by
+every pull request, since setup-go's own cache is keyed on `go.sum` alone and was never saved again. In December 2026
+CI's `make test` went from about 780 s to 50–90 s a runner; the one with `e2e` (about 65 s alone) is the slowest. The
+`lint` job is then the longest of the workflow.
 
 **`e2e/` holds smoke tests, and nothing else.** They check that the main happy paths work and that the modules are wired together: the boot, the four listeners, the calls over the internal listener and the events over Redis. A rule, an edge case, a refusal or an error code is pinned lower down: a use case with fakes, a store's contract suite, a query's postgres suite or a handler test. Each lower test runs in milliseconds and names the rule it breaks; an e2e test costs a stack and says only that something, somewhere, went wrong. In October 2026 the package had grown to 107 tests that took six minutes of every `make test`; each was mapped to the lower tests that pin what it checked, the missing ones were written, and seven were kept. Each module or path between modules added since has one more.
 

@@ -54,8 +54,9 @@ jobs:
 
       - run: make deadcode
 
+      # Saved from main alone: a pull request restores main's, and the repository keeps 10 GB of caches in all.
       - uses: actions/cache/save@v4
-        if: always()
+        if: github.ref == 'refs/heads/main'
         with:
           path: |
             ~/.cache/go-build
@@ -119,7 +120,7 @@ jobs:
           GOFLAGS: -count=1
 
       - uses: actions/cache/save@v4
-        if: always()
+        if: github.ref == 'refs/heads/main'
         with:
           path: |
             ~/.cache/go-build
