@@ -16,7 +16,7 @@ var at = time.Date(2026, 11, 11, 12, 0, 0, 0, time.UTC)
 func record(t *testing.T, store *inmemory_grant_store.Store, grant charges.GrantID, at time.Time) bool {
 	t.Helper()
 
-	first, err := store.Record(t.Context(), grant, at)
+	first, _, err := store.Record(t.Context(), grant, at)
 	require.NoError(t, err)
 	return first
 }
@@ -39,4 +39,17 @@ func TestAGrantIsKeptForItsWhileAndThenForgotten(t *testing.T) {
 	// The walk runs at most once per keep: the first record after it forgets what is old enough.
 	record(t, store, charges.GrantID{15: 2}, at.Add(20*time.Minute))
 	assert.True(t, record(t, store, grant, at.Add(20*time.Minute)), "forgotten past its while")
+}
+
+func TestAGrantToldAgainAnswersWhatItKept(t *testing.T) {
+	store := inmemory_grant_store.New(10 * time.Minute)
+	grant := charges.GrantID{15: 1}
+	record(t, store, grant, at)
+	require.NoError(t, store.Settle(t.Context(), grant, 2))
+
+	first, kept, err := store.Record(t.Context(), grant, at.Add(time.Minute))
+	require.NoError(t, err)
+
+	assert.False(t, first)
+	assert.Equal(t, 2, kept)
 }

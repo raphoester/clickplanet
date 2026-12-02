@@ -199,7 +199,8 @@ export const InternalService = {
     },
     /**
      * Grants charges to an account at once, and answers what fit its stack and all it holds after. Planet grants each
-     * grant_id once: a call made again keeps nothing and answers the hand as it is. What does not fit is not granted.
+     * grant_id once: a call made again keeps nothing more, and answers what the first call kept and the hand as it is.
+     * What does not fit is not granted.
      * InvalidArgument for a bad id, an unknown kind or no amount.
      *
      * @generated from rpc planet.v1.InternalService.GrantCharges

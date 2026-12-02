@@ -9,9 +9,11 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
-// Grants keeps each grant paid, in the payment's transaction where it can: a grant kept already is told again.
+// Grants keeps each grant paid and what it kept, in the payment's transaction where it can.
 type Grants interface {
-	Record(ctx context.Context, grant charges.GrantID, at time.Time) (bool, error)
+	// Record answers whether this call recorded the grant, or what the grant kept when it was recorded before.
+	Record(ctx context.Context, grant charges.GrantID, at time.Time) (first bool, kept int, err error)
+	Settle(ctx context.Context, grant charges.GrantID, kept int) error
 }
 
 type Charger interface {
@@ -53,25 +55,28 @@ type UseCase struct {
 	clock         cptime.Clock
 }
 
-// Execute grants once per grant: told again, it keeps nothing and answers the hand as it is.
+// Execute grants once per grant: told again, it keeps nothing more and answers what the grant kept and the hand as it is.
 func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
 	var (
 		out     Out
 		granted *charges.Gain
 	)
 	if err := u.transactioner.InTx(ctx, func(ctx context.Context) error {
-		first, err := u.grants.Record(ctx, in.Grant, u.clock.Now())
+		first, kept, err := u.grants.Record(ctx, in.Grant, u.clock.Now())
 		if err != nil {
 			return err //nolint:wrapcheck // the store named it.
 		}
 		if !first {
 			held, err := u.charger.Held(ctx, in.Holder)
-			out = Out{Held: held}
+			out = Out{Kept: kept, Held: held}
 			return err
 		}
 		gain, err := u.charger.Grant(ctx, in.Holder, in.Kind, in.Amount)
+		if err != nil {
+			return err //nolint:wrapcheck // the charger named it.
+		}
 		out, granted = Out{Kept: gain.Count(in.Kind), Held: gain.After}, &gain
-		return err
+		return u.grants.Settle(ctx, in.Grant, out.Kept) //nolint:wrapcheck // the store named it.
 	}); err != nil {
 		return Out{}, err
 	}

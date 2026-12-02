@@ -71,7 +71,7 @@ Its postgres schema is `bonuses` (`bonuses.rule_sets`, `bonuses.rule_set_choice`
   `20261116193433_off_kinds_weigh_nothing` weighed 0 the bombs and enclosures of each set whose planet set of the same
   name turned them off (`capital-siege`'s bombs).
 - **Pay.** Planet grants once per grant id, and answers how many of the kind it kept (`kept`): fewer than drawn for a
-  stack it filled, none for a full stack, a kind turned off or a grant paid before. A box's or an answer's id is its token's (`OfferGrantOf`) and planet keeps it
+  stack it filled, none for a full stack or a kind turned off, and for a grant paid before what it kept then. A box's or an answer's id is its token's (`OfferGrantOf`) and planet keeps it
   10 minutes in memory (`lasting` unset): a retry never outlives a restart, and no table grows. The sign-in refill's
   (`SignInGrantOf`) is kept for good in planet's `charge_grants` (`lasting`). A caller with no account is paid nothing
   and planet is not asked. The pay answers no hand: the page reads the grant on planet's stream.
@@ -89,8 +89,8 @@ was caught.
   never a refill or a bomb, as before.
 - **A box may pay nothing**: a kind drawn into a full stack, or one planet's rules turn off, is kept none of, and a box
   whose kinds the account may be drawn all weigh 0 draws nothing. Counted in `bonus_box_rewards_total{outcome}`
-  (`paid`, `nothing` when planet kept none, `failed`), by `prom_pay_caught_box`. A box told again also counts
-  `nothing`: planet pays its grant once.
+  (`paid`, `nothing` when planet kept none, `failed`), by `prom_pay_caught_box`. A box told again within planet's
+  ten minutes counts again what planet kept the first time: planet pays its grant once, and answers it the same.
 - **The grant id is the box's token's** (`OfferGrantOf`, as before the cut): the bus may tell a catch twice, and planet
   pays it once. A redraw on a second telling changes nothing.
 - **The reward reaches the page on planet's stream** (`charges_granted`, with what it added): `ClaimBox` answers before
