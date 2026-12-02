@@ -1,6 +1,6 @@
 import {between, blend, clamp, framingOf, Shot, smooth} from "./camera.ts"
 import {angleBetween, dot, meanOf, Point} from "./geometry.ts"
-import {Lane, Phase} from "./phases.ts"
+import {Phase} from "./phases.ts"
 import {Said, VOICE_AT_SECONDS} from "./voice.ts"
 
 // When a phase is said: seconds into the clip, from its first line's first word to its last line's last.
@@ -19,6 +19,14 @@ const PUSH = 1.15
 const PHASE_CONTEXT = 0.85
 
 const ARROW_FADES_SECONDS = 0.3
+
+// An arrow grows over this share of its phase's words, easing out, then holds; it shows from this share of its
+// length, a small whole arrow, fading in over its first moment.
+const ARROW_GROWS = 0.75
+
+const ARROW_STARTS = 0.2
+
+const ARROW_APPEARS_SECONDS = 0.3
 
 // How high an arrow arcs over the ground, at its middle, as a share of the globe's radius per radian it spans.
 const ARROW_LIFT = 0.12
@@ -66,7 +74,7 @@ export function phasedCameraOf(
     aspect: number,
 ): (seconds: number) => Shot {
     const framed = phases.map((phase) => {
-        const {direction, zoom} = framingOf([...points(phase), ...phase.thrusts.flatMap(({lanes}) => lanes.flatMap(({from, to}) => [from, to]))], aspect)
+        const {direction, zoom} = framingOf([...points(phase), ...phase.thrusts.flatMap(({curve}) => curve)], aspect)
         return {direction, zoom: Math.max(overview.zoom, Math.min(close, zoom * PHASE_CONTEXT))}
     })
     const shotIn = (k: number, seconds: number): Shot => {
@@ -95,43 +103,40 @@ export function phasedCameraOf(
 // An arrow as it is drawn on a frame: its path on the screen, from 0 to 1 across and down, and how opaque.
 export type DrawnArrow = {path: {x: number, y: number}[], leader: string, opacity: number}
 
-// The arrows of the phase being said: each push's lanes side by side, all growing together along one fixed way as its
-// takes are made; they hold on the breath and fade before the next phase.
-export function arrowsAt(
-    phases: readonly Phase[], spoken: readonly Spoken[], seconds: number, replayAt: number, shot: Shot, aspect: number,
-): DrawnArrow[] {
-    const k = spoken.findIndex(({from, to}) => seconds >= from - FLIGHT_SECONDS / 2 && seconds < to + ARROW_FADES_SECONDS)
+// The arrows of the phase being said, one for each push: each grows along its curve on the voice's clock, easing out
+// over the phase's words, holds on the breath, and fades before the next phase.
+export function arrowsAt(phases: readonly Phase[], spoken: readonly Spoken[], seconds: number, shot: Shot, aspect: number): DrawnArrow[] {
+    const k = spoken.findIndex(({from, to}) => seconds >= from && seconds < to + ARROW_FADES_SECONDS)
     if (k === -1) return []
     const {phase, from, to} = spoken[k]
-    const opacity = clamp((to + ARROW_FADES_SECONDS - seconds) / ARROW_FADES_SECONDS) * clamp((seconds - from + FLIGHT_SECONDS / 2) / 0.2)
+    const opacity = clamp((to + ARROW_FADES_SECONDS - seconds) / ARROW_FADES_SECONDS) * smooth(clamp((seconds - from) / ARROW_APPEARS_SECONDS))
     if (opacity <= 0) return []
+    const eased = 1 - (1 - clamp((seconds - from) / (ARROW_GROWS * Math.max(1e-3, to - from)))) ** 3
+    const grown = ARROW_STARTS + (1 - ARROW_STARTS) * eased
     const {leader, thrusts} = phases[phase]
     const shortest = SHORTEST_ARROW * 2 * aspect / shot.zoom
-    return thrusts.flatMap(({lanes, reach}) => {
-        const grown = smooth(reachedOf(reach, replayAt))
-        if (grown <= 0) return []
-        return lanes.map((lane) => ({path: lanePath(lane, grown, shortest, shot, aspect), leader, opacity}))
-    })
+    return thrusts.map(({curve}) => ({path: curvePath(curve, grown, shortest, shot, aspect), leader, opacity}))
 }
 
-// How much of a push's takes the replay has played, from 0 to 1, between the times each tenth of them was made.
-function reachedOf(reach: readonly number[], replayAt: number): number {
-    if (replayAt < reach[0]) return 0
-    for (let i = 1; i < reach.length; i++) {
-        if (replayAt < reach[i]) return (i - 1 + (replayAt - reach[i - 1]) / Math.max(1, reach[i] - reach[i - 1])) / (reach.length - 1)
+// A curve on the screen, as far as it has grown along its length, arcing a little off the globe; a curve shorter than
+// shortest starts further back, along its first stretch.
+function curvePath(curve: readonly Point[], grown: number, shortest: number, shot: Shot, aspect: number): {x: number, y: number}[] {
+    const lengths = [0]
+    for (let i = 1; i < curve.length; i++) lengths.push(lengths[i - 1] + angleBetween(curve[i - 1], curve[i]))
+    const total = lengths.at(-1)!
+    const back = Math.max(0, shortest - total)
+    const tail = back > 0 ? blend(curve[1], curve[0], 1 + back / Math.max(1e-6, angleBetween(curve[0], curve[1]))) : curve[0]
+    const span = total + back
+    const at = (distance: number): Point => {
+        if (distance < back) return blend(tail, curve[0], distance / back)
+        const along = distance - back
+        let i = 1
+        while (i < lengths.length - 1 && lengths[i] < along) i++
+        return blend(curve[i - 1], curve[i], clamp((along - lengths[i - 1]) / Math.max(1e-9, lengths[i] - lengths[i - 1])))
     }
-    return 1
-}
-
-// A lane on the screen, as far as it has grown: along the great circle from its tail to its tip, arcing off the globe.
-function lanePath({from, to}: Lane, grown: number, shortest: number, shot: Shot, aspect: number): {x: number, y: number}[] {
-    const away = angleBetween(from, to)
-    const tail = away < shortest ? blend(to, from, shortest / away) : from
-    const span = Math.max(away, shortest)
-    const steps = Math.max(1, Math.round(grown * ARROW_STEPS))
-    return Array.from({length: steps + 1}, (_, i) => {
-        const t = grown * i / steps
-        const ground = blend(tail, to, t)
+    return Array.from({length: ARROW_STEPS + 1}, (_, i) => {
+        const t = grown * i / ARROW_STEPS
+        const ground = at(t * span)
         const lift = 1 + ARROW_LIFT * span * Math.sin(Math.PI * t)
         return onScreen({x: ground.x * lift, y: ground.y * lift, z: ground.z * lift}, shot, aspect)
     })

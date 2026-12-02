@@ -25,11 +25,9 @@ export type Phase = {
     won: number[]
 }
 
-// Where a push went: one way for the whole push, drawn as arrows side by side across its front, all growing together
-// as its takes are made. reach: the times by which each tenth of its takes was made, from the first take to the last.
-export type Thrust = {lanes: Lane[], reach: number[]}
-
-export type Lane = {from: Point, to: Point}
+// Where a push went: one smooth curve on the ground from where its first takes landed to where its last did, over
+// ground the leader holds at the phase's end, as points from its tail to its tip.
+export type Thrust = {curve: Point[]}
 
 // Bins of as many changes each: a quiet hour weighs nothing, as the clip's pace spends nothing on it.
 const BINS = 16
@@ -53,27 +51,26 @@ const MOST_THRUSTS = 3
 
 const LEAST_THRUST = 0.15
 
-// Two places are apart when no take of one is within this share of the phase's spread of a take of the other.
-const APART = 0.25
+// Two takes are in one push when a chain of takes links them, each within this many times the takes' spacing (the
+// median distance from a take to its nearest) of the next.
+const TOUCHING = 2.5
 
-const MOST_SAMPLES = 600
+// A curve goes only over ground within this many spacings of a tile the leader holds at the phase's end.
+const ON_GROUND = 3
 
-// A push's way: from the heart of its first takes, this share of them, to the heart of its last.
-const ENDS = 0.25
+const SPACING_SAMPLES = 300
+
+// A push's curve: through the hearts of its takes in as many stretches of time, the first its tail, the last its tip.
+const STRETCHES = 5
 
 // A push whose two ends are closer than this share of its spread went no way: it took all over at once, and comes from
 // the leader's land.
 const CLEAR_WAY = 0.35
 
-// Arrows side by side, 3 at most, one more for each time the front is this share of the way's length wide.
-const MOST_LANES = 3
+// A curve bends at most this share of its chord off it.
+const MOST_BEND = 0.35
 
-const LANE_WIDTH = 0.8
-
-// The front's width: between these quantiles of the takes across the way.
-const FRONT_QUANTILE = 0.15
-
-const REACH_STEPS = 10
+const CURVE_STEPS = 32
 
 type Run = {first: number, last: number}
 
@@ -140,6 +137,7 @@ export function phasesOf(
             if (to === undefined) owners.delete(tile)
             else owners.set(tile, to)
         }
+        const held = () => [...owners].flatMap(([tile, owner]) => owner === leader ? [pointOf(tile)] : [])
         if (leader === undefined) return []
         const took = inside.filter((change) => change.to === leader && change.from !== undefined && change.from !== leader)
         const won = inside.filter((change) => change.to === leader && change.from !== leader)
@@ -153,7 +151,7 @@ export function phasesOf(
             lost: inside.filter(({from, to}) => from === leader && to !== leader).length,
             others: top(others, MOST_COUNTRIES),
             first: run.first, last: run.last,
-            thrusts: thrustsOf(won.map(({at}, i) => ({point: points[i], at})), before, leader, pointOf),
+            thrusts: thrustsOf(won.map(({at}, i) => ({point: points[i], at})), before, leader, pointOf, held()),
             won: won.map(({tile}) => tile),
         }]
     })
@@ -179,45 +177,91 @@ function originOf(
     return heartOf(held.slice(0, ORIGIN_TILES).map(({point}) => point)) ?? held[0].point
 }
 
-// The places a phase pushed in, apart from each other, and the way each went: from where its first takes landed to
-// where its last did.
+// The places a phase pushed in, each a run of takes that touch, and the curve each went along: from where its first
+// takes landed to where its last did, kept only where it stays on ground the leader holds at the end.
 function thrustsOf(
-    taken: readonly {point: Point, at: number}[], owners: ReadonlyMap<number, string>, leader: string, pointOf: (tile: number) => Point,
+    taken: readonly {point: Point, at: number}[], owners: ReadonlyMap<number, string>, leader: string,
+    pointOf: (tile: number) => Point, heldAtEnd: readonly Point[],
 ): Thrust[] {
-    const spread = spreadOf(taken.map(({point}) => point))
-    const step = Math.max(1, Math.ceil(taken.length / MOST_SAMPLES))
-    const samples = taken.filter((_, i) => i % step === 0).map(({point}) => point)
-    const placeOfSample = placesOf(samples, Math.cos(Math.max(spread * APART, 1e-4)))
-    const places = new Map<number, {point: Point, at: number}[]>()
-    for (const take of taken) {
-        let nearest = 0
-        samples.forEach((sample, i) => {
-            if (dot(sample, take.point) > dot(samples[nearest], take.point)) nearest = i
-        })
-        const place = places.get(placeOfSample[nearest])
-        if (place === undefined) places.set(placeOfSample[nearest], [take])
-        else place.push(take)
-    }
-    return [...places.values()]
+    const spacing = spacingOf(taken.map(({point}) => point))
+    const places = placesOf(taken.map(({point}) => point), spacing * TOUCHING)
+    const groups = new Map<number, {point: Point, at: number}[]>()
+    taken.forEach((take, i) => {
+        const group = groups.get(places[i])
+        if (group === undefined) groups.set(places[i], [take])
+        else group.push(take)
+    })
+    const ground = new Grid(heldAtEnd, spacing * ON_GROUND)
+    return [...groups.values()]
         .filter((members) => members.length >= taken.length * LEAST_THRUST)
         .sort((a, b) => b.length - a.length)
         .slice(0, MOST_THRUSTS)
         .flatMap((members) => {
             const inTime = [...members].sort((a, b) => a.at - b.at)
             const points = inTime.map(({point}) => point)
-            const reach = Array.from({length: REACH_STEPS + 1}, (_, k) => inTime[Math.round(k * (inTime.length - 1) / REACH_STEPS)].at)
-            const ends = Math.max(1, Math.round(inTime.length * ENDS))
-            const first = meanOf(points.slice(0, ends))!
-            const last = meanOf(points.slice(-ends))!
-            if (angleBetween(first, last) >= CLEAR_WAY * spreadOf(points)) return [{lanes: lanesOf(first, last, points), reach}]
-            const heart = heartOf(points) ?? last
-            const origin = originOf(owners, leader, heart, points, pointOf)
-            return angleBetween(origin, heart) < 1e-4 ? [] : [{lanes: [{from: origin, to: heart}], reach}]
+            const hearts = Array.from({length: STRETCHES}, (_, k) =>
+                meanOf(points.slice(Math.floor(k * points.length / STRETCHES), Math.max(Math.floor(k * points.length / STRETCHES) + 1, Math.floor((k + 1) * points.length / STRETCHES))))!)
+            const way = angleBetween(hearts[0], hearts.at(-1)!) >= CLEAR_WAY * spreadOf(points) ? curveThrough(hearts) : (() => {
+                const heart = heartOf(points) ?? points[0]
+                return curveThrough([originOf(owners, leader, heart, points, pointOf), heart])
+            })()
+            if (angleBetween(way[0], way.at(-1)!) < 1e-4) return []
+            return way.every((point) => ground.near(point)) ? [{curve: way}] : []
         })
 }
 
-// Which place each point is in: two points closer than near (a cosine) are in the same.
-function placesOf(points: readonly Point[], near: number): number[] {
+// A quadratic curve from the first point to the last, bent toward the ones between as far as MOST_BEND lets it.
+function curveThrough(points: readonly Point[]): Point[] {
+    const first = points[0]
+    const last = points.at(-1)!
+    const middle = points.slice(1, -1)
+    let bend = {x: (first.x + last.x) / 2, y: (first.y + last.y) / 2, z: (first.z + last.z) / 2}
+    if (middle.length > 0) {
+        // The control point that brings the curve nearest the middle points, by least squares.
+        let sum = {x: 0, y: 0, z: 0}
+        let weight = 0
+        middle.forEach((point, i) => {
+            const t = (i + 1) / (points.length - 1)
+            const a = (1 - t) ** 2
+            const b = 2 * t * (1 - t)
+            const c = t ** 2
+            sum = {x: sum.x + b * (point.x - a * first.x - c * last.x), y: sum.y + b * (point.y - a * first.y - c * last.y), z: sum.z + b * (point.z - a * first.z - c * last.z)}
+            weight += b * b
+        })
+        const fitted = {x: sum.x / weight, y: sum.y / weight, z: sum.z / weight}
+        const chord = Math.hypot(last.x - first.x, last.y - first.y, last.z - first.z)
+        const off = {x: fitted.x - bend.x, y: fitted.y - bend.y, z: fitted.z - bend.z}
+        const scale = Math.min(1, MOST_BEND * chord / (Math.hypot(off.x, off.y, off.z) || 1))
+        bend = {x: bend.x + off.x * scale, y: bend.y + off.y * scale, z: bend.z + off.z * scale}
+    }
+    return Array.from({length: CURVE_STEPS + 1}, (_, i) => {
+        const t = i / CURVE_STEPS
+        const a = (1 - t) ** 2
+        const b = 2 * t * (1 - t)
+        const c = t ** 2
+        return meanOf([{x: a * first.x + b * bend.x + c * last.x, y: a * first.y + b * bend.y + c * last.y, z: a * first.z + b * bend.z + c * last.z}])!
+    })
+}
+
+// The takes' spacing: the median distance from one to its nearest.
+function spacingOf(points: readonly Point[]): number {
+    if (points.length < 2) return 1e-3
+    const step = Math.max(1, Math.floor(points.length / SPACING_SAMPLES))
+    const nearest: number[] = []
+    for (let i = 0; i < points.length; i += step) {
+        let best = Infinity
+        points.forEach((point, j) => {
+            if (j !== i) best = Math.min(best, chordOf(points[i], point))
+        })
+        nearest.push(best)
+    }
+    nearest.sort((a, b) => a - b)
+    return Math.max(nearest[Math.floor(nearest.length / 2)], 1e-5)
+}
+
+// Which place each point is in: a chain of points each within reach of the next is one place.
+function placesOf(points: readonly Point[], reach: number): number[] {
+    const grid = new Grid(points, reach)
     const place = points.map(() => -1)
     let places = 0
     points.forEach((_, start) => {
@@ -225,42 +269,51 @@ function placesOf(points: readonly Point[], near: number): number[] {
         place[start] = places
         const open = [start]
         while (open.length > 0) {
-            const i = open.pop()!
-            points.forEach((point, j) => {
-                if (place[j] === -1 && dot(points[i], point) >= near) {
-                    place[j] = places
-                    open.push(j)
-                }
-            })
+            for (const j of grid.within(points[open.pop()!])) {
+                if (place[j] !== -1) continue
+                place[j] = places
+                open.push(j)
+            }
         }
         places++
     })
     return place
 }
 
-// The way from first to last, as lanes side by side across the front the takes spread over.
-function lanesOf(first: Point, last: Point, points: readonly Point[]): Lane[] {
-    const length = angleBetween(first, last)
-    const middle = meanOf([first, last])!
-    const across = normalized(cross(middle, {x: last.x - first.x, y: last.y - first.y, z: last.z - first.z}))
-    const offsets = points.map((point) => dot(point, across)).sort((a, b) => a - b)
-    const low = offsets[Math.floor(offsets.length * FRONT_QUANTILE)]
-    const high = offsets[Math.min(offsets.length - 1, Math.floor(offsets.length * (1 - FRONT_QUANTILE)))]
-    const lanes = Math.min(MOST_LANES, 1 + Math.floor((high - low) / (LANE_WIDTH * length)))
-    const shift = (point: Point, by: number) => meanOf([point, {x: across.x * by, y: across.y * by, z: across.z * by}])!
-    return Array.from({length: lanes}, (_, k) => {
-        const by = lanes === 1 ? 0 : low + (high - low) * (k + 0.5) / lanes
-        return {from: shift(first, by), to: shift(last, by)}
-    })
+// Points in cubes of a side, to find those within that distance of a point.
+class Grid {
+    private readonly cells = new Map<string, number[]>()
+
+    constructor(private readonly points: readonly Point[], private readonly reach: number) {
+        points.forEach((point, i) => {
+            const key = this.keyOf(point, 0, 0, 0)
+            const cell = this.cells.get(key)
+            if (cell === undefined) this.cells.set(key, [i])
+            else cell.push(i)
+        })
+    }
+
+    within(point: Point): number[] {
+        const found: number[] = []
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+            for (const i of this.cells.get(this.keyOf(point, dx, dy, dz)) ?? []) {
+                if (chordOf(point, this.points[i]) <= this.reach) found.push(i)
+            }
+        }
+        return found
+    }
+
+    near(point: Point): boolean {
+        return this.within(point).length > 0
+    }
+
+    private keyOf({x, y, z}: Point, dx: number, dy: number, dz: number): string {
+        return `${Math.floor(x / this.reach) + dx},${Math.floor(y / this.reach) + dy},${Math.floor(z / this.reach) + dz}`
+    }
 }
 
-function cross(a: Point, b: Point): Point {
-    return {x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x}
-}
-
-function normalized(point: Point): Point {
-    const length = Math.hypot(point.x, point.y, point.z) || 1
-    return {x: point.x / length, y: point.y / length, z: point.z / length}
+function chordOf(a: Point, b: Point): number {
+    return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 }
 
 // How far most points are from their heart.

@@ -52,23 +52,8 @@ describe("the phases of a front", () => {
         const [phase] = phasesOf(takes("it", "gr", range(1, 40).reverse(), 0), new Map(), pointOf, groundOf)
 
         expect(phase.thrusts).toHaveLength(1)
-        const {lanes, reach} = phase.thrusts[0]
-        expect(lanes).toHaveLength(1)
-        expect(lanes[0].from.x).toBeGreaterThan(lanes[0].to.x)
-        expect(reach[0]).toBe(0)
-        expect(reach.at(-1)).toBe(39)
-    })
-
-    it("goes in lanes side by side across a wide front", () => {
-        const wide = (tile: number): Point => ({x: Math.sin(tile % 10 / 100), y: Math.floor(tile / 10) / 100, z: 1})
-        const tiles = range(0, 99).sort((a, b) => a % 10 - b % 10)
-        const [phase] = phasesOf(takes("it", "gr", tiles, 0), new Map(), (tile) => {
-            const {x, y, z} = wide(tile)
-            const length = Math.hypot(x, y, z)
-            return {x: x / length, y: y / length, z: z / length}
-        }, () => "gr")
-
-        expect(phase.thrusts[0].lanes.length).toBeGreaterThan(1)
+        const {curve} = phase.thrusts[0]
+        expect(curve[0].x).toBeGreaterThan(curve.at(-1)!.x)
     })
 
     it("pushes in each place apart", () => {
@@ -81,13 +66,21 @@ describe("the phases of a front", () => {
 
     it("strikes from the leader's land when its takes went no way", () => {
         const tiles = range(1, 20).flatMap((tile) => [tile, 41 - tile])
-        const opening = new Map([...range(1, 40).map((tile) => [tile, "gr"] as const), [70, "it"]])
+        const opening = new Map([...range(1, 40).map((tile) => [tile, "gr"] as const), ...range(41, 70).map((tile) => [tile, "it"] as const)])
 
         const [phase] = phasesOf(takes("it", "gr", tiles, 0), opening, pointOf, groundOf)
 
         expect(phase.thrusts).toHaveLength(1)
-        expect(phase.thrusts[0].lanes).toHaveLength(1)
-        expect(phase.thrusts[0].lanes[0].from.x).toBeCloseTo(Math.sin(0.7), 2)
+        expect(phase.thrusts[0].curve[0].x).toBeGreaterThan(Math.sin(0.4))
+    })
+
+    it("draws no arrow over ground the leader does not hold", () => {
+        const tiles = range(1, 20).flatMap((tile) => [tile, 41 - tile])
+        const opening = new Map([...range(1, 40).map((tile) => [tile, "gr"] as const), [70, "it"]])
+
+        const [phase] = phasesOf(takes("it", "gr", tiles, 0), opening, pointOf, groundOf)
+
+        expect(phase.thrusts).toEqual([])
     })
 
     it("is none with nothing taken", () => {

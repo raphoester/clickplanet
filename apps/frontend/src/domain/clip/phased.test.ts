@@ -7,7 +7,7 @@ const at = (angle: number): Point => ({x: Math.sin(angle), y: 0, z: Math.cos(ang
 
 const phaseAt = (angle: number, leader: string): Phase => ({
     since: 0, until: 1, leader, took: 10, tookFrom: {}, countries: {}, lost: 0, others: {}, first: 0, last: 0,
-    thrusts: [{lanes: [{from: at(angle - 0.04), to: at(angle)}], reach: [0, 1]}], won: [],
+    thrusts: [{curve: [at(angle - 0.04), at(angle - 0.02), at(angle)]}], won: [],
 })
 
 const lines = [{text: "One.", from: 0, to: 2}, {text: "Two.", from: 2.3, to: 4}, {text: "Three.", from: 4.3, to: 7}]
@@ -55,30 +55,20 @@ describe("the arrows of a phase", () => {
     const spoken = spokenOf([{text: "One.", from: 0, to: 4}], [0], 1)
     const shot = {direction: at(0), zoom: 2}
 
-    it("grows with the replay the way the push went, and ends on its last takes", () => {
-        const [grown] = arrowsAt(phases, spoken, 3, 1, shot, 0.5625)
+    it("grows along its curve on the voice's clock, and ends on the push's last takes", () => {
+        const [grown] = arrowsAt(phases, spoken, 4, shot, 0.5625)
+        const [young] = arrowsAt(phases, spoken, 0.6, shot, 0.5625)
 
+        expect(grown.leader).toBe("tr")
         expect(grown.path.at(-1)!.x).toBeCloseTo(0.5)
         expect(grown.path[0].x).toBeLessThan(0.5)
-        expect(arrowsAt(phases, spoken, 3, 0.2, shot, 0.5625)[0].path.at(-1)!.x).toBeLessThan(0.5)
+        expect(young.path.at(-1)!.x).toBeLessThan(0.5)
+        expect(young.path.at(-1)!.x).toBeGreaterThan(young.path[0].x)
     })
 
-    it("draws a push's lanes side by side, growing together, in the leader's name", () => {
-        const lanes = [{from: at(-0.1), to: at(0)}, {from: {x: Math.sin(-0.1), y: 0.05, z: Math.cos(-0.1)}, to: {x: 0, y: 0.05, z: 1}}]
-        const wide = [{...phaseAt(0, "tr"), thrusts: [{lanes, reach: [0, 10]}]}]
-
-        const drawn = arrowsAt(wide, spoken, 3, 5, shot, 0.5625)
-        expect(drawn.map(({leader}) => leader)).toEqual(["tr", "tr"])
-        expect(drawn[0].path.at(-1)!.x).toBeCloseTo(drawn[1].path.at(-1)!.x, 1)
-        expect(drawn[0].path.at(-1)!.x).toBeLessThan(0.5)
-    })
-
-    it("is not there before the push's first take", () => {
-        expect(arrowsAt(phases, spoken, 1, -1, shot, 0.5625)).toEqual([])
-    })
-
-    it("is gone once its phase is said", () => {
-        expect(arrowsAt(phases, spoken, 5, 1, shot, 0.5625)).toEqual([])
+    it("is not there before the phase's first word, and gone once it is said", () => {
+        expect(arrowsAt(phases, spoken, 0.3, shot, 0.5625)).toEqual([])
+        expect(arrowsAt(phases, spoken, 5, shot, 0.5625)).toEqual([])
     })
 })
 

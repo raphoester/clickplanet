@@ -41,28 +41,11 @@ html, body {
     pointer-events: none;
 }
 
-.clip-arrow-casing {
-    fill: var(--ink);
+.clip-arrow {
     stroke: var(--ink);
-    stroke-width: 8px;
-    stroke-linecap: round;
+    stroke-width: 3.5px;
     stroke-linejoin: round;
-}
-
-path.clip-arrow-casing {
-    fill: none;
-}
-
-.clip-arrow-line {
-    fill: none;
-    stroke: var(--gold);
-    stroke-width: 5px;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.clip-arrow-head {
-    fill: var(--gold);
+    fill-opacity: 0.92;
 }
 
 .clip-top {
