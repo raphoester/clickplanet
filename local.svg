@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 473 324" width="473" height="324" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"><style>
+svg{--card:#ffffff;--border:#d0d7de;--node:#f6f8fa;--text:#1f2328;--muted:#8c959f;--calls:#0969da;--hears:#1b7c83;--commands:#9a6700;--speaks:#cf222e;--new:#1a7f37;--gone:#cf222e}
+svg.dark{--card:#0d1117;--border:#30363d;--node:#161b22;--text:#e6edf3;--muted:#7d8590;--calls:#4493f8;--hears:#39c5cf;--commands:#d29922;--speaks:#f85149;--new:#3fb950;--gone:#f85149}
+@media (prefers-color-scheme: dark){svg{--card:#0d1117;--border:#30363d;--node:#161b22;--text:#e6edf3;--muted:#7d8590;--calls:#4493f8;--hears:#39c5cf;--commands:#d29922;--speaks:#f85149;--new:#3fb950;--gone:#f85149}}
+.card{fill:var(--card);stroke:var(--border)}
+.node rect{fill:var(--node);stroke:var(--border)}
+.node text{fill:var(--text);font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.node.new rect{stroke:var(--new);stroke-width:2}
+.node.gone rect{stroke:var(--gone);stroke-width:2;stroke-dasharray:4 3}
+.edge{fill:none}
+.edge.thin{stroke-width:1.3;opacity:.55}
+.edge.thick{stroke-width:2.6}
+.edge.kept{stroke:var(--muted)}
+.edge.new{stroke:var(--new)}
+.edge.gone{stroke:var(--gone)}
+.edge.calls{stroke:var(--calls)}
+.edge.hears{stroke:var(--hears)}
+.edge.commands{stroke:var(--commands)}
+.edge.speaks{stroke:var(--speaks)}
+.k-hears{stroke-dasharray:7 4}
+.k-commands{stroke-dasharray:12 3 2 3}
+.k-speaks{stroke-dasharray:1 5;stroke-linecap:round}
+.head.kept{fill:var(--muted)}.head.new{fill:var(--new)}.head.gone{fill:var(--gone)}
+.head.calls{fill:var(--calls)}.head.hears{fill:var(--hears)}.head.commands{fill:var(--commands)}.head.speaks{fill:var(--speaks)}
+.label rect{fill:var(--card);opacity:.92}
+.label .header{font-size:11px;font-weight:700}
+.label .item{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.label.new text{fill:var(--new)}
+.label.gone text{fill:var(--gone)}
+.legend{fill:var(--muted);font-size:12px}
+</style><defs><marker id="m-calls" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head calls"/></marker><marker id="m-hears" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head hears"/></marker><marker id="m-commands" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head commands"/></marker><marker id="m-speaks" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head speaks"/></marker><marker id="m-kept" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head kept"/></marker><marker id="m-new" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head new"/></marker><marker id="m-gone" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head gone"/></marker></defs><rect class="card" x="0.5" y="0.5" width="472" height="323" rx="10"/><path d="M20 18 H48" class="edge new thick"/><text class="legend" x="54" y="22">new</text><path d="M95 18 H123" class="edge gone thick"/><text class="legend" x="129" y="22">removed</text><path d="M196 18 H224" class="edge kept thick"/><text class="legend" x="230" y="22">kept</text><path d="M20 38 H48" class="edge kept thick k-calls"/><text class="legend" x="54" y="42">calls</text><path d="M104 38 H132" class="edge kept thick k-hears"/><text class="legend" x="138" y="42">hears</text><path d="M188 38 H216" class="edge kept thick k-commands"/><text class="legend" x="222" y="42">commands</text><path d="M291 38 H319" class="edge kept thick k-speaks"/><text class="legend" x="325" y="42">speaks</text><path d="M144.0 179.5 C 217.9 179.5, 254.9 162.0, 324.8 162.0" class="edge kept thin k-hears" marker-end="url(#m-kept)"><title>coins → missions hears: MissionsDone</title></path><path d="M144.0 189.5 C 217.9 189.5, 254.9 284.0, 324.8 284.0" class="edge kept thin k-hears" marker-end="url(#m-kept)"><title>coins → player hears: PlayerForgotten</title></path><path d="M144.0 174.5 C 217.9 174.5, 254.9 101.0, 324.8 101.0" class="edge new thick k-calls" marker-end="url(#m-new)"><title>coins → bonuses calls: InternalService/GetUnlockedKinds</title></path><path d="M144.0 184.5 C 217.9 184.5, 254.9 223.0, 324.8 223.0" class="edge new thick k-calls" marker-end="url(#m-new)"><title>coins → planet calls: InternalService/GrantCharges</title></path><g class="label new"><rect x="182.0" y="66.0" width="128.8" height="36.0" rx="4"/><text class="header" x="188.0" y="80.0">NEW · calls</text><text class="item" x="188.0" y="94.0">GetUnlockedKinds</text></g><g class="label new"><rect x="211.2" y="188.0" width="99.6" height="36.0" rx="4"/><text class="header" x="217.2" y="202.0">NEW · calls</text><text class="item" x="217.2" y="216.0">GrantCharges</text></g><g class="node"><rect x="328.8" y="87.0" width="124" height="28" rx="6"/><text x="390.8" y="105.5" text-anchor="middle">bonuses</text></g><g class="node new"><rect x="20.0" y="168.0" width="124" height="28" rx="6"/><text x="82.0" y="186.5" text-anchor="middle">coins</text></g><g class="node"><rect x="328.8" y="148.0" width="124" height="28" rx="6"/><text x="390.8" y="166.5" text-anchor="middle">missions</text></g><g class="node"><rect x="328.8" y="209.0" width="124" height="28" rx="6"/><text x="390.8" y="227.5" text-anchor="middle">planet</text></g><g class="node"><rect x="328.8" y="270.0" width="124" height="28" rx="6"/><text x="390.8" y="288.5" text-anchor="middle">player</text></g></svg>
