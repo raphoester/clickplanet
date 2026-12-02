@@ -5,6 +5,8 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+import { TimePeriod } from "./time_pb.js";
+import { Credit } from "./credits_pb.js";
 import { Anthem, Appeal, Flag, Picture, Pin, Rejection, SubmissionState } from "./flags_pb.js";
 
 /**
@@ -40,6 +42,160 @@ proto3.util.setEnumType(JudgementVerdict, "flags.v1.JudgementVerdict", [
   { no: 2, name: "JUDGEMENT_VERDICT_REJECT" },
   { no: 3, name: "JUDGEMENT_VERDICT_UNSURE" },
 ]);
+
+/**
+ * @generated from message flags.v1.AdminGrantCreditRequest
+ */
+export class AdminGrantCreditRequest extends Message<AdminGrantCreditRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: flags.v1.TimePeriod period = 2;
+   */
+  period = TimePeriod.UNSPECIFIED;
+
+  constructor(data?: PartialMessage<AdminGrantCreditRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.AdminGrantCreditRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "period", kind: "enum", T: proto3.getEnumType(TimePeriod) },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AdminGrantCreditRequest {
+    return new AdminGrantCreditRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AdminGrantCreditRequest {
+    return new AdminGrantCreditRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AdminGrantCreditRequest {
+    return new AdminGrantCreditRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AdminGrantCreditRequest | PlainMessage<AdminGrantCreditRequest> | undefined, b: AdminGrantCreditRequest | PlainMessage<AdminGrantCreditRequest> | undefined): boolean {
+    return proto3.util.equals(AdminGrantCreditRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.AdminGrantCreditResponse
+ */
+export class AdminGrantCreditResponse extends Message<AdminGrantCreditResponse> {
+  /**
+   * @generated from field: string credit_id = 1;
+   */
+  creditId = "";
+
+  constructor(data?: PartialMessage<AdminGrantCreditResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.AdminGrantCreditResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "credit_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AdminGrantCreditResponse {
+    return new AdminGrantCreditResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AdminGrantCreditResponse {
+    return new AdminGrantCreditResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AdminGrantCreditResponse {
+    return new AdminGrantCreditResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AdminGrantCreditResponse | PlainMessage<AdminGrantCreditResponse> | undefined, b: AdminGrantCreditResponse | PlainMessage<AdminGrantCreditResponse> | undefined): boolean {
+    return proto3.util.equals(AdminGrantCreditResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.ListCreditsRequest
+ */
+export class ListCreditsRequest extends Message<ListCreditsRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  constructor(data?: PartialMessage<ListCreditsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.ListCreditsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListCreditsRequest {
+    return new ListCreditsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListCreditsRequest {
+    return new ListCreditsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListCreditsRequest {
+    return new ListCreditsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListCreditsRequest | PlainMessage<ListCreditsRequest> | undefined, b: ListCreditsRequest | PlainMessage<ListCreditsRequest> | undefined): boolean {
+    return proto3.util.equals(ListCreditsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.ListCreditsResponse
+ */
+export class ListCreditsResponse extends Message<ListCreditsResponse> {
+  /**
+   * @generated from field: repeated flags.v1.Credit credits = 1;
+   */
+  credits: Credit[] = [];
+
+  constructor(data?: PartialMessage<ListCreditsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.ListCreditsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "credits", kind: "message", T: Credit, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListCreditsResponse {
+    return new ListCreditsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListCreditsResponse {
+    return new ListCreditsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListCreditsResponse {
+    return new ListCreditsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListCreditsResponse | PlainMessage<ListCreditsResponse> | undefined, b: ListCreditsResponse | PlainMessage<ListCreditsResponse> | undefined): boolean {
+    return proto3.util.equals(ListCreditsResponse, a, b);
+  }
+}
 
 /**
  * @generated from message flags.v1.CreateFlagUploadRequest

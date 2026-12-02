@@ -1,13 +1,14 @@
 import {useState} from "react"
 import {AppealRefusal, AppealRefusedError, FlagSubmitter} from "../../backends/flags.ts"
 import {Shop, ShopRefusal} from "../../backends/shop.ts"
-import {appealable, changeable, renamable, shownOf, Submission} from "../../domain/flagSubmissions.ts"
+import {appealable, changeable, creditable, renamable, shownOf, Submission} from "../../domain/flagSubmissions.ts"
 import {payable} from "../../domain/shop.ts"
 import {t} from "../../i18n/page.ts"
 import Modal from "../components/Modal.tsx"
 import PlanOffer from "../shop/PlanOffer.tsx"
 import {useShop} from "../shop/shopStore.ts"
 import {capitalOf, coordinatesOf} from "./coordinates.ts"
+import CreditOffer from "./CreditOffer.tsx"
 import FlagCard from "./FlagCard.tsx"
 import {Draft, useFlagForm} from "./flagFormStore.ts"
 import FlagNote from "./FlagNote.tsx"
@@ -75,6 +76,7 @@ export default function FlagPaywall({submission: sent, typed, shooter, submitter
             <p className="flag-status-line" role="status"><SubmissionLine shown={shown} selling={selling}/></p>
             {submission.state === "rejected" && submission.rejection?.note && <FlagNote text={submission.rejection.note}/>}
             {appealable(submission) && <AskAPerson submission={submission} submitter={submitter}/>}
+            {creditable(submission) && <CreditOffer submitter={submitter} target={{kind: "submission", id: submission.id}}/>}
             {offered && <PlanOffer key={submission.id}
                                    shop={shop}
                                    plans={plans}

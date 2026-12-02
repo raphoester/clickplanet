@@ -102,6 +102,7 @@ import {isOpenedCode} from "./domain/flags.ts"
 import {ConnectShop, newShopServiceClient} from "./backends/shopBackend.ts"
 import {FakeShop} from "./backends/fakeShop.ts"
 import type {ShopRefusal} from "./backends/shop.ts"
+import type {Plan} from "./domain/shop.ts"
 import {SHOP_RETURN_PARAM, shopReturnOf, withoutShopReturn} from "./domain/shopReturn.ts"
 import {hasMailLink, mailLinkOf, MailOpens, withoutMailLink} from "./domain/mailLink.ts"
 import {visitFromMail} from "./app/flags/mailVisit.ts"
@@ -338,6 +339,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         renewingElsewhere: (code: string, on = true) => fakeShop.renewElsewhere(code, on),
         approveSubmission: () => fakeSubmissions.approve(),
         rejectSubmission: (reason?: RejectionReason, note?: string) => fakeSubmissions.reject(reason, note),
+        grantCredit: (period?: Plan) => fakeSubmissions.grantCredit(period),
         openSubmission: (days?: number) => fakeSubmissions.open(days),
         refuseSubmissions: (refusal?: Parameters<typeof fakeSubmissions.refuse>[0]) => fakeSubmissions.refuse(refusal),
         shopOff: () => fakeShop.turn(false),

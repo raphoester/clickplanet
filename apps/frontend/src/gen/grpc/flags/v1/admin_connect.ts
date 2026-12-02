@@ -5,7 +5,7 @@
 
 import { ListFlagsRequest, ListFlagsResponse } from "./flags_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
-import { AddTimeRequest, AddTimeResponse, ApproveSubmissionRequest, ApproveSubmissionResponse, CloseFlagRequest, CloseFlagResponse, CreateFlagUploadRequest, CreateFlagUploadResponse, ListSubmissionsRequest, ListSubmissionsResponse, OpenFlagRequest, OpenFlagResponse, OpenSubmittedFlagRequest, OpenSubmittedFlagResponse, RejectSubmissionRequest, RejectSubmissionResponse, RenameFlagRequest, RenameFlagResponse, ReopenSubmissionRequest, ReopenSubmissionResponse } from "./admin_pb.js";
+import { AddTimeRequest, AddTimeResponse, AdminGrantCreditRequest, AdminGrantCreditResponse, ApproveSubmissionRequest, ApproveSubmissionResponse, CloseFlagRequest, CloseFlagResponse, CreateFlagUploadRequest, CreateFlagUploadResponse, ListCreditsRequest, ListCreditsResponse, ListSubmissionsRequest, ListSubmissionsResponse, OpenFlagRequest, OpenFlagResponse, OpenSubmittedFlagRequest, OpenSubmittedFlagResponse, RejectSubmissionRequest, RejectSubmissionResponse, RenameFlagRequest, RenameFlagResponse, ReopenSubmissionRequest, ReopenSubmissionResponse } from "./admin_pb.js";
 
 /**
  * No authentication of its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
@@ -169,6 +169,31 @@ export const AdminService = {
       I: OpenSubmittedFlagRequest,
       O: OpenSubmittedFlagResponse,
       kind: MethodKind.Unary,
+    },
+    /**
+     * Gives a player a credit of flag time, a week, a month or a year, which it holds and uses later on a flag it may
+     * pay for, from the game's page: its own approved flag opens, the flag it holds ends later, or a flag whose time
+     * ended becomes its own. A guest cannot use one. InvalidArgument for no account or no period.
+     *
+     * @generated from rpc flags.v1.AdminService.GrantCredit
+     */
+    grantCredit: {
+      name: "GrantCredit",
+      I: AdminGrantCreditRequest,
+      O: AdminGrantCreditResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * A player's credits, held and used, the latest granted first.
+     *
+     * @generated from rpc flags.v1.AdminService.ListCredits
+     */
+    listCredits: {
+      name: "ListCredits",
+      I: ListCreditsRequest,
+      O: ListCreditsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
     },
   }
 } as const;

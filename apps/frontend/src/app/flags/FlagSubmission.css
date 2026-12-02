@@ -303,6 +303,20 @@
     position: relative;
 }
 
+.flag-credit {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-3);
+    padding: var(--space-3);
+}
+
+.flag-credits {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
 .flag-row-open {
     display: grid;
     grid-template-columns: 54px minmax(0, 1fr) auto auto;

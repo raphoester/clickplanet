@@ -1020,5 +1020,9 @@
   "support.failure.reportedAlready": "You already reported this player today.",
   "support.failure.noReplyAddress": "Add your email.",
   "support.failure.invalidReplyAddress": "This is not an email address.",
-  "support.failure.failed": "It could not be sent. Try again."
+  "support.failure.failed": "It could not be sent. Try again.",
+  "credit.use": "Use {time}",
+  "credit.held": "{count, plural, one {{time} of flag time} other {# × {time} of flag time}}",
+  "credit.refused": "You can't use it on this flag now.",
+  "credit.failed": "It did not work. Try again."
 }

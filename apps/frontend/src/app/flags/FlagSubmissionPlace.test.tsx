@@ -58,8 +58,8 @@ async function accountOf(linked: Provider[]) {
 const NEVER_SHOT: FlagShooter = () => new Promise(() => {})
 
 const submitter = (changes: Partial<FlagSubmitter> = {}): FlagSubmitter => ({
-    uploadPicture: vi.fn(), submitFlag: vi.fn(), myFlags: vi.fn(async () => ({submissions: [], held: []})),
-    appealSubmission: vi.fn(), setAnthem: vi.fn(), ...changes,
+    uploadPicture: vi.fn(), submitFlag: vi.fn(), myFlags: vi.fn(async () => ({submissions: [], held: [], credits: []})),
+    appealSubmission: vi.fn(), setAnthem: vi.fn(), useCredit: vi.fn(), ...changes,
 })
 
 const shop = (changes: Partial<Shop> = {}): Shop => ({
@@ -471,7 +471,7 @@ describe("the paywall", () => {
         const approved = submission({state: "approved", picture: PICTURE})
         // Another player's Bavaria opens while the paywall shows.
         let nameTaken = false
-        const sends = submitter({myFlags: vi.fn(async () => ({submissions: [{...approved, nameTaken}], held: []}))})
+        const sends = submitter({myFlags: vi.fn(async () => ({submissions: [{...approved, nameTaken}], held: [], credits: []}))})
         const checkout = vi.fn(async () => {
             nameTaken = true
             throw new ShopRefusedError("unavailable")

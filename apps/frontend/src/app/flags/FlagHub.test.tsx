@@ -33,8 +33,8 @@ const PLANS: PlanPrice[] = [
 const NEVER_SHOT: FlagShooter = () => new Promise(() => {})
 
 const submitter = (changes: Partial<FlagSubmitter> = {}): FlagSubmitter => ({
-    uploadPicture: vi.fn(), submitFlag: vi.fn(), myFlags: vi.fn(async () => ({submissions: [], held: []})),
-    appealSubmission: vi.fn(), setAnthem: vi.fn(async () => {}), ...changes,
+    uploadPicture: vi.fn(), submitFlag: vi.fn(), myFlags: vi.fn(async () => ({submissions: [], held: [], credits: []})),
+    appealSubmission: vi.fn(), setAnthem: vi.fn(async () => {}), useCredit: vi.fn(async () => {}), ...changes,
 })
 
 const submission = (changes: Partial<Submission> = {}): Submission => ({
@@ -360,5 +360,34 @@ describe("a flag's pay page", () => {
 
         expect(screen.queryByRole("radio")).toBeNull()
         expect(screen.getByText("Removed")).not.toBeNull()
+    })
+})
+
+describe("the flag time held", () => {
+    it("shows in the account's flags, one line per length", () => {
+        useFlagSubmissions.setState({read: true, credits: [
+            {id: "coins:1", period: "month"}, {id: "coins:2", period: "month"}, {id: "coins:3", period: "year"},
+        ]})
+        render(<FlagHub/>)
+
+        expect(names()).toEqual(["2 × 1 month of flag time", "1 year of flag time"])
+    })
+
+    it("is offered on a flag whose time ended", () => {
+        flagIs("closed")
+        useFlagSubmissions.setState({read: true, credits: [{id: "coins:1", period: "month"}]})
+        render(<FlagPayScreen flag={FLAG} fromHub={false} shooter={NEVER_SHOT} shop={shop()} submitter={submitter()}
+                              toCheckout={vi.fn()}/>)
+
+        expect(screen.getByRole("button", {name: "Use 1 month"})).not.toBeNull()
+    })
+
+    it("is not offered on a removed flag", () => {
+        flagIs("removed")
+        useFlagSubmissions.setState({read: true, held: [{code: FLAG}], credits: [{id: "coins:1", period: "month"}]})
+        render(<FlagPayScreen flag={FLAG} fromHub={false} shooter={NEVER_SHOT} shop={shop()} submitter={submitter()}
+                              toCheckout={vi.fn()}/>)
+
+        expect(screen.queryByRole("button", {name: "Use 1 month"})).toBeNull()
     })
 })

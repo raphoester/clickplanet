@@ -61,7 +61,7 @@ func (u *UseCase) Execute(ctx context.Context, paid grants.Paid) error {
 		if grant.Heard() {
 			return nil
 		}
-		granted, facts, err := u.grant(ctx, grant, paid)
+		granted, facts, err := u.grant(ctx, grant, paid, grants.Grant.ToSubmission)
 		if grants.Refuses(err) {
 			refusal = err
 			refused, told := grant.Refused(u.clock.Now())
@@ -69,13 +69,7 @@ func (u *UseCase) Execute(ctx context.Context, paid grants.Paid) error {
 		} else if err != nil {
 			return err
 		}
-		if err := u.stores.Grants.Save(ctx, granted); err != nil {
-			return fmt.Errorf("failed to keep the grant: %w", err)
-		}
-		if err := u.outbox.Record(ctx, facts...); err != nil {
-			return fmt.Errorf("failed to record what the grant told: %w", err)
-		}
-		return nil
+		return u.keep(ctx, granted, facts)
 	}); err != nil {
 		return fmt.Errorf("failed to grant the time of %s: %w", paid.Grant, err)
 	}
@@ -85,7 +79,46 @@ func (u *UseCase) Execute(ctx context.Context, paid grants.Paid) error {
 	return nil
 }
 
-func (u *UseCase) grant(ctx context.Context, grant grants.Grant, paid grants.Paid) (grants.Grant, []proto.Message, error) {
+// GrantCredited grants a credit's time as a payment's, in the caller's transaction: a refusal keeps and tells nothing,
+// so the caller rolls back and its credit stays held. A submission that waits for its review is refused.
+func (u *UseCase) GrantCredited(ctx context.Context, paid grants.Paid) error {
+	if err := u.db.InTx(ctx, func(ctx context.Context) error {
+		grant, err := u.stores.Grants.Grant(ctx, paid.Grant)
+		if err != nil {
+			return fmt.Errorf("failed to read the grant: %w", err)
+		}
+		if grant.Heard() {
+			return nil
+		}
+		granted, facts, err := u.grant(ctx, grant, paid, grants.Grant.Credited)
+		if err != nil {
+			return err
+		}
+		return u.keep(ctx, granted, facts)
+	}); err != nil {
+		return fmt.Errorf("failed to grant the credited time of %s: %w", paid.Grant, err)
+	}
+	return nil
+}
+
+func (u *UseCase) keep(ctx context.Context, granted grants.Grant, facts []proto.Message) error {
+	if err := u.stores.Grants.Save(ctx, granted); err != nil {
+		return fmt.Errorf("failed to keep the grant: %w", err)
+	}
+	if err := u.outbox.Record(ctx, facts...); err != nil {
+		return fmt.Errorf("failed to record what the grant told: %w", err)
+	}
+	return nil
+}
+
+// toSubmission is how a grant's time goes to a submission: a payment's, or a credit's.
+type toSubmission func(
+	grants.Grant, submissions.Submission, catalog.Flag, catalog.Opening, catalog.Names, grants.Paid, time.Time,
+) (grants.Grant, submissions.Submission, catalog.Flag, []proto.Message, error)
+
+func (u *UseCase) grant(
+	ctx context.Context, grant grants.Grant, paid grants.Paid, to toSubmission,
+) (grants.Grant, []proto.Message, error) {
 	now := u.clock.Now()
 	if id, ok := paid.Target.Flag(); ok {
 		flag, err := u.stores.Flags.Flag(ctx, id)
@@ -117,8 +150,7 @@ func (u *UseCase) grant(ctx context.Context, grant grants.Grant, paid grants.Pai
 	if err != nil {
 		return grant, nil, fmt.Errorf("failed to read the flags' names: %w", err)
 	}
-	granted, submission, flag, facts, err := grant.ToSubmission(
-		submission, flag, u.opening, catalog.NamesOf(flags), paid, now)
+	granted, submission, flag, facts, err := to(grant, submission, flag, u.opening, catalog.NamesOf(flags), paid, now)
 	if err != nil {
 		return grant, nil, err //nolint:wrapcheck // the grant names it.
 	}

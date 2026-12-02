@@ -139,5 +139,7 @@ module that owns each item; a refusal refunds the coins.
   `GrantCharges` answering what it granted.
 - **V3, the streak shown on arrival**: the page only.
 - **V4, a streak freeze**: held in progression, bought with coins.
-- **V5, flag time**: credits held in the flags module, used through `GrantTime` (`credit:<id>`) with a `source`.
+- **V5, flag time**: credits held in the flags module ([Flag time held](flags.md#flag-time-held), built
+  2026-12-02: `flags.v1.InternalService/GrantCredit`, used by the player as a payment `credit:<id>`, with a
+  `source`); the coins' catalog item and its days-played gate wait for V2's purchase flow.
 - **Later**: a coin mission of the day, euros to held items, a paid currency (never turned into coins).

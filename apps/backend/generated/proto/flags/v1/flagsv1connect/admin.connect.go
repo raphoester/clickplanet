@@ -61,6 +61,12 @@ const (
 	// AdminServiceOpenSubmittedFlagProcedure is the fully-qualified name of the AdminService's
 	// OpenSubmittedFlag RPC.
 	AdminServiceOpenSubmittedFlagProcedure = "/flags.v1.AdminService/OpenSubmittedFlag"
+	// AdminServiceGrantCreditProcedure is the fully-qualified name of the AdminService's GrantCredit
+	// RPC.
+	AdminServiceGrantCreditProcedure = "/flags.v1.AdminService/GrantCredit"
+	// AdminServiceListCreditsProcedure is the fully-qualified name of the AdminService's ListCredits
+	// RPC.
+	AdminServiceListCreditsProcedure = "/flags.v1.AdminService/ListCredits"
 )
 
 // AdminServiceClient is a client for the flags.v1.AdminService service.
@@ -119,6 +125,12 @@ type AdminServiceClient interface {
 	// by hand until payments exist. FailedPrecondition for a submission not approved, opened already, or a name another
 	// flag took since; InvalidArgument for an end gone by. A closed flag is never deleted: open one only when the owner says so.
 	OpenSubmittedFlag(context.Context, *connect.Request[v1.OpenSubmittedFlagRequest]) (*connect.Response[v1.OpenSubmittedFlagResponse], error)
+	// Gives a player a credit of flag time, a week, a month or a year, which it holds and uses later on a flag it may
+	// pay for, from the game's page: its own approved flag opens, the flag it holds ends later, or a flag whose time
+	// ended becomes its own. A guest cannot use one. InvalidArgument for no account or no period.
+	GrantCredit(context.Context, *connect.Request[v1.AdminGrantCreditRequest]) (*connect.Response[v1.AdminGrantCreditResponse], error)
+	// A player's credits, held and used, the latest granted first.
+	ListCredits(context.Context, *connect.Request[v1.ListCreditsRequest]) (*connect.Response[v1.ListCreditsResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the flags.v1.AdminService service. By default, it
@@ -200,6 +212,19 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("OpenSubmittedFlag")),
 			connect.WithClientOptions(opts...),
 		),
+		grantCredit: connect.NewClient[v1.AdminGrantCreditRequest, v1.AdminGrantCreditResponse](
+			httpClient,
+			baseURL+AdminServiceGrantCreditProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GrantCredit")),
+			connect.WithClientOptions(opts...),
+		),
+		listCredits: connect.NewClient[v1.ListCreditsRequest, v1.ListCreditsResponse](
+			httpClient,
+			baseURL+AdminServiceListCreditsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListCredits")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -216,6 +241,8 @@ type adminServiceClient struct {
 	rejectSubmission  *connect.Client[v1.RejectSubmissionRequest, v1.RejectSubmissionResponse]
 	reopenSubmission  *connect.Client[v1.ReopenSubmissionRequest, v1.ReopenSubmissionResponse]
 	openSubmittedFlag *connect.Client[v1.OpenSubmittedFlagRequest, v1.OpenSubmittedFlagResponse]
+	grantCredit       *connect.Client[v1.AdminGrantCreditRequest, v1.AdminGrantCreditResponse]
+	listCredits       *connect.Client[v1.ListCreditsRequest, v1.ListCreditsResponse]
 }
 
 // ListFlags calls flags.v1.AdminService.ListFlags.
@@ -271,6 +298,16 @@ func (c *adminServiceClient) ReopenSubmission(ctx context.Context, req *connect.
 // OpenSubmittedFlag calls flags.v1.AdminService.OpenSubmittedFlag.
 func (c *adminServiceClient) OpenSubmittedFlag(ctx context.Context, req *connect.Request[v1.OpenSubmittedFlagRequest]) (*connect.Response[v1.OpenSubmittedFlagResponse], error) {
 	return c.openSubmittedFlag.CallUnary(ctx, req)
+}
+
+// GrantCredit calls flags.v1.AdminService.GrantCredit.
+func (c *adminServiceClient) GrantCredit(ctx context.Context, req *connect.Request[v1.AdminGrantCreditRequest]) (*connect.Response[v1.AdminGrantCreditResponse], error) {
+	return c.grantCredit.CallUnary(ctx, req)
+}
+
+// ListCredits calls flags.v1.AdminService.ListCredits.
+func (c *adminServiceClient) ListCredits(ctx context.Context, req *connect.Request[v1.ListCreditsRequest]) (*connect.Response[v1.ListCreditsResponse], error) {
+	return c.listCredits.CallUnary(ctx, req)
 }
 
 // AdminServiceHandler is an implementation of the flags.v1.AdminService service.
@@ -329,6 +366,12 @@ type AdminServiceHandler interface {
 	// by hand until payments exist. FailedPrecondition for a submission not approved, opened already, or a name another
 	// flag took since; InvalidArgument for an end gone by. A closed flag is never deleted: open one only when the owner says so.
 	OpenSubmittedFlag(context.Context, *connect.Request[v1.OpenSubmittedFlagRequest]) (*connect.Response[v1.OpenSubmittedFlagResponse], error)
+	// Gives a player a credit of flag time, a week, a month or a year, which it holds and uses later on a flag it may
+	// pay for, from the game's page: its own approved flag opens, the flag it holds ends later, or a flag whose time
+	// ended becomes its own. A guest cannot use one. InvalidArgument for no account or no period.
+	GrantCredit(context.Context, *connect.Request[v1.AdminGrantCreditRequest]) (*connect.Response[v1.AdminGrantCreditResponse], error)
+	// A player's credits, held and used, the latest granted first.
+	ListCredits(context.Context, *connect.Request[v1.ListCreditsRequest]) (*connect.Response[v1.ListCreditsResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -406,6 +449,19 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("OpenSubmittedFlag")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceGrantCreditHandler := connect.NewUnaryHandler(
+		AdminServiceGrantCreditProcedure,
+		svc.GrantCredit,
+		connect.WithSchema(adminServiceMethods.ByName("GrantCredit")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListCreditsHandler := connect.NewUnaryHandler(
+		AdminServiceListCreditsProcedure,
+		svc.ListCredits,
+		connect.WithSchema(adminServiceMethods.ByName("ListCredits")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/flags.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceListFlagsProcedure:
@@ -430,6 +486,10 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceReopenSubmissionHandler.ServeHTTP(w, r)
 		case AdminServiceOpenSubmittedFlagProcedure:
 			adminServiceOpenSubmittedFlagHandler.ServeHTTP(w, r)
+		case AdminServiceGrantCreditProcedure:
+			adminServiceGrantCreditHandler.ServeHTTP(w, r)
+		case AdminServiceListCreditsProcedure:
+			adminServiceListCreditsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -481,4 +541,12 @@ func (UnimplementedAdminServiceHandler) ReopenSubmission(context.Context, *conne
 
 func (UnimplementedAdminServiceHandler) OpenSubmittedFlag(context.Context, *connect.Request[v1.OpenSubmittedFlagRequest]) (*connect.Response[v1.OpenSubmittedFlagResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.OpenSubmittedFlag is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GrantCredit(context.Context, *connect.Request[v1.AdminGrantCreditRequest]) (*connect.Response[v1.AdminGrantCreditResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.GrantCredit is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListCredits(context.Context, *connect.Request[v1.ListCreditsRequest]) (*connect.Response[v1.ListCreditsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.ListCredits is not implemented"))
 }

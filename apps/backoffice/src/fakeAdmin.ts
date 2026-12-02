@@ -269,6 +269,8 @@ import {
 import {
     AddTimeRequest,
     AddTimeResponse,
+    AdminGrantCreditRequest,
+    AdminGrantCreditResponse,
     ApproveSubmissionRequest,
     ApproveSubmissionResponse,
     CloseFlagRequest,
@@ -277,6 +279,8 @@ import {
     CreateFlagUploadResponse,
     JudgementVerdict,
     KeptSubmission,
+    ListCreditsRequest,
+    ListCreditsResponse,
     ListSubmissionsRequest,
     ListSubmissionsResponse,
     OpenFlagRequest,
@@ -290,6 +294,7 @@ import {
     ReopenSubmissionRequest,
     ReopenSubmissionResponse,
 } from "./gen/grpc/flags/v1/admin_pb.ts"
+import {Credit, CreditSource} from "./gen/grpc/flags/v1/credits_pb.ts"
 import {
     AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, CoinsAdmin, FlagsAdmin, GamemasterAdmin, FlagMissionsAdmin, MissionsAdmin,
     PlanetAdmin, PlayerAdmin, ProgressionAdmin, PromoAdmin, QuizzesAdmin, SupportAdmin, VandalsquadAdmin,
@@ -1002,6 +1007,7 @@ function latestLettersFirst(letters: Letter[]): Letter[] {
 }
 
 export class FakeFlags implements FlagsAdmin {
+    credits: Credit[] = []
     listed = [
         ...[["fr", "France"], ["dz", "Algeria"], ["de", "Germany"], ["it", "Italy"], ["gb", "UK"]]
             .map(([code, name]) => new Flag({code, name})),
@@ -1208,6 +1214,21 @@ export class FakeFlags implements FlagsAdmin {
         if (refused !== undefined) return this.refused("renameFlag", request, refused, Code.InvalidArgument)
         const renamed = new Flag({...flag, name})
         return this.replaced("renameFlag", request, renamed, new RenameFlagResponse({flag: renamed}))
+    }
+
+    grantCredit(request: PartialMessage<AdminGrantCreditRequest>): Promise<AdminGrantCreditResponse> {
+        const id = `operator:${this.credits.length + 1}`
+        const answer = this.admin.answer("grantCredit", request, new AdminGrantCreditResponse({creditId: id}))
+        if (!this.admin.refusals.has("grantCredit")) {
+            this.credits.unshift(new Credit({
+                id, period: request.period, source: CreditSource.OPERATOR, grantedAt: Timestamp.fromDate(new Date()),
+            }))
+        }
+        return answer
+    }
+
+    listCredits(request: PartialMessage<ListCreditsRequest>): Promise<ListCreditsResponse> {
+        return this.admin.answer("listCredits", request, new ListCreditsResponse({credits: this.credits}))
     }
 
     private replaced<T>(method: string, request: unknown, flag: Flag, response: T): Promise<T> {

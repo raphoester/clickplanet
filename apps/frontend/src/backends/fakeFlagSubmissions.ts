@@ -1,10 +1,28 @@
 import type {FlagPicture} from "../domain/flags.ts"
-import {flagNameOf, isValidFlagName, MyFlags, pictureFileRefusal, RejectionReason, Submission} from "../domain/flagSubmissions.ts"
+import {
+    creditable,
+    flagNameOf,
+    HeldCredit,
+    isValidFlagName,
+    MyFlags,
+    pictureFileRefusal,
+    RejectionReason,
+    Submission,
+} from "../domain/flagSubmissions.ts"
+import {CheckoutTarget, Plan} from "../domain/shop.ts"
 import {FakeFlagsBackend, NameRefusal} from "./fakeFlagsBackend.ts"
-import {AppealRefusedError, FlagSubmitter, SubmissionRefusal, SubmissionRefusedError, SubmittedFlag} from "./flags.ts"
+import {
+    AppealRefusedError,
+    CreditRefusedError,
+    FlagSubmitter,
+    SubmissionRefusal,
+    SubmissionRefusedError,
+    SubmittedFlag,
+} from "./flags.ts"
 import {UploadOptions} from "./support.ts"
 
 const ANSWER_DELAY_MS = 400
+const CREDIT_DAYS: Record<Plan, number> = {week: 7, month: 30, year: 365}
 const UPLOAD_STEPS = 8
 
 // The server's drawing of an upload, as a sold flag's picture.
@@ -17,11 +35,13 @@ type Kept = {submission: Submission, upload?: Blob, paidDays?: number}
 type Rejecter = "judge" | "operator"
 
 // The flags module's submissions in memory, and the operator's verdicts from the console: approveSubmission(),
-// rejectSubmission(reason, note) (the judge's, or the operator's once its player asked a person), openSubmission().
+// rejectSubmission(reason, note) (the judge's, or the operator's once its player asked a person), openSubmission(),
+// and the credits it holds: grantCredit(period).
 // After each verdict the flags stream opens again, so the page reads it at once, as it would at its next opening.
 export class FakeFlagSubmissions implements FlagSubmitter {
     private readonly kept: Kept[] = []
     private readonly uploads = new Map<string, Blob>()
+    private credits: HeldCredit[] = []
     private refusal?: SubmissionRefusal | "upload-failed"
 
     constructor(
@@ -93,7 +113,7 @@ export class FakeFlagSubmissions implements FlagSubmitter {
 
     public async myFlags(): Promise<MyFlags> {
         await this.wait(this.delayMs / 4)
-        if (!await this.linked()) return {submissions: [], held: []}
+        if (!await this.linked()) return {submissions: [], held: [], credits: []}
         return {
             submissions: this.kept.map(({submission, paidDays}) => {
                 const unopened = submission.state === "waiting" || submission.state === "approved"
@@ -101,7 +121,31 @@ export class FakeFlagSubmissions implements FlagSubmitter {
                 return {...submission, paid, ...unopened && this.flags.taken(submission.name) ? {nameTaken: true} : {}}
             }),
             held: this.flags.heldFlags(),
+            credits: this.credits.map((credit) => ({...credit})),
         }
+    }
+
+    public grantCredit(period: Plan = "month"): string {
+        this.credits.push({id: `coins:${crypto.randomUUID()}`, period})
+        return `the account holds ${this.credits.length} credits: reopen your flags to see them`
+    }
+
+    // As the server: an approved flag of its own opens, a flag it holds or whose time ended gets the time.
+    public async useCredit(id: string, target: CheckoutTarget): Promise<void> {
+        await this.answer()
+        const credit = this.credits.find((held) => held.id === id)
+        if (!credit) throw new CreditRefusedError()
+        const days = CREDIT_DAYS[credit.period]
+        if (target.kind === "submission") {
+            const kept = this.kept.find(({submission}) => submission.id === target.id)
+            if (!kept || !creditable(kept.submission)) throw new CreditRefusedError()
+            const opened = await this.openApproved(target.id, days)
+            if ("refused" in opened) throw new CreditRefusedError()
+        } else {
+            const paid = this.flags.pay(target.flag, days)
+            if (paid === "removed" || paid === "held" || paid === "unknown") throw new CreditRefusedError()
+        }
+        this.credits = this.credits.filter((held) => held.id !== id)
     }
 
     // As the shop's payment for a flag that waits: its time is held until the approval.

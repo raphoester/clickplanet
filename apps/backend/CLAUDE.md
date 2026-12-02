@@ -222,7 +222,8 @@ and says what is in it. Read the doc before you change its area.
   flags as they are sent, the rest left to the operator; a player's appeal of the judge's rejection, once, back to the
   operator unpaid, or the operator's own reopen of it (`ReopenSubmission`), and `ReviewAsked` for each flag that waits
   on a person; a sold flag's anthem, a recording of the game's library by code, chosen at the submission or by the
-  holder (`SetAnthem`), told as `AnthemChanged`.
+  holder (`SetAnthem`), told as `AnthemChanged`; flag time held (credits: a week, a month or a year, given by
+  `GrantCredit` with a `source`, spent by its player on a flag as a payment, `UseCredit`, never on one that waits).
 - [The shop](docs/shop.md) — a player pays on Stripe's own page (Managed Payments, Stripe the seller): a week paid
   once, a month or a year that renews; off with no Stripe key; a sale (a coupon off every plan's first payment between
   two moments, Black Friday 2026); the Checkout Session, Stripe's signed events at

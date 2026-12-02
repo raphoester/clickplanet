@@ -58,7 +58,9 @@
   `KeptSubmission.appeal`, and `events.proto`'s `ReviewAsked`, which the alerts post to the staff) and
   `ListMySubmissions` (`Submission`, its
   `SubmissionState`, `held`, the codes of the flags it holds, and a `Closure` per flag it holds that the operator
-  removed: the note `CloseFlag` requires, which the holder alone reads). `Sold.anthem`, `SubmitFlagRequest.anthem`, `Submission.anthem`, `KeptSubmission.anthem` and the holder's
+  removed: the note `CloseFlag` requires, which the holder alone reads, and since 2026-12-02 `credits`, the flag time
+  held). `credits.proto` is `Credit` and `CreditSource`: flag time held, given by `InternalService/GrantCredit` or the
+  operator's `GrantCredit`, read by `ListCredits`, spent by the player's `UseCredit` on a `TimeTarget`. `Sold.anthem`, `SubmitFlagRequest.anthem`, `Submission.anthem`, `KeptSubmission.anthem` and the holder's
   `SetAnthem` (since 2026-11-28) are a sold flag's anthem, a recording of the game's library by code (`flags.v1.Anthem`),
   told to the pages by `events.proto`'s `AnthemChanged` (see [A sold flag's anthem](flag-anthems.md)).
   `SubmitFlagRequest.replaces` names the account's submission that waits, which a change

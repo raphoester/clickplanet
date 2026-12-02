@@ -15,7 +15,9 @@ import {
     SubmissionState,
     SubmitFlagResponse,
 } from "../gen/grpc/flags/v1/flags_pb.ts"
-import {AppealRefusedError, SubmissionRefusedError} from "./flags.ts"
+import {Credit} from "../gen/grpc/flags/v1/credits_pb.ts"
+import {TimePeriod} from "../gen/grpc/flags/v1/time_pb.ts"
+import {AppealRefusedError, CreditRefusedError, SubmissionRefusedError} from "./flags.ts"
 import {ConnectFlagSubmissions, submissionOf} from "./flagSubmissionsBackend.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 
@@ -176,7 +178,7 @@ describe("ConnectFlagSubmissions", () => {
 
         const none = vi.fn()
         expect(await new ConnectFlagSubmissions(clientOf({listMySubmissions: none}), guestPage()).myFlags())
-            .toEqual({submissions: [], held: []})
+            .toEqual({submissions: [], held: [], credits: []})
         expect(none).not.toHaveBeenCalled()
     })
 
@@ -194,9 +196,37 @@ describe("ConnectFlagSubmissions", () => {
         expect(mine.submissions.map(({id}) => id)).toEqual(["s-1"])
     })
 
+    it("reads the flag time held, dropping a length this build does not know", async () => {
+        const listMySubmissions = vi.fn().mockResolvedValue(new ListMySubmissionsResponse({
+            credits: [
+                new Credit({id: "coins:1", period: TimePeriod.MONTH}),
+                new Credit({id: "coins:2", period: 9 as TimePeriod}),
+            ],
+        }))
+
+        const mine = await new ConnectFlagSubmissions(clientOf({listMySubmissions}), session("t")).myFlags()
+
+        expect(mine.credits).toEqual([{id: "coins:1", period: "month"}])
+    })
+
+    it("uses a credit on a flag or a submission with the click token, and says a refusal", async () => {
+        const useCredit = vi.fn().mockResolvedValue({})
+        const flags = new ConnectFlagSubmissions(clientOf({useCredit}), session("token-1"))
+
+        await flags.useCredit("coins:1", {kind: "flag", flag: "r-k3p9x2ma0b"})
+        await flags.useCredit("coins:2", {kind: "submission", id: "s-1"})
+
+        expect(useCredit.mock.calls[0][0]).toEqual({creditId: "coins:1", target: {target: {case: "flag", value: "r-k3p9x2ma0b"}}})
+        expect(useCredit.mock.calls[1][0]).toEqual({creditId: "coins:2", target: {target: {case: "submissionId", value: "s-1"}}})
+        expect(headersOf(useCredit).get(SESSION_HEADER)).toBe("token-1")
+
+        useCredit.mockRejectedValueOnce(new ConnectError("used", Code.FailedPrecondition))
+        await expect(flags.useCredit("coins:1", {kind: "flag", flag: "r-k3p9x2ma0b"})).rejects.toBeInstanceOf(CreditRefusedError)
+    })
+
     it("reads none from a server without submissions", async () => {
         const listMySubmissions = vi.fn().mockRejectedValue(new ConnectError("no", Code.Unimplemented))
         expect(await new ConnectFlagSubmissions(clientOf({listMySubmissions}), session("t")).myFlags())
-            .toEqual({submissions: [], held: []})
+            .toEqual({submissions: [], held: [], credits: []})
     })
 })
