@@ -181,6 +181,7 @@ before it reads the new one (`cpredis.SubscribeMoved`). Every metric keeps its n
 - **Planet keeps `bonuses` in its stored sets** for this release, so the offers' first migration copies it whichever
   module migrates first; planet reads it no more (`Rules.bonuses` is reserved), and a later release strips it.
 - **`cpredis.SubscribeMoved`**, so no box, answer or box fact told before the deploy is lost or counted twice.
-- **Production's pools**: the module takes one connection, and promo goes from two to one, to stay 10 under
-  `max_connections` without restarting postgres at the deploy.
+- **Production's pools**: the module took one connection, and promo went from two to one, to stay 10 under
+  `max_connections` without restarting postgres at the deploy. Promo has its two again since 2026-12-02, when
+  `max_connections` went to 100 (see the deploy README's section on the pools).
 - **`bonus_session_checks`** counts the three calls' session verdicts, which `click_session_checks` counted before.

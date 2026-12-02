@@ -26,8 +26,8 @@ answers.
 
 Its postgres schema is `quizzes`: `quizzes.rule_sets`, `quizzes.rule_set_choice`, `quizzes.quiz_answers`,
 `quizzes.quiz_questions` and `quizzes.outbox`. Its config is the `quizzes:` block: `database`, `redis`, and
-`offers.forgetAfter` (5 min) and `offers.sweepInterval` (1 s). Production gives it one postgres connection, which the
-alerts module gave up, so `max_connections` stays 42.
+`offers.forgetAfter` (5 min) and `offers.sweepInterval` (1 s). Production gives it one postgres connection of its own (the
+alerts module lent it one from 2026-11-13 to 2026-12-02, when `max_connections` went to 100).
 
 ## The wire (`proto/quizzes/v1/`)
 

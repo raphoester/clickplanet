@@ -1849,15 +1849,15 @@ To check it: `curl -sI https://media.clickplanet.lol/promo/does-not-exist` answe
 - **The zone's Bot Fight Mode applies to that domain too**: it answers 403 to a headless Chrome on a GitHub runner, so
   the teasers job's renderer drops "Headless" from its user agent (the frontend's
   [Battle teasers, as posts](../../apps/frontend/docs/teasers.md)).
-- **The promo module added a pool of 2 connections**: postgres runs with `max_connections=42` since, 10 above the sum of
-  the pools (`docker-compose.yaml`; `cmd/api` tests it). A deploy that changes it recreates the postgres container, a
-  few seconds without the database. Since 2026-11-11 promo holds 1 and the bonuses module the other (its rule sets
-  alone), since 2026-11-12 support holds 1 and the vandal squad the other (its graffiti alone), since 2026-11-13
-  the alerts module holds 1 and the quizzes module the other (its rule sets and the answers counted), and since
-  2026-11-15 progression holds 3 and the boxes module the fourth (its rule sets and each box caught), and since
-  2026-11-23 player holds 3 and the flags module the fourth (the flags opened since the game shipped), and since
-  2026-11-24 the antibot holds 1 and the shop the other (each payment and renewal, section 17), so `max_connections`
-  stayed 42.
+- **The pools and `max_connections`**: postgres runs with `max_connections=100`, postgres's own default, since
+  2026-12-02 (`docker-compose.yaml`). The sum of the pools in `backend.yaml` stays 10 under it, for psql sessions
+  (`cmd/api` tests it). **A new module adds its own pool, and never takes a connection from another module's.** From
+  2026-11-11 to 2026-12-02 it was 42, and each new module took one from an older one to keep the sum under it: promo
+  gave one to the bonuses module, support one to the vandal squad, the alerts one to the quizzes, progression one to
+  the boxes, player one to the flags module, the antibot one to the shop, and missions one to the flag missions. Each
+  has its own back since: promo, support, the alerts, the antibot and missions 2, player and progression 4, and the
+  flag missions 1 of their own. **A deploy that changes `max_connections` recreates the postgres container**: a few
+  seconds with no database, so every module's writes fail and are tried again. Send it at a quiet time.
 
 ## 14. Answering notes by email
 
