@@ -67,17 +67,26 @@ which keeps progression's unlocks and the kinds open to everyone). A kind the la
 - The charges bought come on planet's stream as `charges_granted`, as any grant (see [Charges](charges.md)); the shop
   draws nothing of them.
 
-## Flag time in the shop
+## The shop page
 
-**The shop's second section, "Flag time"** (`FlagTimeSection`, under the bonuses): one row per length on sale
-(`readFlagTime`, `GetOffers.flag_time`, read each time the shop opens), its price and Buy, or a lock chip with the days
-of play it needs ("Unlocks after 7 days of play") while `GetBalance.days_played` is under the sale's. Buy sends
-`BuyFlagTime` with a new request id, takes the server's balance (`settle`), and reads the account's flags again 3 s
-later, when the flags module holds the credit. A refusal reads the sale and the balance again: "The price changed",
-"Not enough coins", else "Not unlocked yet". Under the rows, each length held ("2 × 1 month of flag time") and "Use on
-a flag", which closes the shop and opens Your flags, where a flag's page spends it (the frontend's
-[Flag time held](flag-submissions.md#flag-time-held)). This is the start of the one shop page: the euro flag shop moves
-here in a later vertical.
+**One shop, a tab for each kind of thing it sells** (`CoinShop`, "Shop"; the owner, 2026-12-02: one shop page, where
+the money will come from): **Bonuses** and **Flag time**, on a sunk rail of toy tabs (the open one raised on its drop),
+the balance beside them. It opens on Bonuses. The euro flag shop moves in as a third tab in a later vertical.
+
+- **Bonuses** (`BonusShelf`): a shelf of cards, three across (on a phone too, smaller): the kind's box in its color
+  with the quantity on a cream tag at its corner, the card tinted with that color, the name, and the price as the Buy
+  button itself ("25 ●"). A kind the ladder has not unlocked is a dim card with its level's lock chip. A card bought
+  hops once; a refusal reads under it.
+- **Flag time** (`FlagTimeTab`): the time held first, as gold stubs ("2 × 1 month of flag time", "Use on a flag",
+  which closes the shop and opens Your flags, where a flag's page spends it: [Flag time
+  held](flag-submissions.md#flag-time-held)); while `GetBalance.days_played` is under the sale's, the gate: "Unlocks
+  after 7 days of play" over a gold bar and "5 / 7"; then a ticket per length (`readFlagTime`, `GetOffers.flag_time`):
+  a gold flag coin, a dashed tear line, the length, the price, coins by the day, and Buy. The length cheapest by the
+  day wears "Best value" and a gold ring. Buy sends `BuyFlagTime` with a new request id, takes the server's balance
+  (`settle`), and reads the account's flags again 3 s later, when the flags module holds the credit. A refusal reads
+  the sale and the balance again: "The price changed", "Not enough coins", else "Not unlocked yet".
+- The tab of Flag time counts the time held on a gold badge.
+- Under `prefers-reduced-motion`, nothing moves: the panel's slide in, a card's hop and the raised tab and ticket go.
 
 ## The backend
 

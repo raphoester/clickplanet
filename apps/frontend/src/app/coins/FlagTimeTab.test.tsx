@@ -5,7 +5,7 @@ import {PurchaseRefusedError} from "../../backends/coins.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {CoinsBackend, useCoins} from "./coinsStore.ts"
-import FlagTimeSection from "./FlagTimeSection.tsx"
+import FlagTimeTab from "./FlagTimeTab.tsx"
 
 const SALE = {daysPlayed: 7, offers: [{period: "week", price: 384}, {period: "month", price: 960}]} as const
 
@@ -27,19 +27,28 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
-describe("flag time in the shop", () => {
-    it("is locked under the days of play it needs", async () => {
+describe("the flag time tab", () => {
+    it("is locked under the days of play it needs, with how many are played", async () => {
         useCoins.setState({balance: 1000, daysPlayed: 6})
-        render(<FlagTimeSection backend={shop()} onUse={vi.fn()}/>)
+        render(<FlagTimeTab backend={shop()} onUse={vi.fn()}/>)
 
-        expect(await screen.findAllByRole("img", {name: "Unlocks after 7 days of play"})).toHaveLength(2)
-        expect(screen.queryByRole("button")).toBeNull()
+        expect(await screen.findByText("Unlocks after 7 days of play")).toBeTruthy()
+        expect(screen.getByText("6 / 7")).toBeTruthy()
+        expect(screen.getAllByRole("button").every((button) => (button as HTMLButtonElement).disabled)).toBe(true)
+    })
+
+    it("marks the length cheapest by the day the best value", async () => {
+        useCoins.setState({balance: 1000, daysPlayed: 7})
+        render(<FlagTimeTab backend={shop()} onUse={vi.fn()}/>)
+
+        const best = (await screen.findByText("Best value")).closest("li")
+        expect(best?.textContent).toContain("1 month")
     })
 
     it("buys a length with the price shown, and the balance the server answers", async () => {
         useCoins.setState({balance: 1000, daysPlayed: 7})
         const backend = shop()
-        render(<FlagTimeSection backend={backend} onUse={vi.fn()}/>)
+        render(<FlagTimeTab backend={backend} onUse={vi.fn()}/>)
 
         fireEvent.click(await screen.findByRole("button", {name: "Buy 1 month of flag time for 960 coins"}))
 
@@ -52,7 +61,7 @@ describe("flag time in the shop", () => {
 
     it("says why a purchase was refused", async () => {
         useCoins.setState({balance: 1000, daysPlayed: 7})
-        render(<FlagTimeSection backend={shop(async () => {
+        render(<FlagTimeTab backend={shop(async () => {
             throw new PurchaseRefusedError(new Error("refused"))
         })} onUse={vi.fn()}/>)
 
@@ -65,7 +74,7 @@ describe("flag time in the shop", () => {
         useCoins.setState({balance: 0, daysPlayed: 7})
         useFlagSubmissions.setState({read: true, credits: [{id: "coins:1", period: "month"}]})
         const onUse = vi.fn()
-        render(<FlagTimeSection backend={shop()} onUse={onUse}/>)
+        render(<FlagTimeTab backend={shop()} onUse={onUse}/>)
 
         expect(await screen.findByText("1 month of flag time")).not.toBeNull()
         fireEvent.click(screen.getByRole("button", {name: "Use on a flag"}))

@@ -1,111 +1,59 @@
-import {useEffect, useMemo, useState} from "react"
-import {BonusOffer} from "../../backends/coins.ts"
-import {ladderLockedAt, NO_LEVEL} from "../../domain/bonus.ts"
-import {t, translator} from "../../i18n/page.ts"
-import {Key} from "../../i18n/translator.ts"
-import {kindName} from "../bonus/kindName.ts"
+import {ReactNode, useId, useState} from "react"
+import {creditsByPeriod} from "../../domain/flagSubmissions.ts"
+import {t} from "../../i18n/page.ts"
+import BonusIcon from "../components/BonusIcon.tsx"
 import Modal from "../components/Modal.tsx"
-import {LockIcon} from "../components/icons.tsx"
-import BonusName from "../level/BonusName.tsx"
-import {useLevel} from "../level/levelStore.ts"
+import {FlagIcon} from "../components/icons.tsx"
+import {useFlagSubmissions} from "../flags/submissionsStore.ts"
+import BonusShelf from "./BonusShelf.tsx"
 import {CoinAmount} from "./Coins.tsx"
-import {BOUGHT_MS, buy, CoinsBackend, readOffers, Refusal, sameOffer, useCoins} from "./coinsStore.ts"
-import FlagTimeSection from "./FlagTimeSection.tsx"
+import {CoinsBackend, useCoins} from "./coinsStore.ts"
+import FlagTimeTab from "./FlagTimeTab.tsx"
 import "../level/Level.css"
 import "./CoinShop.css"
 
-export {BOUGHT_MS} from "./coinsStore.ts"
-
-const REFUSALS: Record<Refusal, Key> = {
-    tooFew: "coinShop.tooFew",
-    locked: "coinShop.locked",
-    priceChanged: "coinShop.priceChanged",
-    failed: "coinShop.failed",
-}
+export type ShopTab = "bonuses" | "flagTime"
 
 type CoinShopProps = {
     backend: CoinsBackend
     onClose: () => void
+    tab?: ShopTab
 }
 
-// What a signed-in player buys with its coins: the bonuses, one row per offer in the server's order, then flag time.
-export default function CoinShop({backend, onClose}: CoinShopProps) {
+// What a signed-in player buys with its coins, a tab for each kind of thing: the bonuses, and flag time.
+export default function CoinShop({backend, onClose, tab: opened = "bonuses"}: CoinShopProps) {
+    const [tab, setTab] = useState<ShopTab>(opened)
     const balance = useCoins((coins) => coins.balance)
-    const offers = useCoins((coins) => coins.offers)
-    const buying = useCoins((coins) => coins.buying)
-    const refused = useCoins((coins) => coins.refused)
-    const level = useLevel((store) => store.own?.level ?? NO_LEVEL)
-    const unlocks = useLevel((store) => store.unlocks)
-    const ladder = useMemo(() => ({level, unlocks}), [level, unlocks])
-    const [bought, setBought] = useState<BonusOffer | undefined>()
+    const held = useFlagSubmissions((store) => creditsByPeriod(store.credits).reduce((sum, {count}) => sum + count, 0))
+    const tabsId = useId()
 
-    useEffect(() => {
-        void readOffers(backend)
-        return () => useCoins.setState({refused: undefined})
-    }, [backend])
-
-    useEffect(() => {
-        if (!bought) return
-        const timer = setTimeout(() => setBought(undefined), BOUGHT_MS)
-        return () => clearTimeout(timer)
-    }, [bought])
-
-    const press = async (offer: BonusOffer) => {
-        setBought(undefined)
-        if (await buy(backend, offer)) setBought(offer)
-    }
+    const tabButton = (value: ShopTab, label: string, icon: ReactNode, badge = 0) =>
+        <button type="button"
+                role="tab"
+                id={`${tabsId}-${value}`}
+                aria-selected={tab === value}
+                aria-controls={`${tabsId}-panel`}
+                className="coin-shop-tab"
+                onClick={() => setTab(value)}>
+            {icon}
+            <span className="coin-shop-tab-name">{label}</span>
+            {badge > 0 && <span className="coin-shop-tab-badge" aria-hidden="true">{badge}</span>}
+        </button>
 
     return <Modal title={t("coinShop.title")} className="coin-shop" onClose={onClose}>
-        {balance !== undefined && <CoinAmount count={balance} className="chip coin-shop-balance"/>}
-        {offers === undefined
-            ? <p className="coin-shop-loading">{t("common.loading")}</p>
-            : <ul className="coin-shop-offers">
-                {offers.map((offer) => <OfferRow key={`${offer.kind}:${offer.quantity}`}
-                                                 offer={offer}
-                                                 lockedAt={ladderLockedAt(offer.kind, ladder)}
-                                                 affordable={balance !== undefined && balance >= offer.price}
-                                                 busy={buying !== undefined}
-                                                 bought={bought !== undefined && sameOffer(bought, offer)}
-                                                 refusal={refused && sameOffer(refused.offer, offer) ? refused.why : undefined}
-                                                 onBuy={() => void press(offer)}/>)}
-            </ul>}
-        <FlagTimeSection backend={backend} onUse={onClose}/>
+        <div className="coin-shop-head">
+            <div className="coin-shop-tabs" role="tablist" aria-label={t("coinShop.title")}>
+                {tabButton("bonuses", t("coinShop.bonuses"),
+                    <span className="coin-shop-tab-icon coin-shop-tab-icon--bonuses" aria-hidden="true"><BonusIcon kind="bomb"/></span>)}
+                {tabButton("flagTime", t("coinShop.flagTime"),
+                    <span className="coin-shop-tab-icon coin-shop-tab-icon--flag" aria-hidden="true"><FlagIcon size={16}/></span>, held)}
+            </div>
+            {balance !== undefined && <CoinAmount count={balance} className="chip coin-shop-balance"/>}
+        </div>
+        <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} className="coin-shop-panel">
+            {tab === "bonuses"
+                ? <BonusShelf backend={backend}/>
+                : <FlagTimeTab backend={backend} onUse={onClose}/>}
+        </div>
     </Modal>
-}
-
-type OfferRowProps = {
-    offer: BonusOffer
-    lockedAt?: number
-    affordable: boolean
-    busy: boolean
-    bought: boolean
-    refusal?: Refusal
-    onBuy: () => void
-}
-
-function OfferRow({offer, lockedAt, affordable, busy, bought, refusal, onBuy}: OfferRowProps) {
-    const quantity = t("coinShop.quantity", {count: offer.quantity})
-    const name = kindName(offer.kind)
-
-    return <li className={lockedAt === undefined ? "panel-box coin-shop-offer" : "panel-box coin-shop-offer coin-shop-offer--locked"}>
-        <span className="coin-shop-what">
-            <BonusName kind={offer.kind}/>
-            <span className="coin-shop-quantity">{quantity}</span>
-        </span>
-        <CoinAmount count={offer.price} className="coin-shop-price"/>
-        {lockedAt === undefined
-            ? <button type="button"
-                      className="button button-mini button-action coin-shop-buy"
-                      aria-label={t("coinShop.buyOffer", {name, quantity, price: t("coin.count", {count: offer.price})})}
-                      disabled={!affordable || busy}
-                      onClick={onBuy}>
-                {bought ? t("coinShop.bought") : t("coinShop.buy")}
-            </button>
-            : <span className="level-chip coin-shop-unlock"
-                    role="img"
-                    aria-label={t("inventory.locked", {level: lockedAt})}>
-                <LockIcon size={10}/>{translator().number(lockedAt)}
-            </span>}
-        {refusal && <p className="coin-shop-refusal" role="alert">{t(REFUSALS[refusal])}</p>}
-    </li>
 }
