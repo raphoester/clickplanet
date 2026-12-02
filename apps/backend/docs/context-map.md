@@ -13,15 +13,18 @@ downstream speaks. It is the direction `cmd/api/modules_test.go` checks for cycl
 listener depends on the emitter.
 
 `cmd/contextmap` reads every package under `internal/` with `go/types` (tests and the `testing` tag left out) and finds
-five kinds of arrow, each with its items:
+four kinds of arrow, each with its items:
 
 | kind | pattern | found where a module | items |
 |---|---|---|---|
 | `calls` | a sync Connect call (see [Calling another module](composite-layer.md#calling-another-module)) | uses another module's request or response type, matched to its method through the generated `*ServiceClient` | `InternalService/GetSale` |
 | `hears` | an event on Redis Streams | subscribes with `cpredis.Subscribe`, `SubscribeBatch` or `SubscribeMoved` to another module's type | `TilesTaken` |
 | `commands` | a command on Redis, in the upstream's words | uses a type of another module's `commands.proto` | `RefuseCaller` |
-| `shared` | a shared kernel | imports `shared/cpflags`, the flags module's | `cpflags` |
-| `speaks` | none known | uses another module's proto types in any other way, with no arrow of the four above to it | the types |
+| `speaks` | none known | uses another module's proto types in any other way, with no arrow of the three above to it | the types |
+
+A package under `internal/shared/` is the platform's, not a module's, and draws no arrow: `cpflags`, the flags the
+game ships with and the shape of a code, is read by modules that speak no flags. Until 2026-12-02 it was a `shared`
+arrow to `flags`.
 
 A `speaks` arrow is a question for the review: the tool does not know its pattern. A call made over ssh by a module's
 code is a `calls` arrow: it decodes the method's response. A job under `cmd/` is not read: its ssh calls are an

@@ -18,7 +18,6 @@ func TestTheMapNamesEachPatternBetweenTheModules(t *testing.T) {
 		{From: "a", To: "b", Kind: arrows.Calls, Items: []string{"InternalService/GetThing"}},
 		{From: "a", To: "b", Kind: arrows.Commands, Items: []string{"DoIt"}},
 		{From: "a", To: "b", Kind: arrows.Hears, Items: []string{"Happened"}},
-		{From: "a", To: "flags", Kind: arrows.Shared, Items: []string{"cpflags"}},
 		{From: "c", To: "b", Kind: arrows.Speaks, Items: []string{"Shape"}},
 	}, m.Arrows)
 }

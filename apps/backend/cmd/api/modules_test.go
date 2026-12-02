@@ -17,13 +17,8 @@ import (
 
 var protoPackage = regexp.MustCompile(`/generated/proto/([a-z]+)/v1(?:/|$)`)
 
-// cpflags hears the flags module's facts for the module that keeps a catalog.
-var sharedPackage = regexp.MustCompile(`/internal/shared/(cpflags)$`)
-
-var sharedOwners = map[string]string{"cpflags": "flags"}
-
 // A module depends on another when its code speaks the other's proto package: it calls it, hears its events or sends
-// it commands, itself or through a shared package. The deprecated mint's package is auth's.
+// it commands. The deprecated mint's package is auth's.
 func moduleEdges(t *testing.T) map[string][]string {
 	t.Helper()
 
@@ -48,14 +43,11 @@ func moduleEdges(t *testing.T) map[string][]string {
 			}
 			for _, imported := range file.Imports {
 				importPath := strings.Trim(imported.Path.Value, `"`)
-				var owner string
-				if match := protoPackage.FindStringSubmatch(importPath); match != nil {
-					owner = match[1]
-				} else if match := sharedPackage.FindStringSubmatch(importPath); match != nil {
-					owner = sharedOwners[match[1]]
-				} else {
+				match := protoPackage.FindStringSubmatch(importPath)
+				if match == nil {
 					continue
 				}
+				owner := match[1]
 				if alias, ok := owners[owner]; ok {
 					owner = alias
 				}
@@ -203,15 +195,19 @@ func TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops(t *testin
 	}
 }
 
-// The flags module hears no module and calls none: planet keeps a catalog fed by its facts, and the others read the
-// flags the game ships with and the shape of a code opened since (cpflags).
-func TestTheFlagsSpeakNoModulesLanguageAndTheModulesThatCheckAFlagSpeakTheirs(t *testing.T) {
+// The flags module hears no module and calls none. The flags the game ships with and the shape of a code are the
+// platform's (cpflags), not the flags module's language: chat, scoring and player read them and speak no flags.
+func TestTheFlagsSpeakNoModulesLanguageAndTheShippedFlagsAreNotTheirs(t *testing.T) {
 	edges := moduleEdges(t)
 
 	assert.Empty(t, edges["flags"])
-	for _, module := range []string{"planet", "chat", "scoring", "player", "alerts"} {
-		assert.Contains(t, edges[module], "flags", module)
+	var speakers []string
+	for module, upstream := range edges {
+		if slices.Contains(upstream, "flags") {
+			speakers = append(speakers, module)
+		}
 	}
+	assert.ElementsMatch(t, []string{"alerts", "planet", "promo", "shop"}, speakers)
 }
 
 // Promo sends every marketing mail, so nothing may depend on it: it hears player's departures and asks player an
@@ -233,7 +229,7 @@ func TestPromoHearsPlayerAndNoModuleSpeaksPromosLanguage(t *testing.T) {
 func TestTheChatSpeaksNoGameAndNoModuleSpeaksTheAnnouncements(t *testing.T) {
 	edges := moduleEdges(t)
 
-	assert.ElementsMatch(t, []string{"flags", "planet", "player", "support"}, edges["chat"])
+	assert.ElementsMatch(t, []string{"planet", "player", "support"}, edges["chat"])
 	for _, game := range []string{"gamemaster", "missions", "scoring"} {
 		assert.NotContains(t, edges["chat"], game, "the chat speaks %s's language", game)
 	}
