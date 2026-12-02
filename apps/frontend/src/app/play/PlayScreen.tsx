@@ -77,7 +77,7 @@ import {useTerritoryCard} from "../territory/useTerritoryCard.ts";
 import {usePresence} from "../players/usePresence.ts";
 import {useRosterFeed} from "../players/useRosterFeed.ts";
 import {useProgressionEvents} from "../account/useProgressionEvents.ts";
-import {LevelReader, ProgressionListener} from "../../backends/progression.ts";
+import {LevelReader, ProgressionListener, ProgressReader} from "../../backends/progression.ts";
 import {useGatesFeed} from "../bonus/gatesFeed.ts";
 import {useLevel, useLevelFeed} from "../level/levelStore.ts";
 import LevelLine from "../level/LevelLine.tsx";
@@ -197,6 +197,8 @@ export type Backends = {
     account: AccountStore
     presence: PresenceBackend
     playerInfo: PlayerInfoBackend
+    // The own account's streak, its best and its freezes, for the streak moment.
+    streaks: ProgressReader
     badges: BadgesBackend
     nameplates: NameplatesBackend
     titles: ProgressionListener
@@ -677,7 +679,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                  listenForClicks={accepted.listenForClicks}
                  clips={backends.clips}
                  clipsAccount={linked && username !== undefined ? ownAccountId : undefined}
-                 streakAccount={linked ? ownAccountId : undefined}
+                 streak={linked && ownAccountId !== undefined ? {accountId: ownAccountId, progress: backends.streaks} : undefined}
                  accountId={ownAccountId}
                  play={sound.play}
                  onWear={backends.account.wearTitle}

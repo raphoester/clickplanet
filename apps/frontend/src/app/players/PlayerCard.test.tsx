@@ -25,7 +25,7 @@ const stat = (label: string) => screen.getByText(label).nextElementSibling?.text
 describe("PlayerCard", () => {
     it("shows who was clicked, and the player's stats once read", async () => {
         const backend = backendAnswering(async () => ({
-            name: "Ana", guest: false, tilesTaken: 1234, streakCurrent: 1, streakBest: 7, createdAt: Date.UTC(2026, 8, 1, 12), admin: false, color: NameColor.UNSPECIFIED,
+            name: "Ana", guest: false, tilesTaken: 1234, streakCurrent: 1, streakBest: 7, freezesHeld: 0, frozenDays: [], createdAt: Date.UTC(2026, 8, 1, 12), admin: false, color: NameColor.UNSPECIFIED,
             titles: [], playsFor: [], pastNames: [], playsAgainst: [],
         }))
         render(<PlayerCard player={ana} backend={backend} onClose={() => {}}/>)
@@ -44,7 +44,7 @@ describe("PlayerCard", () => {
     })
 
     it("shows the player's level beside the name, and none when the server keeps none", async () => {
-        const info = {name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}
+        const info = {name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}
         const view = render(<PlayerCard player={ana}
                                         backend={backendAnswering(async () => ({...info, level: {level: 12, xp: 20_000, levelXp: 18_634, nextLevelXp: 24_192}}))}
                                         onClose={() => {}}/>)
@@ -59,7 +59,7 @@ describe("PlayerCard", () => {
 
     it("leaves out a creation date the server does not know", async () => {
         render(<PlayerCard player={ana}
-                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
+                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
                            onClose={() => {}}/>)
 
         await screen.findByText("Tiles taken")
@@ -68,7 +68,7 @@ describe("PlayerCard", () => {
 
     it("shows the day the player last took a tile, and nothing when it took none", async () => {
         vi.useFakeTimers({toFake: ["Date"], now: Date.UTC(2026, 11, 1, 9)})
-        const info = {name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 0, streakBest: 1, admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}
+        const info = {name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 0, streakBest: 1, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}
         const answering = async (lastPlayedDay: string | undefined) => {
             const view = render(<PlayerCard player={ana} backend={backendAnswering(async () => ({...info, lastPlayedDay}))} onClose={() => {}}/>)
             await screen.findByText("Tiles taken")
@@ -87,7 +87,7 @@ describe("PlayerCard", () => {
     it("shows when a page of the player was last open, to the minute, over the day it last took a tile", async () => {
         const now = Date.UTC(2026, 11, 1, 9)
         vi.useFakeTimers({toFake: ["Date"], now})
-        const info = {name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 0, streakBest: 1, lastPlayedDay: "2026-11-18", admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}
+        const info = {name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 0, streakBest: 1, freezesHeld: 0, frozenDays: [], lastPlayedDay: "2026-11-18", admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}
         const seen = async (lastSeenAt: number) => {
             const view = render(<PlayerCard player={ana} backend={backendAnswering(async () => ({...info, lastSeenAt}))} onClose={() => {}}/>)
             await screen.findByText("Tiles taken")
@@ -107,7 +107,7 @@ describe("PlayerCard", () => {
     it("says the player is online while it is on the roster, in place of the day it was last active", async () => {
         useRoster.getState().hear({kind: "roster", entries: [{...ana, key: "1"}]})
         render(<PlayerCard player={ana}
-                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, lastPlayedDay: "2026-11-02", admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
+                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, freezesHeld: 0, frozenDays: [], lastPlayedDay: "2026-11-02", admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
                            onClose={() => {}}/>)
 
         await screen.findByText("Tiles taken")
@@ -118,7 +118,7 @@ describe("PlayerCard", () => {
     it("says the player is online over when it was last seen", async () => {
         useRoster.getState().hear({kind: "roster", entries: [{...ana, key: "1"}]})
         render(<PlayerCard player={ana}
-                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, lastSeenAt: Date.now() - 600_000, admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
+                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, freezesHeld: 0, frozenDays: [], lastSeenAt: Date.now() - 600_000, admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
                            onClose={() => {}}/>)
 
         await screen.findByText("Tiles taken")
@@ -132,7 +132,7 @@ describe("PlayerCard", () => {
         useBadges.setState({badges: {"account-ana": {streak: 0, wornTitle: warlord}}})
         render(<PlayerCard player={ana}
                            backend={backendAnswering(async () => ({
-                               name: "Ana", guest: false, tilesTaken: 12_000, streakCurrent: 0, streakBest: 30, admin: false, color: NameColor.UNSPECIFIED,
+                               name: "Ana", guest: false, tilesTaken: 12_000, streakCurrent: 0, streakBest: 30, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED,
                                titles: [{id: "og", name: "OG"}, warlord, devoted], playsFor: [], pastNames: [], playsAgainst: [],
                                wornTitle: warlord,
                            }))}
@@ -149,7 +149,7 @@ describe("PlayerCard", () => {
         const user = userEvent.setup()
         render(<PlayerCard player={ana}
                            backend={backendAnswering(async () => ({
-                               name: "Ana", guest: false, tilesTaken: 1_000, streakCurrent: 0, streakBest: 0, admin: false, color: NameColor.UNSPECIFIED,
+                               name: "Ana", guest: false, tilesTaken: 1_000, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED,
                                titles: [
                                    {id: "halloween_2026", name: "Halloween 2026", feat: "Played on Halloween 2026"},
                                    {id: "raider", name: "Raider", rank: {trackId: "conquest", trackName: "Conquest", number: 2, count: 5}, feat: "Took 1,000 tiles"},
@@ -179,7 +179,7 @@ describe("PlayerCard", () => {
         useBadges.getState().serve({badges})
         render(<PlayerCard player={ana}
                            backend={backendAnswering(async () => ({
-                               name: "Ana", guest: false, tilesTaken: 12_000, streakCurrent: 0, streakBest: 0, admin: false, color: NameColor.UNSPECIFIED,
+                               name: "Ana", guest: false, tilesTaken: 12_000, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED,
                                titles: [warlord], playsFor: [], pastNames: [], playsAgainst: [],
                            }))}
                            onClose={() => {}}/>)
@@ -193,7 +193,7 @@ describe("PlayerCard", () => {
         useBadges.setState({badges: {"account-ana": {streak: 0, wornTitle: {id: "og", name: "OG"}}}})
         render(<PlayerCard player={ana}
                            backend={backendAnswering(async () => ({
-                               name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, admin: false, color: NameColor.UNSPECIFIED,
+                               name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED,
                                titles: [{id: "og", name: "OG"}], playsFor: [], pastNames: [], playsAgainst: [],
                                wornTitle: {id: "og", name: "OG"},
                            }))}
@@ -206,7 +206,7 @@ describe("PlayerCard", () => {
 
     it("draws no frame and no stamp for a player with no title", async () => {
         render(<PlayerCard player={ana}
-                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
+                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
                            onClose={() => {}}/>)
 
         await screen.findByText("Tiles taken")
@@ -216,7 +216,7 @@ describe("PlayerCard", () => {
 
     it("shows no list for a player with no title", async () => {
         render(<PlayerCard player={ana}
-                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
+                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 3, streakCurrent: 1, streakBest: 1, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
                            onClose={() => {}}/>)
 
         await screen.findByText("Tiles taken")
@@ -249,7 +249,7 @@ describe("PlayerCard", () => {
 
     it("reads the card again when it is given another account under the same name", async () => {
         const backend = backendAnswering(async (accountId: string) => ({
-            name: "Ana", guest: false, tilesTaken: accountId === "account-ana" ? 1 : 2, streakCurrent: 0, streakBest: 0, admin: false,
+            name: "Ana", guest: false, tilesTaken: accountId === "account-ana" ? 1 : 2, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: false,
             color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: [],
         }))
         const {rerender} = render(<PlayerCard player={ana} backend={backend} onClose={() => {}}/>)
@@ -273,7 +273,7 @@ describe("PlayerCard", () => {
     it("shows the names the player went by before, newest first", async () => {
         render(<PlayerCard player={ana}
                            backend={backendAnswering(async () => ({
-                               name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, admin: false, color: NameColor.UNSPECIFIED,
+                               name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED,
                                titles: [], playsFor: [], playsAgainst: [],
                                pastNames: [{name: "BraveFox42", leftAt: Date.UTC(2026, 10, 12)}, {name: "Ana_L", leftAt: Date.UTC(2026, 10, 1)}],
                            }))}
@@ -285,7 +285,7 @@ describe("PlayerCard", () => {
 
     it("says nothing of past names for a player that never changed its own", async () => {
         render(<PlayerCard player={ana}
-                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], playsAgainst: [], pastNames: []}))}
+                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], playsAgainst: [], pastNames: []}))}
                            onClose={() => {}}/>)
 
         await screen.findByText("Tiles taken")
@@ -295,7 +295,7 @@ describe("PlayerCard", () => {
     it("shows the countries the server says a player fought for and against, most tiles first", async () => {
         render(<PlayerCard player={ana}
                            backend={backendAnswering(async () => ({
-                               name: "Ana", guest: false, tilesTaken: 1300, streakCurrent: 0, streakBest: 0, admin: false, color: NameColor.UNSPECIFIED, titles: [],
+                               name: "Ana", guest: false, tilesTaken: 1300, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED, titles: [],
                                playsFor: [{countryCode: "fr", tiles: 1200}, {countryCode: "be", tiles: 100}],
                                pastNames: [], playsAgainst: [{countryCode: "de", tiles: 500}, {countryCode: "es", tiles: 300}, {countryCode: "it", tiles: 150}],
                            }))}
@@ -312,7 +312,7 @@ describe("PlayerCard", () => {
     it("leaves out a side the player has no tiles on, and the whole part with none", async () => {
         render(<PlayerCard player={ana}
                            backend={backendAnswering(async () => ({
-                               name: "Ana", guest: false, tilesTaken: 4, streakCurrent: 0, streakBest: 0, admin: false, color: NameColor.UNSPECIFIED, titles: [],
+                               name: "Ana", guest: false, tilesTaken: 4, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED, titles: [],
                                playsFor: [{countryCode: "fr", tiles: 4}], pastNames: [], playsAgainst: [],
                            }))}
                            onClose={() => {}}/>)
@@ -322,7 +322,7 @@ describe("PlayerCard", () => {
         cleanup()
 
         render(<PlayerCard player={ana}
-                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
+                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
                            onClose={() => {}}/>)
 
         await screen.findByText("Tiles taken")
@@ -337,7 +337,7 @@ describe("PlayerCard", () => {
         cleanup()
 
         render(<PlayerCard player={ana}
-                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, admin: true, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
+                           backend={backendAnswering(async () => ({name: "Ana", guest: false, tilesTaken: 0, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], admin: true, color: NameColor.UNSPECIFIED, titles: [], playsFor: [], pastNames: [], playsAgainst: []}))}
                            onClose={() => {}}/>)
         expect(screen.queryByRole("img", {name: "Admin"})).toBeNull()
         expect(await screen.findByRole("img", {name: "Admin"})).toBeDefined()

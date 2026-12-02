@@ -119,6 +119,11 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
     private tookToday = false
     // The signed-in player's streak: the day's first take adds one, as the server's.
     private ownStreak = YOU.streak
+    // The signed-in player's streak freezes held, and the days they kept on its streak.
+    private ownFreezes = 1
+    private ownFrozen: string[] = []
+    // The days missDays() moved the fake's today on by, so each one freezes days of its own.
+    private daysPassed = 0
     private readonly listeners = new Set<ProgressionEvents>()
 
     constructor(private readonly now: () => number = () => Date.now()) {
@@ -168,6 +173,29 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
                 this.gain([{source: "tilesTaken", xp: 1}, ...day])
             },
         }
+    }
+
+    // As the server reads the streak on the day after days missed: the freezes held keep them all, used, or it reads 0
+    // and keeps the freezes. The page reads it once its own badge is read again.
+    public missDays(days: number): {streak: number, freezesHeld: number} {
+        const missed = Array.from({length: days}, (_, i) => utcDayOf(this.now() + (this.daysPassed + i + 1) * DAY_MS))
+        this.daysPassed += days + 1
+        this.tookToday = false
+        if (days <= this.ownFreezes) {
+            this.ownFreezes -= days
+            this.ownFrozen.push(...missed)
+            this.ownStreak += days
+        } else {
+            this.ownStreak = 0
+            this.ownFrozen = []
+        }
+        return {streak: this.ownStreak, freezesHeld: this.ownFreezes}
+    }
+
+    // As the operator's GrantFreezes, but kept to the cap rather than refused.
+    public giveFreezes(freezes: number): number {
+        this.ownFreezes = Math.min(FAKE_FREEZES_HELD, this.ownFreezes + freezes)
+        return this.ownFreezes
     }
 
     private gain(gains: {source: XpSource, xp: number}[]): {level: PlayerLevel, heard: boolean} {
@@ -242,6 +270,8 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
             tilesTaken: career.tilesTaken,
             streakCurrent: player === YOU ? this.ownStreak : player.streak,
             streakBest: career.streakBest,
+            freezesHeld: player === YOU ? this.ownFreezes : 0,
+            frozenDays: player === YOU ? [...this.ownFrozen] : [],
             lastPlayedDay: career.lastPlayedDay,
             titles: career.titles,
             wornTitle: player === YOU ? this.ownWorn() : career.wornTitle,
@@ -311,6 +341,15 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
 }
 
 const SHOWN_COUNTRIES = 3
+
+const DAY_MS = 86_400_000
+
+// progression's streak.freezesHeld in its default rule set.
+const FAKE_FREEZES_HELD = 2
+
+function utcDayOf(at: number): string {
+    return new Date(at).toISOString().slice(0, 10)
+}
 
 const FAKE_PAST_NAMES = ["BraveFox42", "QuietOwl17", "Nova_8", "Tiny Comet", "RedPanda61", "Kartograf"]
 
