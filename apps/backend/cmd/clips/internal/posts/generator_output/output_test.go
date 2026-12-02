@@ -33,7 +33,11 @@ const (
          "flippedByContinent": {"Middle East": 2400}, "fighters": [{"number": 1, "name": "BraveFox42", "took": 812}], "players": 7}
       ],
       "bombs": 3,
-      "score": 3886.5
+      "score": 3886.5,
+      "phases": [
+        {"since": "2026-10-26T15:03:00Z", "until": "2026-10-26T17:00:00Z", "leader": "fr", "took": 4000, "tookFrom": {"tr": 4000},
+         "countries": {"tr": 4000}, "lost": 200, "othersTook": {"tr": 150}}
+      ]
     }
   ],
   "tours": [
@@ -123,6 +127,11 @@ func TestTheFindingsAreEveryFrontTourPlaceSagaAndSeasonalStoryTheGeneratorWrote(
 			Fighters:           []posts.Fighter{{Number: 1, Name: "BraveFox42", Took: 812}}, Players: 7,
 		}},
 		Bombs: 3, Score: 3886.5,
+		Phases: []posts.FrontPhase{{
+			Since: time.Date(2026, 10, 26, 15, 3, 0, 0, time.UTC), Until: time.Date(2026, 10, 26, 17, 0, 0, 0, time.UTC), Leader: "fr",
+			Took: 4000, TookFrom: map[string]int{"tr": 4000}, Countries: map[string]int{"tr": 4000}, Lost: 200,
+			OthersTook: map[string]int{"tr": 150},
+		}},
 	}}, findings.Fronts)
 	assert.Equal(t, []posts.Tour{{
 		Flag: "fr", Since: findings.Since, Until: findings.Until, Took: 27992, ByContinent: map[string]int{"Europe": 12000},
@@ -229,6 +238,17 @@ func TestAWarReportIsWrittenWithWhatItsVoiceSays(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.JSONEq(t, `{"saga":5,"since":"2026-11-18T00:00:00Z","attacker":"pw","headline":"PALAU RULES RUSSIA","teasers":["RUSSIA IS PALAU'S"],"call":"TAKE RUSSIA BACK","experiment":"war-report","script":{"title":"DAY 25: PALAU STILL RULES RUSSIA","lines":["Day twenty five.","Palau still rules Russia."]}}`, string(report))
+}
+
+func TestAWarReportInPhasesIsWrittenWithThePhaseEachLineTells(t *testing.T) {
+	report, err := generator_output.StoryJSON(posts.Story{
+		Front: 1, Kind: posts.Battle, Attacker: "it", Rival: "tr", Countries: []string{"gr"}, Headline: "ITALY TAKES GREECE",
+		Experiment: "war-report-phased", Language: posts.English,
+		Script: posts.Script{Title: "DAY 3: ITALY TAKES GREECE", Lines: []string{"Turkey stormed in.", "Then Italy came."}, Phases: []int{1, 2}},
+	})
+	require.NoError(t, err)
+
+	assert.JSONEq(t, `{"front":1,"kind":"battle","attacker":"it","rival":"tr","countries":["gr"],"headline":"ITALY TAKES GREECE","experiment":"war-report-phased","script":{"title":"DAY 3: ITALY TAKES GREECE","lines":["Turkey stormed in.","Then Italy came."],"phases":[1,2]}}`, string(report))
 }
 
 func TestAClipKeepsTheExperimentItWasWrittenFor(t *testing.T) {

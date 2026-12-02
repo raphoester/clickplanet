@@ -127,8 +127,8 @@ func TestAHeadlineOfTheLastWeekOrOfThisRunIsSkippedAndSoIsAKeyToldTwiceInTheRun(
 
 func whysOf(skipped []posts.Skipped) []string {
 	whys := make([]string, 0, len(skipped))
-	for _, skip := range skipped {
-		whys = append(whys, skip.Why)
+	for i := range skipped {
+		whys = append(whys, skipped[i].Why)
 	}
 	return whys
 }

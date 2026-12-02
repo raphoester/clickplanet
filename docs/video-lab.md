@@ -139,7 +139,10 @@ Far invasion and the carousel (below, "Photos, not a video"), on from the merge 
 the merge of PR 4, ran together until 2026-12-01: the coin draws evenly among the experiments on, so the three shared
 every lab slot. **Since 2026-12-01 two are on, the carousel and the war report**, until POV joins them: far invasion is
 dropped, and the coin draws between the two, a carousel at a pick TikTok will not post going to the control (above,
-"Where the lab runs"). Call to arms ran from the merge of PR 1 to the merge of PR 2, the morning of 2026-11-20.
+"Where the lab runs"). **Since 2026-12-02 three are on**: the war report in phases (`war-report-phased`, below, "The
+formats") joined them as an experiment of its own, so the war report runs on unchanged and its reading stays clean (the
+owner's call); the coin draws among the three, so each has a third of the lab's slots, the war report a third where it
+had a half. Call to arms ran from the merge of PR 1 to the merge of PR 2, the morning of 2026-11-20.
 
 ## The formats
 
@@ -178,7 +181,8 @@ dropped, and the coin draws between the two, a carousel at a pick TikTok will no
     a day: more posts read in the experiment's 10 days. With two experiments on since 2026-12-01 it is half of the
     lab's slots, up to 4 or 5 of the 9 runs.
 - **The war report in phases** (designed 2026-12-01 with the owner, its renderer built for the bench the same day,
-  round 5 won by the phases on 2026-12-02, its arrows redesigned that day and kept by the owner): the war report's story told phase by phase, each sentence playing its own
+  round 5 won by the phases on 2026-12-02, its arrows redesigned that day and kept by the owner, on that day as the
+  experiment `war-report-phased`): the war report's story told phase by phase, each sentence playing its own
   part of the map. **Why**: the clip plays all of a front at once, every flag moving and every bomb and bonus going off,
   so a stranger who does not know the game sees motion and no story; the voice helps, but says one thing while the map
   shows another. Round 1 found the same thing from the words' side: a front fought back and forth was confusing in
@@ -203,10 +207,16 @@ dropped, and the coin draws between the two, a carousel at a pick TikTok will no
     from its first takes to its last over ground it holds, growing on the voice's clock (round 5's single arrow, from the leader's land to
     the heart of what it took, its flag at the tail, pointed the wrong way in Greece and hid the fighting); no bomb, spread or enclosure goes off on screen, their tiles change hands as
     clicks do. The subtitles, the counters, the anthem and the call are the war report's.
-  - **Round 5 of the bench** (below, "The war report's bench") compares it with the war report as it posts. If the
-    owner keeps it, it replaces the war report's look rather than joining the lab as a fourth experiment: the phases
-    go in the findings (`clips.v1.Front`), the writer's answer takes a phase per line and its instructions the phases'
-    rules, the brief lets a front fought back and forth through, and the render job passes `--phases`.
+  - **Round 5 of the bench** (below, "The war report's bench") compared it with the war report as it posts, and the
+    phases won. **It is an experiment of its own, `war-report-phased`** (2026-12-02), not the war report's new look:
+    the owner keeps the war report as it runs so its 10 days read clean. How it is made: each front's phases are in
+    the findings (`clips.v1.Front.phases`, cut from the whole front); its brief (`briefs/war-report-phased.md`) asks
+    the editor for a front, and welcomes a front fought back and forth, which the war report's keeps out; the writer
+    is the war report's (the storyteller's tone, Sonnet 5.5), told the front's phases after the story and the phases'
+    rules after the tone (`claude_writer/phases.md`, round 5's), its lines each naming the phase they tell, checked to
+    tell every phase in order (`posts.PhasedScriptOf`); the render job passes `--phases` from the pick's
+    `script.phases`, and a clip in phases plays its whole front, not the story's sides alone, since its phases are the
+    whole front's. A story of no front, or a script that skips a phase, leaves its pick to the control.
 - **POV, the game itself: "POV: IT'S 3AM AND YOU'RE THE LAST BELGIAN"**: the play screen and not the cinematic globe,
   its bar and counters, a finger tapping, bombs going off. The play page driven by the replay in the recorder, and a
   drawn finger. The biggest build of the list.
@@ -456,4 +466,4 @@ words are tuned on real stories, in several tones, and compared by the owner, be
   read as an arrow, "curvatures allowed", and a Saudi arrow crossing Turkey from one front to the other. The fourth:
   one curved campaign-map arrow a push, the push a run of touching takes, kept only over ground the flag holds,
   growing on the voice's clock from a small whole arrow. **Kept by the owner on 2026-12-02** ("on garde ça"): the
-  phases go to production with these arrows.
+  phases go to production with these arrows, as the experiment `war-report-phased`, beside the war report.

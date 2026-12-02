@@ -82,6 +82,19 @@ type Front struct {
 	Flags                      []FrontFlag
 	Bombs, Spreads, Enclosures int
 	Score                      float64
+	// Its stretches where one flag did most of the taking in one country, in time: what a war report in phases tells.
+	Phases []FrontPhase
+}
+
+type FrontPhase struct {
+	Since, Until time.Time
+	// The flag that took the most in it, what it took from another flag, from whom, and on whose ground.
+	Leader              string
+	Took                int
+	TookFrom, Countries map[string]int
+	// What the leader lost in it, and the other flags that took there.
+	Lost       int
+	OthersTook map[string]int
 }
 
 type FrontCountry struct {

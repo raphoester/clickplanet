@@ -44,7 +44,8 @@ func (l *Logged) Execute(ctx context.Context) (posts.Choice, error) {
 		l.logger.Warn("the lab's experiment had no story that holds, and its pick is the control's",
 			slog.String("experiment", string(choice.Lab.Experiment.Name)), slog.Int("pick", choice.Lab.At))
 	}
-	for _, skipped := range choice.Skipped {
+	for i := range choice.Skipped {
+		skipped := &choice.Skipped[i]
 		l.logger.Warn("skipped a story of the editor's", append(attributesOf(skipped.Story), slog.String("why", skipped.Why))...)
 	}
 	for i := range choice.Chosen {

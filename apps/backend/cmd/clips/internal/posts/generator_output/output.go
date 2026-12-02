@@ -104,6 +104,13 @@ func frontOf(written *clipsv1.Front) posts.Front {
 			Fighters: fightersOf(flag.GetFighters()), Players: int(flag.GetPlayers()),
 		})
 	}
+	for _, phase := range written.GetPhases() {
+		front.Phases = append(front.Phases, posts.FrontPhase{
+			Since: phase.GetSince().AsTime(), Until: phase.GetUntil().AsTime(), Leader: phase.GetLeader(), Took: int(phase.GetTook()),
+			TookFrom: countsOf(phase.GetTookFrom()), Countries: countsOf(phase.GetCountries()), Lost: int(phase.GetLost()),
+			OthersTook: countsOf(phase.GetOthersTook()),
+		})
+	}
 	return front
 }
 
@@ -228,7 +235,11 @@ func scriptOf(script posts.Script) *clipsv1.Script {
 	if !script.Voiced() {
 		return nil
 	}
-	return &clipsv1.Script{Title: script.Title, Lines: script.Lines}
+	phases := make([]uint32, 0, len(script.Phases))
+	for _, phase := range script.Phases {
+		phases = append(phases, uint32(phase)) //nolint:gosec // a phase is from 1 to 4, checked by the domain.
+	}
+	return &clipsv1.Script{Title: script.Title, Lines: script.Lines, Phases: phases}
 }
 
 // English is left out, so a control pick is written as before the lab.

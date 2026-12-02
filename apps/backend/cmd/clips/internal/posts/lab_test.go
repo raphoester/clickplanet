@@ -46,6 +46,14 @@ func TestAVoiceTellsAClipOfTheGlobeAndNeverACarousel(t *testing.T) {
 	require.ErrorIs(t, err, posts.ErrInvalidExperiment)
 }
 
+func TestAReportInPhasesIsToldByAVoice(t *testing.T) {
+	_, err := posts.LabOf(posts.Experiment{Name: "war-report-phased", Brief: "Turns.", Format: posts.GlobeReplay, Narrated: true, Phased: true})
+	require.NoError(t, err)
+
+	_, err = posts.LabOf(posts.Experiment{Name: "war-report-phased", Brief: "Turns.", Format: posts.GlobeReplay, Phased: true})
+	require.ErrorIs(t, err, posts.ErrInvalidExperiment)
+}
+
 // LoadedDice(k) rolls k modulo the sides of each roll: the slot's 3 sides first, then the experiments'.
 func TestTheLabsSlotIsTheRunsFirstPickTwoTimesInThreeElseItsSecondAndItsExperimentIsEven(t *testing.T) {
 	lab, err := posts.LabOf(farInvasion, callToArms)

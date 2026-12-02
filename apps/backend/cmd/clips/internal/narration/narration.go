@@ -61,6 +61,8 @@ type Request struct {
 	Tone     Tone
 	Day      int
 	Episodes []string
+	// A war report in phases': its front's phases, in time, each told in a line or two; none for one told whole.
+	Phases []posts.FrontPhase
 }
 
 // What the voice says, a sentence a line in the order said, and the post's title, as the writer wrote them.

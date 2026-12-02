@@ -1,11 +1,12 @@
 import {Timestamp} from "@bufbuild/protobuf"
-import {Contender as ContenderWritten, Findings, Front, Lists as ListsWritten, Path as PathWritten, Pick, Place as PlaceWritten, Reign as ReignWritten, Saga, Seasonal, StoryFacts, Tour} from "../gen/grpc/clips/v1/clips_pb.ts"
+import {Contender as ContenderWritten, Findings, Front, FrontPhase, Lists as ListsWritten, Path as PathWritten, Pick, Place as PlaceWritten, Reign as ReignWritten, Saga, Seasonal, StoryFacts, Tour} from "../gen/grpc/clips/v1/clips_pb.ts"
 import {Counts, FrontFacts, PlaceFacts, TourFacts} from "../domain/clip/findings.ts"
 import {KINDS, Place, Story, storyCountriesOf, storyKeyOf} from "../domain/clip/story.ts"
 import {Look, LOOKS} from "../domain/clip/look.ts"
 import {Path, SagaFacts} from "../domain/clip/saga.ts"
 import {LIST_NAMES, ListName, Lists} from "../domain/clip/lists.ts"
 import {Rank} from "./carousel.ts"
+import {Phase} from "../domain/clip/phases.ts"
 import {continents, flagOfContinent, regionOf} from "../domain/regions.ts"
 import {placeName, wordsOf, Written} from "./overlay.ts"
 import {nameOf, said} from "./names.ts"
@@ -29,7 +30,7 @@ export type Measured = {
 
 export type Window = {since: number, until: number}
 
-export type FrontFound = Window & FrontFacts & {scope: string | undefined, bombs: number, spreads: number, enclosures: number, score: number}
+export type FrontFound = Window & FrontFacts & {scope: string | undefined, bombs: number, spreads: number, enclosures: number, score: number, phases: Phase[]}
 
 export type TourFound = Window & TourFacts & {flag: string, nextTook: number, bombs: number}
 
@@ -98,6 +99,10 @@ export function findingsOf(found: Found): Findings {
                 fighters: flag.fighters, players: flag.players,
             })),
             bombs: front.bombs, spreads: front.spreads, enclosures: front.enclosures, score: rounded(front.score, 1),
+            phases: front.phases.map((phase) => new FrontPhase({
+                since: at(phase.since), until: at(phase.until), leader: phase.leader, took: phase.took, tookFrom: phase.tookFrom,
+                countries: phase.countries, lost: phase.lost, othersTook: phase.others,
+            })),
         })),
         tours: found.tours.map((tour) => new Tour({
             flag: tour.flag, since: at(tour.since), until: at(tour.until), took: tour.took, byContinent: tour.byContinent,
