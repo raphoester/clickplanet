@@ -8,6 +8,7 @@ package coinsv1
 
 import (
 	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
+	v11 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -173,11 +174,206 @@ func (x *MissionRate) GetPer() uint32 {
 	return 0
 }
 
+type GetOffersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOffersRequest) Reset() {
+	*x = GetOffersRequest{}
+	mi := &file_coins_v1_coins_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOffersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOffersRequest) ProtoMessage() {}
+
+func (x *GetOffersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coins_v1_coins_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOffersRequest.ProtoReflect.Descriptor instead.
+func (*GetOffersRequest) Descriptor() ([]byte, []int) {
+	return file_coins_v1_coins_proto_rawDescGZIP(), []int{3}
+}
+
+type GetOffersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Offers        []*BonusOffer          `protobuf:"bytes,1,rep,name=offers,proto3" json:"offers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOffersResponse) Reset() {
+	*x = GetOffersResponse{}
+	mi := &file_coins_v1_coins_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOffersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOffersResponse) ProtoMessage() {}
+
+func (x *GetOffersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coins_v1_coins_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOffersResponse.ProtoReflect.Descriptor instead.
+func (*GetOffersResponse) Descriptor() ([]byte, []int) {
+	return file_coins_v1_coins_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetOffersResponse) GetOffers() []*BonusOffer {
+	if x != nil {
+		return x.Offers
+	}
+	return nil
+}
+
+type BuyBonusRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The page's id for this purchase, a UUID: sent again, it buys nothing more and answers the same.
+	RequestId string        `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Kind      v11.BonusKind `protobuf:"varint,2,opt,name=kind,proto3,enum=planet.v1.BonusKind" json:"kind,omitempty"`
+	Quantity  uint32        `protobuf:"varint,3,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	// The price the page showed.
+	Price         uint64 `protobuf:"varint,4,opt,name=price,proto3" json:"price,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BuyBonusRequest) Reset() {
+	*x = BuyBonusRequest{}
+	mi := &file_coins_v1_coins_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BuyBonusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BuyBonusRequest) ProtoMessage() {}
+
+func (x *BuyBonusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coins_v1_coins_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BuyBonusRequest.ProtoReflect.Descriptor instead.
+func (*BuyBonusRequest) Descriptor() ([]byte, []int) {
+	return file_coins_v1_coins_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *BuyBonusRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *BuyBonusRequest) GetKind() v11.BonusKind {
+	if x != nil {
+		return x.Kind
+	}
+	return v11.BonusKind(0)
+}
+
+func (x *BuyBonusRequest) GetQuantity() uint32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *BuyBonusRequest) GetPrice() uint64 {
+	if x != nil {
+		return x.Price
+	}
+	return 0
+}
+
+type BuyBonusResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The caller's coins after the purchase.
+	Balance       uint64 `protobuf:"varint,1,opt,name=balance,proto3" json:"balance,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BuyBonusResponse) Reset() {
+	*x = BuyBonusResponse{}
+	mi := &file_coins_v1_coins_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BuyBonusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BuyBonusResponse) ProtoMessage() {}
+
+func (x *BuyBonusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coins_v1_coins_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BuyBonusResponse.ProtoReflect.Descriptor instead.
+func (*BuyBonusResponse) Descriptor() ([]byte, []int) {
+	return file_coins_v1_coins_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *BuyBonusResponse) GetBalance() uint64 {
+	if x != nil {
+		return x.Balance
+	}
+	return 0
+}
+
 var File_coins_v1_coins_proto protoreflect.FileDescriptor
 
 const file_coins_v1_coins_proto_rawDesc = "" +
 	"\n" +
-	"\x14coins/v1/coins.proto\x12\bcoins.v1\x1a\x16missions/v1/kind.proto\"\x13\n" +
+	"\x14coins/v1/coins.proto\x12\bcoins.v1\x1a\x14coins/v1/rules.proto\x1a\x16missions/v1/kind.proto\x1a\x16planet/v1/planet.proto\"\x13\n" +
 	"\x11GetBalanceRequest\"j\n" +
 	"\x12GetBalanceResponse\x12\x18\n" +
 	"\abalance\x18\x01 \x01(\x04R\abalance\x12:\n" +
@@ -185,10 +381,23 @@ const file_coins_v1_coins_proto_rawDesc = "" +
 	"\vMissionRate\x12,\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x18.missions.v1.MissionKindR\x04kind\x12\x14\n" +
 	"\x05coins\x18\x02 \x01(\rR\x05coins\x12\x10\n" +
-	"\x03per\x18\x03 \x01(\rR\x03per2[\n" +
+	"\x03per\x18\x03 \x01(\rR\x03per\"\x12\n" +
+	"\x10GetOffersRequest\"A\n" +
+	"\x11GetOffersResponse\x12,\n" +
+	"\x06offers\x18\x01 \x03(\v2\x14.coins.v1.BonusOfferR\x06offers\"\x8c\x01\n" +
+	"\x0fBuyBonusRequest\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12(\n" +
+	"\x04kind\x18\x02 \x01(\x0e2\x14.planet.v1.BonusKindR\x04kind\x12\x1a\n" +
+	"\bquantity\x18\x03 \x01(\rR\bquantity\x12\x14\n" +
+	"\x05price\x18\x04 \x01(\x04R\x05price\",\n" +
+	"\x10BuyBonusResponse\x12\x18\n" +
+	"\abalance\x18\x01 \x01(\x04R\abalance2\xee\x01\n" +
 	"\vCoinService\x12L\n" +
 	"\n" +
-	"GetBalance\x12\x1b.coins.v1.GetBalanceRequest\x1a\x1c.coins.v1.GetBalanceResponse\"\x03\x90\x02\x01B\xab\x01\n" +
+	"GetBalance\x12\x1b.coins.v1.GetBalanceRequest\x1a\x1c.coins.v1.GetBalanceResponse\"\x03\x90\x02\x01\x12I\n" +
+	"\tGetOffers\x12\x1a.coins.v1.GetOffersRequest\x1a\x1b.coins.v1.GetOffersResponse\"\x03\x90\x02\x01\x12F\n" +
+	"\bBuyBonus\x12\x19.coins.v1.BuyBonusRequest\x1a\x1a.coins.v1.BuyBonusResponse\"\x03\x90\x02\x02B\xab\x01\n" +
 	"\fcom.coins.v1B\n" +
 	"CoinsProtoP\x01ZNgithub.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1;coinsv1\xa2\x02\x03CXX\xaa\x02\bCoins.V1\xca\x02\bCoins\\V1\xe2\x02\x14Coins\\V1\\GPBMetadata\xea\x02\tCoins::V1b\x06proto3"
 
@@ -204,23 +413,35 @@ func file_coins_v1_coins_proto_rawDescGZIP() []byte {
 	return file_coins_v1_coins_proto_rawDescData
 }
 
-var file_coins_v1_coins_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_coins_v1_coins_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_coins_v1_coins_proto_goTypes = []any{
 	(*GetBalanceRequest)(nil),  // 0: coins.v1.GetBalanceRequest
 	(*GetBalanceResponse)(nil), // 1: coins.v1.GetBalanceResponse
 	(*MissionRate)(nil),        // 2: coins.v1.MissionRate
-	(v1.MissionKind)(0),        // 3: missions.v1.MissionKind
+	(*GetOffersRequest)(nil),   // 3: coins.v1.GetOffersRequest
+	(*GetOffersResponse)(nil),  // 4: coins.v1.GetOffersResponse
+	(*BuyBonusRequest)(nil),    // 5: coins.v1.BuyBonusRequest
+	(*BuyBonusResponse)(nil),   // 6: coins.v1.BuyBonusResponse
+	(v1.MissionKind)(0),        // 7: missions.v1.MissionKind
+	(*BonusOffer)(nil),         // 8: coins.v1.BonusOffer
+	(v11.BonusKind)(0),         // 9: planet.v1.BonusKind
 }
 var file_coins_v1_coins_proto_depIdxs = []int32{
 	2, // 0: coins.v1.GetBalanceResponse.mission_rates:type_name -> coins.v1.MissionRate
-	3, // 1: coins.v1.MissionRate.kind:type_name -> missions.v1.MissionKind
-	0, // 2: coins.v1.CoinService.GetBalance:input_type -> coins.v1.GetBalanceRequest
-	1, // 3: coins.v1.CoinService.GetBalance:output_type -> coins.v1.GetBalanceResponse
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	7, // 1: coins.v1.MissionRate.kind:type_name -> missions.v1.MissionKind
+	8, // 2: coins.v1.GetOffersResponse.offers:type_name -> coins.v1.BonusOffer
+	9, // 3: coins.v1.BuyBonusRequest.kind:type_name -> planet.v1.BonusKind
+	0, // 4: coins.v1.CoinService.GetBalance:input_type -> coins.v1.GetBalanceRequest
+	3, // 5: coins.v1.CoinService.GetOffers:input_type -> coins.v1.GetOffersRequest
+	5, // 6: coins.v1.CoinService.BuyBonus:input_type -> coins.v1.BuyBonusRequest
+	1, // 7: coins.v1.CoinService.GetBalance:output_type -> coins.v1.GetBalanceResponse
+	4, // 8: coins.v1.CoinService.GetOffers:output_type -> coins.v1.GetOffersResponse
+	6, // 9: coins.v1.CoinService.BuyBonus:output_type -> coins.v1.BuyBonusResponse
+	7, // [7:10] is the sub-list for method output_type
+	4, // [4:7] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_coins_v1_coins_proto_init() }
@@ -228,13 +449,14 @@ func file_coins_v1_coins_proto_init() {
 	if File_coins_v1_coins_proto != nil {
 		return
 	}
+	file_coins_v1_rules_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_coins_v1_coins_proto_rawDesc), len(file_coins_v1_coins_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

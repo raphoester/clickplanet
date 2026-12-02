@@ -7,6 +7,7 @@ import (
 	"connectrpc.com/connect"
 
 	coinsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/rates"
 )
 
@@ -30,7 +31,7 @@ func (h SaveRulesHandler) SaveRules(
 	switch {
 	case err == nil:
 		return connect.NewResponse(&coinsv1.SaveRulesResponse{}), nil
-	case errors.Is(err, rates.ErrInvalidRates):
+	case errors.Is(err, rates.ErrInvalidRates), errors.Is(err, offers.ErrInvalidOffers):
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	default:
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.

@@ -22,7 +22,7 @@ var document = protojson.UnmarshalOptions{DiscardUnknown: true}
 
 func (q *PostgresQuery) Rules(ctx context.Context) (*coinsv1.GetRulesResponse, error) {
 	var kept []byte
-	if err := q.db.On(ctx).QueryRowContext(ctx, `SELECT rates FROM rates`).Scan(&kept); err != nil {
+	if err := q.db.On(ctx).QueryRowContext(ctx, `SELECT rules FROM rules`).Scan(&kept); err != nil {
 		return nil, fmt.Errorf("failed to read the coin rates: %w", err)
 	}
 	var rules coinsv1.Rules

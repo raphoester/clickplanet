@@ -3,11 +3,11 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetBalanceRequest, GetBalanceResponse } from "./coins_pb.js";
+import { BuyBonusRequest, BuyBonusResponse, GetBalanceRequest, GetBalanceResponse, GetOffersRequest, GetOffersResponse } from "./coins_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
- * The game's coins: earned by playing, never bought. Only missions earn them for now.
+ * The game's coins: earned by playing, never bought. Missions earn them, bonuses cost them.
  *
  * @generated from service coins.v1.CoinService
  */
@@ -25,6 +25,33 @@ export const CoinService = {
       O: GetBalanceResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Every bonus on sale for coins, whoever asks: a kind the caller's level has not unlocked is refused at the purchase.
+     *
+     * @generated from rpc coins.v1.CoinService.GetOffers
+     */
+    getOffers: {
+      name: "GetOffers",
+      I: GetOffersRequest,
+      O: GetOffersResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Buys an offer with the caller's coins, once per request_id. The charges come on planet's stream a moment later; what
+     * the caller's hand does not keep is paid back in coins. Unauthenticated without a token, PermissionDenied for a
+     * guest, InvalidArgument for a bad request_id, FailedPrecondition for an offer not on sale at that price, a kind the
+     * caller's level has not unlocked, or too few coins.
+     *
+     * @generated from rpc coins.v1.CoinService.BuyBonus
+     */
+    buyBonus: {
+      name: "BuyBonus",
+      I: BuyBonusRequest,
+      O: BuyBonusResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
     },
   }
 } as const;

@@ -35,12 +35,23 @@ const (
 const (
 	// CoinServiceGetBalanceProcedure is the fully-qualified name of the CoinService's GetBalance RPC.
 	CoinServiceGetBalanceProcedure = "/coins.v1.CoinService/GetBalance"
+	// CoinServiceGetOffersProcedure is the fully-qualified name of the CoinService's GetOffers RPC.
+	CoinServiceGetOffersProcedure = "/coins.v1.CoinService/GetOffers"
+	// CoinServiceBuyBonusProcedure is the fully-qualified name of the CoinService's BuyBonus RPC.
+	CoinServiceBuyBonusProcedure = "/coins.v1.CoinService/BuyBonus"
 )
 
 // CoinServiceClient is a client for the coins.v1.CoinService service.
 type CoinServiceClient interface {
 	// The caller's coins, and what each kind of mission pays in coins. Unauthenticated without a token.
 	GetBalance(context.Context, *connect.Request[v1.GetBalanceRequest]) (*connect.Response[v1.GetBalanceResponse], error)
+	// Every bonus on sale for coins, whoever asks: a kind the caller's level has not unlocked is refused at the purchase.
+	GetOffers(context.Context, *connect.Request[v1.GetOffersRequest]) (*connect.Response[v1.GetOffersResponse], error)
+	// Buys an offer with the caller's coins, once per request_id. The charges come on planet's stream a moment later; what
+	// the caller's hand does not keep is paid back in coins. Unauthenticated without a token, PermissionDenied for a
+	// guest, InvalidArgument for a bad request_id, FailedPrecondition for an offer not on sale at that price, a kind the
+	// caller's level has not unlocked, or too few coins.
+	BuyBonus(context.Context, *connect.Request[v1.BuyBonusRequest]) (*connect.Response[v1.BuyBonusResponse], error)
 }
 
 // NewCoinServiceClient constructs a client for the coins.v1.CoinService service. By default, it
@@ -61,12 +72,28 @@ func NewCoinServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getOffers: connect.NewClient[v1.GetOffersRequest, v1.GetOffersResponse](
+			httpClient,
+			baseURL+CoinServiceGetOffersProcedure,
+			connect.WithSchema(coinServiceMethods.ByName("GetOffers")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		buyBonus: connect.NewClient[v1.BuyBonusRequest, v1.BuyBonusResponse](
+			httpClient,
+			baseURL+CoinServiceBuyBonusProcedure,
+			connect.WithSchema(coinServiceMethods.ByName("BuyBonus")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // coinServiceClient implements CoinServiceClient.
 type coinServiceClient struct {
 	getBalance *connect.Client[v1.GetBalanceRequest, v1.GetBalanceResponse]
+	getOffers  *connect.Client[v1.GetOffersRequest, v1.GetOffersResponse]
+	buyBonus   *connect.Client[v1.BuyBonusRequest, v1.BuyBonusResponse]
 }
 
 // GetBalance calls coins.v1.CoinService.GetBalance.
@@ -74,10 +101,27 @@ func (c *coinServiceClient) GetBalance(ctx context.Context, req *connect.Request
 	return c.getBalance.CallUnary(ctx, req)
 }
 
+// GetOffers calls coins.v1.CoinService.GetOffers.
+func (c *coinServiceClient) GetOffers(ctx context.Context, req *connect.Request[v1.GetOffersRequest]) (*connect.Response[v1.GetOffersResponse], error) {
+	return c.getOffers.CallUnary(ctx, req)
+}
+
+// BuyBonus calls coins.v1.CoinService.BuyBonus.
+func (c *coinServiceClient) BuyBonus(ctx context.Context, req *connect.Request[v1.BuyBonusRequest]) (*connect.Response[v1.BuyBonusResponse], error) {
+	return c.buyBonus.CallUnary(ctx, req)
+}
+
 // CoinServiceHandler is an implementation of the coins.v1.CoinService service.
 type CoinServiceHandler interface {
 	// The caller's coins, and what each kind of mission pays in coins. Unauthenticated without a token.
 	GetBalance(context.Context, *connect.Request[v1.GetBalanceRequest]) (*connect.Response[v1.GetBalanceResponse], error)
+	// Every bonus on sale for coins, whoever asks: a kind the caller's level has not unlocked is refused at the purchase.
+	GetOffers(context.Context, *connect.Request[v1.GetOffersRequest]) (*connect.Response[v1.GetOffersResponse], error)
+	// Buys an offer with the caller's coins, once per request_id. The charges come on planet's stream a moment later; what
+	// the caller's hand does not keep is paid back in coins. Unauthenticated without a token, PermissionDenied for a
+	// guest, InvalidArgument for a bad request_id, FailedPrecondition for an offer not on sale at that price, a kind the
+	// caller's level has not unlocked, or too few coins.
+	BuyBonus(context.Context, *connect.Request[v1.BuyBonusRequest]) (*connect.Response[v1.BuyBonusResponse], error)
 }
 
 // NewCoinServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -94,10 +138,28 @@ func NewCoinServiceHandler(svc CoinServiceHandler, opts ...connect.HandlerOption
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	coinServiceGetOffersHandler := connect.NewUnaryHandler(
+		CoinServiceGetOffersProcedure,
+		svc.GetOffers,
+		connect.WithSchema(coinServiceMethods.ByName("GetOffers")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	coinServiceBuyBonusHandler := connect.NewUnaryHandler(
+		CoinServiceBuyBonusProcedure,
+		svc.BuyBonus,
+		connect.WithSchema(coinServiceMethods.ByName("BuyBonus")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/coins.v1.CoinService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case CoinServiceGetBalanceProcedure:
 			coinServiceGetBalanceHandler.ServeHTTP(w, r)
+		case CoinServiceGetOffersProcedure:
+			coinServiceGetOffersHandler.ServeHTTP(w, r)
+		case CoinServiceBuyBonusProcedure:
+			coinServiceBuyBonusHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -109,4 +171,12 @@ type UnimplementedCoinServiceHandler struct{}
 
 func (UnimplementedCoinServiceHandler) GetBalance(context.Context, *connect.Request[v1.GetBalanceRequest]) (*connect.Response[v1.GetBalanceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("coins.v1.CoinService.GetBalance is not implemented"))
+}
+
+func (UnimplementedCoinServiceHandler) GetOffers(context.Context, *connect.Request[v1.GetOffersRequest]) (*connect.Response[v1.GetOffersResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("coins.v1.CoinService.GetOffers is not implemented"))
+}
+
+func (UnimplementedCoinServiceHandler) BuyBonus(context.Context, *connect.Request[v1.BuyBonusRequest]) (*connect.Response[v1.BuyBonusResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("coins.v1.CoinService.BuyBonus is not implemented"))
 }

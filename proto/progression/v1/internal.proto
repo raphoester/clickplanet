@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package progression.v1;
+
+import "planet/v1/planet.proto";
+
+// What another backend module asks of progression. Never the public router.
+service InternalService {
+  // The kinds of charge the ladder holds above the account's level: every rung for an account with no level, a guest's.
+  // A kind not on the ladder is never locked. InvalidArgument for a bad id.
+  rpc GetLockedKinds(GetLockedKindsRequest) returns (GetLockedKindsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetLockedKindsRequest {
+  string account_id = 1;
+}
+
+message GetLockedKindsResponse {
+  repeated planet.v1.BonusKind kinds = 1;
+}

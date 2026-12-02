@@ -41,3 +41,14 @@ func TestEachKindIsOnTheLadderOnce(t *testing.T) {
 		assert.Greater(t, unlock.Level(), levels.Level(1), "a level-1 kind is the bonuses' open kinds")
 	}
 }
+
+func TestTheLadderLocksEachKindAboveTheLevel(t *testing.T) {
+	for level, kinds := range map[levels.Level][]levels.Kind{
+		0:  {"spread_clicks", "shields", "enclose_clicks", "bomb", "virus", "mine", "trap", "rally"},
+		7:  {"virus", "mine", "trap", "rally"},
+		16: {"rally"},
+		17: {},
+	} {
+		assert.Equal(t, kinds, levels.Ladder{}.LockedAt(level), "level %d", level)
+	}
+}
