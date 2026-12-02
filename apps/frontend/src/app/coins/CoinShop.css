@@ -411,6 +411,17 @@
 .coin-ticket-daily {
     font-size: var(--text-xs);
     color: var(--text-soft);
+    white-space: nowrap;
+}
+
+.coin-ticket-daily .coin-icon {
+    width: 10px;
+    height: 10px;
+    vertical-align: -1px;
+}
+
+.coin-ticket-daily .coin-amount {
+    gap: 2px;
 }
 
 .coin-ticket-buy {

@@ -4,6 +4,7 @@ import {FlagTimeOffer, FlagTimeSale, PurchaseRefusedError} from "../../backends/
 import {creditsByPeriod} from "../../domain/flagSubmissions.ts"
 import {Plan} from "../../domain/shop.ts"
 import {t, translator} from "../../i18n/page.ts"
+import {rich} from "../../i18n/rich.tsx"
 import {Key} from "../../i18n/translator.ts"
 import {FlagIcon, LockIcon} from "../components/icons.tsx"
 import {useFlagForm} from "../flags/flagFormStore.ts"
@@ -103,7 +104,11 @@ export default function FlagTimeTab({backend, onUse}: FlagTimeTabProps) {
                     <span className="coin-ticket-flag" aria-hidden="true"><FlagIcon size={26}/></span>
                     <span className="coin-ticket-name">{time}</span>
                     <CoinAmount count={offer.price} className="coin-ticket-price"/>
-                    <span className="coin-ticket-daily">{t("shop.price.day", {price: t("coin.count", {count: perDay})})}</span>
+                    <span className="coin-ticket-daily"
+                          role="img"
+                          aria-label={t("shop.price.day", {price: t("coin.count", {count: perDay})})}>
+                        <span aria-hidden="true">{rich("shop.price.day", {price: <CoinAmount count={perDay}/>})}</span>
+                    </span>
                     <button type="button"
                             className="button button-mini button-action coin-ticket-buy"
                             aria-label={t("coinShop.buyFlagTime", {time, price: t("coin.count", {count: offer.price})})}
