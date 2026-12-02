@@ -2,7 +2,7 @@
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, render} from "@testing-library/react"
 import {CoinsRead, CoinsReader} from "../../backends/coins.ts"
-import {DayMissions, Mission} from "../../backends/missions.ts"
+import {Mission, MissionSlate} from "../../backends/missions.ts"
 import {NO_MISSIONS, useMissions} from "../missions/missionsStore.ts"
 import {COINS_READ_AGAIN_MS, useCoins, useCoinsFeed} from "./coinsStore.ts"
 
@@ -17,7 +17,7 @@ const answering = (...reads: (CoinsRead | undefined)[]) => {
 const bank = (paid: boolean): Mission =>
     ({id: "bank", order: {kind: "takeFor", country: "fr", goal: 180, taken: paid ? 180 : 170}, done: paid, paid})
 
-const day = (...missions: Mission[]): DayMissions => ({endsAt: 0, missions})
+const day = (...missions: Mission[]): MissionSlate => ({missions, paused: false})
 
 type HarnessProps = {reader: CoinsReader, accountId?: string, linked: boolean}
 

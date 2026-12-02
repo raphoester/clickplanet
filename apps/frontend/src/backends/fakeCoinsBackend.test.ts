@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {DayMissions, Mission} from "./missions.ts"
+import {Mission, MissionSlate} from "./missions.ts"
 import {FAKE_COIN_RATES, FakeCoinsBackend} from "./fakeCoinsBackend.ts"
 
 const bank = (paid: boolean): Mission =>
@@ -7,13 +7,13 @@ const bank = (paid: boolean): Mission =>
 const ground: Mission = {id: "ground", order: {kind: "takeIn", country: "br", goal: 450, taken: 450}, done: true, paid: true}
 
 function following() {
-    let tell: (day: DayMissions) => void = () => {}
+    let tell: (day: MissionSlate) => void = () => {}
     return {
-        missions: {follow: (onDay: (day: DayMissions) => void) => {
+        missions: {follow: (onDay: (day: MissionSlate) => void) => {
             tell = onDay
             return () => {}
         }},
-        tell: (...missions: Mission[]) => tell({endsAt: 0, missions}),
+        tell: (...missions: Mission[]) => tell({missions, paused: false}),
     }
 }
 
