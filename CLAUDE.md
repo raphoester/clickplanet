@@ -58,7 +58,7 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
   accounts there are (no new TikTok account: 94% of its views are For You's), one pick a run by a coin (2 of TikTok's 3
   a day, half of YouTube's, a quarter since 2026-12-01), `post.experiment` on every post, 2 or 3 experiments at once for 10 days each and the
   owner's verdict; the owner's order (the narrated war report, POV, far invasion, rankings, call to arms, satisfying);
-  the verdicts of 2026-12-01 (far invasion dropped, the carousel on TikTok alone) and the war report's interim reading; the war report in phases (designed 2026-12-01: the generator's phases, a line each, the camera and a gold arrow per phase, no effects; round 5 of the bench waiting on the owner);
+  the verdicts of 2026-12-01 (far invasion dropped, the carousel on TikTok alone) and the war report's interim reading; the war report in phases (designed 2026-12-01: the generator's phases, a line each, the camera and gold arrows, no effects; round 5 won by the phases 2026-12-02, its arrows redesigned and kept that day, production next);
   the carousel (a list of countries in photos, on: its three lists and the measures chosen); the war report's bench
   (tones, models, Kokoro's Adam at 1.15, the owner's blind comparison before production, rounds run in a Claude Code
   session; round 1 won by the storyteller, round 2 by Sonnet, signed off 2026-11-25) and its subtitles in place of the

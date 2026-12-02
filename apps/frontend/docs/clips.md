@@ -327,11 +327,29 @@ What chooses, when a clip goes out, the client of the service and the run's summ
   - **The camera** (`phasedCameraOf`): each phase framed on the tiles its leader took, at the clip's dive at most and the
     whole front's overview at least, closing in by 15% while it is said; a flight of 0.8 s centred on the breath to
     the next; the whole front's overview over the 1.2 s after the last word.
-  - **The arrow** (`arrowAt`, `src/clip/arrows.ts`): from the leader's land nearest to what it took, outside the 80%
-    of it nearest its heart (a flag holding part of the ground already strikes from around it), to that heart, at
-    least 30% of the screen's width long, arcing a little off the globe. It grows over the first 45% of its phase,
-    fades in 0.3 s after its last word, in the game's gold with a dark casing, the leader's flag at its tail; an SVG
-    over the globe and under the words, projected from the shot each frame (`onScreen`).
+  - **The arrows** (`arrowsAt`, `src/clip/arrows.ts`; redesigned 2026-12-02 on the owner's notes on round 5): one
+    arrow for each push of the phase's leader (`thrusts`, `phasesOf`), 3 at most, each at least 15% of what it took. A
+    push is a run of takes that touch: each within 2.5 times the takes' spacing (the median distance from a take to its
+    nearest) of the next, so two fronts on either side of a land never join across it. Its arrow is one curve
+    (`curveThrough`): a quadratic from the heart of its first fifth of takes in time to the heart of its last, bent
+    toward the hearts between by least squares, at most 35% of its chord off it: it can bend, never turn a corner. A
+    push whose ends are closer than 35% of its spread (it took all over at once) comes from the leader's land nearest
+    to it, outside 80% of what it took. An arrow is kept only when every point of it is within 3 spacings of a tile
+    the leader holds at the phase's end: none crosses ground it does not hold. It grows on the voice's clock, not the
+    replay's: from 20% of its length, a small whole arrow fading in over 0.3 s from the phase's first word, easing out
+    to its whole length over 75% of the phase's words, then holding; at least 22% of the screen's width, its tail
+    drawn back along its first stretch; arcing a little off the globe. Its look is a campaign map's: a band that widens
+    from its tail (1.2% of the screen's width) to the head's neck (2.6%), a broad head (6% wide, 5.5% long), all
+    smaller on an arrow too short to hold them, filled in its flag's colour at 92% with a dark edge. The colour
+    (`arrowColoursOf`, `domain/clip/flagColors.ts`): the one that covers most of the flag's picture, white, grey and
+    black only when it has no other, a second flag of the story taking its next colour when its first is the hue of
+    one before it, softened (saturation × 0.8, lightness held between 45% and 62%). All faded out 0.3 s after the
+    phase's last word; an SVG over the globe and under the words, projected from the shot each frame (`onScreen`).
+    `--plan` lists each phase's pushes, from where by where to where.
+    Tried and dropped the same day, each on the owner's word: one arrow drawn through the takes' path as it grew (it
+    turned, and read as a glitch); short straight legs in turn (not smooth); straight arrows side by side across a
+    wide front, grown with the replay's takes ("parallel is useless", pauses with the replay, a triangle at birth, and
+    one joined two fronts across a land the flag did not hold).
   - **No effect on screen** (`ReplayBackend.plain`): a bomb's crater and an enclosure's tiles change hands as clicks,
     a spread shows only its tiles.
 - **A lab story's hook is read alone first** (`.clip-hook`, `HOOK_SECONDS`): big gold words over the first 1.5 s,
