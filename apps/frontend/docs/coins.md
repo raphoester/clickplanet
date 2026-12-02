@@ -25,7 +25,8 @@ language.
 - **A kind the level has not unlocked** is drawn as the inventory draws a locked slot: dimmed on a sunk row, and its
   level in the gold-edged level chip with a padlock in place of Buy ("Unlocks at level 13" for a screen reader). It
   reads the ladder alone (`ladderLockedAt`: `GetLevel`'s `unlocks` against the player's level), not the bonus gates,
-  because the server's shop refuses by the ladder alone, gates on or off. A kind the ladder names no level for is open.
+  because the server's shop refuses what the account has not unlocked, gates on or off (it asks the bonuses module,
+which keeps progression's unlocks and the kinds open to everyone). A kind the ladder names no level for is open.
 - **Each mission's row** in the Missions place, and **the "Mission done" card**: `MissionCoins`, "+16" and the coin
   in the mission's gold, after its "+80 XP" (one `mission-rewards` span: the reward is one thing on the line).
 - **Nothing for a guest**, as it sees no XP: the server keeps a guest's coins and carries them at the sign-in, but the
