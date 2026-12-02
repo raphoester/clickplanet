@@ -3,11 +3,11 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetMissionTotalsRequest, GetMissionTotalsResponse, GetRulesRequest, GetRulesResponse, ListFlagDaysRequest, ListFlagDaysResponse, RetellMissionsDoneRequest, RetellMissionsDoneResponse, SaveRulesRequest, SaveRulesResponse } from "./admin_pb.js";
+import { GetMissionTotalsRequest, GetMissionTotalsResponse, RetellMissionsDoneRequest, RetellMissionsDoneResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
- * The missions the game gave and how far the players took them, to tune their goals and points. No authentication of
+ * The missions the game gave and how far the players took them, to tune their goals. No authentication of
  * its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
  *
  * @generated from service missions.v1.AdminService
@@ -15,22 +15,6 @@ import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 export const AdminService = {
   typeName: "missions.v1.AdminService",
   methods: {
-    /**
-     * Each day the gamemaster told that started in the window, oldest first, with every flag's day in it: the flag's
-     * mission as its players saw it (its target, goal, progress, points and whether it was done), and what all its
-     * players did that day: tiles taken, those of them another flag held, and shields broken. The tiles another flag held
-     * and the shields broken size the next day's goal. A flag nobody played or read its missions in a day has no flag
-     * day. A window of 7 days at most: InvalidArgument otherwise.
-     *
-     * @generated from rpc missions.v1.AdminService.ListFlagDays
-     */
-    listFlagDays: {
-      name: "ListFlagDays",
-      I: ListFlagDaysRequest,
-      O: ListFlagDaysResponse,
-      kind: MethodKind.Unary,
-      idempotency: MethodIdempotency.NoSideEffects,
-    },
     /**
      * Each day the gamemaster told that started in the window, oldest first, with the players' own missions counted:
      * how many accounts had a brief and how many finished one or all of their missions, and by kind how many missions
@@ -46,31 +30,6 @@ export const AdminService = {
       O: GetMissionTotalsResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
-    },
-    /**
-     * The numbers missions draws with now: a flag mission's goal and points. SaveRules changes them.
-     *
-     * @generated from rpc missions.v1.AdminService.GetRules
-     */
-    getRules: {
-      name: "GetRules",
-      I: GetRulesRequest,
-      O: GetRulesResponse,
-      kind: MethodKind.Unary,
-      idempotency: MethodIdempotency.NoSideEffects,
-    },
-    /**
-     * Replaces the numbers missions draws with, every one of them. They play at once, for every mission drawn after:
-     * a flag draws its mission once a day, at its first take, shield broken or read, so in practice from the next day.
-     * InvalidArgument for numbers that cannot play, with every reason.
-     *
-     * @generated from rpc missions.v1.AdminService.SaveRules
-     */
-    saveRules: {
-      name: "SaveRules",
-      I: SaveRulesRequest,
-      O: SaveRulesResponse,
-      kind: MethodKind.Unary,
     },
     /**
      * Tells MissionsDone for every account that has done a mission: how many in all and, by kind, how many and their

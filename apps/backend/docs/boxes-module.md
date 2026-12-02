@@ -23,8 +23,8 @@ planet's language alone**, and nothing it speaks to hears it back: `cmd/api/modu
 
 Its postgres schema is `boxes`: `boxes.rule_sets`, `boxes.rule_set_choice` and `boxes.outbox`. Nothing of a box in flight
 is written there. Its config is the `boxes:` block: `database`, `redis`, and `offers.forgetAfter` (5 min) and
-`offers.sweepInterval` (1 s), which were the bonuses module's. Production gives it one postgres connection, which
-progression gave up (4 to 3), so `max_connections` stays 42.
+`offers.sweepInterval` (1 s), which were the bonuses module's. Production gives it one postgres connection of its own
+(progression lent it one from 2026-11-15 to 2026-12-02, when `max_connections` went to 100).
 
 ## The wire (`proto/boxes/v1/`)
 

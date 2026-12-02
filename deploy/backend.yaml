@@ -149,6 +149,18 @@ missions:
   redis:
     address: redis:6379
 
+flagMissions:
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: flagmissions
+  redis:
+    address: redis:6379
+
 flags:
   database:
     host: postgres

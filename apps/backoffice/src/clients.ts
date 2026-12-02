@@ -1,6 +1,6 @@
 import {PromiseClient} from "@connectrpc/connect"
 import {
-    alertsAdmin, antibotAdmin, authAdmin, bonusesAdmin, boxesAdmin, chatAdmin, clipsAdmin, flagsAdmin, gamemasterAdmin, missionsAdmin, planetAdmin, playerAdmin,
+    alertsAdmin, antibotAdmin, authAdmin, bonusesAdmin, boxesAdmin, chatAdmin, clipsAdmin, flagsAdmin, gamemasterAdmin, flagMissionsAdmin, planetAdmin, playerAdmin,
     progressionAdmin, promoAdmin, publishingAdmin, quizzesAdmin, supportAdmin, vandalsquadAdmin,
 } from "./api.ts"
 import {AdminService as AlertsAdminService} from "./gen/grpc/alerts/v1/admin_connect.ts"
@@ -15,7 +15,7 @@ import {AdminService as PlanetAdminService} from "./gen/grpc/planet/v1/admin_con
 import {AdminService as PlayerAdminService} from "./gen/grpc/player/v1/admin_connect.ts"
 import {AdminService as ProgressionAdminService} from "./gen/grpc/progression/v1/admin_connect.ts"
 import {AdminService as GamemasterAdminService} from "./gen/grpc/gamemaster/v1/admin_connect.ts"
-import {AdminService as MissionsAdminService} from "./gen/grpc/missions/v1/admin_connect.ts"
+import {AdminService as FlagMissionsAdminService} from "./gen/grpc/flagmissions/v1/admin_connect.ts"
 import {AdminService as PromoAdminService} from "./gen/grpc/promo/v1/admin_connect.ts"
 import {AdminService as PublishingAdminService} from "./gen/grpc/publishing/v1/admin_connect.ts"
 import {AdminService as QuizzesAdminService} from "./gen/grpc/quizzes/v1/admin_connect.ts"
@@ -39,8 +39,8 @@ export type PlanetAdmin = PromiseClient<typeof PlanetAdminService>
 export type PlayerAdmin = PromiseClient<typeof PlayerAdminService>
 export type ProgressionAdmin = PromiseClient<typeof ProgressionAdminService>
 export type GamemasterAdmin = PromiseClient<typeof GamemasterAdminService>
-// The numbers missions draws with. The flag days and totals are the connector's reads.
-export type MissionsAdmin = Pick<PromiseClient<typeof MissionsAdminService>, "getRules" | "saveRules">
+// The numbers a flag's mission is drawn with. The flag days are the connector's read.
+export type FlagMissionsAdmin = Pick<PromiseClient<typeof FlagMissionsAdminService>, "getRules" | "saveRules">
 export type SupportAdmin = Pick<
     PromiseClient<typeof SupportAdminService>,
     "listNotes" | "answerNote" | "closeNote" | "listReports" | "decideReport" | "writeLetter" | "listLetters" | "closeLetter"
@@ -69,12 +69,12 @@ export type FlagsAdmin = PromiseClient<typeof FlagsAdminService>
 
 export type Clients = {
     alerts: AlertsAdmin, antibot: AntibotAdmin, auth: AuthAdmin, bonuses: BonusesAdmin, boxes: BoxesAdmin, chat: ChatAdmin, planet: PlanetAdmin, player: PlayerAdmin,
-    progression: ProgressionAdmin, gamemaster: GamemasterAdmin, missions: MissionsAdmin, support: SupportAdmin, clips: ClipsAdmin,
+    progression: ProgressionAdmin, gamemaster: GamemasterAdmin, flagMissions: FlagMissionsAdmin, support: SupportAdmin, clips: ClipsAdmin,
     promo: PromoAdmin, publishing: PublishingAdmin, quizzes: QuizzesAdmin, vandalsquad: VandalsquadAdmin, flags: FlagsAdmin,
 }
 
 export const CLIENTS: Clients = {
     alerts: alertsAdmin, antibot: antibotAdmin, auth: authAdmin, bonuses: bonusesAdmin, boxes: boxesAdmin, chat: chatAdmin, planet: planetAdmin, player: playerAdmin,
-    progression: progressionAdmin, gamemaster: gamemasterAdmin, missions: missionsAdmin, support: supportAdmin, clips: clipsAdmin,
+    progression: progressionAdmin, gamemaster: gamemasterAdmin, flagMissions: flagMissionsAdmin, support: supportAdmin, clips: clipsAdmin,
     promo: promoAdmin, publishing: publishingAdmin, quizzes: quizzesAdmin, vandalsquad: vandalsquadAdmin, flags: flagsAdmin,
 }

@@ -173,10 +173,10 @@ in the form, and is never listed as a watchdog turned off.
   which value is missing or no number (`flawOf`). A part's line shows its switch as the set plays it, "(default)" when
   it is default's.
 
-**Mission rules** (`MissionRulesPanel`, `missionRules.ts`) is `missions.v1.AdminService/GetRules` and `SaveRules` (the
-backend's [missions rules](../../backend/docs/missions.md#the-rules)): the five numbers a flag mission is drawn with, one
-document and no sets, so no list: a field each, labelled by what it does (`FIELDS`; a test fails when
-`missions.v1.FlagMissionRules` gains a number the form does not name), what a save changes, and a save that asks first.
+**Mission rules** (`MissionRulesPanel`, `missionRules.ts`) is `flagmissions.v1.AdminService/GetRules` and `SaveRules`
+(the backend's [flag missions' rules](../../backend/docs/flagmissions.md#the-rules), `missions.v1`'s until 2026-12-02):
+the five numbers a flag mission is drawn with, one document and no sets, so no list: a field each, labelled by what it
+does (`FIELDS`; a test fails when `flagmissions.v1.Rules` gains a number the form does not name), what a save changes, and a save that asks first.
 A number left empty or not whole is named and keeps the save off (`flawOf`); the server checks the rest and its words are
 quoted. A save saves every number, and the form stays, with "Saved." and what was saved as what the next save changes
 from. The question says when it plays: a flag draws its mission once a day, so most flags see it the next day.

@@ -11,7 +11,7 @@ import {AdminService as PlanetAdmin} from "../gen/grpc/planet/v1/admin_connect.t
 import {AdminService as PlayerAdmin} from "../gen/grpc/player/v1/admin_connect.ts"
 import {AdminService as ProgressionAdmin} from "../gen/grpc/progression/v1/admin_connect.ts"
 import {AdminService as GamemasterAdmin} from "../gen/grpc/gamemaster/v1/admin_connect.ts"
-import {AdminService as MissionsAdmin} from "../gen/grpc/missions/v1/admin_connect.ts"
+import {AdminService as FlagMissionsAdmin} from "../gen/grpc/flagmissions/v1/admin_connect.ts"
 import {AdminService as PromoAdmin} from "../gen/grpc/promo/v1/admin_connect.ts"
 import {AdminService as QuizzesAdmin} from "../gen/grpc/quizzes/v1/admin_connect.ts"
 import {AdminService as PublishingAdmin} from "../gen/grpc/publishing/v1/admin_connect.ts"
@@ -37,7 +37,7 @@ const transport = createRouterTransport(router => {
     router.service(PlayerAdmin, admin)
     router.service(ProgressionAdmin, admin.demoProgression)
     router.service(GamemasterAdmin, admin.gamemaster)
-    router.service(MissionsAdmin, admin.missions)
+    router.service(FlagMissionsAdmin, admin.flagMissions)
     router.service(SupportAdmin, admin)
     router.service(PromoAdmin, admin.demoPromo)
     router.service(PublishingAdmin, admin)
@@ -57,7 +57,7 @@ export const planetAdmin = createPromiseClient(PlanetAdmin, transport)
 export const playerAdmin = createPromiseClient(PlayerAdmin, transport)
 export const progressionAdmin = createPromiseClient(ProgressionAdmin, transport)
 export const gamemasterAdmin = createPromiseClient(GamemasterAdmin, transport)
-export const missionsAdmin = createPromiseClient(MissionsAdmin, transport)
+export const flagMissionsAdmin = createPromiseClient(FlagMissionsAdmin, transport)
 export const supportAdmin = createPromiseClient(SupportAdmin, transport)
 export const promoAdmin = createPromiseClient(PromoAdmin, transport)
 export const publishingAdmin = createPromiseClient(PublishingAdmin, transport)

@@ -142,6 +142,9 @@ gamemaster:
 missions:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: missions}
   redis: {address: localhost:6379}
+flagMissions:
+  database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: flagmissions}
+  redis: {address: localhost:6379}
 boxes:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: boxes}
   redis: {address: localhost:6379}
@@ -277,6 +280,10 @@ func TestTheQuizzesModuleWithNoDatabaseIsRefused(t *testing.T) {
 
 func TestTheMissionsModuleWithNoDatabaseIsRefused(t *testing.T) {
 	assert.ErrorContains(t, Config{}.Validate(), "missions.database")
+}
+
+func TestTheFlagMissionsModuleWithNoDatabaseIsRefused(t *testing.T) {
+	assert.ErrorContains(t, Config{}.Validate(), "flagmissions.database")
 }
 
 func TestThePlayerModuleWithNoDatabaseIsRefused(t *testing.T) {
@@ -660,7 +667,7 @@ func TestEveryModuleOfProductionTalksToTheSameRedis(t *testing.T) {
 		"auth": config.Auth.Redis, "chat": config.Chat.Redis, "announcements": config.Announcements.Redis,
 		"player":      config.Player.Redis,
 		"progression": config.Progression.Redis,
-		"scoring":     config.Scoring.Redis, "support": config.Support.Redis, "missions": config.Missions.Redis,
+		"scoring":     config.Scoring.Redis, "support": config.Support.Redis, "missions": config.Missions.Redis, "flagMissions": config.FlagMissions.Redis,
 		"boxes": config.Boxes.Redis, "bonuses": config.Bonuses.Redis, "quizzes": config.Quizzes.Redis,
 		"antiBot": config.AntiBot.Redis, "gamemaster": config.Gamemaster.Redis, "clips": config.Clips.Redis,
 		"alerts": config.Alerts.Redis, "vandalSquad": config.VandalSquad.Redis, "flags": config.Flags.Redis,

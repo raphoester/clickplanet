@@ -58,9 +58,7 @@ antiBot:
     sslMode: disable
     schema: antibot
     pool:
-      # One since the shop took the second (2026-11-24), so the sum below max_connections did not grow: its writes are
-      # the evidence each minute and a ban with its command, which lose nothing by waiting.
-      maxOpenConns: 1
+      maxOpenConns: 2
 
   redis:
     address: redis:6379
@@ -232,9 +230,8 @@ player:
     dbName: clickplanet
     sslMode: disable
     schema: player
-    # Three since the flags module took the fourth (2026-11-23), so the sum below max_connections did not grow.
     pool:
-      maxOpenConns: 3
+      maxOpenConns: 4
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
@@ -251,10 +248,8 @@ progression:
     dbName: clickplanet
     sslMode: disable
     schema: progression
-    # Three since the boxes took the fourth (2026-11-15), so the sum below max_connections did not grow: its writes are
-    # the subscribers', which lose nothing by waiting.
     pool:
-      maxOpenConns: 3
+      maxOpenConns: 4
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
@@ -311,7 +306,7 @@ boxes:
     dbName: clickplanet
     sslMode: disable
     schema: boxes
-    # Its rule sets and each box caught, a few hundred an hour. Progression gave it its fourth connection.
+    # Its rule sets and each box caught, a few hundred an hour.
     pool:
       maxOpenConns: 1
   redis:
@@ -349,7 +344,7 @@ quizzes:
     dbName: clickplanet
     sslMode: disable
     schema: quizzes
-    # Its rule sets and each answer counted, about a thousand a day. The alerts module gave it its second connection.
+    # Its rule sets and each answer counted, about a thousand a day.
     pool:
       maxOpenConns: 1
   redis:
@@ -370,6 +365,23 @@ missions:
     schema: missions
     pool:
       maxOpenConns: 2
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
+
+# Each flag's mission of the day, worth season points: it hears the gamemaster's days, and asks scoring the season's
+# table and planet the map.
+flagMissions:
+  database:
+    host: postgres
+    password: env://POSTGRES_PASSWORD
+    port: "5432"
+    user: clickplanet
+    dbName: clickplanet
+    sslMode: disable
+    schema: flagmissions
+    pool:
+      maxOpenConns: 1
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
@@ -450,9 +462,8 @@ support:
     dbName: clickplanet
     sslMode: disable
     schema: support
-    # One since the vandal squad took the other (2026-11-12), so the sum below max_connections did not grow.
     pool:
-      maxOpenConns: 1
+      maxOpenConns: 2
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
@@ -527,9 +538,8 @@ alerts:
     dbName: clickplanet
     sslMode: disable
     schema: alerts
-    # One since the quizzes took the other (2026-11-13), so the sum below max_connections did not grow.
     pool:
-      maxOpenConns: 1
+      maxOpenConns: 2
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
@@ -575,7 +585,7 @@ promo:
     sslMode: disable
     schema: promo
     pool:
-      maxOpenConns: 1
+      maxOpenConns: 2
   # Player's facts of an account's departure.
   redis:
     address: redis:6379

@@ -15,6 +15,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/boxes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clips"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp"
@@ -52,6 +53,7 @@ type Config struct {
 	Scoring       scoring.Config
 	Gamemaster    gamemaster.Config
 	Missions      missions.Config
+	FlagMissions  flagmissions.Config
 	// The boxes each caller is offered.
 	Boxes boxes.Config
 	// What a box, a right answer and a sign-in grant.
@@ -121,6 +123,7 @@ func describeModules(config Config) []cpbootstrap.Module {
 		scoring.NewModule(config.Scoring),
 		gamemaster.NewModule(config.Gamemaster),
 		missions.NewModule(config.Missions),
+		flagmissions.NewModule(config.FlagMissions),
 		support.NewModule(config.Support),
 		clips.NewModule(config.Clips),
 		alerts.NewModule(config.Alerts),
@@ -155,6 +158,7 @@ func (c Config) Validate() error {
 		c.Scoring.Validate(),
 		c.Gamemaster.Validate(),
 		c.Missions.Validate(),
+		c.FlagMissions.Validate(),
 		c.Boxes.Validate(),
 		c.Bonuses.Validate(),
 		c.Quizzes.Validate(),

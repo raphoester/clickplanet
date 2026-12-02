@@ -225,15 +225,16 @@ func TestPromoHearsPlayerAndNoModuleSpeaksPromosLanguage(t *testing.T) {
 }
 
 // The chat knows no game: the announcements module hears the game's facts and asks the chat, in the chat's words, to
-// show each line. So the chat speaks no gamemaster, missions or scoring, and no module speaks the announcements'.
+// show each line. So the chat speaks no gamemaster, missions, flag missions or scoring, and no module speaks the
+// announcements'.
 func TestTheChatSpeaksNoGameAndNoModuleSpeaksTheAnnouncements(t *testing.T) {
 	edges := moduleEdges(t)
 
 	assert.ElementsMatch(t, []string{"planet", "player", "support"}, edges["chat"])
-	for _, game := range []string{"gamemaster", "missions", "scoring"} {
+	for _, game := range []string{"gamemaster", "missions", "flagmissions", "scoring"} {
 		assert.NotContains(t, edges["chat"], game, "the chat speaks %s's language", game)
 	}
-	assert.ElementsMatch(t, []string{"chat", "gamemaster", "missions", "planet", "player", "scoring"}, edges["announcements"])
+	assert.ElementsMatch(t, []string{"chat", "gamemaster", "flagmissions", "planet", "player", "scoring"}, edges["announcements"])
 	for module, upstream := range edges {
 		assert.NotContains(t, upstream, "announcements", module)
 	}
@@ -246,4 +247,21 @@ func TestTheClipsSpeakPlanetsPlayersAndPublishingsLanguageAlone(t *testing.T) {
 	for module, upstream := range edges {
 		assert.NotContains(t, upstream, "clips", module)
 	}
+}
+
+// The flag missions hear the gamemaster's days and planet's takes and strikes, ask planet the map and scoring the
+// season's table, and grant points in scoring's words. They never hear a player's missions: the two change for
+// different reasons. The announcements alone hear them, each mission done.
+func TestTheFlagMissionsSpeakTheGamemastersPlanetsAndScoringsLanguageAlone(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{"gamemaster", "planet", "scoring"}, edges["flagmissions"])
+	for module, upstream := range edges {
+		if module == "announcements" {
+			assert.Contains(t, upstream, "flagmissions", module)
+			continue
+		}
+		assert.NotContains(t, upstream, "flagmissions", module)
+	}
+	assert.NotContains(t, edges["missions"], "scoring", "a player's missions grant no season points")
 }

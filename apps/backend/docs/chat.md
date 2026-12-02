@@ -141,9 +141,9 @@ two counts; see [Boards and eras](boards-and-eras.md#the-worlds-switch-of-board-
   (`lines.ChampionOf`; level on everything, they win together) as a `{season, countries}` payload at the
   season's end. A season nobody scored in announces nothing. Its id is the season's, so a second `SeasonEnded`
   shows nothing new.
-- **How a flag mission gets here**: missions finishes a flag's mission and tells `missions.v1.FlagMissionDone`, from its
-  outbox, in the transaction that gives the flag its points: the flag, the mission as its players see it
-  (`missions.v1.FlagMission`) and the time of the take or the shield broken that finished it.
+- **How a flag mission gets here**: the flag missions finish a flag's mission and tell `flagmissions.v1.FlagMissionDone`,
+  from their outbox, in the transaction that gives the flag its points: the flag, the mission as its players see it
+  (`flagmissions.v1.FlagMission`) and the time of the take or the shield broken that finished it.
   `flag_mission_done_subscriber` (`chat-announcements-flag-missions`) makes it a `lines.FlagMission`, under the
   mission's id (`flag-missions/<mission id>`), and `announce_usecase` keeps it. Payload `{country, points, mission,
   ground | rival, goal}`: `mission` is `take_in`, with the `ground` to take tiles in, or `break_shields`, with the

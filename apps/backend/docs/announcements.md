@@ -52,7 +52,7 @@ acked once the call answers.
 | `planet.v1.BoardSwitched` | `chat-announcements-board-switches` | `board_switched`, the world's map alone |
 | `planet.v1.RallyCalled` | `chat-announcements-rallies` | `rally`, in the flag's room, the caller named by player (`announce_rally_usecase`) |
 | `planet.v1.TilesMoved` | `chat-announcements-moves` | `move`, the player named by player (`announce_move_usecase`) |
-| `missions.v1.FlagMissionDone` | `chat-announcements-flag-missions` | `flag_mission`, in the flag's room too |
+| `flagmissions.v1.FlagMissionDone` (`missions.v1`'s stream read first) | `chat-announcements-flag-missions` | `flag_mission`, in the flag's room too |
 | `gamemaster.v1.DayEnded`, `BattleEnded` | `chat-announcements-days`, `chat-announcements-battles` | `round`, its podium read from scoring's `GetRound` (`announce_round_usecase`) |
 | `gamemaster.v1.SeasonEnded` | `chat-announcements-champions` | `champion`, read from scoring's closed `GetTable` (`announce_champion_usecase`) |
 

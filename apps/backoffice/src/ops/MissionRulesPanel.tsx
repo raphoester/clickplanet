@@ -1,5 +1,5 @@
 import {useCallback, useState} from "react"
-import {MissionsAdmin} from "../clients.ts"
+import {FlagMissionsAdmin} from "../clients.ts"
 import {ChangeList} from "../components/Changes.tsx"
 import {ConfirmAction} from "../components/ConfirmAction.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
@@ -8,8 +8,8 @@ import {changesWord} from "../support/labels.ts"
 import {useCall} from "../useCall.ts"
 import {changesOf, Draft, draftOf, FIELDS, flawOf, rulesOf, saveRules} from "./missionRules.ts"
 
-// The numbers missions draws with: one document, saved whole.
-export function MissionRulesPanel({missions}: {missions: MissionsAdmin}) {
+// The numbers a flag's mission is drawn with: one document, saved whole.
+export function MissionRulesPanel({missions}: {missions: FlagMissionsAdmin}) {
     const read = useCallback((signal: AbortSignal) => missions.getRules({}, {signal}), [missions])
     const [rules, again] = useCall(read)
 
@@ -23,7 +23,7 @@ export function MissionRulesPanel({missions}: {missions: MissionsAdmin}) {
 }
 
 // What a save kept is what the next save changes from, so the form stays, with what the server said.
-function FlagMissionForm({missions, read}: {missions: MissionsAdmin, read: Draft}) {
+function FlagMissionForm({missions, read}: {missions: FlagMissionsAdmin, read: Draft}) {
     const [kept, setKept] = useState(read)
     const [draft, setDraft] = useState(read)
     const changes = changesOf(kept, draft)

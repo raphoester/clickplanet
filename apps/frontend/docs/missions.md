@@ -59,8 +59,10 @@ rules; the client only shows them: a mission done pays itself, with nothing to p
   `MissionsDone` read the store. The feed reads `GetMissions` at load, on a change of the account or of the pledged
   flag (`useAllegiance`), after
   each run of clicks (`useReadsAfterClicks`, 2 s after the last one, for the bars), and once the day ends.
-  **Progress and payments come on the missions stream** (`MissionsBackend.follow`, `MissionService.ListenForEvents`),
-  followed while the account is known and again when it changes: the stream sends the whole day as it opens and
+  **Progress and payments come on the missions stream** (`MissionsBackend.follow`, `MissionService.ListenForEvents`,
+  and the flag's mission on its own beside it, `FlagMissionService.ListenForEvents`, which `follow` folds into the
+  same day, the last flag mission heard with the last day), followed while the account is known and again when it
+  changes: the stream sends the whole day as it opens and
   after each fact of the player, once a second at most, whatever it was (a take, a box, a quiz, a shield, a bomb). A read that
   started before a streamed day is dropped (`streamed`), or it could put a paid mission back to unpaid and show
   its card twice. Until 2026-11-03 a second read 3 s after the clicks was what caught a mission finished: a box,
@@ -88,7 +90,8 @@ rules; the client only shows them: a mission done pays itself, with nothing to p
   `reached`), and a flag mission's (`FlagMissionOrder`) is a `TileOrder` or a `BreakOrder`, which counts `reached`
   too; `ConnectMissionsBackend` reads the proto's `oneof` and skips a mission whose kind it does not know, or whose
   reward is not `xp`.
-- `backends/missions.ts` is the contract, `ConnectMissionsBackend` (`missions.v1.MissionService`) the real one,
+- `backends/missions.ts` is the contract, `ConnectMissionsBackend` (`missions.v1.MissionService`, and
+  `flagmissions.v1.FlagMissionService` for the flag's mission since 2026-12-02: a read asks both at once) the real one,
   `FakeMissionsBackend` the fake: it draws the day for the flag pledged at its first read (or its first
   take's), with a flag mission to break a rival's shields that this tab's takes stand for, counts every take of this tab, pays each mission done at once (no charge), keeps progression's rates for the fake level read (`FAKE_MISSION_RATES`) and hands its followers the day after each take, and `finishMissions()` in the console puts
   every mission one tile from done: the next take finishes and pays them all, as a take does on the server, and

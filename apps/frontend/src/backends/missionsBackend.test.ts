@@ -2,6 +2,10 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {Code, ConnectError} from "@connectrpc/connect"
 import {
     FlagMission as FlagMissionPb,
+    FlagMissionEvent as FlagMissionEventPb,
+    GetFlagMissionResponse as GetFlagMissionResponsePb,
+} from "../gen/grpc/flagmissions/v1/flagmissions_pb.ts"
+import {
     GetMissionsResponse as GetMissionsResponsePb,
     Mission as MissionPb,
     MissionEvent as MissionEventPb,
@@ -16,13 +20,19 @@ const session = (): SessionProvider => ({
     invalidate: vi.fn(),
 })
 
-const backendWith = (methods: Record<string, unknown>) => new ConnectMissionsBackend(methods as never, session())
+const never = () => new Promise<never>(() => {})
+
+const noFlags = {
+    getFlagMission: vi.fn(async () => new GetFlagMissionResponsePb()),
+    listenForEvents: vi.fn((): AsyncIterable<FlagMissionEventPb> => ({[Symbol.asyncIterator]: () => ({next: never})})),
+}
+
+const backendWith = (methods: Record<string, unknown>, flags: Record<string, unknown> = noFlags) =>
+    new ConnectMissionsBackend(methods as never, flags as never, session())
 
 const headersOf = (call: ReturnType<typeof vi.fn>) => ((call.mock.calls[0] as unknown[])[1] as {headers: Headers}).headers
 
 afterEach(() => vi.restoreAllMocks())
-
-const never = () => new Promise<never>(() => {})
 
 const xp = {kind: {case: "xp" as const, value: {}}}
 
@@ -62,6 +72,36 @@ describe("ConnectMissionsBackend.follow", () => {
         ])
     })
 
+    it("hands on the day with the flag's mission its own stream sends", async () => {
+        const listenForEvents = vi.fn(async function* () {
+            yield new MissionEventPb({event: {case: "day", value: new GetMissionsResponsePb({endsAtUnixMs: 1_000n})}})
+            await never()
+        })
+        const flagMission = new FlagMissionPb({
+            id: "f-1", points: 3, kind: {case: "takeIn", value: {countryId: "br", goal: 250, taken: 40}},
+        })
+        const flags = {
+            listenForEvents: vi.fn(async function* () {
+                await new Promise((resolve) => setTimeout(resolve, 10))
+                yield new FlagMissionEventPb({event: {case: "flagMission", value: new GetFlagMissionResponsePb({flagMission})}})
+                await never()
+            }),
+        }
+        const days: DayMissions[] = []
+
+        const stop = backendWith({listenForEvents}, flags).follow((day) => days.push(day))
+        await vi.waitFor(() => expect(days).toHaveLength(2))
+        stop()
+
+        expect((flags.listenForEvents.mock.calls[0] as unknown[])[1]).toMatchObject({headers: {[SESSION_HEADER]: "token-1"}})
+        expect(days).toEqual([
+            {endsAt: 1_000, missions: []},
+            {endsAt: 1_000, missions: [], flagMission: {
+                id: "f-1", points: 3, done: false, order: {kind: "takeIn", country: "br", goal: 250, taken: 40},
+            }},
+        ])
+    })
+
     it("does not reconnect to a server without the stream", async () => {
         vi.useFakeTimers()
         for (const code of [Code.Unimplemented, Code.NotFound]) {
@@ -78,7 +118,7 @@ describe("ConnectMissionsBackend.follow", () => {
     it("drops a token the stream refuses, so the next try mints another", async () => {
         vi.useFakeTimers()
         const provider = session()
-        const stop = new ConnectMissionsBackend({listenForEvents: refusing(Code.Unauthenticated)} as never, provider)
+        const stop = new ConnectMissionsBackend({listenForEvents: refusing(Code.Unauthenticated)} as never, noFlags as never, provider)
             .follow(() => {})
 
         await vi.advanceTimersByTimeAsync(0)
@@ -116,13 +156,14 @@ describe("ConnectMissionsBackend", () => {
         })
     })
 
-    it("reads the flag's mission, and skips one whose kind it does not know", async () => {
-        const getMissions = vi.fn()
-            .mockResolvedValueOnce(new GetMissionsResponsePb({flagMission: new FlagMissionPb({
+    it("reads the flag's mission from the flag missions, and skips one whose kind it does not know", async () => {
+        const getMissions = vi.fn(async () => new GetMissionsResponsePb())
+        const getFlagMission = vi.fn()
+            .mockResolvedValueOnce(new GetFlagMissionResponsePb({flagMission: new FlagMissionPb({
                 id: "f-1", points: 3, done: true, kind: {case: "breakShields", value: {countryId: "dz", goal: 200, broken: 200}},
             })}))
-            .mockResolvedValueOnce(new GetMissionsResponsePb({flagMission: new FlagMissionPb({id: "f-2", points: 1})}))
-        const backend = backendWith({getMissions})
+            .mockResolvedValueOnce(new GetFlagMissionResponsePb({flagMission: new FlagMissionPb({id: "f-2", points: 1})}))
+        const backend = backendWith({getMissions}, {getFlagMission})
 
         expect((await backend.missions()).flagMission).toEqual({
             id: "f-1", points: 3, done: true, order: {kind: "breakShields", country: "dz", goal: 200, reached: 200},
