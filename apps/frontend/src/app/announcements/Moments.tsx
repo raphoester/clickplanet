@@ -24,7 +24,7 @@ import {PlaySound} from "../sound/soundPlayer.ts"
 import TitleUnlocked from "../titles/TitleUnlocked.tsx"
 import LevelUp from "../level/LevelUp.tsx"
 import StreakMoment from "../streak/StreakMoment.tsx"
-import {useStreakMoment} from "../streak/useStreakMoment.ts"
+import {StreakAccount, useStreakMoment} from "../streak/useStreakMoment.ts"
 import VideoMoment from "../video/VideoMoment.tsx"
 import WorldGrew from "../world/WorldGrew.tsx"
 import {useWorldGrew} from "../world/useWorldGrew.ts"
@@ -45,8 +45,8 @@ export type MomentsProps = {
     clips: ClipsBackend
     clipsAccount?: string
     accountId?: string
-    // A signed-in account, whose streak going up plays its moment. None for a guest.
-    streakAccount?: string
+    // A signed-in account, whose streak going up, kept by a freeze or broken plays its moment. None for a guest.
+    streak?: StreakAccount
     play: PlaySound
     onWear: (id: string) => Promise<unknown>
     // Where the player can make a video: what a moment's button opens, and what lights the dots at a moment.
@@ -78,7 +78,7 @@ export default function Moments(props: MomentsProps) {
     const battleTeaser = useBattleTeaser(nextBattleOf(battles, now), now, props.guided, props.listenForClicks)
     const clipNotice = useClipNotice(props.clips, props.clipsAccount)
     const worldGrew = useWorldGrew(props.board, props.guided)
-    const streak = useStreakMoment(props.streakAccount)
+    const streak = useStreakMoment(props.streak)
     const scene = {guided: props.guided, battlePlays: battle !== undefined}
     const sale = useSaleNudge(scene, now)
     const saleRuns = useShop((store) => store.sale !== undefined)

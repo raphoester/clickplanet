@@ -6,10 +6,10 @@ import {Progress} from "./progression.ts"
 const ana: Player = {name: "Ana", guest: false, createdAt: 1_788_000_000_000, admin: true, color: NameColor.VIOLET, pastNames: []}
 const og = {id: "og", name: "OG"}
 const anaProgress: Progress = {
-    tilesTaken: 1234, streakCurrent: 3, streakBest: 7, titles: [og], wornTitle: og,
+    tilesTaken: 1234, streakCurrent: 3, streakBest: 7, freezesHeld: 0, frozenDays: [], titles: [og], wornTitle: og,
     playsFor: [{countryCode: "fr", tiles: 1200}], playsAgainst: [{countryCode: "de", tiles: 900}],
 }
-const zeros = {tilesTaken: 0, streakCurrent: 0, streakBest: 0, titles: [], playsFor: [], playsAgainst: []}
+const zeros = {tilesTaken: 0, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], titles: [], playsFor: [], playsAgainst: []}
 
 function cardsOf(player: () => Promise<Player | undefined>, progress: () => Promise<Progress | undefined>) {
     const players = {player: vi.fn(player)}

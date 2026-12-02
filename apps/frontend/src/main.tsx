@@ -54,6 +54,7 @@ import {PlayerCards} from "./backends/playerCards.ts"
 import {ConnectMissionsBackend, newFlagMissionServiceClient, newMissionServiceClient} from "./backends/missionsBackend.ts"
 import {ConnectCoinsBackend, newCoinServiceClient} from "./backends/coinsBackend.ts"
 import {AccountStore} from "./app/account/accountStore.ts"
+import {useBadges} from "./app/badges/badgesStore.ts"
 import {rememberSignIn} from "./app/account/rememberedSignIn.ts"
 import SignInGate from "./app/account/SignInGate.tsx"
 import {useShop} from "./app/shop/shopStore.ts"
@@ -497,6 +498,14 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             const clip = fakeClips.giveClip(headline)
             return `"${clip.title}" names you: signIn() reads it now, or come back to this tab 10 minutes after the last read`
         },
+        missDays: (days = 1) => {
+            const {streak, freezesHeld} = fakePresence.missDays(days)
+            useBadges.getState().expire(FAKE_YOU)
+            return streak > 0
+                ? `a day later: ${days} missed, kept by freezes; streak ${streak}, ${freezesHeld} freezes left`
+                : `a day later: ${days} missed, more than the freezes held; the streak broke, ${freezesHeld} freezes kept`
+        },
+        giveFreezes: (freezes = 1) => `${fakePresence.giveFreezes(freezes)} freezes held: missDays() uses them`,
     })
 
     const fakeChat = new FakeChatBackend()
@@ -545,6 +554,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         chatBackend: fakeChat,
         presence: fakePresence,
         playerInfo: new PlayerCards(fakePresence, fakePresence),
+        streaks: fakePresence,
         badges: fakeBadges,
         nameplates: fakeNameplates,
         titles: fakePresence,
@@ -630,6 +640,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         account,
         presence: player,
         playerInfo: new PlayerCards(player, progression),
+        streaks: progression,
         badges: progression,
         nameplates: player,
         titles: progression,
