@@ -882,6 +882,10 @@
   "shop.refusal.locked": "Пока не открыто",
   "shop.refusal.priceChanged": "Цена изменилась",
   "shop.refusal.notBought": "Не куплено. Попробуй ещё раз",
+  "shop.section.flagTime": "Время флага",
+  "shop.buyFlagTime": "Купить время флага: {time} за {price}",
+  "shop.daysLocked": "{count, plural, one {Откроется после # дня игры} few {Откроется после # дней игры} many {Откроется после # дней игры} other {Откроется после # дня игры}}",
+  "shop.useFlagTime": "Использовать на флаге",
   "mission.done": "Готово",
   "mission.go": "Перейти",
   "mission.signInToGetIt": "Войдите, чтобы получить",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "Ты уже пожаловался на этого игрока сегодня.",
   "support.failure.noReplyAddress": "Добавьте почту.",
   "support.failure.invalidReplyAddress": "Это не адрес почты.",
-  "support.failure.failed": "Не удалось отправить. Попробуйте ещё раз."
+  "support.failure.failed": "Не удалось отправить. Попробуйте ещё раз.",
+  "credit.use": "Использовать {time}",
+  "credit.held": "{count, plural, one {{time} времени флага} few {# × {time} времени флага} many {# × {time} времени флага} other {# × {time} времени флага}}",
+  "credit.refused": "Сейчас это нельзя использовать на этом флаге.",
+  "credit.failed": "Не сработало. Попробуй ещё раз."
 }

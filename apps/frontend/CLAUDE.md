@@ -135,7 +135,7 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   a flag renamed; a code it does not know: its code as its name, a grey flag; Brittany, England, Scotland and Wales,
   sold since they left the build; a closed flag claimable or removed (`Sold.removed`); the fake's `openFlag`,
   `addTime`, `endFlag`, `claimElsewhere`, `removeFlag`, `renameFlag`.
-- [Flag submissions](docs/flag-submissions.md) — one flow from every door: the shop's opens "Your flags" (one line per
+- [Flag submissions](docs/flag-submissions.md) — one flow from every door: the shop's opens a guest's "Your flags" (one line per
   flag held and per flag sent, each opening its own page, a done one put away, "Add a new flag" under them), the
   picker's gold row and its search that finds no country a new flag, and its search that finds a flag whose time ended
   its claim; step 1 makes the region's flag with no price (a name, a picture, its capital: a pin aimed on the globe as a
@@ -154,7 +154,9 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   `move_offer_changed`, a play refused with the `MoveOffer` detail, the chat's `move` line, the fake's `offerMove`.
 - [The shop](docs/shop.md) — a player pays for a flag's time on Stripe's page: a new flag from its paywall, held until
   the approval, a flag held or one claimed from its pay page; the shop's door (the status bar's bag on a phone, the
-  rail's Shop on the desktop, neither while the shop is off) opens "Your flags", the plans on one page only; the plans
+  rail's Shop on the desktop, neither while the shop is off) opens a signed-in player's shop on Flag time, each length
+  in coins and in euros, the euro button to the flag it pays for, and a guest's "Your flags"; the plans on one page
+  only; the plans
   priced in the page's language, the consent before Pay, the renewals' lines, `?shop=paid` read and dropped and the
   submissions read again until the flag opens; a sale (Black Friday 2026: its clock, the prices crossed out, the doors'
   "-50%", dropped at its end); a mail's visit, whose checkouts carry `source: "mail:<m>"`; the fake's `shopOff`,
@@ -167,9 +169,10 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
 - [Coins](docs/coins.md) — the game's money, earned by missions alone, never with money: the chip at the end of the
   dock's level line, each mission's coins beside its XP and on the "Mission done" card, signed in only; `GetBalance`
   read at load, on a change of account and back in view, a mission's coins added at once and read again 3 s later; the
-  shop the chip opens, the start of the one shop: a section per kind of item (bonuses, streak freezes), a price that
-  names its currency, `GetOffers`, a kind locked by the ladder, `Buy` with the price off at once, a refusal put back and
-  told why, the balance read again 3 s later for a refund; one line, one icon; the fake.
+  shop the chip opens, the start of the one shop, a tab each: Bonuses, a shelf of cards per kind of item (bonuses,
+  streak freezes; `GetOffers`, a kind locked by the ladder, `Buy` with the price off at once, a refusal put back and
+  told why, the balance read again 3 s later for a refund), and Flag time, tickets (`BuyFlagTime`, the days-of-play
+  gate and its bar, the best value, the time held and "Use on a flag"); one line, one icon; the fake.
 - [Quizzes](docs/quizzes.md), [Bombs](docs/bombs.md), [Shields](docs/shields.md), [Fortify](docs/fortify.md) —
   each bonus on the client.
 - [Virus](docs/virus.md) — aimed from a slot shown only while one is held, a tap on a blank or enemy tile with no

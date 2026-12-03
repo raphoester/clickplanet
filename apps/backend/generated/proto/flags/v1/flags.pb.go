@@ -940,7 +940,9 @@ type ListMySubmissionsResponse struct {
 	Closures []*Closure `protobuf:"bytes,2,rep,name=closures,proto3" json:"closures,omitempty"`
 	// The code of each flag the caller holds: its payment opened the flag or claimed it last. A flag stays held once its
 	// time ended, until another player claims it.
-	Held          []string `protobuf:"bytes,3,rep,name=held,proto3" json:"held,omitempty"`
+	Held []string `protobuf:"bytes,3,rep,name=held,proto3" json:"held,omitempty"`
+	// The caller's credits still held, the first granted first.
+	Credits       []*Credit `protobuf:"bytes,4,rep,name=credits,proto3" json:"credits,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -992,6 +994,13 @@ func (x *ListMySubmissionsResponse) GetClosures() []*Closure {
 func (x *ListMySubmissionsResponse) GetHeld() []string {
 	if x != nil {
 		return x.Held
+	}
+	return nil
+}
+
+func (x *ListMySubmissionsResponse) GetCredits() []*Credit {
+	if x != nil {
+		return x.Credits
 	}
 	return nil
 }
@@ -1596,11 +1605,99 @@ func (x *Picture) GetFocusY() float32 {
 	return 0
 }
 
+type UseCreditRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CreditId      string                 `protobuf:"bytes,1,opt,name=credit_id,json=creditId,proto3" json:"credit_id,omitempty"`
+	Target        *TimeTarget            `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UseCreditRequest) Reset() {
+	*x = UseCreditRequest{}
+	mi := &file_flags_v1_flags_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UseCreditRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UseCreditRequest) ProtoMessage() {}
+
+func (x *UseCreditRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_flags_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UseCreditRequest.ProtoReflect.Descriptor instead.
+func (*UseCreditRequest) Descriptor() ([]byte, []int) {
+	return file_flags_v1_flags_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *UseCreditRequest) GetCreditId() string {
+	if x != nil {
+		return x.CreditId
+	}
+	return ""
+}
+
+func (x *UseCreditRequest) GetTarget() *TimeTarget {
+	if x != nil {
+		return x.Target
+	}
+	return nil
+}
+
+type UseCreditResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UseCreditResponse) Reset() {
+	*x = UseCreditResponse{}
+	mi := &file_flags_v1_flags_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UseCreditResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UseCreditResponse) ProtoMessage() {}
+
+func (x *UseCreditResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_flags_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UseCreditResponse.ProtoReflect.Descriptor instead.
+func (*UseCreditResponse) Descriptor() ([]byte, []int) {
+	return file_flags_v1_flags_proto_rawDescGZIP(), []int{25}
+}
+
 var File_flags_v1_flags_proto protoreflect.FileDescriptor
 
 const file_flags_v1_flags_proto_rawDesc = "" +
 	"\n" +
-	"\x14flags/v1/flags.proto\x12\bflags.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x12\n" +
+	"\x14flags/v1/flags.proto\x12\bflags.v1\x1a\x16flags/v1/credits.proto\x1a\x13flags/v1/time.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x12\n" +
 	"\x10ListFlagsRequest\"9\n" +
 	"\x11ListFlagsResponse\x12$\n" +
 	"\x05flags\x18\x01 \x03(\v2\x0e.flags.v1.FlagR\x05flags\"\x18\n" +
@@ -1646,11 +1743,12 @@ const file_flags_v1_flags_proto_rawDesc = "" +
 	"\n" +
 	"submission\x18\x01 \x01(\v2\x14.flags.v1.SubmissionR\n" +
 	"submission\"\x1a\n" +
-	"\x18ListMySubmissionsRequest\"\x96\x01\n" +
+	"\x18ListMySubmissionsRequest\"\xc2\x01\n" +
 	"\x19ListMySubmissionsResponse\x126\n" +
 	"\vsubmissions\x18\x01 \x03(\v2\x14.flags.v1.SubmissionR\vsubmissions\x12-\n" +
 	"\bclosures\x18\x02 \x03(\v2\x11.flags.v1.ClosureR\bclosures\x12\x12\n" +
-	"\x04held\x18\x03 \x03(\tR\x04held\"1\n" +
+	"\x04held\x18\x03 \x03(\tR\x04held\x12*\n" +
+	"\acredits\x18\x04 \x03(\v2\x10.flags.v1.CreditR\acredits\"1\n" +
 	"\aClosure\x12\x12\n" +
 	"\x04flag\x18\x01 \x01(\tR\x04flag\x12\x12\n" +
 	"\x04note\x18\x02 \x01(\tR\x04note\"\xb1\x04\n" +
@@ -1697,7 +1795,11 @@ const file_flags_v1_flags_proto_rawDesc = "" +
 	"\x06height\x18\x03 \x01(\rR\x06height\x12\x18\n" +
 	"\astretch\x18\x04 \x01(\bR\astretch\x12\x17\n" +
 	"\afocus_x\x18\x05 \x01(\x02R\x06focusX\x12\x17\n" +
-	"\afocus_y\x18\x06 \x01(\x02R\x06focusY*\xac\x01\n" +
+	"\afocus_y\x18\x06 \x01(\x02R\x06focusY\"]\n" +
+	"\x10UseCreditRequest\x12\x1b\n" +
+	"\tcredit_id\x18\x01 \x01(\tR\bcreditId\x12,\n" +
+	"\x06target\x18\x02 \x01(\v2\x14.flags.v1.TimeTargetR\x06target\"\x13\n" +
+	"\x11UseCreditResponse*\xac\x01\n" +
 	"\x0fSubmissionState\x12 \n" +
 	"\x1cSUBMISSION_STATE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18SUBMISSION_STATE_WAITING\x10\x01\x12\x1d\n" +
@@ -1710,7 +1812,7 @@ const file_flags_v1_flags_proto_rawDesc = "" +
 	"\x17REJECTION_REASON_EXISTS\x10\x02\x12\x1f\n" +
 	"\x1bREJECTION_REASON_UNREADABLE\x10\x03\x12\x1c\n" +
 	"\x18REJECTION_REASON_HATEFUL\x10\x04\x12\x1a\n" +
-	"\x16REJECTION_REASON_OTHER\x10\x052\xd9\x04\n" +
+	"\x16REJECTION_REASON_OTHER\x10\x052\x9f\x05\n" +
 	"\vFlagService\x12I\n" +
 	"\tListFlags\x12\x1a.flags.v1.ListFlagsRequest\x1a\x1b.flags.v1.ListFlagsResponse\"\x03\x90\x02\x01\x12J\n" +
 	"\x0fListenForEvents\x12 .flags.v1.ListenForEventsRequest\x1a\x13.flags.v1.FlagEvent0\x01\x12k\n" +
@@ -1719,7 +1821,8 @@ const file_flags_v1_flags_proto_rawDesc = "" +
 	"SubmitFlag\x12\x1b.flags.v1.SubmitFlagRequest\x1a\x1c.flags.v1.SubmitFlagResponse\x12\\\n" +
 	"\x11ListMySubmissions\x12\".flags.v1.ListMySubmissionsRequest\x1a#.flags.v1.ListMySubmissionsResponse\x12Y\n" +
 	"\x10AppealSubmission\x12!.flags.v1.AppealSubmissionRequest\x1a\".flags.v1.AppealSubmissionResponse\x12D\n" +
-	"\tSetAnthem\x12\x1a.flags.v1.SetAnthemRequest\x1a\x1b.flags.v1.SetAnthemResponseB\xab\x01\n" +
+	"\tSetAnthem\x12\x1a.flags.v1.SetAnthemRequest\x1a\x1b.flags.v1.SetAnthemResponse\x12D\n" +
+	"\tUseCredit\x12\x1a.flags.v1.UseCreditRequest\x1a\x1b.flags.v1.UseCreditResponseB\xab\x01\n" +
 	"\fcom.flags.v1B\n" +
 	"FlagsProtoP\x01ZNgithub.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1;flagsv1\xa2\x02\x03FXX\xaa\x02\bFlags.V1\xca\x02\bFlags\\V1\xe2\x02\x14Flags\\V1\\GPBMetadata\xea\x02\tFlags::V1b\x06proto3"
 
@@ -1736,7 +1839,7 @@ func file_flags_v1_flags_proto_rawDescGZIP() []byte {
 }
 
 var file_flags_v1_flags_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_flags_v1_flags_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_flags_v1_flags_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_flags_v1_flags_proto_goTypes = []any{
 	(SubmissionState)(0),                   // 0: flags.v1.SubmissionState
 	(RejectionReason)(0),                   // 1: flags.v1.RejectionReason
@@ -1764,7 +1867,11 @@ var file_flags_v1_flags_proto_goTypes = []any{
 	(*AppealSubmissionResponse)(nil),       // 23: flags.v1.AppealSubmissionResponse
 	(*Rejection)(nil),                      // 24: flags.v1.Rejection
 	(*Picture)(nil),                        // 25: flags.v1.Picture
-	(*timestamppb.Timestamp)(nil),          // 26: google.protobuf.Timestamp
+	(*UseCreditRequest)(nil),               // 26: flags.v1.UseCreditRequest
+	(*UseCreditResponse)(nil),              // 27: flags.v1.UseCreditResponse
+	(*timestamppb.Timestamp)(nil),          // 28: google.protobuf.Timestamp
+	(*Credit)(nil),                         // 29: flags.v1.Credit
+	(*TimeTarget)(nil),                     // 30: flags.v1.TimeTarget
 }
 var file_flags_v1_flags_proto_depIdxs = []int32{
 	7,  // 0: flags.v1.ListFlagsResponse.flags:type_name -> flags.v1.Flag
@@ -1772,8 +1879,8 @@ var file_flags_v1_flags_proto_depIdxs = []int32{
 	7,  // 2: flags.v1.FlagEvent.flag_changed:type_name -> flags.v1.Flag
 	8,  // 3: flags.v1.Flag.sold:type_name -> flags.v1.Sold
 	25, // 4: flags.v1.Sold.picture:type_name -> flags.v1.Picture
-	26, // 5: flags.v1.Sold.ends_at:type_name -> google.protobuf.Timestamp
-	26, // 6: flags.v1.Sold.closed_at:type_name -> google.protobuf.Timestamp
+	28, // 5: flags.v1.Sold.ends_at:type_name -> google.protobuf.Timestamp
+	28, // 6: flags.v1.Sold.closed_at:type_name -> google.protobuf.Timestamp
 	10, // 7: flags.v1.Sold.pin:type_name -> flags.v1.Pin
 	9,  // 8: flags.v1.Sold.anthem:type_name -> flags.v1.Anthem
 	10, // 9: flags.v1.SubmitFlagRequest.pin:type_name -> flags.v1.Pin
@@ -1781,39 +1888,43 @@ var file_flags_v1_flags_proto_depIdxs = []int32{
 	18, // 11: flags.v1.SubmitFlagResponse.submission:type_name -> flags.v1.Submission
 	18, // 12: flags.v1.ListMySubmissionsResponse.submissions:type_name -> flags.v1.Submission
 	17, // 13: flags.v1.ListMySubmissionsResponse.closures:type_name -> flags.v1.Closure
-	10, // 14: flags.v1.Submission.pin:type_name -> flags.v1.Pin
-	0,  // 15: flags.v1.Submission.state:type_name -> flags.v1.SubmissionState
-	26, // 16: flags.v1.Submission.submitted_at:type_name -> google.protobuf.Timestamp
-	26, // 17: flags.v1.Submission.decided_at:type_name -> google.protobuf.Timestamp
-	24, // 18: flags.v1.Submission.rejection:type_name -> flags.v1.Rejection
-	25, // 19: flags.v1.Submission.picture:type_name -> flags.v1.Picture
-	21, // 20: flags.v1.Submission.appeal:type_name -> flags.v1.Appeal
-	9,  // 21: flags.v1.Submission.anthem:type_name -> flags.v1.Anthem
-	9,  // 22: flags.v1.SetAnthemRequest.anthem:type_name -> flags.v1.Anthem
-	26, // 23: flags.v1.Appeal.asked_at:type_name -> google.protobuf.Timestamp
-	24, // 24: flags.v1.Appeal.rejection:type_name -> flags.v1.Rejection
-	26, // 25: flags.v1.Appeal.answered_at:type_name -> google.protobuf.Timestamp
-	18, // 26: flags.v1.AppealSubmissionResponse.submission:type_name -> flags.v1.Submission
-	1,  // 27: flags.v1.Rejection.reason:type_name -> flags.v1.RejectionReason
-	2,  // 28: flags.v1.FlagService.ListFlags:input_type -> flags.v1.ListFlagsRequest
-	4,  // 29: flags.v1.FlagService.ListenForEvents:input_type -> flags.v1.ListenForEventsRequest
-	11, // 30: flags.v1.FlagService.CreateSubmissionUpload:input_type -> flags.v1.CreateSubmissionUploadRequest
-	13, // 31: flags.v1.FlagService.SubmitFlag:input_type -> flags.v1.SubmitFlagRequest
-	15, // 32: flags.v1.FlagService.ListMySubmissions:input_type -> flags.v1.ListMySubmissionsRequest
-	22, // 33: flags.v1.FlagService.AppealSubmission:input_type -> flags.v1.AppealSubmissionRequest
-	19, // 34: flags.v1.FlagService.SetAnthem:input_type -> flags.v1.SetAnthemRequest
-	3,  // 35: flags.v1.FlagService.ListFlags:output_type -> flags.v1.ListFlagsResponse
-	5,  // 36: flags.v1.FlagService.ListenForEvents:output_type -> flags.v1.FlagEvent
-	12, // 37: flags.v1.FlagService.CreateSubmissionUpload:output_type -> flags.v1.CreateSubmissionUploadResponse
-	14, // 38: flags.v1.FlagService.SubmitFlag:output_type -> flags.v1.SubmitFlagResponse
-	16, // 39: flags.v1.FlagService.ListMySubmissions:output_type -> flags.v1.ListMySubmissionsResponse
-	23, // 40: flags.v1.FlagService.AppealSubmission:output_type -> flags.v1.AppealSubmissionResponse
-	20, // 41: flags.v1.FlagService.SetAnthem:output_type -> flags.v1.SetAnthemResponse
-	35, // [35:42] is the sub-list for method output_type
-	28, // [28:35] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	29, // 14: flags.v1.ListMySubmissionsResponse.credits:type_name -> flags.v1.Credit
+	10, // 15: flags.v1.Submission.pin:type_name -> flags.v1.Pin
+	0,  // 16: flags.v1.Submission.state:type_name -> flags.v1.SubmissionState
+	28, // 17: flags.v1.Submission.submitted_at:type_name -> google.protobuf.Timestamp
+	28, // 18: flags.v1.Submission.decided_at:type_name -> google.protobuf.Timestamp
+	24, // 19: flags.v1.Submission.rejection:type_name -> flags.v1.Rejection
+	25, // 20: flags.v1.Submission.picture:type_name -> flags.v1.Picture
+	21, // 21: flags.v1.Submission.appeal:type_name -> flags.v1.Appeal
+	9,  // 22: flags.v1.Submission.anthem:type_name -> flags.v1.Anthem
+	9,  // 23: flags.v1.SetAnthemRequest.anthem:type_name -> flags.v1.Anthem
+	28, // 24: flags.v1.Appeal.asked_at:type_name -> google.protobuf.Timestamp
+	24, // 25: flags.v1.Appeal.rejection:type_name -> flags.v1.Rejection
+	28, // 26: flags.v1.Appeal.answered_at:type_name -> google.protobuf.Timestamp
+	18, // 27: flags.v1.AppealSubmissionResponse.submission:type_name -> flags.v1.Submission
+	1,  // 28: flags.v1.Rejection.reason:type_name -> flags.v1.RejectionReason
+	30, // 29: flags.v1.UseCreditRequest.target:type_name -> flags.v1.TimeTarget
+	2,  // 30: flags.v1.FlagService.ListFlags:input_type -> flags.v1.ListFlagsRequest
+	4,  // 31: flags.v1.FlagService.ListenForEvents:input_type -> flags.v1.ListenForEventsRequest
+	11, // 32: flags.v1.FlagService.CreateSubmissionUpload:input_type -> flags.v1.CreateSubmissionUploadRequest
+	13, // 33: flags.v1.FlagService.SubmitFlag:input_type -> flags.v1.SubmitFlagRequest
+	15, // 34: flags.v1.FlagService.ListMySubmissions:input_type -> flags.v1.ListMySubmissionsRequest
+	22, // 35: flags.v1.FlagService.AppealSubmission:input_type -> flags.v1.AppealSubmissionRequest
+	19, // 36: flags.v1.FlagService.SetAnthem:input_type -> flags.v1.SetAnthemRequest
+	26, // 37: flags.v1.FlagService.UseCredit:input_type -> flags.v1.UseCreditRequest
+	3,  // 38: flags.v1.FlagService.ListFlags:output_type -> flags.v1.ListFlagsResponse
+	5,  // 39: flags.v1.FlagService.ListenForEvents:output_type -> flags.v1.FlagEvent
+	12, // 40: flags.v1.FlagService.CreateSubmissionUpload:output_type -> flags.v1.CreateSubmissionUploadResponse
+	14, // 41: flags.v1.FlagService.SubmitFlag:output_type -> flags.v1.SubmitFlagResponse
+	16, // 42: flags.v1.FlagService.ListMySubmissions:output_type -> flags.v1.ListMySubmissionsResponse
+	23, // 43: flags.v1.FlagService.AppealSubmission:output_type -> flags.v1.AppealSubmissionResponse
+	20, // 44: flags.v1.FlagService.SetAnthem:output_type -> flags.v1.SetAnthemResponse
+	27, // 45: flags.v1.FlagService.UseCredit:output_type -> flags.v1.UseCreditResponse
+	38, // [38:46] is the sub-list for method output_type
+	30, // [30:38] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_flags_v1_flags_proto_init() }
@@ -1821,6 +1932,8 @@ func file_flags_v1_flags_proto_init() {
 	if File_flags_v1_flags_proto != nil {
 		return
 	}
+	file_flags_v1_credits_proto_init()
+	file_flags_v1_time_proto_init()
 	file_flags_v1_flags_proto_msgTypes[3].OneofWrappers = []any{
 		(*FlagEvent_Heartbeat)(nil),
 		(*FlagEvent_FlagChanged)(nil),
@@ -1834,7 +1947,7 @@ func file_flags_v1_flags_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_flags_v1_flags_proto_rawDesc), len(file_flags_v1_flags_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   24,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

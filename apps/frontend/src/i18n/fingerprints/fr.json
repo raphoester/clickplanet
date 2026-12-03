@@ -882,6 +882,10 @@
   "shop.refusal.locked": "20e7eec1f6325b8f",
   "shop.refusal.priceChanged": "2c5d43d46428154c",
   "shop.refusal.notBought": "ad5562c1abeeaab1",
+  "shop.section.flagTime": "f8c354ded3c3133e",
+  "shop.buyFlagTime": "d5f619ac6e317499",
+  "shop.daysLocked": "aafd34241e58152c",
+  "shop.useFlagTime": "663829bb846d41ec",
   "mission.done": "11a6767d5674c7e4",
   "mission.go": "6cc8519b91584e8b",
   "mission.signInToGetIt": "5fd25a4c7270ed37",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "cb8a9b0c758b3742",
   "support.failure.noReplyAddress": "9dda8ab630ea058e",
   "support.failure.invalidReplyAddress": "8bcac4563e381c45",
-  "support.failure.failed": "3e2d5127d6623edd"
+  "support.failure.failed": "3e2d5127d6623edd",
+  "credit.use": "ef9cb5a7f20d5b17",
+  "credit.held": "d263242c26469f37",
+  "credit.refused": "7bb28af50619f735",
+  "credit.failed": "fa6ad49a809bff1f"
 }

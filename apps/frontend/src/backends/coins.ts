@@ -1,4 +1,5 @@
 import {ChargeKind} from "../domain/bonus.ts"
+import {Plan} from "../domain/shop.ts"
 import {MissionOrder} from "./missions.ts"
 
 // Coins for every `per` of a mission's goal, floored, as the server counts it. 0 coins: the kind pays XP alone.
@@ -14,6 +15,8 @@ export type CoinsRead = {
     balance: number
     // What each kind of mission pays in coins.
     missionRates: CoinRates
+    // The days played, as progression counts them: flag time is sold from a number of them.
+    daysPlayed?: number
 }
 
 export interface CoinsReader {
@@ -47,11 +50,30 @@ export type Purchase = {
     requestId: string
 }
 
+// A week, a month or a year of flag time for price coins.
+export type FlagTimeOffer = {
+    period: Plan
+    price: number
+}
+
+// The flag time on sale, and the days an account must have played to buy it.
+export type FlagTimeSale = {
+    daysPlayed: number
+    offers: FlagTimeOffer[]
+}
+
+export type FlagTimePurchase = FlagTimeOffer & {
+    requestId: string
+}
+
 export interface CoinsShop {
     // The same list for everyone, in the order it is shown.
     readOffers(): Promise<Offer[]>
     // The balance once the price is spent. The item reaches the module that keeps it a moment later.
     buy(purchase: Purchase): Promise<number>
+    readFlagTime(): Promise<FlagTimeSale>
+    // The balance once the price is spent. The flags module holds the time a moment later, as a credit.
+    buyFlagTime(purchase: FlagTimePurchase): Promise<number>
 }
 
 // The server refused the purchase: the offer is no longer on sale at that price, the level has not unlocked its kind of charge,

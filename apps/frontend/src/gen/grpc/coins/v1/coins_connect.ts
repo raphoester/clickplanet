@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { BuyRequest, BuyResponse, GetBalanceRequest, GetBalanceResponse, GetOffersRequest, GetOffersResponse } from "./coins_pb.js";
+import { BuyFlagTimeRequest, BuyFlagTimeResponse, BuyRequest, BuyResponse, GetBalanceRequest, GetBalanceResponse, GetOffersRequest, GetOffersResponse } from "./coins_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -51,6 +51,21 @@ export const CoinService = {
       name: "Buy",
       I: BuyRequest,
       O: BuyResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
+     * Buys flag time with the caller's coins, once per request_id: the flags module holds it for the caller, who uses it
+     * on a flag (flags.v1.FlagService/UseCredit) a moment later. A purchase the flags module refuses is paid back in full.
+     * Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or period,
+     * FailedPrecondition for an offer not on sale at that price, too few days played, or too few coins.
+     *
+     * @generated from rpc coins.v1.CoinService.BuyFlagTime
+     */
+    buyFlagTime: {
+      name: "BuyFlagTime",
+      I: BuyFlagTimeRequest,
+      O: BuyFlagTimeResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.Idempotent,
     },

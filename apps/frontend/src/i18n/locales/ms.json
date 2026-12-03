@@ -882,6 +882,10 @@
   "shop.refusal.locked": "Belum dibuka",
   "shop.refusal.priceChanged": "Harga telah berubah",
   "shop.refusal.notBought": "Tidak dibeli. Cuba lagi",
+  "shop.section.flagTime": "Masa bendera",
+  "shop.buyFlagTime": "Beli {time} masa bendera untuk {price}",
+  "shop.daysLocked": "{count, plural, other {Dibuka selepas # hari bermain}}",
+  "shop.useFlagTime": "Guna pada bendera",
   "mission.done": "Selesai",
   "mission.go": "Pergi",
   "mission.signInToGetIt": "Log masuk untuk dapatkannya",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "Kamu sudah laporkan pemain ini hari ini.",
   "support.failure.noReplyAddress": "Tambah e-mel kamu.",
   "support.failure.invalidReplyAddress": "Ini bukan alamat e-mel.",
-  "support.failure.failed": "Ia tidak dapat dihantar. Cuba lagi."
+  "support.failure.failed": "Ia tidak dapat dihantar. Cuba lagi.",
+  "credit.use": "Guna {time}",
+  "credit.held": "{count, plural, other {# × {time} masa bendera}}",
+  "credit.refused": "Tak boleh guna pada bendera ini sekarang.",
+  "credit.failed": "Tidak berjaya. Cuba lagi."
 }

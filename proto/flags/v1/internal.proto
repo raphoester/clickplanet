@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package flags.v1;
 
+import "flags/v1/credits.proto";
 import "flags/v1/time.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -22,7 +23,24 @@ service InternalService {
   rpc ListUnpaidSubmissions(ListUnpaidSubmissionsRequest) returns (ListUnpaidSubmissionsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Gives an account a credit of flag time it holds until it uses it on a flag (FlagService/UseCredit). credit_id
+  // names it, chosen by the caller: told twice, it is given once. AlreadyExists for an id given another account, period
+  // or source; InvalidArgument for an id, an account, a period or a source that does not read.
+  rpc GrantCredit(GrantCreditRequest) returns (GrantCreditResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
+
+message GrantCreditRequest {
+  // 1 to 255 characters, no space, such as coins:<purchase id>.
+  string credit_id = 1;
+  string account_id = 2;
+  TimePeriod period = 3;
+  CreditSource source = 4;
+}
+
+message GrantCreditResponse {}
 
 message ListUnpaidSubmissionsRequest {
   google.protobuf.Timestamp approved_after = 1;

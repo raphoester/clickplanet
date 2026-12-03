@@ -51,6 +51,8 @@ const (
 	FlagServiceAppealSubmissionProcedure = "/flags.v1.FlagService/AppealSubmission"
 	// FlagServiceSetAnthemProcedure is the fully-qualified name of the FlagService's SetAnthem RPC.
 	FlagServiceSetAnthemProcedure = "/flags.v1.FlagService/SetAnthem"
+	// FlagServiceUseCreditProcedure is the fully-qualified name of the FlagService's UseCredit RPC.
+	FlagServiceUseCreditProcedure = "/flags.v1.FlagService/UseCredit"
 )
 
 // FlagServiceClient is a client for the flags.v1.FlagService service.
@@ -86,6 +88,14 @@ type FlagServiceClient interface {
 	// flag another account holds (or none, opened by hand); FailedPrecondition for a removed flag; InvalidArgument for an
 	// anthem that is no recording of the game's library; NotFound for an unknown flag.
 	SetAnthem(context.Context, *connect.Request[v1.SetAnthemRequest]) (*connect.Response[v1.SetAnthemResponse], error)
+	// Uses one of the caller's held credits on a flag or a submission it may pay for, as a payment would: an approved
+	// submission of its own opens its flag for the credit's time, held by it; the flag it holds ends that much later; a
+	// flag whose time ended opens again from now, and the caller holds it. A submission that waits for its review is
+	// never paid with a credit. PermissionDenied for a guest, another account's submission, or an open flag another
+	// account holds (or none, opened by hand); FailedPrecondition for a credit used already, a submission that waits,
+	// was rejected or is paid for, a name another flag took, or a removed flag; NotFound for an unknown credit (another
+	// account's too), submission or flag.
+	UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error)
 }
 
 // NewFlagServiceClient constructs a client for the flags.v1.FlagService service. By default, it
@@ -142,6 +152,12 @@ func NewFlagServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(flagServiceMethods.ByName("SetAnthem")),
 			connect.WithClientOptions(opts...),
 		),
+		useCredit: connect.NewClient[v1.UseCreditRequest, v1.UseCreditResponse](
+			httpClient,
+			baseURL+FlagServiceUseCreditProcedure,
+			connect.WithSchema(flagServiceMethods.ByName("UseCredit")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -154,6 +170,7 @@ type flagServiceClient struct {
 	listMySubmissions      *connect.Client[v1.ListMySubmissionsRequest, v1.ListMySubmissionsResponse]
 	appealSubmission       *connect.Client[v1.AppealSubmissionRequest, v1.AppealSubmissionResponse]
 	setAnthem              *connect.Client[v1.SetAnthemRequest, v1.SetAnthemResponse]
+	useCredit              *connect.Client[v1.UseCreditRequest, v1.UseCreditResponse]
 }
 
 // ListFlags calls flags.v1.FlagService.ListFlags.
@@ -191,6 +208,11 @@ func (c *flagServiceClient) SetAnthem(ctx context.Context, req *connect.Request[
 	return c.setAnthem.CallUnary(ctx, req)
 }
 
+// UseCredit calls flags.v1.FlagService.UseCredit.
+func (c *flagServiceClient) UseCredit(ctx context.Context, req *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error) {
+	return c.useCredit.CallUnary(ctx, req)
+}
+
 // FlagServiceHandler is an implementation of the flags.v1.FlagService service.
 type FlagServiceHandler interface {
 	// Every flag of the catalog, the closed ones too: history still names them. A GET.
@@ -224,6 +246,14 @@ type FlagServiceHandler interface {
 	// flag another account holds (or none, opened by hand); FailedPrecondition for a removed flag; InvalidArgument for an
 	// anthem that is no recording of the game's library; NotFound for an unknown flag.
 	SetAnthem(context.Context, *connect.Request[v1.SetAnthemRequest]) (*connect.Response[v1.SetAnthemResponse], error)
+	// Uses one of the caller's held credits on a flag or a submission it may pay for, as a payment would: an approved
+	// submission of its own opens its flag for the credit's time, held by it; the flag it holds ends that much later; a
+	// flag whose time ended opens again from now, and the caller holds it. A submission that waits for its review is
+	// never paid with a credit. PermissionDenied for a guest, another account's submission, or an open flag another
+	// account holds (or none, opened by hand); FailedPrecondition for a credit used already, a submission that waits,
+	// was rejected or is paid for, a name another flag took, or a removed flag; NotFound for an unknown credit (another
+	// account's too), submission or flag.
+	UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error)
 }
 
 // NewFlagServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -276,6 +306,12 @@ func NewFlagServiceHandler(svc FlagServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(flagServiceMethods.ByName("SetAnthem")),
 		connect.WithHandlerOptions(opts...),
 	)
+	flagServiceUseCreditHandler := connect.NewUnaryHandler(
+		FlagServiceUseCreditProcedure,
+		svc.UseCredit,
+		connect.WithSchema(flagServiceMethods.ByName("UseCredit")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/flags.v1.FlagService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case FlagServiceListFlagsProcedure:
@@ -292,6 +328,8 @@ func NewFlagServiceHandler(svc FlagServiceHandler, opts ...connect.HandlerOption
 			flagServiceAppealSubmissionHandler.ServeHTTP(w, r)
 		case FlagServiceSetAnthemProcedure:
 			flagServiceSetAnthemHandler.ServeHTTP(w, r)
+		case FlagServiceUseCreditProcedure:
+			flagServiceUseCreditHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -327,4 +365,8 @@ func (UnimplementedFlagServiceHandler) AppealSubmission(context.Context, *connec
 
 func (UnimplementedFlagServiceHandler) SetAnthem(context.Context, *connect.Request[v1.SetAnthemRequest]) (*connect.Response[v1.SetAnthemResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.FlagService.SetAnthem is not implemented"))
+}
+
+func (UnimplementedFlagServiceHandler) UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.FlagService.UseCredit is not implemented"))
 }

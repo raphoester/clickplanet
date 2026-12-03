@@ -882,6 +882,10 @@
   "shop.refusal.locked": "Noch nicht freigeschaltet",
   "shop.refusal.priceChanged": "Der Preis hat sich geändert",
   "shop.refusal.notBought": "Nicht gekauft. Versuch es nochmal",
+  "shop.section.flagTime": "Flaggenzeit",
+  "shop.buyFlagTime": "{time} Flaggenzeit für {price} kaufen",
+  "shop.daysLocked": "{count, plural, one {Wird nach # Spieltag freigeschaltet} other {Wird nach # Spieltagen freigeschaltet}}",
+  "shop.useFlagTime": "Auf einer Flagge nutzen",
   "mission.done": "Erledigt",
   "mission.go": "Los",
   "mission.signInToGetIt": "Anmelden und abholen",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "Du hast diesen Spieler heute schon gemeldet.",
   "support.failure.noReplyAddress": "Gib deine E-Mail ein.",
   "support.failure.invalidReplyAddress": "Das ist keine E-Mail-Adresse.",
-  "support.failure.failed": "Das konnte nicht gesendet werden. Versuch es nochmal."
+  "support.failure.failed": "Das konnte nicht gesendet werden. Versuch es nochmal.",
+  "credit.use": "{time} nutzen",
+  "credit.held": "{count, plural, one {{time} Flaggenzeit} other {# × {time} Flaggenzeit}}",
+  "credit.refused": "Du kannst es jetzt nicht auf dieser Flagge nutzen.",
+  "credit.failed": "Hat nicht geklappt. Versuch es nochmal."
 }

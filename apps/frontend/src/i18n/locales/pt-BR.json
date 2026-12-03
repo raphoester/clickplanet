@@ -882,6 +882,10 @@
   "shop.refusal.locked": "Ainda não desbloqueado",
   "shop.refusal.priceChanged": "O preço mudou",
   "shop.refusal.notBought": "Não comprado. Tente de novo",
+  "shop.section.flagTime": "Tempo de bandeira",
+  "shop.buyFlagTime": "Comprar {time} de tempo de bandeira por {price}",
+  "shop.daysLocked": "{count, plural, one {Desbloqueia após # dia de jogo} many {Desbloqueia após # milhões de dias de jogo} other {Desbloqueia após # dias de jogo}}",
+  "shop.useFlagTime": "Usar em uma bandeira",
   "mission.done": "Feita",
   "mission.go": "Ir",
   "mission.signInToGetIt": "Entre para ganhar",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "Você já denunciou este jogador hoje.",
   "support.failure.noReplyAddress": "Adicione seu e-mail.",
   "support.failure.invalidReplyAddress": "Isso não é um endereço de e-mail.",
-  "support.failure.failed": "Não deu para enviar. Tente de novo."
+  "support.failure.failed": "Não deu para enviar. Tente de novo.",
+  "credit.use": "Usar {time}",
+  "credit.held": "{count, plural, one {{time} na bandeira} many {# × {time} na bandeira} other {# × {time} na bandeira}}",
+  "credit.refused": "Não dá pra usar nesta bandeira agora.",
+  "credit.failed": "Não deu certo. Tente de novo."
 }

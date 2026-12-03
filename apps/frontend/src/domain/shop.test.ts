@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import type {SoldFlag} from "./flags.ts"
 import type {Submission} from "./flagSubmissions.ts"
 import {
-    awaitsPayment, bestValueOf, flagRenewal, flagTimeOf, payable, pickedOf, PlanPrice, Renewal, salePriceOf, saleRuns, savingOf, perDayOf,
+    awaitsPayment, bestValueOf, flagRenewal, flagTimeOf, onlyPayTarget, payable, pickedOf, PlanPrice, Renewal, salePriceOf, saleRuns, savingOf, perDayOf,
 } from "./shop.ts"
 
 const PLANS: PlanPrice[] = [
@@ -47,6 +47,23 @@ describe("payable", () => {
         expect(awaitsPayment([submission({state: "opened"}), submission({id: "s-2", state: "rejected"})])).toBe(false)
         expect(awaitsPayment([submission({id: "s-2", state: "waiting", paid: true})])).toBe(false)
         expect(awaitsPayment([submission({id: "s-2", state: "waiting"})])).toBe(true)
+    })
+})
+
+describe("onlyPayTarget", () => {
+    it("is the account's one flag to pay for: a new flag not paid yet, or a flag it holds", () => {
+        const bavaria = submission()
+        expect(onlyPayTarget([bavaria, submission({id: "s-2", state: "rejected"})], [])).toEqual({kind: "submission", submission: bavaria})
+        expect(onlyPayTarget([submission({state: "opened"})], [{code: "r-k3p9x2ma0b"}])).toEqual({kind: "flag", flag: "r-k3p9x2ma0b"})
+    })
+
+    it("is none with several, and none with none: the player picks, or makes a flag", () => {
+        expect(onlyPayTarget([submission()], [{code: "r-k3p9x2ma0b"}])).toBeUndefined()
+        expect(onlyPayTarget([], [])).toBeUndefined()
+    })
+
+    it("leaves out a flag removed: no time is sold for it", () => {
+        expect(onlyPayTarget([], [{code: "r-k3p9x2ma0b", removalNote: "A club's crest."}])).toBeUndefined()
     })
 })
 

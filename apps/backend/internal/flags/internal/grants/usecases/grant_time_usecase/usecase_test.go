@@ -392,3 +392,70 @@ func TestAPaymentForAFlagNotJudgedYetTellsNothing(t *testing.T) {
 
 	assert.Empty(t, f.outbox.Recorded(), "the judgement tells it, if unsure")
 }
+
+func TestACreditOpensItsOwnersApprovedFlagAsAPaymentWould(t *testing.T) {
+	f := newFixture()
+	f.approve()
+
+	require.NoError(t, f.grant.GrantCredited(t.Context(),
+		paidBy("credit:coins:1", submissionTarget(t), grants.Month, founder, now)))
+
+	flag := f.flag(t, "r-0000000001")
+	assert.Equal(t, catalog.Open, flag.State)
+	assert.Equal(t, founder, flag.Holder)
+	assert.Equal(t, now.AddDate(0, 1, 0), flag.EndsAt)
+	assert.Len(t, f.outbox.Recorded(), 2, "opened and held")
+	grant, err := f.grants.Grant(t.Context(), "credit:coins:1")
+	require.NoError(t, err)
+	assert.True(t, grant.Heard())
+}
+
+func TestACreditClaimsAFlagWhoseTimeEnded(t *testing.T) {
+	f := newFixture()
+	f.ended(t)
+
+	require.NoError(t, f.grant.GrantCredited(t.Context(),
+		paidBy("credit:coins:1", flagTarget(t, "r-0000000001"), grants.Week, other, now)))
+
+	assert.Equal(t, other, f.flag(t, "r-0000000001").Holder)
+	assert.Equal(t, now.AddDate(0, 0, 7), f.flag(t, "r-0000000001").EndsAt)
+}
+
+func TestACreditTheRulesRefuseKeepsAndTellsNothing(t *testing.T) {
+	for name, seed := range map[string]func(f fixture){
+		"a submission that waits": func(f fixture) {
+			f.submissions.Seed(submissions.TestWaiting(id, founder, now.Add(-time.Hour)))
+		},
+		"another account's submission": func(f fixture) {
+			approved := submissions.TestWaiting(id, other, now.Add(-time.Hour))
+			approved.State, approved.Held = submissions.Approved, false
+			f.submissions.Seed(approved)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture()
+			seed(f)
+
+			err := f.grant.GrantCredited(t.Context(),
+				paidBy("credit:coins:1", submissionTarget(t), grants.Month, founder, now))
+
+			require.Error(t, err)
+			assert.NotErrorIs(t, err, grants.ErrRefused, "nothing for the shop to refund")
+			assert.Empty(t, f.outbox.Recorded())
+			grant, err := f.grants.Grant(t.Context(), "credit:coins:1")
+			require.NoError(t, err)
+			assert.False(t, grant.Heard(), "nothing kept: the credit stays held")
+		})
+	}
+}
+
+func TestACreditOnAnOpenFlagAnotherAccountHoldsIsRefused(t *testing.T) {
+	f := newFixture()
+	require.NoError(t, f.flags.Save(t.Context(), catalog.HeldFlag("r-0000000001", "Rennes", founder, now)))
+
+	err := f.grant.GrantCredited(t.Context(),
+		paidBy("credit:coins:1", flagTarget(t, "r-0000000001"), grants.Month, other, now))
+
+	require.ErrorIs(t, err, catalog.ErrHeld)
+	assert.Empty(t, f.outbox.Recorded())
+}

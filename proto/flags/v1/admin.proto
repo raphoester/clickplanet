@@ -3,7 +3,9 @@ syntax = "proto3";
 package flags.v1;
 
 import "google/protobuf/timestamp.proto";
+import "flags/v1/credits.proto";
 import "flags/v1/flags.proto";
+import "flags/v1/time.proto";
 
 // No authentication of its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
 service AdminService {
@@ -75,6 +77,33 @@ service AdminService {
   // by hand until payments exist. FailedPrecondition for a submission not approved, opened already, or a name another
   // flag took since; InvalidArgument for an end gone by. A closed flag is never deleted: open one only when the owner says so.
   rpc OpenSubmittedFlag(OpenSubmittedFlagRequest) returns (OpenSubmittedFlagResponse);
+
+  // Gives a player a credit of flag time, a week, a month or a year, which it holds and uses later on a flag it may
+  // pay for, from the game's page: its own approved flag opens, the flag it holds ends later, or a flag whose time
+  // ended becomes its own. A guest cannot use one. InvalidArgument for no account or no period.
+  rpc GrantCredit(AdminGrantCreditRequest) returns (AdminGrantCreditResponse);
+
+  // A player's credits, held and used, the latest granted first.
+  rpc ListCredits(ListCreditsRequest) returns (ListCreditsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message AdminGrantCreditRequest {
+  string account_id = 1;
+  TimePeriod period = 2;
+}
+
+message AdminGrantCreditResponse {
+  string credit_id = 1;
+}
+
+message ListCreditsRequest {
+  string account_id = 1;
+}
+
+message ListCreditsResponse {
+  repeated Credit credits = 1;
 }
 
 message CreateFlagUploadRequest {

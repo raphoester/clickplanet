@@ -14,12 +14,18 @@ type Query interface {
 	Balance(ctx context.Context, account wallets.AccountID) (*coinsv1.GetBalanceResponse, error)
 }
 
-func New(query Query) GetBalanceHandler {
-	return GetBalanceHandler{query: query}
+// Played is the days an account played, as progression counts them.
+type Played interface {
+	DaysPlayed(ctx context.Context, account wallets.AccountID) (uint64, error)
+}
+
+func New(query Query, played Played) GetBalanceHandler {
+	return GetBalanceHandler{query: query, played: played}
 }
 
 type GetBalanceHandler struct {
-	query Query
+	query  Query
+	played Played
 }
 
 func (h GetBalanceHandler) GetBalance(
@@ -31,6 +37,10 @@ func (h GetBalanceHandler) GetBalance(
 		return nil, err //nolint:wrapcheck // already the connect error the caller reads.
 	}
 	balance, err := h.query.Balance(ctx, account)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
+	}
+	balance.DaysPlayed, err = h.played.DaysPlayed(ctx, account)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}

@@ -1,12 +1,14 @@
 import {describe, expect, it, vi} from "vitest"
 import {Code, ConnectError} from "@connectrpc/connect"
 import {
+    BuyFlagTimeResponse,
     BuyResponse,
     GetBalanceResponse,
     GetOffersResponse,
     MissionRate as MissionRatePb,
 } from "../gen/grpc/coins/v1/coins_pb.ts"
-import {Offer as OfferPb} from "../gen/grpc/coins/v1/rules_pb.ts"
+import {FlagTimeOffer, FlagTimeSale, Offer as OfferPb} from "../gen/grpc/coins/v1/rules_pb.ts"
+import {TimePeriod} from "../gen/grpc/flags/v1/time_pb.ts"
 import {MissionKind as MissionKindPb} from "../gen/grpc/missions/v1/kind_pb.ts"
 import {BonusKind} from "../gen/grpc/planet/v1/planet_pb.ts"
 import {Offer, PurchaseRefusedError} from "./coins.ts"
@@ -49,6 +51,7 @@ describe("ConnectCoinsBackend", () => {
         expect(await backendWith({getBalance}, session).readBalance()).toEqual({
             balance: 1_250,
             missionRates: {takeFrom: {coins: 1, per: 5}, takeIn: {coins: 0, per: 1}, bombIn: {coins: 25, per: 1}},
+            daysPlayed: 0,
         })
         expect(getBalance).toHaveBeenCalledTimes(1)
         expect(headersOf(getBalance).headers.get(SESSION_HEADER)).toBe("token-1")
@@ -58,7 +61,7 @@ describe("ConnectCoinsBackend", () => {
     it("reads an account that never earned any as 0", async () => {
         const getBalance = vi.fn(async () => new GetBalanceResponse({}))
 
-        expect(await backendWith({getBalance}, holding("token-1")).readBalance()).toEqual({balance: 0, missionRates: {}})
+        expect(await backendWith({getBalance}, holding("token-1")).readBalance()).toEqual({balance: 0, missionRates: {}, daysPlayed: 0})
     })
 
     it("reads nothing, and makes no session, while none is held", async () => {
@@ -140,5 +143,33 @@ describe("ConnectCoinsBackend", () => {
 
         await expect(backendWith({buy}, holding(undefined)).buy({requestId: "request-1", offer: BOMB})).rejects.toThrow()
         expect(buy).not.toHaveBeenCalled()
+    })
+
+    it("reads the flag time on sale and the days it needs, leaving out a period it does not know", async () => {
+        const getOffers = vi.fn(async () => new GetOffersResponse({flagTime: new FlagTimeSale({
+            daysPlayed: 7,
+            offers: [
+                new FlagTimeOffer({period: TimePeriod.MONTH, price: 960n}),
+                new FlagTimeOffer({period: 9 as TimePeriod, price: 1n}),
+            ],
+        })}))
+
+        expect(await backendWith({getOffers}, holding(undefined)).readFlagTime())
+            .toEqual({daysPlayed: 7, offers: [{period: "month", price: 960}]})
+        expect(await backendWith({getOffers: vi.fn(async () => new GetOffersResponse({}))}, holding(undefined)).readFlagTime())
+            .toEqual({daysPlayed: 0, offers: []})
+    })
+
+    it("buys flag time with the token held, and reads a refusal as a purchase refused", async () => {
+        const buyFlagTime = vi.fn(async () => new BuyFlagTimeResponse({balance: 40n}))
+        const backend = backendWith({buyFlagTime}, holding("token-1"))
+
+        expect(await backend.buyFlagTime({requestId: "request-1", period: "month", price: 960})).toBe(40)
+        expect((buyFlagTime.mock.calls[0] as unknown[])[0]).toEqual({requestId: "request-1", period: TimePeriod.MONTH, price: 960n})
+        expect(headersOf(buyFlagTime).headers.get(SESSION_HEADER)).toBe("token-1")
+
+        buyFlagTime.mockRejectedValueOnce(new ConnectError("too new", Code.FailedPrecondition))
+        await expect(backend.buyFlagTime({requestId: "request-2", period: "month", price: 960}))
+            .rejects.toBeInstanceOf(PurchaseRefusedError)
     })
 })

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AppealSubmissionRequest, AppealSubmissionResponse, CreateSubmissionUploadRequest, CreateSubmissionUploadResponse, FlagEvent, ListenForEventsRequest, ListFlagsRequest, ListFlagsResponse, ListMySubmissionsRequest, ListMySubmissionsResponse, SetAnthemRequest, SetAnthemResponse, SubmitFlagRequest, SubmitFlagResponse } from "./flags_pb.js";
+import { AppealSubmissionRequest, AppealSubmissionResponse, CreateSubmissionUploadRequest, CreateSubmissionUploadResponse, FlagEvent, ListenForEventsRequest, ListFlagsRequest, ListFlagsResponse, ListMySubmissionsRequest, ListMySubmissionsResponse, SetAnthemRequest, SetAnthemResponse, SubmitFlagRequest, SubmitFlagResponse, UseCreditRequest, UseCreditResponse } from "./flags_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -107,6 +107,23 @@ export const FlagService = {
       name: "SetAnthem",
       I: SetAnthemRequest,
       O: SetAnthemResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Uses one of the caller's held credits on a flag or a submission it may pay for, as a payment would: an approved
+     * submission of its own opens its flag for the credit's time, held by it; the flag it holds ends that much later; a
+     * flag whose time ended opens again from now, and the caller holds it. A submission that waits for its review is
+     * never paid with a credit. PermissionDenied for a guest, another account's submission, or an open flag another
+     * account holds (or none, opened by hand); FailedPrecondition for a credit used already, a submission that waits,
+     * was rejected or is paid for, a name another flag took, or a removed flag; NotFound for an unknown credit (another
+     * account's too), submission or flag.
+     *
+     * @generated from rpc flags.v1.FlagService.UseCredit
+     */
+    useCredit: {
+      name: "UseCredit",
+      I: UseCreditRequest,
+      O: UseCreditResponse,
       kind: MethodKind.Unary,
     },
   }

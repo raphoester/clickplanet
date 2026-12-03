@@ -36,6 +36,9 @@ const (
 	// InternalServiceGrantFreezesProcedure is the fully-qualified name of the InternalService's
 	// GrantFreezes RPC.
 	InternalServiceGrantFreezesProcedure = "/progression.v1.InternalService/GrantFreezes"
+	// InternalServiceGetDaysPlayedProcedure is the fully-qualified name of the InternalService's
+	// GetDaysPlayed RPC.
+	InternalServiceGetDaysPlayedProcedure = "/progression.v1.InternalService/GetDaysPlayed"
 )
 
 // InternalServiceClient is a client for the progression.v1.InternalService service.
@@ -44,6 +47,9 @@ type InternalServiceClient interface {
 	// account would hold more than the rules let it. Asked again for a grant it gave, it answers the freezes given.
 	// InvalidArgument for a bad id or no freeze.
 	GrantFreezes(context.Context, *connect.Request[v1.InternalGrantFreezesRequest]) (*connect.Response[v1.InternalGrantFreezesResponse], error)
+	// The days an account played: a day with a take, counted from its first. 0 for an account progression never saw.
+	// InvalidArgument for a bad id.
+	GetDaysPlayed(context.Context, *connect.Request[v1.InternalGetDaysPlayedRequest]) (*connect.Response[v1.InternalGetDaysPlayedResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the progression.v1.InternalService service. By
@@ -64,17 +70,30 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		getDaysPlayed: connect.NewClient[v1.InternalGetDaysPlayedRequest, v1.InternalGetDaysPlayedResponse](
+			httpClient,
+			baseURL+InternalServiceGetDaysPlayedProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetDaysPlayed")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	grantFreezes *connect.Client[v1.InternalGrantFreezesRequest, v1.InternalGrantFreezesResponse]
+	grantFreezes  *connect.Client[v1.InternalGrantFreezesRequest, v1.InternalGrantFreezesResponse]
+	getDaysPlayed *connect.Client[v1.InternalGetDaysPlayedRequest, v1.InternalGetDaysPlayedResponse]
 }
 
 // GrantFreezes calls progression.v1.InternalService.GrantFreezes.
 func (c *internalServiceClient) GrantFreezes(ctx context.Context, req *connect.Request[v1.InternalGrantFreezesRequest]) (*connect.Response[v1.InternalGrantFreezesResponse], error) {
 	return c.grantFreezes.CallUnary(ctx, req)
+}
+
+// GetDaysPlayed calls progression.v1.InternalService.GetDaysPlayed.
+func (c *internalServiceClient) GetDaysPlayed(ctx context.Context, req *connect.Request[v1.InternalGetDaysPlayedRequest]) (*connect.Response[v1.InternalGetDaysPlayedResponse], error) {
+	return c.getDaysPlayed.CallUnary(ctx, req)
 }
 
 // InternalServiceHandler is an implementation of the progression.v1.InternalService service.
@@ -83,6 +102,9 @@ type InternalServiceHandler interface {
 	// account would hold more than the rules let it. Asked again for a grant it gave, it answers the freezes given.
 	// InvalidArgument for a bad id or no freeze.
 	GrantFreezes(context.Context, *connect.Request[v1.InternalGrantFreezesRequest]) (*connect.Response[v1.InternalGrantFreezesResponse], error)
+	// The days an account played: a day with a take, counted from its first. 0 for an account progression never saw.
+	// InvalidArgument for a bad id.
+	GetDaysPlayed(context.Context, *connect.Request[v1.InternalGetDaysPlayedRequest]) (*connect.Response[v1.InternalGetDaysPlayedResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -99,10 +121,19 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGetDaysPlayedHandler := connect.NewUnaryHandler(
+		InternalServiceGetDaysPlayedProcedure,
+		svc.GetDaysPlayed,
+		connect.WithSchema(internalServiceMethods.ByName("GetDaysPlayed")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/progression.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceGrantFreezesProcedure:
 			internalServiceGrantFreezesHandler.ServeHTTP(w, r)
+		case InternalServiceGetDaysPlayedProcedure:
+			internalServiceGetDaysPlayedHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -114,4 +145,8 @@ type UnimplementedInternalServiceHandler struct{}
 
 func (UnimplementedInternalServiceHandler) GrantFreezes(context.Context, *connect.Request[v1.InternalGrantFreezesRequest]) (*connect.Response[v1.InternalGrantFreezesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.InternalService.GrantFreezes is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetDaysPlayed(context.Context, *connect.Request[v1.InternalGetDaysPlayedRequest]) (*connect.Response[v1.InternalGetDaysPlayedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.InternalService.GetDaysPlayed is not implemented"))
 }

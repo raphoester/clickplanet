@@ -1,6 +1,6 @@
 import {CoinsAdmin} from "../clients.ts"
 import {Change} from "../components/Changes.tsx"
-import {CoinRate, MissionCoins, Offer, Rules} from "../gen/grpc/coins/v1/rules_pb.ts"
+import {CoinRate, FlagTimeSale, MissionCoins, Offer, Rules} from "../gen/grpc/coins/v1/rules_pb.ts"
 import {BonusKind} from "../gen/grpc/planet/v1/planet_pb.ts"
 
 // What each kind of mission pays in coins once done, floor(goal × coins / per), and the items on sale for coins: one
@@ -143,8 +143,10 @@ export function offerChangesOf(kept: OfferDraft[], draft: OfferDraft[]): Change[
     return before === after ? [] : [{label: "Offers", before: before || "none", after: after || "none"}]
 }
 
-export function rulesOf(draft: Draft, offers: OfferDraft[]): Rules {
+// The flag time on sale is not edited here: it goes back as it was read, so a save keeps it.
+export function rulesOf(draft: Draft, offers: OfferDraft[], flagTime: FlagTimeSale | undefined): Rules {
     return new Rules({
+        flagTime,
         missions: new MissionCoins(Object.fromEntries(KINDS.map(({kind}) => [kind, new CoinRate({
             coins: Number(draft[kind].coins), per: Number(draft[kind].per),
         })]))),
@@ -162,6 +164,8 @@ function offerOf({item, quantity, price}: OfferDraft): Offer {
     }
 }
 
-export async function saveRules(coins: CoinsAdmin, draft: Draft, offers: OfferDraft[]): Promise<void> {
-    await coins.saveRules({rules: rulesOf(draft, offers)})
+export async function saveRules(
+    coins: CoinsAdmin, draft: Draft, offers: OfferDraft[], flagTime: FlagTimeSale | undefined,
+): Promise<void> {
+    await coins.saveRules({rules: rulesOf(draft, offers, flagTime)})
 }

@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package flags.v1;
 
+import "flags/v1/credits.proto";
+import "flags/v1/time.proto";
 import "google/protobuf/timestamp.proto";
 
 // The catalog of flags: the ones the game ships with, and the ones opened since.
@@ -45,6 +47,15 @@ service FlagService {
   // flag another account holds (or none, opened by hand); FailedPrecondition for a removed flag; InvalidArgument for an
   // anthem that is no recording of the game's library; NotFound for an unknown flag.
   rpc SetAnthem(SetAnthemRequest) returns (SetAnthemResponse);
+
+  // Uses one of the caller's held credits on a flag or a submission it may pay for, as a payment would: an approved
+  // submission of its own opens its flag for the credit's time, held by it; the flag it holds ends that much later; a
+  // flag whose time ended opens again from now, and the caller holds it. A submission that waits for its review is
+  // never paid with a credit. PermissionDenied for a guest, another account's submission, or an open flag another
+  // account holds (or none, opened by hand); FailedPrecondition for a credit used already, a submission that waits,
+  // was rejected or is paid for, a name another flag took, or a removed flag; NotFound for an unknown credit (another
+  // account's too), submission or flag.
+  rpc UseCredit(UseCreditRequest) returns (UseCreditResponse);
 }
 
 message ListFlagsRequest {}
@@ -153,6 +164,8 @@ message ListMySubmissionsResponse {
   // The code of each flag the caller holds: its payment opened the flag or claimed it last. A flag stays held once its
   // time ended, until another player claims it.
   repeated string held = 3;
+  // The caller's credits still held, the first granted first.
+  repeated Credit credits = 4;
 }
 
 // Why the operator removed a flag, in its own words: the flag's holder reads it, as the EU's rules for online platforms
@@ -264,3 +277,10 @@ message Picture {
   float focus_x = 5;
   float focus_y = 6;
 }
+
+message UseCreditRequest {
+  string credit_id = 1;
+  TimeTarget target = 2;
+}
+
+message UseCreditResponse {}

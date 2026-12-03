@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { InternalGrantFreezesRequest, InternalGrantFreezesResponse } from "./internal_pb.js";
+import { InternalGetDaysPlayedRequest, InternalGetDaysPlayedResponse, InternalGrantFreezesRequest, InternalGrantFreezesResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -27,6 +27,19 @@ export const InternalService = {
       O: InternalGrantFreezesResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
+     * The days an account played: a day with a take, counted from its first. 0 for an account progression never saw.
+     * InvalidArgument for a bad id.
+     *
+     * @generated from rpc progression.v1.InternalService.GetDaysPlayed
+     */
+    getDaysPlayed: {
+      name: "GetDaysPlayed",
+      I: InternalGetDaysPlayedRequest,
+      O: InternalGetDaysPlayedResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
     },
   }
 } as const;

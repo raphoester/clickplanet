@@ -2,7 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import type {FlagPicture} from "../domain/flags.ts"
 import {FakeFlagsBackend} from "./fakeFlagsBackend.ts"
 import {FakeFlagSubmissions} from "./fakeFlagSubmissions.ts"
-import {AppealRefusedError, FlagHandlers, SubmissionRefusedError} from "./flags.ts"
+import {AppealRefusedError, CreditRefusedError, FlagHandlers, SubmissionRefusedError} from "./flags.ts"
 
 const PICTURE: FlagPicture = {url: "blob:upload", width: 600, height: 400, stretch: false, focusX: 0.5, focusY: 0.5}
 const PIN = {latitude: 48.1, longitude: 11.6}
@@ -42,7 +42,7 @@ describe("FakeFlagSubmissions", () => {
     it("refuses a guest, and lists it none", async () => {
         const {submissions} = setup(false)
         expect(await refusalOf(submissions.uploadPicture(png()))).toBe("guest")
-        expect(await submissions.myFlags()).toEqual({submissions: [], held: []})
+        expect(await submissions.myFlags()).toEqual({submissions: [], held: [], credits: []})
     })
 
     it("approves, opens a flag with the upload's picture and the pin, and says the stream opened after each", async () => {
@@ -106,4 +106,20 @@ describe("FakeFlagSubmissions", () => {
         await expect(submissions.appealSubmission(sent.id)).rejects.toEqual(new AppealRefusedError("refused"))
     })
 
+
+    it("spends a credit once on an approved flag of its own, never on one that waits", async () => {
+        const {submissions} = setup()
+        const sent = await submissions.submitFlag({name: "Bavaria", uploadId: await submissions.uploadPicture(png()), pin: PIN})
+        submissions.grantCredit("month")
+        const [credit] = (await submissions.myFlags()).credits
+
+        await expect(submissions.useCredit(credit.id, {kind: "submission", id: sent.id})).rejects.toBeInstanceOf(CreditRefusedError)
+        await submissions.approve()
+        await submissions.useCredit(credit.id, {kind: "submission", id: sent.id})
+
+        const mine = await submissions.myFlags()
+        expect(mine.submissions[0].state).toBe("opened")
+        expect(mine.credits).toEqual([])
+        await expect(submissions.useCredit(credit.id, {kind: "submission", id: sent.id})).rejects.toBeInstanceOf(CreditRefusedError)
+    })
 })

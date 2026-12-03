@@ -3,12 +3,15 @@ package flagsv1controller
 import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1/flagsv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/add_time_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/admin_grant_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/appeal_submission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/approve_submission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/close_flag_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_flag_upload_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_submission_upload_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/get_payable_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/grant_credit_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_credits_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_flags_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_my_submissions_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_submissions_handler"
@@ -21,6 +24,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/reopen_submission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/set_anthem_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/submit_flag_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/use_credit_handler"
 )
 
 type FlagService struct {
@@ -31,6 +35,7 @@ type FlagService struct {
 	list_my_submissions_handler.ListMySubmissionsHandler
 	appeal_submission_handler.AppealSubmissionHandler
 	set_anthem_handler.SetAnthemHandler
+	use_credit_handler.UseCreditHandler
 }
 
 var _ flagsv1connect.FlagServiceHandler = FlagService{}
@@ -47,6 +52,8 @@ type AdminService struct {
 	reopen_submission_handler.ReopenSubmissionHandler
 	open_submitted_flag_handler.OpenSubmittedFlagHandler
 	rename_flag_handler.RenameFlagHandler
+	admin_grant_credit_handler.GrantCreditHandler
+	list_credits_handler.ListCreditsHandler
 }
 
 var _ flagsv1connect.AdminServiceHandler = AdminService{}
@@ -54,6 +61,7 @@ var _ flagsv1connect.AdminServiceHandler = AdminService{}
 type InternalService struct {
 	get_payable_handler.GetPayableHandler
 	list_unpaid_submissions_handler.ListUnpaidSubmissionsHandler
+	grant_credit_handler.GrantCreditHandler
 }
 
 var _ flagsv1connect.InternalServiceHandler = InternalService{}

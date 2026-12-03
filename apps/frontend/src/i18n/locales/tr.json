@@ -882,6 +882,10 @@
   "shop.refusal.locked": "Henüz açılmadı",
   "shop.refusal.priceChanged": "Fiyat değişti",
   "shop.refusal.notBought": "Satın alınamadı. Tekrar dene",
+  "shop.section.flagTime": "Bayrak süresi",
+  "shop.buyFlagTime": "{price} karşılığında {time} bayrak süresi al",
+  "shop.daysLocked": "{count, plural, one {# oyun günü sonra açılır} other {# oyun günü sonra açılır}}",
+  "shop.useFlagTime": "Bayrakta kullan",
   "mission.done": "Bitti",
   "mission.go": "Git",
   "mission.signInToGetIt": "Almak için giriş yap",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "Bu oyuncuyu bugün zaten bildirdin.",
   "support.failure.noReplyAddress": "E-postanı ekle.",
   "support.failure.invalidReplyAddress": "Bu bir e-posta adresi değil.",
-  "support.failure.failed": "Gönderilemedi. Tekrar dene."
+  "support.failure.failed": "Gönderilemedi. Tekrar dene.",
+  "credit.use": "{time} kullan",
+  "credit.held": "{count, plural, one {{time} bayrak süresi} other {# × {time} bayrak süresi}}",
+  "credit.refused": "Bu bayrakta şimdi kullanamazsın.",
+  "credit.failed": "Olmadı. Tekrar dene."
 }

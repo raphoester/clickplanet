@@ -222,7 +222,8 @@ and says what is in it. Read the doc before you change its area.
   flags as they are sent, the rest left to the operator; a player's appeal of the judge's rejection, once, back to the
   operator unpaid, or the operator's own reopen of it (`ReopenSubmission`), and `ReviewAsked` for each flag that waits
   on a person; a sold flag's anthem, a recording of the game's library by code, chosen at the submission or by the
-  holder (`SetAnthem`), told as `AnthemChanged`.
+  holder (`SetAnthem`), told as `AnthemChanged`; flag time held (credits: a week, a month or a year, given by
+  `GrantCredit` with a `source`, spent by its player on a flag as a payment, `UseCredit`, never on one that waits).
 - [The shop](docs/shop.md) — a player pays on Stripe's own page (Managed Payments, Stripe the seller): a week paid
   once, a month or a year that renews; off with no Stripe key; a sale (a coupon off every plan's first payment between
   two moments, Black Friday 2026); the Checkout Session, Stripe's signed events at
@@ -292,8 +293,9 @@ and says what is in it. Read the doc before you change its area.
   kind (0 is XP alone, not played by the gamemaster: a cycle); back-pay at the first event; guests; `GetBalance`, no
   stream; the shop (V2): offers of charges and streak freezes in the same document, only the kinds the buyer unlocked
   (asked of the bonuses), the starting prices from days of play per euro, `Buy` (debit and fact in one transaction,
-  the item's keeper, planet or progression, called from its own subscriber, what it did not keep paid back); the
-  operator's ledger, purchases, grants and takes; the plan V3 to V5.
+  the item's keeper, planet or progression, called from its own subscriber, what it did not keep paid back); flag time
+  for coins (V5: the sale in the same document, the days-played gate asked of progression, `BuyFlagTime`, the flags
+  module's `GrantCredit`); the operator's ledger, purchases, grants and takes; the plan V3 to V5.
 - [Promo](docs/promo.md) — a battle's teaser: each rule set's cards, kept under its name, over backgrounds the operator
   uploads to the bucket and Cloudflare serves publicly; words with `{path}` placeholders filled from the values the set
   plays and the battle's points at each read (`GetTeaser`); the set and times from the gamemaster (`GetBattle`), the

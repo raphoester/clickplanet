@@ -3,6 +3,7 @@ syntax = "proto3";
 package coins.v1;
 
 import "coins/v1/rules.proto";
+import "flags/v1/time.proto";
 import "google/protobuf/timestamp.proto";
 
 // The coins of each account and what the game pays in them. No authentication of its own: served on the console
@@ -56,6 +57,8 @@ message GetCoinsResponse {
   repeated LedgerEntry entries = 2;
   // As many as the entries asked, newest first.
   repeated Purchase purchases = 3;
+  // As many of the last flag time purchases, newest first.
+  repeated FlagTimePurchase flag_time_purchases = 4;
 }
 
 message Purchase {
@@ -79,6 +82,17 @@ enum PurchaseState {
   PURCHASE_STATE_PAID = 1;
   // Granted: its keeper kept them all, or some and the rest was paid back.
   PURCHASE_STATE_DELIVERED = 2;
+}
+
+message FlagTimePurchase {
+  // Its debit's id; the flags module holds its time as the credit coins:<id>.
+  string id = 1;
+  flags.v1.TimePeriod period = 2;
+  uint64 price = 3;
+  google.protobuf.Timestamp bought_at = 4;
+  PurchaseState state = 5;
+  // The flags module refused it: its price was paid back.
+  bool refunded = 6;
 }
 
 message LedgerEntry {

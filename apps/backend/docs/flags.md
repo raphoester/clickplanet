@@ -362,6 +362,43 @@ open page, a renewal told twice adds one month, and refunds take each month back
 another account then claims; a month paid while the flag waits opens it at its approval, two days later, for a month
 from then.
 
+## Flag time held
+
+**An account holds flag time, a week, a month or a year, and spends it later on a flag it may pay for, as a payment
+would** (V5 of the coins plan, 2026-12-02), `internal/flags/internal/credits`, its own package and store: a credit has
+a life of its own, from its grant to its use, once. The flag time lives in the flags module, never in coins: coins
+will buy a credit by commanding the flags in their words, as the shop's payments do.
+
+- **A credit** (`credits.Credit`, a row of `flags.credits`): its id, chosen by what gives it (`coins:<purchase>`, or
+  `operator:<uuid>` drawn for the operator), its account, its period (`time_period`), its `source` (`credit_source`:
+  `coins`, `operator`; euros give none yet, feature debt the owner accepted: the column is there from the first day),
+  `granted_at`, and `used_at` once used. A guest may be given one (coins are a guest's too) but uses none.
+- **`flags.v1.InternalService/GrantCredit(credit_id, account_id, period, source)`** (`grant_credit_usecase`), for
+  another module: kept once under its id, under an advisory lock on it; the same credit given again keeps nothing
+  more, and its id given another account, period or source is `AlreadyExists` (`ErrGrantedOther`). The coins call it
+  for each flag time purchase (`coins:<purchase id>`, [Flag time for coins](coins.md#flag-time-for-coins)). The flags
+  module still hears and asks no module.
+- **`FlagService/UseCredit(credit_id, target)`** (`use_credit_usecase`, the click token): a signed-in account's own
+  credit (`submissions.FounderOf`; another account's is `NotFound`), held (`ErrUsed`), on a target, in one transaction
+  with the time it grants. Its time is the payment `credit:<id>` (`CreditID.Grant`), ordered now, granted by
+  `grant_time_usecase.GrantCredited` under **the rules of a payment**: an approved submission of its own opens its flag
+  for the period, held by it; the flag it holds ends a period later; a flag whose time ended opens again from now, and
+  the account holds it (a claim, `FlagHeld`, and the move offer); never a removed flag, an open one another account
+  holds, a name another flag took. **Never a submission that waits** (`grants.ErrWaitsForReview`): its time would be
+  held for a review that may reject it, and a rejection refunds payments, not credits. **A refusal keeps nothing**: no
+  `TimeRefused` (nothing to refund), the transaction rolls back, and the credit stays held.
+- **`time_grants` keeps its grant** as a payment's, so a credit's time is never taken back (no refund names it).
+- **Reads**: `ListMySubmissions.credits`, the caller's credits held, the first granted first; the operator's
+  `AdminService/ListCredits(account_id)`, held and used, each with the flag its time went to, the latest first
+  (`credits_query`), and `GrantCredit(account_id, period)`, a credit from the operator (`flags_grant_credit`,
+  `flags_list_credits`).
+- **Prestige, not power**: a credit buys what euros buy, flag time, with no other edge. A claim through one offers its
+  holder the move of its own tiles ([The move offer](move-offer.md)), as a paid claim does: no tile changes owner.
+
+`credit_test.go`, the stores' contract suite, the use cases' tests, `grant_time_usecase`'s credit tests (an approved
+flag opened, a claim, a waiting or another account's submission refused with nothing kept) and `credits_query`'s
+postgres test (a credit granted, used on the flag its account holds, another account's refused and still held) hold it.
+
 ## The flags that wait
 
 **`flags.v1.InternalService/ListUnpaidSubmissions(approved_after)`** (2026-12-01, `list_unpaid_submissions_handler`,

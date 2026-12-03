@@ -201,7 +201,7 @@ func TestTheFlagsSpeakNoModulesLanguageAndTheShippedFlagsAreNotTheirs(t *testing
 			speakers = append(speakers, module)
 		}
 	}
-	assert.ElementsMatch(t, []string{"alerts", "planet", "promo", "shop"}, speakers)
+	assert.ElementsMatch(t, []string{"alerts", "coins", "planet", "promo", "shop"}, speakers)
 }
 
 // Promo sends every marketing mail, so nothing may depend on it: it hears player's departures and asks player an
@@ -273,14 +273,15 @@ func TestTheMissionsSpeakNoGamemasterAndTheGamemasterPlaysTheirSets(t *testing.T
 	assert.Contains(t, edges["gamemaster"], "missions", "the gamemaster plays the missions' rule sets")
 }
 
-// The coins hear the missions done and the players forgotten, ask the bonuses what a buyer unlocked, and hand what they
-// sell to the module that keeps it: charges to planet's wallet, streak freezes to progression. Their rates and offers
-// are one document, not sets the gamemaster plays: progression hears the gamemaster, so gamemaster → coins →
-// progression → gamemaster would be a cycle. No module hears or asks the coins.
-func TestTheCoinsSpeakMissionsPlayersPlanetsTheBonusesAndProgressionsLanguageAloneAndNoModuleSpeaksTheirs(t *testing.T) {
+// The coins hear the missions done and the players forgotten, ask the bonuses what a buyer unlocked and progression the
+// days an account played, and hand what they sell to the module that keeps it: charges to planet's wallet, streak
+// freezes to progression, flag time to the flags module's credits. Their rates and offers are one document, not sets
+// the gamemaster plays: progression hears the gamemaster, so gamemaster → coins → progression → gamemaster would be a
+// cycle. No module hears or asks the coins.
+func TestTheCoinsSpeakMissionsPlayersPlanetsTheBonusesProgressionsAndTheFlagsLanguageAloneAndNoModuleSpeaksTheirs(t *testing.T) {
 	edges := moduleEdges(t)
 
-	assert.ElementsMatch(t, []string{"bonuses", "missions", "planet", "player", "progression"}, edges["coins"])
+	assert.ElementsMatch(t, []string{"bonuses", "flags", "missions", "planet", "player", "progression"}, edges["coins"])
 	assert.NotContains(t, edges["gamemaster"], "coins", "the gamemaster plays no coin rules")
 	for module, upstream := range edges {
 		assert.NotContains(t, upstream, "coins", module)
