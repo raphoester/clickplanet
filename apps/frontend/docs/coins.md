@@ -114,6 +114,6 @@ fake planet's hand (`FakeBackend.grantCharges`, capped at the hand's size), and 
 `FAKE_REFUND_MS` (1 s) later, as the server counts it. It refuses no kind for its level. `giveCoins(200)` in the console
 adds coins; the page reads them when it comes back in view, or after a purchase or a mission paid.
 
-It sells flag time as the server seeds it (`FAKE_FLAG_TIME`: 7 days of play, a week 19,200, a month 48,000, a year 288,000),
+It sells flag time as the server seeds it (`FAKE_FLAG_TIME`: 7 days of play, a week 1,920, a month 4,800, a year 28,800),
 the account at 10 days played (`playDays(n)` in the console), and the credit lands in the fake flags' credits
 (`FakeFlagSubmissions.grantCredit`) a second later.

@@ -79,8 +79,8 @@ func (f *FixedSale) Save(_ context.Context, sale Sale) error {
 // Seeded is the sale the migration seeds.
 func Seeded() *coinsv1.FlagTimeSale {
 	return &coinsv1.FlagTimeSale{DaysPlayed: 7, Offers: []*coinsv1.FlagTimeOffer{
-		{Period: flagsv1.TimePeriod_TIME_PERIOD_WEEK, Price: 19200},
-		{Period: flagsv1.TimePeriod_TIME_PERIOD_MONTH, Price: 48000},
-		{Period: flagsv1.TimePeriod_TIME_PERIOD_YEAR, Price: 288000},
+		{Period: flagsv1.TimePeriod_TIME_PERIOD_WEEK, Price: 1920},
+		{Period: flagsv1.TimePeriod_TIME_PERIOD_MONTH, Price: 4800},
+		{Period: flagsv1.TimePeriod_TIME_PERIOD_YEAR, Price: 28800},
 	}}
 }

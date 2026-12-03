@@ -26,7 +26,7 @@ var (
 	ada     = wallets.AccountID(uuid.MustParse("0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"))
 	at      = time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
 	request = purchases.RequestID(uuid.MustParse("6c1f0d2e-3b4a-4c5d-8e9f-0a1b2c3d4e5f"))
-	month   = flagtime.Offer{Period: flagtime.Month, Price: 48000}
+	month   = flagtime.Offer{Period: flagtime.Month, Price: 4800}
 )
 
 type fixture struct {
@@ -59,15 +59,15 @@ func in(offer flagtime.Offer) buy_flag_time_usecase.In {
 }
 
 func TestABuyTakesThePriceAndTellsThePurchaseOnce(t *testing.T) {
-	f := setUp(t, 50000, 7)
+	f := setUp(t, 5000, 7)
 
 	out, err := f.buy.Execute(t.Context(), in(month))
 	require.NoError(t, err)
 	again, err := f.buy.Execute(t.Context(), in(month))
 	require.NoError(t, err)
 
-	assert.Equal(t, uint64(2000), out.Balance)
-	assert.Equal(t, uint64(2000), again.Balance, "a request sent again buys nothing more")
+	assert.Equal(t, uint64(200), out.Balance)
+	assert.Equal(t, uint64(200), again.Balance, "a request sent again buys nothing more")
 	require.Len(t, f.outbox.Recorded(), 1)
 	assert.True(t, proto.Equal(&coinsv1.FlagTimeBought{
 		PurchaseId: flagtime.IDOf(ada, request).String(), AccountId: uuid.UUID(ada).String(),
@@ -81,10 +81,10 @@ func TestEachRefusalTakesNothing(t *testing.T) {
 		offer       flagtime.Offer
 		err         error
 	}{
-		"too few days":     {coins: 50000, days: 6, offer: month, err: flagtime.ErrTooNew},
-		"too few coins":    {coins: 45000, days: 7, offer: month, err: wallets.ErrTooFew},
-		"a price changed":  {coins: 50000, days: 7, offer: flagtime.Offer{Period: flagtime.Month, Price: 45000}, err: flagtime.ErrNotOnSale},
-		"no days told yet": {coins: 50000, days: 0, offer: month, err: flagtime.ErrTooNew},
+		"too few days":     {coins: 5000, days: 6, offer: month, err: flagtime.ErrTooNew},
+		"too few coins":    {coins: 4500, days: 7, offer: month, err: wallets.ErrTooFew},
+		"a price changed":  {coins: 5000, days: 7, offer: flagtime.Offer{Period: flagtime.Month, Price: 4500}, err: flagtime.ErrNotOnSale},
+		"no days told yet": {coins: 5000, days: 0, offer: month, err: flagtime.ErrTooNew},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := setUp(t, c.coins, c.days)
@@ -99,11 +99,11 @@ func TestEachRefusalTakesNothing(t *testing.T) {
 }
 
 func TestTheSameRequestForAnotherOfferIsRefused(t *testing.T) {
-	f := setUp(t, 100000, 7)
+	f := setUp(t, 10000, 7)
 	_, err := f.buy.Execute(t.Context(), in(month))
 	require.NoError(t, err)
 
-	_, err = f.buy.Execute(t.Context(), in(flagtime.Offer{Period: flagtime.Week, Price: 19200}))
+	_, err = f.buy.Execute(t.Context(), in(flagtime.Offer{Period: flagtime.Week, Price: 1920}))
 
 	require.ErrorIs(t, err, flagtime.ErrAnother)
 	assert.Len(t, f.outbox.Recorded(), 1)

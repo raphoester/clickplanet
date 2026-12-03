@@ -24,8 +24,8 @@ CREATE TABLE days_played (
 UPDATE rules SET rules = jsonb_set(rules, '{flagTime}', '{
     "daysPlayed": 7,
     "offers": [
-        {"period": "TIME_PERIOD_WEEK", "price": "19200"},
-        {"period": "TIME_PERIOD_MONTH", "price": "48000"},
-        {"period": "TIME_PERIOD_YEAR", "price": "288000"}
+        {"period": "TIME_PERIOD_WEEK", "price": "1920"},
+        {"period": "TIME_PERIOD_MONTH", "price": "4800"},
+        {"period": "TIME_PERIOD_YEAR", "price": "28800"}
     ]
 }');
