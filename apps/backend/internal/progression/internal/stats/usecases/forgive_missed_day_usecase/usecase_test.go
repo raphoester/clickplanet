@@ -15,6 +15,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/inmemory_stats_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/forgive_missed_day_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/record_stats_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
@@ -57,7 +58,7 @@ func setUp() fixture {
 		stats:    store,
 		ledger:   ledger,
 		events:   events,
-		useCase:  forgive_missed_day_usecase.New(store, ledger, record_stats_usecase.New(store, events), cptime.NewFixedClock(noon)),
+		useCase:  forgive_missed_day_usecase.New(store, ledger, record_stats_usecase.New(store, events, cpatomic.FakeTransactioner{}, &stats.ToldCoins{}), cptime.NewFixedClock(noon)),
 		position: new(uint64),
 	}
 }

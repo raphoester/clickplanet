@@ -870,7 +870,7 @@
   "mission.flagPoints": "{points, plural, zero {+# نقطة} one {+نقطة} two {+نقطتان} few {+# نقاط} many {+# نقطة} other {+# نقطة}}",
   "mission.xp": "+{xp} XP",
   "coin.count": "{count, plural, zero {# عملة} one {# عملة} two {# عملتان} few {# عملات} many {# عملة} other {# عملة}}",
-  "coinShop.title": "متجر المكافآت",
+  "coinShop.title": "المتجر",
   "coinShop.buy": "اشترِ",
   "coinShop.bought": "تم الشراء!",
   "coinShop.quantity": "×{count}",
@@ -1039,5 +1039,10 @@
   "credit.use": "استخدم {time}",
   "credit.held": "{count, plural, zero {# × {time} من وقت العلم} one {{time} من وقت العلم} two {# × {time} من وقت العلم} few {# × {time} من وقت العلم} many {# × {time} من وقت العلم} other {# × {time} من وقت العلم}}",
   "credit.refused": "لا يمكنك استخدامه على هذا العلم الآن.",
-  "credit.failed": "لم تنجح العملية. حاول مرة أخرى."
+  "credit.failed": "لم تنجح العملية. حاول مرة أخرى.",
+  "coinShop.flagTime": "وقت العلم",
+  "coinShop.buyFlagTime": "اشترِ {time} من وقت العلم مقابل {price}",
+  "coinShop.daysLocked": "{count, plural, zero {يُفتح بعد # يوم من اللعب} one {يُفتح بعد يوم واحد من اللعب} two {يُفتح بعد يومين من اللعب} few {يُفتح بعد # أيام من اللعب} many {يُفتح بعد # يومًا من اللعب} other {يُفتح بعد # يوم من اللعب}}",
+  "coinShop.useFlagTime": "استخدم على علم",
+  "coinShop.bonuses": "المكافآت"
 }

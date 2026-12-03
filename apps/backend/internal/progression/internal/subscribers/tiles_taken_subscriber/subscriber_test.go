@@ -14,6 +14,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/inmemory_stats_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/record_stats_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/tiles_taken_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 )
 
@@ -45,7 +46,7 @@ func statsOf(t *testing.T, store *inmemory_stats_store.Store, account string) st
 func TestATakeIsCountedAtTheTimeItWasTaken(t *testing.T) {
 	store := inmemory_stats_store.New()
 
-	err := tiles_taken_subscriber.New(record_stats_usecase.New(store, cpredis.NewRecordedEvents())).
+	err := tiles_taken_subscriber.New(record_stats_usecase.New(store, cpredis.NewRecordedEvents(), cpatomic.FakeTransactioner{}, &stats.ToldCoins{})).
 		HandleBatch(t.Context(), []*planetv1.TilesTaken{takes(ada, 0, 0, 1)})
 
 	require.NoError(t, err)
@@ -56,7 +57,7 @@ func TestATakeIsCountedAtTheTimeItWasTaken(t *testing.T) {
 func TestAnEnclosureToldInPartsAndToldTwiceCountsEachTileOnce(t *testing.T) {
 	store := inmemory_stats_store.New()
 	events := cpredis.NewRecordedEvents()
-	handler := tiles_taken_subscriber.New(record_stats_usecase.New(store, events))
+	handler := tiles_taken_subscriber.New(record_stats_usecase.New(store, events, cpatomic.FakeTransactioner{}, &stats.ToldCoins{}))
 	enclosure := []*planetv1.TilesTaken{takes(ada, 9, 0, 3), takes(ada, 9, 3, 7)}
 
 	for range 2 {
@@ -71,7 +72,7 @@ func TestEachAccountOfABatchIsCountedOnceWithItsOwnTakes(t *testing.T) {
 	store := inmemory_stats_store.New()
 	events := cpredis.NewRecordedEvents()
 
-	err := tiles_taken_subscriber.New(record_stats_usecase.New(store, events)).HandleBatch(t.Context(), []*planetv1.TilesTaken{
+	err := tiles_taken_subscriber.New(record_stats_usecase.New(store, events, cpatomic.FakeTransactioner{}, &stats.ToldCoins{})).HandleBatch(t.Context(), []*planetv1.TilesTaken{
 		takes(ada, 1, 0, 1), takes(grace, 2, 0, 5), takes(ada, 3, 0, 2),
 	})
 
@@ -82,7 +83,7 @@ func TestEachAccountOfABatchIsCountedOnceWithItsOwnTakes(t *testing.T) {
 }
 
 func TestABatchWithAnEventWithNoAccountOrNoTimeIsRefused(t *testing.T) {
-	subscriber := tiles_taken_subscriber.New(record_stats_usecase.New(inmemory_stats_store.New(), cpredis.NewRecordedEvents()))
+	subscriber := tiles_taken_subscriber.New(record_stats_usecase.New(inmemory_stats_store.New(), cpredis.NewRecordedEvents(), cpatomic.FakeTransactioner{}, &stats.ToldCoins{}))
 
 	require.ErrorIs(t, subscriber.HandleBatch(t.Context(), []*planetv1.TilesTaken{takes(ada, 0, 0, 1), takes("", 1, 0, 1)}),
 		accounts.ErrInvalidAccount)

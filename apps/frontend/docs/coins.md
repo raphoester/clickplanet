@@ -67,6 +67,27 @@ which keeps progression's unlocks and the kinds open to everyone). A kind the la
 - The charges bought come on planet's stream as `charges_granted`, as any grant (see [Charges](charges.md)); the shop
   draws nothing of them.
 
+## The shop page
+
+**One shop, a tab for each kind of thing it sells** (`CoinShop`, "Shop"; the owner, 2026-12-02: one shop page, where
+the money will come from): **Bonuses** and **Flag time**, on a sunk rail of toy tabs (the open one raised on its drop),
+the balance beside them. It opens on Bonuses. The euro flag shop moves in as a third tab in a later vertical.
+
+- **Bonuses** (`BonusShelf`): a shelf of cards, three across (on a phone too, smaller): the kind's box in its color
+  with the quantity on a cream tag at its corner, the card tinted with that color, the name, and the price as the Buy
+  button itself ("25 ●"). A kind the ladder has not unlocked is a dim card with its level's lock chip. A card bought
+  hops once; a refusal reads under it.
+- **Flag time** (`FlagTimeTab`): the time held first, as gold stubs ("2 × 1 month of flag time", "Use on a flag",
+  which closes the shop and opens Your flags, where a flag's page spends it: [Flag time
+  held](flag-submissions.md#flag-time-held)); while `GetBalance.days_played` is under the sale's, the gate: "Unlocks
+  after 7 days of play" over a gold bar and "5 / 7"; then a ticket per length (`readFlagTime`, `GetOffers.flag_time`):
+  a gold flag coin, a dashed tear line, the length, the price, coins by the day, and Buy. The length cheapest by the
+  day wears "Best value" and a gold ring. Buy sends `BuyFlagTime` with a new request id, takes the server's balance
+  (`settle`), and reads the account's flags again 3 s later, when the flags module holds the credit. A refusal reads
+  the sale and the balance again: "The price changed", "Not enough coins", else "Not unlocked yet".
+- The tab of Flag time counts the time held on a gold badge.
+- Under `prefers-reduced-motion`, nothing moves: the panel's slide in, a card's hop and the raised tab and ticket go.
+
 ## The backend
 
 `backends/coins.ts` is the contract: `CoinsReader.readBalance` (`CoinsRead`: the balance and `missionRates`), and
@@ -92,3 +113,7 @@ price no offer has or a balance under it, and answers a request id it saw with n
 fake planet's hand (`FakeBackend.grantCharges`, capped at the hand's size), and what it did not keep is paid back
 `FAKE_REFUND_MS` (1 s) later, as the server counts it. It refuses no kind for its level. `giveCoins(200)` in the console
 adds coins; the page reads them when it comes back in view, or after a purchase or a mission paid.
+
+It sells flag time as the server seeds it (`FAKE_FLAG_TIME`: 7 days of play, a week 1,344, a month 3,360, a year 20,160),
+the account at 10 days played (`playDays(n)` in the console), and the credit lands in the fake flags' credits
+(`FakeFlagSubmissions.grantCredit`) a second later.

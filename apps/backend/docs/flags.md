@@ -375,8 +375,9 @@ will buy a credit by commanding the flags in their words, as the shop's payments
   `granted_at`, and `used_at` once used. A guest may be given one (coins are a guest's too) but uses none.
 - **`flags.v1.InternalService/GrantCredit(credit_id, account_id, period, source)`** (`grant_credit_usecase`), for
   another module: kept once under its id, under an advisory lock on it; the same credit given again keeps nothing
-  more, and its id given another account, period or source is `AlreadyExists` (`ErrGrantedOther`). No module calls it
-  yet: coins will, once its purchase flow (V2) is merged. The flags module still hears and asks no module.
+  more, and its id given another account, period or source is `AlreadyExists` (`ErrGrantedOther`). The coins call it
+  for each flag time purchase (`coins:<purchase id>`, [Flag time for coins](coins.md#flag-time-for-coins)). The flags
+  module still hears and asks no module.
 - **`FlagService/UseCredit(credit_id, target)`** (`use_credit_usecase`, the click token): a signed-in account's own
   credit (`submissions.FounderOf`; another account's is `NotFound`), held (`ErrUsed`), on a target, in one transaction
   with the time it grants. Its time is the payment `credit:<id>` (`CreditID.Grant`), ordered now, granted by

@@ -62,6 +62,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/save_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/wear_title_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/outbox_coins"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/postgres_stats_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/rpc_planet_play_days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/backfill_days_played_usecase"
@@ -188,7 +189,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	titleCards := inprocess_title_catalog.New(catalog)
 	levelBars := inprocess_level_scale.New(levels.Scale{})
 	levelFeed := inprocess_level_feed.New()
-	recordStats := record_stats_usecase.New(statsStore, streams)
+	// The days each account played go to the coins as a command in their words, in the transaction that counts the day.
+	recordStats := record_stats_usecase.New(statsStore, streams, db, outbox_coins.New(cpoutbox.New(db), clock))
 	decideDeparture := decide_departure_usecase.New(departureStore)
 	raiseLevel := raise_level_usecase.New(statsStore, accounts, levelBook, levelFeed, clock)
 

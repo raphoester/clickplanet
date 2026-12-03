@@ -207,7 +207,7 @@ func TestTheFlagsSpeakNoModulesLanguageAndTheShippedFlagsAreNotTheirs(t *testing
 			speakers = append(speakers, module)
 		}
 	}
-	assert.ElementsMatch(t, []string{"alerts", "planet", "promo", "shop"}, speakers)
+	assert.ElementsMatch(t, []string{"alerts", "coins", "planet", "promo", "shop"}, speakers)
 }
 
 // Promo sends every marketing mail, so nothing may depend on it: it hears player's departures and asks player an
@@ -280,14 +280,19 @@ func TestTheMissionsSpeakNoGamemasterAndTheGamemasterPlaysTheirSets(t *testing.T
 }
 
 // The coins hear the missions done and the players forgotten, ask the bonuses what a buyer unlocked (nothing asks
-// progression; it tells the bonuses), grant what they sell through planet's wallet, and keep their rates and
-// offers in a document of their own: the gamemaster plays none of it. No module hears or asks the coins.
-func TestTheCoinsSpeakMissionsPlayersPlanetsAndTheBonusesLanguageAloneAndNoModuleSpeaksTheirs(t *testing.T) {
+// progression; it tells the bonuses), grant what they sell through planet's wallet and the flags module's credits, and
+// keep their rates and offers in a document of their own: the gamemaster plays none of it. Progression alone speaks
+// their language: it tells them the days each account played, as it tells the bonuses the unlocks.
+func TestTheCoinsSpeakMissionsPlayersPlanetsTheBonusesAndTheFlagsLanguageAndProgressionAloneSpeaksTheirs(t *testing.T) {
 	edges := moduleEdges(t)
 
-	assert.ElementsMatch(t, []string{"bonuses", "missions", "planet", "player"}, edges["coins"])
+	assert.ElementsMatch(t, []string{"bonuses", "flags", "missions", "planet", "player"}, edges["coins"])
 	assert.NotContains(t, edges["gamemaster"], "coins", "the gamemaster plays no coin rules")
+	assert.Contains(t, edges["progression"], "coins")
 	for module, upstream := range edges {
+		if module == "progression" {
+			continue
+		}
 		assert.NotContains(t, upstream, "coins", module)
 	}
 }

@@ -14,6 +14,7 @@ export type Refusal = "tooFew" | "locked" | "priceChanged" | "failed"
 // The shop's offers, the one being bought, and the last one refused.
 type CoinsStore = {
     balance?: number
+    daysPlayed?: number
     rates: CoinRates
     offers?: readonly BonusOffer[]
     buying?: BonusOffer
@@ -30,6 +31,9 @@ type CoinsStore = {
 
 const NO_RATES: CoinRates = {}
 
+// How long a row says "Bought!".
+export const BOUGHT_MS = 2_000
+
 // Missions paid on the page before the server credits them: the read is put off this long after the last.
 export const COINS_READ_AGAIN_MS = 3_000
 
@@ -43,8 +47,8 @@ export function changesSoFar(): number {
 export const useCoins = create<CoinsStore>()((set) => ({
     rates: NO_RATES,
     read: (read, since) => set(since === changes
-        ? {balance: read.balance, rates: read.missionRates}
-        : {rates: read.missionRates}),
+        ? {balance: read.balance, rates: read.missionRates, daysPlayed: read.daysPlayed}
+        : {rates: read.missionRates, daysPlayed: read.daysPlayed}),
     earn: (coins) => {
         if (coins <= 0) return
         changes++
@@ -67,7 +71,7 @@ export const useCoins = create<CoinsStore>()((set) => ({
         set((state) => ({balance: state.balance === undefined ? undefined : state.balance + offer.price}))
     },
     refuse: (offer, why) => set({buying: undefined, refused: {offer, why}}),
-    forget: () => set({balance: undefined, rates: NO_RATES, buying: undefined, refused: undefined}),
+    forget: () => set({balance: undefined, daysPlayed: undefined, rates: NO_RATES, buying: undefined, refused: undefined}),
 }))
 
 export type CoinsBackend = CoinsReader & CoinsShop

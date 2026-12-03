@@ -287,6 +287,11 @@ come (XP slice 1), and nothing shows it to a player yet: only the operator's `Ge
   day after a gap. A take on the same day adds nothing, and so does a late take older than the last day, as for the
   streak. A take counted already (its mark) adds nothing either, so a redelivery counts no day twice. No other fact
   adds a day.
+- **The coins are told each new count** (since 2026-12-02: they sell flag time from a number of days played, see the
+  coins' [Flag time for coins](coins.md#flag-time-for-coins)): `record_stats_usecase` records
+  `coins.v1.KeepDaysPlayed{account_id, days_played, decided_at}` in progression's outbox, in the transaction that counts
+  the day, only when the count rises (`stats.Coins`, `outbox_coins`), as the level tells the bonuses the unlocks. Nothing
+  asks progression. The backfill tells nothing: an account's next day of play tells its whole count.
 - **The days before the column are counted once, by hand: `progression.v1.AdminService/BackfillDaysPlayed(dry_run)`**
   (`backfill_days_played_usecase`, `audit_backfill_days_played` logs each call at Warn). It pages `progression.stats`
   (500 accounts, account order), asks planet the UTC days each account of the page took a tile on

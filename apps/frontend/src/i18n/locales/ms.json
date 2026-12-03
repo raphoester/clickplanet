@@ -870,7 +870,7 @@
   "mission.flagPoints": "{points, plural, other {+# mata}}",
   "mission.xp": "+{xp} XP",
   "coin.count": "{count, plural, other {# syiling}}",
-  "coinShop.title": "Kedai bonus",
+  "coinShop.title": "Kedai",
   "coinShop.buy": "Beli",
   "coinShop.bought": "Sudah dibeli!",
   "coinShop.quantity": "×{count}",
@@ -1039,5 +1039,10 @@
   "credit.use": "Guna {time}",
   "credit.held": "{count, plural, other {# × {time} masa bendera}}",
   "credit.refused": "Tak boleh guna pada bendera ini sekarang.",
-  "credit.failed": "Tidak berjaya. Cuba lagi."
+  "credit.failed": "Tidak berjaya. Cuba lagi.",
+  "coinShop.flagTime": "Masa bendera",
+  "coinShop.buyFlagTime": "Beli {time} masa bendera untuk {price}",
+  "coinShop.daysLocked": "{count, plural, other {Dibuka selepas # hari bermain}}",
+  "coinShop.useFlagTime": "Guna pada bendera",
+  "coinShop.bonuses": "Bonus"
 }

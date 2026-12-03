@@ -10,9 +10,11 @@ import (
 
 	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/accounts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/inmemory_stats_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/record_stats_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/message_sent_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 )
 
@@ -23,7 +25,7 @@ var at = time.Date(2026, 10, 3, 12, 0, 0, 0, time.UTC)
 func TestAMessageIsCountedOnItsSendersStats(t *testing.T) {
 	store := inmemory_stats_store.New()
 
-	err := message_sent_subscriber.New(record_stats_usecase.New(store, cpredis.NewRecordedEvents())).Handle(t.Context(),
+	err := message_sent_subscriber.New(record_stats_usecase.New(store, cpredis.NewRecordedEvents(), cpatomic.FakeTransactioner{}, &stats.ToldCoins{})).Handle(t.Context(),
 		&chatv1.MessageSent{MessageId: "m1", AccountId: account, SentAt: timestamppb.New(at)})
 
 	require.NoError(t, err)
@@ -35,7 +37,7 @@ func TestAMessageIsCountedOnItsSendersStats(t *testing.T) {
 }
 
 func TestAnEventWithNoAccountIsRefused(t *testing.T) {
-	err := message_sent_subscriber.New(record_stats_usecase.New(inmemory_stats_store.New(), cpredis.NewRecordedEvents())).Handle(t.Context(),
+	err := message_sent_subscriber.New(record_stats_usecase.New(inmemory_stats_store.New(), cpredis.NewRecordedEvents(), cpatomic.FakeTransactioner{}, &stats.ToldCoins{})).Handle(t.Context(),
 		&chatv1.MessageSent{MessageId: "m1", SentAt: timestamppb.New(at)})
 
 	assert.ErrorIs(t, err, accounts.ErrInvalidAccount)

@@ -10,6 +10,7 @@ import (
 
 	coinsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/coinsv1controller/save_rules_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/flagtime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/rates"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/rules/save_rules_usecase"
@@ -17,7 +18,7 @@ import (
 )
 
 func handler(store *rates.MemoryStore) save_rules_handler.SaveRulesHandler {
-	return save_rules_handler.New(save_rules_usecase.New(cpatomic.FakeTransactioner{}, store, offers.NewMemoryStore(offers.Offers{})))
+	return save_rules_handler.New(save_rules_usecase.New(cpatomic.FakeTransactioner{}, store, offers.NewMemoryStore(offers.Offers{}), &flagtime.FixedSale{}))
 }
 
 func TestRatesThatPlayAreSaved(t *testing.T) {

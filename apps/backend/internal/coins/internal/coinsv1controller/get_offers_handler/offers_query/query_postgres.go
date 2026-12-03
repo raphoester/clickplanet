@@ -29,5 +29,5 @@ func (q *PostgresQuery) Offers(ctx context.Context) (*coinsv1.GetOffersResponse,
 	if err := document.Unmarshal(kept, &rules); err != nil {
 		return nil, fmt.Errorf("the coin rules kept are no coins.v1.Rules: %w", err)
 	}
-	return &coinsv1.GetOffersResponse{Offers: rules.GetBonuses()}, nil
+	return &coinsv1.GetOffersResponse{Offers: rules.GetBonuses(), FlagTime: rules.GetFlagTime()}, nil
 }

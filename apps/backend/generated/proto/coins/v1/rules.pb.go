@@ -7,7 +7,8 @@
 package coinsv1
 
 import (
-	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
+	v11 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -28,7 +29,9 @@ type Rules struct {
 	// What a mission pays in coins once done, by its kind: one field per missions.v1.MissionKind, named as it is.
 	Missions *MissionCoins `protobuf:"bytes,1,opt,name=missions,proto3" json:"missions,omitempty"`
 	// The bonuses on sale for coins, in the order the page shows them. Empty: the shop sells nothing.
-	Bonuses       []*BonusOffer `protobuf:"bytes,2,rep,name=bonuses,proto3" json:"bonuses,omitempty"`
+	Bonuses []*BonusOffer `protobuf:"bytes,2,rep,name=bonuses,proto3" json:"bonuses,omitempty"`
+	// Flag time on sale for coins, held by the flags module until its player uses it on a flag.
+	FlagTime      *FlagTimeSale `protobuf:"bytes,3,opt,name=flag_time,json=flagTime,proto3" json:"flag_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -77,10 +80,125 @@ func (x *Rules) GetBonuses() []*BonusOffer {
 	return nil
 }
 
+func (x *Rules) GetFlagTime() *FlagTimeSale {
+	if x != nil {
+		return x.FlagTime
+	}
+	return nil
+}
+
+type FlagTimeSale struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// An account buys flag time once it played this many days (progression's: a day with a take). 0: anyone.
+	DaysPlayed uint32 `protobuf:"varint,1,opt,name=days_played,json=daysPlayed,proto3" json:"days_played,omitempty"`
+	// In the order the page shows them, one per period. Empty: no flag time is sold.
+	Offers        []*FlagTimeOffer `protobuf:"bytes,2,rep,name=offers,proto3" json:"offers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlagTimeSale) Reset() {
+	*x = FlagTimeSale{}
+	mi := &file_coins_v1_rules_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlagTimeSale) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlagTimeSale) ProtoMessage() {}
+
+func (x *FlagTimeSale) ProtoReflect() protoreflect.Message {
+	mi := &file_coins_v1_rules_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlagTimeSale.ProtoReflect.Descriptor instead.
+func (*FlagTimeSale) Descriptor() ([]byte, []int) {
+	return file_coins_v1_rules_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *FlagTimeSale) GetDaysPlayed() uint32 {
+	if x != nil {
+		return x.DaysPlayed
+	}
+	return 0
+}
+
+func (x *FlagTimeSale) GetOffers() []*FlagTimeOffer {
+	if x != nil {
+		return x.Offers
+	}
+	return nil
+}
+
+// A week, a month or a year of flag time for price coins.
+type FlagTimeOffer struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Period v1.TimePeriod          `protobuf:"varint,1,opt,name=period,proto3,enum=flags.v1.TimePeriod" json:"period,omitempty"`
+	// At least 1.
+	Price         uint64 `protobuf:"varint,2,opt,name=price,proto3" json:"price,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlagTimeOffer) Reset() {
+	*x = FlagTimeOffer{}
+	mi := &file_coins_v1_rules_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlagTimeOffer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlagTimeOffer) ProtoMessage() {}
+
+func (x *FlagTimeOffer) ProtoReflect() protoreflect.Message {
+	mi := &file_coins_v1_rules_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlagTimeOffer.ProtoReflect.Descriptor instead.
+func (*FlagTimeOffer) Descriptor() ([]byte, []int) {
+	return file_coins_v1_rules_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *FlagTimeOffer) GetPeriod() v1.TimePeriod {
+	if x != nil {
+		return x.Period
+	}
+	return v1.TimePeriod(0)
+}
+
+func (x *FlagTimeOffer) GetPrice() uint64 {
+	if x != nil {
+		return x.Price
+	}
+	return 0
+}
+
 // quantity charges of a kind for price coins. One offer per kind and quantity.
 type BonusOffer struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Kind  v1.BonusKind           `protobuf:"varint,1,opt,name=kind,proto3,enum=planet.v1.BonusKind" json:"kind,omitempty"`
+	Kind  v11.BonusKind          `protobuf:"varint,1,opt,name=kind,proto3,enum=planet.v1.BonusKind" json:"kind,omitempty"`
 	// At least 1.
 	Quantity uint32 `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
 	// At least 1.
@@ -91,7 +209,7 @@ type BonusOffer struct {
 
 func (x *BonusOffer) Reset() {
 	*x = BonusOffer{}
-	mi := &file_coins_v1_rules_proto_msgTypes[1]
+	mi := &file_coins_v1_rules_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -103,7 +221,7 @@ func (x *BonusOffer) String() string {
 func (*BonusOffer) ProtoMessage() {}
 
 func (x *BonusOffer) ProtoReflect() protoreflect.Message {
-	mi := &file_coins_v1_rules_proto_msgTypes[1]
+	mi := &file_coins_v1_rules_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -116,14 +234,14 @@ func (x *BonusOffer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BonusOffer.ProtoReflect.Descriptor instead.
 func (*BonusOffer) Descriptor() ([]byte, []int) {
-	return file_coins_v1_rules_proto_rawDescGZIP(), []int{1}
+	return file_coins_v1_rules_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *BonusOffer) GetKind() v1.BonusKind {
+func (x *BonusOffer) GetKind() v11.BonusKind {
 	if x != nil {
 		return x.Kind
 	}
-	return v1.BonusKind(0)
+	return v11.BonusKind(0)
 }
 
 func (x *BonusOffer) GetQuantity() uint32 {
@@ -157,7 +275,7 @@ type MissionCoins struct {
 
 func (x *MissionCoins) Reset() {
 	*x = MissionCoins{}
-	mi := &file_coins_v1_rules_proto_msgTypes[2]
+	mi := &file_coins_v1_rules_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -169,7 +287,7 @@ func (x *MissionCoins) String() string {
 func (*MissionCoins) ProtoMessage() {}
 
 func (x *MissionCoins) ProtoReflect() protoreflect.Message {
-	mi := &file_coins_v1_rules_proto_msgTypes[2]
+	mi := &file_coins_v1_rules_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -182,7 +300,7 @@ func (x *MissionCoins) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MissionCoins.ProtoReflect.Descriptor instead.
 func (*MissionCoins) Descriptor() ([]byte, []int) {
-	return file_coins_v1_rules_proto_rawDescGZIP(), []int{2}
+	return file_coins_v1_rules_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *MissionCoins) GetTakeFor() *CoinRate {
@@ -259,7 +377,7 @@ type CoinRate struct {
 
 func (x *CoinRate) Reset() {
 	*x = CoinRate{}
-	mi := &file_coins_v1_rules_proto_msgTypes[3]
+	mi := &file_coins_v1_rules_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -271,7 +389,7 @@ func (x *CoinRate) String() string {
 func (*CoinRate) ProtoMessage() {}
 
 func (x *CoinRate) ProtoReflect() protoreflect.Message {
-	mi := &file_coins_v1_rules_proto_msgTypes[3]
+	mi := &file_coins_v1_rules_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -284,7 +402,7 @@ func (x *CoinRate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoinRate.ProtoReflect.Descriptor instead.
 func (*CoinRate) Descriptor() ([]byte, []int) {
-	return file_coins_v1_rules_proto_rawDescGZIP(), []int{3}
+	return file_coins_v1_rules_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CoinRate) GetCoins() uint32 {
@@ -305,10 +423,18 @@ var File_coins_v1_rules_proto protoreflect.FileDescriptor
 
 const file_coins_v1_rules_proto_rawDesc = "" +
 	"\n" +
-	"\x14coins/v1/rules.proto\x12\bcoins.v1\x1a\x16planet/v1/planet.proto\"k\n" +
+	"\x14coins/v1/rules.proto\x12\bcoins.v1\x1a\x13flags/v1/time.proto\x1a\x16planet/v1/planet.proto\"\xa0\x01\n" +
 	"\x05Rules\x122\n" +
 	"\bmissions\x18\x01 \x01(\v2\x16.coins.v1.MissionCoinsR\bmissions\x12.\n" +
-	"\abonuses\x18\x02 \x03(\v2\x14.coins.v1.BonusOfferR\abonuses\"h\n" +
+	"\abonuses\x18\x02 \x03(\v2\x14.coins.v1.BonusOfferR\abonuses\x123\n" +
+	"\tflag_time\x18\x03 \x01(\v2\x16.coins.v1.FlagTimeSaleR\bflagTime\"`\n" +
+	"\fFlagTimeSale\x12\x1f\n" +
+	"\vdays_played\x18\x01 \x01(\rR\n" +
+	"daysPlayed\x12/\n" +
+	"\x06offers\x18\x02 \x03(\v2\x17.coins.v1.FlagTimeOfferR\x06offers\"S\n" +
+	"\rFlagTimeOffer\x12,\n" +
+	"\x06period\x18\x01 \x01(\x0e2\x14.flags.v1.TimePeriodR\x06period\x12\x14\n" +
+	"\x05price\x18\x02 \x01(\x04R\x05price\"h\n" +
 	"\n" +
 	"BonusOffer\x12(\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x14.planet.v1.BonusKindR\x04kind\x12\x1a\n" +
@@ -346,32 +472,38 @@ func file_coins_v1_rules_proto_rawDescGZIP() []byte {
 	return file_coins_v1_rules_proto_rawDescData
 }
 
-var file_coins_v1_rules_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_coins_v1_rules_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_coins_v1_rules_proto_goTypes = []any{
-	(*Rules)(nil),        // 0: coins.v1.Rules
-	(*BonusOffer)(nil),   // 1: coins.v1.BonusOffer
-	(*MissionCoins)(nil), // 2: coins.v1.MissionCoins
-	(*CoinRate)(nil),     // 3: coins.v1.CoinRate
-	(v1.BonusKind)(0),    // 4: planet.v1.BonusKind
+	(*Rules)(nil),         // 0: coins.v1.Rules
+	(*FlagTimeSale)(nil),  // 1: coins.v1.FlagTimeSale
+	(*FlagTimeOffer)(nil), // 2: coins.v1.FlagTimeOffer
+	(*BonusOffer)(nil),    // 3: coins.v1.BonusOffer
+	(*MissionCoins)(nil),  // 4: coins.v1.MissionCoins
+	(*CoinRate)(nil),      // 5: coins.v1.CoinRate
+	(v1.TimePeriod)(0),    // 6: flags.v1.TimePeriod
+	(v11.BonusKind)(0),    // 7: planet.v1.BonusKind
 }
 var file_coins_v1_rules_proto_depIdxs = []int32{
-	2,  // 0: coins.v1.Rules.missions:type_name -> coins.v1.MissionCoins
-	1,  // 1: coins.v1.Rules.bonuses:type_name -> coins.v1.BonusOffer
-	4,  // 2: coins.v1.BonusOffer.kind:type_name -> planet.v1.BonusKind
-	3,  // 3: coins.v1.MissionCoins.take_for:type_name -> coins.v1.CoinRate
-	3,  // 4: coins.v1.MissionCoins.take_from:type_name -> coins.v1.CoinRate
-	3,  // 5: coins.v1.MissionCoins.take_in:type_name -> coins.v1.CoinRate
-	3,  // 6: coins.v1.MissionCoins.take_from_in:type_name -> coins.v1.CoinRate
-	3,  // 7: coins.v1.MissionCoins.catch_boxes:type_name -> coins.v1.CoinRate
-	3,  // 8: coins.v1.MissionCoins.answer_quizzes:type_name -> coins.v1.CoinRate
-	3,  // 9: coins.v1.MissionCoins.bomb_in:type_name -> coins.v1.CoinRate
-	3,  // 10: coins.v1.MissionCoins.shield_tiles:type_name -> coins.v1.CoinRate
-	3,  // 11: coins.v1.MissionCoins.fortify_tiles:type_name -> coins.v1.CoinRate
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	4,  // 0: coins.v1.Rules.missions:type_name -> coins.v1.MissionCoins
+	3,  // 1: coins.v1.Rules.bonuses:type_name -> coins.v1.BonusOffer
+	1,  // 2: coins.v1.Rules.flag_time:type_name -> coins.v1.FlagTimeSale
+	2,  // 3: coins.v1.FlagTimeSale.offers:type_name -> coins.v1.FlagTimeOffer
+	6,  // 4: coins.v1.FlagTimeOffer.period:type_name -> flags.v1.TimePeriod
+	7,  // 5: coins.v1.BonusOffer.kind:type_name -> planet.v1.BonusKind
+	5,  // 6: coins.v1.MissionCoins.take_for:type_name -> coins.v1.CoinRate
+	5,  // 7: coins.v1.MissionCoins.take_from:type_name -> coins.v1.CoinRate
+	5,  // 8: coins.v1.MissionCoins.take_in:type_name -> coins.v1.CoinRate
+	5,  // 9: coins.v1.MissionCoins.take_from_in:type_name -> coins.v1.CoinRate
+	5,  // 10: coins.v1.MissionCoins.catch_boxes:type_name -> coins.v1.CoinRate
+	5,  // 11: coins.v1.MissionCoins.answer_quizzes:type_name -> coins.v1.CoinRate
+	5,  // 12: coins.v1.MissionCoins.bomb_in:type_name -> coins.v1.CoinRate
+	5,  // 13: coins.v1.MissionCoins.shield_tiles:type_name -> coins.v1.CoinRate
+	5,  // 14: coins.v1.MissionCoins.fortify_tiles:type_name -> coins.v1.CoinRate
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_coins_v1_rules_proto_init() }
@@ -379,14 +511,14 @@ func file_coins_v1_rules_proto_init() {
 	if File_coins_v1_rules_proto != nil {
 		return
 	}
-	file_coins_v1_rules_proto_msgTypes[3].OneofWrappers = []any{}
+	file_coins_v1_rules_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_coins_v1_rules_proto_rawDesc), len(file_coins_v1_rules_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

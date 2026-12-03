@@ -7,6 +7,7 @@
 package coinsv1
 
 import (
+	v11 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -351,9 +352,11 @@ type GetCoinsResponse struct {
 	Balance uint64                 `protobuf:"varint,1,opt,name=balance,proto3" json:"balance,omitempty"`
 	Entries []*LedgerEntry         `protobuf:"bytes,2,rep,name=entries,proto3" json:"entries,omitempty"`
 	// As many as the entries asked, newest first.
-	Purchases     []*Purchase `protobuf:"bytes,3,rep,name=purchases,proto3" json:"purchases,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Purchases []*Purchase `protobuf:"bytes,3,rep,name=purchases,proto3" json:"purchases,omitempty"`
+	// As many of the last flag time purchases, newest first.
+	FlagTimePurchases []*FlagTimePurchase `protobuf:"bytes,4,rep,name=flag_time_purchases,json=flagTimePurchases,proto3" json:"flag_time_purchases,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GetCoinsResponse) Reset() {
@@ -403,6 +406,13 @@ func (x *GetCoinsResponse) GetEntries() []*LedgerEntry {
 func (x *GetCoinsResponse) GetPurchases() []*Purchase {
 	if x != nil {
 		return x.Purchases
+	}
+	return nil
+}
+
+func (x *GetCoinsResponse) GetFlagTimePurchases() []*FlagTimePurchase {
+	if x != nil {
+		return x.FlagTimePurchases
 	}
 	return nil
 }
@@ -510,6 +520,92 @@ func (x *Purchase) GetRefunded() uint64 {
 	return 0
 }
 
+type FlagTimePurchase struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Its debit's id; the flags module holds its time as the credit coins:<id>.
+	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Period   v11.TimePeriod         `protobuf:"varint,2,opt,name=period,proto3,enum=flags.v1.TimePeriod" json:"period,omitempty"`
+	Price    uint64                 `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
+	BoughtAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=bought_at,json=boughtAt,proto3" json:"bought_at,omitempty"`
+	State    PurchaseState          `protobuf:"varint,5,opt,name=state,proto3,enum=coins.v1.PurchaseState" json:"state,omitempty"`
+	// The flags module refused it: its price was paid back.
+	Refunded      bool `protobuf:"varint,6,opt,name=refunded,proto3" json:"refunded,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlagTimePurchase) Reset() {
+	*x = FlagTimePurchase{}
+	mi := &file_coins_v1_admin_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlagTimePurchase) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlagTimePurchase) ProtoMessage() {}
+
+func (x *FlagTimePurchase) ProtoReflect() protoreflect.Message {
+	mi := &file_coins_v1_admin_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlagTimePurchase.ProtoReflect.Descriptor instead.
+func (*FlagTimePurchase) Descriptor() ([]byte, []int) {
+	return file_coins_v1_admin_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *FlagTimePurchase) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *FlagTimePurchase) GetPeriod() v11.TimePeriod {
+	if x != nil {
+		return x.Period
+	}
+	return v11.TimePeriod(0)
+}
+
+func (x *FlagTimePurchase) GetPrice() uint64 {
+	if x != nil {
+		return x.Price
+	}
+	return 0
+}
+
+func (x *FlagTimePurchase) GetBoughtAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.BoughtAt
+	}
+	return nil
+}
+
+func (x *FlagTimePurchase) GetState() PurchaseState {
+	if x != nil {
+		return x.State
+	}
+	return PurchaseState_PURCHASE_STATE_UNSPECIFIED
+}
+
+func (x *FlagTimePurchase) GetRefunded() bool {
+	if x != nil {
+		return x.Refunded
+	}
+	return false
+}
+
 type LedgerEntry struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -530,7 +626,7 @@ type LedgerEntry struct {
 
 func (x *LedgerEntry) Reset() {
 	*x = LedgerEntry{}
-	mi := &file_coins_v1_admin_proto_msgTypes[7]
+	mi := &file_coins_v1_admin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -542,7 +638,7 @@ func (x *LedgerEntry) String() string {
 func (*LedgerEntry) ProtoMessage() {}
 
 func (x *LedgerEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_coins_v1_admin_proto_msgTypes[7]
+	mi := &file_coins_v1_admin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -555,7 +651,7 @@ func (x *LedgerEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LedgerEntry.ProtoReflect.Descriptor instead.
 func (*LedgerEntry) Descriptor() ([]byte, []int) {
-	return file_coins_v1_admin_proto_rawDescGZIP(), []int{7}
+	return file_coins_v1_admin_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *LedgerEntry) GetId() string {
@@ -622,7 +718,7 @@ type GrantCoinsRequest struct {
 
 func (x *GrantCoinsRequest) Reset() {
 	*x = GrantCoinsRequest{}
-	mi := &file_coins_v1_admin_proto_msgTypes[8]
+	mi := &file_coins_v1_admin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -634,7 +730,7 @@ func (x *GrantCoinsRequest) String() string {
 func (*GrantCoinsRequest) ProtoMessage() {}
 
 func (x *GrantCoinsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coins_v1_admin_proto_msgTypes[8]
+	mi := &file_coins_v1_admin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -647,7 +743,7 @@ func (x *GrantCoinsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantCoinsRequest.ProtoReflect.Descriptor instead.
 func (*GrantCoinsRequest) Descriptor() ([]byte, []int) {
-	return file_coins_v1_admin_proto_rawDescGZIP(), []int{8}
+	return file_coins_v1_admin_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GrantCoinsRequest) GetAccountId() string {
@@ -688,7 +784,7 @@ type GrantCoinsResponse struct {
 
 func (x *GrantCoinsResponse) Reset() {
 	*x = GrantCoinsResponse{}
-	mi := &file_coins_v1_admin_proto_msgTypes[9]
+	mi := &file_coins_v1_admin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -700,7 +796,7 @@ func (x *GrantCoinsResponse) String() string {
 func (*GrantCoinsResponse) ProtoMessage() {}
 
 func (x *GrantCoinsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coins_v1_admin_proto_msgTypes[9]
+	mi := &file_coins_v1_admin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -713,7 +809,7 @@ func (x *GrantCoinsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantCoinsResponse.ProtoReflect.Descriptor instead.
 func (*GrantCoinsResponse) Descriptor() ([]byte, []int) {
-	return file_coins_v1_admin_proto_rawDescGZIP(), []int{9}
+	return file_coins_v1_admin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GrantCoinsResponse) GetBefore() uint64 {
@@ -745,7 +841,7 @@ type TakeCoinsRequest struct {
 
 func (x *TakeCoinsRequest) Reset() {
 	*x = TakeCoinsRequest{}
-	mi := &file_coins_v1_admin_proto_msgTypes[10]
+	mi := &file_coins_v1_admin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -757,7 +853,7 @@ func (x *TakeCoinsRequest) String() string {
 func (*TakeCoinsRequest) ProtoMessage() {}
 
 func (x *TakeCoinsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coins_v1_admin_proto_msgTypes[10]
+	mi := &file_coins_v1_admin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -770,7 +866,7 @@ func (x *TakeCoinsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakeCoinsRequest.ProtoReflect.Descriptor instead.
 func (*TakeCoinsRequest) Descriptor() ([]byte, []int) {
-	return file_coins_v1_admin_proto_rawDescGZIP(), []int{10}
+	return file_coins_v1_admin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *TakeCoinsRequest) GetAccountId() string {
@@ -811,7 +907,7 @@ type TakeCoinsResponse struct {
 
 func (x *TakeCoinsResponse) Reset() {
 	*x = TakeCoinsResponse{}
-	mi := &file_coins_v1_admin_proto_msgTypes[11]
+	mi := &file_coins_v1_admin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -823,7 +919,7 @@ func (x *TakeCoinsResponse) String() string {
 func (*TakeCoinsResponse) ProtoMessage() {}
 
 func (x *TakeCoinsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coins_v1_admin_proto_msgTypes[11]
+	mi := &file_coins_v1_admin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -836,7 +932,7 @@ func (x *TakeCoinsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakeCoinsResponse.ProtoReflect.Descriptor instead.
 func (*TakeCoinsResponse) Descriptor() ([]byte, []int) {
-	return file_coins_v1_admin_proto_rawDescGZIP(), []int{11}
+	return file_coins_v1_admin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *TakeCoinsResponse) GetBefore() uint64 {
@@ -857,7 +953,7 @@ var File_coins_v1_admin_proto protoreflect.FileDescriptor
 
 const file_coins_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x14coins/v1/admin.proto\x12\bcoins.v1\x1a\x14coins/v1/rules.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16planet/v1/planet.proto\"\x11\n" +
+	"\x14coins/v1/admin.proto\x12\bcoins.v1\x1a\x14coins/v1/rules.proto\x1a\x13flags/v1/time.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16planet/v1/planet.proto\"\x11\n" +
 	"\x0fGetRulesRequest\"9\n" +
 	"\x10GetRulesResponse\x12%\n" +
 	"\x05rules\x18\x01 \x01(\v2\x0f.coins.v1.RulesR\x05rules\"9\n" +
@@ -867,11 +963,12 @@ const file_coins_v1_admin_proto_rawDesc = "" +
 	"\x0fGetCoinsRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\rR\x05limit\"\x8f\x01\n" +
+	"\x05limit\x18\x02 \x01(\rR\x05limit\"\xdb\x01\n" +
 	"\x10GetCoinsResponse\x12\x18\n" +
 	"\abalance\x18\x01 \x01(\x04R\abalance\x12/\n" +
 	"\aentries\x18\x02 \x03(\v2\x15.coins.v1.LedgerEntryR\aentries\x120\n" +
-	"\tpurchases\x18\x03 \x03(\v2\x12.coins.v1.PurchaseR\tpurchases\"\x8e\x02\n" +
+	"\tpurchases\x18\x03 \x03(\v2\x12.coins.v1.PurchaseR\tpurchases\x12J\n" +
+	"\x13flag_time_purchases\x18\x04 \x03(\v2\x1a.coins.v1.FlagTimePurchaseR\x11flagTimePurchases\"\x8e\x02\n" +
 	"\bPurchase\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12(\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x14.planet.v1.BonusKindR\x04kind\x12\x1a\n" +
@@ -880,7 +977,14 @@ const file_coins_v1_admin_proto_rawDesc = "" +
 	"\tbought_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bboughtAt\x12-\n" +
 	"\x05state\x18\x06 \x01(\x0e2\x17.coins.v1.PurchaseStateR\x05state\x12\x12\n" +
 	"\x04kept\x18\a \x01(\rR\x04kept\x12\x1a\n" +
-	"\brefunded\x18\b \x01(\x04R\brefunded\"\xee\x01\n" +
+	"\brefunded\x18\b \x01(\x04R\brefunded\"\xea\x01\n" +
+	"\x10FlagTimePurchase\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12,\n" +
+	"\x06period\x18\x02 \x01(\x0e2\x14.flags.v1.TimePeriodR\x06period\x12\x14\n" +
+	"\x05price\x18\x03 \x01(\x04R\x05price\x127\n" +
+	"\tbought_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bboughtAt\x12-\n" +
+	"\x05state\x18\x05 \x01(\x0e2\x17.coins.v1.PurchaseStateR\x05state\x12\x1a\n" +
+	"\brefunded\x18\x06 \x01(\bR\brefunded\"\xee\x01\n" +
 	"\vLedgerEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05coins\x18\x02 \x01(\x03R\x05coins\x12-\n" +
@@ -940,7 +1044,7 @@ func file_coins_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_coins_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_coins_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_coins_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_coins_v1_admin_proto_goTypes = []any{
 	(PurchaseState)(0),            // 0: coins.v1.PurchaseState
 	(EntrySource)(0),              // 1: coins.v1.EntrySource
@@ -951,40 +1055,46 @@ var file_coins_v1_admin_proto_goTypes = []any{
 	(*GetCoinsRequest)(nil),       // 6: coins.v1.GetCoinsRequest
 	(*GetCoinsResponse)(nil),      // 7: coins.v1.GetCoinsResponse
 	(*Purchase)(nil),              // 8: coins.v1.Purchase
-	(*LedgerEntry)(nil),           // 9: coins.v1.LedgerEntry
-	(*GrantCoinsRequest)(nil),     // 10: coins.v1.GrantCoinsRequest
-	(*GrantCoinsResponse)(nil),    // 11: coins.v1.GrantCoinsResponse
-	(*TakeCoinsRequest)(nil),      // 12: coins.v1.TakeCoinsRequest
-	(*TakeCoinsResponse)(nil),     // 13: coins.v1.TakeCoinsResponse
-	(*Rules)(nil),                 // 14: coins.v1.Rules
-	(v1.BonusKind)(0),             // 15: planet.v1.BonusKind
-	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
+	(*FlagTimePurchase)(nil),      // 9: coins.v1.FlagTimePurchase
+	(*LedgerEntry)(nil),           // 10: coins.v1.LedgerEntry
+	(*GrantCoinsRequest)(nil),     // 11: coins.v1.GrantCoinsRequest
+	(*GrantCoinsResponse)(nil),    // 12: coins.v1.GrantCoinsResponse
+	(*TakeCoinsRequest)(nil),      // 13: coins.v1.TakeCoinsRequest
+	(*TakeCoinsResponse)(nil),     // 14: coins.v1.TakeCoinsResponse
+	(*Rules)(nil),                 // 15: coins.v1.Rules
+	(v1.BonusKind)(0),             // 16: planet.v1.BonusKind
+	(*timestamppb.Timestamp)(nil), // 17: google.protobuf.Timestamp
+	(v11.TimePeriod)(0),           // 18: flags.v1.TimePeriod
 }
 var file_coins_v1_admin_proto_depIdxs = []int32{
-	14, // 0: coins.v1.GetRulesResponse.rules:type_name -> coins.v1.Rules
-	14, // 1: coins.v1.SaveRulesRequest.rules:type_name -> coins.v1.Rules
-	9,  // 2: coins.v1.GetCoinsResponse.entries:type_name -> coins.v1.LedgerEntry
+	15, // 0: coins.v1.GetRulesResponse.rules:type_name -> coins.v1.Rules
+	15, // 1: coins.v1.SaveRulesRequest.rules:type_name -> coins.v1.Rules
+	10, // 2: coins.v1.GetCoinsResponse.entries:type_name -> coins.v1.LedgerEntry
 	8,  // 3: coins.v1.GetCoinsResponse.purchases:type_name -> coins.v1.Purchase
-	15, // 4: coins.v1.Purchase.kind:type_name -> planet.v1.BonusKind
-	16, // 5: coins.v1.Purchase.bought_at:type_name -> google.protobuf.Timestamp
-	0,  // 6: coins.v1.Purchase.state:type_name -> coins.v1.PurchaseState
-	1,  // 7: coins.v1.LedgerEntry.source:type_name -> coins.v1.EntrySource
-	16, // 8: coins.v1.LedgerEntry.at:type_name -> google.protobuf.Timestamp
-	2,  // 9: coins.v1.AdminService.GetRules:input_type -> coins.v1.GetRulesRequest
-	4,  // 10: coins.v1.AdminService.SaveRules:input_type -> coins.v1.SaveRulesRequest
-	6,  // 11: coins.v1.AdminService.GetCoins:input_type -> coins.v1.GetCoinsRequest
-	10, // 12: coins.v1.AdminService.GrantCoins:input_type -> coins.v1.GrantCoinsRequest
-	12, // 13: coins.v1.AdminService.TakeCoins:input_type -> coins.v1.TakeCoinsRequest
-	3,  // 14: coins.v1.AdminService.GetRules:output_type -> coins.v1.GetRulesResponse
-	5,  // 15: coins.v1.AdminService.SaveRules:output_type -> coins.v1.SaveRulesResponse
-	7,  // 16: coins.v1.AdminService.GetCoins:output_type -> coins.v1.GetCoinsResponse
-	11, // 17: coins.v1.AdminService.GrantCoins:output_type -> coins.v1.GrantCoinsResponse
-	13, // 18: coins.v1.AdminService.TakeCoins:output_type -> coins.v1.TakeCoinsResponse
-	14, // [14:19] is the sub-list for method output_type
-	9,  // [9:14] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	9,  // 4: coins.v1.GetCoinsResponse.flag_time_purchases:type_name -> coins.v1.FlagTimePurchase
+	16, // 5: coins.v1.Purchase.kind:type_name -> planet.v1.BonusKind
+	17, // 6: coins.v1.Purchase.bought_at:type_name -> google.protobuf.Timestamp
+	0,  // 7: coins.v1.Purchase.state:type_name -> coins.v1.PurchaseState
+	18, // 8: coins.v1.FlagTimePurchase.period:type_name -> flags.v1.TimePeriod
+	17, // 9: coins.v1.FlagTimePurchase.bought_at:type_name -> google.protobuf.Timestamp
+	0,  // 10: coins.v1.FlagTimePurchase.state:type_name -> coins.v1.PurchaseState
+	1,  // 11: coins.v1.LedgerEntry.source:type_name -> coins.v1.EntrySource
+	17, // 12: coins.v1.LedgerEntry.at:type_name -> google.protobuf.Timestamp
+	2,  // 13: coins.v1.AdminService.GetRules:input_type -> coins.v1.GetRulesRequest
+	4,  // 14: coins.v1.AdminService.SaveRules:input_type -> coins.v1.SaveRulesRequest
+	6,  // 15: coins.v1.AdminService.GetCoins:input_type -> coins.v1.GetCoinsRequest
+	11, // 16: coins.v1.AdminService.GrantCoins:input_type -> coins.v1.GrantCoinsRequest
+	13, // 17: coins.v1.AdminService.TakeCoins:input_type -> coins.v1.TakeCoinsRequest
+	3,  // 18: coins.v1.AdminService.GetRules:output_type -> coins.v1.GetRulesResponse
+	5,  // 19: coins.v1.AdminService.SaveRules:output_type -> coins.v1.SaveRulesResponse
+	7,  // 20: coins.v1.AdminService.GetCoins:output_type -> coins.v1.GetCoinsResponse
+	12, // 21: coins.v1.AdminService.GrantCoins:output_type -> coins.v1.GrantCoinsResponse
+	14, // 22: coins.v1.AdminService.TakeCoins:output_type -> coins.v1.TakeCoinsResponse
+	18, // [18:23] is the sub-list for method output_type
+	13, // [13:18] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_coins_v1_admin_proto_init() }
@@ -999,7 +1109,7 @@ func file_coins_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_coins_v1_admin_proto_rawDesc), len(file_coins_v1_admin_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   12,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

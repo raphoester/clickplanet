@@ -870,7 +870,7 @@
   "mission.flagPoints": "{points, plural, one {+# bod} few {+# body} many {+# bodu} other {+# bodů}}",
   "mission.xp": "+{xp} XP",
   "coin.count": "{count, plural, one {# mince} few {# mince} many {# mince} other {# mincí}}",
-  "coinShop.title": "Obchod s bonusy",
+  "coinShop.title": "Obchod",
   "coinShop.buy": "Koupit",
   "coinShop.bought": "Koupeno!",
   "coinShop.quantity": "×{count}",
@@ -1039,5 +1039,10 @@
   "credit.use": "Použij {time}",
   "credit.held": "{count, plural, one {{time} času vlajky} few {# × {time} času vlajky} many {# × {time} času vlajky} other {# × {time} času vlajky}}",
   "credit.refused": "Na této vlajce to teď nejde použít.",
-  "credit.failed": "Nepovedlo se to. Zkus to znovu."
+  "credit.failed": "Nepovedlo se to. Zkus to znovu.",
+  "coinShop.flagTime": "Čas vlajky",
+  "coinShop.buyFlagTime": "Kup {time} času vlajky za {price}",
+  "coinShop.daysLocked": "{count, plural, one {Odemkne se po jednom dni hry} few {Odemkne se po # dnech hry} many {Odemkne se po # dnech hry} other {Odemkne se po # dnech hry}}",
+  "coinShop.useFlagTime": "Použít na vlajku",
+  "coinShop.bonuses": "Bonusy"
 }

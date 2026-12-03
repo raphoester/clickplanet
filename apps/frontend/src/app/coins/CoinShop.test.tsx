@@ -5,6 +5,7 @@ import {BonusOffer, CoinsRead, Purchase, PurchaseRefusedError} from "../../backe
 import {useLevel} from "../level/levelStore.ts"
 import CoinBalance from "./CoinBalance.tsx"
 import CoinShop from "./CoinShop.tsx"
+import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {CoinsBackend, useCoins} from "./coinsStore.ts"
 
 const OFFERS: BonusOffer[] = [
@@ -19,6 +20,8 @@ function shop(buys: (purchase: Purchase) => Promise<number> = async () => 25): C
         readBalance: vi.fn(async (): Promise<CoinsRead> => ({balance: 25, missionRates: {}})),
         readOffers: vi.fn(async () => OFFERS),
         buy: vi.fn(buys),
+        readFlagTime: vi.fn(async () => ({daysPlayed: 7, offers: []})),
+        buyFlagTime: vi.fn(),
     }
 }
 
@@ -39,15 +42,15 @@ afterEach(() => {
 })
 
 describe("CoinShop", () => {
-    it("shows the balance and one row per offer, in the server's order: the kind, how many, the price", async () => {
+    it("shows the balance and a card per offer, in the server's order: how many, the kind, the price", async () => {
         signedIn(75)
         render(<CoinShop backend={shop()} onClose={() => {}}/>)
 
         const rows = await screen.findAllByRole("listitem")
         expect(rows.map((item) => item.textContent)).toEqual([
-            "Refill×125Buy", "Shield×2025Buy", "Bomb×150Buy", "Virus×1100Buy",
+            "×1Refill25", "×20Shield25", "×1Bomb50", "×1Virus100",
         ])
-        expect(screen.getByRole("dialog", {name: "Bonus shop"})).toBeTruthy()
+        expect(screen.getByRole("dialog", {name: "Shop"})).toBeTruthy()
         expect(balanceShown()).toBe("75 coins")
         expect(buyIn(/Bomb/).getAttribute("aria-label")).toBe("Buy Bomb ×1 for 50 coins")
     })
@@ -66,7 +69,7 @@ describe("CoinShop", () => {
         render(<CoinShop backend={shop()} onClose={() => {}}/>)
         await screen.findAllByRole("listitem")
 
-        expect(row(/Virus/).className).toContain("coin-shop-offer--locked")
+        expect(row(/Virus/).className).toContain("coin-card--locked")
         expect(within(row(/Virus/)).queryByRole("button")).toBeNull()
         expect(within(row(/Virus/)).getByRole("img", {name: "Unlocks at level 10"})).toBeTruthy()
         expect(buyIn(/Bomb/).disabled).toBe(false)
@@ -114,12 +117,31 @@ describe("CoinBalance", () => {
 
         fireEvent.click(screen.getByRole("button", {name: "75 coins"}))
 
-        expect(await screen.findByRole("dialog", {name: "Bonus shop"})).toBeTruthy()
+        expect(await screen.findByRole("dialog", {name: "Shop"})).toBeTruthy()
     })
 
     it("shows nothing for a guest", () => {
         render(<CoinBalance backend={shop()}/>)
 
         expect(screen.queryByRole("button")).toBeNull()
+    })
+
+    it("opens on the bonuses, and its flag time tab counts the time held", async () => {
+        signedIn(75)
+        useFlagSubmissions.setState({read: true, credits: [{id: "coins:1", period: "month"}, {id: "coins:2", period: "week"}]})
+        render(<CoinShop backend={shop()} onClose={() => {}}/>)
+
+        const bonuses = screen.getByRole("tab", {name: "Bonuses"})
+        const flagTime = screen.getByRole("tab", {name: "Flag time"})
+        expect(bonuses.getAttribute("aria-selected")).toBe("true")
+        expect(flagTime.querySelector(".coin-shop-tab-badge")?.textContent).toBe("2")
+        await screen.findAllByRole("listitem")
+
+        fireEvent.click(flagTime)
+
+        expect(flagTime.getAttribute("aria-selected")).toBe("true")
+        expect(await screen.findByText("1 month of flag time")).toBeTruthy()
+        expect(screen.queryByText("Refill")).toBeNull()
+        useFlagSubmissions.setState(useFlagSubmissions.getInitialState(), true)
     })
 })

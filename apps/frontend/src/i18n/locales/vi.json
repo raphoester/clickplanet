@@ -870,7 +870,7 @@
   "mission.flagPoints": "{points, plural, other {+# điểm}}",
   "mission.xp": "+{xp} XP",
   "coin.count": "{count, plural, other {# đồng xu}}",
-  "coinShop.title": "Cửa hàng thưởng",
+  "coinShop.title": "Cửa hàng",
   "coinShop.buy": "Mua",
   "coinShop.bought": "Đã mua!",
   "coinShop.quantity": "×{count}",
@@ -1039,5 +1039,10 @@
   "credit.use": "Dùng {time}",
   "credit.held": "{count, plural, other {# × {time} thời gian cờ}}",
   "credit.refused": "Lúc này bạn không dùng được cho cờ này.",
-  "credit.failed": "Không được. Thử lại nhé."
+  "credit.failed": "Không được. Thử lại nhé.",
+  "coinShop.flagTime": "Thời gian cờ",
+  "coinShop.buyFlagTime": "Mua {time} thời gian cờ với giá {price}",
+  "coinShop.daysLocked": "{count, plural, other {Mở khóa sau # ngày chơi}}",
+  "coinShop.useFlagTime": "Dùng cho cờ",
+  "coinShop.bonuses": "Thưởng"
 }

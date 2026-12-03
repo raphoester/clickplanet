@@ -23,6 +23,17 @@ internal/coins/internal/
     postgres_wallet_store/        the Store over coins.wallets, paid_goals and ledger, under a lock per account
     inmemory_wallet_store/        the same port in maps, behind the testing tag
     usecases/pay_missions_usecase/  adjust_coins_usecase/ (audit_adjust_coins/)  forget_wallet_usecase/
+  flagtime/                       Period (the flags' words), Offer, Sale (SaleOf, Snapshot, Sold), ErrInvalidSale,
+                                  ErrNotOnSale, ErrTooNew; Shelf (the sale and the Played port); ID (IDOf), Purchase
+                                  (Bought, Again, Held, Refused, Told; Snapshot), Credit and the Credits port,
+                                  ErrRefused; Store, SaleStore; MemoryStore, FixedSale, Seeded (testing tag)
+    postgres_purchase_store/      the Store over coins.flag_time_purchases
+    postgres_sale_store/          the SaleStore over coins.rules' flagTime half
+    rpc_flags_credits/            Credits over flags.v1.InternalService/GrantCredit (coins:<purchase id>)
+    usecases/buy_flag_time_usecase/  deliver_flag_time_usecase/  forget_flag_time_usecase/
+  played/                         Days (None, Decided; Snapshot), the Store port, MemoryStore (testing tag)
+    postgres_played_store/        the Store over coins.days_played
+    usecases/keep_days_played_usecase/  forget_days_played_usecase/
   purchases/                      RequestID, ID (IDOf), Purchase (Bought, Again, Delivered, Told; Snapshot), Grant and
                                   the Planet port, ErrRefused; the Store port and its contract suite; MemoryStore
     postgres_purchase_store/      the Store over coins.purchases
@@ -30,21 +41,26 @@ internal/coins/internal/
     usecases/buy_bonus_usecase/  deliver_purchase_usecase/  forget_purchases_usecase/
   coinsv1controller/              CoinService and AdminService (bags), the session interceptor, the caller
     get_balance_handler/balance_query/  get_offers_handler/offers_query/  buy_bonus_handler/
-    get_coins_handler/coins_query/  get_rules_handler/rules_query/  save_rules_handler/
+    buy_flag_time_handler/  get_coins_handler/coins_query/  get_rules_handler/rules_query/  save_rules_handler/
     adjust_coins_handler/ (GrantCoins and TakeCoins)
   subscribers/                    missions_done_subscriber/  player_forgotten_subscriber/  bonus_bought_subscriber/
-                                  log_subscriber/
+                                  flag_time_bought_subscriber/  log_subscriber/
+  commands/keep_days_played_handler/  progression's coins.v1.KeepDaysPlayed
   migrations/                     rates (the default rates seeded), wallets (wallets, paid_goals, ledger), rules (the
-                                  table renamed, the offers seeded), purchases (purchases, the outbox)
+                                  table renamed, the offers seeded), purchases (purchases, the outbox), flag_time
+                                  (flag_time_purchases, days_played, the sale seeded)
 ```
 
 ## Where it sits
 
-**Downstream of missions, player, planet and the bonuses, and nobody hears or asks it** (`cmd/api/modules_test.go`).
-It hears `missions.v1.MissionsDone` (group `coins-missions-done`), `player.v1.PlayerForgotten` (`coins-forgotten` for
-the wallet, `coins-purchases-forgotten` for the purchases) and its own `coins.v1.BonusBought` (`coins-bonuses-bought`).
-It asks the bonuses what a buyer unlocked (`GetUnlockedKinds`) and grants what it sells through planet's wallet
-(`GrantCharges`), each in that module's words, as the shop asks the flags. It never holds a charge. It never asks
+**Downstream of missions, player, planet, the bonuses and the flags; progression alone speaks its language**
+(`cmd/api/modules_test.go`): it tells the coins the days each account played (`coins.v1.KeepDaysPlayed`), as it tells
+the bonuses the unlocks. It hears `missions.v1.MissionsDone` (group `coins-missions-done`), `player.v1.PlayerForgotten`
+(`coins-forgotten` for the wallet, `coins-purchases-forgotten` for the purchases, `coins-flag-time-forgotten`,
+`coins-days-played-forgotten`) and its own `coins.v1.BonusBought` (`coins-bonuses-bought`) and `FlagTimeBought`
+(`coins-flag-time-bought`). It asks the bonuses what a buyer unlocked (`GetUnlockedKinds`), grants what it sells through
+planet's wallet (`GrantCharges`) and the flags module's credits (`GrantCredit`), each in that module's words, as the
+shop asks the flags. It never holds a charge. It never asks
 progression: nothing does (`TestNothingButTheBrowserAndTheOperatorTalksToProgression`), and progression already tells
 the bonuses each account's unlocks.
 
@@ -124,6 +140,48 @@ debit, `coins` signed and never 0, `source` an enum (`missions`, `operator`, `pu
 missions or of a purchase has no operator and an empty reason. A purchase's debit is named by the purchase's id; its
 refund by a SHA-1 of it. `coins.wallets(account_id, balance >= 0)` is the balance, written in the transaction of its
 entry.
+
+## Flag time for coins
+
+**V5, built 2026-12-02: a week, a month or a year of a sold flag's time, bought with coins and held by the flags
+module** as a credit its player uses later on a flag ([Flag time held](flags.md#flag-time-held)). The coins never hold
+flag time: they sell it and ask the flags module, in its words, to hold it, as they ask planet for the charges.
+
+- **The sale is the third half of the document** (`coins.v1.Rules.flag_time`, `FlagTimeSale{days_played, offers}`, kept
+  under `coins.rules`' key `flagTime`): one `FlagTimeOffer{period, price}` per period, in the page's order.
+  `flagtime.SaleOf` refuses a period that does not read, a price of 0 and a period sold twice, each named; `SaveRules`
+  saves it with the rates and the bonuses in one transaction.
+- **The days-played gate** (`days_played`, a knob of the document, 7 by default): an account buys flag time once
+  progression counted that many days played, a UTC day with a take ([The days played](progression.md#the-days-played)).
+  Nothing asks progression (`TestNothingButTheBrowserAndTheOperatorTalksToProgression`): **progression tells the coins**,
+  as it tells the bonuses the unlocks, a `coins.v1.KeepDaysPlayed{account_id, days_played, decided_at}` command through
+  its outbox, in the transaction that counts a new day (`record_stats_usecase`, only when the count rises). The coins
+  keep the latest (`played.Days.Decided`, `coins.days_played`) and answer it on `GetBalance.days_played`. **An account
+  is told at its next day of play**: progression's count is its whole history, so a veteran's first take after the
+  deploy tells every day it played; until then it reads 0 and the gate is closed for it.
+- **Why 7** (for the owner's review): on 2026-12-02, of 3,541 accounts in `progression.stats`, 152 had played 7 days or
+  more (4 %), 56 had played 14 or more. It keeps an account made for a day, or an alt fed coins by the operator, from
+  buying a flag; the prices keep the rest.
+- **The prices are 3.5 times the bonuses' formula** (the owner, 2026-12-03: flag time is the game's prestige, "one
+  week of playing = 1€"): 7 days of play per euro at 48 coins a day, so the week (€4) 1,344, the month (€10) 3,360, the
+  year (€60) 20,160. A player who finishes a mission a day earns a week in about 28 days, one who finishes every
+  mission (about 100 a day) in about 13. The 48 is measured at the V1 rates, which the operator put back on 2026-12-03
+  after a save of lower rates on 2026-12-02. The migration `…_flag_time` seeds them; `coins_save_rules` changes them.
+- **`CoinService/BuyFlagTime{request_id, period, price}`** → `{balance}` (`Identified`, a guest `PermissionDenied`), the
+  bonus purchase's saga with its own item: the debit, the purchase (`coins.flag_time_purchases`) and
+  `coins.v1.FlagTimeBought` in one transaction under the wallet's lock (`buy_flag_time_usecase`); the coins' own
+  subscriber (`coins-flag-time-bought`, `deliver_flag_time_usecase`) asks the flags module
+  `GrantCredit(credit_id: "coins:<purchase id>", source: COINS)`; held, the purchase is delivered; refused for good
+  (`InvalidArgument`, `AlreadyExists`, `FailedPrecondition`), its price is paid back in full, once. A request sent
+  again buys nothing more; the purchase id is `flagtime.IDOf`, in a space of its own, never a bonus purchase's.
+  `FailedPrecondition` for an offer not on sale at that price, too few days played (`ErrTooNew`) or too few coins.
+- **Its own table, not the bonuses'**: a flag time purchase has a period and no quantity or kept, so it is its own row
+  (no polymorphic rows); the saga, the wallet's debit and refund and the request id are the
+  bonuses' own.
+- **Reads**: `GetOffers.flag_time`, the sale, the same for everyone; `GetBalance.days_played`; the operator's
+  `GetCoins.flag_time_purchases`. `PlayerForgotten` forgets the account's flag time purchases and days played
+  (`coins-flag-time-forgotten`, `coins-days-played-forgotten`).
+- **Prestige, not power**: what is bought is flag time, as euros buy it; no charge, no click.
 
 ## The shop: bonuses for coins
 
@@ -269,7 +327,6 @@ module that owns each item; a refusal refunds the coins.
 - **V2, bonuses for coins**: built 2026-12-02, see [The shop](#the-shop-bonuses-for-coins).
 - **V3, the streak shown on arrival**: the page only.
 - **V4, a streak freeze**: held in progression, bought with coins.
-- **V5, flag time**: credits held in the flags module ([Flag time held](flags.md#flag-time-held), built
-  2026-12-02: `flags.v1.InternalService/GrantCredit`, used by the player as a payment `credit:<id>`, with a
-  `source`); the coins' catalog item and its days-played gate wait for V2's purchase flow.
+- **V5, flag time**: credits held in the flags module ([Flag time held](flags.md#flag-time-held)), sold for coins
+  ([Flag time for coins](#flag-time-for-coins)), built 2026-12-02.
 - **Later**: a coin mission of the day, euros to held items, a paid currency (never turned into coins).

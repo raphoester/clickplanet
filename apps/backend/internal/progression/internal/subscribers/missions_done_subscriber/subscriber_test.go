@@ -12,6 +12,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/inmemory_stats_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/record_stats_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/missions_done_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 )
 
@@ -20,7 +21,7 @@ const account = "0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"
 func setUp() (*inmemory_stats_store.Store, *cpredis.RecordedEvents, missions_done_subscriber.Subscriber) {
 	store := inmemory_stats_store.New()
 	events := cpredis.NewRecordedEvents()
-	return store, events, missions_done_subscriber.New(record_stats_usecase.New(store, events))
+	return store, events, missions_done_subscriber.New(record_stats_usecase.New(store, events, cpatomic.FakeTransactioner{}, &stats.ToldCoins{}))
 }
 
 func done(kind missionsv1.MissionKind, count, goals uint64) *missionsv1.KindDone {

@@ -870,7 +870,7 @@
   "mission.flagPoints": "{points, plural, one {+# Punkt} other {+# Punkte}}",
   "mission.xp": "+{xp} XP",
   "coin.count": "{count, plural, one {# Münze} other {# Münzen}}",
-  "coinShop.title": "Bonus-Shop",
+  "coinShop.title": "Shop",
   "coinShop.buy": "Kaufen",
   "coinShop.bought": "Gekauft!",
   "coinShop.quantity": "×{count}",
@@ -1039,5 +1039,10 @@
   "credit.use": "{time} nutzen",
   "credit.held": "{count, plural, one {{time} Flaggenzeit} other {# × {time} Flaggenzeit}}",
   "credit.refused": "Du kannst es jetzt nicht auf dieser Flagge nutzen.",
-  "credit.failed": "Hat nicht geklappt. Versuch es nochmal."
+  "credit.failed": "Hat nicht geklappt. Versuch es nochmal.",
+  "coinShop.flagTime": "Flaggenzeit",
+  "coinShop.buyFlagTime": "{time} Flaggenzeit für {price} kaufen",
+  "coinShop.daysLocked": "{count, plural, one {Wird nach # Spieltag freigeschaltet} other {Wird nach # Spieltagen freigeschaltet}}",
+  "coinShop.useFlagTime": "Auf einer Flagge nutzen",
+  "coinShop.bonuses": "Boni"
 }

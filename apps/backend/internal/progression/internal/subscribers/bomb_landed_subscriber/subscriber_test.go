@@ -12,6 +12,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/inmemory_stats_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/record_stats_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/bomb_landed_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 )
 
@@ -19,7 +20,7 @@ const account = "0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"
 
 func subscriber() (bomb_landed_subscriber.Subscriber, *inmemory_stats_store.Store) {
 	store := inmemory_stats_store.New()
-	return bomb_landed_subscriber.New(record_stats_usecase.New(store, cpredis.NewRecordedEvents())), store
+	return bomb_landed_subscriber.New(record_stats_usecase.New(store, cpredis.NewRecordedEvents(), cpatomic.FakeTransactioner{}, &stats.ToldCoins{})), store
 }
 
 func statsOf(t *testing.T, store *inmemory_stats_store.Store) stats.StatsSnapshot {
