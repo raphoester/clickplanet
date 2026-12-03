@@ -5,8 +5,8 @@ import {ShopIcon} from "../components/icons.tsx"
 import {useEdge} from "../components/useEdge.ts"
 import {useCountry} from "../countryStore.ts"
 import SaleTag from "../shop/SaleTag.tsx"
+import {openShopDoor} from "../shop/shopPanelStore.ts"
 import {useShop} from "../shop/shopStore.ts"
-import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useScreen} from "./screenStore.ts"
 import {t, translator} from "../../i18n/page.ts"
 import "./StatusBar.css"
@@ -25,7 +25,6 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
     const boardOpen = useScreen((screen) => screen.sheet === "board")
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
     const selling = useShop((store) => store.plans.length > 0)
-    const openShop = useFlagForm((form) => form.openShop)
 
     const name = translator().country(country.code)
 
@@ -48,7 +47,7 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
                         className="icon-button status-bar-shop shop-shine"
                         aria-label={t("menu.shop")}
                         aria-haspopup="dialog"
-                        onClick={openShop}>
+                        onClick={openShopDoor}>
                     <ShopIcon/>
                 </button>
                 <SaleTag/>

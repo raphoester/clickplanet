@@ -35,8 +35,8 @@ import {ListenForClicks} from "./clicks/acceptedClicks.ts"
 import {useNow} from "./season/useNow.ts"
 import {HallOfFameButton, HallOfFameSeasons} from "./season/HallOfFame.tsx"
 import {MenuTab, useScreen} from "./hud/screenStore.ts"
-import {useFlagForm} from "./flags/flagFormStore.ts"
 import SaleTag from "./shop/SaleTag.tsx"
+import {openShopDoor} from "./shop/shopPanelStore.ts"
 import {useShop} from "./shop/shopStore.ts"
 import {useRace} from "./standings/raceStore.ts"
 import {t, translator} from "../i18n/page.ts"
@@ -88,7 +88,6 @@ export default function Menu(props: MenuProps) {
     const open = chosen ?? !small
     const [profileOpen, setProfileOpen] = useState(false)
     const selling = useShop((store) => store.plans.length > 0)
-    const openShop = useFlagForm((form) => form.openShop)
     const picker = usePicker()
     const [shell, setShell] = useState<HTMLElement | null>(null)
     useEdge(shell, MENU_RIGHT, "right")
@@ -149,7 +148,7 @@ export default function Menu(props: MenuProps) {
                     <button type="button"
                             className="menu-rail-item menu-rail-shop shop-shine"
                             aria-haspopup="dialog"
-                            onClick={openShop}>
+                            onClick={openShopDoor}>
                         <ShopIcon/>
                         <span className="menu-rail-label">{t("menu.shop")}</span>
                     </button>

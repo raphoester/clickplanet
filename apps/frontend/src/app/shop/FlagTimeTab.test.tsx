@@ -5,7 +5,15 @@ import {PurchaseRefusedError} from "../../backends/coins.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
+import {PlanPrice} from "../../domain/shop.ts"
 import FlagTimeTab from "./FlagTimeTab.tsx"
+import {useShop} from "./shopStore.ts"
+
+const PLANS: PlanPrice[] = [
+    {plan: "week", amount: 400, currency: "eur", renews: false},
+    {plan: "month", amount: 1000, currency: "eur", renews: true},
+]
+const APPROVED = {id: "s-1", name: "Bavaria", flag: "", state: "approved", submittedAt: 1, decidedAt: 2, paid: false} as const
 
 const SALE = {daysPlayed: 7, offers: [{period: "week", price: 384}, {period: "month", price: 960}]} as const
 
@@ -24,6 +32,7 @@ afterEach(() => {
     useCoins.setState(useCoins.getInitialState(), true)
     useFlagSubmissions.setState(useFlagSubmissions.getInitialState(), true)
     useFlagForm.setState(useFlagForm.getInitialState(), true)
+    useShop.setState({plans: [], sale: undefined, chosen: undefined})
     vi.useRealTimers()
 })
 
@@ -80,6 +89,42 @@ describe("the flag time tab", () => {
         fireEvent.click(screen.getByRole("button", {name: "Use on a flag"}))
 
         expect(onUse).toHaveBeenCalled()
+        expect(useFlagForm.getState()).toMatchObject({shown: true, step: {kind: "hub"}})
+    })
+
+    it("sells each length in euros too, gate or no gate, as the shop prices it", async () => {
+        useCoins.setState({balance: 0, daysPlayed: 2})
+        useShop.setState({plans: PLANS})
+        render(<FlagTimeTab backend={shop()} onUse={vi.fn()}/>)
+
+        const euros = await screen.findByRole("button", {name: "Buy 1 month of flag time for €10"})
+        expect(euros).toHaveProperty("disabled", false)
+        expect(screen.getByRole("button", {name: "Buy 1 month of flag time for 960 coins"})).toHaveProperty("disabled", true)
+    })
+
+    it("takes a payment in euros to the account's only flag to pay for, the length picked", async () => {
+        useCoins.setState({balance: 0, daysPlayed: 7})
+        useShop.setState({plans: PLANS})
+        useFlagSubmissions.setState({read: true, submissions: [APPROVED]})
+        const onUse = vi.fn()
+        render(<FlagTimeTab backend={shop()} onUse={onUse}/>)
+
+        fireEvent.click(await screen.findByRole("button", {name: "Buy 1 week of flag time for €4"}))
+
+        expect(onUse).toHaveBeenCalled()
+        expect(useShop.getState().chosen).toBe("week")
+        expect(useFlagForm.getState()).toMatchObject({shown: true, step: {kind: "pay", submission: APPROVED}})
+    })
+
+    it("opens the account's flags to pick one when it has several, or none", async () => {
+        useCoins.setState({balance: 0, daysPlayed: 7})
+        useShop.setState({plans: PLANS})
+        useFlagSubmissions.setState({read: true, submissions: [APPROVED], held: [{code: "r-k3p9x2ma0b"}]})
+        render(<FlagTimeTab backend={shop()} onUse={vi.fn()}/>)
+
+        fireEvent.click(await screen.findByRole("button", {name: "Buy 1 month of flag time for €10"}))
+
+        expect(useShop.getState().chosen).toBe("month")
         expect(useFlagForm.getState()).toMatchObject({shown: true, step: {kind: "hub"}})
     })
 })

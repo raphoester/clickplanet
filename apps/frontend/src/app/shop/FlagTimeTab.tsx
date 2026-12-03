@@ -2,7 +2,7 @@ import {useEffect, useState} from "react"
 import {v4 as UUIDv4} from "uuid"
 import {FlagTimeOffer, FlagTimeSale, PurchaseRefusedError} from "../../backends/coins.ts"
 import {creditsByPeriod} from "../../domain/flagSubmissions.ts"
-import {Plan} from "../../domain/shop.ts"
+import {onlyPayTarget, Plan, PlanPrice, salePriceOf} from "../../domain/shop.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
 import {FlagIcon, LockIcon} from "../components/icons.tsx"
@@ -10,22 +10,27 @@ import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {CoinAmount} from "../coins/Coins.tsx"
 import {BOUGHT_MS, CoinsBackend, COINS_READ_AGAIN_MS, Refusal, useCoins} from "../coins/coinsStore.ts"
+import Money from "./Money.tsx"
+import {pricePartsOf} from "./prices.ts"
 import {REFUSALS} from "./refusals.ts"
+import {useShop} from "./shopStore.ts"
 
 const DAYS: Record<Plan, number> = {week: 7, month: 30, year: 365}
 
 type FlagTimeTabProps = {
     backend: CoinsBackend
-    // The shop closes as Your flags opens: the time held is used on a flag's own page.
+    // The shop closes as a flag's page opens: the time held is used there, and a payment in euros is made there.
     onUse: () => void
 }
 
-// Flag time for coins: the time held on top, then a ticket per length, from a number of days played.
+// Flag time: the time held on top, then a ticket per length, paid in coins from a number of days played, or in euros.
 export default function FlagTimeTab({backend, onUse}: FlagTimeTabProps) {
     const balance = useCoins((coins) => coins.balance)
     const daysPlayed = useCoins((coins) => coins.daysPlayed ?? 0)
     const credits = useFlagSubmissions((store) => store.credits)
     const openShop = useFlagForm((form) => form.openShop)
+    const plans = useShop((shop) => shop.plans)
+    const euroSale = useShop((shop) => shop.sale)
     const [sale, setSale] = useState<FlagTimeSale>()
     const [buying, setBuying] = useState<FlagTimeOffer>()
     const [bought, setBought] = useState<FlagTimeOffer>()
@@ -67,6 +72,18 @@ export default function FlagTimeTab({backend, onUse}: FlagTimeTabProps) {
         openShop()
     }
 
+    // A payment in euros needs a flag: the account's only one to pay for, with the plan picked, else its flags to pick.
+    const payInEuros = (plan: Plan) => {
+        useShop.getState().choose(plan)
+        onUse()
+        const {submissions, held: flags} = useFlagSubmissions.getState()
+        const only = onlyPayTarget(submissions, flags)
+        const form = useFlagForm.getState()
+        if (only?.kind === "submission") form.showPaywall(only.submission)
+        else if (only?.kind === "flag") form.payFor(only.flag)
+        else openShop()
+    }
+
     return <div className="shop-panel-flag-time">
         {held.length > 0 && <div className="shop-panel-held">
             {held.map(({period, count}) => <div key={period} className="shop-panel-stub">
@@ -92,6 +109,8 @@ export default function FlagTimeTab({backend, onUse}: FlagTimeTabProps) {
                 const time = t(`shop.plan.${offer.period}`)
                 const classes = ["shop-ticket", offer.period === best && "shop-ticket--best", locked && "shop-ticket--locked"]
                 const perDay = Math.round(offer.price / DAYS[offer.period])
+                const euros = plans.find(({plan}) => plan === offer.period)
+                const paid = euros && (euroSale ? salePriceOf(euros, euroSale) : euros)
                 return <li key={offer.period} className={classes.filter(Boolean).join(" ")}>
                     {offer.period === best && <span className="shop-plan-ribbon">{t("shop.bestValue")}</span>}
                     <span className="shop-ticket-flag" aria-hidden="true"><FlagIcon size={26}/></span>
@@ -109,12 +128,23 @@ export default function FlagTimeTab({backend, onUse}: FlagTimeTabProps) {
                             onClick={() => void press(offer)}>
                         {bought?.period === offer.period ? t("shop.bought") : t("shop.buy")}
                     </button>
+                    {paid && <button type="button"
+                                     className="button button-mini button-secondary shop-ticket-euros"
+                                     aria-label={t("shop.buyFlagTime", {time, price: moneyText(paid)})}
+                                     aria-haspopup="dialog"
+                                     onClick={() => payInEuros(offer.period)}>
+                        <Money price={paid} className="shop-ticket-money"/>
+                    </button>}
                     {refused?.offer.period === offer.period
                         && <p className="shop-panel-refusal" role="alert">{t(REFUSALS[refused.why])}</p>}
                 </li>
             })}
         </ul>
     </div>
+}
+
+function moneyText(price: PlanPrice): string {
+    return pricePartsOf(price).map(({text}) => text).join("")
 }
 
 // The length cheapest by the day, when more than one is sold.

@@ -448,6 +448,16 @@
     margin-top: auto;
 }
 
+/* The same time in euros, under the coins' Buy: it opens the flag the payment goes to. */
+.shop-ticket-euros {
+    width: 100%;
+    justify-content: center;
+}
+
+.shop-ticket-money .shop-currency {
+    margin-inline-end: 1px;
+}
+
 .shop-ticket--locked .shop-ticket-flag,
 .shop-ticket--locked .shop-ticket-price {
     filter: saturate(0.3) brightness(0.7);
