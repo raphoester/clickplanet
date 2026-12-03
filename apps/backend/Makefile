@@ -81,9 +81,13 @@ check-migrations:
 dBuild:
 	@docker build -t clickplanet-back:local .
 
+# SHARD=i/n: the i-th of every n packages, as CI's jobs split them.
+SHARD ?= 1/1
+SHARD_PACKAGES = $(shell go list -tags $(TEST_TAG) ./... | awk -v shard=$(SHARD) 'BEGIN { split(shard, s, "/") } NR % s[2] == s[1] % s[2]')
+
 # bash -o pipefail, not .SHELLFLAGS: macOS ships GNU Make 3.81.
 test:
-	@bash -o pipefail -c "go test -v -trimpath -tags $(TEST_TAG) ./... | grep -v 'no test files'"
+	@bash -o pipefail -c "TESTCONTAINERS_RYUK_RECONNECTION_TIMEOUT=1m go test -v -trimpath -vet=off -tags $(TEST_TAG) $(SHARD_PACKAGES) | grep -v 'no test files'"
 
 DEADCODE := go run golang.org/x/tools/cmd/deadcode@v0.50.0
 

@@ -33,7 +33,7 @@ func record(t *testing.T, db *cppg.Postgres, at map[int64]time.Time) {
 }
 
 func TestAReadFromAResetStartsBeforeItsFirstEventAndAReadUntilEndsAfterItsLast(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	record(t, db, map[int64]time.Time{
 		0: reset.Add(-48 * time.Hour), 1: reset.Add(-47 * time.Hour), 2: reset.Add(-30 * time.Minute),
 		3: reset.Add(-time.Second), 4: reset.Add(-time.Millisecond), 5: reset, 7: reset.Add(time.Hour),
@@ -53,7 +53,7 @@ func TestAReadFromAResetStartsBeforeItsFirstEventAndAReadUntilEndsAfterItsLast(t
 }
 
 func TestAnEmptyLedgerIsReadFromItsStart(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 
 	from, err := postgres_ledger_positions.From(t.Context(), db.On(t.Context()), reset)
 	require.NoError(t, err)
@@ -62,7 +62,7 @@ func TestAnEmptyLedgerIsReadFromItsStart(t *testing.T) {
 }
 
 func TestTheSearchReadsThePrimaryKeyAlone(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	_, err := db.On(t.Context()).ExecContext(t.Context(), `
 		INSERT INTO ledger_events (position, map, board, kind, tile, scope, country, previous, taken_at)
 		SELECT n, 'world', 1, 'take', n % 260503 + 1, NULL, 'fr', 'de', $1::timestamptz + n * interval '1 second'

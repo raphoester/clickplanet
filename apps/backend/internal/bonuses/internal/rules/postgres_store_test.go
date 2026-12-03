@@ -18,7 +18,7 @@ import (
 )
 
 func TestThePostgresStoreKeepsTheContract(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "bonuses", migrations.FS)
+	db := server.OpenNewSchema(t, "bonuses", migrations.FS)
 
 	suite.Run(t, &cprules.StoreContractSuite[*bonusesv1.Rules]{
 		NewStore: func() cprules.Store[*bonusesv1.Rules] {
@@ -38,7 +38,7 @@ func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 
 // With no planet schema to copy from, the migration seeds production's default.
 func TestTheMigrationSeedsDefaultWithProductionsRules(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "bonuses", migrations.FS)
+	db := server.OpenNewSchema(t, "bonuses", migrations.FS)
 
 	set, err := cprules.NewPostgresStore(db, parts.All()).Set(t.Context(), cprules.Default)
 	require.NoError(t, err)
@@ -47,7 +47,7 @@ func TestTheMigrationSeedsDefaultWithProductionsRules(t *testing.T) {
 }
 
 func TestASetKeptWithTheBoxesHalfStillPlaysItsOwnHalf(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "bonuses", migrations.FS)
+	db := server.OpenNewSchema(t, "bonuses", migrations.FS)
 	_, err := db.On(t.Context()).ExecContext(t.Context(), `INSERT INTO rule_sets (name, rules) VALUES ('frozen',
 		'{"frozen": true, "boxes": {"minInterval": "20s"}, "missRetry": "30s", "shield": {"minPerBox": 7}}')`)
 	require.NoError(t, err)

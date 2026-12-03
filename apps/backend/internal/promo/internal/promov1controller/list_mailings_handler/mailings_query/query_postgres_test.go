@@ -41,7 +41,7 @@ func (f *funnel) Funnel(_ context.Context, sources []string) (map[string]mailing
 }
 
 func TestTheOperatorReadsEachMailSinceAMomentTheNewestFirstWithWhatCameOfIt(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "promo", migrations.FS)
+	db := server.OpenNewSchema(t, "promo", migrations.FS)
 	store, running := postgres_mailing_store.New(db), postgres_sequence_store.New(db)
 	ada := mailings.AccountID{15: 1}
 	outcomes := []mailings.Outcome{mailings.Sent, mailings.Failed, mailings.Bounced, mailings.Kept}
@@ -105,7 +105,7 @@ func TestTheOperatorReadsEachMailSinceAMomentTheNewestFirstWithWhatCameOfIt(t *t
 }
 
 func TestNoMailAsksTheShopNothingAndAShopThatFailsFailsTheRead(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "promo", migrations.FS)
+	db := server.OpenNewSchema(t, "promo", migrations.FS)
 	shop := &funnel{err: errors.New("down")}
 
 	read, err := mailings_query.NewPostgresQuery(db, shop).Mailings(t.Context(), noon)

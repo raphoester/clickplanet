@@ -18,7 +18,7 @@ var server cppgtest.Server
 func TestMain(m *testing.M) { server.Run(m) }
 
 func TestAPageIsFoundFromTheHeadByThePrimaryKeyAndSortedOnlyWithinEachEvent(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	for _, statement := range []string{
 		`INSERT INTO ledger_events (position, map, board, kind, tile, scope, country, previous, taken_at)
 		SELECT n, 'world', 1, 'take'::ledger_event_kind, n % 260503 + 1, '203.0.113.7', 'fr', 'de', now() - (200000 - n) * interval '1 second'

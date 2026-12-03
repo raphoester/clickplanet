@@ -16,7 +16,7 @@ var server cppgtest.Server
 func TestMain(m *testing.M) { server.Run(m) }
 
 func TestThePostgresChoicesKeepTheContract(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "boxes", migrations.FS)
+	db := server.OpenNewSchema(t, "boxes", migrations.FS)
 
 	suite.Run(t, &cprules.ChoiceStoreContractSuite{
 		NewStore: func() cprules.Choices {

@@ -4,6 +4,8 @@
 # Run all tests. The postgres store tests start a postgres:16-alpine container, so Docker must be running
 make test
 # or: go test -tags testing ./... | grep -v 'no test files'
+# One CI runner's share of the packages: the second of every six
+make test SHARD=2/6
 
 # Run a single test
 go test -tags testing ./internal/planet/internal/clicks/usecases/click_usecase/... -run TestName

@@ -12,7 +12,7 @@ import (
 )
 
 func TestThePostgresStoreKeepsTheContract(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 
 	suite.Run(t, &placements.StoreContractSuite{
 		NewStore: func() placements.Store {

@@ -18,7 +18,7 @@ import (
 )
 
 func TestTheOutboxKeepsEveryMessageTheFlagMissionsSend(t *testing.T) {
-	db := cppgtest.StartServer(t).CreateDatabase(t).OpenSchema(t, "flagmissions", migrations.FS)
+	db := cppgtest.StartServer(t).OpenNewSchema(t, "flagmissions", migrations.FS)
 
 	require.NoError(t, db.InTx(t.Context(), func(ctx context.Context) error {
 		return cpoutbox.New(db).Record(ctx, &scoringv1.GrantPoints{}, &flagmissionsv1.FlagMissionDone{})

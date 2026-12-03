@@ -29,7 +29,7 @@ type testSuite struct {
 }
 
 func (s *testSuite) SetupSuite() {
-	s.db = server.CreateDatabase(s.T()).OpenSchema(s.T(), "promo", migrations.FS)
+	s.db = server.OpenNewSchema(s.T(), "promo", migrations.FS)
 	s.NewStore = func() scenarios.Store { return postgres_scenario_store.New(s.db) }
 }
 
@@ -40,7 +40,7 @@ func (s *testSuite) SetupTest() {
 
 // The migration seeds the first scenario on, with the waits and the words the owner chose.
 func TestTheMigrationSeedsTheFirstScenarioOn(t *testing.T) {
-	store := postgres_scenario_store.New(server.CreateDatabase(t).OpenSchema(t, "promo", migrations.FS))
+	store := postgres_scenario_store.New(server.OpenNewSchema(t, "promo", migrations.FS))
 
 	all, err := store.All(t.Context())
 	require.NoError(t, err)

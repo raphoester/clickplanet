@@ -101,7 +101,7 @@ func TestAPagePaidCountsOnceWhateverOrderStripesEventsComeIn(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			db := server.CreateDatabase(t).OpenSchema(t, "shop", migrations.FS)
+			db := server.OpenNewSchema(t, "shop", migrations.FS)
 			target, err := orders.ParseTarget(submission, "")
 			require.NoError(t, err)
 			opened := postgres_checkout_store.New(db)
