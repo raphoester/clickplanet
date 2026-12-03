@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { BuyBonusRequest, BuyBonusResponse, BuyFlagTimeRequest, BuyFlagTimeResponse, GetBalanceRequest, GetBalanceResponse, GetOffersRequest, GetOffersResponse } from "./coins_pb.js";
+import { BuyFlagTimeRequest, BuyFlagTimeResponse, BuyRequest, BuyResponse, GetBalanceRequest, GetBalanceResponse, GetOffersRequest, GetOffersResponse } from "./coins_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -27,7 +27,7 @@ export const CoinService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Every bonus on sale for coins, whoever asks: a kind the caller's level has not unlocked is refused at the purchase.
+     * Everything on sale for coins, whoever asks: a kind of charge the caller has not unlocked is refused at the purchase.
      *
      * @generated from rpc coins.v1.CoinService.GetOffers
      */
@@ -39,17 +39,18 @@ export const CoinService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Buys an offer with the caller's coins, once per request_id. The charges come on planet's stream a moment later; what
-     * the caller's hand does not keep is paid back in coins. Unauthenticated without a token, PermissionDenied for a
-     * guest, InvalidArgument for a bad request_id, FailedPrecondition for an offer not on sale at that price, a kind the
-     * caller's level has not unlocked, or too few coins.
+     * Buys an offer with the caller's coins, once per request_id. The item reaches the module that keeps it a moment
+     * later; what it does not keep (a full stack of charges, the most freezes held) is paid back in coins.
+     * Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or an offer of
+     * no item, FailedPrecondition for an offer not on sale at that price, a kind of charge the caller has not unlocked, or
+     * too few coins.
      *
-     * @generated from rpc coins.v1.CoinService.BuyBonus
+     * @generated from rpc coins.v1.CoinService.Buy
      */
-    buyBonus: {
-      name: "BuyBonus",
-      I: BuyBonusRequest,
-      O: BuyBonusResponse,
+    buy: {
+      name: "Buy",
+      I: BuyRequest,
+      O: BuyResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.Idempotent,
     },

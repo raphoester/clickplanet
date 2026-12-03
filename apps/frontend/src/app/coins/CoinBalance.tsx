@@ -1,7 +1,7 @@
 import {useState} from "react"
 import {t, translator} from "../../i18n/page.ts"
+import ShopPanel from "../shop/ShopPanel.tsx"
 import {CoinIcon} from "./Coins.tsx"
-import CoinShop from "./CoinShop.tsx"
 import {CoinsBackend, useCoins} from "./coinsStore.ts"
 import "./Coins.css"
 
@@ -21,6 +21,6 @@ export default function CoinBalance({backend}: {backend: CoinsBackend}) {
             <span aria-hidden="true">{translator().number(balance)}</span>
             <CoinIcon/>
         </button>
-        {open && <CoinShop backend={backend} onClose={() => setOpen(false)}/>}
+        {open && <ShopPanel backend={backend} onClose={() => setOpen(false)}/>}
     </>
 }

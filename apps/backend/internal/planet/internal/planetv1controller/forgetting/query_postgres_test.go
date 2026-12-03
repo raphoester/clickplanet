@@ -20,7 +20,7 @@ var server cppgtest.Server
 func TestMain(m *testing.M) { server.Run(m) }
 
 func TestOnlyARevertThatForgetsMoreChangesTheForgetting(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	store, query := postgres_ledger_store.New(db), forgetting.NewPostgresQuery(db)
 	forget := func(head ledger.Position, forgotten map[ledger.Caller]ledger.Span) forgetting.Forgetting {
 		t.Helper()

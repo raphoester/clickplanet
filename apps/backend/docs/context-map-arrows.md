@@ -44,6 +44,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `coins → missions` | event (Redis Streams) | `MissionsDone` |
 | `coins → planet` | call (sync Connect) | `InternalService/GrantCharges` |
 | `coins → player` | event (Redis Streams) | `PlayerForgotten` |
+| `coins → progression` | call (sync Connect) | `InternalService/GetDaysPlayed`, `InternalService/GrantFreezes` |
 | `flagmissions → gamemaster` | event (Redis Streams) | `DayStarted` |
 | `flagmissions → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetCountrySizes`, `InternalService/GetTerritories` |
 | `flagmissions → planet` | event (Redis Streams) | `ShieldsStruck`, `TilesTaken` |
@@ -70,7 +71,6 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `progression → bonuses` | command (Redis) | `KeepUnlocks`, `PayLevelUp` |
 | `progression → boxes` | event (Redis Streams) | `BoxClaimed` |
 | `progression → chat` | event (Redis Streams) | `MessageSent` |
-| `progression → coins` | command (Redis) | `KeepDaysPlayed` |
 | `progression → gamemaster` | event (Redis Streams) | `SeasonEnded` |
 | `progression → missions` | event (Redis Streams) | `MissionsDone`, `MissionsPaid` |
 | `progression → planet` | call (sync Connect) | `InternalService/GetAccountTakes`, `InternalService/GetPlayDays` |

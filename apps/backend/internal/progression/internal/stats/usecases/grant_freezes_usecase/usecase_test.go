@@ -14,7 +14,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/inmemory_stats_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/grant_freezes_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/record_stats_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 )
 
@@ -38,7 +37,7 @@ func setUp(t *testing.T) fixture {
 	return fixture{
 		stats:   store,
 		events:  events,
-		useCase: grant_freezes_usecase.New(store, record_stats_usecase.New(store, events, cpatomic.FakeTransactioner{}, &stats.ToldCoins{}), func() stats.FreezeRules { return stats.FreezeRules{Held: 3} }),
+		useCase: grant_freezes_usecase.New(store, record_stats_usecase.New(store, events), func() stats.FreezeRules { return stats.FreezeRules{Held: 3} }),
 	}
 }
 

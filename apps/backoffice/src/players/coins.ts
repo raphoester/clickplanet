@@ -1,6 +1,6 @@
 import {EntrySource, FlagTimePurchase, LedgerEntry, Purchase, PurchaseState} from "../gen/grpc/coins/v1/admin_pb.ts"
 import {TimePeriod} from "../gen/grpc/flags/v1/time_pb.ts"
-import {chargeLabel} from "../ops/coinRules.ts"
+import {draftsOf, offerWords} from "../ops/coinRules.ts"
 
 export function sourceLabel(source: EntrySource): string {
     switch (source) {
@@ -26,10 +26,11 @@ export function entryWords(entry: LedgerEntry): string {
 }
 
 export function purchaseWords(purchase: Purchase): string {
-    return `${purchase.quantity} × ${chargeLabel(purchase.kind)} for ${purchase.price} coins`
+    const [offer] = purchase.offer ? draftsOf(purchase.offer) : []
+    return offer ? offerWords(offer) : "An offer of no item"
 }
 
-// Whether the hand kept the charges: waiting for planet, kept whole, or kept some and paid back the rest.
+// Whether the item's keeper kept it: waiting for planet or progression, kept whole, or kept some and paid back the rest.
 export function outcomeOf(purchase: Purchase): string {
     if (purchase.state !== PurchaseState.DELIVERED) return "Paid, not granted yet"
     if (purchase.refunded === 0n) return `Kept ${purchase.kept}`

@@ -21,7 +21,7 @@ var server cppgtest.Server
 func TestMain(m *testing.M) { server.Run(m) }
 
 func TestTheOutboxKeepsEveryMessageMissionsSends(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "missions", migrations.FS)
+	db := server.OpenNewSchema(t, "missions", migrations.FS)
 
 	require.NoError(t, db.InTx(t.Context(), func(ctx context.Context) error {
 		return cpoutbox.New(db).Record(ctx, &missionsv1.MissionsPaid{}, &missionsv1.MissionsDone{})

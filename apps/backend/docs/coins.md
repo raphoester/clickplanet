@@ -30,10 +30,8 @@ internal/coins/internal/
     postgres_purchase_store/      the Store over coins.flag_time_purchases
     postgres_sale_store/          the SaleStore over coins.rules' flagTime half
     rpc_flags_credits/            Credits over flags.v1.InternalService/GrantCredit (coins:<purchase id>)
+    rpc_progression_days/         Played over progression.v1.InternalService/GetDaysPlayed
     usecases/buy_flag_time_usecase/  deliver_flag_time_usecase/  forget_flag_time_usecase/
-  played/                         Days (None, Decided; Snapshot), the Store port, MemoryStore (testing tag)
-    postgres_played_store/        the Store over coins.days_played
-    usecases/keep_days_played_usecase/  forget_days_played_usecase/
   purchases/                      RequestID, ID (IDOf), Purchase (Bought, Again, Delivered, Told; Snapshot), Grant and
                                   the Planet port, ErrRefused; the Store port and its contract suite; MemoryStore
     postgres_purchase_store/      the Store over coins.purchases
@@ -45,31 +43,29 @@ internal/coins/internal/
     adjust_coins_handler/ (GrantCoins and TakeCoins)
   subscribers/                    missions_done_subscriber/  player_forgotten_subscriber/  bonus_bought_subscriber/
                                   flag_time_bought_subscriber/  log_subscriber/
-  commands/keep_days_played_handler/  progression's coins.v1.KeepDaysPlayed
   migrations/                     rates (the default rates seeded), wallets (wallets, paid_goals, ledger), rules (the
                                   table renamed, the offers seeded), purchases (purchases, the outbox), flag_time
-                                  (flag_time_purchases, days_played, the sale seeded)
+                                  (flag_time_purchases, the sale seeded)
 ```
 
 ## Where it sits
 
-**Downstream of missions, player, planet, the bonuses and the flags; progression alone speaks its language**
-(`cmd/api/modules_test.go`): it tells the coins the days each account played (`coins.v1.KeepDaysPlayed`), as it tells
-the bonuses the unlocks. It hears `missions.v1.MissionsDone` (group `coins-missions-done`), `player.v1.PlayerForgotten`
-(`coins-forgotten` for the wallet, `coins-purchases-forgotten` for the purchases, `coins-flag-time-forgotten`,
-`coins-days-played-forgotten`) and its own `coins.v1.BonusBought` (`coins-bonuses-bought`) and `FlagTimeBought`
-(`coins-flag-time-bought`). It asks the bonuses what a buyer unlocked (`GetUnlockedKinds`), grants what it sells through
-planet's wallet (`GrantCharges`) and the flags module's credits (`GrantCredit`), each in that module's words, as the
-shop asks the flags. It never holds a charge. It never asks
-progression: nothing does (`TestNothingButTheBrowserAndTheOperatorTalksToProgression`), and progression already tells
-the bonuses each account's unlocks.
+**Downstream of missions, player, planet, the bonuses, progression and the flags, and nobody hears or asks it**
+(`cmd/api/modules_test.go`). It hears `missions.v1.MissionsDone` (group `coins-missions-done`),
+`player.v1.PlayerForgotten` (`coins-forgotten` for the wallet, `coins-purchases-forgotten` for the purchases,
+`coins-flag-time-forgotten` for the flag time bought) and its own `coins.v1.OfferBought` (`coins-offers-bought`) and
+`FlagTimeBought` (`coins-flag-time-bought`). It asks the bonuses what a buyer unlocked (`GetUnlockedKinds`) and
+progression the days an account played (`progression.v1.InternalService/GetDaysPlayed`), and hands what it sells to the
+module that keeps it, in that module's words, as the shop asks the flags: charges to planet's wallet (`GrantCharges`),
+streak freezes to progression (`progression.v1.InternalService/GrantFreezes`), flag time to the flags module's credits
+(`GrantCredit`). It holds no item. The unlock check could ask progression now; it stays with the bonuses, which
+progression already tells.
 
 **Its rates and its offers are one document the operator edits, not rule sets the gamemaster plays** (decided
-2026-12-02, V2). No cycle forces it any more: missions hears no gamemaster since 2026-12-02, and the bonuses the coins
-ask are upstream of the gamemaster too, so the gamemaster could play coin sets. None needs to: a battle that needs other
-prices is the only reason, and what a battle turns off (a bomb while `charges.bomb.off`) planet's wallet keeps none of,
-and the purchase is paid back. A document is one thing to edit and read; it can become rule sets the day a battle sells
-at other prices.
+2026-12-02, V2). The coins speak progression, which hears the gamemaster, so a gamemaster that played the coins' sets
+would close gamemaster → coins → progression → gamemaster (`TestTheModulesDependOnEachOtherWithNoCycle`). And no battle
+needs other prices: what a battle turns off (a bomb while `charges.bomb.off`) planet's wallet keeps none of, and the
+purchase is paid back.
 
 ## What a mission pays
 
@@ -131,7 +127,7 @@ totals, so after the deploy every account holds its missions done × today's rat
 
 **A guest earns coins as it earns missions done**: missions tells a guest's totals too, and the wallet is the
 account's, so a guest that links keeps them, as its XP counts once it links ([Guests](levels.md#guests)). The page
-shows them only to a signed-in player, as it does the level. Spending needs a sign-in: a guest's `BuyBonus` is `PermissionDenied`.
+shows them only to a signed-in player, as it does the level. Spending needs a sign-in: a guest's `Buy` is `PermissionDenied`.
 
 ## The ledger
 
@@ -153,12 +149,9 @@ flag time: they sell it and ask the flags module, in its words, to hold it, as t
   saves it with the rates and the bonuses in one transaction.
 - **The days-played gate** (`days_played`, a knob of the document, 7 by default): an account buys flag time once
   progression counted that many days played, a UTC day with a take ([The days played](progression.md#the-days-played)).
-  Nothing asks progression (`TestNothingButTheBrowserAndTheOperatorTalksToProgression`): **progression tells the coins**,
-  as it tells the bonuses the unlocks, a `coins.v1.KeepDaysPlayed{account_id, days_played, decided_at}` command through
-  its outbox, in the transaction that counts a new day (`record_stats_usecase`, only when the count rises). The coins
-  keep the latest (`played.Days.Decided`, `coins.days_played`) and answer it on `GetBalance.days_played`. **An account
-  is told at its next day of play**: progression's count is its whole history, so a veteran's first take after the
-  deploy tells every day it played; until then it reads 0 and the gate is closed for it.
+  **The coins ask progression** at each purchase and each `GetBalance` (`progression.v1.InternalService/GetDaysPlayed`,
+  `rpc_progression_days`), and keep no copy: a veteran's whole history counts from the deploy. Progression tells the
+  coins nothing, since the coins ask it for the streak freezes too: an arrow back would be a cycle.
 - **Why 7** (for the owner's review): on 2026-12-02, of 3,541 accounts in `progression.stats`, 152 had played 7 days or
   more (4 %), 56 had played 14 or more. It keeps an account made for a day, or an alt fed coins by the operator, from
   buying a flag; the prices keep the rest.
@@ -179,8 +172,8 @@ flag time: they sell it and ask the flags module, in its words, to hold it, as t
   (no polymorphic rows); the saga, the wallet's debit and refund and the request id are the
   bonuses' own.
 - **Reads**: `GetOffers.flag_time`, the sale, the same for everyone; `GetBalance.days_played`; the operator's
-  `GetCoins.flag_time_purchases`. `PlayerForgotten` forgets the account's flag time purchases and days played
-  (`coins-flag-time-forgotten`, `coins-days-played-forgotten`).
+  `GetCoins.flag_time_purchases`. `PlayerForgotten` forgets the account's flag time purchases
+  (`coins-flag-time-forgotten`).
 - **Prestige, not power**: what is bought is flag time, as euros buy it; no charge, no click.
 
 ## The shop: bonuses for coins
@@ -191,14 +184,20 @@ wallet for the charges in planet's words. It never holds a charge: the rule of t
 
 ### The offers
 
-**`coins.v1.Rules.bonuses`**, in the same document as the rates: a list of `BonusOffer{kind, quantity, price}`, the
-kind in planet's words (`planet.v1.BonusKind`), in the order the page shows them. `offers.OffersOf` refuses a kind
-planet does not name, a quantity or a price of 0, and two offers of one kind and quantity, each named
-(`bonuses[3] sells 2 mine again`). An empty list sells nothing. `SaveRules` saves the rates and the offers in one
+**`coins.v1.Rules.offers`**, in the same document as the rates: a list of `Offer{oneof item, price}`, in the order the
+shop shows them. An item is `charges{kind, quantity}`, the kind in planet's words (`planet.v1.BonusKind`), or
+`streak_freezes{quantity}`; V5 adds flag time as a third case. In the domain an offer is `offers.Offer{Item, Quantity,
+Price}`, the item a kind of charge or `streak_freeze`. `offers.OffersOf` refuses an offer of no item, a kind planet does
+not name, a quantity or a price of 0, and two offers of one item and quantity, each named
+(`offers[3] sells 2 mine again`). Until 2026-12-02 the list was `bonuses` (field 2, reserved), charges alone; the
+migration `…_offers` moved it to `offers` and added a freeze. An empty list sells nothing. `SaveRules` saves the rates and the offers in one
 transaction (`save_rules_usecase`), each half into its own key of `coins.rules` (`jsonb_set`), so a reader of one half
 never sees the other's change.
 
-**Only the kinds the buyer unlocked are sold**: progression keeps the ladder and tells the bonuses each account's
+**A streak freeze needs no level.** Progression refuses one past the most freezes an account holds
+(`streak.freezesHeld`, 2), and the purchase is paid back.
+
+**Only the kinds of charge the buyer unlocked are sold**: progression keeps the ladder and tells the bonuses each account's
 unlocks (`KeepUnlocks`); the bonuses answer `bonuses.v1.InternalService/GetUnlockedKinds(account_id)` with the kinds
 the set in force opens to everyone (`gates.open`: the refill) and the ones progression unlocked for the account,
 whatever `gates.on` (`Rules.Available`). The coins refuse any other kind (`offers.ErrLocked`) and know no level. A
@@ -229,25 +228,32 @@ price = coins a player earns in a day × days of play per euro × the pack's wor
 | 2 | €0.50, a day | 50 | enclose clicks 3, bomb 1 | 2, 1 | 5, 7 |
 | 3 | €1, two days | 100 | virus 1, mine 2, trap 2, rally 1 | 0.5 to 1 | 10 to 17 |
 
+**A streak freeze: 100, €1, two days of play.** It keeps a streak through a missed day, which the streak's XP and its
+titles reward for weeks, and an account holds 2 at most; two days of play for one day kept off is the same tier as
+the rarest charges. The migration `…_offers` adds it.
+
 The migration `…_rules` seeds these. The owner tunes them on the backoffice's Coin rules page; a change applies to the
 purchases after it.
 
 ### A purchase
 
-**`CoinService/BuyBonus{request_id, kind, quantity, price}`** → `{balance}`, the caller's, behind the session
+**`CoinService/Buy{request_id, offer}`** → `{balance}`, the caller's, behind the session
 interceptor (`Identified`: it writes only the caller's own state). A guest is `PermissionDenied`: spending needs a
 sign-in.
 
-1. **The debit and the fact, in one transaction** (`buy_bonus_usecase`): the wallet read under its lock per account
+1. **The debit and the fact, in one transaction** (`buy_usecase`): the wallet read under its lock per account
    (`pg_advisory_xact_lock`), so two buys at once never spend one coin twice: the balance is checked inside the debit
    (`Wallet.Spent`, `ErrTooFew`). The purchase is kept (`coins.purchases`, `delivered` false) and
-   `coins.v1.BonusBought` recorded in the coins' outbox (`cpoutbox`, relayed every second by `coins-outbox`).
-2. **The grant, from the coins' own subscriber** (`coins-bonuses-bought`, `deliver_purchase_usecase`): it calls
-   planet's `GrantCharges` with the purchase's id as the grant id, `lasting`, and the quantity. Planet keeps what fits
-   the stack, and answers `kept`; asked again, the same `kept` ([Charges](charges.md)).
-3. **What the hand did not keep is paid back** (`Purchase.Delivered`): `price − floor(price × kept / quantity)`,
+   `coins.v1.OfferBought` recorded in the coins' outbox (`cpoutbox`, relayed every second by `coins-outbox`).
+2. **The grant, from the coins' own subscriber** (`coins-offers-bought`, `deliver_purchase_usecase`), to the item's
+   keeper (`purchases.Keepers`), under the purchase's id: a charge to planet's `GrantCharges` (`lasting`), which keeps
+   what fits the stack and answers `kept`, the same when asked again ([Charges](charges.md)); a freeze to progression's
+   `InternalService/GrantFreezes` (source `coins`), which keeps all or none, none past the most freezes held, and
+   answers a grant it gave as given ([Progression](progression.md)).
+3. **What the keeper did not keep is paid back** (`Purchase.Delivered`): `price − floor(price × kept / quantity)`,
    rounded up for the buyer, as a `refund` entry, and the purchase marked delivered with its `kept` and `refunded`, in
-   one transaction under the wallet's lock. A full stack, a kind planet's rules turn off, or a refusal for good
+   one transaction under the wallet's lock. A full stack, a kind planet's rules turn off, the most freezes held, or a
+   refusal for good
    (`InvalidArgument`, `FailedPrecondition`: `purchases.ErrRefused`) keeps none and pays all back.
 
 **Why an outbox and a subscriber, not a call in the request**: it is the repo's rule for a module that makes another

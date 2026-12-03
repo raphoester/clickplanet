@@ -43,7 +43,7 @@ var lateEvening = time.Date(2026, 10, 8, 23, 30, 0, 0, time.UTC)
 func onDay(n int) time.Time { return lateEvening.AddDate(0, 0, n) }
 
 func (s *testSuite) SetupSuite() {
-	s.db = server.CreateDatabase(s.T()).OpenSchema(s.T(), "planet", migrations.FS)
+	s.db = server.OpenNewSchema(s.T(), "planet", migrations.FS)
 	s.store = postgres_ledger_store.New(s.db)
 }
 

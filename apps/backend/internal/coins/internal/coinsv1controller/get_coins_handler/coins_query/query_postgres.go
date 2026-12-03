@@ -125,7 +125,7 @@ func (q *PostgresQuery) flagTimePurchases(
 
 func (q *PostgresQuery) purchases(ctx context.Context, account wallets.AccountID, limit int) ([]*coinsv1.Purchase, error) {
 	rows, err := q.db.On(ctx).QueryContext(ctx, `
-		SELECT id, kind, quantity, price, bought_at, delivered, kept, refunded FROM purchases
+		SELECT id, item, quantity, price, bought_at, delivered, kept, refunded FROM purchases
 		WHERE account_id = $1 ORDER BY bought_at DESC, id DESC LIMIT $2
 	`, uuid.UUID(account), limit)
 	if err != nil {
@@ -136,16 +136,19 @@ func (q *PostgresQuery) purchases(ctx context.Context, account wallets.AccountID
 	for rows.Next() {
 		var (
 			id        uuid.UUID
-			kind      string
+			item      string
+			quantity  uint32
+			price     uint64
 			purchase  coinsv1.Purchase
 			boughtAt  time.Time
 			delivered bool
 		)
-		if err := rows.Scan(&id, &kind, &purchase.Quantity, &purchase.Price, &boughtAt, &delivered, &purchase.Kept,
+		if err := rows.Scan(&id, &item, &quantity, &price, &boughtAt, &delivered, &purchase.Kept,
 			&purchase.Refunded); err != nil {
 			return nil, fmt.Errorf("failed to read a purchase: %w", err)
 		}
-		purchase.Id, purchase.Kind, purchase.BoughtAt = id.String(), offers.Kind(kind).Theirs(), timestamppb.New(boughtAt)
+		purchase.Id, purchase.BoughtAt = id.String(), timestamppb.New(boughtAt)
+		purchase.Offer = offers.Offer{Item: offers.Item(item), Quantity: quantity, Price: price}.Snapshot()
 		purchase.State = coinsv1.PurchaseState_PURCHASE_STATE_PAID
 		if delivered {
 			purchase.State = coinsv1.PurchaseState_PURCHASE_STATE_DELIVERED

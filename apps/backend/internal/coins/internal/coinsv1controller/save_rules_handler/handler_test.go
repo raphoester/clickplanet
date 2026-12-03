@@ -46,7 +46,7 @@ func TestRatesThatCannotPlayAreAnInvalidArgument(t *testing.T) {
 
 func TestOffersThatCannotBeSoldAreAnInvalidArgument(t *testing.T) {
 	broken := rates.Seeded()
-	broken.Bonuses = []*coinsv1.BonusOffer{{Quantity: 1, Price: 5}}
+	broken.Offers = []*coinsv1.Offer{{Price: 5}}
 
 	_, err := handler(rates.NewMemoryStore(rates.Rates{})).SaveRules(t.Context(), connect.NewRequest(&coinsv1.SaveRulesRequest{Rules: broken}))
 

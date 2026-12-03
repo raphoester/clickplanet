@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react"
 import {v4 as UUIDv4} from "uuid"
 import {create} from "zustand"
-import {BonusOffer, CoinRates, CoinsRead, CoinsReader, CoinsShop, PurchaseRefusedError} from "../../backends/coins.ts"
+import {CoinRates, CoinsRead, CoinsReader, CoinsShop, Offer, PurchaseRefusedError, sameItem} from "../../backends/coins.ts"
 import {coinsPaid} from "../../domain/coins.ts"
 import {newlyPaid} from "../../domain/missions.ts"
 import {useMissions} from "../missions/missionsStore.ts"
@@ -16,16 +16,16 @@ type CoinsStore = {
     balance?: number
     daysPlayed?: number
     rates: CoinRates
-    offers?: readonly BonusOffer[]
-    buying?: BonusOffer
-    refused?: {offer: BonusOffer, why: Refusal}
+    offers?: readonly Offer[]
+    buying?: Offer
+    refused?: {offer: Offer, why: Refusal}
     // `since` is the count of changes when the read was sent.
     read: (read: CoinsRead, since: number) => void
     earn: (coins: number) => void
-    spend: (offer: BonusOffer) => void
+    spend: (offer: Offer) => void
     settle: (balance: number) => void
-    putBack: (offer: BonusOffer) => void
-    refuse: (offer: BonusOffer, why: Refusal) => void
+    putBack: (offer: Offer) => void
+    refuse: (offer: Offer, why: Refusal) => void
     forget: () => void
 }
 
@@ -59,7 +59,7 @@ export const useCoins = create<CoinsStore>()((set) => ({
         set((state) => ({
             buying: offer,
             refused: undefined,
-            balance: state.balance === undefined ? undefined : state.balance - offer.price,
+            balance: state.balance === undefined ? undefined : state.balance - offer.price.coins,
         }))
     },
     settle: (balance) => {
@@ -68,7 +68,7 @@ export const useCoins = create<CoinsStore>()((set) => ({
     },
     putBack: (offer) => {
         changes++
-        set((state) => ({balance: state.balance === undefined ? undefined : state.balance + offer.price}))
+        set((state) => ({balance: state.balance === undefined ? undefined : state.balance + offer.price.coins}))
     },
     refuse: (offer, why) => set({buying: undefined, refused: {offer, why}}),
     forget: () => set({balance: undefined, daysPlayed: undefined, rates: NO_RATES, buying: undefined, refused: undefined}),
@@ -88,13 +88,13 @@ export async function readOffers(shop: CoinsShop): Promise<void> {
 }
 
 // The price comes off at once and the server's balance replaces it. Refused, it goes back, and the reads after say
-// why. The balance is read again a moment later: what the hand did not keep is paid back then.
-export async function buy(backend: CoinsBackend, offer: BonusOffer): Promise<boolean> {
+// why. The balance is read again a moment later: what the item's keeper did not keep is paid back then.
+export async function buy(backend: CoinsBackend, offer: Offer): Promise<boolean> {
     const store = useCoins.getState()
     if (store.buying) return false
     store.spend(offer)
     try {
-        const balance = await backend.buy({...offer, requestId: UUIDv4()})
+        const balance = await backend.buy({offer, requestId: UUIDv4()})
         useCoins.getState().settle(balance)
         readAgainLater(backend)
         return true
@@ -122,16 +122,14 @@ async function readBalance(reader: CoinsReader): Promise<number | undefined> {
     }
 }
 
-async function whyRefused(backend: CoinsBackend, offer: BonusOffer): Promise<Refusal> {
+async function whyRefused(backend: CoinsBackend, offer: Offer): Promise<Refusal> {
     const [offers, balance] = await Promise.all([backend.readOffers().catch(() => undefined), readBalance(backend)])
     if (offers) useCoins.setState({offers})
-    if (offers && !offers.some((other) => sameOffer(other, offer) && other.price === offer.price)) return "priceChanged"
-    if (balance !== undefined && balance < offer.price) return "tooFew"
+    if (offers && !offers.some((other) => sameItem(other.item, offer.item) && other.price.coins === offer.price.coins)) {
+        return "priceChanged"
+    }
+    if (balance !== undefined && balance < offer.price.coins) return "tooFew"
     return "locked"
-}
-
-export function sameOffer(a: BonusOffer, b: BonusOffer): boolean {
-    return a.kind === b.kind && a.quantity === b.quantity
 }
 
 export type CoinsCaller = {

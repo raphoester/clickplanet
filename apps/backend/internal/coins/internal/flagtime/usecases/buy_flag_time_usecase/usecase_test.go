@@ -14,7 +14,6 @@ import (
 	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/flagtime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/flagtime/usecases/buy_flag_time_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/played"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets/inmemory_wallet_store"
@@ -46,11 +45,8 @@ func setUp(t *testing.T, coins uint64, days uint64) fixture {
 	}
 	sale, err := flagtime.SaleOf(flagtime.Seeded())
 	require.NoError(t, err)
-	daysPlayed := played.NewMemoryStore()
-	told, _ := played.None(ada).Decided(days, at)
-	require.NoError(t, daysPlayed.Save(t.Context(), told))
 	f.buy = buy_flag_time_usecase.New(cpatomic.FakeTransactioner{}, f.wallets, f.purchases,
-		flagtime.NewShelf(&flagtime.FixedSale{Kept: sale}, daysPlayed), f.outbox, cptime.NewFixedClock(at))
+		flagtime.NewShelf(&flagtime.FixedSale{Kept: sale}, flagtime.FixedDays(days)), f.outbox, cptime.NewFixedClock(at))
 	return f
 }
 

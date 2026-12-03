@@ -15,12 +15,6 @@ CREATE TABLE flag_time_purchases (
 
 CREATE INDEX flag_time_purchases_by_account ON flag_time_purchases (account_id, bought_at DESC);
 
-CREATE TABLE days_played (
-    account_id uuid        PRIMARY KEY,
-    days       bigint      NOT NULL CHECK (days >= 0),
-    decided_at timestamptz NOT NULL
-);
-
 UPDATE rules SET rules = jsonb_set(rules, '{flagTime}', '{
     "daysPlayed": 7,
     "offers": [

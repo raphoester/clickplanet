@@ -34,7 +34,7 @@ type row struct {
 
 func open(t *testing.T) cppg.Conn {
 	t.Helper()
-	db := server.CreateDatabase(t).OpenSchema(t, "promo", migrations.FS)
+	db := server.OpenNewSchema(t, "promo", migrations.FS)
 	for _, id := range []backgrounds.BackgroundID{war, points} {
 		background, err := backgrounds.Keep(backgrounds.File{ID: id, MediaType: "image/png", Size: 1},
 			id.String(), time.Now(), backgrounds.Rules{MaxBytes: 2 << 20})

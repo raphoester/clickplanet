@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, render} from "@testing-library/react"
-import {BonusOffer, CoinsRead, CoinsReader, Purchase, PurchaseRefusedError} from "../../backends/coins.ts"
+import {CoinsRead, Offer, CoinsReader, Purchase, PurchaseRefusedError} from "../../backends/coins.ts"
 import {Mission, MissionSlate} from "../../backends/missions.ts"
 import {NO_MISSIONS, useMissions} from "../missions/missionsStore.ts"
 import {buy, COINS_READ_AGAIN_MS, CoinsBackend, readOffers, useCoins, useCoinsFeed} from "./coinsStore.ts"
@@ -126,18 +126,18 @@ describe("useCoinsFeed", () => {
     })
 })
 
-const BOMB: BonusOffer = {kind: "bomb", quantity: 1, price: 50}
-const OFFERS: BonusOffer[] = [{kind: "refill", quantity: 1, price: 25}, BOMB]
+const BOMB: Offer = {item: {kind: "charges", charge: "bomb", quantity: 1}, price: {coins: 50}}
+const OFFERS: Offer[] = [{item: {kind: "charges", charge: "refill", quantity: 1}, price: {coins: 25}}, BOMB]
 
 type Shop = CoinsBackend & {
     readBalance: ReturnType<typeof vi.fn<() => Promise<CoinsRead | undefined>>>
-    readOffers: ReturnType<typeof vi.fn<() => Promise<BonusOffer[]>>>
+    readOffers: ReturnType<typeof vi.fn<() => Promise<Offer[]>>>
     buy: ReturnType<typeof vi.fn<(purchase: Purchase) => Promise<number>>>
 }
 
 function shop({balance = 120, offers = OFFERS, buys = async () => 70}: {
     balance?: number
-    offers?: BonusOffer[]
+    offers?: Offer[]
     buys?: (purchase: Purchase) => Promise<number>
 } = {}): Shop {
     return {
@@ -166,7 +166,7 @@ describe("buy", () => {
         expect(await bought).toBe(true)
         expect(useCoins.getState()).toMatchObject({balance: 68, buying: undefined, refused: undefined})
         const [purchase] = backend.buy.mock.calls[0]
-        expect(purchase).toMatchObject(BOMB)
+        expect(purchase.offer).toEqual(BOMB)
         expect(purchase.requestId).toMatch(/^[0-9a-f-]{36}$/)
     })
 
@@ -205,13 +205,13 @@ describe("buy", () => {
     })
 
     it("puts the price back on a refusal, and says the price changed when the offer is no longer on sale", async () => {
-        const backend = shop({buys: refused, offers: [{...BOMB, price: 60}]})
+        const backend = shop({buys: refused, offers: [{...BOMB, price: {coins: 60}}]})
         useCoins.setState({balance: 120, offers: OFFERS})
 
         expect(await buy(backend, BOMB)).toBe(false)
 
         expect(useCoins.getState()).toMatchObject({
-            balance: 120, buying: undefined, refused: {offer: BOMB, why: "priceChanged"}, offers: [{...BOMB, price: 60}],
+            balance: 120, buying: undefined, refused: {offer: BOMB, why: "priceChanged"}, offers: [{...BOMB, price: {coins: 60}}],
         })
     })
 

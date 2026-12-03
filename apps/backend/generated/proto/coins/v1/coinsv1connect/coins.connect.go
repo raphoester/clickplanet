@@ -37,8 +37,8 @@ const (
 	CoinServiceGetBalanceProcedure = "/coins.v1.CoinService/GetBalance"
 	// CoinServiceGetOffersProcedure is the fully-qualified name of the CoinService's GetOffers RPC.
 	CoinServiceGetOffersProcedure = "/coins.v1.CoinService/GetOffers"
-	// CoinServiceBuyBonusProcedure is the fully-qualified name of the CoinService's BuyBonus RPC.
-	CoinServiceBuyBonusProcedure = "/coins.v1.CoinService/BuyBonus"
+	// CoinServiceBuyProcedure is the fully-qualified name of the CoinService's Buy RPC.
+	CoinServiceBuyProcedure = "/coins.v1.CoinService/Buy"
 	// CoinServiceBuyFlagTimeProcedure is the fully-qualified name of the CoinService's BuyFlagTime RPC.
 	CoinServiceBuyFlagTimeProcedure = "/coins.v1.CoinService/BuyFlagTime"
 )
@@ -47,13 +47,14 @@ const (
 type CoinServiceClient interface {
 	// The caller's coins, and what each kind of mission pays in coins. Unauthenticated without a token.
 	GetBalance(context.Context, *connect.Request[v1.GetBalanceRequest]) (*connect.Response[v1.GetBalanceResponse], error)
-	// Every bonus on sale for coins, whoever asks: a kind the caller's level has not unlocked is refused at the purchase.
+	// Everything on sale for coins, whoever asks: a kind of charge the caller has not unlocked is refused at the purchase.
 	GetOffers(context.Context, *connect.Request[v1.GetOffersRequest]) (*connect.Response[v1.GetOffersResponse], error)
-	// Buys an offer with the caller's coins, once per request_id. The charges come on planet's stream a moment later; what
-	// the caller's hand does not keep is paid back in coins. Unauthenticated without a token, PermissionDenied for a
-	// guest, InvalidArgument for a bad request_id, FailedPrecondition for an offer not on sale at that price, a kind the
-	// caller's level has not unlocked, or too few coins.
-	BuyBonus(context.Context, *connect.Request[v1.BuyBonusRequest]) (*connect.Response[v1.BuyBonusResponse], error)
+	// Buys an offer with the caller's coins, once per request_id. The item reaches the module that keeps it a moment
+	// later; what it does not keep (a full stack of charges, the most freezes held) is paid back in coins.
+	// Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or an offer of
+	// no item, FailedPrecondition for an offer not on sale at that price, a kind of charge the caller has not unlocked, or
+	// too few coins.
+	Buy(context.Context, *connect.Request[v1.BuyRequest]) (*connect.Response[v1.BuyResponse], error)
 	// Buys flag time with the caller's coins, once per request_id: the flags module holds it for the caller, who uses it
 	// on a flag (flags.v1.FlagService/UseCredit) a moment later. A purchase the flags module refuses is paid back in full.
 	// Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or period,
@@ -86,10 +87,10 @@ func NewCoinServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		buyBonus: connect.NewClient[v1.BuyBonusRequest, v1.BuyBonusResponse](
+		buy: connect.NewClient[v1.BuyRequest, v1.BuyResponse](
 			httpClient,
-			baseURL+CoinServiceBuyBonusProcedure,
-			connect.WithSchema(coinServiceMethods.ByName("BuyBonus")),
+			baseURL+CoinServiceBuyProcedure,
+			connect.WithSchema(coinServiceMethods.ByName("Buy")),
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
@@ -107,7 +108,7 @@ func NewCoinServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 type coinServiceClient struct {
 	getBalance  *connect.Client[v1.GetBalanceRequest, v1.GetBalanceResponse]
 	getOffers   *connect.Client[v1.GetOffersRequest, v1.GetOffersResponse]
-	buyBonus    *connect.Client[v1.BuyBonusRequest, v1.BuyBonusResponse]
+	buy         *connect.Client[v1.BuyRequest, v1.BuyResponse]
 	buyFlagTime *connect.Client[v1.BuyFlagTimeRequest, v1.BuyFlagTimeResponse]
 }
 
@@ -121,9 +122,9 @@ func (c *coinServiceClient) GetOffers(ctx context.Context, req *connect.Request[
 	return c.getOffers.CallUnary(ctx, req)
 }
 
-// BuyBonus calls coins.v1.CoinService.BuyBonus.
-func (c *coinServiceClient) BuyBonus(ctx context.Context, req *connect.Request[v1.BuyBonusRequest]) (*connect.Response[v1.BuyBonusResponse], error) {
-	return c.buyBonus.CallUnary(ctx, req)
+// Buy calls coins.v1.CoinService.Buy.
+func (c *coinServiceClient) Buy(ctx context.Context, req *connect.Request[v1.BuyRequest]) (*connect.Response[v1.BuyResponse], error) {
+	return c.buy.CallUnary(ctx, req)
 }
 
 // BuyFlagTime calls coins.v1.CoinService.BuyFlagTime.
@@ -135,13 +136,14 @@ func (c *coinServiceClient) BuyFlagTime(ctx context.Context, req *connect.Reques
 type CoinServiceHandler interface {
 	// The caller's coins, and what each kind of mission pays in coins. Unauthenticated without a token.
 	GetBalance(context.Context, *connect.Request[v1.GetBalanceRequest]) (*connect.Response[v1.GetBalanceResponse], error)
-	// Every bonus on sale for coins, whoever asks: a kind the caller's level has not unlocked is refused at the purchase.
+	// Everything on sale for coins, whoever asks: a kind of charge the caller has not unlocked is refused at the purchase.
 	GetOffers(context.Context, *connect.Request[v1.GetOffersRequest]) (*connect.Response[v1.GetOffersResponse], error)
-	// Buys an offer with the caller's coins, once per request_id. The charges come on planet's stream a moment later; what
-	// the caller's hand does not keep is paid back in coins. Unauthenticated without a token, PermissionDenied for a
-	// guest, InvalidArgument for a bad request_id, FailedPrecondition for an offer not on sale at that price, a kind the
-	// caller's level has not unlocked, or too few coins.
-	BuyBonus(context.Context, *connect.Request[v1.BuyBonusRequest]) (*connect.Response[v1.BuyBonusResponse], error)
+	// Buys an offer with the caller's coins, once per request_id. The item reaches the module that keeps it a moment
+	// later; what it does not keep (a full stack of charges, the most freezes held) is paid back in coins.
+	// Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or an offer of
+	// no item, FailedPrecondition for an offer not on sale at that price, a kind of charge the caller has not unlocked, or
+	// too few coins.
+	Buy(context.Context, *connect.Request[v1.BuyRequest]) (*connect.Response[v1.BuyResponse], error)
 	// Buys flag time with the caller's coins, once per request_id: the flags module holds it for the caller, who uses it
 	// on a flag (flags.v1.FlagService/UseCredit) a moment later. A purchase the flags module refuses is paid back in full.
 	// Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or period,
@@ -170,10 +172,10 @@ func NewCoinServiceHandler(svc CoinServiceHandler, opts ...connect.HandlerOption
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
-	coinServiceBuyBonusHandler := connect.NewUnaryHandler(
-		CoinServiceBuyBonusProcedure,
-		svc.BuyBonus,
-		connect.WithSchema(coinServiceMethods.ByName("BuyBonus")),
+	coinServiceBuyHandler := connect.NewUnaryHandler(
+		CoinServiceBuyProcedure,
+		svc.Buy,
+		connect.WithSchema(coinServiceMethods.ByName("Buy")),
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
@@ -190,8 +192,8 @@ func NewCoinServiceHandler(svc CoinServiceHandler, opts ...connect.HandlerOption
 			coinServiceGetBalanceHandler.ServeHTTP(w, r)
 		case CoinServiceGetOffersProcedure:
 			coinServiceGetOffersHandler.ServeHTTP(w, r)
-		case CoinServiceBuyBonusProcedure:
-			coinServiceBuyBonusHandler.ServeHTTP(w, r)
+		case CoinServiceBuyProcedure:
+			coinServiceBuyHandler.ServeHTTP(w, r)
 		case CoinServiceBuyFlagTimeProcedure:
 			coinServiceBuyFlagTimeHandler.ServeHTTP(w, r)
 		default:
@@ -211,8 +213,8 @@ func (UnimplementedCoinServiceHandler) GetOffers(context.Context, *connect.Reque
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("coins.v1.CoinService.GetOffers is not implemented"))
 }
 
-func (UnimplementedCoinServiceHandler) BuyBonus(context.Context, *connect.Request[v1.BuyBonusRequest]) (*connect.Response[v1.BuyBonusResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("coins.v1.CoinService.BuyBonus is not implemented"))
+func (UnimplementedCoinServiceHandler) Buy(context.Context, *connect.Request[v1.BuyRequest]) (*connect.Response[v1.BuyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("coins.v1.CoinService.Buy is not implemented"))
 }
 
 func (UnimplementedCoinServiceHandler) BuyFlagTime(context.Context, *connect.Request[v1.BuyFlagTimeRequest]) (*connect.Response[v1.BuyFlagTimeResponse], error) {

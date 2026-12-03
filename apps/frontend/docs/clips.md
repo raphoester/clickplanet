@@ -317,10 +317,14 @@ What chooses, when a clip goes out, the client of the service and the run's summ
     it with the brand. The headline stays the `Clip`'s title and the `.txt`'s.
   - **Measured on 2026-11-25** on round 2's findings (saga 5, Palau in Russia, a script of 58 words): the voice 17.5 s
     in 5 s on a laptop's CPU, the clip 20.8 s, 16 subtitles.
-- **A war report in phases** (`--phases 1,1,2,3`, built 2026-12-01 for round 5 of the bench; the root's [The video
-  lab](../../../docs/video-lab.md), "The formats"): a front's story, its phases each played while the lines that tell
-  them are said. `--plan` lists a front's phases (`phasesOf`, `domain/clip/phases.ts`: when, the flag that took the
-  most, from whom, on whose ground), and `--phases` names the phase each line of the voice tells, from 1, in order.
+- **A war report in phases** (`--phases 1,1,2,3`, built 2026-12-01 for round 5 of the bench, posted since 2026-12-02
+  as the experiment `war-report-phased`; the root's [The video lab](../../../docs/video-lab.md), "The formats"): a
+  front's story, its phases each played while the lines that tell them are said. `--plan` lists a front's phases
+  (`phasesOf`, `domain/clip/phases.ts`: when, the flag that took the most, from whom, on whose ground), and `--phases`
+  names the phase each line of the voice tells, from 1, in order. **The findings carry each front's phases**
+  (`Front.phases`, `frontFound`), cut from the whole front, for the clips job's writer; so **a clip in phases plays its
+  whole front** (`reviewOf`), not the story's sides and place alone as another clip of a front does, and its phases
+  are the ones the writer told. The render job passes `--phases` from the pick's `script.phases`.
   - **The clock** (`spokenOf`, `inPhaseAt`, `domain/clip/phased.ts`): a phase runs from the first word of its first
     line to the last word of its last, its replay paced by its own changes as any clip's (`paceOf`); before the first
     word the replay waits at the first phase's start, and on the breath between two it holds the phase just told.

@@ -64,7 +64,7 @@ type SlateSnapshot struct {
 }
 
 // A slate is an account's missions, one after another: up to Open at once, a new one drawn as soon as one is done or
-// lapsed, until the account finished MaxDonePerDay in Window.
+// lapsed, and never more open than the account may still finish of MaxDonePerDay in Window.
 type Slate struct {
 	missions []drawn
 	last     int
@@ -121,12 +121,14 @@ func (s Slate) open(at time.Time) []drawn {
 	return open
 }
 
-// Due is how many missions to draw at at: none while the rules are off or the account finished its most in Window.
+// Due is how many missions to draw at at: none while the rules are off, and no more than the account may still finish
+// in Window with the ones open, so every mission it sees open can be finished.
 func (s Slate) Due(at time.Time, rules Rules) int {
-	if rules.Off || s.doneWithin(at) >= rules.MaxDonePerDay {
+	if rules.Off {
 		return 0
 	}
-	return max(rules.Open-len(s.open(at)), 0)
+	open := len(s.open(at))
+	return max(min(rules.Open-open, rules.MaxDonePerDay-s.doneWithin(at)-open), 0)
 }
 
 // The kinds open at at: a mission drawn beside them is of another kind.
@@ -160,19 +162,15 @@ func (s Slate) NextAt(at time.Time, rules Rules) (time.Time, bool) {
 	return done[len(done)-rules.MaxDonePerDay].Add(Window), true
 }
 
-// A fact counts on each mission not lapsed at its time that it fits, up to the most the account may finish in Window: a
-// mission it would finish past that counts nothing. While the rules are off, nothing counts. A fact that moves no
-// mission leaves the marks, so nothing is written.
+// A fact counts on each mission not lapsed at its time that it fits: the cap is kept by Due, which draws no mission the
+// account may not finish. While the rules are off, nothing counts. A fact that moves no mission leaves the marks, so
+// nothing is written.
 func (s Slate) WithFact(fact Fact, at time.Time, rules Rules) Slate {
 	counted, fresh := fact.counted(s.counted)
 	if !fresh || rules.Off {
 		return s
 	}
 	at = at.UTC().Truncate(time.Microsecond)
-	room := rules.MaxDonePerDay - s.doneWithin(at)
-	if room <= 0 {
-		return s
-	}
 
 	next := s.clone()
 	changed := false
@@ -185,10 +183,6 @@ func (s Slate) WithFact(fact Fact, at time.Time, rules Rules) Slate {
 			continue
 		}
 		if each.mission.order.done(advanced) {
-			if room == 0 {
-				continue
-			}
-			room--
 			next.missions[n].doneAt = at
 		}
 		next.missions[n].progress = advanced

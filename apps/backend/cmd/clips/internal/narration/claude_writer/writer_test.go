@@ -158,3 +158,39 @@ func TestAnAnswerWithNoLineIsNoScript(t *testing.T) {
 
 	assert.ErrorIs(t, err, claude_writer.ErrNoAnswer)
 }
+
+func TestAWarReportInPhasesIsAskedWithThePhasesRulesAndFactsAndAnswersThePhaseOfEachLine(t *testing.T) {
+	inPhases := request
+	inPhases.Phases = []posts.FrontPhase{
+		{
+			Since: time.Date(2026, 12, 1, 13, 15, 0, 0, time.UTC), Until: time.Date(2026, 12, 1, 15, 51, 0, 0, time.UTC), Leader: "tr", Took: 631,
+			TookFrom: map[string]int{"gr": 476}, Countries: map[string]int{"gr": 631}, Lost: 409, OthersTook: map[string]int{"gr": 408},
+		},
+		{
+			Since: time.Date(2026, 12, 1, 15, 51, 0, 0, time.UTC), Until: time.Date(2026, 12, 1, 16, 11, 0, 0, time.UTC), Leader: "it", Took: 915,
+			TookFrom: map[string]int{"tr": 741}, Countries: map[string]int{"gr": 915}, Lost: 64, OthersTook: map[string]int{"tr": 112},
+		},
+	}
+	api := &fake{answer: message("end_turn", `{"why":"The turn.","title":"DAY 3: ITALY TAKES GREECE",`+
+		`"lines":[{"phase":1,"text":"Turkey stormed into Greece."},{"phase":2,"text":" "},{"phase":2,"text":"Then Italy came in."}]}`)}
+
+	script, _, err := api.client(t).Write(t.Context(), narration.Sonnet, inPhases)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Turkey stormed into Greece.", "Then Italy came in."}, script.Lines)
+	assert.Equal(t, []int{1, 2}, script.Phases)
+	sent := api.requests[0]
+	assert.Equal(t, map[string]any{"type": "text", "text": claude_writer.Phases}, sent["system"].([]any)[2])
+	lines := sent["output_config"].(map[string]any)["format"].(map[string]any)["schema"].(map[string]any)["properties"].(map[string]any)["lines"]
+	assert.Equal(t, "object", lines.(map[string]any)["items"].(map[string]any)["type"])
+	prompt := sent["messages"].([]any)[0].(map[string]any)["content"].([]any)[0].(map[string]any)["text"].(string)
+	_, phases, found := strings.Cut(prompt, "The phases, in time, as JSON:\n\n")
+	require.True(t, found)
+	var written []map[string]any
+	require.NoError(t, json.Unmarshal([]byte(phases), &written))
+	assert.Equal(t, map[string]any{
+		"phase": float64(2), "from": "15:51 UTC", "to": "16:11 UTC", "leader": "it", "took": float64(915),
+		"tookFrom": map[string]any{"tr": float64(741)}, "countries": map[string]any{"gr": float64(915)}, "lost": float64(64),
+		"othersTook": map[string]any{"tr": float64(112)},
+	}, written[1])
+}

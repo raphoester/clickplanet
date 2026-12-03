@@ -33,7 +33,7 @@ type Editor interface {
 
 // Writes what the voice of a narrated experiment's story says, checked; an error is a script that cannot be voiced.
 type Narrator interface {
-	Narrate(ctx context.Context, findings posts.Findings, story posts.Story, told []posts.Telling) (narration.Script, posts.Spend, error)
+	Narrate(ctx context.Context, findings posts.Findings, story posts.Story, told []posts.Telling, experiment posts.Experiment) (narration.Script, posts.Spend, error)
 }
 
 type Room struct {
@@ -106,7 +106,7 @@ func EditNarrated(ctx context.Context, editor Editor, narrator Narrator, finding
 		return choice
 	}
 
-	script, spend, err := narrator.Narrate(ctx, findings, story, offer.Told)
+	script, spend, err := narrator.Narrate(ctx, findings, story, offer.Told, offer.Lab.Experiment)
 	narrated := posts.Editorial{Asked: spend.Model != "", Spend: spend, Why: script.Why}
 	if err != nil {
 		narrated.Failed = err.Error()

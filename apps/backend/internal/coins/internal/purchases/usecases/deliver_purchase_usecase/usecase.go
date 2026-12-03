@@ -12,24 +12,24 @@ import (
 )
 
 func New(
-	transactioner cpatomic.Transactioner, planet purchases.Planet, wallets wallets.Store, purchases purchases.Store,
+	transactioner cpatomic.Transactioner, keeper purchases.Keeper, wallets wallets.Store, purchases purchases.Store,
 	clock cptime.Clock,
 ) *UseCase {
-	return &UseCase{transactioner: transactioner, planet: planet, wallets: wallets, purchases: purchases, clock: clock}
+	return &UseCase{transactioner: transactioner, keeper: keeper, wallets: wallets, purchases: purchases, clock: clock}
 }
 
 type UseCase struct {
 	transactioner cpatomic.Transactioner
-	planet        purchases.Planet
+	keeper        purchases.Keeper
 	wallets       wallets.Store
 	purchases     purchases.Store
 	clock         cptime.Clock
 }
 
-// Execute asks planet for the charges, then pays back what the hand did not keep. A refusal for good keeps nothing.
+// Execute asks the item's keeper for it, then pays back what it did not keep. A refusal for good keeps nothing.
 // Any other error is no answer: the purchase is asked again. Told again, it pays nothing back twice.
 func (u *UseCase) Execute(ctx context.Context, grant purchases.Grant) error {
-	kept, err := u.planet.Grant(ctx, grant)
+	kept, err := u.keeper.Grant(ctx, grant)
 	if err != nil && !errors.Is(err, purchases.ErrRefused) {
 		return fmt.Errorf("failed to grant purchase %s: %w", grant.Purchase, err)
 	}

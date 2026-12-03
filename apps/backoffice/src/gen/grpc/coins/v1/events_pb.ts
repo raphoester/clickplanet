@@ -5,15 +5,16 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
-import { BonusKind } from "../../planet/v1/planet_pb.js";
+import { Offer } from "./rules_pb.js";
 import { TimePeriod } from "../../flags/v1/time_pb.js";
 
 /**
- * An account paid coins for bonuses, in the transaction that took them. The coins hear it and grant the charges.
+ * An account paid coins for an offer, in the transaction that took them. The coins hear it and hand the item to the
+ * module that keeps it.
  *
- * @generated from message coins.v1.BonusBought
+ * @generated from message coins.v1.OfferBought
  */
-export class BonusBought extends Message<BonusBought> {
+export class OfferBought extends Message<OfferBought> {
   /**
    * @generated from field: string purchase_id = 1;
    */
@@ -25,49 +26,43 @@ export class BonusBought extends Message<BonusBought> {
   accountId = "";
 
   /**
-   * @generated from field: planet.v1.BonusKind kind = 3;
+   * @generated from field: coins.v1.Offer offer = 3;
    */
-  kind = BonusKind.UNSPECIFIED;
+  offer?: Offer;
 
   /**
-   * @generated from field: uint32 quantity = 4;
-   */
-  quantity = 0;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp bought_at = 5;
+   * @generated from field: google.protobuf.Timestamp bought_at = 4;
    */
   boughtAt?: Timestamp;
 
-  constructor(data?: PartialMessage<BonusBought>) {
+  constructor(data?: PartialMessage<OfferBought>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "coins.v1.BonusBought";
+  static readonly typeName = "coins.v1.OfferBought";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "purchase_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 3, name: "kind", kind: "enum", T: proto3.getEnumType(BonusKind) },
-    { no: 4, name: "quantity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 5, name: "bought_at", kind: "message", T: Timestamp },
+    { no: 3, name: "offer", kind: "message", T: Offer },
+    { no: 4, name: "bought_at", kind: "message", T: Timestamp },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BonusBought {
-    return new BonusBought().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): OfferBought {
+    return new OfferBought().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BonusBought {
-    return new BonusBought().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): OfferBought {
+    return new OfferBought().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BonusBought {
-    return new BonusBought().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): OfferBought {
+    return new OfferBought().fromJsonString(jsonString, options);
   }
 
-  static equals(a: BonusBought | PlainMessage<BonusBought> | undefined, b: BonusBought | PlainMessage<BonusBought> | undefined): boolean {
-    return proto3.util.equals(BonusBought, a, b);
+  static equals(a: OfferBought | PlainMessage<OfferBought> | undefined, b: OfferBought | PlainMessage<OfferBought> | undefined): boolean {
+    return proto3.util.equals(OfferBought, a, b);
   }
 }
 

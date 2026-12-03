@@ -2,12 +2,11 @@ import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrp
 import {createConnectTransport} from "@connectrpc/connect-web"
 import {CoinService} from "../gen/grpc/coins/v1/coins_connect.ts"
 import {MissionRate as MissionRatePb} from "../gen/grpc/coins/v1/coins_pb.ts"
-import {BonusOffer as BonusOfferPb, FlagTimeOffer as FlagTimeOfferPb} from "../gen/grpc/coins/v1/rules_pb.ts"
+import {FlagTimeOffer as FlagTimeOfferPb, Offer as OfferPb} from "../gen/grpc/coins/v1/rules_pb.ts"
 import {TimePeriod} from "../gen/grpc/flags/v1/time_pb.ts"
 import {Plan} from "../domain/shop.ts"
 import {bonusKindOf, chargeKindOf} from "./bonusKind.ts"
 import {
-    BonusOffer,
     CoinRates,
     CoinsRead,
     CoinsReader,
@@ -15,6 +14,7 @@ import {
     FlagTimeOffer,
     FlagTimePurchase,
     FlagTimeSale,
+    Offer,
     Purchase,
     PurchaseRefusedError,
 } from "./coins.ts"
@@ -48,19 +48,18 @@ export class ConnectCoinsBackend implements CoinsReader, CoinsShop {
         return {balance: Number(res.balance), missionRates: coinRatesOf(res.missionRates), daysPlayed: Number(res.daysPlayed)}
     }
 
-    public async readOffers(): Promise<BonusOffer[]> {
+    public async readOffers(): Promise<Offer[]> {
         const res = await retrying(() => this.client.getOffers({}), "GetOffers")
         return res.offers.flatMap(offerOf)
     }
 
-    public async buy({requestId, kind, quantity, price}: Purchase): Promise<number> {
+    public async buy({requestId, offer}: Purchase): Promise<number> {
         const token = this.session.heldIdentity()
         if (!token) throw new Error("no session is held to buy with")
 
         const headers = new Headers({[SESSION_HEADER]: token})
         try {
-            const res = await retryingAtOnce(() => this.client.buyBonus(
-                {requestId, kind: bonusKindOf(kind), quantity, price: BigInt(price)}, {headers}), "BuyBonus")
+            const res = await retryingAtOnce(() => this.client.buy({requestId, offer: wireOffer(offer)}, {headers}), "Buy")
             return Number(res.balance)
         } catch (e) {
             if (e instanceof ConnectError && e.code === Code.FailedPrecondition) throw new PurchaseRefusedError(e)
@@ -108,9 +107,30 @@ function flagTimeOfferOf(offer: FlagTimeOfferPb): FlagTimeOffer[] {
     return period ? [{period, price: Number(offer.price)}] : []
 }
 
-function offerOf(offer: BonusOfferPb): BonusOffer[] {
-    const kind = chargeKindOf(offer.kind)
-    return kind ? [{kind, quantity: offer.quantity, price: Number(offer.price)}] : []
+function offerOf(offer: OfferPb): Offer[] {
+    const price = {coins: Number(offer.price)}
+    switch (offer.item.case) {
+        case "charges": {
+            const charge = chargeKindOf(offer.item.value.kind)
+            return charge ? [{item: {kind: "charges", charge, quantity: offer.item.value.quantity}, price}] : []
+        }
+        case "streakFreezes":
+            return [{item: {kind: "streakFreezes", quantity: offer.item.value.quantity}, price}]
+        case undefined:
+            return []
+    }
+}
+
+function wireOffer({item, price}: Offer): OfferPb {
+    switch (item.kind) {
+        case "charges":
+            return new OfferPb({
+                item: {case: "charges", value: {kind: bonusKindOf(item.charge), quantity: item.quantity}},
+                price: BigInt(price.coins),
+            })
+        case "streakFreezes":
+            return new OfferPb({item: {case: "streakFreezes", value: {quantity: item.quantity}}, price: BigInt(price.coins)})
+    }
 }
 
 function coinRatesOf(rates: MissionRatePb[]): CoinRates {

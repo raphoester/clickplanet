@@ -22,16 +22,16 @@ export class Rules extends Message<Rules> {
   missions?: MissionCoins;
 
   /**
-   * The bonuses on sale for coins, in the order the page shows them. Empty: the shop sells nothing.
+   * What is on sale for coins, in the order the shop shows them. Empty: the shop sells nothing for coins.
    *
-   * @generated from field: repeated coins.v1.BonusOffer bonuses = 2;
+   * @generated from field: repeated coins.v1.Offer offers = 3;
    */
-  bonuses: BonusOffer[] = [];
+  offers: Offer[] = [];
 
   /**
    * Flag time on sale for coins, held by the flags module until its player uses it on a flag.
    *
-   * @generated from field: coins.v1.FlagTimeSale flag_time = 3;
+   * @generated from field: coins.v1.FlagTimeSale flag_time = 4;
    */
   flagTime?: FlagTimeSale;
 
@@ -44,8 +44,8 @@ export class Rules extends Message<Rules> {
   static readonly typeName = "coins.v1.Rules";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "missions", kind: "message", T: MissionCoins },
-    { no: 2, name: "bonuses", kind: "message", T: BonusOffer, repeated: true },
-    { no: 3, name: "flag_time", kind: "message", T: FlagTimeSale },
+    { no: 3, name: "offers", kind: "message", T: Offer, repeated: true },
+    { no: 4, name: "flag_time", kind: "message", T: FlagTimeSale },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Rules {
@@ -160,11 +160,71 @@ export class FlagTimeOffer extends Message<FlagTimeOffer> {
 }
 
 /**
- * quantity charges of a kind for price coins. One offer per kind and quantity.
+ * One item for price coins. One offer per item and quantity.
  *
- * @generated from message coins.v1.BonusOffer
+ * @generated from message coins.v1.Offer
  */
-export class BonusOffer extends Message<BonusOffer> {
+export class Offer extends Message<Offer> {
+  /**
+   * @generated from oneof coins.v1.Offer.item
+   */
+  item: {
+    /**
+     * @generated from field: coins.v1.Charges charges = 1;
+     */
+    value: Charges;
+    case: "charges";
+  } | {
+    /**
+     * @generated from field: coins.v1.StreakFreezes streak_freezes = 2;
+     */
+    value: StreakFreezes;
+    case: "streakFreezes";
+  } | { case: undefined; value?: undefined } = { case: undefined };
+
+  /**
+   * At least 1.
+   *
+   * @generated from field: uint64 price = 3;
+   */
+  price = protoInt64.zero;
+
+  constructor(data?: PartialMessage<Offer>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.Offer";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "charges", kind: "message", T: Charges, oneof: "item" },
+    { no: 2, name: "streak_freezes", kind: "message", T: StreakFreezes, oneof: "item" },
+    { no: 3, name: "price", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Offer {
+    return new Offer().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Offer {
+    return new Offer().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Offer {
+    return new Offer().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Offer | PlainMessage<Offer> | undefined, b: Offer | PlainMessage<Offer> | undefined): boolean {
+    return proto3.util.equals(Offer, a, b);
+  }
+}
+
+/**
+ * Charges of a kind, which planet's wallet keeps.
+ *
+ * @generated from message coins.v1.Charges
+ */
+export class Charges extends Message<Charges> {
   /**
    * @generated from field: planet.v1.BonusKind kind = 1;
    */
@@ -177,40 +237,73 @@ export class BonusOffer extends Message<BonusOffer> {
    */
   quantity = 0;
 
-  /**
-   * At least 1.
-   *
-   * @generated from field: uint64 price = 3;
-   */
-  price = protoInt64.zero;
-
-  constructor(data?: PartialMessage<BonusOffer>) {
+  constructor(data?: PartialMessage<Charges>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "coins.v1.BonusOffer";
+  static readonly typeName = "coins.v1.Charges";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "kind", kind: "enum", T: proto3.getEnumType(BonusKind) },
     { no: 2, name: "quantity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 3, name: "price", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BonusOffer {
-    return new BonusOffer().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Charges {
+    return new Charges().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BonusOffer {
-    return new BonusOffer().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Charges {
+    return new Charges().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BonusOffer {
-    return new BonusOffer().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Charges {
+    return new Charges().fromJsonString(jsonString, options);
   }
 
-  static equals(a: BonusOffer | PlainMessage<BonusOffer> | undefined, b: BonusOffer | PlainMessage<BonusOffer> | undefined): boolean {
-    return proto3.util.equals(BonusOffer, a, b);
+  static equals(a: Charges | PlainMessage<Charges> | undefined, b: Charges | PlainMessage<Charges> | undefined): boolean {
+    return proto3.util.equals(Charges, a, b);
+  }
+}
+
+/**
+ * Streak freezes, which progression keeps.
+ *
+ * @generated from message coins.v1.StreakFreezes
+ */
+export class StreakFreezes extends Message<StreakFreezes> {
+  /**
+   * At least 1.
+   *
+   * @generated from field: uint32 quantity = 1;
+   */
+  quantity = 0;
+
+  constructor(data?: PartialMessage<StreakFreezes>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.StreakFreezes";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "quantity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): StreakFreezes {
+    return new StreakFreezes().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): StreakFreezes {
+    return new StreakFreezes().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): StreakFreezes {
+    return new StreakFreezes().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: StreakFreezes | PlainMessage<StreakFreezes> | undefined, b: StreakFreezes | PlainMessage<StreakFreezes> | undefined): boolean {
+    return proto3.util.equals(StreakFreezes, a, b);
   }
 }
 

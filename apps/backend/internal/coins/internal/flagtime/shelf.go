@@ -7,7 +7,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets"
 )
 
-// Played is the days an account played, as progression last told the coins.
+// Played is the days an account played, as progression counts them.
 type Played interface {
 	DaysPlayed(ctx context.Context, account wallets.AccountID) (uint64, error)
 }

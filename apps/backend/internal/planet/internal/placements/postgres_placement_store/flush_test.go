@@ -44,7 +44,7 @@ type flushed struct {
 func setup(t *testing.T) flushed {
 	t.Helper()
 
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	wallet := charges.NewCharges(postgres_charge_store.New(db), charges.TestRules)
 	_, err := wallet.Grant(t.Context(), holder, charges.KindShields, 2)
 	require.NoError(t, err)

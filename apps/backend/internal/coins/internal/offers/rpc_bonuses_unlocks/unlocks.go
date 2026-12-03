@@ -30,16 +30,16 @@ type Unlocks struct {
 
 var _ offers.Unlocks = Unlocks{}
 
-func (u Unlocks) Unlocked(ctx context.Context, account cpsession.AccountID) ([]offers.Kind, error) {
+func (u Unlocks) Unlocked(ctx context.Context, account cpsession.AccountID) ([]offers.Item, error) {
 	res, err := u.bonuses.GetUnlockedKinds(ctx, connect.NewRequest(&bonusesv1.GetUnlockedKindsRequest{
 		AccountId: uuid.UUID(account).String(),
 	}))
 	if err != nil {
 		return nil, fmt.Errorf("the bonuses did not say what %s has unlocked: %w", account, err)
 	}
-	unlocked := make([]offers.Kind, 0, len(res.Msg.GetKinds()))
+	unlocked := make([]offers.Item, 0, len(res.Msg.GetKinds()))
 	for _, theirs := range res.Msg.GetKinds() {
-		kind, known := offers.KindOf(theirs)
+		kind, known := offers.ChargeOf(theirs)
 		if !known {
 			return nil, fmt.Errorf("%w: %s", ErrUnknownKind, theirs)
 		}

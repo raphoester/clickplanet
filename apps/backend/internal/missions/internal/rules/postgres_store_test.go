@@ -18,7 +18,7 @@ import (
 )
 
 func TestThePostgresStoreKeepsTheContract(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "missions", migrations.FS)
+	db := server.OpenNewSchema(t, "missions", migrations.FS)
 
 	suite.Run(t, &cprules.StoreContractSuite[*missionsv1.Rules]{
 		NewStore: func() cprules.Store[*missionsv1.Rules] {
@@ -37,7 +37,7 @@ func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 }
 
 func TestASetThatTurnsTheMissionsOffIsReadOffWithDefaultsCap(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "missions", migrations.FS)
+	db := server.OpenNewSchema(t, "missions", migrations.FS)
 	_, err := db.On(t.Context()).ExecContext(t.Context(), `INSERT INTO rule_sets (name, rules) VALUES ('battle', '{"off": true}')`)
 	require.NoError(t, err)
 

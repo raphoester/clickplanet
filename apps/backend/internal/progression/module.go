@@ -56,13 +56,15 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/grant_season_top_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/inprocess_level_scale"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/inprocess_title_catalog"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_get_days_played_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_get_days_played_handler/days_played_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_grant_freezes_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/reconcile_levels_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/reconcile_titles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/save_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/wear_title_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/outbox_coins"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/postgres_stats_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/rpc_planet_play_days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/backfill_days_played_usecase"
@@ -189,8 +191,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	titleCards := inprocess_title_catalog.New(catalog)
 	levelBars := inprocess_level_scale.New(levels.Scale{})
 	levelFeed := inprocess_level_feed.New()
-	// The days each account played go to the coins as a command in their words, in the transaction that counts the day.
-	recordStats := record_stats_usecase.New(statsStore, streams, db, outbox_coins.New(cpoutbox.New(db), clock))
+	recordStats := record_stats_usecase.New(statsStore, streams)
 	decideDeparture := decide_departure_usecase.New(departureStore)
 	raiseLevel := raise_level_usecase.New(statsStore, accounts, levelBook, levelFeed, clock)
 
@@ -292,6 +293,17 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return progressionv1connect.NewAdminServiceHandler(adminService, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount progression.v1.AdminService: %w", err)
+	}
+
+	internalService := progressionv1controller.InternalService{
+		GetDaysPlayedHandler: internal_get_days_played_handler.New(days_played_query.NewPostgresQuery(db)),
+		GrantFreezesHandler: internal_grant_freezes_handler.New(
+			grant_freezes_usecase.New(statsStore, recordStats, cprules.Reader(inForce, stats.Part))),
+	}
+	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return progressionv1connect.NewInternalServiceHandler(internalService, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount progression.v1.InternalService: %w", err)
 	}
 
 	props.Logger.Info("progression built", slog.String("schema", config.Database.Schema))

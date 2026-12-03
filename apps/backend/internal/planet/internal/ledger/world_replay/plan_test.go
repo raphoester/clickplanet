@@ -12,7 +12,7 @@ import (
 )
 
 func TestAReplayReadsItsSeasonByThePrimaryKeyAndNotTheSeasonsBefore(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	_, err := db.On(t.Context()).ExecContext(t.Context(), `
 		INSERT INTO ledger_events (position, map, board, kind, tile, scope, country, previous, taken_at, payload)
 		SELECT n, 'world', 1, CASE n % 10 WHEN 0 THEN 'spread' ELSE 'take' END::ledger_event_kind, n % 260503 + 1, NULL,

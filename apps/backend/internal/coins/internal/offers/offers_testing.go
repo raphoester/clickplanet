@@ -11,11 +11,11 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
 
-func Seeded() []*coinsv1.BonusOffer {
-	offer := func(kind planetv1.BonusKind, quantity uint32, price uint64) *coinsv1.BonusOffer {
-		return &coinsv1.BonusOffer{Kind: kind, Quantity: quantity, Price: price}
+func Seeded() []*coinsv1.Offer {
+	offer := func(kind planetv1.BonusKind, quantity uint32, price uint64) *coinsv1.Offer {
+		return &coinsv1.Offer{Item: &coinsv1.Offer_Charges{Charges: &coinsv1.Charges{Kind: kind, Quantity: quantity}}, Price: price}
 	}
-	return []*coinsv1.BonusOffer{
+	return []*coinsv1.Offer{
 		offer(planetv1.BonusKind_BONUS_KIND_REFILL, 1, 25),
 		offer(planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, 4, 25),
 		offer(planetv1.BonusKind_BONUS_KIND_SHIELDS, 20, 25),
@@ -25,6 +25,7 @@ func Seeded() []*coinsv1.BonusOffer {
 		offer(planetv1.BonusKind_BONUS_KIND_MINE, 2, 100),
 		offer(planetv1.BonusKind_BONUS_KIND_TRAP, 2, 100),
 		offer(planetv1.BonusKind_BONUS_KIND_RALLY, 1, 100),
+		{Item: &coinsv1.Offer_StreakFreezes{StreakFreezes: &coinsv1.StreakFreezes{Quantity: 1}}, Price: 100},
 	}
 }
 
@@ -52,8 +53,8 @@ func (s *MemoryStore) Save(_ context.Context, offers Offers) error {
 	return nil
 }
 
-type FixedUnlocks []Kind
+type FixedUnlocks []Item
 
-func (u FixedUnlocks) Unlocked(context.Context, cpsession.AccountID) ([]Kind, error) {
+func (u FixedUnlocks) Unlocked(context.Context, cpsession.AccountID) ([]Item, error) {
 	return u, nil
 }

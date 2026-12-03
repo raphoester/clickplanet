@@ -40,3 +40,29 @@ func TestAScriptLongerThanAClipOf30SecondsSaysCannotBeVoiced(t *testing.T) {
 	_, err = posts.ScriptOf("DAY 25", []string{strings.Repeat("word ", 40), strings.Repeat("word ", 41)})
 	require.ErrorIs(t, err, posts.ErrInvalidScript)
 }
+
+func TestAScriptInPhasesTellsEveryPhaseInOrderAndKeepsThePhaseOfEachLine(t *testing.T) {
+	script, err := posts.PhasedScriptOf("Day 3: Italy takes Greece", []posts.PhasedLine{
+		{Phase: 1, Text: "Turkey stormed into Greece."},
+		{Phase: 1, Text: "It took hundreds of tiles."},
+		{Phase: 2, Text: " "},
+		{Phase: 2, Text: "Then Italy came in."},
+	}, 2)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Turkey stormed into Greece.", "It took hundreds of tiles.", "Then Italy came in."}, script.Lines)
+	assert.Equal(t, []int{1, 1, 2}, script.Phases)
+}
+
+func TestAScriptInPhasesThatSkipsGoesBackOrLeavesOneOutCannotBeVoiced(t *testing.T) {
+	for name, lines := range map[string][]posts.PhasedLine{
+		"skips":               {{Phase: 1, Text: "One."}, {Phase: 3, Text: "Three."}},
+		"goes back":           {{Phase: 1, Text: "One."}, {Phase: 2, Text: "Two."}, {Phase: 1, Text: "One."}, {Phase: 3, Text: "Three."}},
+		"leaves the last out": {{Phase: 1, Text: "One."}, {Phase: 2, Text: "Two."}},
+		"past the front's":    {{Phase: 1, Text: "One."}, {Phase: 2, Text: "Two."}, {Phase: 3, Text: "Three."}, {Phase: 4, Text: "Four."}},
+	} {
+		_, err := posts.PhasedScriptOf("Day 3", lines, 3)
+
+		assert.ErrorIs(t, err, posts.ErrInvalidScript, name)
+	}
+}

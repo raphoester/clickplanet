@@ -84,3 +84,10 @@ func Seeded() *coinsv1.FlagTimeSale {
 		{Period: flagsv1.TimePeriod_TIME_PERIOD_YEAR, Price: 20160},
 	}}
 }
+
+// FixedDays has every account played the same days.
+type FixedDays uint64
+
+func (d FixedDays) DaysPlayed(context.Context, wallets.AccountID) (uint64, error) {
+	return uint64(d), nil
+}

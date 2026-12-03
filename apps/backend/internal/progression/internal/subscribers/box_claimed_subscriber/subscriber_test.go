@@ -14,7 +14,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/inmemory_stats_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/record_stats_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/box_claimed_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 )
 
@@ -24,7 +23,7 @@ var at = time.Date(2026, 10, 25, 12, 0, 0, 0, time.UTC)
 
 func subscriber() (box_claimed_subscriber.Subscriber, *inmemory_stats_store.Store) {
 	store := inmemory_stats_store.New()
-	return box_claimed_subscriber.New(record_stats_usecase.New(store, cpredis.NewRecordedEvents(), cpatomic.FakeTransactioner{}, &stats.ToldCoins{})), store
+	return box_claimed_subscriber.New(record_stats_usecase.New(store, cpredis.NewRecordedEvents())), store
 }
 
 func statsOf(t *testing.T, store *inmemory_stats_store.Store) stats.StatsSnapshot {

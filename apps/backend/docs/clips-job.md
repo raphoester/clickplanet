@@ -255,6 +255,25 @@ and what it is, in the root's [The video lab](../../../docs/video-lab.md), "The 
 - **`clips edit -experiment war-report`** tries the editor and the writer by hand on saved findings: the script is in
   the story it prints.
 
+**The war report in phases, since 2026-12-02: the war report told phase by phase, an experiment of its own**
+(`war-report-phased`, `briefs/war-report-phased.md`; why, in the root's [The video lab](../../../docs/video-lab.md),
+"The war report in phases"). Everything is the war report's but what follows.
+
+- **Each front of the findings has its phases** (`Front.phases`, `posts.FrontPhase`): its stretches in time where one
+  flag did most of the taking in one country, 4 at most, cut by the generator from the whole front (the frontend's
+  [Clips](../../frontend/docs/clips.md), "A war report in phases"). The editor is not shown them.
+- **The experiment is narrated and phased** (`posts.Experiment.Phased`, which `LabOf` refuses on an experiment no voice
+  tells). Its brief asks for a front, and welcomes one fought back and forth, which the war report's keeps out.
+- **The writer is told the story's front's phases** (`narration.Request.Phases`): after the story, as JSON, each with
+  its number, its times in UTC, its leader, what it took, from whom, where, what it lost and who else took; after the
+  tone, the phases' rules (`claude_writer/phases.md`). Its lines are objects, `{"phase": 1, "text": "..."}`. A story of
+  no front with phases asks no writer (`narration.ErrNoPhases`).
+- **The script tells every phase, in order** (`posts.PhasedScriptOf`): the first line phase 1, the last the front's
+  last, each line the one before's phase or the next; empty lines dropped with their phase; else it cannot be voiced,
+  and the pick goes to the control, as any script that cannot be voiced.
+- **The pick carries the phase of each line** (`Script.phases`), and the render job passes them as `--phases 1,1,2,3`
+  with the voice. The post records `experiment: war-report-phased`.
+
 **`clips bench` is the war report's bench, since 2026-11-20** (`cmd/clips/internal/narration/`; why and how a round goes, in the
 root's [The video lab](../../../docs/video-lab.md), "The war report's bench"). It posts nothing and asks no backend: a
 run's findings, and `ANTHROPIC_API_KEY`.

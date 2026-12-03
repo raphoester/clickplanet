@@ -125,10 +125,10 @@ each through a part that is progression's now:
 - **player ⇄ chat**: player heard `chat.v1.MessageSent`; the chat asks player who posts.
 
 **Split, identity is upstream of everything** (player hears auth alone), and progression is downstream: it speaks the
-languages of bonuses, chat, gamemaster, missions, planet, player and scoring, and nothing but the browser and the operator speaks
-its own. `cmd/api/modules_test.go` pins it: a module depends on another when its code imports the other's proto
-package (it calls it, hears its events or sends it commands), `TestTheModulesDependOnEachOtherWithNoCycle`,
-`TestNothingButTheBrowserAndTheOperatorTalksToProgression`, and `TestProgressionKnowsPlayerAndNotAuth`.
+languages of bonuses, chat, gamemaster, missions, planet, player and scoring; the coins speak its own, to sell streak
+freezes. `cmd/api/modules_test.go` pins it: a module depends on another when its code imports the other's proto
+package (it calls it, hears its events or sends it commands), `TestTheModulesDependOnEachOtherWithNoCycle` and
+`TestProgressionKnowsPlayerAndNotAuth`.
 
 **Progression knows player, never auth: auth is player's detail.** It hears an account's sign-in, its deletion asked,
 its return and its end in player's words (`PlayerCreated`, `PlayerLeaving`, `PlayerReturned`, `PlayerForgotten`), and
@@ -287,11 +287,9 @@ come (XP slice 1), and nothing shows it to a player yet: only the operator's `Ge
   day after a gap. A take on the same day adds nothing, and so does a late take older than the last day, as for the
   streak. A take counted already (its mark) adds nothing either, so a redelivery counts no day twice. No other fact
   adds a day.
-- **The coins are told each new count** (since 2026-12-02: they sell flag time from a number of days played, see the
-  coins' [Flag time for coins](coins.md#flag-time-for-coins)): `record_stats_usecase` records
-  `coins.v1.KeepDaysPlayed{account_id, days_played, decided_at}` in progression's outbox, in the transaction that counts
-  the day, only when the count rises (`stats.Coins`, `outbox_coins`), as the level tells the bonuses the unlocks. Nothing
-  asks progression. The backfill tells nothing: an account's next day of play tells its whole count.
+- **The coins ask the count** (since 2026-12-03: they sell flag time from a number of days played, see the coins'
+  [Flag time for coins](coins.md#flag-time-for-coins)): `progression.v1.InternalService/GetDaysPlayed{account_id}` →
+  `{days_played}`, 0 for an account progression never saw (`internal_get_days_played_handler`, `days_played_query`).
 - **The days before the column are counted once, by hand: `progression.v1.AdminService/BackfillDaysPlayed(dry_run)`**
   (`backfill_days_played_usecase`, `audit_backfill_days_played` logs each call at Warn). It pages `progression.stats`
   (500 accounts, account order), asks planet the UTC days each account of the page took a tile on
@@ -377,9 +375,11 @@ migration `20261201183141_streak_freezes`), so a take reads and uses them under 
   and the stats read back say whether the grant is held. Refused: an account with no stats (`NotFound`), no freezes or
   a bad grant id (`InvalidArgument`), a grant id granted already (`AlreadyExists`), a grant past the cap
   (`FailedPrecondition`). The answer is the freezes held before and after; `dry_run` writes nothing.
-- **The coins and the euros come later, as sources**: the coins module will sell a freeze through a command in
-  progression's words (`progression.v1.InternalService/GrantFreezes`, a grant id per purchase, source `coins`), and a
-  sale in euros later with source `euros`. Each is a `FreezeSource` and the same grant, with no change of the model.
+- **The coins' shop sells them** (since 2026-12-02): `progression.v1.InternalService/GrantFreezes(grant_id, account_id,
+  freezes)` → `{kept}` (`internal_grant_freezes_handler`, the same `grant_freezes_usecase`), source `coins`, the
+  purchase's id as the grant id. It answers all the freezes kept, or none past the cap (no error: the coins pay it
+  back), and a grant given before as given, so a call made again answers the same. An account with no stats is
+  `FailedPrecondition`. A sale in euros later is source `euros`: each is a `FreezeSource` and the same grant.
 
 ### Progression's rule set
 

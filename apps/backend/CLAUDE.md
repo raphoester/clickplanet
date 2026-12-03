@@ -291,11 +291,11 @@ and says what is in it. Read the doc before you change its area.
 - [Coins](docs/coins.md) — a soft currency earned by playing, never bought: each `MissionsDone` pays the goals past the
   ones paid at today's rate (never totals × rate), one ledger entry named by the totals; the rates, one document by
   kind (0 is XP alone, not played by the gamemaster: a cycle); back-pay at the first event; guests; `GetBalance`, no
-  stream; the shop (V2): offers in the same document, only the kinds the buyer unlocked (asked of the bonuses), the starting prices from
-  days of play per euro, `BuyBonus` (debit and fact in one transaction, planet's grant from its own subscriber, what
-  the hand did not keep paid back); flag time for coins (V5: the sale in the same document, the days-played gate that
-  progression tells, `BuyFlagTime`, the flags module's `GrantCredit`); the operator's ledger, purchases, grants and
-  takes; the plan V3 to V5.
+  stream; the shop (V2): offers of charges and streak freezes in the same document, only the kinds the buyer unlocked
+  (asked of the bonuses), the starting prices from days of play per euro, `Buy` (debit and fact in one transaction,
+  the item's keeper, planet or progression, called from its own subscriber, what it did not keep paid back); flag time
+  for coins (V5: the sale in the same document, the days-played gate asked of progression, `BuyFlagTime`, the flags
+  module's `GrantCredit`); the operator's ledger, purchases, grants and takes; the plan V3 to V5.
 - [Promo](docs/promo.md) — a battle's teaser: each rule set's cards, kept under its name, over backgrounds the operator
   uploads to the bucket and Cloudflare serves publicly; words with `{path}` placeholders filled from the values the set
   plays and the battle's points at each read (`GetTeaser`); the set and times from the gamemaster (`GetBattle`), the
@@ -371,5 +371,6 @@ and says what is in it. Read the doc before you change its area.
   publishing module, over ssh; the model editor, the lab (an experiment's brief at one pick a run, by a coin, its
   post marked; `CLIPS_LAB`), the carousel (an experiment drawn as photos: the three lists, its check, its words, its
   photos as TikTok's media, on TikTok alone since 2026-12-01 and the control's pick where TikTok will not post it), the war report (an experiment a voice tells: Sonnet's script in `choose`, the episodes
-  from the posts' records, its check, the control's pick when it has none), `clips bench` (the war report's scripts
+  from the posts' records, its check, the control's pick when it has none), the war report in phases (each front's
+  phases in the findings, a line per phase, `--phases` in the render job), `clips bench` (the war report's scripts
   in each tone and model, posted nowhere), the stats and the experiments it ran.

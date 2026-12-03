@@ -43,7 +43,7 @@ func (held) Cut(time.Time, clicks.BoardID, ledger.Carry) {}
 func (h held) read() bool { return len(h.reading) > 0 }
 
 func TestTwoReplaysAskedAtOnceRunOneAfterTheOther(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	entry, err := take(vandal, 1, "ie", "cn", painted).Entry()
 	require.NoError(t, err)
 	entry.Stage = clicks.WorldStage
@@ -87,7 +87,7 @@ func (*counted) Wipe(time.Time) {}
 func (*counted) Cut(time.Time, clicks.BoardID, ledger.Carry) {}
 
 func TestARevertReadsTheCurrentSeasonFromItsReset(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	reset := painted.Add(time.Hour)
 	stored := make([]inmemory_ledger_storage.Stored, 0, 3)
 	for position, at := range []time.Time{painted, reset, reset.Add(time.Minute)} {
@@ -113,7 +113,7 @@ func TestARevertReadsTheCurrentSeasonFromItsReset(t *testing.T) {
 }
 
 func TestAMapFromBeforeAResetWhoseRowsLeftForR2IsRefused(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	reset := painted.Add(time.Hour)
 	_, err := db.On(t.Context()).ExecContext(t.Context(), `INSERT INTO map_resets (id, at) VALUES ('season-2', $1)`, reset)
 	require.NoError(t, err)

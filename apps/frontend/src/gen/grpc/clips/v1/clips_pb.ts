@@ -873,6 +873,14 @@ export class Front extends Message<Front> {
    */
   score = 0;
 
+  /**
+   * Its stretches in time where one flag did most of the taking in one country, 4 at most, in time: what a war report in
+   * phases tells, a phase at a time (docs/video-lab.md).
+   *
+   * @generated from field: repeated clips.v1.FrontPhase phases = 12;
+   */
+  phases: FrontPhase[] = [];
+
   constructor(data?: PartialMessage<Front>) {
     super();
     proto3.util.initPartial(data, this);
@@ -892,6 +900,7 @@ export class Front extends Message<Front> {
     { no: 9, name: "spreads", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 10, name: "enclosures", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 11, name: "score", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 12, name: "phases", kind: "message", T: FrontPhase, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Front {
@@ -908,6 +917,89 @@ export class Front extends Message<Front> {
 
   static equals(a: Front | PlainMessage<Front> | undefined, b: Front | PlainMessage<Front> | undefined): boolean {
     return proto3.util.equals(Front, a, b);
+  }
+}
+
+/**
+ * @generated from message clips.v1.FrontPhase
+ */
+export class FrontPhase extends Message<FrontPhase> {
+  /**
+   * @generated from field: google.protobuf.Timestamp since = 1;
+   */
+  since?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp until = 2;
+   */
+  until?: Timestamp;
+
+  /**
+   * The flag that took the most in it, what it took from another flag, from whom, and on whose ground.
+   *
+   * @generated from field: string leader = 3;
+   */
+  leader = "";
+
+  /**
+   * @generated from field: uint32 took = 4;
+   */
+  took = 0;
+
+  /**
+   * @generated from field: map<string, uint32> took_from = 5;
+   */
+  tookFrom: { [key: string]: number } = {};
+
+  /**
+   * @generated from field: map<string, uint32> countries = 6;
+   */
+  countries: { [key: string]: number } = {};
+
+  /**
+   * What the leader lost in it, and the other flags that took there.
+   *
+   * @generated from field: uint32 lost = 7;
+   */
+  lost = 0;
+
+  /**
+   * @generated from field: map<string, uint32> others_took = 8;
+   */
+  othersTook: { [key: string]: number } = {};
+
+  constructor(data?: PartialMessage<FrontPhase>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clips.v1.FrontPhase";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "since", kind: "message", T: Timestamp },
+    { no: 2, name: "until", kind: "message", T: Timestamp },
+    { no: 3, name: "leader", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "took", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "took_from", kind: "map", K: 9 /* ScalarType.STRING */, V: {kind: "scalar", T: 13 /* ScalarType.UINT32 */} },
+    { no: 6, name: "countries", kind: "map", K: 9 /* ScalarType.STRING */, V: {kind: "scalar", T: 13 /* ScalarType.UINT32 */} },
+    { no: 7, name: "lost", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "others_took", kind: "map", K: 9 /* ScalarType.STRING */, V: {kind: "scalar", T: 13 /* ScalarType.UINT32 */} },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FrontPhase {
+    return new FrontPhase().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FrontPhase {
+    return new FrontPhase().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FrontPhase {
+    return new FrontPhase().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FrontPhase | PlainMessage<FrontPhase> | undefined, b: FrontPhase | PlainMessage<FrontPhase> | undefined): boolean {
+    return proto3.util.equals(FrontPhase, a, b);
   }
 }
 
@@ -1850,6 +1942,14 @@ export class Script extends Message<Script> {
    */
   lines: string[] = [];
 
+  /**
+   * A war report in phases': the phase of its front each line tells, from 1, one a line, in order. Empty for one told
+   * whole.
+   *
+   * @generated from field: repeated uint32 phases = 3;
+   */
+  phases: number[] = [];
+
   constructor(data?: PartialMessage<Script>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1860,6 +1960,7 @@ export class Script extends Message<Script> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "lines", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 3, name: "phases", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Script {
