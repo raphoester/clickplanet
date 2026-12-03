@@ -882,6 +882,10 @@
   "shop.refusal.locked": "尚未解锁",
   "shop.refusal.priceChanged": "价格已变动",
   "shop.refusal.notBought": "未购买，再试一次",
+  "shop.section.flagTime": "国旗时长",
+  "shop.buyFlagTime": "以{price}购买{time}国旗时长",
+  "shop.daysLocked": "{count, plural, other {游玩 # 天后解锁}}",
+  "shop.useFlagTime": "用于国旗",
   "mission.done": "已完成",
   "mission.go": "前往",
   "mission.signInToGetIt": "登录后领取",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "你今天已经举报过这名玩家了。",
   "support.failure.noReplyAddress": "请添加你的邮箱。",
   "support.failure.invalidReplyAddress": "这不是一个邮箱地址。",
-  "support.failure.failed": "无法发送，请再试一次。"
+  "support.failure.failed": "无法发送，请再试一次。",
+  "credit.use": "使用{time}",
+  "credit.held": "{count, plural, other {#×{time}的国旗时长}}",
+  "credit.refused": "你现在不能在这面国旗上使用它。",
+  "credit.failed": "没成功，再试一次。"
 }

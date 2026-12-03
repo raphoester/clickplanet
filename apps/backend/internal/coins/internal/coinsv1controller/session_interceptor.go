@@ -26,5 +26,6 @@ func NewSessionInterceptor(verifier cpconnect.SessionVerifier, clock cptime.Cloc
 		func(verdict cpconnect.SessionVerdict) { checks.WithLabelValues(string(verdict)).Inc() },
 		cpconnect.Identified(coinsv1connect.CoinServiceGetBalanceProcedure),
 		cpconnect.Identified(coinsv1connect.CoinServiceBuyProcedure),
+		cpconnect.Identified(coinsv1connect.CoinServiceBuyFlagTimeProcedure),
 	)
 }

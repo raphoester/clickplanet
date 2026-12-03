@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetPayableRequest, GetPayableResponse, ListUnpaidSubmissionsRequest, ListUnpaidSubmissionsResponse } from "./internal_pb.js";
+import { GetPayableRequest, GetPayableResponse, GrantCreditRequest, GrantCreditResponse, ListUnpaidSubmissionsRequest, ListUnpaidSubmissionsResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -42,6 +42,20 @@ export const InternalService = {
       O: ListUnpaidSubmissionsResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Gives an account a credit of flag time it holds until it uses it on a flag (FlagService/UseCredit). credit_id
+     * names it, chosen by the caller: told twice, it is given once. AlreadyExists for an id given another account, period
+     * or source; InvalidArgument for an id, an account, a period or a source that does not read.
+     *
+     * @generated from rpc flags.v1.InternalService.GrantCredit
+     */
+    grantCredit: {
+      name: "GrantCredit",
+      I: GrantCreditRequest,
+      O: GrantCreditResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
     },
   }
 } as const;

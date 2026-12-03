@@ -233,6 +233,20 @@ second put a big button in each box, "monstrosities").
   are kept in this browser (`localStorage` `clickplanet-flag-rows-dismissed`, `useDismissedFlagRows`); a removed flag
   that comes back shows again. With every row put away, the shop's door opens step 1.
 
+- **The flag time held** (`ListMySubmissionsResponse.credits`, `creditsByPeriod`): one line per length under the rows,
+  "1 month of flag time", "2 × 1 month of flag time", no button: it is spent on a flag's page. The shop's door opens
+  Your flags for an account that holds some and has no flag.
+
+## Flag time held
+
+**A credit is spent where a payment would be, one button per length held, "Use 1 month"** (`CreditOffer`): on a new
+flag's paywall once it is approved, unpaid and its name free (`creditable`; never while it waits), and on a flag's
+pay page for a flag the account holds or whose time ended, never a removed one. Shown whether the shop sells or not,
+with no consent box: no money moves. A tap sends the first credit of that length (`FlagSubmitter.useCredit`,
+`UseCredit`, not retried: a second call would find it used), then reads the account's flags again; the flags' stream
+tells the flag opened or longer. A refusal reads "You can't use it on this flag now." (`CreditRefusedError`), a
+failure "It did not work. Try again." The fake: `grantCredit(period)` in the console gives one.
+
 ## A flag's pay page
 
 **A flag held and a claim open `FlagPayScreen`, the same page as a new flag's paywall**, a modal: the flag card with

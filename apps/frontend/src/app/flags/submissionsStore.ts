@@ -2,7 +2,7 @@ import {useEffect} from "react"
 import {create} from "zustand"
 import {FlagSubmitter} from "../../backends/flags.ts"
 import {FlagCatalog} from "../../domain/flags.ts"
-import {Held, Submission, untold, withTold} from "../../domain/flagSubmissions.ts"
+import {Held, HeldCredit, Submission, untold, withTold} from "../../domain/flagSubmissions.ts"
 import {useNews} from "../news/newsStore.ts"
 import {useFlags} from "./flagsStore.ts"
 import {keepTold, toldSubmissions} from "./toldSubmissions.ts"
@@ -16,6 +16,8 @@ type FlagSubmissionsStore = {
     submissions: readonly Submission[]
     // The flags the account holds now, each removed one with its note.
     held: readonly Held[]
+    // The flag time the account holds, to use on a flag.
+    credits: readonly HeldCredit[]
     // Whether a read ended since the store was served.
     read: boolean
     setWho: (who: Who) => void
@@ -45,8 +47,8 @@ export const useFlagSubmissions = create<FlagSubmissionsStore>()((set, get) => {
         const generation = served
         const current = () => generation === served
         from.myFlags().then(
-            ({submissions, held}) => {
-                if (current()) set({submissions, held, read: true})
+            ({submissions, held, credits}) => {
+                if (current()) set({submissions, held, credits, read: true})
             },
             (e: unknown) => console.error("could not read the flags you submitted", e),
         ).finally(() => {
@@ -64,6 +66,7 @@ export const useFlagSubmissions = create<FlagSubmissionsStore>()((set, get) => {
         who: "nobody",
         submissions: [],
         held: [],
+        credits: [],
         read: false,
         setWho: (who) => set({who}),
         serve: (next) => {
@@ -71,7 +74,7 @@ export const useFlagSubmissions = create<FlagSubmissionsStore>()((set, get) => {
             served += 1
             reading = false
             queued = false
-            set({submissions: [], held: [], read: false})
+            set({submissions: [], held: [], credits: [], read: false})
             read()
         },
         refresh: read,

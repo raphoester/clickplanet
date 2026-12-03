@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { TimePeriod } from "../../flags/v1/time_pb.js";
 import { BonusKind } from "../../planet/v1/planet_pb.js";
 
 /**
@@ -27,6 +28,13 @@ export class Rules extends Message<Rules> {
    */
   offers: Offer[] = [];
 
+  /**
+   * Flag time on sale for coins, held by the flags module until its player uses it on a flag.
+   *
+   * @generated from field: coins.v1.FlagTimeSale flag_time = 4;
+   */
+  flagTime?: FlagTimeSale;
+
   constructor(data?: PartialMessage<Rules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -37,6 +45,7 @@ export class Rules extends Message<Rules> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "missions", kind: "message", T: MissionCoins },
     { no: 3, name: "offers", kind: "message", T: Offer, repeated: true },
+    { no: 4, name: "flag_time", kind: "message", T: FlagTimeSale },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Rules {
@@ -53,6 +62,100 @@ export class Rules extends Message<Rules> {
 
   static equals(a: Rules | PlainMessage<Rules> | undefined, b: Rules | PlainMessage<Rules> | undefined): boolean {
     return proto3.util.equals(Rules, a, b);
+  }
+}
+
+/**
+ * @generated from message coins.v1.FlagTimeSale
+ */
+export class FlagTimeSale extends Message<FlagTimeSale> {
+  /**
+   * An account buys flag time once it played this many days (progression's: a day with a take). 0: anyone.
+   *
+   * @generated from field: uint32 days_played = 1;
+   */
+  daysPlayed = 0;
+
+  /**
+   * In the order the page shows them, one per period. Empty: no flag time is sold.
+   *
+   * @generated from field: repeated coins.v1.FlagTimeOffer offers = 2;
+   */
+  offers: FlagTimeOffer[] = [];
+
+  constructor(data?: PartialMessage<FlagTimeSale>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.FlagTimeSale";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "days_played", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "offers", kind: "message", T: FlagTimeOffer, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagTimeSale {
+    return new FlagTimeSale().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagTimeSale {
+    return new FlagTimeSale().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagTimeSale {
+    return new FlagTimeSale().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagTimeSale | PlainMessage<FlagTimeSale> | undefined, b: FlagTimeSale | PlainMessage<FlagTimeSale> | undefined): boolean {
+    return proto3.util.equals(FlagTimeSale, a, b);
+  }
+}
+
+/**
+ * A week, a month or a year of flag time for price coins.
+ *
+ * @generated from message coins.v1.FlagTimeOffer
+ */
+export class FlagTimeOffer extends Message<FlagTimeOffer> {
+  /**
+   * @generated from field: flags.v1.TimePeriod period = 1;
+   */
+  period = TimePeriod.UNSPECIFIED;
+
+  /**
+   * At least 1.
+   *
+   * @generated from field: uint64 price = 2;
+   */
+  price = protoInt64.zero;
+
+  constructor(data?: PartialMessage<FlagTimeOffer>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.FlagTimeOffer";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "period", kind: "enum", T: proto3.getEnumType(TimePeriod) },
+    { no: 2, name: "price", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagTimeOffer {
+    return new FlagTimeOffer().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagTimeOffer {
+    return new FlagTimeOffer().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagTimeOffer {
+    return new FlagTimeOffer().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagTimeOffer | PlainMessage<FlagTimeOffer> | undefined, b: FlagTimeOffer | PlainMessage<FlagTimeOffer> | undefined): boolean {
+    return proto3.util.equals(FlagTimeOffer, a, b);
   }
 }
 

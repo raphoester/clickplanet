@@ -21,8 +21,13 @@ game. The backend's side is `shop.v1.ShopService` (`proto/shop/v1/shop.proto`): 
 
 ## Its doors
 
-**The shop's door opens the region's flag's one flow** (see [Flag submissions](flag-submissions.md#the-doors)): Your
-flags, the flags the account holds and sends, or step 1, "make your flag", with no price, for an account with none.
+**A signed-in player's door opens the one shop on its Flag time tab** (`openShopDoor`, `app/shop/shopPanelStore.ts`;
+the owner, 2026-12-03): each length priced in coins and in euros, side by side (see the coins'
+[The shop page](coins.md#the-shop-page)). Its euro button picks the plan (`useShop.choose`) and opens the flag the
+payment goes to: the account's only flag to pay for (`onlyPayTarget`: a new flag not paid yet, or a flag it holds), else
+Your flags, where the player picks one, or step 1 for an account with none. **A guest's door opens the region's flag's
+one flow** (see [Flag submissions](flag-submissions.md#the-doors)), whose buttons ask it to sign in: a guest has no
+coins. The sale's nudge opens the same door.
 **The plans show on one page only, never in a list**: a new flag's paywall, or a flag's pay page. Until 2026-11-26 the
 door opened a shop's modal that listed the plans and sent the player to the flag form, which listed them again with
 Pay: the player picked a plan twice; then, that day, the plans showed inside the profile's list for Add time.
@@ -30,7 +35,7 @@ Pay: the player picked a plan twice; then, that day, the plans showed inside the
 - **On a phone**, a bag at the end of the status bar's lead (`status-bar-shop`), so held sideways it is in the left pill;
   **on the desktop**, the rail's Shop, under its line above You (`menu-rail-shop` in `menu-rail-modals`). Each is a gold
   button, as the money comes from there, and a band of gold light crosses it every 5 seconds (`shop-shine`, an endless
-  animation, see [Styling](styling.md)); none under reduced motion. Each calls `useFlagForm.open()`. The flag picker's
+  animation, see [Styling](styling.md)); none under reduced motion. Each calls `openShopDoor()`. The flag picker's
   row is gold with the same shine.
 - **No door while the shop is off**: the plans are read at load for every page, a guest's too (`ListPlans` is a GET,
   the same answer for all), and with none the bag and the rail's Shop do not show.

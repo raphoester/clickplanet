@@ -103,6 +103,7 @@ import {isOpenedCode} from "./domain/flags.ts"
 import {ConnectShop, newShopServiceClient} from "./backends/shopBackend.ts"
 import {FakeShop} from "./backends/fakeShop.ts"
 import type {ShopRefusal} from "./backends/shop.ts"
+import type {Plan} from "./domain/shop.ts"
 import {SHOP_RETURN_PARAM, shopReturnOf, withoutShopReturn} from "./domain/shopReturn.ts"
 import {hasMailLink, mailLinkOf, MailOpens, withoutMailLink} from "./domain/mailLink.ts"
 import {visitFromMail} from "./app/flags/mailVisit.ts"
@@ -253,7 +254,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakeShop = new FakeShop(fakeFlags, fakeSubmissions, async () => (await fakeAccount.me()).linked.length > 0, window.location.origin)
     const fakePromo = new FakePromoBackend()
     const fakeMissions = new FakeMissionsBackend(fake)
-    const fakeCoins = new FakeCoinsBackend(fakeMissions, fake, fakePresence)
+    const fakeCoins = new FakeCoinsBackend(fakeMissions, fake, fakePresence, fakeSubmissions)
     const endDayAt = (endedAt: number) => {
         const today = fakeTurn.today()
         if (!today) return "no day runs"
@@ -340,6 +341,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         renewingElsewhere: (code: string, on = true) => fakeShop.renewElsewhere(code, on),
         approveSubmission: () => fakeSubmissions.approve(),
         rejectSubmission: (reason?: RejectionReason, note?: string) => fakeSubmissions.reject(reason, note),
+        grantCredit: (period?: Plan) => fakeSubmissions.grantCredit(period),
         openSubmission: (days?: number) => fakeSubmissions.open(days),
         refuseSubmissions: (refusal?: Parameters<typeof fakeSubmissions.refuse>[0]) => fakeSubmissions.refuse(refusal),
         shopOff: () => fakeShop.turn(false),
@@ -451,6 +453,10 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         giveCoins: (coins = 200) => {
             fakeCoins.giveCoins(coins)
             return `${coins} coins given: a signed-in page reads them when it comes back in view`
+        },
+        playDays: (days = 7) => {
+            fakeCoins.playDays(days)
+            return `${days} days played: a signed-in page reads them when it comes back in view`
         },
         closeDay: () => endDayAt(Date.now()),
         closeBattle: () => {

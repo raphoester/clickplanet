@@ -1,5 +1,6 @@
 import type {ListedFlag, Pin} from "../domain/flags.ts"
 import type {MyFlags, Submission} from "../domain/flagSubmissions.ts"
+import type {CheckoutTarget} from "../domain/shop.ts"
 import type {UploadOptions} from "./support.ts"
 
 export interface FlagLister {
@@ -40,6 +41,16 @@ export interface FlagSubmitter {
     // The anthem of a flag the account holds, by the code of its recording; none takes it off. A SubmissionRefusedError
     // when the server refuses it: "guest" for a flag the account does not hold, "off" for a removed one.
     setAnthem(flag: string, anthem: string | undefined): Promise<void>
+    // Spends a held credit's time on the target, as a payment would. A CreditRefusedError when the server refuses it.
+    useCredit(credit: string, target: CheckoutTarget): Promise<void>
+}
+
+// The server refused it: the credit was used, or the target takes none now.
+export class CreditRefusedError extends Error {
+    constructor(options?: {cause?: unknown}) {
+        super("the flags module refused the credit", options)
+        this.name = "CreditRefusedError"
+    }
 }
 
 // The server refused it for good: the operator rejected it, a person was asked already, or its picture is gone.

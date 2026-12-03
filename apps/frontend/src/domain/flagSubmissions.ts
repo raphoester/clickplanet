@@ -1,4 +1,5 @@
 import type {FlagCatalog, FlagPicture, Pin} from "./flags.ts"
+import type {Plan} from "./shop.ts"
 
 export type SubmissionState = "waiting" | "approved" | "rejected" | "opened"
 
@@ -86,9 +87,27 @@ export function pointOfPin({latitude, longitude}: Pin): {x: number, y: number, z
 export type Held = {code: string, removalNote?: string}
 
 // What an account reads of its flags: its submissions, the newest first, and the flags it holds.
-export type MyFlags = {submissions: Submission[], held: Held[]}
+// Flag time the account holds, to use later on a flag it may pay for.
+export type HeldCredit = {id: string, period: Plan}
 
-export const NO_FLAGS: MyFlags = {submissions: [], held: []}
+export type MyFlags = {submissions: Submission[], held: Held[], credits: HeldCredit[]}
+
+export const NO_FLAGS: MyFlags = {submissions: [], held: [], credits: []}
+
+export type HeldCredits = {period: Plan, count: number, first: string}
+
+// The credits held, one entry per length, the shortest first: the first of each is the one spent.
+export function creditsByPeriod(credits: readonly HeldCredit[]): HeldCredits[] {
+    return (["week", "month", "year"] as const).flatMap((period) => {
+        const of = credits.filter((credit) => credit.period === period)
+        return of.length === 0 ? [] : [{period, count: of.length, first: of[0].id}]
+    })
+}
+
+// A credit goes where a payment's time would start now: an approved flag of its own not paid for, never one that waits.
+export function creditable(submission: Submission): boolean {
+    return submission.state === "approved" && !submission.paid && !submission.nameTaken
+}
 
 // A row of the account's flags: a flag it holds, or a flag it sent that did not open. Its key names it in what the player
 // dismissed.

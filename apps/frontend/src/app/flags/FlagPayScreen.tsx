@@ -9,6 +9,7 @@ import PlanOffer from "../shop/PlanOffer.tsx"
 import {useShop} from "../shop/shopStore.ts"
 import AnthemPicker from "./AnthemPicker.tsx"
 import {coordinatesOf} from "./coordinates.ts"
+import CreditOffer from "./CreditOffer.tsx"
 import FlagCard from "./FlagCard.tsx"
 import {useFlagForm} from "./flagFormStore.ts"
 import FlagNote from "./FlagNote.tsx"
@@ -99,6 +100,8 @@ export default function FlagPayScreen({flag, fromHub, shooter, shop, submitter, 
             {holds && sold !== undefined && !sold.removed
                 && <HeldAnthem flag={flag} anthem={sold.anthem} submitter={submitter}/>}
             {stopFailed && <p className="support-notice" role="alert">{t("shop.stopFailed")}</p>}
+            {sold !== undefined && !sold.removed && (holds || closed)
+                && <CreditOffer submitter={submitter} target={{kind: "flag", flag}}/>}
             {offered && <PlanOffer key={`${flag}-${starts}`}
                                    shop={shop}
                                    plans={plans}

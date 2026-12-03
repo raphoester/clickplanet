@@ -271,6 +271,8 @@ import {
 import {
     AddTimeRequest,
     AddTimeResponse,
+    AdminGrantCreditRequest,
+    AdminGrantCreditResponse,
     ApproveSubmissionRequest,
     ApproveSubmissionResponse,
     CloseFlagRequest,
@@ -279,6 +281,8 @@ import {
     CreateFlagUploadResponse,
     JudgementVerdict,
     KeptSubmission,
+    ListCreditsRequest,
+    ListCreditsResponse,
     ListSubmissionsRequest,
     ListSubmissionsResponse,
     OpenFlagRequest,
@@ -292,6 +296,7 @@ import {
     ReopenSubmissionRequest,
     ReopenSubmissionResponse,
 } from "./gen/grpc/flags/v1/admin_pb.ts"
+import {Credit, CreditSource} from "./gen/grpc/flags/v1/credits_pb.ts"
 import {
     AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, CoinsAdmin, FlagsAdmin, GamemasterAdmin, FlagMissionsAdmin, MissionsAdmin,
     PlanetAdmin, PlayerAdmin, ProgressionAdmin, PromoAdmin, QuizzesAdmin, SupportAdmin, VandalsquadAdmin,
@@ -543,7 +548,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     ], playing: "default"})
 
     // The coins' rules the migrations keep: what each kind of mission pays, coins for every per units of its goal, and
-    // the offers on sale: the charges, then a streak freeze.
+    // the offers on sale: the charges, then a streak freeze; and the flag time on sale.
     coinRules = CoinsRules.fromJson({missions: {
         takeFor: {coins: 1, per: 10}, takeFrom: {coins: 1, per: 5}, takeIn: {coins: 0, per: 1}, takeFromIn: {coins: 3, per: 5},
         catchBoxes: {coins: 10, per: 1}, answerQuizzes: {coins: 15, per: 1}, bombIn: {coins: 25, per: 1},
@@ -555,7 +560,10 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
             ["BONUS_KIND_MINE", 2, "100"], ["BONUS_KIND_TRAP", 2, "100"], ["BONUS_KIND_RALLY", 1, "100"],
         ] as const).map(([kind, quantity, price]) => ({charges: {kind, quantity}, price})),
         {streakFreezes: {quantity: 1}, price: "100"},
-    ]})
+    ], flagTime: {daysPlayed: 7, offers: [
+        {period: "TIME_PERIOD_WEEK", price: "1344"}, {period: "TIME_PERIOD_MONTH", price: "3360"},
+        {period: "TIME_PERIOD_YEAR", price: "20160"},
+    ]}})
     // An account's coins: a mission day, a mine bought into a stack with room for one, the other paid back.
     coinsHeld = GetCoinsResponse.fromJson({
         balance: "80",
@@ -1025,6 +1033,7 @@ function latestLettersFirst(letters: Letter[]): Letter[] {
 }
 
 export class FakeFlags implements FlagsAdmin {
+    credits: Credit[] = []
     listed = [
         ...[["fr", "France"], ["dz", "Algeria"], ["de", "Germany"], ["it", "Italy"], ["gb", "UK"]]
             .map(([code, name]) => new Flag({code, name})),
@@ -1231,6 +1240,21 @@ export class FakeFlags implements FlagsAdmin {
         if (refused !== undefined) return this.refused("renameFlag", request, refused, Code.InvalidArgument)
         const renamed = new Flag({...flag, name})
         return this.replaced("renameFlag", request, renamed, new RenameFlagResponse({flag: renamed}))
+    }
+
+    grantCredit(request: PartialMessage<AdminGrantCreditRequest>): Promise<AdminGrantCreditResponse> {
+        const id = `operator:${this.credits.length + 1}`
+        const answer = this.admin.answer("grantCredit", request, new AdminGrantCreditResponse({creditId: id}))
+        if (!this.admin.refusals.has("grantCredit")) {
+            this.credits.unshift(new Credit({
+                id, period: request.period, source: CreditSource.OPERATOR, grantedAt: Timestamp.fromDate(new Date()),
+            }))
+        }
+        return answer
+    }
+
+    listCredits(request: PartialMessage<ListCreditsRequest>): Promise<ListCreditsResponse> {
+        return this.admin.answer("listCredits", request, new ListCreditsResponse({credits: this.credits}))
     }
 
     private replaced<T>(method: string, request: unknown, flag: Flag, response: T): Promise<T> {

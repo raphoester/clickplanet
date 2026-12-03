@@ -30,7 +30,7 @@ function bucket() {
     }))
     const submitFlag = vi.fn(async (sent: SubmittedFlag) => waiting(sent))
     const submitter: FlagSubmitter = {
-        uploadPicture, submitFlag, myFlags: vi.fn(async () => ({submissions: [], held: []})), appealSubmission: vi.fn(), setAnthem: vi.fn(),
+        uploadPicture, submitFlag, myFlags: vi.fn(async () => ({submissions: [], held: [], credits: []})), appealSubmission: vi.fn(), setAnthem: vi.fn(), useCredit: vi.fn(),
     }
     return {submitter, uploads, uploadPicture, submitFlag}
 }
@@ -53,8 +53,8 @@ beforeEach(() => {
     URL.createObjectURL = vi.fn(() => "blob:preview")
     URL.revokeObjectURL = vi.fn()
     useFlagSubmissions.getState().serve({
-        uploadPicture: vi.fn(), submitFlag: vi.fn(), myFlags: vi.fn(async () => ({submissions: [], held: []})),
-        appealSubmission: vi.fn(), setAnthem: vi.fn(),
+        uploadPicture: vi.fn(), submitFlag: vi.fn(), myFlags: vi.fn(async () => ({submissions: [], held: [], credits: []})),
+        appealSubmission: vi.fn(), setAnthem: vi.fn(), useCredit: vi.fn(),
     })
 })
 

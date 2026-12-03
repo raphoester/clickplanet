@@ -1,5 +1,5 @@
 import type {SoldFlag} from "./flags.ts"
-import type {Submission} from "./flagSubmissions.ts"
+import type {Held, Submission} from "./flagSubmissions.ts"
 
 export type Plan = "week" | "month" | "year"
 
@@ -93,4 +93,16 @@ export function flagTimeOf(sold: SoldFlag | undefined, closed: boolean, renewal:
     if (sold.removed) return {kind: "removed", removedAt: sold.closedAt ?? 0}
     if (renewal) return renewal.state === "renewing" ? {kind: "renews", renewal} : {kind: "stopping", renewal}
     return closed ? {kind: "closed", closedAt: sold.closedAt ?? 0} : {kind: "open", endsAt: sold.endsAt}
+}
+
+// A flag a payment can go to, as the account's flags name it: a new flag not paid yet, or a flag it holds.
+export type PayTarget = {kind: "submission", submission: Submission} | {kind: "flag", flag: string}
+
+// The one flag a payment goes to when the player names none: its only flag to pay for, else none, and the player picks.
+export function onlyPayTarget(submissions: readonly Submission[], held: readonly Held[]): PayTarget | undefined {
+    const targets: PayTarget[] = [
+        ...submissions.filter(payable).map((submission) => ({kind: "submission" as const, submission})),
+        ...held.filter(({removalNote}) => removalNote === undefined).map(({code}) => ({kind: "flag" as const, flag: code})),
+    ]
+    return targets.length === 1 ? targets[0] : undefined
 }

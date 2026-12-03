@@ -882,6 +882,10 @@
   "shop.refusal.locked": "まだ解放されていません",
   "shop.refusal.priceChanged": "価格が変わりました",
   "shop.refusal.notBought": "購入できませんでした。もう一度試して",
+  "shop.section.flagTime": "旗の時間",
+  "shop.buyFlagTime": "{price}で{time}の旗の時間を買う",
+  "shop.daysLocked": "{count, plural, other {プレイ#日で解放}}",
+  "shop.useFlagTime": "旗に使う",
   "mission.done": "達成",
   "mission.go": "行く",
   "mission.signInToGetIt": "ログインして受け取る",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "このプレイヤーは今日すでに通報済みです。",
   "support.failure.noReplyAddress": "メールを入力してね。",
   "support.failure.invalidReplyAddress": "メールアドレスではありません。",
-  "support.failure.failed": "送れませんでした。もう一度試してね。"
+  "support.failure.failed": "送れませんでした。もう一度試してね。",
+  "credit.use": "{time}を使う",
+  "credit.held": "{count, plural, other {# × {time}の旗の時間}}",
+  "credit.refused": "今はこの旗には使えない。",
+  "credit.failed": "うまくいかなかった。もう一度試して。"
 }

@@ -17,15 +17,13 @@ language.
   `footer`, after `LevelLine`, see [The level](level.md)), on the phone and the desktop alike. The player's own
   status lives there, so it is seen at each take, and the line still holds two things: the level and the coins. It is
   a sibling of `LevelLine`, not inside it: `XpHelp`'s button covers the whole level line.
-- **The shop**, which a press on that chip opens (`ShopPanel`, `app/shop/`, a `Modal` titled "Shop"): the balance, then
-  one section per kind of item, each under its title, in a fixed order: **Bonuses**, then **Streak freezes**. A section
-  with no offer is not shown. Each offer is a row, in the server's order within its section: the item's picture (a
-  kind's box and name as the level draws them, `BonusName`; a freeze's ice cube, the streak's `FreezeIcon`), how many
-  ("×4"), the price and the coin, and Buy. Buy is off while the balance is under the price, and for every row while one
-  purchase is on its way. "Bought!" stays on the row's button 2 s (`BOUGHT_MS`). A refusal says why in one short line
-  under its row: "Not enough coins", "Not unlocked yet", "The price changed", or "Not bought. Try again" for a call that
-  failed. Its lines are `shop.*`, beside the euro shop's: the one shop's catalogue.
-- **A kind the level has not unlocked** is drawn as the inventory draws a locked slot: dimmed on a sunk row, and its
+- **The shop**, which a press on that chip opens (`ShopPanel`, `app/shop/`, a `Modal` titled "Shop"): a tab for each
+  kind of thing it sells, the balance beside them (see [The shop page](#the-shop-page)). Buy is off while the balance
+  is under the price, and for every offer while one purchase is on its way. "Bought!" stays on the button 2 s
+  (`BOUGHT_MS`). A refusal says why in one short line under its offer: "Not enough coins", "Not unlocked yet", "The
+  price changed", or "Not bought. Try again" for a call that failed. Its lines are `shop.*`, beside the euro shop's:
+  the one shop's catalogue.
+- **A kind the level has not unlocked** is drawn as the inventory draws a locked slot: a dim card on a sunk box, and its
   level in the gold-edged level chip with a padlock in place of Buy ("Unlocks at level 13" for a screen reader). It
   reads the ladder alone (`ladderLockedAt`: `GetLevel`'s `unlocks` against the player's level), not the bonus gates,
   because the server's shop refuses what the account has not unlocked, gates on or off (it asks the bonuses module,
@@ -60,9 +58,9 @@ which keeps progression's unlocks and the kinds open to everyone). A kind the la
 
 **One shop, in time.** The owner wants one shop: this panel and the euro shop for regional flags (the rail's Shop, the
 `shop` module, Stripe) are to merge. The panel is built for that: an offer is an item and a price, an item is a union of
-kinds (`ShopItem`: charges, streak freezes; flag time comes next), each kind its own section, and a price names its
-currency (`Price`, `{coins}` today; a price in euros is another case of the union, drawn by `PriceTag`). Only coins are
-sold here yet.
+kinds (`ShopItem`: charges, streak freezes), each kind its own shelf, and a price names its currency (`Price`, `{coins}`
+today; a price in euros is another case of the union). Flag time is a tab of its own, from its own sale
+(`GetOffers.flag_time`, `BuyFlagTime`), since the flags module holds it. Only coins are sold here yet.
 
 - **The offers** (`useCoins.offers`) are the same for everyone: `readOffers` reads `GetOffers` the first time the shop
   opens, and never again but after a refusal.
@@ -80,6 +78,31 @@ sold here yet.
 - The charges bought come on planet's stream as `charges_granted`, as any grant (see [Charges](charges.md)); the shop
   draws nothing of them. A freeze bought shows in the freezes held the next time the progress is read (You, the streak
   moment).
+
+## The shop page
+
+**One shop, a tab for each kind of thing it sells** (`ShopPanel`, "Shop"; the owner, 2026-12-02: one shop page, where
+the money will come from): **Bonuses** and **Flag time**, on a sunk rail of toy tabs (the open one raised on its drop),
+the balance beside them. The coin chip opens it on Bonuses, the Shop door on Flag time (`useShopPanel`).
+
+- **Bonuses** (`OfferShelf`): the items, a card each in the server's order, three across (on a phone too, smaller): the
+  bonuses, then the streak freezes on a shelf under their title. A card is the item's box in its color (a kind's own,
+  a freeze's light ice with the streak's `FreezeIcon`) with the quantity on a cream tag at its corner, the card tinted
+  with that color, the name, and the price as the Buy button itself ("25 ●"). A shelf with no offer is not shown. A
+  kind the ladder has not unlocked is a dim card with its level's lock chip. A card bought hops once; a refusal reads
+  under it.
+- **Flag time** (`FlagTimeTab`): the time held first, as gold stubs ("2 × 1 month of flag time", "Use on a flag",
+  which closes the shop and opens Your flags, where a flag's page spends it: [Flag time
+  held](flag-submissions.md#flag-time-held)); while `GetBalance.days_played` is under the sale's, the gate: "Unlocks
+  after 7 days of play" over a gold bar and "5 / 7"; then a ticket per length (`readFlagTime`, `GetOffers.flag_time`):
+  a gold flag coin, a dashed tear line, the length, the price, coins by the day, Buy, and under it the same length in
+  euros, as the euro shop prices it (`useShop.plans`, the sale's price while one runs; none while the shop is off). The
+  euro button needs no days played and no coins: it picks the plan and opens the flag the payment goes to (see the
+  shop's [Its doors](shop.md#its-doors)). The length cheapest by the day wears "Best value" and a gold ring. Buy sends `BuyFlagTime` with a new request id, takes the server's balance
+  (`settle`), and reads the account's flags again 3 s later, when the flags module holds the credit. A refusal reads
+  the sale and the balance again: "The price changed", "Not enough coins", else "Not unlocked yet".
+- The tab of Flag time counts the time held on a gold badge.
+- Under `prefers-reduced-motion`, nothing moves: the panel's slide in, a card's hop and the raised tab and ticket go.
 
 ## The backend
 
@@ -109,3 +132,7 @@ the fake progression (`FakePresenceBackend.grantFreezes`: all or none, up to 2 h
 not keep is paid back `FAKE_REFUND_MS` (1 s) later, as the server counts it. It refuses no kind for its level.
 `giveCoins(200)` in the console adds coins; the page reads them when it comes back in view, or after a purchase or a
 mission paid. The fake starts with 1 freeze held, so a second one is kept and a third paid back.
+
+It sells flag time as the server seeds it (`FAKE_FLAG_TIME`: 7 days of play, a week 1,344, a month 3,360, a year 20,160),
+the account at 10 days played (`playDays(n)` in the console), and the credit lands in the fake flags' credits
+(`FakeFlagSubmissions.grantCredit`) a second later.

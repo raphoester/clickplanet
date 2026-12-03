@@ -56,6 +56,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/grant_season_top_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/inprocess_level_scale"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/inprocess_title_catalog"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_get_days_played_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_get_days_played_handler/days_played_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_grant_freezes_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/reconcile_levels_handler"
@@ -294,6 +296,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	internalService := progressionv1controller.InternalService{
+		GetDaysPlayedHandler: internal_get_days_played_handler.New(days_played_query.NewPostgresQuery(db)),
 		GrantFreezesHandler: internal_grant_freezes_handler.New(
 			grant_freezes_usecase.New(statsStore, recordStats, cprules.Reader(inForce, stats.Part))),
 	}

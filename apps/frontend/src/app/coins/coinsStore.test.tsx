@@ -144,6 +144,8 @@ function shop({balance = 120, offers = OFFERS, buys = async () => 70}: {
         readBalance: vi.fn(async () => ({balance, missionRates})),
         readOffers: vi.fn(async () => offers),
         buy: vi.fn(buys),
+        readFlagTime: vi.fn(async () => ({daysPlayed: 0, offers: []})),
+        buyFlagTime: vi.fn(),
     }
 }
 

@@ -24,7 +24,7 @@ describe("the coin rules", () => {
         expect(draft.takeFor).toEqual({coins: "1", per: "10"})
         expect(draft.takeIn).toEqual({coins: "0", per: "1"})
         expect(draft.bombIn).toEqual({coins: "25", per: "1"})
-        expect(rulesOf(draft, offersOf(played())).equals(played())).toBe(true)
+        expect(rulesOf(draft, offersOf(played()), played().flagTime).equals(played())).toBe(true)
     })
 
     it("names the first value left empty or not whole", () => {
@@ -54,13 +54,15 @@ describe("the coin rules", () => {
     it("saves every rate to the coins", async () => {
         const admin = new FakeAdmin()
 
-        await saveRules(admin.coins, {...draftOf(played()), answerQuizzes: {coins: "20", per: "1"}}, offersOf(played()))
+        await saveRules(admin.coins, {...draftOf(played()), answerQuizzes: {coins: "20", per: "1"}}, offersOf(played()),
+            played().flagTime)
 
         const [asked] = admin.askedFor("saveCoinRules") as SaveRulesRequest[]
         expect(asked.rules?.missions?.answerQuizzes?.coins).toBe(20)
         expect(asked.rules?.missions?.takeFor?.per).toBe(10)
         expect(admin.coinRules.missions?.answerQuizzes?.coins).toBe(20)
         expect(asked.rules?.offers).toHaveLength(10)
+        expect(asked.rules?.flagTime?.equals(played().flagTime), "the flag time on sale is kept as read").toBe(true)
     })
 
     it("names every kind of charge planet has", () => {
@@ -87,7 +89,7 @@ describe("the coin rules", () => {
     })
 
     it("sends a streak freeze's offer as one", () => {
-        const rules = rulesOf(draftOf(played()), [BOMB, {item: {case: "streakFreezes"}, quantity: "1", price: " 120 "}])
+        const rules = rulesOf(draftOf(played()), [BOMB, {item: {case: "streakFreezes"}, quantity: "1", price: " 120 "}], undefined)
 
         expect(rules.toJson()).toMatchObject({offers: [
             {charges: {kind: "BONUS_KIND_BOMB", quantity: 1}, price: "50"},

@@ -74,7 +74,7 @@ type FlagFormStore = {
 }
 
 function landed(to: Door, typed: string): Pick<FlagFormStore, "step" | "draft"> {
-    const {read, submissions, held} = useFlagSubmissions.getState()
+    const {read, submissions, held, credits} = useFlagSubmissions.getState()
     if (!read) return {step: {kind: "door", to}, draft: {name: typed}}
     if (typeof to === "object") {
         const id = to.submission
@@ -83,7 +83,7 @@ function landed(to: Door, typed: string): Pick<FlagFormStore, "step" | "draft"> 
         to = "hub"
     }
     const rows = flagRowsOf({submissions, held}, useFlags.getState().catalog, useDismissedFlagRows.getState().dismissed)
-    if (to === "hub" && rows.length > 0) return {step: {kind: "hub"}, draft: EMPTY}
+    if (to === "hub" && rows.length + credits.length > 0) return {step: {kind: "hub"}, draft: EMPTY}
     return {step: {kind: "make"}, draft: {name: typed}}
 }
 

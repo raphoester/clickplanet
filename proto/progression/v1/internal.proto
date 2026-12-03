@@ -10,6 +10,12 @@ service InternalService {
   rpc GrantFreezes(InternalGrantFreezesRequest) returns (InternalGrantFreezesResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+
+  // The days an account played: a day with a take, counted from its first. 0 for an account progression never saw.
+  // InvalidArgument for a bad id.
+  rpc GetDaysPlayed(InternalGetDaysPlayedRequest) returns (InternalGetDaysPlayedResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message InternalGrantFreezesRequest {
@@ -21,4 +27,12 @@ message InternalGrantFreezesRequest {
 
 message InternalGrantFreezesResponse {
   uint32 kept = 1;
+}
+
+message InternalGetDaysPlayedRequest {
+  string account_id = 1;
+}
+
+message InternalGetDaysPlayedResponse {
+  uint64 days_played = 1;
 }

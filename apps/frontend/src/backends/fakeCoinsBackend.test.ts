@@ -44,7 +44,7 @@ describe("FakeCoinsBackend", () => {
         tell(bank(true), ground)
         tell(bank(true), ground)
 
-        expect(await coins.readBalance()).toEqual({balance: 18, missionRates: FAKE_COIN_RATES})
+        expect(await coins.readBalance()).toEqual({balance: 18, missionRates: FAKE_COIN_RATES, daysPlayed: 10})
     })
 
     it("sells the default offers, in their order", async () => {

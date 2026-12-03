@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	coinsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/flagtime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
@@ -78,8 +79,48 @@ func (q *PostgresQuery) Coins(ctx context.Context, account wallets.AccountID, li
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to read the ledger: %w", err)
 	}
-	coins.Purchases, err = q.purchases(ctx, account, limit)
+	if coins.Purchases, err = q.purchases(ctx, account, limit); err != nil {
+		return nil, err
+	}
+	coins.FlagTimePurchases, err = q.flagTimePurchases(ctx, account, limit)
 	return coins, err
+}
+
+func (q *PostgresQuery) flagTimePurchases(
+	ctx context.Context, account wallets.AccountID, limit int,
+) ([]*coinsv1.FlagTimePurchase, error) {
+	rows, err := q.db.On(ctx).QueryContext(ctx, `
+		SELECT id, period, price, bought_at, delivered, refunded FROM flag_time_purchases
+		WHERE account_id = $1 ORDER BY bought_at DESC, id DESC LIMIT $2
+	`, uuid.UUID(account), limit)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the flag time purchases: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var purchases []*coinsv1.FlagTimePurchase
+	for rows.Next() {
+		var (
+			id        uuid.UUID
+			period    string
+			purchase  coinsv1.FlagTimePurchase
+			boughtAt  time.Time
+			delivered bool
+		)
+		if err := rows.Scan(&id, &period, &purchase.Price, &boughtAt, &delivered, &purchase.Refunded); err != nil {
+			return nil, fmt.Errorf("failed to read a flag time purchase: %w", err)
+		}
+		purchase.Id, purchase.Period = id.String(), flagtime.Period(period).Theirs()
+		purchase.BoughtAt = timestamppb.New(boughtAt)
+		purchase.State = coinsv1.PurchaseState_PURCHASE_STATE_PAID
+		if delivered {
+			purchase.State = coinsv1.PurchaseState_PURCHASE_STATE_DELIVERED
+		}
+		purchases = append(purchases, &purchase)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to read the flag time purchases: %w", err)
+	}
+	return purchases, nil
 }
 
 func (q *PostgresQuery) purchases(ctx context.Context, account wallets.AccountID, limit int) ([]*coinsv1.Purchase, error) {

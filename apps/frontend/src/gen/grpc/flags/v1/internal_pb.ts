@@ -5,7 +5,96 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
-import { TimeTarget } from "./time_pb.js";
+import { TimePeriod, TimeTarget } from "./time_pb.js";
+import { CreditSource } from "./credits_pb.js";
+
+/**
+ * @generated from message flags.v1.GrantCreditRequest
+ */
+export class GrantCreditRequest extends Message<GrantCreditRequest> {
+  /**
+   * 1 to 255 characters, no space, such as coins:<purchase id>.
+   *
+   * @generated from field: string credit_id = 1;
+   */
+  creditId = "";
+
+  /**
+   * @generated from field: string account_id = 2;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: flags.v1.TimePeriod period = 3;
+   */
+  period = TimePeriod.UNSPECIFIED;
+
+  /**
+   * @generated from field: flags.v1.CreditSource source = 4;
+   */
+  source = CreditSource.UNSPECIFIED;
+
+  constructor(data?: PartialMessage<GrantCreditRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.GrantCreditRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "credit_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "period", kind: "enum", T: proto3.getEnumType(TimePeriod) },
+    { no: 4, name: "source", kind: "enum", T: proto3.getEnumType(CreditSource) },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantCreditRequest {
+    return new GrantCreditRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantCreditRequest {
+    return new GrantCreditRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantCreditRequest {
+    return new GrantCreditRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantCreditRequest | PlainMessage<GrantCreditRequest> | undefined, b: GrantCreditRequest | PlainMessage<GrantCreditRequest> | undefined): boolean {
+    return proto3.util.equals(GrantCreditRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.GrantCreditResponse
+ */
+export class GrantCreditResponse extends Message<GrantCreditResponse> {
+  constructor(data?: PartialMessage<GrantCreditResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.GrantCreditResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantCreditResponse {
+    return new GrantCreditResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantCreditResponse {
+    return new GrantCreditResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantCreditResponse {
+    return new GrantCreditResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantCreditResponse | PlainMessage<GrantCreditResponse> | undefined, b: GrantCreditResponse | PlainMessage<GrantCreditResponse> | undefined): boolean {
+    return proto3.util.equals(GrantCreditResponse, a, b);
+  }
+}
 
 /**
  * @generated from message flags.v1.ListUnpaidSubmissionsRequest

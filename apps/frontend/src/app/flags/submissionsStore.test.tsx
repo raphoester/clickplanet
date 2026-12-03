@@ -21,9 +21,9 @@ function submitterOf(...answers: Submission[][]): FlagSubmitter & {myFlags: Retu
     const myFlags = vi.fn(async () => {
         const submissions = answers.length > 1 ? answers.shift()! : answers[0]
         const held = submissions.filter(({state}) => state === "opened").map(({flag}) => ({code: flag}))
-        return {submissions, held}
+        return {submissions, held, credits: []}
     })
-    return {myFlags, uploadPicture: vi.fn(), submitFlag: vi.fn(), appealSubmission: vi.fn(), setAnthem: vi.fn()}
+    return {myFlags, uploadPicture: vi.fn(), submitFlag: vi.fn(), appealSubmission: vi.fn(), setAnthem: vi.fn(), useCredit: vi.fn()}
 }
 
 function feed(submitter: FlagSubmitter, who: Who = "player") {
@@ -95,7 +95,7 @@ describe("the flag submissions feed", () => {
         expect(newestNews(useNews.getState())).toBeUndefined()
 
         act(() => useFlagSubmissions.setState({
-            submissions: [submission("a", {state: "opened", flag: "r-k3p9x2ma0b"})], held: [{code: "r-k3p9x2ma0b"}],
+            submissions: [submission("a", {state: "opened", flag: "r-k3p9x2ma0b"})], held: [{code: "r-k3p9x2ma0b"}], credits: [],
         }))
         const opened = newestNews(useNews.getState())
         expect(opened?.kind === "submission" && opened.submission.state).toBe("opened")

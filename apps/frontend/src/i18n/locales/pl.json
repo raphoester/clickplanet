@@ -882,6 +882,10 @@
   "shop.refusal.locked": "Jeszcze niedostępne",
   "shop.refusal.priceChanged": "Cena się zmieniła",
   "shop.refusal.notBought": "Nie kupiono. Spróbuj znowu",
+  "shop.section.flagTime": "Czas flagi",
+  "shop.buyFlagTime": "Kup czas flagi: {time} za {price}",
+  "shop.daysLocked": "{count, plural, one {Odblokuje się po # dniu gry} few {Odblokuje się po # dniach gry} many {Odblokuje się po # dniach gry} other {Odblokuje się po # dniach gry}}",
+  "shop.useFlagTime": "Użyj na fladze",
   "mission.done": "Zrobione",
   "mission.go": "Leć",
   "mission.signInToGetIt": "Zaloguj się po nagrodę",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "Dziś już zgłoszono tego gracza.",
   "support.failure.noReplyAddress": "Dodaj swój e-mail.",
   "support.failure.invalidReplyAddress": "To nie jest adres e-mail.",
-  "support.failure.failed": "Nie udało się wysłać. Spróbuj ponownie."
+  "support.failure.failed": "Nie udało się wysłać. Spróbuj ponownie.",
+  "credit.use": "Użyj {time}",
+  "credit.held": "{count, plural, one {{time} czasu flagi} few {# × {time} czasu flagi} many {# × {time} czasu flagi} other {# × {time} czasu flagi}}",
+  "credit.refused": "Teraz nie możesz tego użyć na tej fladze.",
+  "credit.failed": "Nie udało się. Spróbuj jeszcze raz."
 }

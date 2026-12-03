@@ -6,6 +6,7 @@
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 import { Offer, Rules } from "./rules_pb.js";
+import { TimePeriod } from "../../flags/v1/time_pb.js";
 
 /**
  * @generated from enum coins.v1.PurchaseState
@@ -285,6 +286,13 @@ export class GetCoinsResponse extends Message<GetCoinsResponse> {
    */
   purchases: Purchase[] = [];
 
+  /**
+   * As many of the last flag time purchases, newest first.
+   *
+   * @generated from field: repeated coins.v1.FlagTimePurchase flag_time_purchases = 4;
+   */
+  flagTimePurchases: FlagTimePurchase[] = [];
+
   constructor(data?: PartialMessage<GetCoinsResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -296,6 +304,7 @@ export class GetCoinsResponse extends Message<GetCoinsResponse> {
     { no: 1, name: "balance", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 2, name: "entries", kind: "message", T: LedgerEntry, repeated: true },
     { no: 3, name: "purchases", kind: "message", T: Purchase, repeated: true },
+    { no: 4, name: "flag_time_purchases", kind: "message", T: FlagTimePurchase, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCoinsResponse {
@@ -387,6 +396,77 @@ export class Purchase extends Message<Purchase> {
 
   static equals(a: Purchase | PlainMessage<Purchase> | undefined, b: Purchase | PlainMessage<Purchase> | undefined): boolean {
     return proto3.util.equals(Purchase, a, b);
+  }
+}
+
+/**
+ * @generated from message coins.v1.FlagTimePurchase
+ */
+export class FlagTimePurchase extends Message<FlagTimePurchase> {
+  /**
+   * Its debit's id; the flags module holds its time as the credit coins:<id>.
+   *
+   * @generated from field: string id = 1;
+   */
+  id = "";
+
+  /**
+   * @generated from field: flags.v1.TimePeriod period = 2;
+   */
+  period = TimePeriod.UNSPECIFIED;
+
+  /**
+   * @generated from field: uint64 price = 3;
+   */
+  price = protoInt64.zero;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp bought_at = 4;
+   */
+  boughtAt?: Timestamp;
+
+  /**
+   * @generated from field: coins.v1.PurchaseState state = 5;
+   */
+  state = PurchaseState.UNSPECIFIED;
+
+  /**
+   * The flags module refused it: its price was paid back.
+   *
+   * @generated from field: bool refunded = 6;
+   */
+  refunded = false;
+
+  constructor(data?: PartialMessage<FlagTimePurchase>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.FlagTimePurchase";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "period", kind: "enum", T: proto3.getEnumType(TimePeriod) },
+    { no: 3, name: "price", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 4, name: "bought_at", kind: "message", T: Timestamp },
+    { no: 5, name: "state", kind: "enum", T: proto3.getEnumType(PurchaseState) },
+    { no: 6, name: "refunded", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagTimePurchase {
+    return new FlagTimePurchase().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagTimePurchase {
+    return new FlagTimePurchase().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagTimePurchase {
+    return new FlagTimePurchase().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagTimePurchase | PlainMessage<FlagTimePurchase> | undefined, b: FlagTimePurchase | PlainMessage<FlagTimePurchase> | undefined): boolean {
+    return proto3.util.equals(FlagTimePurchase, a, b);
   }
 }
 

@@ -882,6 +882,10 @@
   "shop.refusal.locked": "Още не е отключено",
   "shop.refusal.priceChanged": "Цената се промени",
   "shop.refusal.notBought": "Не е купено. Опитай пак",
+  "shop.section.flagTime": "Време за знаме",
+  "shop.buyFlagTime": "Купи {time} време за знаме за {price}",
+  "shop.daysLocked": "{count, plural, one {Отключва се след # ден игра} other {Отключва се след # дни игра}}",
+  "shop.useFlagTime": "Използвай на знаме",
   "mission.done": "Готово",
   "mission.go": "Отиди",
   "mission.signInToGetIt": "Влез, за да я получиш",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "Вече подаде сигнал за този играч днес.",
   "support.failure.noReplyAddress": "Добави имейла си.",
   "support.failure.invalidReplyAddress": "Това не е имейл адрес.",
-  "support.failure.failed": "Не можа да се изпрати. Опитай пак."
+  "support.failure.failed": "Не можа да се изпрати. Опитай пак.",
+  "credit.use": "Използвай {time}",
+  "credit.held": "{count, plural, one {{time} от времето на знамето} other {# × {time} от времето на знамето}}",
+  "credit.refused": "Не можеш да го използваш на това знаме сега.",
+  "credit.failed": "Не се получи. Опитай отново."
 }

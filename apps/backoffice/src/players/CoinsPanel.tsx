@@ -3,7 +3,7 @@ import {CoinsAdmin} from "../clients.ts"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {timeOf} from "../components/time.ts"
 import {useCall} from "../useCall.ts"
-import {entryWords, outcomeOf, purchaseWords, signedOf} from "./coins.ts"
+import {entryWords, flagTimeOutcomeOf, flagTimeWords, outcomeOf, purchaseWords, signedOf} from "./coins.ts"
 
 type Props = {coins: CoinsAdmin, accountId: string}
 
@@ -31,6 +31,18 @@ export function CoinsPanel({coins, accountId}: Props) {
                                 ))}
                             </ul>
                         )}
+                    {held.value.flagTimePurchases.length > 0 && (
+                        <>
+                            <h3>Flag time</h3>
+                            <ul aria-label="Flag time">
+                                {held.value.flagTimePurchases.map(purchase => (
+                                    <li key={purchase.id}>
+                                        {`${purchase.boughtAt ? timeOf(purchase.boughtAt.toDate()) : ""} · ${flagTimeWords(purchase)} · ${flagTimeOutcomeOf(purchase)}`}
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
+                    )}
                     <h3>Ledger</h3>
                     {held.value.entries.length === 0
                         ? <p className="muted">No entry.</p>

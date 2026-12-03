@@ -882,6 +882,10 @@
   "shop.refusal.locked": "अभी अनलॉक नहीं हुआ",
   "shop.refusal.priceChanged": "कीमत बदल गई",
   "shop.refusal.notBought": "खरीद नहीं हुई. फिर कोशिश करो",
+  "shop.section.flagTime": "झंडे का समय",
+  "shop.buyFlagTime": "{price} में {time} झंडे का समय खरीदो",
+  "shop.daysLocked": "{count, plural, one {# दिन खेलने के बाद अनलॉक होगा} other {# दिन खेलने के बाद अनलॉक होगा}}",
+  "shop.useFlagTime": "झंडे पर इस्तेमाल करो",
   "mission.done": "पूरा",
   "mission.go": "जाओ",
   "mission.signInToGetIt": "पाने के लिए साइन इन करो",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "तुमने इस खिलाड़ी की आज पहले ही रिपोर्ट कर दी है।",
   "support.failure.noReplyAddress": "अपना ईमेल डालो।",
   "support.failure.invalidReplyAddress": "यह ईमेल पता नहीं है।",
-  "support.failure.failed": "नहीं भेजा जा सका। फिर कोशिश करो।"
+  "support.failure.failed": "नहीं भेजा जा सका। फिर कोशिश करो।",
+  "credit.use": "{time} इस्तेमाल करो",
+  "credit.held": "{count, plural, one {{time} झंडे का समय} other {# × {time} झंडे का समय}}",
+  "credit.refused": "तुम इसे इस झंडे पर अभी इस्तेमाल नहीं कर सकते।",
+  "credit.failed": "काम नहीं हुआ। फिर से कोशिश करो।"
 }

@@ -1,5 +1,5 @@
 import {ReactNode, useEffect} from "react"
-import {dismissable, FlagRow, flagRowsOf} from "../../domain/flagSubmissions.ts"
+import {creditsByPeriod, dismissable, FlagRow, flagRowsOf} from "../../domain/flagSubmissions.ts"
 import {flagRenewal, flagTimeOf} from "../../domain/shop.ts"
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
@@ -21,6 +21,7 @@ type RowView = {name: string, picture: ReactNode, line?: ReactNode, open: () => 
 export default function FlagHub() {
     const submissions = useFlagSubmissions((store) => store.submissions)
     const held = useFlagSubmissions((store) => store.held)
+    const credits = useFlagSubmissions((store) => store.credits)
     const catalog = useFlags((store) => store.catalog)
     const plans = useShop((store) => store.plans)
     const renewals = useShop((store) => store.renewals)
@@ -88,6 +89,12 @@ export default function FlagHub() {
                       <FlagIcon size={20}/>
                       {t("flagSubmission.addNew")}
                   </button>}>
-        <ul className="flag-rows">{rows.map(rowOf)}</ul>
+        <ul className="flag-rows">
+            {rows.map(rowOf)}
+            {creditsByPeriod(credits).map(({period, count}) => <li key={`credit-${period}`} className="panel-box flag-row flag-credit">
+                <span className="flag-row-thumb"><FlagIcon size={18}/></span>
+                <span className="flag-row-name">{t("credit.held", {count, time: t(`shop.plan.${period}`)})}</span>
+            </li>)}
+        </ul>
     </Modal>
 }

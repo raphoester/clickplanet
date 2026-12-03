@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package coins.v1;
 
+import "flags/v1/time.proto";
 import "planet/v1/planet.proto";
 
 // What the game pays and sells in coins, one document the operator edits. Postgres keeps it as protojson (coins.rules).
@@ -12,6 +13,22 @@ message Rules {
   reserved "bonuses";
   // What is on sale for coins, in the order the shop shows them. Empty: the shop sells nothing for coins.
   repeated Offer offers = 3;
+  // Flag time on sale for coins, held by the flags module until its player uses it on a flag.
+  FlagTimeSale flag_time = 4;
+}
+
+message FlagTimeSale {
+  // An account buys flag time once it played this many days (progression's: a day with a take). 0: anyone.
+  uint32 days_played = 1;
+  // In the order the page shows them, one per period. Empty: no flag time is sold.
+  repeated FlagTimeOffer offers = 2;
+}
+
+// A week, a month or a year of flag time for price coins.
+message FlagTimeOffer {
+  flags.v1.TimePeriod period = 1;
+  // At least 1.
+  uint64 price = 2;
 }
 
 // One item for price coins. One offer per item and quantity.

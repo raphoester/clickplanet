@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3 } from "@bufbuild/protobuf";
+import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
 
 /**
  * @generated from message progression.v1.InternalGrantFreezesRequest
@@ -91,6 +91,80 @@ export class InternalGrantFreezesResponse extends Message<InternalGrantFreezesRe
 
   static equals(a: InternalGrantFreezesResponse | PlainMessage<InternalGrantFreezesResponse> | undefined, b: InternalGrantFreezesResponse | PlainMessage<InternalGrantFreezesResponse> | undefined): boolean {
     return proto3.util.equals(InternalGrantFreezesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.InternalGetDaysPlayedRequest
+ */
+export class InternalGetDaysPlayedRequest extends Message<InternalGetDaysPlayedRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  constructor(data?: PartialMessage<InternalGetDaysPlayedRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.InternalGetDaysPlayedRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): InternalGetDaysPlayedRequest {
+    return new InternalGetDaysPlayedRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): InternalGetDaysPlayedRequest {
+    return new InternalGetDaysPlayedRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): InternalGetDaysPlayedRequest {
+    return new InternalGetDaysPlayedRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: InternalGetDaysPlayedRequest | PlainMessage<InternalGetDaysPlayedRequest> | undefined, b: InternalGetDaysPlayedRequest | PlainMessage<InternalGetDaysPlayedRequest> | undefined): boolean {
+    return proto3.util.equals(InternalGetDaysPlayedRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.InternalGetDaysPlayedResponse
+ */
+export class InternalGetDaysPlayedResponse extends Message<InternalGetDaysPlayedResponse> {
+  /**
+   * @generated from field: uint64 days_played = 1;
+   */
+  daysPlayed = protoInt64.zero;
+
+  constructor(data?: PartialMessage<InternalGetDaysPlayedResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.InternalGetDaysPlayedResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "days_played", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): InternalGetDaysPlayedResponse {
+    return new InternalGetDaysPlayedResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): InternalGetDaysPlayedResponse {
+    return new InternalGetDaysPlayedResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): InternalGetDaysPlayedResponse {
+    return new InternalGetDaysPlayedResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: InternalGetDaysPlayedResponse | PlainMessage<InternalGetDaysPlayedResponse> | undefined, b: InternalGetDaysPlayedResponse | PlainMessage<InternalGetDaysPlayedResponse> | undefined): boolean {
+    return proto3.util.equals(InternalGetDaysPlayedResponse, a, b);
   }
 }
 

@@ -3,6 +3,7 @@ import {CoinsAdmin} from "../clients.ts"
 import {ChangeList} from "../components/Changes.tsx"
 import {ConfirmAction} from "../components/ConfirmAction.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
+import {FlagTimeSale} from "../gen/grpc/coins/v1/rules_pb.ts"
 import {wordsOf} from "../refusal.ts"
 import {changesWord} from "../support/labels.ts"
 import {useCall} from "../useCall.ts"
@@ -21,14 +22,17 @@ export function CoinRulesPanel({coins}: {coins: CoinsAdmin}) {
             {rules.state === "loading" && <p className="muted">Loading…</p>}
             {rules.state === "failed" && <FailureNotice failure={rules} onRetry={again}/>}
             {rules.state === "done" && (
-                <CoinsForm coins={coins} read={draftOf(rules.value.rules)} readOffers={offersOf(rules.value.rules)}/>
+                <CoinsForm coins={coins} read={draftOf(rules.value.rules)} readOffers={offersOf(rules.value.rules)}
+                           flagTime={rules.value.rules?.flagTime}/>
             )}
         </section>
     )
 }
 
 // What a save kept is what the next save changes from, so the form stays, with what the server said.
-function CoinsForm({coins, read, readOffers}: {coins: CoinsAdmin, read: Draft, readOffers: OfferDraft[]}) {
+function CoinsForm({coins, read, readOffers, flagTime}: {
+    coins: CoinsAdmin, read: Draft, readOffers: OfferDraft[], flagTime: FlagTimeSale | undefined,
+}) {
     const [kept, setKept] = useState(read)
     const [draft, setDraft] = useState(read)
     const [keptOffers, setKeptOffers] = useState(readOffers)
@@ -73,11 +77,11 @@ function CoinsForm({coins, read, readOffers}: {coins: CoinsAdmin, read: Draft, r
                             <ChangeList changes={changes}/>
                         </>
                     )}
-                    run={() => saveRules(coins, draft, offers)}
+                    run={() => saveRules(coins, draft, offers, flagTime)}
                     said={() => "Saved."}
                     refusal={wordsOf}
                     onDone={() => {
-                        const saved = rulesOf(draft, offers)
+                        const saved = rulesOf(draft, offers, flagTime)
                         setKept(draftOf(saved))
                         setKeptOffers(offersOf(saved))
                         setOffers(offersOf(saved))

@@ -882,6 +882,10 @@
   "shop.refusal.locked": "غير مفتوح بعد",
   "shop.refusal.priceChanged": "تغيّر السعر",
   "shop.refusal.notBought": "لم يُشترَ. حاول مرة أخرى",
+  "shop.section.flagTime": "وقت العلم",
+  "shop.buyFlagTime": "اشترِ {time} من وقت العلم مقابل {price}",
+  "shop.daysLocked": "{count, plural, zero {يُفتح بعد # يوم من اللعب} one {يُفتح بعد يوم واحد من اللعب} two {يُفتح بعد يومين من اللعب} few {يُفتح بعد # أيام من اللعب} many {يُفتح بعد # يومًا من اللعب} other {يُفتح بعد # يوم من اللعب}}",
+  "shop.useFlagTime": "استخدم على علم",
   "mission.done": "أُنجزت",
   "mission.go": "اذهب",
   "mission.signInToGetIt": "سجّل الدخول لتحصل عليها",
@@ -1038,5 +1042,9 @@
   "support.failure.reportedAlready": "أبلغت عن هذا اللاعب اليوم بالفعل.",
   "support.failure.noReplyAddress": "أضف بريدك الإلكتروني.",
   "support.failure.invalidReplyAddress": "هذا ليس بريدًا إلكترونيًا.",
-  "support.failure.failed": "تعذّر الإرسال. حاول مرة أخرى."
+  "support.failure.failed": "تعذّر الإرسال. حاول مرة أخرى.",
+  "credit.use": "استخدم {time}",
+  "credit.held": "{count, plural, zero {# × {time} من وقت العلم} one {{time} من وقت العلم} two {# × {time} من وقت العلم} few {# × {time} من وقت العلم} many {# × {time} من وقت العلم} other {# × {time} من وقت العلم}}",
+  "credit.refused": "لا يمكنك استخدامه على هذا العلم الآن.",
+  "credit.failed": "لم تنجح العملية. حاول مرة أخرى."
 }

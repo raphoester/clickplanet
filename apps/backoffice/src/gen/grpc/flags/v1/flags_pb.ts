@@ -5,6 +5,8 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+import { Credit } from "./credits_pb.js";
+import { TimeTarget } from "./time_pb.js";
 
 /**
  * @generated from enum flags.v1.SubmissionState
@@ -777,6 +779,13 @@ export class ListMySubmissionsResponse extends Message<ListMySubmissionsResponse
    */
   held: string[] = [];
 
+  /**
+   * The caller's credits still held, the first granted first.
+   *
+   * @generated from field: repeated flags.v1.Credit credits = 4;
+   */
+  credits: Credit[] = [];
+
   constructor(data?: PartialMessage<ListMySubmissionsResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -788,6 +797,7 @@ export class ListMySubmissionsResponse extends Message<ListMySubmissionsResponse
     { no: 1, name: "submissions", kind: "message", T: Submission, repeated: true },
     { no: 2, name: "closures", kind: "message", T: Closure, repeated: true },
     { no: 3, name: "held", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 4, name: "credits", kind: "message", T: Credit, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListMySubmissionsResponse {
@@ -1318,6 +1328,80 @@ export class Picture extends Message<Picture> {
 
   static equals(a: Picture | PlainMessage<Picture> | undefined, b: Picture | PlainMessage<Picture> | undefined): boolean {
     return proto3.util.equals(Picture, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.UseCreditRequest
+ */
+export class UseCreditRequest extends Message<UseCreditRequest> {
+  /**
+   * @generated from field: string credit_id = 1;
+   */
+  creditId = "";
+
+  /**
+   * @generated from field: flags.v1.TimeTarget target = 2;
+   */
+  target?: TimeTarget;
+
+  constructor(data?: PartialMessage<UseCreditRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.UseCreditRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "credit_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "target", kind: "message", T: TimeTarget },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseCreditRequest | PlainMessage<UseCreditRequest> | undefined, b: UseCreditRequest | PlainMessage<UseCreditRequest> | undefined): boolean {
+    return proto3.util.equals(UseCreditRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.UseCreditResponse
+ */
+export class UseCreditResponse extends Message<UseCreditResponse> {
+  constructor(data?: PartialMessage<UseCreditResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.UseCreditResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseCreditResponse | PlainMessage<UseCreditResponse> | undefined, b: UseCreditResponse | PlainMessage<UseCreditResponse> | undefined): boolean {
+    return proto3.util.equals(UseCreditResponse, a, b);
   }
 }
 

@@ -75,6 +75,190 @@ func (JudgementVerdict) EnumDescriptor() ([]byte, []int) {
 	return file_flags_v1_admin_proto_rawDescGZIP(), []int{0}
 }
 
+type AdminGrantCreditRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Period        TimePeriod             `protobuf:"varint,2,opt,name=period,proto3,enum=flags.v1.TimePeriod" json:"period,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminGrantCreditRequest) Reset() {
+	*x = AdminGrantCreditRequest{}
+	mi := &file_flags_v1_admin_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminGrantCreditRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminGrantCreditRequest) ProtoMessage() {}
+
+func (x *AdminGrantCreditRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_admin_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminGrantCreditRequest.ProtoReflect.Descriptor instead.
+func (*AdminGrantCreditRequest) Descriptor() ([]byte, []int) {
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *AdminGrantCreditRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *AdminGrantCreditRequest) GetPeriod() TimePeriod {
+	if x != nil {
+		return x.Period
+	}
+	return TimePeriod_TIME_PERIOD_UNSPECIFIED
+}
+
+type AdminGrantCreditResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CreditId      string                 `protobuf:"bytes,1,opt,name=credit_id,json=creditId,proto3" json:"credit_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminGrantCreditResponse) Reset() {
+	*x = AdminGrantCreditResponse{}
+	mi := &file_flags_v1_admin_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminGrantCreditResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminGrantCreditResponse) ProtoMessage() {}
+
+func (x *AdminGrantCreditResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_admin_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminGrantCreditResponse.ProtoReflect.Descriptor instead.
+func (*AdminGrantCreditResponse) Descriptor() ([]byte, []int) {
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *AdminGrantCreditResponse) GetCreditId() string {
+	if x != nil {
+		return x.CreditId
+	}
+	return ""
+}
+
+type ListCreditsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCreditsRequest) Reset() {
+	*x = ListCreditsRequest{}
+	mi := &file_flags_v1_admin_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCreditsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCreditsRequest) ProtoMessage() {}
+
+func (x *ListCreditsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_admin_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCreditsRequest.ProtoReflect.Descriptor instead.
+func (*ListCreditsRequest) Descriptor() ([]byte, []int) {
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ListCreditsRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+type ListCreditsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Credits       []*Credit              `protobuf:"bytes,1,rep,name=credits,proto3" json:"credits,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCreditsResponse) Reset() {
+	*x = ListCreditsResponse{}
+	mi := &file_flags_v1_admin_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCreditsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCreditsResponse) ProtoMessage() {}
+
+func (x *ListCreditsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_admin_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCreditsResponse.ProtoReflect.Descriptor instead.
+func (*ListCreditsResponse) Descriptor() ([]byte, []int) {
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ListCreditsResponse) GetCredits() []*Credit {
+	if x != nil {
+		return x.Credits
+	}
+	return nil
+}
+
 type CreateFlagUploadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// image/png, image/jpeg or image/webp.
@@ -86,7 +270,7 @@ type CreateFlagUploadRequest struct {
 
 func (x *CreateFlagUploadRequest) Reset() {
 	*x = CreateFlagUploadRequest{}
-	mi := &file_flags_v1_admin_proto_msgTypes[0]
+	mi := &file_flags_v1_admin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -98,7 +282,7 @@ func (x *CreateFlagUploadRequest) String() string {
 func (*CreateFlagUploadRequest) ProtoMessage() {}
 
 func (x *CreateFlagUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[0]
+	mi := &file_flags_v1_admin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -111,7 +295,7 @@ func (x *CreateFlagUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateFlagUploadRequest.ProtoReflect.Descriptor instead.
 func (*CreateFlagUploadRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{0}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateFlagUploadRequest) GetContentType() string {
@@ -139,7 +323,7 @@ type CreateFlagUploadResponse struct {
 
 func (x *CreateFlagUploadResponse) Reset() {
 	*x = CreateFlagUploadResponse{}
-	mi := &file_flags_v1_admin_proto_msgTypes[1]
+	mi := &file_flags_v1_admin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -151,7 +335,7 @@ func (x *CreateFlagUploadResponse) String() string {
 func (*CreateFlagUploadResponse) ProtoMessage() {}
 
 func (x *CreateFlagUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[1]
+	mi := &file_flags_v1_admin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -164,7 +348,7 @@ func (x *CreateFlagUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateFlagUploadResponse.ProtoReflect.Descriptor instead.
 func (*CreateFlagUploadResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{1}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CreateFlagUploadResponse) GetUploadId() string {
@@ -196,7 +380,7 @@ type OpenFlagRequest struct {
 
 func (x *OpenFlagRequest) Reset() {
 	*x = OpenFlagRequest{}
-	mi := &file_flags_v1_admin_proto_msgTypes[2]
+	mi := &file_flags_v1_admin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -208,7 +392,7 @@ func (x *OpenFlagRequest) String() string {
 func (*OpenFlagRequest) ProtoMessage() {}
 
 func (x *OpenFlagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[2]
+	mi := &file_flags_v1_admin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -221,7 +405,7 @@ func (x *OpenFlagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenFlagRequest.ProtoReflect.Descriptor instead.
 func (*OpenFlagRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{2}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *OpenFlagRequest) GetName() string {
@@ -261,7 +445,7 @@ type OpenFlagResponse struct {
 
 func (x *OpenFlagResponse) Reset() {
 	*x = OpenFlagResponse{}
-	mi := &file_flags_v1_admin_proto_msgTypes[3]
+	mi := &file_flags_v1_admin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -273,7 +457,7 @@ func (x *OpenFlagResponse) String() string {
 func (*OpenFlagResponse) ProtoMessage() {}
 
 func (x *OpenFlagResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[3]
+	mi := &file_flags_v1_admin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -286,7 +470,7 @@ func (x *OpenFlagResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenFlagResponse.ProtoReflect.Descriptor instead.
 func (*OpenFlagResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{3}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *OpenFlagResponse) GetFlag() *Flag {
@@ -308,7 +492,7 @@ type AddTimeRequest struct {
 
 func (x *AddTimeRequest) Reset() {
 	*x = AddTimeRequest{}
-	mi := &file_flags_v1_admin_proto_msgTypes[4]
+	mi := &file_flags_v1_admin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -320,7 +504,7 @@ func (x *AddTimeRequest) String() string {
 func (*AddTimeRequest) ProtoMessage() {}
 
 func (x *AddTimeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[4]
+	mi := &file_flags_v1_admin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -333,7 +517,7 @@ func (x *AddTimeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddTimeRequest.ProtoReflect.Descriptor instead.
 func (*AddTimeRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{4}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *AddTimeRequest) GetCode() string {
@@ -359,7 +543,7 @@ type AddTimeResponse struct {
 
 func (x *AddTimeResponse) Reset() {
 	*x = AddTimeResponse{}
-	mi := &file_flags_v1_admin_proto_msgTypes[5]
+	mi := &file_flags_v1_admin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -371,7 +555,7 @@ func (x *AddTimeResponse) String() string {
 func (*AddTimeResponse) ProtoMessage() {}
 
 func (x *AddTimeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[5]
+	mi := &file_flags_v1_admin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -384,7 +568,7 @@ func (x *AddTimeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddTimeResponse.ProtoReflect.Descriptor instead.
 func (*AddTimeResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{5}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AddTimeResponse) GetFlag() *Flag {
@@ -406,7 +590,7 @@ type CloseFlagRequest struct {
 
 func (x *CloseFlagRequest) Reset() {
 	*x = CloseFlagRequest{}
-	mi := &file_flags_v1_admin_proto_msgTypes[6]
+	mi := &file_flags_v1_admin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -418,7 +602,7 @@ func (x *CloseFlagRequest) String() string {
 func (*CloseFlagRequest) ProtoMessage() {}
 
 func (x *CloseFlagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[6]
+	mi := &file_flags_v1_admin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -431,7 +615,7 @@ func (x *CloseFlagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseFlagRequest.ProtoReflect.Descriptor instead.
 func (*CloseFlagRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{6}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CloseFlagRequest) GetCode() string {
@@ -457,7 +641,7 @@ type CloseFlagResponse struct {
 
 func (x *CloseFlagResponse) Reset() {
 	*x = CloseFlagResponse{}
-	mi := &file_flags_v1_admin_proto_msgTypes[7]
+	mi := &file_flags_v1_admin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -469,7 +653,7 @@ func (x *CloseFlagResponse) String() string {
 func (*CloseFlagResponse) ProtoMessage() {}
 
 func (x *CloseFlagResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[7]
+	mi := &file_flags_v1_admin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -482,7 +666,7 @@ func (x *CloseFlagResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseFlagResponse.ProtoReflect.Descriptor instead.
 func (*CloseFlagResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{7}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CloseFlagResponse) GetFlag() *Flag {
@@ -503,7 +687,7 @@ type RenameFlagRequest struct {
 
 func (x *RenameFlagRequest) Reset() {
 	*x = RenameFlagRequest{}
-	mi := &file_flags_v1_admin_proto_msgTypes[8]
+	mi := &file_flags_v1_admin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -515,7 +699,7 @@ func (x *RenameFlagRequest) String() string {
 func (*RenameFlagRequest) ProtoMessage() {}
 
 func (x *RenameFlagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[8]
+	mi := &file_flags_v1_admin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -528,7 +712,7 @@ func (x *RenameFlagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameFlagRequest.ProtoReflect.Descriptor instead.
 func (*RenameFlagRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{8}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RenameFlagRequest) GetCode() string {
@@ -554,7 +738,7 @@ type RenameFlagResponse struct {
 
 func (x *RenameFlagResponse) Reset() {
 	*x = RenameFlagResponse{}
-	mi := &file_flags_v1_admin_proto_msgTypes[9]
+	mi := &file_flags_v1_admin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -566,7 +750,7 @@ func (x *RenameFlagResponse) String() string {
 func (*RenameFlagResponse) ProtoMessage() {}
 
 func (x *RenameFlagResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[9]
+	mi := &file_flags_v1_admin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -579,7 +763,7 @@ func (x *RenameFlagResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameFlagResponse.ProtoReflect.Descriptor instead.
 func (*RenameFlagResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{9}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RenameFlagResponse) GetFlag() *Flag {
@@ -597,7 +781,7 @@ type ListSubmissionsRequest struct {
 
 func (x *ListSubmissionsRequest) Reset() {
 	*x = ListSubmissionsRequest{}
-	mi := &file_flags_v1_admin_proto_msgTypes[10]
+	mi := &file_flags_v1_admin_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -609,7 +793,7 @@ func (x *ListSubmissionsRequest) String() string {
 func (*ListSubmissionsRequest) ProtoMessage() {}
 
 func (x *ListSubmissionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[10]
+	mi := &file_flags_v1_admin_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -622,7 +806,7 @@ func (x *ListSubmissionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubmissionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSubmissionsRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{10}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{14}
 }
 
 type ListSubmissionsResponse struct {
@@ -634,7 +818,7 @@ type ListSubmissionsResponse struct {
 
 func (x *ListSubmissionsResponse) Reset() {
 	*x = ListSubmissionsResponse{}
-	mi := &file_flags_v1_admin_proto_msgTypes[11]
+	mi := &file_flags_v1_admin_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -646,7 +830,7 @@ func (x *ListSubmissionsResponse) String() string {
 func (*ListSubmissionsResponse) ProtoMessage() {}
 
 func (x *ListSubmissionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[11]
+	mi := &file_flags_v1_admin_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -659,7 +843,7 @@ func (x *ListSubmissionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubmissionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSubmissionsResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{11}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListSubmissionsResponse) GetSubmissions() []*KeptSubmission {
@@ -704,7 +888,7 @@ type KeptSubmission struct {
 
 func (x *KeptSubmission) Reset() {
 	*x = KeptSubmission{}
-	mi := &file_flags_v1_admin_proto_msgTypes[12]
+	mi := &file_flags_v1_admin_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -716,7 +900,7 @@ func (x *KeptSubmission) String() string {
 func (*KeptSubmission) ProtoMessage() {}
 
 func (x *KeptSubmission) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[12]
+	mi := &file_flags_v1_admin_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -729,7 +913,7 @@ func (x *KeptSubmission) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeptSubmission.ProtoReflect.Descriptor instead.
 func (*KeptSubmission) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{12}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *KeptSubmission) GetId() string {
@@ -842,7 +1026,7 @@ type Judgement struct {
 
 func (x *Judgement) Reset() {
 	*x = Judgement{}
-	mi := &file_flags_v1_admin_proto_msgTypes[13]
+	mi := &file_flags_v1_admin_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -854,7 +1038,7 @@ func (x *Judgement) String() string {
 func (*Judgement) ProtoMessage() {}
 
 func (x *Judgement) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[13]
+	mi := &file_flags_v1_admin_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -867,7 +1051,7 @@ func (x *Judgement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Judgement.ProtoReflect.Descriptor instead.
 func (*Judgement) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{13}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Judgement) GetVerdict() JudgementVerdict {
@@ -902,7 +1086,7 @@ type ApproveSubmissionRequest struct {
 
 func (x *ApproveSubmissionRequest) Reset() {
 	*x = ApproveSubmissionRequest{}
-	mi := &file_flags_v1_admin_proto_msgTypes[14]
+	mi := &file_flags_v1_admin_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -914,7 +1098,7 @@ func (x *ApproveSubmissionRequest) String() string {
 func (*ApproveSubmissionRequest) ProtoMessage() {}
 
 func (x *ApproveSubmissionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[14]
+	mi := &file_flags_v1_admin_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -927,7 +1111,7 @@ func (x *ApproveSubmissionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveSubmissionRequest.ProtoReflect.Descriptor instead.
 func (*ApproveSubmissionRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{14}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ApproveSubmissionRequest) GetSubmissionId() string {
@@ -953,7 +1137,7 @@ type ApproveSubmissionResponse struct {
 
 func (x *ApproveSubmissionResponse) Reset() {
 	*x = ApproveSubmissionResponse{}
-	mi := &file_flags_v1_admin_proto_msgTypes[15]
+	mi := &file_flags_v1_admin_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -965,7 +1149,7 @@ func (x *ApproveSubmissionResponse) String() string {
 func (*ApproveSubmissionResponse) ProtoMessage() {}
 
 func (x *ApproveSubmissionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[15]
+	mi := &file_flags_v1_admin_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -978,7 +1162,7 @@ func (x *ApproveSubmissionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveSubmissionResponse.ProtoReflect.Descriptor instead.
 func (*ApproveSubmissionResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{15}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ApproveSubmissionResponse) GetSubmission() *KeptSubmission {
@@ -998,7 +1182,7 @@ type RejectSubmissionRequest struct {
 
 func (x *RejectSubmissionRequest) Reset() {
 	*x = RejectSubmissionRequest{}
-	mi := &file_flags_v1_admin_proto_msgTypes[16]
+	mi := &file_flags_v1_admin_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1010,7 +1194,7 @@ func (x *RejectSubmissionRequest) String() string {
 func (*RejectSubmissionRequest) ProtoMessage() {}
 
 func (x *RejectSubmissionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[16]
+	mi := &file_flags_v1_admin_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1023,7 +1207,7 @@ func (x *RejectSubmissionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectSubmissionRequest.ProtoReflect.Descriptor instead.
 func (*RejectSubmissionRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{16}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *RejectSubmissionRequest) GetSubmissionId() string {
@@ -1049,7 +1233,7 @@ type RejectSubmissionResponse struct {
 
 func (x *RejectSubmissionResponse) Reset() {
 	*x = RejectSubmissionResponse{}
-	mi := &file_flags_v1_admin_proto_msgTypes[17]
+	mi := &file_flags_v1_admin_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1061,7 +1245,7 @@ func (x *RejectSubmissionResponse) String() string {
 func (*RejectSubmissionResponse) ProtoMessage() {}
 
 func (x *RejectSubmissionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[17]
+	mi := &file_flags_v1_admin_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1074,7 +1258,7 @@ func (x *RejectSubmissionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectSubmissionResponse.ProtoReflect.Descriptor instead.
 func (*RejectSubmissionResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{17}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *RejectSubmissionResponse) GetSubmission() *KeptSubmission {
@@ -1093,7 +1277,7 @@ type ReopenSubmissionRequest struct {
 
 func (x *ReopenSubmissionRequest) Reset() {
 	*x = ReopenSubmissionRequest{}
-	mi := &file_flags_v1_admin_proto_msgTypes[18]
+	mi := &file_flags_v1_admin_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1105,7 +1289,7 @@ func (x *ReopenSubmissionRequest) String() string {
 func (*ReopenSubmissionRequest) ProtoMessage() {}
 
 func (x *ReopenSubmissionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[18]
+	mi := &file_flags_v1_admin_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1118,7 +1302,7 @@ func (x *ReopenSubmissionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReopenSubmissionRequest.ProtoReflect.Descriptor instead.
 func (*ReopenSubmissionRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{18}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ReopenSubmissionRequest) GetSubmissionId() string {
@@ -1138,7 +1322,7 @@ type ReopenSubmissionResponse struct {
 
 func (x *ReopenSubmissionResponse) Reset() {
 	*x = ReopenSubmissionResponse{}
-	mi := &file_flags_v1_admin_proto_msgTypes[19]
+	mi := &file_flags_v1_admin_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1150,7 +1334,7 @@ func (x *ReopenSubmissionResponse) String() string {
 func (*ReopenSubmissionResponse) ProtoMessage() {}
 
 func (x *ReopenSubmissionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[19]
+	mi := &file_flags_v1_admin_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1163,7 +1347,7 @@ func (x *ReopenSubmissionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReopenSubmissionResponse.ProtoReflect.Descriptor instead.
 func (*ReopenSubmissionResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{19}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ReopenSubmissionResponse) GetSubmission() *KeptSubmission {
@@ -1184,7 +1368,7 @@ type OpenSubmittedFlagRequest struct {
 
 func (x *OpenSubmittedFlagRequest) Reset() {
 	*x = OpenSubmittedFlagRequest{}
-	mi := &file_flags_v1_admin_proto_msgTypes[20]
+	mi := &file_flags_v1_admin_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1196,7 +1380,7 @@ func (x *OpenSubmittedFlagRequest) String() string {
 func (*OpenSubmittedFlagRequest) ProtoMessage() {}
 
 func (x *OpenSubmittedFlagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[20]
+	mi := &file_flags_v1_admin_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1209,7 +1393,7 @@ func (x *OpenSubmittedFlagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenSubmittedFlagRequest.ProtoReflect.Descriptor instead.
 func (*OpenSubmittedFlagRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{20}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *OpenSubmittedFlagRequest) GetSubmissionId() string {
@@ -1235,7 +1419,7 @@ type OpenSubmittedFlagResponse struct {
 
 func (x *OpenSubmittedFlagResponse) Reset() {
 	*x = OpenSubmittedFlagResponse{}
-	mi := &file_flags_v1_admin_proto_msgTypes[21]
+	mi := &file_flags_v1_admin_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1247,7 +1431,7 @@ func (x *OpenSubmittedFlagResponse) String() string {
 func (*OpenSubmittedFlagResponse) ProtoMessage() {}
 
 func (x *OpenSubmittedFlagResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_admin_proto_msgTypes[21]
+	mi := &file_flags_v1_admin_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1260,7 +1444,7 @@ func (x *OpenSubmittedFlagResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenSubmittedFlagResponse.ProtoReflect.Descriptor instead.
 func (*OpenSubmittedFlagResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_admin_proto_rawDescGZIP(), []int{21}
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *OpenSubmittedFlagResponse) GetFlag() *Flag {
@@ -1274,7 +1458,18 @@ var File_flags_v1_admin_proto protoreflect.FileDescriptor
 
 const file_flags_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x14flags/v1/admin.proto\x12\bflags.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14flags/v1/flags.proto\"[\n" +
+	"\x14flags/v1/admin.proto\x12\bflags.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16flags/v1/credits.proto\x1a\x14flags/v1/flags.proto\x1a\x13flags/v1/time.proto\"f\n" +
+	"\x17AdminGrantCreditRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12,\n" +
+	"\x06period\x18\x02 \x01(\x0e2\x14.flags.v1.TimePeriodR\x06period\"7\n" +
+	"\x18AdminGrantCreditResponse\x12\x1b\n" +
+	"\tcredit_id\x18\x01 \x01(\tR\bcreditId\"3\n" +
+	"\x12ListCreditsRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\"A\n" +
+	"\x13ListCreditsResponse\x12*\n" +
+	"\acredits\x18\x01 \x03(\v2\x10.flags.v1.CreditR\acredits\"[\n" +
 	"\x17CreateFlagUploadRequest\x12!\n" +
 	"\fcontent_type\x18\x01 \x01(\tR\vcontentType\x12\x1d\n" +
 	"\n" +
@@ -1359,7 +1554,7 @@ const file_flags_v1_admin_proto_rawDesc = "" +
 	"\x1dJUDGEMENT_VERDICT_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19JUDGEMENT_VERDICT_APPROVE\x10\x01\x12\x1c\n" +
 	"\x18JUDGEMENT_VERDICT_REJECT\x10\x02\x12\x1c\n" +
-	"\x18JUDGEMENT_VERDICT_UNSURE\x10\x032\x95\a\n" +
+	"\x18JUDGEMENT_VERDICT_UNSURE\x10\x032\xbc\b\n" +
 	"\fAdminService\x12I\n" +
 	"\tListFlags\x12\x1a.flags.v1.ListFlagsRequest\x1a\x1b.flags.v1.ListFlagsResponse\"\x03\x90\x02\x01\x12Y\n" +
 	"\x10CreateFlagUpload\x12!.flags.v1.CreateFlagUploadRequest\x1a\".flags.v1.CreateFlagUploadResponse\x12A\n" +
@@ -1372,7 +1567,9 @@ const file_flags_v1_admin_proto_rawDesc = "" +
 	"\x11ApproveSubmission\x12\".flags.v1.ApproveSubmissionRequest\x1a#.flags.v1.ApproveSubmissionResponse\x12Y\n" +
 	"\x10RejectSubmission\x12!.flags.v1.RejectSubmissionRequest\x1a\".flags.v1.RejectSubmissionResponse\x12Y\n" +
 	"\x10ReopenSubmission\x12!.flags.v1.ReopenSubmissionRequest\x1a\".flags.v1.ReopenSubmissionResponse\x12\\\n" +
-	"\x11OpenSubmittedFlag\x12\".flags.v1.OpenSubmittedFlagRequest\x1a#.flags.v1.OpenSubmittedFlagResponseB\xab\x01\n" +
+	"\x11OpenSubmittedFlag\x12\".flags.v1.OpenSubmittedFlagRequest\x1a#.flags.v1.OpenSubmittedFlagResponse\x12T\n" +
+	"\vGrantCredit\x12!.flags.v1.AdminGrantCreditRequest\x1a\".flags.v1.AdminGrantCreditResponse\x12O\n" +
+	"\vListCredits\x12\x1c.flags.v1.ListCreditsRequest\x1a\x1d.flags.v1.ListCreditsResponse\"\x03\x90\x02\x01B\xab\x01\n" +
 	"\fcom.flags.v1B\n" +
 	"AdminProtoP\x01ZNgithub.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1;flagsv1\xa2\x02\x03FXX\xaa\x02\bFlags.V1\xca\x02\bFlags\\V1\xe2\x02\x14Flags\\V1\\GPBMetadata\xea\x02\tFlags::V1b\x06proto3"
 
@@ -1389,95 +1586,107 @@ func file_flags_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_flags_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_flags_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_flags_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_flags_v1_admin_proto_goTypes = []any{
 	(JudgementVerdict)(0),             // 0: flags.v1.JudgementVerdict
-	(*CreateFlagUploadRequest)(nil),   // 1: flags.v1.CreateFlagUploadRequest
-	(*CreateFlagUploadResponse)(nil),  // 2: flags.v1.CreateFlagUploadResponse
-	(*OpenFlagRequest)(nil),           // 3: flags.v1.OpenFlagRequest
-	(*OpenFlagResponse)(nil),          // 4: flags.v1.OpenFlagResponse
-	(*AddTimeRequest)(nil),            // 5: flags.v1.AddTimeRequest
-	(*AddTimeResponse)(nil),           // 6: flags.v1.AddTimeResponse
-	(*CloseFlagRequest)(nil),          // 7: flags.v1.CloseFlagRequest
-	(*CloseFlagResponse)(nil),         // 8: flags.v1.CloseFlagResponse
-	(*RenameFlagRequest)(nil),         // 9: flags.v1.RenameFlagRequest
-	(*RenameFlagResponse)(nil),        // 10: flags.v1.RenameFlagResponse
-	(*ListSubmissionsRequest)(nil),    // 11: flags.v1.ListSubmissionsRequest
-	(*ListSubmissionsResponse)(nil),   // 12: flags.v1.ListSubmissionsResponse
-	(*KeptSubmission)(nil),            // 13: flags.v1.KeptSubmission
-	(*Judgement)(nil),                 // 14: flags.v1.Judgement
-	(*ApproveSubmissionRequest)(nil),  // 15: flags.v1.ApproveSubmissionRequest
-	(*ApproveSubmissionResponse)(nil), // 16: flags.v1.ApproveSubmissionResponse
-	(*RejectSubmissionRequest)(nil),   // 17: flags.v1.RejectSubmissionRequest
-	(*RejectSubmissionResponse)(nil),  // 18: flags.v1.RejectSubmissionResponse
-	(*ReopenSubmissionRequest)(nil),   // 19: flags.v1.ReopenSubmissionRequest
-	(*ReopenSubmissionResponse)(nil),  // 20: flags.v1.ReopenSubmissionResponse
-	(*OpenSubmittedFlagRequest)(nil),  // 21: flags.v1.OpenSubmittedFlagRequest
-	(*OpenSubmittedFlagResponse)(nil), // 22: flags.v1.OpenSubmittedFlagResponse
-	(*timestamppb.Timestamp)(nil),     // 23: google.protobuf.Timestamp
-	(*Pin)(nil),                       // 24: flags.v1.Pin
-	(*Flag)(nil),                      // 25: flags.v1.Flag
-	(SubmissionState)(0),              // 26: flags.v1.SubmissionState
-	(*Rejection)(nil),                 // 27: flags.v1.Rejection
-	(*Picture)(nil),                   // 28: flags.v1.Picture
-	(*Appeal)(nil),                    // 29: flags.v1.Appeal
-	(*Anthem)(nil),                    // 30: flags.v1.Anthem
-	(*ListFlagsRequest)(nil),          // 31: flags.v1.ListFlagsRequest
-	(*ListFlagsResponse)(nil),         // 32: flags.v1.ListFlagsResponse
+	(*AdminGrantCreditRequest)(nil),   // 1: flags.v1.AdminGrantCreditRequest
+	(*AdminGrantCreditResponse)(nil),  // 2: flags.v1.AdminGrantCreditResponse
+	(*ListCreditsRequest)(nil),        // 3: flags.v1.ListCreditsRequest
+	(*ListCreditsResponse)(nil),       // 4: flags.v1.ListCreditsResponse
+	(*CreateFlagUploadRequest)(nil),   // 5: flags.v1.CreateFlagUploadRequest
+	(*CreateFlagUploadResponse)(nil),  // 6: flags.v1.CreateFlagUploadResponse
+	(*OpenFlagRequest)(nil),           // 7: flags.v1.OpenFlagRequest
+	(*OpenFlagResponse)(nil),          // 8: flags.v1.OpenFlagResponse
+	(*AddTimeRequest)(nil),            // 9: flags.v1.AddTimeRequest
+	(*AddTimeResponse)(nil),           // 10: flags.v1.AddTimeResponse
+	(*CloseFlagRequest)(nil),          // 11: flags.v1.CloseFlagRequest
+	(*CloseFlagResponse)(nil),         // 12: flags.v1.CloseFlagResponse
+	(*RenameFlagRequest)(nil),         // 13: flags.v1.RenameFlagRequest
+	(*RenameFlagResponse)(nil),        // 14: flags.v1.RenameFlagResponse
+	(*ListSubmissionsRequest)(nil),    // 15: flags.v1.ListSubmissionsRequest
+	(*ListSubmissionsResponse)(nil),   // 16: flags.v1.ListSubmissionsResponse
+	(*KeptSubmission)(nil),            // 17: flags.v1.KeptSubmission
+	(*Judgement)(nil),                 // 18: flags.v1.Judgement
+	(*ApproveSubmissionRequest)(nil),  // 19: flags.v1.ApproveSubmissionRequest
+	(*ApproveSubmissionResponse)(nil), // 20: flags.v1.ApproveSubmissionResponse
+	(*RejectSubmissionRequest)(nil),   // 21: flags.v1.RejectSubmissionRequest
+	(*RejectSubmissionResponse)(nil),  // 22: flags.v1.RejectSubmissionResponse
+	(*ReopenSubmissionRequest)(nil),   // 23: flags.v1.ReopenSubmissionRequest
+	(*ReopenSubmissionResponse)(nil),  // 24: flags.v1.ReopenSubmissionResponse
+	(*OpenSubmittedFlagRequest)(nil),  // 25: flags.v1.OpenSubmittedFlagRequest
+	(*OpenSubmittedFlagResponse)(nil), // 26: flags.v1.OpenSubmittedFlagResponse
+	(TimePeriod)(0),                   // 27: flags.v1.TimePeriod
+	(*Credit)(nil),                    // 28: flags.v1.Credit
+	(*timestamppb.Timestamp)(nil),     // 29: google.protobuf.Timestamp
+	(*Pin)(nil),                       // 30: flags.v1.Pin
+	(*Flag)(nil),                      // 31: flags.v1.Flag
+	(SubmissionState)(0),              // 32: flags.v1.SubmissionState
+	(*Rejection)(nil),                 // 33: flags.v1.Rejection
+	(*Picture)(nil),                   // 34: flags.v1.Picture
+	(*Appeal)(nil),                    // 35: flags.v1.Appeal
+	(*Anthem)(nil),                    // 36: flags.v1.Anthem
+	(*ListFlagsRequest)(nil),          // 37: flags.v1.ListFlagsRequest
+	(*ListFlagsResponse)(nil),         // 38: flags.v1.ListFlagsResponse
 }
 var file_flags_v1_admin_proto_depIdxs = []int32{
-	23, // 0: flags.v1.OpenFlagRequest.ends_at:type_name -> google.protobuf.Timestamp
-	24, // 1: flags.v1.OpenFlagRequest.pin:type_name -> flags.v1.Pin
-	25, // 2: flags.v1.OpenFlagResponse.flag:type_name -> flags.v1.Flag
-	25, // 3: flags.v1.AddTimeResponse.flag:type_name -> flags.v1.Flag
-	25, // 4: flags.v1.CloseFlagResponse.flag:type_name -> flags.v1.Flag
-	25, // 5: flags.v1.RenameFlagResponse.flag:type_name -> flags.v1.Flag
-	13, // 6: flags.v1.ListSubmissionsResponse.submissions:type_name -> flags.v1.KeptSubmission
-	24, // 7: flags.v1.KeptSubmission.pin:type_name -> flags.v1.Pin
-	26, // 8: flags.v1.KeptSubmission.state:type_name -> flags.v1.SubmissionState
-	23, // 9: flags.v1.KeptSubmission.submitted_at:type_name -> google.protobuf.Timestamp
-	23, // 10: flags.v1.KeptSubmission.decided_at:type_name -> google.protobuf.Timestamp
-	27, // 11: flags.v1.KeptSubmission.rejection:type_name -> flags.v1.Rejection
-	28, // 12: flags.v1.KeptSubmission.picture:type_name -> flags.v1.Picture
-	14, // 13: flags.v1.KeptSubmission.judgement:type_name -> flags.v1.Judgement
-	29, // 14: flags.v1.KeptSubmission.appeal:type_name -> flags.v1.Appeal
-	30, // 15: flags.v1.KeptSubmission.anthem:type_name -> flags.v1.Anthem
-	0,  // 16: flags.v1.Judgement.verdict:type_name -> flags.v1.JudgementVerdict
-	23, // 17: flags.v1.Judgement.judged_at:type_name -> google.protobuf.Timestamp
-	24, // 18: flags.v1.ApproveSubmissionRequest.pin:type_name -> flags.v1.Pin
-	13, // 19: flags.v1.ApproveSubmissionResponse.submission:type_name -> flags.v1.KeptSubmission
-	27, // 20: flags.v1.RejectSubmissionRequest.rejection:type_name -> flags.v1.Rejection
-	13, // 21: flags.v1.RejectSubmissionResponse.submission:type_name -> flags.v1.KeptSubmission
-	13, // 22: flags.v1.ReopenSubmissionResponse.submission:type_name -> flags.v1.KeptSubmission
-	23, // 23: flags.v1.OpenSubmittedFlagRequest.ends_at:type_name -> google.protobuf.Timestamp
-	25, // 24: flags.v1.OpenSubmittedFlagResponse.flag:type_name -> flags.v1.Flag
-	31, // 25: flags.v1.AdminService.ListFlags:input_type -> flags.v1.ListFlagsRequest
-	1,  // 26: flags.v1.AdminService.CreateFlagUpload:input_type -> flags.v1.CreateFlagUploadRequest
-	3,  // 27: flags.v1.AdminService.OpenFlag:input_type -> flags.v1.OpenFlagRequest
-	5,  // 28: flags.v1.AdminService.AddTime:input_type -> flags.v1.AddTimeRequest
-	7,  // 29: flags.v1.AdminService.CloseFlag:input_type -> flags.v1.CloseFlagRequest
-	9,  // 30: flags.v1.AdminService.RenameFlag:input_type -> flags.v1.RenameFlagRequest
-	11, // 31: flags.v1.AdminService.ListSubmissions:input_type -> flags.v1.ListSubmissionsRequest
-	15, // 32: flags.v1.AdminService.ApproveSubmission:input_type -> flags.v1.ApproveSubmissionRequest
-	17, // 33: flags.v1.AdminService.RejectSubmission:input_type -> flags.v1.RejectSubmissionRequest
-	19, // 34: flags.v1.AdminService.ReopenSubmission:input_type -> flags.v1.ReopenSubmissionRequest
-	21, // 35: flags.v1.AdminService.OpenSubmittedFlag:input_type -> flags.v1.OpenSubmittedFlagRequest
-	32, // 36: flags.v1.AdminService.ListFlags:output_type -> flags.v1.ListFlagsResponse
-	2,  // 37: flags.v1.AdminService.CreateFlagUpload:output_type -> flags.v1.CreateFlagUploadResponse
-	4,  // 38: flags.v1.AdminService.OpenFlag:output_type -> flags.v1.OpenFlagResponse
-	6,  // 39: flags.v1.AdminService.AddTime:output_type -> flags.v1.AddTimeResponse
-	8,  // 40: flags.v1.AdminService.CloseFlag:output_type -> flags.v1.CloseFlagResponse
-	10, // 41: flags.v1.AdminService.RenameFlag:output_type -> flags.v1.RenameFlagResponse
-	12, // 42: flags.v1.AdminService.ListSubmissions:output_type -> flags.v1.ListSubmissionsResponse
-	16, // 43: flags.v1.AdminService.ApproveSubmission:output_type -> flags.v1.ApproveSubmissionResponse
-	18, // 44: flags.v1.AdminService.RejectSubmission:output_type -> flags.v1.RejectSubmissionResponse
-	20, // 45: flags.v1.AdminService.ReopenSubmission:output_type -> flags.v1.ReopenSubmissionResponse
-	22, // 46: flags.v1.AdminService.OpenSubmittedFlag:output_type -> flags.v1.OpenSubmittedFlagResponse
-	36, // [36:47] is the sub-list for method output_type
-	25, // [25:36] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	27, // 0: flags.v1.AdminGrantCreditRequest.period:type_name -> flags.v1.TimePeriod
+	28, // 1: flags.v1.ListCreditsResponse.credits:type_name -> flags.v1.Credit
+	29, // 2: flags.v1.OpenFlagRequest.ends_at:type_name -> google.protobuf.Timestamp
+	30, // 3: flags.v1.OpenFlagRequest.pin:type_name -> flags.v1.Pin
+	31, // 4: flags.v1.OpenFlagResponse.flag:type_name -> flags.v1.Flag
+	31, // 5: flags.v1.AddTimeResponse.flag:type_name -> flags.v1.Flag
+	31, // 6: flags.v1.CloseFlagResponse.flag:type_name -> flags.v1.Flag
+	31, // 7: flags.v1.RenameFlagResponse.flag:type_name -> flags.v1.Flag
+	17, // 8: flags.v1.ListSubmissionsResponse.submissions:type_name -> flags.v1.KeptSubmission
+	30, // 9: flags.v1.KeptSubmission.pin:type_name -> flags.v1.Pin
+	32, // 10: flags.v1.KeptSubmission.state:type_name -> flags.v1.SubmissionState
+	29, // 11: flags.v1.KeptSubmission.submitted_at:type_name -> google.protobuf.Timestamp
+	29, // 12: flags.v1.KeptSubmission.decided_at:type_name -> google.protobuf.Timestamp
+	33, // 13: flags.v1.KeptSubmission.rejection:type_name -> flags.v1.Rejection
+	34, // 14: flags.v1.KeptSubmission.picture:type_name -> flags.v1.Picture
+	18, // 15: flags.v1.KeptSubmission.judgement:type_name -> flags.v1.Judgement
+	35, // 16: flags.v1.KeptSubmission.appeal:type_name -> flags.v1.Appeal
+	36, // 17: flags.v1.KeptSubmission.anthem:type_name -> flags.v1.Anthem
+	0,  // 18: flags.v1.Judgement.verdict:type_name -> flags.v1.JudgementVerdict
+	29, // 19: flags.v1.Judgement.judged_at:type_name -> google.protobuf.Timestamp
+	30, // 20: flags.v1.ApproveSubmissionRequest.pin:type_name -> flags.v1.Pin
+	17, // 21: flags.v1.ApproveSubmissionResponse.submission:type_name -> flags.v1.KeptSubmission
+	33, // 22: flags.v1.RejectSubmissionRequest.rejection:type_name -> flags.v1.Rejection
+	17, // 23: flags.v1.RejectSubmissionResponse.submission:type_name -> flags.v1.KeptSubmission
+	17, // 24: flags.v1.ReopenSubmissionResponse.submission:type_name -> flags.v1.KeptSubmission
+	29, // 25: flags.v1.OpenSubmittedFlagRequest.ends_at:type_name -> google.protobuf.Timestamp
+	31, // 26: flags.v1.OpenSubmittedFlagResponse.flag:type_name -> flags.v1.Flag
+	37, // 27: flags.v1.AdminService.ListFlags:input_type -> flags.v1.ListFlagsRequest
+	5,  // 28: flags.v1.AdminService.CreateFlagUpload:input_type -> flags.v1.CreateFlagUploadRequest
+	7,  // 29: flags.v1.AdminService.OpenFlag:input_type -> flags.v1.OpenFlagRequest
+	9,  // 30: flags.v1.AdminService.AddTime:input_type -> flags.v1.AddTimeRequest
+	11, // 31: flags.v1.AdminService.CloseFlag:input_type -> flags.v1.CloseFlagRequest
+	13, // 32: flags.v1.AdminService.RenameFlag:input_type -> flags.v1.RenameFlagRequest
+	15, // 33: flags.v1.AdminService.ListSubmissions:input_type -> flags.v1.ListSubmissionsRequest
+	19, // 34: flags.v1.AdminService.ApproveSubmission:input_type -> flags.v1.ApproveSubmissionRequest
+	21, // 35: flags.v1.AdminService.RejectSubmission:input_type -> flags.v1.RejectSubmissionRequest
+	23, // 36: flags.v1.AdminService.ReopenSubmission:input_type -> flags.v1.ReopenSubmissionRequest
+	25, // 37: flags.v1.AdminService.OpenSubmittedFlag:input_type -> flags.v1.OpenSubmittedFlagRequest
+	1,  // 38: flags.v1.AdminService.GrantCredit:input_type -> flags.v1.AdminGrantCreditRequest
+	3,  // 39: flags.v1.AdminService.ListCredits:input_type -> flags.v1.ListCreditsRequest
+	38, // 40: flags.v1.AdminService.ListFlags:output_type -> flags.v1.ListFlagsResponse
+	6,  // 41: flags.v1.AdminService.CreateFlagUpload:output_type -> flags.v1.CreateFlagUploadResponse
+	8,  // 42: flags.v1.AdminService.OpenFlag:output_type -> flags.v1.OpenFlagResponse
+	10, // 43: flags.v1.AdminService.AddTime:output_type -> flags.v1.AddTimeResponse
+	12, // 44: flags.v1.AdminService.CloseFlag:output_type -> flags.v1.CloseFlagResponse
+	14, // 45: flags.v1.AdminService.RenameFlag:output_type -> flags.v1.RenameFlagResponse
+	16, // 46: flags.v1.AdminService.ListSubmissions:output_type -> flags.v1.ListSubmissionsResponse
+	20, // 47: flags.v1.AdminService.ApproveSubmission:output_type -> flags.v1.ApproveSubmissionResponse
+	22, // 48: flags.v1.AdminService.RejectSubmission:output_type -> flags.v1.RejectSubmissionResponse
+	24, // 49: flags.v1.AdminService.ReopenSubmission:output_type -> flags.v1.ReopenSubmissionResponse
+	26, // 50: flags.v1.AdminService.OpenSubmittedFlag:output_type -> flags.v1.OpenSubmittedFlagResponse
+	2,  // 51: flags.v1.AdminService.GrantCredit:output_type -> flags.v1.AdminGrantCreditResponse
+	4,  // 52: flags.v1.AdminService.ListCredits:output_type -> flags.v1.ListCreditsResponse
+	40, // [40:53] is the sub-list for method output_type
+	27, // [27:40] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_flags_v1_admin_proto_init() }
@@ -1485,14 +1694,16 @@ func file_flags_v1_admin_proto_init() {
 	if File_flags_v1_admin_proto != nil {
 		return
 	}
+	file_flags_v1_credits_proto_init()
 	file_flags_v1_flags_proto_init()
+	file_flags_v1_time_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_flags_v1_admin_proto_rawDesc), len(file_flags_v1_admin_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   22,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
