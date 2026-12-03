@@ -15,7 +15,7 @@ func TestTheSeededSaleReadsAndWritesBack(t *testing.T) {
 	sale, err := flagtime.SaleOf(flagtime.Seeded())
 	require.NoError(t, err)
 	assert.Equal(t, flagtime.Sale{DaysPlayed: 7, Offers: []flagtime.Offer{
-		{Period: flagtime.Week, Price: 1920}, {Period: flagtime.Month, Price: 4800}, {Period: flagtime.Year, Price: 28800},
+		{Period: flagtime.Week, Price: 1344}, {Period: flagtime.Month, Price: 3360}, {Period: flagtime.Year, Price: 20160},
 	}}, sale)
 	assert.Equal(t, flagtime.Seeded().String(), sale.Snapshot().String())
 }
@@ -36,7 +36,7 @@ func TestASaleThatCannotBeSoldNamesEachProblem(t *testing.T) {
 func TestAnOfferIsSoldAtItsPriceFromTheDaysPlayed(t *testing.T) {
 	sale, err := flagtime.SaleOf(flagtime.Seeded())
 	require.NoError(t, err)
-	month := flagtime.Offer{Period: flagtime.Month, Price: 4800}
+	month := flagtime.Offer{Period: flagtime.Month, Price: 3360}
 
 	sold, err := sale.Sold(month, 7)
 	require.NoError(t, err)
@@ -44,7 +44,7 @@ func TestAnOfferIsSoldAtItsPriceFromTheDaysPlayed(t *testing.T) {
 
 	_, err = sale.Sold(month, 6)
 	require.ErrorIs(t, err, flagtime.ErrTooNew)
-	_, err = sale.Sold(flagtime.Offer{Period: flagtime.Month, Price: 4500}, 30)
+	_, err = sale.Sold(flagtime.Offer{Period: flagtime.Month, Price: 3000}, 30)
 	require.ErrorIs(t, err, flagtime.ErrNotOnSale, "a price the page showed before a change")
 
 	none, err := flagtime.SaleOf(&coinsv1.FlagTimeSale{})

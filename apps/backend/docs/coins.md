@@ -162,10 +162,11 @@ flag time: they sell it and ask the flags module, in its words, to hold it, as t
 - **Why 7** (for the owner's review): on 2026-12-02, of 3,541 accounts in `progression.stats`, 152 had played 7 days or
   more (4 %), 56 had played 14 or more. It keeps an account made for a day, or an alt fed coins by the operator, from
   buying a flag; the prices keep the rest.
-- **The prices are 5 times the bonuses' formula** (the owner, 2026-12-03: flag time is the game's prestige, at "10 days
-  of play per euro"): 48 coins a day, so the week (€4) 1,920, the month (€10) 4,800, the year (€60) 28,800. A player
-  who finishes a mission a day earns a week in about 40 days, one who finishes every mission (about 100 a day) in about
-  19. The migration `…_flag_time` seeds them; `coins_save_rules` changes them.
+- **The prices are 3.5 times the bonuses' formula** (the owner, 2026-12-03: flag time is the game's prestige, "one
+  week of playing = 1€"): 7 days of play per euro at 48 coins a day, so the week (€4) 1,344, the month (€10) 3,360, the
+  year (€60) 20,160. A player who finishes a mission a day earns a week in about 28 days, one who finishes every
+  mission (about 100 a day) in about 13. The 48 is measured at the V1 rates, which the operator put back on 2026-12-03
+  after a save of lower rates on 2026-12-02. The migration `…_flag_time` seeds them; `coins_save_rules` changes them.
 - **`CoinService/BuyFlagTime{request_id, period, price}`** → `{balance}` (`Identified`, a guest `PermissionDenied`), the
   bonus purchase's saga with its own item: the debit, the purchase (`coins.flag_time_purchases`) and
   `coins.v1.FlagTimeBought` in one transaction under the wallet's lock (`buy_flag_time_usecase`); the coins' own

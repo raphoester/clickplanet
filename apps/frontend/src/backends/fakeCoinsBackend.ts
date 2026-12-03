@@ -43,7 +43,7 @@ export const FAKE_OFFERS: readonly BonusOffer[] = [
 // The default flag time on sale, as GetOffers answers it.
 export const FAKE_FLAG_TIME: FlagTimeSale = {
     daysPlayed: 7,
-    offers: [{period: "week", price: 1920}, {period: "month", price: 4800}, {period: "year", price: 28800}],
+    offers: [{period: "week", price: 1344}, {period: "month", price: 3360}, {period: "year", price: 20160}],
 }
 
 // The fake flags module: the time bought, held as a credit.
