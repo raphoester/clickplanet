@@ -83,7 +83,8 @@ today; a price in euros is another case of the union). Flag time is a tab of its
 
 **One shop, a tab for each kind of thing it sells** (`ShopPanel`, "Shop"; the owner, 2026-12-02: one shop page, where
 the money will come from): **Bonuses** and **Flag time**, on a sunk rail of toy tabs (the open one raised on its drop),
-the balance beside them. The coin chip opens it on Bonuses, the Shop door on Flag time (`useShopPanel`).
+the balance beside them. The coin chip opens it on Bonuses, the Shop door on Flag time (`useShopPanel`). **The window keeps one size on every tab** (the owner, 2026-12-03): as tall as the screen lets it, up to 720px,
+the tab scrolling inside; a window that followed its tab jumped at each switch.
 
 - **Bonuses** (`OfferShelf`): the items, a card each in the server's order, three across (on a phone too, smaller): the
   bonuses, then the streak freezes on a shelf under their title. A card is the item's box in its color (a kind's own,

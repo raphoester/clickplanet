@@ -1,5 +1,8 @@
+/* One size whatever the tab: as tall as the screen lets it, up to 720px, the tab scrolling inside. A window that
+   follows its tab jumps at each switch. */
 .modal-content.shop-panel {
     max-width: 560px;
+    height: min(720px, 100%);
     text-align: start;
 }
 
