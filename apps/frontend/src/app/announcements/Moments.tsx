@@ -32,7 +32,7 @@ import type {BoardAsset} from "../../domain/board.ts"
 import {wonTheDay} from "../../domain/roundReveal.ts"
 import {ListenForClicks} from "../clicks/acceptedClicks.ts"
 import {useCountry} from "../countryStore.ts"
-import {useFlagForm} from "../flags/flagFormStore.ts"
+import {openShopDoor} from "../shop/shopPanelStore.ts"
 import {useShop} from "../shop/shopStore.ts"
 import {useAnnouncements} from "./announcementsStore.ts"
 import {useMomentsAcrossTabs} from "./useMomentsAcrossTabs.ts"
@@ -216,7 +216,7 @@ export default function Moments(props: MomentsProps) {
                               onOpen={() => {
                                   sale.seen(current.sale)
                                   dismiss()
-                                  useFlagForm.getState().openShop()
+                                  openShopDoor()
                               }}
                               onClose={() => {
                                   sale.seen(current.sale)

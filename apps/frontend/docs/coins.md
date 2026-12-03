@@ -83,7 +83,7 @@ today; a price in euros is another case of the union). Flag time is a tab of its
 
 **One shop, a tab for each kind of thing it sells** (`ShopPanel`, "Shop"; the owner, 2026-12-02: one shop page, where
 the money will come from): **Bonuses** and **Flag time**, on a sunk rail of toy tabs (the open one raised on its drop),
-the balance beside them. It opens on Bonuses. The euro flag shop moves in as a third tab in a later vertical.
+the balance beside them. The coin chip opens it on Bonuses, the Shop door on Flag time (`useShopPanel`).
 
 - **Bonuses** (`OfferShelf`): the items, a card each in the server's order, three across (on a phone too, smaller): the
   bonuses, then the streak freezes on a shelf under their title. A card is the item's box in its color (a kind's own,
@@ -95,8 +95,10 @@ the balance beside them. It opens on Bonuses. The euro flag shop moves in as a t
   which closes the shop and opens Your flags, where a flag's page spends it: [Flag time
   held](flag-submissions.md#flag-time-held)); while `GetBalance.days_played` is under the sale's, the gate: "Unlocks
   after 7 days of play" over a gold bar and "5 / 7"; then a ticket per length (`readFlagTime`, `GetOffers.flag_time`):
-  a gold flag coin, a dashed tear line, the length, the price, coins by the day, and Buy. The length cheapest by the
-  day wears "Best value" and a gold ring. Buy sends `BuyFlagTime` with a new request id, takes the server's balance
+  a gold flag coin, a dashed tear line, the length, the price, coins by the day, Buy, and under it the same length in
+  euros, as the euro shop prices it (`useShop.plans`, the sale's price while one runs; none while the shop is off). The
+  euro button needs no days played and no coins: it picks the plan and opens the flag the payment goes to (see the
+  shop's [Its doors](shop.md#its-doors)). The length cheapest by the day wears "Best value" and a gold ring. Buy sends `BuyFlagTime` with a new request id, takes the server's balance
   (`settle`), and reads the account's flags again 3 s later, when the flags module holds the credit. A refusal reads
   the sale and the balance again: "The price changed", "Not enough coins", else "Not unlocked yet".
 - The tab of Flag time counts the time held on a gold badge.

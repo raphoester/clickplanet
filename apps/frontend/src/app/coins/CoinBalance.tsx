@@ -1,6 +1,6 @@
-import {useState} from "react"
 import {t, translator} from "../../i18n/page.ts"
 import ShopPanel from "../shop/ShopPanel.tsx"
+import {useShopPanel} from "../shop/shopPanelStore.ts"
 import {CoinIcon} from "./Coins.tsx"
 import {CoinsBackend, useCoins} from "./coinsStore.ts"
 import "./Coins.css"
@@ -9,7 +9,9 @@ import "./Coins.css"
 // read.
 export default function CoinBalance({backend}: {backend: CoinsBackend}) {
     const balance = useCoins((coins) => coins.balance)
-    const [open, setOpen] = useState(false)
+    const open = useShopPanel((panel) => panel.shown)
+    const show = useShopPanel((panel) => panel.show)
+    const close = useShopPanel((panel) => panel.close)
     if (balance === undefined) return null
 
     return <>
@@ -17,10 +19,10 @@ export default function CoinBalance({backend}: {backend: CoinsBackend}) {
                 className="chip coin-balance"
                 aria-haspopup="dialog"
                 aria-label={t("coin.count", {count: balance})}
-                onClick={() => setOpen(true)}>
+                onClick={() => show("items")}>
             <span aria-hidden="true">{translator().number(balance)}</span>
             <CoinIcon/>
         </button>
-        {open && <ShopPanel backend={backend} onClose={() => setOpen(false)}/>}
+        {open && <ShopPanel backend={backend} onClose={close}/>}
     </>
 }

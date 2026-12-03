@@ -9,10 +9,9 @@ import {FlagIcon} from "../components/icons.tsx"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import FlagTimeTab from "./FlagTimeTab.tsx"
 import OfferShelf from "./OfferShelf.tsx"
+import {ShopTab, useShopPanel} from "./shopPanelStore.ts"
 import "../level/Level.css"
 import "./ShopPanel.css"
-
-type ShopTab = "items" | "flagTime"
 
 type ShopPanelProps = {
     backend: CoinsBackend
@@ -22,7 +21,7 @@ type ShopPanelProps = {
 // The shop: a tab for each kind of thing a player buys, the balance beside them. Items are the bonuses and the streak
 // freezes, a card each; flag time is held by the flags module until its player uses it on a flag.
 export default function ShopPanel({backend, onClose}: ShopPanelProps) {
-    const [tab, setTab] = useState<ShopTab>("items")
+    const [tab, setTab] = useState<ShopTab>(useShopPanel.getState().tab)
     const balance = useCoins((coins) => coins.balance)
     const held = useFlagSubmissions((store) => creditsByPeriod(store.credits).reduce((sum, {count}) => sum + count, 0))
     const tabsId = useId()
