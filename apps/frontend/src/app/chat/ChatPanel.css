@@ -392,12 +392,6 @@
     text-shadow: var(--text-drop);
 }
 
-/* The log gives way, never the composer: with the keyboard up the sheet is short, and a log held at a fixed minimum
-   ran out of its shell and under the reply line and the field. */
-.chat-sheet .chat-log {
-    min-height: 0;
-}
-
 /* While the player types, the Discord bar steps aside so the keyboard leaves the log some lines. */
 .chat-sheet:has(.chat-input:focus) .chat-discord,
 .chat-sheet:has(.gif-picker) .chat-discord {
@@ -574,9 +568,11 @@
     min-height: 0;
 }
 
+/* The log is never taller than its shell: held at 120px, it ran under the composer in the shortest panel, and the
+   "New messages" pill, on the shell's bottom, sat over a message. */
 .chat-log {
     flex: 1 1 auto;
-    min-height: 120px;
+    min-height: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     padding: 2px 4px 10px 4px;

@@ -55,8 +55,9 @@ visit, or the next time the chat is opened, and never under a player who is
 reading. **Nothing is sent to Discord before a click**, as the privacy page
 says: it asks Discord for no member count.
 
-**In the phone's sheet the log gives way, never the composer**: its minimum is 0 there, since with the keyboard up
-the sheet is short and a log held at 96px ran out of its shell and under the reply line. **While the field has the
+**The log gives way, never the composer**: its minimum is 0, on a desktop and in the phone's sheet. With the keyboard
+up the sheet is short, and a log held at 96px ran out of its shell and under the reply line; in the shortest desktop
+panel, under the Discord bar, a log held at 120px ran under the field and put the "New messages" pill over a message. **While the field has the
 focus, or the GIFs are open, the Discord bar is hidden** (`.chat-sheet:has(.chat-input:focus)`,
 `.chat-sheet:has(.gif-picker)`), to leave the log some lines over the keyboard and the GIFs their room. The bar with the arrows and the check mark over the keyboard is Safari's own form bar: no page can hide it.
 
@@ -71,7 +72,7 @@ corner**, and a double-click on one puts the default back (`useChatSize`). Not
 on a phone, where it is a sheet. What the player dragged to is kept
 in `clickplanet-chat-size` and written on `:root` as `--chat-wanted-width` and
 `--chat-wanted-height`; `index.css` clamps them into `--chat-width` and
-`--chat-height`. **The clamp keeps the chat 16px clear of the dock**, centred at
+`--chat-height`, at least 360px high, which leaves the log 160px under the Discord bar. **The clamp keeps the chat 16px clear of the dock**, centred at
 the bottom: the width stops at `50vw - var(--dock-width) / 2 - 32px`, and under
 1100px wide, where that leaves too little, the chat sits above the dock instead
 (`--chat-lift`). The log stays pinned
