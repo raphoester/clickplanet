@@ -63,6 +63,8 @@ internal/planet/internal/
     get_account_takes_handler/account_takes_query/  InternalService/GetAccountTakes, progression's backfill of its
                                                 takes by country, straight from ledger_events
     get_ledger_handler/changes_query/           AdminService/GetLedger, straight from ledger_events too
+    get_loss_recap_handler/loss_recap_query/    ClickService/GetLossRecap: what a flag lost since a time, the map in memory
+                                                over ledger_events from that time
     get_tile_holder_handler/holder_query/       ClickService/GetTileHolder, the last take of one tile, from ledger_events
     get_recent_map_history_handler/recent_history_query/  ClickService/GetRecentMapHistory: the map in memory rewound
                                                 over ledger_events from its head, kept until the next half hour

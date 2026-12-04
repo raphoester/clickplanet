@@ -418,6 +418,7 @@ export type Globe = {
     territoryOf(place: Place): Territory
     showTerritory(place: Place | undefined): void
     flyToLastLoss(): void
+    flyToTile(tile: number): void
     setMissions(targets: readonly MissionTarget[]): void
     flyToMission(target: MissionTarget): void
     capture(): Promise<CapturedFrame>
@@ -2577,6 +2578,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         },
         flyToLastLoss: () => {
             if (lost !== undefined) flyDown(lost)
+        },
+        flyToTile: (tile: number) => {
+            pilot.cancel()
+            flyDown(tile)
         },
         setMissions: (targets: readonly MissionTarget[]) => {
             markMissions(missionMarks.follow(targets))

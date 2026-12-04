@@ -1,0 +1,51 @@
+import {LossRecap} from "../../backends/lossRecaps.ts"
+import CountryFlag from "../components/CountryFlag.tsx"
+import {CloseIcon, TargetIcon} from "../components/icons.tsx"
+import {t, translator} from "../../i18n/page.ts"
+import {rich} from "../../i18n/rich.tsx"
+import "./BombNews.css"
+import "./RecapNews.css"
+
+export type RecapNewsProps = {
+    recap: LossRecap
+    flag: string
+    strikeBack: (tile: number) => void
+    onDone: () => void
+}
+
+export default function RecapNews({recap, flag, strikeBack, onDone}: RecapNewsProps) {
+    const names = translator()
+    const go = (tile: number) => {
+        strikeBack(tile)
+        onDone()
+    }
+
+    return <div className="bomb-news recap-news" role="status" aria-live="polite">
+        <div className="recap-news-card panel">
+            <div className="recap-news-head">
+                <span className="recap-news-title">{t("news.recap.title")}</span>
+                <button type="button" className="recap-news-close" aria-label={t("common.close")} onClick={onDone}>
+                    <CloseIcon size={16}/>
+                </button>
+            </div>
+            <p className="recap-news-lost">
+                <CountryFlag code={flag}/>
+                <span>{rich("news.recap.lost", {flag: <strong>{names.country(flag)}</strong>, tiles: recap.tiles})}</span>
+            </p>
+            <ul className="recap-news-takers">
+                {recap.takers.map((taker) => <li key={taker.flag}>
+                    <button type="button" className="recap-news-taker" onClick={() => go(taker.tile)}>
+                        <CountryFlag code={taker.flag}/>
+                        <span className="recap-news-name">{names.country(taker.flag)}</span>
+                        <span className="recap-news-tiles">{t("news.recap.taken", {tiles: taker.tiles})}</span>
+                    </button>
+                </li>)}
+            </ul>
+            <button type="button" className="button button-mini button-action recap-news-strike"
+                    onClick={() => go(recap.takers[0].tile)}>
+                <TargetIcon size={18}/>
+                {t("news.recap.strikeBack")}
+            </button>
+        </div>
+    </div>
+}

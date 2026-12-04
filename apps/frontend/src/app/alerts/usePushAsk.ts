@@ -9,6 +9,7 @@ export const PUSH_DEVICE = deviceOf(navigator.userAgent, navigator.maxTouchPoint
 export function usePushAsk(asks: PushAsks) {
     const attacked = useNews((news) => news.told.some((told) => told.kind === "attack"))
     const tellPush = useNews((news) => news.tellPush)
+    const recapped = useNews((news) => news.recapped)
     const seen = useRef(false)
     const asked = useRef(false)
 
@@ -17,10 +18,10 @@ export function usePushAsk(asks: PushAsks) {
             seen.current = true
             return
         }
-        if (!seen.current || asked.current) return
+        if (!seen.current || asked.current || recapped) return
         asked.current = true
         asks.ask(PUSH_DEVICE)
             .then((shown) => shown && tellPush())
             .catch((e: unknown) => console.error("failed to ask for alerts", e))
-    }, [attacked, asks, tellPush])
+    }, [attacked, asks, tellPush, recapped])
 }

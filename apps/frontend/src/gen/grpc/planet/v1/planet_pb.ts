@@ -3127,6 +3127,184 @@ export class ProvinceFortification extends Message<ProvinceFortification> {
 }
 
 /**
+ * @generated from message planet.v1.GetLossRecapRequest
+ */
+export class GetLossRecapRequest extends Message<GetLossRecapRequest> {
+  /**
+   * @generated from field: int64 since_unix_ms = 1;
+   */
+  sinceUnixMs = protoInt64.zero;
+
+  /**
+   * @generated from field: string country_id = 2;
+   */
+  countryId = "";
+
+  constructor(data?: PartialMessage<GetLossRecapRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetLossRecapRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "since_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 2, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLossRecapRequest {
+    return new GetLossRecapRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLossRecapRequest {
+    return new GetLossRecapRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLossRecapRequest {
+    return new GetLossRecapRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLossRecapRequest | PlainMessage<GetLossRecapRequest> | undefined, b: GetLossRecapRequest | PlainMessage<GetLossRecapRequest> | undefined): boolean {
+    return proto3.util.equals(GetLossRecapRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetLossRecapResponse
+ */
+export class GetLossRecapResponse extends Message<GetLossRecapResponse> {
+  /**
+   * @generated from field: planet.v1.LossRecap recap = 1;
+   */
+  recap?: LossRecap;
+
+  constructor(data?: PartialMessage<GetLossRecapResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetLossRecapResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "recap", kind: "message", T: LossRecap },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLossRecapResponse {
+    return new GetLossRecapResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLossRecapResponse {
+    return new GetLossRecapResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLossRecapResponse {
+    return new GetLossRecapResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLossRecapResponse | PlainMessage<GetLossRecapResponse> | undefined, b: GetLossRecapResponse | PlainMessage<GetLossRecapResponse> | undefined): boolean {
+    return proto3.util.equals(GetLossRecapResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.LossRecap
+ */
+export class LossRecap extends Message<LossRecap> {
+  /**
+   * @generated from field: uint32 tiles = 1;
+   */
+  tiles = 0;
+
+  /**
+   * @generated from field: repeated planet.v1.LossTaker takers = 2;
+   */
+  takers: LossTaker[] = [];
+
+  /**
+   * @generated from field: string board = 3;
+   */
+  board = "";
+
+  constructor(data?: PartialMessage<LossRecap>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.LossRecap";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "takers", kind: "message", T: LossTaker, repeated: true },
+    { no: 3, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LossRecap {
+    return new LossRecap().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LossRecap {
+    return new LossRecap().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LossRecap {
+    return new LossRecap().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LossRecap | PlainMessage<LossRecap> | undefined, b: LossRecap | PlainMessage<LossRecap> | undefined): boolean {
+    return proto3.util.equals(LossRecap, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.LossTaker
+ */
+export class LossTaker extends Message<LossTaker> {
+  /**
+   * @generated from field: string country_id = 1;
+   */
+  countryId = "";
+
+  /**
+   * @generated from field: uint32 tiles = 2;
+   */
+  tiles = 0;
+
+  /**
+   * @generated from field: uint32 tile_id = 3;
+   */
+  tileId = 0;
+
+  constructor(data?: PartialMessage<LossTaker>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.LossTaker";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "tile_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LossTaker {
+    return new LossTaker().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LossTaker {
+    return new LossTaker().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LossTaker {
+    return new LossTaker().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LossTaker | PlainMessage<LossTaker> | undefined, b: LossTaker | PlainMessage<LossTaker> | undefined): boolean {
+    return proto3.util.equals(LossTaker, a, b);
+  }
+}
+
+/**
  * @generated from message planet.v1.GetRecentMapHistoryRequest
  */
 export class GetRecentMapHistoryRequest extends Message<GetRecentMapHistoryRequest> {

@@ -64,6 +64,7 @@ import {ConnectEmailKeyBackend, ConnectEmailsBackend, newEmailServiceClient} fro
 import {FakeEmailsBackend} from "./backends/fakeEmailsBackend.ts"
 import {FakePushAsks} from "./backends/fakePushAsks.ts"
 import {useNews} from "./app/news/newsStore.ts"
+import {LAST_SEEN_KEY} from "./app/news/useLossRecap.ts"
 import {ConnectPushAsks} from "./backends/pushAsksBackend.ts"
 import {FakeClipsBackend} from "./backends/fakeClipsBackend.ts"
 import {FakePromoBackend} from "./backends/fakePromoBackend.ts"
@@ -91,6 +92,8 @@ import {DiscordAlerts} from "./app/alerts/discordAlerts.ts"
 import {ConnectAntibotBackend, newAntibotServiceClient} from "./backends/antibotBackend.ts"
 import {FakeAntibotBackend} from "./backends/fakeAntibotBackend.ts"
 import {ConnectRecentHistory} from "./backends/recentHistory.ts"
+import {ConnectLossRecaps} from "./backends/lossRecaps.ts"
+import {FakeLossRecaps} from "./backends/fakeLossRecaps.ts"
 import {FakeRecentHistory} from "./backends/fakeRecentHistory.ts"
 import {FakeShownNames} from "./backends/fakeShownNames.ts"
 import {languageInterceptor} from "./backends/language.ts"
@@ -222,11 +225,20 @@ function start(backends: Backends, mailOpens: MailOpens | undefined) {
     ))
 }
 
+const COME_BACK_KEY = "clickplanet-fake-come-back"
+
 if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     // `?fakeBoard=earth-2` plays another board the page carries, to measure it (docs/boards.md); earth-1 otherwise.
     const played = boardOf(new URLSearchParams(window.location.search).get("fakeBoard") ?? FIRST_BOARD)
     const borders = loadBorders(played.urls.borders)
     const provinces = loadProvinces(played, borders)
+    // Past the page's own write as it closes.
+    const away = window.sessionStorage.getItem(COME_BACK_KEY)
+    if (away !== null) {
+        window.sessionStorage.removeItem(COME_BACK_KEY)
+        window.localStorage.setItem(LAST_SEEN_KEY,
+            JSON.stringify({at: Date.now() - Number(away) * 3_600_000, flag: useCountry.getState().country.code}))
+    }
     const fake = new FakeBackend(100, {
         board: played,
         boards,
@@ -388,6 +400,11 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         announceMove: (name = "Raph", country = "gb-wls", tiles = 1240) => {
             fakeChat.announceMove({name, country, tiles})
             return `the World's chat says ${name} moved ${tiles} tiles to ${country}`
+        },
+        comeBack: (hours = 8) => {
+            window.sessionStorage.setItem(COME_BACK_KEY, String(hours))
+            window.location.reload()
+            return `back after ${hours} hours away`
         },
         giveBomb: () => {
             const globe = (window as {clickplanetGlobe?: Globe}).clickplanetGlobe
@@ -598,6 +615,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         pushAsks: fakePushAsks,
         gifs: new FakeGifs(),
         recentHistory: new FakeRecentHistory(fake, () => borders.then(({assignment}) => assignment.length)),
+        lossRecaps: new FakeLossRecaps(() => borders.then(({assignment}) => assignment.length)),
         shownNames: new FakeShownNames(fakeNameplates),
         landings: localLandingStore(),
         flags: fakeFlags,
@@ -684,6 +702,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         pushAsks: new ConnectPushAsks(authClient),
         gifs: klipyKey ? new KlipyGifs(klipyKey) : undefined,
         recentHistory: new ConnectRecentHistory(newClickServiceClient(config)),
+        lossRecaps: new ConnectLossRecaps(newClickServiceClient(config), session),
         shownNames: clips,
         landings: localLandingStore(),
         flags: new ConnectFlagsBackend(newFlagServiceClient(config), newFlagServiceClient(config, true)),
