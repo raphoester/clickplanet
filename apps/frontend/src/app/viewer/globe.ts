@@ -89,6 +89,7 @@ import {createRallyMarks, RallyCallers} from "./rallyMarks.ts";
 import {createRallyPops} from "./rallyPops.ts";
 import {createTrapSnaps} from "./trapSnaps.ts";
 import {createClickJuice} from "./clickJuice.ts";
+import {createClickBuzz, isTouch} from "./clickBuzz.ts";
 import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
 import {streakPitch} from "../../domain/clickStreak.ts";
 import {InfectionChange, infectionMarksOf} from "../../domain/infections.ts";
@@ -943,6 +944,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const rallyPops = createRallyPops(eventTarget)
     const trapSnaps = createTrapSnaps(eventTarget)
     const juice = createClickJuice(eventTarget, prefersReducedMotion)
+    const buzz = createClickBuzz({isOn: () => useDisplaySettings.getState().clickEffects})
     const pointAt = (tile: number) => {
         const at = (tile - 1) * 3
         return new THREE.Vector3(geometryData.positions[at], geometryData.positions[at + 1], geometryData.positions[at + 2])
@@ -2074,6 +2076,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             : juice.take(pointAt(tile), camera, country.code)
         playSound("click", {pitch: streakPitch(streak)})
         if (outcome === "shielded" && shields === 1) playSound("shatter")
+        if (outcome !== "unchanged") buzz(outcome === "shielded" && shields === 1 ? "shatter" : "tick", isTouch(event))
 
         const seconds = performance.now() / 1000
         ownClicks.record(tile, country.code, seconds)

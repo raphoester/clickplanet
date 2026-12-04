@@ -30,6 +30,18 @@ the plain click and leaves the streak as it is. A refused
 click breaks it: the bank empty, a frozen budget, a tile out of reach, or the server's refusal that rolls the click back.
 The bonuses' own taps (a mine, a trap, a virus, a shield, a rally) do not count.
 
+## The buzz
+
+**A phone buzzes with the click**, through `navigator.vibrate`: a tick of 9 ms for a take or a hit, and a short
+shake (`[20, 30, 20]`) for the hit that breaks a tile's last shield. Nothing else buzzes: no bomb, no refused click,
+no click on the flag's own tile. It fires at the same place as the puff, in `globe.ts`'s click handler.
+
+- **Touch only.** The click's `pointerType` says it: `touch` or `pen`. A click with none asks `(pointer: coarse)`. A
+  mouse never buzzes.
+- **A gap per buzz** (`MIN_GAP_MS`, 50 ms for the tick), as the sounds have: a fast thumb is not one long buzz.
+- **Nothing in a hidden page, nothing with "Click effects" off.**
+- **iOS Safari has no `navigator.vibrate`**: nothing buzzes there, and nothing fails. Android Chrome has it.
+
 ## Where it lives
 
 - `domain/clickStreak.ts` — `ClickStreak` counts the takes on an injected clock, and `streakPitch`, `streakGrowth` and
@@ -37,11 +49,13 @@ The bonuses' own taps (a mine, a trap, a virus, a shield, a rally) do not count.
 - `app/viewer/clickJuice.ts` — `createClickJuice`: the puff and the streak, as DOM over the canvas, as the rally's
   "−0.5" (`rallyPops.ts`). At most 4 puffs at once, the oldest dropped. The flag's colours are its picture's first three
   (`flagPictureColours`, the clips' arrows' reading), read once per flag; gold until they are read.
+- `app/viewer/clickBuzz.ts` — `createClickBuzz`: the buzz, its patterns and gaps, on an injected `vibrate` and clock;
+  `isTouch` reads the click. Tested with a fake `vibrate`.
 
 ## The switch
 
 **"Click effects" in Settings** (`DisplaySettings.clickEffects`, on by default, kept in this browser beside HD
-graphics) turns the puff, the streak and the rising pitch off, so they can be measured against the plain click.
+graphics) turns the puff, the streak, the rising pitch and the buzz off, so they can be measured against the plain click.
 `globe.ts` reads it at each click, so a toggle needs no new globe.
 
 ## Cost
