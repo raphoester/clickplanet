@@ -75,6 +75,8 @@ its pressure plate and one short, dry thump `MINE_FUSE` (50 ms) later, under hal
 second, with no fall, so it lands with the blast drawn) on every page that
 sees it, full for a mine of the page's flag and softer for the others, under the
 bomb's switch too (see [Mine](mine.md));
+the flag's landing at the end of the page's opening (`land`, a low thump and a muffled pat, under the click's switch,
+usually silent on a fresh load: see [The opening](opening.md));
 the chat in `ChatPanel` for a message that is not yours. **Your own message is
 filtered on your account as well as on `mine`**: its broadcast can arrive before
 the send answer that fills `mine` in. A guest's account is only known once a

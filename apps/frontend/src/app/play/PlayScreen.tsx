@@ -171,6 +171,8 @@ import VideoMaker from "../video/VideoMaker.tsx";
 import {useWelcomeLine} from "../news/useWelcomeLine.ts";
 import {t, translator} from "../../i18n/page.ts";
 import "./PlayScreen.css"
+import "./openingHud.css"
+import {opening, useOpeningHud, useOpeningSkips} from "./opening.ts"
 
 const NO_LEADERBOARD: readonly LeaderboardEntry[] = []
 
@@ -391,6 +393,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         board: backends.board,
         linkedShot: props.linkedShot,
         showFront: props.showFront,
+        opening,
         tileClicker: backends.tileClicker,
         ownershipsGetter: backends.ownershipsGetter,
         updatesListener: backends.updatesListener,
@@ -553,6 +556,8 @@ export default function PlayScreen(props: PlayScreenProps) {
                                 onSignIn={openPitch}/>
 
     const ready = status.state === 'ready'
+    useOpeningSkips()
+    useOpeningHud(ready)
 
     return <>
         <div ref={container} className="viewer-canvas"/>

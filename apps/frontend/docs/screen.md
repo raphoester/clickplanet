@@ -47,6 +47,8 @@ nothing closes. Checked with Playwright's devices on their sides (iPhone SE, 14 
 | **Play** | the dock (`ClickBudgetMeter` + `Inventory`, and the player's level and its bar across the dock under them) above the tab bar, the chat's peek above it | the dock at the bottom centre, the same |
 | **Places** | `hud/TabBar` (Board, Missions, Chat, Sign in / You, Share, Settings: icons alone, of one width, each named by its label), each a `hud/Sheet`; sideways, a rail on the left and each sheet a drawer beside it | `Menu`'s rail (logo, Board, Missions, Share or Invite, Settings, then under a line the buttons that open a modal: Shop while it sells, and Sign in / You) on the left with the open place beside it, the chat on the right |
 
+- **The zones come in after the page's opening**: off the screen while the camera flies in, then slid in from their
+  side in 250 ms; at once on any input (see [The opening](opening.md)).
 - **What is open is one store**, `useScreen` (`hud/screenStore.ts`, see
   [Stores](stores.md)): the phone's sheet (`sheet`), the desktop menu's place
   (`menuTab`), the popovers (`popovers`: the desktop's season, battle and

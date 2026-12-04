@@ -12,7 +12,8 @@ the players who left in their first two minutes left after fewer than 30 clicks.
   and no count: it is never guided. A refused storage guides nothing.
 - **The camera starts on the flag's own country** (`showFront` in `createGlobe`): its biggest landmass, framed as a
   click in orbit frames a territory (`territoryShotOf`), so the tiles have the frame from the first image and a tap
-  takes one. A Discord ping's `?lat=&lon=&zoom=` wins over it (see [Discord pings](discord-alerts.md)).
+  takes one. The page's opening flies in from space to that shot first (see [The opening](opening.md)). A Discord
+  ping's `?lat=&lon=&zoom=` wins over it (see [Discord pings](discord-alerts.md)).
 - **Once every tile is read, it flies to the open front tile nearest the middle of that country**, at tiles of 28px
   (`flownZoomsOf`'s `most`). Open is a tile one click takes (`domain/openTiles.ts`, `openTileNear`): not the flag's,
   with no shield (`outcomeOf` in `domain/shields.ts`, read from `TileShields`). A front of shields is a wall where no
@@ -20,7 +21,8 @@ the players who left in their first two minutes left after fewer than 30 clicks.
   "1", and left after 2 clicks. When every front tile is shielded, it flies to the front nearest the middle, as before.
   **A flag that holds no tile** flies to the open tile nearest the middle of its country, in it or near it, and its
   first tile there makes a front; while the reach plays, a click off the land is stopped, so it stays on its country.
-  Not if the player took the globe first (`Pilot.cancel`).
+  Not if the player took the globe first (`Pilot.cancel`). It waits for the opening to come down (`Opening.whenDown`),
+  and does not fly when the player took the globe during the opening.
 - **A hand taps a tile there until the first take** (`app/viewer/tapPointer.ts`). Once the flight is over, a glove
   presses on the tile it flew to, every 1.6s, until the server accepts a click that took a tile: on this page at
   once, and on the next pages by the stored count (`firstTakeAhead`, `useGlobe`'s `showTap`). It follows the tile as

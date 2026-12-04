@@ -22,7 +22,8 @@ under test. Six things can ask for a frame:
   the frame that draws it rather than the tick that reads it, so the cap below
   can hold a frame back without losing the move that asked for it.
 - **A flight is on** — a click in orbit flies to a territory (see [A territory,
-  from orbit](territory-card.md)). Each tick of it turns the camera and holds off the
+  from orbit](territory-card.md)), or the page's opening flies in from space (see
+  [The opening](opening.md)). Each tick of it turns the camera and holds off the
   cap, as a drag does.
 - **Something the loop drives is still moving** — every `update` that animates
   answers a boolean: `blasts`, `bonusBox`, `enclosureEffect`, `clickEffects`,

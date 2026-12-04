@@ -22,6 +22,7 @@ import {useFlagForm} from '../flags/flagFormStore.ts';
 import {Peek} from '../../domain/tilePeek.ts';
 import {Place, Territory, TerritoryPeek} from '../../domain/territory.ts';
 import {Shot} from '../../domain/clip/camera.ts';
+import {Opening} from '../../domain/opening.ts';
 import {MissionTarget} from '../../domain/missionTargets.ts';
 import {RallyCallers} from './rallyMarks.ts';
 import {useNameplates} from '../nameplates/nameplatesStore.ts';
@@ -42,6 +43,7 @@ export type UseGlobeOptions = {
     linkedShot?: Shot
     // A change rebuilds the globe: a first visit is guided to its front from the load.
     showFront?: boolean
+    opening?: Opening
     tileClicker: TileClicker
     ownershipsGetter: OwnershipsGetter
     updatesListener: UpdatesListener
@@ -73,7 +75,7 @@ export type UseGlobeOptions = {
 }
 
 export function useGlobe(options: UseGlobeOptions) {
-    const {container, board, linkedShot, showFront, tileClicker, ownershipsGetter, updatesListener, clickBudget, bonusListener, boxCatcher, bomber, shielder, infector, miner, trapper, rallier, playSound, onClickAccepted, country, crowd, battle, clickHue, mapView, halo, missions, rendering} = options
+    const {container, board, linkedShot, showFront, opening, tileClicker, ownershipsGetter, updatesListener, clickBudget, bonusListener, boxCatcher, bomber, shielder, infector, miner, trapper, rallier, playSound, onClickAccepted, country, crowd, battle, clickHue, mapView, halo, missions, rendering} = options
 
     const [status, setStatus] = useState<GlobeStatus>({state: 'loading'})
     const [tilesCount, setTilesCount] = useState(0)
@@ -139,6 +141,7 @@ export function useGlobe(options: UseGlobeOptions) {
             container: element,
             linkedShot,
             showFront,
+            opening,
             showTap: showFront && firstTakeAhead(),
             country: initialCountry.current,
             mapView: latestMapView.current,
@@ -221,7 +224,7 @@ export function useGlobe(options: UseGlobeOptions) {
             globeRef.current?.dispose()
             globeRef.current = null
         }
-    }, [container, board, linkedShot, showFront, tileClicker, ownershipsGetter, updatesListener, clickBudget, bonusListener, boxCatcher, bomber, shielder, infector, miner, trapper, rallier, playSound, onClickAccepted, rendering, recordLeaderboard, publishLeaderboard, recordPeek, endPeek, recordTerritoryPeek, endTerritoryPeek])
+    }, [container, board, linkedShot, showFront, opening, tileClicker, ownershipsGetter, updatesListener, clickBudget, bonusListener, boxCatcher, bomber, shielder, infector, miner, trapper, rallier, playSound, onClickAccepted, rendering, recordLeaderboard, publishLeaderboard, recordPeek, endPeek, recordTerritoryPeek, endTerritoryPeek])
 
     useEffect(() => () => {
         useRefusedClicks.setState(useRefusedClicks.getInitialState(), true)

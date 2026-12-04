@@ -1,0 +1,51 @@
+/* The opening (docs/opening.md): the zones wait off the screen while the camera comes in, then slide in from their own
+   side. `translate`, not `transform`: it adds to the transform a zone already has (the season chip's centring). */
+
+[data-opening] .status-bar,
+[data-opening] .season-chip:not(.season-chip--compact) {
+    --opening-from: 0 -120%;
+}
+
+[data-opening] .click-budget-dock,
+[data-opening] .tab-bar,
+[data-opening] .chat-toast {
+    --opening-from: 0 140%;
+}
+
+[data-opening] .menu-shell {
+    --opening-from: -120% 0;
+}
+
+[data-opening] .chat {
+    --opening-from: 120% 0;
+}
+
+@media (max-width: 768px), (max-height: 600px) {
+    [data-opening] .chat {
+        --opening-from: 0 140%;
+    }
+}
+
+@media (min-width: 481px) and (max-height: 600px) and (orientation: landscape) {
+    [data-opening] .tab-bar {
+        --opening-from: -120% 0;
+    }
+}
+
+/* A chat message's balloon over a phone's dock waits with the zones, and keeps its own way in and out. */
+[data-opening="out"] :is(.status-bar, .season-chip:not(.season-chip--compact), .click-budget-dock, .tab-bar, .menu-shell, .chat, .chat-toast) {
+    translate: var(--opening-from);
+    opacity: 0;
+    pointer-events: none;
+}
+
+[data-opening="in"] :is(.status-bar, .season-chip:not(.season-chip--compact), .click-budget-dock, .tab-bar, .menu-shell, .chat) {
+    animation: opening-in 250ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes opening-in {
+    from {
+        translate: var(--opening-from);
+        opacity: 0;
+    }
+}

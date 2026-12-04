@@ -71,6 +71,9 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
 
 ## Features
 
+- [The opening](docs/opening.md) — every load of `/play`: the camera flies in from space to the flag's country in
+  1.25 s, the flag lands with a thump, the zones slide in; any input skips it at once, reduced motion shows it
+  directly, and the front guide's flight waits for it.
 - [Live chat](docs/chat.md) — the World and the flag's room, GIFs from KLIPY, replies, removed messages, reactions,
   announcements, delivery, and what was missed.
 - [The front, for a first visit](docs/front-guide.md) — a browser's first visit opens on its own country, flies to

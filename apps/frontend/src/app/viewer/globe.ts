@@ -119,6 +119,7 @@ import {ClickOrDrag} from "../../domain/clickOrDrag.ts";
 import {Peek, Peeked, Point, TilePeek} from "../../domain/tilePeek.ts";
 import {type Place, placeKey, rankHoldings, Territory, TerritoryPeek} from "../../domain/territory.ts";
 import {FLIGHT_SECONDS, flightAt, territoryShotOf} from "../../domain/flight.ts";
+import {Opening} from "../../domain/opening.ts";
 import {pointOf} from "../../domain/clip/geometry.ts";
 import {Front, FrontChanges} from "../../domain/front.ts";
 import {OpenGround, openTileNear, opensOn} from "../../domain/openTiles.ts";
@@ -316,6 +317,9 @@ export type Shot = {
 
 export type Director = (seconds: number) => Shot
 
+// Where setupScene puts the camera.
+const START_DIRECTION: GlobePoint = {x: 0, y: 0, z: 1}
+
 // Flies the camera now and then, and lets go as soon as the player takes the globe.
 type Pilot = {
     shotAt(seconds: number): Shot | undefined
@@ -336,6 +340,8 @@ export type GlobeOptions = {
     linkedShot?: Shot
     // A first visit: the camera starts on the flag's own country, flies to its front once the tiles are read, and the front is lit.
     showFront?: boolean
+    // The play page's opening: the camera comes in from far out to its first shot, and lets go at the first input.
+    opening?: Opening
     // A first visit before its first take: a hand taps a tile one click takes, until a take is accepted.
     showTap?: boolean
     country: Country
@@ -443,6 +449,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         container: eventTarget,
         linkedShot,
         showFront = false,
+        opening,
         showTap = false,
         country: initialCountry,
         mapView: initialMapView,
@@ -520,7 +527,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     const {scene, camera, cameraSize, renderer, cleanup} = setupScene(eventTarget, graphics, sharpness.ratio());
     endStrayFingers(renderer.domElement, lifetime.signal)
-    if (linkedShot) aim(camera, {...linkedShot, zoom: Math.min(maxZoom, Math.max(MIN_ZOOM, linkedShot.zoom))})
+    const linkedAim = linkedShot && {...linkedShot, zoom: Math.min(maxZoom, Math.max(MIN_ZOOM, linkedShot.zoom))}
+    if (linkedAim) aim(camera, linkedAim)
     let mapView: MapView = initialMapView
     const divides = byZoom && board.files.provinces !== undefined
     const divisionsNow = (shown: Divisions): Divisions => divides
@@ -1039,6 +1047,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     let flight: Flight | undefined
     let taken = false
+    const flying = () => flight !== undefined || opening?.flying === true
 
     const territoryShot = (tiles: ArrayLike<number>) => {
         const {width, height} = renderer.domElement
@@ -1070,6 +1079,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     const pilot: Pilot = {
         shotAt: (seconds) => {
+            const leg = opening?.next()
+            if (leg) {
+                if (leg.arrived) playSound("land")
+                return leg.shot
+            }
             if (!flight) return undefined
             const share = flight.seconds > 0 ? (seconds - flight.since) / flight.seconds : 1
             const shot = flightAt(flight.from, flight.to, share)
@@ -1077,6 +1091,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             return shot
         },
         cancel: () => {
+            opening?.grab()
             flight = undefined
             taken = true
         },
@@ -1092,9 +1107,18 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         return home
     }
 
+    // The whole globe as at the start, turned to face the landmass.
+    const restingShotOf = (landmass: number | undefined): Shot => ({
+        direction: (landmass === undefined ? undefined : territoryShot(landmasses.tilesOf(landmass))?.direction) ?? START_DIRECTION,
+        zoom: RESTING_ZOOM,
+    })
+
     const home = showFront && !linkedShot ? homeOf(country.code) : undefined
     const homeShot = home === undefined ? undefined : territoryShot(landmasses.tilesOf(home))
     if (homeShot) aim(camera, homeShot)
+    // The opening comes down on the camera's first shot: the front's country, a ping's attack, or the whole globe with
+    // the flag's own country facing the player; the start view for a flag with no land on the board.
+    if (opening) aim(camera, opening.begin(homeShot ?? linkedAim ?? restingShotOf(homeOf(country.code))))
 
     let army: GhostArmy | undefined
 
@@ -1143,7 +1167,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }
         army = new GhostArmy(ghostGround(neighbourhood()), ghosts, Math.random, Date.now())
         tapping = showTap
-        if (taken || !homeShot) return
+        if (opening) opening.whenDown(flyToFront)
+        else flyToFront()
+    }
+
+    const flyToFront = () => {
+        if (taken || !homeShot || !front) return
         const open = openTileNear(front, homeShot.direction, openGround)
         const target = open ?? front.nearestTo(homeShot.direction)
         if (target !== undefined) flyDown(target)
@@ -1153,7 +1182,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     const driveTap = (seconds: number) => {
         if (!tapPointer || !tapping) return
-        if (flight || armed || budget?.frozen || orbiting()) {
+        if (flying() || armed || budget?.frozen || orbiting()) {
             tapPointer.update(undefined, camera)
             return
         }
@@ -2320,7 +2349,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // Once the flight ended and the picture is in the atlas: the capital is the tile under the pin.
     const drivePreview = (moving: boolean) => {
         const job = preview
-        if (!job || job.ground || flight || moving || !shownPictures.has(job.code)) return
+        if (!job || job.ground || flying() || moving || !shownPictures.has(job.code)) return
         const facing = camera.position.clone().normalize().dot(new THREE.Vector3(job.direction.x, job.direction.y, job.direction.z))
         if (facing < 0.99) {
             flyToPreview(job.direction)
@@ -2710,7 +2739,8 @@ function startAnimation(
     const starfield = createStarfield();
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.minZoom = MIN_ZOOM;
+    // Far out while the opening comes in, and following the camera back up to MIN_ZOOM: grabbed far out, it stays there.
+    controls.minZoom = Math.min(MIN_ZOOM, camera.zoom);
     controls.maxZoom = maxZoomOf(scale);
     controls.panSpeed = 0.1;
     controls.enableDamping = true;
@@ -2757,6 +2787,7 @@ function startAnimation(
         tickedAt = time;
 
         controls.autoRotate = spins({zoom: camera.zoom, lastInputAt, now: time});
+        if (controls.minZoom < MIN_ZOOM) controls.minZoom = Math.min(MIN_ZOOM, Math.max(controls.minZoom, camera.zoom));
         let turned = director
             ? aim(camera, director(time / 1000))
             : controls.update(spinStep(sinceLastTick)) || moved;

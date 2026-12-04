@@ -428,7 +428,14 @@ const shatter: Synth = (ctx, at, {volume}) => {
     })
 }
 
+// The flag set down on its land as the opening's camera arrives: a soft low thump and a short muffled pat of cloth,
+// under a quarter of a second.
+const land: Synth = (ctx, at, {volume}) => {
+    tone(ctx, at, volume, {type: "sine", from: 130, to: 50, start: 0, length: 0.22, gain: 0.5})
+    filteredNoise(ctx, at, ctx.destination, {start: 0, length: 0.08, gain: 0.25 * volume, attack: 0.002, filter: "lowpass", from: 900, to: 200})
+}
+
 export const SYNTHS: Record<SoundName, Synth> = {
     click, refused, bonusSpawn, bonusCaught, spread, enclose, bomb, mine, chat, quiz, quizRight, quizWrong, title, fortify,
-    trap, wave, clang, shatter,
+    trap, wave, clang, shatter, land,
 }
