@@ -79,6 +79,10 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
   through Claude's tools) and one sequence per player; the opt-out (no row means in, the box at sign-in, Unsubscribe
   and one-click), the caps no scenario changes, the first scenario (a flag approved and never paid), the letterhead
   every mail wears, `news@`, the funnel to Stripe through an opaque `source`, the map, the slices in order.
+- [The push ask](docs/push-ask.md) — built 2026-12-04, a fake door before web push: "Alert me when someone attacks my
+  land?" after the flag's under-attack moment, to returning accounts, once answered never again; the steps kept in
+  `auth.push_asks` beside the arrivals, `CountPushAsks` and the Lab's table; drop push under ~5% yes, build it on
+  Android at 20%.
 - [Chat moderation](docs/moderation.md) — the three layers (banned phrases at send, raid mode for guests, a Claude Haiku
   judge of reports alone) and the daily Claude audit; the policy the judge sends Claude and the audit reads: what stays,
   what goes, the mute steps capped at 24 hours and counted from the moderation history, usernames, reports, what goes

@@ -156,6 +156,8 @@ import {useHeldFlagClosings} from "../flags/useHeldFlagClosings.ts";
 import {DiscordAlerts} from "../alerts/discordAlerts.ts";
 import {useDiscordAlerts} from "../alerts/useDiscordAlerts.ts";
 import {useUnderAttack} from "../alerts/useUnderAttack.ts";
+import {PUSH_DEVICE, usePushAsk} from "../alerts/usePushAsk.ts";
+import {PushAsks} from "../../backends/pushAsks.ts";
 import {Halo} from "../viewer/atmosphere.ts";
 import {RecentHistorySource} from "../../backends/recentHistory.ts";
 import {ShownNamesBackend} from "../../backends/clips.ts";
@@ -223,6 +225,7 @@ export type Backends = {
     // A battle's teaser cards.
     promo: PromoBackend
     alerts: DiscordAlerts
+    pushAsks: PushAsks
     gifs: GifSearch | undefined
     // The map's last 24 hours, for the player's video.
     recentHistory: RecentHistorySource
@@ -417,6 +420,8 @@ export default function PlayScreen(props: PlayScreenProps) {
     const rules = useBonus((bonus) => bonus.rules)
 
     useUnderAttack(countryState.code, tileDeltas, accepted.listenForClicks)
+    usePushAsk(backends.pushAsks)
+    const answerPush = useCallback((yes: boolean) => backends.pushAsks.answer(yes, PUSH_DEVICE), [backends.pushAsks])
     // The page cannot tell an arena's map from the world's: a battle that plays the knock-out is taken for one.
     const arena = battle !== undefined && rules?.knockOut === true
     const video = useVideoOffer({
@@ -694,6 +699,7 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <News connect={discord.connect}
               goThere={flyToLastLoss}
+              answerPush={answerPush}
               progress={missionsPaid ? undefined : progress}/>
 
         {battleOver.over && <BattleOver key={battleKeyOf(battleOver.over)}

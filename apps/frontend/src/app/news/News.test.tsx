@@ -15,7 +15,7 @@ const PROGRESS: Moved = {id: "rival-3", order: {kind: "takeFrom", country: "ie",
 
 function news(progress?: Moved) {
     useCountry.setState({country: Countries.get("fr")!})
-    render(<News goThere={() => {}} progress={progress}/>)
+    render(<News goThere={() => {}} answerPush={async () => {}} progress={progress}/>)
 }
 
 describe("News", () => {

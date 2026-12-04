@@ -137,4 +137,17 @@ describe("LabPage", () => {
         expect(cellsOf(youtube, "far-invasion")).toEqual(["22 Nov", "1", "1,262", "1,262", "0", "7.1"])
         expect(within(screen.getByRole("region", {name: "TikTok"})).getByText("No lab post.")).toBeTruthy()
     })
+
+    it("counts the push ask by device, with the share of yes", async () => {
+        const admin = lab()
+        render(<LabPage publishing={admin} auth={admin} now={() => NOW}/>)
+
+        const asks = await screen.findByRole("region", {name: "Push ask"})
+        await within(asks).findByRole("table")
+        expect(cellsOf(asks, "Android")).toEqual(["40", "9", "21", "23%"])
+        expect(cellsOf(asks, "iPhone")).toEqual(["0", "0", "0", "—"])
+        expect(cellsOf(asks, "All")).toEqual(["65", "9", "39", "14%"])
+        const asked = admin.askedFor("countPushAsks") as {since: Timestamp}[]
+        expect(asked.map(call => call.since.toDate().toISOString())).toEqual(["2026-11-20T00:00:00.000Z"])
+    })
 })

@@ -24,7 +24,8 @@ that listener (`props.AdminHTTP`), not admin services, so they are outside the g
 - **Left out**, the hidden list, `tools.Hidden` in `internal/mcp/internal/tools/tools.go`:
   - the admin page's own calls, which the gate refuses a token: `auth` `StartSignIn`, `CompleteSignIn`, `SignOut`,
     `WhoAmI`, `DescribeConnection` and `ApproveConnection` (an app never signs in to the page or lets an app in).
-    `auth` `CountArrivals` stays (`auth_count_arrivals`), the accounts made each day by source; `tools_test.go` fails
+    `auth` `CountArrivals` stays (`auth_count_arrivals`), the accounts made each day by source, and so does
+    `CountPushAsks` (`auth_count_push_asks`), the push ask's steps by device; `tools_test.go` fails
     on any other `auth` tool, so a method added to `auth.v1.AdminService` is a choice;
   - reads too big for a tool's answer: `planet` `GetReplay` (megabytes for a day), `GetLedger` (72 h of every act,
     page by page: a 24 h poll of it once pushed the box into swap) and `GetTerritories` (every tile of every country);

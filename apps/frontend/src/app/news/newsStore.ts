@@ -8,6 +8,8 @@ export type News =
     | {kind: "bomb", drop: BombDrop, land: string | undefined, grounds: string[], id: number}
     | {kind: "fortify", fortified: Fortified, id: number}
     | {kind: "attack", id: number}
+    // Whether the player wants an alert when its land is attacked: up until it answers or closes it.
+    | {kind: "push", id: number}
     | {kind: "welcome", recruiter: string, flagName: string, id: number}
     // A decision on a flag the player submitted.
     | {kind: "submission", submission: Decided, id: number}
@@ -20,6 +22,7 @@ type NewsStore = {
     tellBomb: (drop: BombDrop, land: string | undefined, grounds: string[]) => void
     tellFortified: (fortified: Fortified) => void
     tellAttack: () => void
+    tellPush: () => void
     tellWelcome: (recruiter: string, flagName: string) => void
     tellSubmission: (submission: Decided) => void
     tellShop: (back: ShopReturn) => void
@@ -41,6 +44,7 @@ export const useNews = create<NewsStore>()((set) => {
             if (fortified.news) tell({kind: "fortify", fortified, id: ++tellings})
         },
         tellAttack: () => tell({kind: "attack", id: ++tellings}),
+        tellPush: () => tell({kind: "push", id: ++tellings}),
         tellWelcome: (recruiter, flagName) => tell({kind: "welcome", recruiter, flagName, id: ++tellings}),
         tellSubmission: (submission) => tell({kind: "submission", submission, id: ++tellings}),
         tellShop: (back) => tell({kind: "shop", back, id: ++tellings}),

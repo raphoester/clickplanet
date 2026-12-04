@@ -36,6 +36,11 @@ func (a *Account) DeletionRequestedAt() time.Time {
 	return a.deletionRequestedAt
 }
 
+// Made on an earlier UTC day than now.
+func (a *Account) Returning(now time.Time) bool {
+	return a.createdAt.UTC().Truncate(24 * time.Hour).Before(now.UTC().Truncate(24 * time.Hour))
+}
+
 // Only an identity can sign in to an account again, so a guest asked to be deleted is deleted at once.
 func (a *Account) Restorable() bool {
 	return len(a.identities) > 0

@@ -56,8 +56,9 @@ export type SupportAdmin = Pick<
 // The videos the operator posts by hand.
 export type ClipsAdmin = Pick<PromiseClient<typeof ClipsAdminService>, "createVideoUpload" | "keepVideo" | "listVideos" | "removeVideo">
 
-// Where the accounts came from, counted. Its sign-in and connection calls are App's and the Connect page's.
-export type AuthAdmin = Pick<PromiseClient<typeof AuthAdminService>, "countArrivals">
+// Where the accounts came from, and the push asks, counted. Its sign-in and connection calls are App's and the Connect
+// page's.
+export type AuthAdmin = Pick<PromiseClient<typeof AuthAdminService>, "countArrivals" | "countPushAsks">
 
 // The posts' numbers, a snapshot a day the server takes.
 export type PublishingAdmin = Pick<PromiseClient<typeof PublishingAdminService>, "listSnapshots" | "listRows">

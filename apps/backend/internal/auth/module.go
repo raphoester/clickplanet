@@ -48,11 +48,15 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_complete_sign_in_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_sign_out_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_start_sign_in_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/answer_push_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/approve_connection_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/ask_push_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/complete_email_sign_in_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/complete_sign_in_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/count_arrivals_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/count_arrivals_handler/arrivals_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/count_push_asks_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/count_push_asks_handler/push_asks_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/create_session_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/delete_account_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/describe_connection_handler"
@@ -103,6 +107,11 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/oauthcontroller/metadata_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/oauthcontroller/register_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/oauthcontroller/token_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/pushasks/postgres_ask_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/pushasks/usecases/anonymize_push_asks_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/pushasks/usecases/answer_push_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/pushasks/usecases/ask_push_usecase"
+	push_ask_ids "github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/pushasks/uuid_id_provider"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/signin"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/signin/aes_flow_sealer"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/signin/cpmail_mailer"
@@ -290,6 +299,12 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props, signIns 
 	if err != nil {
 		return fmt.Errorf("failed to subscribe the recruitments to auth.v1.AccountDeleted: %w", err)
 	}
+	pushAskStore := postgres_ask_store.New(db)
+	pushAskDeletions, err := cpredis.Subscribe(ctx, streams, "auth-push-asks-accounts",
+		log_subscriber.New(account_deleted_subscriber.New(anonymize_push_asks_usecase.New(pushAskStore)), props.Logger))
+	if err != nil {
+		return fmt.Errorf("failed to subscribe the push asks to auth.v1.AccountDeleted: %w", err)
+	}
 
 	authService := authv1controller.AuthService{
 		CreateSessionHandler: create_session_handler.New(
@@ -317,6 +332,12 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props, signIns 
 		SignOutHandler:           sign_out_handler.New(sign_out_usecase.New(store, streams)),
 		SignOutEverywhereHandler: sign_out_everywhere_handler.New(sign_out_everywhere_usecase.New(store, streams, clock)),
 		DeleteAccountHandler:     delete_account_handler.New(delete_account_usecase.New(db, store, outbox, clock)),
+		AskPushHandler: ask_push_handler.New(
+			ask_push_usecase.New(db, store, pushAskStore, push_ask_ids.Provider{}, clock),
+		),
+		AnswerPushHandler: answer_push_handler.New(
+			answer_push_usecase.New(db, store, pushAskStore, push_ask_ids.Provider{}, clock),
+		),
 	}
 	// Not closers: closers run before the outbox's last send.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger,
@@ -324,7 +345,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props, signIns 
 		purge_deletions_usecase.NewRunner(config.Deletion,
 			log_purge_deletions.New(purge_deletions_usecase.New(config.Deletion, db, store, outbox, clock), props.Logger)),
 		prune_grants_usecase.NewRunner(log_prune_grants.New(prune_grants_usecase.New(grantStore, clock), props.Logger)),
-		cpredis.CloseAfter(streams, props.Logger, cpoutbox.NewRelay("auth-outbox", db, streams, props.Logger), arrivalDeletions, recruiterDeletions)))
+		cpredis.CloseAfter(streams, props.Logger, cpoutbox.NewRelay("auth-outbox", db, streams, props.Logger), arrivalDeletions, recruiterDeletions, pushAskDeletions)))
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return authv1connect.NewAuthServiceHandler(authService, options...)
 	}, authv1controller.NewRateLimitInterceptor(mintLimiter),
@@ -375,6 +396,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props, signIns 
 			props.Logger,
 		)),
 		CountArrivalsHandler: count_arrivals_handler.New(arrivals_query.NewPostgresQuery(db)),
+		CountPushAsksHandler: count_push_asks_handler.New(push_asks_query.NewPostgresQuery(db)),
 	}
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return authv1connect.NewAdminServiceHandler(adminService, options...)

@@ -63,6 +63,10 @@ const (
 	// AuthServiceDeleteAccountProcedure is the fully-qualified name of the AuthService's DeleteAccount
 	// RPC.
 	AuthServiceDeleteAccountProcedure = "/auth.v1.AuthService/DeleteAccount"
+	// AuthServiceAskPushProcedure is the fully-qualified name of the AuthService's AskPush RPC.
+	AuthServiceAskPushProcedure = "/auth.v1.AuthService/AskPush"
+	// AuthServiceAnswerPushProcedure is the fully-qualified name of the AuthService's AnswerPush RPC.
+	AuthServiceAnswerPushProcedure = "/auth.v1.AuthService/AnswerPush"
 )
 
 // AuthServiceClient is a client for the auth.v1.AuthService service.
@@ -82,6 +86,13 @@ type AuthServiceClient interface {
 	// Signs the account out everywhere and hides it from the other players. It is erased after a grace period, unless a
 	// sign-in to it brings it back first.
 	DeleteAccount(context.Context, *connect.Request[v1.DeleteAccountRequest]) (*connect.Response[v1.DeleteAccountResponse], error)
+	// Whether the page may ask the caller if it wants alerts on its phone, and the ask kept as shown when it may: an
+	// account made on an earlier UTC day, never answered, shown at most twice and never twice on one UTC day. Nothing is
+	// sent to anybody yet: the answers say whether to build the alerts. Unauthenticated with no session.
+	AskPush(context.Context, *connect.Request[v1.AskPushRequest]) (*connect.Response[v1.AskPushResponse], error)
+	// The caller's yes or no to the ask it was shown. FailedPrecondition for an account never shown it, or one that
+	// answered already. Unauthenticated with no session.
+	AnswerPush(context.Context, *connect.Request[v1.AnswerPushRequest]) (*connect.Response[v1.AnswerPushResponse], error)
 }
 
 // NewAuthServiceClient constructs a client for the auth.v1.AuthService service. By default, it uses
@@ -161,6 +172,18 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceMethods.ByName("DeleteAccount")),
 			connect.WithClientOptions(opts...),
 		),
+		askPush: connect.NewClient[v1.AskPushRequest, v1.AskPushResponse](
+			httpClient,
+			baseURL+AuthServiceAskPushProcedure,
+			connect.WithSchema(authServiceMethods.ByName("AskPush")),
+			connect.WithClientOptions(opts...),
+		),
+		answerPush: connect.NewClient[v1.AnswerPushRequest, v1.AnswerPushResponse](
+			httpClient,
+			baseURL+AuthServiceAnswerPushProcedure,
+			connect.WithSchema(authServiceMethods.ByName("AnswerPush")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -177,6 +200,8 @@ type authServiceClient struct {
 	signOut             *connect.Client[v1.SignOutRequest, v1.SignOutResponse]
 	signOutEverywhere   *connect.Client[v1.SignOutEverywhereRequest, v1.SignOutEverywhereResponse]
 	deleteAccount       *connect.Client[v1.DeleteAccountRequest, v1.DeleteAccountResponse]
+	askPush             *connect.Client[v1.AskPushRequest, v1.AskPushResponse]
+	answerPush          *connect.Client[v1.AnswerPushRequest, v1.AnswerPushResponse]
 }
 
 // CreateSession calls auth.v1.AuthService.CreateSession.
@@ -234,6 +259,16 @@ func (c *authServiceClient) DeleteAccount(ctx context.Context, req *connect.Requ
 	return c.deleteAccount.CallUnary(ctx, req)
 }
 
+// AskPush calls auth.v1.AuthService.AskPush.
+func (c *authServiceClient) AskPush(ctx context.Context, req *connect.Request[v1.AskPushRequest]) (*connect.Response[v1.AskPushResponse], error) {
+	return c.askPush.CallUnary(ctx, req)
+}
+
+// AnswerPush calls auth.v1.AuthService.AnswerPush.
+func (c *authServiceClient) AnswerPush(ctx context.Context, req *connect.Request[v1.AnswerPushRequest]) (*connect.Response[v1.AnswerPushResponse], error) {
+	return c.answerPush.CallUnary(ctx, req)
+}
+
 // AuthServiceHandler is an implementation of the auth.v1.AuthService service.
 type AuthServiceHandler interface {
 	CreateSession(context.Context, *connect.Request[v1.CreateSessionRequest]) (*connect.Response[v1.CreateSessionResponse], error)
@@ -251,6 +286,13 @@ type AuthServiceHandler interface {
 	// Signs the account out everywhere and hides it from the other players. It is erased after a grace period, unless a
 	// sign-in to it brings it back first.
 	DeleteAccount(context.Context, *connect.Request[v1.DeleteAccountRequest]) (*connect.Response[v1.DeleteAccountResponse], error)
+	// Whether the page may ask the caller if it wants alerts on its phone, and the ask kept as shown when it may: an
+	// account made on an earlier UTC day, never answered, shown at most twice and never twice on one UTC day. Nothing is
+	// sent to anybody yet: the answers say whether to build the alerts. Unauthenticated with no session.
+	AskPush(context.Context, *connect.Request[v1.AskPushRequest]) (*connect.Response[v1.AskPushResponse], error)
+	// The caller's yes or no to the ask it was shown. FailedPrecondition for an account never shown it, or one that
+	// answered already. Unauthenticated with no session.
+	AnswerPush(context.Context, *connect.Request[v1.AnswerPushRequest]) (*connect.Response[v1.AnswerPushResponse], error)
 }
 
 // NewAuthServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -326,6 +368,18 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceMethods.ByName("DeleteAccount")),
 		connect.WithHandlerOptions(opts...),
 	)
+	authServiceAskPushHandler := connect.NewUnaryHandler(
+		AuthServiceAskPushProcedure,
+		svc.AskPush,
+		connect.WithSchema(authServiceMethods.ByName("AskPush")),
+		connect.WithHandlerOptions(opts...),
+	)
+	authServiceAnswerPushHandler := connect.NewUnaryHandler(
+		AuthServiceAnswerPushProcedure,
+		svc.AnswerPush,
+		connect.WithSchema(authServiceMethods.ByName("AnswerPush")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/auth.v1.AuthService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AuthServiceCreateSessionProcedure:
@@ -350,6 +404,10 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 			authServiceSignOutEverywhereHandler.ServeHTTP(w, r)
 		case AuthServiceDeleteAccountProcedure:
 			authServiceDeleteAccountHandler.ServeHTTP(w, r)
+		case AuthServiceAskPushProcedure:
+			authServiceAskPushHandler.ServeHTTP(w, r)
+		case AuthServiceAnswerPushProcedure:
+			authServiceAnswerPushHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -401,4 +459,12 @@ func (UnimplementedAuthServiceHandler) SignOutEverywhere(context.Context, *conne
 
 func (UnimplementedAuthServiceHandler) DeleteAccount(context.Context, *connect.Request[v1.DeleteAccountRequest]) (*connect.Response[v1.DeleteAccountResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.DeleteAccount is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) AskPush(context.Context, *connect.Request[v1.AskPushRequest]) (*connect.Response[v1.AskPushResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.AskPush is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) AnswerPush(context.Context, *connect.Request[v1.AnswerPushRequest]) (*connect.Response[v1.AnswerPushResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AuthService.AnswerPush is not implemented"))
 }
