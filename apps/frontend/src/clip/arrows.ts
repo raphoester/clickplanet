@@ -1,6 +1,6 @@
 import {DrawnArrow} from "../domain/clip/phased.ts"
-import {arrowColoursOf, Colour, coloursOf} from "../domain/clip/flagColors.ts"
-import {flagPictureUrl} from "../app/flags/flagPicture.ts"
+import {arrowColoursOf} from "../domain/clip/flagColors.ts"
+import {flagPictureColours} from "../app/flags/flagPicture.ts"
 
 const SVG = "http://www.w3.org/2000/svg"
 
@@ -23,7 +23,7 @@ type Screen = {x: number, y: number}
 // A war report in phases: the arrows of the phase being said, over the globe and under the words, each the way a push
 // went, in its flag's colour. Set from JS each frame, as everything on the clip's page. leaders: the phases', in order.
 export async function createArrows(root: HTMLElement, stage: HTMLElement, leaders: readonly string[]): Promise<Arrows> {
-    const read = new Map(await Promise.all([...new Set(leaders)].map(async (leader) => [leader, await pictureColoursOf(leader)] as const)))
+    const read = new Map(await Promise.all([...new Set(leaders)].map(async (leader) => [leader, await flagPictureColours(leader)] as const)))
     const colours = arrowColoursOf(leaders, (leader) => read.get(leader) ?? [])
     const width = root.clientWidth
     const height = root.clientHeight
@@ -97,22 +97,4 @@ function outlineOf(points: readonly Screen[], width: number): string | undefined
         ...right.reverse(),
     ]
     return `${shape.map(({x, y}, i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ")} Z`
-}
-
-// The colours of a flag's picture, none when it cannot be read.
-async function pictureColoursOf(leader: string): Promise<Colour[]> {
-    const picture = new Image()
-    picture.crossOrigin = "anonymous"
-    picture.src = flagPictureUrl(leader)
-    try {
-        await picture.decode()
-        const canvas = document.createElement("canvas")
-        canvas.width = 60
-        canvas.height = 40
-        const context = canvas.getContext("2d", {willReadFrequently: true})!
-        context.drawImage(picture, 0, 0, canvas.width, canvas.height)
-        return coloursOf(context.getImageData(0, 0, canvas.width, canvas.height).data)
-    } catch {
-        return []
-    }
 }

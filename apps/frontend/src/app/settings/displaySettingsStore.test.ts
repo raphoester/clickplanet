@@ -11,11 +11,11 @@ const loaded = async () => (await import("./displaySettingsStore.ts")).useDispla
 
 describe("the display settings", () => {
     it("start from what this browser saved", async () => {
-        window.localStorage.setItem(DISPLAY_SETTINGS_STORAGE_KEY, JSON.stringify({mapView: "big", rendering: "soft"}))
+        window.localStorage.setItem(DISPLAY_SETTINGS_STORAGE_KEY, JSON.stringify({mapView: "big", rendering: "soft", clickEffects: false}))
 
-        const {mapView, rendering} = (await loaded()).getState()
+        const {mapView, rendering, clickEffects} = (await loaded()).getState()
 
-        expect({mapView, rendering}).toEqual({mapView: "big", rendering: "soft"})
+        expect({mapView, rendering, clickEffects}).toEqual({mapView: "big", rendering: "soft", clickEffects: false})
     })
 
     it("save each change in this browser", async () => {
@@ -23,8 +23,9 @@ describe("the display settings", () => {
 
         settings.getState().setMapView("tiles")
         settings.getState().setRendering("soft")
+        settings.getState().setClickEffects(false)
 
         expect(JSON.parse(window.localStorage.getItem(DISPLAY_SETTINGS_STORAGE_KEY)!))
-            .toEqual({mapView: "tiles", rendering: "soft"})
+            .toEqual({mapView: "tiles", rendering: "soft", clickEffects: false})
     })
 })

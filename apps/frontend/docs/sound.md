@@ -53,7 +53,8 @@ the audio hardware awake, and the browser's audio thread with it, sound or not.
 
 Where each one fires: the click and the refusal in `globe.ts`'s click handler
 (`reportClickFailure` returns whether the server refused — a transport fault is
-not a "nope"); the box appearing and being caught at the same places the box
+not a "nope"), the click's pitch a semitone higher for each take of a streak, up to ×12, and back down when it breaks
+(`pitch`, see [The click's juice](click-juice.md)); the box appearing and being caught at the same places the box
 itself does; the bomb when its broadcast arrives, with the boom scheduled
 `IMPACT_DELAY` later so it lands with the tiles, quieter for someone else's,
 and a splash instead of a blast when the drop has no tile under it (the ocean); a wave's

@@ -101,7 +101,7 @@ export function createSoundPlayer(options: SoundPlayerOptions): SoundPlayer {
     }
 
     return {
-        play: (name, {volume = 1, onWater = false} = {}) => {
+        play: (name, {volume = 1, onWater = false, pitch = 1} = {}) => {
             if (!ctx || !isAudible(name) || isHidden()) return
 
             const t = now()
@@ -109,11 +109,11 @@ export function createSoundPlayer(options: SoundPlayerOptions): SoundPlayer {
             if (last !== undefined && t - last < MIN_GAP_MS[name]) return
             lastPlayed.set(name, t)
 
-            start(name, {volume, onWater})
+            start(name, {volume, onWater, pitch})
         },
         preview: (name) => {
             if (!ctx) ctx = createContext()
-            start(name, {volume: 1, onWater: false})
+            start(name, {volume: 1, onWater: false, pitch: 1})
         },
         unlock: () => {
             if (!SOUNDS.some(isAudible)) return

@@ -7,6 +7,8 @@ export type Synth = (ctx: AudioContext, at: number, options: SynthOptions) => vo
 export type SynthOptions = {
     volume: number
     onWater: boolean
+    // A multiple of the sound's own pitch: the tile click's rises with a streak of takes.
+    pitch: number
 }
 
 type Tone = {
@@ -53,8 +55,9 @@ function noise(ctx: AudioContext): AudioBuffer {
 
 const detune = (spread: number) => 1 + (Math.random() * 2 - 1) * spread
 
-const click: Synth = (ctx, at, {volume}) => {
-    const pitch = detune(0.08)
+// Detuned less in a streak, so each take is heard a step above the last.
+const click: Synth = (ctx, at, {volume, pitch: rise}) => {
+    const pitch = rise * detune(rise > 1 ? 0.01 : 0.08)
     tone(ctx, at, volume, {type: "sine", from: 720 * pitch, to: 260 * pitch, start: 0, length: 0.07, gain: 0.25})
 }
 
