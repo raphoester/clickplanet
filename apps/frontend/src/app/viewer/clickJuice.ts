@@ -24,9 +24,11 @@ const FARTHEST = 34
 const BUMP_MS = 180
 
 export type ClickJuice = {
-    // A take the page counted: a puff in the flag's colours at the tile, and the streak by the pointer, in shares of the
-    // container's width and height. The streak it makes, for the click's pitch.
-    take(position: THREE.Vector3, camera: THREE.Camera, pointer: {x: number, y: number}, flag: string): number
+    // A take the page counted: a puff in the flag's colours at the tile, and the streak above it. The streak it makes, for
+    // the click's pitch.
+    take(position: THREE.Vector3, camera: THREE.Camera, flag: string): number
+    // The puffs and the streak stay on their tile while the globe turns, and hide behind it.
+    update(camera: THREE.Camera): void
     // A refused click breaks the streak.
     break(): void
     dispose(): void
@@ -34,10 +36,11 @@ export type ClickJuice = {
 
 export function createClickJuice(container: HTMLElement, reducedMotion: () => boolean, now = () => performance.now()): ClickJuice {
     const streak = new ClickStreak(now)
-    const puffs: HTMLElement[] = []
+    const puffs: {element: HTMLElement, position: THREE.Vector3}[] = []
     const projected = new THREE.Vector3()
+    const facing = new THREE.Vector3()
     const colours = new Map<string, readonly string[]>()
-    let counter: {outer: HTMLElement, count: HTMLElement} | undefined
+    let counter: {outer: HTMLElement, count: HTMLElement, position: THREE.Vector3} | undefined
     let breaking: ReturnType<typeof setTimeout> | undefined
 
     const coloursOf = (flag: string): readonly string[] => {
@@ -52,21 +55,28 @@ export function createClickJuice(container: HTMLElement, reducedMotion: () => bo
 
     const remove = (puff: HTMLElement) => {
         puff.remove()
-        const index = puffs.indexOf(puff)
+        const index = puffs.findIndex(({element}) => element === puff)
         if (index >= 0) puffs.splice(index, 1)
     }
 
-    const puff = (position: THREE.Vector3, camera: THREE.Camera, flag: string) => {
+    // Where a point of the globe is on the screen, or hidden when it is off the screen or on the far side.
+    const place = (element: HTMLElement, position: THREE.Vector3, camera: THREE.Camera) => {
         const ndc = projected.copy(position).project(camera)
-        if (offScreen(ndc)) return
-        if (puffs.length >= MAX_PUFFS) remove(puffs[0])
+        const hidden = offScreen(ndc) || position.dot(camera.getWorldDirection(facing)) > 0
+        element.style.visibility = hidden ? "hidden" : ""
+        element.style.left = `${((ndc.x * 0.5 + 0.5) * 100).toFixed(3)}%`
+        element.style.top = `${((-ndc.y * 0.5 + 0.5) * 100).toFixed(3)}%`
+    }
+
+    const puff = (position: THREE.Vector3, camera: THREE.Camera, flag: string) => {
+        if (offScreen(projected.copy(position).project(camera))) return
+        if (puffs.length >= MAX_PUFFS) remove(puffs[0].element)
 
         const shades = coloursOf(flag)
         const puff = document.createElement("div")
         puff.className = "click-puff"
         puff.setAttribute("aria-hidden", "true")
-        puff.style.left = `${((ndc.x * 0.5 + 0.5) * 100).toFixed(3)}%`
-        puff.style.top = `${((-ndc.y * 0.5 + 0.5) * 100).toFixed(3)}%`
+        place(puff, position, camera)
         const turn = Math.random() * Math.PI * 2
         for (let i = 0; i < PARTICLES; i++) {
             const particle = document.createElement("span")
@@ -81,12 +91,12 @@ export function createClickJuice(container: HTMLElement, reducedMotion: () => bo
         puff.lastElementChild?.addEventListener("animationend", () => remove(puff), {once: true})
         setTimeout(() => remove(puff), PUFF_MS)
         container.append(puff)
-        puffs.push(puff)
+        puffs.push({element: puff, position: position.clone()})
     }
 
     const fade = () => counter?.outer.classList.add("click-streak--gone")
 
-    const show = (count: number, pointer: {x: number, y: number}) => {
+    const show = (count: number, position: THREE.Vector3, camera: THREE.Camera) => {
         if (!counter) {
             const outer = document.createElement("div")
             outer.className = "click-streak click-streak--gone"
@@ -95,11 +105,11 @@ export function createClickJuice(container: HTMLElement, reducedMotion: () => bo
             inner.className = "click-streak-count"
             outer.append(inner)
             container.append(outer)
-            counter = {outer, count: inner}
+            counter = {outer, count: inner, position: new THREE.Vector3()}
         }
         const {outer, count: shown} = counter
-        outer.style.left = `${(pointer.x * 100).toFixed(3)}%`
-        outer.style.top = `${(pointer.y * 100).toFixed(3)}%`
+        counter.position.copy(position)
+        place(outer, position, camera)
         outer.classList.remove("click-streak--gone")
         shown.textContent = translator().number(count)
         const growth = streakGrowth(count)
@@ -113,13 +123,18 @@ export function createClickJuice(container: HTMLElement, reducedMotion: () => bo
     }
 
     return {
-        take(position, camera, pointer, flag) {
+        take(position, camera, flag) {
             const count = streak.take()
             if (!reducedMotion()) puff(position, camera, flag)
-            if (shownStreak(count)) show(count, pointer)
+            if (shownStreak(count)) show(count, position, camera)
             clearTimeout(breaking)
             breaking = setTimeout(fade, STREAK_BREAK_MS)
             return count
+        },
+
+        update(camera) {
+            for (const {element, position} of puffs) place(element, position, camera)
+            if (counter) place(counter.outer, counter.position, camera)
         },
 
         break() {
@@ -130,7 +145,7 @@ export function createClickJuice(container: HTMLElement, reducedMotion: () => bo
 
         dispose() {
             clearTimeout(breaking)
-            for (const puff of [...puffs]) remove(puff)
+            for (const {element} of [...puffs]) remove(element)
             counter?.outer.remove()
             counter = undefined
         },

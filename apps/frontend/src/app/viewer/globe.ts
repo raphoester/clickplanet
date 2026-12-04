@@ -1778,6 +1778,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         blastPointer.update(blasts.newest(seconds), camera)
         wavePointer.update(blasts.newest(seconds, true), camera)
         if (rallyMarks.update(monotonicNow(), camera, canvasSize())) drawing = true
+        juice.update(camera)
         if (flushClears(seconds)) drawing = true
 
         if (armed) {
@@ -2069,7 +2070,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         applyChanges(changes)
         // Read at the click, so the switch needs no new globe.
         const streak = outcome === "taken" && useDisplaySettings.getState().clickEffects
-            ? juice.take(pointAt(tile), camera, {x: x / renderer.domElement.width, y: y / renderer.domElement.height}, country.code)
+            ? juice.take(pointAt(tile), camera, country.code)
             : 1
         playSound("click", {pitch: streakPitch(streak)})
 

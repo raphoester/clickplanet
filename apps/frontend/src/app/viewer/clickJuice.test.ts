@@ -8,7 +8,6 @@ const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10)
 camera.position.set(0, 0, 5)
 camera.updateMatrixWorld()
 const tile = new THREE.Vector3(0, 0, 1)
-const pointer = {x: 0.25, y: 0.75}
 
 function setup(reducedMotion = false) {
     const container = document.createElement("div")
@@ -28,52 +27,77 @@ describe("the click's juice", () => {
     it("puffs at the tile on every take, and shows the streak from the second", () => {
         const {container, juice, streak} = setup()
 
-        expect(juice.take(tile, camera, pointer, "fr")).toBe(1)
+        expect(juice.take(tile, camera, "fr")).toBe(1)
         expect(container.querySelectorAll(".click-puff")).toHaveLength(1)
         expect(streak()).toBeNull()
 
-        expect(juice.take(tile, camera, pointer, "fr")).toBe(2)
+        expect(juice.take(tile, camera, "fr")).toBe(2)
         expect(streak()?.textContent).toBe("2")
         expect(streak()?.classList.contains("click-streak--gone")).toBe(false)
     })
 
     it("fades the streak after a pause and counts from 1 again", () => {
         const {clock, juice, streak} = setup()
-        juice.take(tile, camera, pointer, "fr")
-        juice.take(tile, camera, pointer, "fr")
+        juice.take(tile, camera, "fr")
+        juice.take(tile, camera, "fr")
 
         clock.ms += STREAK_BREAK_MS
         vi.advanceTimersByTime(STREAK_BREAK_MS)
 
         expect(streak()?.classList.contains("click-streak--gone")).toBe(true)
-        expect(juice.take(tile, camera, pointer, "fr")).toBe(1)
+        expect(juice.take(tile, camera, "fr")).toBe(1)
     })
 
     it("breaks the streak on a refused click", () => {
         const {juice, streak} = setup()
-        juice.take(tile, camera, pointer, "fr")
-        juice.take(tile, camera, pointer, "fr")
+        juice.take(tile, camera, "fr")
+        juice.take(tile, camera, "fr")
 
         juice.break()
 
         expect(streak()?.classList.contains("click-streak--gone")).toBe(true)
-        expect(juice.take(tile, camera, pointer, "fr")).toBe(1)
+        expect(juice.take(tile, camera, "fr")).toBe(1)
     })
 
     it("draws no particles and no bounce under reduced motion, and still counts", () => {
         const {container, juice, streak} = setup(true)
-        juice.take(tile, camera, pointer, "fr")
-        juice.take(tile, camera, pointer, "fr")
+        juice.take(tile, camera, "fr")
+        juice.take(tile, camera, "fr")
 
         expect(container.querySelector(".click-puff")).toBeNull()
         expect(streak()?.textContent).toBe("2")
         expect(Element.prototype.animate).not.toHaveBeenCalled()
     })
 
+    it("keeps the puff and the streak on their tile as the globe turns, and hides them behind it", () => {
+        const {container, juice, streak} = setup()
+        const turning = camera.clone()
+        juice.take(tile, turning, "fr")
+        juice.take(tile, turning, "fr")
+        const puff = () => container.querySelector<HTMLElement>(".click-puff")
+        expect(streak()?.getAttribute("style")).toContain("left: 50%")
+
+        turning.position.set(5 * Math.sin(0.5), 0, 5 * Math.cos(0.5))
+        turning.lookAt(0, 0, 0)
+        turning.updateMatrixWorld()
+        juice.update(turning)
+
+        expect(streak()?.getAttribute("style")).not.toContain("left: 50%")
+        expect(puff()?.style.left).toBe((streak() as HTMLElement).style.left)
+
+        turning.position.set(0, 0, -5)
+        turning.lookAt(0, 0, 0)
+        turning.updateMatrixWorld()
+        juice.update(turning)
+
+        expect((streak() as HTMLElement).style.visibility).toBe("hidden")
+        expect(puff()?.style.visibility).toBe("hidden")
+    })
+
     it("leaves nothing behind once disposed", () => {
         const {container, juice} = setup()
-        juice.take(tile, camera, pointer, "fr")
-        juice.take(tile, camera, pointer, "fr")
+        juice.take(tile, camera, "fr")
+        juice.take(tile, camera, "fr")
 
         juice.dispose()
 

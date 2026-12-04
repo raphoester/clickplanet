@@ -33,7 +33,7 @@
     }
 }
 
-/* The takes in a row, above the pointer or the finger. */
+/* The takes in a row, above the last tile taken. */
 .click-streak {
     position: absolute;
     z-index: 96;

@@ -5,11 +5,14 @@ take the page counts gets two things, and nothing more:
 
 - **A puff at the tile**: ten round particles in the flag's colours, outlined in ink, fly off the tile and fade in
   0.4 s. No number and no "+1": it says where the click landed.
-- **The streak by the pointer**: "2", "3", …, the bare count in Luckiest Guy and gold, above the pointer or the finger, from the
+- **The streak above the tile**: "2", "3", …, the bare count in Luckiest Guy and gold, above the last tile taken, from the
   second take in a row. Each take bumps it and makes it a little bigger, up to 12 (`STREAK_PEAK`); the count goes on
   past it. A pause of 1.5 s (`STREAK_BREAK_MS`) or a refused click breaks it: it fades and counts from 1 again.
 - **The tile click's pitch rises with the streak**, a semitone a take up to 12, and drops back when it breaks: the
   Peggle trick. Its random detune is smaller in a streak, so each step is heard (`click` in `synths.ts`).
+
+**Both stay on their tile**: `update`, called each frame with the rally's flags, places them again as the globe
+turns, and hides them while their tile is behind it. A drag never leaves them floating where the screen was.
 
 The streak is the one number on screen; the tile gets only the particles. **It has no "×"**: it multiplies nothing,
 and a "×" is the game's sign for a real factor (a battle's "Points ×3"). Inside a rally the tile's "−0.5" still rises
