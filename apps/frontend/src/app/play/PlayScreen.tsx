@@ -157,9 +157,11 @@ import {DiscordAlerts} from "../alerts/discordAlerts.ts";
 import {useDiscordAlerts} from "../alerts/useDiscordAlerts.ts";
 import {useUnderAttack} from "../alerts/useUnderAttack.ts";
 import {PUSH_DEVICE, usePushAsk} from "../alerts/usePushAsk.ts";
+import {useLossRecap} from "../news/useLossRecap.ts";
 import {PushAsks} from "../../backends/pushAsks.ts";
 import {Halo} from "../viewer/atmosphere.ts";
 import {RecentHistorySource} from "../../backends/recentHistory.ts";
+import {LossRecaps} from "../../backends/lossRecaps.ts";
 import {ShownNamesBackend} from "../../backends/clips.ts";
 import {LandingStore} from "../../domain/landing.ts";
 import {dayOf} from "../../domain/video/dots.ts";
@@ -229,6 +231,7 @@ export type Backends = {
     gifs: GifSearch | undefined
     // The map's last 24 hours, for the player's video.
     recentHistory: RecentHistorySource
+    lossRecaps: LossRecaps
     // Which names a player's video, and its address, may show.
     shownNames: ShownNamesBackend
     landings: LandingStore
@@ -386,6 +389,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         showTerritory,
         flyToLastLoss,
         flyToMission,
+        flyToTile,
     } = useGlobe({
         container,
         board: backends.board,
@@ -421,6 +425,7 @@ export default function PlayScreen(props: PlayScreenProps) {
 
     useUnderAttack(countryState.code, tileDeltas, accepted.listenForClicks)
     usePushAsk(backends.pushAsks)
+    useLossRecap(backends.lossRecaps, status.state === 'ready', countryState.code, backends.board)
     const answerPush = useCallback((yes: boolean) => backends.pushAsks.answer(yes, PUSH_DEVICE), [backends.pushAsks])
     // The page cannot tell an arena's map from the world's: a battle that plays the knock-out is taken for one.
     const arena = battle !== undefined && rules?.knockOut === true
@@ -699,6 +704,7 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <News connect={discord.connect}
               goThere={flyToLastLoss}
+              strikeBack={flyToTile}
               answerPush={answerPush}
               progress={missionsPaid ? undefined : progress}/>
 

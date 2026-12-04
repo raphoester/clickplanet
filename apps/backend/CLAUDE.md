@@ -112,6 +112,9 @@ and says what is in it. Read the doc before you change its area.
   province, the switch from landmasses (2026-11-18), the wire, the ledger's old and new `fortify`.
 - [Who holds the tiles](docs/tile-holders.md) — each tile keeps the account whose take holds it; `GetLandmass`
   reads a landmass's holders, `GetProvince` a province's last fortify.
+- [What a flag lost while its player was away](docs/loss-recap.md) — `GetLossRecap`: the tiles the flag held at the page's
+  last visit that another flag holds now, by flag, the 3 largest each with the middle of its largest group; 72 hours at
+  most, nothing across a reset, a switch of board or an arena, a floor; read from the ledger, 2 reads at once; its cost.
 - [The map's last 24 hours](docs/recent-map-history.md) — `GetRecentMapHistory`, public: a frame each half hour, rewound
   from the map in memory over the ledger's rows from its head and the erasure kept of the rows before it, built once per
   step; what cannot be rewound; its size; why it names no account.

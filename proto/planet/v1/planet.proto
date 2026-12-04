@@ -86,6 +86,9 @@ service ClickService {
   }
 
   // Not NO_SIDE_EFFECTS: the answer is about one caller now, and a cached one lies.
+  rpc GetLossRecap(GetLossRecapRequest) returns (GetLossRecapResponse);
+
+  // Not NO_SIDE_EFFECTS: the answer is about one caller now, and a cached one lies.
   rpc GetAllegiance(GetAllegianceRequest) returns (GetAllegianceResponse);
 
   // The only way to set or change the flag: a click or a shield never does.
@@ -630,6 +633,27 @@ message ProvinceFortification {
   string account_id = 1;
   string country_id = 2;
   int64 fortified_at_unix_ms = 3;
+}
+
+message GetLossRecapRequest {
+  int64 since_unix_ms = 1;
+  string country_id = 2;
+}
+
+message GetLossRecapResponse {
+  LossRecap recap = 1;
+}
+
+message LossRecap {
+  uint32 tiles = 1;
+  repeated LossTaker takers = 2;
+  string board = 3;
+}
+
+message LossTaker {
+  string country_id = 1;
+  uint32 tiles = 2;
+  uint32 tile_id = 3;
 }
 
 message GetRecentMapHistoryRequest {}

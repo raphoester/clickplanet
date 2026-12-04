@@ -96,6 +96,9 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   the bubble on what the bar is, the next unlock and what each way to gain XP pays, the level-up moment and the bonus it
   unlocked; read from `GetLevel`, the stream (`level_reached`, `xp_gained`) and the card; nothing for a guest. Held for
   the reveal.
+- [What the flag lost while you were away](docs/loss-recap.md) — a return (a load or a tab shown again 10 minutes
+  after the page was last seen) asks `GetLossRecap`; the card on the news line, the 3 flags that took the most, Strike
+  back flies the camera; the recap or the push ask in a page, never both; the fake's `comeBack`.
 - [The streak moment](docs/streak-moment.md) — what the streak did since this browser last showed it: gone up ("Streak
   extended!", the count turning under the flame), kept by a freeze through a missed day ("Streak saved!", the ice
   breaking on the flame, the freezes left) or broken ("Streak lost", grey, the best streak); on arrival or after the

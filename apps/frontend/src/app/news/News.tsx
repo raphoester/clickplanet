@@ -10,6 +10,7 @@ import FortifyNews from "./FortifyNews.tsx"
 import WelcomeNews from "./WelcomeNews.tsx"
 import SubmissionNews from "./SubmissionNews.tsx"
 import ShopNews from "./ShopNews.tsx"
+import RecapNews from "./RecapNews.tsx"
 import {lastFortified, newestNews, News as Told, useNews} from "./newsStore.ts"
 import {useFortifyGuide} from "../components/useFortifyGuide.ts"
 import {useCountry} from "../countryStore.ts"
@@ -20,11 +21,12 @@ export const FORTIFY_CARD_DELAY_MS = 1600
 export type NewsProps = {
     connect?: () => Promise<void>
     goThere: () => void
+    strikeBack: (tile: number) => void
     answerPush: (yes: boolean) => Promise<void>
     progress?: Moved
 }
 
-export default function News({connect, goThere, answerPush, progress}: NewsProps) {
+export default function News({connect, goThere, strikeBack, answerPush, progress}: NewsProps) {
     const flag = useCountry((store) => store.country.code)
     const newest = useNews(newestNews)
     const fortified = useNews(lastFortified)
@@ -40,8 +42,8 @@ export default function News({connect, goThere, answerPush, progress}: NewsProps
 
     return <>
         {newest
-            ? <Line news={newest} flag={flag} connect={connect} goThere={goThere} answerPush={answerPush}
-                    onDone={() => dismiss(newest)}/>
+            ? <Line news={newest} flag={flag} connect={connect} goThere={goThere} strikeBack={strikeBack}
+                    answerPush={answerPush} onDone={() => dismiss(newest)}/>
             : progress && <MissionProgress key={progress.id} moved={progress}/>}
         {card && <FortifyCard fortified={card} onDone={() => {
             fortifyGuide.markSeen()
@@ -50,7 +52,7 @@ export default function News({connect, goThere, answerPush, progress}: NewsProps
     </>
 }
 
-function Line({news, flag, connect, goThere, answerPush, onDone}: {news: Told, flag: string, onDone: () => void} & Omit<NewsProps, "progress">) {
+function Line({news, flag, connect, goThere, strikeBack, answerPush, onDone}: {news: Told, flag: string, onDone: () => void} & Omit<NewsProps, "progress">) {
     switch (news.kind) {
         case "bomb":
             return <BombNews key={news.id} drop={news.drop} land={news.land} grounds={news.grounds} onDone={onDone}/>
@@ -66,5 +68,7 @@ function Line({news, flag, connect, goThere, answerPush, onDone}: {news: Told, f
             return <SubmissionNews key={news.id} submission={news.submission} onDone={onDone}/>
         case "shop":
             return <ShopNews key={news.id} back={news.back} onDone={onDone}/>
+        case "recap":
+            return <RecapNews key={news.id} recap={news.recap} flag={flag} strikeBack={strikeBack} onDone={onDone}/>
     }
 }

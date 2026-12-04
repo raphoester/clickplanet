@@ -53,6 +53,17 @@ describe("usePushAsk", () => {
         await waitFor(() => expect(asks.ask).toHaveBeenCalledTimes(1))
     })
 
+    it("asks nothing in a page that showed a recap", async () => {
+        const asks = asking(true)
+        act(() => useNews.getState().tellRecap({tiles: 40, takers: [{flag: "de", tiles: 40, tile: 7}], board: "earth-1"}))
+
+        attackEnds()
+
+        await act(async () => {})
+        expect(asks.ask).not.toHaveBeenCalled()
+        expect(pushed()).toBe(false)
+    })
+
     it("asks nothing before an attack", () => {
         const asks = asking(true)
 

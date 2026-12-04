@@ -137,6 +137,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_ledger_handler/changes_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_ledger_totals_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_ledger_totals_handler/totals_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_loss_recap_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_loss_recap_handler/loss_recap_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_map_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_map_history_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_map_history_handler/history_query"
@@ -620,6 +622,8 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetRecentMapHistoryHandler: get_recent_map_history_handler.New(
 					recent_history_query.NewPostgresQuery(db, tilesStorage, eraStore, resetStore, forgettings, erasures, clock),
 					clock),
+				GetLossRecapHandler: get_loss_recap_handler.New(
+					loss_recap_query.NewPostgresQuery(db, tilesStorage, played, eraStore, resetStore, clock)),
 				GetAllegianceHandler:    get_allegiance_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
 				PledgeAllegianceHandler: pledge_allegiance_handler.New(book),
 				GetMoveOfferHandler:     get_move_offer_handler.New(offers),
