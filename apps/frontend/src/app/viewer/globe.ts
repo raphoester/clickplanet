@@ -88,6 +88,9 @@ import {clickCostOf, Rallies, WHOLE_CLICK} from "../../domain/rallies.ts";
 import {createRallyMarks, RallyCallers} from "./rallyMarks.ts";
 import {createRallyPops} from "./rallyPops.ts";
 import {createTrapSnaps} from "./trapSnaps.ts";
+import {createClickJuice} from "./clickJuice.ts";
+import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
+import {streakPitch} from "../../domain/clickStreak.ts";
 import {InfectionChange, infectionMarksOf} from "../../domain/infections.ts";
 import {layingOf} from "../../domain/mines.ts";
 import {marksOf} from "../../domain/flagMarks.ts";
@@ -939,6 +942,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     })
     const rallyPops = createRallyPops(eventTarget)
     const trapSnaps = createTrapSnaps(eventTarget)
+    const juice = createClickJuice(eventTarget, prefersReducedMotion)
     const pointAt = (tile: number) => {
         const at = (tile - 1) * 3
         return new THREE.Vector3(geometryData.positions[at], geometryData.positions[at + 1], geometryData.positions[at + 2])
@@ -1973,12 +1977,14 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (budget?.frozen) {
             onFrozen()
             playSound("refused")
+            juice.break()
             return
         }
 
         if (reach && !reach.reaches(tile)) {
             onOutOfReach()
             playSound("refused")
+            juice.break()
             return
         }
 
@@ -2051,6 +2057,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (!canClick(budget, monotonicNow(), cost)) {
             onRateLimited()
             playSound("refused")
+            juice.break()
             return
         }
 
@@ -2060,7 +2067,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             ? {changes: [], claim: undefined}
             : ownership.applyOptimistic(tile, country.code)
         applyChanges(changes)
-        playSound("click")
+        // Read at the click, so the switch needs no new globe.
+        const streak = outcome === "taken" && useDisplaySettings.getState().clickEffects
+            ? juice.take(pointAt(tile), camera, {x: x / renderer.domElement.width, y: y / renderer.domElement.height}, country.code)
+            : 1
+        playSound("click", {pitch: streakPitch(streak)})
 
         const seconds = performance.now() / 1000
         ownClicks.record(tile, country.code, seconds)
@@ -2092,7 +2103,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }, (e) => {
             if (lifetime.signal.aborted) return
             applyChanges(ownership.rollback(claim))
-            if (reportClickFailure(e, {onRateLimited, onFrozen, onVPNBlocked, onBanned, onSessionUnavailable, onAllegianceLocked, onOutOfReach})) playSound("refused")
+            if (!reportClickFailure(e, {onRateLimited, onFrozen, onVPNBlocked, onBanned, onSessionUnavailable, onAllegianceLocked, onOutOfReach})) return
+            playSound("refused")
+            juice.break()
         })
     }, listenerOptions);
 
@@ -2630,6 +2643,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             rallyMarks.dispose()
             rallyPops.dispose()
             trapSnaps.dispose()
+            juice.dispose()
             tapPointer?.dispose()
             blasts.dispose()
             field.dispose()

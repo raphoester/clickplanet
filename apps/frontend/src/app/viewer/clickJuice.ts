@@ -1,0 +1,138 @@
+import * as THREE from "three"
+import {ClickStreak, shownStreak, STREAK_BREAK_MS, streakGrowth} from "../../domain/clickStreak.ts"
+import {flagPictureColours} from "../flags/flagPicture.ts"
+import {translator} from "../../i18n/page.ts"
+import {offScreen} from "./bonusPointer.ts"
+import "./clickJuice.css"
+
+// More than this at once and the oldest goes first: a fast thumb makes no pile.
+const MAX_PUFFS = 4
+
+const PARTICLES = 10
+
+// Gone after its animation; the timer is for a page that runs none (a hidden tab).
+const PUFF_MS = 500
+
+// A flag's first colours, the most first: a stripe of white or black only when the flag has it among its three.
+const PUFF_COLOURS = 3
+
+// How far a particle flies, in CSS pixels.
+const NEAREST = 16
+
+const FARTHEST = 34
+
+const BUMP_MS = 180
+
+export type ClickJuice = {
+    // A take the page counted: a puff in the flag's colours at the tile, and the streak by the pointer, in shares of the
+    // container's width and height. The streak it makes, for the click's pitch.
+    take(position: THREE.Vector3, camera: THREE.Camera, pointer: {x: number, y: number}, flag: string): number
+    // A refused click breaks the streak.
+    break(): void
+    dispose(): void
+}
+
+export function createClickJuice(container: HTMLElement, reducedMotion: () => boolean, now = () => performance.now()): ClickJuice {
+    const streak = new ClickStreak(now)
+    const puffs: HTMLElement[] = []
+    const projected = new THREE.Vector3()
+    const colours = new Map<string, readonly string[]>()
+    let counter: {outer: HTMLElement, count: HTMLElement} | undefined
+    let breaking: ReturnType<typeof setTimeout> | undefined
+
+    const coloursOf = (flag: string): readonly string[] => {
+        const known = colours.get(flag)
+        if (known) return known
+        colours.set(flag, [])
+        flagPictureColours(flag).then((read) => {
+            colours.set(flag, read.slice(0, PUFF_COLOURS).map(({r, g, b}) => `rgb(${r.toFixed(0)} ${g.toFixed(0)} ${b.toFixed(0)})`))
+        })
+        return []
+    }
+
+    const remove = (puff: HTMLElement) => {
+        puff.remove()
+        const index = puffs.indexOf(puff)
+        if (index >= 0) puffs.splice(index, 1)
+    }
+
+    const puff = (position: THREE.Vector3, camera: THREE.Camera, flag: string) => {
+        const ndc = projected.copy(position).project(camera)
+        if (offScreen(ndc)) return
+        if (puffs.length >= MAX_PUFFS) remove(puffs[0])
+
+        const shades = coloursOf(flag)
+        const puff = document.createElement("div")
+        puff.className = "click-puff"
+        puff.setAttribute("aria-hidden", "true")
+        puff.style.left = `${((ndc.x * 0.5 + 0.5) * 100).toFixed(3)}%`
+        puff.style.top = `${((-ndc.y * 0.5 + 0.5) * 100).toFixed(3)}%`
+        const turn = Math.random() * Math.PI * 2
+        for (let i = 0; i < PARTICLES; i++) {
+            const particle = document.createElement("span")
+            particle.className = "click-puff-particle"
+            const angle = turn + (i / PARTICLES) * Math.PI * 2 + (Math.random() - 0.5) * 0.5
+            const distance = NEAREST + Math.random() * (FARTHEST - NEAREST)
+            particle.style.setProperty("--dx", `${(Math.cos(angle) * distance).toFixed(1)}px`)
+            particle.style.setProperty("--dy", `${(Math.sin(angle) * distance).toFixed(1)}px`)
+            if (shades.length > 0) particle.style.setProperty("--puff-colour", shades[i % shades.length])
+            puff.append(particle)
+        }
+        puff.lastElementChild?.addEventListener("animationend", () => remove(puff), {once: true})
+        setTimeout(() => remove(puff), PUFF_MS)
+        container.append(puff)
+        puffs.push(puff)
+    }
+
+    const fade = () => counter?.outer.classList.add("click-streak--gone")
+
+    const show = (count: number, pointer: {x: number, y: number}) => {
+        if (!counter) {
+            const outer = document.createElement("div")
+            outer.className = "click-streak click-streak--gone"
+            outer.setAttribute("aria-hidden", "true")
+            const inner = document.createElement("span")
+            inner.className = "click-streak-count"
+            outer.append(inner)
+            container.append(outer)
+            counter = {outer, count: inner}
+        }
+        const {outer, count: shown} = counter
+        outer.style.left = `${(pointer.x * 100).toFixed(3)}%`
+        outer.style.top = `${(pointer.y * 100).toFixed(3)}%`
+        outer.classList.remove("click-streak--gone")
+        shown.textContent = translator().number(count)
+        const growth = streakGrowth(count)
+        shown.style.transform = `scale(${growth})`
+        if (!reducedMotion()) {
+            shown.animate([{transform: `scale(${growth * 1.4})`}, {transform: `scale(${growth})`}], {
+                duration: BUMP_MS,
+                easing: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+            })
+        }
+    }
+
+    return {
+        take(position, camera, pointer, flag) {
+            const count = streak.take()
+            if (!reducedMotion()) puff(position, camera, flag)
+            if (shownStreak(count)) show(count, pointer)
+            clearTimeout(breaking)
+            breaking = setTimeout(fade, STREAK_BREAK_MS)
+            return count
+        },
+
+        break() {
+            streak.break()
+            clearTimeout(breaking)
+            fade()
+        },
+
+        dispose() {
+            clearTimeout(breaking)
+            for (const puff of [...puffs]) remove(puff)
+            counter?.outer.remove()
+            counter = undefined
+        },
+    }
+}
