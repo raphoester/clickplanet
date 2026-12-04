@@ -457,6 +457,11 @@
     justify-content: center;
 }
 
+/* A length sold in euros alone: its button where Buy would be. */
+.shop-ticket-name + .shop-ticket-euros {
+    margin-top: auto;
+}
+
 .shop-ticket-money .shop-currency {
     margin-inline-end: 1px;
 }

@@ -95,11 +95,13 @@ the tab scrolling inside; a window that followed its tab jumped at each switch.
 - **Flag time** (`FlagTimeTab`): the time held first, as gold stubs ("2 × 1 month of flag time", "Use on a flag",
   which closes the shop and opens Your flags, where a flag's page spends it: [Flag time
   held](flag-submissions.md#flag-time-held)); while `GetBalance.days_played` is under the sale's, the gate: "Unlocks
-  after 7 days of play" over a gold bar and "5 / 7"; then a ticket per length (`readFlagTime`, `GetOffers.flag_time`):
-  a gold flag coin, a dashed tear line, the length, the price, coins by the day, Buy, and under it the same length in
-  euros, as the euro shop prices it (`useShop.plans`, the sale's price while one runs; none while the shop is off). The
+  after 7 days of play" over a gold bar and "5 / 7"; then a ticket per length sold in coins (`readFlagTime`,
+  `GetOffers.flag_time`) or in euros, in the order week, month, year: a gold flag coin, a dashed tear line, the length,
+  and for a length the coins sell its price, coins by the day and Buy; under it the same length in euros, as the euro
+  shop prices it (`useShop.plans`, the sale's price while one runs; none while the shop is off). A length sold in euros
+  alone (production sells only the week for coins) shows its euro button where Buy would be. The
   euro button needs no days played and no coins: it picks the plan and opens the flag the payment goes to (see the
-  shop's [Its doors](shop.md#its-doors)). The length cheapest by the day wears "Best value" and a gold ring. Buy sends `BuyFlagTime` with a new request id, takes the server's balance
+  shop's [Its doors](shop.md#its-doors)). The length the coins sell cheapest by the day, when they sell two or more, wears "Best value" and a gold ring. Buy sends `BuyFlagTime` with a new request id, takes the server's balance
   (`settle`), and reads the account's flags again 3 s later, when the flags module holds the credit. A refusal reads
   the sale and the balance again: "The price changed", "Not enough coins", else "Not unlocked yet".
 - The tab of Flag time counts the time held on a gold badge.
@@ -134,6 +136,6 @@ not keep is paid back `FAKE_REFUND_MS` (1 s) later, as the server counts it. It 
 `giveCoins(200)` in the console adds coins; the page reads them when it comes back in view, or after a purchase or a
 mission paid. The fake starts with 1 freeze held, so a second one is kept and a third paid back.
 
-It sells flag time as the server seeds it (`FAKE_FLAG_TIME`: 7 days of play, a week 1,344, a month 3,360, a year 20,160),
+It sells flag time as production does (`FAKE_FLAG_TIME`: 7 days of play, a week alone at 1,344),
 the account at 10 days played (`playDays(n)` in the console), and the credit lands in the fake flags' credits
 (`FakeFlagSubmissions.grantCredit`) a second later.

@@ -102,6 +102,16 @@ describe("the flag time tab", () => {
         expect(screen.getByRole("button", {name: "Buy 1 month of flag time for 960 coins"})).toHaveProperty("disabled", true)
     })
 
+    it("sells in euros alone a length the coins do not sell", async () => {
+        useCoins.setState({balance: 1000, daysPlayed: 7})
+        useShop.setState({plans: [...PLANS, {plan: "year", amount: 6000, currency: "eur", renews: true}]})
+        render(<FlagTimeTab backend={shop()} onUse={vi.fn()}/>)
+
+        const year = (await screen.findByRole("button", {name: "Buy 1 year of flag time for €60"})).closest("li")
+        expect(year?.querySelector("button[aria-label$='coins']")).toBeNull()
+        expect(year?.className).not.toContain("shop-ticket--best")
+    })
+
     it("takes a payment in euros to the account's only flag to pay for, the length picked", async () => {
         useCoins.setState({balance: 0, daysPlayed: 7})
         useShop.setState({plans: PLANS})
