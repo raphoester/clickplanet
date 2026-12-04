@@ -8,18 +8,28 @@ import "./clickJuice.css"
 // More than this at once and the oldest goes first: a fast thumb makes no pile.
 const MAX_PUFFS = 4
 
-const PARTICLES = 10
+type Burst = {
+    particles: number
+    // How far a particle flies, in CSS pixels.
+    nearest: number
+    farthest: number
+    // Gone after its animation; the timer is for a page that runs none (a hidden tab).
+    lasts: number
+    className: string
+}
 
-// Gone after its animation; the timer is for a page that runs none (a hidden tab).
-const PUFF_MS = 500
+const PUFF: Burst = {particles: 10, nearest: 16, farthest: 34, lasts: 500, className: "click-puff"}
+
+// A shield struck: the same puff in steel.
+const SPARKS: Burst = {...PUFF, className: "click-puff click-puff--steel"}
+
+// The last shield broken: more pieces, flying farther.
+const SHATTER: Burst = {particles: 16, nearest: 26, farthest: 64, lasts: 700, className: "click-puff click-puff--steel click-puff--shatter"}
+
+const STEEL = ["var(--shield)", "var(--shield-light)"]
 
 // A flag's first colours, the most first: a stripe of white or black only when the flag has it among its three.
 const PUFF_COLOURS = 3
-
-// How far a particle flies, in CSS pixels.
-const NEAREST = 16
-
-const FARTHEST = 34
 
 const BUMP_MS = 180
 
@@ -27,6 +37,9 @@ export type ClickJuice = {
     // A take the page counted: a puff in the flag's colours at the tile, and the streak above it. The streak it makes, for
     // the click's pitch.
     take(position: THREE.Vector3, camera: THREE.Camera, flag: string): number
+    // A click on a shield counts in the streak as a take does, with a puff in steel; the last shield breaks in more
+    // pieces.
+    hit(position: THREE.Vector3, camera: THREE.Camera, last: boolean): number
     // The puffs and the streak stay on their tile while the globe turns, and hide behind it.
     update(camera: THREE.Camera): void
     // A refused click breaks the streak.
@@ -68,28 +81,27 @@ export function createClickJuice(container: HTMLElement, reducedMotion: () => bo
         element.style.top = `${((-ndc.y * 0.5 + 0.5) * 100).toFixed(3)}%`
     }
 
-    const puff = (position: THREE.Vector3, camera: THREE.Camera, flag: string) => {
+    const puff = (position: THREE.Vector3, camera: THREE.Camera, shades: readonly string[], burst: Burst) => {
         if (offScreen(projected.copy(position).project(camera))) return
         if (puffs.length >= MAX_PUFFS) remove(puffs[0].element)
 
-        const shades = coloursOf(flag)
         const puff = document.createElement("div")
-        puff.className = "click-puff"
+        puff.className = burst.className
         puff.setAttribute("aria-hidden", "true")
         place(puff, position, camera)
         const turn = Math.random() * Math.PI * 2
-        for (let i = 0; i < PARTICLES; i++) {
+        for (let i = 0; i < burst.particles; i++) {
             const particle = document.createElement("span")
             particle.className = "click-puff-particle"
-            const angle = turn + (i / PARTICLES) * Math.PI * 2 + (Math.random() - 0.5) * 0.5
-            const distance = NEAREST + Math.random() * (FARTHEST - NEAREST)
+            const angle = turn + (i / burst.particles) * Math.PI * 2 + (Math.random() - 0.5) * 0.5
+            const distance = burst.nearest + Math.random() * (burst.farthest - burst.nearest)
             particle.style.setProperty("--dx", `${(Math.cos(angle) * distance).toFixed(1)}px`)
             particle.style.setProperty("--dy", `${(Math.sin(angle) * distance).toFixed(1)}px`)
             if (shades.length > 0) particle.style.setProperty("--puff-colour", shades[i % shades.length])
             puff.append(particle)
         }
         puff.lastElementChild?.addEventListener("animationend", () => remove(puff), {once: true})
-        setTimeout(() => remove(puff), PUFF_MS)
+        setTimeout(() => remove(puff), burst.lasts)
         container.append(puff)
         puffs.push({element: puff, position: position.clone()})
     }
@@ -122,14 +134,22 @@ export function createClickJuice(container: HTMLElement, reducedMotion: () => bo
         }
     }
 
+    const count = (position: THREE.Vector3, camera: THREE.Camera, shades: readonly string[], burst: Burst) => {
+        const count = streak.take()
+        if (!reducedMotion()) puff(position, camera, shades, burst)
+        if (shownStreak(count)) show(count, position, camera)
+        clearTimeout(breaking)
+        breaking = setTimeout(fade, STREAK_BREAK_MS)
+        return count
+    }
+
     return {
         take(position, camera, flag) {
-            const count = streak.take()
-            if (!reducedMotion()) puff(position, camera, flag)
-            if (shownStreak(count)) show(count, position, camera)
-            clearTimeout(breaking)
-            breaking = setTimeout(fade, STREAK_BREAK_MS)
-            return count
+            return count(position, camera, coloursOf(flag), PUFF)
+        },
+
+        hit(position, camera, last) {
+            return count(position, camera, STEEL, last ? SHATTER : SPARKS)
         },
 
         update(camera) {

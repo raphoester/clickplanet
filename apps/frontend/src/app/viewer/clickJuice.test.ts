@@ -94,6 +94,21 @@ describe("the click's juice", () => {
         expect(puff()?.style.visibility).toBe("hidden")
     })
 
+    it("counts a shield struck in the streak, with a puff in steel, and breaks the last one in more pieces", () => {
+        const {container, juice, streak} = setup()
+        expect(juice.take(tile, camera, "fr")).toBe(1)
+        expect(juice.hit(tile, camera, false)).toBe(2)
+        expect(juice.hit(tile, camera, true)).toBe(3)
+
+        const [taken, struck, broken] = container.querySelectorAll(".click-puff")
+        expect(taken.classList.contains("click-puff--steel")).toBe(false)
+        expect(struck.classList.contains("click-puff--steel")).toBe(true)
+        expect(struck.classList.contains("click-puff--shatter")).toBe(false)
+        expect(broken.classList.contains("click-puff--shatter")).toBe(true)
+        expect(broken.children.length).toBeGreaterThan(struck.children.length)
+        expect(streak()?.textContent).toBe("3")
+    })
+
     it("leaves nothing behind once disposed", () => {
         const {container, juice} = setup()
         juice.take(tile, camera, "fr")

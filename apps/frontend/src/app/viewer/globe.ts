@@ -2069,10 +2069,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             : ownership.applyOptimistic(tile, country.code)
         applyChanges(changes)
         // Read at the click, so the switch needs no new globe.
-        const streak = outcome === "taken" && useDisplaySettings.getState().clickEffects
-            ? juice.take(pointAt(tile), camera, country.code)
-            : 1
+        const streak = !useDisplaySettings.getState().clickEffects || outcome === "unchanged" ? 1
+            : outcome === "shielded" ? juice.hit(pointAt(tile), camera, shields === 1)
+            : juice.take(pointAt(tile), camera, country.code)
         playSound("click", {pitch: streakPitch(streak)})
+        if (outcome === "shielded" && shields === 1) playSound("shatter")
 
         const seconds = performance.now() / 1000
         ownClicks.record(tile, country.code, seconds)
