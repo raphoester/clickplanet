@@ -11,7 +11,7 @@ import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {CoinAmount} from "../coins/Coins.tsx"
 import {BOUGHT_MS, CoinsBackend, COINS_READ_AGAIN_MS, Refusal, useCoins} from "../coins/coinsStore.ts"
 import Money from "./Money.tsx"
-import {pricePartsOf} from "./prices.ts"
+import {perDayLine, pricePartsOf} from "./prices.ts"
 import {REFUSALS} from "./refusals.ts"
 import {useShop} from "./shopStore.ts"
 
@@ -133,12 +133,18 @@ export default function FlagTimeTab({backend, onUse}: FlagTimeTabProps) {
                             {bought?.period === period ? t("shop.bought") : t("shop.buy")}
                         </button>
                     </>}
+                    {!offer && paid && <>
+                        <Money price={paid} className="shop-ticket-price shop-ticket-money"/>
+                        <span className="shop-ticket-daily">{perDayLine(paid)}</span>
+                    </>}
                     {paid && <button type="button"
-                                     className="button button-mini button-secondary shop-ticket-euros"
+                                     className={offer
+                                         ? "button button-mini button-secondary shop-ticket-euros"
+                                         : "button button-mini button-action shop-ticket-buy"}
                                      aria-label={t("shop.buyFlagTime", {time, price: moneyText(paid)})}
                                      aria-haspopup="dialog"
                                      onClick={() => payInEuros(period)}>
-                        <Money price={paid} className="shop-ticket-money"/>
+                        {offer ? <Money price={paid} className="shop-ticket-money"/> : t("shop.buy")}
                     </button>}
                     {refused?.offer.period === period
                         && <p className="shop-panel-refusal" role="alert">{t(REFUSALS[refused.why])}</p>}
