@@ -21,6 +21,7 @@ export const MIN_GAP_MS: Record<SoundName, number> = {
     trap: 120,
     wave: 150,
     clang: 120,
+    shatter: 60,
 }
 
 const LATE_MS = 300

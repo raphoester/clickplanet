@@ -21,8 +21,12 @@ beside the puff: the price, as [Rally](rally.md) says.
 ## What counts
 
 **A take, at the moment the page counts it**: the click handler in `globe.ts` paints the tile first and plays the click
-(see [Rolling back a refused click](click-rollback.md)), and the juice is drawn there, with the click's sound. A click on
-a shield (a hit) or on the flag's own tile is no take: it plays the plain click and leaves the streak as it is. A refused
+(see [Rolling back a refused click](click-rollback.md)), and the juice is drawn there, with the click's sound. **A click on a
+shield (a hit) counts as a take does**: breaking shields is the hardest clicking there is. Its puff is in steel
+(`--shield`, `--shield-light`), not the flag's colours: it says the tile was struck, not taken. **The hit on a tile's last
+shield breaks it**: more pieces, square and bigger, flying farther, and a crack (`shatter`, under the click's switch). The
+page knows the count at the click, so it knows which hit is the last. A click on the flag's own tile is no take: it plays
+the plain click and leaves the streak as it is. A refused
 click breaks it: the bank empty, a frozen budget, a tile out of reach, or the server's refusal that rolls the click back.
 The bonuses' own taps (a mine, a trap, a virus, a shield, a rally) do not count.
 

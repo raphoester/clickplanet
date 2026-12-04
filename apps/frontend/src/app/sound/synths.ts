@@ -418,7 +418,17 @@ const trap: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "sine", from: 140, to: 60, start: 0, length: 0.09, gain: 0.4})
 }
 
+// The last shield of a tile breaking: a dry crack of bright noise and a few high steel partials that drop as they ring,
+// under a quarter of a second.
+const shatter: Synth = (ctx, at, {volume}) => {
+    const pitch = detune(0.05)
+    filteredNoise(ctx, at, ctx.destination, {start: 0, length: 0.06, gain: 0.45 * volume, attack: 0.001, filter: "highpass", from: 2500})
+    ;[2210, 3170, 4430].forEach((from, i) => {
+        tone(ctx, at, volume, {type: "triangle", from: from * pitch, to: from * pitch * 0.85, start: 0.004 + i * 0.012, length: 0.2 - i * 0.04, gain: 0.06})
+    })
+}
+
 export const SYNTHS: Record<SoundName, Synth> = {
     click, refused, bonusSpawn, bonusCaught, spread, enclose, bomb, mine, chat, quiz, quizRight, quizWrong, title, fortify,
-    trap, wave, clang,
+    trap, wave, clang, shatter,
 }
