@@ -11,6 +11,7 @@ import CountryPicker from "./CountryPicker.tsx";
 import {useStanding} from "./knockout/standingStore.ts";
 import MenuPanel from "./components/MenuPanel.tsx";
 import {useEdge} from "./components/useEdge.ts";
+import {usePanelSound} from "./sound/interfaceSounds.ts";
 import HomeLogo from "./components/HomeLogo.tsx";
 import CountryFlag from "./components/CountryFlag.tsx";
 import {HideIcon, LockIcon, SettingsIcon, ShareIcon, ShopIcon, SwapIcon, TargetIcon, TrophyIcon, UserIcon} from "./components/icons.tsx";
@@ -86,6 +87,7 @@ export default function Menu(props: MenuProps) {
     const setOpen = useScreen((screen) => screen.setMenuOpen)
     const small = useSmallFrame()
     const open = chosen ?? !small
+    usePanelSound(open)
     const [profileOpen, setProfileOpen] = useState(false)
     const selling = useShop((store) => store.plans.length > 0)
     const picker = usePicker()
