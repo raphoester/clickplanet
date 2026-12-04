@@ -205,8 +205,8 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
 - [In a clip](docs/clip-appearances.md) — "You are in a clip!" with links to watch it, and the switch that keeps
   a name out of the clips.
 - [The click's juice](docs/click-juice.md) — a take puffs the flag's colours off its tile and counts a streak ("×2"…)
-  by the pointer, whose click rises a semitone a take; a pause of 1.5 s or a refusal breaks it; DOM, no frame of the
-  globe; "Click effects" in Settings, on by default.
+  by the pointer, whose click rises a semitone a take and buzzes a phone; a pause of 1.5 s or a refusal breaks it;
+  DOM, no frame of the globe; "Click effects" in Settings, on by default.
 - [Sound](docs/sound.md) — every sound built with Web Audio, no audio file; the leader's anthem, a sold flag's the
   recording its holder chose; an audio context
   only while it can be heard, the effects' suspended 10 s after the last sound.
