@@ -428,7 +428,28 @@ const shatter: Synth = (ctx, at, {volume}) => {
     })
 }
 
+// The interface's sounds sit well under the tile click, the loudest sound a player hears often.
+
+// A button pressed: a soft, low wooden thock, a knock of dull noise over a sine that drops, under 70 ms.
+const press: Synth = (ctx, at, {volume}) => {
+    const pitch = detune(0.03)
+    filteredNoise(ctx, at, ctx.destination, {start: 0, length: 0.025, gain: 0.05 * volume, attack: 0.001, filter: "bandpass", from: 1400, q: 1.5})
+    tone(ctx, at, volume, {type: "sine", from: 300 * pitch, to: 150 * pitch, start: 0, length: 0.06, gain: 0.11})
+}
+
+// The pointer on a button: a tiny high tick, 20 ms.
+const hover: Synth = (ctx, at, {volume}) => {
+    tone(ctx, at, volume, {type: "triangle", from: 2100, to: 1800, start: 0, length: 0.02, gain: 0.025})
+}
+
+// A panel opening: two short notes a fifth apart, rising, 150 ms.
+const panel: Synth = (ctx, at, {volume}) => {
+    tone(ctx, at, volume, {type: "triangle", from: 587, start: 0, length: 0.07, gain: 0.06})
+    tone(ctx, at, volume, {type: "triangle", from: 880, start: 0.06, length: 0.09, gain: 0.06})
+}
+
 export const SYNTHS: Record<SoundName, Synth> = {
     click, refused, bonusSpawn, bonusCaught, spread, enclose, bomb, mine, chat, quiz, quizRight, quizWrong, title, fortify,
     trap, wave, clang, shatter,
+    press, hover, panel,
 }

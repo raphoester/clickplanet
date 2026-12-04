@@ -75,7 +75,28 @@ its pressure plate and one short, dry thump `MINE_FUSE` (50 ms) later, under hal
 second, with no fall, so it lands with the blast drawn) on every page that
 sees it, full for a mine of the page's flag and softer for the others, under the
 bomb's switch too (see [Mine](mine.md));
-the chat in `ChatPanel` for a message that is not yours. **Your own message is
+the chat in `ChatPanel` for a message that is not yours.
+
+**The interface's sounds** are under one switch, "Buttons and menus" (`press`, which covers `hover` and `panel`), on
+by default; each is quiet and short, well under the tile click, which stays the loudest sound heard often. **No
+component plays them**: `interfaceSounds.ts`'s `listenForInterfaceSounds`, which `useSound` starts after its unlock
+listener, listens once on the window.
+
+- **The press** (`press`, a soft wooden thock, 60 ms) on a primary `pointerdown` on a button: `.button` (with
+  `.button-mini`), `.icon-button`, `.menu-tile`, the desktop rail's `.menu-rail-item` and the phone's `.tab-bar-tab`.
+  A disabled button (`:disabled` or `aria-disabled="true"`) is silent; the globe's canvas is no button, its click has its
+  own sound. The first tap of a page makes the context before the press asks for it, so the press is heard.
+- **The hover** (`hover`, a tiny high tick, 20 ms) when a mouse enters one of those buttons, only where
+  `(hover: hover) and (pointer: fine)` matches: never on a touch or a pen. Its moves inside the button tick nothing.
+  Before the first gesture there is no context and it is silent, by design. A tick wakes a suspended context, as any
+  sound does.
+- **The panel** (`panel`, two rising notes a fifth apart, 150 ms) when a panel opens: `usePanelSound` sends a window
+  event as `Modal`, `Sheet` and `MenuPanel` mount and as the desktop menu's panel unfolds. A panel opened by a press
+  plays both.
+
+Their `MIN_GAP_MS` (40, 45 and 120 ms) keep a fast sweep over a menu from being a buzz, and StrictMode's second mount
+from playing the panel twice. To hear them: turn "Buttons and menus" on in Settings (it previews the press), move a
+mouse over the rail, open the shop or a sheet. **Your own message is
 filtered on your account as well as on `mine`**: its broadcast can arrive before
 the send answer that fills `mine` in. A guest's account is only known once a
 message of its own came back, so its first can still ping.

@@ -1,11 +1,14 @@
 export const SOUNDS = [
     "click", "refused", "bonusSpawn", "bonusCaught", "spread", "enclose", "bomb", "mine", "chat",
     "quiz", "quizRight", "quizWrong", "title", "fortify", "trap", "wave", "clang", "shatter",
+    "press", "hover", "panel",
 ] as const
 
 export type SoundName = typeof SOUNDS[number]
 
-export const SWITCHES = ["click", "refused", "bonusSpawn", "bonusCaught", "bomb", "fortify", "chat", "quiz", "title"] as const
+export const SWITCHES = ["click", "refused", "bonusSpawn", "bonusCaught", "bomb", "fortify", "chat", "quiz", "title",
+    "press",
+] as const
 
 export type SwitchName = typeof SWITCHES[number]
 
@@ -23,6 +26,9 @@ export function switchOf(name: SoundName): SwitchName {
         case "wave":
         case "clang":
             return "bomb"
+        case "hover":
+        case "panel":
+            return "press"
         default:
             return name
     }
@@ -38,7 +44,9 @@ export const SOUND_SETTINGS_STORAGE_KEY = "clickplanet-sound-settings"
 
 export const DEFAULT_SOUND_SETTINGS: SoundSettings = {
     enabled: true,
-    sounds: {click: true, refused: true, bonusSpawn: true, bonusCaught: true, bomb: true, fortify: true, chat: true, quiz: true, title: true},
+    sounds: {click: true, refused: true, bonusSpawn: true, bonusCaught: true, bomb: true, fortify: true, chat: true, quiz: true, title: true,
+        press: true,
+    },
     anthem: {on: true, volume: 0.3},
 }
 

@@ -405,6 +405,7 @@
   "sound.chatMessage": "チャットのメッセージ",
   "sound.quiz": "クイズ",
   "sound.titleUnlocked": "称号を獲得",
+  "sound.buttons": "ボタンとメニュー",
   "season.name": "シーズン{season}",
   "season.todayEndsIn": "今日の終わりまで",
   "season.todayEndsInTime": "今日の終わりまで{time}",
