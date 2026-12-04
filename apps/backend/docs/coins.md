@@ -160,6 +160,10 @@ flag time: they sell it and ask the flags module, in its words, to hold it, as t
   year (€60) 20,160. A player who finishes a mission a day earns a week in about 28 days, one who finishes every
   mission (about 100 a day) in about 13. The 48 is measured at the V1 rates, which the operator put back on 2026-12-03
   after a save of lower rates on 2026-12-02. The migration `…_flag_time` seeds them; `coins_save_rules` changes them.
+- **Only the week is sold for coins** (the owner, 2026-12-04; the operator's save that day, the seed keeps the
+  three): the euros' cut by the length is a reason to pay up front, which coins are not. At the year's 55 coins a day, a
+  player who finishes every mission (about 100 a day) held a flag forever after about 200 days of saving. At the week's
+  192 a day, the same player holds one about half the time. The month and the year stay on sale in euros.
 - **`CoinService/BuyFlagTime{request_id, period, price}`** → `{balance}` (`Identified`, a guest `PermissionDenied`), the
   bonus purchase's saga with its own item: the debit, the purchase (`coins.flag_time_purchases`) and
   `coins.v1.FlagTimeBought` in one transaction under the wallet's lock (`buy_flag_time_usecase`); the coins' own
