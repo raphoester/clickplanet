@@ -101,7 +101,7 @@ export function createClickJuice(container: HTMLElement, reducedMotion: () => bo
         outer.style.left = `${(pointer.x * 100).toFixed(3)}%`
         outer.style.top = `${(pointer.y * 100).toFixed(3)}%`
         outer.classList.remove("click-streak--gone")
-        shown.textContent = `×${translator().number(count)}`
+        shown.textContent = translator().number(count)
         const growth = streakGrowth(count)
         shown.style.transform = `scale(${growth})`
         if (!reducedMotion()) {

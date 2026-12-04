@@ -33,7 +33,7 @@ describe("the click's juice", () => {
         expect(streak()).toBeNull()
 
         expect(juice.take(tile, camera, pointer, "fr")).toBe(2)
-        expect(streak()?.textContent).toBe("×2")
+        expect(streak()?.textContent).toBe("2")
         expect(streak()?.classList.contains("click-streak--gone")).toBe(false)
     })
 
@@ -66,7 +66,7 @@ describe("the click's juice", () => {
         juice.take(tile, camera, pointer, "fr")
 
         expect(container.querySelector(".click-puff")).toBeNull()
-        expect(streak()?.textContent).toBe("×2")
+        expect(streak()?.textContent).toBe("2")
         expect(Element.prototype.animate).not.toHaveBeenCalled()
     })
 
