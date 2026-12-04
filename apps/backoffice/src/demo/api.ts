@@ -29,6 +29,7 @@ const transport = createRouterTransport(router => {
     router.service(AntibotAdmin, admin.demoAntibot)
     router.service(AuthAdmin, {
         whoAmI: () => ({accountId: OPERATOR}), signOut: () => ({}), countArrivals: request => admin.countArrivals(request),
+        countPushAsks: request => admin.countPushAsks(request),
     })
     router.service(BonusesAdmin, admin.bonuses)
     router.service(BoxesAdmin, admin.boxes)

@@ -9,6 +9,8 @@ facts and the page counts** (`readout.ts`), as the home page does:
   page, `documentsOf` of [Clip stats](clip-stats.md)), see the backend's [The posts' numbers](../../backend/docs/post-stats.md).
 - **The arrivals**: `auth.v1.AdminService/CountArrivals`, the accounts made each UTC day by source, see the backend's
   [Arrivals](../../backend/docs/arrivals.md). The two reads are apart: arrivals that fail leave the posts shown.
+- **The push ask**: `auth.v1.AdminService/CountPushAsks` from the day picked, a row per device and all, with yes /
+  shown (`pushAskRowsOf`), see [The push ask](../../../docs/push-ask.md). A read of its own, as the arrivals'.
 
 ## What it counts
 

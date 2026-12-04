@@ -69,7 +69,7 @@ func TestEveryAdminMethodIsATool(t *testing.T) {
 			auth = append(auth, name)
 		}
 	}
-	assert.Equal(t, []string{"auth_count_arrivals"}, auth, "an app never signs in or lets an app in: it reads what the gate lets a token read")
+	assert.ElementsMatch(t, []string{"auth_count_arrivals", "auth_count_push_asks"}, auth, "an app never signs in or lets an app in: it reads what the gate lets a token read")
 }
 
 func TestTheEmbeddedSetIsTheOneTheServerIsBuiltFrom(t *testing.T) {
@@ -107,6 +107,7 @@ func TestAReadIsAMethodMarkedNoSideEffects(t *testing.T) {
 		"planet_top_players": true, "antibot_inspect_player": true, "support_list_notes": true, "chat_get_message": true,
 		"antibot_ban_player": false, "chat_mute": false, "planet_revert_player": false,
 		"chat_get_raid_mode": true, "chat_set_raid_mode": false, "auth_count_arrivals": true,
+		"auth_count_push_asks": true,
 	} {
 		tool, err := c.Tool(name)
 		require.NoError(t, err, name)

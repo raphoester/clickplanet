@@ -163,7 +163,12 @@ import {
     ArrivalSource,
     CountArrivalsRequest,
     CountArrivalsResponse,
+    CountPushAsksRequest,
+    CountPushAsksResponse,
+    PushAskCount,
+    PushAskStep,
 } from "./gen/grpc/auth/v1/admin_pb.ts"
+import {Device} from "./gen/grpc/auth/v1/auth_pb.ts"
 import {GetTerritoriesRequest, GetTerritoriesResponse, Territory} from "./gen/grpc/planet/v1/internal_pb.ts"
 import {Graffiti, GraffitiKind, ListGraffitiRequest, ListGraffitiResponse} from "./gen/grpc/vandalsquad/v1/admin_pb.ts"
 import {GetLedgerRequest, GetLedgerResponse, LedgerChange} from "./gen/grpc/planet/v1/ledger_pb.ts"
@@ -611,6 +616,14 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         new ArrivalCount({day: "2026-10-18", source: ArrivalSource.YOUTUBE, accounts: 3}),
         new ArrivalCount({day: "2026-10-18", source: ArrivalSource.UNKNOWN, accounts: 20}),
     ]
+    // What CountPushAsks answers, whatever the window asked.
+    pushAsks = [
+        new PushAskCount({step: PushAskStep.SHOWN, device: Device.ANDROID, accounts: 40}),
+        new PushAskCount({step: PushAskStep.YES, device: Device.ANDROID, accounts: 9}),
+        new PushAskCount({step: PushAskStep.NO, device: Device.ANDROID, accounts: 21}),
+        new PushAskCount({step: PushAskStep.SHOWN, device: Device.DESKTOP, accounts: 25}),
+        new PushAskCount({step: PushAskStep.NO, device: Device.DESKTOP, accounts: 18}),
+    ]
     // The videos kept, the newest first, and the upload each link was made for, by video id.
     videos = [
         new Video({
@@ -675,6 +688,10 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
 
     countArrivals(request: PartialMessage<CountArrivalsRequest>): Promise<CountArrivalsResponse> {
         return this.answer("countArrivals", request, new CountArrivalsResponse({counts: this.arrivals}))
+    }
+
+    countPushAsks(request: PartialMessage<CountPushAsksRequest>): Promise<CountPushAsksResponse> {
+        return this.answer("countPushAsks", request, new CountPushAsksResponse({counts: this.pushAsks}))
     }
 
     createVideoUpload(request: PartialMessage<CreateVideoUploadRequest>): Promise<CreateVideoUploadResponse> {

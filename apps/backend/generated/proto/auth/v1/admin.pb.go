@@ -86,6 +86,58 @@ func (ArrivalSource) EnumDescriptor() ([]byte, []int) {
 	return file_auth_v1_admin_proto_rawDescGZIP(), []int{0}
 }
 
+type PushAskStep int32
+
+const (
+	PushAskStep_PUSH_ASK_STEP_UNSPECIFIED PushAskStep = 0
+	PushAskStep_PUSH_ASK_STEP_SHOWN       PushAskStep = 1
+	PushAskStep_PUSH_ASK_STEP_YES         PushAskStep = 2
+	PushAskStep_PUSH_ASK_STEP_NO          PushAskStep = 3
+)
+
+// Enum value maps for PushAskStep.
+var (
+	PushAskStep_name = map[int32]string{
+		0: "PUSH_ASK_STEP_UNSPECIFIED",
+		1: "PUSH_ASK_STEP_SHOWN",
+		2: "PUSH_ASK_STEP_YES",
+		3: "PUSH_ASK_STEP_NO",
+	}
+	PushAskStep_value = map[string]int32{
+		"PUSH_ASK_STEP_UNSPECIFIED": 0,
+		"PUSH_ASK_STEP_SHOWN":       1,
+		"PUSH_ASK_STEP_YES":         2,
+		"PUSH_ASK_STEP_NO":          3,
+	}
+)
+
+func (x PushAskStep) Enum() *PushAskStep {
+	p := new(PushAskStep)
+	*p = x
+	return p
+}
+
+func (x PushAskStep) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PushAskStep) Descriptor() protoreflect.EnumDescriptor {
+	return file_auth_v1_admin_proto_enumTypes[1].Descriptor()
+}
+
+func (PushAskStep) Type() protoreflect.EnumType {
+	return &file_auth_v1_admin_proto_enumTypes[1]
+}
+
+func (x PushAskStep) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PushAskStep.Descriptor instead.
+func (PushAskStep) EnumDescriptor() ([]byte, []int) {
+	return file_auth_v1_admin_proto_rawDescGZIP(), []int{1}
+}
+
 type AdminStartSignInRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -770,11 +822,169 @@ func (x *ArrivalCount) GetAccounts() uint32 {
 	return 0
 }
 
+type CountPushAsksRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The steps taken in [since, until). Unset is from the first step kept, and until now.
+	Since         *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=since,proto3" json:"since,omitempty"`
+	Until         *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=until,proto3" json:"until,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountPushAsksRequest) Reset() {
+	*x = CountPushAsksRequest{}
+	mi := &file_auth_v1_admin_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountPushAsksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountPushAsksRequest) ProtoMessage() {}
+
+func (x *CountPushAsksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_admin_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountPushAsksRequest.ProtoReflect.Descriptor instead.
+func (*CountPushAsksRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_admin_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CountPushAsksRequest) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
+func (x *CountPushAsksRequest) GetUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Until
+	}
+	return nil
+}
+
+type CountPushAsksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Counts        []*PushAskCount        `protobuf:"bytes,1,rep,name=counts,proto3" json:"counts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountPushAsksResponse) Reset() {
+	*x = CountPushAsksResponse{}
+	mi := &file_auth_v1_admin_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountPushAsksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountPushAsksResponse) ProtoMessage() {}
+
+func (x *CountPushAsksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_admin_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountPushAsksResponse.ProtoReflect.Descriptor instead.
+func (*CountPushAsksResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_admin_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *CountPushAsksResponse) GetCounts() []*PushAskCount {
+	if x != nil {
+		return x.Counts
+	}
+	return nil
+}
+
+type PushAskCount struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Step   PushAskStep            `protobuf:"varint,1,opt,name=step,proto3,enum=auth.v1.PushAskStep" json:"step,omitempty"`
+	Device Device                 `protobuf:"varint,2,opt,name=device,proto3,enum=auth.v1.Device" json:"device,omitempty"`
+	// The accounts that took that step on that device in the window.
+	Accounts      uint32 `protobuf:"varint,3,opt,name=accounts,proto3" json:"accounts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PushAskCount) Reset() {
+	*x = PushAskCount{}
+	mi := &file_auth_v1_admin_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PushAskCount) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PushAskCount) ProtoMessage() {}
+
+func (x *PushAskCount) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_admin_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PushAskCount.ProtoReflect.Descriptor instead.
+func (*PushAskCount) Descriptor() ([]byte, []int) {
+	return file_auth_v1_admin_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *PushAskCount) GetStep() PushAskStep {
+	if x != nil {
+		return x.Step
+	}
+	return PushAskStep_PUSH_ASK_STEP_UNSPECIFIED
+}
+
+func (x *PushAskCount) GetDevice() Device {
+	if x != nil {
+		return x.Device
+	}
+	return Device_DEVICE_UNSPECIFIED
+}
+
+func (x *PushAskCount) GetAccounts() uint32 {
+	if x != nil {
+		return x.Accounts
+	}
+	return 0
+}
+
 var File_auth_v1_admin_proto protoreflect.FileDescriptor
 
 const file_auth_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x13auth/v1/admin.proto\x12\aauth.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x19\n" +
+	"\x13auth/v1/admin.proto\x12\aauth.v1\x1a\x12auth/v1/auth.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x19\n" +
 	"\x17AdminStartSignInRequest\"G\n" +
 	"\x18AdminStartSignInResponse\x12+\n" +
 	"\x11authorization_url\x18\x01 \x01(\tR\x10authorizationUrl\"F\n" +
@@ -809,6 +1019,15 @@ const file_auth_v1_admin_proto_rawDesc = "" +
 	"\fArrivalCount\x12\x10\n" +
 	"\x03day\x18\x01 \x01(\tR\x03day\x12.\n" +
 	"\x06source\x18\x02 \x01(\x0e2\x16.auth.v1.ArrivalSourceR\x06source\x12\x1a\n" +
+	"\baccounts\x18\x03 \x01(\rR\baccounts\"z\n" +
+	"\x14CountPushAsksRequest\x120\n" +
+	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
+	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\"F\n" +
+	"\x15CountPushAsksResponse\x12-\n" +
+	"\x06counts\x18\x01 \x03(\v2\x15.auth.v1.PushAskCountR\x06counts\"}\n" +
+	"\fPushAskCount\x12(\n" +
+	"\x04step\x18\x01 \x01(\x0e2\x14.auth.v1.PushAskStepR\x04step\x12'\n" +
+	"\x06device\x18\x02 \x01(\x0e2\x0f.auth.v1.DeviceR\x06device\x12\x1a\n" +
 	"\baccounts\x18\x03 \x01(\rR\baccounts*\xe1\x01\n" +
 	"\rArrivalSource\x12\x1e\n" +
 	"\x1aARRIVAL_SOURCE_UNSPECIFIED\x10\x00\x12\x1a\n" +
@@ -816,7 +1035,12 @@ const file_auth_v1_admin_proto_rawDesc = "" +
 	"\x16ARRIVAL_SOURCE_YOUTUBE\x10\x02\x12\x19\n" +
 	"\x15ARRIVAL_SOURCE_TIKTOK\x10\x03\x12\x1a\n" +
 	"\x16ARRIVAL_SOURCE_RECRUIT\x10\x04\x12 \n" +
-	"\x1cARRIVAL_SOURCE_RECRUIT_VIDEO\x10\x05\"\x04\b\x06\x10\x06*\x19ARRIVAL_SOURCE_CRAZYGAMES2\xd7\x04\n" +
+	"\x1cARRIVAL_SOURCE_RECRUIT_VIDEO\x10\x05\"\x04\b\x06\x10\x06*\x19ARRIVAL_SOURCE_CRAZYGAMES*r\n" +
+	"\vPushAskStep\x12\x1d\n" +
+	"\x19PUSH_ASK_STEP_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13PUSH_ASK_STEP_SHOWN\x10\x01\x12\x15\n" +
+	"\x11PUSH_ASK_STEP_YES\x10\x02\x12\x14\n" +
+	"\x10PUSH_ASK_STEP_NO\x10\x032\xac\x05\n" +
 	"\fAdminService\x12R\n" +
 	"\vStartSignIn\x12 .auth.v1.AdminStartSignInRequest\x1a!.auth.v1.AdminStartSignInResponse\x12[\n" +
 	"\x0eCompleteSignIn\x12#.auth.v1.AdminCompleteSignInRequest\x1a$.auth.v1.AdminCompleteSignInResponse\x12F\n" +
@@ -824,7 +1048,8 @@ const file_auth_v1_admin_proto_rawDesc = "" +
 	"\x06WhoAmI\x12\x16.auth.v1.WhoAmIRequest\x1a\x17.auth.v1.WhoAmIResponse\x12b\n" +
 	"\x12DescribeConnection\x12\".auth.v1.DescribeConnectionRequest\x1a#.auth.v1.DescribeConnectionResponse\"\x03\x90\x02\x01\x12Z\n" +
 	"\x11ApproveConnection\x12!.auth.v1.ApproveConnectionRequest\x1a\".auth.v1.ApproveConnectionResponse\x12S\n" +
-	"\rCountArrivals\x12\x1d.auth.v1.CountArrivalsRequest\x1a\x1e.auth.v1.CountArrivalsResponse\"\x03\x90\x02\x01B\xa4\x01\n" +
+	"\rCountArrivals\x12\x1d.auth.v1.CountArrivalsRequest\x1a\x1e.auth.v1.CountArrivalsResponse\"\x03\x90\x02\x01\x12S\n" +
+	"\rCountPushAsks\x12\x1d.auth.v1.CountPushAsksRequest\x1a\x1e.auth.v1.CountPushAsksResponse\"\x03\x90\x02\x01B\xa4\x01\n" +
 	"\vcom.auth.v1B\n" +
 	"AdminProtoP\x01ZLgithub.com/raphoester/clickplanet.lol-backend/generated/proto/auth/v1;authv1\xa2\x02\x03AXX\xaa\x02\aAuth.V1\xca\x02\aAuth\\V1\xe2\x02\x13Auth\\V1\\GPBMetadata\xea\x02\bAuth::V1b\x06proto3"
 
@@ -840,51 +1065,63 @@ func file_auth_v1_admin_proto_rawDescGZIP() []byte {
 	return file_auth_v1_admin_proto_rawDescData
 }
 
-var file_auth_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_auth_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_auth_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_auth_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_auth_v1_admin_proto_goTypes = []any{
 	(ArrivalSource)(0),                  // 0: auth.v1.ArrivalSource
-	(*AdminStartSignInRequest)(nil),     // 1: auth.v1.AdminStartSignInRequest
-	(*AdminStartSignInResponse)(nil),    // 2: auth.v1.AdminStartSignInResponse
-	(*AdminCompleteSignInRequest)(nil),  // 3: auth.v1.AdminCompleteSignInRequest
-	(*AdminCompleteSignInResponse)(nil), // 4: auth.v1.AdminCompleteSignInResponse
-	(*AdminSignOutRequest)(nil),         // 5: auth.v1.AdminSignOutRequest
-	(*AdminSignOutResponse)(nil),        // 6: auth.v1.AdminSignOutResponse
-	(*WhoAmIRequest)(nil),               // 7: auth.v1.WhoAmIRequest
-	(*WhoAmIResponse)(nil),              // 8: auth.v1.WhoAmIResponse
-	(*DescribeConnectionRequest)(nil),   // 9: auth.v1.DescribeConnectionRequest
-	(*DescribeConnectionResponse)(nil),  // 10: auth.v1.DescribeConnectionResponse
-	(*ApproveConnectionRequest)(nil),    // 11: auth.v1.ApproveConnectionRequest
-	(*ApproveConnectionResponse)(nil),   // 12: auth.v1.ApproveConnectionResponse
-	(*CountArrivalsRequest)(nil),        // 13: auth.v1.CountArrivalsRequest
-	(*CountArrivalsResponse)(nil),       // 14: auth.v1.CountArrivalsResponse
-	(*ArrivalCount)(nil),                // 15: auth.v1.ArrivalCount
-	(*timestamppb.Timestamp)(nil),       // 16: google.protobuf.Timestamp
+	(PushAskStep)(0),                    // 1: auth.v1.PushAskStep
+	(*AdminStartSignInRequest)(nil),     // 2: auth.v1.AdminStartSignInRequest
+	(*AdminStartSignInResponse)(nil),    // 3: auth.v1.AdminStartSignInResponse
+	(*AdminCompleteSignInRequest)(nil),  // 4: auth.v1.AdminCompleteSignInRequest
+	(*AdminCompleteSignInResponse)(nil), // 5: auth.v1.AdminCompleteSignInResponse
+	(*AdminSignOutRequest)(nil),         // 6: auth.v1.AdminSignOutRequest
+	(*AdminSignOutResponse)(nil),        // 7: auth.v1.AdminSignOutResponse
+	(*WhoAmIRequest)(nil),               // 8: auth.v1.WhoAmIRequest
+	(*WhoAmIResponse)(nil),              // 9: auth.v1.WhoAmIResponse
+	(*DescribeConnectionRequest)(nil),   // 10: auth.v1.DescribeConnectionRequest
+	(*DescribeConnectionResponse)(nil),  // 11: auth.v1.DescribeConnectionResponse
+	(*ApproveConnectionRequest)(nil),    // 12: auth.v1.ApproveConnectionRequest
+	(*ApproveConnectionResponse)(nil),   // 13: auth.v1.ApproveConnectionResponse
+	(*CountArrivalsRequest)(nil),        // 14: auth.v1.CountArrivalsRequest
+	(*CountArrivalsResponse)(nil),       // 15: auth.v1.CountArrivalsResponse
+	(*ArrivalCount)(nil),                // 16: auth.v1.ArrivalCount
+	(*CountPushAsksRequest)(nil),        // 17: auth.v1.CountPushAsksRequest
+	(*CountPushAsksResponse)(nil),       // 18: auth.v1.CountPushAsksResponse
+	(*PushAskCount)(nil),                // 19: auth.v1.PushAskCount
+	(*timestamppb.Timestamp)(nil),       // 20: google.protobuf.Timestamp
+	(Device)(0),                         // 21: auth.v1.Device
 }
 var file_auth_v1_admin_proto_depIdxs = []int32{
-	16, // 0: auth.v1.CountArrivalsRequest.since:type_name -> google.protobuf.Timestamp
-	16, // 1: auth.v1.CountArrivalsRequest.until:type_name -> google.protobuf.Timestamp
-	15, // 2: auth.v1.CountArrivalsResponse.counts:type_name -> auth.v1.ArrivalCount
+	20, // 0: auth.v1.CountArrivalsRequest.since:type_name -> google.protobuf.Timestamp
+	20, // 1: auth.v1.CountArrivalsRequest.until:type_name -> google.protobuf.Timestamp
+	16, // 2: auth.v1.CountArrivalsResponse.counts:type_name -> auth.v1.ArrivalCount
 	0,  // 3: auth.v1.ArrivalCount.source:type_name -> auth.v1.ArrivalSource
-	1,  // 4: auth.v1.AdminService.StartSignIn:input_type -> auth.v1.AdminStartSignInRequest
-	3,  // 5: auth.v1.AdminService.CompleteSignIn:input_type -> auth.v1.AdminCompleteSignInRequest
-	5,  // 6: auth.v1.AdminService.SignOut:input_type -> auth.v1.AdminSignOutRequest
-	7,  // 7: auth.v1.AdminService.WhoAmI:input_type -> auth.v1.WhoAmIRequest
-	9,  // 8: auth.v1.AdminService.DescribeConnection:input_type -> auth.v1.DescribeConnectionRequest
-	11, // 9: auth.v1.AdminService.ApproveConnection:input_type -> auth.v1.ApproveConnectionRequest
-	13, // 10: auth.v1.AdminService.CountArrivals:input_type -> auth.v1.CountArrivalsRequest
-	2,  // 11: auth.v1.AdminService.StartSignIn:output_type -> auth.v1.AdminStartSignInResponse
-	4,  // 12: auth.v1.AdminService.CompleteSignIn:output_type -> auth.v1.AdminCompleteSignInResponse
-	6,  // 13: auth.v1.AdminService.SignOut:output_type -> auth.v1.AdminSignOutResponse
-	8,  // 14: auth.v1.AdminService.WhoAmI:output_type -> auth.v1.WhoAmIResponse
-	10, // 15: auth.v1.AdminService.DescribeConnection:output_type -> auth.v1.DescribeConnectionResponse
-	12, // 16: auth.v1.AdminService.ApproveConnection:output_type -> auth.v1.ApproveConnectionResponse
-	14, // 17: auth.v1.AdminService.CountArrivals:output_type -> auth.v1.CountArrivalsResponse
-	11, // [11:18] is the sub-list for method output_type
-	4,  // [4:11] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	20, // 4: auth.v1.CountPushAsksRequest.since:type_name -> google.protobuf.Timestamp
+	20, // 5: auth.v1.CountPushAsksRequest.until:type_name -> google.protobuf.Timestamp
+	19, // 6: auth.v1.CountPushAsksResponse.counts:type_name -> auth.v1.PushAskCount
+	1,  // 7: auth.v1.PushAskCount.step:type_name -> auth.v1.PushAskStep
+	21, // 8: auth.v1.PushAskCount.device:type_name -> auth.v1.Device
+	2,  // 9: auth.v1.AdminService.StartSignIn:input_type -> auth.v1.AdminStartSignInRequest
+	4,  // 10: auth.v1.AdminService.CompleteSignIn:input_type -> auth.v1.AdminCompleteSignInRequest
+	6,  // 11: auth.v1.AdminService.SignOut:input_type -> auth.v1.AdminSignOutRequest
+	8,  // 12: auth.v1.AdminService.WhoAmI:input_type -> auth.v1.WhoAmIRequest
+	10, // 13: auth.v1.AdminService.DescribeConnection:input_type -> auth.v1.DescribeConnectionRequest
+	12, // 14: auth.v1.AdminService.ApproveConnection:input_type -> auth.v1.ApproveConnectionRequest
+	14, // 15: auth.v1.AdminService.CountArrivals:input_type -> auth.v1.CountArrivalsRequest
+	17, // 16: auth.v1.AdminService.CountPushAsks:input_type -> auth.v1.CountPushAsksRequest
+	3,  // 17: auth.v1.AdminService.StartSignIn:output_type -> auth.v1.AdminStartSignInResponse
+	5,  // 18: auth.v1.AdminService.CompleteSignIn:output_type -> auth.v1.AdminCompleteSignInResponse
+	7,  // 19: auth.v1.AdminService.SignOut:output_type -> auth.v1.AdminSignOutResponse
+	9,  // 20: auth.v1.AdminService.WhoAmI:output_type -> auth.v1.WhoAmIResponse
+	11, // 21: auth.v1.AdminService.DescribeConnection:output_type -> auth.v1.DescribeConnectionResponse
+	13, // 22: auth.v1.AdminService.ApproveConnection:output_type -> auth.v1.ApproveConnectionResponse
+	15, // 23: auth.v1.AdminService.CountArrivals:output_type -> auth.v1.CountArrivalsResponse
+	18, // 24: auth.v1.AdminService.CountPushAsks:output_type -> auth.v1.CountPushAsksResponse
+	17, // [17:25] is the sub-list for method output_type
+	9,  // [9:17] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_auth_v1_admin_proto_init() }
@@ -892,13 +1129,14 @@ func file_auth_v1_admin_proto_init() {
 	if File_auth_v1_admin_proto != nil {
 		return
 	}
+	file_auth_v1_auth_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_v1_admin_proto_rawDesc), len(file_auth_v1_admin_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   15,
+			NumEnums:      2,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

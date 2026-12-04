@@ -125,6 +125,8 @@ answered, and `announceMove(name, country, tiles)` writes the World's chat line 
 offer](move-offer.md#in-fake-mode)); once `signIn()` has signed in, a flag sent from the flag picker waits until
 `approveSubmission()`, `rejectSubmission("hateful", "note")` or, after an approval, `openSubmission(days)`, and
 `refuseSubmissions("waiting")` refuses the next sends (see [Flag submissions](flag-submissions.md#in-fake-mode)),
+`askPush()` tells the flag under attack, and the push ask follows its moment until it is answered (see
+[The push ask](../../../docs/push-ask.md)),
 and `fakeBackend.shareClicks()` as the
 player's own again. `fakeBackend.closeShapes(false)` makes every enclose click
 close nothing, for the bubble that says so, and `closeShapes(true)` puts it back.

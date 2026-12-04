@@ -2,6 +2,7 @@ import {useEffect, useState} from "react"
 import {Fortified} from "../../domain/fortify.ts"
 import {Moved} from "../../domain/missionProgress.ts"
 import UnderAttack from "../alerts/UnderAttack.tsx"
+import PushAsk from "../alerts/PushAsk.tsx"
 import MissionProgress from "../missions/MissionProgress.tsx"
 import BombNews from "./BombNews.tsx"
 import FortifyCard from "../components/FortifyCard.tsx"
@@ -19,10 +20,11 @@ export const FORTIFY_CARD_DELAY_MS = 1600
 export type NewsProps = {
     connect?: () => Promise<void>
     goThere: () => void
+    answerPush: (yes: boolean) => Promise<void>
     progress?: Moved
 }
 
-export default function News({connect, goThere, progress}: NewsProps) {
+export default function News({connect, goThere, answerPush, progress}: NewsProps) {
     const flag = useCountry((store) => store.country.code)
     const newest = useNews(newestNews)
     const fortified = useNews(lastFortified)
@@ -38,7 +40,8 @@ export default function News({connect, goThere, progress}: NewsProps) {
 
     return <>
         {newest
-            ? <Line news={newest} flag={flag} connect={connect} goThere={goThere} onDone={() => dismiss(newest)}/>
+            ? <Line news={newest} flag={flag} connect={connect} goThere={goThere} answerPush={answerPush}
+                    onDone={() => dismiss(newest)}/>
             : progress && <MissionProgress key={progress.id} moved={progress}/>}
         {card && <FortifyCard fortified={card} onDone={() => {
             fortifyGuide.markSeen()
@@ -47,7 +50,7 @@ export default function News({connect, goThere, progress}: NewsProps) {
     </>
 }
 
-function Line({news, flag, connect, goThere, onDone}: {news: Told, flag: string, onDone: () => void} & Omit<NewsProps, "progress">) {
+function Line({news, flag, connect, goThere, answerPush, onDone}: {news: Told, flag: string, onDone: () => void} & Omit<NewsProps, "progress">) {
     switch (news.kind) {
         case "bomb":
             return <BombNews key={news.id} drop={news.drop} land={news.land} grounds={news.grounds} onDone={onDone}/>
@@ -55,6 +58,8 @@ function Line({news, flag, connect, goThere, onDone}: {news: Told, flag: string,
             return <FortifyNews key={news.id} fortified={news.fortified} onDone={onDone}/>
         case "attack":
             return <UnderAttack key={news.id} flag={flag} connect={connect} goThere={goThere} onDone={onDone}/>
+        case "push":
+            return <PushAsk key={news.id} answer={answerPush} onDone={onDone}/>
         case "welcome":
             return <WelcomeNews key={news.id} recruiter={news.recruiter} flagName={news.flagName} onDone={onDone}/>
         case "submission":

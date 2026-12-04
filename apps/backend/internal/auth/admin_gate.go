@@ -72,9 +72,11 @@ var signInProcedures = []string{
 
 const sessionOnlyService = "/" + authv1connect.AdminServiceName + "/"
 
-// What an app such as Claude may read of auth's admin service: where the accounts came from, counted.
+// What an app such as Claude may read of auth's admin service: where the accounts came from, and the push asks,
+// counted.
 var appReads = []string{
 	authv1connect.AdminServiceCountArrivalsProcedure,
+	authv1connect.AdminServiceCountPushAsksProcedure,
 }
 
 // No origin is no admin page, and so no gate: an admin listener then refuses the boot.

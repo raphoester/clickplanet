@@ -12,6 +12,7 @@ import {
     Arm, ArrivalDay, arrivalDaysOf, BREAKOUT, CONTROL, dayOf, LAB_START, Platform, PLATFORMS, Post, postsOf, Reading,
     readingsOf, youngOf,
 } from "./readout.ts"
+import {pushAskRowsOf, PushAskRow, yesShareOf} from "./pushAsks.ts"
 import {SignsChart} from "./SignsChart.tsx"
 import {ViewsByDayChart} from "./ViewsByDayChart.tsx"
 import {ViewsChart} from "./ViewsChart.tsx"
@@ -40,6 +41,12 @@ export function LabPage({publishing, auth, now = clock}: {publishing: Publishing
         return arrivalDaysOf(answer.counts, from, opened)
     }, [auth, since, opened])
     const [arrivals, countAgain] = useCall(countArrivals)
+
+    const countPushAsks = useCallback(async (signal: AbortSignal) => {
+        const answer = await auth.countPushAsks({since: Timestamp.fromDate(new Date(`${since}T00:00:00Z`))}, {signal})
+        return pushAskRowsOf(answer.counts)
+    }, [auth, since])
+    const [pushAsks, countPushAgain] = useCall(countPushAsks)
 
     return (
         <section aria-label="Lab" className="lab">
@@ -74,6 +81,12 @@ export function LabPage({publishing, auth, now = clock}: {publishing: Publishing
                         <Arrivals days={arrivals.value}/>
                     </details>
                 </>}
+            </section>
+            <section className="panel" aria-label="Push ask">
+                <h2>Push ask</h2>
+                {pushAsks.state === "loading" && <p className="muted">Counting…</p>}
+                {pushAsks.state === "failed" && <FailureNotice failure={pushAsks} onRetry={countPushAgain}/>}
+                {pushAsks.state === "done" && <PushAsks rows={pushAsks.value}/>}
             </section>
         </section>
     )
@@ -255,6 +268,33 @@ function Arrivals({days}: {days: ArrivalDay[]}) {
                         <td>{daysOf(day.day, day.day)}</td>
                         <td className="num">{day.tiktok}</td>
                         <td className="num">{day.youtube}</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    )
+}
+
+function PushAsks({rows}: {rows: PushAskRow[]}) {
+    return (
+        <table className="table">
+            <thead>
+                <tr>
+                    <th scope="col">Device</th>
+                    <th scope="col" className="num">Shown</th>
+                    <th scope="col" className="num">Yes</th>
+                    <th scope="col" className="num">No</th>
+                    <th scope="col" className="num">Yes / shown</th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map(row => (
+                    <tr key={row.device}>
+                        <th scope="row">{row.device}</th>
+                        <td className="num">{row.shown}</td>
+                        <td className="num">{row.yes}</td>
+                        <td className="num">{row.no}</td>
+                        <td className="num">{percent(yesShareOf(row))}</td>
                     </tr>
                 ))}
             </tbody>

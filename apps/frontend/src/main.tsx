@@ -62,6 +62,9 @@ import {callbackOf, CALLBACK_PATH} from "./domain/signInCallback.ts"
 import {ConnectClipsBackend, newClipsServiceClient} from "./backends/clipsBackend.ts"
 import {ConnectEmailKeyBackend, ConnectEmailsBackend, newEmailServiceClient} from "./backends/emailsBackend.ts"
 import {FakeEmailsBackend} from "./backends/fakeEmailsBackend.ts"
+import {FakePushAsks} from "./backends/fakePushAsks.ts"
+import {useNews} from "./app/news/newsStore.ts"
+import {ConnectPushAsks} from "./backends/pushAsksBackend.ts"
 import {FakeClipsBackend} from "./backends/fakeClipsBackend.ts"
 import {FakePromoBackend} from "./backends/fakePromoBackend.ts"
 import {ConnectPromoBackend, newPromoServiceClient} from "./backends/promoBackend.ts"
@@ -238,6 +241,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakePresence = new FakePresenceBackend()
     const fakeAccount = new FakeAccountBackend(fakePresence)
     const fakeEmails = new FakeEmailsBackend()
+    const fakePushAsks = new FakePushAsks()
     const account = new AccountStore(fakeAccount, fakeAccount, fakeAccount, new NoSession(), {
         navigate: (url) => window.location.assign(url),
         remember: rememberSignIn,
@@ -268,6 +272,10 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     Object.assign(window, {
         fakeBackend: fake,
         connection,
+        askPush: () => {
+            useNews.getState().tellAttack()
+            return "your flag is under attack: the push ask follows its moment, until it is answered"
+        },
         freezeMap: () => {
             fake.freeze(true)
             return "the map is frozen: every click is refused"
@@ -587,6 +595,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         emails: fakeEmails,
         promo: fakePromo,
         alerts,
+        pushAsks: fakePushAsks,
         gifs: new FakeGifs(),
         recentHistory: new FakeRecentHistory(fake, () => borders.then(({assignment}) => assignment.length)),
         shownNames: new FakeShownNames(fakeNameplates),
@@ -672,6 +681,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         emails,
         promo,
         alerts,
+        pushAsks: new ConnectPushAsks(authClient),
         gifs: klipyKey ? new KlipyGifs(klipyKey) : undefined,
         recentHistory: new ConnectRecentHistory(newClickServiceClient(config)),
         shownNames: clips,

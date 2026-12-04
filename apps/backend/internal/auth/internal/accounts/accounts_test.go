@@ -231,3 +231,11 @@ func TestAnAccountIDIsAUUIDAndNeverTheNilOne(t *testing.T) {
 		require.ErrorIs(t, err, accounts.ErrInvalidAccount, "%q", value)
 	}
 }
+
+func TestAnAccountReturnsFromTheUTCDayAfterTheOneItWasMade(t *testing.T) {
+	made := accounts.AccountOf(account, time.Date(2026, 12, 3, 23, 59, 0, 0, time.UTC), []accounts.Identity{})
+
+	assert.False(t, made.Returning(time.Date(2026, 12, 3, 23, 59, 30, 0, time.UTC)))
+	assert.True(t, made.Returning(time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)))
+	assert.True(t, made.Returning(time.Date(2026, 12, 4, 1, 0, 0, 0, time.FixedZone("CET", 3600))))
+}
