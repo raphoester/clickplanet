@@ -24,7 +24,8 @@ type FlagTimeTabProps = {
     onUse: () => void
 }
 
-// Flag time: the time held on top, then a ticket per length, paid in coins from a number of days played, or in euros.
+// Flag time: the time held on top, then a row per length, its buttons priced: red in coins from a number of days
+// played, blue in euros.
 export default function FlagTimeTab({backend, onUse}: FlagTimeTabProps) {
     const balance = useCoins((coins) => coins.balance)
     const daysPlayed = useCoins((coins) => coins.daysPlayed ?? 0)
@@ -115,37 +116,34 @@ export default function FlagTimeTab({backend, onUse}: FlagTimeTabProps) {
                 const euros = plans.find(({plan}) => plan === period)
                 const paid = euros && (euroSale ? salePriceOf(euros, euroSale) : euros)
                 return <li key={period} className={classes.filter(Boolean).join(" ")}>
-                    {period === best && <span className="shop-plan-ribbon">{t("shop.bestValue")}</span>}
-                    <span className="shop-ticket-flag" aria-hidden="true"><FlagIcon size={26}/></span>
-                    <span className="shop-ticket-name">{time}</span>
-                    {offer && <>
-                        <CoinAmount count={offer.price} className="shop-ticket-price"/>
-                        <span className="shop-ticket-daily"
-                              role="img"
-                              aria-label={t("shop.price.day", {price: t("coin.count", {count: perDayOf(offer)})})}>
+                    <span className="shop-ticket-flag" aria-hidden="true"><FlagIcon size={20}/></span>
+                    <span className="shop-ticket-name">
+                        {time}
+                        {period === best && <span className="shop-ticket-best">{t("shop.bestValue")}</span>}
+                    </span>
+                    {paid
+                        ? <span className="shop-ticket-daily">{perDayLine(paid)}</span>
+                        : offer && <span className="shop-ticket-daily"
+                                         role="img"
+                                         aria-label={t("shop.price.day", {price: t("coin.count", {count: perDayOf(offer)})})}>
                             <span aria-hidden="true">{rich("shop.price.day", {price: <CoinAmount count={perDayOf(offer)}/>})}</span>
-                        </span>
-                        <button type="button"
-                                className="button button-mini button-action shop-ticket-buy"
-                                aria-label={t("shop.buyFlagTime", {time, price: t("coin.count", {count: offer.price})})}
-                                disabled={locked || balance === undefined || balance < offer.price || buying !== undefined}
-                                onClick={() => void press(offer)}>
-                            {bought?.period === period ? t("shop.bought") : t("shop.buy")}
-                        </button>
-                    </>}
-                    {!offer && paid && <>
-                        <Money price={paid} className="shop-ticket-price shop-ticket-money"/>
-                        <span className="shop-ticket-daily">{perDayLine(paid)}</span>
-                    </>}
-                    {paid && <button type="button"
-                                     className={offer
-                                         ? "button button-mini button-secondary shop-ticket-euros"
-                                         : "button button-mini button-action shop-ticket-buy"}
-                                     aria-label={t("shop.buyFlagTime", {time, price: moneyText(paid)})}
-                                     aria-haspopup="dialog"
-                                     onClick={() => payInEuros(period)}>
-                        {offer ? <Money price={paid} className="shop-ticket-money"/> : t("shop.buy")}
-                    </button>}
+                        </span>}
+                    <span className="shop-ticket-buttons">
+                        {offer && <button type="button"
+                                          className="button button-mini button-action shop-ticket-coins"
+                                          aria-label={t("shop.buyFlagTime", {time, price: t("coin.count", {count: offer.price})})}
+                                          disabled={locked || balance === undefined || balance < offer.price || buying !== undefined}
+                                          onClick={() => void press(offer)}>
+                            {bought?.period === period ? t("shop.bought") : <CoinAmount count={offer.price}/>}
+                        </button>}
+                        {paid && <button type="button"
+                                         className="button button-mini button-secondary shop-ticket-euros"
+                                         aria-label={t("shop.buyFlagTime", {time, price: moneyText(paid)})}
+                                         aria-haspopup="dialog"
+                                         onClick={() => payInEuros(period)}>
+                            <Money price={paid} className="shop-ticket-money"/>
+                        </button>}
+                    </span>
                     {refused?.offer.period === period
                         && <p className="shop-panel-refusal" role="alert">{t(REFUSALS[refused.why])}</p>}
                 </li>

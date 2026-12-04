@@ -95,17 +95,18 @@ the tab scrolling inside; a window that followed its tab jumped at each switch.
 - **Flag time** (`FlagTimeTab`): the time held first, as gold stubs ("2 × 1 month of flag time", "Use on a flag",
   which closes the shop and opens Your flags, where a flag's page spends it: [Flag time
   held](flag-submissions.md#flag-time-held)); while `GetBalance.days_played` is under the sale's, the gate: "Unlocks
-  after 7 days of play" over a gold bar and "5 / 7"; then a ticket per length sold in coins (`readFlagTime`,
-  `GetOffers.flag_time`) or in euros, in the order week, month, year: a gold flag coin, a dashed tear line, the length,
-  and for a length the coins sell its price, coins by the day and Buy; under it the same length in euros, as the euro
-  shop prices it (`useShop.plans`, the sale's price while one runs; none while the shop is off). A length sold in euros
-  alone (production sells only the week for coins) shows its euro button where Buy would be. The
+  after 7 days of play" over a gold bar and "5 / 7"; then a row per length sold in coins (`readFlagTime`,
+  `GetOffers.flag_time`) or in euros, in the order week, month, year: a gold flag coin, the length over its price by
+  the day (in euros when the euros sell it, else in coins), then its buttons, each showing its own price: red for coins,
+  blue for euros, the blue one last, so a length sold in euros alone (production sells only the week for coins) shows
+  only its blue button. The euros' price is the euro shop's (`useShop.plans`, the sale's price while one runs; none while
+  the shop is off). A red button always means coins and a blue one euros. The
   euro button needs no days played and no coins: it picks the plan and opens the flag the payment goes to (see the
-  shop's [Its doors](shop.md#its-doors)). The length the coins sell cheapest by the day, when they sell two or more, wears "Best value" and a gold ring. Buy sends `BuyFlagTime` with a new request id, takes the server's balance
+  shop's [Its doors](shop.md#its-doors)). The length the coins sell cheapest by the day, when they sell two or more, wears a "Best value" tag beside its name and a gold ring. Buy sends `BuyFlagTime` with a new request id, takes the server's balance
   (`settle`), and reads the account's flags again 3 s later, when the flags module holds the credit. A refusal reads
   the sale and the balance again: "The price changed", "Not enough coins", else "Not unlocked yet".
 - The tab of Flag time counts the time held on a gold badge.
-- Under `prefers-reduced-motion`, nothing moves: the panel's slide in, a card's hop and the raised tab and ticket go.
+- Under `prefers-reduced-motion`, nothing moves: the panel's slide in, a card's hop and the raised tab go.
 
 ## The backend
 
