@@ -14,6 +14,8 @@ type Schedule = {
     closed?: ClosedRound
     // The current season, once its end passed on this page's clock.
     ended?: Season
+    // The last arena planet told finished on this page: its id is its battle's round.
+    finished?: string
 }
 
 type ScheduleStore = Schedule & {
@@ -23,6 +25,7 @@ type ScheduleStore = Schedule & {
     hearDebrief: (debrief: Debrief | undefined) => void
     readDebrief: (debrief: Debrief, closed: ClosedRound) => void
     endSeason: (season: Season) => void
+    hearFinish: (arenaId: string) => void
 }
 
 export const NO_SCHEDULE: Schedule = {
@@ -33,6 +36,7 @@ export const NO_SCHEDULE: Schedule = {
     debrief: undefined,
     closed: undefined,
     ended: undefined,
+    finished: undefined,
 }
 
 export const useSchedule = create<ScheduleStore>()((set) => ({
@@ -44,6 +48,7 @@ export const useSchedule = create<ScheduleStore>()((set) => ({
     hearDebrief: (debrief) => set((schedule) => sameDebrief(schedule.debrief, debrief) ? schedule : {debrief, closed: undefined}),
     readDebrief: (debrief, closed) => set((schedule) => schedule.debrief === debrief ? {closed} : schedule),
     endSeason: (season) => set({ended: season}),
+    hearFinish: (arenaId) => set({finished: arenaId}),
 }))
 
 export function runningSeason(schedule: Schedule): Season | undefined {

@@ -383,6 +383,12 @@ export interface AllegianceSource {
     refreshAllegiance(): Promise<void>
 }
 
+// The arena that plays finished under its rules: its map takes no play until it closes. Told once, as it finishes: a
+// stream opened later hears nothing.
+export interface ArenaFinishSource {
+    listenForArenaFinishes(callback: (arenaId: string) => void): () => void
+}
+
 // A flag the account just paid for, which it may move every tile it holds to, once.
 export type MoveOffer = {
     countryId: string

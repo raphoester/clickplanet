@@ -1,6 +1,7 @@
 import {
     AllegianceLockedError,
     AllegianceSource,
+    ArenaFinishSource,
     BankFullError,
     BannedError,
     BombDrop,
@@ -116,7 +117,7 @@ function sameGrant(a: GrantRules, b: GrantRules): boolean {
     return a.signInRefill === b.signInRefill && a.gatesOn === b.gatesOn && a.openKinds.join() === b.openKinds.join()
 }
 
-export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesListener, ClickBudgetSource, BonusListener, GrantSource, SessionSource, Bomber, Refiller, Shielder, Infector, Miner, Trapper, Rallier, AllegianceSource, MoveOfferSource, ChargesRefresher, GrantRulesRefresher, TileHolders, LandmassReader, ProvinceReader {
+export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesListener, ClickBudgetSource, BonusListener, GrantSource, SessionSource, Bomber, Refiller, Shielder, Infector, Miner, Trapper, Rallier, AllegianceSource, MoveOfferSource, ArenaFinishSource, ChargesRefresher, GrantRulesRefresher, TileHolders, LandmassReader, ProvinceReader {
     private pendingUpdates: Update[] = []
     private readonly updateBatchCallbacks = new Map<string, (updates: Update[]) => void>()
     private readonly updateCallbacks = new Map<string, (update: Update) => void>()
@@ -132,6 +133,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     private readonly cutOffCallbacks = new Map<string, (cutOff: CutOff) => void>()
     private readonly allegianceCallbacks = new Map<string, (allegiance: Allegiance | undefined) => void>()
     private readonly moveOfferCallbacks = new Map<string, (offer: MoveOffer | undefined) => void>()
+    private readonly finishCallbacks = new Map<string, (arenaId: string) => void>()
     private readonly flushTimer: ReturnType<typeof setInterval>
     private stopListening: () => void
 
@@ -167,6 +169,9 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     private flagged: {token: string, ready: Promise<void>} | undefined
 
     private moveOffer: MoveOffer | undefined
+
+    // The epoch of the map whose arena finished: it takes no play until the close starts another, whatever GetBudget says.
+    private finishedEpoch: number | undefined
 
     // Each read of the offer is numbered as it goes out: one that answers after a newer one, or after the stream, is dropped.
     private moveOfferAsked = 0
@@ -224,6 +229,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         this.cutOffCallbacks.clear()
         this.allegianceCallbacks.clear()
         this.moveOfferCallbacks.clear()
+        this.finishCallbacks.clear()
         this.pendingUpdates = []
     }
 
@@ -326,20 +332,26 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     }
 
     private reportBudget(): void {
-        const anchor = this.budgetAnchor
-        if (!anchor) return
+        const budget = this.reportedBudget()
+        if (budget) this.budgetCallbacks.forEach(callback => callback(budget))
+    }
 
-        const budget = {...anchor, tokens: anchor.tokens - this.inFlight}
-        this.budgetCallbacks.forEach(callback => callback(budget))
+    private reportedBudget(): ClickBudget | undefined {
+        const anchor = this.budgetAnchor
+        if (!anchor) return undefined
+        return {...anchor, tokens: anchor.tokens - this.inFlight, frozen: anchor.frozen || this.arenaFinished()}
+    }
+
+    private arenaFinished(): boolean {
+        return this.finishedEpoch !== undefined && this.finishedEpoch === this.streamVersion?.epoch
     }
 
     public watchClickBudget(callback: (budget: ClickBudget) => void): () => void {
         const id = generateUUID()
         this.budgetCallbacks.set(id, callback)
 
-        if (this.budgetAnchor) {
-            callback({...this.budgetAnchor, tokens: this.budgetAnchor.tokens - this.inFlight})
-        }
+        const budget = this.reportedBudget()
+        if (budget) callback(budget)
 
         return () => this.budgetCallbacks.delete(id)
     }
@@ -568,6 +580,14 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                     return
                 }
 
+                const finished = arenaFinishedOf(event)
+                if (finished) {
+                    this.finishedEpoch = this.streamVersion?.epoch
+                    this.reportBudget()
+                    this.finishCallbacks.forEach(callback => callback(finished))
+                    return
+                }
+
                 const spread = spreadOf(event)
                 if (spread) this.bonusCallbacks.forEach(handlers => handlers.onSpread(spread))
             },
@@ -591,7 +611,10 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     // Updates from before a gap land before the globe hears of it, or they would outrank what it reads again.
     private streamOpened(version: MapVersion) {
         this.flushUpdates()
+        const finished = this.arenaFinished()
         this.streamVersion = version
+        // The close starts another map: the finished one's freeze goes with it.
+        if (finished && !this.arenaFinished()) this.reportBudget()
         this.openingCallbacks.forEach(callback => callback(version))
         // A gap may have hidden a mine or a trap laid or a rally called, and a new session may play for another flag.
         void this.readMines()
@@ -936,6 +959,13 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         this.knockOutCallbacks.set(id, callback)
 
         return () => this.knockOutCallbacks.delete(id)
+    }
+
+    public listenForArenaFinishes(callback: (arenaId: string) => void): () => void {
+        const id = generateUUID()
+        this.finishCallbacks.set(id, callback)
+
+        return () => this.finishCallbacks.delete(id)
     }
 
     public listenForCutOffs(callback: (cutOff: CutOff) => void): () => void {
@@ -1575,6 +1605,11 @@ export function moveOfferOf(message: MoveOfferMessage | undefined): MoveOffer | 
 export function moveOfferDetailOf(e: unknown): MoveOffer | undefined {
     if (!(e instanceof ConnectError) || e.code !== Code.FailedPrecondition) return undefined
     return moveOfferOf(e.findDetails(MoveOfferMessage)[0])
+}
+
+export function arenaFinishedOf(event: PlanetEvent): string | undefined {
+    if (event.event.case !== "arenaFinished") return undefined
+    return event.event.value.arenaId
 }
 
 export function moveOfferChangedOf(event: PlanetEvent): {offer: MoveOffer | undefined} | undefined {

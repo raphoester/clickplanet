@@ -236,7 +236,9 @@ knock-out ranking, see [Scoring](scoring.md#the-rules)).
   arena finished (`Store.Playing`) and keeps it frozen.
 - **Why the outbox**: a lost `ArenaFinished` leaves the battle running on a frozen map until its end time. The
   listeners are idempotent: the gamemaster ignores a finish of an arena that no longer plays (PR 3).
-- **What it does not do yet**: the page shows nothing (PR 4). Since PR 3 the battle ends 30 s after the finish.
+- **The page** (PR 4): "The battle is over" at once, the map shown frozen until the close, the countdown on the
+  moved end (see the frontend's [Battles](../../frontend/docs/battle.md#the-start-moment-and-the-end)). Since PR 3 the
+  battle ends 30 s after the finish.
 
 ### What is left on purpose
 
@@ -266,8 +268,10 @@ knock-out ranking, see [Scoring](scoring.md#the-rules)).
    plays as today: `BattleEnded`, scoring, `CloseArena`, and the day after through `endedEarly`, which needed no change:
    a battle at the cutoff that finishes early starts the next day at its end too (pinned in `arenanight`). See the
    gamemaster's [An arena that finishes early](gamemaster.md#an-arena-that-finishes-early).
-4. **Designed**: the frontend shows "The battle is over" at once on `arena_finished`, and the countdown follows the
-   moved end.
+4. **Built (2026-12-07)**: the frontend shows "The battle is over" at once on `arena_finished` for the battle on
+   screen (the arena's id is its round), shows the map frozen until the close starts another epoch, and the countdown
+   follows the moved end. A page opened after the finish relies on the moved end; `GetBudget` does not say an arena's
+   freeze, so its clicks are refused as in an end freeze.
 5. **Designed**: the operator's step: `arena.endsWhen` `ARENA_END_LAST_FLAG_STANDING` in `capital-siege`.
 
 Out of scope: the season's finale (it is no entry), and any "X wins" moment.
