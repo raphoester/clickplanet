@@ -77,3 +77,52 @@ func TestASetOfABoardThisAppDoesNotCarryIsRefused(t *testing.T) {
 	require.ErrorIs(t, err, cprules.ErrInvalidSet)
 	assert.ErrorContains(t, err, `arena.board: this app carries no such board: "moon-1"`)
 }
+
+func TestTheLastFlagStandingNeedsAnArenaAndTheKnockOut(t *testing.T) {
+	last := planetv1.ArenaEnd_ARENA_END_LAST_FLAG_STANDING.Enum()
+	for name, change := range map[string]*planetv1.Rules{
+		"no arena":    {Arena: &planetv1.ArenaRules{EndsWhen: last}, Capitals: &planetv1.CapitalRules{KnockOut: new(true)}},
+		"no knockout": {Arena: &planetv1.ArenaRules{On: new(true), EndsWhen: last}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := cprules.Snapshot[*planetv1.Rules]{Name: "battle", Rules: change}.Restore(parts.All(), rules.Seeded())
+
+			require.ErrorIs(t, err, cprules.ErrInvalidSet)
+			assert.ErrorContains(t, err, "arena.endsWhen is lastFlagStanding, which needs arena.on and capitals.knockOut")
+		})
+	}
+
+	siege := cprules.Snapshot[*planetv1.Rules]{Name: "battle", Rules: &planetv1.Rules{
+		Arena: &planetv1.ArenaRules{On: new(true), EndsWhen: last}, Capitals: &planetv1.CapitalRules{KnockOut: new(true)},
+	}}
+	set, err := siege.Restore(parts.All(), rules.Seeded())
+	require.NoError(t, err)
+	assert.Equal(t, arenas.EndsWhenLastFlagStanding, arenas.Part.Of(set).EndsWhen)
+}
+
+func TestDefaultEndsAtTime(t *testing.T) {
+	set, err := rules.Seeded().Restore(parts.All(), rules.Seeded())
+
+	require.NoError(t, err)
+	assert.Equal(t, arenas.EndsAtTime, arenas.Part.Of(set).EndsWhen)
+}
+
+func TestAnEndUnsetIsRefused(t *testing.T) {
+	unset := rules.Named(cprules.Default, func(r *planetv1.Rules) { r.Arena.EndsWhen = nil })
+
+	_, err := unset.Restore(parts.All(), unset)
+
+	require.ErrorIs(t, err, cprules.ErrInvalidSet)
+	assert.ErrorContains(t, err, "arena.endsWhen is unset")
+}
+
+func TestTheArenaIsOverOnceOneFlagOrNoneStandsAfterAKnockOut(t *testing.T) {
+	last := arenas.Rules{On: true, KnockOut: true, EndsWhen: arenas.EndsWhenLastFlagStanding}
+	timed := arenas.Rules{On: true, KnockOut: true, EndsWhen: arenas.EndsAtTime}
+
+	assert.True(t, last.Over(clicks.Standing{Flags: 1, Out: 3}), "one flag stands")
+	assert.True(t, last.Over(clicks.Standing{Flags: 0, Out: 2}), "none stands")
+	assert.False(t, last.Over(clicks.Standing{Flags: 2, Out: 3}), "two flags stand")
+	assert.False(t, last.Over(clicks.Standing{Flags: 1, Out: 0}), "a map that opened with one capital had no knock-out")
+	assert.False(t, timed.Over(clicks.Standing{Flags: 1, Out: 3}), "an arena that plays to its end")
+}

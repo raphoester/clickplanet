@@ -1,6 +1,8 @@
 package moments
 
 import (
+	"time"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
@@ -15,12 +17,20 @@ type Kept struct {
 	Reset        []BookID
 }
 
-// ArenasKept is what the gamemaster keeps of the arena battles: each battle judged, and each arena planet opened and
-// closed.
+// ArenasKept is what the gamemaster keeps of the arena battles: each battle judged, each arena planet opened and
+// closed, and the end planet keeps for each arena opened.
 type ArenasKept struct {
 	Judged []Judgement
 	Opened []RoundID
 	Closed []RoundID
+	Ends   []ArenaEnd
+}
+
+// ArenaEnd is the end planet answered it keeps for an arena: told at the open, and at each move since. An arena opened
+// before the gamemaster kept it has none.
+type ArenaEnd struct {
+	Arena  RoundID
+	EndsAt time.Time
 }
 
 // Known is what the gamemaster knows of what it commanded: each battle judged, each round and book scoring answered,
@@ -35,6 +45,7 @@ type Known struct {
 	reset  *cpcolls.Set[BookID]
 	opened *cpcolls.Set[RoundID]
 	closed *cpcolls.Set[RoundID]
+	ends   map[RoundID]time.Time
 }
 
 func NewKnown(kept Kept, arenas ArenasKept) Known {
@@ -45,9 +56,13 @@ func NewKnown(kept Kept, arenas ArenasKept) Known {
 		reset:   cpcolls.NewSet(kept.Reset...),
 		opened:  cpcolls.NewSet(arenas.Opened...),
 		closed:  cpcolls.NewSet(arenas.Closed...),
+		ends:    map[RoundID]time.Time{},
 	}
 	for _, judgement := range arenas.Judged {
 		known.judged[judgement.Round] = judgement
+	}
+	for _, end := range arenas.Ends {
+		known.ends[end.Arena] = end.EndsAt
 	}
 	return known
 }

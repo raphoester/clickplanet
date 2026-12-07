@@ -22,6 +22,57 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ArenaEnd int32
+
+const (
+	ArenaEnd_ARENA_END_UNSPECIFIED ArenaEnd = 0
+	// The arena plays to the battle's end.
+	ArenaEnd_ARENA_END_TIME ArenaEnd = 1
+	// The arena finishes once one flag or none still stands, after a knock-out: needs on and capitals.knock_out.
+	ArenaEnd_ARENA_END_LAST_FLAG_STANDING ArenaEnd = 2
+)
+
+// Enum value maps for ArenaEnd.
+var (
+	ArenaEnd_name = map[int32]string{
+		0: "ARENA_END_UNSPECIFIED",
+		1: "ARENA_END_TIME",
+		2: "ARENA_END_LAST_FLAG_STANDING",
+	}
+	ArenaEnd_value = map[string]int32{
+		"ARENA_END_UNSPECIFIED":        0,
+		"ARENA_END_TIME":               1,
+		"ARENA_END_LAST_FLAG_STANDING": 2,
+	}
+)
+
+func (x ArenaEnd) Enum() *ArenaEnd {
+	p := new(ArenaEnd)
+	*p = x
+	return p
+}
+
+func (x ArenaEnd) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ArenaEnd) Descriptor() protoreflect.EnumDescriptor {
+	return file_planet_v1_rules_proto_enumTypes[0].Descriptor()
+}
+
+func (ArenaEnd) Type() protoreflect.EnumType {
+	return &file_planet_v1_rules_proto_enumTypes[0]
+}
+
+func (x ArenaEnd) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ArenaEnd.Descriptor instead.
+func (ArenaEnd) EnumDescriptor() ([]byte, []int) {
+	return file_planet_v1_rules_proto_rawDescGZIP(), []int{0}
+}
+
 // Every value a player feels. "default" holds every value; another set holds the values it changes, and plays default's
 // for every value it leaves unset. Postgres keeps it as protojson (planet.rule_sets.rules).
 type Rules struct {
@@ -147,7 +198,9 @@ type ArenaRules struct {
 	Freeze *durationpb.Duration `protobuf:"bytes,2,opt,name=freeze,proto3" json:"freeze,omitempty"`
 	// The board the fresh map plays, as /map/boards names it ("siege-1"): one this server carries and planet keeps a row
 	// of, or the arena does not open. Unset or empty: the board the world plays.
-	Board         *string `protobuf:"bytes,4,opt,name=board,proto3,oneof" json:"board,omitempty"`
+	Board *string `protobuf:"bytes,4,opt,name=board,proto3,oneof" json:"board,omitempty"`
+	// When the arena's game is over before the battle's end. Default holds time.
+	EndsWhen      *ArenaEnd `protobuf:"varint,5,opt,name=ends_when,json=endsWhen,proto3,enum=planet.v1.ArenaEnd,oneof" json:"ends_when,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -201,6 +254,13 @@ func (x *ArenaRules) GetBoard() string {
 		return *x.Board
 	}
 	return ""
+}
+
+func (x *ArenaRules) GetEndsWhen() ArenaEnd {
+	if x != nil && x.EndsWhen != nil {
+		return *x.EndsWhen
+	}
+	return ArenaEnd_ARENA_END_UNSPECIFIED
 }
 
 // One pattern; a set that holds another pattern than default's plays its own alone.
@@ -1313,14 +1373,17 @@ const file_planet_v1_rules_proto_rawDesc = "" +
 	" \x01(\v2\x16.planet.v1.ChargeRulesR\achargesB\t\n" +
 	"\a_frozenB\x14\n" +
 	"\x12_allegiance_lockedB\b\n" +
-	"\x06_reachJ\x04\b\x03\x10\x04R\abonuses\"\x97\x01\n" +
+	"\x06_reachJ\x04\b\x03\x10\x04R\abonuses\"\xdc\x01\n" +
 	"\n" +
 	"ArenaRules\x12\x13\n" +
 	"\x02on\x18\x01 \x01(\bH\x00R\x02on\x88\x01\x01\x121\n" +
 	"\x06freeze\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x06freeze\x12\x19\n" +
-	"\x05board\x18\x04 \x01(\tH\x01R\x05board\x88\x01\x01B\x05\n" +
+	"\x05board\x18\x04 \x01(\tH\x01R\x05board\x88\x01\x01\x125\n" +
+	"\tends_when\x18\x05 \x01(\x0e2\x13.planet.v1.ArenaEndH\x02R\bendsWhen\x88\x01\x01B\x05\n" +
 	"\x03_onB\b\n" +
-	"\x06_boardJ\x04\b\x03\x10\x04R\x0fcapital_shields\"G\n" +
+	"\x06_boardB\f\n" +
+	"\n" +
+	"_ends_whenJ\x04\b\x03\x10\x04R\x0fcapital_shields\"G\n" +
 	"\x04Seed\x124\n" +
 	"\bcapitals\x18\x01 \x01(\v2\x16.planet.v1.CapitalSeedH\x00R\bcapitalsB\t\n" +
 	"\apattern\"8\n" +
@@ -1445,7 +1508,11 @@ const file_planet_v1_rules_proto_rawDesc = "" +
 	"\x05_heldB\b\n" +
 	"\x06_ringsB\a\n" +
 	"\x05_costB\x06\n" +
-	"\x04_offB\xb2\x01\n" +
+	"\x04_off*[\n" +
+	"\bArenaEnd\x12\x19\n" +
+	"\x15ARENA_END_UNSPECIFIED\x10\x00\x12\x12\n" +
+	"\x0eARENA_END_TIME\x10\x01\x12 \n" +
+	"\x1cARENA_END_LAST_FLAG_STANDING\x10\x02B\xb2\x01\n" +
 	"\rcom.planet.v1B\n" +
 	"RulesProtoP\x01ZPgithub.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1;planetv1\xa2\x02\x03PXX\xaa\x02\tPlanet.V1\xca\x02\tPlanet\\V1\xe2\x02\x15Planet\\V1\\GPBMetadata\xea\x02\n" +
 	"Planet::V1b\x06proto3"
@@ -1462,57 +1529,60 @@ func file_planet_v1_rules_proto_rawDescGZIP() []byte {
 	return file_planet_v1_rules_proto_rawDescData
 }
 
+var file_planet_v1_rules_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_planet_v1_rules_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_planet_v1_rules_proto_goTypes = []any{
-	(*Rules)(nil),               // 0: planet.v1.Rules
-	(*ArenaRules)(nil),          // 1: planet.v1.ArenaRules
-	(*Seed)(nil),                // 2: planet.v1.Seed
-	(*CapitalSeed)(nil),         // 3: planet.v1.CapitalSeed
-	(*CapitalRules)(nil),        // 4: planet.v1.CapitalRules
-	(*ClickRules)(nil),          // 5: planet.v1.ClickRules
-	(*TollRules)(nil),           // 6: planet.v1.TollRules
-	(*ChargeRules)(nil),         // 7: planet.v1.ChargeRules
-	(*RefillRules)(nil),         // 8: planet.v1.RefillRules
-	(*SpreadRules)(nil),         // 9: planet.v1.SpreadRules
-	(*BombRules)(nil),           // 10: planet.v1.BombRules
-	(*TsunamiRules)(nil),        // 11: planet.v1.TsunamiRules
-	(*EncloseRules)(nil),        // 12: planet.v1.EncloseRules
-	(*ShieldRules)(nil),         // 13: planet.v1.ShieldRules
-	(*VirusRules)(nil),          // 14: planet.v1.VirusRules
-	(*MineRules)(nil),           // 15: planet.v1.MineRules
-	(*TrapRules)(nil),           // 16: planet.v1.TrapRules
-	(*RallyRules)(nil),          // 17: planet.v1.RallyRules
-	(*durationpb.Duration)(nil), // 18: google.protobuf.Duration
-	(*TollStep)(nil),            // 19: planet.v1.TollStep
+	(ArenaEnd)(0),               // 0: planet.v1.ArenaEnd
+	(*Rules)(nil),               // 1: planet.v1.Rules
+	(*ArenaRules)(nil),          // 2: planet.v1.ArenaRules
+	(*Seed)(nil),                // 3: planet.v1.Seed
+	(*CapitalSeed)(nil),         // 4: planet.v1.CapitalSeed
+	(*CapitalRules)(nil),        // 5: planet.v1.CapitalRules
+	(*ClickRules)(nil),          // 6: planet.v1.ClickRules
+	(*TollRules)(nil),           // 7: planet.v1.TollRules
+	(*ChargeRules)(nil),         // 8: planet.v1.ChargeRules
+	(*RefillRules)(nil),         // 9: planet.v1.RefillRules
+	(*SpreadRules)(nil),         // 10: planet.v1.SpreadRules
+	(*BombRules)(nil),           // 11: planet.v1.BombRules
+	(*TsunamiRules)(nil),        // 12: planet.v1.TsunamiRules
+	(*EncloseRules)(nil),        // 13: planet.v1.EncloseRules
+	(*ShieldRules)(nil),         // 14: planet.v1.ShieldRules
+	(*VirusRules)(nil),          // 15: planet.v1.VirusRules
+	(*MineRules)(nil),           // 16: planet.v1.MineRules
+	(*TrapRules)(nil),           // 17: planet.v1.TrapRules
+	(*RallyRules)(nil),          // 18: planet.v1.RallyRules
+	(*durationpb.Duration)(nil), // 19: google.protobuf.Duration
+	(*TollStep)(nil),            // 20: planet.v1.TollStep
 }
 var file_planet_v1_rules_proto_depIdxs = []int32{
-	5,  // 0: planet.v1.Rules.clicks:type_name -> planet.v1.ClickRules
-	6,  // 1: planet.v1.Rules.toll:type_name -> planet.v1.TollRules
-	1,  // 2: planet.v1.Rules.arena:type_name -> planet.v1.ArenaRules
-	2,  // 3: planet.v1.Rules.seed:type_name -> planet.v1.Seed
-	4,  // 4: planet.v1.Rules.capitals:type_name -> planet.v1.CapitalRules
-	7,  // 5: planet.v1.Rules.charges:type_name -> planet.v1.ChargeRules
-	18, // 6: planet.v1.ArenaRules.freeze:type_name -> google.protobuf.Duration
-	3,  // 7: planet.v1.Seed.capitals:type_name -> planet.v1.CapitalSeed
-	18, // 8: planet.v1.ClickRules.fast_start:type_name -> google.protobuf.Duration
-	19, // 9: planet.v1.TollRules.steps:type_name -> planet.v1.TollStep
-	9,  // 10: planet.v1.ChargeRules.spread:type_name -> planet.v1.SpreadRules
-	10, // 11: planet.v1.ChargeRules.bomb:type_name -> planet.v1.BombRules
-	12, // 12: planet.v1.ChargeRules.enclose:type_name -> planet.v1.EncloseRules
-	13, // 13: planet.v1.ChargeRules.shield:type_name -> planet.v1.ShieldRules
-	14, // 14: planet.v1.ChargeRules.virus:type_name -> planet.v1.VirusRules
-	15, // 15: planet.v1.ChargeRules.mine:type_name -> planet.v1.MineRules
-	17, // 16: planet.v1.ChargeRules.rally:type_name -> planet.v1.RallyRules
-	8,  // 17: planet.v1.ChargeRules.refill:type_name -> planet.v1.RefillRules
-	16, // 18: planet.v1.ChargeRules.trap:type_name -> planet.v1.TrapRules
-	11, // 19: planet.v1.BombRules.tsunami:type_name -> planet.v1.TsunamiRules
-	18, // 20: planet.v1.VirusRules.every:type_name -> google.protobuf.Duration
-	18, // 21: planet.v1.RallyRules.lasts:type_name -> google.protobuf.Duration
-	22, // [22:22] is the sub-list for method output_type
-	22, // [22:22] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	6,  // 0: planet.v1.Rules.clicks:type_name -> planet.v1.ClickRules
+	7,  // 1: planet.v1.Rules.toll:type_name -> planet.v1.TollRules
+	2,  // 2: planet.v1.Rules.arena:type_name -> planet.v1.ArenaRules
+	3,  // 3: planet.v1.Rules.seed:type_name -> planet.v1.Seed
+	5,  // 4: planet.v1.Rules.capitals:type_name -> planet.v1.CapitalRules
+	8,  // 5: planet.v1.Rules.charges:type_name -> planet.v1.ChargeRules
+	19, // 6: planet.v1.ArenaRules.freeze:type_name -> google.protobuf.Duration
+	0,  // 7: planet.v1.ArenaRules.ends_when:type_name -> planet.v1.ArenaEnd
+	4,  // 8: planet.v1.Seed.capitals:type_name -> planet.v1.CapitalSeed
+	19, // 9: planet.v1.ClickRules.fast_start:type_name -> google.protobuf.Duration
+	20, // 10: planet.v1.TollRules.steps:type_name -> planet.v1.TollStep
+	10, // 11: planet.v1.ChargeRules.spread:type_name -> planet.v1.SpreadRules
+	11, // 12: planet.v1.ChargeRules.bomb:type_name -> planet.v1.BombRules
+	13, // 13: planet.v1.ChargeRules.enclose:type_name -> planet.v1.EncloseRules
+	14, // 14: planet.v1.ChargeRules.shield:type_name -> planet.v1.ShieldRules
+	15, // 15: planet.v1.ChargeRules.virus:type_name -> planet.v1.VirusRules
+	16, // 16: planet.v1.ChargeRules.mine:type_name -> planet.v1.MineRules
+	18, // 17: planet.v1.ChargeRules.rally:type_name -> planet.v1.RallyRules
+	9,  // 18: planet.v1.ChargeRules.refill:type_name -> planet.v1.RefillRules
+	17, // 19: planet.v1.ChargeRules.trap:type_name -> planet.v1.TrapRules
+	12, // 20: planet.v1.BombRules.tsunami:type_name -> planet.v1.TsunamiRules
+	19, // 21: planet.v1.VirusRules.every:type_name -> google.protobuf.Duration
+	19, // 22: planet.v1.RallyRules.lasts:type_name -> google.protobuf.Duration
+	23, // [23:23] is the sub-list for method output_type
+	23, // [23:23] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_planet_v1_rules_proto_init() }
@@ -1544,13 +1614,14 @@ func file_planet_v1_rules_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_planet_v1_rules_proto_rawDesc), len(file_planet_v1_rules_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_planet_v1_rules_proto_goTypes,
 		DependencyIndexes: file_planet_v1_rules_proto_depIdxs,
+		EnumInfos:         file_planet_v1_rules_proto_enumTypes,
 		MessageInfos:      file_planet_v1_rules_proto_msgTypes,
 	}.Build()
 	File_planet_v1_rules_proto = out.File

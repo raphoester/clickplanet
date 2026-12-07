@@ -291,6 +291,7 @@ scoring:
 
 gamemaster:
   dailyCutoff: 21h
+  arenaFinishGrace: 30s
   database:
     host: localhost
     port: "5432"

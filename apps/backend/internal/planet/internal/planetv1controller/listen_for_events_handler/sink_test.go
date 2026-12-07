@@ -413,3 +413,17 @@ func TestASinkFramesARallyWithTheTimeItHasLeft(t *testing.T) {
 		Point: &planetv1.GlobePoint{X: 0.6, Z: 0.8}, Radius: 0.072, LeftMs: 180_000,
 	}, stream.sent[0].GetRallyCalled()), "%v", stream.sent[0])
 }
+
+func TestSinkFramesTheArenaFinished(t *testing.T) {
+	stream := &recorder{}
+	at := time.Date(2026, 12, 7, 21, 4, 5, 0, time.UTC)
+
+	err := listen_for_events_handler.NewSink(stream).Send(listen_for_events_usecase.Event{
+		Finished: &notices.ArenaFinished{Arena: "battle", At: at},
+	})
+
+	require.NoError(t, err)
+	require.Len(t, stream.sent, 1)
+	assert.Equal(t, "battle", stream.sent[0].GetArenaFinished().GetArenaId())
+	assert.Equal(t, at, stream.sent[0].GetArenaFinished().GetFinishedAt().AsTime())
+}

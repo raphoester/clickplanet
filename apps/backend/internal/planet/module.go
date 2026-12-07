@@ -27,9 +27,14 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/usecases/order_archive_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/usecases/order_archive_usecase/log_order_archive"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/arena_streams"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/postgres_arena_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/usecases/close_arena_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/usecases/close_arena_usecase/log_close_arena"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/usecases/finish_arena_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/usecases/finish_arena_usecase/log_finish_arena"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/usecases/move_arena_end_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/usecases/move_arena_end_usecase/log_move_arena_end"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/usecases/open_arena_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/arenas/usecases/open_arena_usecase/log_open_arena"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/catalog"
@@ -176,6 +181,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/lay_trap_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/map_density_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/move_arena_end_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/move_tiles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/open_arena_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/place_shield_handler"
@@ -221,6 +227,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpipblock"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
@@ -235,6 +242,7 @@ const (
 	ledgerRelayInterval = time.Second
 	virusesInterval     = time.Second
 	minesInterval       = time.Second
+	arenaFinishInterval = time.Second
 	factsRelayInterval  = 100 * time.Millisecond
 	archiveInterval     = time.Minute
 	archivePause        = 50 * time.Millisecond
@@ -415,7 +423,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			// Not closers: closers run before the runners' last flush, and the relays' last send.
 			props.Runners.Add(cppg.CloseAfter(db, props.Logger, tilesStorage, takings,
 				cpredis.CloseAfter(streams, props.Logger, deletions, relay, relayForgotten, grants, refused, admitted, flagsOpened, flagsClosed, flagsHeld,
-					facts.NewRelay(told, streams, factsRelayInterval))))
+					facts.NewRelay(told, streams, factsRelayInterval), cpoutbox.NewRelay("planet-outbox", db, streams, props.Logger))))
 			props.Runners.Add(ledger.NewRetention(config.Ledger, takings, clock))
 			archiveStore := postgres_archive_store.New(db)
 			var orderArchive order_archive_usecase.Executor = order_archive_usecase.Off{}
@@ -526,6 +534,9 @@ func NewModule(config Config) cpbootstrap.Module {
 				takings, clock)
 			props.Runners.Add(detonate_mines_usecase.NewRunner(tilesStorage.Fuse(), minesInterval, log_detonate_mines.New(
 				detonate_mines_usecase.New(minefield, mines.NewBlasting(chargeRules)), props.Logger)))
+			props.Runners.Add(finish_arena_usecase.NewRunner(tilesStorage.KnockedOut(), arenaFinishInterval, log_finish_arena.New(
+				finish_arena_usecase.New(db, arenaStore, cpoutbox.New(db), tilesStorage, cprules.Reader(inForce, arenas.Part), inPlay,
+					arena_streams.New(board), clock), props.Logger)))
 			internalService := planetv1controller.InternalService{
 				PlayRuleSetHandler: play_rule_set_handler.New(playRules),
 				ResetMapHandler: reset_map_handler.New(
@@ -535,6 +546,8 @@ func NewModule(config Config) cpbootstrap.Module {
 				CloseArenaHandler: close_arena_handler.New(
 					log_close_arena.New(close_arena_usecase.New(tilesStorage, eras.NewMaps(eraStore, boards), arenaStore, inPlay,
 						clock), props.Logger)),
+				MoveArenaEndHandler: move_arena_end_handler.New(
+					log_move_arena_end.New(move_arena_end_usecase.New(arenaStore, inPlay), props.Logger)),
 				GetLedgerHandler:       getLedger,
 				GetLedgerTotalsHandler: get_ledger_totals_handler.New(totals_query.NewPostgresQuery(db)),
 				GetMapHistoryHandler:   get_map_history_handler.New(history_query.NewPostgresQuery(world)),

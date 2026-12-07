@@ -55,8 +55,14 @@ type MoveOffer struct {
 	Tiles int
 }
 
+// ArenaFinished is the arena that plays finished under its rules, told to every stream: its map takes no play.
+type ArenaFinished struct {
+	Arena string
+	At    time.Time
+}
+
 // Event is one notice: a spread, what a grant added to an account's hand and all it holds after, a mine or a trap laid,
-// a trap sprung, or a rally called.
+// a trap sprung, a rally called, or the arena finished.
 type Event struct {
 	Spread     *Spread
 	Granted    *charges.Gain
@@ -65,6 +71,7 @@ type Event struct {
 	TrapSprung *TrapSprung
 	Rally      *RallyCalled
 	MoveOffer  *MoveOffer
+	Finished   *ArenaFinished
 }
 
 const buffer = 32
@@ -150,6 +157,10 @@ func (b *Board) PublishMoveOffer(holder charges.Holder, offer MoveOffer) {
 }
 
 // A rally reaches every stream: every flag sees the ring.
+func (b *Board) PublishArenaFinished(finished ArenaFinished) {
+	b.send(func(stream) bool { return true }, Event{Finished: &finished})
+}
+
 func (b *Board) PublishRally(called RallyCalled) {
 	b.send(func(stream) bool { return true }, Event{Rally: &called})
 }

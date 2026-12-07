@@ -233,9 +233,27 @@ func (e Entry) rescored(draft Draft) (Entry, error) {
 
 // endedSooner is a running entry that ends at a time after now and before its end: never later, since a battle's arena
 // and the day after it were planned on its end.
+// Finished is a battle that runs, ended at a time, or now once that time passed; false when it ends by then already.
+func (e Entry) Finished(endsAt, now time.Time) (Entry, bool, error) {
+	if !e.endsAt.After(endsAt) {
+		return e, false, nil
+	}
+	if !e.runs(now) {
+		return Entry{}, false, fmt.Errorf("%w: %s does not run at %s", ErrInvalidEntry, e.id, now.UTC().Format(time.RFC3339))
+	}
+	if endsAt.Before(now) {
+		endsAt = now
+	}
+	ended, err := e.endedSooner(endsAt, now)
+	if err != nil {
+		return Entry{}, false, err
+	}
+	return ended, true, nil
+}
+
 func (e Entry) endedSooner(endsAt, now time.Time) (Entry, error) {
-	if !endsAt.After(now) || !endsAt.Before(e.endsAt) {
-		return Entry{}, fmt.Errorf("%w: it has started, and may only end sooner, after now and before %s, not at %s",
+	if endsAt.Before(now) || !endsAt.After(e.startsAt) || !endsAt.Before(e.endsAt) {
+		return Entry{}, fmt.Errorf("%w: it has started, and may only end sooner, at or after now and before %s, not at %s",
 			ErrInvalidEntry, e.endsAt.UTC().Format(time.RFC3339), endsAt.UTC().Format(time.RFC3339))
 	}
 	ended := e

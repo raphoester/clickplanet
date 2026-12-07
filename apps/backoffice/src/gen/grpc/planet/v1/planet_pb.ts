@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 import { MapHistory } from "./history_pb.js";
 
 /**
@@ -1949,6 +1949,14 @@ export class PlanetEvent extends Message<PlanetEvent> {
      */
     value: MoveOfferChanged;
     case: "moveOfferChanged";
+  } | {
+    /**
+     * The arena that plays finished under its rules: no play is taken on it from now on.
+     *
+     * @generated from field: planet.v1.ArenaFinished arena_finished = 23;
+     */
+    value: ArenaFinished;
+    case: "arenaFinished";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<PlanetEvent>) {
@@ -1977,6 +1985,7 @@ export class PlanetEvent extends Message<PlanetEvent> {
     { no: 20, name: "trap_laid", kind: "message", T: TrapLaid, oneof: "event" },
     { no: 21, name: "trap_sprung", kind: "message", T: TrapSprung, oneof: "event" },
     { no: 22, name: "move_offer_changed", kind: "message", T: MoveOfferChanged, oneof: "event" },
+    { no: 23, name: "arena_finished", kind: "message", T: ArenaFinished, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlanetEvent {
@@ -1993,6 +2002,53 @@ export class PlanetEvent extends Message<PlanetEvent> {
 
   static equals(a: PlanetEvent | PlainMessage<PlanetEvent> | undefined, b: PlanetEvent | PlainMessage<PlanetEvent> | undefined): boolean {
     return proto3.util.equals(PlanetEvent, a, b);
+  }
+}
+
+/**
+ * An arena whose game is over under the rules in force before its end (arena.ends_when): its map takes no play from
+ * finished_at on, and planet keeps that it finished. It names no winner and no reason. Told once, to the other modules
+ * through planet's outbox (events:planet.v1.ArenaFinished), and to every page's stream as it finishes.
+ *
+ * @generated from message planet.v1.ArenaFinished
+ */
+export class ArenaFinished extends Message<ArenaFinished> {
+  /**
+   * @generated from field: string arena_id = 1;
+   */
+  arenaId = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp finished_at = 2;
+   */
+  finishedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<ArenaFinished>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ArenaFinished";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "arena_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "finished_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ArenaFinished {
+    return new ArenaFinished().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ArenaFinished {
+    return new ArenaFinished().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ArenaFinished {
+    return new ArenaFinished().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ArenaFinished | PlainMessage<ArenaFinished> | undefined, b: ArenaFinished | PlainMessage<ArenaFinished> | undefined): boolean {
+    return proto3.util.equals(ArenaFinished, a, b);
   }
 }
 

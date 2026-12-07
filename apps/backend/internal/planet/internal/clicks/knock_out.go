@@ -39,3 +39,10 @@ func (r CapitalRules) KnockOutError(capitalOf string, out bool, flag string) err
 func (r CapitalRules) Stands(capital, out bool) bool {
 	return !r.KnockOut || (capital && !out)
 }
+
+// Standing is how many flags the map in play still holds in the game, each a capital that is not out, sold flags' seats
+// too, whether anybody plays for it or not, and how many it knocked out.
+type Standing struct {
+	Flags int
+	Out   int
+}

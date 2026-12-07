@@ -45,6 +45,9 @@ const (
 	// InternalServiceCloseArenaProcedure is the fully-qualified name of the InternalService's
 	// CloseArena RPC.
 	InternalServiceCloseArenaProcedure = "/planet.v1.InternalService/CloseArena"
+	// InternalServiceMoveArenaEndProcedure is the fully-qualified name of the InternalService's
+	// MoveArenaEnd RPC.
+	InternalServiceMoveArenaEndProcedure = "/planet.v1.InternalService/MoveArenaEnd"
 	// InternalServiceGetLedgerProcedure is the fully-qualified name of the InternalService's GetLedger
 	// RPC.
 	InternalServiceGetLedgerProcedure = "/planet.v1.InternalService/GetLedger"
@@ -112,6 +115,11 @@ type InternalServiceClient interface {
 	// Deletes the arena's map and plays the world's again, with a new epoch. An arena never opened closes with the map
 	// left as it is, and never opens. One closed already is left as it is. InvalidArgument for a bad id.
 	CloseArena(context.Context, *connect.Request[v1.CloseArenaRequest]) (*connect.Response[v1.CloseArenaResponse], error)
+	// Moves the end of the arena open sooner, as its battle's end moved: kept, so a restart keeps it. Every play is
+	// refused from rule_set's arena.freeze before the new end, so an end within the freeze or past freezes the map at
+	// once. An arena that finished stays frozen. The same end again changes nothing. FailedPrecondition for a later end,
+	// or an arena that never opened or closed already; InvalidArgument for a bad id or no end.
+	MoveArenaEnd(context.Context, *connect.Request[v1.MoveArenaEndRequest]) (*connect.Response[v1.MoveArenaEndResponse], error)
 	// AdminService/GetLedger, for the clips module's cast and the vandal squad's patrols: who took which tile.
 	GetLedger(context.Context, *connect.Request[v1.GetLedgerRequest]) (*connect.Response[v1.GetLedgerResponse], error)
 	// Each account's takes before a position, from the postgres ledger, for progression's backfill of its takes by
@@ -191,6 +199,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+InternalServiceCloseArenaProcedure,
 			connect.WithSchema(internalServiceMethods.ByName("CloseArena")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		moveArenaEnd: connect.NewClient[v1.MoveArenaEndRequest, v1.MoveArenaEndResponse](
+			httpClient,
+			baseURL+InternalServiceMoveArenaEndProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("MoveArenaEnd")),
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
@@ -301,6 +316,7 @@ type internalServiceClient struct {
 	resetMap        *connect.Client[v1.ResetMapRequest, v1.ResetMapResponse]
 	openArena       *connect.Client[v1.OpenArenaRequest, v1.OpenArenaResponse]
 	closeArena      *connect.Client[v1.CloseArenaRequest, v1.CloseArenaResponse]
+	moveArenaEnd    *connect.Client[v1.MoveArenaEndRequest, v1.MoveArenaEndResponse]
 	getLedger       *connect.Client[v1.GetLedgerRequest, v1.GetLedgerResponse]
 	getAccountTakes *connect.Client[v1.GetAccountTakesRequest, v1.GetAccountTakesResponse]
 	getPlayDays     *connect.Client[v1.GetPlayDaysRequest, v1.GetPlayDaysResponse]
@@ -335,6 +351,11 @@ func (c *internalServiceClient) OpenArena(ctx context.Context, req *connect.Requ
 // CloseArena calls planet.v1.InternalService.CloseArena.
 func (c *internalServiceClient) CloseArena(ctx context.Context, req *connect.Request[v1.CloseArenaRequest]) (*connect.Response[v1.CloseArenaResponse], error) {
 	return c.closeArena.CallUnary(ctx, req)
+}
+
+// MoveArenaEnd calls planet.v1.InternalService.MoveArenaEnd.
+func (c *internalServiceClient) MoveArenaEnd(ctx context.Context, req *connect.Request[v1.MoveArenaEndRequest]) (*connect.Response[v1.MoveArenaEndResponse], error) {
+	return c.moveArenaEnd.CallUnary(ctx, req)
 }
 
 // GetLedger calls planet.v1.InternalService.GetLedger.
@@ -430,6 +451,11 @@ type InternalServiceHandler interface {
 	// Deletes the arena's map and plays the world's again, with a new epoch. An arena never opened closes with the map
 	// left as it is, and never opens. One closed already is left as it is. InvalidArgument for a bad id.
 	CloseArena(context.Context, *connect.Request[v1.CloseArenaRequest]) (*connect.Response[v1.CloseArenaResponse], error)
+	// Moves the end of the arena open sooner, as its battle's end moved: kept, so a restart keeps it. Every play is
+	// refused from rule_set's arena.freeze before the new end, so an end within the freeze or past freezes the map at
+	// once. An arena that finished stays frozen. The same end again changes nothing. FailedPrecondition for a later end,
+	// or an arena that never opened or closed already; InvalidArgument for a bad id or no end.
+	MoveArenaEnd(context.Context, *connect.Request[v1.MoveArenaEndRequest]) (*connect.Response[v1.MoveArenaEndResponse], error)
 	// AdminService/GetLedger, for the clips module's cast and the vandal squad's patrols: who took which tile.
 	GetLedger(context.Context, *connect.Request[v1.GetLedgerRequest]) (*connect.Response[v1.GetLedgerResponse], error)
 	// Each account's takes before a position, from the postgres ledger, for progression's backfill of its takes by
@@ -505,6 +531,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		InternalServiceCloseArenaProcedure,
 		svc.CloseArena,
 		connect.WithSchema(internalServiceMethods.ByName("CloseArena")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServiceMoveArenaEndHandler := connect.NewUnaryHandler(
+		InternalServiceMoveArenaEndProcedure,
+		svc.MoveArenaEnd,
+		connect.WithSchema(internalServiceMethods.ByName("MoveArenaEnd")),
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
@@ -616,6 +649,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceOpenArenaHandler.ServeHTTP(w, r)
 		case InternalServiceCloseArenaProcedure:
 			internalServiceCloseArenaHandler.ServeHTTP(w, r)
+		case InternalServiceMoveArenaEndProcedure:
+			internalServiceMoveArenaEndHandler.ServeHTTP(w, r)
 		case InternalServiceGetLedgerProcedure:
 			internalServiceGetLedgerHandler.ServeHTTP(w, r)
 		case InternalServiceGetAccountTakesProcedure:
@@ -667,6 +702,10 @@ func (UnimplementedInternalServiceHandler) OpenArena(context.Context, *connect.R
 
 func (UnimplementedInternalServiceHandler) CloseArena(context.Context, *connect.Request[v1.CloseArenaRequest]) (*connect.Response[v1.CloseArenaResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.CloseArena is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) MoveArenaEnd(context.Context, *connect.Request[v1.MoveArenaEndRequest]) (*connect.Response[v1.MoveArenaEndResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.MoveArenaEnd is not implemented"))
 }
 
 func (UnimplementedInternalServiceHandler) GetLedger(context.Context, *connect.Request[v1.GetLedgerRequest]) (*connect.Response[v1.GetLedgerResponse], error) {

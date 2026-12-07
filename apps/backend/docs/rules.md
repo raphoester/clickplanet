@@ -113,6 +113,9 @@ zero or a `false` of its own; nothing falls back to a default in Go or in SQL. I
   rule of it (off; **refused in `default`**, or every battle would be one: `PartOf.InDefault`). `arena.freeze` — how
   long an arena takes no play after its map plays and before the battle ends, 0 to 30 s (8 s), read from the battle's
   set as its arena opens. See [Arena battles](arenas.md)
+- `arena.endsWhen` — when an arena's game is over: `ARENA_END_TIME`, at the battle's end (default's), or
+  `ARENA_END_LAST_FLAG_STANDING`, once one flag or none stands after a knock-out, which needs `arena.on` and
+  `capitals.knockOut`. See [An arena that finishes before its end](arenas.md#an-arena-that-finishes-before-its-end-arenaendswhen)
 - `seed` — how an arena's fresh map starts: one pattern of a `oneof`. `capitals {shields}`, each capital held by its
   country with that many shields, past `charges.shield.perTile`, 0 to 255 (100). Until 2026-11-10 it was
   `arena.capitalShields`. See [Seeds](arenas.md#seeds)

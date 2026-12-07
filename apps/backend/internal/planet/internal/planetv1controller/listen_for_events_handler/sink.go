@@ -3,6 +3,8 @@ package listen_for_events_handler
 import (
 	"errors"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/listen_for_events_usecase"
@@ -76,6 +78,10 @@ func (s Sink) Send(event listen_for_events_usecase.Event) error {
 			changed.Offer = &planetv1.MoveOffer{CountryId: event.Offer.Flag, Tiles: uint32(event.Offer.Tiles)} //nolint:gosec // bounded by the map.
 		}
 		return s.stream.Send(&planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_MoveOfferChanged{MoveOfferChanged: changed}})
+	case event.Finished != nil:
+		return s.stream.Send(&planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_ArenaFinished{ArenaFinished: &planetv1.ArenaFinished{
+			ArenaId: event.Finished.Arena, FinishedAt: timestamppb.New(event.Finished.At),
+		}}})
 	default:
 		return errEmptyEvent
 	}

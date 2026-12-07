@@ -38,6 +38,16 @@ message ArenaRules {
   // The board the fresh map plays, as /map/boards names it ("siege-1"): one this server carries and planet keeps a row
   // of, or the arena does not open. Unset or empty: the board the world plays.
   optional string board = 4;
+  // When the arena's game is over before the battle's end. Default holds time.
+  optional ArenaEnd ends_when = 5;
+}
+
+enum ArenaEnd {
+  ARENA_END_UNSPECIFIED = 0;
+  // The arena plays to the battle's end.
+  ARENA_END_TIME = 1;
+  // The arena finishes once one flag or none still stands, after a knock-out: needs on and capitals.knock_out.
+  ARENA_END_LAST_FLAG_STANDING = 2;
 }
 
 // One pattern; a set that holds another pattern than default's plays its own alone.
