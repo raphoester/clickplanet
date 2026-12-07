@@ -1514,6 +1514,82 @@ export class CloseArenaResponse extends Message<CloseArenaResponse> {
 }
 
 /**
+ * @generated from message planet.v1.MoveArenaEndRequest
+ */
+export class MoveArenaEndRequest extends Message<MoveArenaEndRequest> {
+  /**
+   * @generated from field: string arena_id = 1;
+   */
+  arenaId = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp ends_at = 2;
+   */
+  endsAt?: Timestamp;
+
+  constructor(data?: PartialMessage<MoveArenaEndRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.MoveArenaEndRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "arena_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "ends_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveArenaEndRequest {
+    return new MoveArenaEndRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveArenaEndRequest {
+    return new MoveArenaEndRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveArenaEndRequest {
+    return new MoveArenaEndRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveArenaEndRequest | PlainMessage<MoveArenaEndRequest> | undefined, b: MoveArenaEndRequest | PlainMessage<MoveArenaEndRequest> | undefined): boolean {
+    return proto3.util.equals(MoveArenaEndRequest, a, b);
+  }
+}
+
+/**
+ * The arena ends at ends_at.
+ *
+ * @generated from message planet.v1.MoveArenaEndResponse
+ */
+export class MoveArenaEndResponse extends Message<MoveArenaEndResponse> {
+  constructor(data?: PartialMessage<MoveArenaEndResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.MoveArenaEndResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveArenaEndResponse {
+    return new MoveArenaEndResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveArenaEndResponse {
+    return new MoveArenaEndResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveArenaEndResponse {
+    return new MoveArenaEndResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveArenaEndResponse | PlainMessage<MoveArenaEndResponse> | undefined, b: MoveArenaEndResponse | PlainMessage<MoveArenaEndResponse> | undefined): boolean {
+    return proto3.util.equals(MoveArenaEndResponse, a, b);
+  }
+}
+
+/**
  * @generated from message planet.v1.InternalGrantChargesRequest
  */
 export class InternalGrantChargesRequest extends Message<InternalGrantChargesRequest> {

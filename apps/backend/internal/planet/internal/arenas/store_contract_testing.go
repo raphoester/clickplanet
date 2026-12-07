@@ -129,3 +129,20 @@ func (s *StoreContractSuite) TestAnArenaNotFinishedSaysSo() {
 
 	s.False(s.find("battle").Finished)
 }
+
+func (s *StoreContractSuite) TestAMovedEndIsReadBack() {
+	ctx := s.T().Context()
+	s.Require().NoError(s.store.Open(ctx, s.opening("battle")))
+	s.Require().NoError(s.store.Finish(ctx, Finishing{ID: "battle", FinishedAt: contractOpenedAt.Add(time.Hour)}))
+	sooner := contractEndsAt.Add(-time.Hour + 30*time.Second)
+
+	s.Require().NoError(s.store.MoveEnd(ctx, Moving{ID: "battle", EndsAt: sooner}))
+
+	moved := s.opening("battle")
+	moved.EndsAt = sooner
+	s.sameOpening(moved, s.find("battle").Opening)
+	playing, err := s.store.Playing(ctx)
+	s.Require().NoError(err)
+	s.sameOpening(moved, playing.Opening)
+	s.True(playing.Finished, "a boot reads it moved and finished")
+}

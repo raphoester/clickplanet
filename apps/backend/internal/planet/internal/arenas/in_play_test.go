@@ -69,3 +69,39 @@ func TestAnArenaFinishedAtBootStaysFrozen(t *testing.T) {
 
 	assert.True(t, bool(inPlay.Freeze()))
 }
+
+func TestAnEndMovedWithinTheFreezeFreezesAtOnce(t *testing.T) {
+	now := starts.Add(time.Hour)
+	inPlay := arenas.NewInPlay(cptime.NewFixedClock(now))
+	inPlay.Open(arenas.Opening{ID: "battle", EndsAt: ends, OpenedAt: starts, Freeze: 8 * time.Second})
+
+	inPlay.Move(arenas.Moving{ID: "battle", EndsAt: now.Add(time.Minute)})
+	assert.False(t, bool(inPlay.Freeze()), "a minute away")
+
+	inPlay.Move(arenas.Moving{ID: "another", EndsAt: now})
+	assert.False(t, bool(inPlay.Freeze()), "another arena's end")
+
+	inPlay.Move(arenas.Moving{ID: "battle", EndsAt: now.Add(5 * time.Second)})
+	assert.True(t, bool(inPlay.Freeze()), "within the freeze")
+}
+
+func TestAnEndMovedInThePastFreezesAtOnce(t *testing.T) {
+	now := starts.Add(time.Hour)
+	inPlay := arenas.NewInPlay(cptime.NewFixedClock(now))
+	inPlay.Open(arenas.Opening{ID: "battle", EndsAt: ends, OpenedAt: starts, Freeze: 8 * time.Second})
+
+	inPlay.Move(arenas.Moving{ID: "battle", EndsAt: now.Add(-time.Minute)})
+
+	assert.True(t, bool(inPlay.Freeze()))
+}
+
+func TestAFinishedArenaStaysFrozenWhenItsEndMoves(t *testing.T) {
+	now := starts.Add(time.Hour)
+	inPlay := arenas.NewInPlay(cptime.NewFixedClock(now))
+	inPlay.Open(arenas.Opening{ID: "battle", EndsAt: ends, OpenedAt: starts, Freeze: 8 * time.Second})
+	inPlay.Finish("battle")
+
+	inPlay.Move(arenas.Moving{ID: "battle", EndsAt: now.Add(30 * time.Second)})
+
+	assert.True(t, bool(inPlay.Freeze()))
+}

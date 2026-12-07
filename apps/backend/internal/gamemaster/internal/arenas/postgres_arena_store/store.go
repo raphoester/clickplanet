@@ -2,7 +2,9 @@ package postgres_arena_store
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/moments"
@@ -33,13 +35,21 @@ func (s *Store) KeepJudged(ctx context.Context, judgement moments.Judgement) (bo
 	return inserted(res)
 }
 
-func (s *Store) KeepOpened(ctx context.Context, arena moments.RoundID) (bool, error) {
+func (s *Store) KeepOpened(ctx context.Context, arena moments.RoundID, endsAt time.Time) (bool, error) {
 	res, err := s.db.On(ctx).ExecContext(ctx,
-		`INSERT INTO opened_arenas (round_id) VALUES ($1) ON CONFLICT (round_id) DO NOTHING`, string(arena))
+		`INSERT INTO opened_arenas (round_id, ends_at) VALUES ($1, $2) ON CONFLICT (round_id) DO NOTHING`, string(arena), endsAt)
 	if err != nil {
 		return false, fmt.Errorf("failed to keep arena %s opened: %w", arena, err)
 	}
 	return inserted(res)
+}
+
+func (s *Store) KeepEnd(ctx context.Context, arena moments.RoundID, endsAt time.Time) error {
+	if _, err := s.db.On(ctx).ExecContext(ctx,
+		`UPDATE opened_arenas SET ends_at = $2 WHERE round_id = $1`, string(arena), endsAt); err != nil {
+		return fmt.Errorf("failed to keep arena %s's end: %w", arena, err)
+	}
+	return nil
 }
 
 func (s *Store) KeepClosed(ctx context.Context, arena moments.RoundID) (bool, error) {
@@ -53,11 +63,11 @@ func (s *Store) KeepClosed(ctx context.Context, arena moments.RoundID) (bool, er
 
 func (s *Store) ArenasKept(ctx context.Context) (moments.ArenasKept, error) {
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
-		SELECT 'judged', round_id, mode::text, knock_out FROM battle_modes
+		SELECT 'judged', round_id, mode::text, knock_out, NULL::timestamptz FROM battle_modes
 		UNION ALL
-		SELECT 'opened', round_id, '', false FROM opened_arenas
+		SELECT 'opened', round_id, '', false, ends_at FROM opened_arenas
 		UNION ALL
-		SELECT 'closed', round_id, '', false FROM closed_arenas
+		SELECT 'closed', round_id, '', false, NULL FROM closed_arenas
 	`)
 	if err != nil {
 		return moments.ArenasKept{}, fmt.Errorf("failed to read the arena battles: %w", err)
@@ -69,8 +79,9 @@ func (s *Store) ArenasKept(ctx context.Context) (moments.ArenasKept, error) {
 		var (
 			kind, round, mode string
 			knockOut          bool
+			endsAt            sql.NullTime
 		)
-		if err := rows.Scan(&kind, &round, &mode, &knockOut); err != nil {
+		if err := rows.Scan(&kind, &round, &mode, &knockOut, &endsAt); err != nil {
 			return moments.ArenasKept{}, fmt.Errorf("failed to read an arena battle: %w", err)
 		}
 		switch kind {
@@ -82,6 +93,9 @@ func (s *Store) ArenasKept(ctx context.Context) (moments.ArenasKept, error) {
 			kept.Judged = append(kept.Judged, moments.Judgement{Round: moments.RoundID(round), Mode: judged, KnockOut: knockOut})
 		case "opened":
 			kept.Opened = append(kept.Opened, moments.RoundID(round))
+			if endsAt.Valid {
+				kept.Ends = append(kept.Ends, moments.ArenaEnd{Arena: moments.RoundID(round), EndsAt: endsAt.Time.UTC()})
+			}
 		case "closed":
 			kept.Closed = append(kept.Closed, moments.RoundID(round))
 		default:

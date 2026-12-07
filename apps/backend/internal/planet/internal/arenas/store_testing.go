@@ -99,6 +99,20 @@ func (m *MemoryStore) Finish(_ context.Context, finishing Finishing) error {
 	return nil
 }
 
+func (m *MemoryStore) MoveEnd(_ context.Context, moving Moving) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if m.Failing != nil {
+		return m.Failing
+	}
+	if arena, kept := m.arenas[moving.ID]; kept {
+		arena.Opening.EndsAt = moving.EndsAt
+		m.arenas[moving.ID] = arena
+	}
+	return nil
+}
+
 // FinishedAt is when the arena finished, kept: false for one that never did.
 func (m *MemoryStore) FinishedAt(id ID) (time.Time, bool) {
 	m.mu.Lock()

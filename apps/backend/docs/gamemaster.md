@@ -374,9 +374,8 @@ and two are never scored at once. Before, a battle ran inside a day and both sco
   changes](#only-an-entry-to-come-changes)) starts and ends inside one day: that day ends as it starts, as before, and
   **the day after starts as it ends**, before its cutoff (`endedEarly`). Capital Siege from 19:00 to 21:00, ended at
   20:10: day K scored at 19:00, the battle at 20:10, its arena closed, and day K+1 opened and told from 20:10 to the next
-  21:00 (pinned second by second in `arenanight`). The arena's end freeze is not moved, since planet was told the old
-  end: see [Arena battles](arenas.md#known-gaps), and [An arena that finishes early](#an-arena-that-finishes-early) for
-  the fix designed.
+  21:00 (pinned second by second in `arenanight`). The arena's end moves with it (`MoveArenaEnd`, since 2026-12-07), so
+  its end freeze starts 8 s before the new end: see [An arena that finishes early](#an-arena-that-finishes-early).
 - **The plan tells one ended early by its start: a battle inside a day that started by now** (`moments.NewPlan` takes
   now; the `Planner` reads it from its clock, `turn_query` and `seasons_query` from theirs). An end moves sooner only
   while the battle runs, so under the rule no other battle that started lies inside a day, and whether its round opened
@@ -390,15 +389,16 @@ and two are never scored at once. Before, a battle ran inside a day and both sco
 
 ## An arena that finishes early
 
-**Designed 2026-12-07, PRs 2 and 3 of [An arena that finishes before its end](arenas.md#the-prs-in-order); not built
-yet.** Planet decides that an arena's game is over and tells `planet.v1.ArenaFinished{arena_id, finished_at}` (PR 1,
+**Designed 2026-12-07, PRs 2 and 3 of [An arena that finishes before its end](arenas.md#the-prs-in-order); PR 2 built
+2026-12-07, PR 3 not yet.** Planet decides that an arena's game is over and tells `planet.v1.ArenaFinished{arena_id, finished_at}` (PR 1,
 built). The gamemaster learns no reason and no knock-out: it ends the battle.
 
-- **PR 2, the arena's end follows the battle's**: each pass, the reconciler sends planet the battle's real end, the
-  sooner of the entry's end and the season's end, when it differs from the end the arena keeps
-  (`planet.v1.InternalService/MoveArenaEnd{arena_id, ends_at}`). Planet takes only a sooner end; one within the freeze or
-  past freezes the map at once. It is the one path of every early end: an operator's `EditEntry`, a season end moved,
-  and a finish.
+- **PR 2, the arena's end follows the battle's (built)**: each pass, `play_arenas_usecase` sends planet the battle's
+  real end, the sooner of the entry's end and the season's end, when it differs from the end planet answered it keeps
+  (`planet.v1.InternalService/MoveArenaEnd{arena_id, ends_at}`, the end kept in `opened_arenas.ends_at`). Planet takes
+  only a sooner end; one within the freeze or past freezes the map at once. It is the one path of every early end: an
+  operator's `EditEntry`, a season end moved, and a finish. **No `frozen` entry is needed around an early end any more**
+  (see [Arena battles](arenas.md#gamemaster-the-arena-battles-internalgamemasterinternalarenas)).
 - **PR 3, the finish ends the battle**: the gamemaster's first subscription, to `ArenaFinished`. It moves the running
   battle's entry end to `finished_at` + 30 s (the 30 s in its config), only ever sooner, and ignores an arena whose
   battle no longer plays, so a finish told twice or late changes nothing. After that, all plays as an end moved by

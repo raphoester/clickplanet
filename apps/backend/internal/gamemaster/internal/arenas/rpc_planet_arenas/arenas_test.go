@@ -36,6 +36,12 @@ func (p *planet) CloseArena(_ context.Context, req *connect.Request[planetv1.Clo
 	return connect.NewResponse(&planetv1.CloseArenaResponse{}), p.err
 }
 
+func (p *planet) MoveArenaEnd(_ context.Context, req *connect.Request[planetv1.MoveArenaEndRequest],
+) (*connect.Response[planetv1.MoveArenaEndResponse], error) {
+	p.asked = append(p.asked, req.Msg)
+	return connect.NewResponse(&planetv1.MoveArenaEndResponse{}), p.err
+}
+
 func (p *planet) GetRuleSet(_ context.Context, req *connect.Request[planetv1.GetRuleSetRequest],
 ) (*connect.Response[planetv1.GetRuleSetResponse], error) {
 	if p.err != nil {
@@ -71,21 +77,26 @@ func TestPlanetDownIsAnError(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestAnOpenAndACloseAreEachOneCallInPlanetsWords(t *testing.T) {
+func TestAnOpenAMoveAndACloseAreEachOneCallInPlanetsWords(t *testing.T) {
 	ends := time.Date(2026, 10, 30, 23, 0, 0, 0, time.UTC)
+	sooner := ends.Add(-time.Hour)
 	asked := &planet{}
 	arenas := rpc_planet_arenas.New(asked)
 
 	require.NoError(t, arenas.Ask(t.Context(), moments.ArenaCommand{
 		Action: moments.OpenArena, Arena: "battle-1", At: ends.Add(-2 * time.Hour), EndsAt: ends, Set: "arena-battle",
 	}))
-	require.NoError(t, arenas.Ask(t.Context(), moments.ArenaCommand{Action: moments.CloseArena, Arena: "battle-1", At: ends}))
+	require.NoError(t, arenas.Ask(t.Context(), moments.ArenaCommand{
+		Action: moments.MoveArenaEnd, Arena: "battle-1", At: sooner, EndsAt: sooner,
+	}))
+	require.NoError(t, arenas.Ask(t.Context(), moments.ArenaCommand{Action: moments.CloseArena, Arena: "battle-1", At: sooner}))
 
-	require.Len(t, asked.asked, 2)
+	require.Len(t, asked.asked, 3)
 	assert.True(t, proto.Equal(&planetv1.OpenArenaRequest{
 		ArenaId: "battle-1", EndsAt: timestamppb.New(ends), RuleSet: "arena-battle",
 	}, asked.asked[0]))
-	assert.True(t, proto.Equal(&planetv1.CloseArenaRequest{ArenaId: "battle-1"}, asked.asked[1]))
+	assert.True(t, proto.Equal(&planetv1.MoveArenaEndRequest{ArenaId: "battle-1", EndsAt: timestamppb.New(sooner)}, asked.asked[1]))
+	assert.True(t, proto.Equal(&planetv1.CloseArenaRequest{ArenaId: "battle-1"}, asked.asked[2]))
 }
 
 func TestAnArenaPlanetRefusesIsRefusedForGood(t *testing.T) {

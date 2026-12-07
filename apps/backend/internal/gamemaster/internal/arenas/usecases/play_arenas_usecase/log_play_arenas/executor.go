@@ -26,6 +26,7 @@ func (l *Logged) Execute(ctx context.Context, plan moments.Plan) ([]play_arenas_
 		attrs := []any{
 			slog.String("command", call.Command.Action.String()), slog.String("arena", string(call.Command.Arena)),
 			slog.String("at", call.Command.At.UTC().Format(time.RFC3339)),
+			slog.String("endsAt", call.Command.EndsAt.UTC().Format(time.RFC3339)),
 		}
 		if call.Refusal != nil {
 			l.logger.Error("planet refused an arena command", append(attrs, slog.Any("error", call.Refusal))...)

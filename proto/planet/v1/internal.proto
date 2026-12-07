@@ -45,6 +45,14 @@ service InternalService {
     option idempotency_level = IDEMPOTENT;
   }
 
+  // Moves the end of the arena open sooner, as its battle's end moved: kept, so a restart keeps it. Every play is
+  // refused from rule_set's arena.freeze before the new end, so an end within the freeze or past freezes the map at
+  // once. An arena that finished stays frozen. The same end again changes nothing. FailedPrecondition for a later end,
+  // or an arena that never opened or closed already; InvalidArgument for a bad id or no end.
+  rpc MoveArenaEnd(MoveArenaEndRequest) returns (MoveArenaEndResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
   // AdminService/GetLedger, for the clips module's cast and the vandal squad's patrols: who took which tile.
   rpc GetLedger(GetLedgerRequest) returns (GetLedgerResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -316,6 +324,14 @@ message CloseArenaRequest {
 
 // The arena is closed.
 message CloseArenaResponse {}
+
+message MoveArenaEndRequest {
+  string arena_id = 1;
+  google.protobuf.Timestamp ends_at = 2;
+}
+
+// The arena ends at ends_at.
+message MoveArenaEndResponse {}
 
 message InternalGrantChargesRequest {
   string grant_id = 1;

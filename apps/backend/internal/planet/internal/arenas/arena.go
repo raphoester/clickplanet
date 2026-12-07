@@ -110,3 +110,26 @@ func (a Arena) Finish(now time.Time) (Finishing, bool) {
 	}
 	return Finishing{ID: a.ID, FinishedAt: now.UTC()}, true
 }
+
+// Moving is the arena open given a sooner end: its battle's end moved.
+type Moving struct {
+	ID     ID
+	EndsAt time.Time
+}
+
+// MoveEnd is the arena's end moved to endsAt, or false when it ends then already. Only an arena open moves its end, and
+// only sooner, a time past too: each other move is refused. A finished arena moves its end and stays finished.
+func (a Arena) MoveEnd(endsAt time.Time) (Moving, bool, error) {
+	switch {
+	case !a.Opened:
+		return Moving{}, false, fmt.Errorf("%w: arena %s never opened", ErrRefused, a.ID)
+	case a.Closed:
+		return Moving{}, false, fmt.Errorf("%w: arena %s closed already", ErrRefused, a.ID)
+	case endsAt.Equal(a.Opening.EndsAt):
+		return Moving{}, false, nil
+	case endsAt.After(a.Opening.EndsAt):
+		return Moving{}, false, fmt.Errorf("%w: arena %s ends at %s, never later at %s", ErrRefused, a.ID,
+			a.Opening.EndsAt.UTC(), endsAt.UTC())
+	}
+	return Moving{ID: a.ID, EndsAt: endsAt.UTC()}, true, nil
+}

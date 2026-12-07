@@ -70,8 +70,9 @@ and says what is in it. Read the doc before you change its area.
   the `OpenArena` and `CloseArena` calls whose swap the caller cannot cut, the
   freeze, the gaps; the ledger's readers (replays, map history, clips, the holder card) skip it by the map each event
   names, so the world's map before and after joins up; an arena that finishes before its end (`arena.endsWhen`, the
-  last flag standing): kept once, frozen, `ArenaFinished` through planet's outbox and on the stream, and the PRs in
-  order (PR 1 built 2026-12-07, 2 to 5 designed).
+  last flag standing): kept once, frozen, `ArenaFinished` through planet's outbox and on the stream; the arena's end
+  that follows the battle's (`MoveArenaEnd`, sent by the reconciler, freezing at once within the freeze), and the PRs
+  in order (PRs 1 and 2 built 2026-12-07, 3 to 5 designed).
 - [The reach](docs/reach.md) — a knob: a take only next to the flag's land or across a bridge from it, on any map; why
   bridges and not the waters.
 - [The capitals' rules](docs/capitals.md) — three knobs: no shield on a capital, the knock-out (a capital taken clears
@@ -277,8 +278,8 @@ and says what is in it. Read the doc before you change its area.
   says so), the seasons, days and battles it opens and closes in scoring's books, the map swaps on a runner of their own, each season's finale (the Final
   Battle), the events in the game's words (each season, day and battle as it starts), each ended season's replay (a
   snapshot built once on R2 after the next reset, streamed as it comes by a handler that speaks Connect itself), and
-  how to freeze the map over the break between two seasons; an arena that finishes early (designed: the arena's end
-  moved to the battle's, `ArenaFinished` heard).
+  how to freeze the map over the break between two seasons; an arena that finishes early (the arena's end moved to the
+  battle's, built; `ArenaFinished` heard, designed).
 - [The gamemaster as a reconciler](docs/gamemaster-reconciler.md) — each second, what the game wants against what the
   modules answered: each change an RPC called until it answers, kept right after the call, no call before the ones ahead
   of it answered, a refusal for good, a call cut by its timeout, the reset after the book before it, the boot, the cost.

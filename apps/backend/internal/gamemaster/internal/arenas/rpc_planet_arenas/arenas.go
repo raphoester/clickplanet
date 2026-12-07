@@ -21,6 +21,8 @@ type Planet interface {
 	) (*connect.Response[planetv1.OpenArenaResponse], error)
 	CloseArena(ctx context.Context, req *connect.Request[planetv1.CloseArenaRequest],
 	) (*connect.Response[planetv1.CloseArenaResponse], error)
+	MoveArenaEnd(ctx context.Context, req *connect.Request[planetv1.MoveArenaEndRequest],
+	) (*connect.Response[planetv1.MoveArenaEndResponse], error)
 }
 
 const (
@@ -33,7 +35,8 @@ func New(planet Planet) *Arenas {
 	return &Arenas{planet: planet}
 }
 
-// Arenas reads what a set plays that a battle is judged by, and opens and closes arenas, over planet's internal service.
+// Arenas reads what a set plays that a battle is judged by, and opens and closes arenas and moves their end, over
+// planet's internal service.
 type Arenas struct {
 	planet Planet
 }
@@ -73,6 +76,11 @@ func (s *Arenas) ask(ctx context.Context, command moments.ArenaCommand) error {
 		return err //nolint:wrapcheck // Ask names the arena.
 	case moments.CloseArena:
 		_, err := s.planet.CloseArena(ctx, connect.NewRequest(&planetv1.CloseArenaRequest{ArenaId: string(command.Arena)}))
+		return err //nolint:wrapcheck // Ask names the arena.
+	case moments.MoveArenaEnd:
+		_, err := s.planet.MoveArenaEnd(ctx, connect.NewRequest(&planetv1.MoveArenaEndRequest{
+			ArenaId: string(command.Arena), EndsAt: timestamppb.New(command.EndsAt),
+		}))
 		return err //nolint:wrapcheck // Ask names the arena.
 	}
 	return fmt.Errorf("planet has no arena call to %s", command.Action)
