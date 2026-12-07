@@ -30,7 +30,7 @@ func (h *harness) arenaBattle() {
 
 func (h *harness) arenaOpened() {
 	h.t.Helper()
-	_, err := h.judged.KeepOpened(h.t.Context(), arenaRound)
+	_, err := h.judged.KeepOpened(h.t.Context(), arenaRound, arenaEnds)
 	require.NoError(h.t, err)
 }
 

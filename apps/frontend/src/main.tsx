@@ -514,7 +514,14 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             endDayAfterTurn(since)
             return `the final battle is on, at ×${times}`
         },
+        finishBattle: () => {
+            const roundId = fakeTurn.moveBattleEnd(Date.now() + 30_000)
+            if (roundId === undefined) return "no battle plays"
+            fake.finishArena(roundId)
+            return "the battle's arena finished: the map is frozen, and endBattle() ends it as the gamemaster does 30 s later"
+        },
         endBattle: () => {
+            fake.closeArena()
             fakeTurn.endBattle()
             return "the battle is over: closeBattle() or closeFinale() sends its results"
         },
@@ -585,6 +592,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         rallier: fake,
         allegiance: fake,
         moveOffer: fake,
+        arenaFinishes: fake,
         clickBudgetSource: fake,
         connection,
         chatBackend: fakeChat,
@@ -672,6 +680,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         rallier: backend,
         allegiance: backend,
         moveOffer: backend,
+        arenaFinishes: backend,
         clickBudgetSource: backend,
         connection,
         chatBackend,

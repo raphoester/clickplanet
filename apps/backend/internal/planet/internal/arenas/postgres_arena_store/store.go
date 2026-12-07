@@ -120,6 +120,14 @@ func (s *Store) Finish(ctx context.Context, finishing arenas.Finishing) error {
 	return nil
 }
 
+func (s *Store) MoveEnd(ctx context.Context, moving arenas.Moving) error {
+	if _, err := s.db.On(ctx).ExecContext(ctx, `UPDATE arenas SET ends_at = $2 WHERE id = $1`,
+		string(moving.ID), moving.EndsAt); err != nil {
+		return fmt.Errorf("failed to move arena %s's end: %w", moving.ID, err)
+	}
+	return nil
+}
+
 func (s *Store) Close(ctx context.Context, closing arenas.Closing) error {
 	if _, err := s.db.On(ctx).ExecContext(ctx, `INSERT INTO closed_arenas (id, closed_at) VALUES ($1, $2)`,
 		string(closing.ID), closing.ClosedAt); err != nil {

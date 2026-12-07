@@ -11,12 +11,13 @@ import (
 )
 
 type Kept interface {
-	KeepOpened(ctx context.Context, arena moments.RoundID) (bool, error)
+	KeepOpened(ctx context.Context, arena moments.RoundID, endsAt time.Time) (bool, error)
+	KeepEnd(ctx context.Context, arena moments.RoundID, endsAt time.Time) error
 	KeepClosed(ctx context.Context, arena moments.RoundID) (bool, error)
 }
 
-// Planet opens and closes arenas: nil is open or closed, moments.ErrRefused a refusal for good, any other error no
-// answer.
+// Planet opens and closes arenas and moves their end: nil is open, closed or moved, moments.ErrRefused a refusal for
+// good, any other error no answer.
 type Planet interface {
 	Ask(ctx context.Context, command moments.ArenaCommand) error
 }
@@ -81,8 +82,10 @@ func (u *UseCase) call(ctx context.Context, command moments.ArenaCommand) error 
 	}
 	switch command.Action {
 	case moments.OpenArena:
-		_, err := u.kept.KeepOpened(ctx, command.Arena)
+		_, err := u.kept.KeepOpened(ctx, command.Arena, command.EndsAt)
 		return err //nolint:wrapcheck // the store names the arena.
+	case moments.MoveArenaEnd:
+		return u.kept.KeepEnd(ctx, command.Arena, command.EndsAt) //nolint:wrapcheck // the store names the arena.
 	case moments.CloseArena:
 		_, err := u.kept.KeepClosed(ctx, command.Arena)
 		return err //nolint:wrapcheck // the store names the arena.

@@ -90,6 +90,14 @@ export class FakeTurnBackend implements TurnBackend {
         return roundId
     }
 
+    // The gamemaster moves the running battle's end sooner, as it does when its arena finishes. The round it plays.
+    public moveBattleEnd(endsAt: number): string | undefined {
+        if (this.current.kind !== "battle" || this.current.endsAt === undefined || this.current.endsAt <= endsAt) return undefined
+        this.current = {...this.current, endsAt}
+        for (const listener of this.listeners) listener.onTurn(this.current)
+        return this.current.roundId
+    }
+
     public endBattle(): void {
         this.current = PLAIN_TURN
         for (const listener of this.listeners) listener.onTurn(this.current)

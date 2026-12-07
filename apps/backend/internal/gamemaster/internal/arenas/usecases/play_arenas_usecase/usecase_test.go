@@ -44,6 +44,9 @@ func (p *planet) Ask(_ context.Context, command moments.ArenaCommand) error {
 }
 
 type harness struct {
+	seasons *inmemory_season_store.Store
+	entries *inmemory_entry_store.Store
+	set     schedule.SetName
 	clock   *cptime.FixedClock
 	kept    *inmemory_moment_store.Store
 	judged  *inmemory_arena_store.Store
@@ -62,7 +65,7 @@ func newHarness(t *testing.T, set schedule.SetName) *harness {
 		MadeAt: starts.Add(-24 * time.Hour),
 	}.Restore()))
 	h := &harness{
-		clock: cptime.NewFixedClock(starts), kept: inmemory_moment_store.New(), judged: inmemory_arena_store.New(),
+		seasons: seasons, entries: entries, set: set, clock: cptime.NewFixedClock(starts), kept: inmemory_moment_store.New(), judged: inmemory_arena_store.New(),
 		planet: &planet{},
 	}
 	_, err := h.judged.KeepJudged(t.Context(), moments.Judgement{Round: fought, Mode: moments.Arena})
@@ -177,4 +180,124 @@ func TestAnOpenPlanetRefusesIsNotCalledAgainAndOpensNothing(t *testing.T) {
 	kept, err := h.judged.ArenasKept(t.Context())
 	require.NoError(t, err)
 	assert.Empty(t, kept.Opened)
+}
+
+// The arena opened for the battle, as planet answered, with the end it was told.
+func (h *harness) opened(t *testing.T) moments.ArenaCommand {
+	t.Helper()
+	h.scored(t, "season-0/day-23", starts)
+	h.clock.Advance(time.Second)
+	_, err := h.execute(t)
+	require.NoError(t, err)
+	open := moments.ArenaCommand{Action: moments.OpenArena, Arena: fought, At: starts, EndsAt: ends, Set: h.set}
+	require.Equal(t, []moments.ArenaCommand{open}, h.planet.asked)
+	return open
+}
+
+// The operator's EditEntry: the battle that runs ends sooner.
+func (h *harness) endEntry(t *testing.T, endsAt time.Time) {
+	t.Helper()
+	require.NoError(t, h.entries.Save(t.Context(), schedule.EntrySnapshot{
+		ID: entry, Set: h.set, Kind: schedule.Battle, StartsAt: starts, EndsAt: endsAt, Priority: 1, Times: 2,
+		MadeAt: starts.Add(-24 * time.Hour),
+	}.Restore()))
+}
+
+func (h *harness) endsKept(t *testing.T) []moments.ArenaEnd {
+	t.Helper()
+	kept, err := h.judged.ArenasKept(t.Context())
+	require.NoError(t, err)
+	return kept.Ends
+}
+
+func TestAnArenaKeepsTheEndItWasToldAtTheOpenAndIsNotMoved(t *testing.T) {
+	h := newHarness(t, "arena-battle")
+	open := h.opened(t)
+
+	for range 3 {
+		h.clock.Advance(time.Minute)
+		_, err := h.execute(t)
+		require.NoError(t, err)
+	}
+
+	assert.Equal(t, []moments.ArenaCommand{open}, h.planet.asked, "no call while the end is the same")
+	assert.Equal(t, []moments.ArenaEnd{{Arena: fought, EndsAt: ends}}, h.endsKept(t))
+}
+
+func TestABattleEndedSoonerMovesItsArenasEndOnce(t *testing.T) {
+	h := newHarness(t, "arena-battle")
+	open := h.opened(t)
+	sooner := starts.Add(70 * time.Minute)
+	h.clock.Advance(time.Hour)
+
+	h.endEntry(t, sooner)
+	for range 3 {
+		_, err := h.execute(t)
+		require.NoError(t, err)
+		h.clock.Advance(time.Second)
+	}
+
+	move := moments.ArenaCommand{Action: moments.MoveArenaEnd, Arena: fought, At: sooner, EndsAt: sooner}
+	assert.Equal(t, []moments.ArenaCommand{open, move}, h.planet.asked)
+	assert.Equal(t, []moments.ArenaEnd{{Arena: fought, EndsAt: sooner}}, h.endsKept(t))
+	h.boot()
+	_, err := h.execute(t)
+	require.NoError(t, err)
+	assert.Len(t, h.planet.asked, 2, "a boot reads the end kept")
+}
+
+func TestASeasonEndMovedIntoTheBattleMovesItsArenasEnd(t *testing.T) {
+	h := newHarness(t, "arena-battle")
+	open := h.opened(t)
+	seasonEnds := starts.Add(90 * time.Minute)
+	h.clock.Advance(time.Hour)
+
+	require.NoError(t, h.seasons.Save(t.Context(), season.Snapshot{Number: 0, Length: seasonEnds.Sub(season.Origin)}.Restore()))
+	_, err := h.execute(t)
+	require.NoError(t, err)
+
+	assert.Equal(t, []moments.ArenaCommand{
+		open, {Action: moments.MoveArenaEnd, Arena: fought, At: seasonEnds, EndsAt: seasonEnds},
+	}, h.planet.asked)
+}
+
+func TestAMovePlanetDidNotAnswerIsMadeAgainAMinuteLater(t *testing.T) {
+	h := newHarness(t, "arena-battle")
+	h.opened(t)
+	sooner := starts.Add(70 * time.Minute)
+	h.clock.Advance(time.Hour)
+	h.endEntry(t, sooner)
+	down := errors.New("planet is down")
+	h.planet.down = down
+
+	_, err := h.execute(t)
+	require.ErrorIs(t, err, down)
+	h.planet.down = nil
+	h.clock.Advance(time.Minute)
+	_, err = h.execute(t)
+	require.NoError(t, err)
+
+	assert.Len(t, h.planet.asked, 3)
+	assert.Equal(t, []moments.ArenaEnd{{Arena: fought, EndsAt: sooner}}, h.endsKept(t))
+}
+
+func TestAMovePlanetRefusesHoldsNothingBack(t *testing.T) {
+	h := newHarness(t, "arena-battle")
+	h.opened(t)
+	sooner := starts.Add(70 * time.Minute)
+	h.clock.Advance(time.Hour)
+	h.endEntry(t, sooner)
+	h.planet.refuses = moments.MoveArenaEnd
+
+	calls, err := h.execute(t)
+	require.NoError(t, err)
+	require.Len(t, calls, 1)
+	require.ErrorIs(t, calls[0].Refusal, moments.ErrRefused)
+
+	h.clock.Advance(sooner.Sub(h.clock.Now()))
+	h.scored(t, fought, sooner)
+	_, err = h.execute(t)
+	require.NoError(t, err)
+	assert.Equal(t, moments.CloseArena, h.planet.asked[len(h.planet.asked)-1].Action, "the close comes all the same")
+	assert.Len(t, h.planet.asked, 3, "the refused move is not made again in this process")
 }

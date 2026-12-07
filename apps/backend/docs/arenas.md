@@ -32,6 +32,7 @@ made again a minute later, and planet's swap goes on meanwhile:
 | | planet | saves what changed to the world's map, keeps the arena, then plays the arena's empty map: new epoch, every stream cut | — |
 | ~T1+2 s | play_schedule | planet's `PlayRuleSet` of the battle's set, decided at T1, then the offers' | the arena in `opened_arenas` |
 | | play_scoring | `OpenRound` of the battle with `from_nothing`; its start is T1 | the arena in `opened_arenas` |
+| any time before T2 | play_arenas | `MoveArenaEnd{arena_id, ends_at}` when the battle's end moved sooner → `opened_arenas.ends_at` | the arena in `opened_arenas`, its end kept not the battle's |
 | T2 | play_scoring | `CloseRound` of the battle: scoring scores it on the arena, from nothing → `scored_rounds` | the clock |
 | ~T2+1 s | play_arenas | `CloseArena{arena_id}` → `closed_arenas` | the battle answered (`scored_rounds` or `missed_rounds`) |
 | | planet | deletes the arena's map, plays the world's again: new epoch, every stream cut | — |
@@ -104,8 +105,16 @@ map.
   never waits for ever. One closed already changes nothing, and answers closed again.
   The world's map is never an arena's (`ParseID` refuses `world`, `InvalidArgument`, and `Blank` and `PutBack` refuse
   it).
-- **Two calls on planet's `InternalService`** (`open_arena_handler`, `close_arena_handler`), each run on a context
-  detached from the request (`context.WithoutCancel`): a caller that gives up never stops a swap halfway. Planet orders
+- **`MoveArenaEnd`** (`move_arena_end_usecase`, PR 2 of [An arena that finishes before its end](#the-prs-in-order),
+  2026-12-07): the arena open ends sooner, as its battle's end moved. `Arena.MoveEnd` decides: only an arena open, only a
+  sooner end, a time past too; the same end again changes nothing; a later end, an arena that never opened or one closed
+  is refused (`ErrRefused`, `FailedPrecondition`, logged at Error). `Store.MoveEnd` keeps it (`planet.arenas.ends_at`),
+  so a boot reads the moved end, then `InPlay.Move` ends the arena in memory: the end freeze starts at the arena's
+  freeze before the new end, so **an end within the freeze (8 s) or past freezes the map at once**. A finished arena
+  moves its end and stays frozen. No ledger event, no outbox: the gamemaster calls it again until it answers.
+- **Three calls on planet's `InternalService`** (`open_arena_handler`, `close_arena_handler`,
+  `move_arena_end_handler`); the open and the close each run on a context detached from the request
+  (`context.WithoutCancel`): a caller that gives up never stops a swap halfway. Planet orders
   them under the map's locks. Until 2026-11-11 they were one ordered command stream, `commands:planet.v1.ArenaCommand`,
   answered by `ArenaOpened` and `ArenaClosed` through planet's outbox, which went with them.
 - **Neither writes a ledger event.** The ledger keeps the battle's takes as any other, each naming its map, the arena's
@@ -227,8 +236,9 @@ knock-out ranking, see [Scoring](scoring.md#the-rules)).
   arena finished (`Store.Playing`) and keeps it frozen.
 - **Why the outbox**: a lost `ArenaFinished` leaves the battle running on a frozen map until its end time. The
   listeners are idempotent: the gamemaster ignores a finish of an arena that no longer plays (PR 3).
-- **What it does not do yet**: the battle does not end (PR 2 and 3), and the page shows nothing (PR 4). With PR 1 alone a
-  finished arena is frozen until its end time.
+- **The page** (PR 4): "The battle is over" at once, the map shown frozen until the close, the countdown on the
+  moved end (see the frontend's [Battles](../../frontend/docs/battle.md#the-start-moment-and-the-end)). Since PR 3 the
+  battle ends 30 s after the finish.
 
 ### What is left on purpose
 
@@ -244,18 +254,24 @@ knock-out ranking, see [Scoring](scoring.md#the-rules)).
 
 1. **Built (2026-12-07)**: the knob, the finish kept once, the freeze, `ArenaFinished` through planet's outbox,
    `arena_finished` on the stream, the backoffice's switch.
-2. **Designed**: `planet.v1.InternalService/MoveArenaEnd{arena_id, ends_at}`. Planet accepts only a sooner end; one
-   within the arena's freeze (8 s) or past freezes the map at once. The gamemaster's reconciler, each pass, sends the
-   battle's real end (the sooner of the entry's end and the season's end) when it differs from the end the arena keeps.
-   It fixes the gaps below (an arena battle ended early, a season end moved during one) and is the one path of every
-   early end.
-3. **Designed**: the gamemaster hears `ArenaFinished` (its first subscription) and moves the running battle's entry end
-   to `finished_at` + 30 s (in its config), only ever sooner, and ignores an arena that no longer plays. Everything after
-   it plays as today: `BattleEnded`, scoring, `CloseArena`, and the day after through `endedEarly`. To check: a battle
-   that starts at the cutoff and finishes early starts the next day at the battle's end. See the gamemaster's [An arena
-   that finishes early](gamemaster.md#an-arena-that-finishes-early).
-4. **Designed**: the frontend shows "The battle is over" at once on `arena_finished`, and the countdown follows the
-   moved end.
+2. **Built (2026-12-07)**: `planet.v1.InternalService/MoveArenaEnd{arena_id, ends_at}` (see [Planet: the
+   arena](#planet-the-arena-internalplanetinternalarenas)). Planet accepts only a sooner end; one within the arena's
+   freeze (8 s) or past freezes the map at once. The gamemaster's reconciler, each pass, sends the battle's real end
+   (the sooner of the entry's end and the season's end) when it differs from the end planet answered it keeps
+   (`opened_arenas.ends_at`, see [Gamemaster: the arena battles](#gamemaster-the-arena-battles-internalgamemasterinternalarenas)).
+   It closed two gaps: an arena battle ended early had no end freeze, and a season end moved during one started its
+   end freeze late. It is the one path of every early end. **The operator no longer brackets an early end with a plain
+   entry of `frozen`**: an `EditEntry` that ends a battle sooner freezes its arena from 8 s before the new end.
+3. **Built (2026-12-07)**: the gamemaster hears `ArenaFinished` (its first subscription, group
+   `gamemaster-arena-finishes`) and moves the running battle's entry end to `finished_at` + 30 s
+   (`gamemaster.arenaFinishGrace`), only ever sooner, and ignores an arena that no longer plays. Everything after it
+   plays as today: `BattleEnded`, scoring, `CloseArena`, and the day after through `endedEarly`, which needed no change:
+   a battle at the cutoff that finishes early starts the next day at its end too (pinned in `arenanight`). See the
+   gamemaster's [An arena that finishes early](gamemaster.md#an-arena-that-finishes-early).
+4. **Built (2026-12-07)**: the frontend shows "The battle is over" at once on `arena_finished` for the battle on
+   screen (the arena's id is its round), shows the map frozen until the close starts another epoch, and the countdown
+   follows the moved end. A page opened after the finish relies on the moved end; `GetBudget` does not say an arena's
+   freeze, so its clicks are refused as in an end freeze.
 5. **Designed**: the operator's step: `arena.endsWhen` `ARENA_END_LAST_FLAG_STANDING` in `capital-siege`.
 
 Out of scope: the season's finale (it is no entry), and any "X wins" moment.
@@ -345,12 +361,21 @@ set of the same name exists. Every value is edited on the backoffice.
 - `judge_battles_usecase` (the first step of `gamemaster-plan`, each second): judges the battle that runs
   (`Plan.Unjudged`, `Plan.Judge`, `rpc_planet_arenas`' read of `GetRuleSet`), once.
 - `play_arenas_usecase` (the second step of `gamemaster-maps`, each second): calls each arena command due
-  (`Plan.ArenasDueAt`) until planet answers it, by time, a close before an open at one instant (`rpc_planet_arenas`),
-  and keeps the answer right after the call (`opened_arenas`, `closed_arenas`). An open names the battle's set
-  (`ArenaCommand.Set`, `OpenArena.rule_set`). A refusal is kept for the process: the battle's round never opens.
+  (`Plan.ArenasDueAt`) until planet answers it, by time, a move before a close and a close before an open at one
+  instant (`rpc_planet_arenas`), and keeps the answer right after the call (`opened_arenas` with the end planet was told,
+  `closed_arenas`). An open names the battle's set (`ArenaCommand.Set`, `OpenArena.rule_set`). A refusal is kept for
+  the process: a refused open's round never opens.
+- **The arena's end follows the battle's** (PR 2, 2026-12-07): while an arena is open and not closed, `ArenasDueAt`
+  asks `MoveArenaEnd` whenever the battle's end (the entry's, cut by its season's, `Battle.EndsAt`) is not the end kept
+  in `opened_arenas.ends_at`. The open keeps the end it sent (`KeepOpened`), a move answered keeps the new one
+  (`KeepEnd`), so a call lost or a boot fixes itself on the next pass, and nothing is called while they are the same.
+  A move is one call per end (`ArenaKey.EndsAt`): an end moved again is a new call. A refused move holds nothing back.
+  An arena opened before the column (migration `20261207175728_opened_arena_ends`) has no end kept, and is told its
+  end once, which planet answers as no change.
 - `play_schedule_usecase` asks the planner whether planet's set waits (`Planner.SetWaits`, `Plan.SetWaits`) while
   planet has not played the turn's set, and only for a battle's turn.
-- `postgres_arena_store` over `battle_modes`, `opened_arenas` and `closed_arenas`, read in one statement (`ArenasKept`);
+- `postgres_arena_store` over `battle_modes`, `opened_arenas` (with `ends_at`) and `closed_arenas`, read in one statement
+  (`ArenasKept`, the ends in `ArenasKept.Ends`);
   `moments.Plan` reads them with what scoring answered (`Kept`).
 
 ## The ledger's readers
@@ -413,17 +438,26 @@ names a flag or a country the world's map has too; a target gone from it lapses 
   the battle's set.
 - **The knock-out without the reach**: a flag that is out can still take tiles. With the reach, a flag with no land
   reaches nothing. Fix it when a mode needs it: the allegiance refuses a take for a flag that does not stand.
-- **An arena battle ended early** (see the gamemaster's [Only an entry to come
-  changes](gamemaster.md#only-an-entry-to-come-changes); PR 2 of [An arena that finishes before its
-  end](#the-prs-in-order) fixes it) has no end freeze: planet keeps the end it was told at the
-  open. At the new end the next turn's set plays at once while the battle is scored and the arena closes, a second or
-  two in which the arena takes clicks under that set (no reach, no knock-out under `default`). The operator brackets the
-  end with a plain entry of `frozen` at a higher priority, from 30 s before the new end to a few minutes after it.
-- **A season end moved during an arena battle** (PR 2 of [An arena that finishes before its end](#the-prs-in-order)
-  fixes it) cuts the battle; the arena's `ends_at` is the one planet was told, so
-  the end's freeze starts late (the close still comes once the cut battle is scored).
+- **An end moved sooner less than a second before it**, or while planet does not answer: the arena freezes once the
+  move lands, at the next pass (each second) or a minute later. Until 2026-12-07 (PR 2) planet kept the end it was told
+  at the open: an arena battle ended early had no end freeze, and took clicks under the next turn's set for a second or
+  two (the operator bracketed the end with a plain entry of `frozen`); a season end moved during one started its end
+  freeze late.
 
 ## Tests
+
+The moved end (2026-12-07): `arenas`' `arena_test.go` pins a sooner end moved, a past one too, the same end changing
+nothing, a later one refused, one never opened or closed refused, and a finished arena that moves; `in_play_test.go` an
+end within the freeze or past that freezes at once, another arena's end, and a finished arena that stays frozen;
+`StoreContractSuite` the moved end read back by `Find` and `Playing`, finished, on memory and postgres;
+`move_arena_end_usecase` the end kept and frozen from its freeze, at once within it or past, a later end refused, the
+same end again, an arena never opened or closed, a finished arena, a boot that reads the moved end, and a failed keep
+that freezes nothing; `move_arena_end_handler` each code. In the gamemaster, `moments`' `arenas_test.go` pins no move
+for an end kept, a move for an entry ended sooner and for a season end moved into the battle, a move before the close,
+the end of an arena kept before the column told once, and none once closed; `play_arenas_usecase` no call while the
+end is the same, an `EditEntry` sooner and a season end moved each sent once and kept, a boot that calls nothing, a move
+planet did not answer made again a minute later, and a refused move that holds back no close; `StoreContractSuite` the
+end kept at the open and at a move; `rpc_planet_arenas` the move in planet's words.
 
 The finish (2026-12-07): `arenas`' `rules_test.go` pins the knob (default's time, an unset end refused, the last flag
 standing refused without the arena or the knock-out) and `Over`; `arena_test.go` a finish once, while open, outside

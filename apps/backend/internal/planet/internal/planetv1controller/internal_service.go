@@ -17,6 +17,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_tiles_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/internal_fill_charges_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/internal_grant_charges_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/move_arena_end_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/open_arena_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/play_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/reset_map_handler"
@@ -27,6 +28,7 @@ type InternalService struct {
 	reset_map_handler.ResetMapHandler
 	open_arena_handler.OpenArenaHandler
 	close_arena_handler.CloseArenaHandler
+	move_arena_end_handler.MoveArenaEndHandler
 	get_ledger_handler.GetLedgerHandler
 	get_ledger_totals_handler.GetLedgerTotalsHandler
 	get_map_history_handler.GetMapHistoryHandler

@@ -35,8 +35,30 @@ func (p *InPlay) Open(opening Opening) {
 
 // Finish freezes the arena open when it is this one: its game is over.
 func (p *InPlay) Finish(id ID) {
-	if open := p.open.Load(); open != nil && open.opening.ID == id {
-		p.open.CompareAndSwap(open, &playing{opening: open.opening, finished: true})
+	p.change(id, func(open playing) playing {
+		open.finished = true
+		return open
+	})
+}
+
+// Move ends the arena open sooner when it is this one; a finished one stays frozen.
+func (p *InPlay) Move(moving Moving) {
+	p.change(moving.ID, func(open playing) playing {
+		open.opening.EndsAt = moving.EndsAt
+		return open
+	})
+}
+
+func (p *InPlay) change(id ID, change func(playing) playing) {
+	for {
+		open := p.open.Load()
+		if open == nil || open.opening.ID != id {
+			return
+		}
+		changed := change(*open)
+		if p.open.CompareAndSwap(open, &changed) {
+			return
+		}
 	}
 }
 
