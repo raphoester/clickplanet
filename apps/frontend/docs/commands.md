@@ -101,6 +101,8 @@ under its round `season-0/finale`: the chip and the start moment say "Final Batt
 edit of the season does: every season countdown follows (the home page has these four alone).
 `giveBox()` flies a bonus box at once,
 whatever the hand holds: its kind is drawn at the catch, as the server's is.
+`finishBattle()` finishes the battle's arena, as planet does when one flag stands: "The battle is over" at once, the
+map frozen, the end moved to 30 s from now; `endBattle()` then ends it and thaws the map.
 `endBattle()` ends the turn and leaves the battle's round undebriefed, so the line says
 the results are coming. `closeBattle()` scores the round with its numbers (its points at
 its times, the tiles each flag took, its top players, drawn with a little luck) and the

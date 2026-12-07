@@ -16,6 +16,7 @@ import (
 
 	gamemasterv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/inmemory_arena_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/usecases/end_finished_battle_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/usecases/judge_battles_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/usecases/play_arenas_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/moments"
@@ -382,4 +383,77 @@ func TestAnArenaBattleEndedEarlyIsScoredThenTheMapComesBackAndTheNextDayOpensAtO
 		"20:10:01 open round season-0/day-24 from nothing false",
 		"20:10:01 day 24 told",
 	}, n.journal.entries)
+}
+
+func (n *night) finish(at time.Time) {
+	n.t.Helper()
+	n.until(at)
+	_, err := end_finished_battle_usecase.New(n.planner, n.entries, n.clock, 30*time.Second).Execute(n.t.Context(), fought, at)
+	require.NoError(n.t, err)
+}
+
+func (n *night) days() []season.Day {
+	n.t.Helper()
+	plan, err := n.planner.Plan(n.t.Context())
+	require.NoError(n.t, err)
+	require.NoError(n.t, plan.Clashes(n.clock.Now()), "a battle ended early may skip the cutoff")
+	return plan.DaysOf(0)[22:24]
+}
+
+func TestAnArenaThatFinishesBeforeTheCutoffEndsItsBattleAndTheNextDayStartsAtItsEnd(t *testing.T) {
+	starts := arenaStarts.Add(-time.Hour)
+	n := newNight(t, starts.Add(-time.Minute))
+	require.NoError(t, n.entries.Save(t.Context(), schedule.EntrySnapshot{
+		ID: arenaEntry, Set: "arena-battle", Kind: schedule.Battle, StartsAt: starts, EndsAt: arenaStarts, Priority: 1,
+		Times: 2, MadeAt: starts.Add(-24 * time.Hour),
+	}.Restore()))
+	n.until(starts.Add(-time.Second))
+	n.journal.entries = nil
+
+	n.finish(starts.Add(30 * time.Minute))
+	n.until(arenaStarts.Add(time.Minute))
+
+	assert.Equal(t, []string{
+		"20:00:00 close round season-0/day-23",
+		"20:00:00 scored season-0/day-23",
+		"20:00:00 blank the map",
+		"20:00:01 open round " + string(fought) + " from nothing true",
+		"20:30:30 close round " + string(fought),
+		"20:30:30 scored " + string(fought),
+		"20:30:30 map back",
+		"20:30:31 open round season-0/day-24 from nothing false",
+		"20:30:31 day 24 told",
+	}, n.journal.entries)
+	days := n.days()
+	assert.Equal(t, starts, days[0].EndsAt, "day 23 ends as the battle starts")
+	assert.Equal(t, starts.Add(30*time.Minute+30*time.Second), days[1].StartsAt, "day 24 starts as it ends")
+}
+
+func TestAnArenaThatStartsAtTheCutoffAndFinishesStartsTheNextDayAtItsEnd(t *testing.T) {
+	ends := arenaStarts.Add(time.Hour)
+	n := newNight(t, arenaStarts.Add(-time.Minute))
+	require.NoError(t, n.entries.Save(t.Context(), schedule.EntrySnapshot{
+		ID: arenaEntry, Set: "arena-battle", Kind: schedule.Battle, StartsAt: arenaStarts, EndsAt: ends, Priority: 1,
+		Times: 2, MadeAt: arenaStarts.Add(-24 * time.Hour),
+	}.Restore()))
+	n.until(arenaStarts.Add(-time.Second))
+	n.journal.entries = nil
+
+	n.finish(arenaStarts.Add(30 * time.Minute))
+	n.until(ends.Add(time.Minute))
+
+	assert.Equal(t, []string{
+		"21:00:00 close round season-0/day-23",
+		"21:00:00 scored season-0/day-23",
+		"21:00:00 blank the map",
+		"21:00:01 open round " + string(fought) + " from nothing true",
+		"21:30:30 close round " + string(fought),
+		"21:30:30 scored " + string(fought),
+		"21:30:30 map back",
+		"21:30:31 open round season-0/day-24 from nothing false",
+		"21:30:31 day 24 told",
+	}, n.journal.entries)
+	days := n.days()
+	assert.Equal(t, arenaStarts, days[0].EndsAt, "day 23 ends at the cutoff, as the battle starts")
+	assert.Equal(t, arenaStarts.Add(30*time.Minute+30*time.Second), days[1].StartsAt, "day 24 starts as it ends")
 }

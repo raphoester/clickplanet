@@ -17,8 +17,11 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/quizzes/v1/quizzesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1/scoringv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/arena_finished_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/postgres_arena_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/rpc_planet_arenas"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/usecases/end_finished_battle_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/usecases/end_finished_battle_usecase/log_end_finished_battle"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/usecases/judge_battles_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/usecases/judge_battles_usecase/log_judge_battles"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/arenas/usecases/play_arenas_usecase"
@@ -113,6 +116,8 @@ const (
 	// Each build reads a season of planet's ledger: one that failed is tried again this much later.
 	replaysCheck  = 10 * time.Minute
 	bucketTimeout = 10 * time.Second
+
+	defaultArenaFinishGrace = 30 * time.Second
 )
 
 func NewModule(config Config) cpbootstrap.Module {
@@ -120,7 +125,7 @@ func NewModule(config Config) cpbootstrap.Module {
 		Name:    moduleName,
 		Enabled: true,
 		DiSequence: func(ctx context.Context, props cpbootstrap.Props) error {
-			return build(ctx, config, props)
+			return build(ctx, config.withDefaults(), props)
 		},
 	}
 }
@@ -188,10 +193,18 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		log_play_arenas.New(play_arenas_usecase.New(judged, arenas, clock, callAgain), props.Logger),
 	), props.Logger))
 
+	finishes, err := cpredis.Subscribe(ctx, streams, "gamemaster-arena-finishes", arena_finished_subscriber.New(
+		log_end_finished_battle.New(end_finished_battle_usecase.New(planner, entries, clock, config.ArenaFinishGrace), props.Logger)))
+	if err != nil {
+		_ = streams.Close()
+		_ = db.Close()
+		return fmt.Errorf("failed to subscribe to planet.v1.ArenaFinished: %w", err)
+	}
+
 	turns := turn_query.NewPostgresQuery(db, clock, cutoff)
 	turnFeed := inprocess_turn_feed.New(log_turn_reader.New(turns, props.Logger))
 	runners := []cpbootstrap.Runner{turnFeed, cpredis.CloseAfter(streams, props.Logger,
-		ruleSchedule, planPlay, mapsPlay, cpoutbox.NewRelay("gamemaster-outbox", db, streams, props.Logger))}
+		ruleSchedule, planPlay, mapsPlay, cpoutbox.NewRelay("gamemaster-outbox", db, streams, props.Logger), finishes)}
 	runners = append(runners, keep_totals_usecase.NewRunner(replaysCheck, log_keep_totals.New(keep_totals_usecase.New(
 		planner, postgres_totals_store.New(db), rpc_planet_totals.New(planet)), props.Logger)))
 	if config.Replays.Enabled {
@@ -254,9 +267,11 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 type Config struct {
 	// DailyCutoff is the time of day, UTC, every day of a season ends at.
 	DailyCutoff time.Duration
-	Database    cppg.Config
-	Redis       cpredis.Config
-	Replays     ReplaysConfig
+	// ArenaFinishGrace is how long a battle runs on after its arena finished (30s when unset).
+	ArenaFinishGrace time.Duration
+	Database         cppg.Config
+	Redis            cpredis.Config
+	Replays          ReplaysConfig
 }
 
 // ReplaysConfig is off: no replay is built, and GetSeasonReplay answers NotFound.
@@ -277,6 +292,13 @@ func bucketClient() *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone() //nolint:forcetypeassert // net/http's own.
 	transport.ResponseHeaderTimeout = bucketTimeout
 	return &http.Client{Transport: transport}
+}
+
+func (c Config) withDefaults() Config {
+	if c.ArenaFinishGrace <= 0 {
+		c.ArenaFinishGrace = defaultArenaFinishGrace
+	}
+	return c
 }
 
 func (c Config) Validate() error {

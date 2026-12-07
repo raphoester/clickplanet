@@ -236,8 +236,9 @@ knock-out ranking, see [Scoring](scoring.md#the-rules)).
   arena finished (`Store.Playing`) and keeps it frozen.
 - **Why the outbox**: a lost `ArenaFinished` leaves the battle running on a frozen map until its end time. The
   listeners are idempotent: the gamemaster ignores a finish of an arena that no longer plays (PR 3).
-- **What it does not do yet**: the battle does not end (PR 3), and the page shows nothing (PR 4). With PRs 1 and 2 a
-  finished arena is frozen until its end time; an end moved sooner by the operator now reaches the arena (PR 2).
+- **The page** (PR 4): "The battle is over" at once, the map shown frozen until the close, the countdown on the
+  moved end (see the frontend's [Battles](../../frontend/docs/battle.md#the-start-moment-and-the-end)). Since PR 3 the
+  battle ends 30 s after the finish.
 
 ### What is left on purpose
 
@@ -261,13 +262,16 @@ knock-out ranking, see [Scoring](scoring.md#the-rules)).
    It closed two gaps: an arena battle ended early had no end freeze, and a season end moved during one started its
    end freeze late. It is the one path of every early end. **The operator no longer brackets an early end with a plain
    entry of `frozen`**: an `EditEntry` that ends a battle sooner freezes its arena from 8 s before the new end.
-3. **Designed**: the gamemaster hears `ArenaFinished` (its first subscription) and moves the running battle's entry end
-   to `finished_at` + 30 s (in its config), only ever sooner, and ignores an arena that no longer plays. Everything after
-   it plays as today: `BattleEnded`, scoring, `CloseArena`, and the day after through `endedEarly`. To check: a battle
-   that starts at the cutoff and finishes early starts the next day at the battle's end. See the gamemaster's [An arena
-   that finishes early](gamemaster.md#an-arena-that-finishes-early).
-4. **Designed**: the frontend shows "The battle is over" at once on `arena_finished`, and the countdown follows the
-   moved end.
+3. **Built (2026-12-07)**: the gamemaster hears `ArenaFinished` (its first subscription, group
+   `gamemaster-arena-finishes`) and moves the running battle's entry end to `finished_at` + 30 s
+   (`gamemaster.arenaFinishGrace`), only ever sooner, and ignores an arena that no longer plays. Everything after it
+   plays as today: `BattleEnded`, scoring, `CloseArena`, and the day after through `endedEarly`, which needed no change:
+   a battle at the cutoff that finishes early starts the next day at its end too (pinned in `arenanight`). See the
+   gamemaster's [An arena that finishes early](gamemaster.md#an-arena-that-finishes-early).
+4. **Built (2026-12-07)**: the frontend shows "The battle is over" at once on `arena_finished` for the battle on
+   screen (the arena's id is its round), shows the map frozen until the close starts another epoch, and the countdown
+   follows the moved end. A page opened after the finish relies on the moved end; `GetBudget` does not say an arena's
+   freeze, so its clicks are refused as in an end freeze.
 5. **Designed**: the operator's step: `arena.endsWhen` `ARENA_END_LAST_FLAG_STANDING` in `capital-siege`.
 
 Out of scope: the season's finale (it is no entry), and any "X wins" moment.
