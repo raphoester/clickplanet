@@ -195,3 +195,17 @@ func TestAMoveOfferReachesEveryStreamOfTheAccountOfferedAndNoOther(t *testing.T)
 	assert.Empty(t, other)
 	assert.Empty(t, nobody)
 }
+
+func TestTheArenaFinishedReachesEveryStream(t *testing.T) {
+	board := notices.New()
+	french, german, none := attendFor(t, board, ada, "fr"), attendFor(t, board, grace, "de"), attend(t, board, charges.NoHolder)
+	finished := notices.ArenaFinished{Arena: "battle", At: time.Date(2026, 12, 7, 21, 0, 0, 0, time.UTC)}
+
+	board.PublishArenaFinished(finished)
+
+	for _, events := range []<-chan notices.Event{french, german, none} {
+		told := (<-events).Finished
+		require.NotNil(t, told)
+		assert.Equal(t, finished, *told)
+	}
+}

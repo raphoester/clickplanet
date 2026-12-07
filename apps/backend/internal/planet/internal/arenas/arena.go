@@ -53,12 +53,20 @@ type Closing struct {
 	ClosedAt time.Time
 }
 
-// Arena is what planet keeps of one: its opening once it opened, and whether it closed.
+// Finishing is an arena whose game is over under its rules before the battle's end: its map takes no play from
+// FinishedAt on.
+type Finishing struct {
+	ID         ID
+	FinishedAt time.Time
+}
+
+// Arena is what planet keeps of one: its opening once it opened, whether its game finished, and whether it closed.
 type Arena struct {
-	ID      ID
-	Opening Opening
-	Opened  bool
-	Closed  bool
+	ID       ID
+	Opening  Opening
+	Opened   bool
+	Finished bool
+	Closed   bool
 }
 
 // Played is the map that plays while the arena is as it is: its own while it is open, else the world's.
@@ -92,4 +100,13 @@ func (a Arena) Close(now time.Time) (Closing, bool) {
 		return Closing{}, false
 	}
 	return Closing{ID: a.ID, ClosedAt: now.UTC()}, true
+}
+
+// Finish is the arena's game over now, or false: it finishes once, only while it plays, and never in its freeze after its
+// map played nor in the one before the battle's end.
+func (a Arena) Finish(now time.Time) (Finishing, bool) {
+	if !a.Opened || a.Closed || a.Finished || a.Opening.Freezes(now) {
+		return Finishing{}, false
+	}
+	return Finishing{ID: a.ID, FinishedAt: now.UTC()}, true
 }

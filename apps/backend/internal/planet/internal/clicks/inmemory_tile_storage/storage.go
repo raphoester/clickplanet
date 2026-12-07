@@ -44,6 +44,7 @@ func New(
 		placements:    placements,
 		stage:         clicks.Stage{Map: clicks.World},
 		fuse:          make(chan struct{}, 1),
+		knocked:       make(chan struct{}, 1),
 		version:       clicks.MapVersion{Epoch: uint32(clock.Now().Unix())}, //nolint:gosec // seconds fit a uint32 until 2106.
 		feed:          newFeed(config.SubscriberBuffer, logger),
 	}
@@ -97,6 +98,8 @@ type Storage struct {
 
 	// A value once a take set a mine off, until the explosion runs.
 	fuse chan struct{}
+	// A value once a take knocked a flag out, until the arena's umpire reads it.
+	knocked chan struct{}
 }
 
 var _ clicks.TileStorage = (*Storage)(nil)

@@ -50,3 +50,26 @@ func TestAnArenaFreezesAfterItsMapPlaysAndBeforeTheBattleEnds(t *testing.T) {
 	opening.Freeze = 0
 	assert.False(t, opening.Freezes(starts.Add(time.Hour)))
 }
+
+func TestAnArenaFinishesOnceWhileItPlaysOutsideItsFreezes(t *testing.T) {
+	opening := arenas.Opening{ID: "battle", EndsAt: ends, OpenedAt: starts, Freeze: 8 * time.Second}
+	open := arenas.Arena{ID: "battle", Opening: opening, Opened: true}
+	now := starts.Add(time.Hour)
+
+	finishing, finishes := open.Finish(now)
+	require.True(t, finishes)
+	assert.Equal(t, arenas.Finishing{ID: "battle", FinishedAt: now}, finishing)
+
+	for name, arena := range map[string]arenas.Arena{
+		"never opened":     {ID: "battle"},
+		"finished already": {ID: "battle", Opening: opening, Opened: true, Finished: true},
+		"closed":           {ID: "battle", Opening: opening, Opened: true, Closed: true},
+	} {
+		_, finishes := arena.Finish(now)
+		assert.False(t, finishes, name)
+	}
+	_, finishes = open.Finish(starts.Add(7 * time.Second))
+	assert.False(t, finishes, "in the start's freeze")
+	_, finishes = open.Finish(ends.Add(-time.Second))
+	assert.False(t, finishes, "in the end's freeze")
+}

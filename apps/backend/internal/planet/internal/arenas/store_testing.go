@@ -12,16 +12,17 @@ import (
 
 // MemoryStore keeps the arenas in a map.
 type MemoryStore struct {
-	mu      sync.Mutex
-	arenas  map[ID]Arena
-	closed  map[ID]time.Time
-	Failing error
+	mu       sync.Mutex
+	arenas   map[ID]Arena
+	closed   map[ID]time.Time
+	finished map[ID]time.Time
+	Failing  error
 }
 
 var _ Store = (*MemoryStore)(nil)
 
 func NewMemoryStore() *MemoryStore {
-	return &MemoryStore{arenas: map[ID]Arena{}, closed: map[ID]time.Time{}}
+	return &MemoryStore{arenas: map[ID]Arena{}, closed: map[ID]time.Time{}, finished: map[ID]time.Time{}}
 }
 
 func (m *MemoryStore) Find(_ context.Context, id ID) (Arena, error) {
@@ -79,6 +80,32 @@ func (m *MemoryStore) Open(_ context.Context, opening Opening) error {
 	}
 	m.arenas[opening.ID] = Arena{ID: opening.ID, Opening: opening, Opened: true}
 	return nil
+}
+
+func (m *MemoryStore) Finish(_ context.Context, finishing Finishing) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if m.Failing != nil {
+		return m.Failing
+	}
+	if _, finished := m.finished[finishing.ID]; finished {
+		return nil
+	}
+	arena := m.arenas[finishing.ID]
+	arena.Finished = true
+	m.arenas[finishing.ID] = arena
+	m.finished[finishing.ID] = finishing.FinishedAt
+	return nil
+}
+
+// FinishedAt is when the arena finished, kept: false for one that never did.
+func (m *MemoryStore) FinishedAt(id ID) (time.Time, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	at, finished := m.finished[id]
+	return at, finished
 }
 
 func (m *MemoryStore) Close(_ context.Context, closing Closing) error {

@@ -8,6 +8,36 @@ import { Duration, Message, proto3 } from "@bufbuild/protobuf";
 import { TollStep } from "./planet_pb.js";
 
 /**
+ * @generated from enum planet.v1.ArenaEnd
+ */
+export enum ArenaEnd {
+  /**
+   * @generated from enum value: ARENA_END_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The arena plays to the battle's end.
+   *
+   * @generated from enum value: ARENA_END_TIME = 1;
+   */
+  TIME = 1,
+
+  /**
+   * The arena finishes once one flag or none still stands, after a knock-out: needs on and capitals.knock_out.
+   *
+   * @generated from enum value: ARENA_END_LAST_FLAG_STANDING = 2;
+   */
+  LAST_FLAG_STANDING = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(ArenaEnd)
+proto3.util.setEnumType(ArenaEnd, "planet.v1.ArenaEnd", [
+  { no: 0, name: "ARENA_END_UNSPECIFIED" },
+  { no: 1, name: "ARENA_END_TIME" },
+  { no: 2, name: "ARENA_END_LAST_FLAG_STANDING" },
+]);
+
+/**
  * Every value a player feels. "default" holds every value; another set holds the values it changes, and plays default's
  * for every value it leaves unset. Postgres keeps it as protojson (planet.rule_sets.rules).
  *
@@ -132,6 +162,13 @@ export class ArenaRules extends Message<ArenaRules> {
    */
   board?: string;
 
+  /**
+   * When the arena's game is over before the battle's end. Default holds time.
+   *
+   * @generated from field: optional planet.v1.ArenaEnd ends_when = 5;
+   */
+  endsWhen?: ArenaEnd;
+
   constructor(data?: PartialMessage<ArenaRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -143,6 +180,7 @@ export class ArenaRules extends Message<ArenaRules> {
     { no: 1, name: "on", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 2, name: "freeze", kind: "message", T: Duration },
     { no: 4, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 5, name: "ends_when", kind: "enum", T: proto3.getEnumType(ArenaEnd), opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ArenaRules {

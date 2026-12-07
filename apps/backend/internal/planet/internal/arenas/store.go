@@ -2,7 +2,7 @@ package arenas
 
 import "context"
 
-// Store keeps each arena: when it opened and for which end, and when it closed. Its map is the tile map's, named by its
+// Store keeps each arena: when it opened and for which end, when its game finished, and when it closed. Its map is the tile map's, named by its
 // id.
 type Store interface {
 	// Find is the arena kept under id: one never kept is an Arena of that id that never opened.
@@ -12,5 +12,7 @@ type Store interface {
 	// Stretches are the times each arena that opened played, by open.
 	Stretches(ctx context.Context) ([]Stretch, error)
 	Open(ctx context.Context, opening Opening) error
+	// Finish keeps the arena finished: once, in the transaction ctx carries.
+	Finish(ctx context.Context, finishing Finishing) error
 	Close(ctx context.Context, closing Closing) error
 }

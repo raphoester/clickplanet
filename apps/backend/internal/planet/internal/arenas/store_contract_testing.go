@@ -104,3 +104,28 @@ func (s *StoreContractSuite) TestTheStretchesAreEachArenaThatOpenedByOpen() {
 	s.True(later.OpenedAt.Equal(stretches[1].OpenedAt))
 	s.False(stretches[1].Closed, "an arena still open has no close yet")
 }
+
+func (s *StoreContractSuite) TestAFinishedArenaStaysFinishedAndPlaying() {
+	ctx := s.T().Context()
+	s.Require().NoError(s.store.Open(ctx, s.opening("battle")))
+	finishing := Finishing{ID: "battle", FinishedAt: contractOpenedAt.Add(time.Hour)}
+
+	s.Require().NoError(s.store.Finish(ctx, finishing))
+	s.Require().NoError(s.store.Finish(ctx, Finishing{ID: "battle", FinishedAt: contractOpenedAt.Add(2 * time.Hour)}),
+		"a finish kept already changes nothing")
+
+	found := s.find("battle")
+	s.True(found.Finished)
+	s.False(found.Closed)
+	playing, err := s.store.Playing(ctx)
+	s.Require().NoError(err)
+	s.Equal(ID("battle"), playing.ID)
+	s.True(playing.Finished, "a boot reads it finished")
+	s.sameOpening(s.opening("battle"), playing.Opening)
+}
+
+func (s *StoreContractSuite) TestAnArenaNotFinishedSaysSo() {
+	s.Require().NoError(s.store.Open(s.T().Context(), s.opening("battle")))
+
+	s.False(s.find("battle").Finished)
+}

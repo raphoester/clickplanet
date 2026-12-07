@@ -510,7 +510,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         },
         frozen: false,
         allegianceLocked: false,
-        arena: {on: false, freeze: "8s"},
+        arena: {on: false, freeze: "8s", endsWhen: "ARENA_END_TIME"},
         seed: {capitals: {shields: 100}},
         reach: false,
         capitals: {knockOut: false, fixedShields: false, cutOff: false},

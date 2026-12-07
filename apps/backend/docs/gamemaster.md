@@ -375,7 +375,8 @@ and two are never scored at once. Before, a battle ran inside a day and both sco
   **the day after starts as it ends**, before its cutoff (`endedEarly`). Capital Siege from 19:00 to 21:00, ended at
   20:10: day K scored at 19:00, the battle at 20:10, its arena closed, and day K+1 opened and told from 20:10 to the next
   21:00 (pinned second by second in `arenanight`). The arena's end freeze is not moved, since planet was told the old
-  end: see [Arena battles](arenas.md#known-gaps).
+  end: see [Arena battles](arenas.md#known-gaps), and [An arena that finishes early](#an-arena-that-finishes-early) for
+  the fix designed.
 - **The plan tells one ended early by its start: a battle inside a day that started by now** (`moments.NewPlan` takes
   now; the `Planner` reads it from its clock, `turn_query` and `seasons_query` from theirs). An end moves sooner only
   while the battle runs, so under the rule no other battle that started lies inside a day, and whether its round opened
@@ -386,6 +387,24 @@ and two are never scored at once. Before, a battle ran inside a day and both sco
   at its start before it ran.
 - **An entry changes only before it starts, but for an earlier end**, so every day edge it moves is still to come:
   scoring hears a day's end only in its `CloseRound`.
+
+## An arena that finishes early
+
+**Designed 2026-12-07, PRs 2 and 3 of [An arena that finishes before its end](arenas.md#the-prs-in-order); not built
+yet.** Planet decides that an arena's game is over and tells `planet.v1.ArenaFinished{arena_id, finished_at}` (PR 1,
+built). The gamemaster learns no reason and no knock-out: it ends the battle.
+
+- **PR 2, the arena's end follows the battle's**: each pass, the reconciler sends planet the battle's real end, the
+  sooner of the entry's end and the season's end, when it differs from the end the arena keeps
+  (`planet.v1.InternalService/MoveArenaEnd{arena_id, ends_at}`). Planet takes only a sooner end; one within the freeze or
+  past freezes the map at once. It is the one path of every early end: an operator's `EditEntry`, a season end moved,
+  and a finish.
+- **PR 3, the finish ends the battle**: the gamemaster's first subscription, to `ArenaFinished`. It moves the running
+  battle's entry end to `finished_at` + 30 s (the 30 s in its config), only ever sooner, and ignores an arena whose
+  battle no longer plays, so a finish told twice or late changes nothing. After that, all plays as an end moved by
+  `EditEntry` today: `BattleEnded`, scoring, `CloseArena`, and the day after from the battle's end (`endedEarly`, see
+  [A battle and the days](#a-battle-and-the-days)). To check in PR 3: a battle that starts at the cutoff and finishes
+  early starts the next day at its end.
 
 ## The ids
 

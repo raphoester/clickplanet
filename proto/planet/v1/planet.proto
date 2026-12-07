@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package planet.v1;
 
+import "google/protobuf/timestamp.proto";
 import "planet/v1/history.proto";
 
 service ClickService {
@@ -422,7 +423,19 @@ message PlanetEvent {
 
     // Only on the streams of the account offered: its offer, or none once it is answered.
     MoveOfferChanged move_offer_changed = 22;
+
+    // The arena that plays finished under its rules: no play is taken on it from now on.
+    ArenaFinished arena_finished = 23;
   }
+}
+
+// An arena whose game is over under the rules in force before its end (arena.ends_when): its map takes no play from
+// finished_at on, and planet keeps that it finished. It names no winner and no reason. Told once, to the other modules
+// through planet's outbox (events:planet.v1.ArenaFinished), and to every page's stream as it finishes.
+message ArenaFinished {
+  string arena_id = 1;
+
+  google.protobuf.Timestamp finished_at = 2;
 }
 
 // The account's offer, or unset for none: it was answered, on this page or another.

@@ -2,7 +2,7 @@ import {JsonObject} from "@bufbuild/protobuf"
 import {PlanetAdmin} from "../clients.ts"
 import {Change} from "../components/Changes.tsx"
 import {RuleSet} from "../gen/grpc/planet/v1/admin_pb.ts"
-import {ClickRules, Rules} from "../gen/grpc/planet/v1/rules_pb.ts"
+import {ArenaEnd, ClickRules, Rules} from "../gen/grpc/planet/v1/rules_pb.ts"
 import {overlay} from "./overlay.ts"
 import {Field, jsonOf, numbersTyped, put, sameNumber, shownOf, typedOf, valueAt, yesOf} from "./ruleValues.ts"
 
@@ -77,7 +77,8 @@ export type TollStep = {share: string, slowdown: string}
 export type Draft = {
     name: string, values: Record<string, string>, frozen?: boolean, allegianceLocked?: boolean, arena?: boolean,
     enclosuresUnlimited?: boolean, spreadUnlimited?: boolean, toll?: TollStep[], reach?: boolean, knockOut?: boolean,
-    fixedShields?: boolean, cutOff?: boolean, bombsOff?: boolean, enclosuresOff?: boolean, spreadOff?: boolean, ralliesOff?: boolean, board?: string
+    fixedShields?: boolean, cutOff?: boolean, bombsOff?: boolean, enclosuresOff?: boolean, spreadOff?: boolean, ralliesOff?: boolean, board?: string,
+    lastFlagStanding?: boolean
 }
 
 export function draftOf(set: RuleSet): Draft {
@@ -97,6 +98,7 @@ export function draftOf(set: RuleSet): Draft {
         allegianceLocked: rules.allegianceLocked,
         arena: rules.arena?.on,
         board: rules.arena?.board,
+        lastFlagStanding: endsWhenOf(rules.arena?.endsWhen),
         reach: rules.reach,
         knockOut: rules.capitals?.knockOut,
         fixedShields: rules.capitals?.fixedShields,
@@ -132,6 +134,7 @@ export const SWITCHES = [
     {key: "frozen", label: "Frozen"},
     {key: "allegianceLocked", label: "Flags locked"},
     {key: "arena", label: "Arena"},
+    {key: "lastFlagStanding", label: "Ends when one flag stands"},
     {key: "reach", label: "Reach"},
     {key: "knockOut", label: "Knock-out"},
     {key: "fixedShields", label: "No shield on a capital"},
@@ -168,6 +171,11 @@ export function changesOf(before: Draft, after: Draft): Change[] {
     return changes
 }
 
+function endsWhenOf(end: ArenaEnd | undefined): boolean | undefined {
+    if (end === undefined || end === ArenaEnd.UNSPECIFIED) return undefined
+    return end === ArenaEnd.LAST_FLAG_STANDING
+}
+
 export const BOARD_LABEL = "Board its fresh map plays"
 
 // The board an arena plays, in words: by name, the world's, or default's where the set holds none.
@@ -199,6 +207,9 @@ export function ruleSetOf(draft: Draft): RuleSet {
         if (typed !== "") put(json, field.path, jsonOf(Number(typed), field))
     }
     if (draft.board !== undefined) put(json, "arena.board", draft.board)
+    if (draft.lastFlagStanding !== undefined) {
+        put(json, "arena.endsWhen", draft.lastFlagStanding ? "ARENA_END_LAST_FLAG_STANDING" : "ARENA_END_TIME")
+    }
     if (draft.toll !== undefined) {
         json.toll = {steps: draft.toll.map(step => ({share: Number(step.share) / 100, slowdown: Number(step.slowdown)}))}
     }

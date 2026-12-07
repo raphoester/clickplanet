@@ -42,3 +42,30 @@ func TestOnlyTheArenaOpenClosesIt(t *testing.T) {
 	inPlay.Close("battle")
 	assert.False(t, bool(inPlay.Freeze()))
 }
+
+func TestAFinishedArenaFreezesUntilItCloses(t *testing.T) {
+	clock := cptime.NewFixedClock(starts.Add(time.Hour))
+	inPlay := arenas.NewInPlay(clock)
+	inPlay.Open(arenas.Opening{ID: "battle", EndsAt: ends, OpenedAt: starts, Freeze: 8 * time.Second})
+	assert.False(t, bool(inPlay.Freeze()))
+
+	inPlay.Finish("another")
+	assert.False(t, bool(inPlay.Freeze()), "another arena's finish")
+
+	inPlay.Finish("battle")
+	assert.True(t, bool(inPlay.Freeze()))
+
+	inPlay.Close("battle")
+	assert.False(t, bool(inPlay.Freeze()))
+}
+
+func TestAnArenaFinishedAtBootStaysFrozen(t *testing.T) {
+	inPlay := arenas.NewInPlay(cptime.NewFixedClock(starts.Add(time.Hour)))
+
+	inPlay.Resume(arenas.Arena{
+		ID: "battle", Opening: arenas.Opening{ID: "battle", EndsAt: ends, OpenedAt: starts, Freeze: 8 * time.Second},
+		Opened: true, Finished: true,
+	})
+
+	assert.True(t, bool(inPlay.Freeze()))
+}

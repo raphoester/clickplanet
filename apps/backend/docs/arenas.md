@@ -197,6 +197,69 @@ Each is a knob of its own, read from the rules in force, on whatever map plays:
   [The capitals](../../frontend/docs/capitals.md). No map read says whether the map is an arena's: `GetMapResponse.arena`
   went with slice 5 (field 6 reserved), as nobody read it.
 
+## An arena that finishes before its end (`arena.endsWhen`)
+
+**A battle can end before its end time when its arena's game is over under its rules** (the owner, 2026-12-07). The
+first case: Capital Siege ends when one flag or none still stands. Capital Siege of 2026-11-14 was won at 19:54 and ran
+empty to 21:00.
+
+**The arena decides that its game is over; the gamemaster only hears that it finished.** Planet says no winner and no
+reason, and the gamemaster learns no knock-out: it ends the battle whatever the reason. The winner stays scoring's (the
+knock-out ranking, see [Scoring](scoring.md#the-rules)).
+
+- **The knob**: `arena.endsWhen`, `ARENA_END_TIME` (default's, migration `20261207172229_arena_finish`) or
+  `ARENA_END_LAST_FLAG_STANDING` (`planet.v1.ArenaEnd`; the backoffice's switch "Ends when one flag stands"). A rule
+  object in `arenas` (`Rules.EndsWhen`, `Rules.Over`). A set that holds the last flag standing without `arena.on` and
+  `capitals.knockOut` is refused at the save. It is off in every set: the operator turns it on in `capital-siege` (PR 5).
+- **Who stands**: every flag on the map, each capital not out, a sold flag's seat too, whether anybody plays for it or
+  not: every capital is seeded at the open (`clicks.Standing`, `CapitalPlay.Standing`, `Storage.Standing`).
+- **When it is over**: one flag or none stands, after a knock-out (`Rules.Over`: `Out > 0`). An arena that opens with
+  one capital or none never had a knock-out, so it never finishes early. The battle still ends at its end time anyway.
+- **The finish** (`finish_arena_usecase`, the runner `planet-arena-finish`): a take that knocks a flag out lights a
+  signal (`Storage.KnockedOut`, as the mines' fuse), and the runner asks at once, and each second all the same for a
+  failure the signal no longer says. It reads the rules in force, then the arena that plays (`Store.Playing`), and
+  `Arena.Finish` decides: once, only while the arena is open, never in its start freeze nor in its end freeze. In one
+  transaction it keeps the arena finished (`planet.finished_arenas`, one row per arena) and records
+  `planet.v1.ArenaFinished{arena_id, finished_at}` in planet's outbox (`planet.outbox`, relayed by `planet-outbox` to
+  `events:planet.v1.ArenaFinished`). Then the map freezes (`InPlay.Finish`) and every page's stream hears
+  `arena_finished` (`PlanetEvent.arena_finished`, a new field of the stream's `oneof`, the same `ArenaFinished`).
+- **The freeze lasts until the close**: every play is refused, as in the end freeze (`InPlay.Freeze`). A boot reads the
+  arena finished (`Store.Playing`) and keeps it frozen.
+- **Why the outbox**: a lost `ArenaFinished` leaves the battle running on a frozen map until its end time. The
+  listeners are idempotent: the gamemaster ignores a finish of an arena that no longer plays (PR 3).
+- **What it does not do yet**: the battle does not end (PR 2 and 3), and the page shows nothing (PR 4). With PR 1 alone a
+  finished arena is frozen until its end time.
+
+### What is left on purpose
+
+- **Between the knock-out and the finish** the runner reads postgres and writes one transaction, a few milliseconds in
+  which a play still lands. With the reach, a flag that is out reaches nothing, so only the flag still standing plays.
+- **A finish and a close at one moment**: the finish reads the arena open, the close commits, the finish keeps its row.
+  The `ArenaFinished` names an arena that closed, which the gamemaster ignores; `InPlay.Finish` freezes only the arena
+  open.
+- **A stream opened after the finish** does not hear `arena_finished`: the page learns the end from the battle's moved
+  end (PR 3 and 4).
+
+### The PRs in order
+
+1. **Built (2026-12-07)**: the knob, the finish kept once, the freeze, `ArenaFinished` through planet's outbox,
+   `arena_finished` on the stream, the backoffice's switch.
+2. **Designed**: `planet.v1.InternalService/MoveArenaEnd{arena_id, ends_at}`. Planet accepts only a sooner end; one
+   within the arena's freeze (8 s) or past freezes the map at once. The gamemaster's reconciler, each pass, sends the
+   battle's real end (the sooner of the entry's end and the season's end) when it differs from the end the arena keeps.
+   It fixes the gaps below (an arena battle ended early, a season end moved during one) and is the one path of every
+   early end.
+3. **Designed**: the gamemaster hears `ArenaFinished` (its first subscription) and moves the running battle's entry end
+   to `finished_at` + 30 s (in its config), only ever sooner, and ignores an arena that no longer plays. Everything after
+   it plays as today: `BattleEnded`, scoring, `CloseArena`, and the day after through `endedEarly`. To check: a battle
+   that starts at the cutoff and finishes early starts the next day at the battle's end. See the gamemaster's [An arena
+   that finishes early](gamemaster.md#an-arena-that-finishes-early).
+4. **Designed**: the frontend shows "The battle is over" at once on `arena_finished`, and the countdown follows the
+   moved end.
+5. **Designed**: the operator's step: `arena.endsWhen` `ARENA_END_LAST_FLAG_STANDING` in `capital-siege`.
+
+Out of scope: the season's finale (it is no entry), and any "X wins" moment.
+
 ## Capital Siege's set
 
 `capital-siege` in production (saved by hand, not scheduled): tempo 1, the default speed, and urf's other values (boxes
@@ -351,14 +414,24 @@ names a flag or a country the world's map has too; a target gone from it lapses 
 - **The knock-out without the reach**: a flag that is out can still take tiles. With the reach, a flag with no land
   reaches nothing. Fix it when a mode needs it: the allegiance refuses a take for a flag that does not stand.
 - **An arena battle ended early** (see the gamemaster's [Only an entry to come
-  changes](gamemaster.md#only-an-entry-to-come-changes)) has no end freeze: planet keeps the end it was told at the
+  changes](gamemaster.md#only-an-entry-to-come-changes); PR 2 of [An arena that finishes before its
+  end](#the-prs-in-order) fixes it) has no end freeze: planet keeps the end it was told at the
   open. At the new end the next turn's set plays at once while the battle is scored and the arena closes, a second or
   two in which the arena takes clicks under that set (no reach, no knock-out under `default`). The operator brackets the
   end with a plain entry of `frozen` at a higher priority, from 30 s before the new end to a few minutes after it.
-- **A season end moved during an arena battle** cuts the battle; the arena's `ends_at` is the one planet was told, so
+- **A season end moved during an arena battle** (PR 2 of [An arena that finishes before its end](#the-prs-in-order)
+  fixes it) cuts the battle; the arena's `ends_at` is the one planet was told, so
   the end's freeze starts late (the close still comes once the cut battle is scored).
 
 ## Tests
+
+The finish (2026-12-07): `arenas`' `rules_test.go` pins the knob (default's time, an unset end refused, the last flag
+standing refused without the arena or the knock-out) and `Over`; `arena_test.go` a finish once, while open, outside
+both freezes; `in_play_test.go` the freeze from the finish to the close, and at boot; `StoreContractSuite` the finish
+kept once and read by `Playing`, on memory and postgres; `inmemory_tile_storage`'s `knock_out_test.go` the standing and
+the signal after a knock-out; `finish_arena_usecase` the finish with its event and its freeze, once, none while the
+game is not over or in a freeze or with no arena, a failed keep that freezes nothing and is asked again, and the freeze
+after a boot; `notices`' and the sink's tests `arena_finished` on every stream.
 
 Slice 5 (by column since 2026-11-17): `arenas`' `maps_test.go` pins the asides of a window;
 `StoreContractSuite` the stretches of every arena that opened. `ledger`'s `history_test.go`, `footage_test.go` and
