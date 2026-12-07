@@ -50,6 +50,7 @@ import {
     Trapper,
     MoveOffer,
     MoveOfferSource,
+    ArenaFinishSource,
     MoveOfferWaitsError,
 } from "./backend.ts";
 import {ALL_OFF, BonusReward, BonusRules, Charges, NO_CHARGES, Switches} from "../domain/bonus.ts";
@@ -219,7 +220,7 @@ export type FakeBackendOptions = {
     landmasses: () => Promise<{landmasses: Cut, provinces: Cut}>
 }
 
-export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListener, ClickBudgetSource, BonusListener, BoxCatcher, QuizMaster, Bomber, Refiller, Shielder, Infector, Miner, Trapper, Rallier, AllegianceSource, MoveOfferSource, ChargesRefresher, GrantRulesRefresher, TileHolders, LandmassReader, ProvinceReader {
+export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListener, ClickBudgetSource, BonusListener, BoxCatcher, QuizMaster, Bomber, Refiller, Shielder, Infector, Miner, Trapper, Rallier, AllegianceSource, MoveOfferSource, ArenaFinishSource, ChargesRefresher, GrantRulesRefresher, TileHolders, LandmassReader, ProvinceReader {
     private tileBindings: Map<number, string> = new Map()
     private holders: Map<number, TileHolder> = new Map()
     private readonly fortifications = new Map<number, ProvinceFortification>()
@@ -256,6 +257,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     private readonly allegianceCallbacks = new Map<string, (allegiance: Allegiance | undefined) => void>()
     private moveOffer: MoveOffer | undefined
     private readonly moveOfferCallbacks = new Map<string, (offer: MoveOffer | undefined) => void>()
+    private readonly finishCallbacks = new Map<string, (arenaId: string) => void>()
     private readonly moveCallbacks = new Map<string, (moved: {countryId: string, tiles: number}) => void>()
     private positions: Promise<Float32Array> | undefined
     private readonly tilePositions: (() => Promise<Float32Array>) | undefined
@@ -273,6 +275,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     private tempo = 1
     private sharedWith: SharedBy | undefined
     private frozen = false
+    private finished = false
     private fast = false
     private flagsLocked = false
     // The flags closed, as the fake flags module says: none plays, but a lock of the rules keeps the one held playable.
@@ -914,6 +917,25 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     public freeze(frozen: boolean): void {
         this.frozen = frozen
         this.reportBudget()
+    }
+
+    // The arena finished: the map takes no play until it closes, and every page hears it once.
+    public finishArena(arenaId: string): void {
+        this.finished = true
+        this.freeze(true)
+        this.finishCallbacks.forEach((callback) => callback(arenaId))
+    }
+
+    public closeArena(): void {
+        if (!this.finished) return
+        this.finished = false
+        this.freeze(false)
+    }
+
+    public listenForArenaFinishes(callback: (arenaId: string) => void): () => void {
+        const id = UUIDv4()
+        this.finishCallbacks.set(id, callback)
+        return () => this.finishCallbacks.delete(id)
     }
 
     public fastStart(on: boolean): void {

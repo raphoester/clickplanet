@@ -198,6 +198,25 @@ follow as the debrief** (below): until the gamemaster's last debrief names that 
 (`briefAwaited`, a `BattleEnded` or a `SeasonEnded` whose finale it is), the line adds
 "The results are coming" and stays, with no timer. Then it goes, as the debrief comes.
 
+**An arena that finishes says it at once** (`arena.endsWhen`, the backend's [Arena
+battles](../../backend/docs/arenas.md#an-arena-that-finishes-before-its-end-arenaendswhen), built 2026-12-07). Planet
+tells every page's stream `arena_finished` with the arena's id, which is its battle's round. `PlanetBackend` hands it on
+(`ArenaFinishSource.listenForArenaFinishes`), `useArenaFinishes` keeps it in the schedule's store (`finished`), and
+`useBattleOver` shows the line when it names the battle on screen (its `roundId`), about 30 s before the turn ends:
+the gamemaster moves the battle's end to the finish + 30 s. A finish of another arena shows nothing. The line shows
+once per battle (its key): the turn that ends after it shows it again no more.
+
+- **The map is frozen from the finish**: planet refuses every play, and `GetBudget` does not say so (its `frozen` is
+  the rules'). So `PlanetBackend` reports the budget frozen from the finish until the stream opens on another epoch,
+  which the arena's close starts (a reconnect on the same map keeps it). The mood is `frozen`, the dock says "The map
+  is frozen", and the globe sends no click (see [A frozen map](backends.md#a-frozen-map)).
+- **The chip follows the moved end**: each turn the stream sends replaces the battle, so "Battle ends in" counts the
+  last 30 s.
+- **A page opened after the finish hears no `arena_finished`**: it sees the battle with its moved end, and the line
+  when the turn ends, as for any battle. Its map is not shown frozen (no read says so); a click is refused with
+  `FrozenError`, which shakes the meter, as in an end freeze.
+- Then the usual flow: the turn ends, the debrief plays, and a page on the arena's board reloads at the close.
+
 ## The debrief
 
 **A battle debriefed plays three full screens, one after the other**
@@ -265,7 +284,8 @@ The round's "once per browser" and the battle's keep their own rule (`useRoundRe
 
 ## In fake mode
 
-`startBattle(minutes = 120, description, times = 3)`, `startFinale(description, times = 3)` and `endBattle()` on the console
+`startBattle(minutes = 120, description, times = 3)`, `startFinale(description, times = 3)`, `finishBattle()` (the
+arena finished: the line, the map frozen, the end moved to 30 s from now) and `endBattle()` on the console
 (see [Commands](commands.md)): the mood, the halo, the chip and the
 board's battle columns follow at once (the fake's round sends each flag's takes so far), and the day that runs ends a second later, so its reveal plays, then the moment. `endBattle()` leaves the battle's round
 undebriefed, so "The results are coming" stays; `closeBattle()` scores it and the fake

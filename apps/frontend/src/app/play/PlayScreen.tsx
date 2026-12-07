@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
     AllegianceSource,
     MoveOfferSource,
+    ArenaFinishSource,
     BankFullError,
     Bomber,
     BonusListener,
@@ -140,6 +141,7 @@ import ScheduleChip, {BattleSheet, SeasonSheet} from "../battle/ScheduleChip.tsx
 import {useMood} from "../battle/useMood.ts";
 import {moodOf} from "../../domain/mood.ts";
 import {useBattleOver} from "../battle/useBattleOver.ts";
+import {useArenaFinishes} from "../battle/useArenaFinishes.ts";
 import BattleOver from "../battle/BattleOver.tsx";
 import {countryLines, shownOrder} from "../../domain/race.ts";
 import {useCountryOrder} from "../countryOrderStore.ts";
@@ -197,6 +199,8 @@ export type Backends = {
     allegiance: AllegianceSource
     // The offer to move the account's tiles to a flag it just paid for.
     moveOffer: MoveOfferSource
+    // The arena that plays finished: the battle on it is over before its end.
+    arenaFinishes: ArenaFinishSource
     chatBackend: ChatRooms
     account: AccountStore
     presence: PresenceBackend
@@ -343,7 +347,9 @@ export default function PlayScreen(props: PlayScreenProps) {
     useGatesFeed(backends.grantRules)
     const mood = moodOf(turn, frozen)
     useMood(mood)
-    const battleOver = useBattleOver(battle, debrief)
+    useArenaFinishes(backends.arenaFinishes)
+    const finished = useSchedule((schedule) => schedule.finished)
+    const battleOver = useBattleOver(battle, debrief, finished)
     const countryOrder = useCountryOrder((stored) => stored.order)
     const setCountryOrder = useCountryOrder((stored) => stored.setOrder)
     const [pitchOpen, setPitchOpen] = useState(false)

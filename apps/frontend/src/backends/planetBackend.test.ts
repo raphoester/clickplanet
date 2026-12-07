@@ -88,6 +88,7 @@ import {
     MoveOfferChanged,
     MoveTilesResponse,
     KeepTilesResponse,
+    ArenaFinished,
 } from "../gen/grpc/planet/v1/planet_pb.ts"
 import {AllegianceLockedError, MoveOfferWaitsError, BankFullError, BannedError, BombRefusedError, BonusLostError, FrozenError, MineRefusedError, TrapRefusedError, Minefield, Trapline, TrapSprung, OutOfReachError, RallyRefusedError, ShieldRefusedError, RateLimitedError, VirusRefusedError, VPNBlockedError} from "./backend.ts"
 import {GetGrantRulesResponse} from "../gen/grpc/bonuses/v1/bonuses_pb.ts"
@@ -708,6 +709,44 @@ describe("PlanetBackend click budget", () => {
         changeRules()
 
         await vi.waitFor(() => expect(rates).toEqual([0.2, 0.6]))
+        backend.close()
+    })
+
+    it("freezes the map at once when its arena finishes, through a reconnect, until the close starts another map", async () => {
+        const getBudget = vi.fn().mockResolvedValue({budget: budget(4, 10, 0.2)})
+        const opens = (epoch: number) => new PlanetEvent({event: {case: "heartbeat", value: new Heartbeat({version: new MapVersionMessage({epoch, seq: BigInt(1)})})}})
+        const finish = new PlanetEvent({event: {case: "arenaFinished", value: new ArenaFinished({arenaId: "battle-1"})}})
+        const drops: (() => void)[] = []
+        const stream = async function* (...events: PlanetEvent[]) {
+            yield* events
+            await new Promise<void>(resolve => drops.push(resolve))
+        }
+        const listenForEvents = vi.fn()
+            .mockImplementationOnce(() => stream(opens(1), finish))
+            .mockImplementationOnce(() => stream(opens(1)))
+            .mockImplementationOnce(() => stream(opens(2)))
+        const backend = new PlanetBackend(
+            {click: vi.fn(), getMap: vi.fn(), getBudget, ...bonusReads(), mapDensity: vi.fn(), listenForEvents} as never,
+            1_000)
+        const frozen: (boolean | undefined)[] = []
+        backend.watchClickBudget(b => frozen.push(b.frozen))
+        const finished: string[] = []
+        backend.listenForArenaFinishes(arena => finished.push(arena))
+
+        await vi.waitFor(() => expect(finished).toEqual(["battle-1"]))
+        await vi.waitFor(() => expect(frozen.at(-1)).toBe(true))
+        const late: (boolean | undefined)[] = []
+        backend.watchClickBudget(b => late.push(b.frozen))
+        expect(late).toEqual([true])
+
+        drops[0]()
+        await vi.waitFor(() => expect(listenForEvents).toHaveBeenCalledTimes(2), {timeout: 3_000})
+        await vi.waitFor(() => expect(drops).toHaveLength(2))
+        expect(frozen.at(-1)).toBe(true)
+
+        drops[1]()
+        await vi.waitFor(() => expect(frozen.at(-1)).toBe(false), {timeout: 5_000})
+        expect(finished).toEqual(["battle-1"])
         backend.close()
     })
 
