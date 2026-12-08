@@ -574,6 +574,12 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                     return
                 }
 
+                // The account's flag changed on another page, or by a move: this page reads it again and follows it.
+                if (event.event.case === "allegianceChanged") {
+                    void this.refreshAllegiance()
+                    return
+                }
+
                 const changed = moveOfferChangedOf(event)
                 if (changed) {
                     this.holdMoveOffer(changed.offer)
@@ -1022,14 +1028,14 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         try {
             await this.drop(target, countryId)
         } catch (e) {
-            if (!(e instanceof ConnectError) || e.code !== Code.Unauthenticated) throw asBonusError(e)
+            if (!(e instanceof ConnectError) || e.code !== Code.Unauthenticated) throw asBombError(e)
 
             this.session.invalidate()
 
             try {
                 await this.drop(target, countryId)
             } catch (retried) {
-                throw asBonusError(retried)
+                throw asBombError(retried)
             }
         }
     }
@@ -1492,6 +1498,13 @@ export function asShieldError(e: unknown): unknown {
     const locked = allegianceDetailOf(e)
     if (locked) return new AllegianceLockedError(locked, {cause: e})
     if (e instanceof ConnectError && e.code === Code.FailedPrecondition) return new ShieldRefusedError({cause: e})
+
+    return asBonusError(e)
+}
+
+export function asBombError(e: unknown): unknown {
+    const locked = allegianceDetailOf(e)
+    if (locked) return new AllegianceLockedError(locked, {cause: e})
 
     return asBonusError(e)
 }

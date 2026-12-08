@@ -1,6 +1,7 @@
 package try_click
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"time"
@@ -52,7 +53,7 @@ func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_useca
 		AccountId: payer.Account,
 		Linked:    payer.Linked,
 		TileId:    in.TileID,
-		Country:   in.CountryID,
+		Country:   cmp.Or(out.Country, in.CountryID),
 		Outcome:   outcomeOf(out, err),
 		Owner:     out.Owner,
 		Tempo:     tempoOf(u.throttle().Tempo, out),

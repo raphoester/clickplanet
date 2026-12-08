@@ -380,7 +380,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.refuseBanned()
         this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
-        this.play(countryId)
+        countryId = this.play(countryId)
 
         const cost = this.tilePositions
             ? clickCostOf(tileId, countryId, this.rallies.on(budgetNow()), await this.loadPositions(), this.rules.rallyCost)
@@ -595,11 +595,12 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         if (!this.allegiance && this.budgetCountry) this.pledge(this.budgetCountry)
     }
 
-    private play(countryId: string): void {
-        this.refuseClosed(countryId)
-        const held = this.allegiance
-        if (!held) this.holdAllegiance(this.heldAs(countryId))
-        else if (held.countryId !== countryId) throw new AllegianceLockedError(held)
+    // As the server: a play is for the flag held, whatever flag the page asked; with none held, the one asked is pledged.
+    private play(asked: string): string {
+        const flag = this.allegiance?.countryId ?? asked
+        this.refuseClosed(flag)
+        if (!this.allegiance) this.holdAllegiance(this.heldAs(flag))
+        return flag
     }
 
     private pledge(countryId: string): void {
@@ -638,7 +639,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.refuseBanned()
         this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
-        this.play(countryId)
+        countryId = this.play(countryId)
         if (this.charges.mines === 0) throw new BonusLostError()
         if (this.tileBindings.get(tileId) !== countryId || this.mines.has(tileId)) throw new MineRefusedError()
 
@@ -652,7 +653,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.refuseBanned()
         this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
-        this.play(countryId)
+        countryId = this.play(countryId)
         if (this.charges.traps === 0) throw new BonusLostError()
         if (this.tileBindings.get(tileId) !== countryId || this.traps.has(tileId)) throw new TrapRefusedError()
 
@@ -685,7 +686,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.refuseBanned()
         this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
-        this.play(countryId)
+        countryId = this.play(countryId)
         if (this.rules.ralliesOff) throw new Error("rallies are off: the rally stays held")
         if (this.charges.rallies === 0) throw new BonusLostError()
         const now = budgetNow()
@@ -1070,7 +1071,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     public async useVirus(tileId: number, countryId: string): Promise<void> {
         this.refuseBanned()
         this.refuseWhileOffered()
-        this.play(countryId)
+        countryId = this.play(countryId)
         if (this.charges.viruses === 0) throw new BonusLostError()
         const owner = this.tileBindings.get(tileId)
         if (owner === countryId || this.shields.has(tileId)) throw new VirusRefusedError()
@@ -1138,7 +1139,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     public async placeShield(tileId: number, countryId: string): Promise<void> {
         this.refuseBanned()
         this.refuseWhileOffered()
-        this.play(countryId)
+        countryId = this.play(countryId)
         if (this.charges.shields === 0) throw new BonusLostError()
         if (!this.botShield(tileId, countryId)) throw new ShieldRefusedError()
 
@@ -1293,6 +1294,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     public async dropBomb(target: GlobePoint, countryId: string): Promise<void> {
         this.refuseBanned()
         this.refuseWhileOffered()
+        countryId = this.play(countryId)
         if (this.charges.bombs === 0) throw new BonusLostError()
 
         this.hold({...this.charges, bombs: this.charges.bombs - 1})

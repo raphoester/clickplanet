@@ -20,7 +20,7 @@ type Capitals interface {
 }
 
 type Allegiances interface {
-	PlayError(ctx context.Context, payer clicks.Payer, flag string) error
+	Played(ctx context.Context, payer clicks.Payer, asked string) (string, error)
 }
 
 type Refusals interface {
@@ -43,26 +43,28 @@ type Gate struct {
 }
 
 // A failed read of the refusals or of the flag refuses nothing, as for a click.
-func (g Gate) Lay(ctx context.Context, payer clicks.Payer, tile uint32, country string) error {
+// Lay answers the flag the mine is for: the one the caller plays for, whatever flag the page asked.
+func (g Gate) Lay(ctx context.Context, payer clicks.Payer, tile uint32, asked string) (string, error) {
 	if refusal, refused, err := g.refusals.Refusal(ctx, payer); err == nil && refused {
-		return refusal
+		return "", refusal
+	}
+	country, err := g.allegiances.Played(ctx, payer, asked)
+	if err != nil && !errors.Is(err, allegiances.ErrUnread) {
+		return "", err //nolint:wrapcheck // the book names why.
 	}
 	if err := clicks.CheckFlag(ctx, g.countries, country); err != nil {
-		return err //nolint:wrapcheck // the check names it.
+		return "", err //nolint:wrapcheck // the check names it.
 	}
 	owner, ok := g.tiles.Owner(tile)
 	if !ok {
-		return fmt.Errorf("%w: %d", clicks.ErrTileOutOfRange, tile)
-	}
-	if err := g.allegiances.PlayError(ctx, payer, country); err != nil && !errors.Is(err, allegiances.ErrUnread) {
-		return err //nolint:wrapcheck // the book names the flag the caller plays for.
+		return "", fmt.Errorf("%w: %d", clicks.ErrTileOutOfRange, tile)
 	}
 	if owner != country {
-		return fmt.Errorf("tile %d: %w", tile, clicks.ErrNotMineable)
+		return "", fmt.Errorf("tile %d: %w", tile, clicks.ErrNotMineable)
 	}
 	if g.capitals.KnocksOut(tile) {
-		return fmt.Errorf("tile %d is a capital the knock-out plays on: %w", tile, clicks.ErrNotMineable)
+		return "", fmt.Errorf("tile %d is a capital the knock-out plays on: %w", tile, clicks.ErrNotMineable)
 	}
 
-	return nil
+	return country, nil
 }

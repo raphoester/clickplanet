@@ -17,7 +17,7 @@ type Tiles interface {
 }
 
 type Allegiances interface {
-	PlayError(ctx context.Context, payer clicks.Payer, flag string) error
+	Played(ctx context.Context, payer clicks.Payer, asked string) (string, error)
 }
 
 type Reach interface {
@@ -43,26 +43,28 @@ type Gate struct {
 }
 
 // A failed read of the refusals or of the flag refuses nothing, as for a click.
-func (g Gate) Aim(ctx context.Context, payer clicks.Payer, tile uint32, country string) error {
+// Aim answers the flag the virus is for: the one the caller plays for, whatever flag the page asked.
+func (g Gate) Aim(ctx context.Context, payer clicks.Payer, tile uint32, asked string) (string, error) {
 	if refusal, refused, err := g.refusals.Refusal(ctx, payer); err == nil && refused {
-		return refusal
+		return "", refusal
+	}
+	country, err := g.allegiances.Played(ctx, payer, asked)
+	if err != nil && !errors.Is(err, allegiances.ErrUnread) {
+		return "", err //nolint:wrapcheck // the book names why.
 	}
 	if err := clicks.CheckFlag(ctx, g.countries, country); err != nil {
-		return err //nolint:wrapcheck // the check names it.
+		return "", err //nolint:wrapcheck // the check names it.
 	}
 	owner, ok := g.tiles.Owner(tile)
 	if !ok {
-		return fmt.Errorf("%w: %d", clicks.ErrTileOutOfRange, tile)
-	}
-	if err := g.allegiances.PlayError(ctx, payer, country); err != nil && !errors.Is(err, allegiances.ErrUnread) {
-		return err //nolint:wrapcheck // the book names the flag the caller plays for.
+		return "", fmt.Errorf("%w: %d", clicks.ErrTileOutOfRange, tile)
 	}
 	if err := g.reach.Refuses(country, tile); err != nil {
-		return err //nolint:wrapcheck // the reach names the tile and the flag.
+		return "", err //nolint:wrapcheck // the reach names the tile and the flag.
 	}
 	if owner == country || g.tiles.Shields(tile) > 0 {
-		return fmt.Errorf("tile %d: %w", tile, clicks.ErrNotInfectable)
+		return "", fmt.Errorf("tile %d: %w", tile, clicks.ErrNotInfectable)
 	}
 
-	return nil
+	return country, nil
 }

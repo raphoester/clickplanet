@@ -1957,6 +1957,14 @@ export class PlanetEvent extends Message<PlanetEvent> {
      */
     value: ArenaFinished;
     case: "arenaFinished";
+  } | {
+    /**
+     * Only on the streams of the account: the flag it plays for now, pledged on this page or another, or moved to.
+     *
+     * @generated from field: planet.v1.AllegianceChanged allegiance_changed = 24;
+     */
+    value: AllegianceChanged;
+    case: "allegianceChanged";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<PlanetEvent>) {
@@ -1986,6 +1994,7 @@ export class PlanetEvent extends Message<PlanetEvent> {
     { no: 21, name: "trap_sprung", kind: "message", T: TrapSprung, oneof: "event" },
     { no: 22, name: "move_offer_changed", kind: "message", T: MoveOfferChanged, oneof: "event" },
     { no: 23, name: "arena_finished", kind: "message", T: ArenaFinished, oneof: "event" },
+    { no: 24, name: "allegiance_changed", kind: "message", T: AllegianceChanged, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlanetEvent {
@@ -2002,6 +2011,46 @@ export class PlanetEvent extends Message<PlanetEvent> {
 
   static equals(a: PlanetEvent | PlainMessage<PlanetEvent> | undefined, b: PlanetEvent | PlainMessage<PlanetEvent> | undefined): boolean {
     return proto3.util.equals(PlanetEvent, a, b);
+  }
+}
+
+/**
+ * Every play of the account is for this flag from now on, whatever flag a page asks: a page open on another follows it.
+ * It carries the flag alone; the page reads GetAllegiance for when the flag may change again.
+ *
+ * @generated from message planet.v1.AllegianceChanged
+ */
+export class AllegianceChanged extends Message<AllegianceChanged> {
+  /**
+   * @generated from field: string country_id = 1;
+   */
+  countryId = "";
+
+  constructor(data?: PartialMessage<AllegianceChanged>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.AllegianceChanged";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AllegianceChanged {
+    return new AllegianceChanged().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AllegianceChanged {
+    return new AllegianceChanged().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AllegianceChanged {
+    return new AllegianceChanged().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AllegianceChanged | PlainMessage<AllegianceChanged> | undefined, b: AllegianceChanged | PlainMessage<AllegianceChanged> | undefined): boolean {
+    return proto3.util.equals(AllegianceChanged, a, b);
   }
 }
 

@@ -10,7 +10,7 @@ import (
 )
 
 type Allegiances interface {
-	PlayError(ctx context.Context, payer clicks.Payer, flag string) error
+	Played(ctx context.Context, payer clicks.Payer, asked string) (string, error)
 }
 
 func New(inner Allegiances, logger *slog.Logger) *Logged {
@@ -22,10 +22,10 @@ type Logged struct {
 	logger *slog.Logger
 }
 
-func (l *Logged) PlayError(ctx context.Context, payer clicks.Payer, flag string) error {
-	err := l.inner.PlayError(ctx, payer, flag)
+func (l *Logged) Played(ctx context.Context, payer clicks.Payer, asked string) (string, error) {
+	flag, err := l.inner.Played(ctx, payer, asked)
 	if errors.Is(err, allegiances.ErrUnread) {
-		l.logger.Error("a flag could not be read, so the caller plays on", slog.Any("error", err))
+		l.logger.Error("a flag could not be read, so the caller plays on for the flag it asked", slog.Any("error", err))
 	}
-	return err //nolint:wrapcheck // a decorator adds a log line, not a sentence.
+	return flag, err //nolint:wrapcheck // a decorator adds a log line, not a sentence.
 }

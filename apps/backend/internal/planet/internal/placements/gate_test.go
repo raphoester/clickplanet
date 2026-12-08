@@ -69,8 +69,8 @@ func TestATileOfTheFlagIsAimedWithTheMostItMayHold(t *testing.T) {
 func TestTheGateRefusesWhatTheMapWouldRefuse(t *testing.T) {
 	g := gate(t, "fr")
 
-	_, err := aim(t, g, 7, "nowhere")
-	require.ErrorIs(t, err, clicks.ErrUnknownCountry)
+	_, err := aim(t, gate(t, ""), 7, "nowhere")
+	require.ErrorIs(t, err, clicks.ErrUnknownCountry, "an account with no flag yet plays for the one asked")
 	_, err = aim(t, g, 101, "fr")
 	require.ErrorIs(t, err, clicks.ErrTileOutOfRange)
 	_, err = aim(t, g, 8, "fr")
@@ -81,9 +81,10 @@ func TestTheGateRefusesWhatTheMapWouldRefuse(t *testing.T) {
 	require.ErrorIs(t, err, clicks.ErrTileFull)
 }
 
-func TestTheGateRefusesAFlagTheCallerDoesNotPlayFor(t *testing.T) {
-	_, err := aim(t, gate(t, "fr"), 8, "de")
-	require.ErrorIs(t, err, allegiances.ErrOtherFlag)
+func TestTheGateAimsForTheFlagTheCallerPlaysForWhateverFlagThePageAsked(t *testing.T) {
+	aimed, err := aim(t, gate(t, "fr"), 7, "de")
+	require.NoError(t, err, "a page that holds a stale flag shields for the one the account plays for")
+	assert.Equal(t, placements.Aim{Tile: 7, Country: "fr", Most: 2}, aimed)
 
 	_, err = aim(t, gate(t, ""), 7, "fr")
 	require.ErrorIs(t, err, allegiances.ErrNoFlag)

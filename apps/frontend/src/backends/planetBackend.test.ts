@@ -62,6 +62,7 @@ import {
     PlanetEvent,
     ReachRefusal,
     RulesChanged,
+    AllegianceChanged,
     SharedWith,
     TilesEnclosed,
     TileHolder as TileHolderMessage,
@@ -2353,6 +2354,27 @@ describe("PlanetBackend allegiance", () => {
         changeRules()
 
         await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "fr", locked: true}))
+        backend.close()
+    })
+
+    it("reads the flag again when the stream says another page changed it", async () => {
+        const getAllegiance = vi.fn()
+            .mockResolvedValueOnce(held("fr"))
+            .mockResolvedValueOnce(held("de", 3_600_000))
+        let pledgeElsewhere = () => {}
+        const listenForEvents = vi.fn(async function* () {
+            yield new PlanetEvent({event: {case: "heartbeat", value: new Heartbeat()}})
+            await new Promise<void>(resolve => pledgeElsewhere = resolve)
+            yield new PlanetEvent({event: {case: "allegianceChanged", value: new AllegianceChanged({countryId: "de"})}})
+            await new Promise(() => {})
+        })
+        const backend = new PlanetBackend(clientWith({getAllegiance, listenForEvents}), 1_000, fixedSession("identity-1"))
+        const seen = follow(backend)
+        await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "fr"}))
+
+        pledgeElsewhere()
+
+        await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "de", changeableAt: 3_600_000}))
         backend.close()
     })
 
