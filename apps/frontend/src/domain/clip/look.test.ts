@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {TileChange} from "./changes.ts"
 import {Flip, flippedTo, flipsOf, minLandmassTiles, readableFlipTiles} from "./look.ts"
-import {EARTH_1_SCALE, scaleOf} from "../boardScale.ts"
+import {EARTH_1_SCALE, scaleOf} from "@clickplanet/globe/domain/boardScale.ts"
 import {FIXTURE_1} from "../../testdata/boards.ts"
 
 const landmassOf = [...Array(30).fill(1), ...Array(30).fill(2), ...Array(5).fill(3), 0]

@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {FALLBACK_COUNTRY, parseStoredCountry, resolveCountry} from "./countryPreference.ts"
 import {Countries} from "../domain/countries.ts"
-import {regions} from "./viewer/atlas.ts"
+import {regions} from "@clickplanet/globe/atlas.ts"
 
 const FRANCE = Countries.get("fr")!
 const JAPAN = Countries.get("jp")!

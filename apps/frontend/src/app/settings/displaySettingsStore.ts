@@ -2,10 +2,9 @@ import {create} from "zustand"
 import {
     DISPLAY_SETTINGS_STORAGE_KEY,
     DisplaySettings,
-    MapView,
     parseDisplaySettings,
-    Rendering,
 } from "../../domain/displaySettings.ts"
+import type {MapView, Rendering} from "@clickplanet/globe/domain/display.ts"
 
 type DisplaySettingsStore = DisplaySettings & {
     setMapView: (mapView: MapView) => void

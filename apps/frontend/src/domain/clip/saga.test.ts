@@ -2,7 +2,7 @@ import {FIRST_ERA} from "../eras.ts"
 import {describe, expect, it} from "vitest"
 import {MapFrame, MapHistory} from "../mapHistory.ts"
 import {framedTilesOf, pathsOf, sagasOf} from "./saga.ts"
-import {EARTH_1_SCALE} from "../boardScale.ts"
+import {EARTH_1_SCALE} from "@clickplanet/globe/domain/boardScale.ts"
 
 // Tiles 1 to 10 are France, in Europe; 11 to 20 Algeria, in Africa.
 const groundOf = (tile: number) => tile <= 10 ? "fr" : tile <= 20 ? "dz" : undefined

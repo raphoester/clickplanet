@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import {CapturedFrame} from "../viewer/capture.ts";
+import {CapturedFrame} from "@clickplanet/globe/capture.ts";
 import {ShareAddress, ShareStats} from "../../domain/shareCard.ts";
 import {takePicture} from "./takePicture.ts";
 

@@ -4,12 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dBuild": "docker build -t clickplanet-front:local .",
+    "dBuild": "docker build -t clickplanet-front:local -f Dockerfile ../..",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build && npm run copy:static",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint .",
+    "lint": "eslint . node_modules/@clickplanet/globe/src node_modules/@clickplanet/ui/src",
     "mobile": "node scripts/mobile.mjs",
     "clip": "node scripts/clip/render.mjs",
     "teaser": "node scripts/teaser/render.mjs",
@@ -43,6 +43,8 @@
   },
   "dependencies": {
     "@bufbuild/protobuf": "^1.10.0",
+    "@clickplanet/globe": "file:../../packages/globe",
+    "@clickplanet/ui": "file:../../packages/ui",
     "@connectrpc/connect": "^1.7.0",
     "@connectrpc/connect-web": "^1.7.0",
     "mediabunny": "^1.62.1",

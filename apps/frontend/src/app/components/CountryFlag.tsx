@@ -1,9 +1,9 @@
 import {CSSProperties, useEffect} from "react";
-import {BLANK_REGION, Region, regions} from "../viewer/atlas.ts";
+import {BLANK_REGION, Region, regions} from "@clickplanet/globe/atlas.ts";
 import {ATLAS_SIZE, ATLAS_URL} from "../viewer/atlasAsset.ts";
 import {TITLE_CAP_HEIGHT} from "../titleFont.ts";
 import {knowsFlag, useFlags} from "../flags/flagsStore.ts";
-import type {FlagPicture} from "../../domain/flags.ts";
+import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts";
 import "./CountryFlag.css"
 
 const BOX = {width: 1, height: TITLE_CAP_HEIGHT} as const

@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest"
-import {Adjacency, Front} from "./front.ts"
-import {acrossBridges, Bridges} from "./bridges.ts"
+import {Front} from "./front.ts"
+import type {Adjacency} from "@clickplanet/globe/domain/bridges.ts"
+import {acrossBridges, Bridges} from "@clickplanet/globe/domain/bridges.ts"
 
 // Tiles 1 to 6 in a row along the equator, each touching the one before and the one after.
 const ROW = 6

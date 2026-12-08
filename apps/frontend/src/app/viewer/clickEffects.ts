@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import type {SpreadClick} from "../../backends/backend.ts"
-import {tilePointSize} from "./pointSize.ts"
-import {BoardScale, scaledLength} from "../../domain/boardScale.ts"
+import {tilePointSize} from "@clickplanet/globe/pointSize.ts"
+import {BoardScale, scaledLength} from "@clickplanet/globe/domain/boardScale.ts"
 
 import markVertex from "./shaders/enclosureMark/vertex.glsl"
 import markFragment from "./shaders/enclosureMark/fragment.glsl"

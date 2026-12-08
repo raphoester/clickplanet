@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 
-import {latticeTriangles} from "../../src/domain/lattice.ts"
+import {latticeTriangles} from "@clickplanet/globe/domain/lattice.ts"
 import {BOARD_DEFINITIONS, EARTH_2, SIEGE_1, boardDir, readBoard} from "./board.mjs"
 import {FIRST_FIT, ROTATION, areaSpread, fitWarp, rotatedCorners} from "./warp.mjs"
 

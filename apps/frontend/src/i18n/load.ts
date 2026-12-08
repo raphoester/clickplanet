@@ -1,4 +1,4 @@
-import type {BoardAsset} from "../domain/board.ts"
+import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {Language, SOURCE_LANGUAGE} from "./languages.ts"
 import {ENGLISH, ENGLISH_COUNTRIES, LandmassNames, Lines, NO_PROVINCE_NAMES, ProvinceNames, Translator} from "./translator.ts"
 

@@ -1,4 +1,4 @@
-import {CapturedFrame} from "../viewer/capture.ts";
+import {CapturedFrame} from "@clickplanet/globe/capture.ts";
 import {ShareAddress, shareFileName, ShareStats} from "../../domain/shareCard.ts";
 import {drawShareCard} from "./drawShareCard.ts";
 

@@ -3,7 +3,7 @@
 **The CPU skips the pieces of the map that cannot show**, so the work on the tiles follows what is on screen, not the
 size of the map. `TileField.cull` runs before each frame that is drawn.
 
-- **Chunks.** `chunksOf` (`domain/tileChunks.ts`) cuts the tiles into runs of consecutive ids, each at most 0.1 radians
+- **Chunks.** `chunksOf` (`@clickplanet/globe/domain/tileChunks.ts`) cuts the tiles into runs of consecutive ids, each at most 0.1 radians
   (about 640 km) from its first tile and at most 1,024 tiles long. Tile ids follow the lattice's rows, so a chunk is a
   piece of a row. Each chunk has a cap of the sphere that holds all its tiles: a centre and an angle. Each 32
   consecutive chunks make a block, with a cap of its own. The lattice worker builds them with the positions: 12,234

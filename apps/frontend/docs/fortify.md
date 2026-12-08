@@ -18,7 +18,7 @@ landmasses.
   It is the one value that comes as "one more", so it is taken at once only on a
   tile read at the stream's opening or after, and waits for the next read of any
   other (see [The counts are the server's](counts.md)).
-- **The wave** (`fortifyWaves.ts`, `domain/fortifyWave.ts`): each tile's shield is shown
+- **The wave** (`fortifyWaves.ts`, `@clickplanet/globe/domain/fortifyWave.ts`): each tile's shield is shown
   when a front from the closing tile reaches it, `FORTIFY_WAVE_SECONDS` to cross the
   province, and the tile shader glows steel as it passes (`fortifies`,
   `fortifyLandmass`, `fortifyReach`; the shaders' constants must match the TS ones). The glow is matched by the

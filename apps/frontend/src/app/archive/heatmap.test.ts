@@ -1,8 +1,8 @@
 import {describe, expect, it} from "vitest"
 import {cellDegreesOf, HeatBoard, heatOf, placeOf} from "./heatmap.ts"
-import {EARTH_1_SCALE, scaleOf} from "../../domain/boardScale.ts"
-import {latticeFaces, tileAt} from "../../domain/latticeCells.ts"
-import {type Board} from "../../domain/board.ts"
+import {EARTH_1_SCALE, scaleOf} from "@clickplanet/globe/domain/boardScale.ts"
+import {latticeFaces, tileAt} from "@clickplanet/globe/domain/latticeCells.ts"
+import {type Board} from "@clickplanet/globe/domain/board.ts"
 import {EARTH_1, FIXTURE_1, tilesOfBoard} from "../../testdata/boards.ts"
 
 // The globe's frame, as the backoffice reads it: y is north, -x is longitude 0, z is 90° east.

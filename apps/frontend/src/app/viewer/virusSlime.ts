@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import type {VirusSpread} from "../../backends/backend.ts"
-import {BoardScale, EARTH_1_SPACING, scaledLength} from "../../domain/boardScale.ts"
+import {BoardScale, EARTH_1_SPACING, scaledLength} from "@clickplanet/globe/domain/boardScale.ts"
 
 import slimeVertex from "./shaders/virusSlime/vertex.glsl"
 import slimeFragment from "./shaders/virusSlime/fragment.glsl"

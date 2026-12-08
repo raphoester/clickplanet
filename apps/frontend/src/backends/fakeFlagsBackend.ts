@@ -1,5 +1,6 @@
 import countriesData from "../../static/countries/countries.json"
-import type {FlagPicture, ListedFlag, Pin} from "../domain/flags.ts"
+import type {ListedFlag, Pin} from "../domain/flags.ts"
+import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts"
 import {FlagHandlers, FlagLister, FlagStream} from "./flags.ts"
 
 const BUILT_IN: readonly ListedFlag[] = Object.entries(countriesData).map(([code, name]) => ({code, name, closed: false}))

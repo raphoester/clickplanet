@@ -1,4 +1,4 @@
-import {BoardScale, scaledLength} from "./boardScale.ts"
+import {BoardScale, scaledLength} from "@clickplanet/globe/domain/boardScale.ts"
 
 // On earth-1 the six around a tile are at most 0.0044 away on the globe of radius 1, the next ring at least 0.0048: as
 // many of its own spacings on another board.

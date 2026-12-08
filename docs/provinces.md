@@ -121,7 +121,7 @@ brotli at 5; `siege-1`'s 73 KB.
   borders (`embedded_board.loadProvinces`, `clicks.Provinces`, `clicks.ProvinceID`), and logs its count. Fortify reads
   it (`Provinces.ProvinceOf`, `TilesOf`).
 - **The page** carries it in `static/boards/<board>/` (`npm run map`), with the names beside it (`page.provinceNames` in
-  `BOARDS`), and reads it with `domain/provinces.ts`: `createGlobe` fetches it with the board's other files
+  `BOARDS`), and reads it with `@clickplanet/globe/domain/provinces.ts`: `createGlobe` fetches it with the board's other files
   (`loadProvinces`, which refuses one cut on other borders) and the names (`provinceNamesOf`), and a board with none has
   its landmasses as provinces. Its province lines are a file of the page's own (`page.provinceLines`, see the page's
   `country-outlines.md`).

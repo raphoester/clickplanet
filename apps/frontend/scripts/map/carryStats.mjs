@@ -1,11 +1,11 @@
-import {latticeIds} from "../../src/domain/lattice.ts"
+import {latticeIds} from "@clickplanet/globe/domain/lattice.ts"
 import {neighbours, lattice} from "./lattice.mjs"
 
 /**
  * What a carry-over carries, as docs/boards.md records it: the tiles carried and blank, the children per parent (inland:
  * a parent whose every lattice neighbour is land), the distance from each child to its parent in the old board's
  * spacings, and the blank tiles an old tile lies within 0.6 spacings of.
- * @param {{manifest: import("../../src/domain/board.ts").Board, count: number, ids: Uint32Array, points: Uint32Array,
+ * @param {{manifest: import("@clickplanet/globe/domain/board.ts").Board, count: number, ids: Uint32Array, points: Uint32Array,
  *   positions: Float32Array}} from
  * @param {{count: number, positions: Float32Array}} to
  * @param {Uint32Array} parents

@@ -1,7 +1,7 @@
 import {ReactNode, useId, useRef} from "react";
 import {createPortal} from "react-dom";
 import {CloseIcon} from "./icons.tsx";
-import ScrollArea from "./ScrollArea.tsx";
+import ScrollArea from "@clickplanet/ui/ScrollArea.tsx";
 import {useModalDialog} from "./useDialog.ts";
 import {usePanelSound} from "../sound/interfaceSounds.ts";
 import {t} from "../../i18n/page.ts";

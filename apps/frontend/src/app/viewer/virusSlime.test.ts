@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 import * as THREE from "three"
-import {EARTH_1_SCALE, EARTH_1_SPACING} from "../../domain/boardScale.ts"
+import {EARTH_1_SCALE, EARTH_1_SPACING} from "@clickplanet/globe/domain/boardScale.ts"
 import {
     BURST_SECONDS,
     choreographCures,

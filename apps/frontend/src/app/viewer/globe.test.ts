@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from "vitest"
 import {beatClock, drawsFrame, reportClaimFailure, reportClickFailure, spins, spinStep, ticksOn, watched} from "./globe.ts"
-import {MIN_ZOOM, RESTING_ZOOM} from "./zoom.ts"
+import {MIN_ZOOM, RESTING_ZOOM} from "@clickplanet/globe/zoom.ts"
 import {AllegianceLockedError, BannedError, BonusLostError, FrozenError, MoveOfferWaitsError, OutOfReachError, RateLimitedError, VPNBlockedError} from "../../backends/backend.ts"
 import {SessionUnavailableError} from "../../backends/session.ts"
 

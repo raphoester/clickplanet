@@ -18,6 +18,9 @@ app/play/   the game screen, where the features meet
 app/       components
 ```
 
+The generic globe and the shared UI pieces are not in `src/`: they are the packages `@clickplanet/globe` and
+`@clickplanet/ui` at the repo's top level, which Country Clicker uses too. See [Shared packages](../../../docs/packages.md).
+
 ## The backends reach the page as one object
 
 **`main.tsx` builds one `Backends` and hands it to `PlayScreen` whole.** `Backends` is declared in

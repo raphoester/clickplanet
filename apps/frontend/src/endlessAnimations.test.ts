@@ -3,6 +3,7 @@ import {fileURLToPath} from "node:url"
 import {describe, expect, it} from "vitest"
 
 const SRC = fileURLToPath(new URL(".", import.meta.url))
+const PACKAGES = ["globe", "ui"].map((name) => fileURLToPath(new URL(`../node_modules/@clickplanet/${name}/src/`, import.meta.url)))
 
 // What a player waits on: paused, it would look stuck.
 const WAITS = new Set(["sign-in-callback-spin", "viewer-status-spin", "battle-over-wait", "quiz-picked"])
@@ -15,9 +16,9 @@ const COMPOSITED = new Set(["opacity", "transform", "scale", "rotate", "translat
 type Endless = {file: string, name: string, item: string}
 
 function stylesheets(): {file: string, css: string}[] {
-    return readdirSync(SRC, {recursive: true, encoding: "utf8"})
+    return [SRC, ...PACKAGES].flatMap((dir) => readdirSync(dir, {recursive: true, encoding: "utf8"})
         .filter((file) => file.endsWith(".css"))
-        .map((file) => ({file, css: readFileSync(SRC + file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")}))
+        .map((file) => ({file, css: readFileSync(dir + file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")})))
 }
 
 function topLevelItems(value: string): string[] {

@@ -1,4 +1,4 @@
-import {CORNERS, latticeSize, latticeTriangles, positionWriter, walkLattice} from "../../src/domain/lattice.ts"
+import {CORNERS, latticeSize, latticeTriangles, positionWriter, walkLattice} from "@clickplanet/globe/domain/lattice.ts"
 
 /**
  * The rotation that puts the twelve five-neighbour points at sea, each at least 184 km from an `earth-1` tile: found by
@@ -28,7 +28,7 @@ export function rotatedCorners(rotation = ROTATION) {
 
 /**
  * The ground each lattice point's cell covers, in steradians, in the lattice's order: a third of each of its triangles.
- * @param {import("../../src/domain/lattice.ts").Lattice} lattice
+ * @param {import("@clickplanet/globe/domain/lattice.ts").Lattice} lattice
  * @param {Uint32Array} [triangles] the lattice's, from `latticeTriangles`, to share between calls
  * @returns {Float64Array}
  */
@@ -58,7 +58,7 @@ export function cellAreas(lattice, triangles = latticeTriangles(lattice)) {
 /**
  * The spread of the cells' areas: the largest over the smallest, the twelve five-neighbour corners left out, since
  * their cells are five triangles, not six, and they are at sea.
- * @param {import("../../src/domain/lattice.ts").Lattice} lattice
+ * @param {import("@clickplanet/globe/domain/lattice.ts").Lattice} lattice
  * @param {Uint32Array} [triangles]
  * @returns {number}
  */

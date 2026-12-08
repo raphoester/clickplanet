@@ -9,9 +9,9 @@ import {useFlagForm} from "../flags/flagFormStore.ts"
 import {ALL_OFF, NO_CHARGES} from "../../domain/bonus.ts"
 import type {Globe} from "./globe.ts"
 import {Countries} from "../../domain/countries.ts"
-import type {MapView, Rendering} from "../../domain/displaySettings.ts"
+import type {MapView, Rendering} from "@clickplanet/globe/domain/display.ts"
 import type {OwnershipsGetter, TileClicker, UpdatesListener} from "../../backends/backend.ts"
-import type {BoardAsset} from "../../domain/board.ts"
+import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 
 const createGlobe = vi.hoisted(() => vi.fn())
 vi.mock("./globe.ts", () => ({createGlobe}))

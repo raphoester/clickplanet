@@ -1,6 +1,6 @@
 package cpletterhead
 
-// The game's colours, copied from the page's apps/frontend/src/tokens.css (the backend cannot read the page's files):
+// The game's colours, copied from the page's packages/ui/src/tokens.css (the backend cannot read the page's files):
 // change one there, change it here. Each keeps its job (apps/frontend/DESIGN.md).
 const (
 	ink         = "#05070D" // --ink: every outline and hard shadow

@@ -1,7 +1,7 @@
 import {existsSync, readdirSync, writeFileSync} from "node:fs"
 
-import {encodeRuns, runsOf} from "../src/domain/board.ts"
-import {latticeIds, positionsHash} from "../src/domain/lattice.ts"
+import {encodeRuns, runsOf} from "@clickplanet/globe/domain/board.ts"
+import {latticeIds, positionsHash} from "@clickplanet/globe/domain/lattice.ts"
 import {boardAsked, boardDir, readBoard, readBorders} from "./map/board.mjs"
 import {encodeBorders} from "./map/bordersBinary.mjs"
 import {capitalsOf} from "./map/capitals.mjs"

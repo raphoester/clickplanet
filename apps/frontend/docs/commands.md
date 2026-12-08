@@ -177,7 +177,7 @@ npm run dev` works with no proxy in between.
 
 Docker (only for the local full stack in `deploy/`; production is a Cloudflare Worker with static assets):
 ```bash
-npm run dBuild   # Build the image as clickplanet-front:local
+npm run dBuild   # Build the image as clickplanet-front:local, from the repo root (it copies packages/ too)
 ```
 
 The image is self-contained — `nginx.conf` is baked in and mirrors what the

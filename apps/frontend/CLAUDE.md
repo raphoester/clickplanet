@@ -220,6 +220,9 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
 
 ## The globe (`src/app/viewer/`)
 
+Its generic parts are the shared package [`packages/globe`](../../packages/globe/CLAUDE.md); the shared look is
+[`packages/ui`](../../packages/ui/CLAUDE.md). See [Shared packages](../../docs/packages.md).
+
 - [The GPU layer](docs/viewer.md) — `globe.ts` and the files around it: marks, glints, passes.
 - [Drawing only when something changed](docs/render-on-demand.md) — the loop draws a frame only when needed; the spin
   and a glint at 60 frames a second at most, a glint on a page nobody touches at 20; with nothing to draw, the loop
@@ -246,7 +249,7 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
 - [Tile positions](docs/tile-positions.md) — rebuilt in a worker from the board's runs and checked against the
   manifest's hash, which a mismatch logs; no file of positions.
 - [Sized by the board](docs/board-scale.md) — every count of tiles, length and zoom tuned on `earth-1` reads the board
-  (`domain/boardScale.ts`): the rule, what reads it, and what does not.
+  (`@clickplanet/globe/domain/boardScale.ts`): the rule, what reads it, and what does not.
 - [The countries' outlines](docs/country-outlines.md) — the border lines, straight along the cell edges the ground draws
   (its corners, not the circumcentres), the same width at every zoom from orbit and half the gap between the discs
   under the tiles, only the pieces in sight drawn, and from orbit

@@ -196,7 +196,7 @@ Seeded by promo's migration, **on**, audience `flag-waiting`, `reenterAfter` 7 d
 
 - **The letterhead** (`shared/cpletterhead`, beside `cpmail`; built, see the backend's
   [Shared](../apps/backend/docs/shared.md)): an HTML shell in the game's colours (`--ground`, `--panel`, `--ink`,
-  `--gold`, `--action`, copied from the page's `src/tokens.css` with a comment naming it) and its plain-text twin, for
+  `--gold`, `--action`, copied from the page's `packages/ui/src/tokens.css` with a comment naming it) and its plain-text twin, for
   every mail. Two bodies: **a letter** (the sign-in code, support's answers and letters) and **a card** (pictures, a
   headline, the red button, the fine print, Unsubscribe). Tables and inline styles; the wordmark is an image, since Gmail
   draws no web font; the hard shadow is a thick bottom border, which every client draws; `color-scheme: dark`.

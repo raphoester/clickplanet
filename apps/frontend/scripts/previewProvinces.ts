@@ -3,7 +3,7 @@ import {join, resolve} from "node:path"
 
 import {PNG} from "pngjs"
 
-import {cellsOf, latticeFaces, tileAt} from "../src/domain/latticeCells.ts"
+import {cellsOf, latticeFaces, tileAt} from "@clickplanet/globe/domain/latticeCells.ts"
 import {BOARD_DEFINITIONS} from "./map/board.mjs"
 import {positionOf} from "./map/seats.mjs"
 import {cutOf} from "./map/provinces.mjs"

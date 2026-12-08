@@ -36,14 +36,14 @@ cache entirely:
 - `/static/boards/<board>/borderLines-<hash>.bin` — a board's countries' outlines, traced onto its
   lattice, with the two landmasses each run is between, each corner after a run's first written as its difference from
   the one before (version 3, see [`/map/README.md`](../../../map/README.md#format)), fetched at runtime by
-  `borderLines.ts` and read by `domain/borderLinesFile.ts`. URL in `BOARDS`. Regenerate with `npm run borderLines -- <board>` (every board with none named),
+  `borderLines.ts` and read by `@clickplanet/globe/domain/borderLinesFile.ts`. URL in `BOARDS`. Regenerate with `npm run borderLines -- <board>` (every board with none named),
   which reads the board's runs and borders — and **regenerate it whenever either of them changes**,
   or the outline is drawn around a map nobody is playing on. Unlike them it is this
   app's alone and is not in `/map`.
 - `/static/boards/<board>/provinceLines-<hash>.bin` — a board's province lines, for a board with provinces: the cell
   edges between two provinces of one country, and the provinces either side of each piece of the countries' outline
   (see [`/map/README.md`](../../../map/README.md#format) and [The countries' outlines](country-outlines.md)), fetched by
-  `borderLines.ts` once the globe is up, read by `domain/provinceLinesFile.ts`. URL in `BOARDS`. `npm run borderLines`
+  `borderLines.ts` once the globe is up, read by `@clickplanet/globe/domain/provinceLinesFile.ts`. URL in `BOARDS`. `npm run borderLines`
   writes it with the countries' outline, from the same walk, and **regenerate both whenever the runs, the borders or the
   provinces change**: it names the outline and the provinces file it was traced with, and the globe refuses another.
 - `/static/boards/<board>/landmassNames-<hash>.json` — the English names of a board's landmasses that are not a
@@ -78,7 +78,7 @@ same texture, and never changes the file (see [The list of flags](flag-catalog.m
   twice `--display-xl`, which every mail of the game wears at the top: Gmail draws no web font, so the word is a
   picture (the backend's [Shared](../../backend/docs/shared.md), `cpletterhead`). Nothing on the page reads it; the
   backend links it by its URL, written by hand in `internal/shared/cpletterhead/wordmark.go`, since it cannot read this
-  app's files. Regenerate with `npm run mail:wordmark`, which reads the two colours from `src/tokens.css`, draws Google
+  app's files. Regenerate with `npm run mail:wordmark`, which reads the two colours from `@clickplanet/ui/tokens.css`, draws Google
   Fonts' Luckiest Guy (its version and its bytes pinned) with `sharp`, and prints the URL and the size to write there.
   **It never removes a wordmark**: a mail sent links it for good, so a new one goes beside the old. A merge normally
   deploys the frontend before the backend restarts (see [A server restart reloads the

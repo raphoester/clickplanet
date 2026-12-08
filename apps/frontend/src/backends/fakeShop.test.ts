@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import type {FlagPicture} from "../domain/flags.ts"
+import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts"
 import type {CheckoutTarget} from "../domain/shop.ts"
 import {FakeFlagsBackend} from "./fakeFlagsBackend.ts"
 import {FakeFlagSubmissions} from "./fakeFlagSubmissions.ts"

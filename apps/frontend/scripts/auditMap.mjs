@@ -1,8 +1,8 @@
 import fs from "node:fs"
 import path from "node:path"
 
-import {latticeIds} from "../src/domain/lattice.ts"
-import {LAND} from "../src/domain/terrain.ts"
+import {latticeIds} from "@clickplanet/globe/domain/lattice.ts"
+import {LAND} from "@clickplanet/globe/domain/terrain.ts"
 import {boardAsked, boardDir, readBoard, readBorders, readBridges, readCapitals, readProvinces, readTerrain, staticDir, tileOfPoint} from "./map/board.mjs"
 import {bridgesOf, lanesOf, piecesApart, snapKmOf} from "./map/bridges.mjs"
 import {SEA, loadGround} from "./map/ground.mjs"

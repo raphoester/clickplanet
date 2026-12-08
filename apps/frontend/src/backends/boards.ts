@@ -4,7 +4,7 @@
 // restart does (restarts.ts), never a rebuild in place: the stream's opening at once, since a stream is never cached;
 // a GetMap read only once a read made past the browser's cache still names it, since GetMap is a GET kept 5 s.
 
-import {FIRST_BOARD} from "../domain/board.ts"
+import {FIRST_BOARD} from "@clickplanet/globe/domain/board.ts"
 
 // GetMap's max-age: a read this long after another is not the browser's copy of it.
 export const CACHED_MS = 5_000

@@ -52,7 +52,7 @@ import WelcomeBackModal from "../account/WelcomeBackModal.tsx";
 import SharePlace from "../share/SharePlace.tsx";
 import SharePreview from "../share/SharePreview.tsx";
 import {useSharePicture} from "../share/useSharePicture.ts";
-import type {BoardAsset} from "../../domain/board.ts"
+import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {shareAddress, shareStats} from "../../domain/shareCard.ts";
 import {Country} from "../../domain/countries.ts";
 import {Shot} from "../../domain/clip/camera.ts";
@@ -161,7 +161,7 @@ import {useUnderAttack} from "../alerts/useUnderAttack.ts";
 import {PUSH_DEVICE, usePushAsk} from "../alerts/usePushAsk.ts";
 import {useLossRecap} from "../news/useLossRecap.ts";
 import {PushAsks} from "../../backends/pushAsks.ts";
-import {Halo} from "../viewer/atmosphere.ts";
+import {Halo} from "@clickplanet/globe/atmosphere.ts";
 import {RecentHistorySource} from "../../backends/recentHistory.ts";
 import {LossRecaps} from "../../backends/lossRecaps.ts";
 import {ShownNamesBackend} from "../../backends/clips.ts";

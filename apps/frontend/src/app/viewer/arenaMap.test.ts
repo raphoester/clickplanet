@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
-import {capitalsOf, withSeats} from "./capitals.ts"
-import {bridgesOf} from "./bridges.ts"
+import {capitalsOf, withSeats} from "@clickplanet/globe/capitals.ts"
+import {bridgesOf} from "@clickplanet/globe/bridges.ts"
 
 describe("capitalsOf", () => {
     it("names each capital tile by its country", () => {

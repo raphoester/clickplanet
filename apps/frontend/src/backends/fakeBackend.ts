@@ -54,8 +54,8 @@ import {
     MoveOfferWaitsError,
 } from "./backend.ts";
 import {ALL_OFF, BonusReward, BonusRules, Charges, NO_CHARGES, Switches} from "../domain/bonus.ts";
-import type {Board} from "../domain/board.ts";
-import {BoardScale, scaledLength, scaleOf} from "../domain/boardScale.ts";
+import type {Board} from "@clickplanet/globe/domain/board.ts";
+import {BoardScale, scaledLength, scaleOf} from "@clickplanet/globe/domain/boardScale.ts";
 import type {BoardChanges} from "./boards.ts";
 import type {Cut} from "./fakeTally.ts";
 import {QuizOffer, QuizOutcome, QuizQuestion} from "../domain/quiz.ts";
@@ -63,7 +63,7 @@ import {Allegiance, lockOf} from "../domain/allegiance.ts";
 import {ClickBudget, ClickBudgetSource, ClickPrice, now as budgetNow, SharedBy} from "./clickBudget.ts";
 import {v4 as UUIDv4} from 'uuid';
 import {Countries} from "../domain/countries.ts";
-import {nearestTile, tilesWithin, WAVE_SPEED} from "../domain/blast.ts";
+import {nearestTile, tilesWithin, WAVE_SPEED} from "@clickplanet/globe/domain/blast.ts";
 import {clickCostOf, Rallies, Rally} from "../domain/rallies.ts";
 import {FakeFortresses} from "./fakeFortresses.ts";
 import {Landmasses} from "../domain/landmasses.ts";

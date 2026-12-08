@@ -5,7 +5,7 @@ the ground into its cell:
 
 - The camera is orthographic, so every pixel looks down the same axis. The pixel's ray meets the tiles' sphere, of
   radius 1, at its front: the far side is never picked.
-- `tileAt` in `domain/latticeCells.ts` finds the lattice point nearest that ground with `cellOf`, as the territory
+- `tileAt` in `@clickplanet/globe/domain/latticeCells.ts` finds the lattice point nearest that ground with `cellOf`, as the territory
   layer's shader does, then whether it is a tile and which one: the cell's bit and count in `TileCells.words`, then
   `TileCells.tiles`, the tile at each texel.
 - A ray past the globe, or a cell that is not a tile, is no tile: the sky and the sea.
@@ -15,7 +15,7 @@ and the rally's aim follow `surfacePoint`, a ray against the same sphere, not a 
 
 **On a warped board the cell is found in the lattice's own weights.** The gnomonic inverse, the ray met with the face's
 plane, gives the warped weights `w'`; two Newton steps from `w = w'` give the weights the lattice is cut from (`unwarp`
-in `domain/lattice.ts`), within 5e-8 on `earth-2`, where a cell is 1.7e-3 wide (`lattice.test.ts`), and the nearest
+in `@clickplanet/globe/domain/lattice.ts`), within 5e-8 on `earth-2`, where a cell is 1.7e-3 wide (`lattice.test.ts`), and the nearest
 point of the face's grid is taken on them. The territory layer's shader does the same, in float32. Tested on every
 tile of every shipped board (`latticeCells.test.ts`), and checked again as the page loads (`cellsOf`, see
 [Tile positions](tile-positions.md)). A pick costs the same on every board: 0.4 µs at the median, under 1 µs for 99 in

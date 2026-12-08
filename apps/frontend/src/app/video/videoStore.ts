@@ -4,7 +4,7 @@ import {Ground} from "../../domain/video/story.ts"
 import {MapHistory} from "../../domain/mapHistory.ts"
 import {lastEraOf} from "../../domain/eras.ts"
 import {RecentHistorySource} from "../../backends/recentHistory.ts"
-import {countryOfTile, loadBorders} from "../viewer/borderField.ts"
+import {countryOfTile, loadBorders} from "@clickplanet/globe/borderField.ts"
 import {boardOf} from "../viewer/boards.ts"
 
 const DOTS_KEY = "clickplanet-video-dots"

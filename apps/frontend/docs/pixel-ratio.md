@@ -27,7 +27,7 @@ the rule come and go alone, to see whether it changes anything.
 **When the flag is on and the globe's frames come slow, the page lowers the ratio
 by itself**, from 2
 to 1.5 to 1 (`Sharpness` in `sharpness.ts`; the rule is `FramePace`, `slow` and
-`paid` in `domain/framePace.ts`). A player then gets what turning HD graphics off
+`paid` in `@clickplanet/globe/domain/framePace.ts`). A player then gets what turning HD graphics off
 gives, without finding the setting. Most players are on phones and never open
 Settings. The territory layer's fragment shader runs on every pixel of the globe at
 every zoom, so the pixel count is a large part of a phone's frame: ratio 1 draws a

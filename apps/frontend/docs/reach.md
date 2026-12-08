@@ -13,7 +13,7 @@ play it on the world's map too. The page draws the bridges, rings what the playe
   least, so a bridge over a strait still reads as a line, a round dot of 3.5 CSS pixels at every zoom, pale blue. An arc rises over the sea as far as it is long, up to 0.12 of
   the globe's radius, so a crossing of an ocean reads as a voyage and one of a strait as a hop. All 744 are drawn while
   the reach plays, the far side hidden by the globe, and none once it stops.
-- **What the player can take** (`domain/front.ts`, a `Front` on an adjacency `acrossBridges`, `domain/bridges.ts`):
+- **What the player can take** (`domain/front.ts`, a `Front` on an adjacency `acrossBridges`, `@clickplanet/globe/domain/bridges.ts`):
   every tile it does not hold that touches its land, the far end of a bridge counted as a tile it touches. It is the
   white ring of a first visit's front (see [The front](front-guide.md)), on every page while the reach plays. A guided
   page goes back to its plain front once the reach stops.

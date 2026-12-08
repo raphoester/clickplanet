@@ -51,7 +51,7 @@ in Capital Siege, latitude and longitude, never a tile), which `SoldFlag.pin` ke
 ## A sold flag on the globe
 
 **The built atlas stays as it is, 1300 x 1232, and each sold flag is drawn under it, in the same texture**
-(`FlagAtlas`, `app/viewer/flagAtlas.ts`). No sold flag, no change: the texture is the built atlas `TextureLoader`
+(`FlagAtlas`, `@clickplanet/globe/flagAtlas.ts`). No sold flag, no change: the texture is the built atlas `TextureLoader`
 loaded.
 
 - **Its number**: a sold flag takes a flag number of its own, after the built ones and the blank, the first time the page

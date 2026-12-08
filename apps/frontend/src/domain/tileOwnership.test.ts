@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest"
-import {OwnerChange, TileOwnership} from "./tileOwnership.ts"
+import {TileOwnership} from "./tileOwnership.ts"
+import type {OwnerChange} from "@clickplanet/globe/domain/tileChanges.ts"
 
 const read = (store: TileOwnership, tile: number, country: string | undefined) => {
     const changes: OwnerChange[] = []

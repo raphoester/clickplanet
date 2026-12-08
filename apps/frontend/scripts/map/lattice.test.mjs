@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
 import * as THREE from "three"
 
-import {latticeTriangles} from "../../src/domain/lattice.ts"
+import {latticeTriangles} from "@clickplanet/globe/domain/lattice.ts"
 import {EARTH_1} from "./board.mjs"
 import {keyOf, lattice, lonLatOf, neighbours} from "./lattice.mjs"
 

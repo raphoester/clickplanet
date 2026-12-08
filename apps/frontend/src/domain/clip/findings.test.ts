@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import {Cast, NO_CAST, Take} from "./cast.ts"
 import {TileChange} from "./changes.ts"
 import {bigCountryTiles, frontFactsOf, Ground, holdingStoryOf, placesOf, tourFactsOf} from "./findings.ts"
-import {EARTH_1_SCALE, scaleOf} from "../boardScale.ts"
+import {EARTH_1_SCALE, scaleOf} from "@clickplanet/globe/domain/boardScale.ts"
 import {FIXTURE_1} from "../../testdata/boards.ts"
 import {Point} from "./geometry.ts"
 

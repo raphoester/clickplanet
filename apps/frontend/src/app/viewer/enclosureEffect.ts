@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import type {Enclosure} from "../../backends/backend.ts"
-import {tilePointSize} from "./pointSize.ts"
-import type {BoardScale} from "../../domain/boardScale.ts"
+import {tilePointSize} from "@clickplanet/globe/pointSize.ts"
+import type {BoardScale} from "@clickplanet/globe/domain/boardScale.ts"
 
 import markVertex from "./shaders/enclosureMark/vertex.glsl"
 import markFragment from "./shaders/enclosureMark/fragment.glsl"

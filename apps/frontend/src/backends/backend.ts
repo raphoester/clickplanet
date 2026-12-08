@@ -1,5 +1,5 @@
 import {BonusReward, BonusRules, Charges, Switches} from "../domain/bonus.ts"
-import {Wave} from "../domain/blast.ts"
+import {Wave} from "@clickplanet/globe/domain/blast.ts"
 import {QuizOffer, QuizOutcome, QuizQuestion} from "../domain/quiz.ts"
 import {Allegiance} from "../domain/allegiance.ts"
 import {Rally} from "../domain/rallies.ts"

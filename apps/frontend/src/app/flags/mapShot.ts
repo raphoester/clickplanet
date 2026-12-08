@@ -1,5 +1,6 @@
 import {useEffect, useState} from "react"
-import type {FlagPicture, Pin} from "../../domain/flags.ts"
+import type {Pin} from "../../domain/flags.ts"
+import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts"
 import {cropAround} from "../../domain/flagShot.ts"
 import type {FlagShot} from "../viewer/globe.ts"
 

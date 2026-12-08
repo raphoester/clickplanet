@@ -5,11 +5,13 @@ on:
     branches: [ main ]
     paths:
       - 'apps/frontend/**'
+      - 'packages/**'
       - 'proto/**'
       - '.github/workflows/check-frontend.yml'
   pull_request:
     paths:
       - 'apps/frontend/**'
+      - 'packages/**'
       - 'proto/**'
       - '.github/workflows/check-frontend.yml'
   workflow_dispatch:

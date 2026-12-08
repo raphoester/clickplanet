@@ -1,6 +1,5 @@
 import {dot, Point, pointOf} from "./clip/geometry.ts"
-
-export type Adjacency = {of(tile: number): number[]}
+import type {Adjacency} from "@clickplanet/globe/domain/bridges.ts"
 
 export type FrontChanges = {on: number[], off: number[]}
 

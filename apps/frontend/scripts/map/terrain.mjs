@@ -1,4 +1,4 @@
-import {LAND, OPEN_SEA, SEA_BANDS, seaKind} from "../../src/domain/terrain.ts"
+import {LAND, OPEN_SEA, SEA_BANDS, seaKind} from "@clickplanet/globe/domain/terrain.ts"
 
 // The photo's colour each kind of land stands for, in Lab: the centres k-means (k = 8) found over earth-1's tiles
 // (Nov 2026). Pinned, so a kind is the same colour on every board and keeps its number, which the palette is in.

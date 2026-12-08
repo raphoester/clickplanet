@@ -1,0 +1,12 @@
+{
+  "name": "@clickplanet/globe",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "peerDependencies": {
+    "three": "^0.170.0"
+  }
+}

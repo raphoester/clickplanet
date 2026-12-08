@@ -1,4 +1,4 @@
-import {BoardScale, scaledCount} from "../boardScale.ts"
+import {BoardScale, scaledCount} from "@clickplanet/globe/domain/boardScale.ts"
 
 export type TileChange = {
     tile: number

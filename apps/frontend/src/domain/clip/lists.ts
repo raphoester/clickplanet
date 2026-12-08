@@ -1,4 +1,4 @@
-import {BoardScale} from "../boardScale.ts"
+import {BoardScale} from "@clickplanet/globe/domain/boardScale.ts"
 import {ranked, tally, TileChange} from "./changes.ts"
 import {Owners} from "./findings.ts"
 import {dot, meanOf, Point} from "./geometry.ts"

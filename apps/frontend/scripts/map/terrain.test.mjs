@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 
-import {LAND, OPEN_SEA, seaKind} from "../../src/domain/terrain.ts"
+import {LAND, OPEN_SEA, seaKind} from "@clickplanet/globe/domain/terrain.ts"
 import {PHOTO_COLOURS, kindsFromNeighbours, landKinds, smoothed, terrainOf} from "./terrain.mjs"
 
 const kindOf = (name) => LAND.indexOf(name)
