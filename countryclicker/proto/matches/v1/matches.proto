@@ -405,6 +405,8 @@ message Seat {
   string guest = 6;
   // What it holds of each charge.
   Charges charges = 7;
+  // The room's owner sits here: every listener sees it.
+  bool owner = 8;
 }
 
 // A click that hit a tile: it changed hands, or a shield on it took the click and it kept its owner.

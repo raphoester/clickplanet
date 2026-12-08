@@ -50,12 +50,23 @@ left. It never opens a new room on a reload.
 
 ## The room
 
-While the phase is countdown: "Starting in 0:24" (the time left to `countdown_ends_at`), then the seats by nation, one
-row a nation with its flag, then a row for each nation still free (`seatGroups` in `src/domain/rooms.ts`); every seat
-is the same height. Bots are seats with `bot` set, named like "Bot 3". The state comes again at each join, leave and
-flag change.
+`src/app/room/Room.tsx`. While the phase is countdown, over the globe: "Starting in 0:24" (the time left to
+`countdown_ends_at`) at the top, the nations in play at the bottom, one button a nation with its flag and its seats
+("1/2"), yours in gold, a full one greyed (`nationPicks` in `src/domain/rooms.ts`), then Change flag. The state comes
+again at each join, leave and flag change.
 
-Your name shows in a field, prefilled with your seat's (the generated "Guest 4821" until you pick one). Save calls
+The players list holds one row a seat, by nation then by arrival (`players`): the flag, the name, a crown on the
+owner's seat (`Seat.owner`), a bot icon and "bot" on a bot's (`bot` set, named like "Bot 3"). Then one muted "bot" row
+for each free seat (`freeSeats`): bots fill those at 0. Every row is the same height.
+
+The layout is picked in code (`src/app/useWide.ts`, `min-width: 760px`, as the chat and the CSS):
+
+- Wide: the room link with Copy at the top left, the chat under it ([chat.md](chat.md)); the countdown and the nations
+  over the globe; at the right, the name field and the players list, then the room's settings under it.
+- Phone: the countdown at the top; at the bottom, one sheet with the nations and the players list in two columns, then
+  Change flag, Copy link and, for the owner, Room. The phone shows no settings to the others.
+
+Your name shows in a field over the players list, prefilled with your seat's (the generated "Guest 4821" until you pick one). Save calls
 `GuestService.SetName`; the room sends its state again with the new name. `src/domain/names.ts` is ClickPlanet's
 username check, copied, so the page refuses at once what the server would (the server also refuses its banned names):
 a refused name shows "Pick another name" under the field. Enter and Save do the same. The page keeps the name in `localStorage` (`countryclicker-name`,
@@ -63,13 +74,15 @@ a refused name shows "Pick another name" under the field. Enter and Save do the 
 
 Change flag opens the flag list (`src/app/components/FlagList.tsx`, a copy of ClickPlanet's `SelectWithSearch`): a flag
 with no seat is marked Full, listed after the open ones, and cannot be picked (`hasSeat`: its nation holds `seats_per_nation`, or the room has all its
-nations). The server also refuses a new nation whose capital touches another's; the page then shows "Japan is full
-here" under the seats. A pick calls `ChangeFlag`. The flag cannot change once the match plays. The flag picked is the one Play again uses.
+nations). A tap on an open nation's button picks it too. The server also refuses a new nation whose capital touches
+another's; the page then shows "Japan is full here" under the nations. A pick calls `ChangeFlag`. The flag cannot change once the match plays. The flag picked is the one Play again uses.
 
 ## The owner's controls
 
-The room's owner sees one more button in the lobby, Room. It opens the owner's panel
-(`src/app/components/OwnerPanel.tsx`); a newcomer's path (Play, the countdown, the match) never shows it.
+`src/app/components/RoomSettings.tsx`. On a wide screen the settings panel shows to everyone: the owner edits it, the
+others read the values. The owner's − n bots + and Start now sit under Change flag, over the globe. On a phone the owner
+sees one more button, Room, which opens the same controls in the sheet. A newcomer's path (Play, the countdown, the
+match) needs none of them.
 
 - Stop timer / Start timer: `StopCountdown`, `RestartCountdown`. A stopped room shows Waiting in place of the countdown.
 - Length, Seats, Per nation, Map, Bots: each pick calls `ChangeSettings` at once, from the offer the state carries. Per
@@ -77,8 +90,6 @@ The room's owner sees one more button in the lobby, Room. It opens the owner's p
   nearest below (`src/domain/roomSettings.ts`). A refusal shows "A player would lose their seat".
 - − n bots + and Start now: `StartNow` with 0 up to the free seats, every free seat at first. A refusal (one nation)
   shows "Add a bot to play".
-
-Everyone in the lobby sees the settings under the countdown: "Medium map · 10 min · 12 seats · normal bots".
 
 ### Another map
 
@@ -162,5 +173,5 @@ stream sends the result after the room's state.
 ## The notes
 
 A short note shows for 1.5 s beside the control that caused it: under Play on home ("This match has started", "This room
-is gone"), under the seats for a flag change, under Copy link, under the name field, under the result's buttons for
-Rematch, under the scores for a click.
+is gone"), under the nations for a flag change, under Copy link, under the name field, under the settings for a
+setting, under Start now for a start, under the result's buttons for Rematch, under the scores for a click.

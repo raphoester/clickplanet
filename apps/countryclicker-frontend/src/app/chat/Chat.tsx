@@ -30,6 +30,8 @@ export type ChatProps = {
     // You own the room: a kick on each other guest's message.
     owner: boolean
     onKick: (guest: string) => void
+    // The room's lobby shows: on a wide screen the chat fills its left column, under the room's link.
+    lobby?: boolean
     // The owner's Room panel shows: on a phone the chat folds, as both cover the bottom of the screen.
     folded?: boolean
     // The chat unfolded on a phone: the Room panel closes.
@@ -37,7 +39,7 @@ export type ChatProps = {
 }
 
 // The room's chat: ClickPlanet's log and composer, for one room. Folded on a phone, with the count of messages unread.
-export function Chat({backends, matchId, canPost, name, owner, onKick, folded = false, onUnfold}: ChatProps) {
+export function Chat({backends, matchId, canPost, name, owner, onKick, lobby = false, folded = false, onUnfold}: ChatProps) {
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [loading, setLoading] = useState(true)
     const [open, setOpen] = useState(onWideScreen)
@@ -100,7 +102,7 @@ export function Chat({backends, matchId, canPost, name, owner, onKick, folded = 
     }
 
     return (
-        <section className={`chat panel${open ? " chat-open" : ""}`} aria-label="Chat">
+        <section className={`chat panel${open ? " chat-open" : ""}${lobby ? " chat-lobby" : ""}`} aria-label="Chat">
             <button
                 type="button"
                 className="chat-head"
