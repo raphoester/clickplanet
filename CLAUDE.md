@@ -16,6 +16,8 @@ A monorepo with six independent apps: ClickPlanet's four, and Country Clicker's 
 - [`apps/frontend/CLAUDE.md`](apps/frontend/CLAUDE.md) — React/Three.js client (npm)
 - [`apps/backend/CLAUDE.md`](apps/backend/CLAUDE.md) — Go API (Go modules)
 - [`apps/backoffice/CLAUDE.md`](apps/backoffice/CLAUDE.md) — the operator's page at `backoffice.clickplanet.lol`, React (npm)
+- [`apps/countryclicker-frontend/CLAUDE.md`](apps/countryclicker-frontend/CLAUDE.md) — Country Clicker's page: the small
+  globe, Play, the room, the match and the result, React/Three.js on the Worker `countryclicker` (npm)
 - [`apps/countryclicker-backend/CLAUDE.md`](apps/countryclicker-backend/CLAUDE.md) — Country Clicker's Go API: guests and
   short matches in memory, a second process on ClickPlanet's box (Go modules)
 - [`apps/mailroom/CLAUDE.md`](apps/mailroom/CLAUDE.md) — the Cloudflare Worker that posts the players' email replies to the backend, and forwards to the operator what no note keeps (Go, built to WebAssembly)
