@@ -1,7 +1,7 @@
 import {type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react"
 import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft} from "../domain/clock.ts"
-import {countryName} from "../domain/countries.ts"
+import {countryName, fullCountryName} from "../domain/countries.ts"
 import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.ts"
 import {arrivalOf} from "../domain/landing.ts"
 import {
@@ -63,6 +63,8 @@ const REFUSALS: Record<Refusal, string | undefined> = {
 const NOTHING: ReadonlySet<number> = new Set()
 
 const BOMB_REFUSALS = {far: "Too far from your land", other: "No bomb"} as const
+// ClickPlanet's line as the bomb is armed: it drops on a hold, never on a tap.
+const BOMB_LEARN = "Hold your finger still on the planet to drop it"
 
 const VIRUS_REFUSALS: Record<Extract<Infecting, {kind: "refused"}>["refusal"], string> = {
     own: "Pick enemy or blank land",
@@ -78,12 +80,12 @@ function lootNote(loot: Loot): string {
     return loot.gained === 0 ? `${name} full` : `+${loot.gained} ${name}`
 }
 
-// ClickPlanet's chat line for a knock-out.
+// ClickPlanet's chat line for a knock-out, with its whole names.
 function knockOutNote(nations: readonly Nation[], knockOut: KnockOut): string | undefined {
     const by = nations.find((nation) => nation.index === knockOut.by)
     const lost = nations.find((nation) => nation.index === knockOut.nation)
     if (by === undefined || lost === undefined) return undefined
-    return `${countryName(by.flag)} knocked out ${countryName(lost.flag)}`
+    return `${fullCountryName(by.flag)} knocked out ${fullCountryName(lost.flag)}`
 }
 
 function bombNote(bombing: Bombing): string | undefined {
@@ -493,7 +495,11 @@ export function App({backends}: {backends: Backends}) {
                     now={now}
                     note={noteAt(note, "click")}
                     armed={armed}
-                    onToggle={(kind) => setChosen((before) => before === kind ? undefined : kind)}
+                    onToggle={(kind) => {
+                        const turnsOn = chosen !== kind
+                        setChosen(turnsOn ? kind : undefined)
+                        if (turnsOn && kind === "bomb") setNote({text: BOMB_LEARN, at: "click"})
+                    }}
                 />
             )}
             {screen.kind === "match" && resulting && (
