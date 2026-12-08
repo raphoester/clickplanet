@@ -142,7 +142,9 @@ charge (a second press or Escape puts it away); the phase leaving `playing` drop
   your finger still on the planet to drop it", under the scores; ClickPlanet says it for a player's first 3 bombs only.
 
 The stream's `TilesClaimed`, `BoxLooted`, `BoxesDropped` and `BombDropped` change the map, the boxes, the infected
-tiles and the seats' charges (`withClaim`, `withLoot`, `withDropped` in `src/domain/match.ts`). A refusal is a note:
+tiles and the seats' charges (`withClaim`, `withLoot`, `withDropped`, `withBlast` in `src/domain/match.ts`). Every
+seat's `BombDropped` goes off on the globe as ClickPlanet's bomb, with its sound, and its tiles clear when it lands
+([globe.md](globe.md#a-bomb-going-off)). A refusal is a note:
 a `RangeRefusal` is "Too far from your land", no bomb is "No bomb", a `VirusRefusal` is "Pick enemy or blank land", no
 virus is "No virus".
 
