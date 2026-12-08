@@ -22,6 +22,8 @@ export type Globe = {
     paintAll(owners: Uint8Array): void
     paint(tile: number, owner: number): void
     nations(nations: readonly NationPaint[]): void
+    // A gold ring around your capital, by its wire id; none for 0.
+    yours(capital: number): void
     // Turns the camera to face the tile, by its wire id.
     lookAt(tile: number, zoom?: number): void
     // Each tile clicked, by its wire id; the sea and a drag are no click.
@@ -108,6 +110,7 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         paintAll: (owners) => territory.paintAll(owners),
         paint: (tile, owner) => territory.paint(tile, owner),
         nations: (nations) => territory.nations(nations),
+        yours: (capital) => territory.yours(capital),
         lookAt(tile, zoom = camera.zoom) {
             const at = (tile - 1) * 3
             if (at < 0 || at + 2 >= geometry.positions.length) return

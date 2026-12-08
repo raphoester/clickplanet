@@ -20,6 +20,12 @@ describe("FlagList", () => {
         expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Japan"])
     })
 
+    it("lists the open flags first and the full ones last", () => {
+        render(<FlagList values={VALUES} full={new Set(["fr"])} onChange={vi.fn()}/>)
+
+        expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Japan", "Germany", "FranceFull"])
+    })
+
     it("marks a full flag and does not choose it", () => {
         const onChange = vi.fn()
         render(<FlagList values={VALUES} full={new Set(["fr"])} onChange={onChange}/>)

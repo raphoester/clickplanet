@@ -718,6 +718,7 @@ func (rm *room) advance(now time.Time, milestones Milestones) bool {
 func (rm *room) move(now time.Time, milestones Milestones) {
 	moment := rm.match.Tick(now, rm.random)
 	if moment.Started {
+		before := rm.last
 		if rm.last != nil {
 			rm.forget(rm.last.ID())
 			rm.last = nil
@@ -725,8 +726,8 @@ func (rm *room) move(now time.Time, milestones Milestones) {
 		snapshot := rm.match.Snapshot()
 		rm.tell(Event{State: &snapshot})
 		rm.reached(snapshot, milestones, MatchStarted, now)
-		if rm.match.IsRematch() {
-			rm.reached(snapshot, milestones, RematchStarted, now)
+		if rm.match.IsRematch() && before != nil {
+			rm.rematchStarted(snapshot, before, milestones, now)
 		}
 	}
 	for i := range moment.Takes {
@@ -740,6 +741,16 @@ func (rm *room) move(now time.Time, milestones Milestones) {
 		result := rm.match.Result()
 		rm.tell(Event{End: &result})
 		rm.reached(snapshot, milestones, MatchFinished, now)
+	}
+}
+
+// rematchStarted tells the start of a rematch for the guests who had a seat in the room's match before it: one who came
+// by Play, the list or the link plays a first match there.
+func (rm *room) rematchStarted(snapshot match.Snapshot, before *match.Match, milestones Milestones, at time.Time) {
+	for _, seat := range snapshot.Seats {
+		if !seat.Bot && before.SeatOf(seat.Guest) >= 0 {
+			milestones.Reached(seat.Guest, RematchStarted, snapshot.ID, rm.match.Humans(), at)
+		}
 	}
 }
 

@@ -6,14 +6,16 @@ Players are guests only: no sign-in, no Turnstile, no cookie. `src/backends/sess
 
 - The guest's token is in `localStorage` under `countryclicker-guest`.
 - Each call sends it in the `X-Session-Token` header.
-- With no token, the page calls `GuestService.CreateGuest` and keeps the token it answers.
+- With no token, the page calls `GuestService.CreateGuest` and keeps the token it answers. The guest is read or made
+  once per page: `ensureGuest` keeps its pending answer (`once` in `src/backends/backends.ts`, as ClickPlanet's session
+  mint keeps its pending one), so React StrictMode's second effect in dev makes no second guest.
 - With a token, it calls `GetGuest`. A token the server answers `Unauthenticated` to makes a new guest.
 - The name the guest picked is in `localStorage` under `countryclicker-name`. When the guest's name is not it (a new
   guest), the page calls `SetName` with it.
 
 ## The arrival
 
-Once the page has a guest, it calls `FunnelService.Arrive` once per page load, with:
+Once the page has a guest, it calls `FunnelService.Arrive` once per page load, kept like the guest, with:
 
 - `host`: the page's host,
 - `source`: the `?s=` tag, if any,

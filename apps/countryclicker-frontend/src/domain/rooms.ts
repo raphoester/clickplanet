@@ -1,4 +1,4 @@
-import type {Match, Phase} from "./match.ts"
+import type {Match, Phase, Seat} from "./match.ts"
 
 // A room as the public list shows it.
 export type RoomListing = {
@@ -47,4 +47,23 @@ export function hasSeat(match: Match, flag: string): boolean {
 export function yourFlag(match: Match): string | undefined {
     const seat = match.seats.find((each) => each.index === match.you)
     return seat === undefined ? undefined : match.nations.find((nation) => nation.index === seat.nation)?.flag
+}
+
+// A nation's seats in the room: its flag, unset for a nation nobody picked yet, and its seats, unset where empty.
+export type SeatGroup = {flag?: string, seats: (Seat | undefined)[]}
+
+// The room's seats by nation, in the order the nations were seated, then the nations still free.
+export function seatGroups(match: Match): SeatGroup[] {
+    const per = match.seatsPerNation
+    if (per <= 0) return []
+    const groups: SeatGroup[] = [...match.nations]
+        .sort((a, b) => a.index - b.index)
+        .map((nation) => {
+            const seated = match.seats.filter((seat) => seat.nation === nation.index)
+            return {flag: nation.flag, seats: Array.from({length: Math.max(per, seated.length)}, (_, i) => seated[i])}
+        })
+        .filter((group) => group.seats.some((seat) => seat !== undefined))
+    const free = Math.max(0, Math.floor(match.seatCount / per) - groups.length)
+    for (let i = 0; i < free; i++) groups.push({seats: Array.from({length: per}, () => undefined)})
+    return groups
 }

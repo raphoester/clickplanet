@@ -79,6 +79,24 @@ func TestTheFirstRematchPressOpensALobbyInTheSameRoomWhoseCountdownNeverResets(t
 	})
 }
 
+func TestARematchStartsOnlyForTheGuestsOfTheMatchBeforeIt(t *testing.T) {
+	heard := &milestones{}
+	_, g, c := setup(t, 10)
+	r := rooms.New(g, 10, c.now, heard, rooms.NewMemoryStore())
+	id := finished(t, r, c)
+	_, err := r.Rematch(id, guest(1))
+	require.NoError(t, err)
+	_, err = r.Play(guest(3), "jp", shortRules)
+	require.NoError(t, err)
+
+	c.pass(5 * time.Second)
+	r.Tick()
+
+	assert.Contains(t, heard.seen, reached{guest(3).Guest, rooms.MatchStarted})
+	assert.Contains(t, heard.seen, reached{guest(1).Guest, rooms.RematchStarted})
+	assert.NotContains(t, heard.seen, reached{guest(3).Guest, rooms.RematchStarted})
+}
+
 func TestARematchLobbyTakesPlayArrivalsAndShowsInTheList(t *testing.T) {
 	r, _, c := setup(t, 10)
 	id := finished(t, r, c)
