@@ -209,7 +209,7 @@ func TestALobbyKeepsItsOwnersSettingsAndItsStoppedCountdown(t *testing.T) {
 	s := store(t)
 	id := match.ID(uuid.New())
 	lobby := match.Kept{
-		ID: id, Room: id, Board: "small", Rules: playing().Rules, Phase: match.Countdown, Left: 42 * time.Second,
+		ID: id, Room: id, Board: "d120", Rules: playing().Rules, Phase: match.Countdown, Left: 42 * time.Second,
 		Nations: []match.KeptNation{{Nation: match.Nation{Index: 0, Flag: "it", Capital: 12}}},
 		Players: []match.KeptPlayer{{Seat: 0, Name: "Guest 1", Nation: 0, Guest: uuid.NewString(), Clicks: 8}},
 	}

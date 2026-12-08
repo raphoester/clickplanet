@@ -94,6 +94,8 @@ const (
 // room's lock.
 type Milestones interface {
 	Reached(guest string, milestone Milestone, id match.ID, humans int, at time.Time)
+	// Played is the board a match started on: once a match.
+	Played(id match.ID, board string, at time.Time)
 }
 
 // Batch is what a keep writes: every room's matches as they are, and the matches that went since the last keep.
@@ -121,7 +123,8 @@ type Store interface {
 }
 
 type Rooms struct {
-	ground     *ground.Ground
+	// Every board a room may play, by name.
+	grounds    map[string]*ground.Ground
 	maxRooms   int
 	now        func() time.Time
 	milestones Milestones
@@ -159,10 +162,39 @@ type room struct {
 	guestsChanged bool
 }
 
-func New(g *ground.Ground, maxRooms int, now func() time.Time, milestones Milestones, store Store) *Rooms {
-	return &Rooms{
-		ground: g, maxRooms: maxRooms, now: now, milestones: milestones, store: store, rooms: map[match.ID]*room{},
+// New holds the rooms, each on one of grounds: a room plays the board of its map size.
+func New(grounds []*ground.Ground, maxRooms int, now func() time.Time, milestones Milestones, store Store) *Rooms {
+	byName := make(map[string]*ground.Ground, len(grounds))
+	for _, g := range grounds {
+		byName[g.Name()] = g
 	}
+	return &Rooms{
+		grounds: byName, maxRooms: maxRooms, now: now, milestones: milestones, store: store, rooms: map[match.ID]*room{},
+	}
+}
+
+// ErrNoBoard is a board the server does not hold.
+var ErrNoBoard = errors.New("the server holds no such board")
+
+func (r *Rooms) groundOf(board string) (*ground.Ground, error) {
+	g, ok := r.grounds[board]
+	if !ok {
+		return nil, fmt.Errorf("%w: %q", ErrNoBoard, board)
+	}
+	return g, nil
+}
+
+// onBoard is the rules on g: the knobs that count tiles scale with it.
+func onBoard(in rules.Rules, g *ground.Ground) rules.Rules {
+	return in.OnBoard(g.CapitalShields(), g.BombRings())
+}
+
+func (r *Rooms) groundFor(size rules.Size) (*ground.Ground, error) {
+	board, err := size.Board()
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the rules name the size.
+	}
+	return r.groundOf(board)
 }
 
 func newRoom(m *match.Match, now func() time.Time) *room {
@@ -188,7 +220,11 @@ func (r *Rooms) Load(ctx context.Context) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for _, k := range kept {
-		m, err := k.Restore(r.ground, now)
+		g, err := r.groundOf(k.Board)
+		if err != nil {
+			return fmt.Errorf("failed to resume the match %s: %w", k.ID, err)
+		}
+		m, err := k.Restore(g, now)
 		if err != nil {
 			return fmt.Errorf("failed to resume the match %s: %w", k.ID, err)
 		}
@@ -249,8 +285,12 @@ func (r *Rooms) Play(player match.Player, flag ground.Flag, in rules.Rules) (mat
 		return match.ID{}, ErrFull
 	}
 
+	g, err := r.groundFor(in.Size)
+	if err != nil {
+		return match.ID{}, err
+	}
 	id := match.ID(uuid.New())
-	m, err := match.New(id, r.ground, in, player, flag, r.now())
+	m, err := match.New(id, g, onBoard(in, g), player, flag, r.now())
 	if err != nil {
 		return match.ID{}, err //nolint:wrapcheck // the match names why.
 	}
@@ -908,6 +948,7 @@ func (rm *room) started(now time.Time, milestones Milestones) {
 		rm.last = nil
 	}
 	snapshot := rm.tellState().Snapshot
+	milestones.Played(snapshot.ID, snapshot.Board, now)
 	rm.reached(snapshot, milestones, MatchStarted, now)
 	if rm.match.IsRematch() && before != nil {
 		rm.rematchStarted(snapshot, before, milestones, now)
@@ -1108,7 +1149,11 @@ func (r *Rooms) Configure(id match.ID, owner string, settings rules.Settings) er
 		if err := rules.TheOffer().Allows(settings); err != nil {
 			return err //nolint:wrapcheck // the rules name why.
 		}
-		if err := found.match.Configure(found.match.Rules().With(settings)); err != nil {
+		g, err := r.groundFor(settings.Size)
+		if err != nil {
+			return err
+		}
+		if err := found.match.Configure(onBoard(found.match.Rules().With(settings), g), g); err != nil {
 			return err //nolint:wrapcheck // the match names why.
 		}
 		found.changed(now, r.milestones)

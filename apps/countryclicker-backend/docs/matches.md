@@ -1,6 +1,7 @@
 # Matches
 
-A match is four nations of three seats on the board `d100`, for ten minutes (the numbers are [rules](rules.md)). The
+A match is four nations of three seats on the board `d100`, for ten minutes (the numbers are [rules](rules.md)). A
+room's owner may move it to another map size, so another board ([map sizes](#map-sizes)). The
 nations of a room are near each other, so they meet in the first minutes ([near](#near)).
 
 ## The room
@@ -159,12 +160,12 @@ lobby, each `PermissionDenied` for anyone else, `FailedPrecondition` once the ma
   holds does not play: the match may have fewer nations and seats than its rules. Fewer than two nations is
   `FailedPrecondition`, and the room stays as it was.
 - `ChangeSettings{match_id, settings}` gives the room's next match (the lobby counting down) a match length, a seat
-  count, seats a nation and a bot difficulty, from the offer (`rules.TheOffer`). A value outside it is
+  count, seats a nation, a bot difficulty and a map size, from the offer (`rules.TheOffer`). A value outside it is
   `InvalidArgument`; settings that would leave a seated guest without a seat (more nations seated, or more guests in a
   nation, than they allow) are `FailedPrecondition`, and nothing changes. Everyone in the lobby gets the state again.
 - The settings live in the room's rules, kept in its `rooms` row with `stopped`: they survive a restart, and a rematch
   keeps them. A new room reads the rules table ([rules](rules.md)).
-- `MatchState` carries `match_length`, `bot_difficulty`, `stopped` and, for the owner while the room counts down,
+- `MatchState` carries `match_length`, `bot_difficulty`, `map_size`, `stopped` and, for the owner while the room counts down,
   `offer`: every value it may pick.
 
 | Setting | Offered |
@@ -172,6 +173,33 @@ lobby, each `PermissionDenied` for anyone else, `FailedPrecondition` once the ma
 | match length | 3, 5, 10, 15 minutes |
 | seats / seats a nation | 4/1, 4/2, 6/1, 6/2, 6/3, 8/2, 8/4, 12/2, 12/3, 12/4, 16/4 (2 to 6 nations) |
 | bot difficulty | easy, normal, hard |
+| map size | tiny, small, medium, big, huge |
+
+## Map sizes
+
+Each size plays its own board (`rules.Size.Board`): tiny `d150`, small `d120`, medium `d100`, big `d90`, huge `d79`
+([the boards](../../countryclicker-frontend/docs/board.md)). The boot loads all five, and a kept room restores on the
+board its row names; a board the server does not hold refuses the boot. Play opens its rooms on medium alone; it still
+sends newcomers into an open room of any size, and the list shows each room's `map_size`.
+
+A size changes in the lobby alone. The room moves to the new board: each nation is seated again on its flag's capital
+there. A flag with no capital on the new board, or a capital that touches another nation's, is `FailedPrecondition`
+(`match.ErrUnseated`) and nothing changes. The rematch keeps the size, and a restart restores it from the room's board.
+
+Two knobs count tiles, so they are the board's, never the rules table's (`ground.CapitalShields`, `ground.BombRings`):
+
+- `capital_shields` = ⌈50 × tiles / 27,259⌉: Capital Siege's 50 shields on `siege-1`, scaled by the tile count.
+- `bomb_rings` = round(600 km / spacing), at least 1: a blast covers about 600 km on every board.
+
+| Board | Shields | Rings |
+|---|---|---|
+| `d150` | 14 | 4 |
+| `d120` | 22 | 5 |
+| `d100` | 32 | 6 |
+| `d90` | 40 | 7 |
+| `d79` | 50 | 8 |
+
+`near_km` stays 1500 on every board: it is a distance, not a count of tiles.
 
 `Offer.Allows` is the one check of whether a room may play a setting. Every option is free now; a paid option would
 make the offer per room there.

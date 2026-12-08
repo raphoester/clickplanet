@@ -41,6 +41,7 @@ func defaultRules() rules.Rules {
 		BombEvery:        2 * time.Minute,
 		BombRings:        3,
 		BombsHeld:        1,
+		Size:             rules.Medium,
 		NearKm:           1500,
 	}
 }

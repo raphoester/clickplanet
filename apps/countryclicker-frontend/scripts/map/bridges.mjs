@@ -42,9 +42,24 @@ export const LANES = {
  * Each board's lanes: earth-1's, with an end moved where a coarser lattice puts the other shore nearer.
  * @type {Record<string, typeof LANES>}
  */
+// earth-1's lanes each board cannot lay: the straits narrower than its cell, whose two ends snap to one tile (the
+// stepping stones cross them), and Hawaii where the lattice misses it.
+const NOT_ON = {
+    "d150": ["Gibraltar: Spain – Morocco", "Bab-el-Mandeb: Yemen – Djibouti"],
+    "d120": ["Gibraltar: Spain – Morocco"],
+    "d90": ["Bab-el-Mandeb: Yemen – Djibouti"],
+    "d79": ["Gibraltar: Spain – Morocco"],
+}
+
 export const LANES_BY_BOARD = {
     // Every one of earth-1's lanes: at 100 km each end of each strait snaps to a tile of its own, and Hawaii has ground.
     "d100": LANES,
+    ...Object.fromEntries(Object.entries(NOT_ON).map(([board, names]) => [board, withoutLanes(names)])),
+}
+
+/** @param {readonly string[]} names */
+function withoutLanes(names) {
+    return Object.fromEntries(Object.entries(LANES).filter(([name]) => !names.includes(name)))
 }
 
 /** @param {string} board @returns {typeof LANES} */

@@ -40,7 +40,7 @@ func setup(t *testing.T, maxRooms int) (*rooms.Rooms, *ground.Ground, *clock) {
 	g, err := ground.Load(board)
 	require.NoError(t, err)
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
-	return rooms.New(g, maxRooms, c.now, &milestones{}, rooms.NewMemoryStore()), g, c
+	return rooms.New([]*ground.Ground{g}, maxRooms, c.now, &milestones{}, rooms.NewMemoryStore()), g, c
 }
 
 type reached struct {
@@ -49,8 +49,15 @@ type reached struct {
 }
 
 type milestones struct {
-	mu   sync.Mutex
-	seen []reached
+	mu     sync.Mutex
+	seen   []reached
+	played []string
+}
+
+func (m *milestones) Played(_ match.ID, board string, _ time.Time) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.played = append(m.played, board)
 }
 
 func (m *milestones) Reached(guest string, milestone rooms.Milestone, _ match.ID, _ int, _ time.Time) {
@@ -63,7 +70,7 @@ var (
 	shortRules = rules.Rules{
 		Seats: 4, SeatsPerNation: 2, Length: time.Minute, Countdown: 10 * time.Second, RematchCountdown: 5 * time.Second,
 		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10, BombEvery: 2 * time.Minute,
-		BombRings: 3, BombsHeld: 1,
+		BombRings: 3, BombsHeld: 1, Size: rules.Medium,
 	}
 	host = match.Player{Guest: "guest-1", Name: "Guest 1000"}
 )
@@ -182,7 +189,7 @@ func TestAGuestsStepsAreHeardOnceEach(t *testing.T) {
 	require.NoError(t, err)
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
 	heard := &milestones{}
-	r := rooms.New(g, 10, c.now, heard, rooms.NewMemoryStore())
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.NewMemoryStore())
 	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	c.pass(10 * time.Second)

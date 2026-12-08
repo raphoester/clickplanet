@@ -14,11 +14,12 @@ import (
 
 var rival = match.Player{Guest: "guest-2", Name: "Guest 2000"}
 
-// duel is France's host against Germany's rival, one seat each, so no bot plays: it plays once its countdown ends.
-func duel(t *testing.T, r *rooms.Rooms, c *clock, shields int) match.ID {
+// duel is France's host against Germany's rival, one seat each, so no bot plays: it plays once its countdown ends, its
+// capitals with the board's shields.
+func duel(t *testing.T, r *rooms.Rooms, c *clock) match.ID {
 	t.Helper()
 	in := shortRules
-	in.Seats, in.SeatsPerNation, in.Length, in.BombEvery, in.CapitalShields = 2, 1, 10*time.Minute, 30*time.Second, shields
+	in.Seats, in.SeatsPerNation, in.Length, in.BombEvery = 2, 1, 10*time.Minute, 30*time.Second
 	id, err := r.Play(host, "fr", in)
 	require.NoError(t, err)
 	_, err = r.Join(id, rival, "de")
@@ -31,7 +32,7 @@ func duel(t *testing.T, r *rooms.Rooms, c *clock, shields int) match.ID {
 
 func TestABombIsToldWholeAndItsBlankIsKept(t *testing.T) {
 	r, store, g, c := keeping(t)
-	id := duel(t, r, c, 10)
+	id := duel(t, r, c)
 	subscription, err := r.Listen(id)
 	require.NoError(t, err)
 	defer subscription.Close()
@@ -58,7 +59,7 @@ func TestABombIsToldWholeAndItsBlankIsKept(t *testing.T) {
 	require.NotNil(t, grant, "the grant at 30 s is told")
 	assert.Equal(t, []int{1, 1}, grant.Bombs)
 	assert.Len(t, blast.Cleared, 3)
-	assert.Contains(t, blast.Struck, match.Strike{Tile: paris, Shields: 9})
+	assert.Contains(t, blast.Struck, match.Strike{Tile: paris, Shields: g.CapitalShields() - 1})
 
 	before := stateOf(t, r, id)
 	require.NoError(t, r.Keep(t.Context()))
@@ -72,8 +73,8 @@ func TestABombIsToldWholeAndItsBlankIsKept(t *testing.T) {
 func TestTheLastNationStandingEndsTheMatchAtOnce(t *testing.T) {
 	steps := &milestones{}
 	_, g, c := setup(t, 10)
-	r := rooms.New(g, 10, c.now, steps, rooms.NewMemoryStore())
-	id := duel(t, r, c, 0)
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, rooms.NewMemoryStore())
+	id := duel(t, r, c)
 	subscription, err := r.Listen(id)
 	require.NoError(t, err)
 	defer subscription.Close()
@@ -85,7 +86,7 @@ func TestTheLastNationStandingEndsTheMatchAtOnce(t *testing.T) {
 		c.pass(300 * time.Millisecond)
 		_, err := r.Click(id, host.Guest, path[0])
 		require.NoError(t, err)
-		if len(path) == 1 {
+		if stateOf(t, r, id).Phase == match.Ended {
 			break
 		}
 	}
@@ -106,8 +107,8 @@ func TestTheLastNationStandingEndsTheMatchAtOnce(t *testing.T) {
 func TestAGuestsFirstBombIsAStep(t *testing.T) {
 	steps := &milestones{}
 	_, g, c := setup(t, 10)
-	r := rooms.New(g, 10, c.now, steps, rooms.NewMemoryStore())
-	id := duel(t, r, c, 10)
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, rooms.NewMemoryStore())
+	id := duel(t, r, c)
 	c.pass(30 * time.Second)
 	r.Tick()
 	berlin, _ := g.Capital("de")

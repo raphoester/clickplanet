@@ -7,10 +7,10 @@ const offer: Offer = {
         {seatCount: 4, seatsPerNation: 1}, {seatCount: 4, seatsPerNation: 2},
         {seatCount: 12, seatsPerNation: 4}, {seatCount: 12, seatsPerNation: 3}, {seatCount: 12, seatsPerNation: 2},
     ],
-    difficulties: ["easy", "normal", "hard"],
+    difficulties: ["easy", "normal", "hard"], sizes: ["tiny", "small", "medium", "big", "huge"],
 }
 
-const settings: Settings = {lengthMs: 600_000, seatCount: 12, seatsPerNation: 3, bots: "normal"}
+const settings: Settings = {lengthMs: 600_000, seatCount: 12, seatsPerNation: 3, bots: "normal", size: "medium"}
 
 describe("room settings", () => {
     it("lists each seat count once, smallest first", () => {

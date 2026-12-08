@@ -17,7 +17,7 @@ flag.
 ## The list of rooms
 
 Under Play, home shows every room still to play under "Open rooms" (`ListRooms`, read every 3 s while home shows): one
-button a room, with the flags in it and their guests, the seats taken ("2/12"), the match length, the countdown and
+button a room, with the flags in it and their guests, the seats taken ("2/12"), the map size and the match length ("Tiny · 5 min"), the countdown and
 Join, Waiting when its owner stopped it, or Playing. A playing room cannot be joined. A tap on a room counting down joins
 it with the flag (`JoinRoom`).
 
@@ -72,13 +72,22 @@ The room's owner sees one more button in the lobby, Room. It opens the owner's p
 (`src/app/components/OwnerPanel.tsx`); a newcomer's path (Play, the countdown, the match) never shows it.
 
 - Stop timer / Start timer: `StopCountdown`, `RestartCountdown`. A stopped room shows Waiting in place of the countdown.
-- Length, Seats, Per nation, Bots: each pick calls `ChangeSettings` at once, from the offer the state carries. Per
+- Length, Seats, Per nation, Map, Bots: each pick calls `ChangeSettings` at once, from the offer the state carries. Per
   nation lists only what the offer pairs with the seat count; a new seat count keeps the seats a nation, else takes the
   nearest below (`src/domain/roomSettings.ts`). A refusal shows "A player would lose their seat".
 - − n bots + and Start now: `StartNow` with 0 up to the free seats, every free seat at first. A refusal (one nation)
   shows "Add a bot to play".
 
-Everyone in the lobby sees the settings under the countdown: "10 min · 12 seats · normal bots".
+Everyone in the lobby sees the settings under the countdown: "Medium map · 10 min · 12 seats · normal bots".
+
+### Another map
+
+Map picks the room's size, so its board ([the board](board.md)). The page draws one board for its life, as
+ClickPlanet's does: a match state naming another board writes that board in `sessionStorage` and reloads the page
+(`src/backends/boards.ts`, a copy of ClickPlanet's `BoardChanges`). After the reload the page draws the kept board,
+`GetCurrentMatch` finds the room again and the lobby shows on the new map. The open Room panel closes with the reload.
+A board this build does not carry reloads once, for a newer build, then fails (`StaleBundleError`). Play's rooms are on
+`d100`, so a guest back home from another map reloads onto it the same way.
 
 On a phone (under 760 px) the panel and the open chat would cover each other: opening Room folds the chat, and
 unfolding the chat closes Room.

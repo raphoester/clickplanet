@@ -4,7 +4,7 @@ import type {ChatMessage} from "../domain/chatLog.ts"
 import type {Arrival} from "../domain/landing.ts"
 import type {Blast, EndReason, Grant, Match, Phase, Result, Take} from "../domain/match.ts"
 import {isValidName, nameOf} from "../domain/names.ts"
-import type {Difficulty, Offer, Settings} from "../domain/roomSettings.ts"
+import type {Difficulty, MapSize, Offer, Settings} from "../domain/roomSettings.ts"
 import type {RoomListing} from "../domain/rooms.ts"
 import {ChatService} from "../gen/grpc/chat/v1/chat_connect.ts"
 import type {ChatMessage as WireChatMessage} from "../gen/grpc/chat/v1/chat_pb.ts"
@@ -13,6 +13,7 @@ import {GuestService} from "../gen/grpc/guests/v1/guests_connect.ts"
 import {MatchService} from "../gen/grpc/matches/v1/matches_connect.ts"
 import {
     BotDifficulty as WireDifficulty,
+    MapSize as WireMapSize,
     EndReason as WireEndReason,
     HeldRefusal,
     type MatchEnded,
@@ -352,6 +353,22 @@ const WIRE_DIFFICULTIES: Record<Difficulty, WireDifficulty> = {
     hard: WireDifficulty.HARD,
 }
 
+const SIZES: Partial<Record<WireMapSize, MapSize>> = {
+    [WireMapSize.TINY]: "tiny",
+    [WireMapSize.SMALL]: "small",
+    [WireMapSize.MEDIUM]: "medium",
+    [WireMapSize.BIG]: "big",
+    [WireMapSize.HUGE]: "huge",
+}
+
+const WIRE_SIZES: Record<MapSize, WireMapSize> = {
+    tiny: WireMapSize.TINY,
+    small: WireMapSize.SMALL,
+    medium: WireMapSize.MEDIUM,
+    big: WireMapSize.BIG,
+    huge: WireMapSize.HUGE,
+}
+
 function msOf(duration: {seconds: bigint, nanos: number} | undefined): number {
     return duration === undefined ? 0 : Number(duration.seconds) * 1000 + Math.round(duration.nanos / 1e6)
 }
@@ -362,6 +379,7 @@ export function wireSettingsOf(settings: Settings): RoomSettings {
         seatCount: settings.seatCount,
         seatsPerNation: settings.seatsPerNation,
         botDifficulty: WIRE_DIFFICULTIES[settings.bots],
+        mapSize: WIRE_SIZES[settings.size],
     })
 }
 
@@ -370,6 +388,7 @@ export function offerOf(offer: SettingsOffer): Offer {
         lengthsMs: offer.matchLengths.map(msOf),
         plans: offer.seatPlans.map(({seatCount, seatsPerNation}) => ({seatCount, seatsPerNation})),
         difficulties: offer.botDifficulties.flatMap((each) => DIFFICULTIES[each] ?? []),
+        sizes: offer.mapSizes.flatMap((each) => SIZES[each] ?? []),
     }
 }
 
@@ -381,6 +400,7 @@ export function listingOf(room: Room): RoomListing {
         seatCount: room.seatCount,
         seatsPerNation: room.seatsPerNation,
         lengthMs: msOf(room.matchLength),
+        size: SIZES[room.mapSize] ?? "medium",
         stopped: room.stopped,
         nations: room.nations.map(({flag, humans}) => ({flag, humans})),
         humans: room.humans,
@@ -437,6 +457,7 @@ export function matchOf(state: MatchState): Match {
         seatsPerNation: state.seatsPerNation,
         lengthMs: msOf(state.matchLength),
         bots: DIFFICULTIES[state.botDifficulty] ?? "normal",
+        size: SIZES[state.mapSize] ?? "medium",
         stopped: state.stopped,
         offer: state.offer === undefined ? undefined : offerOf(state.offer),
         you: state.you,

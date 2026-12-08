@@ -28,10 +28,10 @@ func (s Store) InForce(ctx context.Context) (rules.Rules, error) {
 	err := s.db.On(ctx).QueryRowContext(ctx, `
 		SELECT seats, seats_per_nation, extract(epoch FROM match_length), extract(epoch FROM countdown),
 		       extract(epoch FROM rematch_countdown), clicks_per_second, click_burst, bot_difficulty, near_km,
-		       capital_shields, extract(epoch FROM bomb_every), bomb_rings, bombs_held
+		       extract(epoch FROM bomb_every), bombs_held
 		FROM rules WHERE name = 'default'`,
 	).Scan(&r.Seats, &r.SeatsPerNation, &length, &countdown, &rematch, &r.ClicksPerSec, &r.ClickBurst, &bots,
-		&r.NearKm, &r.CapitalShields, &bombs, &r.BombRings, &r.BombsHeld)
+		&r.NearKm, &bombs, &r.BombsHeld)
 	if err != nil {
 		return rules.Rules{}, fmt.Errorf("failed to read the rules in force: %w", err)
 	}
@@ -40,6 +40,7 @@ func (s Store) InForce(ctx context.Context) (rules.Rules, error) {
 	r.RematchCountdown = time.Duration(rematch * float64(time.Second))
 	r.Bots = rules.Difficulty(bots)
 	r.BombEvery = time.Duration(bombs * float64(time.Second))
+	r.Size = rules.DefaultSize
 	if err := r.Validate(); err != nil {
 		return rules.Rules{}, fmt.Errorf("the rules in force are not playable: %w", err)
 	}

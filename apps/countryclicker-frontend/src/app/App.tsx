@@ -23,7 +23,7 @@ import {
     yourResult,
 } from "../domain/match.ts"
 import {isValidName, MAX_INPUT_LENGTH, nameOf} from "../domain/names.ts"
-import {minutesOf, type Settings} from "../domain/roomSettings.ts"
+import {MAP_SIZE_NAMES, minutesOf, type Settings} from "../domain/roomSettings.ts"
 import {hasSeat, roomLink, roomOf, type RoomListing, seatGroups, withoutRoom, yourFlag} from "../domain/rooms.ts"
 import {Chat} from "./chat/Chat.tsx"
 import {writeToClipboard} from "./clipboard.ts"
@@ -34,7 +34,8 @@ import {OwnerPanel} from "./components/OwnerPanel.tsx"
 import type {Value} from "./components/visibleOptions.ts"
 import {Flag} from "./Flag.tsx"
 import {useGlobe} from "./useGlobe.ts"
-import {boardOf, FIRST_BOARD} from "./viewer/boards.ts"
+import {boardNamed, boardOf} from "./viewer/boards.ts"
+import {BoardChanges} from "../backends/boards.ts"
 import {capitalOf, type Capitals, loadCapitals} from "./viewer/capitals.ts"
 import {shieldsOf} from "./viewer/territoryLayer.ts"
 
@@ -60,7 +61,11 @@ type Note = {text: string, at: Place}
 type Screen = {kind: "home"} | {kind: "joining"} | {kind: "match", id: string}
 
 export function App({backends}: {backends: Backends}) {
-    const board = boardOf(FIRST_BOARD)
+    const changes = useMemo(
+        () => new BoardChanges({reload: () => window.location.reload(), carries: (name) => boardNamed(name) !== undefined}),
+        [],
+    )
+    const board = boardOf(changes.board)
     const container = useRef<HTMLDivElement>(null)
     const globe = useGlobe(container, board)
     const guest = useGuest(backends)
@@ -179,6 +184,7 @@ export function App({backends}: {backends: Backends}) {
         return backends.listen(matchId, (update) => {
             switch (update.kind) {
                 case "state":
+                    if (changes.named(update.match.board)) return
                     setMatch(update.match)
                     if (update.match.phase === "ended") setFinal(update.match)
                     // Seated in the room's next match: its lobby takes the place of the result.
@@ -198,7 +204,7 @@ export function App({backends}: {backends: Backends}) {
                     return
             }
         })
-    }, [backends, matchId])
+    }, [backends, changes, matchId])
 
     useEffect(() => {
         if (note === undefined) return
@@ -559,7 +565,7 @@ function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
                                     ))}
                                 </span>
                                 <span className="room-seats">{room.humans}/{room.seatCount}</span>
-                                <span className="room-length">{minutesOf(room.lengthMs)}</span>
+                                <span className="room-length">{MAP_SIZE_NAMES[room.size]} · {minutesOf(room.lengthMs)}</span>
                                 <span className="room-time">{roomTime(room, now)}</span>
                                 {open && !room.stopped && <span className="room-join">Join</span>}
                             </button>
@@ -622,7 +628,7 @@ function Room(props: RoomProps) {
                     {match.stopped ? "Waiting" : `Starting in ${clockOf(secondsLeft(match.countdownEndsAt, now))}`}
                 </div>
                 <div className="room-settings">
-                    {minutesOf(match.lengthMs)} · {match.seatCount} seats · {BOT_NAMES[match.bots]} bots
+                    {MAP_SIZE_NAMES[match.size]} map · {minutesOf(match.lengthMs)} · {match.seatCount} seats · {BOT_NAMES[match.bots]} bots
                 </div>
                 {yourName !== undefined && <NameField key={yourName} current={yourName} onSave={onRename}/>}
                 {unseated && wanted !== undefined && (

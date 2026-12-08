@@ -26,7 +26,7 @@ function match(): Match {
         seatCount: 2,
         seatsPerNation: 1,
         lengthMs: 600_000,
-        bots: "normal",
+        bots: "normal", size: "medium",
         stopped: false,
         you: 0,
         owners: Uint8Array.from([1, 0, 0, 2]),

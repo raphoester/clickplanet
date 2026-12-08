@@ -53,3 +53,17 @@ func (s Store) Reach(ctx context.Context, steps []visit.Reached) error {
 		return nil
 	})
 }
+
+func (s Store) Play(ctx context.Context, played []visit.Played) error {
+	return s.db.InTx(ctx, func(ctx context.Context) error { //nolint:wrapcheck // the match's error names it.
+		for _, p := range played {
+			if _, err := s.db.On(ctx).ExecContext(ctx, `
+				INSERT INTO match_boards (match_id, board, at) VALUES ($1, $2, $3) ON CONFLICT (match_id) DO NOTHING`,
+				p.Match, p.Board, p.At,
+			); err != nil {
+				return fmt.Errorf("failed to keep the board of match %s: %w", p.Match, err)
+			}
+		}
+		return nil
+	})
+}

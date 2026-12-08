@@ -1,4 +1,4 @@
-import type {Difficulty, Offer} from "./roomSettings.ts"
+import type {Difficulty, MapSize, Offer} from "./roomSettings.ts"
 
 export type Phase = "countdown" | "playing" | "ended"
 
@@ -40,6 +40,8 @@ export type Match = {
     seatsPerNation: number
     lengthMs: number
     bots: Difficulty
+    // The size of the room's map: board names the board it is.
+    size: MapSize
     // The owner holds the countdown: countdownEndsAt means nothing.
     stopped: boolean
     // What you may pick for the room's next match: only when you own the room, while it counts down.

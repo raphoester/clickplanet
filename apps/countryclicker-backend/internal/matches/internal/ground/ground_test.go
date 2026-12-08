@@ -84,3 +84,26 @@ func TestTwoCapitalsAreTheirGreatCircleApart(t *testing.T) {
 	assert.InDelta(t, 880, g.Apart(paris, berlin), 100)
 	assert.InDelta(t, 0, g.Apart(paris, paris), 1e-9)
 }
+
+func TestTheKnobsThatCountTilesScaleWithTheBoard(t *testing.T) {
+	for _, board := range []struct {
+		name    string
+		shields int
+		rings   float64
+	}{
+		{name: "d150", shields: 14, rings: 4},
+		{name: "d120", shields: 22, rings: 5},
+		{name: "d100", shields: 32, rings: 6},
+		{name: "d90", shields: 40, rings: 7},
+		{name: "d79", shields: 50, rings: 8},
+	} {
+		manifest, err := cpboards.Named(cpboards.Files(), board.name)
+		require.NoError(t, err)
+		g, err := ground.Load(manifest)
+		require.NoError(t, err)
+
+		assert.Equal(t, board.shields, g.CapitalShields(), "%s: 50 shields on 27,259 tiles, scaled", board.name)
+		assert.InDelta(t, board.rings, g.BombRings(), 0, "%s: about 600 km of ground", board.name)
+		assert.InDelta(t, 600, g.Radius(g.BombRings())*ground.EarthKm, 80, "%s: a blast's radius in km", board.name)
+	}
+}

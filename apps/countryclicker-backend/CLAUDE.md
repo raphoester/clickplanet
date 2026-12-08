@@ -10,17 +10,18 @@ backend layout (`apps/backend`), trimmed to what this game needs; it imports not
   `env://` secrets, the four allowed origins, the pools and the connection budget shared with ClickPlanet.
 - [Guests](docs/guests.md) — no sign-in: a token in the page's localStorage, sent as `X-Session-Token`, a generated
   name, `SetName` with ClickPlanet's username rules; how the other modules read the caller and hear a new name.
-- [Matches](docs/matches.md) — the public rooms guests share on the board `d100`, Play's routing, the list and the
+- [Matches](docs/matches.md) — the public rooms guests share on the board `d100`, the five map sizes and their
+  boards (shields and blast from the tile count), Play's routing, the list and the
   links, the 60 s countdown, the bots, a room's nations near each other, the click rules, the cap, the war (capital
   shields, bombs, wiped out, last standing), the end and its personal ranks, the rematch in the same room, the owner
   and the kick, the owner's controls (stop the countdown, start now with bots, the settings offered), the result's
   lifetime, the stream; played in memory, kept in postgres every 2 s and at a stop, so a deploy pauses a match and the
   next boot resumes it, result and rematch lobby included; a new board's migration drops the kept rooms.
-- [Funnel](docs/funnel.md) — the arrivals, the heartbeats and the steps of a match with its count of guests, in the
+- [Funnel](docs/funnel.md) — the arrivals, the heartbeats and the steps of a match with its count of guests, each match's board, in the
   schema `funnel`; the saved daily read per host and source (newcomers, 10 clicks, first match finished, first match
   shared, pressed Rematch, played a rematch, median session, next-day return).
 - [Chat](docs/chat.md) — one chat per room, kept across rematches, for the guests seated in it; ClickPlanet's rate
   limit, length and banned phrases (copied by `make phrases`), reports in `chat.reports` with the owner's SQL query,
   30 days' retention with the senders' addresses and its prune; the room owner's kick.
-- [Rules](docs/rules.md) — the knobs a new room reads, one row in `matches.rules`, edited by hand in SQL.
+- [Rules](docs/rules.md) — the knobs a new room reads (not the two the board counts), one row in `matches.rules`, edited by hand in SQL.
 - [Deploy](docs/deploy.md) — a second container on ClickPlanet's box, its workflow, its database, its Caddy site.

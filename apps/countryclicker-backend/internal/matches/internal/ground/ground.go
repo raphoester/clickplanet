@@ -46,6 +46,25 @@ func (g *Ground) Blast(tile Tile, radius float64) []Tile {
 	return tiles
 }
 
+const (
+	// ClickPlanet's Capital Siege seeds each capital with 50 shields on siege-1's 27,259 tiles.
+	siegeShields = 50
+	siegeTiles   = 27259
+	// The ground a bomb clears, in km: what 3 rings cleared on the first ~190 km board.
+	blastKm = 600
+)
+
+// CapitalShields is the shields each capital starts with: Capital Siege's, scaled by the board's tiles, rounded up.
+func (g *Ground) CapitalShields() int {
+	return int(math.Ceil(float64(siegeShields) * float64(g.Tiles()) / siegeTiles))
+}
+
+// BombRings is a bomb's radius in rings of the board's spacing (ClickPlanet's charges.bomb.rings), so that a blast
+// clears about the same ground on every board.
+func (g *Ground) BombRings() float64 {
+	return max(1, math.Round(blastKm/(g.spacing*EarthKm)))
+}
+
 func (g *Ground) Name() string {
 	return g.name
 }

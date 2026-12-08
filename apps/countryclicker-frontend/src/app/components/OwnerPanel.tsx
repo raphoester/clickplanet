@@ -3,6 +3,8 @@ import type {Match} from "../../domain/match.ts"
 import {
     type Difficulty,
     freeSeats,
+    MAP_SIZE_NAMES,
+    type MapSize,
     minutesOf,
     perNationOf,
     seatCountsOf,
@@ -66,6 +68,16 @@ export function OwnerPanel({match, onStop, onRestart, onStartNow, onChange}: Own
                         onChange={(event) => onChange({...settings, seatsPerNation: Number(event.target.value)})}
                     >
                         {perNationOf(offer, settings.seatCount).map((count) => <option key={count} value={count}>{count}</option>)}
+                    </select>
+                </label>
+                <label className="owner-field">
+                    Map
+                    <select
+                        className="field"
+                        value={settings.size}
+                        onChange={(event) => onChange({...settings, size: event.target.value as MapSize})}
+                    >
+                        {offer.sizes.map((each) => <option key={each} value={each}>{MAP_SIZE_NAMES[each]}</option>)}
                     </select>
                 </label>
                 <label className="owner-field">

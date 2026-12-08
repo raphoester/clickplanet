@@ -14,7 +14,7 @@ func defaults() rules.Rules {
 	return rules.Rules{
 		Seats: 12, SeatsPerNation: 3, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
 		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal, NearKm: 1500, CapitalShields: 10, BombEvery: 2 * time.Minute,
-		BombRings: 3, BombsHeld: 1,
+		BombRings: 3, BombsHeld: 1, Size: rules.Medium,
 	}
 }
 
@@ -53,7 +53,8 @@ func TestBombsAndShieldsOutOfRangeAreRefused(t *testing.T) {
 		func(r *rules.Rules) { r.CapitalShields = -1 },
 		func(r *rules.Rules) { r.CapitalShields = rules.MaxShields + 1 },
 		func(r *rules.Rules) { r.BombEvery = 0 },
-		func(r *rules.Rules) { r.BombRings = 0 },
+		func(r *rules.Rules) { r.BombRings = -1 },
+		func(r *rules.Rules) { r.Size = "giant" },
 		func(r *rules.Rules) { r.BombsHeld = -1 },
 	} {
 		r := defaults()
@@ -92,6 +93,7 @@ func TestEveryOfferedSettingPlaysValidRules(t *testing.T) {
 			for _, bots := range offer.Difficulties {
 				settings := rules.Settings{
 					Length: length, Seats: plan.Seats, SeatsPerNation: plan.SeatsPerNation, Bots: bots,
+					Size: rules.Medium,
 				}
 				require.NoError(t, offer.Allows(settings))
 				require.NoError(t, defaults().With(settings).Validate())
@@ -117,9 +119,33 @@ func TestASettingOutsideTheOfferIsRefused(t *testing.T) {
 func TestSettingsChangeOnlyTheirKnobs(t *testing.T) {
 	changed := defaults().With(rules.Settings{
 		Length: 5 * time.Minute, Seats: 6, SeatsPerNation: 2, Bots: rules.Hard,
+		Size: rules.Medium,
 	})
 
 	want := defaults()
 	want.Length, want.Seats, want.SeatsPerNation, want.Bots = 5*time.Minute, 6, 2, rules.Hard
 	assert.Equal(t, want, changed)
+}
+
+func TestEachMapSizePlaysItsOwnBoardSmallestFirst(t *testing.T) {
+	boards := make([]string, 0, len(rules.Sizes()))
+	for _, size := range rules.Sizes() {
+		board, err := size.Board()
+		require.NoError(t, err)
+		back, err := rules.SizeOf(board)
+		require.NoError(t, err)
+		assert.Equal(t, size, back)
+		boards = append(boards, board)
+	}
+	assert.Equal(t, []string{"d150", "d120", "d100", "d90", "d79"}, boards)
+	assert.Equal(t, rules.Medium, rules.DefaultSize)
+	assert.Equal(t, rules.Sizes(), rules.TheOffer().Sizes)
+}
+
+func TestAMapSizeOutsideTheOfferIsRefused(t *testing.T) {
+	settings := defaults().Settings()
+	settings.Size = "giant"
+	require.ErrorIs(t, rules.TheOffer().Allows(settings), rules.ErrNotOffered)
+	_, err := rules.SizeOf("small")
+	require.ErrorIs(t, err, rules.ErrNoSize, "the old small board is no size")
 }

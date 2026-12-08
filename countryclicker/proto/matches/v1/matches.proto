@@ -96,6 +96,7 @@ message Room {
   google.protobuf.Duration match_length = 8;
   // The owner holds the countdown: countdown_ends_at means nothing.
   bool stopped = 9;
+  MapSize map_size = 10;
 }
 
 message RoomNation {
@@ -184,6 +185,7 @@ message RoomSettings {
   uint32 seat_count = 2;
   uint32 seats_per_nation = 3;
   BotDifficulty bot_difficulty = 4;
+  MapSize map_size = 5;
 }
 
 // Every value the room's owner may pick.
@@ -191,6 +193,18 @@ message SettingsOffer {
   repeated google.protobuf.Duration match_lengths = 1;
   repeated SeatPlan seat_plans = 2;
   repeated BotDifficulty bot_difficulties = 3;
+  // Smallest first.
+  repeated MapSize map_sizes = 4;
+}
+
+// A room's map: the same Earth, its tiles about 150 (tiny), 120, 100 (medium), 90 or 79 km (huge) apart.
+enum MapSize {
+  MAP_SIZE_UNSPECIFIED = 0;
+  MAP_SIZE_TINY = 1;
+  MAP_SIZE_SMALL = 2;
+  MAP_SIZE_MEDIUM = 3;
+  MAP_SIZE_BIG = 4;
+  MAP_SIZE_HUGE = 5;
 }
 
 message SeatPlan {
@@ -269,6 +283,8 @@ message MatchState {
   bool stopped = 20;
   // What the owner may pick for the room's next match: only for the owner, while the room counts down.
   SettingsOffer offer = 21;
+  // The size of the room's map: board names the board it is.
+  MapSize map_size = 22;
 }
 
 message TileShields {

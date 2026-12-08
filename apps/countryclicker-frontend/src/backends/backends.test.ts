@@ -5,6 +5,7 @@ import {
     BombDropped,
     BombsGranted,
     BotDifficulty,
+    MapSize,
     EndReason,
     HeldRefusal,
     MatchEnded,
@@ -89,9 +90,10 @@ describe("listingOf", () => {
         const room = new Room({
             matchId: "m", phase: Phase.COUNTDOWN, countdownEndsAt: Timestamp.fromDate(ends), seatCount: 12,
             seatsPerNation: 3, nations: [{flag: "fr", humans: 2}], humans: 2, matchLength: {seconds: 300n}, stopped: true,
+            mapSize: MapSize.BIG,
         })
         expect(listingOf(room)).toEqual({
-            id: "m", phase: "countdown", countdownEndsAt: ends, seatCount: 12, seatsPerNation: 3, lengthMs: 300_000,
+            id: "m", phase: "countdown", countdownEndsAt: ends, seatCount: 12, seatsPerNation: 3, lengthMs: 300_000, size: "big",
             stopped: true, nations: [{flag: "fr", humans: 2}], humans: 2,
         })
     })
@@ -101,24 +103,26 @@ describe("the owner's settings", () => {
     it("reads the offer and the room's settings from a state", () => {
         const state = new MatchState({
             matchId: "m", board: "d100", phase: Phase.COUNTDOWN, owner: true, stopped: true, matchLength: {seconds: 180n},
-            botDifficulty: BotDifficulty.HARD, seatCount: 6, seatsPerNation: 2,
+            botDifficulty: BotDifficulty.HARD, seatCount: 6, seatsPerNation: 2, mapSize: MapSize.TINY,
             offer: new SettingsOffer({
                 matchLengths: [{seconds: 180n}, {seconds: 600n}],
                 seatPlans: [{seatCount: 6, seatsPerNation: 2}],
                 botDifficulties: [BotDifficulty.EASY, BotDifficulty.HARD],
+                mapSizes: [MapSize.TINY, MapSize.HUGE],
             }),
         })
         const update = updateOf(new MatchEvent({event: {case: "state", value: state}}))
 
         expect(update?.kind === "state" && update.match).toMatchObject({
-            lengthMs: 180_000, bots: "hard", stopped: true,
-            offer: {lengthsMs: [180_000, 600_000], plans: [{seatCount: 6, seatsPerNation: 2}], difficulties: ["easy", "hard"]},
+            lengthMs: 180_000, bots: "hard", size: "tiny", stopped: true,
+            offer: {lengthsMs: [180_000, 600_000], plans: [{seatCount: 6, seatsPerNation: 2}], difficulties: ["easy", "hard"],
+                sizes: ["tiny", "huge"]},
         })
     })
 
     it("sends the settings the owner picked", () => {
-        expect(wireSettingsOf({lengthMs: 300_000, seatCount: 8, seatsPerNation: 4, bots: "easy"})).toEqual(new RoomSettings({
-            matchLength: {seconds: 300n}, seatCount: 8, seatsPerNation: 4, botDifficulty: BotDifficulty.EASY,
+        expect(wireSettingsOf({lengthMs: 300_000, seatCount: 8, seatsPerNation: 4, bots: "easy", size: "huge"})).toEqual(new RoomSettings({
+            matchLength: {seconds: 300n}, seatCount: 8, seatsPerNation: 4, botDifficulty: BotDifficulty.EASY, mapSize: MapSize.HUGE,
         }))
     })
 })

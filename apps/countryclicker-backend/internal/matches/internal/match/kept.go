@@ -17,7 +17,8 @@ var ErrNotRestorable = errors.New("the kept match does not restore")
 type Kept struct {
 	ID ID
 	// The room's id: its first match's.
-	Room  ID
+	Room ID
+	// The board names the rules' map size: Rules.Size is left empty.
 	Board string
 	Rules rules.Rules
 	Phase Phase
@@ -74,7 +75,7 @@ func (m *Match) Kept(now time.Time) Kept {
 		ID:      m.id,
 		Room:    m.room,
 		Board:   m.ground.Name(),
-		Rules:   m.rules,
+		Rules:   m.rules.OnSize(""),
 		Phase:   m.phase,
 		Stopped: m.Stopped(),
 		Reason:  m.reason,
@@ -117,6 +118,11 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 	if k.Board != g.Name() {
 		return nil, fmt.Errorf("%w: it plays the board %q, the server %q", ErrNotRestorable, k.Board, g.Name())
 	}
+	size, err := rules.SizeOf(k.Board)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrNotRestorable, err)
+	}
+	k.Rules.Size = size
 	if err := k.Rules.Validate(); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNotRestorable, err)
 	}
