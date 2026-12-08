@@ -2,7 +2,7 @@
 
 `src/app/viewer/globe.ts` makes the globe from ClickPlanet's parts, in the shared package `@clickplanet/globe`
 ([shared packages](../../../docs/packages.md)). It puts this game's own pieces over them: your capital's outline, the
-boxes, the bomb's aim and the names of the seats that click.
+boxes, the bomb's aim, the bomb going off and the names of the seats that click.
 
 ## ClickPlanet's parts
 
@@ -69,6 +69,35 @@ no click. As on ClickPlanet, a tap drops nothing, only a trusted primary press s
 The range walks the page's tile graph (`src/domain/tileGraph.ts`): the lattice's neighbours of each tile's points,
 joined into tiles, plus the board's bridges, the same touches as the backend's `ground.Touching` (96,452 on `d100`,
 checked by its test).
+
+## A bomb going off
+
+Every seat's bomb, bots' and other players' too, goes off as ClickPlanet's does ([ClickPlanet's
+bombs](../../frontend/docs/bombs.md)). The stream's `BombDropped` calls `bomb(blast, radius, own)` before the match is
+painted with it: `radius` is the state's `bomb_radius`, `own` is the bomber's seat being yours. `src/app/viewer/bombs.ts`
+puts ClickPlanet's pieces together:
+
+- **The drawing**: the package's `createBlasts` on the bomb's tile: the red ring closing in while the bomb falls
+  (`IMPACT_DELAY`, 0.8 s), then the flash, the 140 debris points and, in the tiles' shader, the shock that throws the
+  tiles out and the scorch. Under `prefers-reduced-motion` no debris and no tile moves.
+- **The sound**: ClickPlanet's bomb (`bomb` in the package's `synths.ts`): the whistle of the fall, then the blast at
+  the impact. Your own bomb at full volume, another seat's at 0.45, as on ClickPlanet. ClickPlanet's player plays it
+  (`src/app/useSound.ts`): silent until the first press or key, nothing in a hidden tab, none again within 150 ms. The
+  page has no sound setting, so it always plays.
+- **The clear waits for the explosion** (`src/domain/heldClears.ts`): each tile the bomb cleared or struck shows what it
+  showed until the impact, its owner, its shields and its virus. The match's state is the bomb's at once (the scores,
+  your charges); only the globe waits. A tile the stream changes after the bomb wins it at once: a paint at a version
+  from before the bomb updates what the tile shows meanwhile, one from after it where the tile is not as the bomb left
+  it lets the tile go. At the impact the tiles show the match, and each struck tile plays ClickPlanet's hit. A hidden
+  tab holds nothing: it draws no frames.
+- **The shake**: your own screen shakes for 0.5 s from the impact, nobody else's; none under reduced motion.
+- **The warm-up**: at load the globe compiles the scene (`renderer.compileAsync`), then draws every flash, debris and
+  ring once at zero opacity (`prime`), so the first bomb does not freeze the page.
+
+**No bomb at sea.** A bomb here is held on a tile and `DropBomb` takes a tile; the boards have no tile on the sea. So no
+bomb falls at sea, and ClickPlanet's splash and tsunami never play: they would need new rules (an aim at a point, the
+water's rule in the backend). **No edge pointer**: ClickPlanet's red arrow to a blast off the screen is left out; a bomb
+falls within 5 steps of the bomber's land, near the fronts.
 
 ## Boxes
 
