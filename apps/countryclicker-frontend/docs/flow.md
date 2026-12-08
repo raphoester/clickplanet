@@ -178,4 +178,5 @@ stream sends the result after the room's state.
 A short note shows for 1.5 s beside the control that caused it: under Play on home ("This match has started", "This room
 is gone"), under the nations for a flag change, under Copy link, under the name field, under the settings for a
 setting, under Start now for a start, under the result's buttons for Rematch, under the scores for a click. A long
-note wraps there, balanced, at its size, as ClickPlanet's notice bubble does on a phone.
+note wraps there, balanced, at its size and at most 240 px wide, as ClickPlanet's notice bubble does; on a phone it
+stays clear of the charge column.
