@@ -9,5 +9,5 @@ its token, a generated name ("Guest 4821") and when it came.
 - The other modules read the caller with `guests.Callers` (`CallerOf`), handed to them in `cmd/api/main.go`. It reads
   the token through a cache (`guest.Directory`), so a click costs no query.
 
-ClickPlanet's modules tell each other things over Redis Streams. Here one process holds two modules and the matches only
-read the caller, so they call `Callers` in process: no Redis.
+ClickPlanet's modules tell each other things over Redis Streams. Here one process holds three modules that only read the caller
+or hand over a step, so they call each other in process (`guests.Callers`, `funnel.Steps`): no Redis.

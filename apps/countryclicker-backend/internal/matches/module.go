@@ -11,8 +11,10 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/google/uuid"
 
 	"github.com/raphoester/countryclicker-backend/generated/proto/matches/v1/matchesv1connect"
+	"github.com/raphoester/countryclicker-backend/internal/funnel"
 	"github.com/raphoester/countryclicker-backend/internal/guests"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
@@ -30,10 +32,11 @@ const moduleName = "matches"
 type Module struct {
 	config  Config
 	callers *guests.Callers
+	steps   *funnel.Steps
 }
 
-func New(config Config, callers *guests.Callers) *Module {
-	return &Module{config: config, callers: callers}
+func New(config Config, callers *guests.Callers, steps *funnel.Steps) *Module {
+	return &Module{config: config, callers: callers, steps: steps}
 }
 
 func (m *Module) Bootstrap() cpbootstrap.Module {
@@ -69,7 +72,7 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to read the rules: %w", err)
 	}
 
-	all := rooms.New(g, m.config.maxRooms(), time.Now)
+	all := rooms.New(g, m.config.maxRooms(), time.Now, milestones{steps: m.steps})
 	props.Runners.Add(all.Runner())
 
 	service := matchesv1controller.Service{
@@ -89,6 +92,23 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 		slog.Int("max_rooms", m.config.maxRooms()),
 	)
 	return nil
+}
+
+type milestones struct {
+	steps *funnel.Steps
+}
+
+func (m milestones) Reached(guest string, milestone rooms.Milestone, id match.ID, at time.Time) {
+	switch milestone {
+	case rooms.FirstClick:
+		m.steps.Reached(guest, funnel.FirstClick, uuid.UUID(id), at)
+	case rooms.TenClicks:
+		m.steps.Reached(guest, funnel.TenClicks, uuid.UUID(id), at)
+	case rooms.MatchStarted:
+		m.steps.Reached(guest, funnel.MatchStarted, uuid.UUID(id), at)
+	case rooms.MatchFinished:
+		m.steps.Reached(guest, funnel.MatchFinished, uuid.UUID(id), at)
+	}
 }
 
 type players struct {

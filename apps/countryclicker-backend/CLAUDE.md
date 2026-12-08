@@ -12,5 +12,7 @@ Country Clicker's API, in Go: guests, and short matches in memory. A copy of Cli
   name; how the other modules read the caller.
 - [Matches](docs/matches.md) — the room, its 60 s countdown, the bots, the click rules, the cap, the end, the stream;
   in memory, so a deploy ends the matches playing.
+- [Funnel](docs/funnel.md) — the arrivals, the heartbeats and the steps of a match, in the schema `funnel`; the saved
+  daily read per host and source (newcomers, 10 clicks, first match finished, median session, next-day return).
 - [Rules](docs/rules.md) — the knobs a new room reads, one row in `matches.rules`, edited by hand in SQL.
 - [Deploy](docs/deploy.md) — a second container on ClickPlanet's box, its workflow, its database, its Caddy site.

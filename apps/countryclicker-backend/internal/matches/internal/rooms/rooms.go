@@ -44,10 +44,26 @@ type Ending struct {
 	Tiles []int
 }
 
+// Milestone is a step a guest reaches in a match, for the funnel.
+type Milestone int
+
+const (
+	FirstClick Milestone = iota + 1
+	TenClicks
+	MatchStarted
+	MatchFinished
+)
+
+// Milestones hears each guest's steps. It must not block: it is told under a room's lock.
+type Milestones interface {
+	Reached(guest string, milestone Milestone, id match.ID, at time.Time)
+}
+
 type Rooms struct {
-	ground   *ground.Ground
-	maxRooms int
-	now      func() time.Time
+	ground     *ground.Ground
+	maxRooms   int
+	now        func() time.Time
+	milestones Milestones
 
 	mu    sync.Mutex
 	rooms map[match.ID]*room
@@ -61,10 +77,12 @@ type room struct {
 	listeners map[int]chan Event
 	joined    int
 	endedAt   time.Time
+	// Each guest's takes in this match, for its first and its tenth.
+	takes map[string]int
 }
 
-func New(g *ground.Ground, maxRooms int, now func() time.Time) *Rooms {
-	return &Rooms{ground: g, maxRooms: maxRooms, now: now, rooms: map[match.ID]*room{}}
+func New(g *ground.Ground, maxRooms int, now func() time.Time, milestones Milestones) *Rooms {
+	return &Rooms{ground: g, maxRooms: maxRooms, now: now, milestones: milestones, rooms: map[match.ID]*room{}}
 }
 
 // Open is a room for the player, or the room it already waits or plays in.
@@ -93,6 +111,7 @@ func (r *Rooms) Open(player match.Player, flag ground.Flag, in rules.Rules) (mat
 		match:     m,
 		random:    rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())), //nolint:gosec // bots, not secrets.
 		listeners: map[int]chan Event{},
+		takes:     map[string]int{},
 	}
 	return id, nil
 }
@@ -115,11 +134,19 @@ func (r *Rooms) Click(id match.ID, guest string, tile ground.Tile) (match.Take, 
 	}
 	found.mu.Lock()
 	defer found.mu.Unlock()
-	take, err := found.match.Click(guest, tile, r.now())
+	now := r.now()
+	take, err := found.match.Click(guest, tile, now)
 	if err != nil {
 		return match.Take{}, err //nolint:wrapcheck // the match names why.
 	}
 	found.tell(Event{Take: &take})
+	found.takes[guest]++
+	switch found.takes[guest] {
+	case 1:
+		r.milestones.Reached(guest, FirstClick, id, now)
+	case 10:
+		r.milestones.Reached(guest, TenClicks, id, now)
+	}
 	return take, nil
 }
 
@@ -214,7 +241,7 @@ func (r *Rooms) Tick() {
 	r.mu.Unlock()
 
 	for id, found := range all {
-		if found.advance(now) {
+		if found.advance(now, r.milestones) {
 			r.mu.Lock()
 			delete(r.rooms, id)
 			r.mu.Unlock()
@@ -223,7 +250,7 @@ func (r *Rooms) Tick() {
 }
 
 // advance moves the room to now, and says whether it is done with.
-func (rm *room) advance(now time.Time) bool {
+func (rm *room) advance(now time.Time, milestones Milestones) bool {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
 	if rm.match.Phase() == match.Ended {
@@ -240,6 +267,7 @@ func (rm *room) advance(now time.Time) bool {
 	if moment.Started {
 		snapshot := rm.match.Snapshot()
 		rm.tell(Event{State: &snapshot})
+		rm.reached(snapshot, milestones, MatchStarted, now)
 	}
 	for i := range moment.Takes {
 		rm.tell(Event{Take: &moment.Takes[i]})
@@ -250,8 +278,17 @@ func (rm *room) advance(now time.Time) bool {
 		rm.tell(Event{State: &snapshot})
 		ending := rm.ending()
 		rm.tell(Event{End: &ending})
+		rm.reached(snapshot, milestones, MatchFinished, now)
 	}
 	return false
+}
+
+func (rm *room) reached(snapshot match.Snapshot, milestones Milestones, milestone Milestone, at time.Time) {
+	for _, seat := range snapshot.Seats {
+		if !seat.Bot {
+			milestones.Reached(seat.Guest, milestone, snapshot.ID, at)
+		}
+	}
 }
 
 func (rm *room) ending() Ending {

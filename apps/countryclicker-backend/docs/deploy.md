@@ -8,7 +8,7 @@ Country Clicker runs on ClickPlanet's box, as a second process beside it. Each p
 - **Container**: the service `countryclicker` (`cc-backend`) in `deploy/vps/docker-compose.yaml`, in the profile
   `countryclicker`, so ClickPlanet's deploy neither pulls nor starts it. Logs: journald, tag `cc-backend`.
 - **Database**: `countryclicker`, on ClickPlanet's postgres, as the same user. The workflow creates it when it is
-  missing; each module migrates its own schema (`guests`, `matches`) at boot.
+  missing; each module migrates its own schema (`guests`, `matches`, `funnel`) at boot.
 - **Caddy**: the site `api.countryclicker.com` in `deploy/vps/caddy/Caddyfile`, routing `/guests.v1.GuestService/*`,
   `/matches.v1.MatchService/*` and `/funnel.v1.FunnelService/*` to `countryclicker:8080`. Its access log is
   `/var/log/caddy/countryclicker-access.log`.

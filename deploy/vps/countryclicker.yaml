@@ -35,3 +35,15 @@ matches:
     schema: matches
     pool:
       maxOpenConns: 2
+
+funnel:
+  database:
+    host: postgres
+    password: env://POSTGRES_PASSWORD
+    port: "5432"
+    user: clickplanet
+    dbName: countryclicker
+    sslMode: disable
+    schema: funnel
+    pool:
+      maxOpenConns: 2

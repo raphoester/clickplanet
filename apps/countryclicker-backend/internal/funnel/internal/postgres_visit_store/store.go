@@ -1,0 +1,55 @@
+package postgres_visit_store
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/raphoester/countryclicker-backend/internal/funnel/internal/visit"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cppg"
+)
+
+type Store struct {
+	db cppg.Conn
+}
+
+var _ visit.Store = Store{}
+
+func New(db cppg.Conn) Store {
+	return Store{db: db}
+}
+
+func (s Store) Arrive(ctx context.Context, a visit.Arrival) error {
+	if _, err := s.db.On(ctx).ExecContext(ctx, `
+		INSERT INTO arrivals (guest, at, host, source, referrer, first)
+		VALUES ($1, $2, $3, $4, $5, NOT EXISTS (SELECT 1 FROM arrivals WHERE guest = $1))`,
+		a.Guest, a.At, a.Host, a.Source, a.Referrer,
+	); err != nil {
+		return fmt.Errorf("failed to keep an arrival: %w", err)
+	}
+	return nil
+}
+
+func (s Store) Beat(ctx context.Context, guest uuid.UUID, at time.Time) error {
+	if _, err := s.db.On(ctx).ExecContext(ctx, `INSERT INTO beats (guest, at) VALUES ($1, $2)`, guest, at); err != nil {
+		return fmt.Errorf("failed to keep a beat: %w", err)
+	}
+	return nil
+}
+
+func (s Store) Reach(ctx context.Context, steps []visit.Reached) error {
+	return s.db.InTx(ctx, func(ctx context.Context) error { //nolint:wrapcheck // the step's error names it.
+		for _, step := range steps {
+			if _, err := s.db.On(ctx).ExecContext(ctx, `
+				INSERT INTO steps (guest, step, match_id, at) VALUES ($1, $2, $3, $4)
+				ON CONFLICT (guest, step, match_id) DO NOTHING`,
+				step.Guest, string(step.Step), step.Match, step.At,
+			); err != nil {
+				return fmt.Errorf("failed to keep the step %s: %w", step.Step, err)
+			}
+		}
+		return nil
+	})
+}
