@@ -28,7 +28,7 @@ import {
     VirusRefusal,
 } from "../gen/grpc/matches/v1/matches_pb.ts"
 import {ChatMessage} from "../gen/grpc/chat/v1/chat_pb.ts"
-import {bombingOf, chatFailureOf, chatMessageOf, infectingOf, listingOf, once, refusalOf, resultOf, seatingOf, updateOf, wireSettingsOf} from "./backends.ts"
+import {bombingOf, chatFailureOf, chatMessageOf, infectingOf, leavingOf, listingOf, once, refusalOf, resultOf, seatingOf, updateOf, wireSettingsOf} from "./backends.ts"
 
 describe("chatFailureOf", () => {
     it("names a message too fast, a bad text, no seat in the room, or else failed", () => {
@@ -98,6 +98,18 @@ describe("seatingOf", () => {
 
     it("throws anything else", () => {
         expect(() => seatingOf(new ConnectError("down", Code.Unavailable))).toThrow()
+    })
+})
+
+describe("leavingOf", () => {
+    it("names a match already playing, and leaves a room with no seat or gone", () => {
+        expect(leavingOf(new ConnectError("started", Code.FailedPrecondition))).toEqual({kind: "started"})
+        expect(leavingOf(new ConnectError("no seat", Code.PermissionDenied))).toEqual({kind: "left"})
+        expect(leavingOf(new ConnectError("gone", Code.NotFound))).toEqual({kind: "left"})
+    })
+
+    it("throws anything else", () => {
+        expect(() => leavingOf(new ConnectError("down", Code.Unavailable))).toThrow()
     })
 })
 

@@ -29,7 +29,7 @@ from the address. `src/domain/rooms.ts` reads and writes the link.
 
 A join answers one of: a seat (the room), the flag full there, the match started ("This match has started"), or the
 room gone ("This room is gone"). When the flag is full, the page listens to the room with no seat and shows its seats
-with "France is full here. Pick another flag." and the flag list. A pick calls `JoinRoom` again; Back goes home. A
+with "France is full here. Pick another flag." and the flag list. A pick calls `JoinRoom` again; Leave goes home. A
 guest who picked no other flag when the countdown ends is left out of the match (`leftOut` in `src/domain/match.ts`):
 the page goes home with "This match has started", as for a link to a match that plays.
 
@@ -62,9 +62,21 @@ for each free seat (`freeSeats`): bots fill those at 0. Every row is the same he
 The layout is picked in code (`src/app/useWide.ts`, `min-width: 760px`, as the chat and the CSS):
 
 - Wide: the room link with Copy at the top left, the chat under it ([chat.md](chat.md)); the countdown and the nations
-  over the globe; at the right, the name field and the players list, then the room's settings under it.
+  over the globe, then Change flag, the owner's Start now and Leave; at the right, the name field and the players list,
+  then the room's settings under it. No tabs: both views show.
 - Phone: the countdown at the top; at the bottom, one sheet with the nations and the players list in two columns, then
-  Change flag, Copy link and, for the owner, Room. The phone shows no settings to the others.
+  Change flag, Copy link and Leave. The owner's sheet has two tabs at its top, ClickPlanet's chat tabs (the open one
+  blue): Players, the view above, and Settings, the owner's controls with Copy link and Leave under them. The phone
+  shows the others no settings and no tabs.
+
+### Leave
+
+Leave ends the row of buttons, on both tabs and on a wide screen. It calls `LeaveRoom` and goes home once the server
+answers: the seat goes, the crown passes to the next oldest guest, and a reload stays home, since `GetCurrentMatch` no
+longer answers that room, nor a result the guest read before it. The page keeps no room id past its boot: `?r=` leaves
+the address then, and `sessionStorage` holds only the board. A match that started meanwhile shows; a failed call shows
+"That did not go through" under the row. A guest with no seat (its flag full) has none to free: Leave goes home at once.
+A match that plays has no Leave.
 
 Your name shows in a field over the players list, prefilled with your seat's (the generated "Guest 4821" until you pick one). Save calls
 `GuestService.SetName`; the room sends its state again with the new name. `src/domain/names.ts` is ClickPlanet's
@@ -80,8 +92,8 @@ another's; the page then shows "Japan is full here" under the nations. A pick ca
 ## The owner's controls
 
 `src/app/components/RoomSettings.tsx`. On a wide screen the settings panel shows to everyone: the owner edits it, the
-others read the values. The owner's − n bots + and Start now sit under Change flag, over the globe. On a phone the owner
-sees one more button, Room, which opens the same controls in the sheet. A newcomer's path (Play, the countdown, the
+others read the values. The owner's − n bots + and Start now sit beside Change flag, over the globe. On a phone the owner
+opens the same controls in the sheet's Settings tab. A newcomer's path (Play, the countdown, the
 match) needs none of them.
 
 - Stop timer / Start timer: `StopCountdown`, `RestartCountdown`. A stopped room shows Waiting in place of the countdown.
@@ -96,12 +108,12 @@ match) needs none of them.
 Map picks the room's size, so its board ([the board](board.md)). The page draws one board for its life, as
 ClickPlanet's does: a match state naming another board writes that board in `sessionStorage` and reloads the page
 (`src/backends/boards.ts`, a copy of ClickPlanet's `BoardChanges`). After the reload the page draws the kept board,
-`GetCurrentMatch` finds the room again and the lobby shows on the new map. The open Room panel closes with the reload.
+`GetCurrentMatch` finds the room again and the lobby shows on the new map. The sheet opens on Players after the reload.
 A board this build does not carry reloads once, for a newer build, then fails (`StaleBundleError`). Play's rooms are on
 `d100`, so a guest back home from another map reloads onto it the same way.
 
-On a phone (under 760 px) the panel and the open chat would cover each other: opening Room folds the chat, and
-unfolding the chat closes Room.
+On a phone (under 760 px) the settings and the open chat would cover each other: the Settings tab folds the chat, and
+unfolding the chat goes back to Players.
 
 ## The match
 

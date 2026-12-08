@@ -62,6 +62,9 @@ export type ClickUse = "spread" | "enclose" | undefined
 // How a join or a flag change went: a seat, no seat left for the flag, a match that plays already, or no such room.
 export type Seating = {kind: "seated", id: string} | {kind: "full"} | {kind: "started"} | {kind: "gone"}
 
+// How a leave went: out of the room, or refused because its match plays already.
+export type Leaving = {kind: "left"} | {kind: "started"}
+
 // How a chat message went: sent, or refused, in ClickPlanet's words: too fast, a bad text (a banned phrase among
 // them, never saying which), no seat in the room (or kicked from it), or anything else.
 export type ChatSending =
@@ -83,6 +86,7 @@ export type Backends = {
     play(flag: string): Promise<string>
     joinRoom(matchId: string, flag: string): Promise<Seating>
     changeFlag(matchId: string, flag: string): Promise<Seating>
+    leaveRoom(matchId: string): Promise<Leaving>
     rematch(matchId: string): Promise<Seating>
     listRooms(): Promise<RoomListing[]>
     currentMatch(): Promise<string | undefined>
@@ -192,6 +196,14 @@ export function connectBackends(
                 return {kind: "seated", id: matchId}
             } catch (e) {
                 return seatingOf(e)
+            }
+        },
+        async leaveRoom(matchId) {
+            try {
+                await matches.leaveRoom({matchId})
+                return {kind: "left"}
+            } catch (e) {
+                return leavingOf(e)
             }
         },
         async rematch(matchId) {
@@ -368,6 +380,19 @@ export function seatingOf(e: unknown): Seating {
             return {kind: "started"}
         case Code.NotFound:
             return {kind: "gone"}
+        default:
+            throw e
+    }
+}
+
+// A refused leave: a match that plays already. No seat or no room there leaves nothing behind. Anything else is an error.
+export function leavingOf(e: unknown): Leaving {
+    switch (ConnectError.from(e).code) {
+        case Code.FailedPrecondition:
+            return {kind: "started"}
+        case Code.PermissionDenied:
+        case Code.NotFound:
+            return {kind: "left"}
         default:
             throw e
     }

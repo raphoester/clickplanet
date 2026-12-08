@@ -21,10 +21,16 @@ Every room is public: several guests share one, and bots fill the seats left.
   last guest leaves goes without playing.
 - `ChangeFlag{match_id, flag}` moves the caller's seat to `flag`'s nation while the room counts down, refused like
   `JoinRoom`. A refused change leaves the seat where it was.
+- `LeaveRoom{match_id}` takes the caller out of the room it waits in: the page's Leave. It is the leave of a join
+  elsewhere (`leaveLocked`): the seat goes, the crown passes ([the owner](#the-owner-and-the-kick)), a room its last
+  guest leaves goes without playing, a rematch lobby its last guest leaves goes and its result shows again, and the
+  room gets its state again. The caller also goes from the guests of every room whose result it read, so
+  `GetCurrentMatch` answers none of them. A room whose match plays or ended is `FailedPrecondition`; a caller with no
+  seat there, or kicked from it, is `PermissionDenied`, as for `Rematch`; no such room is `NotFound`.
 - `ListRooms{}` is every room still to play: its phase, countdown (or `stopped`), seats, match length, and the guests
   of each nation. The rooms counting down come first, the most guests first.
 - `GetCurrentMatch{}` answers the id of the room the caller waits or plays in, else the room whose result it had a seat
-  in (the latest), or none. A page that reloads calls it.
+  in and is still a guest of (the latest), or none. A page that reloads calls it.
 
 The seats: 12, 3 per nation, so 4 nations ([rules](rules.md)). A guest sits in its flag's nation while it has a free
 seat. A flag with no nation yet gets one while the room has fewer than 4, when its capital is not another nation's nor
@@ -184,7 +190,8 @@ The cap on rooms (`max_rooms`) counts only the rooms waiting or playing.
 
 A room's owner is its first arrival still in it, passing to the next oldest guest when it leaves. The room keeps its
 guests in their order of arrival (a seat taken by `Play`, `JoinRoom` or `Rematch`); a guest is in the room while it has
-a seat in its match or in the result it shows. A guest who left goes from the list, and comes back last.
+a seat in its match or in the result it shows, until it leaves the room's lobby (by `LeaveRoom` or a join elsewhere),
+or calls `LeaveRoom` in another room. A guest who left goes from the list, and comes back last.
 
 - `MatchState.owner` tells the caller it owns the room; `Seat.guest` names each guest's seat (empty for a bot);
   `Seat.owner` marks the owner's seat for every listener, for the room's crown.
@@ -196,8 +203,8 @@ a seat in its match or in the result it shows. A guest who left goes from the li
   routes it there, `GetCurrentMatch` never answers it, and the chat refuses its messages ([chat](chat.md)). Its stream
   hears `MatchState.kicked`, and its page goes home. Nothing follows it to another room.
 - `matches.room_guests` keeps each room's guests (room, guest, `arrival`, `kicked`), written whole at a keep when they
-  changed, deleted with the room's last match: the owner and the kicks survive a restart. A room kept before had none:
-  the boot reads its seats in their order.
+  changed, deleted with the room's last match: the owner, the kicks and the leaves survive a restart. A room kept with
+  none (before this table, or every guest gone): the boot reads its seats in their order.
 
 ## The owner's controls
 
