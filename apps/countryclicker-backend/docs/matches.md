@@ -307,6 +307,7 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 A new board renumbers every tile, so the rooms kept on the old one do not restore. The migration that brings the new
 board deletes them all (`DELETE FROM rooms`, its rows of nations, players, bots and tiles with it): the deploy ends the
 matches in play, their results and their lobbies, without a result. The pages reload on the new boot id, find no match
-(`GetCurrentMatch`), and go home. `20261212100000_board_d100` did it for `small` to `d100`. The funnel's steps stay.
+(`GetCurrentMatch`), and go home. `20261212100000_board_d100` did it for `small` to `d100`, and
+`20261216100000_board_seats` for the seats that gave every board's missing countries a tile. The funnel's steps stay.
 
 At most 200 rooms × 12 seats: a keep is seven statements in one transaction, whatever the count.

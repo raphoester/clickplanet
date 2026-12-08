@@ -47,7 +47,7 @@ less than 6 px, fills the ring and drops the bomb there (`onBombDropped`), as on
 no click.
 
 The range walks the page's tile graph (`src/domain/tileGraph.ts`): the lattice's neighbours of each tile's points,
-joined into tiles, plus the board's bridges, the same touches as the backend's `ground.Touching` (96,308 on `d100`,
+joined into tiles, plus the board's bridges, the same touches as the backend's `ground.Touching` (96,452 on `d100`,
 checked by its test). The lattice worker sends each tile's points for it.
 
 ## Boxes and infected tiles

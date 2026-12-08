@@ -217,7 +217,14 @@ func TestTheNationWithTheMostTilesWins(t *testing.T) {
 }
 
 func TestAFlagWithNoGroundOnTheBoardOpensNoRoom(t *testing.T) {
-	_, err := match.New(match.ID(uuid.New()), boardGround(t), defaultRules(), host, "va", start)
+	board, err := cpboards.Named(cpboards.Files(), "d150")
+	require.NoError(t, err)
+	g, err := ground.Load(board)
+	require.NoError(t, err)
+	r := defaultRules()
+	r.Size = rules.Tiny
+
+	_, err = match.New(match.ID(uuid.New()), g, r, host, "nc", start)
 
 	require.ErrorIs(t, err, match.ErrNoGround)
 }
