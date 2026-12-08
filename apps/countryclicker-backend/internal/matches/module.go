@@ -1,4 +1,4 @@
-// Package matches is the game: rooms that wait 60 seconds, bots that fill them, ten minutes of clicks on the small
+// Package matches is the game: public rooms guests share, that wait 60 seconds, bots that fill them, ten minutes of clicks on the small
 // board, and the result. The matches play in memory, kept in postgres every few seconds: a deploy pauses them.
 package matches
 
@@ -105,16 +105,16 @@ type milestones struct {
 	steps *funnel.Steps
 }
 
-func (m milestones) Reached(guest string, milestone rooms.Milestone, id match.ID, at time.Time) {
+func (m milestones) Reached(guest string, milestone rooms.Milestone, id match.ID, humans int, at time.Time) {
 	switch milestone {
 	case rooms.FirstClick:
-		m.steps.Reached(guest, funnel.FirstClick, uuid.UUID(id), at)
+		m.steps.Reached(guest, funnel.FirstClick, uuid.UUID(id), humans, at)
 	case rooms.TenClicks:
-		m.steps.Reached(guest, funnel.TenClicks, uuid.UUID(id), at)
+		m.steps.Reached(guest, funnel.TenClicks, uuid.UUID(id), humans, at)
 	case rooms.MatchStarted:
-		m.steps.Reached(guest, funnel.MatchStarted, uuid.UUID(id), at)
+		m.steps.Reached(guest, funnel.MatchStarted, uuid.UUID(id), humans, at)
 	case rooms.MatchFinished:
-		m.steps.Reached(guest, funnel.MatchFinished, uuid.UUID(id), at)
+		m.steps.Reached(guest, funnel.MatchFinished, uuid.UUID(id), humans, at)
 	}
 }
 

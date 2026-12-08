@@ -64,11 +64,11 @@ func TestOnlyAGuestsFirstArrivalIsFirst(t *testing.T) {
 func TestAStepIsKeptOncePerMatch(t *testing.T) {
 	store, db := open(t)
 	guest, match := uuid.New(), uuid.New()
-	step := visit.Reached{Guest: guest, Step: visit.FirstClick, Match: match, At: at}
+	step := visit.Reached{Guest: guest, Step: visit.FirstClick, Match: match, Humans: 1, At: at}
 
 	require.NoError(t, store.Reach(t.Context(), []visit.Reached{step, step}))
 	require.NoError(t, store.Reach(t.Context(), []visit.Reached{
-		step, {Guest: guest, Step: visit.FirstClick, Match: uuid.New(), At: at},
+		step, {Guest: guest, Step: visit.FirstClick, Match: uuid.New(), Humans: 2, At: at},
 	}))
 
 	var count int
@@ -104,21 +104,21 @@ func TestTheDocsDailyReadRunsAndCountsANewcomer(t *testing.T) {
 	require.NoError(t, store.Beat(t.Context(), guest, at.Add(30*time.Second)))
 	require.NoError(t, store.Beat(t.Context(), guest, at.Add(24*time.Hour)))
 	require.NoError(t, store.Reach(t.Context(), []visit.Reached{
-		{Guest: guest, Step: visit.MatchStarted, Match: match, At: at},
-		{Guest: guest, Step: visit.MatchFinished, Match: match, At: at.Add(10 * time.Minute)},
+		{Guest: guest, Step: visit.MatchStarted, Match: match, Humans: 3, At: at},
+		{Guest: guest, Step: visit.MatchFinished, Match: match, Humans: 3, At: at.Add(10 * time.Minute)},
 	}))
 
 	var (
-		day                                   time.Time
-		host, source                          string
-		newcomers                             int
-		tenClicks, finished, median, cameBack float64
+		day                                           time.Time
+		host, source                                  string
+		newcomers                                     int
+		tenClicks, finished, shared, median, cameBack float64
 	)
 	require.NoError(t, db.On(t.Context()).QueryRowContext(t.Context(), query).
-		Scan(&day, &host, &source, &newcomers, &tenClicks, &finished, &median, &cameBack))
+		Scan(&day, &host, &source, &newcomers, &tenClicks, &finished, &shared, &median, &cameBack))
 
-	assert.Equal(t, []any{"countryclicker.com", "t", 1, 0.0, 1.0, 30.0, 1.0},
-		[]any{host, source, newcomers, tenClicks, finished, median, cameBack})
+	assert.Equal(t, []any{"countryclicker.com", "t", 1, 0.0, 1.0, 1.0, 30.0, 1.0},
+		[]any{host, source, newcomers, tenClicks, finished, shared, median, cameBack})
 }
 
 func between(t *testing.T, text, open, closing string) string {

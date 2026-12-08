@@ -9,6 +9,7 @@ function match(): Match {
         nations: [{index: 0, flag: "fr", capital: 1, tiles: 1}, {index: 1, flag: "jp", capital: 4, tiles: 1}],
         seats: [{index: 0, name: "Guest 4821", nation: 0, bot: false}, {index: 1, name: "Bot", nation: 1, bot: true}],
         seatCount: 2,
+        seatsPerNation: 1,
         you: 0,
         owners: Uint8Array.from([1, 0, 0, 2]),
         version: 2,

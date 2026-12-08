@@ -23,6 +23,9 @@ var (
 	ErrTooFast    = errors.New("too many clicks")
 	ErrNotSeated  = errors.New("the caller has no seat in the match")
 	ErrNoGround   = errors.New("the flag has no ground on the board")
+	ErrStarted    = errors.New("the match has started: nobody joins it now")
+	ErrFlagFull   = errors.New("the room has no seat left for the flag")
+	ErrSeated     = errors.New("the guest has a seat in the match already")
 )
 
 type ID uuid.UUID
@@ -103,10 +106,6 @@ type Match struct {
 
 // New is a room for host, playing for flag: its countdown starts now.
 func New(id ID, g *ground.Ground, r rules.Rules, host Player, flag ground.Flag, now time.Time) (*Match, error) {
-	capital, ok := g.Capital(flag)
-	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrNoGround, flag)
-	}
 	interval, err := r.Bots.Interval()
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the rules name the difficulty.
@@ -119,12 +118,145 @@ func New(id ID, g *ground.Ground, r rules.Rules, host Player, flag ground.Flag, 
 		phase:         Countdown,
 		countdownEnds: now.Add(r.Countdown),
 		endsAt:        now.Add(r.Countdown + r.Length),
-		nations:       []Nation{{Index: 0, Flag: flag, Capital: capital}},
 		owners:        make([]Owner, g.Tiles()),
 		holders:       make([]uint8, g.Tiles()),
 	}
-	m.seats = []Seat{{Index: 0, Name: host.Name, Nation: 0, Guest: host.Guest, cap: newBucket(r, now)}}
+	if err := m.Join(host, flag, now); err != nil {
+		return nil, err
+	}
 	return m, nil
+}
+
+// Join seats the player in the room, playing for flag: in the flag's nation when it has a free seat, else in a new
+// nation when the room has room for one. The countdown goes on: a join never resets it.
+func (m *Match) Join(player Player, flag ground.Flag, now time.Time) error {
+	if m.phase != Countdown {
+		return ErrStarted
+	}
+	if m.SeatOf(player.Guest) >= 0 {
+		return ErrSeated
+	}
+	nation, err := m.nationFor(flag)
+	if err != nil {
+		return err
+	}
+	if nation == len(m.nations) {
+		capital, _ := m.ground.Capital(flag)
+		m.nations = append(m.nations, Nation{Index: nation, Flag: flag, Capital: capital})
+	}
+	m.seats = append(m.seats, Seat{
+		Index: len(m.seats), Name: player.Name, Nation: nation, Guest: player.Guest, cap: newBucket(m.rules, now),
+	})
+	return nil
+}
+
+// Fits is whether a newcomer playing for flag would get a seat.
+func (m *Match) Fits(flag ground.Flag) bool {
+	if m.phase != Countdown {
+		return false
+	}
+	_, err := m.nationFor(flag)
+	return err == nil
+}
+
+// nationFor is the nation a newcomer playing for flag sits in: the flag's own, or the next index for a new one. A new
+// nation follows the bots' rule: a capital apart from every other's, and not touching one.
+func (m *Match) nationFor(flag ground.Flag) (int, error) {
+	capital, ok := m.ground.Capital(flag)
+	if !ok {
+		return 0, fmt.Errorf("%w: %s", ErrNoGround, flag)
+	}
+	for _, nation := range m.nations {
+		if nation.Flag != flag {
+			continue
+		}
+		if m.seated(nation.Index) >= m.rules.SeatsPerNation {
+			return 0, fmt.Errorf("%w: %s", ErrFlagFull, flag)
+		}
+		return nation.Index, nil
+	}
+	if len(m.nations) >= m.rules.Nations() || m.crowds(flag, capital) {
+		return 0, fmt.Errorf("%w: %s", ErrFlagFull, flag)
+	}
+	return len(m.nations), nil
+}
+
+func (m *Match) seated(nation int) int {
+	count := 0
+	for _, seat := range m.seats {
+		if seat.Nation == nation {
+			count++
+		}
+	}
+	return count
+}
+
+// Leave takes the guest's seat out of the room. A nation left with no seat goes too.
+func (m *Match) Leave(guest string) error {
+	seat := m.SeatOf(guest)
+	if seat < 0 {
+		return ErrNotSeated
+	}
+	if m.phase != Countdown {
+		return ErrStarted
+	}
+	m.leave(seat)
+	return nil
+}
+
+// leave is only for a room still counting down: no tile is held yet, so seats and nations can be numbered again.
+func (m *Match) leave(seat int) {
+	nation := m.seats[seat].Nation
+	m.seats = slices.Delete(m.seats, seat, seat+1)
+	for i := range m.seats {
+		m.seats[i].Index = i
+	}
+	if m.seated(nation) > 0 {
+		return
+	}
+	m.nations = slices.Delete(m.nations, nation, nation+1)
+	for i := range m.nations {
+		m.nations[i].Index = i
+	}
+	for i := range m.seats {
+		if m.seats[i].Nation > nation {
+			m.seats[i].Nation--
+		}
+	}
+}
+
+// ChangeFlag moves the guest's seat to flag's nation, while the room counts down. A refused change leaves the seat
+// where it was.
+func (m *Match) ChangeFlag(guest string, flag ground.Flag, now time.Time) error {
+	seat := m.SeatOf(guest)
+	if seat < 0 {
+		return ErrNotSeated
+	}
+	if m.phase != Countdown {
+		return ErrStarted
+	}
+	if m.nations[m.seats[seat].Nation].Flag == flag {
+		return nil
+	}
+	nations, seats := slices.Clone(m.nations), slices.Clone(m.seats)
+	player := Player{Guest: guest, Name: m.seats[seat].Name}
+	m.leave(seat)
+	if err := m.Join(player, flag, now); err != nil {
+		m.nations, m.seats = nations, seats
+		return err
+	}
+	return nil
+}
+
+// Humans is how many seats guests hold.
+func (m *Match) Humans() int {
+	count := 0
+	for _, seat := range m.seats {
+		if !seat.Bot() {
+			count++
+		}
+	}
+	return count
 }
 
 // Take is a tile that changed hands.
@@ -144,11 +276,11 @@ type Moment struct {
 	Ended   bool
 }
 
-// Tick moves the match to now: the bots fill the room when the countdown is over, play while the match does, and the
-// match ends when its time is up.
+// Tick moves the match to now: the bots fill the room when the countdown is over, or at once when guests hold every
+// seat; they play while the match does, and the match ends when its time is up.
 func (m *Match) Tick(now time.Time, random *rand.Rand) Moment {
 	var moment Moment
-	if m.phase == Countdown && !now.Before(m.countdownEnds) {
+	if m.phase == Countdown && (!now.Before(m.countdownEnds) || m.Humans() == m.rules.Seats) {
 		m.start(now, random)
 		moment.Started = true
 	}

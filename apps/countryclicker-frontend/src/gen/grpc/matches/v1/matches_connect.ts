@@ -3,12 +3,12 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ClickRequest, ClickResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, ListenForEventsRequest, MatchEvent, PlayRequest, PlayResponse } from "./matches_pb.js";
+import { ChangeFlagRequest, ChangeFlagResponse, ClickRequest, ClickResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse } from "./matches_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
- * The matches: short games between nations on a small globe, in rooms the bots fill. Every call names its guest by the
- * token in X-Session-Token.
+ * The matches: short games between nations on a small globe, in rooms guests share and the bots fill. Every call names
+ * its guest by the token in X-Session-Token.
  *
  * @generated from service matches.v1.MatchService
  */
@@ -16,7 +16,8 @@ export const MatchService = {
   typeName: "matches.v1.MatchService",
   methods: {
     /**
-     * A new room for the caller, playing for flag. The countdown starts now, and never resets.
+     * A seat for the caller, playing for flag: in the room counting down with a free seat for flag and the most guests,
+     * else in a new room, whose countdown starts now and never resets.
      *
      * @generated from rpc matches.v1.MatchService.Play
      */
@@ -24,6 +25,40 @@ export const MatchService = {
       name: "Play",
       I: PlayRequest,
       O: PlayResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * A seat for the caller in the room of the list or of a link, while it counts down. A flag with no seat left there is
+     * ResourceExhausted; a room whose match plays is FailedPrecondition.
+     *
+     * @generated from rpc matches.v1.MatchService.JoinRoom
+     */
+    joinRoom: {
+      name: "JoinRoom",
+      I: JoinRoomRequest,
+      O: JoinRoomResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
+     *
+     * @generated from rpc matches.v1.MatchService.ChangeFlag
+     */
+    changeFlag: {
+      name: "ChangeFlag",
+      I: ChangeFlagRequest,
+      O: ChangeFlagResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Every room still to play: the public list.
+     *
+     * @generated from rpc matches.v1.MatchService.ListRooms
+     */
+    listRooms: {
+      name: "ListRooms",
+      I: ListRoomsRequest,
+      O: ListRoomsResponse,
       kind: MethodKind.Unary,
     },
     /**

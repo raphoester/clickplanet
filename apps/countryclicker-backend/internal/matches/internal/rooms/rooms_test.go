@@ -53,7 +53,7 @@ type milestones struct {
 	seen []reached
 }
 
-func (m *milestones) Reached(guest string, milestone rooms.Milestone, _ match.ID, _ time.Time) {
+func (m *milestones) Reached(guest string, milestone rooms.Milestone, _ match.ID, _ int, _ time.Time) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.seen = append(m.seen, reached{guest: guest, milestone: milestone})
@@ -85,9 +85,9 @@ func drain(events <-chan rooms.Event) []rooms.Event {
 func TestAGuestWaitingInARoomGetsItBack(t *testing.T) {
 	r, _, _ := setup(t, 10)
 
-	first, err := r.Open(host, "fr", shortRules)
+	first, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
-	second, err := r.Open(host, "de", shortRules)
+	second, err := r.Play(host, "de", shortRules)
 	require.NoError(t, err)
 
 	assert.Equal(t, first, second)
@@ -95,17 +95,19 @@ func TestAGuestWaitingInARoomGetsItBack(t *testing.T) {
 
 func TestAFullServerOpensNoRoom(t *testing.T) {
 	r, _, _ := setup(t, 1)
-	_, err := r.Open(host, "fr", shortRules)
+	_, err := r.Play(host, "fr", shortRules)
+	require.NoError(t, err)
+	_, err = r.Play(match.Player{Guest: "guest-2", Name: "Guest 2000"}, "jp", shortRules)
 	require.NoError(t, err)
 
-	_, err = r.Open(match.Player{Guest: "guest-2", Name: "Guest 2000"}, "fr", shortRules)
+	_, err = r.Play(match.Player{Guest: "guest-3", Name: "Guest 3000"}, "br", shortRules)
 
 	require.ErrorIs(t, err, rooms.ErrFull)
 }
 
 func TestAListenerHearsTheStartTheTakesAndTheEnd(t *testing.T) {
 	r, g, c := setup(t, 10)
-	id, err := r.Open(host, "fr", shortRules)
+	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	subscription, err := r.Listen(id)
 	require.NoError(t, err)
@@ -136,7 +138,7 @@ func TestAListenerHearsTheStartTheTakesAndTheEnd(t *testing.T) {
 
 func TestAnEndedRoomGoesAfterAWhile(t *testing.T) {
 	r, _, c := setup(t, 10)
-	id, err := r.Open(host, "fr", shortRules)
+	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	c.pass(10 * time.Second)
 	r.Tick()
@@ -166,7 +168,7 @@ func TestAGuestsStepsAreHeardOnceEach(t *testing.T) {
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
 	heard := &milestones{}
 	r := rooms.New(g, 10, c.now, heard, rooms.NewMemoryStore())
-	id, err := r.Open(host, "fr", shortRules)
+	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	c.pass(10 * time.Second)
 	r.Tick()

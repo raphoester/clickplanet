@@ -38,7 +38,7 @@ func stateOf(t *testing.T, r *rooms.Rooms, id match.ID) match.Snapshot {
 
 func TestAMatchResumesWithTheTimeItHadLeft(t *testing.T) {
 	r, store, g, c := keeping(t)
-	id, err := r.Open(host, "fr", shortRules)
+	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	c.pass(10 * time.Second)
 	r.Tick()
@@ -71,7 +71,7 @@ func TestAMatchResumesWithTheTimeItHadLeft(t *testing.T) {
 
 func TestACountdownResumesWithTheTimeItHadLeft(t *testing.T) {
 	r, store, g, c := keeping(t)
-	id, err := r.Open(host, "fr", shortRules)
+	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	c.pass(4 * time.Second)
 	require.NoError(t, r.Keep(t.Context()))
@@ -86,7 +86,7 @@ func TestACountdownResumesWithTheTimeItHadLeft(t *testing.T) {
 
 func TestAStopMidMatchKeepsItsLastTakes(t *testing.T) {
 	r, store, g, c := keeping(t)
-	id, err := r.Open(host, "fr", shortRules)
+	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	c.pass(10 * time.Second)
 	r.Tick()
@@ -110,7 +110,7 @@ func TestAStopMidMatchKeepsItsLastTakes(t *testing.T) {
 
 func TestATakeAKeepMissedIsKeptByTheNext(t *testing.T) {
 	r, store, g, c := keeping(t)
-	id, err := r.Open(host, "fr", shortRules)
+	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	c.pass(10 * time.Second)
 	r.Tick()
@@ -129,7 +129,7 @@ func TestATakeAKeepMissedIsKeptByTheNext(t *testing.T) {
 
 func TestAnEndedMatchIsNotResumed(t *testing.T) {
 	r, store, g, c := keeping(t)
-	id, err := r.Open(host, "fr", shortRules)
+	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	c.pass(10 * time.Second)
 	r.Tick()

@@ -39,7 +39,8 @@ type Steps struct {
 	steps *visit.Steps
 }
 
-func (s *Steps) Reached(guest string, step Step, match uuid.UUID, at time.Time) {
+// Reached is the guest's step in match, played by humans guests.
+func (s *Steps) Reached(guest string, step Step, match uuid.UUID, humans int, at time.Time) {
 	if s.steps == nil {
 		return
 	}
@@ -47,7 +48,7 @@ func (s *Steps) Reached(guest string, step Step, match uuid.UUID, at time.Time) 
 	if err != nil {
 		return
 	}
-	s.steps.Reach(visit.Reached{Guest: id, Step: visit.Step(step), Match: match, At: at})
+	s.steps.Reach(visit.Reached{Guest: id, Step: visit.Step(step), Match: match, Humans: humans, At: at})
 }
 
 type Module struct {

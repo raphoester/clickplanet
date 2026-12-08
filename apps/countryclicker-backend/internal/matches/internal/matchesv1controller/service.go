@@ -49,11 +49,78 @@ func (s Service) Play(
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the rules: %w", err)
 	}
-	id, err := s.Rooms.Open(player, ground.Flag(req.Msg.GetFlag()), inForce)
+	id, err := s.Rooms.Play(player, ground.Flag(req.Msg.GetFlag()), inForce)
 	if err != nil {
 		return nil, refusal(err)
 	}
 	return connect.NewResponse(&matchesv1.PlayResponse{MatchId: id.String()}), nil
+}
+
+func (s Service) JoinRoom(
+	ctx context.Context,
+	req *connect.Request[matchesv1.JoinRoomRequest],
+) (*connect.Response[matchesv1.JoinRoomResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	in, err := s.Rooms.Join(id, player, ground.Flag(req.Msg.GetFlag()))
+	if err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.JoinRoomResponse{MatchId: in.String()}), nil
+}
+
+func (s Service) ChangeFlag(
+	ctx context.Context,
+	req *connect.Request[matchesv1.ChangeFlagRequest],
+) (*connect.Response[matchesv1.ChangeFlagResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if err := s.Rooms.ChangeFlag(id, player.Guest, ground.Flag(req.Msg.GetFlag())); err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.ChangeFlagResponse{}), nil
+}
+
+func (s Service) ListRooms(
+	ctx context.Context,
+	req *connect.Request[matchesv1.ListRoomsRequest],
+) (*connect.Response[matchesv1.ListRoomsResponse], error) {
+	if _, err := s.player(ctx, req.Header()); err != nil {
+		return nil, err
+	}
+	listed := s.Rooms.List()
+	response := &matchesv1.ListRoomsResponse{Rooms: make([]*matchesv1.Room, len(listed))}
+	for i, summary := range listed {
+		nations := make([]*matchesv1.RoomNation, len(summary.Nations))
+		for j, nation := range summary.Nations {
+			nations[j] = &matchesv1.RoomNation{
+				Flag:   string(nation.Flag),
+				Humans: uint32(nation.Humans), //nolint:gosec // a match has a handful of seats.
+			}
+		}
+		response.Rooms[i] = &matchesv1.Room{
+			MatchId:         summary.ID.String(),
+			Phase:           phaseOf(summary.Phase),
+			CountdownEndsAt: timestamppb.New(summary.CountdownEnds),
+			SeatCount:       uint32(summary.SeatCount),      //nolint:gosec // a match has a handful of seats.
+			SeatsPerNation:  uint32(summary.SeatsPerNation), //nolint:gosec // a match has a handful of seats.
+			Nations:         nations,
+			Humans:          uint32(summary.Humans), //nolint:gosec // a match has a handful of seats.
+		}
+	}
+	return connect.NewResponse(response), nil
 }
 
 func (s Service) GetCurrentMatch(
@@ -178,6 +245,8 @@ func refusal(err error) error {
 		{match.ErrTooFast, connect.CodeResourceExhausted},
 		{match.ErrNoGround, connect.CodeInvalidArgument},
 		{match.ErrOffBoard, connect.CodeInvalidArgument},
+		{match.ErrFlagFull, connect.CodeResourceExhausted},
+		{match.ErrStarted, connect.CodeFailedPrecondition},
 		{match.ErrNotSeated, connect.CodePermissionDenied},
 		{match.ErrNotPlaying, connect.CodeFailedPrecondition},
 		{match.ErrHeld, connect.CodeFailedPrecondition},
@@ -233,7 +302,8 @@ func stateEvent(snapshot match.Snapshot, guest string) *matchesv1.MatchEvent {
 		Seats:           seats,
 		Owners:          owners,
 		Version:         snapshot.Version,
-		SeatCount:       uint32(snapshot.SeatCount), //nolint:gosec // a match has a handful of seats.
+		SeatCount:       uint32(snapshot.SeatCount),      //nolint:gosec // a match has a handful of seats.
+		SeatsPerNation:  uint32(snapshot.SeatsPerNation), //nolint:gosec // a match has a handful of seats.
 	}
 	if seat := seatOf(snapshot, guest); seat >= 0 {
 		you := uint32(seat) //nolint:gosec // a seat index is small and not negative here.

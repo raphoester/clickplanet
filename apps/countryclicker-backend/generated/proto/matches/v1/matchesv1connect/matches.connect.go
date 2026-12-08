@@ -35,6 +35,12 @@ const (
 const (
 	// MatchServicePlayProcedure is the fully-qualified name of the MatchService's Play RPC.
 	MatchServicePlayProcedure = "/matches.v1.MatchService/Play"
+	// MatchServiceJoinRoomProcedure is the fully-qualified name of the MatchService's JoinRoom RPC.
+	MatchServiceJoinRoomProcedure = "/matches.v1.MatchService/JoinRoom"
+	// MatchServiceChangeFlagProcedure is the fully-qualified name of the MatchService's ChangeFlag RPC.
+	MatchServiceChangeFlagProcedure = "/matches.v1.MatchService/ChangeFlag"
+	// MatchServiceListRoomsProcedure is the fully-qualified name of the MatchService's ListRooms RPC.
+	MatchServiceListRoomsProcedure = "/matches.v1.MatchService/ListRooms"
 	// MatchServiceGetCurrentMatchProcedure is the fully-qualified name of the MatchService's
 	// GetCurrentMatch RPC.
 	MatchServiceGetCurrentMatchProcedure = "/matches.v1.MatchService/GetCurrentMatch"
@@ -47,8 +53,16 @@ const (
 
 // MatchServiceClient is a client for the matches.v1.MatchService service.
 type MatchServiceClient interface {
-	// A new room for the caller, playing for flag. The countdown starts now, and never resets.
+	// A seat for the caller, playing for flag: in the room counting down with a free seat for flag and the most guests,
+	// else in a new room, whose countdown starts now and never resets.
 	Play(context.Context, *connect.Request[v1.PlayRequest]) (*connect.Response[v1.PlayResponse], error)
+	// A seat for the caller in the room of the list or of a link, while it counts down. A flag with no seat left there is
+	// ResourceExhausted; a room whose match plays is FailedPrecondition.
+	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
+	// The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
+	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)
+	// Every room still to play: the public list.
+	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
 	// The room the caller waits or plays in, if any: a page that reloads picks its match up again.
 	GetCurrentMatch(context.Context, *connect.Request[v1.GetCurrentMatchRequest]) (*connect.Response[v1.GetCurrentMatchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it.
@@ -72,6 +86,24 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+MatchServicePlayProcedure,
 			connect.WithSchema(matchServiceMethods.ByName("Play")),
+			connect.WithClientOptions(opts...),
+		),
+		joinRoom: connect.NewClient[v1.JoinRoomRequest, v1.JoinRoomResponse](
+			httpClient,
+			baseURL+MatchServiceJoinRoomProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("JoinRoom")),
+			connect.WithClientOptions(opts...),
+		),
+		changeFlag: connect.NewClient[v1.ChangeFlagRequest, v1.ChangeFlagResponse](
+			httpClient,
+			baseURL+MatchServiceChangeFlagProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("ChangeFlag")),
+			connect.WithClientOptions(opts...),
+		),
+		listRooms: connect.NewClient[v1.ListRoomsRequest, v1.ListRoomsResponse](
+			httpClient,
+			baseURL+MatchServiceListRoomsProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("ListRooms")),
 			connect.WithClientOptions(opts...),
 		),
 		getCurrentMatch: connect.NewClient[v1.GetCurrentMatchRequest, v1.GetCurrentMatchResponse](
@@ -98,6 +130,9 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 // matchServiceClient implements MatchServiceClient.
 type matchServiceClient struct {
 	play            *connect.Client[v1.PlayRequest, v1.PlayResponse]
+	joinRoom        *connect.Client[v1.JoinRoomRequest, v1.JoinRoomResponse]
+	changeFlag      *connect.Client[v1.ChangeFlagRequest, v1.ChangeFlagResponse]
+	listRooms       *connect.Client[v1.ListRoomsRequest, v1.ListRoomsResponse]
 	getCurrentMatch *connect.Client[v1.GetCurrentMatchRequest, v1.GetCurrentMatchResponse]
 	click           *connect.Client[v1.ClickRequest, v1.ClickResponse]
 	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.MatchEvent]
@@ -106,6 +141,21 @@ type matchServiceClient struct {
 // Play calls matches.v1.MatchService.Play.
 func (c *matchServiceClient) Play(ctx context.Context, req *connect.Request[v1.PlayRequest]) (*connect.Response[v1.PlayResponse], error) {
 	return c.play.CallUnary(ctx, req)
+}
+
+// JoinRoom calls matches.v1.MatchService.JoinRoom.
+func (c *matchServiceClient) JoinRoom(ctx context.Context, req *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error) {
+	return c.joinRoom.CallUnary(ctx, req)
+}
+
+// ChangeFlag calls matches.v1.MatchService.ChangeFlag.
+func (c *matchServiceClient) ChangeFlag(ctx context.Context, req *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error) {
+	return c.changeFlag.CallUnary(ctx, req)
+}
+
+// ListRooms calls matches.v1.MatchService.ListRooms.
+func (c *matchServiceClient) ListRooms(ctx context.Context, req *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error) {
+	return c.listRooms.CallUnary(ctx, req)
 }
 
 // GetCurrentMatch calls matches.v1.MatchService.GetCurrentMatch.
@@ -125,8 +175,16 @@ func (c *matchServiceClient) ListenForEvents(ctx context.Context, req *connect.R
 
 // MatchServiceHandler is an implementation of the matches.v1.MatchService service.
 type MatchServiceHandler interface {
-	// A new room for the caller, playing for flag. The countdown starts now, and never resets.
+	// A seat for the caller, playing for flag: in the room counting down with a free seat for flag and the most guests,
+	// else in a new room, whose countdown starts now and never resets.
 	Play(context.Context, *connect.Request[v1.PlayRequest]) (*connect.Response[v1.PlayResponse], error)
+	// A seat for the caller in the room of the list or of a link, while it counts down. A flag with no seat left there is
+	// ResourceExhausted; a room whose match plays is FailedPrecondition.
+	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
+	// The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
+	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)
+	// Every room still to play: the public list.
+	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
 	// The room the caller waits or plays in, if any: a page that reloads picks its match up again.
 	GetCurrentMatch(context.Context, *connect.Request[v1.GetCurrentMatchRequest]) (*connect.Response[v1.GetCurrentMatchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it.
@@ -146,6 +204,24 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		MatchServicePlayProcedure,
 		svc.Play,
 		connect.WithSchema(matchServiceMethods.ByName("Play")),
+		connect.WithHandlerOptions(opts...),
+	)
+	matchServiceJoinRoomHandler := connect.NewUnaryHandler(
+		MatchServiceJoinRoomProcedure,
+		svc.JoinRoom,
+		connect.WithSchema(matchServiceMethods.ByName("JoinRoom")),
+		connect.WithHandlerOptions(opts...),
+	)
+	matchServiceChangeFlagHandler := connect.NewUnaryHandler(
+		MatchServiceChangeFlagProcedure,
+		svc.ChangeFlag,
+		connect.WithSchema(matchServiceMethods.ByName("ChangeFlag")),
+		connect.WithHandlerOptions(opts...),
+	)
+	matchServiceListRoomsHandler := connect.NewUnaryHandler(
+		MatchServiceListRoomsProcedure,
+		svc.ListRooms,
+		connect.WithSchema(matchServiceMethods.ByName("ListRooms")),
 		connect.WithHandlerOptions(opts...),
 	)
 	matchServiceGetCurrentMatchHandler := connect.NewUnaryHandler(
@@ -170,6 +246,12 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		switch r.URL.Path {
 		case MatchServicePlayProcedure:
 			matchServicePlayHandler.ServeHTTP(w, r)
+		case MatchServiceJoinRoomProcedure:
+			matchServiceJoinRoomHandler.ServeHTTP(w, r)
+		case MatchServiceChangeFlagProcedure:
+			matchServiceChangeFlagHandler.ServeHTTP(w, r)
+		case MatchServiceListRoomsProcedure:
+			matchServiceListRoomsHandler.ServeHTTP(w, r)
 		case MatchServiceGetCurrentMatchProcedure:
 			matchServiceGetCurrentMatchHandler.ServeHTTP(w, r)
 		case MatchServiceClickProcedure:
@@ -187,6 +269,18 @@ type UnimplementedMatchServiceHandler struct{}
 
 func (UnimplementedMatchServiceHandler) Play(context.Context, *connect.Request[v1.PlayRequest]) (*connect.Response[v1.PlayResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.Play is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.JoinRoom is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.ChangeFlag is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.ListRooms is not implemented"))
 }
 
 func (UnimplementedMatchServiceHandler) GetCurrentMatch(context.Context, *connect.Request[v1.GetCurrentMatchRequest]) (*connect.Response[v1.GetCurrentMatchResponse], error) {

@@ -1,13 +1,40 @@
 import {Code, ConnectError} from "@connectrpc/connect"
 import {describe, expect, it} from "vitest"
-import {MatchEvent, MatchState, Phase} from "../gen/grpc/matches/v1/matches_pb.ts"
-import {refusalOf, updateOf} from "./backends.ts"
+import {Timestamp} from "@bufbuild/protobuf"
+import {MatchEvent, MatchState, Phase, Room} from "../gen/grpc/matches/v1/matches_pb.ts"
+import {listingOf, refusalOf, seatingOf, updateOf} from "./backends.ts"
 
 describe("refusalOf", () => {
     it("names a click too fast, out of reach, or else missed", () => {
         expect(refusalOf(new ConnectError("slow down", Code.ResourceExhausted))).toBe("fast")
         expect(refusalOf(new ConnectError("not next to yours", Code.FailedPrecondition))).toBe("reach")
         expect(refusalOf(new ConnectError("gone", Code.Unavailable))).toBe("other")
+    })
+})
+
+describe("seatingOf", () => {
+    it("names a full flag, a match already playing and a room gone", () => {
+        expect(seatingOf(new ConnectError("full", Code.ResourceExhausted))).toEqual({kind: "full"})
+        expect(seatingOf(new ConnectError("started", Code.FailedPrecondition))).toEqual({kind: "started"})
+        expect(seatingOf(new ConnectError("gone", Code.NotFound))).toEqual({kind: "gone"})
+    })
+
+    it("throws anything else", () => {
+        expect(() => seatingOf(new ConnectError("down", Code.Unavailable))).toThrow()
+    })
+})
+
+describe("listingOf", () => {
+    it("reads a room of the list", () => {
+        const ends = new Date("2026-12-08T12:00:00Z")
+        const room = new Room({
+            matchId: "m", phase: Phase.COUNTDOWN, countdownEndsAt: Timestamp.fromDate(ends), seatCount: 12,
+            seatsPerNation: 3, nations: [{flag: "fr", humans: 2}], humans: 2,
+        })
+        expect(listingOf(room)).toEqual({
+            id: "m", phase: "countdown", countdownEndsAt: ends, seatCount: 12, seatsPerNation: 3,
+            nations: [{flag: "fr", humans: 2}], humans: 2,
+        })
     })
 })
 

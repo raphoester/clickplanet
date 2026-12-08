@@ -6,21 +6,23 @@ import (
 	"slices"
 	"time"
 
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
 )
 
 // Snapshot is the whole match, copied: a stream sends it as it opens, and again when the phase changes.
 type Snapshot struct {
-	ID            ID
-	Board         string
-	Phase         Phase
-	CountdownEnds time.Time
-	EndsAt        time.Time
-	Nations       []NationCount
-	Seats         []SeatView
-	SeatCount     int
-	Owners        []Owner
-	Version       uint64
+	ID             ID
+	Board          string
+	Phase          Phase
+	CountdownEnds  time.Time
+	EndsAt         time.Time
+	Nations        []NationCount
+	Seats          []SeatView
+	SeatCount      int
+	SeatsPerNation int
+	Owners         []Owner
+	Version        uint64
 }
 
 type NationCount struct {
@@ -54,16 +56,54 @@ func (m *Match) Snapshot() Snapshot {
 		seats[i] = SeatView{Index: seat.Index, Name: seat.Name, Nation: seat.Nation, Bot: seat.Bot(), Guest: seat.Guest}
 	}
 	return Snapshot{
-		ID:            m.id,
-		Board:         m.ground.Name(),
-		Phase:         m.phase,
-		CountdownEnds: m.countdownEnds,
-		EndsAt:        m.endsAt,
-		Nations:       m.counts(),
-		Seats:         seats,
-		SeatCount:     m.rules.Seats,
-		Owners:        slices.Clone(m.owners),
-		Version:       m.version,
+		ID:             m.id,
+		Board:          m.ground.Name(),
+		Phase:          m.phase,
+		CountdownEnds:  m.countdownEnds,
+		EndsAt:         m.endsAt,
+		Nations:        m.counts(),
+		Seats:          seats,
+		SeatCount:      m.rules.Seats,
+		SeatsPerNation: m.rules.SeatsPerNation,
+		Owners:         slices.Clone(m.owners),
+		Version:        m.version,
+	}
+}
+
+// Summary is the room as the public list shows it: its phase, its countdown, and the guests of each nation.
+type Summary struct {
+	ID             ID
+	Phase          Phase
+	CountdownEnds  time.Time
+	SeatCount      int
+	SeatsPerNation int
+	Nations        []NationGuests
+	Humans         int
+}
+
+type NationGuests struct {
+	Flag   ground.Flag
+	Humans int
+}
+
+func (m *Match) Summary() Summary {
+	nations := make([]NationGuests, len(m.nations))
+	for i, nation := range m.nations {
+		nations[i].Flag = nation.Flag
+	}
+	for _, seat := range m.seats {
+		if !seat.Bot() {
+			nations[seat.Nation].Humans++
+		}
+	}
+	return Summary{
+		ID:             m.id,
+		Phase:          m.phase,
+		CountdownEnds:  m.countdownEnds,
+		SeatCount:      m.rules.Seats,
+		SeatsPerNation: m.rules.SeatsPerNation,
+		Nations:        nations,
+		Humans:         m.Humans(),
 	}
 }
 
