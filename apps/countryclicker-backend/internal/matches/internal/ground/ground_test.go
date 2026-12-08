@@ -48,6 +48,31 @@ func TestAFlagWithNoGroundHasNoCapital(t *testing.T) {
 	assert.False(t, ok)
 }
 
+func TestABombOfSixRingsClearsAboutAHundredAndThirtyTilesInland(t *testing.T) {
+	board, err := cpboards.Named(cpboards.Files(), "d100")
+	require.NoError(t, err)
+	g, err := ground.Load(board)
+	require.NoError(t, err)
+	kyiv, _ := g.Capital("ua")
+
+	blast := g.Blast(kyiv, g.Radius(6))
+
+	assert.Contains(t, blast, kyiv)
+	for _, neighbour := range g.Touching(kyiv) {
+		assert.Contains(t, blast, neighbour)
+	}
+	assert.InDelta(t, 131, len(blast), 25, "π × 6² × 2/√3 tiles, give or take the coast")
+}
+
+func TestABlastOffTheBoardClearsNothing(t *testing.T) {
+	board, err := cpboards.Named(cpboards.Files(), "d100")
+	require.NoError(t, err)
+	g, err := ground.Load(board)
+	require.NoError(t, err)
+
+	assert.Empty(t, g.Blast(0, g.Radius(6)))
+}
+
 func TestTwoCapitalsAreTheirGreatCircleApart(t *testing.T) {
 	board, err := cpboards.Named(cpboards.Files(), "d100")
 	require.NoError(t, err)

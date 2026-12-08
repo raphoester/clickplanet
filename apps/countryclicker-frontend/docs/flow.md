@@ -77,9 +77,15 @@ note under the scores: `ResourceExhausted` is too fast, a `ReachRefusal` is out 
 already yours) shows nothing, anything else is a miss. The page logs no refusal; the browser itself still logs the
 answer's HTTP status (400, 429), as on ClickPlanet.
 
+A capital's shields show on it; a click on an enemy capital with shields removes one. The bomb's slot, ClickPlanet's,
+sits at the bottom with its count: a bomb comes every 2 minutes of match time, one held at most. A press on the slot
+aims it (Escape or a second press puts it away); a hold on a tile drops it (`DropBomb`), and the stream's `BombDropped`
+clears the tiles. A nation with no tile left is out: greyed in the list, and for its players "Your nation is out", no
+clicks, no slot. The result follows at once when one nation is left.
+
 ## The result
 
-On `MatchEnded`: the winner, the ranking with each nation's flag and tiles, your line (tiles taken, your rank in your
+On `MatchEnded`: the winner ("Last nation standing" under it when the match ended so), the ranking with each nation's flag and tiles, your line (tiles taken, your rank in your
 nation, your rank in the match), and every seat by tiles taken, yours first and marked, bots marked "bot". The result carries its own names and
 flags: the room's state may already be its next match. It shows only for a guest who had a seat in that match
 (`showsResult` in `src/domain/match.ts`), and the globe keeps the ended match's map behind it.

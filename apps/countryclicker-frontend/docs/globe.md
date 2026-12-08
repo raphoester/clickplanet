@@ -7,16 +7,19 @@ under an orthographic camera with orbit controls.
 
 Unchanged: `earth.ts`, `terrain.ts`, `atmosphere.ts`, `sphere.ts`, `points.ts`, `latticeWorker.ts`, `tilePicker.ts`,
 `boards.ts`, `atlasAsset.ts`, `viewport.ts`, the earth and air shaders, `flagFrame.glsl`, `light.glsl`, and the flag
-atlas in `static/countries/`. From `src/domain`: the lattice, the cells, the runs, the spans and `clickOrDrag.ts`,
-with their tests.
+atlas in `static/countries/`, `shieldMarks.ts` (the shield's canvas texture) and the ring shaders. From `src/domain`:
+the lattice, the cells, the runs, the spans, `clickOrDrag.ts` and `holdToDrop.ts`, with their tests.
 
 Trimmed: `scene.ts` (no graphics setting, no stars), `atlas.ts` (one fixed atlas, no flags made by players),
-`capitals.ts` (no seats of small countries), `territoryLayer.ts` and the territory fragment shader.
+`capitals.ts` (no seats of small countries), `territoryLayer.ts` and the territory fragment shader. `aimRing.ts` is
+the aim of ClickPlanet's `blasts.ts`, alone.
 
 ## Cut
 
-Provinces, footprints, fortify, shields, bonuses, effects, the province lines, the zoom levels, the graphics settings,
-the frame loop and the bridge arcs. Of the border lines, everything but one pass (below).
+Provinces, footprints, fortify, the shields of tiles that are not capitals, bonuses other than the bomb, effects (a
+blast's fall, flash, debris and shock: its tiles go neutral as the stream tells it), the crown, the province lines, the
+zoom levels, the graphics settings, the frame loop and the bridge arcs. Of the border lines, everything but one pass
+(below).
 
 ## How a tile is drawn
 
@@ -30,6 +33,16 @@ page sets it from the room on, and drops it on the result.
 `TerritoryLayer.paintAll` takes the owners, one byte per tile, 0 neutral, else the nation's index plus one.
 `paint` changes one tile. `nations` takes the nations in index order, at most 16.
 
+A capital with shields wears ClickPlanet's shield mark with its count, drawn by the territory shader on the capital's
+cell (ClickPlanet draws it in its display layer). `shields` takes each nation's capital's count, by index
+(`shieldsOf`).
+
+## The bomb's aim
+
+`arm(radius)` arms the globe with the blast's radius in arc (`bomb_radius` on the state); `arm(undefined)` puts it
+away. Armed, the canvas has `globe-armed` (a crosshair), a click takes no tile, and the aim ring follows the tile under
+the pointer. A hold of 0.7 s on a tile, moving less than 6 px, fills the ring and drops the bomb there
+(`onBombDropped`), as on ClickPlanet.
 ## The border lines
 
 A dark line runs on the cell edges between two countries' ground and between land and sea, over the terrain and the

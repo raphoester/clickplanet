@@ -44,16 +44,24 @@ func (s *MemoryStore) Keep(_ context.Context, batch Batch) error {
 		return ErrStoreDown
 	}
 	for _, kept := range batch.Kept {
-		holds := map[ground.Tile]int{}
-		for _, hold := range s.kept[kept.ID].Holds {
-			holds[hold.Tile] = hold.Seat
+		// A tile's seat, as the rows hold it: cleared for a tile a bomb blanked.
+		const cleared = -1
+		seats := map[ground.Tile]int{}
+		for _, before := range []match.Kept{s.kept[kept.ID], kept} {
+			for _, hold := range before.Holds {
+				seats[hold.Tile] = hold.Seat
+			}
+			for _, tile := range before.Cleared {
+				seats[tile] = cleared
+			}
 		}
-		for _, hold := range kept.Holds {
-			holds[hold.Tile] = hold.Seat
-		}
-		kept.Holds = nil
-		for _, tile := range slices.Sorted(maps.Keys(holds)) {
-			kept.Holds = append(kept.Holds, match.Hold{Tile: tile, Seat: holds[tile]})
+		kept.Holds, kept.Cleared = nil, nil
+		for _, tile := range slices.Sorted(maps.Keys(seats)) {
+			if seats[tile] == cleared {
+				kept.Cleared = append(kept.Cleared, tile)
+				continue
+			}
+			kept.Holds = append(kept.Holds, match.Hold{Tile: tile, Seat: seats[tile]})
 		}
 		s.kept[kept.ID] = kept
 	}

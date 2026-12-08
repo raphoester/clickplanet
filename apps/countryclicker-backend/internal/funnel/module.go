@@ -28,12 +28,15 @@ const moduleName = "funnel"
 type Step string
 
 const (
-	FirstClick     = Step(visit.FirstClick)
-	TenClicks      = Step(visit.TenClicks)
-	MatchStarted   = Step(visit.MatchStarted)
-	MatchFinished  = Step(visit.MatchFinished)
-	Rematched      = Step(visit.Rematched)
-	RematchStarted = Step(visit.RematchStarted)
+	FirstClick        = Step(visit.FirstClick)
+	TenClicks         = Step(visit.TenClicks)
+	MatchStarted      = Step(visit.MatchStarted)
+	MatchFinished     = Step(visit.MatchFinished)
+	Rematched         = Step(visit.Rematched)
+	RematchStarted    = Step(visit.RematchStarted)
+	BombDropped       = Step(visit.BombDropped)
+	KnockedOut        = Step(visit.KnockedOut)
+	EndedLastStanding = Step(visit.EndedLastStanding)
 )
 
 // Steps is how the matches report a guest's step. Ready once the module is built: a step before that is dropped.

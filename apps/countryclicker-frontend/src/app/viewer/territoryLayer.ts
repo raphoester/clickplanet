@@ -2,6 +2,7 @@ import * as THREE from "three"
 import type {Lattice} from "../../domain/lattice.ts"
 import {latticeFaces, type TileCells} from "../../domain/latticeCells.ts"
 import {ATLAS_SIZE, aspectOf, frameOf, loadAtlas} from "./atlas.ts"
+import {drawShieldMarks, shieldCellsOf} from "./shieldMarks.ts"
 import {EARTH_RADIUS} from "./sphere.ts"
 import {terrainColours, terrainTexture} from "./terrain.ts"
 
@@ -33,6 +34,8 @@ export class TerritoryLayer {
     private readonly owners: Uint8Array
     private readonly ownerTexture: THREE.DataTexture
     private readonly material: THREE.ShaderMaterial
+    // The most shields the marks draw a count for: a capital's at the start, the most it ever holds.
+    private shieldMost = 0
 
     constructor(
         sphere: THREE.BufferGeometry,
@@ -76,6 +79,12 @@ export class TerritoryLayer {
                 nationFlags: {value: Array.from({length: MOST_NATIONS}, () => new THREE.Vector4())},
                 nationFrames: {value: Array.from({length: MOST_NATIONS}, () => new THREE.Vector4())},
                 nationCapitals: {value: new Array(MOST_NATIONS).fill(-1)},
+                nationShields: {value: new Array(MOST_NATIONS).fill(0)},
+                shieldMarks: {value: drawShieldMarks(1, () => undefined)},
+                shieldCells: {value: shieldCellsOf(1)},
+                shieldMost: {value: 1},
+                tileSpacing: {value: spacing},
+                pixelRatio: {value: window.devicePixelRatio || 1},
                 yourCapital: {value: new THREE.Vector4()},
             },
             vertexShader,
@@ -136,6 +145,30 @@ export class TerritoryLayer {
             capitals[n] = this.cells.texels[nation.capital - 1]
         }
     }
+
+    // Each nation's capital's shields, by nation index.
+    shields(counts: readonly number[]): void {
+        const {nationShields, shieldMarks, shieldCells, shieldMost} = this.material.uniforms
+        const most = Math.max(this.shieldMost, ...counts)
+        if (most > this.shieldMost) {
+            this.shieldMost = most
+            ;(shieldMarks.value as THREE.Texture).dispose()
+            shieldMarks.value = drawShieldMarks(most, () => undefined)
+            shieldCells.value = shieldCellsOf(most)
+            shieldMost.value = most
+        }
+        const values = nationShields.value as number[]
+        for (let n = 0; n < MOST_NATIONS; n++) values[n] = counts[n] ?? 0
+    }
+}
+
+// TerritoryLayer.shields draws each nation's capital's shields, ClickPlanet's marks: the count, by nation index.
+export function shieldsOf(nations: readonly {index: number, capital: number}[], shields: ReadonlyMap<number, number>): number[] {
+    const counts = new Array<number>(MOST_NATIONS).fill(0)
+    for (const nation of nations) {
+        if (nation.index < MOST_NATIONS) counts[nation.index] = shields.get(nation.capital) ?? 0
+    }
+    return counts
 }
 
 // The shader's latticeWarp: a, b, c, and 1 when the board is warped.

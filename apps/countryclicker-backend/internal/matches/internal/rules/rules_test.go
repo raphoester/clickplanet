@@ -13,7 +13,8 @@ import (
 func defaults() rules.Rules {
 	return rules.Rules{
 		Seats: 12, SeatsPerNation: 3, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal, NearKm: 1500,
+		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal, NearKm: 1500, CapitalShields: 10, BombEvery: 2 * time.Minute,
+		BombRings: 3, BombsHeld: 1,
 	}
 }
 
@@ -37,12 +38,34 @@ func TestAnUnknownDifficultyIsRefused(t *testing.T) {
 	require.Error(t, r.Validate())
 }
 
-func TestAHarderBotClicksMoreOften(t *testing.T) {
-	easy, err := rules.Easy.Interval()
+func TestAHarderBotClicksMoreOftenAttacksMoreAndAimsBetter(t *testing.T) {
+	easy, err := rules.Easy.Play()
 	require.NoError(t, err)
-	hard, err := rules.Hard.Interval()
+	hard, err := rules.Hard.Play()
 	require.NoError(t, err)
-	assert.Less(t, hard, easy)
+	assert.Less(t, hard.Interval, easy.Interval)
+	assert.Less(t, hard.NeutralShare, easy.NeutralShare)
+	assert.Greater(t, hard.BombAim, easy.BombAim)
+}
+
+func TestBombsAndShieldsOutOfRangeAreRefused(t *testing.T) {
+	for _, broken := range []func(r *rules.Rules){
+		func(r *rules.Rules) { r.CapitalShields = -1 },
+		func(r *rules.Rules) { r.CapitalShields = rules.MaxShields + 1 },
+		func(r *rules.Rules) { r.BombEvery = 0 },
+		func(r *rules.Rules) { r.BombRings = 0 },
+		func(r *rules.Rules) { r.BombsHeld = -1 },
+	} {
+		r := defaults()
+		broken(&r)
+		require.Error(t, r.Validate())
+	}
+}
+
+func TestNoBombHeldPlaysNoBombs(t *testing.T) {
+	r := defaults()
+	r.BombsHeld = 0
+	require.NoError(t, r.Validate())
 }
 
 func TestARematchKeepsTheRulesWithItsOwnCountdown(t *testing.T) {

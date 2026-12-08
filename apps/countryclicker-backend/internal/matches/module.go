@@ -122,6 +122,12 @@ func (m milestones) Reached(guest string, milestone rooms.Milestone, id match.ID
 		m.steps.Reached(guest, funnel.Rematched, uuid.UUID(id), humans, at)
 	case rooms.RematchStarted:
 		m.steps.Reached(guest, funnel.RematchStarted, uuid.UUID(id), humans, at)
+	case rooms.BombDropped:
+		m.steps.Reached(guest, funnel.BombDropped, uuid.UUID(id), humans, at)
+	case rooms.KnockedOut:
+		m.steps.Reached(guest, funnel.KnockedOut, uuid.UUID(id), humans, at)
+	case rooms.EndedLastStanding:
+		m.steps.Reached(guest, funnel.EndedLastStanding, uuid.UUID(id), humans, at)
 	}
 }
 

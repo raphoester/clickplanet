@@ -25,6 +25,14 @@ uniform vec4 nationFlags[MOST_NATIONS];
 uniform vec4 nationFrames[MOST_NATIONS];
 // Each nation's capital's texel, -1 for none.
 uniform int nationCapitals[MOST_NATIONS];
+// Each nation's capital's shields, and ClickPlanet's marks: the plain shield, each count up to the most, the crown.
+uniform float nationShields[MOST_NATIONS];
+uniform sampler2D shieldMarks;
+uniform vec2 shieldCells;
+uniform float shieldMost;
+// The mean arc between two touching tiles, and the screen's pixel ratio: how large a tile is drawn.
+uniform float tileSpacing;
+uniform float pixelRatio;
 // Your nation's capital, xyz on the sphere, and w the radius of the gold ring around it; w 0 for none.
 uniform vec4 yourCapital;
 
@@ -167,6 +175,25 @@ vec3 nationFlag(int nation, vec3 ground, vec3 acrossStep, vec3 upStep, vec3 land
     return flagColourOf(atlasFrameOf(region), uv, across, upward);
 }
 
+// ClickPlanet's shield marks (display/fragment.glsl): the plain shield on a small tile, the count from 22 px.
+vec4 shieldMark(float cell, vec2 coordinates) {
+    vec2 at = vec2(mod(cell, shieldCells.x), floor(cell / shieldCells.x)) + coordinates + 0.5;
+    return textureLod(shieldMarks, vec2(at.x / shieldCells.x, 1.0 - at.y / shieldCells.y), 0.0);
+}
+
+vec3 shielded(vec3 colour, float shields, vec3 ground, vec3 centre, float pixelArc) {
+    vec3 east = normalize(vec3(centre.z, 0.0, -centre.x));
+    if (abs(centre.y) > 0.9999) east = vec3(1.0, 0.0, 0.0);
+    vec3 north = cross(centre, east);
+    vec3 away = ground - centre;
+    vec2 coordinates = vec2(dot(away, east), -dot(away, north)) / tileSpacing;
+    float countShown = smoothstep(16.0, 22.0, tileSpacing / pixelArc / pixelRatio);
+    float count = clamp(floor(shields + 0.5), 1.0, shieldMost);
+    vec4 mark = mix(shieldMark(0.0, coordinates), shieldMark(count, coordinates), countShown);
+    float inside = step(max(abs(coordinates.x), abs(coordinates.y)), 0.5);
+    return mix(colour, mark.rgb, mark.a * inside);
+}
+
 // The gold ring, outlined in ink, around your capital.
 vec3 withYourRing(vec3 colour, vec3 ground, float pixelArc) {
     if (yourCapital.w <= 0.0) return colour;
@@ -241,6 +268,8 @@ void main() {
         float ring = 1.0 - smoothstep(CAPITAL_DOT + 0.02, CAPITAL_DOT + 0.06, hexReach(offset));
         colour = mix(colour, vec3(0.1), ring);
         colour = mix(colour, vec3(1.0, 0.86, 0.3), pip);
+        float shields = nationShields[nation];
+        if (shields > 0.5) colour = shielded(colour, shields, ground, normalize(nationFrames[nation].xyz), pixelArc);
     }
     gl_FragColor = vec4(withYourRing(colour, ground, pixelArc), 1.0);
 }

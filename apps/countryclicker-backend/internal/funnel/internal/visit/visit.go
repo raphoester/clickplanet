@@ -54,6 +54,12 @@ const (
 	Rematched Step = "rematch"
 	// A rematch's match starts.
 	RematchStarted Step = "rematch_started"
+	// The guest's first bomb in the match.
+	BombDropped Step = "bomb_dropped"
+	// The guest's nation was wiped out.
+	KnockedOut Step = "knocked_out"
+	// The match ended at once, one nation standing alone: a match without it ran its time.
+	EndedLastStanding Step = "ended_last_standing"
 )
 
 // Reached is a guest's step in one match.

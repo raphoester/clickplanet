@@ -7,9 +7,9 @@ Country Clicker backend only. ClickPlanet does not change for it.
 - [The board](docs/board.md) — the `d100` board in `static/boards/d100/`, made by `npm run map:generate`, its border
   lines by `npm run borderLines`, and how to regenerate it with the backend's copy.
 - [The globe](docs/globe.md) — what was copied from ClickPlanet's viewer, what was cut, how a nation's land wears
-  its flag, and the border lines over it.
+  its flag, the border lines over it, a capital's shields and the bomb's aim.
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room, its name field and its flag
-  change, the match, the result with the personal ranks, Rematch and Play again, the stream and its reconnect, the match
-  or result picked up again after a server restart.
+  change, the match with its shields, bomb and wiped-out nations, the result with the personal ranks, Rematch and Play
+  again, the stream and its reconnect, the match or result picked up again after a server restart.
 - [The guest and the funnel](docs/guest-and-funnel.md) — the guest token and name in `localStorage`, the arrival, the beats,
   the reload on a server restart.

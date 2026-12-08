@@ -48,6 +48,8 @@ const (
 	MatchServiceRematchProcedure = "/matches.v1.MatchService/Rematch"
 	// MatchServiceClickProcedure is the fully-qualified name of the MatchService's Click RPC.
 	MatchServiceClickProcedure = "/matches.v1.MatchService/Click"
+	// MatchServiceDropBombProcedure is the fully-qualified name of the MatchService's DropBomb RPC.
+	MatchServiceDropBombProcedure = "/matches.v1.MatchService/DropBomb"
 	// MatchServiceListenForEventsProcedure is the fully-qualified name of the MatchService's
 	// ListenForEvents RPC.
 	MatchServiceListenForEventsProcedure = "/matches.v1.MatchService/ListenForEvents"
@@ -72,8 +74,12 @@ type MatchServiceClient interface {
 	// fresh map, for the same flag. The first press opens its lobby, whose countdown never resets. Refused like JoinRoom;
 	// a caller with no seat in the match that ended is PermissionDenied.
 	Rematch(context.Context, *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error)
-	// A take of tile for the caller's nation: next to its land or across a bridge from it.
+	// A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
+	// the click strikes one and the tile keeps its flag. A seat of a nation wiped out is FailedPrecondition.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
+	// The caller's bomb on tile, anywhere on the board: every held tile within bomb_radius goes neutral, whoever's it was,
+	// but a shielded one, which loses one shield. No bomb held, or a seat of a nation wiped out, is FailedPrecondition.
+	DropBomb(context.Context, *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error)
 	// The match, live: its state at once, then each change.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MatchEvent], error)
 }
@@ -131,6 +137,12 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(matchServiceMethods.ByName("Click")),
 			connect.WithClientOptions(opts...),
 		),
+		dropBomb: connect.NewClient[v1.DropBombRequest, v1.DropBombResponse](
+			httpClient,
+			baseURL+MatchServiceDropBombProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("DropBomb")),
+			connect.WithClientOptions(opts...),
+		),
 		listenForEvents: connect.NewClient[v1.ListenForEventsRequest, v1.MatchEvent](
 			httpClient,
 			baseURL+MatchServiceListenForEventsProcedure,
@@ -149,6 +161,7 @@ type matchServiceClient struct {
 	getCurrentMatch *connect.Client[v1.GetCurrentMatchRequest, v1.GetCurrentMatchResponse]
 	rematch         *connect.Client[v1.RematchRequest, v1.RematchResponse]
 	click           *connect.Client[v1.ClickRequest, v1.ClickResponse]
+	dropBomb        *connect.Client[v1.DropBombRequest, v1.DropBombResponse]
 	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.MatchEvent]
 }
 
@@ -187,6 +200,11 @@ func (c *matchServiceClient) Click(ctx context.Context, req *connect.Request[v1.
 	return c.click.CallUnary(ctx, req)
 }
 
+// DropBomb calls matches.v1.MatchService.DropBomb.
+func (c *matchServiceClient) DropBomb(ctx context.Context, req *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error) {
+	return c.dropBomb.CallUnary(ctx, req)
+}
+
 // ListenForEvents calls matches.v1.MatchService.ListenForEvents.
 func (c *matchServiceClient) ListenForEvents(ctx context.Context, req *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MatchEvent], error) {
 	return c.listenForEvents.CallServerStream(ctx, req)
@@ -211,8 +229,12 @@ type MatchServiceHandler interface {
 	// fresh map, for the same flag. The first press opens its lobby, whose countdown never resets. Refused like JoinRoom;
 	// a caller with no seat in the match that ended is PermissionDenied.
 	Rematch(context.Context, *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error)
-	// A take of tile for the caller's nation: next to its land or across a bridge from it.
+	// A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
+	// the click strikes one and the tile keeps its flag. A seat of a nation wiped out is FailedPrecondition.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
+	// The caller's bomb on tile, anywhere on the board: every held tile within bomb_radius goes neutral, whoever's it was,
+	// but a shielded one, which loses one shield. No bomb held, or a seat of a nation wiped out, is FailedPrecondition.
+	DropBomb(context.Context, *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error)
 	// The match, live: its state at once, then each change.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MatchEvent]) error
 }
@@ -266,6 +288,12 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(matchServiceMethods.ByName("Click")),
 		connect.WithHandlerOptions(opts...),
 	)
+	matchServiceDropBombHandler := connect.NewUnaryHandler(
+		MatchServiceDropBombProcedure,
+		svc.DropBomb,
+		connect.WithSchema(matchServiceMethods.ByName("DropBomb")),
+		connect.WithHandlerOptions(opts...),
+	)
 	matchServiceListenForEventsHandler := connect.NewServerStreamHandler(
 		MatchServiceListenForEventsProcedure,
 		svc.ListenForEvents,
@@ -288,6 +316,8 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 			matchServiceRematchHandler.ServeHTTP(w, r)
 		case MatchServiceClickProcedure:
 			matchServiceClickHandler.ServeHTTP(w, r)
+		case MatchServiceDropBombProcedure:
+			matchServiceDropBombHandler.ServeHTTP(w, r)
 		case MatchServiceListenForEventsProcedure:
 			matchServiceListenForEventsHandler.ServeHTTP(w, r)
 		default:
@@ -325,6 +355,10 @@ func (UnimplementedMatchServiceHandler) Rematch(context.Context, *connect.Reques
 
 func (UnimplementedMatchServiceHandler) Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.Click is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) DropBomb(context.Context, *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.DropBomb is not implemented"))
 }
 
 func (UnimplementedMatchServiceHandler) ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MatchEvent]) error {

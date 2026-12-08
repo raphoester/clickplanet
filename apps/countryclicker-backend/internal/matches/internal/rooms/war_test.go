@@ -1,0 +1,152 @@
+package rooms_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
+)
+
+var rival = match.Player{Guest: "guest-2", Name: "Guest 2000"}
+
+// duel is France's host against Germany's rival, one seat each, so no bot plays: it plays once its countdown ends.
+func duel(t *testing.T, r *rooms.Rooms, c *clock, shields int) match.ID {
+	t.Helper()
+	in := shortRules
+	in.Seats, in.SeatsPerNation, in.Length, in.BombEvery, in.CapitalShields = 2, 1, 10*time.Minute, 30*time.Second, shields
+	id, err := r.Play(host, "fr", in)
+	require.NoError(t, err)
+	_, err = r.Join(id, rival, "de")
+	require.NoError(t, err)
+	r.Tick()
+	require.Equal(t, match.Playing, stateOf(t, r, id).Phase)
+	c.pass(time.Second)
+	return id
+}
+
+func TestABombIsToldWholeAndItsBlankIsKept(t *testing.T) {
+	r, store, g, c := keeping(t)
+	id := duel(t, r, c, 10)
+	subscription, err := r.Listen(id)
+	require.NoError(t, err)
+	defer subscription.Close()
+	paris, _ := g.Capital("fr")
+	for _, next := range g.Touching(paris)[:3] {
+		c.pass(300 * time.Millisecond)
+		_, err := r.Click(id, host.Guest, next)
+		require.NoError(t, err)
+	}
+	c.pass(30 * time.Second)
+	r.Tick()
+
+	blast, err := r.Drop(id, host.Guest, g.Touching(paris)[0])
+
+	require.NoError(t, err)
+	events := drain(subscription.Events)
+	assert.Contains(t, events, rooms.Event{Blast: &blast})
+	var grant *match.Grant
+	for _, event := range events {
+		if event.Grant != nil {
+			grant = event.Grant
+		}
+	}
+	require.NotNil(t, grant, "the grant at 30 s is told")
+	assert.Equal(t, []int{1, 1}, grant.Bombs)
+	assert.Len(t, blast.Cleared, 3)
+	assert.Contains(t, blast.Struck, match.Strike{Tile: paris, Shields: 9})
+
+	before := stateOf(t, r, id)
+	require.NoError(t, r.Keep(t.Context()))
+	c.pass(time.Hour)
+	after := stateOf(t, resumed(t, store, g, c), id)
+	assert.Equal(t, before.Owners, after.Owners)
+	assert.Equal(t, before.Shields, after.Shields)
+	assert.Equal(t, before.Seats, after.Seats)
+}
+
+func TestTheLastNationStandingEndsTheMatchAtOnce(t *testing.T) {
+	steps := &milestones{}
+	_, g, c := setup(t, 10)
+	r := rooms.New(g, 10, c.now, steps, rooms.NewMemoryStore())
+	id := duel(t, r, c, 0)
+	subscription, err := r.Listen(id)
+	require.NoError(t, err)
+	defer subscription.Close()
+	berlin, _ := g.Capital("de")
+
+	for range 500 {
+		path := way(g, stateOf(t, r, id).Owners, 1, berlin)
+		require.NotEmpty(t, path)
+		c.pass(300 * time.Millisecond)
+		_, err := r.Click(id, host.Guest, path[0])
+		require.NoError(t, err)
+		if len(path) == 1 {
+			break
+		}
+	}
+
+	events := drain(subscription.Events)
+	last := events[len(events)-1]
+	require.NotNil(t, last.End)
+	assert.Equal(t, match.LastStanding, last.End.Reason)
+	assert.Equal(t, 0, last.End.Winner)
+	assert.Equal(t, match.Ended, stateOf(t, r, id).Phase)
+	assert.Contains(t, steps.seen, reached{guest: rival.Guest, milestone: rooms.KnockedOut})
+	assert.Contains(t, steps.seen, reached{guest: rival.Guest, milestone: rooms.EndedLastStanding})
+	assert.Contains(t, steps.seen, reached{guest: host.Guest, milestone: rooms.EndedLastStanding})
+	assert.Contains(t, steps.seen, reached{guest: host.Guest, milestone: rooms.MatchFinished})
+	assert.NotContains(t, steps.seen, reached{guest: host.Guest, milestone: rooms.KnockedOut})
+}
+
+func TestAGuestsFirstBombIsAStep(t *testing.T) {
+	steps := &milestones{}
+	_, g, c := setup(t, 10)
+	r := rooms.New(g, 10, c.now, steps, rooms.NewMemoryStore())
+	id := duel(t, r, c, 10)
+	c.pass(30 * time.Second)
+	r.Tick()
+	berlin, _ := g.Capital("de")
+
+	_, err := r.Drop(id, host.Guest, berlin)
+
+	require.NoError(t, err)
+	assert.Contains(t, steps.seen, reached{guest: host.Guest, milestone: rooms.BombDropped})
+	_, err = r.Drop(id, host.Guest, berlin)
+	require.ErrorIs(t, err, match.ErrNoBomb)
+}
+
+// way is the tiles from owner's land to target, target last, its first one next to the land.
+func way(g *ground.Ground, owners []match.Owner, owner match.Owner, target ground.Tile) []ground.Tile {
+	from := map[ground.Tile]ground.Tile{}
+	var queue []ground.Tile
+	for i, held := range owners {
+		if held == owner {
+			tile := ground.Tile(i + 1)
+			from[tile] = 0
+			queue = append(queue, tile)
+		}
+	}
+	for len(queue) > 0 {
+		tile := queue[0]
+		queue = queue[1:]
+		if tile == target {
+			var path []ground.Tile
+			for ; owners[tile-1] != owner; tile = from[tile] {
+				path = append([]ground.Tile{tile}, path...)
+			}
+			return path
+		}
+		for _, next := range g.Touching(tile) {
+			if _, seen := from[next]; !seen {
+				from[next] = tile
+				queue = append(queue, next)
+			}
+		}
+	}
+	return nil
+}

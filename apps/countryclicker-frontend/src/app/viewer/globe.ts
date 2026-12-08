@@ -2,6 +2,8 @@ import * as THREE from "three"
 import {OrbitControls} from "three/addons/controls/OrbitControls.js"
 import type {BoardAsset} from "../../domain/board.ts"
 import {ClickOrDrag} from "../../domain/clickOrDrag.ts"
+import {HoldToDrop} from "../../domain/holdToDrop.ts"
+import {createAimRing} from "./aimRing.ts"
 import {createBorderLines, loadBorderLines} from "./borderLines.ts"
 import {loadPointGeometryData} from "./points.ts"
 import {addEarth, setupScene} from "./scene.ts"
@@ -18,11 +20,19 @@ const MAX_ZOOM = 8
 const CLICK_TOLERANCE = {mousePx: 6, touchPx: 12}
 // How far the camera turns to a place, each frame, of the way left.
 const FLIGHT_EASE = 0.08
+// ClickPlanet's bomb: it drops on a press held still for 0.7 s, never on a click.
+const HOLD_TO_DROP = {holdSeconds: 0.7, tolerancePx: 6}
 
 export type Globe = {
     paintAll(owners: Uint8Array): void
     paint(tile: number, owner: number): void
     nations(nations: readonly NationPaint[]): void
+    // Each nation's capital's shields, by nation index.
+    shields(counts: readonly number[]): void
+    // Aims a bomb that clears radius of arc, or puts it away with none: while aimed, a click claims no tile.
+    arm(radius: number | undefined): void
+    // Each bomb dropped, on the tile it was held on, by its wire id.
+    onBombDropped(callback: (tile: number) => void): () => void
     // A gold ring around your capital, by its wire id; none for 0.
     yours(capital: number): void
     // Turns the camera to face the tile, by its wire id.
@@ -62,6 +72,28 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
 
     const picker = new TilePicker(renderer.domElement, geometry.cells)
     const clicked = new Set<(tile: number) => void>()
+    const dropped = new Set<(tile: number) => void>()
+    const aim = createAimRing()
+    scene.add(aim.mesh)
+    const hold = new HoldToDrop<number>(HOLD_TO_DROP)
+    let armed: number | undefined
+    const clock = new THREE.Clock()
+
+    const tileUnder = (event: PointerEvent): number | undefined => {
+        const bounds = renderer.domElement.getBoundingClientRect()
+        const scale = renderer.domElement.width / bounds.width
+        return picker.pick(camera, (event.clientX - bounds.left) * scale, (event.clientY - bounds.top) * scale)
+    }
+    const positionOf = (tile: number): THREE.Vector3 => {
+        const at = (tile - 1) * 3
+        return new THREE.Vector3(geometry.positions[at], geometry.positions[at + 1], geometry.positions[at + 2])
+    }
+    // The ring sits on the tile under the pointer, where the bomb would fall.
+    const aimAt = (event: PointerEvent) => {
+        if (armed === undefined) return
+        const tile = tileUnder(event)
+        if (tile !== undefined) aim.setAim(positionOf(tile), armed)
+    }
 
     let flight: {to: THREE.Vector3, zoom: number} | undefined
     controls.addEventListener("start", () => {
@@ -81,10 +113,22 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     window.addEventListener("resize", resize)
 
     const press = new ClickOrDrag(CLICK_TOLERANCE)
-    const onDown = (event: PointerEvent) => press.begin(event)
-    const onMove = (event: PointerEvent) => press.move(event)
+    const onDown = (event: PointerEvent) => {
+        press.begin(event)
+        if (armed === undefined) return
+        aimAt(event)
+        const tile = tileUnder(event)
+        if (tile !== undefined) hold.begin(event.pointerId, event.clientX, event.clientY, clock.getElapsedTime(), tile)
+    }
+    const onMove = (event: PointerEvent) => {
+        press.move(event)
+        hold.move(event.pointerId, event.clientX, event.clientY)
+        if (!hold.holding) aimAt(event)
+    }
     const onUp = (event: PointerEvent) => {
         press.end(event)
+        hold.end(event.pointerId)
+        if (armed !== undefined) return
         const spot = press.spotOf(event)
         if (spot === undefined) return
         const bounds = renderer.domElement.getBoundingClientRect()
@@ -108,6 +152,11 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             camera.updateProjectionMatrix()
             if (camera.position.clone().normalize().distanceTo(flight.to) < 1e-3 && Math.abs(flight.zoom - camera.zoom) < 1e-3) flight = undefined
         }
+        const seconds = clock.getElapsedTime()
+        const {progress, drop} = hold.tick(seconds)
+        aim.setCharge(progress)
+        aim.update(seconds)
+        if (drop !== undefined) dropped.forEach((callback) => callback(drop))
         controls.rotateSpeed = turnSpeed()
         controls.update()
         renderer.getDrawingBufferSize(drawingBuffer)
@@ -120,6 +169,17 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         paintAll: (owners) => territory.paintAll(owners),
         paint: (tile, owner) => territory.paint(tile, owner),
         nations: (nations) => territory.nations(nations),
+        shields: (counts) => territory.shields(counts),
+        arm(radius) {
+            armed = radius
+            hold.cancel()
+            renderer.domElement.classList.toggle("globe-armed", radius !== undefined)
+            if (radius === undefined) aim.setAim(undefined, 0)
+        },
+        onBombDropped(callback) {
+            dropped.add(callback)
+            return () => dropped.delete(callback)
+        },
         yours: (capital) => territory.yours(capital),
         lookAt(tile, zoom = camera.zoom) {
             const at = (tile - 1) * 3
@@ -137,6 +197,7 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             renderer.domElement.removeEventListener("pointermove", onMove)
             renderer.domElement.removeEventListener("pointerup", onUp)
             controls.dispose()
+            aim.dispose()
             cleanup()
         },
     }

@@ -24,12 +24,20 @@ type Snapshot struct {
 	SeatCount      int
 	SeatsPerNation int
 	Owners         []Owner
-	Version        uint64
+	// Every tile with shields on it, with its count.
+	Shields []Strike
+	// When the next bomb is granted: zero when none comes before the end.
+	NextBomb time.Time
+	// The arc a bomb clears, in radians.
+	BombRadius float64
+	Version    uint64
 }
 
 type NationCount struct {
 	Nation
 	Tiles int
+	// Wiped out: it held no tile, and plays no more.
+	Out bool
 }
 
 type SeatView struct {
@@ -38,6 +46,8 @@ type SeatView struct {
 	Nation int
 	Bot    bool
 	Guest  string
+	// The bombs it holds.
+	Bombs int
 }
 
 func (m *Match) ID() ID {
@@ -65,8 +75,17 @@ func (m *Match) Rules() rules.Rules {
 func (m *Match) Snapshot() Snapshot {
 	seats := make([]SeatView, len(m.seats))
 	for i, seat := range m.seats {
-		seats[i] = SeatView{Index: seat.Index, Name: seat.Name, Nation: seat.Nation, Bot: seat.Bot(), Guest: seat.Guest}
+		seats[i] = SeatView{
+			Index: seat.Index, Name: seat.Name, Nation: seat.Nation, Bot: seat.Bot(), Guest: seat.Guest, Bombs: seat.bombs,
+		}
 	}
+	var shields []Strike
+	for i, count := range m.shields {
+		if count > 0 {
+			shields = append(shields, Strike{Tile: ground.Tile(i + 1), Shields: int(count)})
+		}
+	}
+	next, _ := m.NextBomb()
 	return Snapshot{
 		ID:             m.id,
 		Room:           m.room,
@@ -79,6 +98,9 @@ func (m *Match) Snapshot() Snapshot {
 		SeatCount:      m.rules.Seats,
 		SeatsPerNation: m.rules.SeatsPerNation,
 		Owners:         slices.Clone(m.owners),
+		Shields:        shields,
+		NextBomb:       next,
+		BombRadius:     m.bombRadius,
 		Version:        m.version,
 	}
 }
@@ -124,7 +146,7 @@ func (m *Match) Summary() Summary {
 func (m *Match) counts() []NationCount {
 	counts := make([]NationCount, len(m.nations))
 	for i, nation := range m.nations {
-		counts[i] = NationCount{Nation: nation}
+		counts[i] = NationCount{Nation: nation, Out: m.Out(i)}
 	}
 	for _, owner := range m.owners {
 		if owner != 0 {
@@ -134,9 +156,11 @@ func (m *Match) counts() []NationCount {
 	return counts
 }
 
-// Result is how the match ended: the nation with the most tiles wins, a tie to the lower index. Every seat is ranked by
-// the tiles it took, in its nation and in the match: a tie to the lower seat.
+// Result is how the match ended: the nation with the most tiles wins, a tie to the lower index; when one nation stood
+// alone, it is that one. Every seat is ranked by the tiles it took, in its nation and in the match: a tie to the lower
+// seat.
 type Result struct {
+	Reason  EndReason
 	Winner  int
 	Ranking []NationCount
 	// Most tiles taken first.
@@ -167,7 +191,7 @@ func (m *Match) Result() Result {
 		inNation[seats[i].Nation]++
 		seats[i].MatchRank, seats[i].NationRank = i+1, inNation[seats[i].Nation]
 	}
-	return Result{Winner: ranking[0].Index, Ranking: ranking, Seats: seats}
+	return Result{Reason: m.reason, Winner: ranking[0].Index, Ranking: ranking, Seats: seats}
 }
 
 // bucket caps a guest's clicks: it refills at the rules' rate, up to their burst.

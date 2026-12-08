@@ -41,10 +41,12 @@ const (
 	keepTimeout = 10 * time.Second
 )
 
-// Event is one change a listener hears: the whole state, a take, or the end.
+// Event is one change a listener hears: the whole state, a take, a bomb that went off, the bombs granted, or the end.
 type Event struct {
 	State *match.Snapshot
 	Take  *match.Take
+	Blast *match.Blast
+	Grant *match.Grant
 	End   *match.Result
 }
 
@@ -60,6 +62,12 @@ const (
 	Rematched
 	// A rematch's match starts.
 	RematchStarted
+	// The guest's first bomb in the match.
+	BombDropped
+	// The guest's nation is wiped out.
+	KnockedOut
+	// The match ended at once, one nation standing alone: told to every guest in it, beside MatchFinished.
+	EndedLastStanding
 )
 
 // Milestones hears each guest's steps, with the count of guests in the match. It must not block: it is told under a
@@ -515,6 +523,9 @@ func (r *Rooms) Click(id match.ID, guest string, tile ground.Tile) (match.Take, 
 		return match.Take{}, err //nolint:wrapcheck // the match names why.
 	}
 	found.tell(Event{Take: &take})
+	if take.Struck {
+		return take, nil
+	}
 	found.unsavedOf(found.match.ID()).Add(take.Tile)
 	switch take.Count {
 	case 1:
@@ -522,7 +533,50 @@ func (r *Rooms) Click(id match.ID, guest string, tile ground.Tile) (match.Take, 
 	case 10:
 		r.milestones.Reached(guest, TenClicks, found.match.ID(), found.match.Humans(), now)
 	}
+	found.fell(take.Fall, now, r.milestones)
 	return take, nil
+}
+
+// Drop is the guest's bomb on tile, told to the room's listeners.
+func (r *Rooms) Drop(id match.ID, guest string, tile ground.Tile) (match.Blast, error) {
+	found, err := r.room(id)
+	if err != nil {
+		return match.Blast{}, err
+	}
+	found.mu.Lock()
+	defer found.mu.Unlock()
+	now := r.now()
+	blast, err := found.match.Drop(guest, tile)
+	if err != nil {
+		return match.Blast{}, err //nolint:wrapcheck // the match names why.
+	}
+	found.blasted(&blast)
+	r.milestones.Reached(guest, BombDropped, found.match.ID(), found.match.Humans(), now)
+	found.fell(blast.Fall, now, r.milestones)
+	return blast, nil
+}
+
+func (rm *room) blasted(blast *match.Blast) {
+	rm.tell(Event{Blast: blast})
+	unsaved := rm.unsavedOf(rm.match.ID())
+	for _, tile := range blast.Cleared {
+		unsaved.Add(tile)
+	}
+}
+
+// fell tells the funnel the guests whose nation a change wiped out, and ends the match when one nation stands alone.
+func (rm *room) fell(fall match.Fall, now time.Time, milestones Milestones) {
+	if len(fall.Out) > 0 {
+		snapshot := rm.match.Snapshot()
+		for _, seat := range snapshot.Seats {
+			if !seat.Bot && slices.Contains(fall.Out, seat.Nation) {
+				milestones.Reached(seat.Guest, KnockedOut, snapshot.ID, rm.match.Humans(), now)
+			}
+		}
+	}
+	if fall.Ended {
+		rm.finish(now, milestones)
+	}
 }
 
 // Subscription is a listener's view of a room: the state as it opened, then each change. Events closes when the room
@@ -617,6 +671,7 @@ func (r *Rooms) Keep(ctx context.Context) error {
 				unsaved := found.unsaved[m.ID()]
 				kept := m.Kept(now)
 				kept.Holds = slices.DeleteFunc(kept.Holds, func(hold match.Hold) bool { return !unsaved.Contains(hold.Tile) })
+				kept.Cleared = cleared(unsaved, kept.Holds)
 				batch.Kept = append(batch.Kept, kept)
 				taken[found][m.ID()] = unsaved
 				delete(found.unsaved, m.ID())
@@ -651,6 +706,22 @@ func (r *Rooms) Keep(ctx context.Context) error {
 		return fmt.Errorf("failed to keep %d matches: %w", len(batch.Kept), err)
 	}
 	return nil
+}
+
+// cleared is every tile taken since the last keep that no take holds now: a bomb blanked it.
+func cleared(unsaved *cpcolls.Set[ground.Tile], holds []match.Hold) []ground.Tile {
+	held := cpcolls.NewSet[ground.Tile]()
+	for _, hold := range holds {
+		held.Add(hold.Tile)
+	}
+	var tiles []ground.Tile
+	unsaved.ForEach(func(tile ground.Tile) {
+		if !held.Contains(tile) {
+			tiles = append(tiles, tile)
+		}
+	})
+	slices.Sort(tiles)
+	return tiles
 }
 
 // Runner moves every room each tick: countdowns, bots, ends, and the closed rooms' removal. It keeps them every few
@@ -747,17 +818,34 @@ func (rm *room) move(now time.Time, milestones Milestones) {
 			rm.rematchStarted(snapshot, before, milestones, now)
 		}
 	}
-	for i := range moment.Takes {
-		rm.tell(Event{Take: &moment.Takes[i]})
-		rm.unsavedOf(rm.match.ID()).Add(moment.Takes[i].Tile)
+	if moment.Granted {
+		grant := rm.match.Granted()
+		rm.tell(Event{Grant: &grant})
 	}
-	if moment.Ended {
-		rm.endedAt, rm.quiet = now, now
-		snapshot := rm.match.Snapshot()
-		rm.tell(Event{State: &snapshot})
-		result := rm.match.Result()
-		rm.tell(Event{End: &result})
-		rm.reached(snapshot, milestones, MatchFinished, now)
+	for _, change := range moment.Changes {
+		switch {
+		case change.Take != nil:
+			rm.tell(Event{Take: change.Take})
+			if !change.Take.Struck {
+				rm.unsavedOf(rm.match.ID()).Add(change.Take.Tile)
+			}
+		case change.Blast != nil:
+			rm.blasted(change.Blast)
+		}
+	}
+	rm.fell(match.Fall{Out: moment.Out, Ended: moment.Ended}, now, milestones)
+}
+
+// finish tells the end: the state, then the result.
+func (rm *room) finish(now time.Time, milestones Milestones) {
+	rm.endedAt, rm.quiet = now, now
+	snapshot := rm.match.Snapshot()
+	rm.tell(Event{State: &snapshot})
+	result := rm.match.Result()
+	rm.tell(Event{End: &result})
+	rm.reached(snapshot, milestones, MatchFinished, now)
+	if result.Reason == match.LastStanding {
+		rm.reached(snapshot, milestones, EndedLastStanding, now)
 	}
 }
 

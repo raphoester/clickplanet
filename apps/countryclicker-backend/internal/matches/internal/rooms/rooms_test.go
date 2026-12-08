@@ -62,7 +62,8 @@ func (m *milestones) Reached(guest string, milestone rooms.Milestone, _ match.ID
 var (
 	shortRules = rules.Rules{
 		Seats: 4, SeatsPerNation: 2, Length: time.Minute, Countdown: 10 * time.Second, RematchCountdown: 5 * time.Second,
-		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500,
+		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10, BombEvery: 2 * time.Minute,
+		BombRings: 3, BombsHeld: 1,
 	}
 	host = match.Player{Guest: "guest-1", Name: "Guest 1000"}
 )

@@ -1,0 +1,15 @@
+DELETE FROM tiles WHERE seat IS NULL;
+ALTER TABLE tiles ALTER COLUMN seat SET NOT NULL;
+ALTER TABLE bots DROP COLUMN bombs;
+ALTER TABLE players DROP COLUMN bombs;
+ALTER TABLE nations DROP COLUMN shields;
+ALTER TABLE rooms DROP COLUMN end_reason;
+DROP TYPE end_reason;
+ALTER TABLE rooms DROP COLUMN bombs_held;
+ALTER TABLE rooms DROP COLUMN bomb_rings;
+ALTER TABLE rooms DROP COLUMN bomb_every;
+ALTER TABLE rooms DROP COLUMN capital_shields;
+ALTER TABLE rules DROP COLUMN bombs_held;
+ALTER TABLE rules DROP COLUMN bomb_rings;
+ALTER TABLE rules DROP COLUMN bomb_every;
+ALTER TABLE rules DROP COLUMN capital_shields;

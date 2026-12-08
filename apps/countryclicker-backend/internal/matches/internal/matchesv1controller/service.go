@@ -176,6 +176,27 @@ func (s Service) Click(
 	return connect.NewResponse(&matchesv1.ClickResponse{}), nil
 }
 
+func (s Service) DropBomb(
+	ctx context.Context,
+	req *connect.Request[matchesv1.DropBombRequest],
+) (*connect.Response[matchesv1.DropBombResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	blast, err := s.Rooms.Drop(id, player.Guest, ground.Tile(req.Msg.GetTile()))
+	if err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.DropBombResponse{
+		Bombs: uint32(blast.Bombs), //nolint:gosec // a seat holds a handful.
+	}), nil
+}
+
 func (s Service) ListenForEvents(
 	ctx context.Context,
 	req *connect.Request[matchesv1.ListenForEventsRequest],
@@ -232,6 +253,11 @@ func (s Service) ListenForEvents(
 			case change.Take != nil:
 				version = change.Take.Version
 				event = takenEvent(*change.Take)
+			case change.Blast != nil:
+				version = change.Blast.Version
+				event = blastEvent(*change.Blast)
+			case change.Grant != nil:
+				event = grantEvent(*change.Grant)
 			case change.End != nil:
 				event = endedEvent(*change.End, player.Guest)
 			}
@@ -271,6 +297,8 @@ func refusal(err error) error {
 		{match.ErrNotPlaying, connect.CodeFailedPrecondition, nil},
 		{match.ErrHeld, connect.CodeFailedPrecondition, &matchesv1.HeldRefusal{}},
 		{match.ErrOutOfReach, connect.CodeFailedPrecondition, &matchesv1.ReachRefusal{}},
+		{match.ErrOut, connect.CodeFailedPrecondition, nil},
+		{match.ErrNoBomb, connect.CodeFailedPrecondition, nil},
 	} {
 		if errors.Is(err, known.err) {
 			refused := connect.NewError(known.code, err)
@@ -304,6 +332,7 @@ func stateEvent(snapshot match.Snapshot, guest string) *matchesv1.MatchEvent {
 			Flag:    string(nation.Flag),
 			Capital: uint32(nation.Capital),
 			Tiles:   uint32(nation.Tiles), //nolint:gosec // a board has fewer tiles than uint32 holds.
+			Out:     nation.Out,
 		}
 	}
 	seats := make([]*matchesv1.Seat, len(snapshot.Seats))
@@ -313,6 +342,7 @@ func stateEvent(snapshot match.Snapshot, guest string) *matchesv1.MatchEvent {
 			Name:   seat.Name,
 			Nation: uint32(seat.Nation), //nolint:gosec // a match has a handful of nations.
 			Bot:    seat.Bot,
+			Bombs:  uint32(seat.Bombs), //nolint:gosec // a seat holds a handful.
 		}
 	}
 	owners := make([]byte, len(snapshot.Owners))
@@ -331,6 +361,11 @@ func stateEvent(snapshot match.Snapshot, guest string) *matchesv1.MatchEvent {
 		Version:         snapshot.Version,
 		SeatCount:       uint32(snapshot.SeatCount),      //nolint:gosec // a match has a handful of seats.
 		SeatsPerNation:  uint32(snapshot.SeatsPerNation), //nolint:gosec // a match has a handful of seats.
+		Shields:         shieldsOf(snapshot.Shields),
+		BombRadius:      snapshot.BombRadius,
+	}
+	if !snapshot.NextBomb.IsZero() {
+		state.NextBombAt = timestamppb.New(snapshot.NextBomb)
 	}
 	if seat := seatOf(snapshot, guest); seat >= 0 {
 		you := uint32(seat) //nolint:gosec // a seat index is small and not negative here.
@@ -357,7 +392,55 @@ func takenEvent(take match.Take) *matchesv1.MatchEvent {
 		Owner:   uint32(take.Owner),
 		Seat:    uint32(take.Seat), //nolint:gosec // a match has a handful of seats.
 		Version: take.Version,
+		Shields: uint32(take.Shields), //nolint:gosec // a tile holds 255 at most.
 	}}}
+}
+
+func shieldsOf(strikes []match.Strike) []*matchesv1.TileShields {
+	shields := make([]*matchesv1.TileShields, len(strikes))
+	for i, strike := range strikes {
+		shields[i] = &matchesv1.TileShields{
+			Tile:    uint32(strike.Tile),
+			Shields: uint32(strike.Shields), //nolint:gosec // a tile holds 255 at most.
+		}
+	}
+	return shields
+}
+
+func blastEvent(blast match.Blast) *matchesv1.MatchEvent {
+	cleared := make([]uint32, len(blast.Cleared))
+	for i, tile := range blast.Cleared {
+		cleared[i] = uint32(tile)
+	}
+	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_BombDropped{BombDropped: &matchesv1.BombDropped{
+		Tile:    uint32(blast.Tile),
+		Seat:    uint32(blast.Seat), //nolint:gosec // a match has a handful of seats.
+		Version: blast.Version,
+		Cleared: cleared,
+		Struck:  shieldsOf(blast.Struck),
+		Bombs:   uint32(blast.Bombs), //nolint:gosec // a seat holds a handful.
+	}}}
+}
+
+func grantEvent(grant match.Grant) *matchesv1.MatchEvent {
+	granted := &matchesv1.BombsGranted{Bombs: make([]uint32, len(grant.Bombs))}
+	for i, bombs := range grant.Bombs {
+		granted.Bombs[i] = uint32(bombs) //nolint:gosec // a seat holds a handful.
+	}
+	if !grant.Next.IsZero() {
+		granted.NextBombAt = timestamppb.New(grant.Next)
+	}
+	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_BombsGranted{BombsGranted: granted}}
+}
+
+func reasonOf(reason match.EndReason) matchesv1.EndReason {
+	switch reason {
+	case match.TimeUp:
+		return matchesv1.EndReason_END_REASON_TIME_UP
+	case match.LastStanding:
+		return matchesv1.EndReason_END_REASON_LAST_STANDING
+	}
+	return matchesv1.EndReason_END_REASON_UNSPECIFIED
 }
 
 func endedEvent(result match.Result, guest string) *matchesv1.MatchEvent {
@@ -371,6 +454,7 @@ func endedEvent(result match.Result, guest string) *matchesv1.MatchEvent {
 	}
 	ended := &matchesv1.MatchEnded{
 		Winner:  uint32(result.Winner), //nolint:gosec // a match has a handful of nations.
+		Reason:  reasonOf(result.Reason),
 		Ranking: ranking,
 		Seats:   make([]*matchesv1.SeatResult, len(result.Seats)),
 	}
