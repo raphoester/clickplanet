@@ -24,6 +24,9 @@ The territory shader finds each pixel's lattice cell, as in ClickPlanet. A neutr
 terrain. An owned tile shows its nation's flag, painted from the nation's capital: the flag is centred on the capital,
 and grows with the nation's tile count. A capital has a dark ring and a gold pip.
 
+Your capital wears a gold ring, outlined in ink, about two tiles around it: `TerritoryLayer.yours` (0 for none). The
+page sets it from the room on, and drops it on the result.
+
 `TerritoryLayer.paintAll` takes the owners, one byte per tile, 0 neutral, else the nation's index plus one.
 `paint` changes one tile. `nations` takes the nations in index order, at most 16.
 

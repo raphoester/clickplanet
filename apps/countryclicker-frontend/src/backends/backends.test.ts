@@ -1,14 +1,47 @@
 import {Code, ConnectError} from "@connectrpc/connect"
-import {describe, expect, it} from "vitest"
+import {describe, expect, it, vi} from "vitest"
 import {Timestamp} from "@bufbuild/protobuf"
-import {MatchEnded, MatchEvent, MatchState, Phase, Room, SeatResult, Standing} from "../gen/grpc/matches/v1/matches_pb.ts"
-import {listingOf, refusalOf, resultOf, seatingOf, updateOf} from "./backends.ts"
+import {
+    HeldRefusal,
+    MatchEnded,
+    MatchEvent,
+    MatchState,
+    Phase,
+    ReachRefusal,
+    Room,
+    SeatResult,
+    Standing,
+} from "../gen/grpc/matches/v1/matches_pb.ts"
+import {listingOf, once, refusalOf, resultOf, seatingOf, updateOf} from "./backends.ts"
 
 describe("refusalOf", () => {
-    it("names a click too fast, out of reach, or else missed", () => {
+    it("names a click too fast, out of reach, on a tile already yours, or else missed", () => {
         expect(refusalOf(new ConnectError("slow down", Code.ResourceExhausted))).toBe("fast")
-        expect(refusalOf(new ConnectError("not next to yours", Code.FailedPrecondition))).toBe("reach")
+        expect(refusalOf(new ConnectError("far", Code.FailedPrecondition, undefined, [new ReachRefusal()]))).toBe("reach")
+        expect(refusalOf(new ConnectError("yours", Code.FailedPrecondition, undefined, [new HeldRefusal()]))).toBe("held")
+        expect(refusalOf(new ConnectError("not playing", Code.FailedPrecondition))).toBe("other")
         expect(refusalOf(new ConnectError("gone", Code.Unavailable))).toBe("other")
+    })
+})
+
+describe("once", () => {
+    it("makes the call once however many ask, as StrictMode's second effect does", async () => {
+        const call = vi.fn(() => Promise.resolve("guest"))
+        const guest = once(call)
+
+        const [first, second] = await Promise.all([guest(), guest()])
+
+        expect([first, second, await guest()]).toEqual(["guest", "guest", "guest"])
+        expect(call).toHaveBeenCalledOnce()
+    })
+
+    it("makes the call again after it failed", async () => {
+        const call = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce("guest")
+        const guest = once(call)
+
+        await expect(guest()).rejects.toThrow("down")
+
+        expect(await guest()).toBe("guest")
     })
 })
 
