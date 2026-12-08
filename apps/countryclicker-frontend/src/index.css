@@ -315,8 +315,10 @@ body {
     pointer-events: none;
 }
 
-/* ClickPlanet's notice (Bubble) on a phone: a long one wraps, balanced, and keeps its size. */
+/* ClickPlanet's notice (Bubble): at most 240 px wide, so a long one wraps, balanced, at its size, clear of the phone's
+   charge column. */
 .hud .note {
+    max-width: 240px;
     line-height: 1.35;
     text-wrap: balance;
 }
