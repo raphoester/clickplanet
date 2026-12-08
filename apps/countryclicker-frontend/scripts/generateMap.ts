@@ -1,6 +1,6 @@
 
 import {encodeRuns, runsOf} from "../src/domain/board.ts"
-import {latticeIds, positionsHash} from "../src/domain/lattice.ts"
+import {latticeIds, positionsHash} from "@clickplanet/globe/domain/lattice.ts"
 import {boardAsked} from "./map/board.mjs"
 import {encodeBorders} from "./map/bordersBinary.mjs"
 import {capitalsOf} from "./map/capitals.mjs"

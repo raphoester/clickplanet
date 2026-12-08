@@ -1,5 +1,5 @@
-import {encodeBorderLines} from "../src/domain/borderLinesFile.ts"
-import {gridDirection, latticeSize, latticeTriangles, triangleOnGrid} from "../src/domain/lattice.ts"
+import {encodeBorderLines} from "@clickplanet/globe/domain/borderLinesFile.ts"
+import {gridDirection, latticeSize, latticeTriangles, triangleOnGrid} from "@clickplanet/globe/domain/lattice.ts"
 import {boardDir, readBoard, readBorders} from "./map/board.mjs"
 import {boardsAsked, writeBoardsTable, writePageFile} from "./writeBoard.ts"
 

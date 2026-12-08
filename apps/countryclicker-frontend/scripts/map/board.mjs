@@ -3,9 +3,9 @@ import path from "node:path"
 import {fileURLToPath} from "node:url"
 
 import {decodeRuns, tilesOf} from "../../src/domain/board.ts"
-import {latticeSize, positionsHash} from "../../src/domain/lattice.ts"
-import {decodeProvinces} from "../../src/domain/provinces.ts"
-import {decodeTerrain} from "../../src/domain/terrain.ts"
+import {latticeSize, positionsHash} from "@clickplanet/globe/domain/lattice.ts"
+import {decodeProvinces} from "@clickplanet/globe/domain/provinces.ts"
+import {decodeTerrain} from "@clickplanet/globe/domain/terrain.ts"
 import {rotatedCorners} from "./warp.mjs"
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
@@ -133,7 +133,7 @@ export function readBridges(board = readBoard()) {
     return {name, ...JSON.parse(fs.readFileSync(path.join(board.directory, name), "utf8"))}
 }
 
-/** @returns {{name: string, provinces: import("../../src/domain/provinces.ts").Provinces}} */
+/** @returns {{name: string, provinces: import("@clickplanet/globe/domain/provinces.ts").Provinces}} */
 export function readProvinces(board = readBoard()) {
     const name = board.manifest.files.provinces
     if (name === undefined) throw new Error(`${board.file} names no provinces: run \`npm run provinces -- ${board.manifest.name}\``)

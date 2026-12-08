@@ -1,14 +1,15 @@
 # CLAUDE.md
 
-Country Clicker's page: one React page over a Three.js globe, made from copies of `apps/frontend`. It talks to the
-Country Clicker backend only. ClickPlanet does not change for it.
+Country Clicker's page: one React page over a Three.js globe. The globe is ClickPlanet's, from the shared package
+`packages/globe`; the rest is made from copies of `apps/frontend`. It talks to the Country Clicker backend only.
 
 - [Commands](docs/commands.md) — dev, build, test, lint, the bindings, the deploy; `./node_modules/.bin/tsc -b`.
 - [The board](docs/board.md) — the five boards, one a map size (`d150` tiny to `d79` huge, `d100` medium), in
   `static/boards/`, made by `npm run map:generate`, their border lines by `npm run borderLines`, and how to regenerate
   them with the backend's copy.
-- [The globe](docs/globe.md) — what was copied from ClickPlanet's viewer, what was cut, how a nation's land wears
-  its flag, the border lines over it, a capital's shields, the bomb's aim and range ring, the boxes and infected tiles.
+- [The globe](docs/globe.md) — ClickPlanet's parts from `packages/globe` (tiles with their flags, hover, glints,
+  shields, borders, bridges on the sea, zoom), your capital's gold ring, the seats' names (a bot's muted, none covering
+  another), the bomb's aim and range ring, ClickPlanet's boxes on tiles and the tap on one.
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room (link and chat, nations, the
   players with the crown and the bot seats, the settings), its name field and its flag change, the owner's controls
   (timer, start now with bots, settings, the phone's Room button, the map size and the reload onto its board), the

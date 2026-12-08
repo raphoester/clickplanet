@@ -106,14 +106,18 @@ unfolding the chat closes Room.
 ## The match
 
 While the phase is playing: the time left to `ends_at`, rounded down (a 45 s match starts at 0:45), and the nations
-with their live tile counts, most first, in one row even on a 390 px phone. Your nation is marked in gold, and a gold ring
-circles your capital on the globe ([globe.md](globe.md)). The camera turns to your capital in the room and again at the
-start. `you` is unset for a caller with no seat; then no nation is yours.
+with their live tile counts, most first, in one row even on a 390 px phone. Your nation is marked in gold, and your
+capital's tile has a gold outline on the globe, under its shield badge ([globe.md](globe.md#your-capital)). The camera
+turns to your capital in the room and again at the start. `you` is unset for a caller with no seat; then no nation is
+yours.
 
 A click on a tile calls `Click`. The page paints nothing until the stream sends the take. A refused click shows a short
 note under the scores: `ResourceExhausted` is too fast, a `ReachRefusal` is out of reach, a `HeldRefusal` (the tile is
 already yours) shows nothing, anything else is a miss. The page logs no refusal; the browser itself still logs the
 answer's HTTP status (400, 429), as on ClickPlanet.
+
+Your click glints at once, as on ClickPlanet. Another seat's take glints when the stream sends it, and the seat's name
+shows over the tile, a bot's in the muted text ([globe.md](globe.md#the-seats-names)).
 
 A capital's shields show on it; a click on an enemy capital with shields removes one. A take of a nation's capital
 knocks it out: the stream sends one `KnockedOut` after the take (`withKnockOut` in `src/domain/match.ts`), every other
@@ -125,14 +129,14 @@ clicks, no slots; they still watch and chat. The result follows at once when one
 
 ### Loot
 
-Boxes lie on the map as gold boxes; a take of a box's tile loots it, and the note under the scores says what it gave
+Boxes lie on the map as ClickPlanet's bonus boxes ([globe.md](globe.md#boxes)); a take of a box's tile loots it, and the note under the scores says what it gave
 ("+4 Spread", or "Spread full" for a full stack). ClickPlanet's inventory, cut to four slots (spread, enclose, virus,
 bomb, `src/app/components/Inventory.tsx`), shows each count: at the bottom centre on desktop, a column on the right
 under the scores on a phone (under 760 px), so the chat at the bottom never covers it. A press on a slot picks the
 charge (a second press or Escape puts it away); the phase leaving `playing` drops the pick.
 
 - **Spread** and **enclose**: the next clicks call `Click` with `spread` or `enclose` while the slot is picked.
-- **Virus**: the next click calls `UseVirus` on the tile, then the slot is put away. Infected tiles wear a purple dot.
+- **Virus**: the next click calls `UseVirus` on the tile, then the slot is put away. Infected tiles wear ClickPlanet's virus look.
 - **Bomb**: the globe is armed with the blast's radius and range (below, [the globe](globe.md#the-bombs-aim)); a hold on
   a tile calls `DropBomb`, never a tap, as on ClickPlanet. The press that arms it says ClickPlanet's line for it, "Hold
   your finger still on the planet to drop it", under the scores; ClickPlanet says it for a player's first 3 bombs only.

@@ -164,8 +164,8 @@ describe("updateOf", () => {
     })
 
     it("reads a take", () => {
-        const update = updateOf(new MatchEvent({event: {case: "tileTaken", value: {tile: 3, owner: 2, version: 9n}}}))
-        expect(update).toEqual({kind: "take", take: {tile: 3, owner: 2, version: 9, shields: 0}})
+        const update = updateOf(new MatchEvent({event: {case: "tileTaken", value: {tile: 3, owner: 2, seat: 4, version: 9n}}}))
+        expect(update).toEqual({kind: "take", take: {tile: 3, owner: 2, seat: 4, version: 9, shields: 0}})
     })
 
     it("reads a bomb whole: its blank, its strikes and the bombs left", () => {
@@ -190,7 +190,7 @@ describe("updateOf", () => {
             event: {
                 case: "tilesClaimed",
                 value: new TilesClaimed({
-                    kind: ChargeKind.VIRUS, seat: 1, tile: 5, version: 14n, tiles: [{tile: 5, owner: 2, version: 14n}],
+                    kind: ChargeKind.VIRUS, seat: 1, tile: 5, version: 14n, tiles: [{tile: 5, owner: 2, seat: 1, version: 14n}],
                     infected: [5], ended: false, charges: new Charges({bombs: 1, spreadClicks: 4}),
                 }),
             },
@@ -198,7 +198,7 @@ describe("updateOf", () => {
         expect(update).toEqual({
             kind: "claim",
             claim: {
-                kind: "virus", seat: 1, tile: 5, version: 14, takes: [{tile: 5, owner: 2, version: 14, shields: 0}],
+                kind: "virus", seat: 1, tile: 5, version: 14, takes: [{tile: 5, owner: 2, seat: 1, version: 14, shields: 0}],
                 infected: [5], ended: false, charges: {spread: 4, enclose: 0, virus: 0, bomb: 1},
             },
         })

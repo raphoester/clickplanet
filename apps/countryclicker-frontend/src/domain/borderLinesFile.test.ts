@@ -1,10 +1,10 @@
 import {readFileSync} from "node:fs"
 import {describe, expect, it} from "vitest"
-import {type BorderLineData, decodeBorderLines, encodeBorderLines} from "./borderLinesFile.ts"
+import {type BorderLineData, decodeBorderLines, encodeBorderLines} from "@clickplanet/globe/domain/borderLinesFile.ts"
 import {BOARDS} from "../app/viewer/boardsAsset.ts"
 import type {BoardAsset} from "./board.ts"
-import {type Lattice, unwarp} from "./lattice.ts"
-import {type LatticeFace, latticeFaces} from "./latticeCells.ts"
+import {type Lattice, unwarp} from "@clickplanet/globe/domain/lattice.ts"
+import {type LatticeFace, latticeFaces} from "@clickplanet/globe/domain/latticeCells.ts"
 
 const STATIC = new URL("../../static/", import.meta.url)
 

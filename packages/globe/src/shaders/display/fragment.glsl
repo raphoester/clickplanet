@@ -82,6 +82,16 @@ const float PAIR_APART = 0.21;
 const vec2 CROWN_AT = vec2(0.0, -0.34);
 const float CROWN_SIZE = 0.4;
 
+// A tile outlined (marked(128.0), tileField.ts's setOutlineMarks): a --gold ring on its rim with an ink line inside it,
+// under its shield, so a count over it stays whole. In CSS pixels, at least OUTLINE_LEAST of the tile and at most
+// OUTLINE_MOST, so a small tile keeps its flag.
+const vec3 OUTLINE_GOLD = vec3(1.0, 0.788, 0.235);
+const vec3 OUTLINE_INK = vec3(0.02);
+const float OUTLINE_RING_PX = 3.0;
+const float OUTLINE_INK_PX = 1.0;
+const float OUTLINE_LEAST = 0.06;
+const float OUTLINE_MOST = 0.2;
+
 bool marked(float bit) {
     return mod(floor(vPulse / bit), 2.0) > 0.5;
 }
@@ -137,6 +147,17 @@ vec4 crowned(vec4 colour, vec2 coordinates, float shown) {
     return vec4(mix(colour.rgb, mark.rgb, cover), mix(colour.a, 1.0, cover));
 }
 
+vec4 outlined(vec4 colour, vec2 coordinates, float shown) {
+    float pixel = 1.0 / vSpriteSize;
+    float r = length(coordinates);
+    float gold = 0.5 - clamp(OUTLINE_RING_PX * pixelRatio * pixel, OUTLINE_LEAST, OUTLINE_MOST);
+    float ink = gold - OUTLINE_INK_PX * pixelRatio * pixel;
+    float ring = smoothstep(gold - pixel, gold + pixel, r) * (1.0 - smoothstep(0.5 - pixel, 0.5, r));
+    float line = smoothstep(ink - pixel, ink + pixel, r) * (1.0 - smoothstep(gold - pixel, gold + pixel, r));
+    vec3 rgb = mix(mix(colour.rgb, OUTLINE_INK, line * shown), OUTLINE_GOLD, ring * shown);
+    return vec4(rgb, max(colour.a, max(ring, line) * shown));
+}
+
 // A mine at its place on the tile and at its size: `foot` is how far it stepped down to a shield's tip.
 vec4 mined(vec4 colour, vec2 tile, float shown, vec2 at, float size, float foot) {
     vec2 coordinates = (tile - at) / size;
@@ -189,6 +210,8 @@ vec4 tileColour(vec2 coordinates, float shown) {
     colour.a *= shown;
 
     if (vHighlit > 0.5) colour = vec4(mix(colour.rgb, vec3(1.0), HIGHLIGHT_LIFT), max(colour.a, HIGHLIGHT_FLOOR * shown));
+
+    if (marked(128.0)) colour = outlined(colour, coordinates, shown);
 
     if (vShield > 0.5) colour = shielded(colour, coordinates);
 

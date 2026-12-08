@@ -1,7 +1,7 @@
 import * as THREE from "three"
 
-import ringVertex from "./shaders/ring/vertex.glsl"
-import ringFragment from "./shaders/ring/fragment.glsl"
+import ringVertex from "@clickplanet/globe/shaders/ring/vertex.glsl"
+import ringFragment from "@clickplanet/globe/shaders/ring/fragment.glsl"
 
 // ClickPlanet's aiming ring (blasts.ts): a flat quad laid on the globe with a per-pixel ring shader, its edge filling in
 // clockwise while the press is held. Gold where the bomb may fall, red where it is out of range.

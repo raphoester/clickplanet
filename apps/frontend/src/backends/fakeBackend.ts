@@ -66,7 +66,7 @@ import {Countries} from "../domain/countries.ts";
 import {nearestTile, tilesWithin, WAVE_SPEED} from "@clickplanet/globe/domain/blast.ts";
 import {clickCostOf, Rallies, Rally} from "../domain/rallies.ts";
 import {FakeFortresses} from "./fakeFortresses.ts";
-import {Landmasses} from "../domain/landmasses.ts";
+import {Landmasses} from "@clickplanet/globe/domain/landmasses.ts";
 import {FakeTally} from "./fakeTally.ts";
 import {FAKE_TAKERS, FAKE_YOU} from "./fakeAccounts.ts";
 

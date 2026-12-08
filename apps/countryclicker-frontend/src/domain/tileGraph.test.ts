@@ -3,18 +3,32 @@ import {fileURLToPath} from "node:url"
 import {describe, expect, it} from "vitest"
 import {BOARDS} from "../app/viewer/boardsAsset.ts"
 import {decodeRuns, tilesOf} from "./board.ts"
-import {type Bridge, near, tileGraph} from "./tileGraph.ts"
+import {cellsOf} from "@clickplanet/globe/domain/latticeCells.ts"
+import {type Bridge, near, tileGraph, tilePointsOf} from "./tileGraph.ts"
 
 const STATIC = fileURLToPath(new URL("../../static/", import.meta.url))
 
-function d100() {
-    const board = BOARDS["d100"]
-    const bytes = readFileSync(`${STATIC}boards/d100/${board.files.runs}`)
+function tilesOfBoard(name: string) {
+    const board = BOARDS[name]
+    const bytes = readFileSync(`${STATIC}boards/${name}/${board.files.runs}`)
     const runs = decodeRuns(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
-    const {points} = tilesOf(board.lattice, runs, board.tiles)
+    return {board, tiles: tilesOf(board.lattice, runs, board.tiles)}
+}
+
+function d100() {
+    const {board, tiles: {points}} = tilesOfBoard("d100")
     const {bridges} = JSON.parse(readFileSync(`${STATIC}boards/d100/${board.files.bridges}`, "utf8")) as {bridges: Bridge[]}
     return tileGraph(board.lattice, points, bridges)
 }
+
+describe("tilePointsOf", () => {
+    it("reads each tile's lattice point back from the page's cells", () => {
+        for (const name of Object.keys(BOARDS)) {
+            const {board, tiles: {ids, points}} = tilesOfBoard(name)
+            expect(tilePointsOf(cellsOf(ids, board.lattice))).toEqual(points)
+        }
+    })
+})
 
 describe("tileGraph", () => {
     // The backend's ground on d100: its tiles touch 96,452 times, bridges included, and Kyiv's tile is 6518.

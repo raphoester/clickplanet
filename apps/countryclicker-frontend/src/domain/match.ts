@@ -80,8 +80,8 @@ export type Match = {
 }
 
 // A click that hit a tile: it changed hands, or a shield took it and the tile kept its owner. `shields` is the tile's
-// count after it.
-export type Take = {tile: number, owner: number, version: number, shields: number}
+// count after it; `seat` clicked it.
+export type Take = {tile: number, owner: number, seat: number, version: number, shields: number}
 
 // A bomb that went off, whole: the tiles it blanked, and the shielded ones it struck with the shields each kept.
 export type Blast = {
@@ -240,6 +240,13 @@ function counted(match: Match, moved: ReadonlyMap<number, number>): Nation[] {
 // Whether your nation is out: you watch the end, and cannot click.
 export function youAreOut(match: Match): boolean {
     return yourNation(match)?.out === true
+}
+
+// Whether your click on the tile strikes a shield: another nation's tile with shields on it.
+export function strikes(match: Match, tile: number): boolean {
+    const owner = match.owners[tile - 1] ?? 0
+    const yours = yourNation(match)
+    return owner !== 0 && owner !== (yours === undefined ? 0 : yours.index + 1) && (match.shields.get(tile) ?? 0) > 0
 }
 
 export function yourCharges(match: Match): Charges {

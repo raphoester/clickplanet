@@ -18,6 +18,7 @@ import {
     type NationResult,
     type Result,
     showsResult,
+    strikes,
     withBlast,
     withClaim,
     withDropped,
@@ -43,7 +44,6 @@ import {useGlobe} from "./useGlobe.ts"
 import {boardNamed, boardOf} from "./viewer/boards.ts"
 import {BoardChanges} from "../backends/boards.ts"
 import {capitalOf, type Capitals, loadCapitals} from "./viewer/capitals.ts"
-import {shieldsOf} from "./viewer/territoryLayer.ts"
 
 const BEAT_EVERY_MS = 30_000
 const TICK_MS = 250
@@ -192,10 +192,9 @@ export function App({backends}: {backends: Backends}) {
     const painted = resulting && final !== undefined ? final : match
     useEffect(() => {
         if (globe === undefined || painted === undefined) return
+        globe.nations(painted.nations)
         globe.paintAll(painted.owners)
-        const nations = [...painted.nations].sort((a, b) => a.index - b.index)
-        globe.nations(nations)
-        globe.shields(shieldsOf(nations, painted.shields))
+        globe.shields(painted.shields)
     }, [globe, painted])
 
     const marked = painted?.phase === "playing" ? painted : undefined
@@ -223,6 +222,14 @@ export function App({backends}: {backends: Backends}) {
         setScreen({kind: "home"})
     }, [outside])
 
+    // Another seat's click, as the stream tells it: its glint, and its name over the tile. Your own played as you click.
+    const playedRef = useRef<(tile: number, owner: number, seat: number) => void>(() => {})
+    playedRef.current = (tile, owner, seat) => {
+        if (globe === undefined || match === undefined || seat === match.you) return
+        const by = match.seats.find((each) => each.index === seat)
+        globe.played(tile, owner, by === undefined ? undefined : {seat, name: by.name, bot: by.bot})
+    }
+
     useEffect(() => {
         if (matchId === undefined) return
         setMatch(undefined)
@@ -238,14 +245,19 @@ export function App({backends}: {backends: Backends}) {
                     else if (update.match.you !== undefined) setResult(undefined)
                     return
                 case "take":
+                    playedRef.current(update.take.tile, update.take.owner, update.take.seat)
                     setMatch((before) => before === undefined ? before : withTake(before, update.take))
                     return
                 case "blast":
                     setMatch((before) => before === undefined ? before : withBlast(before, update.blast))
                     return
-                case "claim":
+                case "claim": {
+                    const {kind, tile, seat, takes} = update.claim
+                    const clicked = kind === "spread" || kind === "enclose" ? takes.find((take) => take.tile === tile) : undefined
+                    if (clicked !== undefined) playedRef.current(tile, clicked.owner, seat)
                     setMatch((before) => before === undefined ? before : withClaim(before, update.claim))
                     return
+                }
                 case "knockOut":
                     setMatch((before) => before === undefined ? before : withKnockOut(before, update.knockOut))
                     setKnockedOut(update.knockOut)
@@ -297,6 +309,8 @@ export function App({backends}: {backends: Backends}) {
     }, [phase])
     const armedRef = useRef(armed)
     armedRef.current = armed
+    const matchRef = useRef(match)
+    matchRef.current = match
 
     useEffect(() => {
         if (globe === undefined || playing === undefined) return
@@ -312,6 +326,8 @@ export function App({backends}: {backends: Backends}) {
                 return
             }
             const use = using === "spread" || using === "enclose" ? using : undefined
+            const now = matchRef.current
+            globe.playOwnClick(tile, now !== undefined && strikes(now, tile))
             void backends.click(playing, tile, use).then((refusal) => {
                 const text = refusal === undefined ? undefined : REFUSALS[refusal]
                 if (text !== undefined) setNote({text, at: "click"})

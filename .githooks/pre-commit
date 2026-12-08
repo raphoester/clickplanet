@@ -9,6 +9,7 @@ cd "$(git rev-parse --show-toplevel)"
 STAGED_GO=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/backend/**/*.go' 'apps/backend/go.mod' 'apps/backend/go.sum' 'apps/backend/Makefile' 'apps/backend/.golangci.yaml' 'apps/backend/.golangci-lint-version' || true)
 STAGED_WEB=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/frontend/src/**' 'apps/frontend/*.json' 'packages/**' || true)
 STAGED_BACKOFFICE=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/backoffice/src/**' 'apps/backoffice/*.json' || true)
+STAGED_GLOBE=$(git diff --name-only --cached --diff-filter=ACM -- 'packages/globe/**' || true)
 
 if [ -n "$STAGED_GO" ]; then
     # Checks only: a hook that rewrites files leaves them behind when it fails.
@@ -19,6 +20,11 @@ fi
 if [ -n "$STAGED_WEB" ]; then
     echo "pre-commit: eslint..."
     (cd apps/frontend && npm run --silent lint)
+fi
+
+if [ -n "$STAGED_GLOBE" ]; then
+    echo "pre-commit: eslint (countryclicker frontend)..."
+    (cd apps/countryclicker-frontend && npm run --silent lint)
 fi
 
 if [ -n "$STAGED_BACKOFFICE" ]; then

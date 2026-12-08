@@ -25,10 +25,10 @@ Its files, each named by its hash:
 | `runs-*.bin` | Which lattice points are land: the tiles. |
 | `borders-*.bin` | Which country's ground each tile is on. |
 | `capitals-*.json` | Each country's capital tile. Only these flags can be played. |
-| `bridges-*.json` | The sea crossings between landmasses, ClickPlanet's `{"tiles", "bridges": [[a, b], …]}` (wire ids, the smaller first, in order). A take crosses them as it crosses a touch; the page walks them for the bomb's range but does not draw them yet. |
+| `bridges-*.json` | The sea crossings between landmasses, ClickPlanet's `{"tiles", "bridges": [[a, b], …]}` (wire ids, the smaller first, in order). A take crosses them as it crosses a touch; the page walks them for the bomb's range and draws them as ClickPlanet's dots, on the sea ([globe](globe.md)). |
 | `terrain-*.bin` | Each tile's terrain, for its land colour. |
 | `board-*.json` | The manifest: the lattice, the tile count, the spacing and the files. |
-| `borderLines-*.bin` | The page's own: the cell edges between two countries and at the coast ([globe](globe.md#the-border-lines)). Not in `/countryclicker/map`. |
+| `borderLines-*.bin` | The page's own: the cell edges between two countries and at the coast ([globe](globe.md#clickplanets-parts)). Not in `/countryclicker/map`. |
 
 The master copy is `countryclicker/map/boards/<board>/`. The page's copy is `static/boards/<board>/`, and
 `src/app/viewer/boardsAsset.ts` lists them.

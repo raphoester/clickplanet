@@ -1,7 +1,8 @@
 # Shared packages
 
 Two packages at the repo's top level hold the frontend code that the games share. Only the frontend is shared: each
-backend keeps its own copy (the owner's decision of 2026-12-08). The apps that use them: `apps/frontend`.
+backend keeps its own copy (the owner's decision of 2026-12-08). The apps that use them: `apps/frontend` uses both,
+`apps/countryclicker-frontend` uses `packages/globe` only (its look keeps its own tokens).
 
 ## What is in them
 
@@ -11,14 +12,18 @@ shaders), the painted flags (`flagAtlas.ts`, `flagSlots.ts`, `borderField.ts`, `
 `bridgeArcs.ts`), the hover (`tilePicker.ts`), the click glints (`clickGlints.ts`), the zoom limits and the tile sizes
 (`zoom.ts`, `pointSize.ts`), the scene, the earth, the air, the stars, the terrain, the capitals, the shield marks, the
 blasts, the bonus box, the fortify waves, the frame loop and the pixel ratio. Its `domain/` holds the board's geometry
-(`board.ts`, `lattice.ts`, `latticeCells.ts`, `tileChunks.ts`, `terrain.ts`, `provinces.ts`, the outline files,
-`boardScale.ts`) and the few types those files share.
+(`board.ts`, `lattice.ts`, `latticeCells.ts`, `tileChunks.ts`, `terrain.ts`, `provinces.ts`, `landmasses.ts`, the
+outline files, `boardScale.ts`) and the few types those files share.
 
 - **What stays in the app**: `globe.ts` (`createGlobe`, which puts the parts together for one game), `useGlobe.ts`,
   the boards (`boards.ts`, `boardsAsset.ts`), `atlasAsset.ts`, and the game's own DOM effects (the click's juice, the
   rally marks, the trap's jaws, the virus goo, …).
 - **The display and territory shaders still hold ClickPlanet's marks** (mines, traps, the virus, missions, the front,
   fortify): they draw none of them on a tile the app does not mark.
+- **Country Clicker's additions**, each off on ClickPlanet: Country Clicker's capital wears a gold ring on its tile
+  (`setOutlineMarks`, the tiles' eighth mark) and, zoomed out, a gold band in its cell (`outlinedCell`, `NO_CELL` by
+  default); `createBridgeArcs` takes the lift, ClickPlanet's arch (`ARCHED`, the default) or none (`ON_THE_SEA`);
+  `bonusBox.ts` exports its faces, halo, spin and burst, so Country Clicker's box on a tile wears ClickPlanet's look.
 
 **`packages/ui`, `@clickplanet/ui`: the shared look.** `tokens.css` (every colour, font, size, radius, outline and
 shadow: see the page's [`DESIGN.md`](../apps/frontend/DESIGN.md)), `base.css` (the panel, the box in a panel, the
@@ -43,18 +48,20 @@ buttons, the icon button, the chips, the field, `.sr-only`), and three React par
   `node_modules`) and includes `node_modules/@clickplanet/*/src`, so `tsc -b` checks the packages and their tests.
   Each package's own `tsconfig.json` holds the app's compiler options: esbuild reads it when it compiles a package's
   file, and `useDefineForClassFields` changes what a class compiles to.
-- **ESLint**: `npm run lint` names each package's `node_modules/@clickplanet/<name>/src`, because it does not follow
-  the link by itself, and `eslint.config.js` un-ignores `node_modules/@clickplanet/`.
+- **ESLint**: `npm run lint` names each package's `node_modules/@clickplanet/<name>/src` that the app uses, because
+  it does not follow the link by itself, and `eslint.config.js` un-ignores `node_modules/@clickplanet/`.
 - **Vitest**: `test.include` adds `node_modules/@clickplanet/*/src/**/*.test.ts(x)`. A test of a package's file that
   reads the app's files (a board, the atlas) or uses the app's test libraries stays in the app, in `src/globe/` or
   `src/ui/`.
 - **The design tokens' test** (`designTokens.test.ts`) and the endless animations' test read the packages' files too.
-- **CI**: the app's check workflow runs on a change under `packages/**`. **Workers Builds** watches the paths set in
-  the Cloudflare dashboard: each Worker that uses a package needs `packages/**` in its build watch paths, or a change
-  to a package alone does not deploy.
-- **Docker**: `npm run dBuild` builds from the repo root (`-f Dockerfile ../..`), and `Dockerfile.dockerignore` keeps
-  only `packages/` and the app.
-- **The pre-commit hook** lints the frontend when a file under `packages/` is staged.
+- **CI**: the app's check workflow runs on a change to a package it uses (`packages/**` for ClickPlanet's page,
+  `packages/globe/**` for Country Clicker's). **Workers Builds** watches the paths set in the Cloudflare dashboard:
+  the `clickplanet` and `countryclicker` Workers both watch `packages/*` (set on 2026-12-08), so a change to a package
+  alone deploys both pages. A new Worker that uses a package needs it too.
+- **Docker** (ClickPlanet's page only): `npm run dBuild` builds from the repo root (`-f Dockerfile ../..`), and
+  `Dockerfile.dockerignore` keeps only `packages/` and the app.
+- **The pre-commit hook** lints ClickPlanet's page when a file under `packages/` is staged, and Country Clicker's when
+  one under `packages/globe/` is.
 
 ## Changing a package
 
