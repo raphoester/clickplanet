@@ -35,3 +35,20 @@ funnel:
     dbName: countryclicker
     sslMode: disable
     schema: funnel
+
+chat:
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: countryclicker
+    sslMode: disable
+    schema: chat
+  storage:
+    historySize: 200
+    retention: 720h
+    pruneInterval: 1h
+  rateLimiter:
+    perSecond: 0.33
+    burst: 5

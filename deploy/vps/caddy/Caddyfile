@@ -302,6 +302,12 @@
 		}
 	}
 
+	handle /chat.v1.ChatService/* {
+		reverse_proxy countryclicker:8080 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
 	handle {
 		respond "not found" 404
 	}

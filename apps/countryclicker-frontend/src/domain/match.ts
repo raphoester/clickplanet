@@ -3,7 +3,8 @@ export type Phase = "countdown" | "playing" | "ended"
 // A nation wiped out held no tile: its seats play no more.
 export type Nation = {index: number, flag: string, capital: number, tiles: number, out: boolean}
 
-export type Seat = {index: number, name: string, nation: number, bot: boolean, bombs: number}
+// `guest` is the guest's id, what a kick names; empty for a bot.
+export type Seat = {index: number, name: string, nation: number, bot: boolean, bombs: number, guest: string}
 
 export type Standing = {nation: number, tiles: number, flag: string}
 
@@ -46,6 +47,10 @@ export type Match = {
     // The arc a bomb clears around the tile it hits, in radians.
     bombRadius: number
     version: number
+    // You own the room: its first arrival still in it. The owner kicks.
+    owner: boolean
+    // You were kicked from the room: you never come back to it.
+    kicked: boolean
 }
 
 // A click that hit a tile: it changed hands, or a shield took it and the tile kept its owner. `shields` is the tile's

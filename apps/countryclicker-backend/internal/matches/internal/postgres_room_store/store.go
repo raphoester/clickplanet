@@ -37,6 +37,20 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 	for i, id := range batch.Gone {
 		gone[i] = id.String()
 	}
+	var guests struct {
+		changed, room, guest []string
+		arrival              []int64
+		kicked               []bool
+	}
+	for room, list := range batch.Guests {
+		guests.changed = append(guests.changed, room.String())
+		for i, g := range list {
+			guests.room = append(guests.room, room.String())
+			guests.guest = append(guests.guest, g.Guest)
+			guests.arrival = append(guests.arrival, int64(i))
+			guests.kicked = append(guests.kicked, g.Kicked)
+		}
+	}
 	return s.db.InTx(ctx, func(ctx context.Context) error { //nolint:wrapcheck // each statement names its error.
 		for _, statement := range []struct {
 			what  string
@@ -123,6 +137,22 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 				[]any{pq.Array(c.tiles.room), pq.Array(c.tiles.tile), pq.Array(c.tiles.seat)},
 			},
 			{"the matches gone", `DELETE FROM rooms WHERE id = ANY($1::uuid[])`, []any{pq.Array(gone)}},
+			{
+				// A room's guests are written whole.
+				"the rooms' guests before", `DELETE FROM room_guests WHERE room = ANY($1::uuid[])`,
+				[]any{pq.Array(guests.changed)},
+			},
+			{
+				"the rooms' guests", `
+				INSERT INTO room_guests (room, guest, arrival, kicked)
+				SELECT * FROM unnest($1::uuid[], $2::uuid[], $3::integer[], $4::boolean[])`,
+				[]any{pq.Array(guests.room), pq.Array(guests.guest), pq.Array(guests.arrival), pq.Array(guests.kicked)},
+			},
+			{
+				"the guests of the rooms gone",
+				`DELETE FROM room_guests g WHERE NOT EXISTS (SELECT 1 FROM rooms r WHERE r.room = g.room)`,
+				nil,
+			},
 		} {
 			if _, err := s.db.On(ctx).ExecContext(ctx, statement.query, statement.args...); err != nil {
 				return fmt.Errorf("failed to keep %s: %w", statement.what, err)
@@ -409,6 +439,26 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 		}
 	}
 	return all, nil
+}
+
+func (s Store) Guests(ctx context.Context) (map[match.ID][]rooms.Guest, error) {
+	guests := map[match.ID][]rooms.Guest{}
+	err := s.each(ctx, "rooms' guests", `SELECT room, guest, kicked FROM room_guests ORDER BY room, arrival`,
+		func(rows *sql.Rows) error {
+			var (
+				room, guest uuid.UUID
+				kicked      bool
+			)
+			if err := rows.Scan(&room, &guest, &kicked); err != nil {
+				return err //nolint:wrapcheck // each wraps it.
+			}
+			guests[match.ID(room)] = append(guests[match.ID(room)], rooms.Guest{Guest: guest.String(), Kicked: kicked})
+			return nil
+		})
+	if err != nil {
+		return nil, err
+	}
+	return guests, nil
 }
 
 func (s Store) each(ctx context.Context, what, query string, scan func(rows *sql.Rows) error) error {

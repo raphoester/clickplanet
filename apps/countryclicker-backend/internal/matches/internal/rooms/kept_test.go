@@ -33,7 +33,7 @@ func stateOf(t *testing.T, r *rooms.Rooms, id match.ID) match.Snapshot {
 	subscription, err := r.Listen(id)
 	require.NoError(t, err)
 	defer subscription.Close()
-	return subscription.State
+	return subscription.State.Snapshot
 }
 
 func TestAMatchResumesWithTheTimeItHadLeft(t *testing.T) {

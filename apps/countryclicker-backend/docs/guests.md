@@ -15,5 +15,6 @@ its token, its name (generated, "Guest 4821", until it picks one) and when it ca
   the token through a cache (`guest.Directory`), so a click costs no query. `SetName` updates the cache.
 - They hear a new name through `guests.Renames`: the matches give it to the guest's seat in a room counting down.
 
-ClickPlanet's modules tell each other things over Redis Streams. Here one process holds three modules that only read the caller
-or hand over a step, so they call each other in process (`guests.Callers`, `funnel.Steps`): no Redis.
+ClickPlanet's modules tell each other things over Redis Streams. Here one process holds four modules that only read the caller,
+who sits in a room, or hand over a step, so they call each other in process (`guests.Callers`, `matches.Members`,
+`funnel.Steps`): no Redis.

@@ -176,3 +176,31 @@ func TestALobbysSeatsAreKeptAsTheyAreNow(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []match.Kept{next}, read)
 }
+
+func TestARoomsGuestsReadBackInTheirOrderAndGoWithTheRoom(t *testing.T) {
+	s := store(t)
+	kept := playing()
+	first, kicked, last := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{
+		Kept: []match.Kept{kept},
+		Guests: map[match.ID][]rooms.Guest{
+			kept.Room: {{Guest: last}, {Guest: first}},
+		},
+	}))
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{
+		Guests: map[match.ID][]rooms.Guest{
+			kept.Room: {{Guest: first}, {Guest: kicked, Kicked: true}, {Guest: last}},
+		},
+	}))
+
+	read, err := s.Guests(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, map[match.ID][]rooms.Guest{
+		kept.Room: {{Guest: first}, {Guest: kicked, Kicked: true}, {Guest: last}},
+	}, read, "written whole")
+
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Gone: []match.ID{kept.ID}}))
+	read, err = s.Guests(t.Context())
+	require.NoError(t, err)
+	assert.Empty(t, read)
+}

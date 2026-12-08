@@ -801,6 +801,82 @@ export class DropBombResponse extends Message<DropBombResponse> {
 }
 
 /**
+ * @generated from message matches.v1.KickPlayerRequest
+ */
+export class KickPlayerRequest extends Message<KickPlayerRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  /**
+   * The guest's id, as a seat or a chat message names it.
+   *
+   * @generated from field: string guest = 2;
+   */
+  guest = "";
+
+  constructor(data?: PartialMessage<KickPlayerRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.KickPlayerRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "guest", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): KickPlayerRequest {
+    return new KickPlayerRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): KickPlayerRequest {
+    return new KickPlayerRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): KickPlayerRequest {
+    return new KickPlayerRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: KickPlayerRequest | PlainMessage<KickPlayerRequest> | undefined, b: KickPlayerRequest | PlainMessage<KickPlayerRequest> | undefined): boolean {
+    return proto3.util.equals(KickPlayerRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message matches.v1.KickPlayerResponse
+ */
+export class KickPlayerResponse extends Message<KickPlayerResponse> {
+  constructor(data?: PartialMessage<KickPlayerResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.KickPlayerResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): KickPlayerResponse {
+    return new KickPlayerResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): KickPlayerResponse {
+    return new KickPlayerResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): KickPlayerResponse {
+    return new KickPlayerResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: KickPlayerResponse | PlainMessage<KickPlayerResponse> | undefined, b: KickPlayerResponse | PlainMessage<KickPlayerResponse> | undefined): boolean {
+    return proto3.util.equals(KickPlayerResponse, a, b);
+  }
+}
+
+/**
  * The detail of the FailedPrecondition that Click answers for a tile that touches none of the nation's land and that no
  * bridge from its land leads to.
  *
@@ -1120,6 +1196,20 @@ export class MatchState extends Message<MatchState> {
    */
   bombRadius = 0;
 
+  /**
+   * The caller owns the room: its first arrival still in it. The owner kicks.
+   *
+   * @generated from field: bool owner = 16;
+   */
+  owner = false;
+
+  /**
+   * The caller was kicked from the room: it never comes back.
+   *
+   * @generated from field: bool kicked = 17;
+   */
+  kicked = false;
+
   constructor(data?: PartialMessage<MatchState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1143,6 +1233,8 @@ export class MatchState extends Message<MatchState> {
     { no: 13, name: "shields", kind: "message", T: TileShields, repeated: true },
     { no: 14, name: "next_bomb_at", kind: "message", T: Timestamp },
     { no: 15, name: "bomb_radius", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 16, name: "owner", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 17, name: "kicked", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchState {
@@ -1301,6 +1393,13 @@ export class Seat extends Message<Seat> {
    */
   bombs = 0;
 
+  /**
+   * The guest's id: empty for a bot.
+   *
+   * @generated from field: string guest = 6;
+   */
+  guest = "";
+
   constructor(data?: PartialMessage<Seat>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1314,6 +1413,7 @@ export class Seat extends Message<Seat> {
     { no: 3, name: "nation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "bot", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "bombs", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "guest", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Seat {

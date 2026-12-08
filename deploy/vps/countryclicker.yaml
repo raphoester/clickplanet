@@ -47,3 +47,22 @@ funnel:
     schema: funnel
     pool:
       maxOpenConns: 2
+
+chat:
+  database:
+    host: postgres
+    password: env://POSTGRES_PASSWORD
+    port: "5432"
+    user: clickplanet
+    dbName: countryclicker
+    sslMode: disable
+    schema: chat
+    pool:
+      maxOpenConns: 2
+  storage:
+    historySize: 200
+    retention: 720h
+    pruneInterval: 1h
+  rateLimiter:
+    perSecond: 0.33
+    burst: 5

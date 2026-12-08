@@ -1,9 +1,12 @@
 import {Code, ConnectError, createPromiseClient, type Interceptor, type PromiseClient} from "@connectrpc/connect"
 import {createConnectTransport} from "@connectrpc/connect-web"
+import type {ChatMessage} from "../domain/chatLog.ts"
 import type {Arrival} from "../domain/landing.ts"
 import type {Blast, EndReason, Grant, Match, Phase, Result, Take} from "../domain/match.ts"
 import {isValidName, nameOf} from "../domain/names.ts"
 import type {RoomListing} from "../domain/rooms.ts"
+import {ChatService} from "../gen/grpc/chat/v1/chat_connect.ts"
+import type {ChatMessage as WireChatMessage} from "../gen/grpc/chat/v1/chat_pb.ts"
 import {FunnelService} from "../gen/grpc/funnel/v1/funnel_connect.ts"
 import {GuestService} from "../gen/grpc/guests/v1/guests_connect.ts"
 import {MatchService} from "../gen/grpc/matches/v1/matches_connect.ts"
@@ -40,6 +43,14 @@ export type Bombing = {kind: "dropped", bombs: number} | {kind: "refused"}
 // How a join or a flag change went: a seat, no seat left for the flag, a match that plays already, or no such room.
 export type Seating = {kind: "seated", id: string} | {kind: "full"} | {kind: "started"} | {kind: "gone"}
 
+// How a chat message went: sent, or refused, in ClickPlanet's words: too fast, a bad text (a banned phrase among
+// them, never saying which), no seat in the room (or kicked from it), or anything else.
+export type ChatSending =
+    | {kind: "sent", message: ChatMessage}
+    | {kind: "refused", failure: ChatSendFailure}
+
+export type ChatSendFailure = "rate-limited" | "rejected" | "not-seated" | "failed"
+
 // How a new name went: taken, or refused by the rules.
 export type Naming = {kind: "named", name: string} | {kind: "refused"}
 
@@ -59,6 +70,13 @@ export type Backends = {
     click(matchId: string, tile: number): Promise<Refusal | undefined>
     dropBomb(matchId: string, tile: number): Promise<Bombing>
     listen(matchId: string, onUpdate: (update: MatchUpdate) => void): () => void
+    // The room's owner takes guest out of it for good.
+    kick(matchId: string, guest: string): Promise<void>
+    sendMessage(matchId: string, text: string): Promise<ChatSending>
+    chatHistory(matchId: string): Promise<ChatMessage[]>
+    // The room's new messages; onResumed after a reconnect, when the history is to be read again.
+    listenChat(matchId: string, onMessage: (message: ChatMessage) => void, onResumed: () => void): () => void
+    reportMessage(messageId: string): Promise<void>
 }
 
 export function connectBackends(
@@ -72,6 +90,7 @@ export function connectBackends(
     const guests: PromiseClient<typeof GuestService> = createPromiseClient(GuestService, transport)
     const funnel: PromiseClient<typeof FunnelService> = createPromiseClient(FunnelService, transport)
     const matches: PromiseClient<typeof MatchService> = createPromiseClient(MatchService, transport)
+    const chat: PromiseClient<typeof ChatService> = createPromiseClient(ChatService, transport)
 
     const createGuest = async (): Promise<Guest> => {
         const {token, guest} = await guests.createGuest({})
@@ -188,6 +207,59 @@ export function connectBackends(
                 {stopsOn: (e) => [Code.NotFound, Code.Unauthenticated].includes(ConnectError.from(e).code)},
             )
         },
+        async kick(matchId, guest) {
+            await matches.kickPlayer({matchId, guest})
+        },
+        async sendMessage(matchId, text) {
+            try {
+                const {message} = await chat.sendMessage({matchId, text})
+                return message === undefined ? {kind: "refused", failure: "failed"} : {kind: "sent", message: chatMessageOf(message)}
+            } catch (e) {
+                return {kind: "refused", failure: chatFailureOf(e)}
+            }
+        },
+        async chatHistory(matchId) {
+            const {messages} = await chat.getHistory({matchId})
+            return messages.map(chatMessageOf)
+        },
+        listenChat(matchId, onMessage, onResumed) {
+            return openStream(
+                (signal) => chat.listenForMessages({matchId}, {signal, timeoutMs: NO_TIMEOUT}),
+                (event) => {
+                    if (event.event.case === "message") onMessage(chatMessageOf(event.event.value))
+                },
+                "chat",
+                {onResumed, stopsOn: (e) => ConnectError.from(e).code === Code.Unauthenticated},
+            )
+        },
+        async reportMessage(messageId) {
+            await chat.reportMessage({messageId})
+        },
+    }
+}
+
+export function chatMessageOf(message: WireChatMessage): ChatMessage {
+    return {
+        id: message.id,
+        sentAt: message.sentAt?.toDate().getTime() ?? 0,
+        guest: message.guest,
+        name: message.name,
+        text: message.text,
+        mine: message.mine,
+    }
+}
+
+export function chatFailureOf(e: unknown): ChatSendFailure {
+    switch (ConnectError.from(e).code) {
+        case Code.ResourceExhausted:
+            return "rate-limited"
+        case Code.InvalidArgument:
+            return "rejected"
+        case Code.PermissionDenied:
+        case Code.NotFound:
+            return "not-seated"
+        default:
+            return "failed"
     }
 }
 
@@ -283,7 +355,7 @@ export function matchOf(state: MatchState): Match {
         countdownEndsAt: state.countdownEndsAt?.toDate(),
         endsAt: state.endsAt?.toDate(),
         nations: state.nations.map(({index, flag, capital, tiles, out}) => ({index, flag, capital, tiles, out})),
-        seats: state.seats.map(({index, name, nation, bot, bombs}) => ({index, name, nation, bot, bombs})),
+        seats: state.seats.map(({index, name, nation, bot, bombs, guest}) => ({index, name, nation, bot, bombs, guest})),
         seatCount: state.seatCount,
         seatsPerNation: state.seatsPerNation,
         you: state.you,
@@ -292,6 +364,8 @@ export function matchOf(state: MatchState): Match {
         nextBombAt: state.nextBombAt?.toDate(),
         bombRadius: state.bombRadius,
         version: Number(state.version),
+        owner: state.owner,
+        kicked: state.kicked,
     }
 }
 

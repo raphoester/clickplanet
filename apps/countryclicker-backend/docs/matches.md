@@ -125,6 +125,24 @@ reconnects finds it. While a rematch lobby counts down, the result stays beside 
 every listener, until the lobby's match starts. A lobby its last guest leaves goes, and the room shows its result again.
 The cap on rooms (`max_rooms`) counts only the rooms waiting or playing.
 
+## The owner and the kick
+
+A room's owner is its first arrival still in it, passing to the next oldest guest when it leaves. The room keeps its
+guests in their order of arrival (a seat taken by `Play`, `JoinRoom` or `Rematch`); a guest is in the room while it has
+a seat in its match or in the result it shows. A guest who left goes from the list, and comes back last.
+
+- `MatchState.owner` tells the caller it owns the room; `Seat.guest` names each guest's seat (empty for a bot).
+- `KickPlayer{match_id, guest}`: the owner takes a guest out of the room for good. In a lobby its seat goes; in a match
+  that plays its seat stays, idle: its clicks and bombs are refused (`PermissionDenied`) and its bots never take over;
+  a result keeps its line. A caller who is not the owner is `PermissionDenied`; the owner itself, or a guest with no
+  seat in the room, is `InvalidArgument`.
+- **A kicked guest never comes back to that room**: `JoinRoom` and `Rematch` are `PermissionDenied`, `Play` never
+  routes it there, `GetCurrentMatch` never answers it, and the chat refuses its messages ([chat](chat.md)). Its stream
+  hears `MatchState.kicked`, and its page goes home. Nothing follows it to another room.
+- `matches.room_guests` keeps each room's guests (room, guest, `arrival`, `kicked`), written whole at a keep when they
+  changed, deleted with the room's last match: the owner and the kicks survive a restart. A room kept before had none:
+  the boot reads its seats in their order.
+
 ## Names
 
 `guests.SetName` reaches the seat of a room still counting down at once: the room sends its state again. A seat that

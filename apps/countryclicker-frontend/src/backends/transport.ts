@@ -32,6 +32,8 @@ export const pageWakeups: Wakeups = (wake) => {
 }
 
 export type StreamOptions = {
+    // The stream answered again after it had answered before: what it sent meanwhile was missed.
+    onResumed?: () => void
     wakeups?: Wakeups
     // A refusal a reconnect would only meet again: the stream stops for good, and says so once.
     stopsOn?: (e: unknown) => boolean
@@ -43,7 +45,7 @@ export function openStream<T>(
     open: (signal: AbortSignal) => AsyncIterable<T>,
     onMessage: (message: T) => void,
     what: string,
-    {wakeups = pageWakeups, stopsOn, onStopped}: StreamOptions = {},
+    {onResumed, wakeups = pageWakeups, stopsOn, onStopped}: StreamOptions = {},
 ): () => void {
     let controller: AbortController | undefined
     let retryTimer: ReturnType<typeof setTimeout> | undefined
@@ -51,6 +53,7 @@ export function openStream<T>(
     let retryDelayMs = INITIAL_RECONNECT_DELAY_MS
     let heardAt = Date.now()
     let stopped = false
+    let wasLive = false
 
     const scheduleReconnect = () => {
         if (stopped || retryTimer !== undefined) return
@@ -98,10 +101,16 @@ export function openStream<T>(
         heardAt = Date.now()
         watchSilence()
 
+        let first = true
         try {
             for await (const message of open(attempt.signal)) {
                 heardAt = Date.now()
                 retryDelayMs = INITIAL_RECONNECT_DELAY_MS
+                if (first) {
+                    first = false
+                    if (wasLive) onResumed?.()
+                    wasLive = true
+                }
                 try {
                     onMessage(message)
                 } catch (e) {

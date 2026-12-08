@@ -16,6 +16,11 @@
 | `guests.database` | the `guests` schema of the database `countryclicker`. |
 | `matches.database` | the `matches` schema of the same database. |
 | `funnel.database` | the `funnel` schema of the same database. |
+| `chat.database` | the `chat` schema of the same database. |
+| `chat.storage.historySize` | the newest messages a room shows (200). |
+| `chat.storage.retention` | how long a message is kept with its sender's address (720h), then pruned. |
+| `chat.storage.pruneInterval` | how often the prune runs (1h). |
+| `chat.rateLimiter` | `SendMessage`'s bucket per caller's scope: `perSecond` 0.33, `burst` 5, ClickPlanet's. |
 | `matches.board` | the board every match plays. Default `d100`, the only one. |
 | `matches.maxRooms` | the most matches held at once (default 200). Past it, Play answers `ResourceExhausted`. |
 

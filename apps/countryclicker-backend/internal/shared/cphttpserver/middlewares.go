@@ -2,11 +2,13 @@ package cphttpserver
 
 import (
 	"log/slog"
+	"net"
 	"net/http"
 	"slices"
 	"strings"
 
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpconnect"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpctx"
 )
 
 func MiddlewareStack(middlewares ...func(http.Handler) http.Handler) func(http.Handler) http.Handler {
@@ -58,6 +60,28 @@ func NewCorsMiddleware(allowedOrigins []string) func(http.Handler) http.Handler 
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// IPReaderMiddleware puts the caller's address in the context: Caddy's X-Real-IP, which it sets over any the client
+// sent, else the connection's.
+func IPReaderMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ip := r.Header.Get("X-Real-IP")
+		if ip == "" {
+			ip = remoteIP(r)
+		}
+
+		ctx := cpctx.AddIPToContext(r.Context(), ip)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+func remoteIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
 }
 
 func NewLoggingMiddleware(logger *slog.Logger) func(http.Handler) http.Handler {

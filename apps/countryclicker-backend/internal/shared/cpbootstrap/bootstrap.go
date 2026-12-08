@@ -149,6 +149,7 @@ func run(ctx context.Context, options Options, listen listenFunc) error {
 		cphttpserver.NewLoggingMiddleware(options.Logger),
 		cphttpserver.NewCorsMiddleware(options.Server.AllowedOrigins),
 		cphttpserver.NewBootMiddleware(boot),
+		cphttpserver.IPReaderMiddleware,
 	))
 
 	public, err := listen(context.Background(), "tcp", options.Server.BindAddress)
