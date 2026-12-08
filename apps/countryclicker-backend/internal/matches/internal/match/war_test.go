@@ -145,9 +145,11 @@ func TestTheLastNationStandingWinsAtOnce(t *testing.T) {
 	require.ErrorIs(t, err, match.ErrNotPlaying)
 }
 
-func TestATakenCapitalKnocksItsNationOutAndHandsItsLandToTheTaker(t *testing.T) {
+func TestATakenCapitalKnocksItsNationOutAndHandsItsLandToTheTakerWhenTheRulesSaySo(t *testing.T) {
 	g := boardGround(t)
-	m := war(t, g, 3, 0, rival)
+	r := defaultRules()
+	r.Seats, r.SeatsPerNation, r.CapitalShields, r.KnockOut = 3, 1, 0, rules.ToTaker
+	m := warOf(t, g, r, rival)
 	germany := m.Snapshot().Nations[1]
 	at := march(t, g, m, germany.Capital, start.Add(time.Minute))
 	land := unheld(m, g.Disc(germany.Capital, 2))
@@ -163,7 +165,10 @@ func TestATakenCapitalKnocksItsNationOutAndHandsItsLandToTheTaker(t *testing.T) 
 	assert.Equal(t, 0, knockOut.Seat)
 	assert.Equal(t, germany.Capital, knockOut.Capital)
 	assert.Equal(t, take.Version+1, knockOut.Version)
+	assert.Equal(t, rules.ToTaker, knockOut.Land)
 	assert.ElementsMatch(t, land, knockOut.Taken)
+	assert.Empty(t, knockOut.Cleared)
+	assert.Empty(t, knockOut.Cut, "the land handed over links through the capital taken")
 	assert.Equal(t, []int{1}, take.Out)
 	assert.False(t, take.Ended, "a third nation stands")
 	snapshot := m.Snapshot()
@@ -182,56 +187,6 @@ func TestATakenCapitalKnocksItsNationOutAndHandsItsLandToTheTaker(t *testing.T) 
 	}
 	_, err = click(m, rival.Guest, g.Touching(germany.Capital)[0], at.Add(2*time.Second))
 	require.ErrorIs(t, err, match.ErrOut)
-}
-
-func TestACapitalABombBlankedFallsToTheNextTakeOfAnotherNation(t *testing.T) {
-	g := boardGround(t)
-	m, germany, at := bombedCapital(t, g)
-	beside := g.Touching(germany.Capital)[0]
-	m.Hold(0, beside)
-
-	take, err := click(m, host.Guest, germany.Capital, at.Add(time.Second))
-
-	require.NoError(t, err)
-	require.Len(t, take.KnockOuts, 1)
-	assert.Equal(t, 1, take.KnockOuts[0].Nation)
-	assert.NotEmpty(t, take.KnockOuts[0].Taken)
-	assert.True(t, m.Snapshot().Nations[1].Out)
-}
-
-func TestANationTakesBackTheCapitalABombBlanked(t *testing.T) {
-	g := boardGround(t)
-	m, germany, at := bombedCapital(t, g)
-	m.Hold(1, g.Touching(germany.Capital)[0])
-
-	take, err := click(m, rival.Guest, germany.Capital, at.Add(time.Second))
-
-	require.NoError(t, err)
-	assert.Empty(t, take.KnockOuts)
-	assert.False(t, m.Snapshot().Nations[1].Out)
-}
-
-// bombedCapital is a war of three in which the host's bomb blanked Germany's capital, Germany holding land further.
-func bombedCapital(t *testing.T, g *ground.Ground) (*match.Match, match.NationCount, time.Time) {
-	t.Helper()
-	m := war(t, g, 3, 0, rival)
-	germany := m.Snapshot().Nations[1]
-	at := march(t, g, m, germany.Capital, start.Add(time.Minute))
-	near := g.Disc(germany.Capital, 2)
-	var far []ground.Tile
-	for _, tile := range unheld(m, g.Disc(germany.Capital, 4)) {
-		if !slices.Contains(near, tile) {
-			far = append(far, tile)
-		}
-	}
-	m.Hold(1, far...)
-	m.Give(0, match.Charges{Bombs: 1})
-	blast, err := m.Drop(host.Guest, germany.Capital)
-	require.NoError(t, err)
-	require.Contains(t, blast.Cleared, germany.Capital)
-	require.Empty(t, blast.KnockOuts, "a bomb knocks out no nation")
-	require.False(t, m.Snapshot().Nations[1].Out)
-	return m, germany, at
 }
 
 // unheld is the tiles no nation holds.
@@ -373,7 +328,7 @@ func TestAKeptWarRestoresItsShieldsChargesBlanksAndTheNationsOut(t *testing.T) {
 	require.Equal(t, match.Playing, m.Phase())
 	now := at.Add(3 * time.Second)
 	kept := m.Kept(now)
-	kept.Cleared = blast.Cleared
+	kept.Cleared = append(slices.Clone(blast.Cleared), blast.Cut...)
 
 	restored, err := kept.Restore(g, now.Add(time.Hour))
 

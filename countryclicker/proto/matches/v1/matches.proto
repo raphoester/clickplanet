@@ -214,6 +214,7 @@ message RoomSettings {
   uint32 seats_per_nation = 3;
   BotDifficulty bot_difficulty = 4;
   MapSize map_size = 5;
+  KnockOut knock_out = 6;
 }
 
 // Every value the room's owner may pick.
@@ -223,6 +224,16 @@ message SettingsOffer {
   repeated BotDifficulty bot_difficulties = 3;
   // Smallest first.
   repeated MapSize map_sizes = 4;
+  repeated KnockOut knock_outs = 5;
+}
+
+// What a take of a nation's capital does with the rest of its land.
+enum KnockOut {
+  KNOCK_OUT_UNSPECIFIED = 0;
+  // Every tile but the capital goes blank: ClickPlanet's rule.
+  KNOCK_OUT_BLANK = 1;
+  // Every tile goes to the taker's nation.
+  KNOCK_OUT_TAKER = 2;
 }
 
 // A room's map: the same Earth, its tiles about 150 (tiny), 120, 100 (medium), 90 or 79 km (huge) apart.
@@ -330,6 +341,7 @@ message MatchState {
   // Every tile a live virus infects.
   repeated uint32 infected = 24;
   LootRules loot = 25;
+  KnockOut knock_out = 26;
 }
 
 // How big each charge is, in tiles and lattice steps.
@@ -374,6 +386,8 @@ message TilesClaimed {
   bool ended = 7;
   // What the seat holds after it.
   Charges charges = 8;
+  // The land the claim cut off from its nations' capitals: blank now, at the claim's version.
+  repeated uint32 cut = 9;
 }
 
 // A box a take opened: its kind, drawn as it opened, and how many the seat kept (0 into a full stack).
@@ -429,6 +443,8 @@ message TileTaken {
   uint64 version = 4;
   // The tile's shields after the click: 0 on any change of owner.
   uint32 shields = 5;
+  // The land the click cut off from its nation's capital: blank now, at the click's version. Empty in a claim's tiles.
+  repeated uint32 cut = 6;
 }
 
 // A bomb that went off, whole, at one version.
@@ -443,10 +459,12 @@ message BombDropped {
   repeated TileShields struck = 5;
   // The bombs the seat holds after it.
   uint32 bombs = 6;
+  // The land the blast cut off from its nations' capitals, the bomber's own included: blank now, at the blast's version.
+  repeated uint32 cut = 7;
 }
 
-// The one event of a knock-out, after the change that took the capital: every other tile of the nation is the taker's,
-// held by the seat that took the capital, with no shield.
+// The one event of a knock-out, after the change that took the capital: every other tile of the nation goes blank, or
+// to the taker's nation, held by the seat that took the capital, with no shield, as the room's knock_out says.
 message KnockedOut {
   // The nation out of the match.
   uint32 nation = 1;
@@ -456,7 +474,14 @@ message KnockedOut {
   // The capital.
   uint32 tile = 4;
   uint64 version = 5;
+  // The tiles handed to the taker's nation.
   repeated uint32 taken = 6;
+  // What became of the land: blank, or the taker's.
+  KnockOut land = 7;
+  // The tiles blanked.
+  repeated uint32 cleared = 8;
+  // The taker's land the hand-over cut off from its capital: blank now.
+  repeated uint32 cut = 9;
 }
 
 enum EndReason {

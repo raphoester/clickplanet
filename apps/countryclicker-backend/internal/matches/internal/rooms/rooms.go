@@ -717,7 +717,7 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 				unsaved.Add(change.Take.Tile)
 				rm.clicked(*change.Take, now, milestones)
 			}
-			rm.knockedOut(change.Take.KnockOuts, unsaved)
+			rm.fallen(change.Take.Fall, unsaved)
 			fall = joinFall(fall, change.Take.Fall)
 		case change.Claim != nil:
 			rm.tell(Event{Claim: change.Claim})
@@ -727,7 +727,7 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 				}
 			}
 			rm.used(change.Claim.Seat, change.Claim.Kind, now, milestones)
-			rm.knockedOut(change.Claim.KnockOuts, unsaved)
+			rm.fallen(change.Claim.Fall, unsaved)
 			fall = joinFall(fall, change.Claim.Fall)
 		case change.Blast != nil:
 			rm.tell(Event{Blast: change.Blast})
@@ -735,7 +735,7 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 				unsaved.Add(tile)
 			}
 			rm.used(change.Blast.Seat, match.Bomb, now, milestones)
-			rm.knockedOut(change.Blast.KnockOuts, unsaved)
+			rm.fallen(change.Blast.Fall, unsaved)
 			fall = joinFall(fall, change.Blast.Fall)
 		case change.Loot != nil:
 			rm.tell(Event{Loot: change.Loot})
@@ -747,11 +747,18 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 	rm.fell(fall, now, milestones)
 }
 
-func (rm *room) knockedOut(knockOuts []match.KnockOut, unsaved *cpcolls.Set[ground.Tile]) {
-	for _, knockOut := range knockOuts {
+// fallen marks the land a change cut off for the next keep, and tells each knock-out after it, with the land it blanked
+// or handed over.
+func (rm *room) fallen(fall match.Fall, unsaved *cpcolls.Set[ground.Tile]) {
+	for _, tile := range fall.Cut {
+		unsaved.Add(tile)
+	}
+	for _, knockOut := range fall.KnockOuts {
 		rm.tell(Event{KnockOut: &knockOut})
-		for _, tile := range knockOut.Taken {
-			unsaved.Add(tile)
+		for _, tiles := range [][]ground.Tile{knockOut.Taken, knockOut.Cleared, knockOut.Cut} {
+			for _, tile := range tiles {
+				unsaved.Add(tile)
+			}
 		}
 	}
 }
@@ -940,7 +947,7 @@ func (r *Rooms) Keep(ctx context.Context) error {
 	return nil
 }
 
-// cleared is every tile taken since the last keep that no take holds now: a bomb blanked it.
+// cleared is every tile taken since the last keep that no take holds now: a bomb, a cut or a knock-out blanked it.
 func cleared(unsaved *cpcolls.Set[ground.Tile], holds []match.Hold) []ground.Tile {
 	held := cpcolls.NewSet[ground.Tile]()
 	for _, hold := range holds {

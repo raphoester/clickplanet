@@ -14,10 +14,11 @@ func (m *Match) PutBox(tile ground.Tile) {
 	m.boxes[tile-1] = true
 }
 
-// Hold gives the tiles to the seat's nation, as takes would, with no reach.
+// Hold gives the tiles to the seat's nation, as takes would, with no reach and no cut.
 func (m *Match) Hold(seat int, tiles ...ground.Tile) {
 	owner := m.nations[m.seats[seat].Nation].Owner()
 	for _, tile := range tiles {
 		m.set(tile, owner, seat+1)
 	}
+	m.lost = nil
 }

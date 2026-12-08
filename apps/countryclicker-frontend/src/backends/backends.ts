@@ -4,7 +4,7 @@ import type {ChatMessage} from "../domain/chatLog.ts"
 import type {Arrival} from "../domain/landing.ts"
 import type {Blast, ChargeKind, Charges, Claim, EndReason, KnockOut, Loot, LootRules, Match, Phase, Result, Take} from "../domain/match.ts"
 import {isValidName, nameOf} from "../domain/names.ts"
-import type {Difficulty, MapSize, Offer, Settings} from "../domain/roomSettings.ts"
+import type {Difficulty, KnockOutLand, MapSize, Offer, Settings} from "../domain/roomSettings.ts"
 import type {RoomListing} from "../domain/rooms.ts"
 import {ChatService} from "../gen/grpc/chat/v1/chat_connect.ts"
 import type {ChatMessage as WireChatMessage} from "../gen/grpc/chat/v1/chat_pb.ts"
@@ -18,6 +18,7 @@ import {
     MapSize as WireMapSize,
     EndReason as WireEndReason,
     HeldRefusal,
+    KnockOut as WireKnockOut,
     type MatchEnded,
     type MatchEvent,
     type MatchState,
@@ -415,6 +416,16 @@ const WIRE_DIFFICULTIES: Record<Difficulty, WireDifficulty> = {
     hard: WireDifficulty.HARD,
 }
 
+const KNOCK_OUTS: Partial<Record<WireKnockOut, KnockOutLand>> = {
+    [WireKnockOut.BLANK]: "blank",
+    [WireKnockOut.TAKER]: "taker",
+}
+
+const WIRE_KNOCK_OUTS: Record<KnockOutLand, WireKnockOut> = {
+    blank: WireKnockOut.BLANK,
+    taker: WireKnockOut.TAKER,
+}
+
 const SIZES: Partial<Record<WireMapSize, MapSize>> = {
     [WireMapSize.TINY]: "tiny",
     [WireMapSize.SMALL]: "small",
@@ -442,6 +453,7 @@ export function wireSettingsOf(settings: Settings): RoomSettings {
         seatsPerNation: settings.seatsPerNation,
         botDifficulty: WIRE_DIFFICULTIES[settings.bots],
         mapSize: WIRE_SIZES[settings.size],
+        knockOut: WIRE_KNOCK_OUTS[settings.knockOut],
     })
 }
 
@@ -451,6 +463,7 @@ export function offerOf(offer: SettingsOffer): Offer {
         plans: offer.seatPlans.map(({seatCount, seatsPerNation}) => ({seatCount, seatsPerNation})),
         difficulties: offer.botDifficulties.flatMap((each) => DIFFICULTIES[each] ?? []),
         sizes: offer.mapSizes.flatMap((each) => SIZES[each] ?? []),
+        knockOuts: offer.knockOuts.flatMap((each) => KNOCK_OUTS[each] ?? []),
     }
 }
 
@@ -476,24 +489,27 @@ export function updateOf(event: MatchEvent): MatchUpdate | undefined {
         case "tileTaken":
             return {kind: "take", take: takeOf(event.event.value)}
         case "bombDropped": {
-            const {tile, seat, version, cleared, struck, bombs} = event.event.value
+            const {tile, seat, version, cleared, struck, bombs, cut} = event.event.value
             return {
                 kind: "blast",
-                blast: {tile, seat, version: Number(version), cleared, struck: struck.map(({tile, shields}) => ({tile, shields})), bombs},
+                blast: {tile, seat, version: Number(version), cleared, struck: struck.map(({tile, shields}) => ({tile, shields})), bombs, cut},
             }
         }
         case "tilesClaimed": {
-            const {kind, seat, tile, version, tiles, infected, ended, charges} = event.event.value
+            const {kind, seat, tile, version, tiles, infected, ended, charges, cut} = event.event.value
             const claimed = KINDS[kind]
             if (claimed === undefined) return undefined
             return {
                 kind: "claim",
-                claim: {kind: claimed, seat, tile, version: Number(version), takes: tiles.map(takeOf), infected, ended, charges: chargesOf(charges)},
+                claim: {
+                    kind: claimed, seat, tile, version: Number(version), takes: tiles.map(takeOf), infected, ended,
+                    charges: chargesOf(charges), cut,
+                },
             }
         }
         case "knockedOut": {
-            const {nation, by, seat, tile, version, taken} = event.event.value
-            return {kind: "knockOut", knockOut: {nation, by, seat, tile, version: Number(version), taken}}
+            const {nation, by, seat, tile, version, taken, cleared, cut} = event.event.value
+            return {kind: "knockOut", knockOut: {nation, by, seat, tile, version: Number(version), taken, cleared, cut}}
         }
         case "boxLooted": {
             const {tile, seat, kind, gained, charges} = event.event.value
@@ -510,8 +526,8 @@ export function updateOf(event: MatchEvent): MatchUpdate | undefined {
     }
 }
 
-function takeOf({tile, owner, seat, version, shields}: TileTaken): Take {
-    return {tile, owner, seat, version: Number(version), shields}
+function takeOf({tile, owner, seat, version, shields, cut}: TileTaken): Take {
+    return {tile, owner, seat, version: Number(version), shields, cut}
 }
 
 const KINDS: Partial<Record<WireChargeKind, ChargeKind>> = {
@@ -560,6 +576,7 @@ export function matchOf(state: MatchState): Match {
         lengthMs: msOf(state.matchLength),
         bots: DIFFICULTIES[state.botDifficulty] ?? "normal",
         size: SIZES[state.mapSize] ?? "medium",
+        knockOut: KNOCK_OUTS[state.knockOut] ?? "blank",
         stopped: state.stopped,
         offer: state.offer === undefined ? undefined : offerOf(state.offer),
         you: state.you,
