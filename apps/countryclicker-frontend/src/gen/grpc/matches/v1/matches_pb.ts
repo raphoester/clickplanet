@@ -2454,7 +2454,7 @@ export class Nation extends Message<Nation> {
   tiles = 0;
 
   /**
-   * Wiped out: it held no tile, and its seats play no more.
+   * Wiped out or knocked out: it holds no tile, and its seats play no more.
    *
    * @generated from field: bool out = 5;
    */

@@ -390,7 +390,7 @@ message Nation {
   // The wire id of its capital, where its land starts.
   uint32 capital = 3;
   uint32 tiles = 4;
-  // Wiped out: it held no tile, and its seats play no more.
+  // Wiped out or knocked out: it holds no tile, and its seats play no more.
   bool out = 5;
 }
 
