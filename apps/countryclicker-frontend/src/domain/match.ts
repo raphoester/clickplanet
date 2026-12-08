@@ -5,18 +5,19 @@ export type Phase = "countdown" | "playing" | "ended"
 // A nation out holds no tile, wiped out or knocked out: its seats play no more.
 export type Nation = {index: number, flag: string, capital: number, tiles: number, out: boolean}
 
-// The four charges a box holds: ClickPlanet's spread, enclose, virus and bomb.
-export type ChargeKind = "spread" | "enclose" | "virus" | "bomb"
+// The five charges a box holds: ClickPlanet's spread, enclose, shield, virus and bomb, in its inventory's order.
+export type ChargeKind = "spread" | "enclose" | "shield" | "virus" | "bomb"
 
-export const CHARGE_KINDS: readonly ChargeKind[] = ["spread", "enclose", "virus", "bomb"]
+export const CHARGE_KINDS: readonly ChargeKind[] = ["spread", "enclose", "shield", "virus", "bomb"]
 
 // What a seat holds of each charge.
 export type Charges = Record<ChargeKind, number>
 
-export const NO_CHARGES: Charges = {spread: 0, enclose: 0, virus: 0, bomb: 0}
+export const NO_CHARGES: Charges = {spread: 0, enclose: 0, shield: 0, virus: 0, bomb: 0}
 
-// The match's loot rules the page needs: a bomb's range and rings, the most of each charge a seat holds.
-export type LootRules = {bombRange: number, bombRings: number, held: Charges}
+// The match's loot rules the page needs: a bomb's range and rings, the most of each charge a seat holds, and the most
+// shields a placement leaves on a tile.
+export type LootRules = {bombRange: number, bombRings: number, held: Charges, shieldPerTile: number}
 
 // `guest` is the guest's id, what a kick names; empty for a bot. `owner`: the room's owner sits here.
 export type Seat = {index: number, name: string, nation: number, bot: boolean, charges: Charges, guest: string, owner: boolean}
@@ -63,7 +64,7 @@ export type Match = {
     you?: number
     // One byte per tile, in tile order: 0 neutral, else the nation's index plus one.
     owners: Uint8Array
-    // Each tile with shields on it, by wire id: only a capital its nation still holds has some.
+    // Each tile with shields on it, by wire id: a capital's, and the ones its nation placed.
     shields: ReadonlyMap<number, number>
     // The arc a bomb clears around the tile it hits, in radians.
     bombRadius: number
@@ -112,6 +113,9 @@ export type Claim = {
 
 // A box a take opened: what the seat kept of it, and what it holds now. A full stack keeps 0.
 export type Loot = {tile: number, seat: number, kind: ChargeKind, gained: number, charges: Charges}
+
+// A shield a seat put on a tile of its nation: the tile's shields after it, and what the seat holds now.
+export type Placement = {tile: number, seat: number, version: number, shields: number, charges: Charges}
 
 // The match after a take. A change the match already counts, by its version, changes nothing: a reopened stream sends
 // the state again.
@@ -197,6 +201,14 @@ export function withDropped(match: Match, tiles: readonly number[]): Match {
     return {...match, boxes: new Set([...match.boxes, ...tiles])}
 }
 
+// The match after a shield placed: the tile's count, and the seat's charges, at one version.
+export function withPlacement(match: Match, placement: Placement): Match {
+    if (placement.version <= match.version) return match
+    const shields = new Map(match.shields)
+    setShields(shields, placement.tile, placement.shields)
+    return {...match, shields, seats: charged(match, placement.seat, placement.charges), version: placement.version}
+}
+
 function bombed(match: Match, seat: number, bombs: number): Seat[] {
     return match.seats.map((each) => each.index === seat ? {...each, charges: {...each.charges, bomb: bombs}} : each)
 }
@@ -247,6 +259,17 @@ export function strikes(match: Match, tile: number): boolean {
     const owner = match.owners[tile - 1] ?? 0
     const yours = yourNation(match)
     return owner !== 0 && owner !== (yours === undefined ? 0 : yours.index + 1) && (match.shields.get(tile) ?? 0) > 0
+}
+
+// What a tap with shield on does, ClickPlanet's placementOf: a shield on your own tile below the cap, nothing on one at
+// it, a plain click on any other. A box on your land is opened, as with shield off.
+export type ShieldTap = "place" | "full" | "open" | "click"
+
+export function shieldTapOf(match: Match, tile: number): ShieldTap {
+    const yours = yourNation(match)
+    if (yours === undefined || match.owners[tile - 1] !== yours.index + 1) return "click"
+    if (match.boxes.has(tile)) return "open"
+    return (match.shields.get(tile) ?? 0) >= match.loot.shieldPerTile ? "full" : "place"
 }
 
 export function yourCharges(match: Match): Charges {

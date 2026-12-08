@@ -146,6 +146,11 @@ export enum ChargeKind {
    * @generated from enum value: CHARGE_KIND_BOMB = 4;
    */
   BOMB = 4,
+
+  /**
+   * @generated from enum value: CHARGE_KIND_SHIELD = 5;
+   */
+  SHIELD = 5,
 }
 // Retrieve enum metadata with: proto3.getEnumType(ChargeKind)
 proto3.util.setEnumType(ChargeKind, "matches.v1.ChargeKind", [
@@ -154,6 +159,7 @@ proto3.util.setEnumType(ChargeKind, "matches.v1.ChargeKind", [
   { no: 2, name: "CHARGE_KIND_ENCLOSE" },
   { no: 3, name: "CHARGE_KIND_VIRUS" },
   { no: 4, name: "CHARGE_KIND_BOMB" },
+  { no: 5, name: "CHARGE_KIND_SHIELD" },
 ]);
 
 /**
@@ -1025,6 +1031,88 @@ export class UseVirusResponse extends Message<UseVirusResponse> {
 }
 
 /**
+ * @generated from message matches.v1.PlaceShieldRequest
+ */
+export class PlaceShieldRequest extends Message<PlaceShieldRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  /**
+   * @generated from field: uint32 tile = 2;
+   */
+  tile = 0;
+
+  constructor(data?: PartialMessage<PlaceShieldRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.PlaceShieldRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlaceShieldRequest {
+    return new PlaceShieldRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PlaceShieldRequest {
+    return new PlaceShieldRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PlaceShieldRequest {
+    return new PlaceShieldRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PlaceShieldRequest | PlainMessage<PlaceShieldRequest> | undefined, b: PlaceShieldRequest | PlainMessage<PlaceShieldRequest> | undefined): boolean {
+    return proto3.util.equals(PlaceShieldRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message matches.v1.PlaceShieldResponse
+ */
+export class PlaceShieldResponse extends Message<PlaceShieldResponse> {
+  /**
+   * What the caller holds after it.
+   *
+   * @generated from field: matches.v1.Charges charges = 1;
+   */
+  charges?: Charges;
+
+  constructor(data?: PartialMessage<PlaceShieldResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.PlaceShieldResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "charges", kind: "message", T: Charges },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlaceShieldResponse {
+    return new PlaceShieldResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PlaceShieldResponse {
+    return new PlaceShieldResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PlaceShieldResponse {
+    return new PlaceShieldResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PlaceShieldResponse | PlainMessage<PlaceShieldResponse> | undefined, b: PlaceShieldResponse | PlainMessage<PlaceShieldResponse> | undefined): boolean {
+    return proto3.util.equals(PlaceShieldResponse, a, b);
+  }
+}
+
+/**
  * @generated from message matches.v1.KickPlayerRequest
  */
 export class KickPlayerRequest extends Message<KickPlayerRequest> {
@@ -1779,6 +1867,12 @@ export class MatchEvent extends Message<MatchEvent> {
      */
     value: KnockedOut;
     case: "knockedOut";
+  } | {
+    /**
+     * @generated from field: matches.v1.ShieldPlaced shield_placed = 11;
+     */
+    value: ShieldPlaced;
+    case: "shieldPlaced";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<MatchEvent>) {
@@ -1798,6 +1892,7 @@ export class MatchEvent extends Message<MatchEvent> {
     { no: 8, name: "box_looted", kind: "message", T: BoxLooted, oneof: "event" },
     { no: 9, name: "boxes_dropped", kind: "message", T: BoxesDropped, oneof: "event" },
     { no: 10, name: "knocked_out", kind: "message", T: KnockedOut, oneof: "event" },
+    { no: 11, name: "shield_placed", kind: "message", T: ShieldPlaced, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchEvent {
@@ -1935,7 +2030,7 @@ export class MatchState extends Message<MatchState> {
   seatsPerNation = 0;
 
   /**
-   * Every tile with shields on it: only a capital its nation still holds has some.
+   * Every tile with shields on it: a capital's, and the ones its nation placed.
    *
    * @generated from field: repeated matches.v1.TileShields shields = 13;
    */
@@ -2103,6 +2198,13 @@ export class LootRules extends Message<LootRules> {
    */
   held?: Charges;
 
+  /**
+   * The most shields a placement leaves on a tile: a tile with as many, or more, takes none.
+   *
+   * @generated from field: uint32 shield_per_tile = 7;
+   */
+  shieldPerTile = 0;
+
   constructor(data?: PartialMessage<LootRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2117,6 +2219,7 @@ export class LootRules extends Message<LootRules> {
     { no: 4, name: "enclose_max_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "virus_every", kind: "message", T: Duration },
     { no: 6, name: "held", kind: "message", T: Charges },
+    { no: 7, name: "shield_per_tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LootRules {
@@ -2162,6 +2265,11 @@ export class Charges extends Message<Charges> {
    */
   viruses = 0;
 
+  /**
+   * @generated from field: uint32 shields = 5;
+   */
+  shields = 0;
+
   constructor(data?: PartialMessage<Charges>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2174,6 +2282,7 @@ export class Charges extends Message<Charges> {
     { no: 2, name: "spread_clicks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "enclosures", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "viruses", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "shields", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Charges {
@@ -2342,6 +2451,73 @@ export class BoxLooted extends Message<BoxLooted> {
 
   static equals(a: BoxLooted | PlainMessage<BoxLooted> | undefined, b: BoxLooted | PlainMessage<BoxLooted> | undefined): boolean {
     return proto3.util.equals(BoxLooted, a, b);
+  }
+}
+
+/**
+ * A shield a seat put on a tile of its nation.
+ *
+ * @generated from message matches.v1.ShieldPlaced
+ */
+export class ShieldPlaced extends Message<ShieldPlaced> {
+  /**
+   * @generated from field: uint32 tile = 1;
+   */
+  tile = 0;
+
+  /**
+   * @generated from field: uint32 seat = 2;
+   */
+  seat = 0;
+
+  /**
+   * @generated from field: uint64 version = 3;
+   */
+  version = protoInt64.zero;
+
+  /**
+   * The tile's shields after it.
+   *
+   * @generated from field: uint32 shields = 4;
+   */
+  shields = 0;
+
+  /**
+   * What the seat holds after it.
+   *
+   * @generated from field: matches.v1.Charges charges = 5;
+   */
+  charges?: Charges;
+
+  constructor(data?: PartialMessage<ShieldPlaced>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.ShieldPlaced";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "seat", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 4, name: "shields", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "charges", kind: "message", T: Charges },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ShieldPlaced {
+    return new ShieldPlaced().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ShieldPlaced {
+    return new ShieldPlaced().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ShieldPlaced {
+    return new ShieldPlaced().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ShieldPlaced | PlainMessage<ShieldPlaced> | undefined, b: ShieldPlaced | PlainMessage<ShieldPlaced> | undefined): boolean {
+    return proto3.util.equals(ShieldPlaced, a, b);
   }
 }
 

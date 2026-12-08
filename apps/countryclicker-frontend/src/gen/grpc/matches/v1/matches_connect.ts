@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ChangeFlagRequest, ChangeFlagResponse, ChangeSettingsRequest, ChangeSettingsResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, KickPlayerRequest, KickPlayerResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse, RematchRequest, RematchResponse, RestartCountdownRequest, RestartCountdownResponse, StartNowRequest, StartNowResponse, StopCountdownRequest, StopCountdownResponse, UseVirusRequest, UseVirusResponse } from "./matches_pb.js";
+import { ChangeFlagRequest, ChangeFlagResponse, ChangeSettingsRequest, ChangeSettingsResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, KickPlayerRequest, KickPlayerResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlaceShieldRequest, PlaceShieldResponse, PlayRequest, PlayResponse, RematchRequest, RematchResponse, RestartCountdownRequest, RestartCountdownResponse, StartNowRequest, StartNowResponse, StopCountdownRequest, StopCountdownResponse, UseVirusRequest, UseVirusResponse } from "./matches_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -125,6 +125,20 @@ export const MatchService = {
       name: "UseVirus",
       I: UseVirusRequest,
       O: UseVirusResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller's shield on tile, a tile its nation holds with fewer than loot.shield_per_tile on it: ClickPlanet's
+     * PlaceShield. A click strikes it as it strikes a capital's, a bomb takes one off, and any change of owner takes them
+     * all. A tile of another nation or of none, or one at its cap, is FailedPrecondition; no shield held is NotFound; a
+     * seat of a nation out, FailedPrecondition.
+     *
+     * @generated from rpc matches.v1.MatchService.PlaceShield
+     */
+    placeShield: {
+      name: "PlaceShield",
+      I: PlaceShieldRequest,
+      O: PlaceShieldResponse,
       kind: MethodKind.Unary,
     },
     /**

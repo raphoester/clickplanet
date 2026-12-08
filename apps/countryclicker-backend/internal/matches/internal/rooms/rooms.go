@@ -54,16 +54,17 @@ type State struct {
 }
 
 // Event is one change a listener hears: the whole state, a take, a charge's claim, a bomb that went off, a nation
-// knocked out, a box looted, the boxes dropped, or the end.
+// knocked out, a box looted, the boxes dropped, a shield placed, or the end.
 type Event struct {
-	State    *State
-	Take     *match.Take
-	Claim    *match.Claim
-	Blast    *match.Blast
-	KnockOut *match.KnockOut
-	Loot     *match.Loot
-	Dropped  *match.Dropped
-	End      *match.Result
+	State     *State
+	Take      *match.Take
+	Claim     *match.Claim
+	Blast     *match.Blast
+	KnockOut  *match.KnockOut
+	Loot      *match.Loot
+	Dropped   *match.Dropped
+	Placement *match.Placement
+	End       *match.Result
 }
 
 // Milestone is a step a guest reaches in a match, for the funnel.
@@ -82,10 +83,11 @@ const (
 	BombDropped
 	// The guest looted a box.
 	BoxLooted
-	// The guest's first spread, enclosure and virus in the match.
+	// The guest's first spread, enclosure, virus and shield in the match.
 	SpreadUsed
 	EncloseUsed
 	VirusUsed
+	ShieldPlaced
 	// The guest's nation is out: wiped out or knocked out.
 	KnockedOut
 	// The match ended at once, one nation standing alone: told to every guest in it, beside MatchFinished.
@@ -646,6 +648,20 @@ func (r *Rooms) Drop(id match.ID, guest string, tile ground.Tile) (match.Blast, 
 	return blast, err
 }
 
+// PlaceShield is the guest's shield on tile, told to the room's listeners.
+func (r *Rooms) PlaceShield(id match.ID, guest string, tile ground.Tile) (match.Placement, error) {
+	var placement match.Placement
+	err := r.play(id, guest, func(found *room, _ time.Time) ([]match.Change, error) {
+		var err error
+		placement, err = found.match.PlaceShield(guest, tile)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // the match names why.
+		}
+		return []match.Change{{Placement: &placement}}, nil
+	})
+	return placement, err
+}
+
 // play runs one call of the guest's on the room's match, and tells what it changed.
 func (r *Rooms) play(id match.ID, guest string, call func(found *room, now time.Time) ([]match.Change, error)) error {
 	found, err := r.room(id)
@@ -704,6 +720,9 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 			rm.reachedBy(change.Loot.Seat, BoxLooted, now, milestones)
 		case change.Dropped != nil:
 			rm.tell(Event{Dropped: change.Dropped})
+		case change.Placement != nil:
+			rm.tell(Event{Placement: change.Placement})
+			rm.used(change.Placement.Seat, match.Shield, now, milestones)
 		}
 	}
 	rm.fell(fall, now, milestones)
@@ -735,6 +754,7 @@ func (rm *room) clicked(take match.Take, now time.Time, milestones Milestones) {
 func (rm *room) used(seat int, kind match.Kind, now time.Time, milestones Milestones) {
 	step := map[match.Kind]Milestone{
 		match.Spread: SpreadUsed, match.Enclose: EncloseUsed, match.Virus: VirusUsed, match.Bomb: BombDropped,
+		match.Shield: ShieldPlaced,
 	}[kind]
 	rm.reachedBy(seat, step, now, milestones)
 }

@@ -39,6 +39,11 @@ service MatchService {
   // spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
   // reach, with a ReachRefusal; no virus held, FailedPrecondition.
   rpc UseVirus(UseVirusRequest) returns (UseVirusResponse);
+  // The caller's shield on tile, a tile its nation holds with fewer than loot.shield_per_tile on it: ClickPlanet's
+  // PlaceShield. A click strikes it as it strikes a capital's, a bomb takes one off, and any change of owner takes them
+  // all. A tile of another nation or of none, or one at its cap, is FailedPrecondition; no shield held is NotFound; a
+  // seat of a nation out, FailedPrecondition.
+  rpc PlaceShield(PlaceShieldRequest) returns (PlaceShieldResponse);
   // The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
   // seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
   // the room, or the caller itself, is InvalidArgument.
@@ -157,6 +162,16 @@ message UseVirusRequest {
 
 message UseVirusResponse {}
 
+message PlaceShieldRequest {
+  string match_id = 1;
+  uint32 tile = 2;
+}
+
+message PlaceShieldResponse {
+  // What the caller holds after it.
+  Charges charges = 1;
+}
+
 message KickPlayerRequest {
   string match_id = 1;
   // The guest's id, as a seat or a chat message names it.
@@ -259,6 +274,7 @@ message MatchEvent {
     BoxLooted box_looted = 8;
     BoxesDropped boxes_dropped = 9;
     KnockedOut knocked_out = 10;
+    ShieldPlaced shield_placed = 11;
   }
   // BombsGranted: bombs come from boxes now.
   reserved 6;
@@ -297,7 +313,7 @@ message MatchState {
   uint32 seat_count = 11;
   // A nation's seats: a flag whose nation holds as many has no seat left.
   uint32 seats_per_nation = 12;
-  // Every tile with shields on it: only a capital its nation still holds has some.
+  // Every tile with shields on it: a capital's, and the ones its nation placed.
   repeated TileShields shields = 13;
   // next_bomb_at: bombs come from boxes now.
   reserved 14;
@@ -332,6 +348,8 @@ message LootRules {
   google.protobuf.Duration virus_every = 5;
   // What a seat holds at most of each.
   Charges held = 6;
+  // The most shields a placement leaves on a tile: a tile with as many, or more, takes none.
+  uint32 shield_per_tile = 7;
 }
 
 // What a seat holds of each charge.
@@ -340,6 +358,7 @@ message Charges {
   uint32 spread_clicks = 2;
   uint32 enclosures = 3;
   uint32 viruses = 4;
+  uint32 shields = 5;
 }
 
 enum ChargeKind {
@@ -348,6 +367,7 @@ enum ChargeKind {
   CHARGE_KIND_ENCLOSE = 2;
   CHARGE_KIND_VIRUS = 3;
   CHARGE_KIND_BOMB = 4;
+  CHARGE_KIND_SHIELD = 5;
 }
 
 // What a charge took at one version: a spread's disc, an enclosure's pockets, or a virus's use or tick.
@@ -372,6 +392,17 @@ message BoxLooted {
   uint32 seat = 2;
   ChargeKind kind = 3;
   uint32 gained = 4;
+  Charges charges = 5;
+}
+
+// A shield a seat put on a tile of its nation.
+message ShieldPlaced {
+  uint32 tile = 1;
+  uint32 seat = 2;
+  uint64 version = 3;
+  // The tile's shields after it.
+  uint32 shields = 4;
+  // What the seat holds after it.
   Charges charges = 5;
 }
 

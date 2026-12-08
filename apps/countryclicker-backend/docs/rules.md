@@ -35,16 +35,16 @@ meet in about a minute. The click cap and the countdowns are as they were.
 
 ## Loot
 
-The boxes and the four charges ([matches](matches.md#loot)), in tiles and lattice steps, so they mean the same on any
+The boxes and the five charges ([matches](matches.md#loot)), in tiles and lattice steps, so they mean the same on any
 board. `20261215110000_loot` added them, brought `bomb_rings` back in rings of tiles, and dropped `bomb_every`: a bomb
-comes from a box now.
+comes from a box now. `20261217100000_shields` added the shield.
 
 | Column | Default | Meaning |
 |---|---|---|
 | `box_every` | 5 seconds | match time between two box drops |
 | `boxes_max` | 8 | boxes on the map at most; 0 plays with no loot |
 | `box_front_share` | 0.75 | share of drops near a front, while there is one |
-| `box_spread`, `box_enclose`, `box_virus`, `box_bomb` | 3, 2, 1, 1 | the weights of a box's kind |
+| `box_spread`, `box_enclose`, `box_virus`, `box_bomb`, `box_shield` | 3, 2, 1, 1, 3 | the weights of a box's kind |
 | `spread_held` | 8 | spread clicks a seat holds at most |
 | `spread_per_box` | 4 | spread clicks a box holds at most (1 to 4) |
 | `spread_rings` | 1 | rings a spread click takes around its tile (1 to 3) |
@@ -57,5 +57,25 @@ comes from a box now.
 | `bombs_held` | 1 | bombs a seat holds at most (ClickPlanet's cap) |
 | `bomb_range` | 5 | lattice steps from the bomber's land a bomb may hit |
 | `bomb_rings` | 2 | a blast's radius in rings: 19 tiles inland (1 to 3) |
+| `shield_held` | 15 | shields a seat holds at most |
+| `shield_per_box` | 5 | shields a box holds at most (1 to 5) |
+| `shield_per_tile` | 5 | shields a placement leaves on a tile at most (1 to 255) |
 
 A room keeps its loot rules in `matches.room_loot`, read as it opened.
+
+### Why these shields
+
+ClickPlanet's shield is `charges.shield`: a stack of 30, 10 on a tile at most, 5 to 20 in a box, 4 of 15 in its box
+weights. Its numbers live on a world of days and a click every 5 s; a match here is ten minutes of 4 clicks a second.
+Each value keeps one of ClickPlanet's ratios:
+
+- **`box_shield` 3**, so 3 of 10 boxes: ClickPlanet's shield is 4 of 15 (27%) of its boxes, and 3 is the nearest
+  whole weight beside the others (3, 2, 1, 1).
+- **`shield_per_tile` 5**: on Capital Siege a tile's cap is a fifth of a capital's shields (10 of 50). A fifth of
+  `d100`'s 32 is 6.4; 5 stays under the capital of every board (14 on `d150`), so a capital always outweighs a placed
+  tile. A guest at 4 clicks a second breaks 5 shields in about 1.25 s, a normal bot in about 5 s: shields slow a front,
+  never freeze it.
+- **`shield_held` 15**: three tiles at the cap, as ClickPlanet's 30 is three tiles at its 10.
+- **`shield_per_box` 5**: a box fills one tile at the cap at most, as the other boxes hold a handful (4 spreads, 3
+  enclosures). A box drops every 5 s while fewer than 8 lie on the map, at most 120 in a match, some 10 a seat in a
+  full room: about 3 of them shields, 9 shields a match, under the stack.

@@ -22,13 +22,27 @@ import {
     Seat,
     SeatResult,
     SettingsOffer,
+    ShieldPlaced,
     Standing,
     TileShields,
     TilesClaimed,
     VirusRefusal,
 } from "../gen/grpc/matches/v1/matches_pb.ts"
 import {ChatMessage} from "../gen/grpc/chat/v1/chat_pb.ts"
-import {bombingOf, chatFailureOf, chatMessageOf, infectingOf, listingOf, once, refusalOf, resultOf, seatingOf, updateOf, wireSettingsOf} from "./backends.ts"
+import {
+    bombingOf,
+    chatFailureOf,
+    chatMessageOf,
+    infectingOf,
+    listingOf,
+    once,
+    refusalOf,
+    resultOf,
+    seatingOf,
+    shieldingOf,
+    updateOf,
+    wireSettingsOf,
+} from "./backends.ts"
 
 describe("chatFailureOf", () => {
     it("names a message too fast, a bad text, no seat in the room, or else failed", () => {
@@ -55,6 +69,14 @@ describe("bombingOf and infectingOf", () => {
         expect(infectingOf(new ConnectError("own", Code.FailedPrecondition, undefined, [new VirusRefusal()]))).toEqual({kind: "refused", refusal: "own"})
         expect(infectingOf(new ConnectError("far", Code.FailedPrecondition, undefined, [new ReachRefusal()]))).toEqual({kind: "refused", refusal: "reach"})
         expect(() => bombingOf(new ConnectError("down", Code.Unavailable))).toThrow()
+    })
+})
+
+describe("shieldingOf", () => {
+    it("takes ClickPlanet's refusals of a shield, a tile not yours or full and none held, and throws anything else", () => {
+        expect(shieldingOf(new ConnectError("not yours", Code.FailedPrecondition))).toEqual({kind: "refused"})
+        expect(shieldingOf(new ConnectError("none held", Code.NotFound))).toEqual({kind: "refused"})
+        expect(() => shieldingOf(new ConnectError("down", Code.Unavailable))).toThrow()
     })
 })
 
@@ -199,7 +221,7 @@ describe("updateOf", () => {
             kind: "claim",
             claim: {
                 kind: "virus", seat: 1, tile: 5, version: 14, takes: [{tile: 5, owner: 2, seat: 1, version: 14, shields: 0}],
-                infected: [5], ended: false, charges: {spread: 4, enclose: 0, virus: 0, bomb: 1},
+                infected: [5], ended: false, charges: {spread: 4, enclose: 0, shield: 0, virus: 0, bomb: 1},
             },
         })
     })
@@ -208,8 +230,22 @@ describe("updateOf", () => {
         const looted = updateOf(new MatchEvent({
             event: {case: "boxLooted", value: new BoxLooted({tile: 3, seat: 0, kind: ChargeKind.ENCLOSE, gained: 2, charges: new Charges({enclosures: 2})})},
         }))
-        expect(looted).toEqual({kind: "loot", loot: {tile: 3, seat: 0, kind: "enclose", gained: 2, charges: {spread: 0, enclose: 2, virus: 0, bomb: 0}}})
+        expect(looted).toEqual({kind: "loot", loot: {tile: 3, seat: 0, kind: "enclose", gained: 2, charges: {spread: 0, enclose: 2, shield: 0, virus: 0, bomb: 0}}})
         expect(updateOf(new MatchEvent({event: {case: "boxesDropped", value: {tiles: [4, 9]}}}))).toEqual({kind: "dropped", tiles: [4, 9]})
+    })
+
+    it("reads a box of shields, and a shield placed with the tile's count and the seat's charges", () => {
+        const looted = updateOf(new MatchEvent({
+            event: {case: "boxLooted", value: new BoxLooted({tile: 3, seat: 0, kind: ChargeKind.SHIELD, gained: 4, charges: new Charges({shields: 4})})},
+        }))
+        expect(looted).toEqual({kind: "loot", loot: {tile: 3, seat: 0, kind: "shield", gained: 4, charges: {spread: 0, enclose: 0, shield: 4, virus: 0, bomb: 0}}})
+        const placed = updateOf(new MatchEvent({
+            event: {case: "shieldPlaced", value: new ShieldPlaced({tile: 7, seat: 1, version: 21n, shields: 2, charges: new Charges({shields: 3})})},
+        }))
+        expect(placed).toEqual({
+            kind: "placement",
+            placement: {tile: 7, seat: 1, version: 21, shields: 2, charges: {spread: 0, enclose: 0, shield: 3, virus: 0, bomb: 0}},
+        })
     })
 
     it("skips a heartbeat", () => {

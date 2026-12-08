@@ -16,7 +16,9 @@ boxes, the bomb's aim and the names of the seats that click.
 - **The hover**: the tile under the mouse lights up, picked once a frame. None while a bomb is armed.
 - **The click glints** (`createClickGlints`): your click plays at once (`playOwnClick`), a hit when it strikes another
   nation's tile with shields (`strikes` in `match.ts`). Another seat's take plays as the stream tells it (`played`).
-- **The shields**: a tile with shields wears ClickPlanet's badge with its count. The badge counts to 10, and grows by
+  A shield placed glints steel (`shielded`, ClickPlanet's `playShielded`): yours as you tap, another seat's as the
+  stream tells it.
+- **The shields**: any tile with shields, a capital or a tile a seat shielded, wears ClickPlanet's badge with its count. The badge counts to 10, and grows by
   tens past it. Zoomed out, it fades with the tiles under the painted flags.
 - **The virus**: an infected tile wears ClickPlanet's virus look.
 - **The border lines** (`createBorderLines`): ClickPlanet's lines from the board's `borderLines-*.bin`, with their

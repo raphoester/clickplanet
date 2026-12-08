@@ -52,6 +52,9 @@ const (
 	MatchServiceDropBombProcedure = "/matches.v1.MatchService/DropBomb"
 	// MatchServiceUseVirusProcedure is the fully-qualified name of the MatchService's UseVirus RPC.
 	MatchServiceUseVirusProcedure = "/matches.v1.MatchService/UseVirus"
+	// MatchServicePlaceShieldProcedure is the fully-qualified name of the MatchService's PlaceShield
+	// RPC.
+	MatchServicePlaceShieldProcedure = "/matches.v1.MatchService/PlaceShield"
 	// MatchServiceKickPlayerProcedure is the fully-qualified name of the MatchService's KickPlayer RPC.
 	MatchServiceKickPlayerProcedure = "/matches.v1.MatchService/KickPlayer"
 	// MatchServiceStopCountdownProcedure is the fully-qualified name of the MatchService's
@@ -103,6 +106,11 @@ type MatchServiceClient interface {
 	// spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
 	// reach, with a ReachRefusal; no virus held, FailedPrecondition.
 	UseVirus(context.Context, *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error)
+	// The caller's shield on tile, a tile its nation holds with fewer than loot.shield_per_tile on it: ClickPlanet's
+	// PlaceShield. A click strikes it as it strikes a capital's, a bomb takes one off, and any change of owner takes them
+	// all. A tile of another nation or of none, or one at its cap, is FailedPrecondition; no shield held is NotFound; a
+	// seat of a nation out, FailedPrecondition.
+	PlaceShield(context.Context, *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error)
 	// The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
 	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
 	// the room, or the caller itself, is InvalidArgument.
@@ -186,6 +194,12 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(matchServiceMethods.ByName("UseVirus")),
 			connect.WithClientOptions(opts...),
 		),
+		placeShield: connect.NewClient[v1.PlaceShieldRequest, v1.PlaceShieldResponse](
+			httpClient,
+			baseURL+MatchServicePlaceShieldProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("PlaceShield")),
+			connect.WithClientOptions(opts...),
+		),
 		kickPlayer: connect.NewClient[v1.KickPlayerRequest, v1.KickPlayerResponse](
 			httpClient,
 			baseURL+MatchServiceKickPlayerProcedure,
@@ -236,6 +250,7 @@ type matchServiceClient struct {
 	click            *connect.Client[v1.ClickRequest, v1.ClickResponse]
 	dropBomb         *connect.Client[v1.DropBombRequest, v1.DropBombResponse]
 	useVirus         *connect.Client[v1.UseVirusRequest, v1.UseVirusResponse]
+	placeShield      *connect.Client[v1.PlaceShieldRequest, v1.PlaceShieldResponse]
 	kickPlayer       *connect.Client[v1.KickPlayerRequest, v1.KickPlayerResponse]
 	stopCountdown    *connect.Client[v1.StopCountdownRequest, v1.StopCountdownResponse]
 	restartCountdown *connect.Client[v1.RestartCountdownRequest, v1.RestartCountdownResponse]
@@ -287,6 +302,11 @@ func (c *matchServiceClient) DropBomb(ctx context.Context, req *connect.Request[
 // UseVirus calls matches.v1.MatchService.UseVirus.
 func (c *matchServiceClient) UseVirus(ctx context.Context, req *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error) {
 	return c.useVirus.CallUnary(ctx, req)
+}
+
+// PlaceShield calls matches.v1.MatchService.PlaceShield.
+func (c *matchServiceClient) PlaceShield(ctx context.Context, req *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error) {
+	return c.placeShield.CallUnary(ctx, req)
 }
 
 // KickPlayer calls matches.v1.MatchService.KickPlayer.
@@ -352,6 +372,11 @@ type MatchServiceHandler interface {
 	// spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
 	// reach, with a ReachRefusal; no virus held, FailedPrecondition.
 	UseVirus(context.Context, *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error)
+	// The caller's shield on tile, a tile its nation holds with fewer than loot.shield_per_tile on it: ClickPlanet's
+	// PlaceShield. A click strikes it as it strikes a capital's, a bomb takes one off, and any change of owner takes them
+	// all. A tile of another nation or of none, or one at its cap, is FailedPrecondition; no shield held is NotFound; a
+	// seat of a nation out, FailedPrecondition.
+	PlaceShield(context.Context, *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error)
 	// The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
 	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
 	// the room, or the caller itself, is InvalidArgument.
@@ -431,6 +456,12 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(matchServiceMethods.ByName("UseVirus")),
 		connect.WithHandlerOptions(opts...),
 	)
+	matchServicePlaceShieldHandler := connect.NewUnaryHandler(
+		MatchServicePlaceShieldProcedure,
+		svc.PlaceShield,
+		connect.WithSchema(matchServiceMethods.ByName("PlaceShield")),
+		connect.WithHandlerOptions(opts...),
+	)
 	matchServiceKickPlayerHandler := connect.NewUnaryHandler(
 		MatchServiceKickPlayerProcedure,
 		svc.KickPlayer,
@@ -487,6 +518,8 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 			matchServiceDropBombHandler.ServeHTTP(w, r)
 		case MatchServiceUseVirusProcedure:
 			matchServiceUseVirusHandler.ServeHTTP(w, r)
+		case MatchServicePlaceShieldProcedure:
+			matchServicePlaceShieldHandler.ServeHTTP(w, r)
 		case MatchServiceKickPlayerProcedure:
 			matchServiceKickPlayerHandler.ServeHTTP(w, r)
 		case MatchServiceStopCountdownProcedure:
@@ -542,6 +575,10 @@ func (UnimplementedMatchServiceHandler) DropBomb(context.Context, *connect.Reque
 
 func (UnimplementedMatchServiceHandler) UseVirus(context.Context, *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.UseVirus is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) PlaceShield(context.Context, *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.PlaceShield is not implemented"))
 }
 
 func (UnimplementedMatchServiceHandler) KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error) {

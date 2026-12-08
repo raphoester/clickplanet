@@ -17,6 +17,7 @@ import {
     nationsOf,
     type NationResult,
     type Result,
+    shieldTapOf,
     showsResult,
     strikes,
     withBlast,
@@ -24,6 +25,7 @@ import {
     withDropped,
     withKnockOut,
     withLoot,
+    withPlacement,
     withTake,
     youAreOut,
     yourCharges,
@@ -72,7 +74,15 @@ const VIRUS_REFUSALS: Record<Extract<Infecting, {kind: "refused"}>["refusal"], s
     other: "No virus",
 }
 
-const LOOT_NAMES: Record<ChargeKind, string> = {spread: "Spread", enclose: "Enclose", virus: "Virus", bomb: "Bomb"}
+// ClickPlanet's lines for the shield: as it is switched on, and after a tap with it on.
+const SHIELD_LEARN = "Tap one of your tiles to shield it"
+const SHIELD_NOTES = {
+    full: "That tile holds all the shields it can",
+    taken: "Tile taken. Tap it again to shield it",
+    notYours: "Shields go on your own tiles",
+} as const
+
+const LOOT_NAMES: Record<ChargeKind, string> = {spread: "Spread", enclose: "Enclose", shield: "Shield", virus: "Virus", bomb: "Bomb"}
 
 // What a box gave you, in a word: what it held, or that the stack was full.
 function lootNote(loot: Loot): string {
@@ -229,6 +239,12 @@ export function App({backends}: {backends: Backends}) {
         const by = match.seats.find((each) => each.index === seat)
         globe.played(tile, owner, by === undefined ? undefined : {seat, name: by.name, bot: by.bot})
     }
+    // Another seat's shield: its steel glint. Your own glints as you tap.
+    const shieldedRef = useRef<(tile: number, seat: number) => void>(() => {})
+    shieldedRef.current = (tile, seat) => {
+        if (globe === undefined || match === undefined || seat === match.you) return
+        globe.shielded(tile)
+    }
 
     useEffect(() => {
         if (matchId === undefined) return
@@ -269,6 +285,10 @@ export function App({backends}: {backends: Backends}) {
                 case "dropped":
                     setMatch((before) => before === undefined ? before : withDropped(before, update.tiles))
                     return
+                case "placement":
+                    shieldedRef.current(update.placement.tile, update.placement.seat)
+                    setMatch((before) => before === undefined ? before : withPlacement(before, update.placement))
+                    return
                 case "ended":
                     setResult(update.result)
                     return
@@ -298,8 +318,8 @@ export function App({backends}: {backends: Backends}) {
 
     const playing = match !== undefined && match.phase === "playing" && !youAreOut(match) ? match.id : undefined
 
-    // ClickPlanet's charges, one at a time: spread and enclose stay on for each click while some are held; the virus goes
-    // on the next tile clicked; the bomb is aimed and dropped by a hold on a tile. Put away when none is left, when the
+    // ClickPlanet's charges, one at a time: spread, enclose and shield stay on for each click while some are held; the
+    // virus goes on the next tile clicked; the bomb is aimed and dropped by a hold on a tile. Put away when none is left, when the
     // nation is out or when the match stops.
     const [chosen, setChosen] = useState<ChargeKind>()
     const charges = match === undefined ? undefined : yourCharges(match)
@@ -325,12 +345,24 @@ export function App({backends}: {backends: Backends}) {
                     .catch((e: unknown) => console.error("the virus was not used", e))
                 return
             }
-            const use = using === "spread" || using === "enclose" ? using : undefined
             const now = matchRef.current
-            globe.playOwnClick(tile, now !== undefined && strikes(now, tile))
+            const tap = using === "shield" && now !== undefined ? shieldTapOf(now, tile) : undefined
+            if (tap === "full") {
+                setNote({text: SHIELD_NOTES.full, at: "click"})
+                return
+            }
+            if (tap === "place") {
+                globe.shielded(tile)
+                void backends.placeShield(playing, tile).catch((e: unknown) => console.error("the shield was not placed", e))
+                return
+            }
+            const use = using === "spread" || using === "enclose" ? using : undefined
+            const hit = now !== undefined && strikes(now, tile)
+            globe.playOwnClick(tile, hit)
             void backends.click(playing, tile, use).then((refusal) => {
                 const text = refusal === undefined ? undefined : REFUSALS[refusal]
                 if (text !== undefined) setNote({text, at: "click"})
+                if (refusal === undefined && tap === "click") setNote({text: hit ? SHIELD_NOTES.notYours : SHIELD_NOTES.taken, at: "click"})
             })
         })
     }, [globe, backends, playing])
@@ -515,6 +547,7 @@ export function App({backends}: {backends: Backends}) {
                         const turnsOn = chosen !== kind
                         setChosen(turnsOn ? kind : undefined)
                         if (turnsOn && kind === "bomb") setNote({text: BOMB_LEARN, at: "click"})
+                        if (turnsOn && kind === "shield") setNote({text: SHIELD_LEARN, at: "click"})
                     }}
                 />
             )}

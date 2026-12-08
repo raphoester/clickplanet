@@ -22,7 +22,7 @@ function lobby(you?: number): Match {
         owners: new Uint8Array(4),
         shields: new Map(),
         bombRadius: 0,
-        loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES},
+        loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES, shieldPerTile: 5},
         boxes: new Set(),
         infected: new Set(),
         version: 0,

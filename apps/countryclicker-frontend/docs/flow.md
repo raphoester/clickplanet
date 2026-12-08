@@ -119,7 +119,8 @@ answer's HTTP status (400, 429), as on ClickPlanet.
 Your click glints at once, as on ClickPlanet. Another seat's take glints when the stream sends it, and the seat's name
 shows over the tile, a bot's in the muted text ([globe.md](globe.md#the-seats-names)).
 
-A capital's shields show on it; a click on an enemy capital with shields removes one. A take of a nation's capital
+A tile's shields show on it, a capital's or placed ([shield](#loot)); a click on an enemy tile with shields removes
+one. A take of a nation's capital
 knocks it out: the stream sends one `KnockedOut` after the take (`withKnockOut` in `src/domain/match.ts`), every other
 tile of its land turns the taker's colour, and the note under the scores says ClickPlanet's chat line, "Germany knocked
 out France", with the whole names ClickPlanet's chat gives (`fullCountryName` in `src/domain/countries.ts`: its own
@@ -130,19 +131,29 @@ clicks, no slots; they still watch and chat. The result follows at once when one
 ### Loot
 
 Boxes lie on the map as ClickPlanet's bonus boxes ([globe.md](globe.md#boxes)); a take of a box's tile loots it, and the note under the scores says what it gave
-("+4 Spread", or "Spread full" for a full stack). ClickPlanet's inventory, cut to four slots (spread, enclose, virus,
-bomb, `src/app/components/Inventory.tsx`), shows each count: at the bottom centre on desktop, a column on the right
+("+4 Spread", or "Spread full" for a full stack). ClickPlanet's inventory, cut to five slots in its order (spread,
+enclose, shield, virus, bomb, `src/app/components/Inventory.tsx`), shows each count: at the bottom centre on desktop, a column on the right
 under the scores on a phone (under 760 px), so the chat at the bottom never covers it. A press on a slot picks the
 charge (a second press or Escape puts it away); the phase leaving `playing` drops the pick.
 
 - **Spread** and **enclose**: the next clicks call `Click` with `spread` or `enclose` while the slot is picked.
+- **Shield**: ClickPlanet's switch, its steel slot and shield icon. The press says ClickPlanet's line for it, "Tap one
+  of your tiles to shield it", under the scores. While it is on and shields are held, a tap on your own tile with fewer
+  than `loot.shield_per_tile` (5) glints steel at once (`shielded`, ClickPlanet's `playShielded`) and calls
+  `PlaceShield`; a refusal says nothing, as on ClickPlanet. A tap on your tile at the cap, or on a capital above it,
+  sends nothing and says "That tile holds all the shields it can". A tap on any other tile is a plain click; once
+  accepted, the note says "Tile taken. Tap it again to shield it", or "Shields go on your own tiles" when it struck a
+  shield. A tap on a box on your land opens it, as with the slot off (`shieldTapOf` in `src/domain/match.ts`).
+  ClickPlanet's "Full" chip on the slot is not copied: this game's slots carry no chip. The page has no sound, so
+  ClickPlanet's click on a placement is not either.
 - **Virus**: the next click calls `UseVirus` on the tile, then the slot is put away. Infected tiles wear ClickPlanet's virus look.
 - **Bomb**: the globe is armed with the blast's radius and range (below, [the globe](globe.md#the-bombs-aim)); a hold on
   a tile calls `DropBomb`, never a tap, as on ClickPlanet. The press that arms it says ClickPlanet's line for it, "Hold
   your finger still on the planet to drop it", under the scores; ClickPlanet says it for a player's first 3 bombs only.
 
-The stream's `TilesClaimed`, `BoxLooted`, `BoxesDropped` and `BombDropped` change the map, the boxes, the infected
-tiles and the seats' charges (`withClaim`, `withLoot`, `withDropped` in `src/domain/match.ts`). A refusal is a note:
+The stream's `TilesClaimed`, `BoxLooted`, `BoxesDropped`, `BombDropped` and `ShieldPlaced` change the map, the boxes,
+the infected tiles, the shields and the seats' charges (`withClaim`, `withLoot`, `withDropped`, `withPlacement` in
+`src/domain/match.ts`); another seat's placement glints steel. A refusal is a note:
 a `RangeRefusal` is "Too far from your land", no bomb is "No bomb", a `VirusRefusal` is "Pick enemy or blank land", no
 virus is "No virus".
 
