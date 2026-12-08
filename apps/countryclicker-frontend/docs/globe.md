@@ -21,24 +21,40 @@ boxes, the bomb's aim and the names of the seats that click.
 - **The virus**: an infected tile wears ClickPlanet's virus look.
 - **The border lines** (`createBorderLines`): ClickPlanet's lines from the board's `borderLines-*.bin`, with their
   coarse sets zoomed out.
-- **The bridges** (`createBridgeArcs`): the board's sea lanes, drawn as ClickPlanet's dotted arcs. They are always on,
-  since every match here crosses them, as ClickPlanet's reach rule does.
+- **The bridges** (`createBridgeArcs`): the board's sea lanes, drawn as ClickPlanet's dots, always on, since every
+  match here crosses them, as ClickPlanet's reach rule does. They lie on the sea (`ON_THE_SEA`), not in ClickPlanet's
+  arch: the boards keep ClickPlanet's long lanes (the longest 14,272 km), and an arch rises with its length, up to 12%
+  of the radius, so from far out the lanes over the oceans looped past the globe's edge. Zoomed out, a lane's dots run
+  together into a thin line, as ClickPlanet's do.
 - **The zoom**: ClickPlanet's range, from `MIN_ZOOM` (0.5) to `maxZoomOf` the board's scale. A match starts at 1.2.
 - **The scene**: ClickPlanet's scene at its sharp graphics (`?graphics=` works as on ClickPlanet), with its pixel ratio
   cap. No stars. The frame loop draws each frame.
 
 ## Your capital
 
-Its tile wears a gold outline, 3 px with a 1 px ink edge, drawn by the territory shader under the shield badge, so
-the count stays readable: `yours(capital)` sets the `outlinedCell` uniform (`cellOf` gives the cell, `NO_CELL` none).
-The page sets it from the room on, and drops it on the result.
+Its tile wears ClickPlanet's gold (`--gold`) under the shield badge, so the count stays readable:
+
+- **Zoomed in**, a ring on the tile's rim, where ClickPlanet draws a mission's ring: 3 CSS px with a 1 px ink line
+  inside it, drawn by the tiles' shader before the shield badge (`setOutlineMarks`, the tile's eighth mark). At least
+  6% of the tile, at most 20%, so a small tile keeps its flag. The territory's band alone was mostly hidden under the
+  tile's flag, about 1 px of it seen.
+- **Zoomed out**, while the painted flags cover the tiles, a band inside the cell's edge, 3 px with a 1 px ink edge,
+  drawn by the territory shader (`outlinedCell`, `cellOf` gives the cell, `NO_CELL` none). The two cross-fade with
+  the painted flags.
+
+`yours(capital)` sets both. The page sets it from the room on, and drops it on the result.
 
 ## The seats' names
 
 When another seat takes a tile, its name shows over the tile (`seatPlates.ts`): 1.6 s, then it fades in 0.6 s. A
-bot's name has "bot" after it, in the muted colour, so a player and a bot are told apart. Each seat has one name on
-the globe: its next click moves it. Your own clicks show none. The name comes from `TileTaken.seat`, and from the
-clicked tile of a spread or an enclosure. A name behind the globe is hidden.
+bot's name is in the muted text (`--text-muted`), a player's in the text, so the two are told apart at a glance. Your
+own clicks show none. The name comes from `TileTaken.seat`, and from the clicked tile of a spread or an enclosure.
+
+- **One name a seat**: its next click moves it to the new tile.
+- **No name covers another** (`shownPlates`): the names keep the order they came in, and a name that would come within
+  2 px of one already shown stays hidden until that one fades. So at a match's start, when the bots click side by
+  side, the first names hold their place. ClickPlanet has no rule for this: its rally pins may overlap.
+- **A name behind the globe is hidden.** Names show at every zoom.
 
 ## The bomb's aim
 

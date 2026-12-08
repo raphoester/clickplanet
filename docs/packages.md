@@ -20,9 +20,10 @@ outline files, `boardScale.ts`) and the few types those files share.
   rally marks, the trap's jaws, the virus goo, …).
 - **The display and territory shaders still hold ClickPlanet's marks** (mines, traps, the virus, missions, the front,
   fortify): they draw none of them on a tile the app does not mark.
-- **Country Clicker's two additions**: the territory shader outlines one cell in gold (`outlinedCell`, `NO_CELL` by
-  default: Country Clicker's capital, off on ClickPlanet), and `bonusBox.ts` exports its faces, halo, spin and burst,
-  so Country Clicker's box on a tile wears ClickPlanet's look.
+- **Country Clicker's additions**, each off on ClickPlanet: Country Clicker's capital wears a gold ring on its tile
+  (`setOutlineMarks`, the tiles' eighth mark) and, zoomed out, a gold band in its cell (`outlinedCell`, `NO_CELL` by
+  default); `createBridgeArcs` takes the lift, ClickPlanet's arch (`ARCHED`, the default) or none (`ON_THE_SEA`);
+  `bonusBox.ts` exports its faces, halo, spin and burst, so Country Clicker's box on a tile wears ClickPlanet's look.
 
 **`packages/ui`, `@clickplanet/ui`: the shared look.** `tokens.css` (every colour, font, size, radius, outline and
 shadow: see the page's [`DESIGN.md`](../apps/frontend/DESIGN.md)), `base.css` (the panel, the box in a panel, the
@@ -55,8 +56,8 @@ buttons, the icon button, the chips, the field, `.sr-only`), and three React par
 - **The design tokens' test** (`designTokens.test.ts`) and the endless animations' test read the packages' files too.
 - **CI**: the app's check workflow runs on a change to a package it uses (`packages/**` for ClickPlanet's page,
   `packages/globe/**` for Country Clicker's). **Workers Builds** watches the paths set in the Cloudflare dashboard:
-  each Worker that uses a package needs `packages/**` in its build watch paths, or a change to a package alone does
-  not deploy.
+  the `clickplanet` and `countryclicker` Workers both watch `packages/*` (set on 2026-12-08), so a change to a package
+  alone deploys both pages. A new Worker that uses a package needs it too.
 - **Docker** (ClickPlanet's page only): `npm run dBuild` builds from the repo root (`-f Dockerfile ../..`), and
   `Dockerfile.dockerignore` keeps only `packages/` and the app.
 - **The pre-commit hook** lints ClickPlanet's page when a file under `packages/` is staged, and Country Clicker's when

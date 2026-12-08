@@ -38,7 +38,8 @@ uniform sampler2D footprintFrames;
 uniform highp usampler2D terrain;
 // Must match KINDS in domain/terrain.ts.
 uniform vec3 terrainColours[12];
-// One tile's cell outlined, by its canonical id: -1 for none (territoryLayer.ts).
+// One tile's cell outlined while this layer paints the flags, by its canonical id: -1 for none (territoryLayer.ts).
+// Zoomed in, the tile's own outline mark draws it (shaders/display).
 uniform int outlinedCell;
 uniform float pixelRatio;
 
@@ -258,12 +259,12 @@ float pixelsInside(vec2 offset, float stepArc, float pixelArc) {
     return (0.5 - d) * stepArc / pixelArc;
 }
 
-vec3 outlined(vec3 colour, int id, vec2 offset, float stepArc, float pixelArc) {
+vec3 outlined(vec3 colour, int id, vec2 offset, float stepArc, float pixelArc, float shown) {
     if (id != outlinedCell) return colour;
     float inside = pixelsInside(offset, stepArc, pixelArc) / pixelRatio;
     float gold = 1.0 - smoothstep(OUTLINE_PX - 0.5, OUTLINE_PX + 0.5, inside);
     float ink = 1.0 - smoothstep(OUTLINE_INK_PX - 0.5, OUTLINE_INK_PX + 0.5, inside);
-    return mix(mix(colour, OUTLINE_GOLD, gold), OUTLINE_INK, ink);
+    return mix(colour, mix(mix(colour, OUTLINE_GOLD, gold), OUTLINE_INK, ink), shown);
 }
 
 void main() {
@@ -312,7 +313,7 @@ void main() {
     land *= 1.0 - CELL_EDGE * cellEdge(offset, stepArc, pixelArc);
     // Zoomed in, or with the painted flags off, the flags are the tiles' alone: the layer is the bare ground.
     if (flagPaint <= 0.0) {
-        gl_FragColor = vec4(outlined(land, id, offset, stepArc, pixelArc), 1.0);
+        gl_FragColor = vec4(land, 1.0);
         return;
     }
 
@@ -355,5 +356,6 @@ void main() {
     colour = heated(steeled(scorched(colour, effects.scorch), effects.fortify), effects.glow);
 
     // Solid while the tiles fade in over it, then the bare ground in the second half of the handover.
-    gl_FragColor = vec4(outlined(mix(land, colour.rgb, colour.a * min(1.0, flagPaint * 2.0)), id, offset, stepArc, pixelArc), 1.0);
+    float painted = min(1.0, flagPaint * 2.0);
+    gl_FragColor = vec4(outlined(mix(land, colour.rgb, colour.a * painted), id, offset, stepArc, pixelArc, painted), 1.0);
 }

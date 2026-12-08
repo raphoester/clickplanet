@@ -117,7 +117,7 @@ already yours) shows nothing, anything else is a miss. The page logs no refusal;
 answer's HTTP status (400, 429), as on ClickPlanet.
 
 Your click glints at once, as on ClickPlanet. Another seat's take glints when the stream sends it, and the seat's name
-shows over the tile, with "bot" after a bot's ([globe.md](globe.md#the-seats-names)).
+shows over the tile, a bot's in the muted text ([globe.md](globe.md#the-seats-names)).
 
 A capital's shields show on it; a click on an enemy capital with shields removes one. A take of a nation's capital
 knocks it out: the stream sends one `KnockedOut` after the take (`withKnockOut` in `src/domain/match.ts`), every other

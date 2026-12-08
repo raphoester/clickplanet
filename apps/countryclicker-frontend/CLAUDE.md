@@ -8,8 +8,8 @@ Country Clicker's page: one React page over a Three.js globe. The globe is Click
   `static/boards/`, made by `npm run map:generate`, their border lines by `npm run borderLines`, and how to regenerate
   them with the backend's copy.
 - [The globe](docs/globe.md) — ClickPlanet's parts from `packages/globe` (tiles with their flags, hover, glints,
-  shields, borders, bridges, zoom), your capital's gold outline, the seats' names with "bot", the bomb's aim and range
-  ring, ClickPlanet's boxes on tiles and the tap on one.
+  shields, borders, bridges on the sea, zoom), your capital's gold ring, the seats' names (a bot's muted, none covering
+  another), the bomb's aim and range ring, ClickPlanet's boxes on tiles and the tap on one.
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room (link and chat, nations, the
   players with the crown and the bot seats, the settings), its name field and its flag change, the owner's controls
   (timer, start now with bots, settings, the phone's Room button, the map size and the reload onto its board), the

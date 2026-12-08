@@ -39,7 +39,7 @@ const SPRITE_MOST = 7.2
 
 const UNOWNED = 0
 
-// The pulse slot holds seven marks, one bit each: the display shaders read them back with floor and mod.
+// The pulse slot holds eight marks, one bit each: the display shaders read them back with floor and mod.
 const FORTIFY_PULSE = 1
 const FRONT_PULSE = 2
 const MISSION_MARK = 4
@@ -50,6 +50,8 @@ const INFECTED_MARK = 16
 const MINE_MARK = 32
 // Must match marked(64.0) in shaders/display.
 const TRAP_MARK = 64
+// Must match marked(128.0) in shaders/display.
+const OUTLINE_MARK = 128
 
 // The only marks a tile draws while the painted flags cover it: everything else it draws fades with it.
 const RINGS = FORTIFY_PULSE | FRONT_PULSE
@@ -247,6 +249,11 @@ export class TileField {
 
     setTrapMarks(tiles: readonly number[], on: boolean) {
         this.mark(tiles, TRAP_MARK, on)
+    }
+
+    // A gold ring on the tile's rim, under its shield: an app's one tile to find at a glance (Country Clicker's capital).
+    setOutlineMarks(tiles: readonly number[], on: boolean) {
+        this.mark(tiles, OUTLINE_MARK, on)
     }
 
     // Each tile's province: a landmass is lit, and a fortify's wave runs, as the span of its provinces. `landmassOf` gives

@@ -11,7 +11,7 @@ import {coarseTolerancesOf, createBorderLines, loadBorderLines} from "@clickplan
 import {FlagAtlas} from "@clickplanet/globe/flagAtlas.ts"
 import {scaleOf} from "@clickplanet/globe/domain/boardScale.ts"
 import {loadBridges} from "@clickplanet/globe/bridges.ts"
-import {createBridgeArcs} from "@clickplanet/globe/bridgeArcs.ts"
+import {createBridgeArcs, ON_THE_SEA} from "@clickplanet/globe/bridgeArcs.ts"
 import {flagPaint, leastFlagRadiusOf, tilePointSize, virusLiftOf} from "@clickplanet/globe/pointSize.ts"
 import {createTerritoryLayer, NO_CELL} from "@clickplanet/globe/territoryLayer.ts"
 import {loadTerrain} from "@clickplanet/globe/terrain.ts"
@@ -177,7 +177,9 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     scene.add(territory)
     const outline = createBorderLines(outlineSets, scale)
     scene.add(outline.object)
-    const arcs = createBridgeArcs(bridges.all, geometry.positions)
+    // On the sea: this game draws its lanes at every zoom, and an arch over one that crosses an ocean leaves the globe's
+    // edge.
+    const arcs = createBridgeArcs(bridges.all, geometry.positions, ON_THE_SEA)
     scene.add(arcs.object)
     const glints = createClickGlints(geometry.positions, scale)
     scene.add(glints.object)
@@ -217,6 +219,8 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     scene.add(aim.mesh)
     const hold = new HoldToDrop<number>(HOLD_TO_DROP)
     let armed: BombAim | undefined
+    // Your capital's tile, outlined zoomed in by its mark and zoomed out by its cell.
+    let outlinedTile: number | undefined
     // The press that dropped a bomb: its release is no click, though the bomb is put away by then.
     let dropping: number | undefined
     const clock = new THREE.Clock()
@@ -454,9 +458,13 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         },
         yours(capital) {
             const at = (capital - 1) * 3
-            uniforms.outlinedCell.value = capital < 1 || at + 2 >= geometry.positions.length
-                ? NO_CELL
-                : cellOf(faces, board.lattice, geometry.positions[at], geometry.positions[at + 1], geometry.positions[at + 2])
+            const known = capital >= 1 && at + 2 < geometry.positions.length
+            if (outlinedTile !== undefined) field.setOutlineMarks([outlinedTile], false)
+            outlinedTile = known ? capital : undefined
+            if (outlinedTile !== undefined) field.setOutlineMarks([outlinedTile], true)
+            uniforms.outlinedCell.value = known
+                ? cellOf(faces, board.lattice, geometry.positions[at], geometry.positions[at + 1], geometry.positions[at + 2])
+                : NO_CELL
         },
         playOwnClick(tile, hit) {
             if (hit) glints.playHit(tile, camera)
