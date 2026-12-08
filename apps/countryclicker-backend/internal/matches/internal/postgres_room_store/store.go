@@ -77,7 +77,8 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 				ON CONFLICT (id) DO UPDATE SET phase = excluded.phase, time_left = excluded.time_left,
 				    version = excluded.version, end_reason = excluded.end_reason, seats = excluded.seats,
 				    seats_per_nation = excluded.seats_per_nation, match_length = excluded.match_length,
-				    bot_difficulty = excluded.bot_difficulty, stopped = excluded.stopped, kept_at = excluded.kept_at`,
+				    bot_difficulty = excluded.bot_difficulty, stopped = excluded.stopped, kept_at = excluded.kept_at,
+				    board = excluded.board, capital_shields = excluded.capital_shields, bomb_rings = excluded.bomb_rings`,
 				[]any{
 					pq.Array(c.rooms.id), pq.Array(c.rooms.board), pq.Array(c.rooms.phase), pq.Array(c.rooms.left),
 					pq.Array(c.rooms.version), pq.Array(c.rooms.seats), pq.Array(c.rooms.perNation),
