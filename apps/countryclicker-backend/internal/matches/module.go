@@ -1,5 +1,5 @@
 // Package matches is the game: public rooms guests share, that wait 60 seconds, bots that fill them, ten minutes of
-// clicks on the small board, the result, and the rematch in the same room. The matches play in memory, kept in postgres
+// clicks on one board, the result, and the rematch in the same room. The matches play in memory, kept in postgres
 // every few seconds: a deploy pauses them.
 package matches
 
@@ -184,14 +184,14 @@ func (p players) PlayerOf(ctx context.Context, header http.Header) (match.Player
 }
 
 const (
-	defaultBoard    = "small"
+	defaultBoard    = "d100"
 	defaultMaxRooms = 200
 )
 
 type Config struct {
 	Database cppg.Config
 
-	// The board every match plays, by name. Default: small.
+	// The board every match plays, by name. Default: d100.
 	Board string
 
 	// The most matches the process holds at once. Default: 200.

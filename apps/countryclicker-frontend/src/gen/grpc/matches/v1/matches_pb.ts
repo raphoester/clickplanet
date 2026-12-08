@@ -877,6 +877,73 @@ export class KickPlayerResponse extends Message<KickPlayerResponse> {
 }
 
 /**
+ * The detail of the FailedPrecondition that Click answers for a tile that touches none of the nation's land and that no
+ * bridge from its land leads to.
+ *
+ * @generated from message matches.v1.ReachRefusal
+ */
+export class ReachRefusal extends Message<ReachRefusal> {
+  constructor(data?: PartialMessage<ReachRefusal>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.ReachRefusal";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReachRefusal {
+    return new ReachRefusal().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReachRefusal {
+    return new ReachRefusal().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReachRefusal {
+    return new ReachRefusal().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReachRefusal | PlainMessage<ReachRefusal> | undefined, b: ReachRefusal | PlainMessage<ReachRefusal> | undefined): boolean {
+    return proto3.util.equals(ReachRefusal, a, b);
+  }
+}
+
+/**
+ * The detail of the FailedPrecondition that Click answers for a tile the caller's nation holds already.
+ *
+ * @generated from message matches.v1.HeldRefusal
+ */
+export class HeldRefusal extends Message<HeldRefusal> {
+  constructor(data?: PartialMessage<HeldRefusal>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.HeldRefusal";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): HeldRefusal {
+    return new HeldRefusal().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): HeldRefusal {
+    return new HeldRefusal().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): HeldRefusal {
+    return new HeldRefusal().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: HeldRefusal | PlainMessage<HeldRefusal> | undefined, b: HeldRefusal | PlainMessage<HeldRefusal> | undefined): boolean {
+    return proto3.util.equals(HeldRefusal, a, b);
+  }
+}
+
+/**
  * @generated from message matches.v1.ListenForEventsRequest
  */
 export class ListenForEventsRequest extends Message<ListenForEventsRequest> {

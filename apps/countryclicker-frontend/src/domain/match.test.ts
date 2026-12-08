@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {
+    leftOut,
     type Match,
     ordinal,
     type Result,
@@ -9,6 +10,7 @@ import {
     withGrant,
     withTake,
     yourBombs,
+    yoursFirst,
     yourNation,
     youAreOut,
     yourResult,
@@ -17,7 +19,7 @@ import {
 function match(): Match {
     return {
         id: "m",
-        board: "small",
+        board: "d100",
         phase: "playing",
         nations: [{index: 0, flag: "fr", capital: 1, tiles: 1, out: false}, {index: 1, flag: "jp", capital: 4, tiles: 1, out: false}],
         seats: [{index: 0, name: "Guest 4821", nation: 0, bot: false, bombs: 0, guest: "guest-4821"}, {index: 1, name: "Bot", nation: 1, bot: true, bombs: 0, guest: ""}],
@@ -152,6 +154,31 @@ describe("showsResult", () => {
     it("never shows a match you had no seat in", () => {
         expect(showsResult(result(), {...lobby, you: undefined})).toBe(false)
         expect(showsResult(undefined, lobby)).toBe(false)
+    })
+})
+
+describe("leftOut", () => {
+    const unseated = {...match(), you: undefined}
+
+    it("is a guest with no seat once the match plays", () => {
+        expect(leftOut(unseated, undefined)).toBe(true)
+        expect(leftOut({...unseated, phase: "ended"}, undefined)).toBe(true)
+    })
+
+    it("is not a guest still picking a flag, nor a seated one", () => {
+        expect(leftOut({...unseated, phase: "countdown"}, undefined)).toBe(false)
+        expect(leftOut(match(), undefined)).toBe(false)
+    })
+
+    it("is not a guest whose result shows while the rematch plays without it", () => {
+        expect(leftOut(unseated, result(0))).toBe(false)
+    })
+})
+
+describe("yoursFirst", () => {
+    it("puts your seat first, then the others by tiles taken", () => {
+        expect(yoursFirst(result(0)).map((seat) => seat.seat)).toEqual([0, 1])
+        expect(yoursFirst(result()).map((seat) => seat.seat)).toEqual([1, 0])
     })
 })
 

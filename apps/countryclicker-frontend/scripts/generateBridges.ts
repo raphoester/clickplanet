@@ -3,7 +3,7 @@ import {bridgesOf, lanesOf, piecesApart, snapKmOf} from "./map/bridges.mjs"
 import {tileLattice} from "./map/tileLattice.mjs"
 import {syncBoards, writeBoardJSON, writeManifest} from "./writeBoard.ts"
 
-// `npm run bridges -- small`; small when no board is named.
+// `npm run bridges -- d100`; d100 when no board is named.
 const board = readBoard(boardDir(boardAsked(process.argv.slice(2)).name))
 const {capitals} = readCapitals(board)
 const lattice = tileLattice(board)

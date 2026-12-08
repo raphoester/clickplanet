@@ -13,7 +13,7 @@ import {latticeGround} from "./map/oracle.mjs"
 import {seatsOf} from "./map/seats.mjs"
 import {syncBoards, writeBoardFile, writeBoardJSON, writeManifest} from "./writeBoard.ts"
 
-// `npm run map:generate -- small` writes one board of BOARD_DEFINITIONS; small when none is named. Country Clicker keeps
+// `npm run map:generate -- d100` writes one board of BOARD_DEFINITIONS; d100 when none is named. Country Clicker keeps
 // no match across a regeneration, so it writes no remap.
 const board = boardAsked(process.argv.slice(2))
 const {cols} = board.lattice

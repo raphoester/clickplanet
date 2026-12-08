@@ -18,8 +18,8 @@ import {
 } from "./lattice.ts"
 import {BOARDS} from "../app/viewer/boardsAsset.ts"
 
-// the small board's warp and rotation, at a few cols.
-const warpedAt = (cols: number): Lattice => ({...BOARDS["small"].lattice, cols})
+// the d100 board's warp and rotation, at a few cols.
+const warpedAt = (cols: number): Lattice => ({...BOARDS["d100"].lattice, cols})
 
 describe("latticePositions", () => {
     it("holds the geodesic sphere's 10*cols^2 + 2 points, each on the unit sphere", () => {
@@ -148,7 +148,7 @@ describe("a warped and rotated lattice", () => {
     })
 
     it("turns three's corners by a rotation: their lengths and the angles between them are three's", () => {
-        const corners = BOARDS["small"].lattice.corners!
+        const corners = BOARDS["d100"].lattice.corners!
         const dot = (of: readonly number[], a: number, b: number) => of[a * 3] * of[b * 3] + of[a * 3 + 1] * of[b * 3 + 1] + of[a * 3 + 2] * of[b * 3 + 2]
         for (let a = 0; a < 12; a++) {
             for (let b = a; b < 12; b++) expect(dot(corners, a, b)).toBeCloseTo(dot(CORNERS, a, b), 12)
@@ -179,8 +179,8 @@ describe("a warped and rotated lattice", () => {
 })
 
 describe("unwarp", () => {
-    it("undoes the warp of every point of the small board's faces to 1e-7 in two Newton steps", () => {
-        const {cols, warp} = BOARDS["small"].lattice
+    it("undoes the warp of every point of the d100 board's faces to 1e-7 in two Newton steps", () => {
+        const {cols, warp} = BOARDS["d100"].lattice
         const weights = new Float64Array(3)
         const back = new Float64Array(2)
         let worst = 0

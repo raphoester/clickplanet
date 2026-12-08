@@ -9,9 +9,10 @@ Run them in `apps/countryclicker-frontend`, after `npm ci`.
 | `npm test` | Vitest, once. Tests sit beside their code, `*.test.ts`. |
 | `npm run lint` | ESLint. |
 | `npm run proto` | Regenerates `src/gen/grpc` from `countryclicker/proto`. |
-| `npm run map:generate -- small` | Makes the board's files (see [board.md](board.md)). |
-| `npm run bridges -- small`, `npm run terrain -- small` | The board's bridges and terrain. |
+| `npm run map:generate -- d100` | Makes the board's files (see [board.md](board.md)). |
+| `npm run bridges -- d100`, `npm run terrain -- d100` | The board's bridges and terrain. |
 | `npm run map` | Copies `countryclicker/map/boards/` into `static/boards/` and writes `boardsAsset.ts`. |
+| `npm run borderLines -- d100` | Traces the board's border lines into `static/boards/d100/` and names them in `boardsAsset.ts`. |
 
 Type check with `./node_modules/.bin/tsc -b`, not `npx tsc`: `npx` can take the global TypeScript, and `tsc -p .`
 skips the tests.

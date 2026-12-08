@@ -21,7 +21,7 @@
 | `chat.storage.retention` | how long a message is kept with its sender's address (720h), then pruned. |
 | `chat.storage.pruneInterval` | how often the prune runs (1h). |
 | `chat.rateLimiter` | `SendMessage`'s bucket per caller's scope: `perSecond` 0.33, `burst` 5, ClickPlanet's. |
-| `matches.board` | the board every match plays. Default `small`, the only one. |
+| `matches.board` | the board every match plays. Default `d100`, the only one. |
 | `matches.maxRooms` | the most matches held at once (default 200). Past it, Play answers `ResourceExhausted`. |
 
 Each module's pool is `maxOpenConns: 2`. Both games share one postgres: `deploy/vps/docker-compose.yaml` sets

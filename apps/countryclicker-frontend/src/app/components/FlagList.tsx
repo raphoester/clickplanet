@@ -4,7 +4,7 @@ import {matchesSearch, type Value, visibleOptions} from "./visibleOptions.ts"
 import "./FlagList.css"
 
 // ClickPlanet's SelectWithSearch (apps/frontend/src/app/components/SelectWithSearch.tsx), in English, without its
-// footers, and with the flags that have no seat marked full: those cannot be chosen.
+// footers, and with the flags that have no seat marked full and listed last: those cannot be chosen.
 type FlagListProps = {
     selected?: Value
     values: Value[]
@@ -16,9 +16,12 @@ export function FlagList(props: FlagListProps) {
     const [search, setSearch] = useState("")
     const listRef = useRef<HTMLDivElement>(null)
 
-    const options = visibleOptions(props.values, props.selected, search)
+    const options = openFirst(visibleOptions(props.values, props.selected, search), props.full)
 
-    const [activeCode, setActiveCode] = useState<string | undefined>(props.selected?.code ?? props.values[0]?.code)
+    // A full flag selected (the one a link came with) leaves the cursor on the first open one.
+    const [activeCode, setActiveCode] = useState<string | undefined>(
+        props.selected !== undefined && !props.full.has(props.selected.code) ? props.selected.code : options[0]?.code,
+    )
     const activeIndex = Math.max(options.findIndex((v) => v.code === activeCode), 0)
     const activeOption: Value | undefined = options[activeIndex]
 
@@ -36,7 +39,7 @@ export function FlagList(props: FlagListProps) {
 
     const handleSearchChange = (next: string) => {
         setSearch(next)
-        const nextOptions = visibleOptions(props.values, props.selected, next)
+        const nextOptions = openFirst(visibleOptions(props.values, props.selected, next), props.full)
         const cursor = next.trim() === ""
             ? props.selected ?? nextOptions[0]
             : nextOptions.find((v) => matchesSearch(v, next)) ?? props.selected
@@ -117,4 +120,8 @@ export function FlagList(props: FlagListProps) {
             ))}
         </div>
     </div>
+}
+
+function openFirst(values: Value[], full: ReadonlySet<string>): Value[] {
+    return [...values.filter((v) => !full.has(v.code)), ...values.filter((v) => full.has(v.code))]
 }

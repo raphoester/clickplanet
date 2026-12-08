@@ -20,8 +20,8 @@ func guest(n int) match.Player {
 
 var twelveSeats = rules.Rules{
 	Seats: 12, SeatsPerNation: 3, Length: time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-	ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, CapitalShields: 10, BombEvery: 2 * time.Minute, BombRings: 3,
-	BombsHeld: 1,
+	ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10, BombEvery: 2 * time.Minute,
+	BombRings: 3, BombsHeld: 1,
 }
 
 func TestPlaySendsANewcomerToTheRoomCountingDown(t *testing.T) {
@@ -62,6 +62,25 @@ func TestPlayPrefersTheRoomWithTheMostGuests(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, other, got)
+}
+
+func TestPlayPrefersARoomNearTheFlagToOneWithMoreGuests(t *testing.T) {
+	r, _, _ := setup(t, 10)
+	var far match.ID
+	for n := 1; n <= 3; n++ {
+		id, err := r.Play(guest(n), "jp", twelveSeats)
+		require.NoError(t, err)
+		far = id
+	}
+	near, err := r.Play(guest(4), "jp", twelveSeats)
+	require.NoError(t, err)
+	require.NotEqual(t, far, near, "Japan is full in the first room")
+	require.NoError(t, r.ChangeFlag(near, guest(4).Guest, "pl"))
+
+	got, err := r.Play(guest(5), "de", twelveSeats)
+
+	require.NoError(t, err)
+	assert.Equal(t, near, got, "Poland is near Germany, Japan is not")
 }
 
 func TestPlayLooksForARoomWithASeatForTheFlag(t *testing.T) {

@@ -1,7 +1,7 @@
-// Whole seconds left until `endsAt`, never below 0.
+// Whole seconds left until `endsAt`, rounded down and never below 0: a 45 s match shows 0:45 at its start, not 0:46.
 export function secondsLeft(endsAt: Date | undefined, now: number): number {
     if (endsAt === undefined) return 0
-    return Math.max(0, Math.ceil((endsAt.getTime() - now) / 1000))
+    return Math.max(0, Math.floor((endsAt.getTime() - now) / 1000))
 }
 
 // "9:05", "0:42".

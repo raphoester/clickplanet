@@ -122,6 +122,31 @@ func TestTheDocsDailyReadRunsAndCountsANewcomer(t *testing.T) {
 		[]any{host, source, newcomers, tenClicks, finished, shared, pressed, played, median, cameBack})
 }
 
+func TestTheDocsDailyReadCountsARematchPlayedOnlyAfterAPress(t *testing.T) {
+	store, db := open(t)
+	doc, err := os.ReadFile("../../../../docs/funnel.md")
+	require.NoError(t, err)
+	query := strings.TrimSuffix(strings.TrimSpace(between(t, string(doc), "```sql\n", "```")), ";")
+	pressed, came := uuid.New(), uuid.New()
+	ended, rematch := uuid.New(), uuid.New()
+	for _, guest := range []uuid.UUID{pressed, came} {
+		arrival, err := visit.NewArrival(guest, at, "countryclicker.com", "", "")
+		require.NoError(t, err)
+		require.NoError(t, store.Arrive(t.Context(), arrival))
+	}
+	require.NoError(t, store.Reach(t.Context(), []visit.Reached{
+		{Guest: pressed, Step: visit.Rematched, Match: ended, Humans: 2, At: at},
+		{Guest: pressed, Step: visit.RematchStarted, Match: rematch, Humans: 2, At: at.Add(time.Minute)},
+		{Guest: came, Step: visit.RematchStarted, Match: rematch, Humans: 2, At: at.Add(time.Minute)},
+	}))
+
+	var played float64
+	require.NoError(t, db.On(t.Context()).QueryRowContext(t.Context(), `SELECT played_rematch FROM (`+query+`) daily`).
+		Scan(&played))
+
+	assert.InDelta(t, 0.5, played, 0.001)
+}
+
 func between(t *testing.T, text, open, closing string) string {
 	t.Helper()
 	start := strings.Index(text, open)
