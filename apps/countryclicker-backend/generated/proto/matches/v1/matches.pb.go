@@ -3024,7 +3024,7 @@ type Nation struct {
 	// The wire id of its capital, where its land starts.
 	Capital uint32 `protobuf:"varint,3,opt,name=capital,proto3" json:"capital,omitempty"`
 	Tiles   uint32 `protobuf:"varint,4,opt,name=tiles,proto3" json:"tiles,omitempty"`
-	// Wiped out: it held no tile, and its seats play no more.
+	// Wiped out or knocked out: it holds no tile, and its seats play no more.
 	Out           bool `protobuf:"varint,5,opt,name=out,proto3" json:"out,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

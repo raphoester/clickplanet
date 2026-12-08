@@ -86,7 +86,7 @@ const (
 	SpreadUsed
 	EncloseUsed
 	VirusUsed
-	// The guest's nation is wiped out.
+	// The guest's nation is out: wiped out or knocked out.
 	KnockedOut
 	// The match ended at once, one nation standing alone: told to every guest in it, beside MatchFinished.
 	EndedLastStanding
@@ -748,7 +748,7 @@ func (rm *room) reachedBy(seat int, milestone Milestone, now time.Time, mileston
 	milestones.Reached(guest, milestone, rm.match.ID(), rm.match.Humans(), now)
 }
 
-// fell tells the funnel the guests whose nation a change wiped out, and ends the match when one nation stands alone.
+// fell tells the funnel the guests whose nation a change put out, and ends the match when one nation stands alone.
 func (rm *room) fell(fall match.Fall, now time.Time, milestones Milestones) {
 	if len(fall.Out) > 0 {
 		snapshot := rm.match.Snapshot()

@@ -1,5 +1,6 @@
 // Package match is one match: its room's countdown, its nations and seats, its small map in memory, the takes, the
-// capitals' shields, the boxes and the charges they hold, the viruses, the bots, the nations wiped out and the result.
+// capitals' shields, the boxes and the charges they hold, the viruses, the bots, the nations knocked out or wiped out
+// and the result.
 // Nothing here locks: a room holds the match under its lock.
 package match
 
@@ -142,7 +143,7 @@ type EndReason int
 const (
 	// Its time ran out: the nation with the most tiles wins.
 	TimeUp EndReason = iota + 1
-	// One nation stood alone, the others wiped out.
+	// One nation stood alone, the others wiped out or knocked out.
 	LastStanding
 )
 
@@ -370,7 +371,7 @@ type Take struct {
 	Struck bool
 	// The tile's shields after the click: 0 on any change of owner.
 	Shields int
-	// What the click did to the nations: the ones it wiped out, and whether the match ended.
+	// What the click did to the nations: the ones it put out, and whether the match ended.
 	Fall
 }
 
