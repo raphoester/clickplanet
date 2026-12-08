@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package funnel.v1;
+
+// What the page tells the server of a visit, for the funnel's reads (docs/funnel.md). Each call names its guest by the
+// token, as every call does.
+service FunnelService {
+  // The page opened: once per page load.
+  rpc Arrive(ArriveRequest) returns (ArriveResponse);
+  // The page is open and seen: every 30 seconds while it is.
+  rpc Beat(BeatRequest) returns (BeatResponse);
+}
+
+// Where a visit came from.
+message Arrival {
+  // The page's host: countryclicker.com or countryclicker.lol.
+  string host = 1;
+  // The link's ?s=: one letter that names where the link was posted. Empty when it has none.
+  string source = 2;
+  // The referrer's host. Empty when there is none.
+  string referrer = 3;
+}
+
+message ArriveRequest {
+  Arrival arrival = 1;
+}
+
+message ArriveResponse {}
+
+message BeatRequest {}
+
+message BeatResponse {}

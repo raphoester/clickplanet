@@ -1,0 +1,263 @@
+// Package match is one match: its room's countdown, its nations and seats, its small map in memory, the takes, the
+// bots and the result. Nothing here locks: a room holds the match under its lock.
+package match
+
+import (
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
+)
+
+var (
+	ErrNotPlaying = errors.New("the match is not playing")
+	ErrOffBoard   = errors.New("no such tile on the board")
+	ErrHeld       = errors.New("the tile is already your nation's")
+	ErrOutOfReach = errors.New("take a tile next to your land")
+	ErrTooFast    = errors.New("too many clicks")
+	ErrNotSeated  = errors.New("the caller has no seat in the match")
+	ErrNoGround   = errors.New("the flag has no ground on the board")
+)
+
+type ID uuid.UUID
+
+func (id ID) String() string {
+	return uuid.UUID(id).String()
+}
+
+func ParseID(s string) (ID, error) {
+	id, err := uuid.Parse(s)
+	if err != nil {
+		return ID{}, fmt.Errorf("not a match id: %w", err)
+	}
+	return ID(id), nil
+}
+
+// Player is a guest, as the match knows one: the guests module's id, by its string.
+type Player struct {
+	Guest string
+	Name  string
+}
+
+type Phase int
+
+const (
+	Countdown Phase = iota + 1
+	Playing
+	Ended
+)
+
+// Owner is a tile's: 0 for neutral, else the nation's index plus one.
+type Owner uint8
+
+type Nation struct {
+	Index   int
+	Flag    ground.Flag
+	Capital ground.Tile
+}
+
+func (n Nation) Owner() Owner {
+	return Owner(n.Index + 1)
+}
+
+type Seat struct {
+	Index  int
+	Name   string
+	Nation int
+	// Empty for a bot.
+	Guest string
+	bot   *bot
+	cap   bucket
+}
+
+func (s Seat) Bot() bool {
+	return s.bot != nil
+}
+
+type Match struct {
+	id     ID
+	ground *ground.Ground
+	rules  rules.Rules
+	phase  Phase
+	// How long a bot waits between two clicks, on average.
+	botPace time.Duration
+
+	countdownEnds time.Time
+	endsAt        time.Time
+
+	nations []Nation
+	seats   []Seat
+
+	owners []Owner
+	// Each tile's seat whose take holds it, plus one: 0 for none.
+	holders []uint8
+	version uint64
+}
+
+// New is a room for host, playing for flag: its countdown starts now.
+func New(id ID, g *ground.Ground, r rules.Rules, host Player, flag ground.Flag, now time.Time) (*Match, error) {
+	capital, ok := g.Capital(flag)
+	if !ok {
+		return nil, fmt.Errorf("%w: %s", ErrNoGround, flag)
+	}
+	interval, err := r.Bots.Interval()
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the rules name the difficulty.
+	}
+	m := &Match{
+		botPace:       interval,
+		id:            id,
+		ground:        g,
+		rules:         r,
+		phase:         Countdown,
+		countdownEnds: now.Add(r.Countdown),
+		endsAt:        now.Add(r.Countdown + r.Length),
+		nations:       []Nation{{Index: 0, Flag: flag, Capital: capital}},
+		owners:        make([]Owner, g.Tiles()),
+		holders:       make([]uint8, g.Tiles()),
+	}
+	m.seats = []Seat{{Index: 0, Name: host.Name, Nation: 0, Guest: host.Guest, cap: newBucket(r, now)}}
+	return m, nil
+}
+
+// Take is a tile that changed hands.
+type Take struct {
+	Tile    ground.Tile
+	Owner   Owner
+	Seat    int
+	Version uint64
+}
+
+// Moment is what a tick did: the takes of the bots, and whether the match started or ended.
+type Moment struct {
+	Started bool
+	Takes   []Take
+	Ended   bool
+}
+
+// Tick moves the match to now: the bots fill the room when the countdown is over, play while the match does, and the
+// match ends when its time is up.
+func (m *Match) Tick(now time.Time, random *rand.Rand) Moment {
+	var moment Moment
+	if m.phase == Countdown && !now.Before(m.countdownEnds) {
+		m.start(now, random)
+		moment.Started = true
+	}
+	if m.phase == Playing && !now.Before(m.endsAt) {
+		m.phase = Ended
+		moment.Ended = true
+		return moment
+	}
+	if m.phase == Playing {
+		moment.Takes = m.playBots(now, random)
+	}
+	return moment
+}
+
+func (m *Match) start(now time.Time, random *rand.Rand) {
+	m.pickNations(random)
+	perNation := m.rules.SeatsPerNation
+	filled := make([]int, len(m.nations))
+	for _, seat := range m.seats {
+		filled[seat.Nation]++
+	}
+	for nation := range m.nations {
+		for ; filled[nation] < perNation; filled[nation]++ {
+			index := len(m.seats)
+			m.seats = append(m.seats, Seat{
+				Index:  index,
+				Name:   fmt.Sprintf("Bot %d", index),
+				Nation: nation,
+				bot:    newBot(m.botPace, now, random),
+			})
+		}
+	}
+	for _, nation := range m.nations {
+		m.owners[nation.Capital-1] = nation.Owner()
+	}
+	m.phase = Playing
+	m.endsAt = now.Add(m.rules.Length)
+}
+
+// pickNations gives the nations no human plays a real flag each: a capital apart from every other's, and not touching one.
+func (m *Match) pickNations(random *rand.Rand) {
+	flags := m.ground.Flags()
+	random.Shuffle(len(flags), func(i, j int) { flags[i], flags[j] = flags[j], flags[i] })
+	for _, flag := range flags {
+		if len(m.nations) == m.rules.Nations() {
+			return
+		}
+		capital, _ := m.ground.Capital(flag)
+		if m.crowds(flag, capital) {
+			continue
+		}
+		m.nations = append(m.nations, Nation{Index: len(m.nations), Flag: flag, Capital: capital})
+	}
+}
+
+func (m *Match) crowds(flag ground.Flag, capital ground.Tile) bool {
+	for _, nation := range m.nations {
+		if nation.Flag == flag || nation.Capital == capital || slices.Contains(m.ground.Touching(nation.Capital), capital) {
+			return true
+		}
+	}
+	return false
+}
+
+// Click is a take of tile by the guest's seat.
+func (m *Match) Click(guest string, tile ground.Tile, now time.Time) (Take, error) {
+	seat := m.SeatOf(guest)
+	if seat < 0 {
+		return Take{}, ErrNotSeated
+	}
+	if m.phase != Playing || !now.Before(m.endsAt) {
+		return Take{}, ErrNotPlaying
+	}
+	if !m.seats[seat].cap.take(now) {
+		return Take{}, ErrTooFast
+	}
+	return m.take(seat, tile)
+}
+
+func (m *Match) take(seat int, tile ground.Tile) (Take, error) {
+	if !m.ground.Valid(tile) {
+		return Take{}, ErrOffBoard
+	}
+	owner := m.nations[m.seats[seat].Nation].Owner()
+	if m.owners[tile-1] == owner {
+		return Take{}, ErrHeld
+	}
+	if !m.reaches(owner, tile) {
+		return Take{}, ErrOutOfReach
+	}
+	m.owners[tile-1] = owner
+	m.holders[tile-1] = uint8(seat + 1)
+	m.version++
+	return Take{Tile: tile, Owner: owner, Seat: seat, Version: m.version}, nil
+}
+
+// reaches is whether the nation's land touches tile, or a bridge from its land ends there.
+func (m *Match) reaches(owner Owner, tile ground.Tile) bool {
+	for _, other := range m.ground.Touching(tile) {
+		if m.owners[other-1] == owner {
+			return true
+		}
+	}
+	return false
+}
+
+// SeatOf is the guest's seat: -1 for none.
+func (m *Match) SeatOf(guest string) int {
+	for _, seat := range m.seats {
+		if seat.Guest != "" && seat.Guest == guest {
+			return seat.Index
+		}
+	}
+	return -1
+}

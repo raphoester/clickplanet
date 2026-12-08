@@ -1,0 +1,46 @@
+package rules_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
+)
+
+func defaults() rules.Rules {
+	return rules.Rules{
+		Seats: 12, SeatsPerNation: 3, Length: 10 * time.Minute, Countdown: time.Minute,
+		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal,
+	}
+}
+
+func TestTheDefaultsPlayFourNations(t *testing.T) {
+	require.NoError(t, defaults().Validate())
+	assert.Equal(t, 4, defaults().Nations())
+}
+
+func TestSeatsThatDoNotSplitIntoNationsAreRefused(t *testing.T) {
+	r := defaults()
+	r.Seats = 10
+	require.Error(t, r.Validate())
+
+	r.Seats, r.SeatsPerNation = 3, 3
+	require.Error(t, r.Validate())
+}
+
+func TestAnUnknownDifficultyIsRefused(t *testing.T) {
+	r := defaults()
+	r.Bots = "brutal"
+	require.Error(t, r.Validate())
+}
+
+func TestAHarderBotClicksMoreOften(t *testing.T) {
+	easy, err := rules.Easy.Interval()
+	require.NoError(t, err)
+	hard, err := rules.Hard.Interval()
+	require.NoError(t, err)
+	assert.Less(t, hard, easy)
+}

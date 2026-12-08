@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+package matches.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// The matches: short games between nations on a small globe, in rooms the bots fill. Every call names its guest by the
+// token in X-Session-Token.
+service MatchService {
+  // A new room for the caller, playing for flag. The countdown starts now, and never resets.
+  rpc Play(PlayRequest) returns (PlayResponse);
+  // A take of tile for the caller's nation: next to its land or across a bridge from it.
+  rpc Click(ClickRequest) returns (ClickResponse);
+  // The match, live: its state at once, then each change.
+  rpc ListenForEvents(ListenForEventsRequest) returns (stream MatchEvent);
+}
+
+message PlayRequest {
+  // A country code, lower case ("fr"), with a capital on the board.
+  string flag = 1;
+}
+
+message PlayResponse {
+  string match_id = 1;
+}
+
+message ClickRequest {
+  string match_id = 1;
+  // The wire id: the tile's index on the board, plus one.
+  uint32 tile = 2;
+}
+
+message ClickResponse {}
+
+message ListenForEventsRequest {
+  string match_id = 1;
+}
+
+message MatchEvent {
+  oneof event {
+    Heartbeat heartbeat = 1;
+    MatchState state = 2;
+    TileTaken tile_taken = 3;
+    MatchEnded ended = 4;
+  }
+}
+
+// Every httpServer.streamHeartbeat, so Cloudflare never cuts a silent stream.
+message Heartbeat {
+  uint64 version = 1;
+}
+
+enum Phase {
+  PHASE_UNSPECIFIED = 0;
+  // The room waits for its countdown.
+  PHASE_COUNTDOWN = 1;
+  PHASE_PLAYING = 2;
+  PHASE_ENDED = 3;
+}
+
+// The whole match: sent as the stream opens, and again when its phase changes.
+message MatchState {
+  string match_id = 1;
+  // The board the match plays, by name.
+  string board = 2;
+  Phase phase = 3;
+  google.protobuf.Timestamp countdown_ends_at = 4;
+  google.protobuf.Timestamp ends_at = 5;
+  repeated Nation nations = 6;
+  repeated Seat seats = 7;
+  // One byte per tile, in tile order: 0 for neutral, else the nation's index plus one.
+  bytes owners = 8;
+  // The count of takes so far: each TileTaken carries the next.
+  uint64 version = 9;
+  // The caller's seat: none for a caller with no seat in the match.
+  optional uint32 you = 10;
+  // How many seats the match has, filled or not.
+  uint32 seat_count = 11;
+}
+
+message Nation {
+  uint32 index = 1;
+  string flag = 2;
+  // The wire id of its capital, where its land starts.
+  uint32 capital = 3;
+  uint32 tiles = 4;
+}
+
+message Seat {
+  uint32 index = 1;
+  string name = 2;
+  uint32 nation = 3;
+  bool bot = 4;
+}
+
+message TileTaken {
+  uint32 tile = 1;
+  // The nation's index plus one.
+  uint32 owner = 2;
+  uint32 seat = 3;
+  uint64 version = 4;
+}
+
+message MatchEnded {
+  // The nation with the most tiles.
+  uint32 winner = 1;
+  // Every nation, most tiles first.
+  repeated Standing ranking = 2;
+  // The tiles the caller's own takes hold at the end.
+  uint32 your_tiles = 3;
+}
+
+message Standing {
+  uint32 nation = 1;
+  uint32 tiles = 2;
+}

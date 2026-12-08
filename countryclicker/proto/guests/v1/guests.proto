@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package guests.v1;
+
+// Who a caller is: a guest, named by the token the page keeps in its localStorage and sends as X-Session-Token on every
+// call. No sign-in.
+service GuestService {
+  // A new guest, with its generated name ("Guest 4821") and the token that names it from now on.
+  rpc CreateGuest(CreateGuestRequest) returns (CreateGuestResponse);
+  // The guest the call's token names: Unauthenticated when it names none.
+  rpc GetGuest(GetGuestRequest) returns (GetGuestResponse);
+}
+
+message Guest {
+  string id = 1;
+  string name = 2;
+}
+
+message CreateGuestRequest {}
+
+message CreateGuestResponse {
+  string token = 1;
+  Guest guest = 2;
+}
+
+message GetGuestRequest {}
+
+message GetGuestResponse {
+  Guest guest = 1;
+}

@@ -250,3 +250,74 @@
 		}
 	}
 }
+
+# Country Clicker's API: a second game on the box (apps/countryclicker-backend). Its page is served from two domains and
+# their www, so CORS names the caller's origin when it is one of them. The token is a header, no cookie.
+{$COUNTRYCLICKER_API_DOMAIN} {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+		resolvers 1.1.1.1 1.0.0.1
+	}
+
+	encode zstd gzip
+
+	@countryclicker {
+		header Origin {$COUNTRYCLICKER_ORIGIN}
+		header Origin {$COUNTRYCLICKER_ORIGIN_WWW}
+		header Origin {$COUNTRYCLICKER_ORIGIN_LOL}
+		header Origin {$COUNTRYCLICKER_ORIGIN_LOL_WWW}
+	}
+
+	header @countryclicker {
+		Access-Control-Allow-Origin "{http.request.header.Origin}"
+		Access-Control-Allow-Credentials "true"
+		Access-Control-Allow-Methods "GET, POST, OPTIONS"
+		Access-Control-Allow-Headers "Content-Type, Connect-Protocol-Version, Connect-Timeout-Ms, X-Session-Token"
+		Access-Control-Expose-Headers "X-Server-Boot"
+		Vary "Origin"
+		-Server
+	}
+
+	@options method OPTIONS
+	handle @options {
+		respond 204
+	}
+
+	# header_up without + replaces a client-sent X-Real-IP, so a forged one is dropped.
+	handle /guests.v1.GuestService/* {
+		reverse_proxy countryclicker:8080 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	handle /matches.v1.MatchService/* {
+		reverse_proxy countryclicker:8080 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	handle /funnel.v1.FunnelService/* {
+		reverse_proxy countryclicker:8080 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	handle {
+		respond "not found" 404
+	}
+
+	log countryclicker_access_file {
+		output file /var/log/caddy/countryclicker-access.log {
+			roll_size 100MiB
+			roll_keep 20
+			roll_keep_for 14d
+		}
+		format filter {
+			wrap json
+			request>headers>X-Session-Token replace REDACTED
+			request>headers>Cookie replace REDACTED
+			request>headers>Authorization replace REDACTED
+			resp_headers>Set-Cookie replace REDACTED
+		}
+	}
+}

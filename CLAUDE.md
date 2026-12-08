@@ -11,11 +11,13 @@ one line for it to the `CLAUDE.md` that indexes it. Never write the details into
 
 ## Structure
 
-A monorepo with four independent apps. Each app's `CLAUDE.md` is the index of its docs:
+A monorepo with six independent apps: ClickPlanet's four, and Country Clicker's two. Each app's `CLAUDE.md` is the index of its docs:
 
 - [`apps/frontend/CLAUDE.md`](apps/frontend/CLAUDE.md) — React/Three.js client (npm)
 - [`apps/backend/CLAUDE.md`](apps/backend/CLAUDE.md) — Go API (Go modules)
 - [`apps/backoffice/CLAUDE.md`](apps/backoffice/CLAUDE.md) — the operator's page at `backoffice.clickplanet.lol`, React (npm)
+- [`apps/countryclicker-backend/CLAUDE.md`](apps/countryclicker-backend/CLAUDE.md) — Country Clicker's Go API: guests and
+  short matches in memory, a second process on ClickPlanet's box (Go modules)
 - [`apps/mailroom/CLAUDE.md`](apps/mailroom/CLAUDE.md) — the Cloudflare Worker that posts the players' email replies to the backend, and forwards to the operator what no note keeps (Go, built to WebAssembly)
 
 Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file only covers what's shared.
@@ -46,6 +48,8 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
 - [The backend's context map](apps/backend/docs/context-map.md) — each PR's comment draws the arrows between the
   backend's modules that it changes, read from the code; a PR that changes one explains it in a `## Context map`
   section of its body. Never blocks a merge.
+- [Country Clicker's sources](docs/countryclicker.md) — `countryclicker/proto` and `countryclicker/map/boards/small`, a
+  second game's contract and board, each app's copy, how to regenerate them.
 - [Git hooks](docs/git-hooks.md) — `./.githooks/install`, once per clone; what pre-commit, commit-msg and pre-push
   check.
 - [Local full stack](docs/local-stack.md) — `deploy/docker-compose.yaml`: backend, frontend and postgres together.
