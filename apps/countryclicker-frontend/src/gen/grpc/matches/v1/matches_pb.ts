@@ -392,9 +392,9 @@ export class MatchState extends Message<MatchState> {
   /**
    * The caller's seat.
    *
-   * @generated from field: uint32 you = 10;
+   * @generated from field: optional uint32 you = 10;
    */
-  you = 0;
+  you?: number;
 
   /**
    * How many seats the match has, filled or not.
@@ -420,7 +420,7 @@ export class MatchState extends Message<MatchState> {
     { no: 7, name: "seats", kind: "message", T: Seat, repeated: true },
     { no: 8, name: "owners", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
     { no: 9, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
-    { no: 10, name: "you", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "you", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 11, name: "seat_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
