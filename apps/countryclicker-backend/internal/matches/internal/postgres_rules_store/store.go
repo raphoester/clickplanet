@@ -21,25 +21,29 @@ func New(db cppg.Conn) Store {
 
 func (s Store) InForce(ctx context.Context) (rules.Rules, error) {
 	var (
-		r                                 rules.Rules
-		length, countdown, rematch, bombs float64
-		bots                              string
+		r                          rules.Rules
+		length, countdown, rematch float64
+		bots                       string
 	)
+	loot := LootColumns()
 	err := s.db.On(ctx).QueryRowContext(ctx, `
 		SELECT seats, seats_per_nation, extract(epoch FROM match_length), extract(epoch FROM countdown),
 		       extract(epoch FROM rematch_countdown), clicks_per_second, click_burst, bot_difficulty, near_km,
-		       capital_shields, extract(epoch FROM bomb_every), bomb_rings, bombs_held
+		       `+loot.Select+`
 		FROM rules WHERE name = 'default'`,
-	).Scan(&r.Seats, &r.SeatsPerNation, &length, &countdown, &rematch, &r.ClicksPerSec, &r.ClickBurst, &bots,
-		&r.NearKm, &r.CapitalShields, &bombs, &r.BombRings, &r.BombsHeld)
+	).Scan(append([]any{
+		&r.Seats, &r.SeatsPerNation, &length, &countdown, &rematch, &r.ClicksPerSec, &r.ClickBurst,
+		&bots, &r.NearKm,
+	}, loot.Into(&r.Loot)...)...)
 	if err != nil {
 		return rules.Rules{}, fmt.Errorf("failed to read the rules in force: %w", err)
 	}
+	loot.Done(&r.Loot)
 	r.Length = time.Duration(length * float64(time.Second))
 	r.Countdown = time.Duration(countdown * float64(time.Second))
 	r.RematchCountdown = time.Duration(rematch * float64(time.Second))
 	r.Bots = rules.Difficulty(bots)
-	r.BombEvery = time.Duration(bombs * float64(time.Second))
+	r.Size = rules.DefaultSize
 	if err := r.Validate(); err != nil {
 		return rules.Rules{}, fmt.Errorf("the rules in force are not playable: %w", err)
 	}

@@ -28,16 +28,24 @@ const moduleName = "funnel"
 type Step string
 
 const (
-	FirstClick        = Step(visit.FirstClick)
-	TenClicks         = Step(visit.TenClicks)
-	MatchStarted      = Step(visit.MatchStarted)
-	MatchFinished     = Step(visit.MatchFinished)
-	Rematched         = Step(visit.Rematched)
-	RematchStarted    = Step(visit.RematchStarted)
-	BombDropped       = Step(visit.BombDropped)
-	KnockedOut        = Step(visit.KnockedOut)
-	EndedLastStanding = Step(visit.EndedLastStanding)
-	ChatMessage       = Step(visit.ChatMessage)
+	FirstClick         = Step(visit.FirstClick)
+	TenClicks          = Step(visit.TenClicks)
+	MatchStarted       = Step(visit.MatchStarted)
+	MatchFinished      = Step(visit.MatchFinished)
+	Rematched          = Step(visit.Rematched)
+	RematchStarted     = Step(visit.RematchStarted)
+	BombDropped        = Step(visit.BombDropped)
+	KnockedOut         = Step(visit.KnockedOut)
+	EndedLastStanding  = Step(visit.EndedLastStanding)
+	ChatMessage        = Step(visit.ChatMessage)
+	StoppedCountdown   = Step(visit.StoppedCountdown)
+	RestartedCountdown = Step(visit.RestartedCountdown)
+	StartedNow         = Step(visit.StartedNow)
+	ChangedSettings    = Step(visit.ChangedSettings)
+	BoxLooted          = Step(visit.BoxLooted)
+	SpreadUsed         = Step(visit.SpreadUsed)
+	EncloseUsed        = Step(visit.EncloseUsed)
+	VirusUsed          = Step(visit.VirusUsed)
 )
 
 // Steps is how the matches report a guest's step. Ready once the module is built: a step before that is dropped.
@@ -55,6 +63,14 @@ func (s *Steps) Reached(guest string, step Step, match uuid.UUID, humans int, at
 		return
 	}
 	s.steps.Reach(visit.Reached{Guest: id, Step: visit.Step(step), Match: match, Humans: humans, At: at})
+}
+
+// Played is the board match started on.
+func (s *Steps) Played(match uuid.UUID, board string, at time.Time) {
+	if s.steps == nil {
+		return
+	}
+	s.steps.Play(visit.Played{Match: match, Board: board, At: at})
 }
 
 type Module struct {

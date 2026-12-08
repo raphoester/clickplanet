@@ -42,7 +42,7 @@ export type Tiles = {positions: Float32Array, ids: Uint32Array, points: Uint32Ar
 
 // What the page draws from a board's runs: where each tile is, the cells the territory layer and the pick find a pixel's
 // tile by, the chunks the page culls the tiles by, and the hash of the positions, which the board's manifest says.
-export type RebuiltTiles = {positions: Float32Array, cells: TileCells, chunks: TileChunks, hash: number}
+export type RebuiltTiles = {positions: Float32Array, points: Uint32Array, cells: TileCells, chunks: TileChunks, hash: number}
 
 const RUNS_MAGIC = "CPRN"
 const RUNS_VERSION = 1
@@ -79,10 +79,10 @@ export function tilesOf(lattice: Lattice, runs: readonly Run[], count: number): 
 // each in its own cell (`latticeCells.test.ts`), and the inverse uses only exact arithmetic, so it finds the same cells on
 // every engine. Only positions that hash to anything else are checked, tile by tile: about 180 ms on `earth-2`.
 export function rebuildTiles(lattice: Lattice, count: number, runs: ArrayBuffer, expected: number): RebuiltTiles {
-    const {positions, ids} = tilesOf(lattice, decodeRuns(runs), count)
+    const {positions, ids, points} = tilesOf(lattice, decodeRuns(runs), count)
     const hash = positionsHash(positions)
     if (hash !== expected) checkCells(ids, lattice, positions)
-    return {positions, cells: cellsOf(ids, lattice), chunks: chunksOf(positions), hash}
+    return {positions, points, cells: cellsOf(ids, lattice), chunks: chunksOf(positions), hash}
 }
 
 // The runs of a set of canonical ids, ascending.

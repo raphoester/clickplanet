@@ -29,8 +29,15 @@ export const D100 = {
     lattice: {cols: 77, warp: {a: -0.08982266, b: -0.13216128, c: 0.26291902}, corners: rotatedCorners(), order: "canonical"},
 }
 
+// The other map sizes a room's owner may pick, the same lattice at other densities, from the owner's bench
+// (2026-12-08): d150 (tiny), d120 (small), d100 (medium, the default), d90 (big), d79 (huge, siege-1's density).
+export const D150 = {...D100, name: "d150", lattice: {...D100.lattice, cols: 51}}
+export const D120 = {...D100, name: "d120", lattice: {...D100.lattice, cols: 64}}
+export const D90 = {...D100, name: "d90", lattice: {...D100.lattice, cols: 86}}
+export const D79 = {...D100, name: "d79", lattice: {...D100.lattice, cols: 97}}
+
 // Every board the generator writes, by name: `npm run map:generate -- d100`.
-export const BOARD_DEFINITIONS = Object.fromEntries([D100].map((board) => [board.name, board]))
+export const BOARD_DEFINITIONS = Object.fromEntries([D150, D120, D100, D90, D79].map((board) => [board.name, board]))
 
 /**
  * The board a script is asked for, by name among its arguments: d100 when none is.

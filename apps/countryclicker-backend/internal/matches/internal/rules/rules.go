@@ -1,11 +1,12 @@
 // Package rules is the knobs a new room reads: how many seats, how many a nation, how long the countdown and the match,
-// the cap on a guest's clicks, how hard the bots play, how far is near, the capitals' shields and the bombs.
+// the cap on a guest's clicks, how hard the bots play, how far is near, the loot, and the size of its map.
 package rules
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -29,18 +30,116 @@ type Rules struct {
 	Bots             Difficulty
 	// How far apart two capitals may be and still be near: the bots' nations and Play's rooms are near the guests'.
 	NearKm int
-	// The shields each capital starts with: ClickPlanet's Capital Siege seed, scaled to the board.
+	// Loot is the boxes and charges: every count in tiles or lattice steps, the same on every board.
+	Loot Loot
+	// The room's map.
+	Size Size
+	// The shields each capital starts with, set from the board of the room's map size, never from the table:
+	// ClickPlanet's Capital Siege seed, scaled to the board.
 	CapitalShields int
-	// Every seat of a nation still standing gets a bomb each time this much of the match has played.
-	BombEvery time.Duration
-	// A bomb's circle, in tile spacings: ClickPlanet's charges.bomb.rings.
-	BombRings float64
-	// The bombs a seat holds at most: a grant past it keeps none. 0 plays no bombs.
-	BombsHeld int
+}
+
+// Loot is the boxes on the map and the four charges they hold: every count is in tiles, or lattice steps, never km.
+type Loot struct {
+	// A box drops on the map each time this much of the match has played, while fewer than BoxesMax lie on it.
+	BoxEvery time.Duration
+	BoxesMax int
+	// The share of the boxes dropped near a front, where two nations meet, while there is one.
+	FrontShare float64
+	// A box's content is drawn at the loot, a kind's chance its weight over the sum: ClickPlanet's weights.
+	Weights Weights
+	// A spread click takes the tiles SpreadRings steps around the one clicked. A box holds 1 to SpreadPerBox clicks.
+	SpreadHeld, SpreadPerBox, SpreadRings int
+	// An enclose fills each pocket it closes of EncloseMaxTiles tiles at most. A box holds 1 to EnclosePerBox.
+	EncloseHeld, EnclosePerBox, EncloseMaxTiles int
+	// A virus infects one tile next to each it holds every VirusEvery, VirusInfections at most, the first counted.
+	VirusHeld       int
+	VirusEvery      time.Duration
+	VirusInfections int
+	// A bomb lands within BombRange steps of the bomber's land, and clears BombRings rings around it.
+	BombsHeld, BombRange, BombRings int
+}
+
+// Weights is each kind's weight in a box.
+type Weights struct {
+	Spread, Enclose, Virus, Bomb int
+}
+
+func (w Weights) Sum() int {
+	return w.Spread + w.Enclose + w.Virus + w.Bomb
 }
 
 // MaxShields is what a tile's count holds.
 const MaxShields = 255
+
+// OnSize is the rules with the map size.
+func (r Rules) OnSize(size Size) Rules {
+	r.Size = size
+	return r
+}
+
+// OnBoard is the rules with the shields the board gives each capital.
+func (r Rules) OnBoard(capitalShields int) Rules {
+	r.CapitalShields = capitalShields
+	return r
+}
+
+// Size is a room's map: one board each, the same Earth at another density.
+type Size string
+
+const (
+	Tiny   Size = "tiny"
+	Small  Size = "small"
+	Medium Size = "medium"
+	Big    Size = "big"
+	Huge   Size = "huge"
+)
+
+// DefaultSize is the map of every room Play opens: the density the owner picked from a bench of screenshots.
+const DefaultSize = Medium
+
+// sizes is each size's board, smallest first: the densities of the owner's bench (2026-12-08).
+var sizes = []struct {
+	size  Size
+	board string
+}{
+	{size: Tiny, board: "d150"},
+	{size: Small, board: "d120"},
+	{size: Medium, board: "d100"},
+	{size: Big, board: "d90"},
+	{size: Huge, board: "d79"},
+}
+
+var ErrNoSize = errors.New("no such map size")
+
+// Sizes is every size, smallest first.
+func Sizes() []Size {
+	all := make([]Size, len(sizes))
+	for i, s := range sizes {
+		all[i] = s.size
+	}
+	return all
+}
+
+// Board is the board a room of the size plays.
+func (s Size) Board() (string, error) {
+	for _, known := range sizes {
+		if known.size == s {
+			return known.board, nil
+		}
+	}
+	return "", fmt.Errorf("%w: %q", ErrNoSize, s)
+}
+
+// SizeOf is the size whose board is board.
+func SizeOf(board string) (Size, error) {
+	for _, known := range sizes {
+		if known.board == board {
+			return known.size, nil
+		}
+	}
+	return "", fmt.Errorf("%w: no size plays the board %q", ErrNoSize, board)
+}
 
 // Nations is how many nations a match plays.
 func (r Rules) Nations() int {
@@ -67,11 +166,43 @@ func (r Rules) Validate() error {
 	if r.CapitalShields < 0 || r.CapitalShields > MaxShields {
 		errs = append(errs, fmt.Errorf("%d shields on a capital, not 0 to %d", r.CapitalShields, MaxShields))
 	}
-	if r.BombEvery <= 0 || r.BombRings <= 0 || r.BombsHeld < 0 {
-		errs = append(errs, fmt.Errorf("a bomb every %s, of %v rings, %d held", r.BombEvery, r.BombRings, r.BombsHeld))
+	if err := r.Loot.Validate(); err != nil {
+		errs = append(errs, err)
+	}
+	if _, err := r.Size.Board(); err != nil {
+		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
 }
+
+func (l Loot) Validate() error {
+	var errs []error
+	if l.BoxEvery <= 0 || l.BoxesMax < 0 || l.FrontShare < 0 || l.FrontShare > 1 {
+		errs = append(errs, fmt.Errorf("a box every %s, %d at most, %v near a front", l.BoxEvery, l.BoxesMax, l.FrontShare))
+	}
+	w := l.Weights
+	if w.Spread < 0 || w.Enclose < 0 || w.Virus < 0 || w.Bomb < 0 || (l.BoxesMax > 0 && w.Sum() == 0) {
+		errs = append(errs, fmt.Errorf("box weights %+v", w))
+	}
+	if l.SpreadHeld < 0 || l.SpreadPerBox < 1 || l.SpreadRings < 1 || l.SpreadRings > MostRings {
+		errs = append(errs, fmt.Errorf("spreads of %d rings, %d held, %d a box", l.SpreadRings, l.SpreadHeld, l.SpreadPerBox))
+	}
+	if l.EncloseHeld < 0 || l.EnclosePerBox < 1 || l.EncloseMaxTiles < 1 {
+		errs = append(errs, fmt.Errorf("enclosures of %d tiles, %d held, %d a box", l.EncloseMaxTiles, l.EncloseHeld,
+			l.EnclosePerBox))
+	}
+	if l.VirusHeld < 0 || l.VirusEvery <= 0 || l.VirusInfections < 1 {
+		errs = append(errs, fmt.Errorf("viruses every %s, %d infections, %d held", l.VirusEvery, l.VirusInfections,
+			l.VirusHeld))
+	}
+	if l.BombsHeld < 0 || l.BombRange < 1 || l.BombRings < 1 || l.BombRings > MostRings {
+		errs = append(errs, fmt.Errorf("bombs of %d rings within %d steps, %d held", l.BombRings, l.BombRange, l.BombsHeld))
+	}
+	return errors.Join(errs...)
+}
+
+// MostRings is the widest spread or blast: ClickPlanet's charges.MostSpreadRings.
+const MostRings = 3
 
 // Rematch is the rules of a room's next match: the same, with the rematch's countdown.
 func (r Rules) Rematch() Rules {
@@ -85,20 +216,92 @@ type BotPlay struct {
 	Interval time.Duration
 	// The share of its clicks that go to neutral ground while there is some in reach: the rest attack enemy land.
 	NeutralShare float64
-	// How many enemy tiles it weighs before it drops a bomb: it drops on the one whose blast hurts its enemies most.
-	BombAim int
+	// How many targets it weighs before it uses a charge: the bomb whose blast hurts its enemies most, the virus with
+	// the most ground around it, the click that closes a pocket.
+	Aim int
+	// The share of its turns it goes for a box in reach, when there is one.
+	LootShare float64
 }
 
 func (d Difficulty) Play() (BotPlay, error) {
 	switch d {
 	case Easy:
-		return BotPlay{Interval: 1600 * time.Millisecond, NeutralShare: 0.9, BombAim: 1}, nil
+		return BotPlay{Interval: 1600 * time.Millisecond, NeutralShare: 0.9, Aim: 1, LootShare: 0.3}, nil
 	case Normal:
-		return BotPlay{Interval: time.Second, NeutralShare: 0.8, BombAim: 4}, nil
+		return BotPlay{Interval: time.Second, NeutralShare: 0.8, Aim: 4, LootShare: 0.6}, nil
 	case Hard:
-		return BotPlay{Interval: 600 * time.Millisecond, NeutralShare: 0.6, BombAim: 12}, nil
+		return BotPlay{Interval: 600 * time.Millisecond, NeutralShare: 0.6, Aim: 12, LootShare: 0.9}, nil
 	}
 	return BotPlay{}, fmt.Errorf("no bot difficulty %q", d)
+}
+
+// Settings are the knobs a room's owner picks for the room's next match.
+type Settings struct {
+	Length         time.Duration
+	Seats          int
+	SeatsPerNation int
+	Bots           Difficulty
+	Size           Size
+}
+
+func (r Rules) Settings() Settings {
+	return Settings{Length: r.Length, Seats: r.Seats, SeatsPerNation: r.SeatsPerNation, Bots: r.Bots, Size: r.Size}
+}
+
+// With is the rules with the owner's settings.
+func (r Rules) With(s Settings) Rules {
+	r.Length, r.Seats, r.SeatsPerNation, r.Bots, r.Size = s.Length, s.Seats, s.SeatsPerNation, s.Bots, s.Size
+	return r
+}
+
+var ErrNotOffered = errors.New("the setting is not offered")
+
+// Offer is every value an owner may pick.
+type Offer struct {
+	Lengths      []time.Duration
+	Plans        []SeatPlan
+	Difficulties []Difficulty
+	// Smallest first.
+	Sizes []Size
+}
+
+// SeatPlan is a room's seats and how many a nation has.
+type SeatPlan struct {
+	Seats          int
+	SeatsPerNation int
+}
+
+// TheOffer is the same for every room: every option is free.
+func TheOffer() Offer {
+	return Offer{
+		Lengths: []time.Duration{3 * time.Minute, 5 * time.Minute, 10 * time.Minute, 15 * time.Minute},
+		Plans: []SeatPlan{
+			{Seats: 4, SeatsPerNation: 1},
+			{Seats: 4, SeatsPerNation: 2},
+			{Seats: 6, SeatsPerNation: 1},
+			{Seats: 6, SeatsPerNation: 2},
+			{Seats: 6, SeatsPerNation: 3},
+			{Seats: 8, SeatsPerNation: 2},
+			{Seats: 8, SeatsPerNation: 4},
+			{Seats: 12, SeatsPerNation: 2},
+			{Seats: 12, SeatsPerNation: 3},
+			{Seats: 12, SeatsPerNation: 4},
+			{Seats: 16, SeatsPerNation: 4},
+		},
+		Difficulties: []Difficulty{Easy, Normal, Hard},
+		Sizes:        Sizes(),
+	}
+}
+
+// Allows is the one place that says whether a room may play the settings.
+func (o Offer) Allows(s Settings) error {
+	plan := SeatPlan{Seats: s.Seats, SeatsPerNation: s.SeatsPerNation}
+	if !slices.Contains(o.Lengths, s.Length) || !slices.Contains(o.Plans, plan) ||
+		!slices.Contains(o.Difficulties, s.Bots) || !slices.Contains(o.Sizes, s.Size) {
+		return fmt.Errorf("%w: %s, %d seats, %d a nation, %s bots, a %s map", ErrNotOffered, s.Length, s.Seats,
+			s.SeatsPerNation, s.Bots, s.Size)
+	}
+	return nil
 }
 
 type Store interface {

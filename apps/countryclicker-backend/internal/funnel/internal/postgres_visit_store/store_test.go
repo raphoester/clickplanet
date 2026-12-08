@@ -76,6 +76,24 @@ func TestAStepIsKeptOncePerMatch(t *testing.T) {
 	assert.Equal(t, 2, count)
 }
 
+func TestAMatchsBoardIsKeptOnce(t *testing.T) {
+	store, db := open(t)
+	match := uuid.New()
+
+	require.NoError(t, store.Play(t.Context(), []visit.Played{{Match: match, Board: "d150", At: at}}))
+	require.NoError(t, store.Play(t.Context(), []visit.Played{
+		{Match: match, Board: "d150", At: at}, {Match: uuid.New(), Board: "d100", At: at},
+	}))
+
+	var board string
+	require.NoError(t, db.On(t.Context()).QueryRowContext(t.Context(),
+		`SELECT board FROM match_boards WHERE match_id = $1`, match).Scan(&board))
+	assert.Equal(t, "d150", board)
+	var count int
+	require.NoError(t, db.On(t.Context()).QueryRowContext(t.Context(), `SELECT count(*) FROM match_boards`).Scan(&count))
+	assert.Equal(t, 2, count)
+}
+
 func TestABeatIsKept(t *testing.T) {
 	store, db := open(t)
 

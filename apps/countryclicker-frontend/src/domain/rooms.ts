@@ -1,4 +1,5 @@
 import type {Match, Phase, Seat} from "./match.ts"
+import type {MapSize} from "./roomSettings.ts"
 
 // A room as the public list shows it.
 export type RoomListing = {
@@ -7,6 +8,10 @@ export type RoomListing = {
     countdownEndsAt?: Date
     seatCount: number
     seatsPerNation: number
+    lengthMs: number
+    size: MapSize
+    // The owner holds the countdown: countdownEndsAt means nothing.
+    stopped: boolean
     // The nations guests play for, with how many guests each.
     nations: {flag: string, humans: number}[]
     humans: number

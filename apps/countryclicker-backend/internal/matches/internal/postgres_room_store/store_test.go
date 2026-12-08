@@ -36,8 +36,8 @@ func playing() match.Kept {
 		Board: "d100",
 		Rules: rules.Rules{
 			Seats: 4, SeatsPerNation: 2, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-			ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10, BombEvery: 2 * time.Minute,
-			BombRings: 3, BombsHeld: 1,
+			ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
+			Loot: rules.TheLoot(),
 		},
 		Phase:   match.Playing,
 		Left:    7*time.Minute + 1500*time.Millisecond,
@@ -47,14 +47,20 @@ func playing() match.Kept {
 			{Nation: match.Nation{Index: 1, Flag: "de", Capital: 77}, Shields: 10},
 		},
 		Players: []match.KeptPlayer{{
-			Seat: 0, Name: "Guest 4821", Nation: 0, Guest: uuid.NewString(), Takes: 2, Clicks: 6.5, Bombs: 1,
+			Seat: 0, Name: "Guest 4821", Nation: 0, Guest: uuid.NewString(), Takes: 2, Clicks: 6.5,
+			Charges: match.Charges{Spreads: 3, Enclosures: 1, Viruses: 1, Bombs: 1},
 		}},
 		Bots: []match.KeptBot{
-			{Seat: 1, Name: "Bot 1", Nation: 0, Takes: 0, Wait: 250 * time.Millisecond, Bombs: 1},
+			{Seat: 1, Name: "Bot 1", Nation: 0, Takes: 0, Wait: 250 * time.Millisecond, Charges: match.Charges{Bombs: 1}},
 			{Seat: 2, Name: "Bot 2", Nation: 1, Takes: 1, Wait: time.Second},
 			{Seat: 3, Name: "Bot 3", Nation: 1, Takes: 0, Wait: 0},
 		},
 		Holds: []match.Hold{{Tile: 30, Seat: 0}, {Tile: 32, Seat: 0}, {Tile: 78, Seat: 2}},
+		Boxes: []ground.Tile{40, 90},
+		Viruses: []match.KeptVirus{
+			{Seat: 0, Tiles: []ground.Tile{30, 32}, Infections: 3, Wait: 4 * time.Second},
+			{Seat: 2, Tiles: []ground.Tile{78}, Infections: 1, Wait: 9 * time.Second},
+		},
 	}
 }
 
@@ -203,4 +209,45 @@ func TestARoomsGuestsReadBackInTheirOrderAndGoWithTheRoom(t *testing.T) {
 	read, err = s.Guests(t.Context())
 	require.NoError(t, err)
 	assert.Empty(t, read)
+}
+
+func TestALobbyKeepsItsOwnersSettingsAndItsStoppedCountdown(t *testing.T) {
+	s := store(t)
+	id := match.ID(uuid.New())
+	lobby := match.Kept{
+		ID: id, Room: id, Board: "d120", Rules: playing().Rules, Phase: match.Countdown, Left: 42 * time.Second,
+		Nations: []match.KeptNation{{Nation: match.Nation{Index: 0, Flag: "it", Capital: 12}}},
+		Players: []match.KeptPlayer{{Seat: 0, Name: "Guest 1", Nation: 0, Guest: uuid.NewString(), Clicks: 8}},
+	}
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{lobby}}))
+
+	lobby.Stopped = true
+	lobby.Rules = lobby.Rules.With(rules.Settings{
+		Length: 3 * time.Minute, Seats: 6, SeatsPerNation: 3, Bots: rules.Easy,
+	})
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{lobby}}))
+	read, err := s.Kept(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, []match.Kept{lobby}, read)
+}
+
+func TestALobbyMovedToAnotherMapReadsBackOnItsNewBoard(t *testing.T) {
+	s := store(t)
+	id := match.ID(uuid.New())
+	lobby := match.Kept{
+		ID: id, Room: id, Board: "d100", Rules: playing().Rules, Phase: match.Countdown, Left: 42 * time.Second,
+		Nations: []match.KeptNation{{Nation: match.Nation{Index: 0, Flag: "it", Capital: 12}, Shields: 32}},
+		Players: []match.KeptPlayer{{Seat: 0, Name: "Guest 1", Nation: 0, Guest: uuid.NewString(), Clicks: 8}},
+	}
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{lobby}}))
+
+	lobby.Board = "d150"
+	lobby.Rules = lobby.Rules.OnBoard(14)
+	lobby.Nations = []match.KeptNation{{Nation: match.Nation{Index: 0, Flag: "it", Capital: 5}, Shields: 14}}
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{lobby}}))
+	read, err := s.Kept(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, []match.Kept{lobby}, read)
 }

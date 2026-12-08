@@ -1,6 +1,7 @@
 # Matches
 
-A match is four nations of three seats on the board `d100`, for ten minutes (the numbers are [rules](rules.md)). The
+A match is four nations of three seats on the board `d100`, for ten minutes (the numbers are [rules](rules.md)). A
+room's owner may move it to another map size, so another board ([map sizes](#map-sizes)). The
 nations of a room are near each other, so they meet in the first minutes ([near](#near)).
 
 ## The room
@@ -11,16 +12,17 @@ Every room is public: several guests share one, and bots fill the seats left.
   room near `flag` first ([near](#near)), then the one with the most guests, then the one that starts first. A far room
   still beats a new one. With none, it opens a new room. It never asks the caller to
   change flag. A guest whose room still waits or plays gets that room back. A flag with no capital on the board is
-  `InvalidArgument`. Only `Play` routes: the rooms whose countdown is stopped (slice 7) are to be reached from the list
-  or a link alone, by one more test in `playTargetLocked`.
+  `InvalidArgument`. Only `Play` routes, and never to a room whose owner stopped its countdown
+  ([the owner's controls](#the-owners-controls)): such a room is reached from the list or a link alone
+  (`playTargetLocked`).
 - `JoinRoom{match_id, flag}` seats the caller in that room, from the list or a link, while it counts down. A flag with
   no seat left there is `ResourceExhausted`, a room whose match plays is `FailedPrecondition`: nobody joins mid-match.
   A caller who plays a match elsewhere gets that match's id back. One who waits in another room leaves it; a room its
   last guest leaves goes without playing.
 - `ChangeFlag{match_id, flag}` moves the caller's seat to `flag`'s nation while the room counts down, refused like
   `JoinRoom`. A refused change leaves the seat where it was.
-- `ListRooms{}` is every room still to play: its phase, countdown, seats, and the guests of each nation. The rooms
-  counting down come first, the most guests first.
+- `ListRooms{}` is every room still to play: its phase, countdown (or `stopped`), seats, match length, and the guests
+  of each nation. The rooms counting down come first, the most guests first.
 - `GetCurrentMatch{}` answers the id of the room the caller waits or plays in, else the room whose result it had a seat
   in (the latest), or none. A page that reloads calls it.
 
@@ -71,33 +73,73 @@ touch.
 
 ## War
 
-ClickPlanet's shields and bombs, copied, on a match's clock.
+ClickPlanet's shields, copied, on a match's clock.
 
 - **Shields.** Each capital starts with `capital_shields` (32). A click on an enemy tile with shields removes one and
   keeps the flag: `TileTaken` tells the same owner and the shields left. With none left, the next click takes it. Any
   change of owner zeroes a tile's shields (ClickPlanet's rule). Only capitals get shields.
-- **Bombs.** Every seat of a nation still in, human or bot, gets a bomb each `bomb_every` (2 minutes) of match time,
-  up to `bombs_held` (1) held; the first comes 2 minutes in. `DropBomb{match_id, tile}` aims one at a tile: every held
-  tile within `bomb_rings` (6) rings' arc of it (a circle, ClickPlanet's `Within`; about 130 tiles inland, some 600 km
-  across on `d100`) goes neutral, whoever owns it, the bomber's own included. A tile with shields loses one instead. A
-  bomb takes no tile for the bomber and is not under the click cap. It is refused like a click (no seat, not playing,
-  nation out), plus `FailedPrecondition` with no bomb held and `InvalidArgument` off the board. The stream tells
-  `BombDropped` (the tiles cleared, the tiles struck with their shields left, the bomber's bombs left, one version) and
-  `BombsGranted` (every seat's bombs, and when the next comes). `bombs_held = 0` plays with no bombs.
-- **Out.** A nation with no tile left is out, at once, by a click or a bomb. Its players keep their tiles taken and their
-  place in the result, stay on the page, and are refused clicks and bombs. Its bots stop.
+- **Out.** A nation with no tile left is out, at once, by a click, a charge or a bomb. Its players keep their tiles taken
+  and their place in the result, stay on the page, and are refused clicks and charges. Its bots stop.
 - **Last standing.** When one nation is left (or none, from a bomb), the match ends at once.
 
-The grants are counted from the time played (`match_length − time_left`), so a restart neither gives nor loses one.
+## Loot
+
+ClickPlanet's four charges (spread, enclose, virus, bomb), won from boxes on the map. The knobs are in
+[rules](rules.md#loot); every distance is in tiles or lattice steps, never km.
+
+- **Boxes.** Each `box_every` (5 s) of match time a box drops while fewer than `boxes_max` (8) lie on the map. At the
+  share `box_front_share` (0.75) it drops near a front (2 steps or fewer from a tile where two nations meet), else on
+  neutral ground 4 steps or fewer from a nation's land. Never on a capital. The stream tells `BoxesDropped` (the tiles).
+  `boxes_max = 0` plays with no loot.
+- **Looting.** The seat that takes a box's tile (a click, a spread, an enclosure, a virus) opens it: a kind drawn by
+  the weights `box_spread` 3, `box_enclose` 2, `box_virus` 1 and `box_bomb` 1, and 1 to `spread_per_box` (4) spread
+  clicks, 1 to `enclose_per_box` (3) enclosures, or 1 virus or bomb. A stack keeps at most its `_held` knob; a full
+  stack keeps 0 and the loot is told all the same (ClickPlanet's). A strike on a shield opens nothing. The stream tells
+  `BoxLooted` (tile, seat, kind, gained, the seat's charges). Charges belong to the seat for one match.
+- **Spread.** `Click{spread: true}` with a spread click held: the click as usual, then every tile `spread_rings` (1)
+  step around it, as a click on each would (shields struck, not taken). It spends one. With none held it is a plain
+  click.
+- **Enclose.** `Click{enclose: true}` with an enclosure held: a click that closes pockets fills them, ClickPlanet's
+  flood: from each neighbour of the tile taken that is not the nation's, over tiles that are not the nation's. A flood
+  that stays within `enclose_max_tiles` (30) is a pocket; one that passes it or reaches a coast is open. Shields in a
+  pocket are struck. It spends one only when it filled a pocket. `spread` and `enclose` together are refused
+  (`InvalidArgument`).
+- **Virus.** `UseVirus{match_id, tile}` on a blank or enemy tile with no shield, next to the nation's land: it takes the
+  tile and infects it. Every `virus_every` (10 s) of match time each infected tile infects one neighbour at random,
+  blank or of any other flag (a lattice neighbour: it never crosses the sea), until it made `virus_infections` (32),
+  the first counted. A change of owner cures a tile; a virus with no tile, or one that infected nothing at a tick, ends.
+- **Bomb.** `DropBomb{match_id, tile}` on any tile within `bomb_range` (5) steps of the nation's land, held or not, as a
+  take walks (bridges included). Every held tile on the disc of `bomb_rings` (2) rings around it, 19 tiles inland, goes
+  neutral, whoever's it was, the bomber's own included; a shielded one loses one shield instead. A bomb takes no tile
+  and is not under the click cap. `bombs_held` (1) is its stack.
+- **Refusals.** A charge is refused like a click (no seat, not playing, nation out, off the board), plus:
+
+| Refusal | Code |
+|---|---|
+| no bomb, or no virus, held | `FailedPrecondition` |
+| a bomb farther than `bomb_range` from the nation's land | `FailedPrecondition` with a `RangeRefusal` |
+| a virus on a tile the nation holds, with a shield, or out of reach | `FailedPrecondition` with a `VirusRefusal` |
+
+- **The stream.** A spread, an enclosure, a virus's use and each virus tick tell `TilesClaimed` (the kind, seat, tile,
+  the tiles taken with their shields, the tiles infected, whether the virus ended, the seat's charges, one version).
+  `BombDropped` tells the tiles cleared and struck and the bomber's charges. The state carries `boxes`, `infected`,
+  each seat's `charges` and the match's `loot` rules (range, rings, sizes) for the page's aim.
 
 ## Bots
 
 Bots live in the engine and write straight to the match's map. Each waits its difficulty's interval (normal: 1 s), give
-or take 40%, then takes a tile its nation's land reaches: a neutral one at its difficulty's share while there is one
-(easy 9 in 10, normal 4 in 5, hard 3 in 5), an enemy's otherwise; a click on a shielded capital strikes it. A bot that
-holds a bomb drops it on its turn when it finds a target: it looks at its difficulty's number of enemy tiles (easy 1,
-normal 4, hard 12), scores each blast as +1 an enemy tile hit and −2 one of its own, and drops on the best when it
-scores above 0. Their seats say `bot`.
+or take 40%, then takes a tile its nation's land reaches: a box in reach at its loot share (easy 0.3, normal 0.6, hard
+0.9), else a neutral one at its difficulty's share while there is one (easy 9 in 10, normal 4 in 5, hard 3 in 5), an
+enemy's otherwise; a click on a shielded capital strikes it. A bot uses every charge it loots, weighing its difficulty's
+number of targets (`Aim`: easy 1, normal 4, hard 12):
+
+- a bomb, on its turn: of `Aim` enemy tiles in range, the blast scored +1 an enemy tile hit and −2 one of its own,
+  dropped on the best when it scores above 0;
+- a virus, on its turn: of `Aim` tiles in reach with no shield, the one with the most ground around it not its nation's;
+- an enclosure, on a click that closes a pocket (of `Aim` tiles weighed);
+- spread, on every click while it holds one.
+
+Their seats say `bot`.
 
 ## The end
 
@@ -143,6 +185,68 @@ a seat in its match or in the result it shows. A guest who left goes from the li
   changed, deleted with the room's last match: the owner and the kicks survive a restart. A room kept before had none:
   the boot reads its seats in their order.
 
+## The owner's controls
+
+There is one kind of room: every room opens with its countdown running. Its owner (above) has more controls in the
+lobby, each `PermissionDenied` for anyone else, `FailedPrecondition` once the match plays. Each is a funnel step
+([funnel](funnel.md)).
+
+- `StopCountdown{match_id}` holds the countdown: the match never starts on its own, not even with every seat taken.
+  `Play` sends no newcomer to the room; the list (`stopped`) and the link still do. `RestartCountdown{match_id}` runs
+  the countdown again, whole, from now.
+- `StartNow{match_id, bots}` starts the match with the guests seated and `bots` bots more, 0 up to the free seats
+  (else `InvalidArgument`). The bots sit one at a time in the nation with the fewest seats, new nations drawn by the
+  bots' rule while the room has room for them, so one guest and two bots play three nations of one. A nation no seat
+  holds does not play: the match may have fewer nations and seats than its rules. Fewer than two nations is
+  `FailedPrecondition`, and the room stays as it was.
+- `ChangeSettings{match_id, settings}` gives the room's next match (the lobby counting down) a match length, a seat
+  count, seats a nation, a bot difficulty and a map size, from the offer (`rules.TheOffer`). A value outside it is
+  `InvalidArgument`; settings that would leave a seated guest without a seat (more nations seated, or more guests in a
+  nation, than they allow) are `FailedPrecondition`, and nothing changes. Everyone in the lobby gets the state again.
+- The settings live in the room's rules, kept in its `rooms` row with `stopped`: they survive a restart, and a rematch
+  keeps them. A new room reads the rules table ([rules](rules.md)).
+- `MatchState` carries `match_length`, `bot_difficulty`, `map_size`, `stopped` and, for the owner while the room counts down,
+  `offer`: every value it may pick.
+
+| Setting | Offered |
+|---|---|
+| match length | 3, 5, 10, 15 minutes |
+| seats / seats a nation | 4/1, 4/2, 6/1, 6/2, 6/3, 8/2, 8/4, 12/2, 12/3, 12/4, 16/4 (2 to 6 nations) |
+| bot difficulty | easy, normal, hard |
+| map size | tiny, small, medium, big, huge |
+
+## Map sizes
+
+Each size plays its own board (`rules.Size.Board`): tiny `d150`, small `d120`, medium `d100`, big `d90`, huge `d79`
+([the boards](../../countryclicker-frontend/docs/board.md)). The boot loads all five, and a kept room restores on the
+board its row names; a board the server does not hold refuses the boot. Play opens its rooms on medium alone; it still
+sends newcomers into an open room of any size, and the list shows each room's `map_size`.
+
+A size changes in the lobby alone. The room moves to the new board: each nation is seated again on its flag's capital
+there. A flag with no capital on the new board, or a capital that touches another nation's, is `FailedPrecondition`
+(`match.ErrUnseated`) and nothing changes. The rematch keeps the size, and a restart restores it from the room's board.
+
+A capital's shields count tiles, so they are the board's, never the rules table's (`ground.CapitalShields`):
+`capital_shields` = ⌈50 × tiles / 27,259⌉, Capital Siege's 50 shields on `siege-1` scaled by the tile count.
+
+| Board | Shields |
+|---|---|
+| `d150` | 14 |
+| `d120` | 22 |
+| `d100` | 32 |
+| `d90` | 40 |
+| `d79` | 50 |
+
+The loot's knobs count tiles too but stay the table's, the same on every board (the owner's call, 2026-12-08): a bomb
+clears `bomb_rings` (2) rings, 19 tiles, within `bomb_range` (5) steps; a spread takes `spread_rings` (1); an enclosure
+fills `enclose_max_tiles` (30); a virus infects `virus_infections` (32) ([loot](#loot)). On a huge map a blast covers
+less ground than on a tiny one.
+
+`near_km` stays 1500 on every board: it is a distance, not a count of tiles.
+
+`Offer.Allows` is the one check of whether a room may play a setting. Every option is free now; a paid option would
+make the offer per room there.
+
 ## Names
 
 `guests.SetName` reaches the seat of a room still counting down at once: the room sends its state again. A seat that
@@ -166,14 +270,17 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 |---|---|---|
 | `rooms` | match | its `room` (the room's first match's id), board, phase (`countdown`, `playing` or `ended`), `time_left`, version, the rules in force for the match, `kept_at`. A room has one row, or two while a rematch lobby follows its result |
 | `nations` | nation | its flag, capital and its capital's `shields`. A room counting down writes its nations and players whole at each keep: seats come and go there |
-| `players` | human seat | name, nation, guest, takes, `clicks` (what the cap still allows), `bombs` held |
-| `bots` | bot seat | name, nation, takes, `wait` (to its next click), `bombs` held |
+| `players` | human seat | name, nation, guest, takes, `clicks` (what the cap still allows), its charges: `bombs`, `spread_clicks`, `enclosures`, `viruses` |
+| `bots` | bot seat | name, nation, takes, `wait` (to its next click), its charges as a player's |
+| `room_loot` | match | the loot rules in force for the match |
+| `boxes` | box on the map | its tile, written whole at each keep |
+| `viruses` | live virus | its seat, the tiles it infects, the infections made, `wait` (to its next spread), written whole at each keep |
 | `tiles` | tile a take holds or a bomb cleared | the seat, NULL for a tile a bomb left neutral. A keep writes only the tiles changed since the last one; a failed keep's are written by the next. A capital no take has changed has no row. |
 
 - **The clock pauses.** A room keeps the time it had left (`time_left`, a bot's `wait`), not a deadline. At boot,
   every kept room resumes with that time from the moment the server is back: the time the server was down is not
-  played. Same for a countdown, and for the bombs: the next grant is counted from the time played.
-- **The war is resumed**: the capitals' shields, each seat's bombs, the tiles cleared, the nations out (recomputed from
+  played. Same for a countdown, for the next box (counted from the time played) and for each virus's `wait`.
+- **The war is resumed**: the capitals' shields, the boxes, each seat's charges, the viruses, the tiles cleared, the nations out (recomputed from
   the tiles) and the end's reason.
 - **A result is resumed**, and its rematch lobby with it: a page that reloads reads them again. Its idle two minutes
   count from the boot. A room that closes (its last guest left before its match, or nobody read its result), a result

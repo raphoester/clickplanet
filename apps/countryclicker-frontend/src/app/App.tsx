@@ -1,12 +1,14 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from "react"
-import type {Backends, Refusal, Seating} from "../backends/backends.ts"
+import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft} from "../domain/clock.ts"
 import {countryName} from "../domain/countries.ts"
 import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.ts"
 import {arrivalOf} from "../domain/landing.ts"
 import {
+    type ChargeKind,
     flagOf,
     leftOut,
+    type Loot,
     type Match,
     ordinal,
     ranking,
@@ -14,25 +16,30 @@ import {
     type SeatResult,
     showsResult,
     withBlast,
-    withGrant,
+    withClaim,
+    withDropped,
+    withLoot,
     withTake,
     youAreOut,
-    yourBombs,
+    yourCharges,
     yoursFirst,
     yourNation,
     yourResult,
 } from "../domain/match.ts"
 import {isValidName, MAX_INPUT_LENGTH, nameOf} from "../domain/names.ts"
+import {MAP_SIZE_NAMES, minutesOf, type Settings} from "../domain/roomSettings.ts"
 import {hasSeat, roomLink, roomOf, type RoomListing, seatGroups, withoutRoom, yourFlag} from "../domain/rooms.ts"
 import {Chat} from "./chat/Chat.tsx"
 import {writeToClipboard} from "./clipboard.ts"
-import {BombSlot} from "./components/BombSlot.tsx"
-import "./components/BombSlot.css"
+import {Inventory} from "./components/Inventory.tsx"
+import "./components/Inventory.css"
 import {FlagList} from "./components/FlagList.tsx"
+import {OwnerPanel} from "./components/OwnerPanel.tsx"
 import type {Value} from "./components/visibleOptions.ts"
 import {Flag} from "./Flag.tsx"
 import {useGlobe} from "./useGlobe.ts"
-import {boardOf, FIRST_BOARD} from "./viewer/boards.ts"
+import {boardNamed, boardOf} from "./viewer/boards.ts"
+import {BoardChanges} from "../backends/boards.ts"
 import {capitalOf, type Capitals, loadCapitals} from "./viewer/capitals.ts"
 import {shieldsOf} from "./viewer/territoryLayer.ts"
 
@@ -51,14 +58,41 @@ const REFUSALS: Record<Refusal, string | undefined> = {
     other: "Missed",
 }
 
+const NOTHING: ReadonlySet<number> = new Set()
+
+const BOMB_REFUSALS = {far: "Too far from your land", other: "No bomb"} as const
+
+const VIRUS_REFUSALS: Record<Extract<Infecting, {kind: "refused"}>["refusal"], string> = {
+    own: "Pick enemy or blank land",
+    reach: "Out of reach",
+    other: "No virus",
+}
+
+const LOOT_NAMES: Record<ChargeKind, string> = {spread: "Spread", enclose: "Enclose", virus: "Virus", bomb: "Bomb"}
+
+// What a box gave you, in a word: what it held, or that the stack was full.
+function lootNote(loot: Loot): string {
+    const name = LOOT_NAMES[loot.kind]
+    return loot.gained === 0 ? `${name} full` : `+${loot.gained} ${name}`
+}
+
+function bombNote(bombing: Bombing): string | undefined {
+    if (bombing.kind === "dropped") return undefined
+    return bombing.far ? BOMB_REFUSALS.far : BOMB_REFUSALS.other
+}
+
 // A short note, shown beside the control that caused it.
-type Place = "home" | "flag" | "link" | "rematch" | "click"
+type Place = "home" | "flag" | "link" | "room" | "rematch" | "click"
 type Note = {text: string, at: Place}
 
 type Screen = {kind: "home"} | {kind: "joining"} | {kind: "match", id: string}
 
 export function App({backends}: {backends: Backends}) {
-    const board = boardOf(FIRST_BOARD)
+    const changes = useMemo(
+        () => new BoardChanges({reload: () => window.location.reload(), carries: (name) => boardNamed(name) !== undefined}),
+        [],
+    )
+    const board = boardOf(changes.board)
     const container = useRef<HTMLDivElement>(null)
     const globe = useGlobe(container, board)
     const guest = useGuest(backends)
@@ -75,8 +109,11 @@ export function App({backends}: {backends: Backends}) {
     const [match, setMatch] = useState<Match>()
     // The result of the room's match that ended, and that match's last state, painted while the result shows.
     const [result, setResult] = useState<Result>()
+    const [looted, setLooted] = useState<Loot>()
     const [final, setFinal] = useState<Match>()
     const [note, setNote] = useState<Note>()
+    // The room whose Room panel the owner opened.
+    const [hosting, setHosting] = useState<string>()
     const now = useNow(screen.kind === "match" || screen.kind === "home")
     const rooms = useRooms(backends, guest, screen.kind === "home")
 
@@ -148,6 +185,12 @@ export function App({backends}: {backends: Backends}) {
         globe.shields(shieldsOf(nations, painted.shields))
     }, [globe, painted])
 
+    const marked = painted?.phase === "playing" ? painted : undefined
+    useEffect(() => {
+        if (globe === undefined) return
+        globe.marks(marked?.boxes ?? NOTHING, marked?.infected ?? NOTHING)
+    }, [globe, marked?.boxes, marked?.infected])
+
     const matchId = screen.kind === "match" ? screen.id : undefined
     const yours = match === undefined || resulting ? undefined : yourNation(match)
     const yourCapital = match?.id === matchId ? yours?.capital : undefined
@@ -175,6 +218,7 @@ export function App({backends}: {backends: Backends}) {
         return backends.listen(matchId, (update) => {
             switch (update.kind) {
                 case "state":
+                    if (changes.named(update.match.board)) return
                     setMatch(update.match)
                     if (update.match.phase === "ended") setFinal(update.match)
                     // Seated in the room's next match: its lobby takes the place of the result.
@@ -186,15 +230,22 @@ export function App({backends}: {backends: Backends}) {
                 case "blast":
                     setMatch((before) => before === undefined ? before : withBlast(before, update.blast))
                     return
-                case "grant":
-                    setMatch((before) => before === undefined ? before : withGrant(before, update.grant))
+                case "claim":
+                    setMatch((before) => before === undefined ? before : withClaim(before, update.claim))
+                    return
+                case "loot":
+                    setMatch((before) => before === undefined ? before : withLoot(before, update.loot))
+                    setLooted(update.loot)
+                    return
+                case "dropped":
+                    setMatch((before) => before === undefined ? before : withDropped(before, update.tiles))
                     return
                 case "ended":
                     setResult(update.result)
                     return
             }
         })
-    }, [backends, matchId])
+    }, [backends, changes, matchId])
 
     useEffect(() => {
         if (note === undefined) return
@@ -202,44 +253,74 @@ export function App({backends}: {backends: Backends}) {
         return () => window.clearTimeout(timer)
     }, [note])
 
+    const you = match?.you
+    useEffect(() => {
+        if (looted === undefined || looted.seat !== you) return
+        setNote({text: lootNote(looted), at: "click"})
+    }, [looted, you])
+
     const playing = match !== undefined && match.phase === "playing" && !youAreOut(match) ? match.id : undefined
+
+    // ClickPlanet's charges, one at a time: spread and enclose stay on for each click while some are held; the virus goes
+    // on the next tile clicked; the bomb is aimed and dropped by a hold on a tile. Put away when none is left, when the
+    // nation is out or when the match stops.
+    const [chosen, setChosen] = useState<ChargeKind>()
+    const charges = match === undefined ? undefined : yourCharges(match)
+    const armed = chosen !== undefined && playing !== undefined && (charges?.[chosen] ?? 0) > 0 ? chosen : undefined
+    useEffect(() => {
+        if (phase !== "playing") setChosen(undefined)
+    }, [phase])
+    const armedRef = useRef(armed)
+    armedRef.current = armed
+
     useEffect(() => {
         if (globe === undefined || playing === undefined) return
         return globe.onTileClicked((tile) => {
-            void backends.click(playing, tile).then((refusal) => {
+            const using = armedRef.current
+            if (using === "virus") {
+                setChosen(undefined)
+                void backends.useVirus(playing, tile)
+                    .then((infecting) => {
+                        if (infecting.kind === "refused") setNote({text: VIRUS_REFUSALS[infecting.refusal], at: "click"})
+                    })
+                    .catch((e: unknown) => console.error("the virus was not used", e))
+                return
+            }
+            const use = using === "spread" || using === "enclose" ? using : undefined
+            void backends.click(playing, tile, use).then((refusal) => {
                 const text = refusal === undefined ? undefined : REFUSALS[refusal]
                 if (text !== undefined) setNote({text, at: "click"})
             })
         })
     }, [globe, backends, playing])
 
-    // A bomb is aimed from its slot and dropped by a hold on a tile, as on ClickPlanet. Put away when none is left,
-    // when the nation is out or when the match stops.
-    const [armed, setArmed] = useState(false)
-    const bombs = match === undefined ? 0 : yourBombs(match)
-    const aiming = armed && playing !== undefined && bombs > 0
-    const radius = match?.bombRadius
+    const radius = match?.bombRadius ?? 0
+    const range = match?.loot.bombRange ?? 0
+    const owners = match?.owners
+    const yourOwner = match === undefined ? undefined : yourNation(match)?.index
     useEffect(() => {
         if (globe === undefined) return
-        globe.arm(aiming ? radius : undefined)
-    }, [globe, aiming, radius])
+        const aiming = armed === "bomb" && owners !== undefined && yourOwner !== undefined
+        globe.arm(aiming ? {radius, range, owner: yourOwner + 1, owners} : undefined)
+    }, [globe, armed, radius, range, owners, yourOwner])
 
     useEffect(() => {
-        if (!aiming) return
+        if (armed === undefined) return
         const onKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape") setArmed(false)
+            if (event.key === "Escape") setChosen(undefined)
         }
         window.addEventListener("keydown", onKey)
         return () => window.removeEventListener("keydown", onKey)
-    }, [aiming])
+    }, [armed])
 
     useEffect(() => {
         if (globe === undefined || playing === undefined) return
         return globe.onBombDropped((tile) => {
-            setArmed(false)
+            setChosen(undefined)
             void backends.dropBomb(playing, tile)
                 .then((bombing) => {
-                    if (bombing.kind === "refused") setNote({text: "No bomb", at: "click"})
+                    const text = bombNote(bombing)
+                    if (text !== undefined) setNote({text, at: "click"})
                 })
                 .catch((e: unknown) => console.error("the bomb was not dropped", e))
         })
@@ -304,6 +385,25 @@ export function App({backends}: {backends: Backends}) {
         setScreen({kind: "home"})
     }, [kicked])
 
+    const order = useCallback(async (what: string, ordered: () => Promise<void>) => {
+        try {
+            await ordered()
+        } catch (e) {
+            console.error(`the room's ${what} did not go through`, e)
+            setNote({text: "That did not go through", at: "room"})
+        }
+    }, [])
+
+    const startNow = useCallback((id: string, bots: number) => void order("start", async () => {
+        const ordering = await backends.startNow(id, bots)
+        if (ordering.kind === "refused") setNote({text: "Add a bot to play", at: "room"})
+    }), [backends, order])
+
+    const changeSettings = useCallback((id: string, settings: Settings) => void order("settings", async () => {
+        const ordering = await backends.changeSettings(id, settings)
+        if (ordering.kind === "refused") setNote({text: "A player would lose their seat", at: "room"})
+    }), [backends, order])
+
     const copyLink = useCallback(async (id: string) => {
         const copied = await writeToClipboard(roomLink(new URL(window.location.href), id))
         setNote({text: copied ? "Link copied" : "The link was not copied", at: "link"})
@@ -322,6 +422,11 @@ export function App({backends}: {backends: Backends}) {
         }
     }, [backends, guest, flag])
 
+    const roomShown = screen.kind === "match" && match !== undefined && match.phase === "countdown" && !resulting
+    useEffect(() => {
+        if (!roomShown) setHosting(undefined)
+    }, [roomShown])
+
     return (
         <>
             <div className="globe" ref={container}/>
@@ -336,11 +441,12 @@ export function App({backends}: {backends: Backends}) {
                     onJoin={(id) => flag !== undefined && void join(id, flag)}
                 />
             )}
-            {screen.kind === "match" && match !== undefined && match.phase === "countdown" && !resulting && (
+            {roomShown && match !== undefined && (
                 <Room
                     match={match}
                     flagNote={noteAt(note, "flag")}
                     linkNote={noteAt(note, "link")}
+                    roomNote={noteAt(note, "room")}
                     now={now}
                     flags={flags}
                     wanted={flag}
@@ -349,6 +455,12 @@ export function App({backends}: {backends: Backends}) {
                     onRename={rename}
                     onLeave={() => setScreen({kind: "home"})}
                     onKick={(guestId) => void kick(match.id, guestId)}
+                    onStop={() => void order("stop", () => backends.stopCountdown(match.id))}
+                    onRestart={() => void order("restart", () => backends.restartCountdown(match.id))}
+                    onStartNow={(bots) => startNow(match.id, bots)}
+                    onChangeSettings={(settings) => changeSettings(match.id, settings)}
+                    hosting={hosting === match.id}
+                    onHost={(shown) => setHosting(shown ? match.id : undefined)}
                 />
             )}
             {screen.kind === "match" && match !== undefined && match.phase === "playing" && !resulting && (
@@ -356,8 +468,8 @@ export function App({backends}: {backends: Backends}) {
                     match={match}
                     now={now}
                     note={noteAt(note, "click")}
-                    armed={aiming}
-                    onToggleBomb={() => setArmed((before) => !before)}
+                    armed={armed}
+                    onToggle={(kind) => setChosen((before) => before === kind ? undefined : kind)}
                 />
             )}
             {screen.kind === "match" && resulting && (
@@ -379,6 +491,8 @@ export function App({backends}: {backends: Backends}) {
                     name={nameIn(match, resulting ? result : undefined)}
                     owner={match.owner}
                     onKick={(guestId) => void kick(match.id, guestId)}
+                    folded={roomShown && hosting === match.id}
+                    onUnfold={() => setHosting(undefined)}
                 />
             )}
         </>
@@ -522,10 +636,9 @@ function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
                                     ))}
                                 </span>
                                 <span className="room-seats">{room.humans}/{room.seatCount}</span>
-                                <span className="room-time">
-                                    {open ? clockOf(secondsLeft(room.countdownEndsAt, now)) : "Playing"}
-                                </span>
-                                {open && <span className="room-join">Join</span>}
+                                <span className="room-length">{MAP_SIZE_NAMES[room.size]} · {minutesOf(room.lengthMs)}</span>
+                                <span className="room-time">{roomTime(room, now)}</span>
+                                {open && !room.stopped && <span className="room-join">Join</span>}
                             </button>
                         )
                     })}
@@ -535,10 +648,19 @@ function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
     )
 }
 
+function roomTime(room: RoomListing, now: number): string {
+    if (room.phase !== "countdown") return "Playing"
+    return room.stopped ? "Waiting" : clockOf(secondsLeft(room.countdownEndsAt, now))
+}
+
+const BOT_NAMES = {easy: "easy", normal: "normal", hard: "hard"} as const
+
 type RoomProps = {
     match: Match
     flagNote?: string
     linkNote?: string
+    // A refusal of the owner's order, under the Room panel.
+    roomNote?: string
     now: number
     flags: Value[]
     // The flag the guest came with: shown full when the room had no seat for it.
@@ -550,9 +672,17 @@ type RoomProps = {
     onLeave: () => void
     // The owner's kick of a guest's seat.
     onKick: (guest: string) => void
+    onStop: () => void
+    onRestart: () => void
+    onStartNow: (bots: number) => void
+    onChangeSettings: (settings: Settings) => void
+    // The owner's Room panel shows.
+    hosting: boolean
+    onHost: (shown: boolean) => void
 }
 
-function Room({match, flagNote, linkNote, now, flags, wanted, onPick, onCopyLink, onRename, onLeave, onKick}: RoomProps) {
+function Room(props: RoomProps) {
+    const {match, flagNote, linkNote, roomNote, now, flags, wanted, onPick, onCopyLink, onRename, onLeave, onKick, hosting} = props
     const unseated = match.you === undefined
     const [picking, setPicking] = useState(false)
     const full = useMemo(
@@ -565,7 +695,12 @@ function Room({match, flagNote, linkNote, now, flags, wanted, onPick, onCopyLink
     return (
         <div className="overlay">
             <div className="room panel">
-                <div className="room-count">Starting in {clockOf(secondsLeft(match.countdownEndsAt, now))}</div>
+                <div className="room-count">
+                    {match.stopped ? "Waiting" : `Starting in ${clockOf(secondsLeft(match.countdownEndsAt, now))}`}
+                </div>
+                <div className="room-settings">
+                    {MAP_SIZE_NAMES[match.size]} map · {minutesOf(match.lengthMs)} · {match.seatCount} seats · {BOT_NAMES[match.bots]} bots
+                </div>
                 {yourName !== undefined && <NameField key={yourName} current={yourName} onSave={onRename}/>}
                 {unseated && wanted !== undefined && (
                     <div className="room-line">{countryName(wanted)} is full here. Pick another flag.</div>
@@ -605,11 +740,26 @@ function Room({match, flagNote, linkNote, now, flags, wanted, onPick, onCopyLink
                         }}
                     />
                 )}
+                {match.owner && hosting && (
+                    <OwnerPanel
+                        match={match}
+                        onStop={props.onStop}
+                        onRestart={props.onRestart}
+                        onStartNow={props.onStartNow}
+                        onChange={props.onChangeSettings}
+                    />
+                )}
+                <NoteLine text={roomNote}/>
                 <div className="room-actions">
                     {unseated
                         ? <button className="button" onClick={onLeave}>Back</button>
                         : <button className="button" onClick={() => setPicking((before) => !before)}>Change flag</button>}
                     <button className="button" onClick={onCopyLink}>Copy link</button>
+                    {match.owner && match.offer !== undefined && (
+                        <button className="button" aria-expanded={hosting} onClick={() => props.onHost(!hosting)}>
+                            Room
+                        </button>
+                    )}
                 </div>
                 <NoteLine text={linkNote}/>
             </div>
@@ -621,11 +771,11 @@ type HudProps = {
     match: Match
     now: number
     note?: string
-    armed: boolean
-    onToggleBomb: () => void
+    armed: ChargeKind | undefined
+    onToggle: (kind: ChargeKind) => void
 }
 
-function Hud({match, now, note, armed, onToggleBomb}: HudProps) {
+function Hud({match, now, note, armed, onToggle}: HudProps) {
     const yours = yourNation(match)
     const out = youAreOut(match)
     return (
@@ -646,11 +796,7 @@ function Hud({match, now, note, armed, onToggleBomb}: HudProps) {
                 {out && <div className="hud-out panel">Your nation is out</div>}
                 <NoteLine text={note}/>
             </div>
-            {!out && match.bombRadius > 0 && (
-                <div className="hud-slots">
-                    <BombSlot bombs={yourBombs(match)} armed={armed} onToggle={onToggleBomb}/>
-                </div>
-            )}
+            {!out && <Inventory charges={yourCharges(match)} armed={armed} onToggle={onToggle}/>}
         </>
     )
 }

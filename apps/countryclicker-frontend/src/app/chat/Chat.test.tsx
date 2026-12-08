@@ -64,4 +64,21 @@ describe("Chat", () => {
         expect(screen.queryByLabelText("Message")).toBeNull()
         expect(screen.getByText("Take a seat in this room to chat.")).toBeTruthy()
     })
+
+    it("folds on a phone when the owner's Room panel opens, and closes the panel when it unfolds", async () => {
+        const backends = backendsWith({kind: "refused", failure: "failed"})
+        const onUnfold = vi.fn()
+        const chat = (folded: boolean) => (
+            <Chat backends={backends} matchId="room" canPost name="Ada" owner onKick={vi.fn()} folded={folded} onUnfold={onUnfold}/>
+        )
+        const {rerender} = render(chat(false))
+        const head = screen.getByRole("button", {name: "Chat"})
+
+        fireEvent.click(head)
+        expect(onUnfold).toHaveBeenCalledOnce()
+        expect(head.getAttribute("aria-expanded")).toBe("true")
+
+        rerender(chat(true))
+        expect(head.getAttribute("aria-expanded")).toBe("false")
+    })
 })

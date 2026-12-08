@@ -11,15 +11,12 @@ A new room reads the rules in force: one row, `default`, in `matches.rules`. Its
 | `rematch_countdown` | 20 seconds | from a rematch's first press to its start |
 | `clicks_per_second` | 4 | a guest's cap |
 | `click_burst` | 8 | clicks a guest may make at once |
-| `bot_difficulty` | normal | `easy` (1.6 s a click), `normal` (1 s), `hard` (0.6 s); also the share of neutral takes and how many targets a bot weighs for its bomb ([matches](matches.md#bots)) |
+| `bot_difficulty` | normal | `easy` (1.6 s a click), `normal` (1 s), `hard` (0.6 s); also the share of neutral takes and how many targets a bot weighs for a charge, and its share of boxes taken ([matches](matches.md#bots)) |
 | `near_km` | 1500 | how far apart two capitals may be and still be near: the bots' nations, and the rooms Play prefers ([matches](matches.md#near)) |
-| `capital_shields` | 32 | shields each capital starts with: Capital Siege's 50 on `siege-1`'s 27,259 tiles is 31.4 on `d100`'s 17,122, rounded up. At most 255 |
-| `bomb_every` | 2 minutes | match time between two bombs for every seat |
-| `bomb_rings` | 6 | a blast's radius, in rings of the board's spacing (about 130 tiles inland, ~600 km: the ground 3 rings covered on the old ~190 km board) |
-| `bombs_held` | 1 | bombs a seat may hold (ClickPlanet's cap); 0 plays with no bombs |
 
-There is no owner control yet: edit the row by hand on the box. A room reads the row as it opens, so a change applies to
-the next room, never to one waiting or playing.
+Edit the row by hand on the box. A room reads the row as it opens, so a change applies to the next room, never to one
+waiting or playing. A room's owner may then change its own length, seats, seats a nation and bot difficulty from a
+fixed offer ([the owner's controls](matches.md#the-owners-controls)).
 
 ```sh
 docker compose exec postgres psql -U clickplanet -d countryclicker \
@@ -29,7 +26,36 @@ docker compose exec postgres psql -U clickplanet -d countryclicker \
 The table refuses a seat count that is not a whole number of nations, or fewer than two nations, and a `near_km` of 0
 or less.
 
-Two knobs count tiles, and changed with the board (`small` to `d100`, 2026-12-08): `capital_shields` 10 to 32 (scaled
-by the tile count) and `bomb_rings` 3 to 6 (the same ground at about half the spacing). A nation's land grows by about
-3 tiles a second, so in the first minute it reaches about 750 km from its capital on `d100`: two nations 1,500 km apart
+A capital's shields count tiles, so the board computes them, not the table ([map sizes](matches.md#map-sizes)):
+`20261215100000_map_sizes` dropped `capital_shields` (32, `d100`'s value) and the km-scaled `bomb_rings`. A room keeps
+its own shields in its `rooms` row. The loot's knobs count tiles too, but stay in the table: the owner wants them the
+same on every board, so a bomb clears 19 tiles within 5 steps on a tiny map as on a huge one. A nation's land grows by
+about 3 tiles a second, so in the first minute it reaches about 750 km from its capital on `d100`: two nations 1,500 km apart
 meet in about a minute. The click cap and the countdowns are as they were.
+
+## Loot
+
+The boxes and the four charges ([matches](matches.md#loot)), in tiles and lattice steps, so they mean the same on any
+board. `20261215110000_loot` added them, brought `bomb_rings` back in rings of tiles, and dropped `bomb_every`: a bomb
+comes from a box now.
+
+| Column | Default | Meaning |
+|---|---|---|
+| `box_every` | 5 seconds | match time between two box drops |
+| `boxes_max` | 8 | boxes on the map at most; 0 plays with no loot |
+| `box_front_share` | 0.75 | share of drops near a front, while there is one |
+| `box_spread`, `box_enclose`, `box_virus`, `box_bomb` | 3, 2, 1, 1 | the weights of a box's kind |
+| `spread_held` | 8 | spread clicks a seat holds at most |
+| `spread_per_box` | 4 | spread clicks a box holds at most (1 to 4) |
+| `spread_rings` | 1 | rings a spread click takes around its tile (1 to 3) |
+| `enclose_held` | 3 | enclosures a seat holds at most |
+| `enclose_per_box` | 3 | enclosures a box holds at most (1 to 3) |
+| `enclose_max_tiles` | 30 | the largest pocket an enclosure fills |
+| `virus_held` | 1 | viruses a seat holds at most |
+| `virus_every` | 10 seconds | match time between two spreads of a virus (ClickPlanet: 20 s) |
+| `virus_infections` | 32 | tiles a virus infects in all, the first counted |
+| `bombs_held` | 1 | bombs a seat holds at most (ClickPlanet's cap) |
+| `bomb_range` | 5 | lattice steps from the bomber's land a bomb may hit |
+| `bomb_rings` | 2 | a blast's radius in rings: 19 tiles inland (1 to 3) |
+
+A room keeps its loot rules in `matches.room_loot`, read as it opened.

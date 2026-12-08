@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ChangeFlagRequest, ChangeFlagResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, KickPlayerRequest, KickPlayerResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse, RematchRequest, RematchResponse } from "./matches_pb.js";
+import { ChangeFlagRequest, ChangeFlagResponse, ChangeSettingsRequest, ChangeSettingsResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, KickPlayerRequest, KickPlayerResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse, RematchRequest, RematchResponse, RestartCountdownRequest, RestartCountdownResponse, StartNowRequest, StartNowResponse, StopCountdownRequest, StopCountdownResponse, UseVirusRequest, UseVirusResponse } from "./matches_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -88,7 +88,9 @@ export const MatchService = {
     },
     /**
      * A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
-     * the click strikes one and the tile keeps its flag. A seat of a nation wiped out is FailedPrecondition.
+     * the click strikes one and the tile keeps its flag. A box on the tile is looted. With spread or enclose on, and one
+     * held, the click spends it once accepted. A seat of a nation wiped out is FailedPrecondition; spread and enclose
+     * both on is InvalidArgument.
      *
      * @generated from rpc matches.v1.MatchService.Click
      */
@@ -99,8 +101,9 @@ export const MatchService = {
       kind: MethodKind.Unary,
     },
     /**
-     * The caller's bomb on tile, anywhere on the board: every held tile within bomb_radius goes neutral, whoever's it was,
-     * but a shielded one, which loses one shield. No bomb held, or a seat of a nation wiped out, is FailedPrecondition.
+     * The caller's bomb on tile, within loot.bomb_range steps of its nation's land: every held tile of the blast goes
+     * neutral, whoever's it was, but a shielded one, which loses one shield. A tile further is FailedPrecondition with a
+     * RangeRefusal; no bomb held, or a seat of a nation wiped out, FailedPrecondition.
      *
      * @generated from rpc matches.v1.MatchService.DropBomb
      */
@@ -108,6 +111,19 @@ export const MatchService = {
       name: "DropBomb",
       I: DropBombRequest,
       O: DropBombResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller's virus on tile: a blank or enemy tile with no shield, next to its nation's land. It takes the tile, then
+     * spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
+     * reach, with a ReachRefusal; no virus held, FailedPrecondition.
+     *
+     * @generated from rpc matches.v1.MatchService.UseVirus
+     */
+    useVirus: {
+      name: "UseVirus",
+      I: UseVirusRequest,
+      O: UseVirusResponse,
       kind: MethodKind.Unary,
     },
     /**
@@ -121,6 +137,52 @@ export const MatchService = {
       name: "KickPlayer",
       I: KickPlayerRequest,
       O: KickPlayerResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller, who owns the room, holds its countdown: Play sends no newcomer to it, the list and its link still do.
+     *
+     * @generated from rpc matches.v1.MatchService.StopCountdown
+     */
+    stopCountdown: {
+      name: "StopCountdown",
+      I: StopCountdownRequest,
+      O: StopCountdownResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller, who owns the room, runs its countdown again, whole.
+     *
+     * @generated from rpc matches.v1.MatchService.RestartCountdown
+     */
+    restartCountdown: {
+      name: "RestartCountdown",
+      I: RestartCountdownRequest,
+      O: RestartCountdownResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller, who owns the room, starts its match with the guests in it and bots more, 0 up to the free seats. Fewer
+     * than two nations is FailedPrecondition.
+     *
+     * @generated from rpc matches.v1.MatchService.StartNow
+     */
+    startNow: {
+      name: "StartNow",
+      I: StartNowRequest,
+      O: StartNowResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller, who owns the room, gives its next match settings from the offer. Settings that would leave a seated
+     * guest without its seat are FailedPrecondition, settings the room is not offered InvalidArgument.
+     *
+     * @generated from rpc matches.v1.MatchService.ChangeSettings
+     */
+    changeSettings: {
+      name: "ChangeSettings",
+      I: ChangeSettingsRequest,
+      O: ChangeSettingsResponse,
       kind: MethodKind.Unary,
     },
     /**

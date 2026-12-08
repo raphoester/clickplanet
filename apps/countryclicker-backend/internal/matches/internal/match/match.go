@@ -1,5 +1,6 @@
 // Package match is one match: its room's countdown, its nations and seats, its small map in memory, the takes, the
-// capitals' shields, the bombs, the bots, the nations wiped out and the result. Nothing here locks: a room holds the match under its lock.
+// capitals' shields, the boxes and the charges they hold, the viruses, the bots, the nations wiped out and the result.
+// Nothing here locks: a room holds the match under its lock.
 package match
 
 import (
@@ -31,6 +32,14 @@ var (
 	ErrNotEnded   = errors.New("the match has not ended")
 	ErrOut        = errors.New("your nation is out: it holds no tile")
 	ErrNoBomb     = errors.New("the seat holds no bomb")
+	ErrNoVirus    = errors.New("the seat holds no virus")
+	ErrFar        = errors.New("aim within reach of your land")
+	ErrInfect     = errors.New("a virus takes only a tile of no flag or of an enemy, with no shield")
+	ErrTogether   = errors.New("spread and enclose are one at a time")
+	ErrBots       = errors.New("more bots than free seats")
+	ErrFewNations = errors.New("a match needs two nations or more")
+	ErrUnseated   = errors.New("the settings leave a seated guest without a seat")
+	ErrBoard      = errors.New("the board is not the one of the room's map size")
 )
 
 type ID uuid.UUID
@@ -79,11 +88,11 @@ type Seat struct {
 	Name   string
 	Nation int
 	// Empty for a bot.
-	Guest string
-	bot   *bot
-	cap   bucket
-	takes int
-	bombs int
+	Guest   string
+	bot     *bot
+	cap     bucket
+	takes   int
+	charges Charges
 }
 
 func (s Seat) Bot() bool {
@@ -97,12 +106,12 @@ type Match struct {
 	ground *ground.Ground
 	rules  rules.Rules
 	phase  Phase
+	// The owner holds the countdown.
+	stopped bool
 	// How the bots play, from the rules' difficulty.
 	botPlay rules.BotPlay
-	// The arc a bomb clears around the tile it hits.
-	bombRadius float64
-	// How many bomb grants the match has played.
-	grants int
+	// How many box drops the match has played.
+	drops  int
 	reason EndReason
 
 	countdownEnds time.Time
@@ -117,9 +126,14 @@ type Match struct {
 	// Each tile's shields: only a capital its nation still holds has some.
 	shields []uint8
 	// Each nation's tiles, and whether it is out: a nation left with none is out for the rest of the match.
-	tiles   []int
-	out     []bool
-	version uint64
+	tiles []int
+	out   []bool
+	// Each tile's box: its content is drawn when a take loots it.
+	boxes []bool
+	// The live viruses, and the one each infected tile spreads for.
+	viruses   []*virus
+	infection map[ground.Tile]*virus
+	version   uint64
 }
 
 // EndReason is why a match ended.
@@ -155,9 +169,11 @@ func open(id, room ID, g *ground.Ground, r rules.Rules, host Player, flag ground
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the rules name the difficulty.
 	}
+	if err := plays(r, g); err != nil {
+		return nil, err
+	}
 	m := &Match{
 		botPlay:       play,
-		bombRadius:    g.Radius(r.BombRings),
 		id:            id,
 		room:          room,
 		ground:        g,
@@ -168,11 +184,25 @@ func open(id, room ID, g *ground.Ground, r rules.Rules, host Player, flag ground
 		owners:        make([]Owner, g.Tiles()),
 		holders:       make([]uint8, g.Tiles()),
 		shields:       make([]uint8, g.Tiles()),
+		boxes:         make([]bool, g.Tiles()),
+		infection:     map[ground.Tile]*virus{},
 	}
 	if err := m.Join(host, flag, now); err != nil {
 		return nil, err
 	}
 	return m, nil
+}
+
+// plays is whether g is the board of the rules' map size.
+func plays(r rules.Rules, g *ground.Ground) error {
+	board, err := r.Size.Board()
+	if err != nil {
+		return err //nolint:wrapcheck // the rules name the size.
+	}
+	if board != g.Name() {
+		return fmt.Errorf("%w: a %s map plays %s, not %s", ErrBoard, r.Size, board, g.Name())
+	}
+	return nil
 }
 
 // Join seats the player in the room, playing for flag: in the flag's nation when it has a free seat, else in a new
@@ -351,29 +381,33 @@ type Fall struct {
 	Ended bool
 }
 
-// Change is one write to the map, in the order the match made it: a take or a blast.
+// Change is one write to the match, in the order the match made it: a take, a claim of a charge, a blast, a box looted
+// or the boxes dropped.
 type Change struct {
-	Take  *Take
-	Blast *Blast
+	Take    *Take
+	Claim   *Claim
+	Blast   *Blast
+	Loot    *Loot
+	Dropped *Dropped
 }
 
-// Moment is what a tick did: the bombs granted, the takes and blasts of the bots, and whether the match started or
-// ended.
+// Moment is what a tick did: the boxes dropped, the viruses' spreads, the bots' takes, charges and blasts, and whether
+// the match started or ended.
 type Moment struct {
 	Started bool
-	Granted bool
 	Changes []Change
 	Out     []int
 	Ended   bool
 }
 
 // Tick moves the match to now: the bots fill the room when the countdown is over, or at once when guests hold every
-// seat; bombs are granted and the bots play while the match does, and the match ends when its time is up or one nation
-// stands alone.
+// seat; boxes drop, the viruses spread and the bots play while the match does, and the match ends when its time is up or
+// one nation stands alone.
 func (m *Match) Tick(now time.Time, random *rand.Rand) Moment {
 	var moment Moment
-	if m.phase == Countdown && (!now.Before(m.countdownEnds) || m.Humans() == m.rules.Seats) {
-		m.start(now, random)
+	if m.phase == Countdown && !m.stopped && (!now.Before(m.countdownEnds) || m.Humans() == m.rules.Seats) {
+		m.pickNations(random)
+		m.start(now, random, m.dealt(m.rules.Seats-len(m.seats)))
 		moment.Started = true
 	}
 	if m.phase == Playing && !now.Before(m.endsAt) {
@@ -382,8 +416,11 @@ func (m *Match) Tick(now time.Time, random *rand.Rand) Moment {
 		return moment
 	}
 	if m.phase == Playing {
-		moment.Granted = m.grant(now)
-		moment.Changes = m.playBots(now, random)
+		if dropped, ok := m.drop(now, random); ok {
+			moment.Changes = append(moment.Changes, Change{Dropped: &dropped})
+		}
+		moment.Changes = append(moment.Changes, m.spreadViruses(now, random)...)
+		moment.Changes = append(moment.Changes, m.playBots(now, random)...)
 		for _, change := range moment.Changes {
 			fall := change.fall()
 			moment.Out = append(moment.Out, fall.Out...)
@@ -394,10 +431,15 @@ func (m *Match) Tick(now time.Time, random *rand.Rand) Moment {
 }
 
 func (c Change) fall() Fall {
-	if c.Take != nil {
+	switch {
+	case c.Take != nil:
 		return c.Take.Fall
+	case c.Claim != nil:
+		return c.Claim.Fall
+	case c.Blast != nil:
+		return c.Blast.Fall
 	}
-	return c.Blast.Fall
+	return Fall{}
 }
 
 func (m *Match) end(reason EndReason) {
@@ -405,45 +447,140 @@ func (m *Match) end(reason EndReason) {
 	m.reason = reason
 }
 
-// grant gives a bomb to every seat of a nation still standing, each time BombEvery of the match has played. A seat at
-// BombsHeld keeps no more.
-func (m *Match) grant(now time.Time) bool {
-	due := m.grantsAt(m.endsAt.Sub(now))
-	if due <= m.grants {
-		return false
+// Stop holds the countdown until the owner restarts it or starts the match.
+func (m *Match) Stop() error {
+	if m.phase != Countdown {
+		return ErrStarted
 	}
-	for i := range m.seats {
-		if !m.out[m.seats[i].Nation] {
-			m.seats[i].bombs = min(m.rules.BombsHeld, m.seats[i].bombs+due-m.grants)
-		}
-	}
-	m.grants = due
-	return true
+	m.stopped = true
+	return nil
 }
 
-// grantsAt is how many grants the match has played with left on its clock.
-func (m *Match) grantsAt(left time.Duration) int {
-	return int((m.rules.Length - left) / m.rules.BombEvery)
-}
-
-// NextBomb is when the next grant comes: none when the match ends first, or plays no bombs.
-func (m *Match) NextBomb() (time.Time, bool) {
-	if m.phase != Playing || m.rules.BombsHeld == 0 {
-		return time.Time{}, false
+// Restart runs the countdown again, whole, from now.
+func (m *Match) Restart(now time.Time) error {
+	if m.phase != Countdown {
+		return ErrStarted
 	}
-	at := m.endsAt.Add(-m.rules.Length).Add(time.Duration(m.grants+1) * m.rules.BombEvery)
-	return at, at.Before(m.endsAt)
+	m.stopped = false
+	m.countdownEnds = now.Add(m.rules.Countdown)
+	m.endsAt = m.countdownEnds.Add(m.rules.Length)
+	return nil
 }
 
-func (m *Match) start(now time.Time, random *rand.Rand) {
+// Stopped is whether the owner holds the countdown.
+func (m *Match) Stopped() bool {
+	return m.phase == Countdown && m.stopped
+}
+
+// StartNow starts the match with the guests seated and bots more, dealt to the nations with the fewest seats first.
+func (m *Match) StartNow(bots int, now time.Time, random *rand.Rand) error {
+	if m.phase != Countdown {
+		return ErrStarted
+	}
+	if bots < 0 || bots > m.rules.Seats-len(m.seats) {
+		return fmt.Errorf("%w: %d bots for %d free seats", ErrBots, bots, m.rules.Seats-len(m.seats))
+	}
+	seated := len(m.nations)
 	m.pickNations(random)
-	perNation := m.rules.SeatsPerNation
+	filled := m.dealt(bots)
+	if len(filled) < 2 {
+		m.nations = m.nations[:seated]
+		return ErrFewNations
+	}
+	m.start(now, random, filled)
+	return nil
+}
+
+// dealt is each nation's seats once bots more sit, one at a time in the nation with the fewest. The nations left with
+// none come last, and play no part.
+func (m *Match) dealt(bots int) []int {
 	filled := make([]int, len(m.nations))
 	for _, seat := range m.seats {
 		filled[seat.Nation]++
 	}
+	for range bots {
+		fewest := -1
+		for nation, count := range filled {
+			if count < m.rules.SeatsPerNation && (fewest < 0 || count < filled[fewest]) {
+				fewest = nation
+			}
+		}
+		if fewest < 0 {
+			break
+		}
+		filled[fewest]++
+	}
+	for len(filled) > 0 && filled[len(filled)-1] == 0 {
+		filled = filled[:len(filled)-1]
+	}
+	return filled
+}
+
+// Configure gives the room's next match the rules, on g, the board of their map size, while it counts down. Rules that
+// would leave a seated guest without its seat are refused: on another board, each nation's flag needs a capital there,
+// apart from the others' and not touching one.
+func (m *Match) Configure(r rules.Rules, g *ground.Ground) error {
+	if m.phase != Countdown {
+		return ErrStarted
+	}
+	if err := r.Validate(); err != nil {
+		return err //nolint:wrapcheck // the rules name why.
+	}
+	if err := plays(r, g); err != nil {
+		return err
+	}
+	play, err := r.Bots.Play()
+	if err != nil {
+		return err //nolint:wrapcheck // the rules name the difficulty.
+	}
+	if len(m.nations) > r.Nations() {
+		return fmt.Errorf("%w: %d nations seated, %d in the rules", ErrUnseated, len(m.nations), r.Nations())
+	}
 	for nation := range m.nations {
-		for ; filled[nation] < perNation; filled[nation]++ {
+		if m.seated(nation) > r.SeatsPerNation {
+			return fmt.Errorf("%w: %d seated in nation %d, %d a nation", ErrUnseated, m.seated(nation), nation,
+				r.SeatsPerNation)
+		}
+	}
+	if g != m.ground {
+		if err := m.move(g); err != nil {
+			return err
+		}
+	}
+	m.rules, m.botPlay = r, play
+	m.endsAt = m.countdownEnds.Add(r.Length)
+	return nil
+}
+
+// move puts the room counting down on g: each nation on its flag's capital there. No tile is held yet.
+func (m *Match) move(g *ground.Ground) error {
+	moved := make([]Nation, len(m.nations))
+	for i, nation := range m.nations {
+		capital, ok := g.Capital(nation.Flag)
+		if !ok {
+			return fmt.Errorf("%w: %s has no ground on %s", ErrUnseated, nation.Flag, g.Name())
+		}
+		for _, other := range moved[:i] {
+			if other.Capital == capital || slices.Contains(g.Touching(other.Capital), capital) {
+				return fmt.Errorf("%w: %s's capital touches %s's on %s", ErrUnseated, nation.Flag, other.Flag, g.Name())
+			}
+		}
+		nation.Capital = capital
+		moved[i] = nation
+	}
+	m.ground, m.nations = g, moved
+	m.owners = make([]Owner, g.Tiles())
+	m.holders = make([]uint8, g.Tiles())
+	m.shields = make([]uint8, g.Tiles())
+	m.boxes = make([]bool, g.Tiles())
+	return nil
+}
+
+// start fills each nation to its seats with bots: the nations with none go.
+func (m *Match) start(now time.Time, random *rand.Rand, filled []int) {
+	m.nations = m.nations[:len(filled)]
+	for nation := range m.nations {
+		for seated := m.seated(nation); seated < filled[nation]; seated++ {
 			index := len(m.seats)
 			m.seats = append(m.seats, Seat{
 				Index:  index,
@@ -461,6 +598,7 @@ func (m *Match) start(now time.Time, random *rand.Rand) {
 	}
 	m.phase = Playing
 	m.endsAt = now.Add(m.rules.Length)
+	m.boxes = make([]bool, m.ground.Tiles())
 }
 
 // pickNations gives the nations no human plays a real flag each: a capital apart from every other's, and not touching
@@ -515,55 +653,101 @@ func (m *Match) crowds(flag ground.Flag, capital ground.Tile) bool {
 	return false
 }
 
-// Click is a take of tile by the guest's seat.
-func (m *Match) Click(guest string, tile ground.Tile, now time.Time) (Take, error) {
+// Click is a take of tile by the guest's seat, with spread or enclose when the guest switched one on and holds it: the
+// take, then what the charge claimed, then the boxes looted.
+func (m *Match) Click(guest string, tile ground.Tile, use Use, now time.Time, random *rand.Rand) ([]Change, error) {
+	if use.Spread && use.Enclose {
+		return nil, ErrTogether
+	}
 	seat := m.SeatOf(guest)
 	if seat < 0 {
-		return Take{}, ErrNotSeated
+		return nil, ErrNotSeated
 	}
 	if m.phase != Playing || !now.Before(m.endsAt) {
-		return Take{}, ErrNotPlaying
+		return nil, ErrNotPlaying
 	}
 	if m.out[m.seats[seat].Nation] {
-		return Take{}, ErrOut
+		return nil, ErrOut
 	}
 	if !m.seats[seat].cap.take(now) {
-		return Take{}, ErrTooFast
+		return nil, ErrTooFast
 	}
-	return m.take(seat, tile)
+	return m.click(seat, tile, use, random)
 }
 
-// take is ClickPlanet's claim: a click on an enemy tile with shields strikes one and the tile keeps its flag; with none,
-// or on neutral ground, the tile is taken, with no shield.
+// Use is what a click spends: a spread click, or an enclosure. Neither is the plain click.
+type Use struct {
+	Spread  bool
+	Enclose bool
+}
+
+func (m *Match) click(seat int, tile ground.Tile, use Use, random *rand.Rand) ([]Change, error) {
+	take, err := m.take(seat, tile)
+	if err != nil {
+		return nil, err
+	}
+	changes := []Change{{Take: &take}}
+	changes = append(changes, m.looted(seat, []Take{take}, random)...)
+	if m.phase != Playing {
+		return changes, nil
+	}
+	var claim *Claim
+	switch {
+	case use.Spread && m.seats[seat].charges.Spreads > 0:
+		claim = m.spread(seat, take)
+	case use.Enclose && m.seats[seat].charges.Enclosures > 0 && !take.Struck:
+		claim = m.enclose(seat, take.Tile)
+	}
+	if claim == nil {
+		return changes, nil
+	}
+	changes = append(changes, Change{Claim: claim})
+	return append(changes, m.looted(seat, claim.Takes, random)...), nil
+}
+
+// take is a click's take: on a tile next to the nation's land, not its own already.
 func (m *Match) take(seat int, tile ground.Tile) (Take, error) {
 	if !m.ground.Valid(tile) {
 		return Take{}, ErrOffBoard
 	}
 	owner := m.nations[m.seats[seat].Nation].Owner()
-	before := m.owners[tile-1]
-	if before == owner {
+	if m.owners[tile-1] == owner {
 		return Take{}, ErrHeld
 	}
 	if !m.reaches(owner, tile) {
 		return Take{}, ErrOutOfReach
 	}
 	m.version++
+	take := m.hit(seat, tile)
+	if !take.Struck {
+		take.Fall = m.fall()
+	}
+	return take, nil
+}
+
+// hit is ClickPlanet's claim of one tile for the seat's nation, at the match's version: a click on an enemy tile with
+// shields strikes one and the tile keeps its flag; with none, or on neutral ground, the tile is taken, with no shield.
+func (m *Match) hit(seat int, tile ground.Tile) Take {
+	owner := m.nations[m.seats[seat].Nation].Owner()
+	before := m.owners[tile-1]
 	if before != 0 && m.shields[tile-1] > 0 {
 		m.shields[tile-1]--
 		return Take{
 			Tile: tile, Owner: before, Seat: seat, Version: m.version, Count: m.seats[seat].takes, Struck: true,
 			Shields: int(m.shields[tile-1]),
-		}, nil
+		}
 	}
 	m.set(tile, owner, seat+1)
 	m.seats[seat].takes++
-	return Take{
-		Tile: tile, Owner: owner, Seat: seat, Version: m.version, Count: m.seats[seat].takes, Fall: m.fall(),
-	}, nil
+	return Take{Tile: tile, Owner: owner, Seat: seat, Version: m.version, Count: m.seats[seat].takes}
 }
 
-// set gives tile to owner, held by holder: every change of owner takes its shields off.
+// set gives tile to owner, held by holder: every change of owner takes its shields off and cures it.
 func (m *Match) set(tile ground.Tile, owner Owner, holder int) {
+	if infected := m.infection[tile]; infected != nil {
+		infected.cure(tile)
+		delete(m.infection, tile)
+	}
 	if before := m.owners[tile-1]; before != 0 {
 		m.tiles[before-1]--
 	}

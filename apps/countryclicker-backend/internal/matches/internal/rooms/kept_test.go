@@ -18,12 +18,12 @@ func keeping(t *testing.T) (*rooms.Rooms, *rooms.MemoryStore, *ground.Ground, *c
 	t.Helper()
 	_, g, c := setup(t, 10)
 	store := rooms.NewMemoryStore()
-	return rooms.New(g, 10, c.now, &milestones{}, store), store, g, c
+	return rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, store), store, g, c
 }
 
 func resumed(t *testing.T, store *rooms.MemoryStore, g *ground.Ground, c *clock) *rooms.Rooms {
 	t.Helper()
-	r := rooms.New(g, 10, c.now, &milestones{}, store)
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, store)
 	require.NoError(t, r.Load(t.Context()))
 	return r
 }
@@ -43,8 +43,8 @@ func TestAMatchResumesWithTheTimeItHadLeft(t *testing.T) {
 	c.pass(10 * time.Second)
 	r.Tick()
 	paris, _ := g.Capital("fr")
-	take, err := r.Click(id, host.Guest, g.Touching(paris)[0])
-	require.NoError(t, err)
+	tile := g.Touching(paris)[0]
+	require.NoError(t, r.Click(id, host.Guest, tile, match.Use{}))
 	c.pass(20 * time.Second)
 	r.Tick()
 	before := stateOf(t, r, id)
@@ -59,7 +59,7 @@ func TestAMatchResumesWithTheTimeItHadLeft(t *testing.T) {
 	assert.Equal(t, before.Owners, after.Owners)
 	assert.Equal(t, before.Version, after.Version)
 	assert.Equal(t, before.Seats, after.Seats)
-	assert.Equal(t, match.Owner(1), after.Owners[take.Tile-1])
+	assert.Equal(t, match.Owner(1), after.Owners[tile-1])
 	joined, ok := again.Current(host.Guest)
 	require.True(t, ok)
 	assert.Equal(t, id, joined)
@@ -97,15 +97,15 @@ func TestAStopMidMatchKeepsItsLastTakes(t *testing.T) {
 		r.Runner(slog.New(slog.DiscardHandler)).Run(ctx)
 	}()
 	paris, _ := g.Capital("fr")
-	take, err := r.Click(id, host.Guest, g.Touching(paris)[0])
-	require.NoError(t, err)
+	tile := g.Touching(paris)[0]
+	require.NoError(t, r.Click(id, host.Guest, tile, match.Use{}))
 
 	stop()
 	<-done
 
 	after := stateOf(t, resumed(t, store, g, c), id)
 	assert.Equal(t, match.Playing, after.Phase)
-	assert.Equal(t, match.Owner(1), after.Owners[take.Tile-1])
+	assert.Equal(t, match.Owner(1), after.Owners[tile-1])
 }
 
 func TestATakeAKeepMissedIsKeptByTheNext(t *testing.T) {
@@ -115,8 +115,8 @@ func TestATakeAKeepMissedIsKeptByTheNext(t *testing.T) {
 	c.pass(10 * time.Second)
 	r.Tick()
 	paris, _ := g.Capital("fr")
-	take, err := r.Click(id, host.Guest, g.Touching(paris)[0])
-	require.NoError(t, err)
+	tile := g.Touching(paris)[0]
+	require.NoError(t, r.Click(id, host.Guest, tile, match.Use{}))
 
 	store.Fail()
 	require.ErrorIs(t, r.Keep(t.Context()), rooms.ErrStoreDown)
@@ -124,7 +124,7 @@ func TestATakeAKeepMissedIsKeptByTheNext(t *testing.T) {
 	require.NoError(t, r.Keep(t.Context()))
 
 	after := stateOf(t, resumed(t, store, g, c), id)
-	assert.Equal(t, match.Owner(1), after.Owners[take.Tile-1])
+	assert.Equal(t, match.Owner(1), after.Owners[tile-1])
 }
 
 func TestAResultIsResumedAndGoesOnceNobodyReadsIt(t *testing.T) {
@@ -134,8 +134,7 @@ func TestAResultIsResumedAndGoesOnceNobodyReadsIt(t *testing.T) {
 	c.pass(10 * time.Second)
 	r.Tick()
 	paris, _ := g.Capital("fr")
-	_, err = r.Click(id, host.Guest, g.Touching(paris)[0])
-	require.NoError(t, err)
+	require.NoError(t, r.Click(id, host.Guest, g.Touching(paris)[0], match.Use{}))
 	c.pass(time.Minute)
 	r.Tick()
 	before, err := r.Listen(id)
