@@ -315,6 +315,12 @@ body {
     pointer-events: none;
 }
 
+/* ClickPlanet's notice (Bubble) on a phone: a long one wraps, balanced, and keeps its size. */
+.hud .note {
+    line-height: 1.35;
+    text-wrap: balance;
+}
+
 .name-form {
     display: flex;
     flex-direction: column;

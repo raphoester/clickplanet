@@ -44,7 +44,8 @@ cell (ClickPlanet draws it in its display layer). `shields` takes each nation's 
 crosshair), a click takes no tile, and the aim ring follows the tile under the pointer: gold when the tile is within
 range of your land, red (ClickPlanet's target red) when not, as the server counts it. A hold of 0.7 s on a tile, moving
 less than 6 px, fills the ring and drops the bomb there (`onBombDropped`), as on ClickPlanet; the release after it is
-no click.
+no click. As on ClickPlanet, a tap drops nothing, only a trusted primary press starts the hold, and a `pointercancel`
+(iOS taking the finger) ends it like a release.
 
 The range walks the page's tile graph (`src/domain/tileGraph.ts`): the lattice's neighbours of each tile's points,
 joined into tiles, plus the board's bridges, the same touches as the backend's `ground.Touching` (96,308 on `d100`,
