@@ -1,6 +1,7 @@
 import {afterEach, assert, describe, expect, it, vi} from "vitest"
 import {flagCatalog, knowsFlag, useFlags} from "./flagsStore.ts"
-import type {FlagPicture, ListedFlag} from "../../domain/flags.ts"
+import type {ListedFlag} from "../../domain/flags.ts"
+import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts"
 import {ENGLISH_TRANSLATOR} from "../../i18n/translator.ts"
 import {FakeFlagsBackend, NameRefusal} from "../../backends/fakeFlagsBackend.ts"
 

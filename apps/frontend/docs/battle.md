@@ -135,7 +135,7 @@ the panels to charcoal and the secondary button to steel under it. The warning t
 (`--tape`) runs along the top of the dock (`ClickBudgetMeter.css`, under the mood)
 and of the battle chip. **The globe's halo turns to ember**: `PlayScreen` hands
 `useGlobe` a `halo` (`calm` or `war`), the globe's `setHalo` repaints the
-atmosphere's colour (`app/viewer/atmosphere.ts`) and asks for a frame. The sky, the
+atmosphere's colour (`@clickplanet/globe/atmosphere.ts`) and asks for a frame. The sky, the
 gold and the text do not move: a coin, a header or a reward looks the same in a
 battle.
 

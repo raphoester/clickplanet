@@ -22,6 +22,11 @@ A monorepo with six independent apps: ClickPlanet's four, and Country Clicker's 
   short matches in memory, a second process on ClickPlanet's box (Go modules)
 - [`apps/mailroom/CLAUDE.md`](apps/mailroom/CLAUDE.md) — the Cloudflare Worker that posts the players' email replies to the backend, and forwards to the operator what no note keeps (Go, built to WebAssembly)
 
+Two packages hold the frontend code the apps share, each linked into an app as a `file:` dependency:
+
+- [`packages/globe/CLAUDE.md`](packages/globe/CLAUDE.md) — the globe renderer's generic parts (Three.js)
+- [`packages/ui/CLAUDE.md`](packages/ui/CLAUDE.md) — the design tokens, the base CSS and a few React parts
+
 Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file only covers what's shared.
 
 ## Shared docs
@@ -59,6 +64,9 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
   when it changes, why a wire change can be a hard switch, and the order of the deploys.
 - [Independence of the apps](docs/app-independence.md) — each app builds from its own directory. No root build
   tooling.
+- [Shared packages](docs/packages.md) — `packages/globe` and `packages/ui`: what is in them and what stays in the app,
+  the `file:` link, one three and one React (peer dependencies, `resolve.dedupe`), the app's flag atlas as
+  `@flag-atlas/*`, the Vite, TypeScript, ESLint and Vitest settings, CI and Workers Builds' watch paths, Docker.
 - [The video lab](docs/video-lab.md) — PRs 1 to 3 built 2026-11-20, PR 6 (the readout: the backoffice's Lab page,
   auth's `CountArrivals`) 2026-11-23, PR 4 (the war report, on) 2026-11-25: new video formats beside the clips, on the two
   accounts there are (no new TikTok account: 94% of its views are For You's), one pick a run by a coin (2 of TikTok's 3

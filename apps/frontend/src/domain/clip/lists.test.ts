@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {BoardScale} from "../boardScale.ts"
+import {BoardScale} from "@clickplanet/globe/domain/boardScale.ts"
 import {TileChange} from "./changes.ts"
 import {Point} from "./geometry.ts"
 import {aimedTilesOf, codeOf, entriesOf, ListGround, listsOf} from "./lists.ts"

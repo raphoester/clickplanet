@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 
-import {EARTH_1_SPACING} from "../../src/domain/boardScale.ts"
+import {EARTH_1_SPACING} from "@clickplanet/globe/domain/boardScale.ts"
 import {SNAP_KM, bridgesOf, piecesApart, snapKmOf} from "./bridges.mjs"
 import {positionOf} from "./seats.mjs"
 

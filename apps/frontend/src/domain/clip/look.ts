@@ -1,5 +1,5 @@
 import {ranked, TileChange} from "./changes.ts"
-import {BoardScale, scaledCount} from "../boardScale.ts"
+import {BoardScale, scaledCount} from "@clickplanet/globe/domain/boardScale.ts"
 
 // flags: back out of the tiles halfway, so the painted flags change on screen. dive: back out at the end.
 export type Look = "flags" | "dive"

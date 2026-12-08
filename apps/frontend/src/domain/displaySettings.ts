@@ -1,5 +1,4 @@
-// Zoomed out: the leader's flag over its whole landmass, each tile's holder's flag, or the tiles alone.
-export type MapView = "big" | "split" | "tiles"
+import type {MapView, Rendering} from "@clickplanet/globe/domain/display.ts"
 
 const MAP_VIEWS: readonly MapView[] = ["big", "split", "tiles"]
 
@@ -7,9 +6,6 @@ const MAP_VIEWS: readonly MapView[] = ["big", "split", "tiles"]
 function isMapView(value: unknown): value is MapView {
     return MAP_VIEWS.some((view) => view === value)
 }
-
-// "plain" was saved by every page while HD was off by default: it reads as the default.
-export type Rendering = "sharp" | "soft"
 
 export type DisplaySettings = {
     mapView: MapView

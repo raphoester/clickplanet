@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest"
-import {outcomeOf, placementOf, ShieldChange, TileShields} from "./shields.ts"
+import {outcomeOf, placementOf, TileShields} from "./shields.ts"
+import type {ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts"
 
 const counts = (shields: TileShields, tiles: number[]) => tiles.map((tile) => shields.shieldsOf(tile))
 

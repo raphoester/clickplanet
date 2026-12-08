@@ -1,6 +1,6 @@
-import {encodeBorderLines} from "../src/domain/borderLinesFile.ts"
-import {gridDirection, latticeSize, latticeTriangles, triangleOnGrid} from "../src/domain/lattice.ts"
-import {encodeProvinceLines, fileHashOf} from "../src/domain/provinceLinesFile.ts"
+import {encodeBorderLines} from "@clickplanet/globe/domain/borderLinesFile.ts"
+import {gridDirection, latticeSize, latticeTriangles, triangleOnGrid} from "@clickplanet/globe/domain/lattice.ts"
+import {encodeProvinceLines, fileHashOf} from "@clickplanet/globe/domain/provinceLinesFile.ts"
 import {boardDir, readBoard, readBorders, readProvinces} from "./map/board.mjs"
 import {boardsAsked, writeBoardsTable, writePageFile} from "./writeBoard.ts"
 

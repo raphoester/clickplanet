@@ -1,7 +1,7 @@
 import {ReactNode, useEffect, useRef} from 'react'
 import {BombDrop} from '../../backends/backend.ts'
 import CountryFlag from '../components/CountryFlag.tsx'
-import {Blast, blastOf} from '../../domain/blast.ts'
+import {Blast, blastOf} from '@clickplanet/globe/domain/blast.ts'
 import {translator} from '../../i18n/page.ts'
 import {rich} from '../../i18n/rich.tsx'
 import {groundsNamed} from './groundsNamed.ts'

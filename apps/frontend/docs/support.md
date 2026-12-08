@@ -34,7 +34,7 @@ the foot of Settings, and a report of another player, from that player's card.
   `SettingsPlace` a `pageContext()` that is read when the note is sent, not when the
   form opens. The server reads the user agent off the request.
 - **The graphics card comes from the globe's own WebGL context**
-  (`viewer/graphicsReport.ts`, through `Globe.graphics()`): the unmasked vendor
+  (`@clickplanet/globe/graphicsReport.ts`, through `Globe.graphics()`): the unmasked vendor
   and renderer when the browser gives them, its own names otherwise, the WebGL
   version, the largest texture, and whether the context is lost. A page cannot
   read `chrome://gpu`; this is what it can read of it. No second context is

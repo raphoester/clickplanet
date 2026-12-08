@@ -1,30 +1,31 @@
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
-import {addDisplayObjects, setupScene} from "./scene.ts";
-import {Sharpness} from "./sharpness.ts";
-import {FrameLoop} from "./frameLoop.ts";
-import {endStrayFingers} from "./strayFingers.ts";
-import {Halo, paintHalo} from "./atmosphere.ts";
-import {graphicsOf} from "./graphics.ts";
-import {loadPointGeometryData} from "./points.ts";
-import {TilePicker} from "./tilePicker.ts";
-import {innerSphere} from "./sphere.ts";
-import {CapturedFrame, readDrawingBuffer} from "./capture.ts";
-import {GraphicsReport, graphicsReportOf} from "./graphicsReport.ts";
-import {TileField} from "./tileField.ts";
-import {BorderField, leastPaintedTiles, loadBorders, loadProvinces} from "./borderField.ts";
-import {coarseTolerancesOf, createBorderLines, loadBorderLines, loadProvinceLines} from "./borderLines.ts";
-import {FlagAtlas} from "./flagAtlas.ts";
+import {addDisplayObjects, setupScene} from "@clickplanet/globe/scene.ts";
+import {Sharpness} from "@clickplanet/globe/sharpness.ts";
+import {FrameLoop} from "@clickplanet/globe/frameLoop.ts";
+import {endStrayFingers} from "@clickplanet/globe/strayFingers.ts";
+import {Halo, paintHalo} from "@clickplanet/globe/atmosphere.ts";
+import {graphicsOf} from "@clickplanet/globe/graphics.ts";
+import {loadPointGeometryData} from "@clickplanet/globe/points.ts";
+import {TilePicker} from "@clickplanet/globe/tilePicker.ts";
+import {innerSphere} from "@clickplanet/globe/sphere.ts";
+import {CapturedFrame, readDrawingBuffer} from "@clickplanet/globe/capture.ts";
+import {GraphicsReport, graphicsReportOf} from "@clickplanet/globe/graphicsReport.ts";
+import {TileField} from "@clickplanet/globe/tileField.ts";
+import {BorderField, leastPaintedTiles, loadBorders, loadProvinces} from "@clickplanet/globe/borderField.ts";
+import {coarseTolerancesOf, createBorderLines, loadBorderLines, loadProvinceLines} from "@clickplanet/globe/borderLines.ts";
+import {FlagAtlas} from "@clickplanet/globe/flagAtlas.ts";
 import {useFlags} from "../flags/flagsStore.ts";
 import type {PinnedPlace} from "../flags/flagFormStore.ts";
 import {pinAt, pointOfPin} from "../../domain/flagSubmissions.ts";
-import type {FlagPicture, Pin} from "../../domain/flags.ts";
+import type {Pin} from "../../domain/flags.ts";
+import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts";
 import {groundAround} from "../../domain/flagShot.ts";
-import type {BoardAsset} from "../../domain/board.ts";
-import {BoardScale, scaleOf} from "../../domain/boardScale.ts";
-import {Capitals, loadCapitals, withSeats} from "./capitals.ts";
-import {loadBridges} from "./bridges.ts";
-import {type BridgeArcs, createBridgeArcs} from "./bridgeArcs.ts";
+import type {BoardAsset} from "@clickplanet/globe/domain/board.ts";
+import {BoardScale, scaleOf} from "@clickplanet/globe/domain/boardScale.ts";
+import {Capitals, loadCapitals, withSeats} from "@clickplanet/globe/capitals.ts";
+import {loadBridges} from "@clickplanet/globe/bridges.ts";
+import {type BridgeArcs, createBridgeArcs} from "@clickplanet/globe/bridgeArcs.ts";
 import {
     Divisions,
     divisionsAt,
@@ -35,18 +36,18 @@ import {
     provinceShareAfter,
     tilePointSize,
     virusLiftOf,
-} from "./pointSize.ts";
-import {createTerritoryLayer} from "./territoryLayer.ts";
-import {loadTerrain} from "./terrain.ts";
-import {regions} from "./atlas.ts";
-import {FlagSlots} from "./flagSlots.ts";
-import {slotBudgetOf} from "./slotCells.ts";
-import {LandmassSight, type ScreenView, tileAreaOf} from "./slotNeed.ts";
-import {joinedNeeds} from "./slotRanking.ts";
-import {Settling, type Viewpoint} from "./settling.ts";
+} from "@clickplanet/globe/pointSize.ts";
+import {createTerritoryLayer} from "@clickplanet/globe/territoryLayer.ts";
+import {loadTerrain} from "@clickplanet/globe/terrain.ts";
+import {regions} from "@clickplanet/globe/atlas.ts";
+import {FlagSlots} from "@clickplanet/globe/flagSlots.ts";
+import {slotBudgetOf} from "@clickplanet/globe/slotCells.ts";
+import {LandmassSight, type ScreenView, tileAreaOf} from "@clickplanet/globe/slotNeed.ts";
+import {joinedNeeds} from "@clickplanet/globe/slotRanking.ts";
+import {Settling, type Viewpoint} from "@clickplanet/globe/settling.ts";
 import {Country} from "../../domain/countries.ts";
 import {Allegiance} from "../../domain/allegiance.ts";
-import {MapView, Rendering} from "../../domain/displaySettings.ts";
+import type {MapView, Rendering} from "@clickplanet/globe/domain/display.ts";
 import {
     AllegianceLockedError,
     BannedError,
@@ -97,24 +98,24 @@ import {layingOf} from "../../domain/mines.ts";
 import {marksOf} from "../../domain/flagMarks.ts";
 import {SessionUnavailableError} from "../../backends/session.ts";
 import {LeaderboardEntry, rankCountries} from "../../domain/leaderboard.ts";
-import {OwnerChange} from "../../domain/tileOwnership.ts";
+import type {OwnerChange} from "@clickplanet/globe/domain/tileChanges.ts";
 import {MapTiles, noTileChanges, TileChanges} from "../../domain/mapTiles.ts";
 import {MapClock} from "../../domain/mapClock.ts";
 import {Holdings, Recount} from "../../domain/holdings.ts";
-import {layoutViewport} from "./viewport.ts";
-import {createStarfield} from "./stars.ts";
-import {maxZoomOf, MIN_ZOOM, RESTING_ZOOM} from "./zoom.ts";
-import {createBonusBox} from "./bonusBox.ts";
+import {layoutViewport} from "@clickplanet/globe/viewport.ts";
+import {createStarfield} from "@clickplanet/globe/stars.ts";
+import {maxZoomOf, MIN_ZOOM, RESTING_ZOOM} from "@clickplanet/globe/zoom.ts";
+import {createBonusBox} from "@clickplanet/globe/bonusBox.ts";
 import {createBonusPointer} from "./bonusPointer.ts";
 import {createEnclosureEffects} from "./enclosureEffect.ts";
 import {createClickEffects} from "./clickEffects.ts";
-import {createClickGlints, type Glints} from "./clickGlints.ts";
+import {createClickGlints, type Glints} from "@clickplanet/globe/clickGlints.ts";
 import {createVirusSlime, SLIME_IMPACT} from "./virusSlime.ts";
 import {ALL_OFF, atRest, BonusNotice, BonusReward, BonusRules, Charges, NO_CHARGES, restingSwitch, sameSwitches, Switches, switched, switchesHeld} from "../../domain/bonus.ts";
 import {canClick, ClickBudget, ClickBudgetSource, now as monotonicNow} from "../../backends/clickBudget.ts";
-import {BlastUniforms, blastUniforms, createBlasts} from "./blasts.ts";
-import {aimedAtSea, BLAST_TIMELINE, groundsHit, IMPACT_DELAY, landingsOf, mineBlastRadius} from "../../domain/blast.ts";
-import {latticeFaces, tileAt} from "../../domain/latticeCells.ts";
+import {BlastUniforms, blastUniforms, createBlasts} from "@clickplanet/globe/blasts.ts";
+import {aimedAtSea, BLAST_TIMELINE, groundsHit, IMPACT_DELAY, landingsOf, mineBlastRadius} from "@clickplanet/globe/domain/blast.ts";
+import {latticeFaces, tileAt} from "@clickplanet/globe/domain/latticeCells.ts";
 import {HoldToDrop} from "../../domain/holdToDrop.ts";
 import {ClickOrDrag} from "../../domain/clickOrDrag.ts";
 import {Peek, Peeked, Point, TilePeek} from "../../domain/tilePeek.ts";
@@ -126,24 +127,25 @@ import {OpenGround, openTileNear, opensOn} from "../../domain/openTiles.ts";
 import {createTapPointer} from "./tapPointer.ts";
 import {CapitalMarks} from "../../domain/capitalMarks.ts";
 import {Standing, standingOf} from "../../domain/standing.ts";
-import {acrossBridges, type Bridges} from "../../domain/bridges.ts";
+import {acrossBridges, type Bridges} from "@clickplanet/globe/domain/bridges.ts";
 import {MissionGround, MissionMarks, MissionTarget, groundsOf, nearestPlayable} from "../../domain/missionTargets.ts";
 import {Neighbours} from "../../domain/neighbours.ts";
 import {GhostTake, Ghosts} from "../../domain/ghosts.ts";
 import {GhostArmy, Ground, Sight} from "../../domain/ghostArmy.ts";
 import {saveGhostTakes, savedGhostTakes} from "./ghostStore.ts";
 import {OwnClicks} from "../../domain/ownClicks.ts";
-import {ShieldChange, outcomeOf, placementOf} from "../../domain/shields.ts";
+import {outcomeOf, placementOf} from "../../domain/shields.ts";
+import type {ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts";
 import {Landmasses} from "../../domain/landmasses.ts";
 import {translator} from "../../i18n/page.ts";
 import {Fortified, isNews} from "../../domain/fortify.ts";
 import {FortifyTargets} from "../../domain/fortifyTargets.ts";
-import {createFortifyWaves, FortifyUniforms, fortifyUniforms} from "./fortifyWaves.ts";
+import {createFortifyWaves, FortifyUniforms, fortifyUniforms} from "@clickplanet/globe/fortifyWaves.ts";
 import {PlaySound} from "../sound/soundPlayer.ts";
-import {drawShieldMarks, shieldCellsOf} from "./shieldMarks.ts";
+import {drawShieldMarks, shieldCellsOf} from "@clickplanet/globe/shieldMarks.ts";
 import {AcceptedClick} from "../clicks/acceptedClicks.ts";
-import {fileHashOf} from "../../domain/provinceLinesFile.ts";
-import {NO_PROVINCES, ProvinceSpans} from "../../domain/provinces.ts";
+import {fileHashOf} from "@clickplanet/globe/domain/provinceLinesFile.ts";
+import {NO_PROVINCES, ProvinceSpans} from "@clickplanet/globe/domain/provinces.ts";
 
 type Uniforms = BlastUniforms & FortifyUniforms & {
     pointSize: THREE.IUniform

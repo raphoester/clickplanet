@@ -1,9 +1,9 @@
 import * as THREE from "three"
-import {isBehindGlobe} from "./bonusBox.ts"
-import {waveMarkSvg} from "./waveMark.ts"
-import {blastMarkSvg} from "./blastMark.ts"
+import {isBehindGlobe} from "@clickplanet/globe/bonusBox.ts"
+import {waveMarkSvg} from "@clickplanet/globe/waveMark.ts"
+import {blastMarkSvg} from "@clickplanet/globe/blastMark.ts"
 import {rallyMarkSvg} from "./rallyMark.ts"
-import {questionMarkSvg} from "./questionMark.ts"
+import {questionMarkSvg} from "@clickplanet/globe/questionMark.ts"
 import "./bonusPointer.css"
 
 const MARGIN = 0.12

@@ -245,7 +245,7 @@ three's geometry (2026-11-17), and it is the test of any change to the generator
 Little-endian throughout.
 
 **The manifest**, `board-<hash>.json`, written by `scripts/writeBoard.ts` and typed in
-[`board.ts`](../apps/frontend/src/domain/board.ts):
+[`board.ts`](../packages/globe/src/domain/board.ts):
 
 ```json
 {
@@ -268,7 +268,7 @@ Little-endian throughout.
 - `positionsHash`: FNV-1a over the tiles' positions as float32 words, x, y, z per tile in tile order. Every app checks
   its rebuild against it.
 
-**The runs**, `runs-<hash>.bin`, mirrored by [`board.ts`](../apps/frontend/src/domain/board.ts) and
+**The runs**, `runs-<hash>.bin`, mirrored by [`board.ts`](../packages/globe/src/domain/board.ts) and
 [`runs.go`](../apps/backend/internal/planet/internal/clicks/embedded_board/runs.go):
 
 ```
@@ -332,11 +332,11 @@ centroid on its face's grid, or on an edge of the icosahedron the middle of a la
 one face's grid into the next (see the outlines' doc). Two corners side by side are one cell
 edge apart, a few dozen units, so most differences take a byte (zigzag: `(d << 1) ^ (d >> 31)`, then seven bits a byte,
 low first). Version 2 (until 2026-11-18) held every corner as three plain int16s; version 3 holds the same lines in
-half the bytes, and packs to a third: `earth-2` 810 → 422 KB raw, 767 → 220 KB with brotli at 5 (`domain/borderLinesFile.ts`),
+half the bytes, and packs to a third: `earth-2` 810 → 422 KB raw, 767 → 220 KB with brotli at 5 (`@clickplanet/globe/domain/borderLinesFile.ts`),
 179 KB since its corners are the ground's (2026-11-18).
 
 A board with provinces gets its province lines beside it, from the same run of `npm run borderLines`:
-`provinceLines-<hash>.bin` (`domain/provinceLinesFile.ts`), the cell edges between two provinces of one country, and the
+`provinceLines-<hash>.bin` (`@clickplanet/globe/domain/provinceLinesFile.ts`), the cell edges between two provinces of one country, and the
 provinces either side of each piece of the countries' outline:
 
 ```
@@ -354,7 +354,7 @@ is the pieces in a row with the same two provinces, the first on the side of the
 ### Provinces
 
 **`provinces-<hash>.bin`**, written by `npm run provinces -- <board>` (`scripts/generateProvinces.ts`) for a board whose
-definition has a `provinceFloor`, read by `domain/provinces.ts` and `embedded_board.loadProvinces`. How the provinces are
+definition has a `provinceFloor`, read by `@clickplanet/globe/domain/provinces.ts` and `embedded_board.loadProvinces`. How the provinces are
 cut and named is in [Provinces](../docs/provinces.md).
 
 ```
@@ -404,7 +404,7 @@ straight from the lattice rather than by searching.
 
 **A point's canonical id** is its place in a numbering that does not depend on which face reaches it: the 12 corners,
 then the `cols - 1` points inside each of the 30 edges, then each face's inside, row by row (`canonicalId` in
-[`lattice.ts`](../apps/frontend/src/domain/lattice.ts)). The runs are ranges of canonical ids.
+[`lattice.ts`](../packages/globe/src/domain/lattice.ts)). The runs are ranges of canonical ids.
 
 **`earth-1`'s tile ids are ranks in three's walk.** Three builds each face's triangles row by row and reaches each
 point first from one of them; `walkLattice` visits the points in that order. A tile's id is its place among the tiles

@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react"
 import {MarketingEmailsBackend} from "../../backends/emails.ts"
-import Switch from "../components/Switch.tsx"
+import Switch from "@clickplanet/ui/Switch.tsx"
 import {t} from "../../i18n/page.ts"
 
 // A signed-in account's marketing emails, beside the clips' switch: the promo module keeps the no, not the account.

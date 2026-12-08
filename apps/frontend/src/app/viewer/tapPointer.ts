@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import {isBehindGlobe} from "./bonusBox.ts"
+import {isBehindGlobe} from "@clickplanet/globe/bonusBox.ts"
 import {offScreen} from "./bonusPointer.ts"
 import "./tapPointer.css"
 

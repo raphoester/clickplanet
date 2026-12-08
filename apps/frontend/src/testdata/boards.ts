@@ -1,7 +1,7 @@
 import {readdirSync, readFileSync} from "node:fs"
 import {dirname, resolve} from "node:path"
 import {fileURLToPath} from "node:url"
-import {type Board, type BoardAsset, rebuildTiles, type RebuiltTiles} from "../domain/board.ts"
+import {type Board, type BoardAsset, rebuildTiles, type RebuiltTiles} from "@clickplanet/globe/domain/board.ts"
 import {boardOf} from "../app/viewer/boards.ts"
 
 // From the module's own path, as a string: jsdom's URL is not one node takes.

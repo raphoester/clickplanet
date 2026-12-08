@@ -1,3 +1,5 @@
+@import "@clickplanet/ui/base.css";
+
 /* The chat stops 16px short of the dock, which is centred at the bottom; under 1100px it sits above it. */
 :root {
     --status-bar-height: 62px;
@@ -29,18 +31,6 @@
     :root {
         --chat-lift: calc(var(--dock-drawn-height, var(--dock-height)) + 16px);
     }
-}
-
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
 }
 
 html,
@@ -109,117 +99,6 @@ a:hover {
 
 th {
     text-align: start;
-}
-
-.panel {
-    background: var(--panel);
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-l);
-    box-shadow: var(--drop-l), inset 0 2px 0 var(--sheen);
-}
-
-.panel-box {
-    background: var(--panel-raised);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-m);
-}
-
-.button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    height: 48px;
-    padding: 3px 18px 0;
-    color: var(--text);
-    background: var(--panel-raised);
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
-    box-shadow: var(--drop-m);
-    font-family: var(--font-display);
-    font-size: var(--display-m);
-    line-height: 1;
-    text-shadow: var(--text-drop);
-    text-decoration: none;
-    cursor: pointer;
-    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
-}
-
-.button:hover {
-    color: var(--text);
-    text-decoration: none;
-    filter: brightness(1.12);
-}
-
-.button:active:not(:disabled) {
-    transform: translateY(4px);
-    box-shadow: none;
-}
-
-.button:disabled {
-    cursor: default;
-    opacity: 0.55;
-    filter: none;
-}
-
-.button-mini {
-    height: 36px;
-    padding: 3px 12px 0;
-    font-size: var(--display-s);
-    box-shadow: var(--drop-s);
-}
-
-.button-mini:active:not(:disabled) {
-    transform: translateY(3px);
-}
-
-.button-action {
-    background: var(--action);
-}
-
-.button-secondary {
-    background: var(--secondary);
-}
-
-.button-gold {
-    color: var(--gold-ink);
-    background: var(--gold);
-    box-shadow: var(--drop-m), inset 0 -4px 0 var(--gold-shade);
-    text-shadow: none;
-}
-
-.button-gold:hover {
-    color: var(--gold-ink);
-}
-
-.button-mini.button-gold {
-    box-shadow: var(--drop-s), inset 0 -3px 0 var(--gold-shade);
-}
-
-.icon-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    color: var(--text);
-    background: var(--panel-raised);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-m);
-    box-shadow: var(--drop-s);
-    cursor: pointer;
-    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
-}
-
-.icon-button:hover {
-    filter: brightness(1.15);
-}
-
-.icon-button:active {
-    transform: translateY(3px);
-    box-shadow: none;
 }
 
 .menu-tiles {
@@ -293,32 +172,6 @@ th {
     text-shadow: var(--text-drop);
 }
 
-.chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 1px 6px;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-s);
-    font-family: var(--font-text);
-    font-weight: 700;
-    font-size: var(--text-xs);
-    line-height: 1.2;
-    text-shadow: none;
-    color: var(--text);
-    background: var(--panel-raised);
-}
-
-.chip-gain {
-    color: var(--gain-ink);
-    background: var(--gain);
-}
-
-.chip-loss {
-    color: var(--loss-ink);
-    background: var(--loss);
-}
-
 .coin {
     display: inline-flex;
     align-items: center;
@@ -360,34 +213,6 @@ th {
     color: var(--action);
     background: var(--text);
     box-shadow: inset -2px -3px 0 var(--text-soft);
-}
-
-.field {
-    box-sizing: border-box;
-    height: 44px;
-    padding: 0 var(--space-3);
-    color: var(--ink);
-    background: var(--text);
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
-    font-family: var(--font-text);
-    font-weight: 500;
-    font-size: var(--text-l);
-    outline: none;
-    -webkit-user-select: text;
-    user-select: text;
-}
-
-.field::placeholder {
-    color: var(--text-faint);
-}
-
-.field:focus {
-    box-shadow: 0 0 0 3px var(--secondary);
-}
-
-.field:disabled {
-    opacity: 0.55;
 }
 
 .center-align {
@@ -432,26 +257,9 @@ th {
 }
 
 @media (max-width: 768px), (max-height: 600px) {
-    .icon-button {
-        width: 36px;
-        height: 36px;
-    }
-
     .menu-section-title {
         margin-top: var(--space-2);
         font-size: var(--display-s);
-    }
-
-    .button {
-        height: 40px;
-        padding: 3px 14px 0;
-        font-size: var(--display-s);
-    }
-
-    .button-mini {
-        height: 34px;
-        padding: 3px 10px 0;
-        font-size: var(--text-m);
     }
 }
 
@@ -470,14 +278,10 @@ th {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .button,
-    .icon-button,
     .menu-tile {
         transition: none;
     }
 
-    .button:active:not(:disabled),
-    .icon-button:active,
     .menu-tile:active:not(:disabled) {
         transform: none;
     }

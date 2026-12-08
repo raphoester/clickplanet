@@ -1,11 +1,12 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {createGlobe, FlagShot, Globe} from './globe.ts';
-import type {FlagPicture, Pin} from '../../domain/flags.ts';
-import {Halo} from './atmosphere.ts';
-import {CapturedFrame} from './capture.ts';
-import {GraphicsReport, NO_GRAPHICS} from './graphicsReport.ts';
+import type {Pin} from '../../domain/flags.ts';
+import type {FlagPicture} from '@clickplanet/globe/domain/flagPicture.ts';
+import {Halo} from '@clickplanet/globe/atmosphere.ts';
+import {CapturedFrame} from '@clickplanet/globe/capture.ts';
+import {GraphicsReport, NO_GRAPHICS} from '@clickplanet/globe/graphicsReport.ts';
 import {Country} from '../../domain/countries.ts';
-import {MapView, Rendering} from '../../domain/displaySettings.ts';
+import type {MapView, Rendering} from '@clickplanet/globe/domain/display.ts';
 import {OwnershipsGetter, TileClicker, UpdatesListener} from '../../backends/backend.ts';
 import {useLeaderboardFeed} from './useLeaderboardFeed.ts';
 import {firstTakeAhead} from '../frontGuide.ts';
@@ -27,7 +28,7 @@ import {RallyCallers} from './rallyMarks.ts';
 import {useNameplates} from '../nameplates/nameplatesStore.ts';
 import {nameOf, paintOf} from '../nameplates/nameplate.ts';
 import {authorStyle} from '../chat/authorStyle.ts';
-import type {BoardAsset} from '../../domain/board.ts';
+import type {BoardAsset} from '@clickplanet/globe/domain/board.ts';
 
 export type GlobeStatus =
     | {state: 'loading', territories?: number}

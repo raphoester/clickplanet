@@ -1,6 +1,6 @@
 import {useState} from "react";
 import Modal from "./Modal.tsx";
-import HoldButton from "./HoldButton.tsx";
+import HoldButton from "@clickplanet/ui/HoldButton.tsx";
 import {GAME_RULES} from "./BannedModal.tsx";
 import {useWarning} from "../warning/warningStore.ts";
 import {WarningAcknowledger} from "../../backends/antibot.ts";

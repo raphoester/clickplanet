@@ -2,8 +2,8 @@ import {readFileSync} from "node:fs"
 import {fileURLToPath} from "node:url"
 import {describe, expect, it} from "vitest"
 import {EARTH_1, FIXTURE_1, tilesOfBoard} from "../testdata/boards.ts"
-import {EARTH_1_SCALE, scaleOf} from "./boardScale.ts"
-import {rebuildTiles} from "./board.ts"
+import {EARTH_1_SCALE, scaleOf} from "@clickplanet/globe/domain/boardScale.ts"
+import {rebuildTiles} from "@clickplanet/globe/domain/board.ts"
 import {Neighbours} from "./neighbours.ts"
 
 const STATIC = fileURLToPath(new URL("../../static/", import.meta.url))

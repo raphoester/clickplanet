@@ -16,7 +16,7 @@ import {
 import {bindingsOf, bombOf, enclosureOf, shieldsOf, spreadOf, takenOf, updateOf} from "./planetBackend.ts"
 import {TileChange} from "../domain/clip/changes.ts"
 import {Cut, FakeTally} from "./fakeTally.ts"
-import type {Provinces} from "../domain/provinces.ts"
+import type {Provinces} from "@clickplanet/globe/domain/provinces.ts"
 import {MapHistory, MapReel} from "../domain/mapHistory.ts"
 import {Era, FIRST_ERA} from "../domain/eras.ts"
 

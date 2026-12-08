@@ -1,5 +1,5 @@
 import {PageContext} from "../../backends/support.ts"
-import {GraphicsReport} from "../viewer/graphicsReport.ts"
+import {GraphicsReport} from "@clickplanet/globe/graphicsReport.ts"
 
 export function buildOf(moduleUrl: string): string {
     try {

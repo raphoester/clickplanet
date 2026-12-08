@@ -1,4 +1,4 @@
-import {FIRST_BOARD} from "../domain/board.ts"
+import {FIRST_BOARD} from "@clickplanet/globe/domain/board.ts"
 import {LossRecap, LossRecaps} from "./lossRecaps.ts"
 
 const TAKERS = [{flag: "de", tiles: 820}, {flag: "it", tiles: 300}, {flag: "es", tiles: 84}]

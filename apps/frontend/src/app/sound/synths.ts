@@ -1,4 +1,4 @@
-import {IMPACT_DELAY} from "../../domain/blast.ts";
+import {IMPACT_DELAY} from "@clickplanet/globe/domain/blast.ts";
 import {SoundName} from "../../domain/soundSettings.ts";
 import {TITLE_REVEAL} from "../../domain/titleReveal.ts";
 

@@ -1,4 +1,4 @@
-import {bordersHashOf, encodeProvinces} from "../src/domain/provinces.ts"
+import {bordersHashOf, encodeProvinces} from "@clickplanet/globe/domain/provinces.ts"
 import {BOARD_DEFINITIONS} from "./map/board.mjs"
 import {NATURAL_EARTH_TAG} from "./map/naturalEarth.mjs"
 import {cutOf, landmassNamesOf, overridesOf, provinceNamesOf} from "./map/provinces.mjs"

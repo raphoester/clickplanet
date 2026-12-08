@@ -1,4 +1,4 @@
-import type {FlagPicture} from "../domain/flags.ts"
+import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts"
 import {
     creditable,
     flagNameOf,

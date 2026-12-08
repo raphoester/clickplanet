@@ -1,6 +1,6 @@
 import {fakeAccountId} from "./fakeAccounts.ts"
 import {newsFromTiles} from "../domain/fortify.ts"
-import type {BoardScale} from "../domain/boardScale.ts"
+import type {BoardScale} from "@clickplanet/globe/domain/boardScale.ts"
 import {TIKTOK_PROFILE} from "../links.ts"
 import {
     ChatAnnouncement,

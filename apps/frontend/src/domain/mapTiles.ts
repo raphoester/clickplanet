@@ -2,8 +2,10 @@ import type {
     MapVersion, MineLaid, Minefield, MinesExploded, Ownerships, TileRange, TrapLaid, Trapline, Update, VirusSpread,
 } from "../backends/backend.ts"
 import {MapClock} from "./mapClock.ts"
-import {OwnerChange, TileOwnership} from "./tileOwnership.ts"
-import {ShieldChange, TileShields} from "./shields.ts"
+import {TileOwnership} from "./tileOwnership.ts"
+import type {OwnerChange} from "@clickplanet/globe/domain/tileChanges.ts"
+import {TileShields} from "./shields.ts"
+import type {ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts"
 import {InfectionChange, TileInfections} from "./infections.ts"
 import {FlagMarks, MarkChange} from "./flagMarks.ts"
 

@@ -4,6 +4,8 @@ import {describe, expect, it} from "vitest"
 
 const SRC = fileURLToPath(new URL(".", import.meta.url))
 const APP = fileURLToPath(new URL("..", import.meta.url))
+const GLOBE = fileURLToPath(new URL("../node_modules/@clickplanet/globe/src/", import.meta.url))
+const UI = fileURLToPath(new URL("../node_modules/@clickplanet/ui/src/", import.meta.url))
 
 const COLOR_PROPERTY = /^(?:color|background(?:-color|-image)?|border(?:-[a-z]+)*|outline(?:-color)?|box-shadow|text-shadow|fill|stroke|caret-color|accent-color|scrollbar-color|text-decoration(?:-color)?|column-rule(?:-color)?|--[\w-]+)$/
 const HEX = /#[0-9a-f]{3,8}\b/i
@@ -16,7 +18,8 @@ const FONT_NAME = /Luckiest|Rubik|Oswald|Segoe|Tahoma|Helvetica|Verdana|Inter\b/
 
 const BRANDS = new Set(["app/account/ProviderButton.tsx"])
 const FONT_FACES = new Set(["app/titleFont.ts"])
-const DOM_IN_VIEWER = new Set(["app/viewer/bonusPointer.ts", "app/viewer/questionMark.ts", "app/viewer/blastMark.ts", "app/viewer/clickJuice.ts"])
+const DOM_IN_VIEWER = new Set(["app/viewer/bonusPointer.ts", "app/viewer/clickJuice.ts"])
+const DOM_IN_GLOBE = ["questionMark.ts", "blastMark.ts"]
 
 type Declaration = {property: string, value: string}
 
@@ -63,6 +66,22 @@ describe("the design tokens", () => {
         expect(found).toEqual([])
     })
 
+    it("are the only place a stylesheet of the shared parts names a color or a font", () => {
+        const found = filesUnder(UI, /\.css$/)
+            .filter((file) => file !== "tokens.css")
+            .flatMap((file) => offences(read(`${UI}${file}`)).map((offence) => `${file}: ${offence}`))
+
+        expect(found).toEqual([])
+    })
+
+    it("are the only colors and faces a shared component names", () => {
+        const found = filesUnder(UI, /\.tsx?$/)
+            .filter((file) => !file.includes(".test."))
+            .filter((file) => TS_HEX.test(read(`${UI}${file}`)) || FONT_NAME.test(read(`${UI}${file}`)))
+
+        expect(found).toEqual([])
+    })
+
     for (const page of ["index.html", "privacy.html", "terms.html", "sale.html", "refunds.html"]) {
         it(`are the only place ${page} names a color or a font`, () => {
             const html = read(`${APP}${page}`)
@@ -78,6 +97,12 @@ describe("the design tokens", () => {
             .filter((file) => !file.includes(".test.") && !BRANDS.has(file))
             .filter((file) => !file.startsWith("app/viewer/") || DOM_IN_VIEWER.has(file))
             .filter((file) => TS_HEX.test(read(`${SRC}${file}`)))
+
+        expect(found).toEqual([])
+    })
+
+    it("are the only colors the globe's DOM marks draw", () => {
+        const found = DOM_IN_GLOBE.filter((file) => TS_HEX.test(read(`${GLOBE}${file}`)))
 
         expect(found).toEqual([])
     })

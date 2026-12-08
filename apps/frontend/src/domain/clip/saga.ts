@@ -1,5 +1,5 @@
 import {MapHistory} from "../mapHistory.ts"
-import type {BoardScale} from "../boardScale.ts"
+import type {BoardScale} from "@clickplanet/globe/domain/boardScale.ts"
 import {ranked, tally} from "./changes.ts"
 import {PlaceFacts, placeKeysOf, placeOf} from "./findings.ts"
 import {RegionOf} from "./story.ts"

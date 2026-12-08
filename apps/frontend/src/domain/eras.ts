@@ -1,4 +1,4 @@
-import {FIRST_BOARD} from "./board.ts"
+import {FIRST_BOARD} from "@clickplanet/globe/domain/board.ts"
 import {MapHistory, MapReel} from "./mapHistory.ts"
 
 // An era: a stretch of a map on one board, from startedAt on (planet's BoardEra). A switch of board starts one.

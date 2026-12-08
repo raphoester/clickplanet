@@ -1,4 +1,5 @@
-import type {FlagCatalog, FlagPicture, Pin} from "./flags.ts"
+import type {FlagCatalog, Pin} from "./flags.ts"
+import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts"
 import type {Plan} from "./shop.ts"
 
 export type SubmissionState = "waiting" | "approved" | "rejected" | "opened"

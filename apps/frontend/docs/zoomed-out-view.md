@@ -108,7 +108,7 @@ the whole landmass or province: its tiles near the middle of Canada wore the whi
 red or a blue one, and the whole flag showed only once it led and its frame snapped to the fitted one (the owner's
 report, 2026-11-20).
 
-**A footprint is a flag on a ground**: `Footprints` in `domain/footprints.ts`, one table for the provinces and one for
+**A footprint is a flag on a ground**: `Footprints` in `@clickplanet/globe/domain/footprints.ts`, one table for the provinces and one for
 the landmasses, each a number per (ground, flag) pair met on the map, freed when its last tile goes. It keeps the tile
 count, the sums of the tiles' unit positions and of their products (x², xy, …), so a tile that changes hands moves out
 of one footprint and into another in constant time: no footprint is counted again. Its frame is read from the sums when
@@ -132,7 +132,7 @@ the earth and before the tiles. For each pixel, its fragment shader finds the gr
 orthographic, so every pixel looks down one axis onto the tiles' sphere of radius 1), then the lattice point nearest
 that ground: the icosahedron face the direction leaves through, the point on that face's flat grid (on a warped board,
 in the lattice's own weights: two Newton steps undo the warp, `unwarped`; and the tile's centre for its effects is
-warped back, `warped`), and its canonical id (`cellOf` in `domain/latticeCells.ts` does the same, and its tests check
+warped back, `warped`), and its canonical id (`cellOf` in `@clickplanet/globe/domain/latticeCells.ts` does the same, and its tests check
 that every tile of every shipped board falls in its own cell). The face data is the board's: its rotated corners, and
 its warp in `latticeWarp`. Whether the id is a tile, and which texel holds that tile, comes from one word
 per 32 ids: their bits and the count of tiles before them (`tileCells`, 221 KB on `earth-1`, 850 KB on `earth-2`,

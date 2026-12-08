@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import {describe, expect, it} from "vitest"
 import * as THREE from "three"
-import {burstPoints} from "./blastMark.ts"
+import {burstPoints} from "@clickplanet/globe/blastMark.ts"
 import {createBonusPointer} from "./bonusPointer.ts"
-import {QUESTION_MARK} from "./questionMark.ts"
-import {WAVE_CREST} from "./waveMark.ts"
+import {QUESTION_MARK} from "@clickplanet/globe/questionMark.ts"
+import {WAVE_CREST} from "@clickplanet/globe/waveMark.ts"
 
 describe("the pointer's badge", () => {
     it("carries the box's drawn question mark, not a typed one", () => {

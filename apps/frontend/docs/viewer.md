@@ -1,5 +1,10 @@
 # `src/app/viewer/` — the GPU layer
 
+The generic parts of the globe live in the shared package `packages/globe`, imported as `@clickplanet/globe/<file>`
+(see [Shared packages](../../../docs/packages.md)): the tiles, the flags, the borders, the bridges, the province lines,
+the hover, the glints, the camera's limits, the shaders. `globe.ts`, `useGlobe.ts`, the boards and the game's own DOM
+effects stay here. The list below names each file where it is.
+
 - `globe.ts` — `createGlobe(options): Promise<Globe>`. Builds the scene on the board `options.board` names (or will
   name: the game page's is a promise of the one `GetMap` names), wires input and the backends to it, starts rendering.
   Every size tied to the tiles reads that board's scale, the shaders' too (`virusLift`, `leastFlagRadius`): see [Sized
@@ -44,7 +49,7 @@
 - `atlas.ts` / `atlasAsset.ts` — country code → flag number and sprite region, and the generated
   atlas URL and size. `flagAtlas.ts` — the globe's flag texture: the built atlas, and each sold flag's picture drawn
   under it once loaded, the texture growing up to 4,096 high (see [The list of
-  flags](flag-catalog.md#a-sold-flag-on-the-globe)). **A flag's empty part is white on the globe** (`onWhite` in `shaders/flagFrame.glsl`, read by
+  flags](flag-catalog.md#a-sold-flag-on-the-globe)). **A flag's empty part is white on the globe** (`onWhite` in `@clickplanet/globe/shaders/flagFrame.glsl`, read by
   the tiles and the territory layer, from the atlas and the slots alike). Nepal is the one flag with one, 42% of its
   sprite. The tiles set their own alpha, so its corners used to show whatever colour the file hides under an alpha
   of 0: blue streaks in the atlas, black where a browser drops it. The UI, the share card and the videos draw a flag

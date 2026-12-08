@@ -33,7 +33,7 @@ mark, and three floats of picking colour, which went with the GPU picker (see [T
 
 **A tile carries its province, not its landmass** (`TileField.setProvinces`; on a board with no provinces file the
 province is the landmass). A board's provinces are cut landmass by landmass, in order, so a landmass's provinces are one
-span of ids (`ProvinceSpans`, `domain/provinces.ts`, which refuses a file where they are not): the shaders light a
+span of ids (`ProvinceSpans`, `@clickplanet/globe/domain/provinces.ts`, which refuses a file where they are not): the shaders light a
 landmass, and run a fortify's wave over it, as a span (`highlight`, `fortifyProvinces[i]`, first and last), and the plain
 layout's vertex shader still reads no texture. Only the territory layer turns a province into its landmass, for the
 countries' frames from orbit: `provinceLandmass`, a u16 per province, 1,024 a row.
@@ -52,7 +52,7 @@ vertex buffers, which have no such limit.
 
 **A change sends only what changed.** `TileField.uploadTiles` sends the rows of `tileData` that hold a changed texel,
 a run of rows as one, at most 16; an attribute gets the changed tiles' values, two tiles apart or less as one range, at
-most 64 (`domain/spans.ts`). Both used to send everything between the lowest and the highest change: two clicks at
+most 64 (`@clickplanet/globe/domain/spans.ts`). Both used to send everything between the lowest and the highest change: two clicks at
 the two ends of the map sent the whole texture (4 MB at 1M tiles) and most of each buffer.
 
 **Small integers, read as exact floats.** `ids` is a `Uint16Array` and `marks` a

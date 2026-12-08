@@ -1,4 +1,4 @@
-import {type BoardAsset, FIRST_BOARD} from "../../domain/board.ts"
+import {type BoardAsset, FIRST_BOARD} from "@clickplanet/globe/domain/board.ts"
 import {BOARDS} from "./boardsAsset.ts"
 
 export {FIRST_BOARD}

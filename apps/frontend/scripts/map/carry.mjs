@@ -1,8 +1,8 @@
 import fs from "node:fs"
 import path from "node:path"
 
-import {latticeIds, latticeNeighbours} from "../../src/domain/lattice.ts"
-import {cellOf, latticeFaces} from "../../src/domain/latticeCells.ts"
+import {latticeIds, latticeNeighbours} from "@clickplanet/globe/domain/lattice.ts"
+import {cellOf, latticeFaces} from "@clickplanet/globe/domain/latticeCells.ts"
 import {mapDir} from "./board.mjs"
 
 // The carry-over between two boards: for each tile of the new board, the tile of the old board it comes from, or none,
@@ -25,7 +25,7 @@ const HEADER = 24
  * - where that cell is the sea, the nearest old tile among the cell's neighbours, when it lies within COAST_REACH
  *   spacings;
  * - otherwise none.
- * @param {{manifest: import("../../src/domain/board.ts").Board, count: number, ids: Uint32Array, points: Uint32Array,
+ * @param {{manifest: import("@clickplanet/globe/domain/board.ts").Board, count: number, ids: Uint32Array, points: Uint32Array,
  *   positions: Float32Array}} from
  * @param {{count: number, positions: Float32Array}} to
  * @returns {Uint32Array} one parent per new tile, in the new board's tile order

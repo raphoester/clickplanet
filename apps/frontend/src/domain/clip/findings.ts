@@ -1,4 +1,4 @@
-import {BoardScale, scaledCount} from "../boardScale.ts"
+import {BoardScale, scaledCount} from "@clickplanet/globe/domain/boardScale.ts"
 import {Cast, playersOf, Take, TopFighter, topFightersOf} from "./cast.ts"
 import {ranked, tally, TileChange} from "./changes.ts"
 import {Point} from "./geometry.ts"

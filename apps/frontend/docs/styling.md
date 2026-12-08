@@ -2,15 +2,15 @@
 
 **Read [`DESIGN.md`](../DESIGN.md) before touching a style.** It is the design
 system: what the game looks like, which token does which job, and the rules
-every piece follows. The values themselves are in `src/tokens.css`, imported
-first in `main.tsx`.
+every piece follows. The values themselves are in `@clickplanet/ui/tokens.css`
+([Shared packages](../../../docs/packages.md)), which `src/tokens.css` imports; `main.tsx` imports that first.
 
 **`designTokens.test.ts` fails on a color or a font named anywhere else**: in a
 stylesheet, in the home page's style, or in a component (the Google and Discord
 sign-in colors aside). Code that draws outside CSS reads the tokens as well:
 `drawShareCard.ts` with `getComputedStyle` at draw time, the medals through
 `style`. The home page, `privacy.html` and `terms.html` link `src/tokens.css`
-themselves.
+themselves. The test reads the shared packages' stylesheets and components too.
 
 Plain CSS files co-located with components. No CSS preprocessor or CSS-in-JS.
 
@@ -74,7 +74,7 @@ until it is used.
 
 ## A panel that scrolls
 
-**`components/ScrollArea.tsx` is the one scrolling body of a panel**: `Modal`,
+**`@clickplanet/ui/ScrollArea.tsx` is the one scrolling body of a panel**: `Modal`,
 `MenuPanel`, `Sheet` and the leaderboard's table all use it. It draws a 36px
 fade over its bottom edge **only while more is below**: when everything fits,
 and at the end of the scroll, there is no fade. A body that does not scroll

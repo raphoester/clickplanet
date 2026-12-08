@@ -1,5 +1,5 @@
-import {BoardScale, scaledLength, scaleOf} from "../../domain/boardScale.ts"
-import {latticeFaces, tileAt, type TileCells} from "../../domain/latticeCells.ts"
+import {BoardScale, scaledLength, scaleOf} from "@clickplanet/globe/domain/boardScale.ts"
+import {latticeFaces, tileAt, type TileCells} from "@clickplanet/globe/domain/latticeCells.ts"
 
 // The tiles' hits as a flat map, each tile a cell of its own colour: land is where the tiles are, so it needs no outline
 // of the world. Longitude 0 is the middle.

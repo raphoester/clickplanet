@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {BUILD, buildOf, pageContextOf} from "./pageContext.ts"
-import {NO_GRAPHICS} from "../viewer/graphicsReport.ts"
+import {NO_GRAPHICS} from "@clickplanet/globe/graphicsReport.ts"
 
 describe("buildOf", () => {
     it("is the file a module runs from, which carries the build's hash", () => {

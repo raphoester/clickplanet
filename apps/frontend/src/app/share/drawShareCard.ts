@@ -1,5 +1,5 @@
-import {CapturedFrame} from "../viewer/capture.ts";
-import {BLANK_REGION, Region, regions} from "../viewer/atlas.ts";
+import {CapturedFrame} from "@clickplanet/globe/capture.ts";
+import {BLANK_REGION, Region, regions} from "@clickplanet/globe/atlas.ts";
 import {ATLAS_URL} from "../viewer/atlasAsset.ts";
 import {flagCatalog} from "../flags/flagsStore.ts";
 import {

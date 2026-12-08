@@ -1,4 +1,4 @@
-import {latticeTriangles} from "../src/domain/lattice.ts"
+import {latticeTriangles} from "@clickplanet/globe/domain/lattice.ts"
 import {boardAsked, boardDir, readBoard} from "./map/board.mjs"
 import {lattice, neighbours} from "./map/lattice.mjs"
 import {cellAreas} from "./map/warp.mjs"
@@ -29,7 +29,7 @@ board.points.forEach((point, t) => {
     idOf[point] = board.ids[t]
 })
 // The canonical id of every point, in the lattice's order.
-const {latticeIds} = await import("../src/domain/lattice.ts")
+const {latticeIds} = await import("@clickplanet/globe/domain/lattice.ts")
 const ids = latticeIds(shape)
 
 const arc = (a: number, b: number) => 2 * Math.asin(Math.min(1, Math.hypot(

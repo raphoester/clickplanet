@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest"
-import {Adjacency, Front} from "./front.ts"
+import {Front} from "./front.ts"
+import type {Adjacency} from "@clickplanet/globe/domain/bridges.ts"
 import {OpenGround, openTileNear, opensOn} from "./openTiles.ts"
 
 // Tiles 1 to 8 in a row along the equator, each touching the one before and the one after.

@@ -13,11 +13,11 @@ toy box; they do not fit a space station or a TV studio.
 
 ## Where it lives
 
-- **`src/tokens.css`** holds every color, font, size, radius, outline and
+- **`packages/ui/src/tokens.css`** (imported by `src/tokens.css`) holds every color, font, size, radius, outline and
   shadow, and nothing else. A value that is not there is not part of the game's
   look.
-- **`src/index.css`** builds the shared pieces out of them: the panel, the box
-  inside a panel, the buttons, the chips, the coins, the field.
+- **`packages/ui/src/base.css`** builds the shared pieces out of them: the panel, the box
+  inside a panel, the buttons, the chips, the field. `src/index.css` imports it first, and adds the coins.
 - **A component's own CSS says only what makes that component itself**, and
   says it in tokens. It never restates a shared piece's size, radius or font
   (see [`docs/styling.md`](docs/styling.md) for how that went wrong once).
@@ -188,7 +188,7 @@ the home page's Final Battle panel.
   and `--war` comes out: the battle chip, the warning tape (`--tape`) along the
   dock and the chip, the start moment. Gold keeps its job, so a coin, a header
   or a progress fill looks the same in a battle. The sky stays. The globe's halo
-  turns to ember in `app/viewer/atmosphere.ts`, outside the system as the rest
+  turns to ember in `@clickplanet/globe/atmosphere.ts`, outside the system as the rest
   of the globe is.
 
 ## Motion

@@ -1,7 +1,4 @@
-export type OwnerChange = {
-    tile: number
-    country: string | undefined
-}
+import type {OwnerChange} from "@clickplanet/globe/domain/tileChanges.ts"
 
 export type OptimisticClaim = {
     readonly tile: number

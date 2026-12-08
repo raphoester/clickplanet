@@ -1,8 +1,4 @@
-export type ShieldChange = {
-    tile: number
-    shields: number
-    was: number
-}
+import type {ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts"
 
 export type ClickOutcome = "taken" | "shielded" | "unchanged"
 

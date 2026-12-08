@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react"
 import {ClipsNameBackend} from "../../backends/clips.ts"
-import Switch from "../components/Switch.tsx"
+import Switch from "@clickplanet/ui/Switch.tsx"
 import {t} from "../../i18n/page.ts"
 
 export default function ClipsSwitch({clips}: {clips: ClipsNameBackend}) {

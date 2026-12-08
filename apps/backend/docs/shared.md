@@ -93,7 +93,7 @@ import it (promo's marketing mails on its card, see [The marketing mails](promo-
   address.
 - **The game's look** (the page's `DESIGN.md`): a navy ground (`--ground`, `--ground-glow` lighting it from the top),
   the panel in `--panel` outlined in `--ink`, gold headlines, the red `--action` button outlined in ink. **The colours
-  are copied** from the page's `src/tokens.css` into `colors.go`, with a comment naming the file: the backend cannot
+  are copied** from the page's `packages/ui/src/tokens.css` into `colors.go`, with a comment naming the file: the backend cannot
   read the page's files ([Independence of the apps](../../../docs/app-independence.md)), so a colour changed there is
   changed here by hand.
 - **Drawn the way mail clients draw**: tables and inline styles, 600 px wide at most (and an Outlook-only table of 600,

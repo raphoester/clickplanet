@@ -34,9 +34,9 @@ async function font() {
 }
 
 function token(name) {
-    const tokens = fs.readFileSync("src/tokens.css", "utf8")
+    const tokens = fs.readFileSync("node_modules/@clickplanet/ui/src/tokens.css", "utf8")
     const found = tokens.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6});`))
-    if (!found) throw new Error(`no --${name} in src/tokens.css`)
+    if (!found) throw new Error(`no --${name} in @clickplanet/ui/tokens.css`)
     return found[1]
 }
 

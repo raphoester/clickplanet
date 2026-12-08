@@ -11,9 +11,9 @@ aimed: while aimed, a click claims no tile. It is never aimed on its own, not
 even when it is caught: the inventory's bomb slot aims it and puts it away
 (`Globe.setArmed`), and Escape puts it away. The radius comes from the rules, so a bomb still in hand
 after a reload can be aimed. The pieces:
-`backends/backend.ts` declares `Bomber` and `BombDrop`, `domain/blast.ts` the
+`backends/backend.ts` declares `Bomber` and `BombDrop`, `@clickplanet/globe/domain/blast.ts` the
 timeline every screen agrees on, `domain/holdToDrop.ts` the gesture,
-`viewer/blasts.ts` the drawing, and `news/BombNews.tsx` the line at the top.
+`@clickplanet/globe/blasts.ts` the drawing, and `news/BombNews.tsx` the line at the top.
 
 **No bomb while the rules hold `bombsOff`** (`GetChargeRules.bombs_off`, the backend's `charges.bomb.off`): the
 inventory shows no bomb slot, held or not, an aimed bomb is put away as the rules arrive, and `arm` does nothing. A
@@ -40,7 +40,7 @@ and made a ring that followed it blink.
 
 **Rings are meshes, not tiles.** The aiming ring and the closing "incoming" ring
 are a flat quad laid on the globe with a per-pixel ring shader
-(`shaders/ring/`). Drawn out of tile discs they broke up over the sea and crawled
+(`@clickplanet/globe/shaders/ring/`). Drawn out of tile discs they broke up over the sea and crawled
 as they moved.
 
 **The ground effects are in the tile shader.** The shock wave that throws tiles
@@ -84,7 +84,7 @@ nothing.
 
 - **The aim.** Over the sea the ring is the wave's: `GetChargeRules.wave_reach`, cyan, with a faint circle between each two
   of its `wave_depth` bands (`blasts.setAim` with `bands`, the ring shader's `bands`). Over land, or while `waves_off`, it
-  is the bomb's red ring. Sea or land is the server's call made again on the page (`aimedAtSea` in `domain/blast.ts`): the
+  is the bomb's red ring. Sea or land is the server's call made again on the page (`aimedAtSea` in `@clickplanet/globe/domain/blast.ts`): the
   aim's cell and 24 points around it, half a spacing and one spacing away, give the tiles near it, and a tile within one
   spacing makes it land. The exact tiles while aiming come later.
 - **The water.** `BombDrop.wave` holds the reach, the depth and every tile the water reached with `afterMs`. A wave rides

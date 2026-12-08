@@ -1,4 +1,4 @@
-import type {FlagPicture} from "../domain/flags.ts"
+import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts"
 
 const SHAPES = [{width: 768, height: 512}, {width: 768, height: 384}, {width: 512, height: 512}] as const
 

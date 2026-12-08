@@ -1,5 +1,5 @@
 import {SoundSettings, SWITCHES, SwitchName} from "../../domain/soundSettings.ts";
-import Switch from "../components/Switch.tsx";
+import Switch from "@clickplanet/ui/Switch.tsx";
 import {useSoundSettings} from "./soundSettingsStore.ts";
 import {t} from "../../i18n/page.ts";
 import {Key} from "../../i18n/translator.ts";

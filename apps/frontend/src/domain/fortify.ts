@@ -1,5 +1,5 @@
 import type {Fortification} from "../backends/backend.ts"
-import {BoardScale, scaledCount} from "./boardScale.ts"
+import {BoardScale, scaledCount} from "@clickplanet/globe/domain/boardScale.ts"
 
 // Under this many tiles of earth-1, another flag's fortify is a tiny island somewhere: it plays on the globe and says
 // nothing. As much ground on another board.

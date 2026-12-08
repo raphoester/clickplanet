@@ -57,7 +57,7 @@ set the over pass draws, is culled for the outermost lift and the widest line, s
 
 **From orbit, the over and the highlight pass draw fewer pieces.** At the landing view of `earth-2` a cell edge is half
 a drawing-buffer pixel, and the over pass drew a quad for each: 112k quads, each 2.5 pixels wide and 3 long, about six
-of them over each pixel of the line. `coarseOutlinesOf` (`domain/coarseOutline.ts`) makes five coarse sets, at 0.5,
+of them over each pixel of the line. `coarseOutlinesOf` (`@clickplanet/globe/domain/coarseOutline.ts`) makes five coarse sets, at 0.5,
 0.71, 1, 1.41 and 2 cell edges (`coarseTolerancesOf`). Each run keeps its first and last corner (every junction and
 run end) and its two landmasses, and drops an inner corner while every corner dropped since the last one kept lies
 within the set's tolerance of the piece that replaces them. No corner moves, and the line runs straight from corner to
@@ -82,7 +82,7 @@ everywhere up to the limb. Where a cell edge is longer, the over and the highlig
 - **A ring keeps its corner farthest from where it starts**, so a lake of one tile is never drawn as a point.
 - **Built off the page.** `loadBorderLines` hands the file to a worker (`borderLinesWorker.ts`), which decodes it and
   makes the cell edges' pieces and chunks and the five coarse sets with theirs (`outlineSetsOf` in
-  `domain/outlineSets.ts`, about 50 ms in Node on `earth-2`). It runs beside the lattice's worker, as the board's files
+  `@clickplanet/globe/domain/outlineSets.ts`, about 50 ms in Node on `earth-2`). It runs beside the lattice's worker, as the board's files
   land, and the page builds them itself if the worker fails. The page's main thread only makes the GPU buffers. The
   coarse sets are 167,533 pieces on `earth-2` beside the 129,625 pieces of its cell edges: 4.0 MB more of buffers, each sent to the GPU
   the first time it is drawn.
@@ -118,15 +118,15 @@ little darker during the handover.
 `npm run borderLines -- <board>` writes the geometry of a board (of every board in `/map` with none named), from its
 runs and borders and nothing else, beside the board's copy: `static/boards/<board>/borderLines-<hash>.bin`, named in
 `BOARDS` (see [Static assets](static-assets.md)). The globe loads the border lines of the board it draws. It walks the whole lattice the tiles were cut from and its triangles,
-in the board's order (`latticeTriangles` in `domain/lattice.ts`: three's for `earth-1`, canonical for `earth-2` and
+in the board's order (`latticeTriangles` in `@clickplanet/globe/domain/lattice.ts`: three's for `earth-1`, canonical for `earth-2` and
 `siege-1`, at their warped and rotated positions), because the runs hold
 only the land points and a coast needs the sea around it.
 
 **A cell corner is where the ground's cells meet**, so the line is the hexagons the ground draws, thickened where a
 country ends. The territory layer paints each pixel with the nearest lattice point on its face's flat grid, and the pick
-finds a tile the same way (`cellOf` in `domain/latticeCells.ts`, see [The zoomed-out view](zoomed-out-view.md)). So three
+finds a tile the same way (`cellOf` in `@clickplanet/globe/domain/latticeCells.ts`, see [The zoomed-out view](zoomed-out-view.md)). So three
 cells meet at a lattice triangle's centroid on that grid, its weights warped and projected as a lattice point's are
-(`triangleOnGrid` and `gridDirection` in `domain/lattice.ts`). A cell edge on an edge of the icosahedron crosses from one
+(`triangleOnGrid` and `gridDirection` in `@clickplanet/globe/domain/lattice.ts`). A cell edge on an edge of the icosahedron crosses from one
 face's grid into the next, and bends there, at the middle of its lattice edge: it is two pieces, with that point as a
 corner. Until 2026-11-18 a corner was the circumcentre of its lattice triangle, the true Voronoi diagram of the tiles on
 the sphere. That is another tiling: on `earth-2` its corners were 0.04 of a grid step off the ground's at the median and 0.10
@@ -134,7 +134,7 @@ at worst, on an icosahedron edge. Pushed in, the line ran beside the hexagons, c
 a strip of it outside on the other, plainest on a coast. The corners still meet exactly, so there are no seams to cover
 up at the joins. The edges are then chained into runs, which is what
 keeps the file to one corner per edge rather than two, and **each corner after a run's first is written as its
-difference from the one before** (version 3 of the file, 2026-11-18, `domain/borderLinesFile.ts`; the format is in
+difference from the one before** (version 3 of the file, 2026-11-18, `@clickplanet/globe/domain/borderLinesFile.ts`; the format is in
 [`/map/README.md`](../../../map/README.md#format)): a cell edge is a few dozen units of the int16 corners, a byte as a
 zigzag varint. Version 2 wrote each corner as three plain int16s, which brotli packed poorly, and the file was most of
 what `earth-2`'s globe waited for. Size raw, and packed with brotli at 5, on the circumcentres (edges, version 2 and
@@ -193,7 +193,7 @@ They are a second kind of line in `borderLines.ts`: their own cell edges and fiv
 culled as the countries' are (`kindOf`), and their own over, under and highlight passes; from orbit the over and the
 highlight pass draw the coarse set the countries' draw, of the province lines. `npm run borderLines` writes them beside the countries' for a board with provinces
 (`earth-2`, `siege-1`): `static/boards/<board>/provinceLines-<hash>.bin`, named in `BOARDS` (`page.provinceLines`),
-in `domain/provinceLinesFile.ts` (format in [`/map/README.md`](../../../map/README.md#format)). It holds:
+in `@clickplanet/globe/domain/provinceLinesFile.ts` (format in [`/map/README.md`](../../../map/README.md#format)). It holds:
 
 - **the province lines**, in the countries' format, each run between two provinces of one landmass: 90,701 pieces
   on `earth-2` in 1,863 runs, 8,255 on `siege-1`;

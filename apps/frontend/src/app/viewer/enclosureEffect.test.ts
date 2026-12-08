@@ -1,4 +1,4 @@
-import {EARTH_1_SCALE} from "../../domain/boardScale.ts"
+import {EARTH_1_SCALE} from "@clickplanet/globe/domain/boardScale.ts"
 import {describe, expect, it} from "vitest"
 import * as THREE from "three"
 import {

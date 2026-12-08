@@ -1,6 +1,8 @@
 # Testing
 
-`vitest`, co-located as `*.test.ts(x)`. The suite runs on **node by default** —
+`vitest`, co-located as `*.test.ts(x)`. The shared packages' own tests run here too, under
+`node_modules/@clickplanet/*/src`; a test of a package file that reads this app's files (a board, the atlas) or its test
+libraries lives in `src/globe/` or `src/ui/` (see [Shared packages](../../../docs/packages.md)). The suite runs on **node by default** —
 most of it is domain logic with no DOM. Files that render components opt in with
 a `// @vitest-environment jsdom` comment on the first line, so the rest are not
 slowed down by a jsdom each.

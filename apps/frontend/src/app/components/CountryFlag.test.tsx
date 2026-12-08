@@ -2,7 +2,7 @@
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {cleanup, render} from "@testing-library/react"
 import CountryFlag from "./CountryFlag.tsx"
-import {regions} from "../viewer/atlas.ts"
+import {regions} from "@clickplanet/globe/atlas.ts"
 import {ATLAS_SIZE, ATLAS_URL} from "../viewer/atlasAsset.ts"
 import {Countries} from "../../domain/countries.ts"
 import {useFlags} from "../flags/flagsStore.ts"

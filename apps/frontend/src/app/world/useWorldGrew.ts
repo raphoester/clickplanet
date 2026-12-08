@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState} from "react"
-import type {BoardAsset} from "../../domain/board.ts"
+import type {BoardAsset} from "@clickplanet/globe/domain/board.ts"
 import {WORLD_BEFORE, WORLD_GREW_STORAGE_KEY, type WorldGrew, worldGrewKept, worldGrewOn} from "../../domain/worldGrew.ts"
 import {boardNamed} from "../viewer/boards.ts"
 

@@ -11,8 +11,8 @@ makes two, and every gesture after reads as a pinch against the finger left at t
 globe slides instead of turning, and a tap moves it under the finger before the click lands. It stayed that way until
 a reload. Three.js has no fix of its own (checked up to 0.187).
 
-**`endStrayFingers` (`src/app/viewer/strayFingers.ts`) ends such a finger for iOS.** The touch events still count the
-fingers right, so it keeps the touch pointers pressed on the canvas (`Fingers`, in `src/domain/fingers.ts`, oldest
+**`endStrayFingers` (`@clickplanet/globe/strayFingers.ts`) ends such a finger for iOS.** The touch events still count the
+fingers right, so it keeps the touch pointers pressed on the canvas (`Fingers`, in `@clickplanet/globe/domain/fingers.ts`, oldest
 first) and holds them against that count:
 
 - **A `touchstart` on the canvas**: a finger kept past `targetTouches.length` is stray, the oldest first. A finger's

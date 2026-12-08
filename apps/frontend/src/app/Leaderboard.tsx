@@ -8,7 +8,7 @@ import {Figure, FIGURES, GUIDE_MS, TAP_HINT_MS} from "./boardFigures.ts";
 import {DELTA_HOLD_MS, NO_TILE_DELTAS, TileDelta, TileDeltas} from "../domain/tileDeltas.ts";
 import {truncate} from "./truncate.ts";
 import Bubble from "./components/Bubble.tsx";
-import ScrollArea from "./components/ScrollArea.tsx";
+import ScrollArea from "@clickplanet/ui/ScrollArea.tsx";
 import CountryFlag from "./components/CountryFlag.tsx";
 import {ChevronIcon, SwordsIcon, TrendIcon} from "./components/icons.tsx";
 import RankCoin from "./components/RankCoin.tsx";
