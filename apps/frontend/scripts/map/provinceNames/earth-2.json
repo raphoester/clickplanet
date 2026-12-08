@@ -147,5 +147,8 @@
   {"name": "North Central Coast", "units": {"VNM-475": "Nghệ An", "VNM-456": "Thanh Hóa", "VNM-476": "Quảng Bình", "VNM-474": "Hà Tĩnh", "VNM-489": "Quảng Trị", "VNM-490": "Thừa Thiên Huế"}},
   {"name": "Northeast Vietnam", "units": {"VNM-454": "Lạng Sơn", "VNM-5483": "Lào Cai", "VNM-512": "Hà Giang", "VNM-458": "Yên Bái", "VNM-457": "Tuyên Quang", "VNM-511": "Cao Bằng", "VNM-453": "Lai Châu", "VNM-429": "Quảng Ninh", "VNM-451": "Northeast Vietnam", "VNM-470": "Bắc Giang", "VNM-462": "Hanoi", "VNM-469": "Phú Thọ", "VNM-452": "Thái Nguyên", "VNM-460": "Hải Dương", "VNM-464": "Vĩnh Phúc", "VNM-471": "Thái Bình", "VNM-468": "Nam Định", "VNM-466": "Ninh Bình", "VNM-461": "Red River Delta", "VNM-4600": "Haiphong", "VNM-463": "Bắc Ninh", "VNM-467": "Hà Nam"}},
   {"name": "Northwest Vietnam", "units": {"VNM-455": "Sơn La", "VNM-450": "Điện Biên", "VNM-459": "Hòa Bình"}},
-  {"name": "Southeast Vietnam", "units": {"VNM-496": "Bình Thuận", "VNM-484": "Bình Phước", "VNM-497": "Đông Nam Bộ", "VNM-444": "Tây Ninh", "VNM-481": "Ninh Thuận", "VNM-483": "Bình Dương", "VNM-501": "Ho Chi Minh", "VNM-495": "Bà Rịa-Vũng Tàu"}}
+  {"name": "Southeast Vietnam", "units": {"VNM-496": "Bình Thuận", "VNM-484": "Bình Phước", "VNM-497": "Đông Nam Bộ", "VNM-444": "Tây Ninh", "VNM-481": "Ninh Thuận", "VNM-483": "Bình Dương", "VNM-501": "Ho Chi Minh", "VNM-495": "Bà Rịa-Vũng Tàu"}},
+  {"name": "Fogo Island", "at": [-54.10, 49.70], "units": {"CAN-686": "Newfoundland and Labrador"}},
+  {"name": "Miscou Island", "at": [-64.61, 47.86], "units": {"CAN-684": "New Brunswick"}},
+  {"name": "Brier Island", "at": [-66.31, 44.28], "units": {"CAN-685": "Nova Scotia"}}
 ]

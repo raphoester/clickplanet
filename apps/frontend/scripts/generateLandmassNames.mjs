@@ -1,10 +1,11 @@
 import fs from "node:fs"
 import path from "node:path"
+import {fileURLToPath} from "node:url"
 import {boardDir, readBoard, readBorders, staticDir} from "./map/board.mjs"
 import {lonLatOf} from "./map/lattice.mjs"
 import {naturalEarth, NATURAL_EARTH_TAG} from "./map/naturalEarth.mjs"
 import {evidenceOf} from "./map/names/evidence.mjs"
-import {namesOf} from "./map/names/naming.mjs"
+import {namesOf, overriddenOf} from "./map/names/naming.mjs"
 import {boardsAsked, writeBoardsTable, writePageFile} from "./writeBoard.ts"
 
 const LAYERS = [
@@ -38,7 +39,7 @@ function nameLandmasses(name) {
     for (let t = 0; t < board.count; t++) [lon[t], lat[t]] = lonLatOf(board.positions, t)
 
     const evidence = evidenceOf({count: board.count, lon, lat, codes: borders.codes, landmass: borders.landmass}, layers)
-    const named = namesOf(evidence, countryNames)
+    const named = overriddenOf(namesOf(evidence, countryNames), overridesOf(name), (landmass) => borders.codes[landmass])
 
     const lines = [...named]
         .filter(([, {main}]) => !main)
@@ -48,4 +49,9 @@ function nameLandmasses(name) {
     const fileName = writePageFile(name, "landmassNames", bytes)
     console.log(`named ${lines.length} landmasses of ${name} besides each country's own, Natural Earth ${NATURAL_EARTH_TAG}, `
         + `to static/boards/${name}/${fileName}`)
+}
+
+function overridesOf(board) {
+    const file = fileURLToPath(new URL(`./map/landmassNames/${board}.json`, import.meta.url))
+    return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : []
 }

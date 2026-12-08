@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 
-import {namesOf} from "./naming.mjs"
+import {namesOf, overriddenOf} from "./naming.mjs"
 
 const layer = (names, byLandmass, byCountry) => ({names, byLandmass, byCountry})
 
@@ -56,5 +56,33 @@ describe("namesOf", () => {
         ), {my: "Malaysia"})
 
         expect(named.get(2)).toEqual({name: "Malaysia 2", main: false})
+    })
+})
+
+describe("overriddenOf", () => {
+    const named = new Map([
+        [1, {name: "Canada", main: true}],
+        [2, {name: "New Brunswick 2", main: false}],
+        [3, {name: "Ontario", main: false}],
+    ])
+    const codeOf = () => "ca"
+
+    it("names a landmass by hand", () => {
+        const out = overriddenOf(named, [{landmass: 2, was: "New Brunswick 2", name: "Grand Manan"}], codeOf)
+
+        expect(out.get(2)).toEqual({name: "Grand Manan", main: false})
+        expect(out.get(3)).toEqual({name: "Ontario", main: false})
+    })
+
+    it("fails when the landmass no longer has the name it overrides", () => {
+        expect(() => overriddenOf(named, [{landmass: 2, was: "New Brunswick 3", name: "Grand Manan"}], codeOf)).toThrow(/is "New Brunswick 2"/)
+    })
+
+    it("fails on a country's main landmass", () => {
+        expect(() => overriddenOf(named, [{landmass: 1, was: "Canada", name: "Mainland"}], codeOf)).toThrow(/not a named landmass/)
+    })
+
+    it("fails on two landmasses of one country named alike", () => {
+        expect(() => overriddenOf(named, [{landmass: 2, was: "New Brunswick 2", name: "Ontario"}], codeOf)).toThrow(/both "Ontario"/)
     })
 })
