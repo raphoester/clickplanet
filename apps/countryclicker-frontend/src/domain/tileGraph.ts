@@ -1,4 +1,25 @@
-import {type Lattice, latticeNeighbours} from "./lattice.ts"
+import {type Lattice, latticeNeighbours, walkLattice} from "@clickplanet/globe/domain/lattice.ts"
+import {IDS_PER_WORD, type TileCells} from "@clickplanet/globe/domain/latticeCells.ts"
+
+// Each tile's lattice point, in tile order, as `tilesOf` gives it: read back from the cells the page rebuilt.
+export function tilePointsOf(cells: TileCells): Uint32Array {
+    const points = new Uint32Array(cells.texels.length)
+    walkLattice(cells.lattice, (point, _face, _i, _j, id) => {
+        const word = Math.floor(id / IDS_PER_WORD)
+        const bits = cells.words[word * 2]
+        const bit = id % IDS_PER_WORD
+        if (!((bits >>> bit) & 1)) return
+        const texel = cells.words[word * 2 + 1] + bitsBelow(bits, bit)
+        points[cells.tiles[texel]] = point
+    })
+    return points
+}
+
+function bitsBelow(bits: number, bit: number): number {
+    let count = 0
+    for (let below = 0; below < bit; below++) count += (bits >>> below) & 1
+    return count
+}
 
 // The board's tiles as a take walks them: each tile's neighbours on the lattice, and the far end of each bridge it ends.
 // The backend's ground.Touching. Tile t's are `to[at[t - 1]]` to `to[at[t]]`, by wire id.

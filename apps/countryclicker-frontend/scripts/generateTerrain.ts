@@ -2,9 +2,9 @@ import {fileURLToPath} from "node:url"
 
 import sharp from "sharp"
 
-import {latticeIds} from "../src/domain/lattice.ts"
-import {cellsOf, latticeFaces, tileAt} from "../src/domain/latticeCells.ts"
-import {LAND, OPEN_SEA, encodeTerrain} from "../src/domain/terrain.ts"
+import {latticeIds} from "@clickplanet/globe/domain/lattice.ts"
+import {cellsOf, latticeFaces, tileAt} from "@clickplanet/globe/domain/latticeCells.ts"
+import {LAND, OPEN_SEA, encodeTerrain} from "@clickplanet/globe/domain/terrain.ts"
 import {EARTH_1, boardAsked, boardDir, clickPlanetBoardDir, readBoard, readTerrain} from "./map/board.mjs"
 import {kindsFromNeighbours, landKinds, smoothed, terrainOf, tileColours} from "./map/terrain.mjs"
 import {tileLattice} from "./map/tileLattice.mjs"

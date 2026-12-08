@@ -12,7 +12,7 @@ const WORLD_SIZE = 0.1
 
 const MAX_APPARENT_SIZE = 0.9
 
-const SPIN_PER_SECOND = 0.8
+export const SPIN_PER_SECOND = 0.8
 
 const ORBIT_PER_SECOND = 0.4
 
@@ -22,11 +22,11 @@ const FADE_SECONDS = 0.9
 
 const BURST_SECONDS = 0.45
 const BURST_SCALE = 2.2
-const BURST_GLOW = 3
+export const BURST_GLOW = 3
 
-const GLOW_RADIUS = 1.25
-const GLOW_POWER = 2.6
-const GLOW_INTENSITY = 1.4
+export const GLOW_RADIUS = 1.25
+export const GLOW_POWER = 2.6
+export const GLOW_INTENSITY = 1.4
 
 export const BOX_PALETTE = {
     gold: {face: "#f2a91c", edge: "#4a2c02", glow: [1.0, 0.68, 0.16]},
@@ -318,7 +318,8 @@ export function isBehindGlobe(
     return across < globeRadius
 }
 
-function faceTexture(colour: BoxColour): THREE.CanvasTexture {
+// One face of the box in its colour: ClickPlanet's look, which a box on a tile wears too.
+export function faceTexture(colour: BoxColour): THREE.CanvasTexture {
     const {face, edge} = BOX_PALETTE[colour]
 
     const canvas = document.createElement("canvas")

@@ -15,7 +15,7 @@ import {
     unwarp,
     walkCanonical,
     warpedWeights,
-} from "./lattice.ts"
+} from "@clickplanet/globe/domain/lattice.ts"
 import {BOARDS} from "../app/viewer/boardsAsset.ts"
 
 // the d100 board's warp and rotation, at a few cols.

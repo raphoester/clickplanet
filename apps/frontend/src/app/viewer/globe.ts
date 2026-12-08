@@ -136,7 +136,7 @@ import {saveGhostTakes, savedGhostTakes} from "./ghostStore.ts";
 import {OwnClicks} from "../../domain/ownClicks.ts";
 import {outcomeOf, placementOf} from "../../domain/shields.ts";
 import type {ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts";
-import {Landmasses} from "../../domain/landmasses.ts";
+import {Landmasses} from "@clickplanet/globe/domain/landmasses.ts";
 import {translator} from "../../i18n/page.ts";
 import {Fortified, isNews} from "../../domain/fortify.ts";
 import {FortifyTargets} from "../../domain/fortifyTargets.ts";

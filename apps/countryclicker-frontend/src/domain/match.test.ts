@@ -6,6 +6,7 @@ import {
     type Result,
     ranking,
     showsResult,
+    strikes,
     NO_CHARGES,
     withBlast,
     withClaim,
@@ -46,26 +47,26 @@ function match(): Match {
 
 describe("withTake", () => {
     it("paints a neutral tile and counts it", () => {
-        const after = withTake(match(), {tile: 2, owner: 1, version: 3, shields: 0})
+        const after = withTake(match(), {tile: 2, owner: 1, seat: 0, version: 3, shields: 0})
         expect([...after.owners]).toEqual([1, 1, 0, 2])
         expect(after.nations.map((n) => n.tiles)).toEqual([2, 1])
         expect(after.version).toBe(3)
     })
 
     it("moves an enemy's tile from its count to the taker's", () => {
-        const after = withTake({...match(), shields: new Map([[1, 10]])}, {tile: 4, owner: 1, version: 3, shields: 0})
+        const after = withTake({...match(), shields: new Map([[1, 10]])}, {tile: 4, owner: 1, seat: 0, version: 3, shields: 0})
         expect(after.nations.map((n) => n.tiles)).toEqual([2, 0])
     })
 
     it("strikes a shield and keeps the tile's owner when the take is its own owner", () => {
-        const after = withTake(match(), {tile: 4, owner: 2, version: 3, shields: 1})
+        const after = withTake(match(), {tile: 4, owner: 2, seat: 0, version: 3, shields: 1})
         expect([...after.owners]).toEqual([1, 0, 0, 2])
         expect(after.nations.map((n) => n.tiles)).toEqual([1, 1])
         expect(after.shields.get(4)).toBe(1)
     })
 
     it("puts out a nation its last tile left", () => {
-        const after = withTake(match(), {tile: 4, owner: 1, version: 3, shields: 0})
+        const after = withTake(match(), {tile: 4, owner: 1, seat: 0, version: 3, shields: 0})
         expect(after.nations[1].out).toBe(true)
         expect(after.shields.has(4)).toBe(false)
         expect(youAreOut({...after, you: 1})).toBe(true)
@@ -74,7 +75,7 @@ describe("withTake", () => {
 
     it("skips a take it already counts", () => {
         const before = match()
-        expect(withTake(before, {tile: 2, owner: 1, version: 2, shields: 0})).toBe(before)
+        expect(withTake(before, {tile: 2, owner: 1, seat: 0, version: 2, shields: 0})).toBe(before)
     })
 })
 
@@ -102,7 +103,7 @@ describe("withClaim", () => {
     it("takes every tile of a spread at its version and gives the seat what it holds", () => {
         const after = withClaim(match(), {
             kind: "spread", seat: 0, tile: 2, version: 3,
-            takes: [{tile: 2, owner: 1, version: 3, shields: 0}, {tile: 3, owner: 1, version: 3, shields: 0}, {tile: 4, owner: 2, version: 3, shields: 1}],
+            takes: [{tile: 2, owner: 1, seat: 0, version: 3, shields: 0}, {tile: 3, owner: 1, seat: 0, version: 3, shields: 0}, {tile: 4, owner: 2, seat: 0, version: 3, shields: 1}],
             infected: [], ended: false, charges: {...NO_CHARGES, spread: 3},
         })
 
@@ -114,7 +115,7 @@ describe("withClaim", () => {
 
     it("marks a virus's tiles while it spreads, and cures them when it ends", () => {
         const spreading = withClaim(match(), {
-            kind: "virus", seat: 0, tile: 2, version: 3, takes: [{tile: 2, owner: 1, version: 3, shields: 0}],
+            kind: "virus", seat: 0, tile: 2, version: 3, takes: [{tile: 2, owner: 1, seat: 0, version: 3, shields: 0}],
             infected: [2], ended: false, charges: NO_CHARGES,
         })
         expect([...spreading.infected]).toEqual([2])
@@ -125,7 +126,7 @@ describe("withClaim", () => {
 
     it("cures an infected tile another take changes", () => {
         const infected = {...match(), owners: Uint8Array.from([1, 1, 0, 2]), infected: new Set([2])}
-        const after = withTake(infected, {tile: 2, owner: 2, version: 3, shields: 0})
+        const after = withTake(infected, {tile: 2, owner: 2, seat: 0, version: 3, shields: 0})
         expect(after.infected.has(2)).toBe(false)
     })
 
@@ -255,5 +256,17 @@ describe("nationsOf", () => {
 describe("ordinal", () => {
     it("names a rank", () => {
         expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd"])
+    })
+})
+
+describe("strikes", () => {
+    it("strikes a shield on another nation's shielded tile", () => {
+        expect(strikes(match(), 4)).toBe(true)
+    })
+
+    it("strikes none on your own shielded tile, a bare one or the neutral ground", () => {
+        expect(strikes(match(), 1)).toBe(false)
+        expect(strikes({...match(), shields: new Map()}, 4)).toBe(false)
+        expect(strikes(match(), 2)).toBe(false)
     })
 })

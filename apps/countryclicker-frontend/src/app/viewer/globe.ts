@@ -1,47 +1,83 @@
 import * as THREE from "three"
 import {OrbitControls} from "three/addons/controls/OrbitControls.js"
+import {addDisplayObjects, MAX_PIXEL_RATIO, pixelRatio, setupScene} from "@clickplanet/globe/scene.ts"
+import {graphicsOf} from "@clickplanet/globe/graphics.ts"
+import {loadPointGeometryData} from "@clickplanet/globe/points.ts"
+import {TilePicker} from "@clickplanet/globe/tilePicker.ts"
+import {innerSphere} from "@clickplanet/globe/sphere.ts"
+import {TileField} from "@clickplanet/globe/tileField.ts"
+import {BorderField, leastPaintedTiles, loadBorders} from "@clickplanet/globe/borderField.ts"
+import {coarseTolerancesOf, createBorderLines, loadBorderLines} from "@clickplanet/globe/borderLines.ts"
+import {FlagAtlas} from "@clickplanet/globe/flagAtlas.ts"
+import {scaleOf} from "@clickplanet/globe/domain/boardScale.ts"
+import {loadBridges} from "@clickplanet/globe/bridges.ts"
+import {createBridgeArcs} from "@clickplanet/globe/bridgeArcs.ts"
+import {flagPaint, leastFlagRadiusOf, tilePointSize, virusLiftOf} from "@clickplanet/globe/pointSize.ts"
+import {createTerritoryLayer, NO_CELL} from "@clickplanet/globe/territoryLayer.ts"
+import {loadTerrain} from "@clickplanet/globe/terrain.ts"
+import {FlagSlots} from "@clickplanet/globe/flagSlots.ts"
+import {slotBudgetOf} from "@clickplanet/globe/slotCells.ts"
+import {LandmassSight, type ScreenView, tileAreaOf} from "@clickplanet/globe/slotNeed.ts"
+import {joinedNeeds} from "@clickplanet/globe/slotRanking.ts"
+import {Settling, type Viewpoint} from "@clickplanet/globe/settling.ts"
+import {layoutViewport} from "@clickplanet/globe/viewport.ts"
+import {maxZoomOf, MIN_ZOOM} from "@clickplanet/globe/zoom.ts"
+import {createClickGlints} from "@clickplanet/globe/clickGlints.ts"
+import {blastUniforms} from "@clickplanet/globe/blasts.ts"
+import {fortifyUniforms} from "@clickplanet/globe/fortifyWaves.ts"
+import {drawShieldMarks, shieldCellsOf} from "@clickplanet/globe/shieldMarks.ts"
+import {cellOf, latticeFaces} from "@clickplanet/globe/domain/latticeCells.ts"
+import {Landmasses} from "@clickplanet/globe/domain/landmasses.ts"
+import {bordersHashOf, landmassProvinces, NO_PROVINCES} from "@clickplanet/globe/domain/provinces.ts"
+import type {OwnerChange, ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts"
+import type {MapView} from "@clickplanet/globe/domain/display.ts"
 import type {BoardAsset} from "../../domain/board.ts"
 import {ClickOrDrag} from "../../domain/clickOrDrag.ts"
 import {HoldToDrop} from "../../domain/holdToDrop.ts"
+import {LandmassLeaders} from "../../domain/landmassLeaders.ts"
+import {near, tileGraph, tilePointsOf} from "../../domain/tileGraph.ts"
 import {createAimRing} from "./aimRing.ts"
-import {createBorderLines, loadBorderLines} from "./borderLines.ts"
-import {loadPointGeometryData} from "./points.ts"
-import {addEarth, setupScene} from "./scene.ts"
-import {innerSphere} from "./sphere.ts"
-import {loadTerrain} from "./terrain.ts"
-import {type NationPaint, TerritoryLayer} from "./territoryLayer.ts"
-import {type Bridge, near, tileGraph} from "../../domain/tileGraph.ts"
-import {createTileMarks} from "./tileMarks.ts"
-import {TilePicker} from "./tilePicker.ts"
-import {layoutViewport} from "./viewport.ts"
+import {type Clicker, createSeatPlates} from "./seatPlates.ts"
+import {createTileBoxes} from "./tileBoxes.ts"
+
+export type {Clicker} from "./seatPlates.ts"
 
 const CAMERA_DISTANCE = 5
-const MIN_ZOOM = 1
-const MAX_ZOOM = 8
 // ClickPlanet's: how far a press may wander and stay a click.
 const CLICK_TOLERANCE = {mousePx: 6, touchPx: 12}
 // How far the camera turns to a place, each frame, of the way left.
 const FLIGHT_EASE = 0.08
 // ClickPlanet's bomb: it drops on a press held still for 0.7 s, never on a click.
 const HOLD_TO_DROP = {holdSeconds: 0.7, tolerancePx: 6}
+// ClickPlanet's default map: each flag over its own tiles, the leader's over each landmass zoomed out.
+const MAP_VIEW: MapView = "split"
+// ClickPlanet's badges count up to 10 until a tile holds more: the sheet grows by tens past it.
+const SHIELD_MOST = 10
+
+// A nation's flag, by its index: the tiles it holds wear it.
+export type NationFlag = {index: number, flag: string}
 
 export type Globe = {
     paintAll(owners: Uint8Array): void
-    paint(tile: number, owner: number): void
-    nations(nations: readonly NationPaint[]): void
-    // Each nation's capital's shields, by nation index.
-    shields(counts: readonly number[]): void
+    nations(nations: readonly NationFlag[]): void
+    // Each tile with shields on it, by wire id.
+    shields(shields: ReadonlyMap<number, number>): void
     // Aims a bomb, or puts it away with none: while aimed, a click claims no tile.
     arm(aim: BombAim | undefined): void
     // The boxes on the map and the tiles a virus infects, by wire id.
     marks(boxes: ReadonlySet<number>, infected: ReadonlySet<number>): void
     // Each bomb dropped, on the tile it was held on, by its wire id.
     onBombDropped(callback: (tile: number) => void): () => void
-    // A gold ring around your capital, by its wire id; none for 0.
+    // Your capital's tile outlined in gold, by its wire id; none for 0.
     yours(capital: number): void
+    // Your click's glint, as you click: a hit on another nation's shielded tile, else a take.
+    playOwnClick(tile: number, hit: boolean): void
+    // Another seat's take of a tile as the stream tells it, before the globe is painted with it: a hit when the tile
+    // keeps its owner, and the clicker's name over the tile a while.
+    played(tile: number, owner: number, by: Clicker | undefined): void
     // Turns the camera to face the tile, by its wire id.
     lookAt(tile: number, zoom?: number): void
-    // Each tile clicked, by its wire id; the sea and a drag are no click.
+    // Each tile clicked, by its wire id; the sea and a drag are no click. A tap near a box claims the box's tile.
     onTileClicked(callback: (tile: number) => void): () => void
     dispose(): void
 }
@@ -49,35 +85,128 @@ export type Globe = {
 // A bomb's aim: the arc it clears, and where it may fall: within range steps of the tiles owner holds in owners.
 export type BombAim = {radius: number, range: number, owner: number, owners: Uint8Array}
 
-// The globe a match draws: ClickPlanet's scene, earth, territory layer, border lines and pick, under an orbit camera.
+// The globe a match draws: ClickPlanet's globe from the shared package (its tiles and flags, hover, glints, borders and
+// bridges, zoom range), with this game's capital outline, boxes, bomb aim and seat names over it.
 export async function createGlobe(container: HTMLElement, board: BoardAsset, signal?: AbortSignal): Promise<Globe> {
     const borderLinesUrl = board.urls.borderLines
     if (borderLinesUrl === undefined) throw new Error(`board ${board.name} has no border lines: run \`npm run borderLines -- ${board.name}\``)
-    const [geometry, terrain, outline, bridges] = await Promise.all([
+    const scale = scaleOf(board)
+    const [geometry, borders, outlineSets, terrain, bridges] = await Promise.all([
         loadPointGeometryData(board, signal),
+        loadBorders(board.urls.borders, signal),
+        loadBorderLines(borderLinesUrl, coarseTolerancesOf(scale), signal),
         loadTerrain(board.urls.terrain, board.lattice.cols, signal),
-        loadBorderLines(borderLinesUrl, signal),
-        loadBridges(board.urls.bridges, signal),
+        loadBridges(board.urls.bridges, board.tiles, signal),
     ])
     signal?.throwIfAborted()
 
-    const {scene, camera, cameraSize, renderer, cleanup} = setupScene(container)
+    const graphics = graphicsOf(window.location.search, "sharp")
+    const {scene, camera, cameraSize, renderer, cleanup} = setupScene(container, graphics, pixelRatio(graphics, MAX_PIXEL_RATIO))
+    const provinces = landmassProvinces(bordersHashOf(board.files.borders), borders.assignment, borders.frames, borders.totals)
+
+    const slots = new FlagSlots(() => {}, () => {})
+    const atlas = new FlagAtlas(() => {}, (code, number) => {
+        field.showFlag(number)
+        territories.showFlag(code)
+        arrangeSlots()
+    })
+    const territories = new BorderField(borders, undefined, leastPaintedTiles(scale))
+
+    const uniforms = {
+        pointSize: {value: tilePointSize(camera.zoom, layoutViewport().height, scale) * renderer.getPixelRatio()},
+        virusLift: {value: virusLiftOf(scale)},
+        leastFlagRadius: {value: leastFlagRadiusOf(scale)},
+        atlasTexture: atlas.texture,
+        atlasTextureSize: atlas.size,
+        landmassData: {value: territories.texture},
+        landmassCount: {value: territories.count},
+        // No provinces on this game's boards: its landmasses frame every flag.
+        provinceData: {value: territories.texture},
+        provinceCount: {value: territories.count},
+        provinceShare: {value: 0},
+        pixelsPerRadian: {value: 1},
+        pixelRatio: {value: renderer.getPixelRatio()},
+        flagPaint: {value: flagPaint(camera.zoom, layoutViewport().height, MAP_VIEW, scale)},
+        splitFlags: {value: 1},
+        shieldMost: {value: SHIELD_MOST},
+        shieldMarks: {value: drawShieldMarks(SHIELD_MOST, () => {})},
+        shieldCells: {value: shieldCellsOf(SHIELD_MOST)},
+        highlight: {value: new THREE.Vector2(NO_PROVINCES.first, NO_PROVINCES.last)},
+        slotTexture: slots.texture,
+        slotFrames: slots.frames,
+        pulseTime: {value: 0},
+        outlinedCell: {value: NO_CELL},
+        ...blastUniforms(prefersReducedMotion(), board.spacing),
+        ...fortifyUniforms(),
+    }
+
+    const field = new TileField(uniforms, geometry, graphics)
+    field.setProvinces(provinces.province, provinces.landmass)
+    const landmasses = new Landmasses(borders.assignment, borders.codes.length)
+    const leaders = new LandmassLeaders(borders.assignment, borders.codes.length)
+    const sight = new LandmassSight((landmass) => landmasses.tilesOf(landmass), borders.codes.length, geometry.positions, tileAreaOf(board.lattice.cols))
+    const settling = new Settling()
+    // The view the flags were last ranked for: a recount ranks them for it too, never for a camera in motion.
+    let settled: {view: ScreenView, areas: Float32Array} | undefined
+    const settle = () => {
+        const view = screenViewOf(camera, renderer.domElement)
+        settled = {view, areas: sight.areasOnScreen(view)}
+        return settled
+    }
+    const viewSize = new THREE.Vector2()
+    // Each landmass's leader's flag over it, and every other flag over its own footprint, as ClickPlanet's Split.
+    const arrangeSlots = () => {
+        if (flagPaint(camera.zoom, renderer.getSize(viewSize).y, MAP_VIEW, scale) <= 0) return
+        const {view, areas} = settled ?? settle()
+        const footprints = field.footprints.flagNeeds("countries", view, areas, territories, uniforms.leastFlagRadius.value)
+        slots.arrange(joinedNeeds(territories.flagNeeds(view, areas), footprints), slotBudgetOf(renderer.domElement.width, renderer.domElement.height))
+    }
+
     const sphere = innerSphere()
-    addEarth(scene, sphere)
-    const territory = new TerritoryLayer(sphere, geometry.cells, terrain, geometry.positions, board.spacing)
-    scene.add(territory.mesh)
-    const borders = createBorderLines(outline)
-    scene.add(borders.object)
-    const tileMarks = createTileMarks(geometry.positions)
-    scene.add(tileMarks.object)
-    const graph = tileGraph(board.lattice, geometry.points, bridges)
-    const drawingBuffer = new THREE.Vector2()
+    const territory = createTerritoryLayer({
+        sphere,
+        cells: geometry.cells,
+        terrain,
+        tileData: field.tileData,
+        footprintData: field.footprints.tileData,
+        footprintFrames: field.footprints.frames,
+        provinceLandmass: provinces.landmass,
+        flagRectangles: field.flagRectangles,
+        uniforms,
+    })
+    scene.add(territory)
+    const outline = createBorderLines(outlineSets, scale)
+    scene.add(outline.object)
+    const arcs = createBridgeArcs(bridges.all, geometry.positions)
+    scene.add(arcs.object)
+    const glints = createClickGlints(geometry.positions, scale)
+    scene.add(glints.object)
+    const boxes = createTileBoxes(geometry.positions, board.spacing)
+    scene.add(boxes.object)
+    addDisplayObjects(scene, field.displayPoints, graphics, sphere, uniforms)
+    const plates = createSeatPlates(container, geometry.positions)
+    const graph = tileGraph(board.lattice, tilePointsOf(geometry.cells), bridges.all)
+    const faces = latticeFaces(board.lattice)
+
+    // What the globe shows: each tile's owner, each nation's flag and each tile's shields, so a change paints only the
+    // tiles it moves.
+    let owners = new Uint8Array(field.size)
+    let flags: string[] = []
+    let shown = new Map<number, number>()
+    const infected = new Set<number>()
+    const flagOf = (owner: number) => owner === 0 ? undefined : flags[owner - 1]
+    const recount = () => {
+        const moved = leaders.count(owners, flags)
+        if (moved.length === 0) return
+        territories.setRows(moved, (landmass) => leaders.leaderOf(landmass))
+        arrangeSlots()
+    }
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enablePan = false
     controls.enableDamping = true
     controls.minZoom = MIN_ZOOM
-    controls.maxZoom = MAX_ZOOM
+    controls.maxZoom = maxZoomOf(scale)
     camera.zoom = 1.2
     camera.updateProjectionMatrix()
 
@@ -92,10 +221,15 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     let dropping: number | undefined
     const clock = new THREE.Clock()
 
+    // In drawing-buffer pixels, as the picker reads them.
+    const canvasPosition = (at: Pick<MouseEvent, "clientX" | "clientY">) => {
+        const canvas = renderer.domElement
+        const bounds = canvas.getBoundingClientRect()
+        return {x: (at.clientX - bounds.left) * (canvas.width / bounds.width), y: (at.clientY - bounds.top) * (canvas.height / bounds.height)}
+    }
     const tileUnder = (event: PointerEvent): number | undefined => {
-        const bounds = renderer.domElement.getBoundingClientRect()
-        const scale = renderer.domElement.width / bounds.width
-        return picker.pick(camera, (event.clientX - bounds.left) * scale, (event.clientY - bounds.top) * scale)
+        const {x, y} = canvasPosition(event)
+        return picker.pick(camera, x, y)
     }
     const positionOf = (tile: number): THREE.Vector3 => {
         const at = (tile - 1) * 3
@@ -106,9 +240,9 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         if (armed === undefined) return
         const tile = tileUnder(event)
         if (tile === undefined) return
-        const {radius, range, owner, owners} = armed
+        const {radius, range, owner, owners: held} = armed
         aim.setAim(positionOf(tile), radius)
-        aim.setInRange(near(graph, tile, range, (other) => owners[other - 1] === owner))
+        aim.setInRange(near(graph, tile, range, (other) => held[other - 1] === owner))
     }
 
     let flight: {to: THREE.Vector3, zoom: number} | undefined
@@ -127,6 +261,18 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         renderer.setSize(width, height)
     }
     window.addEventListener("resize", resize)
+
+    // ClickPlanet's hover: the tile under the mouse, picked once a frame.
+    let pendingPointer: {x: number, y: number} | undefined
+    const onMouseMove = (event: MouseEvent) => {
+        pendingPointer = canvasPosition(event)
+    }
+    const onMouseLeave = () => {
+        pendingPointer = undefined
+        field.setHover(undefined)
+    }
+    container.addEventListener("mousemove", onMouseMove)
+    container.addEventListener("mouseleave", onMouseLeave)
 
     const press = new ClickOrDrag(CLICK_TOLERANCE)
     const onDown = (event: PointerEvent) => {
@@ -152,8 +298,10 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         const spot = press.spotOf(event)
         if (spot === undefined) return
         const bounds = renderer.domElement.getBoundingClientRect()
-        const scale = renderer.domElement.width / bounds.width
-        const tile = picker.pick(camera, (spot.clientX - bounds.left) * scale, (spot.clientY - bounds.top) * scale)
+        const x = spot.clientX - bounds.left
+        const y = spot.clientY - bounds.top
+        const tile = boxes.tileAt(camera, x, y, bounds.width, bounds.height, event.pointerType === "touch")
+            ?? picker.pick(camera, x * (renderer.domElement.width / bounds.width), y * (renderer.domElement.height / bounds.height))
         if (tile !== undefined) clicked.forEach((callback) => callback(tile))
     }
     renderer.domElement.addEventListener("pointerdown", onDown)
@@ -163,6 +311,8 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     // Slower turns zoomed in, so a drag moves the ground about as far as the finger.
     const turnSpeed = () => 0.6 / Math.sqrt(camera.zoom)
 
+    const drawingBuffer = new THREE.Vector2()
+    let tickedAt: number | undefined
     renderer.setAnimationLoop(() => {
         if (flight) {
             const at = camera.position.clone().normalize()
@@ -173,6 +323,8 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             if (camera.position.clone().normalize().distanceTo(flight.to) < 1e-3 && Math.abs(flight.zoom - camera.zoom) < 1e-3) flight = undefined
         }
         const seconds = clock.getElapsedTime()
+        const step = tickedAt === undefined ? 0 : seconds - tickedAt
+        tickedAt = seconds
         const pointer = hold.pointer
         const {progress, drop} = hold.tick(seconds)
         aim.setCharge(progress)
@@ -183,19 +335,92 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         }
         controls.rotateSpeed = turnSpeed()
         controls.update()
+
+        // ClickPlanet's frame: the tiles' size and the flags' handover for this zoom, the slots ranked once the camera
+        // settles, the tiles sent, the hover picked.
+        const {y: height} = renderer.getSize(viewSize)
+        const ratio = renderer.getPixelRatio()
+        uniforms.pointSize.value = tilePointSize(camera.zoom, height, scale) * ratio
+        uniforms.pixelRatio.value = ratio
+        uniforms.flagPaint.value = flagPaint(camera.zoom, height, MAP_VIEW, scale)
+        uniforms.pixelsPerRadian.value = (renderer.domElement.height / 2) * camera.zoom
+        uniforms.pulseTime.value += step
+        uniforms.time.value = seconds
+
+        const motion = settling.tick(seconds * 1000, viewpointOf(camera, renderer.domElement))
+        if (motion === "settled") {
+            settle()
+            arrangeSlots()
+        }
+        if (motion !== "moving") {
+            slots.upload(renderer)
+            atlas.upload(renderer)
+        }
+        outline.update(camera.zoom, renderer.domElement.width, renderer.domElement.height, ratio, MAP_VIEW, 0)
+        field.uploadTiles(renderer)
+        if (pendingPointer !== undefined) {
+            field.setHover(armed === undefined ? picker.pick(camera, pendingPointer.x, pendingPointer.y) : undefined)
+            pendingPointer = undefined
+        }
+        glints.update(seconds, camera, renderer.domElement.height, ratio)
+
         renderer.getDrawingBufferSize(drawingBuffer)
-        const cssHeight = drawingBuffer.y / renderer.getPixelRatio()
+        const cssHeight = drawingBuffer.y / ratio
         const tilePx = board.spacing * camera.zoom * cssHeight / (2 * cameraSize)
-        borders.update(drawingBuffer.x, drawingBuffer.y, renderer.getPixelRatio(), tilePx)
-        tileMarks.resize(tilePx)
+        boxes.update(seconds, camera, tilePx)
+        plates.update(seconds, camera, drawingBuffer.x / ratio, cssHeight)
+
+        field.cull(camera)
+        outline.cull(camera)
         renderer.render(scene, camera)
     })
 
     return {
-        paintAll: (owners) => territory.paintAll(owners),
-        paint: (tile, owner) => territory.paint(tile, owner),
-        nations: (nations) => territory.nations(nations),
-        shields: (counts) => territory.shields(counts),
+        paintAll(next) {
+            const changes: OwnerChange[] = []
+            for (let i = 0; i < field.size && i < next.length; i++) {
+                if (next[i] !== owners[i]) changes.push({tile: i + 1, country: flagOf(next[i])})
+            }
+            owners = next.slice(0, field.size)
+            field.setOwners(changes)
+            recount()
+        },
+        nations(nations) {
+            const next: string[] = []
+            for (const {index, flag} of nations) next[index] = flag
+            const changed = new Set<number>()
+            for (let index = 0; index < Math.max(next.length, flags.length); index++) {
+                if (next[index] !== flags[index]) changed.add(index + 1)
+            }
+            flags = next
+            if (changed.size === 0) return
+            const changes: OwnerChange[] = []
+            owners.forEach((owner, i) => {
+                if (changed.has(owner)) changes.push({tile: i + 1, country: flagOf(owner)})
+            })
+            field.setOwners(changes)
+            recount()
+        },
+        shields(next) {
+            const changes: ShieldChange[] = []
+            for (const [tile, was] of shown) {
+                if (!next.has(tile)) changes.push({tile, shields: 0, was})
+            }
+            let most = 0
+            for (const [tile, shields] of next) {
+                most = Math.max(most, shields)
+                const was = shown.get(tile) ?? 0
+                if (shields !== was) changes.push({tile, shields, was})
+            }
+            shown = new Map(next)
+            field.setShields(changes)
+            const sheet = most <= SHIELD_MOST ? SHIELD_MOST : Math.ceil(most / 10) * 10
+            if (sheet === uniforms.shieldMost.value) return
+            uniforms.shieldMost.value = sheet
+            uniforms.shieldMarks.value.dispose()
+            uniforms.shieldMarks.value = drawShieldMarks(sheet, () => {})
+            uniforms.shieldCells.value = shieldCellsOf(sheet)
+        },
         arm(bombAim) {
             const wasArmed = armed !== undefined
             armed = bombAim
@@ -203,21 +428,43 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             if (bombAim === undefined) {
                 hold.cancel()
                 aim.setAim(undefined, 0)
-            } else if (!wasArmed) {
-                hold.cancel()
+                return
             }
+            field.setHover(undefined)
+            if (!wasArmed) hold.cancel()
         },
-        marks: (boxes, infected) => tileMarks.show(boxes, infected),
+        marks(onBoxes, onInfected) {
+            boxes.show(onBoxes)
+            field.setInfectedMarks([...infected].filter((tile) => !onInfected.has(tile)), false)
+            field.setInfectedMarks([...onInfected].filter((tile) => !infected.has(tile)), true)
+            infected.clear()
+            for (const tile of onInfected) infected.add(tile)
+        },
         onBombDropped(callback) {
             dropped.add(callback)
             return () => dropped.delete(callback)
         },
-        yours: (capital) => territory.yours(capital),
+        yours(capital) {
+            const at = (capital - 1) * 3
+            uniforms.outlinedCell.value = capital < 1 || at + 2 >= geometry.positions.length
+                ? NO_CELL
+                : cellOf(faces, board.lattice, geometry.positions[at], geometry.positions[at + 1], geometry.positions[at + 2])
+        },
+        playOwnClick(tile, hit) {
+            if (hit) glints.playHit(tile, camera)
+            else glints.playOwnClick(tile, camera)
+        },
+        played(tile, owner, by) {
+            if (tile < 1 || tile > field.size) return
+            if (owners[tile - 1] === owner) glints.playHit(tile, camera)
+            else glints.playClick(tile, camera)
+            if (by !== undefined) plates.show(tile, by, clock.getElapsedTime())
+        },
         lookAt(tile, zoom = camera.zoom) {
             const at = (tile - 1) * 3
             if (at < 0 || at + 2 >= geometry.positions.length) return
             const to = new THREE.Vector3(geometry.positions[at], geometry.positions[at + 1], geometry.positions[at + 2]).normalize()
-            flight = {to, zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))}
+            flight = {to, zoom: Math.min(controls.maxZoom, Math.max(MIN_ZOOM, zoom))}
         },
         onTileClicked(callback) {
             clicked.add(callback)
@@ -225,20 +472,52 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         },
         dispose() {
             window.removeEventListener("resize", resize)
+            container.removeEventListener("mousemove", onMouseMove)
+            container.removeEventListener("mouseleave", onMouseLeave)
             renderer.domElement.removeEventListener("pointerdown", onDown)
             renderer.domElement.removeEventListener("pointermove", onMove)
             renderer.domElement.removeEventListener("pointerup", onUp)
             controls.dispose()
             aim.dispose()
-            tileMarks.dispose()
+            boxes.dispose()
+            arcs.dispose()
+            glints.dispose()
+            plates.dispose()
+            field.dispose()
+            atlas.dispose()
+            territories.dispose()
             cleanup()
         },
     }
 }
 
-async function loadBridges(url: string, signal?: AbortSignal): Promise<Bridge[]> {
-    const response = await fetch(url, {signal})
-    if (!response.ok) throw new Error(`Failed to fetch ${url}: ${response.status} ${response.statusText}`)
-    const file = await response.json() as {bridges?: Bridge[]}
-    return file.bridges ?? []
+// ClickPlanet's: the camera as the flags are ranked for it.
+function pixelsPerRadianOf(camera: THREE.OrthographicCamera, canvas: HTMLCanvasElement): number {
+    return canvas.height * camera.zoom / (camera.top - camera.bottom)
+}
+
+function viewpointOf(camera: THREE.OrthographicCamera, canvas: HTMLCanvasElement): Viewpoint {
+    const {x, y, z} = camera.position
+    const distance = camera.position.length()
+    return {x: x / distance, y: y / distance, z: z / distance, scale: pixelsPerRadianOf(camera, canvas)}
+}
+
+function screenViewOf(camera: THREE.OrthographicCamera, canvas: HTMLCanvasElement): ScreenView {
+    const pixelsPerRadian = pixelsPerRadianOf(camera, canvas)
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion)
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion)
+    return {
+        toward: new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion),
+        right,
+        up,
+        origin: {x: -camera.position.dot(right) * pixelsPerRadian, y: -camera.position.dot(up) * pixelsPerRadian},
+        pixelsPerRadian,
+        width: canvas.width,
+        height: canvas.height,
+    }
+}
+
+function prefersReducedMotion(): boolean {
+    return typeof window.matchMedia === "function"
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }

@@ -1,4 +1,4 @@
-import {EARTH_1_SPACING} from "../../src/domain/boardScale.ts"
+import {EARTH_1_SPACING} from "@clickplanet/globe/domain/boardScale.ts"
 import {positionOf} from "./seats.mjs"
 
 const EARTH_KM = 6371

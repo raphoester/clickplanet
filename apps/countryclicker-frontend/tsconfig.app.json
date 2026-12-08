@@ -18,7 +18,15 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "noUncheckedSideEffectImports": true
+    "noUncheckedSideEffectImports": true,
+    "preserveSymlinks": true,
+
+    "paths": {
+      "@flag-atlas/atlas.json": ["./static/countries/atlas.json"],
+      "@flag-atlas/flagFit.json": ["./static/countries/flagFit.json"],
+      "@flag-atlas/atlasAsset.ts": ["./src/app/viewer/atlasAsset.ts"]
+    }
   },
-  "include": ["src"]
+  "include": ["src", "node_modules/@clickplanet/globe/src"],
+  "exclude": []
 }

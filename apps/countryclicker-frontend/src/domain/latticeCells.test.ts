@@ -14,8 +14,8 @@ import {
     latticeTriangles,
     threeLattice,
     triangleOnGrid,
-} from "./lattice.ts"
-import {cellOf, cellsOf, checkCells, IDS_PER_WORD, latticeFaces, nearestOnGrid, tileAt} from "./latticeCells.ts"
+} from "@clickplanet/globe/domain/lattice.ts"
+import {cellOf, cellsOf, checkCells, IDS_PER_WORD, latticeFaces, nearestOnGrid, tileAt} from "@clickplanet/globe/domain/latticeCells.ts"
 
 const STATIC = fileURLToPath(new URL("../../static/", import.meta.url))
 

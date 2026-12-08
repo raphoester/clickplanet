@@ -5,8 +5,11 @@ import type {TileChunks} from "./domain/tileChunks.ts"
 
 export type TileGeometry = {positions: Float32Array, size: number, cells: TileCells, chunks: TileChunks}
 
+// What the rebuild reads of a board: an app's board may carry other page files.
+export type BoardTiles = Pick<BoardAsset, "name" | "lattice" | "tiles" | "positionsHash"> & {urls: Pick<BoardAsset["urls"], "runs">}
+
 // The board's tiles, rebuilt from its runs. The worker starts as the runs are fetched, so its script loads meanwhile.
-export async function loadPointGeometryData(board: BoardAsset, signal?: AbortSignal): Promise<TileGeometry> {
+export async function loadPointGeometryData(board: BoardTiles, signal?: AbortSignal): Promise<TileGeometry> {
     const runs = fetched(board.urls.runs, signal)
     let rebuilt: RebuiltTiles
     try {
@@ -30,7 +33,7 @@ async function fetched(url: string, signal?: AbortSignal): Promise<ArrayBuffer> 
 }
 
 // Copied to the worker, not moved: the page rebuilds from the same runs if the worker fails.
-function inWorker(board: BoardAsset, runs: Promise<ArrayBuffer>, signal?: AbortSignal): Promise<RebuiltTiles> {
+function inWorker(board: BoardTiles, runs: Promise<ArrayBuffer>, signal?: AbortSignal): Promise<RebuiltTiles> {
     return new Promise((resolve, reject) => {
         signal?.throwIfAborted()
         const worker = new Worker(new URL("./latticeWorker.ts", import.meta.url), {type: "module"})

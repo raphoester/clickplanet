@@ -480,8 +480,8 @@ export function updateOf(event: MatchEvent): MatchUpdate | undefined {
     }
 }
 
-function takeOf({tile, owner, version, shields}: TileTaken): Take {
-    return {tile, owner, version: Number(version), shields}
+function takeOf({tile, owner, seat, version, shields}: TileTaken): Take {
+    return {tile, owner, seat, version: Number(version), shields}
 }
 
 const KINDS: Partial<Record<WireChargeKind, ChargeKind>> = {

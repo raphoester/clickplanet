@@ -19,6 +19,10 @@ const FACE_TEXELS = 8
 // Drawn after the earth and before the tiles, which fade in over it.
 const BEFORE_THE_TILES = -1
 
+// An app outlines one tile's cell in gold by passing `outlinedCell`, the cell's canonical id (`cellOf` in
+// domain/latticeCells.ts), with its uniforms; this is none.
+export const NO_CELL = -1
+
 export type TerritoryLayerInputs = {
     sphere: THREE.BufferGeometry
     cells: TileCells
@@ -53,6 +57,7 @@ export function createTerritoryLayer({sphere, cells, terrain, tileData, footprin
 
     const material = new THREE.ShaderMaterial({
         uniforms: {
+            outlinedCell: {value: NO_CELL},
             ...uniforms,
             faceNormals: {value: faces.map(({normal, height}) => new THREE.Vector4(...normal, height))},
             latticeFaces: {value: faceTexture},

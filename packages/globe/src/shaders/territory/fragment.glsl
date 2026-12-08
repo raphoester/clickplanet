@@ -38,6 +38,9 @@ uniform sampler2D footprintFrames;
 uniform highp usampler2D terrain;
 // Must match KINDS in domain/terrain.ts.
 uniform vec3 terrainColours[12];
+// One tile's cell outlined, by its canonical id: -1 for none (territoryLayer.ts).
+uniform int outlinedCell;
+uniform float pixelRatio;
 
 // Must match CELL_COLUMNS and PROVINCE_COLUMNS in territoryLayer.ts, TILE_COLUMNS in tileField.ts and TERRAIN_COLUMNS
 // in terrain.ts.
@@ -59,6 +62,12 @@ const float SHADE_JITTER = 0.04;
 const float CELL_EDGE = 0.14;
 const float EDGE_FROM = 10.0;
 const float EDGE_FULL = 18.0;
+
+// The outlined cell: a gold band inside its edge, the edge's own pixel in ink, in CSS pixels at every zoom.
+const vec3 OUTLINE_GOLD = vec3(1.0, 0.79, 0.24);
+const vec3 OUTLINE_INK = vec3(0.02);
+const float OUTLINE_PX = 3.0;
+const float OUTLINE_INK_PX = 1.0;
 
 #include ../flagFrame.glsl;
 #include ../tileEffects.glsl;
@@ -242,6 +251,21 @@ vec4 paintedFlag(vec3 ground, vec3 acrossStep, vec3 upStep, vec4 own, int ownNum
     return vec4(rgb, share);
 }
 
+// Pixels in from the cell's hexagonal edge, at `offset` from its lattice point in lattice steps.
+float pixelsInside(vec2 offset, float stepArc, float pixelArc) {
+    vec2 p = vec2(offset.x + 0.5 * offset.y, 0.8660254 * offset.y);
+    float d = max(abs(p.x), max(abs(dot(p, vec2(0.5, 0.8660254))), abs(dot(p, vec2(0.5, -0.8660254)))));
+    return (0.5 - d) * stepArc / pixelArc;
+}
+
+vec3 outlined(vec3 colour, int id, vec2 offset, float stepArc, float pixelArc) {
+    if (id != outlinedCell) return colour;
+    float inside = pixelsInside(offset, stepArc, pixelArc) / pixelRatio;
+    float gold = 1.0 - smoothstep(OUTLINE_PX - 0.5, OUTLINE_PX + 0.5, inside);
+    float ink = 1.0 - smoothstep(OUTLINE_INK_PX - 0.5, OUTLINE_INK_PX + 0.5, inside);
+    return mix(mix(colour, OUTLINE_GOLD, gold), OUTLINE_INK, ink);
+}
+
 void main() {
     // The camera is orthographic: every pixel looks down the same axis, onto the tiles' sphere of radius 1.
     vec3 forward = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
@@ -282,11 +306,13 @@ void main() {
         return;
     }
 
+    vec2 offset = onGrid - vec2(cell);
+    float stepArc = length(faceTexel(1, face).xyz) / cols;
     vec3 land = terrainColours[kind] * (1.0 + SHADE_JITTER * (2.0 * shadeOf(id) - 1.0));
-    land *= 1.0 - CELL_EDGE * cellEdge(onGrid - vec2(cell), length(faceTexel(1, face).xyz) / cols, pixelArc);
+    land *= 1.0 - CELL_EDGE * cellEdge(offset, stepArc, pixelArc);
     // Zoomed in, or with the painted flags off, the flags are the tiles' alone: the layer is the bare ground.
     if (flagPaint <= 0.0) {
-        gl_FragColor = vec4(land, 1.0);
+        gl_FragColor = vec4(outlined(land, id, offset, stepArc, pixelArc), 1.0);
         return;
     }
 
@@ -329,5 +355,5 @@ void main() {
     colour = heated(steeled(scorched(colour, effects.scorch), effects.fortify), effects.glow);
 
     // Solid while the tiles fade in over it, then the bare ground in the second half of the handover.
-    gl_FragColor = vec4(mix(land, colour.rgb, colour.a * min(1.0, flagPaint * 2.0)), 1.0);
+    gl_FragColor = vec4(outlined(mix(land, colour.rgb, colour.a * min(1.0, flagPaint * 2.0)), id, offset, stepArc, pixelArc), 1.0);
 }

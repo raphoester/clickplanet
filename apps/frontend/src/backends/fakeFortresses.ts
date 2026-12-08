@@ -1,4 +1,4 @@
-import {Landmasses} from "../domain/landmasses.ts"
+import {Landmasses} from "@clickplanet/globe/domain/landmasses.ts"
 import {Cut, FakeTally} from "./fakeTally.ts"
 
 // The server's fortify rule for FakeBackend: a whole province is fortified, never twice in a row by one flag.
