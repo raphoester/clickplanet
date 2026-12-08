@@ -119,7 +119,7 @@ import {HoldToDrop} from "../../domain/holdToDrop.ts";
 import {ClickOrDrag} from "../../domain/clickOrDrag.ts";
 import {Peek, Peeked, Point, TilePeek} from "../../domain/tilePeek.ts";
 import {type Place, placeKey, rankHoldings, Territory, TerritoryPeek} from "../../domain/territory.ts";
-import {FLIGHT_SECONDS, flightAt, territoryShotOf} from "../../domain/flight.ts";
+import {FLIGHT_SECONDS, flightAt, INTRO_SECONDS, orbitOf, territoryShotOf} from "../../domain/flight.ts";
 import {pointOf} from "../../domain/clip/geometry.ts";
 import {Front, FrontChanges} from "../../domain/front.ts";
 import {OpenGround, openTileNear, opensOn} from "../../domain/openTiles.ts";
@@ -323,7 +323,8 @@ type Pilot = {
     cancel(): void
 }
 
-type Flight = {from: Shot, to: Shot, since: number, seconds: number}
+// A flight with no start yet starts on the first frame that draws it: the first frames of a page come late.
+type Flight = {from: Shot, to: Shot, since: number | undefined, seconds: number}
 
 export type GlobeOptions = {
     // The board the globe draws: every tile id the backends hand it is a tile of it. The game page's is the one GetMap
@@ -1041,6 +1042,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     let flight: Flight | undefined
+    // The flight that follows the one under way.
+    let then: Shot | undefined
     let taken = false
 
     const territoryShot = (tiles: ArrayLike<number>) => {
@@ -1066,21 +1069,28 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (to) fly(to)
     }
 
-    const flyDown = (tile: number) => {
+    const downTo = (tile: number): Shot => {
         const {most} = flownZoomsOf(renderer.domElement.height / renderer.getPixelRatio(), scale)
-        fly({direction: pointOf(geometryData.positions, tile), zoom: Math.min(most, maxZoom)})
+        return {direction: pointOf(geometryData.positions, tile), zoom: Math.min(most, maxZoom)}
     }
+
+    const flyDown = (tile: number) => fly(downTo(tile))
 
     const pilot: Pilot = {
         shotAt: (seconds) => {
             if (!flight) return undefined
+            flight.since ??= seconds
             const share = flight.seconds > 0 ? (seconds - flight.since) / flight.seconds : 1
             const shot = flightAt(flight.from, flight.to, share)
-            if (share >= 1) flight = undefined
+            if (share >= 1) {
+                flight = then ? {from: flight.to, to: then, since: seconds, seconds: prefersReducedMotion() ? 0 : FLIGHT_SECONDS} : undefined
+                then = undefined
+            }
             return shot
         },
         cancel: () => {
             flight = undefined
+            then = undefined
             taken = true
         },
     }
@@ -1097,7 +1107,13 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     const home = showFront && !linkedShot ? homeOf(country.code) : undefined
     const homeShot = home === undefined ? undefined : territoryShot(landmasses.tilesOf(home))
-    if (homeShot) aim(camera, homeShot)
+    // A first visit opens in orbit, a quarter turn away, and turns and zooms in on its country: the planet is the fight.
+    if (homeShot) {
+        const {width, height} = renderer.domElement
+        const orbit = orbitOf(homeShot.direction, width / height, MIN_ZOOM)
+        aim(camera, orbit)
+        flight = {from: orbit, to: homeShot, since: undefined, seconds: prefersReducedMotion() ? 0 : INTRO_SECONDS}
+    }
 
     let army: GhostArmy | undefined
 
@@ -1149,7 +1165,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (taken || !homeShot) return
         const open = openTileNear(front, homeShot.direction, openGround)
         const target = open ?? front.nearestTo(homeShot.direction)
-        if (target !== undefined) flyDown(target)
+        if (target !== undefined && flight) then = downTo(target)
+        else if (target !== undefined) flyDown(target)
         tapped = open
         aimedAt = performance.now() / 1000
     }
