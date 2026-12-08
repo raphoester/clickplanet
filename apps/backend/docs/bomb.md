@@ -71,6 +71,9 @@ by the ledger relay once the ledger flushed it, and the chat announces it — se
 bomb that went off is one event in `planet.ledger_events`, with the flag each tile
 it cleared wore, and the flag and the shields each tile it struck kept (`Blast.StruckOwners`, from 2026-10-29: a bomb
 before has no owner on its strikes), its strikes told as one `planet.v1.ShieldsStruck` — see [Manual bans](admin.md#manual-bans-findplayers-topplayers-banplayer-unbanplayer-revertplayer-inspectplayer).
+**A bomb is for the flag the caller holds**, whatever flag the page names (2026-12-08): `drop_bomb_usecase` asks the
+allegiance book first, as a click does (see [Allegiance](allegiance.md)). Before, the server took the page's flag on
+its word, and a page that held a stale flag announced the bomb under it ("Bahamas bombed Ukraine" for a French player).
 **The ban applies**: `refusal_drop_bomb` refuses a refused caller's drop before the
 bomb is spent, with the same `BanRefusal` as a click (see [A ban is told](antibot.md#a-ban-is-told)),
 so the bomb stays in hand. It sits inside the count so the counter can label it.

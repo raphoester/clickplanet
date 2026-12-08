@@ -16,7 +16,7 @@ var ErrNoShield = errors.New("no shield to place")
 const returnTimeout = 5 * time.Second
 
 type Gate interface {
-	Aim(ctx context.Context, payer clicks.Payer, tile uint32, country string) (placements.Aim, error)
+	Aim(ctx context.Context, payer clicks.Payer, tile uint32, asked string) (placements.Aim, error)
 }
 
 type Escrow interface {

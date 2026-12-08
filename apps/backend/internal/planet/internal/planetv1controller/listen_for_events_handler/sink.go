@@ -78,6 +78,10 @@ func (s Sink) Send(event listen_for_events_usecase.Event) error {
 			changed.Offer = &planetv1.MoveOffer{CountryId: event.Offer.Flag, Tiles: uint32(event.Offer.Tiles)} //nolint:gosec // bounded by the map.
 		}
 		return s.stream.Send(&planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_MoveOfferChanged{MoveOfferChanged: changed}})
+	case event.Pledged != nil:
+		return s.stream.Send(&planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_AllegianceChanged{
+			AllegianceChanged: &planetv1.AllegianceChanged{CountryId: event.Pledged.Flag},
+		}})
 	case event.Finished != nil:
 		return s.stream.Send(&planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_ArenaFinished{ArenaFinished: &planetv1.ArenaFinished{
 			ArenaId: event.Finished.Arena, FinishedAt: timestamppb.New(event.Finished.At),

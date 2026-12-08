@@ -55,6 +55,11 @@ type MoveOffer struct {
 	Tiles int
 }
 
+// Pledged is the flag the account plays for now, told to its own streams: a page that holds another follows it.
+type Pledged struct {
+	Flag string
+}
+
 // ArenaFinished is the arena that plays finished under its rules, told to every stream: its map takes no play.
 type ArenaFinished struct {
 	Arena string
@@ -62,7 +67,7 @@ type ArenaFinished struct {
 }
 
 // Event is one notice: a spread, what a grant added to an account's hand and all it holds after, a mine or a trap laid,
-// a trap sprung, a rally called, or the arena finished.
+// a trap sprung, a rally called, the flag the account plays for now, or the arena finished.
 type Event struct {
 	Spread     *Spread
 	Granted    *charges.Gain
@@ -71,6 +76,7 @@ type Event struct {
 	TrapSprung *TrapSprung
 	Rally      *RallyCalled
 	MoveOffer  *MoveOffer
+	Pledged    *Pledged
 	Finished   *ArenaFinished
 }
 
@@ -117,21 +123,22 @@ func (b *Board) leave(id uint64) {
 }
 
 // Pledged has every stream of the account hear the mines and traps of the flag it plays for now, and no more the ones of
-// the flag before.
+// the flag before, and tells each of them the flag: a page open on another follows it.
 func (b *Board) Pledged(holder charges.Holder, flag string) {
 	if holder == charges.NoHolder {
 		return
 	}
 
 	b.mu.Lock()
-	defer b.mu.Unlock()
-
 	for id, each := range b.streams {
 		if each.holder == holder {
 			each.flag = flag
 			b.streams[id] = each
 		}
 	}
+	b.mu.Unlock()
+
+	b.send(func(each stream) bool { return each.holder == holder }, Event{Pledged: &Pledged{Flag: flag}})
 }
 
 func (b *Board) PublishSpread(spread Spread) {

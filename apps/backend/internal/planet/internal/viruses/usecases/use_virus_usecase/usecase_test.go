@@ -26,7 +26,13 @@ var (
 
 type gate struct{ err error }
 
-func (g gate) Aim(context.Context, clicks.Payer, uint32, string) error { return g.err }
+// The gate answers alice's flag, fr, whatever flag the page asked.
+func (g gate) Aim(context.Context, clicks.Payer, uint32, string) (string, error) {
+	if g.err != nil {
+		return "", g.err
+	}
+	return "fr", nil
+}
 
 type contagion struct {
 	started []clicks.VirusSnapshot
@@ -115,4 +121,13 @@ func TestAWalletThatFailsFailsTheUseWithoutSayingThereIsNoVirus(t *testing.T) {
 	require.ErrorIs(t, err, down)
 	assert.NotErrorIs(t, err, use_virus_usecase.ErrNoVirus)
 	assert.Empty(t, p.contagion.started)
+}
+
+func TestAVirusStartsForTheFlagTheGateAnswersNotThePages(t *testing.T) {
+	useCase, p := setup(nil, charges.Held{Viruses: 1})
+
+	require.NoError(t, useCase.Execute(calling(t), use_virus_usecase.In{TileID: 8, CountryID: "bs"}))
+
+	require.Len(t, p.contagion.started, 1)
+	assert.Equal(t, "fr", p.contagion.started[0].Flag)
 }

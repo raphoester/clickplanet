@@ -99,8 +99,8 @@ export const BOARDS: Readonly<Record<string, BoardAsset>> = {
         },
         "page": {
             "borderLines": "borderLines-71e8dfa9.bin",
-            "landmassNames": "landmassNames-375f1f2c.json",
-            "provinceNames": "provinceNames-2fda4176.json",
+            "landmassNames": "landmassNames-d4c2ac57.json",
+            "provinceNames": "provinceNames-705f54fb.json",
             "provinceLines": "provinceLines-ef49aa45.bin"
         },
         "urls": {
@@ -111,8 +111,8 @@ export const BOARDS: Readonly<Record<string, BoardAsset>> = {
             "terrain": "/static/boards/earth-2/terrain-b7b508e8.bin",
             "provinces": "/static/boards/earth-2/provinces-286f4c3e.bin",
             "borderLines": "/static/boards/earth-2/borderLines-71e8dfa9.bin",
-            "landmassNames": "/static/boards/earth-2/landmassNames-375f1f2c.json",
-            "provinceNames": "/static/boards/earth-2/provinceNames-2fda4176.json",
+            "landmassNames": "/static/boards/earth-2/landmassNames-d4c2ac57.json",
+            "provinceNames": "/static/boards/earth-2/provinceNames-705f54fb.json",
             "provinceLines": "/static/boards/earth-2/provinceLines-ef49aa45.bin"
         }
     },

@@ -30,16 +30,17 @@ func TestAFlagThatCannotBeReadIsLogged(t *testing.T) {
 	store := allegiances.NewMemoryStore()
 	store.FailWith(errors.New("postgres is down"))
 
-	err := logged(store, &out).PlayError(t.Context(), clicks.Payer{Account: alice}, "fr")
+	flag, err := logged(store, &out).Played(t.Context(), clicks.Payer{Account: alice}, "fr")
 
 	require.ErrorIs(t, err, allegiances.ErrUnread)
+	assert.Equal(t, "fr", flag, "the caller plays on for the flag it asked")
 	assert.Contains(t, out.String(), "postgres is down")
 }
 
 func TestARefusedFlagLogsNothing(t *testing.T) {
 	var out bytes.Buffer
 
-	err := logged(allegiances.NewMemoryStore(), &out).PlayError(t.Context(), clicks.Payer{Account: alice}, "fr")
+	_, err := logged(allegiances.NewMemoryStore(), &out).Played(t.Context(), clicks.Payer{Account: alice}, "fr")
 
 	require.ErrorIs(t, err, allegiances.ErrNoFlag)
 	assert.Empty(t, out.String())
