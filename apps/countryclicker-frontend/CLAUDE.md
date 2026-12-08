@@ -9,8 +9,9 @@ Country Clicker backend only. ClickPlanet does not change for it.
 - [The globe](docs/globe.md) — what was copied from ClickPlanet's viewer, what was cut, how a nation's land wears
   its flag, a capital's shields and the bomb's aim.
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room, its name field and its flag
-  change, the match with its shields, bomb and wiped-out nations, the result with the personal ranks, Rematch and Play
-  again, the stream and its reconnect, the match or result picked up again after a server restart.
+  change, the owner's Room panel (timer, start now with bots, settings), the match with its shields, bomb and wiped-out
+  nations, the result with the personal ranks, Rematch and Play again, the stream and its reconnect, the match or result
+  picked up again after a server restart.
 - [The chat](docs/chat.md) — one chat per room beside the lobby, match and result, ClickPlanet's panel and composer,
   the history read again after a reconnect, Report, the owner's Kick, the kicked guest sent home.
 - [The guest and the funnel](docs/guest-and-funnel.md) — the guest token and name in `localStorage`, the arrival, the beats,

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -94,6 +95,71 @@ func (d Difficulty) Play() (BotPlay, error) {
 		return BotPlay{Interval: 600 * time.Millisecond, NeutralShare: 0.6, BombAim: 12}, nil
 	}
 	return BotPlay{}, fmt.Errorf("no bot difficulty %q", d)
+}
+
+// Settings are the knobs a room's owner picks for the room's next match.
+type Settings struct {
+	Length         time.Duration
+	Seats          int
+	SeatsPerNation int
+	Bots           Difficulty
+}
+
+func (r Rules) Settings() Settings {
+	return Settings{Length: r.Length, Seats: r.Seats, SeatsPerNation: r.SeatsPerNation, Bots: r.Bots}
+}
+
+// With is the rules with the owner's settings.
+func (r Rules) With(s Settings) Rules {
+	r.Length, r.Seats, r.SeatsPerNation, r.Bots = s.Length, s.Seats, s.SeatsPerNation, s.Bots
+	return r
+}
+
+var ErrNotOffered = errors.New("the setting is not offered")
+
+// Offer is every value an owner may pick.
+type Offer struct {
+	Lengths      []time.Duration
+	Plans        []SeatPlan
+	Difficulties []Difficulty
+}
+
+// SeatPlan is a room's seats and how many a nation has.
+type SeatPlan struct {
+	Seats          int
+	SeatsPerNation int
+}
+
+// TheOffer is the same for every room: every option is free.
+func TheOffer() Offer {
+	return Offer{
+		Lengths: []time.Duration{3 * time.Minute, 5 * time.Minute, 10 * time.Minute, 15 * time.Minute},
+		Plans: []SeatPlan{
+			{Seats: 4, SeatsPerNation: 1},
+			{Seats: 4, SeatsPerNation: 2},
+			{Seats: 6, SeatsPerNation: 1},
+			{Seats: 6, SeatsPerNation: 2},
+			{Seats: 6, SeatsPerNation: 3},
+			{Seats: 8, SeatsPerNation: 2},
+			{Seats: 8, SeatsPerNation: 4},
+			{Seats: 12, SeatsPerNation: 2},
+			{Seats: 12, SeatsPerNation: 3},
+			{Seats: 12, SeatsPerNation: 4},
+			{Seats: 16, SeatsPerNation: 4},
+		},
+		Difficulties: []Difficulty{Easy, Normal, Hard},
+	}
+}
+
+// Allows is the one place that says whether a room may play the settings.
+func (o Offer) Allows(s Settings) error {
+	plan := SeatPlan{Seats: s.Seats, SeatsPerNation: s.SeatsPerNation}
+	if !slices.Contains(o.Lengths, s.Length) || !slices.Contains(o.Plans, plan) ||
+		!slices.Contains(o.Difficulties, s.Bots) {
+		return fmt.Errorf("%w: %s, %d seats, %d a nation, %s bots", ErrNotOffered, s.Length, s.Seats,
+			s.SeatsPerNation, s.Bots)
+	}
+	return nil
 }
 
 type Store interface {

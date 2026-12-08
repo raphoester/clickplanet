@@ -62,6 +62,14 @@ const (
 	EndedLastStanding Step = "ended_last_standing"
 	// The guest's first chat message in the match: in its lobby, while it plays or under its result.
 	ChatMessage Step = "chat_message"
+	// The room's owner held its countdown.
+	StoppedCountdown Step = "stopped_countdown"
+	// The room's owner ran its countdown again.
+	RestartedCountdown Step = "restarted_countdown"
+	// The room's owner started the match before its countdown's end.
+	StartedNow Step = "started_now"
+	// The room's owner changed the settings of its next match.
+	ChangedSettings Step = "changed_settings"
 )
 
 // Reached is a guest's step in one match.

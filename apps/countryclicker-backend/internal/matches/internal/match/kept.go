@@ -21,6 +21,8 @@ type Kept struct {
 	Board string
 	Rules rules.Rules
 	Phase Phase
+	// The owner holds the countdown.
+	Stopped bool
 	// Why an ended match ended: none for one still to end.
 	Reason  EndReason
 	Left    time.Duration
@@ -74,6 +76,7 @@ func (m *Match) Kept(now time.Time) Kept {
 		Board:   m.ground.Name(),
 		Rules:   m.rules,
 		Phase:   m.phase,
+		Stopped: m.Stopped(),
 		Reason:  m.reason,
 		Left:    max(0, m.clock().Sub(now)),
 		Version: m.version,
@@ -127,6 +130,7 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 		ground:     g,
 		rules:      k.Rules,
 		phase:      k.Phase,
+		stopped:    k.Stopped,
 		reason:     k.Reason,
 		botPlay:    play,
 		bombRadius: g.Radius(k.Rules.BombRings),
@@ -200,7 +204,7 @@ func (m *Match) restoreShields(nations []KeptNation) error {
 
 func (m *Match) restoreNations(nations []KeptNation) error {
 	want := m.rules.Nations()
-	if len(nations) != want && (m.phase != Countdown || len(nations) < 1 || len(nations) > want) {
+	if len(nations) < 1 || len(nations) > want {
 		return fmt.Errorf("%w: %d nations in a match of %d", ErrNotRestorable, len(nations), want)
 	}
 	for i, nation := range nations {

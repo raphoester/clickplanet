@@ -204,3 +204,24 @@ func TestARoomsGuestsReadBackInTheirOrderAndGoWithTheRoom(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, read)
 }
+
+func TestALobbyKeepsItsOwnersSettingsAndItsStoppedCountdown(t *testing.T) {
+	s := store(t)
+	id := match.ID(uuid.New())
+	lobby := match.Kept{
+		ID: id, Room: id, Board: "small", Rules: playing().Rules, Phase: match.Countdown, Left: 42 * time.Second,
+		Nations: []match.KeptNation{{Nation: match.Nation{Index: 0, Flag: "it", Capital: 12}}},
+		Players: []match.KeptPlayer{{Seat: 0, Name: "Guest 1", Nation: 0, Guest: uuid.NewString(), Clicks: 8}},
+	}
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{lobby}}))
+
+	lobby.Stopped = true
+	lobby.Rules = lobby.Rules.With(rules.Settings{
+		Length: 3 * time.Minute, Seats: 6, SeatsPerNation: 3, Bots: rules.Easy,
+	})
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{lobby}}))
+	read, err := s.Kept(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, []match.Kept{lobby}, read)
+}

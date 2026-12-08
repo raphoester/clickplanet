@@ -84,3 +84,42 @@ func TestANegativeRematchCountdownIsRefused(t *testing.T) {
 
 	require.Error(t, r.Validate())
 }
+
+func TestEveryOfferedSettingPlaysValidRules(t *testing.T) {
+	offer := rules.TheOffer()
+	for _, length := range offer.Lengths {
+		for _, plan := range offer.Plans {
+			for _, bots := range offer.Difficulties {
+				settings := rules.Settings{
+					Length: length, Seats: plan.Seats, SeatsPerNation: plan.SeatsPerNation, Bots: bots,
+				}
+				require.NoError(t, offer.Allows(settings))
+				require.NoError(t, defaults().With(settings).Validate())
+			}
+		}
+	}
+}
+
+func TestTheDefaultsAreOffered(t *testing.T) {
+	require.NoError(t, rules.TheOffer().Allows(defaults().Settings()))
+}
+
+func TestASettingOutsideTheOfferIsRefused(t *testing.T) {
+	settings := defaults().Settings()
+	settings.Length = 7 * time.Minute
+	require.ErrorIs(t, rules.TheOffer().Allows(settings), rules.ErrNotOffered)
+
+	settings = defaults().Settings()
+	settings.Seats = 9
+	require.ErrorIs(t, rules.TheOffer().Allows(settings), rules.ErrNotOffered)
+}
+
+func TestSettingsChangeOnlyTheirKnobs(t *testing.T) {
+	changed := defaults().With(rules.Settings{
+		Length: 5 * time.Minute, Seats: 6, SeatsPerNation: 2, Bots: rules.Hard,
+	})
+
+	want := defaults()
+	want.Length, want.Seats, want.SeatsPerNation, want.Bots = 5*time.Minute, 6, 2, rules.Hard
+	assert.Equal(t, want, changed)
+}

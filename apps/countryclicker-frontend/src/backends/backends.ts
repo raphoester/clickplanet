@@ -4,6 +4,7 @@ import type {ChatMessage} from "../domain/chatLog.ts"
 import type {Arrival} from "../domain/landing.ts"
 import type {Blast, EndReason, Grant, Match, Phase, Result, Take} from "../domain/match.ts"
 import {isValidName, nameOf} from "../domain/names.ts"
+import type {Difficulty, Offer, Settings} from "../domain/roomSettings.ts"
 import type {RoomListing} from "../domain/rooms.ts"
 import {ChatService} from "../gen/grpc/chat/v1/chat_connect.ts"
 import type {ChatMessage as WireChatMessage} from "../gen/grpc/chat/v1/chat_pb.ts"
@@ -11,12 +12,15 @@ import {FunnelService} from "../gen/grpc/funnel/v1/funnel_connect.ts"
 import {GuestService} from "../gen/grpc/guests/v1/guests_connect.ts"
 import {MatchService} from "../gen/grpc/matches/v1/matches_connect.ts"
 import {
+    BotDifficulty as WireDifficulty,
     EndReason as WireEndReason,
     type MatchEnded,
     type MatchEvent,
     type MatchState,
     Phase as WirePhase,
     type Room,
+    RoomSettings,
+    type SettingsOffer,
 } from "../gen/grpc/matches/v1/matches_pb.ts"
 import {Restarts, restartInterceptor} from "./restarts.ts"
 import {localNameStore, type NameStore} from "./names.ts"
@@ -74,7 +78,18 @@ export type Backends = {
     // The room's new messages; onResumed after a reconnect, when the history is to be read again.
     listenChat(matchId: string, onMessage: (message: ChatMessage) => void, onResumed: () => void): () => void
     reportMessage(messageId: string): Promise<void>
+    // The room's owner holds its countdown, or runs it again whole.
+    stopCountdown(matchId: string): Promise<void>
+    restartCountdown(matchId: string): Promise<void>
+    // The room's owner starts its match with bots more.
+    startNow(matchId: string, bots: number): Promise<Ordering>
+    // The room's owner gives its next match these settings.
+    changeSettings(matchId: string, settings: Settings): Promise<Ordering>
 }
+
+// How an owner's order went: done, or refused because it would leave a guest without a seat, or the match with one
+// nation.
+export type Ordering = {kind: "done"} | {kind: "refused"}
 
 export function connectBackends(
     baseUrl: string = API_BASE_URL,
@@ -228,6 +243,28 @@ export function connectBackends(
         async reportMessage(messageId) {
             await chat.reportMessage({messageId})
         },
+        async stopCountdown(matchId) {
+            await matches.stopCountdown({matchId})
+        },
+        async restartCountdown(matchId) {
+            await matches.restartCountdown({matchId})
+        },
+        async startNow(matchId, bots) {
+            try {
+                await matches.startNow({matchId, bots})
+                return {kind: "done"}
+            } catch (e) {
+                return orderingOf(e)
+            }
+        },
+        async changeSettings(matchId, settings) {
+            try {
+                await matches.changeSettings({matchId, settings: wireSettingsOf(settings)})
+                return {kind: "done"}
+            } catch (e) {
+                return orderingOf(e)
+            }
+        },
     }
 }
 
@@ -277,6 +314,44 @@ export function seatingOf(e: unknown): Seating {
     }
 }
 
+export function orderingOf(e: unknown): Ordering {
+    if (ConnectError.from(e).code === Code.FailedPrecondition) return {kind: "refused"}
+    throw e
+}
+
+const DIFFICULTIES: Partial<Record<WireDifficulty, Difficulty>> = {
+    [WireDifficulty.EASY]: "easy",
+    [WireDifficulty.NORMAL]: "normal",
+    [WireDifficulty.HARD]: "hard",
+}
+
+const WIRE_DIFFICULTIES: Record<Difficulty, WireDifficulty> = {
+    easy: WireDifficulty.EASY,
+    normal: WireDifficulty.NORMAL,
+    hard: WireDifficulty.HARD,
+}
+
+function msOf(duration: {seconds: bigint, nanos: number} | undefined): number {
+    return duration === undefined ? 0 : Number(duration.seconds) * 1000 + Math.round(duration.nanos / 1e6)
+}
+
+export function wireSettingsOf(settings: Settings): RoomSettings {
+    return new RoomSettings({
+        matchLength: {seconds: BigInt(Math.round(settings.lengthMs / 1000))},
+        seatCount: settings.seatCount,
+        seatsPerNation: settings.seatsPerNation,
+        botDifficulty: WIRE_DIFFICULTIES[settings.bots],
+    })
+}
+
+export function offerOf(offer: SettingsOffer): Offer {
+    return {
+        lengthsMs: offer.matchLengths.map(msOf),
+        plans: offer.seatPlans.map(({seatCount, seatsPerNation}) => ({seatCount, seatsPerNation})),
+        difficulties: offer.botDifficulties.flatMap((each) => DIFFICULTIES[each] ?? []),
+    }
+}
+
 export function listingOf(room: Room): RoomListing {
     return {
         id: room.matchId,
@@ -284,6 +359,8 @@ export function listingOf(room: Room): RoomListing {
         countdownEndsAt: room.countdownEndsAt?.toDate(),
         seatCount: room.seatCount,
         seatsPerNation: room.seatsPerNation,
+        lengthMs: msOf(room.matchLength),
+        stopped: room.stopped,
         nations: room.nations.map(({flag, humans}) => ({flag, humans})),
         humans: room.humans,
     }
@@ -337,6 +414,10 @@ export function matchOf(state: MatchState): Match {
         seats: state.seats.map(({index, name, nation, bot, bombs, guest}) => ({index, name, nation, bot, bombs, guest})),
         seatCount: state.seatCount,
         seatsPerNation: state.seatsPerNation,
+        lengthMs: msOf(state.matchLength),
+        bots: DIFFICULTIES[state.botDifficulty] ?? "normal",
+        stopped: state.stopped,
+        offer: state.offer === undefined ? undefined : offerOf(state.offer),
         you: state.you,
         owners: state.owners,
         shields: new Map(state.shields.map(({tile, shields}) => [tile, shields])),

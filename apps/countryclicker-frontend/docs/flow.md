@@ -17,7 +17,7 @@ flag.
 ## The list of rooms
 
 Under Play, home shows every room still to play (`ListRooms`, read every 3 s while home shows): the flags in it with
-their guests, the seats taken, the countdown, or Playing. A playing room cannot be joined. A tap on a room counting down
+their guests, the seats taken, the match length, the countdown, Waiting when its owner stopped it, or Playing. A playing room cannot be joined. A tap on a room counting down
 joins it with the flag (`JoinRoom`).
 
 ## The room link
@@ -59,6 +59,20 @@ Change flag opens the flag list (`src/app/components/FlagList.tsx`, a copy of Cl
 with no seat is marked Full and cannot be picked (`hasSeat`: its nation holds `seats_per_nation`, or the room has all its
 nations). The server also refuses a new nation whose capital touches another's; the page then shows "Japan is full
 here". A pick calls `ChangeFlag`. The flag cannot change once the match plays. The flag picked is the one Play again uses.
+
+## The owner's controls
+
+The room's owner sees one more button in the lobby, Room. It opens the owner's panel
+(`src/app/components/OwnerPanel.tsx`); a newcomer's path (Play, the countdown, the match) never shows it.
+
+- Stop timer / Start timer: `StopCountdown`, `RestartCountdown`. A stopped room shows Waiting in place of the countdown.
+- Length, Seats, Per nation, Bots: each pick calls `ChangeSettings` at once, from the offer the state carries. Per
+  nation lists only what the offer pairs with the seat count; a new seat count keeps the seats a nation, else takes the
+  nearest below (`src/domain/roomSettings.ts`). A refusal shows "A player would lose their seat".
+- − n bots + and Start now: `StartNow` with 0 up to the free seats, every free seat at first. A refusal (one nation)
+  shows "Add a bot to play".
+
+Everyone in the lobby sees the settings under the countdown: "10 min · 12 seats · normal bots".
 
 ## The match
 

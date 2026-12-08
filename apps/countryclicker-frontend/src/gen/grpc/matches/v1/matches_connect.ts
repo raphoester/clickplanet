@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ChangeFlagRequest, ChangeFlagResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, KickPlayerRequest, KickPlayerResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse, RematchRequest, RematchResponse } from "./matches_pb.js";
+import { ChangeFlagRequest, ChangeFlagResponse, ChangeSettingsRequest, ChangeSettingsResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, KickPlayerRequest, KickPlayerResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse, RematchRequest, RematchResponse, RestartCountdownRequest, RestartCountdownResponse, StartNowRequest, StartNowResponse, StopCountdownRequest, StopCountdownResponse } from "./matches_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -121,6 +121,52 @@ export const MatchService = {
       name: "KickPlayer",
       I: KickPlayerRequest,
       O: KickPlayerResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller, who owns the room, holds its countdown: Play sends no newcomer to it, the list and its link still do.
+     *
+     * @generated from rpc matches.v1.MatchService.StopCountdown
+     */
+    stopCountdown: {
+      name: "StopCountdown",
+      I: StopCountdownRequest,
+      O: StopCountdownResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller, who owns the room, runs its countdown again, whole.
+     *
+     * @generated from rpc matches.v1.MatchService.RestartCountdown
+     */
+    restartCountdown: {
+      name: "RestartCountdown",
+      I: RestartCountdownRequest,
+      O: RestartCountdownResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller, who owns the room, starts its match with the guests in it and bots more, 0 up to the free seats. Fewer
+     * than two nations is FailedPrecondition.
+     *
+     * @generated from rpc matches.v1.MatchService.StartNow
+     */
+    startNow: {
+      name: "StartNow",
+      I: StartNowRequest,
+      O: StartNowResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller, who owns the room, gives its next match settings from the offer. Settings that would leave a seated
+     * guest without its seat are FailedPrecondition, settings the room is not offered InvalidArgument.
+     *
+     * @generated from rpc matches.v1.MatchService.ChangeSettings
+     */
+    changeSettings: {
+      name: "ChangeSettings",
+      I: ChangeSettingsRequest,
+      O: ChangeSettingsResponse,
       kind: MethodKind.Unary,
     },
     /**

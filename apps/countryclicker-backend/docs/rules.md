@@ -17,8 +17,9 @@ A new room reads the rules in force: one row, `default`, in `matches.rules`. Its
 | `bomb_rings` | 3 | a blast's radius, in rings of the board's spacing (about 33 tiles inland) |
 | `bombs_held` | 1 | bombs a seat may hold (ClickPlanet's cap); 0 plays with no bombs |
 
-There is no owner control yet: edit the row by hand on the box. A room reads the row as it opens, so a change applies to
-the next room, never to one waiting or playing.
+Edit the row by hand on the box. A room reads the row as it opens, so a change applies to the next room, never to one
+waiting or playing. A room's owner may then change its own length, seats, seats a nation and bot difficulty from a
+fixed offer ([the owner's controls](matches.md#the-owners-controls)).
 
 ```sh
 docker compose exec postgres psql -U clickplanet -d countryclicker \

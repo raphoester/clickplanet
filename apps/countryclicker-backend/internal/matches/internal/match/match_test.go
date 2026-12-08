@@ -71,7 +71,7 @@ func TestARoomWaitsForItsCountdown(t *testing.T) {
 	assert.Equal(t, match.Countdown, m.Phase())
 	snapshot := m.Snapshot()
 	assert.Len(t, snapshot.Seats, 1)
-	assert.Equal(t, 12, snapshot.SeatCount)
+	assert.Equal(t, 12, snapshot.Settings.Seats)
 	assert.Equal(t, start.Add(time.Minute), snapshot.CountdownEnds)
 }
 

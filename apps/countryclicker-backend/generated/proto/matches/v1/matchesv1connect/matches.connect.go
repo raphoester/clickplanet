@@ -52,6 +52,17 @@ const (
 	MatchServiceDropBombProcedure = "/matches.v1.MatchService/DropBomb"
 	// MatchServiceKickPlayerProcedure is the fully-qualified name of the MatchService's KickPlayer RPC.
 	MatchServiceKickPlayerProcedure = "/matches.v1.MatchService/KickPlayer"
+	// MatchServiceStopCountdownProcedure is the fully-qualified name of the MatchService's
+	// StopCountdown RPC.
+	MatchServiceStopCountdownProcedure = "/matches.v1.MatchService/StopCountdown"
+	// MatchServiceRestartCountdownProcedure is the fully-qualified name of the MatchService's
+	// RestartCountdown RPC.
+	MatchServiceRestartCountdownProcedure = "/matches.v1.MatchService/RestartCountdown"
+	// MatchServiceStartNowProcedure is the fully-qualified name of the MatchService's StartNow RPC.
+	MatchServiceStartNowProcedure = "/matches.v1.MatchService/StartNow"
+	// MatchServiceChangeSettingsProcedure is the fully-qualified name of the MatchService's
+	// ChangeSettings RPC.
+	MatchServiceChangeSettingsProcedure = "/matches.v1.MatchService/ChangeSettings"
 	// MatchServiceListenForEventsProcedure is the fully-qualified name of the MatchService's
 	// ListenForEvents RPC.
 	MatchServiceListenForEventsProcedure = "/matches.v1.MatchService/ListenForEvents"
@@ -86,6 +97,16 @@ type MatchServiceClient interface {
 	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
 	// the room, or the caller itself, is InvalidArgument.
 	KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error)
+	// The caller, who owns the room, holds its countdown: Play sends no newcomer to it, the list and its link still do.
+	StopCountdown(context.Context, *connect.Request[v1.StopCountdownRequest]) (*connect.Response[v1.StopCountdownResponse], error)
+	// The caller, who owns the room, runs its countdown again, whole.
+	RestartCountdown(context.Context, *connect.Request[v1.RestartCountdownRequest]) (*connect.Response[v1.RestartCountdownResponse], error)
+	// The caller, who owns the room, starts its match with the guests in it and bots more, 0 up to the free seats. Fewer
+	// than two nations is FailedPrecondition.
+	StartNow(context.Context, *connect.Request[v1.StartNowRequest]) (*connect.Response[v1.StartNowResponse], error)
+	// The caller, who owns the room, gives its next match settings from the offer. Settings that would leave a seated
+	// guest without its seat are FailedPrecondition, settings the room is not offered InvalidArgument.
+	ChangeSettings(context.Context, *connect.Request[v1.ChangeSettingsRequest]) (*connect.Response[v1.ChangeSettingsResponse], error)
 	// The match, live: its state at once, then each change.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MatchEvent], error)
 }
@@ -155,6 +176,30 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(matchServiceMethods.ByName("KickPlayer")),
 			connect.WithClientOptions(opts...),
 		),
+		stopCountdown: connect.NewClient[v1.StopCountdownRequest, v1.StopCountdownResponse](
+			httpClient,
+			baseURL+MatchServiceStopCountdownProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("StopCountdown")),
+			connect.WithClientOptions(opts...),
+		),
+		restartCountdown: connect.NewClient[v1.RestartCountdownRequest, v1.RestartCountdownResponse](
+			httpClient,
+			baseURL+MatchServiceRestartCountdownProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("RestartCountdown")),
+			connect.WithClientOptions(opts...),
+		),
+		startNow: connect.NewClient[v1.StartNowRequest, v1.StartNowResponse](
+			httpClient,
+			baseURL+MatchServiceStartNowProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("StartNow")),
+			connect.WithClientOptions(opts...),
+		),
+		changeSettings: connect.NewClient[v1.ChangeSettingsRequest, v1.ChangeSettingsResponse](
+			httpClient,
+			baseURL+MatchServiceChangeSettingsProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("ChangeSettings")),
+			connect.WithClientOptions(opts...),
+		),
 		listenForEvents: connect.NewClient[v1.ListenForEventsRequest, v1.MatchEvent](
 			httpClient,
 			baseURL+MatchServiceListenForEventsProcedure,
@@ -166,16 +211,20 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // matchServiceClient implements MatchServiceClient.
 type matchServiceClient struct {
-	play            *connect.Client[v1.PlayRequest, v1.PlayResponse]
-	joinRoom        *connect.Client[v1.JoinRoomRequest, v1.JoinRoomResponse]
-	changeFlag      *connect.Client[v1.ChangeFlagRequest, v1.ChangeFlagResponse]
-	listRooms       *connect.Client[v1.ListRoomsRequest, v1.ListRoomsResponse]
-	getCurrentMatch *connect.Client[v1.GetCurrentMatchRequest, v1.GetCurrentMatchResponse]
-	rematch         *connect.Client[v1.RematchRequest, v1.RematchResponse]
-	click           *connect.Client[v1.ClickRequest, v1.ClickResponse]
-	dropBomb        *connect.Client[v1.DropBombRequest, v1.DropBombResponse]
-	kickPlayer      *connect.Client[v1.KickPlayerRequest, v1.KickPlayerResponse]
-	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.MatchEvent]
+	play             *connect.Client[v1.PlayRequest, v1.PlayResponse]
+	joinRoom         *connect.Client[v1.JoinRoomRequest, v1.JoinRoomResponse]
+	changeFlag       *connect.Client[v1.ChangeFlagRequest, v1.ChangeFlagResponse]
+	listRooms        *connect.Client[v1.ListRoomsRequest, v1.ListRoomsResponse]
+	getCurrentMatch  *connect.Client[v1.GetCurrentMatchRequest, v1.GetCurrentMatchResponse]
+	rematch          *connect.Client[v1.RematchRequest, v1.RematchResponse]
+	click            *connect.Client[v1.ClickRequest, v1.ClickResponse]
+	dropBomb         *connect.Client[v1.DropBombRequest, v1.DropBombResponse]
+	kickPlayer       *connect.Client[v1.KickPlayerRequest, v1.KickPlayerResponse]
+	stopCountdown    *connect.Client[v1.StopCountdownRequest, v1.StopCountdownResponse]
+	restartCountdown *connect.Client[v1.RestartCountdownRequest, v1.RestartCountdownResponse]
+	startNow         *connect.Client[v1.StartNowRequest, v1.StartNowResponse]
+	changeSettings   *connect.Client[v1.ChangeSettingsRequest, v1.ChangeSettingsResponse]
+	listenForEvents  *connect.Client[v1.ListenForEventsRequest, v1.MatchEvent]
 }
 
 // Play calls matches.v1.MatchService.Play.
@@ -223,6 +272,26 @@ func (c *matchServiceClient) KickPlayer(ctx context.Context, req *connect.Reques
 	return c.kickPlayer.CallUnary(ctx, req)
 }
 
+// StopCountdown calls matches.v1.MatchService.StopCountdown.
+func (c *matchServiceClient) StopCountdown(ctx context.Context, req *connect.Request[v1.StopCountdownRequest]) (*connect.Response[v1.StopCountdownResponse], error) {
+	return c.stopCountdown.CallUnary(ctx, req)
+}
+
+// RestartCountdown calls matches.v1.MatchService.RestartCountdown.
+func (c *matchServiceClient) RestartCountdown(ctx context.Context, req *connect.Request[v1.RestartCountdownRequest]) (*connect.Response[v1.RestartCountdownResponse], error) {
+	return c.restartCountdown.CallUnary(ctx, req)
+}
+
+// StartNow calls matches.v1.MatchService.StartNow.
+func (c *matchServiceClient) StartNow(ctx context.Context, req *connect.Request[v1.StartNowRequest]) (*connect.Response[v1.StartNowResponse], error) {
+	return c.startNow.CallUnary(ctx, req)
+}
+
+// ChangeSettings calls matches.v1.MatchService.ChangeSettings.
+func (c *matchServiceClient) ChangeSettings(ctx context.Context, req *connect.Request[v1.ChangeSettingsRequest]) (*connect.Response[v1.ChangeSettingsResponse], error) {
+	return c.changeSettings.CallUnary(ctx, req)
+}
+
 // ListenForEvents calls matches.v1.MatchService.ListenForEvents.
 func (c *matchServiceClient) ListenForEvents(ctx context.Context, req *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MatchEvent], error) {
 	return c.listenForEvents.CallServerStream(ctx, req)
@@ -257,6 +326,16 @@ type MatchServiceHandler interface {
 	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
 	// the room, or the caller itself, is InvalidArgument.
 	KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error)
+	// The caller, who owns the room, holds its countdown: Play sends no newcomer to it, the list and its link still do.
+	StopCountdown(context.Context, *connect.Request[v1.StopCountdownRequest]) (*connect.Response[v1.StopCountdownResponse], error)
+	// The caller, who owns the room, runs its countdown again, whole.
+	RestartCountdown(context.Context, *connect.Request[v1.RestartCountdownRequest]) (*connect.Response[v1.RestartCountdownResponse], error)
+	// The caller, who owns the room, starts its match with the guests in it and bots more, 0 up to the free seats. Fewer
+	// than two nations is FailedPrecondition.
+	StartNow(context.Context, *connect.Request[v1.StartNowRequest]) (*connect.Response[v1.StartNowResponse], error)
+	// The caller, who owns the room, gives its next match settings from the offer. Settings that would leave a seated
+	// guest without its seat are FailedPrecondition, settings the room is not offered InvalidArgument.
+	ChangeSettings(context.Context, *connect.Request[v1.ChangeSettingsRequest]) (*connect.Response[v1.ChangeSettingsResponse], error)
 	// The match, live: its state at once, then each change.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MatchEvent]) error
 }
@@ -322,6 +401,30 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(matchServiceMethods.ByName("KickPlayer")),
 		connect.WithHandlerOptions(opts...),
 	)
+	matchServiceStopCountdownHandler := connect.NewUnaryHandler(
+		MatchServiceStopCountdownProcedure,
+		svc.StopCountdown,
+		connect.WithSchema(matchServiceMethods.ByName("StopCountdown")),
+		connect.WithHandlerOptions(opts...),
+	)
+	matchServiceRestartCountdownHandler := connect.NewUnaryHandler(
+		MatchServiceRestartCountdownProcedure,
+		svc.RestartCountdown,
+		connect.WithSchema(matchServiceMethods.ByName("RestartCountdown")),
+		connect.WithHandlerOptions(opts...),
+	)
+	matchServiceStartNowHandler := connect.NewUnaryHandler(
+		MatchServiceStartNowProcedure,
+		svc.StartNow,
+		connect.WithSchema(matchServiceMethods.ByName("StartNow")),
+		connect.WithHandlerOptions(opts...),
+	)
+	matchServiceChangeSettingsHandler := connect.NewUnaryHandler(
+		MatchServiceChangeSettingsProcedure,
+		svc.ChangeSettings,
+		connect.WithSchema(matchServiceMethods.ByName("ChangeSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
 	matchServiceListenForEventsHandler := connect.NewServerStreamHandler(
 		MatchServiceListenForEventsProcedure,
 		svc.ListenForEvents,
@@ -348,6 +451,14 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 			matchServiceDropBombHandler.ServeHTTP(w, r)
 		case MatchServiceKickPlayerProcedure:
 			matchServiceKickPlayerHandler.ServeHTTP(w, r)
+		case MatchServiceStopCountdownProcedure:
+			matchServiceStopCountdownHandler.ServeHTTP(w, r)
+		case MatchServiceRestartCountdownProcedure:
+			matchServiceRestartCountdownHandler.ServeHTTP(w, r)
+		case MatchServiceStartNowProcedure:
+			matchServiceStartNowHandler.ServeHTTP(w, r)
+		case MatchServiceChangeSettingsProcedure:
+			matchServiceChangeSettingsHandler.ServeHTTP(w, r)
 		case MatchServiceListenForEventsProcedure:
 			matchServiceListenForEventsHandler.ServeHTTP(w, r)
 		default:
@@ -393,6 +504,22 @@ func (UnimplementedMatchServiceHandler) DropBomb(context.Context, *connect.Reque
 
 func (UnimplementedMatchServiceHandler) KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.KickPlayer is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) StopCountdown(context.Context, *connect.Request[v1.StopCountdownRequest]) (*connect.Response[v1.StopCountdownResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.StopCountdown is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) RestartCountdown(context.Context, *connect.Request[v1.RestartCountdownRequest]) (*connect.Response[v1.RestartCountdownResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.RestartCountdown is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) StartNow(context.Context, *connect.Request[v1.StartNowRequest]) (*connect.Response[v1.StartNowResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.StartNow is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) ChangeSettings(context.Context, *connect.Request[v1.ChangeSettingsRequest]) (*connect.Response[v1.ChangeSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.ChangeSettings is not implemented"))
 }
 
 func (UnimplementedMatchServiceHandler) ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MatchEvent]) error {

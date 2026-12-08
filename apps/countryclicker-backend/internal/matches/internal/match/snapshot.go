@@ -14,16 +14,17 @@ import (
 type Snapshot struct {
 	ID ID
 	// The room's id, which the page knows the match by.
-	Room           ID
-	Board          string
-	Phase          Phase
-	CountdownEnds  time.Time
-	EndsAt         time.Time
-	Nations        []NationCount
-	Seats          []SeatView
-	SeatCount      int
-	SeatsPerNation int
-	Owners         []Owner
+	Room          ID
+	Board         string
+	Phase         Phase
+	CountdownEnds time.Time
+	EndsAt        time.Time
+	Nations       []NationCount
+	Seats         []SeatView
+	Settings      rules.Settings
+	// The owner holds the countdown.
+	Stopped bool
+	Owners  []Owner
 	// Every tile with shields on it, with its count.
 	Shields []Strike
 	// When the next bomb is granted: zero when none comes before the end.
@@ -87,34 +88,34 @@ func (m *Match) Snapshot() Snapshot {
 	}
 	next, _ := m.NextBomb()
 	return Snapshot{
-		ID:             m.id,
-		Room:           m.room,
-		Board:          m.ground.Name(),
-		Phase:          m.phase,
-		CountdownEnds:  m.countdownEnds,
-		EndsAt:         m.endsAt,
-		Nations:        m.counts(),
-		Seats:          seats,
-		SeatCount:      m.rules.Seats,
-		SeatsPerNation: m.rules.SeatsPerNation,
-		Owners:         slices.Clone(m.owners),
-		Shields:        shields,
-		NextBomb:       next,
-		BombRadius:     m.bombRadius,
-		Version:        m.version,
+		ID:            m.id,
+		Room:          m.room,
+		Board:         m.ground.Name(),
+		Phase:         m.phase,
+		CountdownEnds: m.countdownEnds,
+		EndsAt:        m.endsAt,
+		Nations:       m.counts(),
+		Seats:         seats,
+		Settings:      m.rules.Settings(),
+		Stopped:       m.Stopped(),
+		Owners:        slices.Clone(m.owners),
+		Shields:       shields,
+		NextBomb:      next,
+		BombRadius:    m.bombRadius,
+		Version:       m.version,
 	}
 }
 
 // Summary is the room as the public list shows it: its phase, its countdown, and the guests of each nation. Its ID is
 // the room's.
 type Summary struct {
-	ID             ID
-	Phase          Phase
-	CountdownEnds  time.Time
-	SeatCount      int
-	SeatsPerNation int
-	Nations        []NationGuests
-	Humans         int
+	ID            ID
+	Phase         Phase
+	CountdownEnds time.Time
+	Stopped       bool
+	Settings      rules.Settings
+	Nations       []NationGuests
+	Humans        int
 }
 
 type NationGuests struct {
@@ -133,13 +134,13 @@ func (m *Match) Summary() Summary {
 		}
 	}
 	return Summary{
-		ID:             m.room,
-		Phase:          m.phase,
-		CountdownEnds:  m.countdownEnds,
-		SeatCount:      m.rules.Seats,
-		SeatsPerNation: m.rules.SeatsPerNation,
-		Nations:        nations,
-		Humans:         m.Humans(),
+		ID:            m.room,
+		Phase:         m.phase,
+		CountdownEnds: m.countdownEnds,
+		Stopped:       m.Stopped(),
+		Settings:      m.rules.Settings(),
+		Nations:       nations,
+		Humans:        m.Humans(),
 	}
 }
 

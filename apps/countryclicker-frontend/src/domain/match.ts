@@ -1,3 +1,5 @@
+import type {Difficulty, Offer} from "./roomSettings.ts"
+
 export type Phase = "countdown" | "playing" | "ended"
 
 // A nation wiped out held no tile: its seats play no more.
@@ -36,6 +38,12 @@ export type Match = {
     seats: Seat[]
     seatCount: number
     seatsPerNation: number
+    lengthMs: number
+    bots: Difficulty
+    // The owner holds the countdown: countdownEndsAt means nothing.
+    stopped: boolean
+    // What you may pick for the room's next match: only when you own the room, while it counts down.
+    offer?: Offer
     // Your seat's index; unset when you have no seat.
     you?: number
     // One byte per tile, in tile order: 0 neutral, else the nation's index plus one.

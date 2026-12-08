@@ -26,7 +26,7 @@ import (
 var (
 	ErrNoRoom   = errors.New("no such match")
 	ErrFull     = errors.New("the server holds as many matches as it can")
-	ErrNotOwner = errors.New("only the room's owner kicks a player")
+	ErrNotOwner = errors.New("only the room's owner does that")
 	ErrSelf     = errors.New("the owner cannot kick itself")
 	ErrKicked   = errors.New("the guest was kicked from the room")
 )
@@ -80,6 +80,14 @@ const (
 	KnockedOut
 	// The match ended at once, one nation standing alone: told to every guest in it, beside MatchFinished.
 	EndedLastStanding
+	// The owner held the room's countdown.
+	StoppedCountdown
+	// The owner ran the room's countdown again.
+	RestartedCountdown
+	// The owner started the match before its countdown's end.
+	StartedNow
+	// The owner changed the settings of the room's next match.
+	ChangedSettings
 )
 
 // Milestones hears each guest's steps, with the count of guests in the match. It must not block: it is told under a
@@ -262,8 +270,8 @@ func (r *Rooms) liveLocked() int {
 	return live
 }
 
-// playTargetLocked is the room Play sends a newcomer for flag to: one whose countdown runs, that has a seat for flag
-// and that never kicked the guest, the one with the most guests first, then the one that starts first.
+// playTargetLocked is the room Play sends a newcomer for flag to: one whose countdown runs and is not stopped, that has
+// a seat for flag and that never kicked the guest, the one with the most guests first, then the one that starts first.
 func (r *Rooms) playTargetLocked(flag ground.Flag, guest string) *room {
 	var (
 		best       *room
@@ -272,7 +280,7 @@ func (r *Rooms) playTargetLocked(flag ground.Flag, guest string) *room {
 	)
 	for _, candidate := range r.rooms {
 		candidate.mu.Lock()
-		fits := !candidate.closed && !candidate.kicked(guest) && candidate.match.Fits(flag)
+		fits := !candidate.closed && !candidate.kicked(guest) && !candidate.match.Stopped() && candidate.match.Fits(flag)
 		summary := candidate.match.Summary()
 		candidate.mu.Unlock()
 		if !fits {
@@ -854,16 +862,7 @@ func (rm *room) advance(now time.Time, milestones Milestones) bool {
 func (rm *room) move(now time.Time, milestones Milestones) {
 	moment := rm.match.Tick(now, rm.random)
 	if moment.Started {
-		if rm.last != nil {
-			rm.forget(rm.last.ID())
-			rm.last = nil
-		}
-		state := rm.tellState()
-		snapshot := state.Snapshot
-		rm.reached(snapshot, milestones, MatchStarted, now)
-		if rm.match.IsRematch() {
-			rm.reached(snapshot, milestones, RematchStarted, now)
-		}
+		rm.started(now, milestones)
 	}
 	if moment.Granted {
 		grant := rm.match.Granted()
@@ -881,6 +880,19 @@ func (rm *room) move(now time.Time, milestones Milestones) {
 		}
 	}
 	rm.fell(match.Fall{Out: moment.Out, Ended: moment.Ended}, now, milestones)
+}
+
+// started tells the start: the result a rematch followed goes.
+func (rm *room) started(now time.Time, milestones Milestones) {
+	if rm.last != nil {
+		rm.forget(rm.last.ID())
+		rm.last = nil
+	}
+	snapshot := rm.tellState().Snapshot
+	rm.reached(snapshot, milestones, MatchStarted, now)
+	if rm.match.IsRematch() {
+		rm.reached(snapshot, milestones, RematchStarted, now)
+	}
 }
 
 // finish tells the end: the state, then the result.
@@ -1026,4 +1038,73 @@ func (r *Rooms) Member(id match.ID, guest string) (match.ID, int, error) {
 		}
 	}
 	return match.ID{}, 0, match.ErrNotSeated
+}
+
+// Stop holds the room's countdown, at its owner's word: Play sends no newcomer there until it runs again.
+func (r *Rooms) Stop(id match.ID, owner string) error {
+	return r.owned(id, owner, StoppedCountdown, func(found *room, now time.Time) error {
+		if err := found.match.Stop(); err != nil {
+			return err //nolint:wrapcheck // the match names why.
+		}
+		found.changed(now, r.milestones)
+		return nil
+	})
+}
+
+// Restart runs the room's countdown again, whole, at its owner's word.
+func (r *Rooms) Restart(id match.ID, owner string) error {
+	return r.owned(id, owner, RestartedCountdown, func(found *room, now time.Time) error {
+		if err := found.match.Restart(now); err != nil {
+			return err //nolint:wrapcheck // the match names why.
+		}
+		found.changed(now, r.milestones)
+		return nil
+	})
+}
+
+// StartNow starts the room's match with the guests in it and bots more, at its owner's word.
+func (r *Rooms) StartNow(id match.ID, owner string, bots int) error {
+	return r.owned(id, owner, StartedNow, func(found *room, now time.Time) error {
+		if err := found.match.StartNow(bots, now, found.random); err != nil {
+			return err //nolint:wrapcheck // the match names why.
+		}
+		found.started(now, r.milestones)
+		return nil
+	})
+}
+
+// Configure gives the room's next match the owner's settings, when the room offers them.
+func (r *Rooms) Configure(id match.ID, owner string, settings rules.Settings) error {
+	return r.owned(id, owner, ChangedSettings, func(found *room, now time.Time) error {
+		if err := rules.TheOffer().Allows(settings); err != nil {
+			return err //nolint:wrapcheck // the rules name why.
+		}
+		if err := found.match.Configure(found.match.Rules().With(settings)); err != nil {
+			return err //nolint:wrapcheck // the match names why.
+		}
+		found.changed(now, r.milestones)
+		return nil
+	})
+}
+
+// owned makes the owner's change to the room, and tells the funnel.
+func (r *Rooms) owned(id match.ID, owner string, milestone Milestone, change func(found *room, now time.Time) error) error {
+	found, err := r.room(id)
+	if err != nil {
+		return err
+	}
+	found.mu.Lock()
+	defer found.mu.Unlock()
+	switch {
+	case found.closed:
+		return ErrNoRoom
+	case found.owner() != owner:
+		return ErrNotOwner
+	}
+	now := r.now()
+	if err := change(found, now); err != nil {
+		return err
+	}
+	r.milestones.Reached(owner, milestone, found.match.ID(), found.match.Humans(), now)
+	return nil
 }

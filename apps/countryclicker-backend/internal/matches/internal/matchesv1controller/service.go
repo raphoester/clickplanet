@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	matchesv1 "github.com/raphoester/countryclicker-backend/generated/proto/matches/v1"
@@ -134,10 +135,12 @@ func (s Service) ListRooms(
 			MatchId:         summary.ID.String(),
 			Phase:           phaseOf(summary.Phase),
 			CountdownEndsAt: timestamppb.New(summary.CountdownEnds),
-			SeatCount:       uint32(summary.SeatCount),      //nolint:gosec // a match has a handful of seats.
-			SeatsPerNation:  uint32(summary.SeatsPerNation), //nolint:gosec // a match has a handful of seats.
+			SeatCount:       uint32(summary.Settings.Seats),          //nolint:gosec // a match has a handful of seats.
+			SeatsPerNation:  uint32(summary.Settings.SeatsPerNation), //nolint:gosec // a match has a handful of seats.
 			Nations:         nations,
 			Humans:          uint32(summary.Humans), //nolint:gosec // a match has a handful of seats.
+			MatchLength:     durationpb.New(summary.Settings.Length),
+			Stopped:         summary.Stopped,
 		}
 	}
 	return connect.NewResponse(response), nil
@@ -216,6 +219,85 @@ func (s Service) KickPlayer(
 		return nil, refusal(err)
 	}
 	return connect.NewResponse(&matchesv1.KickPlayerResponse{}), nil
+}
+
+func (s Service) StopCountdown(
+	ctx context.Context,
+	req *connect.Request[matchesv1.StopCountdownRequest],
+) (*connect.Response[matchesv1.StopCountdownResponse], error) {
+	player, id, err := s.caller(ctx, req.Header(), req.Msg.GetMatchId())
+	if err != nil {
+		return nil, err
+	}
+	if err := s.Rooms.Stop(id, player.Guest); err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.StopCountdownResponse{}), nil
+}
+
+func (s Service) RestartCountdown(
+	ctx context.Context,
+	req *connect.Request[matchesv1.RestartCountdownRequest],
+) (*connect.Response[matchesv1.RestartCountdownResponse], error) {
+	player, id, err := s.caller(ctx, req.Header(), req.Msg.GetMatchId())
+	if err != nil {
+		return nil, err
+	}
+	if err := s.Rooms.Restart(id, player.Guest); err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.RestartCountdownResponse{}), nil
+}
+
+func (s Service) StartNow(
+	ctx context.Context,
+	req *connect.Request[matchesv1.StartNowRequest],
+) (*connect.Response[matchesv1.StartNowResponse], error) {
+	player, id, err := s.caller(ctx, req.Header(), req.Msg.GetMatchId())
+	if err != nil {
+		return nil, err
+	}
+	if err := s.Rooms.StartNow(id, player.Guest, int(req.Msg.GetBots())); err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.StartNowResponse{}), nil
+}
+
+func (s Service) ChangeSettings(
+	ctx context.Context,
+	req *connect.Request[matchesv1.ChangeSettingsRequest],
+) (*connect.Response[matchesv1.ChangeSettingsResponse], error) {
+	player, id, err := s.caller(ctx, req.Header(), req.Msg.GetMatchId())
+	if err != nil {
+		return nil, err
+	}
+	wire := req.Msg.GetSettings()
+	bots, err := difficultyNamed(wire.GetBotDifficulty())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	settings := rules.Settings{
+		Length:         wire.GetMatchLength().AsDuration(),
+		Seats:          int(wire.GetSeatCount()),
+		SeatsPerNation: int(wire.GetSeatsPerNation()),
+		Bots:           bots,
+	}
+	if err := s.Rooms.Configure(id, player.Guest, settings); err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.ChangeSettingsResponse{}), nil
+}
+
+func (s Service) caller(ctx context.Context, header http.Header, matchID string) (match.Player, match.ID, error) {
+	player, err := s.player(ctx, header)
+	if err != nil {
+		return match.Player{}, match.ID{}, err
+	}
+	id, err := match.ParseID(matchID)
+	if err != nil {
+		return match.Player{}, match.ID{}, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	return player, id, nil
 }
 
 func (s Service) ListenForEvents(
@@ -310,6 +392,10 @@ func refusal(err error) error {
 		{rooms.ErrNotOwner, connect.CodePermissionDenied},
 		{rooms.ErrKicked, connect.CodePermissionDenied},
 		{rooms.ErrSelf, connect.CodeInvalidArgument},
+		{rules.ErrNotOffered, connect.CodeInvalidArgument},
+		{match.ErrBots, connect.CodeInvalidArgument},
+		{match.ErrFewNations, connect.CodeFailedPrecondition},
+		{match.ErrUnseated, connect.CodeFailedPrecondition},
 		{match.ErrTooFast, connect.CodeResourceExhausted},
 		{match.ErrNoGround, connect.CodeInvalidArgument},
 		{match.ErrOffBoard, connect.CodeInvalidArgument},
@@ -377,12 +463,18 @@ func stateEvent(room rooms.State, guest string) *matchesv1.MatchEvent {
 		Seats:           seats,
 		Owners:          owners,
 		Version:         snapshot.Version,
-		SeatCount:       uint32(snapshot.SeatCount),      //nolint:gosec // a match has a handful of seats.
-		SeatsPerNation:  uint32(snapshot.SeatsPerNation), //nolint:gosec // a match has a handful of seats.
+		SeatCount:       uint32(snapshot.Settings.Seats),          //nolint:gosec // a match has a handful of seats.
+		SeatsPerNation:  uint32(snapshot.Settings.SeatsPerNation), //nolint:gosec // a match has a handful of seats.
+		MatchLength:     durationpb.New(snapshot.Settings.Length),
+		BotDifficulty:   difficultyOf(snapshot.Settings.Bots),
+		Stopped:         snapshot.Stopped,
 		Shields:         shieldsOf(snapshot.Shields),
 		BombRadius:      snapshot.BombRadius,
 		Owner:           room.Owner != "" && room.Owner == guest,
 		Kicked:          slices.Contains(room.Kicked, guest),
+	}
+	if state.Owner && snapshot.Phase == match.Countdown {
+		state.Offer = offerOf(rules.TheOffer())
 	}
 	if !snapshot.NextBomb.IsZero() {
 		state.NextBombAt = timestamppb.New(snapshot.NextBomb)
@@ -493,4 +585,48 @@ func endedEvent(result match.Result, guest string) *matchesv1.MatchEvent {
 		}
 	}
 	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_Ended{Ended: ended}}
+}
+
+var errNoDifficulty = errors.New("no such bot difficulty")
+
+func difficultyOf(d rules.Difficulty) matchesv1.BotDifficulty {
+	switch d {
+	case rules.Easy:
+		return matchesv1.BotDifficulty_BOT_DIFFICULTY_EASY
+	case rules.Normal:
+		return matchesv1.BotDifficulty_BOT_DIFFICULTY_NORMAL
+	case rules.Hard:
+		return matchesv1.BotDifficulty_BOT_DIFFICULTY_HARD
+	}
+	return matchesv1.BotDifficulty_BOT_DIFFICULTY_UNSPECIFIED
+}
+
+func difficultyNamed(d matchesv1.BotDifficulty) (rules.Difficulty, error) {
+	switch d {
+	case matchesv1.BotDifficulty_BOT_DIFFICULTY_EASY:
+		return rules.Easy, nil
+	case matchesv1.BotDifficulty_BOT_DIFFICULTY_NORMAL:
+		return rules.Normal, nil
+	case matchesv1.BotDifficulty_BOT_DIFFICULTY_HARD:
+		return rules.Hard, nil
+	case matchesv1.BotDifficulty_BOT_DIFFICULTY_UNSPECIFIED:
+	}
+	return "", fmt.Errorf("%w: %s", errNoDifficulty, d)
+}
+
+func offerOf(offer rules.Offer) *matchesv1.SettingsOffer {
+	wire := &matchesv1.SettingsOffer{}
+	for _, length := range offer.Lengths {
+		wire.MatchLengths = append(wire.MatchLengths, durationpb.New(length))
+	}
+	for _, plan := range offer.Plans {
+		wire.SeatPlans = append(wire.SeatPlans, &matchesv1.SeatPlan{
+			SeatCount:      uint32(plan.Seats),          //nolint:gosec // a match has a handful of seats.
+			SeatsPerNation: uint32(plan.SeatsPerNation), //nolint:gosec // a match has a handful of seats.
+		})
+	}
+	for _, d := range offer.Difficulties {
+		wire.BotDifficulties = append(wire.BotDifficulties, difficultyOf(d))
+	}
+	return wire
 }

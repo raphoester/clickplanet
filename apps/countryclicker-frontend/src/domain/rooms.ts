@@ -7,6 +7,9 @@ export type RoomListing = {
     countdownEndsAt?: Date
     seatCount: number
     seatsPerNation: number
+    lengthMs: number
+    // The owner holds the countdown: countdownEndsAt means nothing.
+    stopped: boolean
     // The nations guests play for, with how many guests each.
     nations: {flag: string, humans: number}[]
     humans: number

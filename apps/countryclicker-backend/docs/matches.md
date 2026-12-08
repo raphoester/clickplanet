@@ -9,16 +9,17 @@ Every room is public: several guests share one, and bots fill the seats left.
 - `Play{flag}` seats the caller, playing for `flag`, in a room whose countdown runs and that has a seat for `flag`: the
   one with the most guests, then the one that starts first. With none, it opens a new room. It never asks the caller to
   change flag. A guest whose room still waits or plays gets that room back. A flag with no capital on the board is
-  `InvalidArgument`. Only `Play` routes: the rooms whose countdown is stopped (slice 7) are to be reached from the list
-  or a link alone, by one more test in `playTargetLocked`.
+  `InvalidArgument`. Only `Play` routes, and never to a room whose owner stopped its countdown
+  ([the owner's controls](#the-owners-controls)): such a room is reached from the list or a link alone
+  (`playTargetLocked`).
 - `JoinRoom{match_id, flag}` seats the caller in that room, from the list or a link, while it counts down. A flag with
   no seat left there is `ResourceExhausted`, a room whose match plays is `FailedPrecondition`: nobody joins mid-match.
   A caller who plays a match elsewhere gets that match's id back. One who waits in another room leaves it; a room its
   last guest leaves goes without playing.
 - `ChangeFlag{match_id, flag}` moves the caller's seat to `flag`'s nation while the room counts down, refused like
   `JoinRoom`. A refused change leaves the seat where it was.
-- `ListRooms{}` is every room still to play: its phase, countdown, seats, and the guests of each nation. The rooms
-  counting down come first, the most guests first.
+- `ListRooms{}` is every room still to play: its phase, countdown (or `stopped`), seats, match length, and the guests
+  of each nation. The rooms counting down come first, the most guests first.
 - `GetCurrentMatch{}` answers the id of the room the caller waits or plays in, else the room whose result it had a seat
   in (the latest), or none. A page that reloads calls it.
 
@@ -123,6 +124,38 @@ a seat in its match or in the result it shows. A guest who left goes from the li
 - `matches.room_guests` keeps each room's guests (room, guest, `arrival`, `kicked`), written whole at a keep when they
   changed, deleted with the room's last match: the owner and the kicks survive a restart. A room kept before had none:
   the boot reads its seats in their order.
+
+## The owner's controls
+
+There is one kind of room: every room opens with its countdown running. Its owner (above) has more controls in the
+lobby, each `PermissionDenied` for anyone else, `FailedPrecondition` once the match plays. Each is a funnel step
+([funnel](funnel.md)).
+
+- `StopCountdown{match_id}` holds the countdown: the match never starts on its own, not even with every seat taken.
+  `Play` sends no newcomer to the room; the list (`stopped`) and the link still do. `RestartCountdown{match_id}` runs
+  the countdown again, whole, from now.
+- `StartNow{match_id, bots}` starts the match with the guests seated and `bots` bots more, 0 up to the free seats
+  (else `InvalidArgument`). The bots sit one at a time in the nation with the fewest seats, new nations drawn by the
+  bots' rule while the room has room for them, so one guest and two bots play three nations of one. A nation no seat
+  holds does not play: the match may have fewer nations and seats than its rules. Fewer than two nations is
+  `FailedPrecondition`, and the room stays as it was.
+- `ChangeSettings{match_id, settings}` gives the room's next match (the lobby counting down) a match length, a seat
+  count, seats a nation and a bot difficulty, from the offer (`rules.TheOffer`). A value outside it is
+  `InvalidArgument`; settings that would leave a seated guest without a seat (more nations seated, or more guests in a
+  nation, than they allow) are `FailedPrecondition`, and nothing changes. Everyone in the lobby gets the state again.
+- The settings live in the room's rules, kept in its `rooms` row with `stopped`: they survive a restart, and a rematch
+  keeps them. A new room reads the rules table ([rules](rules.md)).
+- `MatchState` carries `match_length`, `bot_difficulty`, `stopped` and, for the owner while the room counts down,
+  `offer`: every value it may pick.
+
+| Setting | Offered |
+|---|---|
+| match length | 3, 5, 10, 15 minutes |
+| seats / seats a nation | 4/1, 4/2, 6/1, 6/2, 6/3, 8/2, 8/4, 12/2, 12/3, 12/4, 16/4 (2 to 6 nations) |
+| bot difficulty | easy, normal, hard |
+
+`Offer.Allows` is the one check of whether a room may play a setting. Every option is free now; a paid option would
+make the offer per room there.
 
 ## Names
 

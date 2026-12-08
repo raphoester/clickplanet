@@ -29,6 +29,9 @@ var (
 	ErrNotEnded   = errors.New("the match has not ended")
 	ErrOut        = errors.New("your nation is out: it holds no tile")
 	ErrNoBomb     = errors.New("the seat holds no bomb")
+	ErrBots       = errors.New("more bots than free seats")
+	ErrFewNations = errors.New("a match needs two nations or more")
+	ErrUnseated   = errors.New("the settings leave a seated guest without a seat")
 )
 
 type ID uuid.UUID
@@ -95,6 +98,8 @@ type Match struct {
 	ground *ground.Ground
 	rules  rules.Rules
 	phase  Phase
+	// The owner holds the countdown.
+	stopped bool
 	// How the bots play, from the rules' difficulty.
 	botPlay rules.BotPlay
 	// The arc a bomb clears around the tile it hits.
@@ -370,8 +375,9 @@ type Moment struct {
 // stands alone.
 func (m *Match) Tick(now time.Time, random *rand.Rand) Moment {
 	var moment Moment
-	if m.phase == Countdown && (!now.Before(m.countdownEnds) || m.Humans() == m.rules.Seats) {
-		m.start(now, random)
+	if m.phase == Countdown && !m.stopped && (!now.Before(m.countdownEnds) || m.Humans() == m.rules.Seats) {
+		m.pickNations(random)
+		m.start(now, random, m.dealt(m.rules.Seats-len(m.seats)))
 		moment.Started = true
 	}
 	if m.phase == Playing && !now.Before(m.endsAt) {
@@ -433,15 +439,107 @@ func (m *Match) NextBomb() (time.Time, bool) {
 	return at, at.Before(m.endsAt)
 }
 
-func (m *Match) start(now time.Time, random *rand.Rand) {
+// Stop holds the countdown until the owner restarts it or starts the match.
+func (m *Match) Stop() error {
+	if m.phase != Countdown {
+		return ErrStarted
+	}
+	m.stopped = true
+	return nil
+}
+
+// Restart runs the countdown again, whole, from now.
+func (m *Match) Restart(now time.Time) error {
+	if m.phase != Countdown {
+		return ErrStarted
+	}
+	m.stopped = false
+	m.countdownEnds = now.Add(m.rules.Countdown)
+	m.endsAt = m.countdownEnds.Add(m.rules.Length)
+	return nil
+}
+
+// Stopped is whether the owner holds the countdown.
+func (m *Match) Stopped() bool {
+	return m.phase == Countdown && m.stopped
+}
+
+// StartNow starts the match with the guests seated and bots more, dealt to the nations with the fewest seats first.
+func (m *Match) StartNow(bots int, now time.Time, random *rand.Rand) error {
+	if m.phase != Countdown {
+		return ErrStarted
+	}
+	if bots < 0 || bots > m.rules.Seats-len(m.seats) {
+		return fmt.Errorf("%w: %d bots for %d free seats", ErrBots, bots, m.rules.Seats-len(m.seats))
+	}
+	seated := len(m.nations)
 	m.pickNations(random)
-	perNation := m.rules.SeatsPerNation
+	filled := m.dealt(bots)
+	if len(filled) < 2 {
+		m.nations = m.nations[:seated]
+		return ErrFewNations
+	}
+	m.start(now, random, filled)
+	return nil
+}
+
+// dealt is each nation's seats once bots more sit, one at a time in the nation with the fewest. The nations left with
+// none come last, and play no part.
+func (m *Match) dealt(bots int) []int {
 	filled := make([]int, len(m.nations))
 	for _, seat := range m.seats {
 		filled[seat.Nation]++
 	}
+	for range bots {
+		fewest := -1
+		for nation, count := range filled {
+			if count < m.rules.SeatsPerNation && (fewest < 0 || count < filled[fewest]) {
+				fewest = nation
+			}
+		}
+		if fewest < 0 {
+			break
+		}
+		filled[fewest]++
+	}
+	for len(filled) > 0 && filled[len(filled)-1] == 0 {
+		filled = filled[:len(filled)-1]
+	}
+	return filled
+}
+
+// Configure gives the room's next match the rules, while it counts down. Rules that would leave a seated guest
+// without its seat are refused.
+func (m *Match) Configure(r rules.Rules) error {
+	if m.phase != Countdown {
+		return ErrStarted
+	}
+	if err := r.Validate(); err != nil {
+		return err //nolint:wrapcheck // the rules name why.
+	}
+	play, err := r.Bots.Play()
+	if err != nil {
+		return err //nolint:wrapcheck // the rules name the difficulty.
+	}
+	if len(m.nations) > r.Nations() {
+		return fmt.Errorf("%w: %d nations seated, %d in the rules", ErrUnseated, len(m.nations), r.Nations())
+	}
 	for nation := range m.nations {
-		for ; filled[nation] < perNation; filled[nation]++ {
+		if m.seated(nation) > r.SeatsPerNation {
+			return fmt.Errorf("%w: %d seated in nation %d, %d a nation", ErrUnseated, m.seated(nation), nation,
+				r.SeatsPerNation)
+		}
+	}
+	m.rules, m.botPlay = r, play
+	m.endsAt = m.countdownEnds.Add(r.Length)
+	return nil
+}
+
+// start fills each nation to its seats with bots: the nations with none go.
+func (m *Match) start(now time.Time, random *rand.Rand, filled []int) {
+	m.nations = m.nations[:len(filled)]
+	for nation := range m.nations {
+		for seated := m.seated(nation); seated < filled[nation]; seated++ {
 			index := len(m.seats)
 			m.seats = append(m.seats, Seat{
 				Index:  index,

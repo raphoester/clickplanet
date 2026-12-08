@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package matches.v1;
 
+import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 
 // The matches: short games between nations on a small globe, in rooms guests share and the bots fill. Every call names
@@ -34,6 +35,16 @@ service MatchService {
   // seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
   // the room, or the caller itself, is InvalidArgument.
   rpc KickPlayer(KickPlayerRequest) returns (KickPlayerResponse);
+  // The caller, who owns the room, holds its countdown: Play sends no newcomer to it, the list and its link still do.
+  rpc StopCountdown(StopCountdownRequest) returns (StopCountdownResponse);
+  // The caller, who owns the room, runs its countdown again, whole.
+  rpc RestartCountdown(RestartCountdownRequest) returns (RestartCountdownResponse);
+  // The caller, who owns the room, starts its match with the guests in it and bots more, 0 up to the free seats. Fewer
+  // than two nations is FailedPrecondition.
+  rpc StartNow(StartNowRequest) returns (StartNowResponse);
+  // The caller, who owns the room, gives its next match settings from the offer. Settings that would leave a seated
+  // guest without its seat are FailedPrecondition, settings the room is not offered InvalidArgument.
+  rpc ChangeSettings(ChangeSettingsRequest) returns (ChangeSettingsResponse);
   // The match, live: its state at once, then each change.
   rpc ListenForEvents(ListenForEventsRequest) returns (stream MatchEvent);
 }
@@ -82,6 +93,9 @@ message Room {
   // The nations guests play for, with how many guests each.
   repeated RoomNation nations = 6;
   uint32 humans = 7;
+  google.protobuf.Duration match_length = 8;
+  // The owner holds the countdown: countdown_ends_at means nothing.
+  bool stopped = 9;
 }
 
 message RoomNation {
@@ -131,6 +145,58 @@ message KickPlayerRequest {
 }
 
 message KickPlayerResponse {}
+
+message StopCountdownRequest {
+  string match_id = 1;
+}
+
+message StopCountdownResponse {}
+
+message RestartCountdownRequest {
+  string match_id = 1;
+}
+
+message RestartCountdownResponse {}
+
+message StartNowRequest {
+  string match_id = 1;
+  uint32 bots = 2;
+}
+
+message StartNowResponse {}
+
+message ChangeSettingsRequest {
+  string match_id = 1;
+  RoomSettings settings = 2;
+}
+
+message ChangeSettingsResponse {}
+
+enum BotDifficulty {
+  BOT_DIFFICULTY_UNSPECIFIED = 0;
+  BOT_DIFFICULTY_EASY = 1;
+  BOT_DIFFICULTY_NORMAL = 2;
+  BOT_DIFFICULTY_HARD = 3;
+}
+
+message RoomSettings {
+  google.protobuf.Duration match_length = 1;
+  uint32 seat_count = 2;
+  uint32 seats_per_nation = 3;
+  BotDifficulty bot_difficulty = 4;
+}
+
+// Every value the room's owner may pick.
+message SettingsOffer {
+  repeated google.protobuf.Duration match_lengths = 1;
+  repeated SeatPlan seat_plans = 2;
+  repeated BotDifficulty bot_difficulties = 3;
+}
+
+message SeatPlan {
+  uint32 seat_count = 1;
+  uint32 seats_per_nation = 2;
+}
 
 message ListenForEventsRequest {
   string match_id = 1;
@@ -190,6 +256,12 @@ message MatchState {
   bool owner = 16;
   // The caller was kicked from the room: it never comes back.
   bool kicked = 17;
+  google.protobuf.Duration match_length = 18;
+  BotDifficulty bot_difficulty = 19;
+  // The owner holds the countdown: countdown_ends_at means nothing.
+  bool stopped = 20;
+  // What the owner may pick for the room's next match: only for the owner, while the room counts down.
+  SettingsOffer offer = 21;
 }
 
 message TileShields {
