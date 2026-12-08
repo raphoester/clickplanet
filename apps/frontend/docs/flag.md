@@ -1,9 +1,9 @@
 # The flag played for
 
 **The server holds each account to one flag for an hour after a change** (the
-backend's [Allegiance](../../backend/docs/allegiance.md)). **Only `PledgeAllegiance` sets or changes it**: a
-click or a shield for another flag than the one pledged is refused, locked or not,
-and so is one from an account that pledged none.
+backend's [Allegiance](../../backend/docs/allegiance.md)). **Only `PledgeAllegiance` sets or changes it.** **Every play
+is for the flag held, whatever flag the page sends** (since 2026-12-08): the `country_id` of a click, a shield, a bomb,
+a virus, a mine, a trap or a rally counts only for an account that pledged none, which is refused.
 
 - `AllegianceSource` (`backends/backend.ts`) is the flag held, `Allegiance` in
   `domain/allegiance.ts`: the country, `changeableAt`, undefined for a flag
@@ -32,7 +32,8 @@ and so is one from an account that pledged none.
   again when a click goes out under a new token (`followSession`). A refusal carries
   the flag held in its detail, which `PlanetBackend` keeps (`allegianceDetailOf`).
   `refreshAllegiance()` reads it again on demand: the chat asks when the flag's room
-  refuses the player (see [Rooms](chat.md#rooms)).
+  refuses the player (see [Rooms](chat.md#rooms)), and the stream's `allegianceChanged` asks too, so a tab left on the
+  flag before a change follows the one pledged on another page, or moved to, with no reload.
 - **The picked flag is always the held one**, locked or not: `PlayScreen` sets the
   country back to it (local storage, a share link, another device). `PlayScreen`'s
   `pickCountry` pledges first and sets the country only once the server took it.
@@ -57,10 +58,9 @@ and so is one from an account that pledged none.
   change starts no wait, so once the battle ends the Change button is open and the player changes back once.
 - **The Change button shows the lock**: a padlock and the minutes left
   (`minutesLeftOf`), named with the time of the next change; under the rules' lock, a padlock and "Locked".
-- **A refused click is rolled back, plays the refusal, and says why** in a bubble
-  over the clicks meter, "You play for Germany until 16:47" (`heldLine`, `app/heldLine.ts`, with no
-  time when no wait runs or the rules lock it); a refused shield says the same. It only happens on a
-  page that did not know the flag changed elsewhere.
-- `FakeBackend` holds the flag the same way, and takes a first flag on the first
+- **A click from a tab that did not know the flag changed elsewhere is the held flag's**: the tab paints it for the
+  flag it holds, and the stream puts the tile right. A refused click is rolled back, plays the refusal, and says why
+  in a bubble over the clicks meter (`heldLine`, `app/heldLine.ts`).
+- `FakeBackend` holds the flag the same way: every play is for the flag held, and it takes a first flag on the first
   click or a Discord trip (`claimFlag`), as the client's pledge would. `lockFlags()` and `openFlags()` on the console lock and open the flags, as a
   battle's set does (see [Commands](commands.md)).

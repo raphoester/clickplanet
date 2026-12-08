@@ -10,7 +10,7 @@ import (
 )
 
 type Allegiances interface {
-	PlayError(ctx context.Context, payer clicks.Payer, flag string) error
+	Played(ctx context.Context, payer clicks.Payer, asked string) (string, error)
 }
 
 func New(implementation click_usecase.IUseCase, allegiances Allegiances) *UseCase {
@@ -23,10 +23,15 @@ type UseCase struct {
 }
 
 // A flag that cannot be read refuses nothing, as a refusal that cannot be read.
+// Execute plays the click for the flag the caller plays for, whatever flag the page asked, and says which.
 func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_usecase.Out, error) {
-	if err := u.allegiances.PlayError(ctx, clicks.PayerOf(ctx), in.CountryID); err != nil && !errors.Is(err, allegiances.ErrUnread) {
-		return click_usecase.Out{}, err
+	flag, err := u.allegiances.Played(ctx, clicks.PayerOf(ctx), in.CountryID)
+	if err != nil && !errors.Is(err, allegiances.ErrUnread) {
+		return click_usecase.Out{Country: flag}, err //nolint:wrapcheck // the book names why.
 	}
+	in.CountryID = flag
 
-	return u.implementation.Execute(ctx, in)
+	out, err := u.implementation.Execute(ctx, in)
+	out.Country = flag
+	return out, err
 }

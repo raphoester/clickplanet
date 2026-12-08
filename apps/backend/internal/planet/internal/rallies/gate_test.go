@@ -17,9 +17,18 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
-type flags struct{ err error }
+// The caller plays for played, or for the flag the page asked when played names none.
+type flags struct {
+	played string
+	err    error
+}
 
-func (f flags) PlayError(context.Context, clicks.Payer, string) error { return f.err }
+func (f flags) Played(_ context.Context, _ clicks.Payer, asked string) (string, error) {
+	if f.played == "" {
+		return asked, f.err
+	}
+	return f.played, f.err
+}
 
 type refusals struct {
 	refusal clicks.Refusal
@@ -44,6 +53,12 @@ func newGateParts() gateParts {
 
 func (p gateParts) call(t *testing.T, country string) error {
 	t.Helper()
+	_, err := p.called(t, country)
+	return err
+}
+
+func (p gateParts) called(t *testing.T, country string) (string, error) {
+	t.Helper()
 	gate := rallies.NewGate(catalog.NewOpenCatalog(), p.flags, p.refusals, p.store, p.clock)
 	return gate.Call(t.Context(), clicks.Payer{Account: alice.String()}, alice, country) //nolint:wrapcheck // the test reads the gate's own error.
 }
@@ -58,9 +73,14 @@ func TestARallyIsForNoFlagThatIsNoCountry(t *testing.T) {
 
 func TestARallyIsForTheFlagTheCallerPlaysFor(t *testing.T) {
 	parts := newGateParts()
-	parts.flags = flags{err: allegiances.ErrOtherFlag}
+	parts.flags = flags{played: "fr"}
 
-	require.ErrorIs(t, parts.call(t, "de"), allegiances.ErrOtherFlag)
+	flag, err := parts.called(t, "de")
+	require.NoError(t, err, "a page that holds a stale flag rallies for the one the account plays for")
+	assert.Equal(t, "fr", flag)
+
+	parts.flags = flags{err: allegiances.ErrNoFlag}
+	require.ErrorIs(t, parts.call(t, "de"), allegiances.ErrNoFlag)
 
 	parts.flags = flags{err: fmt.Errorf("%w: postgres down", allegiances.ErrUnread)}
 	require.NoError(t, parts.call(t, "de"), "a flag that cannot be read refuses nothing, as for a click")

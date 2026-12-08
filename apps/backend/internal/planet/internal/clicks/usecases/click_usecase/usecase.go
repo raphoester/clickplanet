@@ -24,6 +24,9 @@ type In struct {
 }
 
 type Out struct {
+	// The flag the click played for, which the allegiance names and not the page.
+	Country string
+
 	Budget clicks.Budget
 
 	Limited bool

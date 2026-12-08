@@ -19,7 +19,7 @@ func (r Refusal) Error() string { return ErrWaits.Error() + ": " + r.Flag }
 func (r Refusal) Unwrap() error { return ErrWaits }
 
 type Plays interface {
-	PlayError(ctx context.Context, payer clicks.Payer, flag string) error
+	Played(ctx context.Context, payer clicks.Payer, asked string) (string, error)
 }
 
 func NewBlock(offers Offers, plays Plays) Block {
@@ -32,11 +32,11 @@ type Block struct {
 	plays  Plays
 }
 
-func (b Block) PlayError(ctx context.Context, payer clicks.Payer, flag string) error {
+func (b Block) Played(ctx context.Context, payer clicks.Payer, asked string) (string, error) {
 	if err := b.Refusal(ctx, payer); err != nil {
-		return err
+		return "", err
 	}
-	return b.plays.PlayError(ctx, payer, flag) //nolint:wrapcheck // the allegiances name it.
+	return b.plays.Played(ctx, payer, asked) //nolint:wrapcheck // the allegiances name it.
 }
 
 // Refusal is nil for a guest, which no payment made a holder, and when the offers cannot be read: nobody is stopped on

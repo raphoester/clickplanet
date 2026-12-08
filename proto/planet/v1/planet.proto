@@ -426,7 +426,16 @@ message PlanetEvent {
 
     // The arena that plays finished under its rules: no play is taken on it from now on.
     ArenaFinished arena_finished = 23;
+
+    // Only on the streams of the account: the flag it plays for now, pledged on this page or another, or moved to.
+    AllegianceChanged allegiance_changed = 24;
   }
+}
+
+// Every play of the account is for this flag from now on, whatever flag a page asks: a page open on another follows it.
+// It carries the flag alone; the page reads GetAllegiance for when the flag may change again.
+message AllegianceChanged {
+  string country_id = 1;
 }
 
 // An arena whose game is over under the rules in force before its end (arena.ends_when): its map takes no play from

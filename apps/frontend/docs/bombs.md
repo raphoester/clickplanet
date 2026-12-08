@@ -18,7 +18,9 @@ timeline every screen agrees on, `domain/holdToDrop.ts` the gesture,
 **No bomb while the rules hold `bombsOff`** (`GetChargeRules.bombs_off`, the backend's `charges.bomb.off`): the
 inventory shows no bomb slot, held or not, an aimed bomb is put away as the rules arrive, and `arm` does nothing. A
 drop the server refuses then (a page and the server racing) answers a `BombRefusal`, read as `BombRefusedError`: the
-bomb is given back, and nothing is said. A bomb held comes back with the slot once a set plays bombs again.
+bomb is given back, and nothing is said. A bomb held comes back with the slot once a set plays bombs again. A drop of an account with no
+flag is refused with the allegiance detail, read as `AllegianceLockedError` (`asBombError`): the bomb is given back.
+A drop from a page that holds a stale flag is the held flag's (see [The flag played for](flag.md)).
 
 **It drops on a press held still for 0.7s, never on a click.** A bomb is precious
 and a click is also what ends every drag of the globe — releasing a drag over the

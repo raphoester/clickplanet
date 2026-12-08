@@ -25,7 +25,13 @@ var (
 
 type gate struct{ err error }
 
-func (g gate) Lay(context.Context, clicks.Payer, uint32, string) error { return g.err }
+// The gate answers alice's flag, fr, whatever flag the page asked.
+func (g gate) Lay(context.Context, clicks.Payer, uint32, string) (string, error) {
+	if g.err != nil {
+		return "", g.err
+	}
+	return "fr", nil
+}
 
 type minefield struct {
 	laid []clicks.MineSnapshot
@@ -108,4 +114,13 @@ func TestAWalletThatFailsFailsTheLayWithoutSayingThereIsNoMine(t *testing.T) {
 	require.ErrorIs(t, err, down)
 	assert.NotErrorIs(t, err, lay_mine_usecase.ErrNoMine)
 	assert.Empty(t, p.minefield.laid)
+}
+
+func TestAMineIsLaidForTheFlagTheGateAnswersNotThePages(t *testing.T) {
+	useCase, p := setup(nil, charges.Held{Mines: 1})
+
+	require.NoError(t, useCase.Execute(calling(t), lay_mine_usecase.In{TileID: 8, CountryID: "bs"}))
+
+	assert.Equal(t, []clicks.MineSnapshot{{Tile: 8, Flag: "fr", Account: aliceID, Scope: "203.0.113.7"}}, p.minefield.laid)
+	assert.Equal(t, []notices.MineLaid{{Flag: "fr", Tile: 8, Version: laidAt}}, p.board.told)
 }

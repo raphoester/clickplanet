@@ -80,19 +80,19 @@ func TestAClickWithNoFlagHeldReachesNothing(t *testing.T) {
 	assert.Empty(t, inner.seen)
 }
 
-func TestAClickForAnotherFlagReachesNothingAndChangesNoFlag(t *testing.T) {
+func TestAClickForAStaleFlagPlaysForTheFlagPledgedAndChangesNoFlag(t *testing.T) {
 	useCase, inner, book, clock := setup(t)
 	require.NoError(t, book.Pledge(played(t), clicks.PayerOf(played(t)), "fr"))
-
 	clock.Advance(2 * time.Hour)
-	err := clickFor(t, useCase, "de")
 
-	require.ErrorIs(t, err, allegiances.ErrOtherFlag, "with no wait running, only a pledge changes the flag")
-	var refusal allegiances.Refusal
-	require.ErrorAs(t, err, &refusal)
-	assert.Equal(t, "fr", refusal.Flag)
-	assert.Empty(t, inner.seen, "the throttle and the map are never asked")
-	require.NoError(t, clickFor(t, useCase, "fr"))
+	out, err := useCase.Execute(played(t), click_usecase.In{TileID: 7, CountryID: "de"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "fr", out.Country, "the click says the flag it played for")
+	assert.Equal(t, []click_usecase.In{{TileID: 7, CountryID: "fr"}}, inner.seen, "the throttle and the map see the flag pledged")
+	flag, err := book.Played(played(t), clicks.PayerOf(played(t)), "")
+	require.NoError(t, err)
+	assert.Equal(t, "fr", flag, "only a pledge changes the flag")
 }
 
 func TestAClickWithNoAccountIsHeldToNothing(t *testing.T) {

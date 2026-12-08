@@ -57,6 +57,7 @@ type Event struct {
 	Sprung   *notices.TrapSprung
 	Rally    *notices.RallyCalled
 	Offer    *notices.MoveOffer
+	Pledged  *notices.Pledged
 	Finished *notices.ArenaFinished
 }
 
@@ -178,7 +179,8 @@ func (u *UseCase) Execute(ctx context.Context, sink Sink) error {
 		case notice := <-news:
 			if err := sink.Send(Event{
 				Spread: notice.Spread, Granted: notice.Granted, MineLaid: notice.MineLaid, Rally: notice.Rally,
-				TrapLaid: notice.TrapLaid, Sprung: notice.TrapSprung, Offer: notice.MoveOffer, Finished: notice.Finished,
+				TrapLaid: notice.TrapLaid, Sprung: notice.TrapSprung, Offer: notice.MoveOffer, Pledged: notice.Pledged,
+				Finished: notice.Finished,
 			}); err != nil {
 				return err
 			}

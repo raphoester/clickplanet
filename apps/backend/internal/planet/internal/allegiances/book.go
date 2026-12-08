@@ -118,33 +118,31 @@ func (b Book) FlagOf(ctx context.Context, payer clicks.Payer) (string, error) {
 	return allegiance.TakeSnapshot().Flag, nil
 }
 
-func (b Book) PlayError(ctx context.Context, payer clicks.Payer, flag string) error {
+// Played is the flag a play of the caller is for: its allegiance's, so a page that holds a stale flag still plays for
+// the one its account pledged. A caller with no account plays for the flag asked, and so does an account whose flag
+// cannot be read (ErrUnread, which refuses nobody) or that asked for no flag the game plays (the play refuses it).
+func (b Book) Played(ctx context.Context, payer clicks.Payer, asked string) (string, error) {
 	account := AccountOf(payer)
 	if account == NoAccount {
-		return nil
-	}
-	playable, err := b.countries.Playable(ctx, flag)
-	if err != nil {
-		return fmt.Errorf("failed to read whether %q may be played: %w", flag, err)
-	}
-	if !playable {
-		return nil
+		return asked, nil
 	}
 
 	read, cancel := context.WithTimeout(ctx, readTimeout)
 	defer cancel()
 	allegiance, err := b.store.Allegiance(read, account)
 	if err != nil {
-		return fmt.Errorf("%w: account %s: %w", ErrUnread, account, err)
+		return asked, fmt.Errorf("%w: account %s: %w", ErrUnread, account, err)
 	}
-	if err := allegiance.PlayError(flag, b.lock()); err != nil {
-		return fmt.Errorf("account %s may not play for %q: %w", account, flag, err)
+	flag, err := allegiance.Played()
+	if err == nil {
+		return flag, nil
 	}
-
-	return nil
+	if !b.playable(ctx, asked) {
+		return asked, nil
+	}
+	return asked, fmt.Errorf("account %s may not play for %q: %w", account, asked, err)
 }
 
-// A flag whose state cannot be read stands: nobody changes for free on a read that failed.
 func (b Book) playable(ctx context.Context, flag string) bool {
 	playable, err := b.countries.Playable(ctx, flag)
 	return err != nil || playable

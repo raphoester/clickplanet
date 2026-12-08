@@ -16,7 +16,7 @@ type Tiles interface {
 }
 
 type Allegiances interface {
-	PlayError(ctx context.Context, payer clicks.Payer, flag string) error
+	Played(ctx context.Context, payer clicks.Payer, asked string) (string, error)
 }
 
 func NewGate(tiles Tiles, countries clicks.Flags, allegiances Allegiances, rules func() charges.Rules) Gate {
@@ -37,7 +37,12 @@ type Aim struct {
 	Most    int
 }
 
-func (g Gate) Aim(ctx context.Context, payer clicks.Payer, tile uint32, country string) (Aim, error) {
+// Aim is for the flag the caller plays for, whatever flag the page asked.
+func (g Gate) Aim(ctx context.Context, payer clicks.Payer, tile uint32, asked string) (Aim, error) {
+	country, err := g.allegiances.Played(ctx, payer, asked)
+	if err != nil && !errors.Is(err, allegiances.ErrUnread) {
+		return Aim{}, err //nolint:wrapcheck // the book names why.
+	}
 	if err := clicks.CheckFlag(ctx, g.countries, country); err != nil {
 		return Aim{}, err //nolint:wrapcheck // the check names it.
 	}
@@ -50,10 +55,6 @@ func (g Gate) Aim(ctx context.Context, payer clicks.Payer, tile uint32, country 
 	most := g.rules().Shield.PerTile
 	if err := clicks.ShieldError(owner, country, g.tiles.Shields(tile), most); err != nil {
 		return Aim{}, fmt.Errorf("tile %d: %w", tile, err)
-	}
-
-	if err := g.allegiances.PlayError(ctx, payer, country); err != nil && !errors.Is(err, allegiances.ErrUnread) {
-		return Aim{}, err //nolint:wrapcheck // the book names the flag the caller plays for.
 	}
 
 	return Aim{Tile: tile, Country: country, Most: most}, nil
