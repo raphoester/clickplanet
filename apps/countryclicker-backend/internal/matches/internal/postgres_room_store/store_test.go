@@ -81,6 +81,28 @@ func TestAKeptRoomReadsBackAsItWasKept(t *testing.T) {
 	assert.ElementsMatch(t, []match.Kept{kept, waiting}, read)
 }
 
+func TestAVirusWhoseTilesWereAllRetakenReadsBackWithNone(t *testing.T) {
+	for name, viruses := range map[string][]match.KeptVirus{
+		"alone": {{Seat: 0, Infections: 3, Wait: 4 * time.Second}},
+		"beside one that infects": {
+			{Seat: 0, Infections: 3, Wait: 4 * time.Second},
+			{Seat: 2, Tiles: []ground.Tile{78}, Infections: 1, Wait: 9 * time.Second},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := store(t)
+			kept := playing()
+			kept.Viruses = viruses
+
+			require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{kept}}))
+			read, err := s.Kept(t.Context())
+
+			require.NoError(t, err)
+			assert.Equal(t, []match.Kept{kept}, read)
+		})
+	}
+}
+
 func TestAKeepAddsItsTilesToTheOnesBefore(t *testing.T) {
 	s := store(t)
 	kept := playing()
