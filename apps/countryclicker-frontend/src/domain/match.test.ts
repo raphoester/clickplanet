@@ -26,7 +26,7 @@ function match(): Match {
         board: "d100",
         phase: "playing",
         nations: [{index: 0, flag: "fr", capital: 1, tiles: 1, out: false}, {index: 1, flag: "jp", capital: 4, tiles: 1, out: false}],
-        seats: [{index: 0, name: "Guest 4821", nation: 0, bot: false, charges: NO_CHARGES, guest: "guest-4821"}, {index: 1, name: "Bot", nation: 1, bot: true, charges: NO_CHARGES, guest: ""}],
+        seats: [{index: 0, name: "Guest 4821", nation: 0, bot: false, charges: NO_CHARGES, guest: "guest-4821", owner: true}, {index: 1, name: "Bot", nation: 1, bot: true, charges: NO_CHARGES, guest: "", owner: false}],
         seatCount: 2,
         seatsPerNation: 1,
         lengthMs: 600_000,

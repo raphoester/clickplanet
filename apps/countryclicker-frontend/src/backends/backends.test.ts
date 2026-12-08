@@ -19,6 +19,7 @@ import {
     ReachRefusal,
     Room,
     RoomSettings,
+    Seat,
     SeatResult,
     SettingsOffer,
     Standing,
@@ -120,6 +121,7 @@ describe("the owner's settings", () => {
         const state = new MatchState({
             matchId: "m", board: "d100", phase: Phase.COUNTDOWN, owner: true, stopped: true, matchLength: {seconds: 180n},
             botDifficulty: BotDifficulty.HARD, seatCount: 6, seatsPerNation: 2, mapSize: MapSize.TINY,
+            seats: [new Seat({index: 0, name: "Ada", guest: "g1", owner: true}), new Seat({index: 1, name: "Bo", guest: "g2"})],
             offer: new SettingsOffer({
                 matchLengths: [{seconds: 180n}, {seconds: 600n}],
                 seatPlans: [{seatCount: 6, seatsPerNation: 2}],
@@ -131,6 +133,7 @@ describe("the owner's settings", () => {
 
         expect(update?.kind === "state" && update.match).toMatchObject({
             lengthMs: 180_000, bots: "hard", size: "tiny", stopped: true,
+            seats: [{name: "Ada", owner: true}, {name: "Bo", owner: false}],
             offer: {lengthsMs: [180_000, 600_000], plans: [{seatCount: 6, seatsPerNation: 2}], difficulties: ["easy", "hard"],
                 sizes: ["tiny", "huge"]},
         })
