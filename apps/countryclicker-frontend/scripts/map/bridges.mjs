@@ -48,13 +48,18 @@ const NOT_ON = {
     "d150": ["Gibraltar: Spain – Morocco", "Bab-el-Mandeb: Yemen – Djibouti"],
     "d120": ["Gibraltar: Spain – Morocco"],
     "d90": ["Bab-el-Mandeb: Yemen – Djibouti"],
-    "d79": ["Gibraltar: Spain – Morocco"],
 }
 
+// siege-1's: the Rock is Gibraltar's one tile, and Morocco's coast is nearer Tarifa than Spain's next: the lane leaves
+// from Málaga.
+const FROM_MALAGA = {"Gibraltar: Spain – Morocco": [[-5.1, 36.75], LANES["Gibraltar: Spain – Morocco"][1]]}
+
 export const LANES_BY_BOARD = {
-    // Every one of earth-1's lanes: at 100 km each end of each strait snaps to a tile of its own, and Hawaii has ground.
-    "d100": LANES,
-    ...Object.fromEntries(Object.entries(NOT_ON).map(([board, names]) => [board, withoutLanes(names)])),
+    "d150": withoutLanes(NOT_ON.d150),
+    "d120": withoutLanes(NOT_ON.d120),
+    "d100": {...LANES, ...FROM_MALAGA},
+    "d90": {...withoutLanes(NOT_ON.d90), ...FROM_MALAGA},
+    "d79": {...LANES, ...FROM_MALAGA},
 }
 
 /** @param {readonly string[]} names */

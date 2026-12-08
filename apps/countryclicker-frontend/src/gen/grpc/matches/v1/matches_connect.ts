@@ -88,9 +88,10 @@ export const MatchService = {
     },
     /**
      * A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
-     * the click strikes one and the tile keeps its flag. A box on the tile is looted. With spread or enclose on, and one
-     * held, the click spends it once accepted. A seat of a nation wiped out is FailedPrecondition; spread and enclose
-     * both on is InvalidArgument.
+     * the click strikes one and the tile keeps its flag. A box on the tile is looted. On the nation's own tile, a box is
+     * looted with no take and no charge spent; with no box, the click is refused. With spread or enclose on, and one
+     * held, the click spends it once accepted. A seat of a nation out, wiped out or knocked out, is FailedPrecondition;
+     * spread and enclose both on is InvalidArgument.
      *
      * @generated from rpc matches.v1.MatchService.Click
      */
@@ -103,7 +104,7 @@ export const MatchService = {
     /**
      * The caller's bomb on tile, within loot.bomb_range steps of its nation's land: every held tile of the blast goes
      * neutral, whoever's it was, but a shielded one, which loses one shield. A tile further is FailedPrecondition with a
-     * RangeRefusal; no bomb held, or a seat of a nation wiped out, FailedPrecondition.
+     * RangeRefusal; no bomb held, or a seat of a nation out, FailedPrecondition.
      *
      * @generated from rpc matches.v1.MatchService.DropBomb
      */

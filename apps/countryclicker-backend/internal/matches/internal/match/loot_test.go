@@ -75,6 +75,37 @@ func TestATakeOfATileWithABoxGivesTheSeatWhatItHolds(t *testing.T) {
 	assert.NotContains(t, m.Snapshot().Boxes, tile)
 }
 
+func TestAClickOnABoxOnTheNationsOwnLandOpensItAndTakesNothing(t *testing.T) {
+	g := boardGround(t)
+	m := war(t, g, 2, 10)
+	paris, _ := g.Capital("fr")
+	tile := g.Touching(paris)[0]
+	m.Hold(0, tile)
+	m.PutBox(tile)
+	before := m.Snapshot()
+
+	changes := use(t, m, host.Guest, tile, match.Use{Spread: true}, played)
+
+	require.Len(t, changes, 1)
+	loot := lootOf(changes)
+	require.Len(t, loot, 1)
+	assert.Equal(t, tile, loot[0].Tile)
+	assert.Equal(t, loot[0].Charges, m.Snapshot().Seats[0].Charges)
+	assert.NotContains(t, m.Snapshot().Boxes, tile)
+	assert.Equal(t, before.Owners, m.Snapshot().Owners)
+	assert.Equal(t, before.Version, m.Snapshot().Version)
+}
+
+func TestAClickOnTheNationsOwnLandWithNoBoxIsRefused(t *testing.T) {
+	g := boardGround(t)
+	m := war(t, g, 2, 10)
+	paris, _ := g.Capital("fr")
+
+	_, err := m.Click(host.Guest, paris, match.Use{}, played, seeded())
+
+	require.ErrorIs(t, err, match.ErrHeld)
+}
+
 func TestABoxIntoAFullStackKeepsNothingAndIsToldAllTheSame(t *testing.T) {
 	g := boardGround(t)
 	m := war(t, g, 2, 10)
@@ -104,7 +135,7 @@ func TestAStruckShieldOpensNoBox(t *testing.T) {
 	assert.Contains(t, m.Snapshot().Boxes, germany.Capital)
 }
 
-func TestBoxesDropEachBoxEveryUpToTheMostNearTheNationsAndNeverOnACapital(t *testing.T) {
+func TestBoxesDropEachBoxEveryUpToTheMostNearTheNationsAndNeverOnOrNextToACapital(t *testing.T) {
 	g := boardGround(t)
 	m := war(t, g, 3, 10)
 
@@ -124,9 +155,15 @@ func TestBoxesDropEachBoxEveryUpToTheMostNearTheNationsAndNeverOnACapital(t *tes
 	steps := g.Spread(land, 4)
 	for _, tile := range snapshot.Boxes {
 		assert.GreaterOrEqual(t, steps[tile-1], 0, "a box drops near a nation")
-		for _, nation := range snapshot.Nations {
-			assert.NotEqual(t, nation.Capital, tile)
-		}
+		assertAwayFromTheCapitals(t, g, snapshot, tile)
+	}
+}
+
+func assertAwayFromTheCapitals(t *testing.T, g *ground.Ground, snapshot match.Snapshot, tile ground.Tile) {
+	t.Helper()
+	for _, nation := range snapshot.Nations {
+		assert.NotEqual(t, nation.Capital, tile)
+		assert.NotContains(t, g.Neighbours(tile), nation.Capital, "a box never drops next to a capital")
 	}
 }
 
@@ -155,6 +192,7 @@ func TestBoxesDropNearTheFrontAtTheFrontShare(t *testing.T) {
 	require.NotEmpty(t, snapshot.Boxes)
 	for _, tile := range snapshot.Boxes {
 		assert.GreaterOrEqual(t, steps[tile-1], 0, "every box drops on the front")
+		assertAwayFromTheCapitals(t, g, snapshot, tile)
 	}
 }
 

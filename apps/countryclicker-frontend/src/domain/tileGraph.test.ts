@@ -31,16 +31,16 @@ describe("tilePointsOf", () => {
 })
 
 describe("tileGraph", () => {
-    // The backend's ground on d100: its tiles touch 96,308 times, bridges included, and Kyiv's tile is 6491.
+    // The backend's ground on d100: its tiles touch 96,452 times, bridges included, and Kyiv's tile is 6518.
     const graph = d100()
 
     it("touches as the backend's ground does", () => {
-        expect(graph.to.length).toBe(96_308)
+        expect(graph.to.length).toBe(96_452)
     })
 
     it("walks the steps a take walks", () => {
-        const kyiv = 6491
-        const fiveAway = 6239
+        const kyiv = 6518
+        const fiveAway = 6266
         expect(near(graph, kyiv, 5, (tile) => tile === fiveAway)).toBe(true)
         expect(near(graph, kyiv, 4, (tile) => tile === fiveAway)).toBe(false)
         expect(near(graph, kyiv, 0, (tile) => tile === kyiv)).toBe(true)

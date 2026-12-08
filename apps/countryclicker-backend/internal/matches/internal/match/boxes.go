@@ -2,6 +2,7 @@ package match
 
 import (
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
@@ -20,7 +21,8 @@ type Dropped struct {
 }
 
 // drop puts a box on the map each time BoxEvery of the match has played, while fewer than BoxesMax lie on it: near a
-// front at the rules' share while there is one, else on neutral ground near a nation's land. Never on a capital.
+// front at the rules' share while there is one, else on neutral ground near a nation's land. Never on a capital or next
+// to one, where it would hide the capital's shields.
 func (m *Match) drop(now time.Time, random *rand.Rand) (Dropped, bool) {
 	due := m.dropsAt(m.endsAt.Sub(now))
 	var dropped Dropped
@@ -72,12 +74,13 @@ func (m *Match) boxSpot(random *rand.Rand) (ground.Tile, bool) {
 	return 0, false
 }
 
-// spots is every tile at least least steps away and in the walk, with no box and no capital on it.
+// spots is every tile at least least steps away and in the walk, with no box on it, and neither a capital nor next to
+// one.
 func (m *Match) spots(away []int, least int) []ground.Tile {
 	var spots []ground.Tile
 	for i, steps := range away {
 		tile := ground.Tile(i + 1)
-		if steps < least || m.boxes[i] || m.capital(tile) {
+		if steps < least || m.boxes[i] || m.byACapital(tile) {
 			continue
 		}
 		spots = append(spots, tile)
@@ -85,9 +88,10 @@ func (m *Match) spots(away []int, least int) []ground.Tile {
 	return spots
 }
 
-func (m *Match) capital(tile ground.Tile) bool {
+func (m *Match) byACapital(tile ground.Tile) bool {
+	around := append(m.ground.Neighbours(tile), tile)
 	for _, nation := range m.nations {
-		if nation.Capital == tile {
+		if slices.Contains(around, nation.Capital) {
 			return true
 		}
 	}

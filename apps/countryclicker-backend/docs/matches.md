@@ -78,8 +78,17 @@ ClickPlanet's shields, copied, on a match's clock.
 - **Shields.** Each capital starts with `capital_shields` (32). A click on an enemy tile with shields removes one and
   keeps the flag: `TileTaken` tells the same owner and the shields left. With none left, the next click takes it. Any
   change of owner zeroes a tile's shields (ClickPlanet's rule). Only capitals get shields.
-- **Out.** A nation with no tile left is out, at once, by a click, a charge or a bomb. Its players keep their tiles taken
-  and their place in the result, stay on the page, and are refused clicks and charges. Its bots stop.
+- **The knock-out.** A take of a nation's capital by another nation knocks it out at once (ClickPlanet's
+  [knock-out](../../backend/docs/capitals.md#the-knock-out-capitalsknockout)). **Every other tile of its land goes to
+  the taker's nation**, held by the seat that took the capital, with no shield (ClickPlanet blanks them; the owner chose
+  the taker for Country Clicker, 2026-12-08). The rule reads the capital's nation, not the tile's last owner: a capital
+  a bomb left blank knocks its nation out at the next take of another nation, and its own nation may take it back. A
+  bomb never knocks out. A charge asks once its whole claim is written. The stream tells one `KnockedOut` (the nation, the
+  taker's nation and seat, the capital, the tiles handed over) at its own version, after the change that took the
+  capital. Its tiles count as no take in the result.
+- **Out.** A nation with no tile left is out, at once: knocked out, or wiped out by a click, a charge or a bomb. Its
+  players keep their tiles taken and their place in the result, stay on the page to watch and chat, and are refused
+  clicks and charges. Its bots stop.
 - **Last standing.** When one nation is left (or none, from a bomb), the match ends at once.
 
 ## Loot
@@ -89,13 +98,17 @@ ClickPlanet's four charges (spread, enclose, virus, bomb), won from boxes on the
 
 - **Boxes.** Each `box_every` (5 s) of match time a box drops while fewer than `boxes_max` (8) lie on the map. At the
   share `box_front_share` (0.75) it drops near a front (2 steps or fewer from a tile where two nations meet), else on
-  neutral ground 4 steps or fewer from a nation's land. Never on a capital. The stream tells `BoxesDropped` (the tiles).
-  `boxes_max = 0` plays with no loot.
-- **Looting.** The seat that takes a box's tile (a click, a spread, an enclosure, a virus) opens it: a kind drawn by
-  the weights `box_spread` 3, `box_enclose` 2, `box_virus` 1 and `box_bomb` 1, and 1 to `spread_per_box` (4) spread
-  clicks, 1 to `enclose_per_box` (3) enclosures, or 1 virus or bomb. A stack keeps at most its `_held` knob; a full
-  stack keeps 0 and the loot is told all the same (ClickPlanet's). A strike on a shield opens nothing. The stream tells
-  `BoxLooted` (tile, seat, kind, gained, the seat's charges). Charges belong to the seat for one match.
+  neutral ground 4 steps or fewer from a nation's land. Never on a capital or next to one, so a box never hides a
+  capital's shields. The stream tells `BoxesDropped` (the tiles). `boxes_max = 0` plays with no loot.
+- **Looting.** The seat that takes a box's tile (a click, a spread, an enclosure, a virus) opens it. A box near a front
+  may lie on a nation's land: a click of that nation's seat on it opens it and takes nothing, spends no charge and
+  counts no version (the page sends a tap on a box as a click on its tile; until 2026-12-08 such a click was refused as
+  held, and the box waited for an enemy). The bots never click their own land, so they leave those boxes to the guests.
+  A box opened holds a kind drawn by the weights `box_spread` 3, `box_enclose` 2, `box_virus` 1 and `box_bomb` 1, and 1
+  to `spread_per_box` (4) spread clicks, 1 to `enclose_per_box` (3) enclosures, or 1 virus or bomb. A stack keeps at
+  most its `_held` knob; a full stack keeps 0 and the loot is told all the same (ClickPlanet's). A strike on a shield
+  opens nothing. The stream tells `BoxLooted` (tile, seat, kind, gained, the seat's charges). Charges belong to the seat
+  for one match.
 - **Spread.** `Click{spread: true}` with a spread click held: the click as usual, then every tile `spread_rings` (1)
   step around it, as a click on each would (shields struck, not taken). It spends one. With none held it is a plain
   click.
@@ -256,7 +269,8 @@ plays keeps the name it started with.
 ## The stream
 
 `ListenForEvents{match_id}` sends the whole `MatchState` of the room's match first, then its result if the room has one,
-then each `TileTaken`, a new `MatchState` when the phase or the seats change, `MatchEnded` at the end, and a `Heartbeat`
+then each `TileTaken`, `TilesClaimed`, `BombDropped` and `KnockedOut`, a new `MatchState` when the phase or the seats
+change, `MatchEnded` at the end, and a `Heartbeat`
 every `streamHeartbeat`. `you` is the caller's seat, unset for a caller with no seat. `match_id` on the wire is always
 the room's. A listener 512 events behind is dropped; its page reconnects and reads the state again.
 
@@ -281,8 +295,9 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 - **The clock pauses.** A room keeps the time it had left (`time_left`, a bot's `wait`), not a deadline. At boot,
   every kept room resumes with that time from the moment the server is back: the time the server was down is not
   played. Same for a countdown, for the next box (counted from the time played) and for each virus's `wait`.
-- **The war is resumed**: the capitals' shields, the boxes, each seat's charges, the viruses, the tiles cleared, the nations out (recomputed from
-  the tiles) and the end's reason.
+- **The war is resumed**: the capitals' shields, the boxes, each seat's charges, the viruses, the tiles cleared, the
+  nations out (recomputed from the tiles: a nation knocked out holds none) and the end's reason. A room kept before the
+  knock-out may hold a nation whose capital another holds: the next change of its match knocks it out.
 - **A result is resumed**, and its rematch lobby with it: a page that reloads reads them again. Its idle two minutes
   count from the boot. A room that closes (its last guest left before its match, or nobody read its result), a result
   a rematch's start ended, and a lobby its last guest left have their rows deleted by the next keep, in the same
@@ -297,6 +312,7 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 A new board renumbers every tile, so the rooms kept on the old one do not restore. The migration that brings the new
 board deletes them all (`DELETE FROM rooms`, its rows of nations, players, bots and tiles with it): the deploy ends the
 matches in play, their results and their lobbies, without a result. The pages reload on the new boot id, find no match
-(`GetCurrentMatch`), and go home. `20261212100000_board_d100` did it for `small` to `d100`. The funnel's steps stay.
+(`GetCurrentMatch`), and go home. `20261212100000_board_d100` did it for `small` to `d100`, and
+`20261216100000_board_seats` for the seats that gave every board's missing countries a tile. The funnel's steps stay.
 
 At most 200 rooms × 12 seats: a keep is seven statements in one transaction, whatever the count.

@@ -2,7 +2,7 @@ import type {Difficulty, MapSize, Offer} from "./roomSettings.ts"
 
 export type Phase = "countdown" | "playing" | "ended"
 
-// A nation wiped out held no tile: its seats play no more.
+// A nation out holds no tile, wiped out or knocked out: its seats play no more.
 export type Nation = {index: number, flag: string, capital: number, tiles: number, out: boolean}
 
 // The four charges a box holds: ClickPlanet's spread, enclose, virus and bomb.
@@ -94,6 +94,9 @@ export type Blast = {
     bombs: number
 }
 
+// A nation whose capital another took, whole: every other tile of its land is the taker's now, with no shield.
+export type KnockOut = {nation: number, by: number, seat: number, tile: number, version: number, taken: number[]}
+
 // What a charge took at one version: a spread's ring, an enclosure's pockets, or a virus's use or tick. A virus's
 // `infected` is every tile it infects now; `ended`, it left the map and its tiles are cured.
 export type Claim = {
@@ -141,6 +144,20 @@ export function withBlast(match: Match, blast: Blast): Match {
         ...match, owners, nations: counted(match, tiles), shields, seats: bombed(match, blast.seat, blast.bombs),
         infected: cured(match.infected, blast.cleared), version: blast.version,
     }
+}
+
+// The match after a knock-out: the nation out, its land the taker's, at one version.
+export function withKnockOut(match: Match, knockOut: KnockOut): Match {
+    if (knockOut.version <= match.version) return match
+    const owners = match.owners.slice()
+    const tiles = new Map<number, number>()
+    const shields = new Map(match.shields)
+    for (const tile of knockOut.taken) {
+        if (tile >= 1 && tile <= owners.length) move(owners, tiles, tile, knockOut.by + 1)
+        shields.delete(tile)
+    }
+    const nations = counted(match, tiles).map((nation) => nation.index === knockOut.nation ? {...nation, out: true} : nation)
+    return {...match, owners, nations, shields, infected: cured(match.infected, knockOut.taken), version: knockOut.version}
 }
 
 // The match after a charge's claim: every take in it at one version, and the virus's tiles.
@@ -220,7 +237,7 @@ function counted(match: Match, moved: ReadonlyMap<number, number>): Nation[] {
     })
 }
 
-// Whether your nation was wiped out: you watch the end, and cannot click.
+// Whether your nation is out: you watch the end, and cannot click.
 export function youAreOut(match: Match): boolean {
     return yourNation(match)?.out === true
 }
