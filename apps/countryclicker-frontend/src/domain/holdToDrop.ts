@@ -14,6 +14,10 @@ export class HoldToDrop<T> {
         return this.press !== undefined
     }
 
+    get pointer(): number | undefined {
+        return this.press?.pointerId
+    }
+
     get target(): T | undefined {
         return this.press?.target
     }

@@ -3,7 +3,7 @@ import {type BoardAsset, rebuildTiles, type RebuiltTiles} from "../../domain/boa
 import type {TileCells} from "../../domain/latticeCells.ts"
 import type {TileChunks} from "../../domain/tileChunks.ts"
 
-export type TileGeometry = {positions: Float32Array, size: number, cells: TileCells, chunks: TileChunks}
+export type TileGeometry = {positions: Float32Array, points: Uint32Array, size: number, cells: TileCells, chunks: TileChunks}
 
 // The board's tiles, rebuilt from its runs. The worker starts as the runs are fetched, so its script loads meanwhile.
 export async function loadPointGeometryData(board: BoardAsset, signal?: AbortSignal): Promise<TileGeometry> {
@@ -20,7 +20,7 @@ export async function loadPointGeometryData(board: BoardAsset, signal?: AbortSig
         console.error(`the tile positions rebuilt on ${navigator.userAgent} hash to ${hex(rebuilt.hash)}, `
             + `${board.name} says ${hex(board.positionsHash)}`)
     }
-    return {positions: rebuilt.positions, size: rebuilt.positions.length / 3, cells: rebuilt.cells, chunks: rebuilt.chunks}
+    return {positions: rebuilt.positions, points: rebuilt.points, size: rebuilt.positions.length / 3, cells: rebuilt.cells, chunks: rebuilt.chunks}
 }
 
 async function fetched(url: string, signal?: AbortSignal): Promise<ArrayBuffer> {

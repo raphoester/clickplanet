@@ -7,10 +7,10 @@ Country Clicker backend only. ClickPlanet does not change for it.
 - [The board](docs/board.md) — the `d100` board in `static/boards/d100/`, made by `npm run map:generate`, its border
   lines by `npm run borderLines`, and how to regenerate it with the backend's copy.
 - [The globe](docs/globe.md) — what was copied from ClickPlanet's viewer, what was cut, how a nation's land wears
-  its flag, the border lines over it, a capital's shields and the bomb's aim.
+  its flag, the border lines over it, a capital's shields, the bomb's aim and range ring, the boxes and infected tiles.
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room, its name field and its flag
-  change, the owner's Room panel (timer, start now with bots, settings), the match with its shields, bomb and wiped-out
-  nations, the result with the personal ranks, Rematch and Play again, the stream and its reconnect, the match or result
+  change, the owner's Room panel (timer, start now with bots, settings), the match with its shields, loot, four charge slots and
+  wiped-out nations, the result with the personal ranks, Rematch and Play again, the stream and its reconnect, the match or result
   picked up again after a server restart.
 - [The chat](docs/chat.md) — one chat per room beside the lobby, match and result, ClickPlanet's panel and composer,
   the history read again after a reconnect, Report, the owner's Kick, the kicked guest sent home.
