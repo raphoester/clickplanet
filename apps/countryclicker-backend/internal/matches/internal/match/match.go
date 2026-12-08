@@ -694,6 +694,9 @@ type Use struct {
 }
 
 func (m *Match) click(seat int, tile ground.Tile, use Use, random *rand.Rand) ([]Change, error) {
+	if m.boxAtHome(seat, tile) {
+		return []Change{m.open(seat, tile, random)}, nil
+	}
 	take, err := m.take(seat, tile)
 	if err != nil {
 		return nil, err

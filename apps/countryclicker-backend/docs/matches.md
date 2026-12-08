@@ -98,13 +98,17 @@ ClickPlanet's four charges (spread, enclose, virus, bomb), won from boxes on the
 
 - **Boxes.** Each `box_every` (5 s) of match time a box drops while fewer than `boxes_max` (8) lie on the map. At the
   share `box_front_share` (0.75) it drops near a front (2 steps or fewer from a tile where two nations meet), else on
-  neutral ground 4 steps or fewer from a nation's land. Never on a capital. The stream tells `BoxesDropped` (the tiles).
-  `boxes_max = 0` plays with no loot.
-- **Looting.** The seat that takes a box's tile (a click, a spread, an enclosure, a virus) opens it: a kind drawn by
-  the weights `box_spread` 3, `box_enclose` 2, `box_virus` 1 and `box_bomb` 1, and 1 to `spread_per_box` (4) spread
-  clicks, 1 to `enclose_per_box` (3) enclosures, or 1 virus or bomb. A stack keeps at most its `_held` knob; a full
-  stack keeps 0 and the loot is told all the same (ClickPlanet's). A strike on a shield opens nothing. The stream tells
-  `BoxLooted` (tile, seat, kind, gained, the seat's charges). Charges belong to the seat for one match.
+  neutral ground 4 steps or fewer from a nation's land. Never on a capital or next to one, so a box never hides a
+  capital's shields. The stream tells `BoxesDropped` (the tiles). `boxes_max = 0` plays with no loot.
+- **Looting.** The seat that takes a box's tile (a click, a spread, an enclosure, a virus) opens it. A box near a front
+  may lie on a nation's land: a click of that nation's seat on it opens it and takes nothing, spends no charge and
+  counts no version (the page sends a tap on a box as a click on its tile; until 2026-12-08 such a click was refused as
+  held, and the box waited for an enemy). The bots never click their own land, so they leave those boxes to the guests.
+  A box opened holds a kind drawn by the weights `box_spread` 3, `box_enclose` 2, `box_virus` 1 and `box_bomb` 1, and 1
+  to `spread_per_box` (4) spread clicks, 1 to `enclose_per_box` (3) enclosures, or 1 virus or bomb. A stack keeps at
+  most its `_held` knob; a full stack keeps 0 and the loot is told all the same (ClickPlanet's). A strike on a shield
+  opens nothing. The stream tells `BoxLooted` (tile, seat, kind, gained, the seat's charges). Charges belong to the seat
+  for one match.
 - **Spread.** `Click{spread: true}` with a spread click held: the click as usual, then every tile `spread_rings` (1)
   step around it, as a click on each would (shields struck, not taken). It spends one. With none held it is a plain
   click.

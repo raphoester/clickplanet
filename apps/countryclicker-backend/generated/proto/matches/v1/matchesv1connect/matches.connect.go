@@ -90,7 +90,8 @@ type MatchServiceClient interface {
 	// a caller with no seat in the match that ended is PermissionDenied.
 	Rematch(context.Context, *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
-	// the click strikes one and the tile keeps its flag. A box on the tile is looted. With spread or enclose on, and one
+	// the click strikes one and the tile keeps its flag. A box on the tile is looted. On the nation's own tile, a box is
+	// looted with no take and no charge spent; with no box, the click is refused. With spread or enclose on, and one
 	// held, the click spends it once accepted. A seat of a nation out, wiped out or knocked out, is FailedPrecondition;
 	// spread and enclose both on is InvalidArgument.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
@@ -338,7 +339,8 @@ type MatchServiceHandler interface {
 	// a caller with no seat in the match that ended is PermissionDenied.
 	Rematch(context.Context, *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
-	// the click strikes one and the tile keeps its flag. A box on the tile is looted. With spread or enclose on, and one
+	// the click strikes one and the tile keeps its flag. A box on the tile is looted. On the nation's own tile, a box is
+	// looted with no take and no charge spent; with no box, the click is refused. With spread or enclose on, and one
 	// held, the click spends it once accepted. A seat of a nation out, wiped out or knocked out, is FailedPrecondition;
 	// spread and enclose both on is InvalidArgument.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)

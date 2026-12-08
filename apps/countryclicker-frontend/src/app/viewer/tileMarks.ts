@@ -6,33 +6,25 @@ const LIFT = 1.004
 
 export type TileMarks = {
     readonly object: THREE.Object3D
-    // The tiles a box lies on, and the tiles a virus infects, by wire id.
-    show(boxes: ReadonlySet<number>, infected: ReadonlySet<number>): void
+    // The tiles a virus infects, by wire id.
+    show(infected: ReadonlySet<number>): void
     // A tile's spacing, in CSS pixels.
     resize(tilePx: number): void
     dispose(): void
 }
 
-// The marks on the tiles: a gold box where a box lies, a purple dot where a virus spreads. Each a point, sized to the
-// tile as the camera zooms.
+// A purple dot where a virus spreads: a point, sized to the tile as the camera zooms.
 export function createTileMarks(positions: Float32Array): TileMarks {
-    const look = lookOfThePage()
-    const boxes = marks(positions, drawBox(look), 2)
-    const infected = marks(positions, drawInfection(look), 1)
-    const object = new THREE.Group()
-    object.add(infected.points, boxes.points)
+    const infected = marks(positions, drawInfection(lookOfThePage()), 1)
     return {
-        object,
-        show(onBoxes, onInfected) {
-            boxes.place(onBoxes)
+        object: infected.points,
+        show(onInfected) {
             infected.place(onInfected)
         },
         resize(tilePx) {
-            boxes.material.size = tilePx * 2.4
             infected.material.size = tilePx * 1.3
         },
         dispose() {
-            boxes.dispose()
             infected.dispose()
         },
     }
@@ -68,27 +60,7 @@ function marks(positions: Float32Array, texture: THREE.Texture, order: number) {
     }
 }
 
-type Look = {ink: string, gold: string, goldShade: string, cream: string, virus: string, virusLight: string}
-
-// ClickPlanet's box (its bonus box's look): gold, ink outline, a cream ribbon across.
-function drawBox(look: Look): THREE.Texture {
-    return drawn((context) => {
-        context.lineJoin = "round"
-        context.lineWidth = 5
-        context.strokeStyle = look.ink
-        context.fillStyle = look.gold
-        rounded(context, 10, 14, 44, 40, 7)
-        context.fill()
-        context.stroke()
-        context.fillStyle = look.goldShade
-        rounded(context, 10, 14, 44, 12, 7)
-        context.fill()
-        context.stroke()
-        context.fillStyle = look.cream
-        context.fillRect(28, 16, 8, 36)
-        context.strokeRect(28, 16, 8, 36)
-    })
-}
+type Look = {ink: string, virus: string, virusLight: string}
 
 function drawInfection(look: Look): THREE.Texture {
     return drawn((context) => {
@@ -118,19 +90,11 @@ function drawn(draw: (context: CanvasRenderingContext2D) => void): THREE.Texture
     return texture
 }
 
-function rounded(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
-    context.beginPath()
-    context.roundRect(x, y, width, height, radius)
-}
-
 function lookOfThePage(): Look {
     const style = getComputedStyle(document.documentElement)
     const token = (name: string) => style.getPropertyValue(name).trim() || "#000"
     return {
         ink: token("--ink"),
-        gold: token("--gold"),
-        goldShade: token("--gold-shade"),
-        cream: token("--cream"),
         virus: token("--virus"),
         virusLight: token("--virus-light"),
     }
