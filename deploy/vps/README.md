@@ -2037,11 +2037,12 @@ validate and reload Caddy, and roll only `cc-backend`. It never restarts postgre
 | Step | Where | State |
 |---|---|---|
 | Zones `countryclicker.com` and `countryclicker.lol`, Free plan, SSL/TLS **Full (strict)** | Cloudflare | done 2026-12-08 |
+| **Always Use HTTPS** on in both zones (as `clickplanet.lol`): the API's CORS allows only the `https://` origins, so a page opened over `http://` gets no `Access-Control-Allow-Origin` and no guest | Cloudflare → SSL/TLS → Edge Certificates | done 2026-12-08 |
 | `api.countryclicker.com` A record, proxied, the box's IPv4 (as `api.clickplanet.lol`) | Cloudflare | done 2026-12-08 |
-| Nameservers of both domains: `lindsey.ns.cloudflare.com`, `nitin.ns.cloudflare.com` | GoDaddy | to do |
-| Add both zones to the `CLOUDFLARE_API_TOKEN` token's zone resources, DNS:Edit (Caddy's DNS-01 for `api.countryclicker.com`) | Cloudflare → API tokens | to do |
-| The Worker `countryclicker` in Workers Builds: root `apps/countryclicker-frontend`, build `npm ci && npm run build`, deploy `npx wrangler deploy`, env `VITE_API_BASE_URL=https://api.countryclicker.com` | Cloudflare → Workers | to do, after the merge |
-| Worker custom domains: `countryclicker.com`, `www.countryclicker.com`, `countryclicker.lol`, `www.countryclicker.lol` (as `clickplanet.lol` and `www`) | Cloudflare → the Worker | to do, once the Worker and the zones are active |
+| Nameservers of both domains: `lindsey.ns.cloudflare.com`, `nitin.ns.cloudflare.com` | GoDaddy | done 2026-12-08 |
+| Add both zones to the `CLOUDFLARE_API_TOKEN` token's zone resources, DNS:Edit (Caddy's DNS-01 for `api.countryclicker.com`) | Cloudflare → API tokens | done 2026-12-08 |
+| The Worker `countryclicker` in Workers Builds: root `apps/countryclicker-frontend`, build `npm ci && npm run build`, deploy `npx wrangler deploy`, env `VITE_API_BASE_URL=https://api.countryclicker.com` | Cloudflare → Workers | done 2026-12-08 |
+| Worker custom domains: `countryclicker.com`, `www.countryclicker.com`, `countryclicker.lol`, `www.countryclicker.lol` (as `clickplanet.lol` and `www`) | Cloudflare → the Worker | done 2026-12-08 |
 | If the box's first `docker compose pull countryclicker` is refused, make the package `countryclicker-backend` public as `clickplanet-backend` is | GitHub → Packages | check on the first deploy |
 
 ### Its rules

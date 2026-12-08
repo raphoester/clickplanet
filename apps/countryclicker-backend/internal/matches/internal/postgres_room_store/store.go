@@ -183,7 +183,7 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 				FROM unnest($1::uuid[], $2::smallint[], $3::smallint[], $4::integer[], $5::integer[], $6::smallint[],
 				            $7::float8[])
 				     AS v(room, virus, seat, first, last, infections, wait),
-				     LATERAL (SELECT $8::integer[] AS tiles) AS t`,
+				     LATERAL (SELECT coalesce($8::integer[], '{}') AS tiles) AS t`,
 				[]any{
 					pq.Array(c.viruses.room), pq.Array(c.viruses.virus), pq.Array(c.viruses.seat),
 					pq.Array(c.viruses.first), pq.Array(c.viruses.last), pq.Array(c.viruses.infections),
