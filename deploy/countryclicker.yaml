@@ -25,3 +25,13 @@ matches:
     dbName: countryclicker
     sslMode: disable
     schema: matches
+
+funnel:
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: countryclicker
+    sslMode: disable
+    schema: funnel

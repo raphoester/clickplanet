@@ -1,0 +1,68 @@
+// Package visit is what the funnel keeps of a guest's visits: where it came from, that its page is open, and the steps
+// it reached in a match.
+package visit
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+var ErrTooLong = errors.New("an arrival's field is too long")
+
+const (
+	maxHost   = 253
+	maxSource = 16
+)
+
+type Arrival struct {
+	Guest    uuid.UUID
+	At       time.Time
+	Host     string
+	Source   string
+	Referrer string
+}
+
+// NewArrival trims what the page sent, and refuses what no real visit sends.
+func NewArrival(guest uuid.UUID, at time.Time, host, source, referrer string) (Arrival, error) {
+	a := Arrival{
+		Guest:    guest,
+		At:       at,
+		Host:     strings.ToLower(strings.TrimSpace(host)),
+		Source:   strings.TrimSpace(source),
+		Referrer: strings.ToLower(strings.TrimSpace(referrer)),
+	}
+	if len(a.Host) > maxHost || len(a.Referrer) > maxHost || len(a.Source) > maxSource {
+		return Arrival{}, fmt.Errorf("%w: host %d, source %d, referrer %d bytes",
+			ErrTooLong, len(a.Host), len(a.Source), len(a.Referrer))
+	}
+	return a, nil
+}
+
+type Step string
+
+const (
+	FirstClick    Step = "first_click"
+	TenClicks     Step = "ten_clicks"
+	MatchStarted  Step = "match_started"
+	MatchFinished Step = "match_finished"
+)
+
+// Reached is a guest's step in one match.
+type Reached struct {
+	Guest uuid.UUID
+	Step  Step
+	Match uuid.UUID
+	At    time.Time
+}
+
+type Store interface {
+	Arrive(ctx context.Context, arrival Arrival) error
+	Beat(ctx context.Context, guest uuid.UUID, at time.Time) error
+	// Reach keeps each step once: a step kept already is skipped.
+	Reach(ctx context.Context, steps []Reached) error
+}

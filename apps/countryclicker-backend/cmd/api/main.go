@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/raphoester/countryclicker-backend/internal/funnel"
 	"github.com/raphoester/countryclicker-backend/internal/guests"
 	"github.com/raphoester/countryclicker-backend/internal/matches"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpbootstrap"
@@ -21,6 +22,9 @@ type Config struct {
 
 	// The game: rooms, bots, clicks and results, in memory.
 	Matches matches.Config
+
+	// The funnel's records: arrivals, heartbeats and the steps of a match.
+	Funnel funnel.Config
 }
 
 func main() {
@@ -49,9 +53,11 @@ func run(ctx context.Context) error {
 
 func describeModules(config Config) []cpbootstrap.Module {
 	guestsModule := guests.New(config.Guests)
+	funnelModule := funnel.New(config.Funnel, guestsModule.Callers())
 	return []cpbootstrap.Module{
 		guestsModule.Bootstrap(),
-		matches.New(config.Matches, guestsModule.Callers()).Bootstrap(),
+		funnelModule.Bootstrap(),
+		matches.New(config.Matches, guestsModule.Callers(), funnelModule.Steps()).Bootstrap(),
 	}
 }
 
@@ -69,5 +75,6 @@ func (c Config) Validate() error {
 		c.HTTPServer.Validate(),
 		c.Guests.Validate(),
 		c.Matches.Validate(),
+		c.Funnel.Validate(),
 	)
 }

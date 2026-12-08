@@ -1,6 +1,7 @@
 package rooms_test
 
 import (
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -39,7 +40,23 @@ func setup(t *testing.T, maxRooms int) (*rooms.Rooms, *ground.Ground, *clock) {
 	g, err := ground.Load(board)
 	require.NoError(t, err)
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
-	return rooms.New(g, maxRooms, c.now), g, c
+	return rooms.New(g, maxRooms, c.now, &milestones{}), g, c
+}
+
+type reached struct {
+	guest     string
+	milestone rooms.Milestone
+}
+
+type milestones struct {
+	mu   sync.Mutex
+	seen []reached
+}
+
+func (m *milestones) Reached(guest string, milestone rooms.Milestone, _ match.ID, _ time.Time) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.seen = append(m.seen, reached{guest: guest, milestone: milestone})
 }
 
 var (
@@ -138,4 +155,48 @@ func TestAnEndedRoomGoesAfterAWhile(t *testing.T) {
 	assert.False(t, open)
 	_, err = r.Listen(id)
 	require.ErrorIs(t, err, rooms.ErrNoRoom)
+}
+
+func TestAGuestsStepsAreHeardOnceEach(t *testing.T) {
+	board, err := cpboards.Named(cpboards.Files(), "small")
+	require.NoError(t, err)
+	g, err := ground.Load(board)
+	require.NoError(t, err)
+	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
+	heard := &milestones{}
+	r := rooms.New(g, 10, c.now, heard)
+	id, err := r.Open(host, "fr", shortRules)
+	require.NoError(t, err)
+	c.pass(10 * time.Second)
+	r.Tick()
+
+	paris, _ := g.Capital("fr")
+	owned := []ground.Tile{paris}
+	for len(owned) <= 12 {
+		c.pass(time.Second)
+		owned = append(owned, clickNext(r, g, id, owned))
+	}
+	c.pass(time.Minute)
+	r.Tick()
+
+	assert.Equal(t, []reached{
+		{host.Guest, rooms.MatchStarted},
+		{host.Guest, rooms.FirstClick},
+		{host.Guest, rooms.TenClicks},
+		{host.Guest, rooms.MatchFinished},
+	}, heard.seen)
+}
+
+func clickNext(r *rooms.Rooms, g *ground.Ground, id match.ID, owned []ground.Tile) ground.Tile {
+	for _, tile := range owned {
+		for _, next := range g.Touching(tile) {
+			if slices.Contains(owned, next) {
+				continue
+			}
+			if _, err := r.Click(id, host.Guest, next); err == nil {
+				return next
+			}
+		}
+	}
+	return 0
 }
