@@ -36,6 +36,7 @@
     "reactions": "node scripts/generateReactions.mjs",
     "mail:wordmark": "node scripts/generateMailWordmark.mjs",
     "regions": "node scripts/generateRegions.mjs",
+    "islands": "node scripts/fetchIslands.mjs",
     "landmassNames": "NODE_OPTIONS=--max-old-space-size=8192 vite-node scripts/generateLandmassNames.mjs --",
     "provinces": "NODE_OPTIONS=--max-old-space-size=8192 vite-node scripts/generateProvinces.ts --",
     "map:provinces": "NODE_OPTIONS=--max-old-space-size=8192 vite-node scripts/previewProvinces.ts --"

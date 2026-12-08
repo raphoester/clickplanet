@@ -50,11 +50,21 @@ cache entirely:
   country's main one, keyed by its borders file (which the file names) and its landmass ids, fetched by `landmassNamesOf`
   once the page knows its board (see [Translation](i18n.md)). Regenerate with `npm run landmassNames -- <board>` after
   the board's borders change. The [`translate` skill](i18n.md#translating) reads it, and writes each language's names
-  in `src/i18n/landmasses/<board>/`. Natural Earth names no small island, so the generator gives one its province's
-  name and a number ("Arctic Archipelago 9"); `scripts/map/landmassNames/<board>.json` names it by hand, each line the
-  landmass id, the generated name it replaces (`was`) and its name. The generator fails when a landmass no longer has
-  the name `was` says (a regenerated board renumbers them) and on two landmasses of one country named alike. 27 on
-  `earth-2` since 2026-12-08, Canada's islands, from a player's list checked against each landmass's position.
+  in `src/i18n/landmasses/<board>/`.
+  - **Natural Earth names only the big islands**, so the generator reads Wikidata's too:
+    `scripts/map/names/islands.json`, 6,619 islands of 1 km² or more with a point, an area and the English Wikipedia's
+    title (else Wikidata's English label), written by `npm run islands` (a few minutes: Wikidata answers one call a
+    second) and committed, so a run of the generator reads the same list. An island names the landmass of the tile
+    nearest its point (within 1.5 spacings) when its area is 0.2 to 1.5 times the landmass's, looser for a landmass of
+    a few tiles: no islet names a stretch of coast, and New Guinea does not name Indonesia's Papua. It beats a group's
+    or a province's name ("Akpatok Island", not "Arctic Archipelago 9"), not a Natural Earth island that covers the
+    landmass, and it never moves a country's name to its capital's landmass. 2026-12-08 on `earth-2`: 382 names
+    ending in a number fell to 82, and about 460 landmasses got their island's name (Qeshm, not "Hormozgan").
+  - **By hand**, where the generated name is wrong: `scripts/map/landmassNames/<board>.json`, each line the landmass
+    id, the generated name it replaces (`was`) and its name. The generator fails when a landmass no longer has the name
+    `was` says (a regenerated board renumbers them, or the island list changed) and on two landmasses of one country
+    named alike. 14 on `earth-2`: the English names of islands Wikipedia gives in Inuktitut (Vansittart, not
+    Nagjuttuuq), the islands Wikidata has no area for (Quirpon, South Spicer), a township's title (Drummond Island).
 - `/static/boards/<board>/provinceNames-<hash>.json` — the English names of a board's provinces, keyed by its provinces
   file (which the file names) and its province ids, but a province that is its country's whole main landmass, which
   reads as the country (see [Provinces](../../../docs/provinces.md#names)). `earth-2` and `siege-1` only; named in

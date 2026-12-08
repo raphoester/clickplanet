@@ -30,6 +30,7 @@ npm run clip:highlights # Measure where each anthem a clip plays is worth starti
 npm run teaser -- --teaser teaser.json --out teaser/  # A battle's cards as the stills of a TikTok carousel and a slideshow (see teasers.md)
 npm run regions    # Rewrite each country's continent (Asia's part of it) from Natural Earth, for the clips' headlines
 npm run landmassNames -- earth-1 # Name a board's landmasses but each country's main one, every board with none named (see fortify.md)
+npm run islands                # Write the islands Wikidata knows, the landmass names' second source (see static-assets.md)
 npm run provinces -- earth-2 # Cut a board's provinces from Natural Earth's admin-1 units and name them, every board with a floor with none named (see ../../docs/provinces.md)
 npm run map:provinces -- earth-2 100,200,400 # PNGs of a board's provinces at each floor: the world, Europe, the USA (node_modules/.cache/provinces, or --out)
 ```

@@ -2,12 +2,15 @@ import {keyOfName} from "./labels.mjs"
 
 // A geographic name beats an administrative one that fits as well: "Vanua Levu", not "Northern Division".
 // A shared layer is not cut by country, so Margarita is not "Lesser Antilles" for being Venezuela's only tile there.
+// Wikidata's island of the landmass's size beats a group's name and a province's: "Akpatok Island", not "Arctic
+// Archipelago 9"; but not a Natural Earth island that covers the landmass.
 const LAYERS = [
     {id: "subunit50", weight: 1},
     {id: "subunit10", weight: 1},
     {id: "island", weight: 1, shared: true},
+    {id: "wikidataIsland", weight: 0.95, shared: true, point: true},
     {id: "islandGroup", weight: 0.9, shared: true},
-    {id: "islandPoint", weight: 0.85, shared: true},
+    {id: "islandPoint", weight: 0.85, shared: true, point: true},
     {id: "admin1", weight: 0.8},
     {id: "admin1Region", weight: 0.75},
     {id: "landform", weight: 0.6, shared: true},
@@ -36,19 +39,19 @@ export function namesOf(evidence, countryNames) {
 
     const candidatesOf = (lm) => {
         const out = []
-        LAYERS.forEach(({id, weight, shared}, order) => {
+        LAYERS.forEach(({id, weight, shared, point}, order) => {
             const layer = evidence.layers[id]
             if (!layer) return
             for (const [key, n] of Object.entries(layer.byLandmass[lm.id] ?? {})) {
                 const name = layer.names[key] && cleaned(layer.names[key])
                 if (!name) continue
                 let fit = 1
-                if (id !== "islandPoint") {
+                if (!point) {
                     if (n / lm.tiles < MAJORITY) continue
                     const size = (shared ? totals[id][key] : layer.byCountry[lm.code]?.[key]) ?? n
                     fit = n / (lm.tiles + size - n)
                 }
-                out.push({name, key: keyOfName(name), order, fit, score: fit * weight})
+                out.push({name, key: keyOfName(name), order, fit, point, score: fit * weight})
             }
         })
         return out.sort((a, b) => b.score - a.score || a.order - b.order)
@@ -68,9 +71,10 @@ export function namesOf(evidence, countryNames) {
         const reserved = new Set([country, ...(evidence.countryLabels[code] ?? [])].map(keyOfName))
         const own = (lm) => candidatesOf(lm).filter((c) => !reserved.has(c.key))
 
-        // Java, not western New Guinea; but Jutland has no name of its own, so Denmark stays on it.
+        // Java, not western New Guinea; but Jutland has no name of its own, so Denmark stays on it. A point is no such
+        // name: Wikidata's Andros Island moves no Bahamas to New Providence.
         const capital = list.find((lm) => lm.id === evidence.capitals?.[code])
-        const main = capital && own(list[0]).some((c) => c.fit >= CAPITAL_FIT) ? capital : list[0]
+        const main = capital && own(list[0]).some((c) => !c.point && c.fit >= CAPITAL_FIT) ? capital : list[0]
         named.set(main.id, {name: country, main: true})
 
         const taken = new Set(reserved)

@@ -44,6 +44,11 @@ go on.
 `ClickService`, with the click token of a signed-in account (a guest is `Unauthenticated`); each names the flag
 answered, and one that does not play now is `FailedPrecondition` (answered on another tab):
 
+- **The session reader names the caller of all three** (`NewSessionReaderInterceptor`, as `Identified`): any token
+  auth minted. Until 2026-12-08 none of them was listed, so `GetMoveOffer` answered no offer and `MoveTiles` and
+  `KeepTiles` answered `Unauthenticated` to everyone, while the click still saw the offer and refused every click:
+  the first holder offered was blocked from playing.
+
 - **`GetMoveOffer`**: the offer and its tiles, unset for none. It goes through `Offers.Pending`, so it may end an empty
   one.
 - **`MoveTiles`** (`move_tiles_usecase`, on a context its caller cannot cut): `ledger.MoveRecording` moves the tiles in
