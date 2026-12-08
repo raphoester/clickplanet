@@ -1,4 +1,5 @@
 import type {FlagCatalog, FlagPicture, Pin} from "./flags.ts"
+import type {Plan} from "./shop.ts"
 
 export type SubmissionState = "waiting" | "approved" | "rejected" | "opened"
 
@@ -18,10 +19,17 @@ export type Submission = {
     decidedAt: number
     rejection?: Rejection
     picture?: FlagPicture
-    // An opened one's, while the operator's close of its flag holds: why, in the operator's words.
-    closeNote?: string
     // Its time is paid and held until its flag opens, at its approval; a paid one is not changed.
     paid: boolean
+    // A rejection the judge made, not a person: its player may ask a person to look again, once.
+    rejectedByJudge?: boolean
+    // Its player asked a person to look again: it waits for the operator, and is not changed.
+    appealed?: boolean
+    // The code of the recording its flag takes as its anthem when it opens.
+    anthem?: string
+    // It waits or is approved, and another flag holds its name now: it can never open, and no time is sold for it. The
+    // first to pay takes a name; an approval reserves none.
+    nameTaken?: boolean
 }
 
 // The server's: flags.v1.SubmitFlagRequest and CreateSubmissionUploadRequest.
@@ -75,19 +83,77 @@ export function pointOfPin({latitude, longitude}: Pin): {x: number, y: number, z
     return {x: -Math.cos(phi) * Math.cos(lambda), y: Math.sin(phi), z: Math.cos(phi) * Math.sin(lambda)}
 }
 
-// The new flag on its way to the globe, the newest first: sent and waiting for its review, or approved and not open yet.
-export function onItsWayOf(submissions: readonly Submission[]): Submission | undefined {
-    return submissions.find(({state}) => state === "waiting" || state === "approved")
+// A flag the account holds now: its payment opened it or claimed it last. A removed one has the operator's note.
+export type Held = {code: string, removalNote?: string}
+
+// What an account reads of its flags: its submissions, the newest first, and the flags it holds.
+// Flag time the account holds, to use later on a flag it may pay for.
+export type HeldCredit = {id: string, period: Plan}
+
+export type MyFlags = {submissions: Submission[], held: Held[], credits: HeldCredit[]}
+
+export const NO_FLAGS: MyFlags = {submissions: [], held: [], credits: []}
+
+export type HeldCredits = {period: Plan, count: number, first: string}
+
+// The credits held, one entry per length, the shortest first: the first of each is the one spent.
+export function creditsByPeriod(credits: readonly HeldCredit[]): HeldCredits[] {
+    return (["week", "month", "year"] as const).flatMap((period) => {
+        const of = credits.filter((credit) => credit.period === period)
+        return of.length === 0 ? [] : [{period, count: of.length, first: of[0].id}]
+    })
 }
 
-// Its player may change it while it waits and is not paid, never once paid or decided.
-export function changeable({state, paid}: Submission): boolean {
-    return state === "waiting" && !paid
+// A credit goes where a payment's time would start now: an approved flag of its own not paid for, never one that waits.
+export function creditable(submission: Submission): boolean {
+    return submission.state === "approved" && !submission.paid && !submission.nameTaken
 }
 
-// The flags the account founded, the newest first: each opened from one of its submissions.
-export function foundedFlags(submissions: readonly Submission[]): string[] {
-    return submissions.filter(({state, flag}) => state === "opened" && flag !== "").map(({flag}) => flag)
+// A row of the account's flags: a flag it holds, or a flag it sent that did not open. Its key names it in what the player
+// dismissed.
+export type FlagRow = {kind: "held", held: Held, key: string} | {kind: "sent", submission: Submission, key: string}
+
+// The account's flags as rows: each flag held, then each flag sent whose flag did not open, the newest of a name, and
+// none of a name the account holds now. A row the player dismissed goes while it stays done.
+export function flagRowsOf(
+    {submissions, held}: {submissions: readonly Submission[], held: readonly Held[]},
+    catalog: FlagCatalog,
+    dismissed: ReadonlySet<string>,
+): FlagRow[] {
+    const shown = (row: FlagRow) => !(dismissable(row, catalog) && dismissed.has(row.key))
+    const rows: FlagRow[] = held.map((flag) => ({kind: "held" as const, held: flag, key: `flag:${flag.code}`})).filter(shown)
+    const seen = new Set(held.flatMap(({code}) => catalog.openedName(code)?.toLowerCase() ?? []))
+    for (const submission of submissions) {
+        const name = submission.name.toLowerCase()
+        if (submission.state === "opened" || seen.has(name)) continue
+        seen.add(name)
+        const row: FlagRow = {kind: "sent", submission, key: submission.id}
+        if (shown(row)) rows.push(row)
+    }
+    return rows
+}
+
+// Done, so the player may put it away: a flag removed, a flag rejected, an approved one left unpaid.
+export function dismissable(row: FlagRow, catalog: FlagCatalog): boolean {
+    if (row.kind === "held") return catalog.soldOf(row.held.code)?.removed === true
+    const {state, paid} = row.submission
+    return state === "rejected" || (state === "approved" && !paid)
+}
+
+// Its player may change it while it waits and is not paid, never once paid, appealed or decided.
+export function changeable({state, paid, appealed}: Submission): boolean {
+    return state === "waiting" && !paid && !appealed
+}
+
+// Another flag took its name before it was paid for: its player sends it again under another name, a new flag, or a
+// change of it while it waits. One paid for waits on the team, whose rejection refunds it; one appealed, on a person.
+export function renamable({state, paid, appealed, nameTaken}: Submission): boolean {
+    return nameTaken === true && (state === "waiting" || state === "approved") && !paid && !appealed
+}
+
+// Its player may ask a person to look again at a rejection the judge made, once.
+export function appealable({state, rejectedByJudge}: Submission): boolean {
+    return state === "rejected" && rejectedByJudge === true
 }
 
 // What its player reads: once a submission opened its flag, the flag's state now.
@@ -106,19 +172,27 @@ function decided(shown: Shown): shown is Decided {
     return shown.state !== "waiting"
 }
 
-// The state each submission was last told in, by id.
+// The state each submission was last told in, by id, and by id and "/appeal" once a person was asked to look again.
 export type Told = Readonly<Record<string, ShownState>>
 
-// The decisions not told yet, the newest first: a submission approved, opened, then its flag closed, is told thrice.
-export function untold(submissions: readonly Submission[], told: Told, catalog: FlagCatalog): Decided[] {
+// A verdict after an appeal is told again: the operator's rejection is the final one.
+function toldKeyOf({id, appealed}: Shown): string {
+    return appealed ? `${id}/appeal` : id
+}
+
+// The decisions not told yet, the newest first: a submission approved, opened, then its flag closed, is told thrice. A
+// flag another player claimed since is theirs: nothing of it is told.
+export function untold(submissions: readonly Submission[], told: Told, catalog: FlagCatalog, held: readonly Held[]): Decided[] {
+    const holds = new Set(held.map(({code}) => code))
     return submissions
+        .filter(({state, flag}) => state !== "opened" || holds.has(flag))
         .map((submission) => shownOf(submission, catalog))
         .filter(decided)
-        .filter(({id, state}) => told[id] !== state)
+        .filter((shown) => told[toldKeyOf(shown)] !== shown.state)
 }
 
 export function withTold(told: Told, fresh: readonly Decided[]): Told {
     const next: Record<string, ShownState> = {...told}
-    for (const {id, state} of fresh) next[id] = state
+    for (const shown of fresh) next[toldKeyOf(shown)] = shown.state
     return next
 }

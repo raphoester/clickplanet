@@ -9,16 +9,16 @@ import (
 )
 
 var (
-	// ErrNotInfectable is an aim at a tile of no other flag, or with a shield: the virus stays in the hand.
-	ErrNotInfectable = errors.New("a virus takes only an enemy tile with no shield")
+	// ErrNotInfectable is an aim at a tile of the virus's own flag, or with a shield: the virus stays in the hand.
+	ErrNotInfectable = errors.New("a virus takes only a tile of no flag or of an enemy flag, with no shield")
 
 	ErrNoVirus = errors.New("no such virus on the map")
 )
 
 type VirusID string
 
-// Virus spreads into the land of every enemy flag. Each tile it infected infects one enemy tile next to it at each tick,
-// whatever its flag, until it made its most infections, a take or a struck shield each. A change of owner cures a tile.
+// Virus spreads into blank tiles and the land of every other flag. Each tile it infected infects one such tile next to it
+// at each tick, until it made its most infections, a take or a struck shield each. A change of owner cures a tile.
 type Virus struct {
 	id         VirusID
 	account    cpsession.AccountID
@@ -39,7 +39,7 @@ type VirusSnapshot struct {
 	Scope   string
 	// Whether its player was signed in as it used it: a trap it springs drains a guest's network's guest bank too.
 	Linked bool
-	// The flag it takes tiles for, and the flag of the tile it was used on.
+	// The flag it takes tiles for, and the flag of the tile it was used on: none for a blank tile.
 	Flag   string
 	Victim string
 	// The tile it was used on.
@@ -75,9 +75,9 @@ func (s VirusSnapshot) Payer() Payer {
 	return Payer{Scope: s.Scope, Account: s.Account.String(), Linked: s.Linked}
 }
 
-// Aimed is the virus with the flag its tile wears as the one it hits.
+// Aimed is the virus with the flag its tile wears as the one it hits: none for a blank tile.
 func (v Virus) Aimed(tile Tile) (Virus, error) {
-	if tile.id != v.tile || !tile.enemyOf(v.flag) || tile.shields > 0 {
+	if tile.id != v.tile || !tile.foreignTo(v.flag) || tile.shields > 0 {
 		return Virus{}, ErrNotInfectable
 	}
 	v.victim = tile.owner

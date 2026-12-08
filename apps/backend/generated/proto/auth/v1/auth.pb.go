@@ -321,6 +321,63 @@ func (EmailRefusalReason) EnumDescriptor() ([]byte, []int) {
 	return file_auth_v1_auth_proto_rawDescGZIP(), []int{5}
 }
 
+// What the browser says it runs on.
+type Device int32
+
+const (
+	Device_DEVICE_UNSPECIFIED Device = 0
+	Device_DEVICE_ANDROID     Device = 1
+	Device_DEVICE_IPHONE      Device = 2
+	Device_DEVICE_DESKTOP     Device = 3
+	// A tablet, or a phone that is neither.
+	Device_DEVICE_OTHER Device = 4
+)
+
+// Enum value maps for Device.
+var (
+	Device_name = map[int32]string{
+		0: "DEVICE_UNSPECIFIED",
+		1: "DEVICE_ANDROID",
+		2: "DEVICE_IPHONE",
+		3: "DEVICE_DESKTOP",
+		4: "DEVICE_OTHER",
+	}
+	Device_value = map[string]int32{
+		"DEVICE_UNSPECIFIED": 0,
+		"DEVICE_ANDROID":     1,
+		"DEVICE_IPHONE":      2,
+		"DEVICE_DESKTOP":     3,
+		"DEVICE_OTHER":       4,
+	}
+)
+
+func (x Device) Enum() *Device {
+	p := new(Device)
+	*p = x
+	return p
+}
+
+func (x Device) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Device) Descriptor() protoreflect.EnumDescriptor {
+	return file_auth_v1_auth_proto_enumTypes[6].Descriptor()
+}
+
+func (Device) Type() protoreflect.EnumType {
+	return &file_auth_v1_auth_proto_enumTypes[6]
+}
+
+func (x Device) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Device.Descriptor instead.
+func (Device) EnumDescriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{6}
+}
+
 type CreateSessionRequest struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	AttestationToken string                 `protobuf:"bytes,1,opt,name=attestation_token,json=attestationToken,proto3" json:"attestation_token,omitempty"`
@@ -1492,6 +1549,182 @@ func (*DeleteAccountResponse) Descriptor() ([]byte, []int) {
 	return file_auth_v1_auth_proto_rawDescGZIP(), []int{24}
 }
 
+type AskPushRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Device        Device                 `protobuf:"varint,1,opt,name=device,proto3,enum=auth.v1.Device" json:"device,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AskPushRequest) Reset() {
+	*x = AskPushRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AskPushRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AskPushRequest) ProtoMessage() {}
+
+func (x *AskPushRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AskPushRequest.ProtoReflect.Descriptor instead.
+func (*AskPushRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *AskPushRequest) GetDevice() Device {
+	if x != nil {
+		return x.Device
+	}
+	return Device_DEVICE_UNSPECIFIED
+}
+
+type AskPushResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Asked         bool                   `protobuf:"varint,1,opt,name=asked,proto3" json:"asked,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AskPushResponse) Reset() {
+	*x = AskPushResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AskPushResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AskPushResponse) ProtoMessage() {}
+
+func (x *AskPushResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AskPushResponse.ProtoReflect.Descriptor instead.
+func (*AskPushResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *AskPushResponse) GetAsked() bool {
+	if x != nil {
+		return x.Asked
+	}
+	return false
+}
+
+type AnswerPushRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Device        Device                 `protobuf:"varint,1,opt,name=device,proto3,enum=auth.v1.Device" json:"device,omitempty"`
+	Yes           bool                   `protobuf:"varint,2,opt,name=yes,proto3" json:"yes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerPushRequest) Reset() {
+	*x = AnswerPushRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerPushRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerPushRequest) ProtoMessage() {}
+
+func (x *AnswerPushRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerPushRequest.ProtoReflect.Descriptor instead.
+func (*AnswerPushRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *AnswerPushRequest) GetDevice() Device {
+	if x != nil {
+		return x.Device
+	}
+	return Device_DEVICE_UNSPECIFIED
+}
+
+func (x *AnswerPushRequest) GetYes() bool {
+	if x != nil {
+		return x.Yes
+	}
+	return false
+}
+
+type AnswerPushResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerPushResponse) Reset() {
+	*x = AnswerPushResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerPushResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerPushResponse) ProtoMessage() {}
+
+func (x *AnswerPushResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerPushResponse.ProtoReflect.Descriptor instead.
+func (*AnswerPushResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{28}
+}
+
 var File_auth_v1_auth_proto protoreflect.FileDescriptor
 
 const file_auth_v1_auth_proto_rawDesc = "" +
@@ -1558,7 +1791,15 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x18SignOutEverywhereRequest\"\x1b\n" +
 	"\x19SignOutEverywhereResponse\"\x16\n" +
 	"\x14DeleteAccountRequest\"\x17\n" +
-	"\x15DeleteAccountResponse*~\n" +
+	"\x15DeleteAccountResponse\"9\n" +
+	"\x0eAskPushRequest\x12'\n" +
+	"\x06device\x18\x01 \x01(\x0e2\x0f.auth.v1.DeviceR\x06device\"'\n" +
+	"\x0fAskPushResponse\x12\x14\n" +
+	"\x05asked\x18\x01 \x01(\bR\x05asked\"N\n" +
+	"\x11AnswerPushRequest\x12'\n" +
+	"\x06device\x18\x01 \x01(\x0e2\x0f.auth.v1.DeviceR\x06device\x12\x10\n" +
+	"\x03yes\x18\x02 \x01(\bR\x03yes\"\x14\n" +
+	"\x12AnswerPushResponse*~\n" +
 	"\bProvider\x12\x18\n" +
 	"\x14PROVIDER_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fPROVIDER_GOOGLE\x10\x01\x12\x14\n" +
@@ -1584,7 +1825,13 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x12EmailRefusalReason\x12$\n" +
 	" EMAIL_REFUSAL_REASON_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cEMAIL_REFUSAL_REASON_INVALID\x10\x01\x12#\n" +
-	"\x1fEMAIL_REFUSAL_REASON_DISPOSABLE\x10\x022\x80\a\n" +
+	"\x1fEMAIL_REFUSAL_REASON_DISPOSABLE\x10\x02*m\n" +
+	"\x06Device\x12\x16\n" +
+	"\x12DEVICE_UNSPECIFIED\x10\x00\x12\x12\n" +
+	"\x0eDEVICE_ANDROID\x10\x01\x12\x11\n" +
+	"\rDEVICE_IPHONE\x10\x02\x12\x12\n" +
+	"\x0eDEVICE_DESKTOP\x10\x03\x12\x10\n" +
+	"\fDEVICE_OTHER\x10\x042\x85\b\n" +
 	"\vAuthService\x12N\n" +
 	"\rCreateSession\x12\x1d.auth.v1.CreateSessionRequest\x1a\x1e.auth.v1.CreateSessionResponse\x12N\n" +
 	"\rResumeSession\x12\x1d.auth.v1.ResumeSessionRequest\x1a\x1e.auth.v1.ResumeSessionResponse\x126\n" +
@@ -1596,7 +1843,10 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x13CompleteEmailSignIn\x12#.auth.v1.CompleteEmailSignInRequest\x1a$.auth.v1.CompleteEmailSignInResponse\x12<\n" +
 	"\aSignOut\x12\x17.auth.v1.SignOutRequest\x1a\x18.auth.v1.SignOutResponse\x12Z\n" +
 	"\x11SignOutEverywhere\x12!.auth.v1.SignOutEverywhereRequest\x1a\".auth.v1.SignOutEverywhereResponse\x12N\n" +
-	"\rDeleteAccount\x12\x1d.auth.v1.DeleteAccountRequest\x1a\x1e.auth.v1.DeleteAccountResponseB\xa3\x01\n" +
+	"\rDeleteAccount\x12\x1d.auth.v1.DeleteAccountRequest\x1a\x1e.auth.v1.DeleteAccountResponse\x12<\n" +
+	"\aAskPush\x12\x17.auth.v1.AskPushRequest\x1a\x18.auth.v1.AskPushResponse\x12E\n" +
+	"\n" +
+	"AnswerPush\x12\x1a.auth.v1.AnswerPushRequest\x1a\x1b.auth.v1.AnswerPushResponseB\xa3\x01\n" +
 	"\vcom.auth.v1B\tAuthProtoP\x01ZLgithub.com/raphoester/clickplanet.lol-backend/generated/proto/auth/v1;authv1\xa2\x02\x03AXX\xaa\x02\aAuth.V1\xca\x02\aAuth\\V1\xe2\x02\x13Auth\\V1\\GPBMetadata\xea\x02\bAuth::V1b\x06proto3"
 
 var (
@@ -1611,8 +1861,8 @@ func file_auth_v1_auth_proto_rawDescGZIP() []byte {
 	return file_auth_v1_auth_proto_rawDescData
 }
 
-var file_auth_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_auth_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
+var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_auth_v1_auth_proto_goTypes = []any{
 	(Provider)(0),                       // 0: auth.v1.Provider
 	(AccountKind)(0),                    // 1: auth.v1.AccountKind
@@ -1620,73 +1870,84 @@ var file_auth_v1_auth_proto_goTypes = []any{
 	(SignInOutcome)(0),                  // 3: auth.v1.SignInOutcome
 	(LinkRefusalReason)(0),              // 4: auth.v1.LinkRefusalReason
 	(EmailRefusalReason)(0),             // 5: auth.v1.EmailRefusalReason
-	(*CreateSessionRequest)(nil),        // 6: auth.v1.CreateSessionRequest
-	(*Landing)(nil),                     // 7: auth.v1.Landing
-	(*CreateSessionResponse)(nil),       // 8: auth.v1.CreateSessionResponse
-	(*ResumeSessionRequest)(nil),        // 9: auth.v1.ResumeSessionRequest
-	(*ResumeSessionResponse)(nil),       // 10: auth.v1.ResumeSessionResponse
-	(*GetMeRequest)(nil),                // 11: auth.v1.GetMeRequest
-	(*GetMeResponse)(nil),               // 12: auth.v1.GetMeResponse
-	(*GetSignInOptionsRequest)(nil),     // 13: auth.v1.GetSignInOptionsRequest
-	(*GetSignInOptionsResponse)(nil),    // 14: auth.v1.GetSignInOptionsResponse
-	(*StartSignInRequest)(nil),          // 15: auth.v1.StartSignInRequest
-	(*StartSignInResponse)(nil),         // 16: auth.v1.StartSignInResponse
-	(*CompleteSignInRequest)(nil),       // 17: auth.v1.CompleteSignInRequest
-	(*CompleteSignInResponse)(nil),      // 18: auth.v1.CompleteSignInResponse
-	(*LinkRefusal)(nil),                 // 19: auth.v1.LinkRefusal
-	(*StartEmailSignInRequest)(nil),     // 20: auth.v1.StartEmailSignInRequest
-	(*StartEmailSignInResponse)(nil),    // 21: auth.v1.StartEmailSignInResponse
-	(*CompleteEmailSignInRequest)(nil),  // 22: auth.v1.CompleteEmailSignInRequest
-	(*CompleteEmailSignInResponse)(nil), // 23: auth.v1.CompleteEmailSignInResponse
-	(*EmailRefusal)(nil),                // 24: auth.v1.EmailRefusal
-	(*SignOutRequest)(nil),              // 25: auth.v1.SignOutRequest
-	(*SignOutResponse)(nil),             // 26: auth.v1.SignOutResponse
-	(*SignOutEverywhereRequest)(nil),    // 27: auth.v1.SignOutEverywhereRequest
-	(*SignOutEverywhereResponse)(nil),   // 28: auth.v1.SignOutEverywhereResponse
-	(*DeleteAccountRequest)(nil),        // 29: auth.v1.DeleteAccountRequest
-	(*DeleteAccountResponse)(nil),       // 30: auth.v1.DeleteAccountResponse
+	(Device)(0),                         // 6: auth.v1.Device
+	(*CreateSessionRequest)(nil),        // 7: auth.v1.CreateSessionRequest
+	(*Landing)(nil),                     // 8: auth.v1.Landing
+	(*CreateSessionResponse)(nil),       // 9: auth.v1.CreateSessionResponse
+	(*ResumeSessionRequest)(nil),        // 10: auth.v1.ResumeSessionRequest
+	(*ResumeSessionResponse)(nil),       // 11: auth.v1.ResumeSessionResponse
+	(*GetMeRequest)(nil),                // 12: auth.v1.GetMeRequest
+	(*GetMeResponse)(nil),               // 13: auth.v1.GetMeResponse
+	(*GetSignInOptionsRequest)(nil),     // 14: auth.v1.GetSignInOptionsRequest
+	(*GetSignInOptionsResponse)(nil),    // 15: auth.v1.GetSignInOptionsResponse
+	(*StartSignInRequest)(nil),          // 16: auth.v1.StartSignInRequest
+	(*StartSignInResponse)(nil),         // 17: auth.v1.StartSignInResponse
+	(*CompleteSignInRequest)(nil),       // 18: auth.v1.CompleteSignInRequest
+	(*CompleteSignInResponse)(nil),      // 19: auth.v1.CompleteSignInResponse
+	(*LinkRefusal)(nil),                 // 20: auth.v1.LinkRefusal
+	(*StartEmailSignInRequest)(nil),     // 21: auth.v1.StartEmailSignInRequest
+	(*StartEmailSignInResponse)(nil),    // 22: auth.v1.StartEmailSignInResponse
+	(*CompleteEmailSignInRequest)(nil),  // 23: auth.v1.CompleteEmailSignInRequest
+	(*CompleteEmailSignInResponse)(nil), // 24: auth.v1.CompleteEmailSignInResponse
+	(*EmailRefusal)(nil),                // 25: auth.v1.EmailRefusal
+	(*SignOutRequest)(nil),              // 26: auth.v1.SignOutRequest
+	(*SignOutResponse)(nil),             // 27: auth.v1.SignOutResponse
+	(*SignOutEverywhereRequest)(nil),    // 28: auth.v1.SignOutEverywhereRequest
+	(*SignOutEverywhereResponse)(nil),   // 29: auth.v1.SignOutEverywhereResponse
+	(*DeleteAccountRequest)(nil),        // 30: auth.v1.DeleteAccountRequest
+	(*DeleteAccountResponse)(nil),       // 31: auth.v1.DeleteAccountResponse
+	(*AskPushRequest)(nil),              // 32: auth.v1.AskPushRequest
+	(*AskPushResponse)(nil),             // 33: auth.v1.AskPushResponse
+	(*AnswerPushRequest)(nil),           // 34: auth.v1.AnswerPushRequest
+	(*AnswerPushResponse)(nil),          // 35: auth.v1.AnswerPushResponse
 }
 var file_auth_v1_auth_proto_depIdxs = []int32{
-	7,  // 0: auth.v1.CreateSessionRequest.landing:type_name -> auth.v1.Landing
+	8,  // 0: auth.v1.CreateSessionRequest.landing:type_name -> auth.v1.Landing
 	1,  // 1: auth.v1.GetMeResponse.kind:type_name -> auth.v1.AccountKind
 	0,  // 2: auth.v1.GetMeResponse.providers:type_name -> auth.v1.Provider
 	0,  // 3: auth.v1.GetSignInOptionsResponse.providers:type_name -> auth.v1.Provider
 	0,  // 4: auth.v1.StartSignInRequest.provider:type_name -> auth.v1.Provider
 	2,  // 5: auth.v1.StartSignInRequest.intent:type_name -> auth.v1.SignInIntent
-	7,  // 6: auth.v1.CompleteSignInRequest.landing:type_name -> auth.v1.Landing
+	8,  // 6: auth.v1.CompleteSignInRequest.landing:type_name -> auth.v1.Landing
 	3,  // 7: auth.v1.CompleteSignInResponse.outcome:type_name -> auth.v1.SignInOutcome
 	4,  // 8: auth.v1.LinkRefusal.reason:type_name -> auth.v1.LinkRefusalReason
 	2,  // 9: auth.v1.StartEmailSignInRequest.intent:type_name -> auth.v1.SignInIntent
-	7,  // 10: auth.v1.CompleteEmailSignInRequest.landing:type_name -> auth.v1.Landing
+	8,  // 10: auth.v1.CompleteEmailSignInRequest.landing:type_name -> auth.v1.Landing
 	3,  // 11: auth.v1.CompleteEmailSignInResponse.outcome:type_name -> auth.v1.SignInOutcome
 	5,  // 12: auth.v1.EmailRefusal.reason:type_name -> auth.v1.EmailRefusalReason
-	6,  // 13: auth.v1.AuthService.CreateSession:input_type -> auth.v1.CreateSessionRequest
-	9,  // 14: auth.v1.AuthService.ResumeSession:input_type -> auth.v1.ResumeSessionRequest
-	11, // 15: auth.v1.AuthService.GetMe:input_type -> auth.v1.GetMeRequest
-	13, // 16: auth.v1.AuthService.GetSignInOptions:input_type -> auth.v1.GetSignInOptionsRequest
-	15, // 17: auth.v1.AuthService.StartSignIn:input_type -> auth.v1.StartSignInRequest
-	17, // 18: auth.v1.AuthService.CompleteSignIn:input_type -> auth.v1.CompleteSignInRequest
-	20, // 19: auth.v1.AuthService.StartEmailSignIn:input_type -> auth.v1.StartEmailSignInRequest
-	22, // 20: auth.v1.AuthService.CompleteEmailSignIn:input_type -> auth.v1.CompleteEmailSignInRequest
-	25, // 21: auth.v1.AuthService.SignOut:input_type -> auth.v1.SignOutRequest
-	27, // 22: auth.v1.AuthService.SignOutEverywhere:input_type -> auth.v1.SignOutEverywhereRequest
-	29, // 23: auth.v1.AuthService.DeleteAccount:input_type -> auth.v1.DeleteAccountRequest
-	8,  // 24: auth.v1.AuthService.CreateSession:output_type -> auth.v1.CreateSessionResponse
-	10, // 25: auth.v1.AuthService.ResumeSession:output_type -> auth.v1.ResumeSessionResponse
-	12, // 26: auth.v1.AuthService.GetMe:output_type -> auth.v1.GetMeResponse
-	14, // 27: auth.v1.AuthService.GetSignInOptions:output_type -> auth.v1.GetSignInOptionsResponse
-	16, // 28: auth.v1.AuthService.StartSignIn:output_type -> auth.v1.StartSignInResponse
-	18, // 29: auth.v1.AuthService.CompleteSignIn:output_type -> auth.v1.CompleteSignInResponse
-	21, // 30: auth.v1.AuthService.StartEmailSignIn:output_type -> auth.v1.StartEmailSignInResponse
-	23, // 31: auth.v1.AuthService.CompleteEmailSignIn:output_type -> auth.v1.CompleteEmailSignInResponse
-	26, // 32: auth.v1.AuthService.SignOut:output_type -> auth.v1.SignOutResponse
-	28, // 33: auth.v1.AuthService.SignOutEverywhere:output_type -> auth.v1.SignOutEverywhereResponse
-	30, // 34: auth.v1.AuthService.DeleteAccount:output_type -> auth.v1.DeleteAccountResponse
-	24, // [24:35] is the sub-list for method output_type
-	13, // [13:24] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	6,  // 13: auth.v1.AskPushRequest.device:type_name -> auth.v1.Device
+	6,  // 14: auth.v1.AnswerPushRequest.device:type_name -> auth.v1.Device
+	7,  // 15: auth.v1.AuthService.CreateSession:input_type -> auth.v1.CreateSessionRequest
+	10, // 16: auth.v1.AuthService.ResumeSession:input_type -> auth.v1.ResumeSessionRequest
+	12, // 17: auth.v1.AuthService.GetMe:input_type -> auth.v1.GetMeRequest
+	14, // 18: auth.v1.AuthService.GetSignInOptions:input_type -> auth.v1.GetSignInOptionsRequest
+	16, // 19: auth.v1.AuthService.StartSignIn:input_type -> auth.v1.StartSignInRequest
+	18, // 20: auth.v1.AuthService.CompleteSignIn:input_type -> auth.v1.CompleteSignInRequest
+	21, // 21: auth.v1.AuthService.StartEmailSignIn:input_type -> auth.v1.StartEmailSignInRequest
+	23, // 22: auth.v1.AuthService.CompleteEmailSignIn:input_type -> auth.v1.CompleteEmailSignInRequest
+	26, // 23: auth.v1.AuthService.SignOut:input_type -> auth.v1.SignOutRequest
+	28, // 24: auth.v1.AuthService.SignOutEverywhere:input_type -> auth.v1.SignOutEverywhereRequest
+	30, // 25: auth.v1.AuthService.DeleteAccount:input_type -> auth.v1.DeleteAccountRequest
+	32, // 26: auth.v1.AuthService.AskPush:input_type -> auth.v1.AskPushRequest
+	34, // 27: auth.v1.AuthService.AnswerPush:input_type -> auth.v1.AnswerPushRequest
+	9,  // 28: auth.v1.AuthService.CreateSession:output_type -> auth.v1.CreateSessionResponse
+	11, // 29: auth.v1.AuthService.ResumeSession:output_type -> auth.v1.ResumeSessionResponse
+	13, // 30: auth.v1.AuthService.GetMe:output_type -> auth.v1.GetMeResponse
+	15, // 31: auth.v1.AuthService.GetSignInOptions:output_type -> auth.v1.GetSignInOptionsResponse
+	17, // 32: auth.v1.AuthService.StartSignIn:output_type -> auth.v1.StartSignInResponse
+	19, // 33: auth.v1.AuthService.CompleteSignIn:output_type -> auth.v1.CompleteSignInResponse
+	22, // 34: auth.v1.AuthService.StartEmailSignIn:output_type -> auth.v1.StartEmailSignInResponse
+	24, // 35: auth.v1.AuthService.CompleteEmailSignIn:output_type -> auth.v1.CompleteEmailSignInResponse
+	27, // 36: auth.v1.AuthService.SignOut:output_type -> auth.v1.SignOutResponse
+	29, // 37: auth.v1.AuthService.SignOutEverywhere:output_type -> auth.v1.SignOutEverywhereResponse
+	31, // 38: auth.v1.AuthService.DeleteAccount:output_type -> auth.v1.DeleteAccountResponse
+	33, // 39: auth.v1.AuthService.AskPush:output_type -> auth.v1.AskPushResponse
+	35, // 40: auth.v1.AuthService.AnswerPush:output_type -> auth.v1.AnswerPushResponse
+	28, // [28:41] is the sub-list for method output_type
+	15, // [15:28] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_auth_v1_auth_proto_init() }
@@ -1700,8 +1961,8 @@ func file_auth_v1_auth_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_v1_auth_proto_rawDesc), len(file_auth_v1_auth_proto_rawDesc)),
-			NumEnums:      6,
-			NumMessages:   25,
+			NumEnums:      7,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

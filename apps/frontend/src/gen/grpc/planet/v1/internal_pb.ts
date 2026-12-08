@@ -8,6 +8,7 @@ import { Duration, Message, proto3, protoInt64, Timestamp } from "@bufbuild/prot
 import { Allegiance, BonusKind, ChargesHeld, GlobePoint } from "./planet_pb.js";
 import { MapHistory } from "./history_pb.js";
 import { LedgerTotals } from "./totals_pb.js";
+import { FlagTakes, TakesForgotten } from "./events_pb.js";
 import { Rules } from "./rules_pb.js";
 
 /**
@@ -180,13 +181,6 @@ export class GetMapHistoryRequest extends Message<GetMapHistoryRequest> {
    */
   step?: Duration;
 
-  /**
-   * The forgetting of the history the caller keeps of this window.
-   *
-   * @generated from field: optional string kept_forgetting = 4;
-   */
-  keptForgetting?: string;
-
   constructor(data?: PartialMessage<GetMapHistoryRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -198,7 +192,6 @@ export class GetMapHistoryRequest extends Message<GetMapHistoryRequest> {
     { no: 1, name: "since", kind: "message", T: Timestamp },
     { no: 2, name: "until", kind: "message", T: Timestamp },
     { no: 3, name: "step", kind: "message", T: Duration },
-    { no: 4, name: "kept_forgetting", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMapHistoryRequest {
@@ -223,25 +216,9 @@ export class GetMapHistoryRequest extends Message<GetMapHistoryRequest> {
  */
 export class GetMapHistoryResponse extends Message<GetMapHistoryResponse> {
   /**
-   * None when kept.
-   *
    * @generated from field: planet.v1.MapHistory history = 1;
    */
   history?: MapHistory;
-
-  /**
-   * What the reverts forgot as the history was read, to send back as kept_forgetting.
-   *
-   * @generated from field: string forgetting = 2;
-   */
-  forgetting = "";
-
-  /**
-   * No revert forgot more since the history the caller keeps: it is still the history.
-   *
-   * @generated from field: bool kept = 3;
-   */
-  kept = false;
 
   constructor(data?: PartialMessage<GetMapHistoryResponse>) {
     super();
@@ -252,8 +229,6 @@ export class GetMapHistoryResponse extends Message<GetMapHistoryResponse> {
   static readonly typeName = "planet.v1.GetMapHistoryResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "history", kind: "message", T: MapHistory },
-    { no: 2, name: "forgetting", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 3, name: "kept", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMapHistoryResponse {
@@ -354,82 +329,178 @@ export class GetLedgerTotalsResponse extends Message<GetLedgerTotalsResponse> {
 }
 
 /**
- * @generated from message planet.v1.GetTakesByCountryRequest
+ * @generated from message planet.v1.GetAccountTakesRequest
  */
-export class GetTakesByCountryRequest extends Message<GetTakesByCountryRequest> {
+export class GetAccountTakesRequest extends Message<GetAccountTakesRequest> {
+  /**
+   * @generated from field: repeated planet.v1.AccountBound accounts = 1;
+   */
+  accounts: AccountBound[] = [];
+
+  constructor(data?: PartialMessage<GetAccountTakesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetAccountTakesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "accounts", kind: "message", T: AccountBound, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetAccountTakesRequest {
+    return new GetAccountTakesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetAccountTakesRequest {
+    return new GetAccountTakesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetAccountTakesRequest {
+    return new GetAccountTakesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetAccountTakesRequest | PlainMessage<GetAccountTakesRequest> | undefined, b: GetAccountTakesRequest | PlainMessage<GetAccountTakesRequest> | undefined): boolean {
+    return proto3.util.equals(GetAccountTakesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.AccountBound
+ */
+export class AccountBound extends Message<AccountBound> {
   /**
    * @generated from field: string account_id = 1;
    */
   accountId = "";
 
-  constructor(data?: PartialMessage<GetTakesByCountryRequest>) {
+  /**
+   * Unset: the ledger's end.
+   *
+   * @generated from field: optional uint64 before = 2;
+   */
+  before?: bigint;
+
+  constructor(data?: PartialMessage<AccountBound>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "planet.v1.GetTakesByCountryRequest";
+  static readonly typeName = "planet.v1.AccountBound";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "before", kind: "scalar", T: 4 /* ScalarType.UINT64 */, opt: true },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetTakesByCountryRequest {
-    return new GetTakesByCountryRequest().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AccountBound {
+    return new AccountBound().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetTakesByCountryRequest {
-    return new GetTakesByCountryRequest().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AccountBound {
+    return new AccountBound().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetTakesByCountryRequest {
-    return new GetTakesByCountryRequest().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AccountBound {
+    return new AccountBound().fromJsonString(jsonString, options);
   }
 
-  static equals(a: GetTakesByCountryRequest | PlainMessage<GetTakesByCountryRequest> | undefined, b: GetTakesByCountryRequest | PlainMessage<GetTakesByCountryRequest> | undefined): boolean {
-    return proto3.util.equals(GetTakesByCountryRequest, a, b);
+  static equals(a: AccountBound | PlainMessage<AccountBound> | undefined, b: AccountBound | PlainMessage<AccountBound> | undefined): boolean {
+    return proto3.util.equals(AccountBound, a, b);
   }
 }
 
 /**
- * @generated from message planet.v1.GetTakesByCountryResponse
+ * @generated from message planet.v1.GetAccountTakesResponse
  */
-export class GetTakesByCountryResponse extends Message<GetTakesByCountryResponse> {
+export class GetAccountTakesResponse extends Message<GetAccountTakesResponse> {
   /**
-   * @generated from field: repeated planet.v1.CountryTakes taken_for = 1;
+   * The position after the last event the read saw.
+   *
+   * @generated from field: uint64 end = 1;
    */
-  takenFor: CountryTakes[] = [];
+  end = protoInt64.zero;
 
   /**
-   * @generated from field: repeated planet.v1.CountryTakes taken_from = 2;
+   * @generated from field: repeated planet.v1.AccountTakes accounts = 2;
    */
-  takenFrom: CountryTakes[] = [];
+  accounts: AccountTakes[] = [];
 
-  constructor(data?: PartialMessage<GetTakesByCountryResponse>) {
+  constructor(data?: PartialMessage<GetAccountTakesResponse>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "planet.v1.GetTakesByCountryResponse";
+  static readonly typeName = "planet.v1.GetAccountTakesResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "taken_for", kind: "message", T: CountryTakes, repeated: true },
-    { no: 2, name: "taken_from", kind: "message", T: CountryTakes, repeated: true },
+    { no: 1, name: "end", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 2, name: "accounts", kind: "message", T: AccountTakes, repeated: true },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetTakesByCountryResponse {
-    return new GetTakesByCountryResponse().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetAccountTakesResponse {
+    return new GetAccountTakesResponse().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetTakesByCountryResponse {
-    return new GetTakesByCountryResponse().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetAccountTakesResponse {
+    return new GetAccountTakesResponse().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetTakesByCountryResponse {
-    return new GetTakesByCountryResponse().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetAccountTakesResponse {
+    return new GetAccountTakesResponse().fromJsonString(jsonString, options);
   }
 
-  static equals(a: GetTakesByCountryResponse | PlainMessage<GetTakesByCountryResponse> | undefined, b: GetTakesByCountryResponse | PlainMessage<GetTakesByCountryResponse> | undefined): boolean {
-    return proto3.util.equals(GetTakesByCountryResponse, a, b);
+  static equals(a: GetAccountTakesResponse | PlainMessage<GetAccountTakesResponse> | undefined, b: GetAccountTakesResponse | PlainMessage<GetAccountTakesResponse> | undefined): boolean {
+    return proto3.util.equals(GetAccountTakesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.AccountTakes
+ */
+export class AccountTakes extends Message<AccountTakes> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: repeated planet.v1.FlagTakes taken = 2;
+   */
+  taken: FlagTakes[] = [];
+
+  /**
+   * @generated from field: repeated planet.v1.TakesForgotten forgotten = 3;
+   */
+  forgotten: TakesForgotten[] = [];
+
+  constructor(data?: PartialMessage<AccountTakes>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.AccountTakes";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "taken", kind: "message", T: FlagTakes, repeated: true },
+    { no: 3, name: "forgotten", kind: "message", T: TakesForgotten, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AccountTakes {
+    return new AccountTakes().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AccountTakes {
+    return new AccountTakes().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AccountTakes {
+    return new AccountTakes().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AccountTakes | PlainMessage<AccountTakes> | undefined, b: AccountTakes | PlainMessage<AccountTakes> | undefined): boolean {
+    return proto3.util.equals(AccountTakes, a, b);
   }
 }
 
@@ -549,49 +620,6 @@ export class AccountPlayDays extends Message<AccountPlayDays> {
 
   static equals(a: AccountPlayDays | PlainMessage<AccountPlayDays> | undefined, b: AccountPlayDays | PlainMessage<AccountPlayDays> | undefined): boolean {
     return proto3.util.equals(AccountPlayDays, a, b);
-  }
-}
-
-/**
- * @generated from message planet.v1.CountryTakes
- */
-export class CountryTakes extends Message<CountryTakes> {
-  /**
-   * @generated from field: string country_id = 1;
-   */
-  countryId = "";
-
-  /**
-   * @generated from field: uint64 tiles = 2;
-   */
-  tiles = protoInt64.zero;
-
-  constructor(data?: PartialMessage<CountryTakes>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "planet.v1.CountryTakes";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "tiles", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CountryTakes {
-    return new CountryTakes().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CountryTakes {
-    return new CountryTakes().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CountryTakes {
-    return new CountryTakes().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: CountryTakes | PlainMessage<CountryTakes> | undefined, b: CountryTakes | PlainMessage<CountryTakes> | undefined): boolean {
-    return proto3.util.equals(CountryTakes, a, b);
   }
 }
 
@@ -1222,6 +1250,13 @@ export class PlayRuleSetRequest extends Message<PlayRuleSetRequest> {
  * @generated from message planet.v1.PlayRuleSetResponse
  */
 export class PlayRuleSetResponse extends Message<PlayRuleSetResponse> {
+  /**
+   * The set played: the one asked for, or "default" when the module keeps no set of that name.
+   *
+   * @generated from field: string played = 1;
+   */
+  played = "";
+
   constructor(data?: PartialMessage<PlayRuleSetResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1230,6 +1265,7 @@ export class PlayRuleSetResponse extends Message<PlayRuleSetResponse> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "planet.v1.PlayRuleSetResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "played", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PlayRuleSetResponse {
@@ -1478,6 +1514,82 @@ export class CloseArenaResponse extends Message<CloseArenaResponse> {
 }
 
 /**
+ * @generated from message planet.v1.MoveArenaEndRequest
+ */
+export class MoveArenaEndRequest extends Message<MoveArenaEndRequest> {
+  /**
+   * @generated from field: string arena_id = 1;
+   */
+  arenaId = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp ends_at = 2;
+   */
+  endsAt?: Timestamp;
+
+  constructor(data?: PartialMessage<MoveArenaEndRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.MoveArenaEndRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "arena_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "ends_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveArenaEndRequest {
+    return new MoveArenaEndRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveArenaEndRequest {
+    return new MoveArenaEndRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveArenaEndRequest {
+    return new MoveArenaEndRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveArenaEndRequest | PlainMessage<MoveArenaEndRequest> | undefined, b: MoveArenaEndRequest | PlainMessage<MoveArenaEndRequest> | undefined): boolean {
+    return proto3.util.equals(MoveArenaEndRequest, a, b);
+  }
+}
+
+/**
+ * The arena ends at ends_at.
+ *
+ * @generated from message planet.v1.MoveArenaEndResponse
+ */
+export class MoveArenaEndResponse extends Message<MoveArenaEndResponse> {
+  constructor(data?: PartialMessage<MoveArenaEndResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.MoveArenaEndResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MoveArenaEndResponse {
+    return new MoveArenaEndResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MoveArenaEndResponse {
+    return new MoveArenaEndResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MoveArenaEndResponse {
+    return new MoveArenaEndResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MoveArenaEndResponse | PlainMessage<MoveArenaEndResponse> | undefined, b: MoveArenaEndResponse | PlainMessage<MoveArenaEndResponse> | undefined): boolean {
+    return proto3.util.equals(MoveArenaEndResponse, a, b);
+  }
+}
+
+/**
  * @generated from message planet.v1.InternalGrantChargesRequest
  */
 export class InternalGrantChargesRequest extends Message<InternalGrantChargesRequest> {
@@ -1546,7 +1658,8 @@ export class InternalGrantChargesRequest extends Message<InternalGrantChargesReq
  */
 export class InternalGrantChargesResponse extends Message<InternalGrantChargesResponse> {
   /**
-   * How many of the kind the stack kept: fewer than the amount when it is full, none for a grant_id granted before.
+   * How many of the kind the stack kept: fewer than the amount when it is full; for a grant_id granted before, what the
+   * first call kept.
    *
    * @generated from field: uint32 kept = 1;
    */

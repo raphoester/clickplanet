@@ -64,7 +64,7 @@ function TrackRanks({track, id, tabId}: {track: TitleTrack, id: string, tabId: s
 
     return <div className="panel-box profile-ranks" role="tabpanel" id={id} aria-labelledby={tabId}>
         <div className="profile-section-head">
-            <h3 className="profile-front-title">{track.name}</h3>
+            <h3 className="profile-list-title">{track.name}</h3>
             <span className="profile-track-left">
                 {nextStep
                     ? leftLabel(track.id, Math.max(0, nextStep.threshold - track.progress), nextStep.title.name, track.progress)

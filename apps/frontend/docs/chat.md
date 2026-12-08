@@ -55,8 +55,9 @@ visit, or the next time the chat is opened, and never under a player who is
 reading. **Nothing is sent to Discord before a click**, as the privacy page
 says: it asks Discord for no member count.
 
-**In the phone's sheet the log gives way, never the composer**: its minimum is 0 there, since with the keyboard up
-the sheet is short and a log held at 96px ran out of its shell and under the reply line. **While the field has the
+**The log gives way, never the composer**: its minimum is 0, on a desktop and in the phone's sheet. With the keyboard
+up the sheet is short, and a log held at 96px ran out of its shell and under the reply line; in the shortest desktop
+panel, under the Discord bar, a log held at 120px ran under the field and put the "New messages" pill over a message. **While the field has the
 focus, or the GIFs are open, the Discord bar is hidden** (`.chat-sheet:has(.chat-input:focus)`,
 `.chat-sheet:has(.gif-picker)`), to leave the log some lines over the keyboard and the GIFs their room. The bar with the arrows and the check mark over the keyboard is Safari's own form bar: no page can hide it.
 
@@ -71,7 +72,7 @@ corner**, and a double-click on one puts the default back (`useChatSize`). Not
 on a phone, where it is a sheet. What the player dragged to is kept
 in `clickplanet-chat-size` and written on `:root` as `--chat-wanted-width` and
 `--chat-wanted-height`; `index.css` clamps them into `--chat-width` and
-`--chat-height`. **The clamp keeps the chat 16px clear of the dock**, centred at
+`--chat-height`, at least 360px high, which leaves the log 160px under the Discord bar. **The clamp keeps the chat 16px clear of the dock**, centred at
 the bottom: the width stops at `50vw - var(--dock-width) / 2 - 32px`, and under
 1100px wide, where that leaves too little, the chat sits above the dock instead
 (`--chat-lift`). The log stays pinned
@@ -350,8 +351,9 @@ is the list, and the backend refuses any other.
 ## Announcements
 
 The chat also shows lines nobody sent: `ChatEvent.announcement` on the stream,
-and `GetHistoryResponse.announcements` beside the messages. Nine kinds today:
-`bomb`, every bomb that went off, `mute`, every mute an operator gave,
+and `GetHistoryResponse.announcements` beside the messages. Ten kinds today:
+`bomb`, every bomb that went off, `tsunami`, every wave a bomb at sea raised ("🌊 France's bomb raised a tsunami on
+Spain and Morocco", `TsunamiLine`, after its bomb's line), `mute`, every mute an operator gave,
 `round`, every round of a season that closed, `fortify`, every landmass of 50
 tiles or more a flag fortified, `champion`, the country that won a season,
 `flag_mission`, every flag that finished its mission of the day, in the World
@@ -360,7 +362,9 @@ and in that flag's room, `knock_out`, every flag an arena knocked out
 ("📣 le professeur calls a rally in Tasmania", `RallyLine`, the landmass named as a fortify's; see [Rally](rally.md)),
 and `board_switched`, the world's map moved onto a larger board ("🌍 The world grew: 4× more ground. Every country kept
 its land.", `WorldGrewLine`, the times rounded from the two boards' tile counts; see [The board the page
-draws](board-reload.md#the-world-grew)).
+draws](board-reload.md#the-world-grew)), and `move`, in the World, a player who moved every tile it held to the flag it
+paid for (`{"name", "country", "tiles"}`: "🚚 Raph moved 1,240 tiles to Bavaria", `MoveLine`; see [The move
+offer](move-offer.md)).
 
 - **Decoded, not trusted**: `decodedAnnouncement` reads the `kind` and parses
   the JSON `payload` into a typed `ChatAnnouncement`. A kind this build does not
@@ -369,7 +373,13 @@ draws](board-reload.md#the-world-grew)).
 - **The payload is values, the client writes the sentence**, one catalogue line per case (see
   [Translation](i18n.md)), with the names in slots. A bomb line says what `BombNews` says. Both name the landmass with
   `translator().landmass`, as a fortify line does, not the country it belongs to: a bomb on Tasmania says
-  "Tasmania", not "Australia". A bomb told before the payload had a `landmass` names the country. A mute line is the
+  "Tasmania", not "Australia". A bomb told before the payload had a `landmass` names the country. A bomb at sea names
+  who dropped it and the fish its blast fried, in words in the reader's language (`Intl.NumberFormat`, compact and long:
+  "24 billion"): "le professeur bombed the ocean and fried 24 billion fish". A wave it raised is the next line, a
+  `tsunami` of its own (`{country, grounds}`, a millisecond after the bomb's, so `addAnnouncements` keeps it second),
+  with no fish: "France's bomb raised a tsunami on Spain and Morocco". A bomb line told before the fish (no `fish` in its
+  payload) keeps the words above, and one told before the tsunami had a line of its own names its `grounds` itself (see
+  the backend's [The fish a bomb at sea fries](../../backend/docs/bomb.md#the-fish-a-bomb-at-sea-fries)). A mute line is the
   name and the length of its seconds (`muteLengthOf`, `domain/mute.ts`: the largest whole unit) and its kind: "has
   been muted for one hour", "90 minutes", "2 days", and for a mute of the GIFs (the payload's `kind`, `muteKind`
   here) "may not post GIFs for one day". A line with no kind, kept before kinds, is the whole chat's.
@@ -410,7 +420,8 @@ draws](board-reload.md#the-world-grew)).
   know has no order, and the line only says it was done. A line with no country
   or no points is dropped.
 - In fake mode `main.tsx` hands every `FakeBackend` bomb to
-  `FakeChatBackend.announceBomb`, with no ground: the fake has no borders.
+  `FakeChatBackend.announceBomb`, with a chatter of its flag as its dropper and a guess at the fish at sea (14 billion
+  at the median), then a `tsunami` line with the grounds its wave reached, read off the board's borders.
   `closeDay()`, `closeBattle()` and `closeFinale()` announce their round through
   `FakeChatBackend.announceRound`, and `closeFinale()` its champion through
   `FakeChatBackend.announceChampion`, once a season as the server does.

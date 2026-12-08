@@ -19,12 +19,16 @@ type grants struct {
 	recorded *cpcolls.Set[charges.GrantID]
 }
 
-func (g grants) Record(_ context.Context, grant charges.GrantID, _ time.Time) (bool, error) {
+func (g grants) Record(_ context.Context, grant charges.GrantID, _ time.Time) (bool, int, error) {
 	if g.recorded.Contains(grant) {
-		return false, nil
+		return false, 0, nil
 	}
 	g.recorded.Add(grant)
-	return true, nil
+	return true, 0, nil
+}
+
+func (grants) Settle(context.Context, charges.GrantID, int) error {
+	return nil
 }
 
 type told struct {

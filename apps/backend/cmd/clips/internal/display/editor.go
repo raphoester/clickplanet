@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/clips"
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/clips"
 )
 
 // How the editor's call went, added to the summary file: what it cost and its reason, or why no answer was had, and
@@ -106,7 +106,8 @@ func Trial(out io.Writer, trial clips.Trial, promptOnly bool) error {
 	}
 
 	page.WriteString(editorialOf(trial.Choice.Editorial) + labOf(trial.Choice) + narrationOf(trial.Choice.Narration))
-	for _, skipped := range trial.Choice.Skipped {
+	for i := range trial.Choice.Skipped {
+		skipped := &trial.Choice.Skipped[i]
 		fmt.Fprintf(&page, "skipped %s: %s\n", skipped.Story.Names(), oneLine(skipped.Why))
 	}
 	for i := range trial.Choice.Chosen {

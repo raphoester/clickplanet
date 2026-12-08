@@ -3,6 +3,7 @@ import {createPortal} from "react-dom";
 import {CloseIcon} from "./icons.tsx";
 import ScrollArea from "./ScrollArea.tsx";
 import {useModalDialog} from "./useDialog.ts";
+import {usePanelSound} from "../sound/interfaceSounds.ts";
 import {t} from "../../i18n/page.ts";
 import "./Modal.css"
 
@@ -23,6 +24,7 @@ export default function Modal(props: ModalProps) {
 
     const onClose = props.onClose ?? stays
     useModalDialog(panel, onClose)
+    usePanelSound()
 
     return createPortal(
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions

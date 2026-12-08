@@ -1,15 +1,16 @@
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
 import {createConnectTransport} from "@connectrpc/connect-web"
+import {FlagMissionService} from "../gen/grpc/flagmissions/v1/flagmissions_connect.ts"
+import {FlagMission as FlagMissionPb, FlagMissionEvent} from "../gen/grpc/flagmissions/v1/flagmissions_pb.ts"
 import {MissionService} from "../gen/grpc/missions/v1/missions_connect.ts"
 import {
-    FlagMission as FlagMissionPb,
     GetMissionsResponse,
     Mission as MissionPb,
     MissionEvent,
     MissionReward as MissionRewardPb,
 } from "../gen/grpc/missions/v1/missions_pb.ts"
 import {
-    DayMissions,
+    MissionSlate,
     FlagMission,
     FlagMissionOrder,
     Mission,
@@ -28,20 +29,68 @@ export function newMissionServiceClient(config: Config): PromiseClient<typeof Mi
     }))
 }
 
+export function newFlagMissionServiceClient(config: Config): PromiseClient<typeof FlagMissionService> {
+    return createPromiseClient(FlagMissionService, createConnectTransport({
+        baseUrl: config.baseUrl,
+        interceptors: config.interceptors,
+        useBinaryFormat: true,
+        defaultTimeoutMs: config.timeoutMs ?? 5000,
+    }))
+}
+
+// The player's own missions and its flag's mission are two services, read and followed side by side.
 export class ConnectMissionsBackend implements MissionsBackend {
     constructor(
         private readonly client: PromiseClient<typeof MissionService>,
+        private readonly flags: PromiseClient<typeof FlagMissionService>,
         private readonly session: SessionProvider,
     ) {
     }
 
-    public async missions(): Promise<DayMissions> {
-        return dayOf(await this.authenticated((headers) =>
-            retrying(() => this.client.getMissions({}, {headers}), "GetMissions")))
+    public async missions(): Promise<MissionSlate> {
+        const [day, flag] = await Promise.all([
+            this.authenticated((headers) => retrying(() => this.client.getMissions({}, {headers}), "GetMissions")),
+            this.authenticated((headers) => retrying(() => this.flags.getFlagMission({}, {headers}), "GetFlagMission")),
+        ])
+        return {...slateOf(day), flagMission: flag.flagMission && flagMissionOf(flag.flagMission)}
     }
 
-    public follow(onDay: (day: DayMissions) => void): () => void {
-        const client = this.client
+    public follow(onDay: (day: MissionSlate) => void): () => void {
+        let mine: MissionSlate | undefined
+        let flagMission: FlagMission | undefined
+        const tell = () => {
+            if (mine) onDay({...mine, flagMission})
+        }
+        const stopMine = this.listen(
+            (signal, headers) => this.client.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT, headers}),
+            (event: MissionEvent) => {
+                if (event.event.case !== "missions") return
+                mine = slateOf(event.event.value)
+                tell()
+            },
+            "missions",
+        )
+        const stopFlag = this.listen(
+            (signal, headers) => this.flags.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT, headers}),
+            (event: FlagMissionEvent) => {
+                if (event.event.case !== "flagMission") return
+                const read = event.event.value.flagMission
+                flagMission = read && flagMissionOf(read)
+                tell()
+            },
+            "flag missions",
+        )
+        return () => {
+            stopMine()
+            stopFlag()
+        }
+    }
+
+    private listen<T>(
+        open: (signal: AbortSignal, headers: Record<string, string>) => AsyncIterable<T>,
+        onMessage: (message: T) => void,
+        what: string,
+    ): () => void {
         const session = this.session
         let stop = () => {}
         stop = openStream(
@@ -49,7 +98,7 @@ export class ConnectMissionsBackend implements MissionsBackend {
                 const token = await session.token()
                 if (!token) return
                 try {
-                    yield* client.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT, headers: {[SESSION_HEADER]: token}})
+                    yield* open(signal, {[SESSION_HEADER]: token})
                 } catch (e) {
                     if (e instanceof ConnectError && (e.code === Code.Unimplemented || e.code === Code.NotFound)) {
                         stop()
@@ -59,10 +108,8 @@ export class ConnectMissionsBackend implements MissionsBackend {
                     throw e
                 }
             },
-            (event: MissionEvent) => {
-                if (event.event.case === "day") onDay(dayOf(event.event.value))
-            },
-            "missions",
+            onMessage,
+            what,
         )
         return () => stop()
     }
@@ -87,11 +134,11 @@ export class ConnectMissionsBackend implements MissionsBackend {
     }
 }
 
-function dayOf(res: GetMissionsResponse): DayMissions {
+function slateOf(res: GetMissionsResponse): MissionSlate {
     return {
-        endsAt: Number(res.endsAtUnixMs),
         missions: res.missions.flatMap((mission) => missionOf(mission) ?? []),
-        flagMission: res.flagMission && flagMissionOf(res.flagMission),
+        paused: res.paused,
+        ...(res.nextAtUnixMs === undefined ? {} : {nextAt: Number(res.nextAtUnixMs)}),
     }
 }
 

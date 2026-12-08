@@ -2,6 +2,8 @@ package postgres_reset_store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -30,6 +32,19 @@ func (s *Store) Keep(ctx context.Context, reset resets.Reset) (bool, error) {
 		return false, fmt.Errorf("failed to keep the reset %q: %w", reset.ID, err)
 	}
 	return kept == 1, nil
+}
+
+func (s *Store) Of(ctx context.Context, id resets.ID) (resets.Reset, error) {
+	kept := resets.Reset{ID: id}
+	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT at FROM map_resets WHERE id = $1`, string(id)).Scan(&kept.At)
+	if errors.Is(err, sql.ErrNoRows) {
+		return resets.Reset{}, fmt.Errorf("%w: %q", resets.ErrUnknown, id)
+	}
+	if err != nil {
+		return resets.Reset{}, fmt.Errorf("failed to read the reset %q: %w", id, err)
+	}
+	kept.At = kept.At.UTC()
+	return kept, nil
 }
 
 func (s *Store) After(ctx context.Context, at time.Time) ([]resets.Reset, error) {

@@ -21,7 +21,7 @@ import {AccountBackend, Me, Provider} from "../backends/account.ts"
 import {AccountStore} from "./account/accountStore.ts"
 import {NameColor} from "../backends/player.ts"
 import {PlayerBackend, PlayerError, PlayerInfoBackend} from "../backends/player.ts"
-import {Fronts, PlayerTitle, TitleDashboard, ProgressionBackend} from "../backends/progression.ts"
+import {TakesByCountry, PlayerTitle, TitleDashboard, ProgressionBackend} from "../backends/progression.ts"
 import {AcceptedClicks, acceptedClicks} from "./clicks/acceptedClicks.ts"
 import {SETTLE_MS} from "./clicks/useAcceptedClicks.ts"
 import {Race} from "../backends/standings.ts"
@@ -30,9 +30,9 @@ import {NO_ATTACHMENTS} from "../backends/support.ts"
 import {AllegianceLockedError} from "../backends/backend.ts"
 import {FakeAccountBackend} from "../backends/fakeAccountBackend.ts"
 import {FakeClipsBackend} from "../backends/fakeClipsBackend.ts"
+import {FakeEmailsBackend} from "../backends/fakeEmailsBackend.ts"
 import {FakeSupportBackend} from "../backends/fakeSupportBackend.ts"
 import {NoSession} from "../backends/session.ts"
-import {Shop} from "../backends/shop.ts"
 
 const france = Countries.get("fr")!
 const RACE: Race = {
@@ -44,22 +44,13 @@ const RACE: Race = {
 }
 const entry = (code: string, tiles: number) => ({country: Countries.get(code)!, tiles})
 const NO_PLAYER: PlayerInfoBackend = {playerInfo: async () => undefined}
-// The shop with nothing on sale.
-const CLOSED_SHOP: Shop = {
-    plans: async () => [],
-    checkout: async () => Promise.reject(new Error("the shop is closed")),
-    myRenewals: async () => [],
-    stopRenewal: async () => Promise.reject(new Error("the shop is closed")),
-}
-
 function backends() {
     const account = new FakeAccountBackend()
     return {
-        account: new AccountStore(account, account, account, new NoSession(), {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn()}),
+        account: new AccountStore(account, account, account, new NoSession(), {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}, optOutOfEmails: vi.fn(async () => {})}),
         playerInfo: NO_PLAYER,
         clips: new FakeClipsBackend(),
-        shop: CLOSED_SHOP,
-        toCheckout: vi.fn(),
+        emails: new FakeEmailsBackend(),
         support: new FakeSupportBackend(),
         address: {code: "fr"},
     }
@@ -623,7 +614,7 @@ describe("Menu", () => {
         it("asks an account that holds an email for none", async () => {
             const fake = new FakeAccountBackend()
             await fake.completeSignIn("Ana")
-            const account = new AccountStore(fake, fake, fake, new NoSession(), {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn()})
+            const account = new AccountStore(fake, fake, fake, new NoSession(), {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}, optOutOfEmails: vi.fn(async () => {})})
             const {support, user} = withSupport(() => phone, account)
 
             await write(user, "An idea", "Your idea", "a night mode")
@@ -685,8 +676,8 @@ describe("Menu", () => {
             return {...view, preview, user: userEvent.setup()}
         }
         const displayed = (): DisplaySettings => {
-            const {mapView, rendering} = useDisplaySettings.getState()
-            return {mapView, rendering}
+            const {mapView, rendering, clickEffects} = useDisplaySettings.getState()
+            return {mapView, rendering, clickEffects}
         }
 
         const toggle = (name: string) => screen.getByRole("switch", {name}) as HTMLInputElement
@@ -697,7 +688,7 @@ describe("Menu", () => {
 
             await user.click(tab("Settings"))
 
-            expect(screen.getAllByRole("switch")).toEqual([toggle("HD graphics")])
+            expect(screen.getAllByRole("switch")).toEqual([toggle("HD graphics"), toggle("Click effects")])
             expect(button("About")).toBeDefined()
         })
 
@@ -715,7 +706,7 @@ describe("Menu", () => {
         })
 
         it("says what the display is set to", async () => {
-            const {user} = withSettings({mapView: "tiles", rendering: "sharp"})
+            const {user} = withSettings({mapView: "tiles", rendering: "sharp", clickEffects: true})
             await user.click(tab("Settings"))
 
             expect(flags("Off").getAttribute("aria-checked")).toBe("true")
@@ -743,10 +734,18 @@ describe("Menu", () => {
         })
 
         it("turns the HD graphics off, keeping the map view", async () => {
-            const {user} = withSettings({mapView: "tiles", rendering: "sharp"})
+            const {user} = withSettings({mapView: "tiles", rendering: "sharp", clickEffects: true})
             await user.click(tab("Settings"))
             await user.click(toggle("HD graphics"))
-            expect(displayed()).toEqual({mapView: "tiles", rendering: "soft"})
+            expect(displayed()).toEqual({mapView: "tiles", rendering: "soft", clickEffects: true})
+        })
+
+        it("turns the click effects off, keeping the rest", async () => {
+            const {user} = withSettings()
+            await user.click(tab("Settings"))
+            expect(toggle("Click effects").checked).toBe(true)
+            await user.click(toggle("Click effects"))
+            expect(displayed()).toEqual({...DEFAULT_DISPLAY_SETTINGS, clickEffects: false})
         })
     })
 
@@ -782,16 +781,16 @@ describe("Menu", () => {
                 profile: vi.fn(async () => ({accountId: "account-1", name: username, color: NameColor.UNSPECIFIED})),
                 setName: vi.fn(async (name: string) => ({accountId: "account-1", name})),
                 setColor: vi.fn(async (color: NameColor) => color),
+                setLanguage: vi.fn(async () => undefined),
             } satisfies PlayerBackend
             const progression = {
                 titles: vi.fn(async (): Promise<TitleDashboard> => ({wearable: [], tracks: []})),
-                fronts: vi.fn(async (): Promise<Fronts> => ({playsFor: [], playsAgainst: []})),
+                takesByCountry: vi.fn(async (): Promise<TakesByCountry> => ({playsFor: [], playsAgainst: []})),
                 wearTitle: vi.fn(async (): Promise<PlayerTitle | undefined> => undefined),
             } satisfies ProgressionBackend
-            const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()}, {navigate, remember: vi.fn(), claimFlag: vi.fn()})
+            const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()}, {navigate, remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}, optOutOfEmails: vi.fn(async () => {})})
             const view = render(phone
-                ? <YouPlace account={store} playerInfo={playerInfo} listenForClicks={clicks?.listenForClicks} clips={new FakeClipsBackend()}
-                            shop={CLOSED_SHOP} toCheckout={vi.fn()}/>
+                ? <YouPlace account={store} playerInfo={playerInfo} listenForClicks={clicks?.listenForClicks} clips={new FakeClipsBackend()} emails={new FakeEmailsBackend()}/>
                 : <Menu {...backends()} country={france} setCountry={vi.fn()} leaderboard={[]} tilesCount={1000}
                         account={store} linkedMultiplier={linkedMultiplier} playerInfo={playerInfo}
                         listenForClicks={clicks?.listenForClicks}/>)
@@ -809,12 +808,23 @@ describe("Menu", () => {
 
             act(() => useShop.setState({plans: [{plan: "week", amount: 400, currency: "eur", renews: false}]}))
             const shop = screen.getByRole("button", {name: "Shop"})
-            expect(shop.parentElement, "the shop opens a modal, as You does").toBe(you.parentElement)
+            expect(shop.closest(".menu-rail-modals"), "the shop opens a modal, as You does").toBe(you.parentElement)
             expect(screen.getByRole("tablist").contains(shop), "the shop is not a place").toBe(false)
             expect(shop.compareDocumentPosition(you) & Node.DOCUMENT_POSITION_FOLLOWING, "the shop sits above You").toBeTruthy()
 
             await user.click(shop)
             expect(useFlagForm.getState().shown).toBe(true)
+        })
+
+        it("tags the shop with the sale's cut while one runs", async () => {
+            withAccount(["google"], {linked: ["google"]}, "ana")
+            await screen.findByRole("button", {name: "You"})
+            const plans = [{plan: "week" as const, amount: 400, currency: "eur", renews: false}]
+
+            act(() => useShop.setState({plans}))
+            expect(screen.queryByText("-50%")).toBeNull()
+            act(() => useShop.setState({plans, sale: {percentOff: 50, endsAt: Date.now() + 60_000}}))
+            expect(screen.getByRole("button", {name: "Shop"}).parentElement?.textContent).toContain("-50%")
         })
 
         it("puts the account at the foot of the rail, out of the places", async () => {
@@ -927,7 +937,7 @@ describe("Menu", () => {
         it("shows a signed-in player its own stats on its progress", async () => {
             const playerInfo = {
                 playerInfo: vi.fn(async () => ({
-                    name: "ana", guest: false, tilesTaken: 14_212, streakCurrent: 31, streakBest: 31, admin: false,
+                    name: "ana", guest: false, tilesTaken: 14_212, streakCurrent: 31, streakBest: 31, freezesHeld: 0, frozenDays: [], admin: false,
                     color: NameColor.UNSPECIFIED, titles: [], playsFor: [], playsAgainst: [], pastNames: [],
                 })),
             }
@@ -943,7 +953,7 @@ describe("Menu", () => {
         it("counts the tiles a player takes into its stats at once, and reads its titles again once its clicks settle", async () => {
             const playerInfo = {
                 playerInfo: vi.fn(async () => ({
-                    name: "ana", guest: false, tilesTaken: 14_212, streakCurrent: 31, streakBest: 31, admin: false,
+                    name: "ana", guest: false, tilesTaken: 14_212, streakCurrent: 31, streakBest: 31, freezesHeld: 0, frozenDays: [], admin: false,
                     color: NameColor.UNSPECIFIED, titles: [], playsFor: [], playsAgainst: [], pastNames: [],
                 })),
             }
@@ -977,7 +987,7 @@ describe("Menu", () => {
             const {user, progression} = withAccount(["google"], {linked: ["google"]}, "ana", undefined, undefined, clicks)
             progression.titles.mockResolvedValue(dashboard(140))
             const against = ["de", "es", "it", "pt", "be"].map((countryCode, i) => ({countryCode, tiles: 50 - i}))
-            progression.fronts.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 500}], playsAgainst: against})
+            progression.takesByCountry.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 500}], playsAgainst: against})
 
             await user.click(await screen.findByRole("button", {name: "You"}))
 
@@ -992,12 +1002,12 @@ describe("Menu", () => {
             expect(within(foughtAgainst).getAllByRole("listitem")).toHaveLength(5)
 
             vi.useFakeTimers()
-            progression.fronts.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 501}], playsAgainst: against})
+            progression.takesByCountry.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 501}], playsAgainst: against})
             act(() => clicks.record({country: "fr", took: true}))
             await act(async () => vi.advanceTimersByTime(SETTLE_MS))
             vi.useRealTimers()
 
-            expect(progression.fronts).toHaveBeenCalledTimes(2)
+            expect(progression.takesByCountry).toHaveBeenCalledTimes(2)
             expect(await screen.findByText("501")).toBeDefined()
         })
 
@@ -1005,7 +1015,7 @@ describe("Menu", () => {
             const {user, progression} = withAccount(["google"], {linked: ["google"]}, "ana", undefined, undefined, undefined, true)
             progression.titles.mockResolvedValue(dashboard(140))
             const against = ["de", "es", "it", "pt", "be"].map((countryCode, i) => ({countryCode, tiles: 50 - i}))
-            progression.fronts.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 500}], playsAgainst: against})
+            progression.takesByCountry.mockResolvedValue({playsFor: [{countryCode: "fr", tiles: 500}], playsAgainst: against})
 
             const foughtAgainst = await screen.findByRole("region", {name: "Fought against"})
             expect(within(foughtAgainst).queryByRole("list")).toBeNull()

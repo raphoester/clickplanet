@@ -15,16 +15,22 @@ import (
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	gamemasterv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1/gamemasterv1connect"
+	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1/missionsv1connect"
 	scoringv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1/scoringv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/announcements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses"
 	"github.com/raphoester/clickplanet.lol-backend/internal/boxes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp"
@@ -42,6 +48,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis/cpredistest"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support"
 )
 
@@ -57,14 +64,14 @@ const (
 )
 
 type gameStack struct {
-	baseURL    string
-	consoleURL string
-	adminURL   string
-	fakes      auth.FakeProviders
-	postgres   *cppgtest.Server
-	missions   *cppg.Postgres
-	auth       *cppg.Postgres
-	redis      cpredis.Config
+	baseURL      string
+	consoleURL   string
+	adminURL     string
+	fakes        auth.FakeProviders
+	postgres     *cppgtest.Server
+	flagMissions *cppg.Postgres
+	auth         *cppg.Postgres
+	redis        cpredis.Config
 }
 
 func startGame(t *testing.T) gameStack {
@@ -79,6 +86,8 @@ func startGame(t *testing.T) gameStack {
 		InternalBindAddress: internal.Addr().String(),
 		ConsoleBindAddress:  console.Addr().String(),
 		AdminBindAddress:    admin.Addr().String(),
+		// The page's origin: a mail's links open it.
+		AllowedOrigin: "https://clickplanet.example",
 	}
 
 	authConfig := auth.Config{
@@ -109,11 +118,15 @@ func startGame(t *testing.T) gameStack {
 
 	missionsConfig := missions.Config{Database: postgres.ConfigFor("missions"), Redis: redis}
 
+	flagMissionsConfig := flagmissions.Config{Database: postgres.ConfigFor("flagmissions"), Redis: redis}
+
 	boxesConfig := boxes.Config{Database: postgres.ConfigFor("boxes"), Redis: redis}
 
 	bonusesConfig := bonuses.Config{Database: postgres.ConfigFor("bonuses"), Redis: redis}
 
 	quizzesConfig := quizzes.Config{Database: postgres.ConfigFor("quizzes"), Redis: redis}
+
+	coinsConfig := coins.Config{Database: postgres.ConfigFor("coins"), Redis: redis}
 
 	gamemasterConfig := gamemaster.Config{Database: postgres.ConfigFor("gamemaster"), Redis: redis, DailyCutoff: 21 * time.Hour}
 	seasonRuns(t, gamemasterConfig.Database)
@@ -134,11 +147,18 @@ func startGame(t *testing.T) gameStack {
 	supportConfig.Attachments.Bucket.SecretAccessKey = "the-secret-key"
 
 	flagsConfig := flags.Config{Database: postgres.ConfigFor("flags"), Redis: redis}
+	// A flag's picture is public there once approved: a mail shows it.
+	flagsConfig.Pictures.PublicBaseURL = mediaOrigin
 
-	promoConfig := promo.Config{Database: postgres.ConfigFor("promo")}
+	promoConfig := promo.Config{Database: postgres.ConfigFor("promo"), Redis: redis}
 	promoConfig.Backgrounds.Enabled = true
 	promoConfig.Backgrounds.PublicBaseURL = mediaOrigin
 	promoConfig.Backgrounds.Bucket = supportConfig.Attachments.Bucket
+	// A round as often as a test may wait on one; the mails are written to the log.
+	promoConfig.Emails.Interval = 100 * time.Millisecond
+
+	// Off with no Stripe key: promo asks it for the sale, and none runs.
+	shopConfig := shop.Config{Database: postgres.ConfigFor("shop"), Redis: redis}
 
 	authModule, fakes := auth.NewModuleWithFakeProviders(authConfig)
 
@@ -154,12 +174,14 @@ func startGame(t *testing.T) gameStack {
 			Logger: logger,
 			Modules: []cpbootstrap.Module{
 				authModule, flags.NewModule(flagsConfig), planet.NewModule(planetConfig), boxes.NewModule(boxesConfig), bonuses.NewModule(bonusesConfig),
-				quizzes.NewModule(quizzesConfig),
+				quizzes.NewModule(quizzesConfig), coins.NewModule(coinsConfig),
 				antibot.NewModule(antibotConfig),
 				player.NewModule(playerConfig),
 				progression.NewModule(progressionConfig),
-				chat.NewModule(chatConfig), scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
-				missions.NewModule(missionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
+				chat.NewModule(chatConfig), announcements.NewModule(announcements.Config{Redis: redis}),
+				scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
+				missions.NewModule(missionsConfig), flagmissions.NewModule(flagMissionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
+				shop.NewModule(shopConfig),
 				mcp.NewModule(mcp.Config{Enabled: true, URL: "http://" + server.AdminBindAddress + "/mcp"}),
 			},
 			AdminGate: gate,
@@ -180,7 +202,8 @@ func startGame(t *testing.T) gameStack {
 		postgres:   postgres,
 		redis:      redis,
 	}
-	stack.missions = stack.schema(t, "missions")
+	stack.flagMissions = stack.schema(t, "flagmissions")
+	stack.openEveryMission(t)
 	stack.auth = stack.schema(t, "auth")
 	stack.today(t)
 	return stack
@@ -282,10 +305,10 @@ func (s gameStack) today(t check) today {
 			GetRound(t.Context(), connect.NewRequest(&scoringv1.GetRoundRequest{RoundId: found.round}))
 		require.NoError(c, err)
 		var told bool
-		require.NoError(c, s.missions.On(t.Context()).QueryRowContext(t.Context(),
-			`SELECT EXISTS (SELECT 1 FROM mission_days WHERE day_id = $1)`, found.round).Scan(&told))
+		require.NoError(c, s.flagMissions.On(t.Context()).QueryRowContext(t.Context(),
+			`SELECT EXISTS (SELECT 1 FROM days WHERE day_id = $1)`, found.round).Scan(&told))
 		require.True(c, told)
-	}, 10*time.Second, 50*time.Millisecond, "the gamemaster opens the season's book and today's round in scoring, and tells missions the day")
+	}, 10*time.Second, 50*time.Millisecond, "the gamemaster opens the season's book and today's round in scoring, and tells the flag missions the day")
 	return found
 }
 
@@ -351,4 +374,16 @@ func (b *fakeBucket) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
+}
+
+// Nine missions open and fifty a day: every kind the map allows is open at once, the bank among them, and no test meets
+// the cap.
+func (s gameStack) openEveryMission(t *testing.T) {
+	t.Helper()
+
+	_, err := missionsv1connect.NewAdminServiceClient(http.DefaultClient, s.consoleURL).SaveRuleSet(t.Context(),
+		connect.NewRequest(&missionsv1.SaveRuleSetRequest{Set: &missionsv1.RuleSet{Name: "default", Rules: &missionsv1.Rules{
+			Off: proto.Bool(false), MaxDonePerDay: proto.Uint32(50), Open: proto.Uint32(9),
+		}}}))
+	require.NoError(t, err)
 }

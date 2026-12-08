@@ -10,9 +10,12 @@ the players who left in their first two minutes left after fewer than 30 clicks.
   `clickplanet-front-guide` = `0`, and every page is guided while that count is under `GUIDED_TAKES` (50).
   `useGuidedTakes` counts each accepted click that took a tile. A browser that played before the guide has a country
   and no count: it is never guided. A refused storage guides nothing.
-- **The camera starts on the flag's own country** (`showFront` in `createGlobe`): its biggest landmass, framed as a
-  click in orbit frames a territory (`territoryShotOf`), so the tiles have the frame from the first image and a tap
-  takes one. A Discord ping's `?lat=&lon=&zoom=` wins over it (see [Discord pings](discord-alerts.md)).
+- **The camera opens in orbit and flies to the flag's own country** (`showFront` in `createGlobe`): the whole globe, a
+  quarter turn back along the spin from the country (`orbitOf` in `domain/flight.ts`), turns and zooms in over 3.2 s
+  (`INTRO_SECONDS`) onto its biggest landmass, framed as a click in orbit frames a territory (`territoryShotOf`). A
+  player saw only a slice of land before, and not the planet to fight for. The flight starts on its first drawn frame,
+  and a touch ends it. A Discord ping's `?lat=&lon=&zoom=` wins over it (see [Discord pings](discord-alerts.md));
+  `prefers-reduced-motion` starts on the country.
 - **Once every tile is read, it flies to the open front tile nearest the middle of that country**, at tiles of 28px
   (`flownZoomsOf`'s `most`). Open is a tile one click takes (`domain/openTiles.ts`, `openTileNear`): not the flag's,
   with no shield (`outcomeOf` in `domain/shields.ts`, read from `TileShields`). A front of shields is a wall where no
@@ -20,7 +23,7 @@ the players who left in their first two minutes left after fewer than 30 clicks.
   "1", and left after 2 clicks. When every front tile is shielded, it flies to the front nearest the middle, as before.
   **A flag that holds no tile** flies to the open tile nearest the middle of its country, in it or near it, and its
   first tile there makes a front; while the reach plays, a click off the land is stopped, so it stays on its country.
-  Not if the player took the globe first (`Pilot.cancel`).
+  Read during the opening flight, that flight comes after it. Not if the player took the globe first (`Pilot.cancel`).
 - **A hand taps a tile there until the first take** (`app/viewer/tapPointer.ts`). Once the flight is over, a glove
   presses on the tile it flew to, every 1.6s, until the server accepts a click that took a tile: on this page at
   once, and on the next pages by the stored count (`firstTakeAhead`, `useGlobe`'s `showTap`). It follows the tile as

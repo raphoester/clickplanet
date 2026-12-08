@@ -35,6 +35,9 @@ func NewSessionInterceptor(
 		func(verdict cpconnect.SessionVerdict) { checks.WithLabelValues(string(verdict)).Inc() },
 		cpconnect.Attested(flagsv1connect.FlagServiceCreateSubmissionUploadProcedure),
 		cpconnect.Attested(flagsv1connect.FlagServiceSubmitFlagProcedure),
+		cpconnect.Attested(flagsv1connect.FlagServiceAppealSubmissionProcedure),
+		cpconnect.Attested(flagsv1connect.FlagServiceSetAnthemProcedure),
+		cpconnect.Attested(flagsv1connect.FlagServiceUseCreditProcedure),
 		cpconnect.Identified(flagsv1connect.FlagServiceListMySubmissionsProcedure),
 	)
 }

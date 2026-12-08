@@ -46,6 +46,13 @@ const (
 	// FlagServiceListMySubmissionsProcedure is the fully-qualified name of the FlagService's
 	// ListMySubmissions RPC.
 	FlagServiceListMySubmissionsProcedure = "/flags.v1.FlagService/ListMySubmissions"
+	// FlagServiceAppealSubmissionProcedure is the fully-qualified name of the FlagService's
+	// AppealSubmission RPC.
+	FlagServiceAppealSubmissionProcedure = "/flags.v1.FlagService/AppealSubmission"
+	// FlagServiceSetAnthemProcedure is the fully-qualified name of the FlagService's SetAnthem RPC.
+	FlagServiceSetAnthemProcedure = "/flags.v1.FlagService/SetAnthem"
+	// FlagServiceUseCreditProcedure is the fully-qualified name of the FlagService's UseCredit RPC.
+	FlagServiceUseCreditProcedure = "/flags.v1.FlagService/UseCredit"
 )
 
 // FlagServiceClient is a client for the flags.v1.FlagService service.
@@ -60,17 +67,35 @@ type FlagServiceClient interface {
 	// guest. FailedPrecondition while the flags' pictures are off, ResourceExhausted past the uploads of a day.
 	CreateSubmissionUpload(context.Context, *connect.Request[v1.CreateSubmissionUploadRequest]) (*connect.Response[v1.CreateSubmissionUploadResponse], error)
 	// Submits a flag for the operator's review: a place's name, the picture uploaded with CreateSubmissionUpload, and a
-	// pin on the globe. With replaces, the account's submission that waits: the new one takes its place, and the one it
-	// replaces is deleted with its picture, never reviewed. Once the operator decided a submission, or once its time is
-	// paid, nothing changes it.
+	// pin on the globe, beside any others of the account's that wait. With replaces, one of the account's submissions
+	// that waits: the new one takes its place, and the one it replaces is deleted with its picture, never reviewed. Once
+	// the operator decided a submission, or once its time is paid, nothing changes it.
 	// The picture is drawn again (as AdminService/OpenFlag draws it) and kept private until its approval.
-	// PermissionDenied for a guest; AlreadyExists while another of the account's submissions waits; FailedPrecondition
-	// for replaces that no longer waits or is paid for, or while the flags' pictures are off; InvalidArgument for a name, a pin or a
-	// picture.
+	// PermissionDenied for a guest; FailedPrecondition for replaces that no longer waits or is paid for, or while the
+	// flags' pictures are off; InvalidArgument for a name, a pin or a picture.
 	SubmitFlag(context.Context, *connect.Request[v1.SubmitFlagRequest]) (*connect.Response[v1.SubmitFlagResponse], error)
 	// The caller's submissions, the newest first: whether each waits, was approved or was rejected, and why; the flags
 	// it holds; and why the operator removed each flag it holds. None for a guest.
 	ListMySubmissions(context.Context, *connect.Request[v1.ListMySubmissionsRequest]) (*connect.Response[v1.ListMySubmissionsResponse], error)
+	// Asks a person to look again at a rejection the judge made, once per submission, for its founder alone: the
+	// submission waits again for the operator, unpaid and never judged again. The operator's verdict on it is final.
+	// PermissionDenied for a guest or another account's submission; FailedPrecondition for one not rejected, rejected
+	// by the operator, asked about already, or whose picture was deleted (30 days after the rejection); NotFound for an
+	// unknown one.
+	AppealSubmission(context.Context, *connect.Request[v1.AppealSubmissionRequest]) (*connect.Response[v1.AppealSubmissionResponse], error)
+	// Sets the anthem of a flag the caller holds, open or closed, or takes it off with no anthem: the game plays it as a
+	// country's when the flag leads. Every page hears the flag again on its stream. PermissionDenied for a guest or a
+	// flag another account holds (or none, opened by hand); FailedPrecondition for a removed flag; InvalidArgument for an
+	// anthem that is no recording of the game's library; NotFound for an unknown flag.
+	SetAnthem(context.Context, *connect.Request[v1.SetAnthemRequest]) (*connect.Response[v1.SetAnthemResponse], error)
+	// Uses one of the caller's held credits on a flag or a submission it may pay for, as a payment would: an approved
+	// submission of its own opens its flag for the credit's time, held by it; the flag it holds ends that much later; a
+	// flag whose time ended opens again from now, and the caller holds it. A submission that waits for its review is
+	// never paid with a credit. PermissionDenied for a guest, another account's submission, or an open flag another
+	// account holds (or none, opened by hand); FailedPrecondition for a credit used already, a submission that waits,
+	// was rejected or is paid for, a name another flag took, or a removed flag; NotFound for an unknown credit (another
+	// account's too), submission or flag.
+	UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error)
 }
 
 // NewFlagServiceClient constructs a client for the flags.v1.FlagService service. By default, it
@@ -115,6 +140,24 @@ func NewFlagServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(flagServiceMethods.ByName("ListMySubmissions")),
 			connect.WithClientOptions(opts...),
 		),
+		appealSubmission: connect.NewClient[v1.AppealSubmissionRequest, v1.AppealSubmissionResponse](
+			httpClient,
+			baseURL+FlagServiceAppealSubmissionProcedure,
+			connect.WithSchema(flagServiceMethods.ByName("AppealSubmission")),
+			connect.WithClientOptions(opts...),
+		),
+		setAnthem: connect.NewClient[v1.SetAnthemRequest, v1.SetAnthemResponse](
+			httpClient,
+			baseURL+FlagServiceSetAnthemProcedure,
+			connect.WithSchema(flagServiceMethods.ByName("SetAnthem")),
+			connect.WithClientOptions(opts...),
+		),
+		useCredit: connect.NewClient[v1.UseCreditRequest, v1.UseCreditResponse](
+			httpClient,
+			baseURL+FlagServiceUseCreditProcedure,
+			connect.WithSchema(flagServiceMethods.ByName("UseCredit")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -125,6 +168,9 @@ type flagServiceClient struct {
 	createSubmissionUpload *connect.Client[v1.CreateSubmissionUploadRequest, v1.CreateSubmissionUploadResponse]
 	submitFlag             *connect.Client[v1.SubmitFlagRequest, v1.SubmitFlagResponse]
 	listMySubmissions      *connect.Client[v1.ListMySubmissionsRequest, v1.ListMySubmissionsResponse]
+	appealSubmission       *connect.Client[v1.AppealSubmissionRequest, v1.AppealSubmissionResponse]
+	setAnthem              *connect.Client[v1.SetAnthemRequest, v1.SetAnthemResponse]
+	useCredit              *connect.Client[v1.UseCreditRequest, v1.UseCreditResponse]
 }
 
 // ListFlags calls flags.v1.FlagService.ListFlags.
@@ -152,6 +198,21 @@ func (c *flagServiceClient) ListMySubmissions(ctx context.Context, req *connect.
 	return c.listMySubmissions.CallUnary(ctx, req)
 }
 
+// AppealSubmission calls flags.v1.FlagService.AppealSubmission.
+func (c *flagServiceClient) AppealSubmission(ctx context.Context, req *connect.Request[v1.AppealSubmissionRequest]) (*connect.Response[v1.AppealSubmissionResponse], error) {
+	return c.appealSubmission.CallUnary(ctx, req)
+}
+
+// SetAnthem calls flags.v1.FlagService.SetAnthem.
+func (c *flagServiceClient) SetAnthem(ctx context.Context, req *connect.Request[v1.SetAnthemRequest]) (*connect.Response[v1.SetAnthemResponse], error) {
+	return c.setAnthem.CallUnary(ctx, req)
+}
+
+// UseCredit calls flags.v1.FlagService.UseCredit.
+func (c *flagServiceClient) UseCredit(ctx context.Context, req *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error) {
+	return c.useCredit.CallUnary(ctx, req)
+}
+
 // FlagServiceHandler is an implementation of the flags.v1.FlagService service.
 type FlagServiceHandler interface {
 	// Every flag of the catalog, the closed ones too: history still names them. A GET.
@@ -164,17 +225,35 @@ type FlagServiceHandler interface {
 	// guest. FailedPrecondition while the flags' pictures are off, ResourceExhausted past the uploads of a day.
 	CreateSubmissionUpload(context.Context, *connect.Request[v1.CreateSubmissionUploadRequest]) (*connect.Response[v1.CreateSubmissionUploadResponse], error)
 	// Submits a flag for the operator's review: a place's name, the picture uploaded with CreateSubmissionUpload, and a
-	// pin on the globe. With replaces, the account's submission that waits: the new one takes its place, and the one it
-	// replaces is deleted with its picture, never reviewed. Once the operator decided a submission, or once its time is
-	// paid, nothing changes it.
+	// pin on the globe, beside any others of the account's that wait. With replaces, one of the account's submissions
+	// that waits: the new one takes its place, and the one it replaces is deleted with its picture, never reviewed. Once
+	// the operator decided a submission, or once its time is paid, nothing changes it.
 	// The picture is drawn again (as AdminService/OpenFlag draws it) and kept private until its approval.
-	// PermissionDenied for a guest; AlreadyExists while another of the account's submissions waits; FailedPrecondition
-	// for replaces that no longer waits or is paid for, or while the flags' pictures are off; InvalidArgument for a name, a pin or a
-	// picture.
+	// PermissionDenied for a guest; FailedPrecondition for replaces that no longer waits or is paid for, or while the
+	// flags' pictures are off; InvalidArgument for a name, a pin or a picture.
 	SubmitFlag(context.Context, *connect.Request[v1.SubmitFlagRequest]) (*connect.Response[v1.SubmitFlagResponse], error)
 	// The caller's submissions, the newest first: whether each waits, was approved or was rejected, and why; the flags
 	// it holds; and why the operator removed each flag it holds. None for a guest.
 	ListMySubmissions(context.Context, *connect.Request[v1.ListMySubmissionsRequest]) (*connect.Response[v1.ListMySubmissionsResponse], error)
+	// Asks a person to look again at a rejection the judge made, once per submission, for its founder alone: the
+	// submission waits again for the operator, unpaid and never judged again. The operator's verdict on it is final.
+	// PermissionDenied for a guest or another account's submission; FailedPrecondition for one not rejected, rejected
+	// by the operator, asked about already, or whose picture was deleted (30 days after the rejection); NotFound for an
+	// unknown one.
+	AppealSubmission(context.Context, *connect.Request[v1.AppealSubmissionRequest]) (*connect.Response[v1.AppealSubmissionResponse], error)
+	// Sets the anthem of a flag the caller holds, open or closed, or takes it off with no anthem: the game plays it as a
+	// country's when the flag leads. Every page hears the flag again on its stream. PermissionDenied for a guest or a
+	// flag another account holds (or none, opened by hand); FailedPrecondition for a removed flag; InvalidArgument for an
+	// anthem that is no recording of the game's library; NotFound for an unknown flag.
+	SetAnthem(context.Context, *connect.Request[v1.SetAnthemRequest]) (*connect.Response[v1.SetAnthemResponse], error)
+	// Uses one of the caller's held credits on a flag or a submission it may pay for, as a payment would: an approved
+	// submission of its own opens its flag for the credit's time, held by it; the flag it holds ends that much later; a
+	// flag whose time ended opens again from now, and the caller holds it. A submission that waits for its review is
+	// never paid with a credit. PermissionDenied for a guest, another account's submission, or an open flag another
+	// account holds (or none, opened by hand); FailedPrecondition for a credit used already, a submission that waits,
+	// was rejected or is paid for, a name another flag took, or a removed flag; NotFound for an unknown credit (another
+	// account's too), submission or flag.
+	UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error)
 }
 
 // NewFlagServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -215,6 +294,24 @@ func NewFlagServiceHandler(svc FlagServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(flagServiceMethods.ByName("ListMySubmissions")),
 		connect.WithHandlerOptions(opts...),
 	)
+	flagServiceAppealSubmissionHandler := connect.NewUnaryHandler(
+		FlagServiceAppealSubmissionProcedure,
+		svc.AppealSubmission,
+		connect.WithSchema(flagServiceMethods.ByName("AppealSubmission")),
+		connect.WithHandlerOptions(opts...),
+	)
+	flagServiceSetAnthemHandler := connect.NewUnaryHandler(
+		FlagServiceSetAnthemProcedure,
+		svc.SetAnthem,
+		connect.WithSchema(flagServiceMethods.ByName("SetAnthem")),
+		connect.WithHandlerOptions(opts...),
+	)
+	flagServiceUseCreditHandler := connect.NewUnaryHandler(
+		FlagServiceUseCreditProcedure,
+		svc.UseCredit,
+		connect.WithSchema(flagServiceMethods.ByName("UseCredit")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/flags.v1.FlagService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case FlagServiceListFlagsProcedure:
@@ -227,6 +324,12 @@ func NewFlagServiceHandler(svc FlagServiceHandler, opts ...connect.HandlerOption
 			flagServiceSubmitFlagHandler.ServeHTTP(w, r)
 		case FlagServiceListMySubmissionsProcedure:
 			flagServiceListMySubmissionsHandler.ServeHTTP(w, r)
+		case FlagServiceAppealSubmissionProcedure:
+			flagServiceAppealSubmissionHandler.ServeHTTP(w, r)
+		case FlagServiceSetAnthemProcedure:
+			flagServiceSetAnthemHandler.ServeHTTP(w, r)
+		case FlagServiceUseCreditProcedure:
+			flagServiceUseCreditHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -254,4 +357,16 @@ func (UnimplementedFlagServiceHandler) SubmitFlag(context.Context, *connect.Requ
 
 func (UnimplementedFlagServiceHandler) ListMySubmissions(context.Context, *connect.Request[v1.ListMySubmissionsRequest]) (*connect.Response[v1.ListMySubmissionsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.FlagService.ListMySubmissions is not implemented"))
+}
+
+func (UnimplementedFlagServiceHandler) AppealSubmission(context.Context, *connect.Request[v1.AppealSubmissionRequest]) (*connect.Response[v1.AppealSubmissionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.FlagService.AppealSubmission is not implemented"))
+}
+
+func (UnimplementedFlagServiceHandler) SetAnthem(context.Context, *connect.Request[v1.SetAnthemRequest]) (*connect.Response[v1.SetAnthemResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.FlagService.SetAnthem is not implemented"))
+}
+
+func (UnimplementedFlagServiceHandler) UseCredit(context.Context, *connect.Request[v1.UseCreditRequest]) (*connect.Response[v1.UseCreditResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.FlagService.UseCredit is not implemented"))
 }

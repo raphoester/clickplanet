@@ -1,0 +1,244 @@
+.streak-moment {
+    --medal: min(200px, 26vh, 48vw);
+}
+
+.streak-moment .title-reveal-stage {
+    animation: title-reveal-thud 240ms ease-out calc(var(--impact) - 100ms);
+}
+
+.streak-moment-head {
+    max-width: 100%;
+    font-size: clamp(var(--display-l), min(11vw, 9vh), var(--display-hero));
+    white-space: normal;
+    text-wrap: balance;
+}
+
+.streak-moment-art {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: var(--space-5) 0 var(--space-3);
+}
+
+.streak-moment-rays {
+    inset: -50% -40% 10%;
+    z-index: 0;
+    background: repeating-conic-gradient(var(--streak) 0deg 7deg, transparent 7deg 18deg);
+}
+
+.streak-moment-fire {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: var(--medal);
+    height: var(--medal);
+    filter: drop-shadow(0 6px 0 var(--ink));
+    user-select: none;
+    animation: title-reveal-slam 480ms cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--impact) - 450ms) both,
+        streak-moment-flare 420ms ease-out var(--impact);
+}
+
+.streak-moment-count {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    margin-top: calc(var(--medal) * -0.22);
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: calc(var(--medal) * 0.5);
+    line-height: 1.1;
+    color: var(--streak);
+    text-shadow: var(--text-outline-l);
+    font-variant-numeric: tabular-nums;
+}
+
+.streak-moment-from,
+.streak-moment-to {
+    grid-area: 1 / 1;
+    padding: 0.08em 0.12em 0;
+    text-align: center;
+}
+
+.streak-moment-from {
+    animation: title-reveal-appear 200ms ease-out calc(var(--impact) - 300ms) both,
+        streak-moment-out 260ms cubic-bezier(0.5, 0, 0.8, 0.4) var(--impact) forwards;
+}
+
+.streak-moment-to {
+    animation: streak-moment-in 420ms cubic-bezier(0.3, 1.6, 0.5, 1) var(--impact) both;
+}
+
+.streak-moment-days {
+    position: relative;
+    z-index: 1;
+    max-width: 100%;
+    margin: 0;
+    padding-top: 0.1em;
+    font-family: var(--font-display);
+    font-size: clamp(var(--display-l), min(8vw, 6vh), var(--display-xxl));
+    line-height: 1;
+    color: var(--cream);
+    text-shadow: var(--text-outline-l);
+    overflow-wrap: anywhere;
+    animation: title-reveal-rise 300ms ease-out calc(var(--impact) + 250ms) both;
+}
+
+.streak-moment-actions {
+    justify-content: center;
+}
+
+.streak-moment-actions .button {
+    flex: 0 1 220px;
+}
+
+/* A freeze kept a missed day: the ice drops on a cold flame, then breaks as the count turns. */
+.streak-moment--frozen .title-reveal-stage {
+    animation: title-reveal-thud 240ms ease-out calc(var(--impact) - 520ms);
+}
+
+.streak-moment--frozen .streak-moment-rays {
+    background: repeating-conic-gradient(var(--freeze) 0deg 7deg, transparent 7deg 18deg);
+}
+
+.streak-moment--frozen .streak-moment-fire {
+    animation: title-reveal-appear 300ms ease-out 150ms both,
+        streak-moment-thaw 360ms ease-out var(--impact) both,
+        streak-moment-flare 420ms ease-out var(--impact);
+}
+
+.streak-moment-ice {
+    position: absolute;
+    top: calc(var(--medal) * -0.04);
+    inset-inline: 0;
+    z-index: 2;
+    width: calc(var(--medal) * 1.08);
+    height: calc(var(--medal) * 1.08);
+    margin-inline: auto;
+    opacity: 0.78;
+    animation: streak-moment-ice-drop 440ms cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--impact) - 760ms) both,
+        streak-moment-ice-break 320ms ease-in var(--impact) forwards;
+}
+
+.streak-moment-ice .freeze-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 6px 0 var(--ink));
+}
+
+.streak-moment-ice-count {
+    position: absolute;
+    right: 4%;
+    bottom: 6%;
+    padding: 0.1em 0.3em 0;
+    font-family: var(--font-display);
+    font-size: calc(var(--medal) * 0.2);
+    line-height: 1;
+    color: var(--text);
+    text-shadow: var(--text-outline-l);
+}
+
+.streak-moment-freezes {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    margin: var(--space-3) 0 0;
+    font-family: var(--font-display);
+    font-size: var(--display-l);
+    line-height: 1;
+    color: var(--freeze);
+    text-shadow: var(--text-outline-l);
+    animation: title-reveal-rise 300ms ease-out calc(var(--impact) + 450ms) both;
+}
+
+.streak-moment-freezes > span {
+    padding: 0.12em 0 0 var(--space-1);
+}
+
+/* The streak broke: no rays, no thud and no sound, the flame grey and the count it had. */
+.streak-moment--broken .title-reveal-stage {
+    animation: none;
+}
+
+.streak-moment--broken .streak-moment-head {
+    color: var(--text-soft);
+    animation: title-reveal-appear 300ms ease-out 100ms both;
+}
+
+.streak-moment--broken .streak-moment-fire {
+    filter: grayscale(1) drop-shadow(0 6px 0 var(--ink));
+    opacity: 0.5;
+    animation: title-reveal-appear 400ms ease-out both;
+}
+
+.streak-moment--broken .streak-moment-count {
+    color: var(--text-muted);
+}
+
+.streak-moment--broken .streak-moment-from {
+    animation: title-reveal-appear 300ms ease-out 200ms both;
+}
+
+.streak-moment--broken .streak-moment-days,
+.streak-moment--broken .streak-moment-freezes {
+    animation: title-reveal-rise 300ms ease-out 400ms both;
+}
+
+@keyframes streak-moment-thaw {
+    from { filter: saturate(0.25) brightness(0.8) drop-shadow(0 6px 0 var(--ink)); }
+}
+
+@keyframes streak-moment-ice-drop {
+    from { opacity: 0; translate: 0 -150%; rotate: -20deg; }
+}
+
+@keyframes streak-moment-ice-break {
+    to { opacity: 0; scale: 1.5; rotate: 14deg; }
+}
+
+@keyframes streak-moment-flare {
+    40% { scale: 1.14; }
+}
+
+@keyframes streak-moment-out {
+    to { opacity: 0; translate: 0 -70%; }
+}
+
+@keyframes streak-moment-in {
+    from { opacity: 0; translate: 0 70%; scale: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .streak-moment .title-reveal-stage {
+        animation: none;
+    }
+
+    .streak-moment .streak-moment-fire {
+        animation: title-reveal-appear 300ms ease-out both;
+    }
+
+    .streak-moment-from {
+        animation: none;
+        opacity: 0;
+    }
+
+    .streak-moment-to,
+    .streak-moment .streak-moment-days,
+    .streak-moment .streak-moment-freezes {
+        animation: title-reveal-appear 300ms ease-out both;
+    }
+
+    .streak-moment-ice {
+        animation: none;
+        opacity: 0;
+    }
+
+    .streak-moment--broken .streak-moment-from {
+        animation: title-reveal-appear 300ms ease-out both;
+        opacity: 1;
+    }
+}

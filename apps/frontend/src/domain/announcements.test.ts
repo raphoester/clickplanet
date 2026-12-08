@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {PlayerTitle} from "../backends/progression.ts"
 import {ClosedRound} from "../backends/standings.ts"
-import {Announcement, announced, announcementKeyOf} from "./announcements.ts"
+import {Announcement, announced, announcementKeyOf, closesInEveryTab, withdrawn} from "./announcements.ts"
 
 const title = {id: "warlord", name: "Warlord"} as PlayerTitle
 const battle = {entryId: "entry-1", since: 1, endsAt: 2, description: "", roundId: "entry-1"}
@@ -51,5 +51,21 @@ describe("the announcements", () => {
     it("are announced once", () => {
         const queue = announced([unlock, round], {kind: "round", closed: {...closed}})
         expect(queue).toEqual([unlock, round])
+    })
+
+    it("close in every tab when they come from the account's or the flag's stream", () => {
+        expect(closesInEveryTab(unlock)).toBe(true)
+        expect(closesInEveryTab({kind: "level", level: {level: 12, xp: 18_700, levelXp: 18_634, nextLevelXp: 24_192}})).toBe(true)
+        expect(closesInEveryTab(flagMission)).toBe(true)
+        expect(closesInEveryTab({kind: "streak", moment: {kind: "extended", accountId: "a", from: 4, to: 5}})).toBe(true)
+        expect(closesInEveryTab(round)).toBe(false)
+        expect(closesInEveryTab(teaser)).toBe(false)
+        expect(closesInEveryTab({kind: "ask", ask: "tiktok"})).toBe(false)
+    })
+
+    it("are withdrawn by their key, wherever they wait", () => {
+        expect(withdrawn([round, unlock, start], "title:warlord")).toEqual([round, start])
+        const queue = [round, start]
+        expect(withdrawn(queue, "title:warlord")).toBe(queue)
     })
 })

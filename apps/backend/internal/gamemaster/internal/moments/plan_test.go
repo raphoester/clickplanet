@@ -208,3 +208,20 @@ func TestABattleThatDoesNotFitBetweenTheDaysClashes(t *testing.T) {
 		})
 	}
 }
+
+func TestASeasonIsSealedOnceTheMapOfTheSeasonAfterItIsReset(t *testing.T) {
+	seasons := season.NewCalendar(
+		season.Snapshot{Number: 0, Length: seasonEnds.Sub(season.Origin), Finale: rush}.Restore(),
+		season.Snapshot{Number: 1, Break: time.Hour, Length: 28 * 24 * time.Hour}.Restore(),
+		season.Snapshot{Number: 2, Length: 28 * 24 * time.Hour}.Restore(),
+	)
+	plan := moments.NewPlan(seasons, cutoff, seasonEnds.Add(30*24*time.Hour), nil)
+
+	unsealed := plan.With(moments.NewKnown(moments.Kept{Closed: []moments.BookID{"season-0"}}, moments.ArenasKept{}))
+	sealed := plan.With(moments.NewKnown(moments.Kept{Reset: []moments.BookID{"season-1"}}, moments.ArenasKept{}))
+
+	assert.Empty(t, unsealed.Sealed(), "a revert still reaches an ended season until the map is reset")
+	require.Len(t, sealed.Sealed(), 1)
+	assert.Equal(t, season.Number(0), sealed.Sealed()[0].Number)
+	assert.Equal(t, seasonEnds, sealed.Sealed()[0].EndsAt)
+}

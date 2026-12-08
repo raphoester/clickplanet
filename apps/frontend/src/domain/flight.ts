@@ -3,6 +3,12 @@ import {dot, meanOf, Point} from "./clip/geometry.ts"
 
 export const FLIGHT_SECONDS = 0.9
 
+export const INTRO_SECONDS = 3.2
+
+const INTRO_TURN = Math.PI / 2
+
+const ORBIT_FILL = 0.85
+
 // The share of the screen's height and width a territory flown to fills, leaving room for the panels at its sides.
 const FILL = 0.6
 
@@ -30,6 +36,13 @@ export function flightAt(from: Shot, to: Shot, share: number): Shot {
 }
 
 // The screen's axes for a camera on `direction` looking at the centre, the north pole up, as three's lookAt makes them.
+export function orbitOf(target: Point, aspect: number, least: number): Shot {
+    const cos = Math.cos(INTRO_TURN)
+    const sin = Math.sin(INTRO_TURN)
+    const direction = {x: target.x * cos + target.z * sin, y: target.y, z: target.z * cos - target.x * sin}
+    return {direction, zoom: Math.max(least, ORBIT_FILL * Math.min(1, aspect))}
+}
+
 function boxOf(points: readonly Point[], direction: Point): Box {
     const right = normalized({x: direction.z, y: 0, z: -direction.x}) ?? {x: 1, y: 0, z: 0}
     const up = cross(direction, right)

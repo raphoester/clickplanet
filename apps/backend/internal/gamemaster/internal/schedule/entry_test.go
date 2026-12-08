@@ -117,14 +117,13 @@ func TestARunningEntryMayEndSooner(t *testing.T) {
 	}, ended.TakeSnapshot(), "it keeps its place in a tie")
 }
 
-func TestARunningEntryEndsNeitherLaterNorByNowNorChangesAnythingElse(t *testing.T) {
+func TestARunningEntryEndsNeitherLaterNorInThePastNorChangesAnythingElse(t *testing.T) {
 	made, err := schedule.NewEntry(id(1), draft("calm", finale, battleEnds, 1), now)
 	require.NoError(t, err)
 	running := finale.Add(30 * time.Minute)
 
 	for name, asked := range map[string]schedule.Draft{
 		"later":       draft("calm", finale, battleEnds.Add(time.Minute), 1),
-		"now":         draft("calm", finale, running, 1),
 		"in the past": draft("calm", finale, running.Add(-time.Minute), 1),
 	} {
 		_, err := made.Edited(asked, running)
@@ -137,6 +136,89 @@ func TestARunningEntryEndsNeitherLaterNorByNowNorChangesAnythingElse(t *testing.
 	_, err = made.Edited(draft("calm", finale, battleEnds, 1), running)
 	require.ErrorIs(t, err, schedule.ErrStarted, "the same end is no change")
 	_, err = made.Edited(draft("calm", finale, battleEnds.Add(-time.Minute), 1), battleEnds)
+	require.ErrorIs(t, err, schedule.ErrStarted, "once it ended")
+}
+
+func TestARunningEntryMayEndNow(t *testing.T) {
+	made, err := schedule.NewEntry(id(1), draft("calm", finale, battleEnds, 1), now)
+	require.NoError(t, err)
+	running := finale.Add(30 * time.Minute)
+
+	ended, err := made.Edited(draft("calm", finale, running, 1), running)
+
+	require.NoError(t, err)
+	assert.Equal(t, running, ended.TakeSnapshot().EndsAt)
+}
+
+func TestAFinishedBattleEndsAtTheTimeAsked(t *testing.T) {
+	made, err := schedule.NewEntry(id(1), draft("calm", finale, battleEnds, 1), now)
+	require.NoError(t, err)
+	running := finale.Add(30 * time.Minute)
+
+	ended, moved, err := made.Finished(running.Add(30*time.Second), running)
+
+	require.NoError(t, err)
+	assert.True(t, moved)
+	assert.Equal(t, running.Add(30*time.Second), ended.TakeSnapshot().EndsAt)
+}
+
+func TestAFinishedBattleThatEndsByThenAlreadyStaysAsItIs(t *testing.T) {
+	made, err := schedule.NewEntry(id(1), draft("calm", finale, battleEnds, 1), now)
+	require.NoError(t, err)
+
+	for name, endsAt := range map[string]time.Time{"at its end": battleEnds, "after it": battleEnds.Add(time.Minute)} {
+		ended, moved, err := made.Finished(endsAt, finale.Add(30*time.Minute))
+		require.NoError(t, err, name)
+		assert.False(t, moved, name)
+		assert.Equal(t, battleEnds, ended.TakeSnapshot().EndsAt, name)
+	}
+}
+
+func TestAFinishedBattleWhoseTimePassedEndsNow(t *testing.T) {
+	made, err := schedule.NewEntry(id(1), draft("calm", finale, battleEnds, 1), now)
+	require.NoError(t, err)
+	late := finale.Add(30 * time.Minute)
+
+	ended, moved, err := made.Finished(late.Add(-time.Minute), late)
+
+	require.NoError(t, err)
+	assert.True(t, moved)
+	assert.Equal(t, late, ended.TakeSnapshot().EndsAt, "the earliest end the schedule allows")
+}
+
+func TestAnEntryThatDoesNotRunIsNotFinished(t *testing.T) {
+	made, err := schedule.NewEntry(id(1), draft("calm", finale, battleEnds, 1), now)
+	require.NoError(t, err)
+
+	_, _, err = made.Finished(finale.Add(-time.Minute), finale.Add(-2*time.Minute))
+
+	require.ErrorIs(t, err, schedule.ErrInvalidEntry)
+}
+
+func TestARunningEntryMayChangeItsPointsAndWordsAndNothingElse(t *testing.T) {
+	made, err := schedule.NewEntry(id(1), draft("calm", finale, battleEnds, 1), now)
+	require.NoError(t, err)
+	running := finale.Add(30 * time.Minute)
+	asked := draft("calm", finale, battleEnds, 1)
+	asked.Times, asked.Description = 10, "Points ×10."
+
+	rescored, err := made.Edited(asked, running)
+
+	require.NoError(t, err)
+	assert.Equal(t, schedule.EntrySnapshot{
+		ID: id(1), Set: "calm", Kind: schedule.Battle, Description: "Points ×10.", StartsAt: finale, EndsAt: battleEnds,
+		Priority: 1, Times: 10, MadeAt: now,
+	}, rescored.TakeSnapshot(), "it keeps its place in a tie")
+
+	tooMany := asked
+	tooMany.Times = schedule.MaxTimes + 1
+	_, err = made.Edited(tooMany, running)
+	require.ErrorIs(t, err, schedule.ErrInvalidEntry, "its points are checked as any battle's")
+	elsewhere := asked
+	elsewhere.Set = "rush"
+	_, err = made.Edited(elsewhere, running)
+	require.ErrorIs(t, err, schedule.ErrStarted, "and its set stays")
+	_, err = made.Edited(asked, battleEnds)
 	require.ErrorIs(t, err, schedule.ErrStarted, "once it ended")
 }
 

@@ -71,33 +71,52 @@ func (s *testSuite) TestATakeCountsOnThePlayersStatsAndInTheSeason() {
 		10*time.Second, 100*time.Millisecond, "scoring reads the map from planet for today's round")
 }
 
+func (s *testSuite) TestATakeCountsOnThePlayersCountriesUntilARevertForgetsIt() {
+	t := s.T()
+	ada := s.game.newPlayer(t)
+
+	ada.click(6, "lu")
+
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		playsFor := ada.on(c).progress().GetPlaysFor()
+		require.Len(c, playsFor, 1)
+		assert.Equal(c, "lu", playsFor[0].GetCountryId())
+	}, 5*time.Second, 20*time.Millisecond, "planet relays the take to progression's takes by country")
+
+	_, err := planetv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL).RevertPlayer(t.Context(),
+		connect.NewRequest(&planetv1.RevertPlayerRequest{AccountId: ada.account()}))
+	require.NoError(t, err)
+	assert.EventuallyWithT(t, func(c *assert.CollectT) { assert.Empty(c, ada.on(c).progress().GetPlaysFor()) },
+		5*time.Second, 20*time.Millisecond, "planet tells the takes the revert forgot once flushed, and progression takes them off")
+}
+
 func (s *testSuite) TestAGuestDoesAMissionAndIsPaidOnceItSignsIn() {
 	t := s.T()
 	ada := s.game.newPlayer(t)
 	ada.pledge("it")
-	first := ada.missions()[0]
+	first := ada.bank()
 	bank := first.GetTakeFor()
-	require.NotNil(t, bank, "missions asks planet for the pledged flag and the map to draw the day")
-	require.Equal(t, "it", bank.GetCountryId())
+	require.Equal(t, "it", bank.GetCountryId(), "missions asks planet for the pledged flag and the map to draw them")
 	require.NotNil(t, first.GetReward().GetXp(), "a mission pays XP")
+	require.NotNil(t, first.LapsesAtUnixMs, "an open mission lapses a day after it was drawn")
 
 	for tile := range bank.GetGoal() {
 		ada.click(1000+tile, "it")
 	}
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
-		assert.GreaterOrEqual(c, ada.on(c).missions()[0].GetTakeFor().GetTaken(), bank.GetGoal())
+		assert.True(c, ada.on(c).mission(first.GetId()).GetDone())
 	}, 10*time.Second, 20*time.Millisecond, "planet relays each take to missions, which counts a guest's too")
-	require.False(t, ada.missions()[0].GetPaid(), "missions asks player whether the account is signed in, in the count's transaction")
+	require.False(t, ada.mission(first.GetId()).GetPaid(), "missions asks player whether the account is signed in, in the count's transaction")
 
 	ada.link("google-missions")
-	require.EventuallyWithT(t, func(c *assert.CollectT) { assert.True(c, ada.on(c).missions()[0].GetPaid()) },
+	require.EventuallyWithT(t, func(c *assert.CollectT) { assert.True(c, ada.on(c).mission(first.GetId()).GetPaid()) },
 		10*time.Second, 20*time.Millisecond, "player tells the sign-in (PlayerSignedIn), and missions pays the mission done")
 
 	var goals uint64
 	for _, mission := range ada.missions() {
 		if mission.GetDone() {
 			require.NotNil(t, mission.GetTakeFor(),
-				"with no rival of 1,000 tiles the second mission is a take-for too, which the bank's clicks may do; no other kind")
+				"with no rival of 1,000 tiles and no big ground, the bank's clicks finish missions for the flag alone")
 			goals += uint64(mission.GetTakeFor().GetGoal())
 		}
 	}
@@ -202,7 +221,7 @@ func (s *testSuite) TestADeletedAccountIsForgottenByEveryModule() {
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		assert.EqualValues(c, 1, leaving.on(c).stats().GetTilesTaken(), "progression")
 		assert.EqualValues(c, 1, leaving.on(c).myTally().GetTiles(), "scoring")
-		assert.EqualValues(c, 1, leaving.on(c).missions()[0].GetTakeFor().GetTaken(), "missions")
+		assert.EqualValues(c, 1, leaving.on(c).takenForTheFlag(), "missions")
 	}, 5*time.Second, 20*time.Millisecond)
 	require.NotZero(t, leaving.history().GetSeenUntilUnixMs())
 	require.Equal(t, leaving.account(), s.game.noteOf(t, "a bug before leaving").GetAccountId())
@@ -241,7 +260,7 @@ func (s *testSuite) TestADeletedAccountIsForgottenByEveryModule() {
 		assert.Zero(c, leaving.on(c).stats().GetTilesTaken(), "progression")
 		assert.Zero(c, leaving.on(c).myTally().GetTiles(), "scoring")
 		assert.Zero(c, leaving.on(c).history().GetSeenUntilUnixMs(), "chat")
-		assert.Zero(c, leaving.on(c).missions()[0].GetTakeFor().GetTaken(), "missions")
+		assert.Zero(c, leaving.on(c).takenForTheFlag(), "missions")
 		note := s.game.noteOf(tickOf(t, c), "a bug before leaving")
 		require.NotNil(c, note, "support keeps the note")
 		assert.Empty(c, note.GetAccountId(), "and names no account")

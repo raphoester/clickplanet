@@ -8,7 +8,7 @@ import {Places} from "../boards/places.ts"
 import {FIXTURE_1} from "../boards/testBoards.ts"
 import {ACCOUNT, AT, FakeAdmin} from "../fakeAdmin.ts"
 import {InspectPlayerResponse} from "../gen/grpc/antibot/v1/admin_pb.ts"
-import {Graffiti, GraffitiKind} from "../gen/grpc/vandalsquad/v1/admin_pb.ts"
+import {Graffiti, GraffitiKind, TextReading} from "../gen/grpc/vandalsquad/v1/admin_pb.ts"
 import {keyOf} from "./graffiti.ts"
 import {GraffitiView} from "./GraffitiView.tsx"
 import {patch} from "./testPlaces.ts"
@@ -62,6 +62,18 @@ function Page({admin, first = "", read = boardsRead().read}: {admin: FakeAdmin, 
 const drawnIn = (picture: HTMLElement) => picture.querySelectorAll("polygon[data-drawn]").length
 
 describe("the graffiti page", () => {
+    it("says what a text reads and how sure, and a swastika that it is one", async () => {
+        const admin = withGraffiti()
+        admin.graffiti[0] = new Graffiti({
+            ...graffitiOf(ACCOUNT, PLUS, 5), kind: GraffitiKind.TEXT,
+            reading: new TextReading({word: "nigger", confidence: 0.987}),
+        })
+        render(<Page admin={admin}/>)
+        const rows = within(await screen.findByRole("list", {name: "The graffiti"})).getAllByRole("listitem")
+        expect(within(rows[0]).getByText(/“nigger”, 99% sure/)).toBeTruthy()
+        expect(within(rows[1]).getByText(/Swastika/)).toBeTruthy()
+    })
+
     it("lists each graffiti drawn small, with its painter, how many it painted, and whether it is banned", async () => {
         const admin = withGraffiti()
         render(<Page admin={admin}/>)

@@ -2,6 +2,7 @@ package totals_query_test
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
@@ -108,4 +110,47 @@ func (s *testSuite) TestTheTotalsCountOnlyTheWindowFromItsStartToBeforeItsEnd() 
 	)
 
 	s.True(proto.Equal(&planetv1.LedgerTotals{Takes: 2, Accounts: 2}, s.totals()), "%v", s.totals())
+}
+
+func (s *testSuite) TestTotalsFromBeforeAResetWhoseRowsLeftForR2AreRefused() {
+	s.record(ledger.Taking{Tile: 1, Scope: "203.0.113.7", Account: ada, Country: "fr", At: at})
+	for _, statement := range []string{
+		`INSERT INTO map_resets (id, at) VALUES ('season-2', $1)`,
+		`INSERT INTO ledger_archive_orders (reset, before_position, ordered_at) VALUES ('season-2', 0, $1)`,
+	} {
+		_, err := s.db.On(s.T().Context()).ExecContext(s.T().Context(), statement, until)
+		s.Require().NoError(err)
+	}
+
+	_, err := totals_query.NewPostgresQuery(s.db).Totals(s.T().Context(), since, until)
+	s.Require().ErrorIs(err, archives.ErrArchived)
+	_, err = totals_query.NewPostgresQuery(s.db).Totals(s.T().Context(), until, until.Add(time.Hour))
+	s.Require().NoError(err)
+}
+
+func (s *testSuite) TestASeasonsTotalsReadItsEventsByThePrimaryKeyAndNoOtherSeasons() {
+	_, err := s.db.On(s.T().Context()).ExecContext(s.T().Context(), `
+		INSERT INTO ledger_events (position, map, board, kind, tile, scope, country, previous, taken_at, account)
+		SELECT n, 'world', 1, 'take', n % 260503 + 1, NULL, 'fr', 'de', $1::timestamptz + n * interval '1 second',
+			md5((n % 500)::text)::uuid
+		FROM generate_series(0, 199999) n`, since)
+	s.Require().NoError(err)
+	_, err = s.db.On(s.T().Context()).ExecContext(s.T().Context(), `VACUUM ANALYZE ledger_events`)
+	s.Require().NoError(err)
+
+	rows, err := s.db.On(s.T().Context()).QueryContext(s.T().Context(), "EXPLAIN "+totals_query.Totals,
+		since.Add(100000*time.Second), since.Add(120000*time.Second), 99940, 120060)
+	s.Require().NoError(err)
+	defer func() { s.Require().NoError(rows.Close()) }()
+	var lines []string
+	for rows.Next() {
+		var line string
+		s.Require().NoError(rows.Scan(&line))
+		lines = append(lines, line)
+	}
+	s.Require().NoError(rows.Err())
+	plan := strings.Join(lines, "\n")
+
+	s.Contains(plan, "ledger_events_pkey", plan)
+	s.NotContains(plan, "Seq Scan", plan)
 }

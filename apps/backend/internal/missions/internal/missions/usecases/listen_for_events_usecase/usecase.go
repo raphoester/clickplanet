@@ -4,8 +4,10 @@ import (
 	"context"
 	"time"
 
+	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/usecases/get_missions_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cprules"
 )
 
 // Must stay well under Cloudflare's ~125s idle cut, which kills a silent stream.
@@ -17,26 +19,32 @@ type Changes interface {
 	Subscribe(ctx context.Context, account missions.AccountID) <-chan struct{}
 }
 
-type Days interface {
+type Missions interface {
 	Execute(ctx context.Context, in get_missions_usecase.In) (get_missions_usecase.Out, error)
 }
 
+// The rules in force, whose change sends the missions again: a battle's set pauses them, its end plays them again.
+type Rules interface {
+	Watch() (<-chan cprules.Set[*missionsv1.Rules], func())
+}
+
 type Sink interface {
-	SendDay(day get_missions_usecase.Out) error
+	SendMissions(read get_missions_usecase.Out) error
 	SendHeartbeat() error
 }
 
-func New(changes Changes, days Days, heartbeat, gap time.Duration) *UseCase {
+func New(changes Changes, reader Missions, rules Rules, heartbeat, gap time.Duration) *UseCase {
 	if heartbeat <= 0 {
 		heartbeat = DefaultHeartbeat
 	}
 
-	return &UseCase{changes: changes, days: days, heartbeat: heartbeat, gap: gap}
+	return &UseCase{changes: changes, reader: reader, rules: rules, heartbeat: heartbeat, gap: gap}
 }
 
 type UseCase struct {
 	changes   Changes
-	days      Days
+	reader    Missions
+	rules     Rules
 	heartbeat time.Duration
 	gap       time.Duration
 }
@@ -47,7 +55,9 @@ func (u *UseCase) Execute(ctx context.Context, account missions.AccountID, sink 
 	defer cancel()
 
 	changed := u.changes.Subscribe(ctx, account)
-	if err := u.sendDay(ctx, account, sink); err != nil {
+	played, stopWatching := u.rules.Watch()
+	defer stopWatching()
+	if err := u.send(ctx, account, sink); err != nil {
 		return err
 	}
 	sent := time.Now()
@@ -65,17 +75,23 @@ func (u *UseCase) Execute(ctx context.Context, account missions.AccountID, sink 
 				return err //nolint:wrapcheck // the stream's own error.
 			}
 
+		case <-played:
+			if err := u.send(ctx, account, sink); err != nil {
+				return err
+			}
+			sent = time.Now()
+
 		case _, open := <-changed:
 			if !open || !waitUntil(ctx, sent.Add(u.gap)) {
 				return nil
 			}
-			// A change told during the wait is in the day read now.
+			// A change told during the wait is in the missions read now.
 			select {
 			case <-changed:
 			default:
 			}
 
-			if err := u.sendDay(ctx, account, sink); err != nil {
+			if err := u.send(ctx, account, sink); err != nil {
 				return err
 			}
 			sent = time.Now()
@@ -95,11 +111,11 @@ func waitUntil(ctx context.Context, at time.Time) bool {
 	}
 }
 
-func (u *UseCase) sendDay(ctx context.Context, account missions.AccountID, sink Sink) error {
-	day, err := u.days.Execute(ctx, get_missions_usecase.In{Account: account})
+func (u *UseCase) send(ctx context.Context, account missions.AccountID, sink Sink) error {
+	read, err := u.reader.Execute(ctx, get_missions_usecase.In{Account: account})
 	if err != nil {
 		return err //nolint:wrapcheck // the use case named it.
 	}
 
-	return sink.SendDay(day) //nolint:wrapcheck // the stream's own error.
+	return sink.SendMissions(read) //nolint:wrapcheck // the stream's own error.
 }

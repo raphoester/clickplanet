@@ -12,6 +12,10 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1/flagsv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/appeals/postgres_appeal_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/appeals/usecases/answer_appeal_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/appeals/usecases/appeal_submission_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/appeals/usecases/reopen_submission_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/postgres_flag_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/random_flag_ids"
@@ -21,31 +25,45 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/open_flag_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/rename_flag_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/restate_flags_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/set_anthem_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/commands/grant_time_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/commands/take_back_time_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/credits/postgres_credit_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/credits/usecases/grant_credit_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/credits/usecases/use_credit_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/credits/uuid_credit_ids"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/feed"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/feed/usecases/listen_for_events_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/feed/usecases/tell_streams_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/add_time_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/admin_grant_credit_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/appeal_submission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/approve_submission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/close_flag_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_flag_upload_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_submission_upload_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/credits_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/flagmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/get_payable_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/grant_credit_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_credits_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_flags_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_flags_handler/flags_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_my_submissions_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_submissions_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_unpaid_submissions_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/open_flag_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/open_submitted_flag_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/reject_submission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/rename_flag_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/reopen_submission_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/set_anthem_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/submissionmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/submissions_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/submit_flag_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/use_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/postgres_grant_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/get_payable_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/grant_time_usecase"
@@ -56,6 +74,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/postgres_judgement_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/review_verdicts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/usecases/judge_submissions_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/usecases/keep_judgement_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/pictures"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/pictures/s3_picture_bucket"
@@ -72,6 +91,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/approved_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/told_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/verdict_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
@@ -149,6 +169,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return fmt.Errorf("failed to subscribe the streams to flags.v1.FlagRenamed: %w", err)
 	}
+	anthems, err := cpredis.Subscribe(ctx, redis, "flags-streams-anthems",
+		log_subscriber.New(told_subscriber.NewAnthemChanged(tell), props.Logger))
+	if err != nil {
+		_ = redis.Close()
+		_ = db.Close()
+		return fmt.Errorf("failed to subscribe the streams to flags.v1.AnthemChanged: %w", err)
+	}
 
 	// Each module keeps what it heard: one that subscribed after a flag was told hears it at the next boot.
 	if err := restate_flags_usecase.New(db, store, cpoutbox.New(db)).Execute(ctx); err != nil {
@@ -161,12 +188,17 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	submitted := postgres_submission_store.New(db)
 	opening := catalog.NewOpening(random_flag_ids.Provider{}, clock)
 
+	judged := postgres_judgement_store.New(db)
+	appealed := postgres_appeal_store.New(db)
+
 	// The shop's payments: the time each bought, granted once, and taken back after a refund.
 	paidTime := postgres_grant_store.New(db)
-	granted, err := cpredis.Handle(ctx, redis, log_subscriber.New(grant_time_handler.New(grant_time_usecase.New(
-		opening, clock, db, grant_time_usecase.Stores{Grants: paidTime, Submissions: submitted, Flags: store},
+	grantTime := grant_time_usecase.New(opening, clock, db,
+		grant_time_usecase.Stores{Grants: paidTime, Submissions: submitted, Judgements: judged, Flags: store},
 		cpoutbox.New(db),
-	), props.Logger), props.Logger))
+	)
+	granted, err := cpredis.Handle(ctx, redis, log_subscriber.New(grant_time_handler.New(grantTime, props.Logger),
+		props.Logger))
 	if err != nil {
 		_ = redis.Close()
 		_ = db.Close()
@@ -191,6 +223,22 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return fmt.Errorf("failed to subscribe to flags.v1.SubmissionApproved: %w", err)
 	}
+	// An appeal is answered by the operator's verdict on its submission.
+	answer := answer_appeal_usecase.New(db, appealed)
+	answeredYes, err := cpredis.Subscribe(ctx, redis, "flags-appeals-approved",
+		log_subscriber.New(verdict_subscriber.NewApproved(answer), props.Logger))
+	if err != nil {
+		_ = redis.Close()
+		_ = db.Close()
+		return fmt.Errorf("failed to subscribe the appeals to flags.v1.SubmissionApproved: %w", err)
+	}
+	answeredNo, err := cpredis.Subscribe(ctx, redis, "flags-appeals-rejected",
+		log_subscriber.New(verdict_subscriber.NewRejected(answer), props.Logger))
+	if err != nil {
+		_ = redis.Close()
+		_ = db.Close()
+		return fmt.Errorf("failed to subscribe the appeals to flags.v1.SubmissionRejected: %w", err)
+	}
 	uploads := create_upload_usecase.New(uuid_upload_ids.Provider{}, rules, bucket)
 	uploadLimiter := cpratelimit.New("flags-upload-limiter", config.SubmissionUploads, clock)
 	props.Runners.Add(uploadLimiter)
@@ -201,8 +249,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			props.Logger),
 		delete_rejected_pictures_usecase.NewRunner(rejectedSweep,
 			delete_rejected_pictures_usecase.New(clock, submitted, gallery), props.Logger),
-		cpredis.CloseAfter(redis, props.Logger, opened, closed, renamed, granted, takenBack, released,
-			cpoutbox.NewRelay("flags-outbox", db, redis, props.Logger)),
+		cpredis.CloseAfter(redis, props.Logger, opened, closed, renamed, anthems, granted, takenBack, released, answeredYes,
+			answeredNo, cpoutbox.NewRelay("flags-outbox", db, redis, props.Logger)),
 	}
 	approve := approve_submission_usecase.New(clock, gallery, db,
 		approve_submission_usecase.Stores{Submissions: submitted, Flags: store}, cpoutbox.New(db))
@@ -215,9 +263,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			return err
 		}
 		runners = append(runners, judge_submissions_usecase.NewRunner(judgeEvery, judge_submissions_usecase.New(
-			clock, postgres_judgement_store.New(db),
-			judgements.Cases{Submissions: submitted, Pictures: gallery, Flags: store}, judge,
+			clock, judgements.Cases{Judgements: judged, Submissions: submitted, Pictures: gallery, Flags: store}, judge,
 			review_verdicts.New(approve, reject),
+			keep_judgement_usecase.New(clock, db, submitted, judged, cpoutbox.New(db)),
 		), props.Logger))
 	}
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
@@ -230,6 +278,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		review = submissions_query.PaidWaiting
 	}
 	submittedQuery := submissions_query.NewPostgresQuery(db, reviews, review)
+	// Flag time held, from coins or the operator, used later on a flag as a payment's time.
+	held := postgres_credit_store.New(db)
+	heldQuery := credits_query.NewPostgresQuery(db)
+	grantCredit := grant_credit_usecase.New(clock, db, held)
 	if err := props.RPC.Mount(
 		func(options ...connect.HandlerOption) (string, http.Handler) {
 			return flagsv1connect.NewFlagServiceHandler(flagsv1controller.FlagService{
@@ -243,7 +295,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 				SubmitFlagHandler: submit_flag_handler.New(
 					submit_flag_usecase.New(uuid_submission_ids.Provider{}, clock, gallery, db, submitted), reviews,
 				),
-				ListMySubmissionsHandler: list_my_submissions_handler.New(submittedQuery),
+				ListMySubmissionsHandler: list_my_submissions_handler.New(submittedQuery, heldQuery),
+				AppealSubmissionHandler: appeal_submission_handler.New(appeal_submission_usecase.New(clock, db,
+					appeal_submission_usecase.Stores{Submissions: submitted, Judgements: judged, Appeals: appealed},
+					cpoutbox.New(db),
+				), reviews),
+				SetAnthemHandler: set_anthem_handler.New(set_anthem_usecase.New(clock, db, store, cpoutbox.New(db))),
+				UseCreditHandler: use_credit_handler.New(use_credit_usecase.New(clock, db, held, grantTime)),
 			}, options...)
 		},
 		flagsv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
@@ -253,7 +311,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return flagsv1connect.NewInternalServiceHandler(flagsv1controller.InternalService{
-			GetPayableHandler: get_payable_handler.New(get_payable_usecase.New(submitted, store)),
+			GetPayableHandler:            get_payable_handler.New(get_payable_usecase.New(submitted, store)),
+			ListUnpaidSubmissionsHandler: list_unpaid_submissions_handler.New(submittedQuery),
+			GrantCreditHandler:           grant_credit_handler.New(grantCredit),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount flags.v1.InternalService: %w", err)
@@ -271,9 +331,14 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			ListSubmissionsHandler:   list_submissions_handler.New(submittedQuery),
 			ApproveSubmissionHandler: approve_submission_handler.New(approve, reviews),
 			RejectSubmissionHandler:  reject_submission_handler.New(reject, reviews),
+			ReopenSubmissionHandler: reopen_submission_handler.New(reopen_submission_usecase.New(clock, db,
+				reopen_submission_usecase.Stores{Submissions: submitted, Judgements: judged, Appeals: appealed},
+			), reviews),
 			OpenSubmittedFlagHandler: open_submitted_flag_handler.New(open_submitted_flag_usecase.New(
 				opening, db, submitted, store, cpoutbox.New(db),
 			), messages),
+			GrantCreditHandler: admin_grant_credit_handler.New(grantCredit, uuid_credit_ids.Provider{}),
+			ListCreditsHandler: list_credits_handler.New(heldQuery),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount flags.v1.AdminService: %w", err)

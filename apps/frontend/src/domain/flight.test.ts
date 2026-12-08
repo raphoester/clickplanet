@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {flightAt, territoryShotOf} from "./flight.ts"
+import {flightAt, orbitOf, territoryShotOf} from "./flight.ts"
 import {Point} from "./clip/geometry.ts"
 
 const onFront = (x: number, y: number): Point => ({x, y, z: Math.sqrt(1 - x * x - y * y)})
@@ -65,5 +65,26 @@ describe("flightAt", () => {
     it("starts and lands softly", () => {
         expect(flightAt(from, to, 0.05).zoom - 1).toBeLessThan((9 - 1) * 0.05)
         expect(9 - flightAt(from, to, 0.95).zoom).toBeLessThan((9 - 1) * 0.05)
+    })
+})
+
+describe("orbitOf", () => {
+    it("starts a quarter turn back along the spin, on the target's latitude", () => {
+        const target = {x: 0, y: 0.6, z: 0.8}
+
+        const {direction} = orbitOf(target, ASPECT, 0.5)
+
+        expect(direction.x).toBeCloseTo(0.8)
+        expect(direction.y).toBeCloseTo(0.6)
+        expect(direction.z).toBeCloseTo(0)
+    })
+
+    it("shows the whole globe on a wide screen", () => {
+        expect(orbitOf({x: 0, y: 0, z: 1}, ASPECT, 0.5).zoom).toBeCloseTo(0.85)
+    })
+
+    it("fits a tall screen's width, no closer than the least zoom", () => {
+        expect(orbitOf({x: 0, y: 0, z: 1}, 0.7, 0.5).zoom).toBeCloseTo(0.85 * 0.7)
+        expect(orbitOf({x: 0, y: 0, z: 1}, 0.4, 0.5).zoom).toBe(0.5)
     })
 })

@@ -90,7 +90,7 @@ func TestForgetHidesTheScopesTakesBeforeThePositionOnly(t *testing.T) {
 	end := storage.Replay(func(clicks.Stage, ledger.Event) {})
 	storage.Append(clicks.WorldStage, take(3, "bot", "ps", "", start.Add(time.Second)))
 
-	storage.Forget(ledger.Caller{Scope: "bot"}, end)
+	storage.Forget(ledger.Caller{Scope: "bot"}, ledger.Span{Before: end})
 
 	assert.Equal(t, []ledger.Taking{
 		take(2, "player", "il", "", start),
@@ -148,9 +148,23 @@ func TestForgetOnAnAccountHidesItsTakesFromEveryScope(t *testing.T) {
 	for _, taking := range []ledger.Taking{guest, elsewhere, classmate, noAccount} {
 		storage.Append(clicks.WorldStage, taking)
 	}
-	storage.Forget(ledger.Caller{Account: "a-guest"}, storage.Replay(func(clicks.Stage, ledger.Event) {}))
+	storage.Forget(ledger.Caller{Account: "a-guest"}, ledger.Span{Before: storage.Replay(func(clicks.Stage, ledger.Event) {})})
 
 	assert.Equal(t, []ledger.Taking{classmate, noAccount}, replay(storage))
+}
+
+func TestForgetHidesNothingBeforeTheSeasonItWasReadFrom(t *testing.T) {
+	storage := newStorage(inmemory_ledger_storage.Config{}, inmemory_ledger_storage.NewMemoryPersistence())
+
+	ended := take(1, "campus", "ps", "il", start)
+	ended.Account = "a-guest"
+	running := take(2, "campus", "ps", "il", start.Add(time.Hour))
+	running.Account = "a-guest"
+	storage.Append(clicks.WorldStage, ended)
+	storage.Append(clicks.WorldStage, running)
+	storage.Forget(ledger.Caller{Account: "a-guest"}, ledger.Span{From: 1, Before: 2})
+
+	assert.Equal(t, []ledger.Taking{ended}, replay(storage))
 }
 
 func TestABombingReplaysAsOneClearPerTileInItsPlace(t *testing.T) {
@@ -184,7 +198,7 @@ func TestForgetHidesTheCallersBombings(t *testing.T) {
 
 	storage.Append(clicks.WorldStage, bombing("bot", start, []uint32{1}, "fr"))
 	storage.Append(clicks.WorldStage, take(2, "player", "il", "", start))
-	storage.Forget(ledger.Caller{Scope: "bot"}, storage.Replay(func(clicks.Stage, ledger.Event) {}))
+	storage.Forget(ledger.Caller{Scope: "bot"}, ledger.Span{Before: storage.Replay(func(clicks.Stage, ledger.Event) {})})
 
 	assert.Equal(t, []ledger.Taking{take(2, "player", "il", "", start)}, replay(storage))
 }

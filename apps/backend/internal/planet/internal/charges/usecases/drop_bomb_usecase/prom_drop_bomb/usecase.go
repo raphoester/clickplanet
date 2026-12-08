@@ -19,7 +19,7 @@ func New(implementation UseCase, registerer prometheus.Registerer) *Decorator {
 
 	drops := factory.NewCounterVec(prometheus.CounterOpts{
 		Name: "bonus_bombs_dropped_total",
-		Help: "Bomb drops, by outcome: land, sea, caller_refused, or refused for any other reason",
+		Help: "Bomb drops, by outcome: land, wave, sea, caller_refused, or refused for any other reason",
 	}, []string{"outcome"})
 
 	cleared := factory.NewCounter(prometheus.CounterOpts{
@@ -44,6 +44,9 @@ func (d *Decorator) Execute(ctx context.Context, in drop_bomb_usecase.In) (click
 		d.drops.WithLabelValues("caller_refused").Inc()
 	case err != nil:
 		d.drops.WithLabelValues("refused").Inc()
+	case blast.Wave != nil:
+		d.drops.WithLabelValues("wave").Inc()
+		d.cleared.Add(float64(len(blast.Cleared)))
 	case blast.Tile == 0:
 		d.drops.WithLabelValues("sea").Inc()
 	default:

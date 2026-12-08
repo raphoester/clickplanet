@@ -63,6 +63,23 @@ import {
     SaveRuleSetResponse as QuizzesSaveRuleSetResponse,
 } from "./gen/grpc/quizzes/v1/admin_pb.ts"
 import {Rules as QuizzesRules} from "./gen/grpc/quizzes/v1/rules_pb.ts"
+import {
+    GetRulesRequest as MissionsGetRulesRequest,
+    GetRulesResponse as MissionsGetRulesResponse,
+    RuleSet as MissionsRuleSet,
+    SaveRuleSetRequest as MissionsSaveRuleSetRequest,
+    SaveRuleSetResponse as MissionsSaveRuleSetResponse,
+} from "./gen/grpc/missions/v1/admin_pb.ts"
+import {Rules as MissionsRules} from "./gen/grpc/missions/v1/rules_pb.ts"
+import {
+    GetCoinsRequest,
+    GetCoinsResponse,
+    GetRulesRequest as CoinsGetRulesRequest,
+    GetRulesResponse as CoinsGetRulesResponse,
+    SaveRulesRequest as CoinsSaveRulesRequest,
+    SaveRulesResponse as CoinsSaveRulesResponse,
+} from "./gen/grpc/coins/v1/admin_pb.ts"
+import {Rules as CoinsRules} from "./gen/grpc/coins/v1/rules_pb.ts"
 import {MuteKind} from "./gen/grpc/chat/v1/chat_pb.ts"
 import {
     DiscordLink,
@@ -116,6 +133,8 @@ import {
     SaveRuleSetResponse,
     SwitchBoardRequest,
     SwitchBoardResponse,
+    ArchiveLedgerRequest,
+    ArchiveLedgerResponse,
     TopPlayersRequest,
     TopPlayersResponse,
 } from "./gen/grpc/planet/v1/admin_pb.ts"
@@ -144,7 +163,12 @@ import {
     ArrivalSource,
     CountArrivalsRequest,
     CountArrivalsResponse,
+    CountPushAsksRequest,
+    CountPushAsksResponse,
+    PushAskCount,
+    PushAskStep,
 } from "./gen/grpc/auth/v1/admin_pb.ts"
+import {Device} from "./gen/grpc/auth/v1/auth_pb.ts"
 import {GetTerritoriesRequest, GetTerritoriesResponse, Territory} from "./gen/grpc/planet/v1/internal_pb.ts"
 import {Graffiti, GraffitiKind, ListGraffitiRequest, ListGraffitiResponse} from "./gen/grpc/vandalsquad/v1/admin_pb.ts"
 import {GetLedgerRequest, GetLedgerResponse, LedgerChange} from "./gen/grpc/planet/v1/ledger_pb.ts"
@@ -195,14 +219,25 @@ import {
     AdminGetProgressResponse,
     BackfillDaysPlayedRequest,
     BackfillDaysPlayedResponse,
+    BackfillTakesByCountryRequest,
+    BackfillTakesByCountryResponse,
     ForgiveMissedDayRequest,
     ForgiveMissedDayResponse,
+    GetRulesRequest as ProgressionGetRulesRequest,
+    GetRulesResponse as ProgressionGetRulesResponse,
+    GrantFreezesRequest,
+    GrantFreezesResponse,
+    GrantSeasonTopRequest,
+    GrantSeasonTopResponse,
     ReconcileLevelsRequest,
     ReconcileLevelsResponse,
     ReconcileTitlesRequest,
     ReconcileTitlesResponse,
+    SaveRuleSetRequest as ProgressionSaveRuleSetRequest,
+    SaveRuleSetResponse as ProgressionSaveRuleSetResponse,
 } from "./gen/grpc/progression/v1/admin_pb.ts"
 import {CountryTiles, Stats} from "./gen/grpc/progression/v1/progression_pb.ts"
+import {Title} from "./gen/grpc/progression/v1/title_pb.ts"
 import {
     AnswerNoteRequest,
     AnswerNoteResponse,
@@ -229,25 +264,30 @@ import {
 } from "./gen/grpc/support/v1/admin_pb.ts"
 import {threadOf, waitsOf} from "./support/letters.ts"
 import {
-    GetRulesRequest as MissionsGetRulesRequest,
-    GetRulesResponse as MissionsGetRulesResponse,
+    GetRulesRequest as FlagMissionsGetRulesRequest,
+    GetRulesResponse as FlagMissionsGetRulesResponse,
     SaveRulesRequest,
     SaveRulesResponse,
-} from "./gen/grpc/missions/v1/admin_pb.ts"
-import {Rules as MissionRules} from "./gen/grpc/missions/v1/rules_pb.ts"
+} from "./gen/grpc/flagmissions/v1/admin_pb.ts"
+import {Rules as FlagMissionRules} from "./gen/grpc/flagmissions/v1/rules_pb.ts"
 import {
-    Flag, ListFlagsRequest, ListFlagsResponse, Picture, Pin, Rejection, RejectionReason, Sold, SubmissionState,
+    Appeal, Flag, ListFlagsRequest, ListFlagsResponse, Picture, Pin, Rejection, RejectionReason, Sold, SubmissionState,
 } from "./gen/grpc/flags/v1/flags_pb.ts"
 import {
     AddTimeRequest,
     AddTimeResponse,
+    AdminGrantCreditRequest,
+    AdminGrantCreditResponse,
     ApproveSubmissionRequest,
     ApproveSubmissionResponse,
     CloseFlagRequest,
     CloseFlagResponse,
     CreateFlagUploadRequest,
     CreateFlagUploadResponse,
+    JudgementVerdict,
     KeptSubmission,
+    ListCreditsRequest,
+    ListCreditsResponse,
     ListSubmissionsRequest,
     ListSubmissionsResponse,
     OpenFlagRequest,
@@ -258,9 +298,12 @@ import {
     RejectSubmissionResponse,
     RenameFlagRequest,
     RenameFlagResponse,
+    ReopenSubmissionRequest,
+    ReopenSubmissionResponse,
 } from "./gen/grpc/flags/v1/admin_pb.ts"
+import {Credit, CreditSource} from "./gen/grpc/flags/v1/credits_pb.ts"
 import {
-    AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, FlagsAdmin, GamemasterAdmin, MissionsAdmin,
+    AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, CoinsAdmin, FlagsAdmin, GamemasterAdmin, FlagMissionsAdmin, MissionsAdmin,
     PlanetAdmin, PlayerAdmin, ProgressionAdmin, PromoAdmin, QuizzesAdmin, SupportAdmin, VandalsquadAdmin,
 } from "./clients.ts"
 
@@ -284,10 +327,12 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     readonly bonuses: FakeBonuses = new FakeBonuses(this)
     readonly boxes: FakeBoxes = new FakeBoxes(this)
     readonly quizzes: FakeQuizzes = new FakeQuizzes(this)
+    readonly missions: FakeMissions = new FakeMissions(this)
+    readonly coins: FakeCoins = new FakeCoins(this)
     readonly alerts: FakeAlerts = new FakeAlerts(this)
     readonly progression: FakeProgression = new FakeProgression(this)
     readonly gamemaster: FakeGamemaster = new FakeGamemaster(this)
-    readonly missions: FakeMissions = new FakeMissions(this)
+    readonly flagMissions: FakeFlagMissions = new FakeFlagMissions(this)
     readonly promo: FakePromo = new FakePromo(this)
     readonly vandalsquad: FakeVandalsquad = new FakeVandalsquad(this)
     readonly flags: FakeFlags = new FakeFlags(this)
@@ -355,8 +400,8 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     inspection = new InspectPlayerResponse({accountId: "account-reported", clicks: 42, banned: false})
     warning = new WarnPlayerResponse({accountId: ACCOUNT, warnedAt: Timestamp.fromDate(AT)})
     // The set the migration keeps, in part: the fake keeps what it is given and checks nothing.
-    // The numbers missions draws with, as migration 20261106180000_rules seeds them.
-    missionRules = MissionRules.fromJson({flagMissions: {goalPercent: 30, leastGoal: 250, fewestPoints: 3, mostPoints: 10}})
+    // The numbers a flag's mission is drawn with, as the flag missions' migration seeds them.
+    missionRules = FlagMissionRules.fromJson({goalPercent: 30, leastGoal: 250, mostGoal: 5000, fewestPoints: 3, mostPoints: 10})
     antibotRules = new AntibotGetRulesResponse({
         sets: [new AntibotRuleSet({
             name: "default",
@@ -465,7 +510,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         },
         frozen: false,
         allegianceLocked: false,
-        arena: {on: false, freeze: "8s"},
+        arena: {on: false, freeze: "8s", endsWhen: "ARENA_END_TIME"},
         seed: {capitals: {shields: 100}},
         reach: false,
         capitals: {knockOut: false, fixedShields: false, cutOff: false},
@@ -502,6 +547,41 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         welcome: {within: "600s"},
         frozen: false,
     })})], playing: "default"})
+    // The missions' sets as the migration seeds them: default, and a battle's set that turns them off.
+    missionRuleSets = new MissionsGetRulesResponse({sets: [
+        new MissionsRuleSet({name: "default", rules: MissionsRules.fromJson({off: false, maxDonePerDay: 5, open: 3})}),
+    ], playing: "default"})
+
+    // The coins' rules the migrations keep: what each kind of mission pays, coins for every per units of its goal, and
+    // the offers on sale: the charges, then a streak freeze; and the flag time on sale.
+    coinRules = CoinsRules.fromJson({missions: {
+        takeFor: {coins: 1, per: 10}, takeFrom: {coins: 1, per: 5}, takeIn: {coins: 0, per: 1}, takeFromIn: {coins: 3, per: 5},
+        catchBoxes: {coins: 10, per: 1}, answerQuizzes: {coins: 15, per: 1}, bombIn: {coins: 25, per: 1},
+        shieldTiles: {coins: 20, per: 1}, fortifyTiles: {coins: 1, per: 1},
+    }, offers: [
+        ...([
+            ["BONUS_KIND_REFILL", 1, "25"], ["BONUS_KIND_SPREAD_CLICKS", 4, "25"], ["BONUS_KIND_SHIELDS", 20, "25"],
+            ["BONUS_KIND_ENCLOSE_CLICKS", 3, "50"], ["BONUS_KIND_BOMB", 1, "50"], ["BONUS_KIND_VIRUS", 1, "100"],
+            ["BONUS_KIND_MINE", 2, "100"], ["BONUS_KIND_TRAP", 2, "100"], ["BONUS_KIND_RALLY", 1, "100"],
+        ] as const).map(([kind, quantity, price]) => ({charges: {kind, quantity}, price})),
+        {streakFreezes: {quantity: 1}, price: "100"},
+    ], flagTime: {daysPlayed: 7, offers: [
+        {period: "TIME_PERIOD_WEEK", price: "1344"}, {period: "TIME_PERIOD_MONTH", price: "3360"},
+        {period: "TIME_PERIOD_YEAR", price: "20160"},
+    ]}})
+    // An account's coins: a mission day, a mine bought into a stack with room for one, the other paid back.
+    coinsHeld = GetCoinsResponse.fromJson({
+        balance: "80",
+        entries: [
+            {id: "e3", coins: "50", source: "ENTRY_SOURCE_REFUND", at: "2026-12-02T12:00:02Z"},
+            {id: "p1", coins: "-100", source: "ENTRY_SOURCE_PURCHASE", at: "2026-12-02T12:00:00Z"},
+            {id: "e1", coins: "130", source: "ENTRY_SOURCE_MISSIONS", at: "2026-12-01T18:00:00Z"},
+        ],
+        purchases: [{
+            id: "p1", offer: {charges: {kind: "BONUS_KIND_MINE", quantity: 2}, price: "100"}, boughtAt: "2026-12-02T12:00:00Z",
+            state: "PURCHASE_STATE_DELIVERED", kept: 1, refunded: "50",
+        }],
+    })
     roster = [
         new RosterEntry({key: "1", accountId: ACCOUNT, name: "BraveFox42", countryId: "fr"}),
         new RosterEntry({key: "2", accountId: "account-guest", name: "guest_a1b2c3", countryId: "dz", guest: true}),
@@ -536,6 +616,14 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         new ArrivalCount({day: "2026-10-18", source: ArrivalSource.YOUTUBE, accounts: 3}),
         new ArrivalCount({day: "2026-10-18", source: ArrivalSource.UNKNOWN, accounts: 20}),
     ]
+    // What CountPushAsks answers, whatever the window asked.
+    pushAsks = [
+        new PushAskCount({step: PushAskStep.SHOWN, device: Device.ANDROID, accounts: 40}),
+        new PushAskCount({step: PushAskStep.YES, device: Device.ANDROID, accounts: 9}),
+        new PushAskCount({step: PushAskStep.NO, device: Device.ANDROID, accounts: 21}),
+        new PushAskCount({step: PushAskStep.SHOWN, device: Device.DESKTOP, accounts: 25}),
+        new PushAskCount({step: PushAskStep.NO, device: Device.DESKTOP, accounts: 18}),
+    ]
     // The videos kept, the newest first, and the upload each link was made for, by video id.
     videos = [
         new Video({
@@ -557,8 +645,8 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     clients(): Clients {
         return {
             alerts: this.alerts, antibot: this.antibot, bonuses: this.bonuses, boxes: this.boxes, chat: this, planet: this, player: this, progression: this.progression,
-            gamemaster: this.gamemaster, missions: this.missions, support: this, clips: this, promo: this.promo,
-            publishing: this, quizzes: this.quizzes, vandalsquad: this.vandalsquad, auth: this, flags: this.flags,
+            gamemaster: this.gamemaster, flagMissions: this.flagMissions, support: this, clips: this, promo: this.promo,
+            publishing: this, quizzes: this.quizzes, missions: this.missions, coins: this.coins, vandalsquad: this.vandalsquad, auth: this, flags: this.flags,
         }
     }
 
@@ -600,6 +688,10 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
 
     countArrivals(request: PartialMessage<CountArrivalsRequest>): Promise<CountArrivalsResponse> {
         return this.answer("countArrivals", request, new CountArrivalsResponse({counts: this.arrivals}))
+    }
+
+    countPushAsks(request: PartialMessage<CountPushAsksRequest>): Promise<CountPushAsksResponse> {
+        return this.answer("countPushAsks", request, new CountPushAsksResponse({counts: this.pushAsks}))
     }
 
     createVideoUpload(request: PartialMessage<CreateVideoUploadRequest>): Promise<CreateVideoUploadResponse> {
@@ -746,6 +838,11 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     // No page switches the world's board: the operator does it through Claude (docs/boards.md, the runbook).
     switchBoard(request: PartialMessage<SwitchBoardRequest>): Promise<SwitchBoardResponse> {
         return this.answer("switchBoard", request, new SwitchBoardResponse({from: "earth-1", to: request.board ?? ""}))
+    }
+
+    // No page archives the ledger: the operator does it through Claude (backend docs/ledger-archive.md).
+    archiveLedger(request: PartialMessage<ArchiveLedgerRequest>): Promise<ArchiveLedgerResponse> {
+        return this.answer("archiveLedger", request, new ArchiveLedgerResponse())
     }
 
     getRoster(request: PartialMessage<GetRosterRequest>): Promise<GetRosterResponse> {
@@ -953,6 +1050,7 @@ function latestLettersFirst(letters: Letter[]): Letter[] {
 }
 
 export class FakeFlags implements FlagsAdmin {
+    credits: Credit[] = []
     listed = [
         ...[["fr", "France"], ["dz", "Algeria"], ["de", "Germany"], ["it", "Italy"], ["gb", "UK"]]
             .map(([code, name]) => new Flag({code, name})),
@@ -1092,6 +1190,26 @@ export class FakeFlags implements FlagsAdmin {
         return answer
     }
 
+    // Claude's rejection, waiting again as its player's appeal would: once, while its picture is kept.
+    reopenSubmission(request: PartialMessage<ReopenSubmissionRequest>): Promise<ReopenSubmissionResponse> {
+        const submission = this.submissions.find(each => each.id === request.submissionId)
+        if (submission === undefined) return this.refused("reopenSubmission", request, "no such submission", Code.NotFound)
+        const why = submission.state !== SubmissionState.REJECTED ? "only a rejected submission is looked at again"
+            : submission.judgement?.verdict !== JudgementVerdict.REJECT ? "only a rejection the judge made is looked at again by a person"
+                : submission.appeal !== undefined ? "a person was asked to look at this submission again already"
+                    : submission.picture === undefined ? "the rejected picture was deleted: nothing is left to look at again"
+                        : undefined
+        if (why !== undefined) return this.refused("reopenSubmission", request, why, Code.FailedPrecondition)
+        const now = Timestamp.fromDate(new Date())
+        const reopened = this.decided(submission, {
+            state: SubmissionState.WAITING, rejection: undefined,
+            appeal: new Appeal({askedAt: now, rejection: submission.rejection}),
+        })
+        const answer = this.admin.answer("reopenSubmission", request, new ReopenSubmissionResponse({submission: reopened}))
+        if (!this.admin.refusals.has("reopenSubmission")) this.keep(reopened)
+        return answer
+    }
+
     // Opened at the submission's pin, with its picture.
     openSubmittedFlag(request: PartialMessage<OpenSubmittedFlagRequest>): Promise<OpenSubmittedFlagResponse> {
         const submission = this.submissions.find(each => each.id === request.submissionId)
@@ -1139,6 +1257,21 @@ export class FakeFlags implements FlagsAdmin {
         if (refused !== undefined) return this.refused("renameFlag", request, refused, Code.InvalidArgument)
         const renamed = new Flag({...flag, name})
         return this.replaced("renameFlag", request, renamed, new RenameFlagResponse({flag: renamed}))
+    }
+
+    grantCredit(request: PartialMessage<AdminGrantCreditRequest>): Promise<AdminGrantCreditResponse> {
+        const id = `operator:${this.credits.length + 1}`
+        const answer = this.admin.answer("grantCredit", request, new AdminGrantCreditResponse({creditId: id}))
+        if (!this.admin.refusals.has("grantCredit")) {
+            this.credits.unshift(new Credit({
+                id, period: request.period, source: CreditSource.OPERATOR, grantedAt: Timestamp.fromDate(new Date()),
+            }))
+        }
+        return answer
+    }
+
+    listCredits(request: PartialMessage<ListCreditsRequest>): Promise<ListCreditsResponse> {
+        return this.admin.answer("listCredits", request, new ListCreditsResponse({credits: this.credits}))
     }
 
     private replaced<T>(method: string, request: unknown, flag: Flag, response: T): Promise<T> {
@@ -1196,6 +1329,10 @@ export class FakeProgression implements ProgressionAdmin {
         return this.admin.answer("backfillDaysPlayed", request, new BackfillDaysPlayedResponse({accounts: 1200, changed: 37}))
     }
 
+    backfillTakesByCountry(request: PartialMessage<BackfillTakesByCountryRequest>): Promise<BackfillTakesByCountryResponse> {
+        return this.admin.answer("backfillTakesByCountry", request, new BackfillTakesByCountryResponse({accounts: 1200, filled: 1195, skipped: 5}))
+    }
+
     reconcileLevels(request: PartialMessage<ReconcileLevelsRequest>): Promise<ReconcileLevelsResponse> {
         return this.admin.answer("reconcileLevels", request, new ReconcileLevelsResponse({raised: 2700, removed: 3}))
     }
@@ -1207,6 +1344,27 @@ export class FakeProgression implements ProgressionAdmin {
     // No page calls it yet: the operator forgives a day through the connector.
     forgiveMissedDay(request: PartialMessage<ForgiveMissedDayRequest>): Promise<ForgiveMissedDayResponse> {
         return this.admin.answer("forgiveMissedDay", request, new ForgiveMissedDayResponse({forgivenDays: [request.day ?? ""]}))
+    }
+
+    // No page calls it yet: the operator gives a season's tops through the connector.
+    grantSeasonTop(request: PartialMessage<GrantSeasonTopRequest>): Promise<GrantSeasonTopResponse> {
+        const id = `season_${request.season ?? 0}_top_${request.place ?? 0}`
+        return this.admin.answer("grantSeasonTop", request, new GrantSeasonTopResponse({
+            title: new Title({id, name: `Season ${request.season ?? 0} Top ${request.place ?? 0}`}), granted: true,
+        }))
+    }
+
+    // No page calls these yet: the operator gives freezes and sets their cap through the connector.
+    grantFreezes(request: PartialMessage<GrantFreezesRequest>): Promise<GrantFreezesResponse> {
+        return this.admin.answer("grantFreezes", request, new GrantFreezesResponse({heldBefore: 0, heldAfter: request.freezes ?? 0}))
+    }
+
+    getRules(request: PartialMessage<ProgressionGetRulesRequest>): Promise<ProgressionGetRulesResponse> {
+        return this.admin.answer("getRules", request, new ProgressionGetRulesResponse({playing: "default"}))
+    }
+
+    saveRuleSet(request: PartialMessage<ProgressionSaveRuleSetRequest>): Promise<ProgressionSaveRuleSetResponse> {
+        return this.admin.answer("saveRuleSet", request, new ProgressionSaveRuleSetResponse())
     }
 }
 
@@ -1320,6 +1478,50 @@ export class FakeQuizzes implements QuizzesAdmin {
     }
 }
 
+// missions.v1's rule sets, asked of the same fake as getMissionRuleSets and saveMissionRuleSet.
+export class FakeMissions implements MissionsAdmin {
+    constructor(private readonly admin: FakeAdmin) {}
+
+    getRules(request: PartialMessage<MissionsGetRulesRequest>): Promise<MissionsGetRulesResponse> {
+        return this.admin.answer("getMissionRuleSets", request, this.admin.missionRuleSets)
+    }
+
+    // Kept as the server keeps it: a set of the same name is replaced.
+    saveRuleSet(request: PartialMessage<MissionsSaveRuleSetRequest>): Promise<MissionsSaveRuleSetResponse> {
+        const answer = this.admin.answer("saveMissionRuleSet", request, new MissionsSaveRuleSetResponse())
+        if (!this.admin.refusals.has("saveMissionRuleSet") && request.set !== undefined) {
+            this.admin.missionRuleSets = new MissionsGetRulesResponse({
+                sets: setsWith(this.admin.missionRuleSets.sets, new MissionsRuleSet(request.set)),
+                playing: this.admin.missionRuleSets.playing,
+            })
+        }
+        return answer
+    }
+}
+
+// coins.v1's rates, asked of the same fake as getCoinRules and saveCoinRules: missions.v1 and flagmissions.v1 have a
+// getRules of their own.
+export class FakeCoins implements CoinsAdmin {
+    constructor(private readonly admin: FakeAdmin) {}
+
+    getRules(request: PartialMessage<CoinsGetRulesRequest>): Promise<CoinsGetRulesResponse> {
+        return this.admin.answer("getCoinRules", request, new CoinsGetRulesResponse({rules: this.admin.coinRules}))
+    }
+
+    getCoins(request: PartialMessage<GetCoinsRequest>): Promise<GetCoinsResponse> {
+        return this.admin.answer("getCoins", request, this.admin.coinsHeld)
+    }
+
+    // Kept whole, as the server keeps it.
+    saveRules(request: PartialMessage<CoinsSaveRulesRequest>): Promise<CoinsSaveRulesResponse> {
+        const answer = this.admin.answer("saveCoinRules", request, new CoinsSaveRulesResponse())
+        if (!this.admin.refusals.has("saveCoinRules") && request.rules !== undefined) {
+            this.admin.coinRules = new CoinsRules(request.rules)
+        }
+        return answer
+    }
+}
+
 // The server's open_only: an address to answer at, and the player wrote last, the note or a reply after the last answer
 // and the last close.
 function waiting(note: Note): boolean {
@@ -1335,19 +1537,19 @@ function setsWith<S extends {name: string}>(sets: S[], saved: S): S[] {
         .sort((a, b) => Number(a.name !== "default") - Number(b.name !== "default") || a.name.localeCompare(b.name))
 }
 
-// missions.v1's rules, asked of the same fake: planet.v1 and antibot.v1 have a getRules of their own. A save replaces
-// them whole, as the server does, and checks nothing.
-export class FakeMissions implements MissionsAdmin {
+// flagmissions.v1's rules, asked of the same fake: planet.v1 and antibot.v1 have a getRules of their own. A save
+// replaces them whole, as the server does, and checks nothing.
+export class FakeFlagMissions implements FlagMissionsAdmin {
     constructor(private readonly admin: FakeAdmin) {}
 
-    getRules(request: PartialMessage<MissionsGetRulesRequest>): Promise<MissionsGetRulesResponse> {
-        return this.admin.answer("getMissionRules", request, new MissionsGetRulesResponse({rules: this.admin.missionRules}))
+    getRules(request: PartialMessage<FlagMissionsGetRulesRequest>): Promise<FlagMissionsGetRulesResponse> {
+        return this.admin.answer("getMissionRules", request, new FlagMissionsGetRulesResponse({rules: this.admin.missionRules}))
     }
 
     saveRules(request: PartialMessage<SaveRulesRequest>): Promise<SaveRulesResponse> {
         const answer = this.admin.answer("saveMissionRules", request, new SaveRulesResponse())
         if (!this.admin.refusals.has("saveMissionRules") && request.rules !== undefined) {
-            this.admin.missionRules = new MissionRules(request.rules)
+            this.admin.missionRules = new FlagMissionRules(request.rules)
         }
         return answer
     }

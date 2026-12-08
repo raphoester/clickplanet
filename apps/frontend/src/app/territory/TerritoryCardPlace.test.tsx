@@ -12,7 +12,7 @@ import {Countries} from "../../domain/countries.ts"
 import {useCountry} from "../countryStore.ts"
 
 const infoOf = (name: string): PlayerInfo => ({
-    name, guest: false, tilesTaken: 100, streakCurrent: 4, streakBest: 9, admin: false, color: NameColor.TEAL,
+    name, guest: false, tilesTaken: 100, streakCurrent: 4, streakBest: 9, freezesHeld: 0, frozenDays: [], admin: false, color: NameColor.TEAL,
     titles: [], playsFor: [], pastNames: [], playsAgainst: [],
 })
 

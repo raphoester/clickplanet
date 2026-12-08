@@ -55,9 +55,18 @@ const (
 	// AdminServiceRejectSubmissionProcedure is the fully-qualified name of the AdminService's
 	// RejectSubmission RPC.
 	AdminServiceRejectSubmissionProcedure = "/flags.v1.AdminService/RejectSubmission"
+	// AdminServiceReopenSubmissionProcedure is the fully-qualified name of the AdminService's
+	// ReopenSubmission RPC.
+	AdminServiceReopenSubmissionProcedure = "/flags.v1.AdminService/ReopenSubmission"
 	// AdminServiceOpenSubmittedFlagProcedure is the fully-qualified name of the AdminService's
 	// OpenSubmittedFlag RPC.
 	AdminServiceOpenSubmittedFlagProcedure = "/flags.v1.AdminService/OpenSubmittedFlag"
+	// AdminServiceGrantCreditProcedure is the fully-qualified name of the AdminService's GrantCredit
+	// RPC.
+	AdminServiceGrantCreditProcedure = "/flags.v1.AdminService/GrantCredit"
+	// AdminServiceListCreditsProcedure is the fully-qualified name of the AdminService's ListCredits
+	// RPC.
+	AdminServiceListCreditsProcedure = "/flags.v1.AdminService/ListCredits"
 )
 
 // AdminServiceClient is a client for the flags.v1.AdminService service.
@@ -91,8 +100,9 @@ type AdminServiceClient interface {
 	// InvalidArgument, as is an empty one or one over 40 characters.
 	RenameFlag(context.Context, *connect.Request[v1.RenameFlagRequest]) (*connect.Response[v1.RenameFlagResponse], error)
 	// Every submission waiting, the oldest first, then the 500 decided last, the latest first: what each player
-	// submitted, its picture as the server drew it, the verdict, and what the judge ruled. While the shop sells, a
-	// submission waits for review only once its time is paid.
+	// submitted, its picture as the server drew it, the verdict, what the judge ruled, and its player's appeal. While the
+	// shop sells, a submission waits for review only once its time is paid, or once its player asked a person to look
+	// again.
 	ListSubmissions(context.Context, *connect.Request[v1.ListSubmissionsRequest]) (*connect.Response[v1.ListSubmissionsResponse], error)
 	// Approves a submission, at its capital or where the operator moved it: its picture is made public. One paid for
 	// while it waited opens at once with the time paid; another waits to be paid for, or opens with OpenSubmittedFlag. NotFound for an unknown submission, or one its player replaced;
@@ -103,10 +113,24 @@ type AdminServiceClient interface {
 	// later. What was paid for it is refunded. NotFound for an unknown submission, or one its player replaced; FailedPrecondition for one decided already; InvalidArgument for no
 	// reason, or OTHER with no note.
 	RejectSubmission(context.Context, *connect.Request[v1.RejectSubmissionRequest]) (*connect.Response[v1.RejectSubmissionResponse], error)
+	// Reopens a submission the judge rejected, for the operator to decide: it waits again, as if its player had asked a
+	// person to look again. Its appeal is kept, so it shows even unpaid, is never judged again, and its player cannot
+	// ask again; ApproveSubmission or RejectSubmission then decides it. Nobody is told: its player sees it waiting. What
+	// was paid was refunded at the rejection, so an approval waits to be paid for again. NotFound for an unknown
+	// submission; FailedPrecondition for one not rejected, one the judge did not reject (the operator's own rejection, or
+	// one the judge was unsure of), one a person looked at already, or one whose picture was deleted (30 days after the
+	// rejection).
+	ReopenSubmission(context.Context, *connect.Request[v1.ReopenSubmissionRequest]) (*connect.Response[v1.ReopenSubmissionResponse], error)
 	// Opens the flag of an approved submission for every player, until its end, at the submission's pin: a flag sold
 	// by hand until payments exist. FailedPrecondition for a submission not approved, opened already, or a name another
 	// flag took since; InvalidArgument for an end gone by. A closed flag is never deleted: open one only when the owner says so.
 	OpenSubmittedFlag(context.Context, *connect.Request[v1.OpenSubmittedFlagRequest]) (*connect.Response[v1.OpenSubmittedFlagResponse], error)
+	// Gives a player a credit of flag time, a week, a month or a year, which it holds and uses later on a flag it may
+	// pay for, from the game's page: its own approved flag opens, the flag it holds ends later, or a flag whose time
+	// ended becomes its own. A guest cannot use one. InvalidArgument for no account or no period.
+	GrantCredit(context.Context, *connect.Request[v1.AdminGrantCreditRequest]) (*connect.Response[v1.AdminGrantCreditResponse], error)
+	// A player's credits, held and used, the latest granted first.
+	ListCredits(context.Context, *connect.Request[v1.ListCreditsRequest]) (*connect.Response[v1.ListCreditsResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the flags.v1.AdminService service. By default, it
@@ -176,10 +200,29 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("RejectSubmission")),
 			connect.WithClientOptions(opts...),
 		),
+		reopenSubmission: connect.NewClient[v1.ReopenSubmissionRequest, v1.ReopenSubmissionResponse](
+			httpClient,
+			baseURL+AdminServiceReopenSubmissionProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ReopenSubmission")),
+			connect.WithClientOptions(opts...),
+		),
 		openSubmittedFlag: connect.NewClient[v1.OpenSubmittedFlagRequest, v1.OpenSubmittedFlagResponse](
 			httpClient,
 			baseURL+AdminServiceOpenSubmittedFlagProcedure,
 			connect.WithSchema(adminServiceMethods.ByName("OpenSubmittedFlag")),
+			connect.WithClientOptions(opts...),
+		),
+		grantCredit: connect.NewClient[v1.AdminGrantCreditRequest, v1.AdminGrantCreditResponse](
+			httpClient,
+			baseURL+AdminServiceGrantCreditProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GrantCredit")),
+			connect.WithClientOptions(opts...),
+		),
+		listCredits: connect.NewClient[v1.ListCreditsRequest, v1.ListCreditsResponse](
+			httpClient,
+			baseURL+AdminServiceListCreditsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListCredits")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -196,7 +239,10 @@ type adminServiceClient struct {
 	listSubmissions   *connect.Client[v1.ListSubmissionsRequest, v1.ListSubmissionsResponse]
 	approveSubmission *connect.Client[v1.ApproveSubmissionRequest, v1.ApproveSubmissionResponse]
 	rejectSubmission  *connect.Client[v1.RejectSubmissionRequest, v1.RejectSubmissionResponse]
+	reopenSubmission  *connect.Client[v1.ReopenSubmissionRequest, v1.ReopenSubmissionResponse]
 	openSubmittedFlag *connect.Client[v1.OpenSubmittedFlagRequest, v1.OpenSubmittedFlagResponse]
+	grantCredit       *connect.Client[v1.AdminGrantCreditRequest, v1.AdminGrantCreditResponse]
+	listCredits       *connect.Client[v1.ListCreditsRequest, v1.ListCreditsResponse]
 }
 
 // ListFlags calls flags.v1.AdminService.ListFlags.
@@ -244,9 +290,24 @@ func (c *adminServiceClient) RejectSubmission(ctx context.Context, req *connect.
 	return c.rejectSubmission.CallUnary(ctx, req)
 }
 
+// ReopenSubmission calls flags.v1.AdminService.ReopenSubmission.
+func (c *adminServiceClient) ReopenSubmission(ctx context.Context, req *connect.Request[v1.ReopenSubmissionRequest]) (*connect.Response[v1.ReopenSubmissionResponse], error) {
+	return c.reopenSubmission.CallUnary(ctx, req)
+}
+
 // OpenSubmittedFlag calls flags.v1.AdminService.OpenSubmittedFlag.
 func (c *adminServiceClient) OpenSubmittedFlag(ctx context.Context, req *connect.Request[v1.OpenSubmittedFlagRequest]) (*connect.Response[v1.OpenSubmittedFlagResponse], error) {
 	return c.openSubmittedFlag.CallUnary(ctx, req)
+}
+
+// GrantCredit calls flags.v1.AdminService.GrantCredit.
+func (c *adminServiceClient) GrantCredit(ctx context.Context, req *connect.Request[v1.AdminGrantCreditRequest]) (*connect.Response[v1.AdminGrantCreditResponse], error) {
+	return c.grantCredit.CallUnary(ctx, req)
+}
+
+// ListCredits calls flags.v1.AdminService.ListCredits.
+func (c *adminServiceClient) ListCredits(ctx context.Context, req *connect.Request[v1.ListCreditsRequest]) (*connect.Response[v1.ListCreditsResponse], error) {
+	return c.listCredits.CallUnary(ctx, req)
 }
 
 // AdminServiceHandler is an implementation of the flags.v1.AdminService service.
@@ -280,8 +341,9 @@ type AdminServiceHandler interface {
 	// InvalidArgument, as is an empty one or one over 40 characters.
 	RenameFlag(context.Context, *connect.Request[v1.RenameFlagRequest]) (*connect.Response[v1.RenameFlagResponse], error)
 	// Every submission waiting, the oldest first, then the 500 decided last, the latest first: what each player
-	// submitted, its picture as the server drew it, the verdict, and what the judge ruled. While the shop sells, a
-	// submission waits for review only once its time is paid.
+	// submitted, its picture as the server drew it, the verdict, what the judge ruled, and its player's appeal. While the
+	// shop sells, a submission waits for review only once its time is paid, or once its player asked a person to look
+	// again.
 	ListSubmissions(context.Context, *connect.Request[v1.ListSubmissionsRequest]) (*connect.Response[v1.ListSubmissionsResponse], error)
 	// Approves a submission, at its capital or where the operator moved it: its picture is made public. One paid for
 	// while it waited opens at once with the time paid; another waits to be paid for, or opens with OpenSubmittedFlag. NotFound for an unknown submission, or one its player replaced;
@@ -292,10 +354,24 @@ type AdminServiceHandler interface {
 	// later. What was paid for it is refunded. NotFound for an unknown submission, or one its player replaced; FailedPrecondition for one decided already; InvalidArgument for no
 	// reason, or OTHER with no note.
 	RejectSubmission(context.Context, *connect.Request[v1.RejectSubmissionRequest]) (*connect.Response[v1.RejectSubmissionResponse], error)
+	// Reopens a submission the judge rejected, for the operator to decide: it waits again, as if its player had asked a
+	// person to look again. Its appeal is kept, so it shows even unpaid, is never judged again, and its player cannot
+	// ask again; ApproveSubmission or RejectSubmission then decides it. Nobody is told: its player sees it waiting. What
+	// was paid was refunded at the rejection, so an approval waits to be paid for again. NotFound for an unknown
+	// submission; FailedPrecondition for one not rejected, one the judge did not reject (the operator's own rejection, or
+	// one the judge was unsure of), one a person looked at already, or one whose picture was deleted (30 days after the
+	// rejection).
+	ReopenSubmission(context.Context, *connect.Request[v1.ReopenSubmissionRequest]) (*connect.Response[v1.ReopenSubmissionResponse], error)
 	// Opens the flag of an approved submission for every player, until its end, at the submission's pin: a flag sold
 	// by hand until payments exist. FailedPrecondition for a submission not approved, opened already, or a name another
 	// flag took since; InvalidArgument for an end gone by. A closed flag is never deleted: open one only when the owner says so.
 	OpenSubmittedFlag(context.Context, *connect.Request[v1.OpenSubmittedFlagRequest]) (*connect.Response[v1.OpenSubmittedFlagResponse], error)
+	// Gives a player a credit of flag time, a week, a month or a year, which it holds and uses later on a flag it may
+	// pay for, from the game's page: its own approved flag opens, the flag it holds ends later, or a flag whose time
+	// ended becomes its own. A guest cannot use one. InvalidArgument for no account or no period.
+	GrantCredit(context.Context, *connect.Request[v1.AdminGrantCreditRequest]) (*connect.Response[v1.AdminGrantCreditResponse], error)
+	// A player's credits, held and used, the latest granted first.
+	ListCredits(context.Context, *connect.Request[v1.ListCreditsRequest]) (*connect.Response[v1.ListCreditsResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -361,10 +437,29 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("RejectSubmission")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceReopenSubmissionHandler := connect.NewUnaryHandler(
+		AdminServiceReopenSubmissionProcedure,
+		svc.ReopenSubmission,
+		connect.WithSchema(adminServiceMethods.ByName("ReopenSubmission")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceOpenSubmittedFlagHandler := connect.NewUnaryHandler(
 		AdminServiceOpenSubmittedFlagProcedure,
 		svc.OpenSubmittedFlag,
 		connect.WithSchema(adminServiceMethods.ByName("OpenSubmittedFlag")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGrantCreditHandler := connect.NewUnaryHandler(
+		AdminServiceGrantCreditProcedure,
+		svc.GrantCredit,
+		connect.WithSchema(adminServiceMethods.ByName("GrantCredit")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceListCreditsHandler := connect.NewUnaryHandler(
+		AdminServiceListCreditsProcedure,
+		svc.ListCredits,
+		connect.WithSchema(adminServiceMethods.ByName("ListCredits")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/flags.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -387,8 +482,14 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceApproveSubmissionHandler.ServeHTTP(w, r)
 		case AdminServiceRejectSubmissionProcedure:
 			adminServiceRejectSubmissionHandler.ServeHTTP(w, r)
+		case AdminServiceReopenSubmissionProcedure:
+			adminServiceReopenSubmissionHandler.ServeHTTP(w, r)
 		case AdminServiceOpenSubmittedFlagProcedure:
 			adminServiceOpenSubmittedFlagHandler.ServeHTTP(w, r)
+		case AdminServiceGrantCreditProcedure:
+			adminServiceGrantCreditHandler.ServeHTTP(w, r)
+		case AdminServiceListCreditsProcedure:
+			adminServiceListCreditsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -434,6 +535,18 @@ func (UnimplementedAdminServiceHandler) RejectSubmission(context.Context, *conne
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.RejectSubmission is not implemented"))
 }
 
+func (UnimplementedAdminServiceHandler) ReopenSubmission(context.Context, *connect.Request[v1.ReopenSubmissionRequest]) (*connect.Response[v1.ReopenSubmissionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.ReopenSubmission is not implemented"))
+}
+
 func (UnimplementedAdminServiceHandler) OpenSubmittedFlag(context.Context, *connect.Request[v1.OpenSubmittedFlagRequest]) (*connect.Response[v1.OpenSubmittedFlagResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.OpenSubmittedFlag is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GrantCredit(context.Context, *connect.Request[v1.AdminGrantCreditRequest]) (*connect.Response[v1.AdminGrantCreditResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.GrantCredit is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListCredits(context.Context, *connect.Request[v1.ListCreditsRequest]) (*connect.Response[v1.ListCreditsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.ListCredits is not implemented"))
 }

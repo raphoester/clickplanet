@@ -1,6 +1,10 @@
 package gamemasterv1controller
 
 import (
+	"net/http"
+
+	"connectrpc.com/connect"
+
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1/gamemasterv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/get_season_replay_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/get_season_totals_handler"
@@ -16,3 +20,12 @@ type GamemasterService struct {
 }
 
 var _ gamemasterv1connect.GamemasterServiceHandler = GamemasterService{}
+
+// NewGamemasterServiceHandler is the generated handler, but for GetSeasonReplay, which its own handler serves.
+func NewGamemasterServiceHandler(service GamemasterService, options ...connect.HandlerOption) (string, http.Handler) {
+	path, generated := gamemasterv1connect.NewGamemasterServiceHandler(service, options...)
+	routes := http.NewServeMux()
+	routes.Handle(path, generated)
+	routes.Handle(gamemasterv1connect.GamemasterServiceGetSeasonReplayProcedure, service.GetSeasonReplayHandler)
+	return path, routes
+}

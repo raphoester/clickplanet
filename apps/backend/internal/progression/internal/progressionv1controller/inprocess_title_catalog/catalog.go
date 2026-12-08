@@ -39,6 +39,7 @@ func (c Catalog) Tracks(held []string, career progressionread.Career) []*progres
 		BonusesClaimed: career.BonusesClaimed,
 		RightAnswers:   career.RightAnswers,
 		MissionsDone:   career.MissionsDone,
+		FishFried:      career.FishFried,
 	}.Restore()
 	progress := c.catalog.Progress(titles.CareerOf(stats, accounts.AccountOf(false, time.Time{}), finales.Fights{}), idsOf(held))
 

@@ -5,3 +5,5 @@
 cmd/api/config.yaml
 
 node_modules/
+
+/bin/

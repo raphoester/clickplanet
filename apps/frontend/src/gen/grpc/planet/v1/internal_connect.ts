@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CloseArenaRequest, CloseArenaResponse, FillChargesRequest, FillChargesResponse, GetAllegianceOfRequest, GetAllegianceOfResponse, GetCountrySizesRequest, GetCountrySizesResponse, GetFreezeRequest, GetFreezeResponse, GetLedgerTotalsRequest, GetLedgerTotalsResponse, GetMapHistoryRequest, GetMapHistoryResponse, GetPlayDaysRequest, GetPlayDaysResponse, GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetTakesByCountryRequest, GetTakesByCountryResponse, GetTerritoriesRequest, GetTerritoriesResponse, GetTilesRequest, GetTilesResponse, InternalGrantChargesRequest, InternalGrantChargesResponse, OpenArenaRequest, OpenArenaResponse, PlayRuleSetRequest, PlayRuleSetResponse, ResetMapRequest, ResetMapResponse } from "./internal_pb.js";
+import { CloseArenaRequest, CloseArenaResponse, FillChargesRequest, FillChargesResponse, GetAccountTakesRequest, GetAccountTakesResponse, GetAllegianceOfRequest, GetAllegianceOfResponse, GetCountrySizesRequest, GetCountrySizesResponse, GetFreezeRequest, GetFreezeResponse, GetLedgerTotalsRequest, GetLedgerTotalsResponse, GetMapHistoryRequest, GetMapHistoryResponse, GetPlayDaysRequest, GetPlayDaysResponse, GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetTerritoriesRequest, GetTerritoriesResponse, GetTilesRequest, GetTilesResponse, InternalGrantChargesRequest, InternalGrantChargesResponse, MoveArenaEndRequest, MoveArenaEndResponse, OpenArenaRequest, OpenArenaResponse, PlayRuleSetRequest, PlayRuleSetResponse, ResetMapRequest, ResetMapResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 import { GetLedgerRequest, GetLedgerResponse } from "./ledger_pb.js";
 
@@ -15,8 +15,9 @@ export const InternalService = {
   methods: {
     /**
      * Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
-     * newer one, changes nothing. FailedPrecondition for a name planet keeps no set of, or a set it cannot play: planet
-     * plays on the set it plays.
+     * newer one, changes nothing. A name it keeps no set of plays default,
+     * which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
+     * kept that cannot play: planet plays on the set it plays.
      *
      * @generated from rpc planet.v1.InternalService.PlayRuleSet
      */
@@ -74,6 +75,21 @@ export const InternalService = {
       idempotency: MethodIdempotency.Idempotent,
     },
     /**
+     * Moves the end of the arena open sooner, as its battle's end moved: kept, so a restart keeps it. Every play is
+     * refused from rule_set's arena.freeze before the new end, so an end within the freeze or past freezes the map at
+     * once. An arena that finished stays frozen. The same end again changes nothing. FailedPrecondition for a later end,
+     * or an arena that never opened or closed already; InvalidArgument for a bad id or no end.
+     *
+     * @generated from rpc planet.v1.InternalService.MoveArenaEnd
+     */
+    moveArenaEnd: {
+      name: "MoveArenaEnd",
+      I: MoveArenaEndRequest,
+      O: MoveArenaEndResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
      * AdminService/GetLedger, for the clips module's cast and the vandal squad's patrols: who took which tile.
      *
      * @generated from rpc planet.v1.InternalService.GetLedger
@@ -86,12 +102,18 @@ export const InternalService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * @generated from rpc planet.v1.InternalService.GetTakesByCountry
+     * Each account's takes before a position, from the postgres ledger, for progression's backfill of its takes by
+     * country: every take as TilesTaken tells it, a forgotten one too, by the flag that took it and the flag it took it
+     * from, and each event a revert forgot, as TakesForgotten tells it. An account with no before is read up to the
+     * ledger's end, which the answer names. An account with no take is left out. InvalidArgument for a bad id, or for more
+     * than 500 asked at once.
+     *
+     * @generated from rpc planet.v1.InternalService.GetAccountTakes
      */
-    getTakesByCountry: {
-      name: "GetTakesByCountry",
-      I: GetTakesByCountryRequest,
-      O: GetTakesByCountryResponse,
+    getAccountTakes: {
+      name: "GetAccountTakes",
+      I: GetAccountTakesRequest,
+      O: GetAccountTakesResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },
@@ -192,7 +214,8 @@ export const InternalService = {
     },
     /**
      * Grants charges to an account at once, and answers what fit its stack and all it holds after. Planet grants each
-     * grant_id once: a call made again keeps nothing and answers the hand as it is. What does not fit is not granted.
+     * grant_id once: a call made again keeps nothing more, and answers what the first call kept and the hand as it is.
+     * What does not fit is not granted.
      * InvalidArgument for a bad id, an unknown kind or no amount.
      *
      * @generated from rpc planet.v1.InternalService.GrantCharges

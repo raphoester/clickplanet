@@ -52,6 +52,9 @@ const (
 	// AdminServiceCountArrivalsProcedure is the fully-qualified name of the AdminService's
 	// CountArrivals RPC.
 	AdminServiceCountArrivalsProcedure = "/auth.v1.AdminService/CountArrivals"
+	// AdminServiceCountPushAsksProcedure is the fully-qualified name of the AdminService's
+	// CountPushAsks RPC.
+	AdminServiceCountPushAsksProcedure = "/auth.v1.AdminService/CountPushAsks"
 )
 
 // AdminServiceClient is a client for the auth.v1.AdminService service.
@@ -74,6 +77,10 @@ type AdminServiceClient interface {
 	// made, guests included. A deleted account's arrival still counts, so a day's count never shrinks. A day and a source
 	// with no account are not listed. TikTok was counted apart from 2026-11-20; before, its arrivals are unknown.
 	CountArrivals(context.Context, *connect.Request[v1.CountArrivalsRequest]) (*connect.Response[v1.CountArrivalsResponse], error)
+	// How many accounts the page asked whether they want alerts on their phone, and how many said yes and no, by the
+	// device of each step, in a window. An account asked on two devices counts on each. A deleted account's steps still
+	// count. A step and a device with no account are not listed.
+	CountPushAsks(context.Context, *connect.Request[v1.CountPushAsksRequest]) (*connect.Response[v1.CountPushAsksResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the auth.v1.AdminService service. By default, it
@@ -131,6 +138,13 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		countPushAsks: connect.NewClient[v1.CountPushAsksRequest, v1.CountPushAsksResponse](
+			httpClient,
+			baseURL+AdminServiceCountPushAsksProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("CountPushAsks")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -143,6 +157,7 @@ type adminServiceClient struct {
 	describeConnection *connect.Client[v1.DescribeConnectionRequest, v1.DescribeConnectionResponse]
 	approveConnection  *connect.Client[v1.ApproveConnectionRequest, v1.ApproveConnectionResponse]
 	countArrivals      *connect.Client[v1.CountArrivalsRequest, v1.CountArrivalsResponse]
+	countPushAsks      *connect.Client[v1.CountPushAsksRequest, v1.CountPushAsksResponse]
 }
 
 // StartSignIn calls auth.v1.AdminService.StartSignIn.
@@ -180,6 +195,11 @@ func (c *adminServiceClient) CountArrivals(ctx context.Context, req *connect.Req
 	return c.countArrivals.CallUnary(ctx, req)
 }
 
+// CountPushAsks calls auth.v1.AdminService.CountPushAsks.
+func (c *adminServiceClient) CountPushAsks(ctx context.Context, req *connect.Request[v1.CountPushAsksRequest]) (*connect.Response[v1.CountPushAsksResponse], error) {
+	return c.countPushAsks.CallUnary(ctx, req)
+}
+
 // AdminServiceHandler is an implementation of the auth.v1.AdminService service.
 type AdminServiceHandler interface {
 	StartSignIn(context.Context, *connect.Request[v1.AdminStartSignInRequest]) (*connect.Response[v1.AdminStartSignInResponse], error)
@@ -200,6 +220,10 @@ type AdminServiceHandler interface {
 	// made, guests included. A deleted account's arrival still counts, so a day's count never shrinks. A day and a source
 	// with no account are not listed. TikTok was counted apart from 2026-11-20; before, its arrivals are unknown.
 	CountArrivals(context.Context, *connect.Request[v1.CountArrivalsRequest]) (*connect.Response[v1.CountArrivalsResponse], error)
+	// How many accounts the page asked whether they want alerts on their phone, and how many said yes and no, by the
+	// device of each step, in a window. An account asked on two devices counts on each. A deleted account's steps still
+	// count. A step and a device with no account are not listed.
+	CountPushAsks(context.Context, *connect.Request[v1.CountPushAsksRequest]) (*connect.Response[v1.CountPushAsksResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -253,6 +277,13 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceCountPushAsksHandler := connect.NewUnaryHandler(
+		AdminServiceCountPushAsksProcedure,
+		svc.CountPushAsks,
+		connect.WithSchema(adminServiceMethods.ByName("CountPushAsks")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/auth.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceStartSignInProcedure:
@@ -269,6 +300,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceApproveConnectionHandler.ServeHTTP(w, r)
 		case AdminServiceCountArrivalsProcedure:
 			adminServiceCountArrivalsHandler.ServeHTTP(w, r)
+		case AdminServiceCountPushAsksProcedure:
+			adminServiceCountPushAsksHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -304,4 +337,8 @@ func (UnimplementedAdminServiceHandler) ApproveConnection(context.Context, *conn
 
 func (UnimplementedAdminServiceHandler) CountArrivals(context.Context, *connect.Request[v1.CountArrivalsRequest]) (*connect.Response[v1.CountArrivalsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AdminService.CountArrivals is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) CountPushAsks(context.Context, *connect.Request[v1.CountPushAsksRequest]) (*connect.Response[v1.CountPushAsksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("auth.v1.AdminService.CountPushAsks is not implemented"))
 }

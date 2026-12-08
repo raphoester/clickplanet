@@ -1,10 +1,11 @@
 import {PlayerTitle, TitleTrack} from "../../backends/progression.ts"
 import {Key} from "../../i18n/translator.ts"
+import {Values} from "../../i18n/translator.ts"
 import {t, translator} from "../../i18n/page.ts"
 
 export type Metal = "bronze" | "silver" | "gold" | "platinum" | "prism" | "holo" | "pumpkin"
 
-const TRACKS = ["conquest", "chatter", "devotion", "defense", "bombs", "loot", "quiz", "missions"] as const
+const TRACKS = ["conquest", "chatter", "devotion", "defense", "bombs", "loot", "quiz", "missions", "fish"] as const
 
 type Track = typeof TRACKS[number] | "og" | "halloween" | "season"
 
@@ -12,17 +13,26 @@ const STANDALONE_LOOKS: Partial<Record<string, Track>> = {
     halloween_2026: "halloween",
 }
 
-const SEASONS: Partial<Record<string, string>> = {
-    season_0_gold: "0",
-    season_0_silver: "0",
-    season_0_bronze: "0",
-    season_0_top_1: "0",
-    season_0_top_2: "0",
-    season_0_top_3: "0",
-    season_0_battle_top_1: "0",
-    season_0_battle_top_2: "0",
-    season_0_battle_top_3: "0",
-    season_0_veteran: "0",
+// Each season's ten titles, whatever its number: season_<n>_<kind>, as the server names them.
+const SEASON_KINDS = [
+    "gold", "silver", "bronze", "top_1", "top_2", "top_3", "battle_top_1", "battle_top_2", "battle_top_3", "veteran",
+] as const
+
+export type SeasonKind = typeof SEASON_KINDS[number]
+
+const SEASON_TITLE = new RegExp(`^season_(0|[1-9][0-9]*)_(${SEASON_KINDS.join("|")})$`)
+
+const SEASON_METALS: Record<SeasonKind, Metal> = {
+    gold: "gold",
+    silver: "silver",
+    bronze: "bronze",
+    top_1: "gold",
+    top_2: "silver",
+    top_3: "bronze",
+    battle_top_1: "gold",
+    battle_top_2: "silver",
+    battle_top_3: "bronze",
+    veteran: "platinum",
 }
 
 export const METALS: Record<Metal, string> = {
@@ -43,16 +53,6 @@ export const BANDS: Partial<Record<Metal, readonly string[]>> = {
 
 const TITLE_METALS: Partial<Record<string, Metal>> = {
     og: "holo",
-    season_0_gold: "gold",
-    season_0_silver: "silver",
-    season_0_bronze: "bronze",
-    season_0_top_1: "gold",
-    season_0_top_2: "silver",
-    season_0_top_3: "bronze",
-    season_0_battle_top_1: "gold",
-    season_0_battle_top_2: "silver",
-    season_0_battle_top_3: "bronze",
-    season_0_veteran: "platinum",
     halloween_2026: "pumpkin",
     settler: "bronze",
     raider: "silver",
@@ -86,14 +86,23 @@ const TITLE_METALS: Partial<Record<string, Metal>> = {
     agent: "silver",
     operative: "gold",
     spymaster: "prism",
+    fisherman: "bronze",
+    fish_killer: "silver",
+    fish_terminator: "gold",
+    sushi_boss: "prism",
 }
 
 export function metalOf(title: PlayerTitle): Metal {
-    return TITLE_METALS[title.id] ?? "silver"
+    const kind = seasonKindOf(title)
+    return kind ? SEASON_METALS[kind] : TITLE_METALS[title.id] ?? "silver"
 }
 
 export function seasonOf(title: PlayerTitle): string | undefined {
-    return SEASONS[title.id]
+    return SEASON_TITLE.exec(title.id)?.[1]
+}
+
+export function seasonKindOf(title: PlayerTitle): SeasonKind | undefined {
+    return SEASON_TITLE.exec(title.id)?.[2] as SeasonKind | undefined
 }
 
 function trackOf(title: PlayerTitle): Track {
@@ -130,7 +139,9 @@ export function filledOf(track: TitleTrack): number {
     return (reached + within) / (steps.length - 1)
 }
 
-const TRACK_LINES: Partial<Record<string, {step: Key, left: Key}>> = {
+type TrackLines = {step: Key, left: Key, inWords?: true}
+
+const TRACK_LINES: Partial<Record<string, TrackLines>> = {
     conquest: {step: "title.tiles", left: "title.tilesTo"},
     devotion: {step: "title.daysInARow", left: "title.dayMoreTo"},
     chatter: {step: "title.messages", left: "title.messagesTo"},
@@ -139,13 +150,21 @@ const TRACK_LINES: Partial<Record<string, {step: Key, left: Key}>> = {
     loot: {step: "title.boxes", left: "title.boxesTo"},
     quiz: {step: "title.rightAnswers", left: "title.rightAnswersTo"},
     missions: {step: "title.missions", left: "title.missionsTo"},
+    fish: {step: "title.fish", left: "title.fishTo", inWords: true},
+}
+
+const IN_WORDS: Intl.NumberFormatOptions = {notation: "compact", compactDisplay: "long"}
+
+function amountOf(lines: TrackLines | undefined, n: number): Values {
+    return lines?.inWords ? {amount: translator().number(n, IN_WORDS)} : {count: n}
 }
 
 export function stepLabel(trackId: string, threshold: number): string {
     const lines = TRACK_LINES[trackId]
-    return lines ? t(lines.step, {count: threshold}) : translator().number(threshold)
+    return lines ? t(lines.step, amountOf(lines, threshold)) : translator().number(threshold)
 }
 
 export function leftLabel(trackId: string, remaining: number, next: string, progress: number): string {
-    return t(TRACK_LINES[trackId]?.left ?? "title.countTo", {count: remaining, next, day: progress})
+    const lines = TRACK_LINES[trackId]
+    return t(lines?.left ?? "title.countTo", {...amountOf(lines, remaining), next, day: progress})
 }

@@ -68,7 +68,7 @@ func TestOutbox(t *testing.T) {
 }
 
 func (s *OutboxSuite) SetupSuite() {
-	s.db = server.CreateDatabase(s.T()).OpenSchema(s.T(), "outbox", migrations)
+	s.db = server.OpenNewSchema(s.T(), "outbox", migrations)
 }
 
 func (s *OutboxSuite) SetupTest() {
@@ -164,7 +164,7 @@ func (s *OutboxSuite) TestTheShutdownSendsWhatIsLeft() {
 }
 
 func TestAnEventTheOutboxTypeDoesNotHoldIsRefusedWithTheWrite(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "outbox", migrations)
+	db := server.OpenNewSchema(t, "outbox", migrations)
 
 	assert.Error(t, db.InTx(t.Context(), func(ctx context.Context) error {
 		return cpoutbox.New(db).Record(ctx, wrapperspb.Int64(7))

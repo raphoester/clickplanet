@@ -25,6 +25,8 @@ type Taking struct {
 	Country  string
 	Previous string
 	At       time.Time
+	// Its holder moved it to another flag: no take, and no player gains or loses it.
+	Moved bool
 }
 
 const kindTake = "take"
@@ -54,6 +56,22 @@ func takingOf(entry Entry) (Event, error) {
 }
 
 type Position uint64
+
+type Span struct {
+	From   Position
+	Before Position
+}
+
+func (s Span) Holds(position Position) bool {
+	return position >= s.From && position < s.Before
+}
+
+func (s Span) Through(position Position) Span {
+	if s.Before == s.From {
+		return Span{From: position, Before: position + 1}
+	}
+	return Span{From: s.From, Before: position + 1}
+}
 
 type AccountID = cpsession.AccountID
 
@@ -92,6 +110,10 @@ func ParseCaller(scope, account string) (Caller, error) {
 
 func (t Taking) Cleared() bool {
 	return t.Country == ""
+}
+
+func (t Taking) Credited() bool {
+	return t.Account != "" && !t.Cleared() && !t.Moved
 }
 
 func (c Caller) Made(taking Taking) bool {

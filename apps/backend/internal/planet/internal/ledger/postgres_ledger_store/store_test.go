@@ -29,7 +29,7 @@ type testSuite struct {
 }
 
 func (s *testSuite) SetupSuite() {
-	s.db = server.CreateDatabase(s.T()).OpenSchema(s.T(), "planet", migrations.FS)
+	s.db = server.OpenNewSchema(s.T(), "planet", migrations.FS)
 	s.store = postgres_ledger_store.New(s.db)
 }
 
@@ -49,7 +49,7 @@ func stored(position ledger.Position, tile uint32, scope, country, previous stri
 	}
 }
 
-func changes(from, head ledger.Position, forgotten map[ledger.Caller]ledger.Position, takes ...inmemory_ledger_storage.Stored) inmemory_ledger_storage.Changes {
+func changes(from, head ledger.Position, forgotten map[ledger.Caller]ledger.Span, takes ...inmemory_ledger_storage.Stored) inmemory_ledger_storage.Changes {
 	return inmemory_ledger_storage.Changes{
 		From:    from,
 		Entries: slices.Values(takes),
@@ -70,7 +70,7 @@ func (s *testSuite) TestAnEmptyStoreLoadsNothing() {
 	takes, marks := s.load()
 
 	s.Empty(takes)
-	s.Equal(inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Position{}}, marks)
+	s.Equal(inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Span{}}, marks)
 }
 
 func (s *testSuite) TestSaveThenLoadInPositionOrder() {
@@ -81,17 +81,17 @@ func (s *testSuite) TestSaveThenLoadInPositionOrder() {
 	}
 	second := stored(5, 8, "1.2.3.4", "fr", "", start.Add(time.Minute))
 
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{}, first...)))
-	s.Require().NoError(s.store.Save(ctx, changes(5, 0, map[ledger.Caller]ledger.Position{{Scope: "bot"}: 2}, second)))
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{}, first...)))
+	s.Require().NoError(s.store.Save(ctx, changes(5, 0, map[ledger.Caller]ledger.Span{{Scope: "bot"}: {Before: 2}}, second)))
 
 	takes, marks := s.load()
 	s.Equal(slices.Concat(first, []inmemory_ledger_storage.Stored{second}), takes)
-	s.Equal(inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Position{{Scope: "bot"}: 2}}, marks)
+	s.Equal(inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Span{{Scope: "bot"}: {Before: 2}}}, marks)
 }
 
 func (s *testSuite) TestATimeComesBackInUTC() {
 	paris := time.FixedZone("CEST", 2*60*60)
-	s.Require().NoError(s.store.Save(context.Background(), changes(0, 0, map[ledger.Caller]ledger.Position{}, stored(0, 1, "a", "fr", "", start.In(paris)))))
+	s.Require().NoError(s.store.Save(context.Background(), changes(0, 0, map[ledger.Caller]ledger.Span{}, stored(0, 1, "a", "fr", "", start.In(paris)))))
 
 	takes, _ := s.load()
 	s.Require().Len(takes, 1)
@@ -102,8 +102,8 @@ func (s *testSuite) TestASaveWhoseCommitWasLostIsWrittenAgainWithoutConflict() {
 	ctx := context.Background()
 	take := stored(3, 1, "a", "fr", "", start)
 
-	s.Require().NoError(s.store.Save(ctx, changes(3, 0, map[ledger.Caller]ledger.Position{}, take)))
-	s.Require().NoError(s.store.Save(ctx, changes(3, 0, map[ledger.Caller]ledger.Position{}, take)))
+	s.Require().NoError(s.store.Save(ctx, changes(3, 0, map[ledger.Caller]ledger.Span{}, take)))
+	s.Require().NoError(s.store.Save(ctx, changes(3, 0, map[ledger.Caller]ledger.Span{}, take)))
 
 	takes, _ := s.load()
 	s.Equal([]inmemory_ledger_storage.Stored{take}, takes)
@@ -144,17 +144,17 @@ func (s *testSuite) TestTheHeadKeepsTheTakesItLeftBehindWithoutTheirScope() {
 	ctx := context.Background()
 	first := stored(0, 1, "1.2.3.4", "fr", "de", start)
 	first.Entry.Account = guest
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{},
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{},
 		first,
 		stored(1, 2, "2001:db8::/64", "ps", "", start.Add(time.Second)),
 	)))
 
-	s.Require().NoError(s.store.Save(ctx, changes(2, 1, map[ledger.Caller]ledger.Position{},
+	s.Require().NoError(s.store.Save(ctx, changes(2, 1, map[ledger.Caller]ledger.Span{},
 		stored(2, 3, "1.2.3.4", "fr", "", start.Add(time.Minute)),
 	)))
 	s.Equal(text("2001:db8::/64"), s.rows()[1].scope, "a take from the head on keeps its scope")
 
-	s.Require().NoError(s.store.Save(ctx, changes(3, 2, map[ledger.Caller]ledger.Position{})))
+	s.Require().NoError(s.store.Save(ctx, changes(3, 2, map[ledger.Caller]ledger.Span{})))
 
 	s.Equal([]row{
 		{position: 0, tile: 1, scope: null(), account: text(guest), country: "fr", previous: "de", takenAt: start},
@@ -165,17 +165,17 @@ func (s *testSuite) TestTheHeadKeepsTheTakesItLeftBehindWithoutTheirScope() {
 
 func (s *testSuite) TestABootLoadsOnlyTheTakesAndMarksFromTheHead() {
 	ctx := context.Background()
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{{Scope: "old"}: 1, {Scope: "new"}: 3},
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{{Scope: "old"}: {Before: 1}, {Scope: "new"}: {Before: 3}},
 		stored(0, 1, "old", "fr", "", start),
 		stored(1, 2, "new", "fr", "", start),
 		stored(2, 3, "new", "fr", "", start),
 	)))
 
-	s.Require().NoError(s.store.Save(ctx, changes(3, 2, map[ledger.Caller]ledger.Position{})))
+	s.Require().NoError(s.store.Save(ctx, changes(3, 2, map[ledger.Caller]ledger.Span{})))
 
 	takes, marks := s.load()
 	s.Equal([]inmemory_ledger_storage.Stored{stored(2, 3, "new", "fr", "", start)}, takes)
-	s.Equal(inmemory_ledger_storage.Marks{Head: 2, Forgotten: map[ledger.Caller]ledger.Position{{Scope: "new"}: 3}}, marks)
+	s.Equal(inmemory_ledger_storage.Marks{Head: 2, Forgotten: map[ledger.Caller]ledger.Span{{Scope: "new"}: {Before: 3}}}, marks)
 	s.Len(s.rows(), 3)
 }
 
@@ -191,8 +191,8 @@ func (s *testSuite) TestAnAnonymizedAccountsTakesKeepTheirTileFlagAndTime() {
 		stored(2, 3, "1.2.3.4", "de", "fr", start.Add(time.Hour)),
 	}
 	takes[0].Entry.Account, takes[1].Entry.Account, takes[2].Entry.Account = guest, other, guest
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{}, takes...)))
-	s.Require().NoError(s.store.Save(ctx, changes(3, 1, map[ledger.Caller]ledger.Position{})))
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{}, takes...)))
+	s.Require().NoError(s.store.Save(ctx, changes(3, 1, map[ledger.Caller]ledger.Span{})))
 
 	s.Require().NoError(s.store.AnonymizeTakes(ctx, gone))
 
@@ -205,11 +205,11 @@ func (s *testSuite) TestAnAnonymizedAccountsTakesKeepTheirTileFlagAndTime() {
 
 func (s *testSuite) TestAMarkOnlyMovesForward() {
 	ctx := context.Background()
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{{Scope: "bot"}: 5})))
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{{Scope: "bot"}: 4})))
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{{Scope: "bot"}: {Before: 5}})))
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{{Scope: "bot"}: {Before: 4}})))
 
 	_, marks := s.load()
-	s.Equal(map[ledger.Caller]ledger.Position{{Scope: "bot"}: 5}, marks.Forgotten)
+	s.Equal(map[ledger.Caller]ledger.Span{{Scope: "bot"}: {Before: 5}}, marks.Forgotten)
 }
 
 func (s *testSuite) TestSaveCopiesManyTakes() {
@@ -219,7 +219,7 @@ func (s *testSuite) TestSaveCopiesManyTakes() {
 		takes[i] = stored(ledger.Position(i), uint32(i), "1.2.3.4", "fr", "", start)
 	}
 
-	s.Require().NoError(s.store.Save(context.Background(), changes(0, 0, map[ledger.Caller]ledger.Position{}, takes...)))
+	s.Require().NoError(s.store.Save(context.Background(), changes(0, 0, map[ledger.Caller]ledger.Span{}, takes...)))
 
 	loaded, _ := s.load()
 	s.Len(loaded, count)
@@ -227,9 +227,9 @@ func (s *testSuite) TestSaveCopiesManyTakes() {
 
 func (s *testSuite) TestAFailedSaveWritesNothing() {
 	ctx := context.Background()
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{}, stored(0, 1, "a", "fr", "", start))))
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{}, stored(0, 1, "a", "fr", "", start))))
 
-	err := s.store.Save(ctx, changes(1, 1, map[ledger.Caller]ledger.Position{{Scope: "bot"}: 2},
+	err := s.store.Save(ctx, changes(1, 1, map[ledger.Caller]ledger.Span{{Scope: "bot"}: {Before: 2}},
 		stored(1, 2, "a", "fr", "", start),
 		stored(2, 1<<31, "a", "fr", "", start),
 	))
@@ -237,7 +237,7 @@ func (s *testSuite) TestAFailedSaveWritesNothing() {
 
 	takes, marks := s.load()
 	s.Equal([]inmemory_ledger_storage.Stored{stored(0, 1, "a", "fr", "", start)}, takes)
-	s.Equal(inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Position{}}, marks)
+	s.Equal(inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Span{}}, marks)
 }
 
 func (s *testSuite) TestATakesAccountComesBackAndNoneIsNull() {
@@ -246,7 +246,7 @@ func (s *testSuite) TestATakesAccountComesBackAndNoneIsNull() {
 	withAccount.Entry.Account = guest
 	without := stored(1, 2, "1.2.3.4", "fr", "", start)
 
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{}, withAccount, without)))
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{}, withAccount, without)))
 
 	var nulls int
 	s.Require().NoError(s.db.On(ctx).QueryRowContext(ctx, `SELECT count(*) FROM ledger_events WHERE account IS NULL`).Scan(&nulls))
@@ -258,15 +258,15 @@ func (s *testSuite) TestATakesAccountComesBackAndNoneIsNull() {
 
 func (s *testSuite) TestAccountMarksAreKeptApartFromScopeMarks() {
 	ctx := context.Background()
-	marks := map[ledger.Caller]ledger.Position{{Scope: "bot"}: 2, {Account: guest}: 4}
+	marks := map[ledger.Caller]ledger.Span{{Scope: "bot"}: {Before: 2}, {Account: guest}: {Before: 4}}
 
 	s.Require().NoError(s.store.Save(ctx, changes(0, 0, marks)))
 	_, loaded := s.load()
 	s.Equal(marks, loaded.Forgotten)
 
-	s.Require().NoError(s.store.Save(ctx, changes(0, 3, map[ledger.Caller]ledger.Position{})))
+	s.Require().NoError(s.store.Save(ctx, changes(0, 3, map[ledger.Caller]ledger.Span{})))
 	_, loaded = s.load()
-	s.Equal(map[ledger.Caller]ledger.Position{{Account: guest}: 4}, loaded.Forgotten, "the head drops account marks too")
+	s.Equal(map[ledger.Caller]ledger.Span{{Account: guest}: {Before: 4}}, loaded.Forgotten, "the head drops account marks too")
 }
 
 func (s *testSuite) forgottenPositions() []int64 {
@@ -295,15 +295,70 @@ func (s *testSuite) TestAMarkForgetsTheEventsOfItsCallerBeforeItForGood() {
 		stored(4, 5, "9.9.9.9", "fr", "", start),
 	}
 	takes[0].Entry.Account, takes[3].Entry.Account, takes[4].Entry.Account = guest, guest, guest
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{}, takes...)))
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{}, takes...)))
 
-	s.Require().NoError(s.store.Save(ctx, changes(5, 0, map[ledger.Caller]ledger.Position{{Scope: "1.2.3.4"}: 2, {Account: guest}: 4})))
+	s.Require().NoError(s.store.Save(ctx, changes(5, 0, map[ledger.Caller]ledger.Span{{Scope: "1.2.3.4"}: {Before: 2}, {Account: guest}: {Before: 4}})))
 	s.Equal([]int64{0, 3}, s.forgottenPositions(), "the scope's take before its mark, and the account's")
 
-	s.Require().NoError(s.store.Save(ctx, changes(5, 5, map[ledger.Caller]ledger.Position{})))
+	s.Require().NoError(s.store.Save(ctx, changes(5, 5, map[ledger.Caller]ledger.Span{})))
 	_, marks := s.load()
 	s.Empty(marks.Forgotten)
 	s.Equal([]int64{0, 3}, s.forgottenPositions(), "the events stay forgotten once the head drops the marks")
+}
+
+func (s *testSuite) TestAMarkForgetsNothingBeforeTheSeasonItWasReadFrom() {
+	ctx := s.T().Context()
+	takes := []inmemory_ledger_storage.Stored{
+		stored(0, 1, "1.2.3.4", "fr", "", start),
+		stored(1, 2, "1.2.3.4", "fr", "", start),
+		stored(2, 3, "1.2.3.4", "fr", "", start),
+		stored(3, 4, "5.6.7.8", "fr", "", start),
+	}
+	takes[0].Entry.Account, takes[2].Entry.Account, takes[3].Entry.Account = guest, guest, guest
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{}, takes...)))
+
+	season := ledger.Span{From: 2, Before: 4}
+	s.Require().NoError(s.store.Save(ctx, changes(4, 0, map[ledger.Caller]ledger.Span{
+		{Scope: "1.2.3.4"}: season, {Account: guest}: season,
+	})))
+
+	s.Equal([]int64{2, 3}, s.forgottenPositions(), "an ended season never changes")
+	s.Equal([]inmemory_ledger_storage.Stored{takes[2], takes[3]}, s.untold(), "nor is an ended season's take told")
+	_, marks := s.load()
+	s.Equal(map[ledger.Caller]ledger.Span{{Scope: "1.2.3.4"}: season, {Account: guest}: season}, marks.Forgotten)
+}
+
+func (s *testSuite) untold() []inmemory_ledger_storage.Stored {
+	var untold []inmemory_ledger_storage.Stored
+	s.Require().NoError(s.store.Untold(s.T().Context(), 10, func(position ledger.Position, entry ledger.Entry) {
+		untold = append(untold, inmemory_ledger_storage.Stored{Position: position, Entry: entry})
+	}))
+	return untold
+}
+
+func (s *testSuite) TestEachEventAMarkForgetsWaitsToBeToldOnceInOrder() {
+	ctx := s.T().Context()
+	takes := []inmemory_ledger_storage.Stored{
+		stored(0, 1, "1.2.3.4", "fr", "de", start),
+		stored(1, 2, "5.6.7.8", "fr", "", start),
+		stored(2, 3, "1.2.3.4", "fr", "", start),
+		stored(3, 4, "9.9.9.9", "fr", "", start),
+	}
+	takes[3].Entry.Account = guest
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{}, takes...)))
+	s.Empty(s.untold())
+
+	s.Require().NoError(s.store.Save(ctx, changes(4, 0, map[ledger.Caller]ledger.Span{{Account: guest}: {Before: 4}})))
+	s.Require().NoError(s.store.Save(ctx, changes(4, 0, map[ledger.Caller]ledger.Span{{Scope: "1.2.3.4"}: {Before: 3}, {Account: guest}: {Before: 4}})))
+
+	untold := s.untold()
+	s.Require().Len(untold, 3)
+	s.Equal([]ledger.Position{0, 2, 3}, []ledger.Position{untold[0].Position, untold[1].Position, untold[2].Position})
+	s.Equal(takes[0].Entry, untold[0].Entry)
+
+	s.Require().NoError(s.store.Told(ctx, []ledger.Position{0, 3}))
+	s.Require().NoError(s.store.Save(ctx, changes(4, 0, map[ledger.Caller]ledger.Span{{Scope: "1.2.3.4"}: {Before: 4}})))
+	s.Equal([]inmemory_ledger_storage.Stored{takes[2]}, s.untold(), "an event forgotten already is not told again")
 }
 
 func (s *testSuite) TestEachEventComesBackWithItsMapAndItsBoard() {
@@ -313,7 +368,7 @@ func (s *testSuite) TestEachEventComesBackWithItsMapAndItsBoard() {
 	onEarth2 := stored(2, 4, "1.2.3.4", "pl", "", start)
 	onEarth2.Entry.Stage = clicks.World.On(eras.Earth2.ID)
 
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{},
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{},
 		stored(0, 3, "1.2.3.4", "fr", "", start), inArena, onEarth2)))
 
 	takes, _ := s.load()
@@ -333,7 +388,7 @@ func (s *testSuite) TestAnEntryOfAnyKindComesBackWithItsPayload() {
 	quake := withPayload(1, "quake", `{"magnitude": 7}`)
 	quake.Entry.Account = guest
 
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{},
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{},
 		stored(0, 3, "1.2.3.4", "fr", "", start), quake)))
 
 	takes, _ := s.load()
@@ -351,14 +406,14 @@ func (s *testSuite) TestTheTypeHoldsEveryKindTheLedgerWrites() {
 		entries = append(entries, withPayload(ledger.Position(len(entries)), kind, `{}`))
 	}
 
-	s.Require().NoError(s.store.Save(context.Background(), changes(0, 0, map[ledger.Caller]ledger.Position{}, entries...)),
+	s.Require().NoError(s.store.Save(context.Background(), changes(0, 0, map[ledger.Caller]ledger.Span{}, entries...)),
 		"a kind the type does not hold stops every flush: add it in a migration")
 }
 
 func (s *testSuite) TestAKindTheTypeDoesNotHoldWritesNothing() {
 	ctx := context.Background()
 
-	s.Require().Error(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{},
+	s.Require().Error(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{},
 		stored(0, 3, "1.2.3.4", "fr", "", start), withPayload(1, "meteor", `{}`))))
 
 	s.Empty(s.rows())
@@ -366,7 +421,7 @@ func (s *testSuite) TestAKindTheTypeDoesNotHoldWritesNothing() {
 
 func (s *testSuite) TestAPayloadIsKeptAsJSONBesideTheTileItIsAbout() {
 	ctx := context.Background()
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{},
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{},
 		withPayload(0, "bomb", `{"cleared": [{"tile": 7, "owner": "il"}]}`))))
 
 	s.Equal([]row{{position: 0, tile: 7, scope: text("1.2.3.4"), account: null(), country: "", previous: "il", takenAt: start}},
@@ -380,7 +435,7 @@ func (s *testSuite) TestAPayloadIsKeptAsJSONBesideTheTileItIsAbout() {
 
 func (s *testSuite) TestATakeIsARowOfItsKindWithNoPayload() {
 	ctx := context.Background()
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{}, stored(0, 1, "a", "fr", "", start))))
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{}, stored(0, 1, "a", "fr", "", start))))
 
 	var (
 		kind    string
@@ -393,8 +448,8 @@ func (s *testSuite) TestATakeIsARowOfItsKindWithNoPayload() {
 
 func (s *testSuite) TestTheHeadBlanksTheScopeOfAnEntryWithAPayloadToo() {
 	ctx := context.Background()
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{}, withPayload(0, "bomb", `{}`))))
-	s.Require().NoError(s.store.Save(ctx, changes(1, 1, map[ledger.Caller]ledger.Position{})))
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{}, withPayload(0, "bomb", `{}`))))
+	s.Require().NoError(s.store.Save(ctx, changes(1, 1, map[ledger.Caller]ledger.Span{})))
 
 	s.Equal(null(), s.rows()[0].scope)
 }
@@ -408,7 +463,7 @@ func (s *testSuite) TestABombingReadsBackAsTheBombingItWas() {
 	entry, err := bombing.Entry()
 	s.Require().NoError(err)
 	entry.Stage = clicks.WorldStage
-	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Position{},
+	s.Require().NoError(s.store.Save(ctx, changes(0, 0, map[ledger.Caller]ledger.Span{},
 		inmemory_ledger_storage.Stored{Entry: entry})))
 
 	takes, _ := s.load()

@@ -1,29 +1,46 @@
 import {useCallback, useState} from "react"
-import {MissionsAdmin} from "../clients.ts"
+import {FlagMissionsAdmin, MissionsAdmin} from "../clients.ts"
 import {ChangeList} from "../components/Changes.tsx"
 import {ConfirmAction} from "../components/ConfirmAction.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {wordsOf} from "../refusal.ts"
 import {changesWord} from "../support/labels.ts"
 import {useCall} from "../useCall.ts"
+import {RuleSet as MissionsRuleSet} from "../gen/grpc/missions/v1/admin_pb.ts"
 import {changesOf, Draft, draftOf, FIELDS, flawOf, rulesOf, saveRules} from "./missionRules.ts"
+import * as missionRuleSets from "./missionRuleSets.ts"
+import {Column, RuleSetsPanel} from "./RuleSetsPanel.tsx"
 
-// The numbers missions draws with: one document, saved whole.
-export function MissionRulesPanel({missions}: {missions: MissionsAdmin}) {
-    const read = useCallback((signal: AbortSignal) => missions.getRules({}, {signal}), [missions])
+const PLAYER_COLUMNS: Column<MissionsRuleSet>[] = [{title: "Missions", of: missionRuleSets.playsOf}]
+
+// A player's missions' rule sets, which the schedule plays, and the numbers a flag's mission is drawn with: one
+// document, saved whole. While a set is edited, its form takes the page's place.
+export function MissionRulesPanel({missions, flagMissions}: {missions: MissionsAdmin, flagMissions: FlagMissionsAdmin}) {
+    const [editing, setEditing] = useState(false)
+    const readSets = useCallback((signal: AbortSignal) => missions.getRules({}, {signal}), [missions])
+    const read = useCallback((signal: AbortSignal) => flagMissions.getRules({}, {signal}), [flagMissions])
     const [rules, again] = useCall(read)
 
     return (
         <section aria-label="Mission rules" className="detail">
-            {rules.state === "loading" && <p className="muted">Loading…</p>}
-            {rules.state === "failed" && <FailureNotice failure={rules} onRetry={again}/>}
-            {rules.state === "done" && <FlagMissionForm missions={missions} read={draftOf(rules.value.rules)}/>}
+            <RuleSetsPanel
+                title="Player missions"
+                hint="A battle's set may turn them off."
+                book={missionRuleSets.BOOK}
+                columns={PLAYER_COLUMNS}
+                read={readSets}
+                save={draft => missionRuleSets.saveRuleSet(missions, draft)}
+                onOpen={setEditing}
+            />
+            {!editing && rules.state === "loading" && <p className="muted">Loading…</p>}
+            {!editing && rules.state === "failed" && <FailureNotice failure={rules} onRetry={again}/>}
+            {!editing && rules.state === "done" && <FlagMissionForm missions={flagMissions} read={draftOf(rules.value.rules)}/>}
         </section>
     )
 }
 
 // What a save kept is what the next save changes from, so the form stays, with what the server said.
-function FlagMissionForm({missions, read}: {missions: MissionsAdmin, read: Draft}) {
+function FlagMissionForm({missions, read}: {missions: FlagMissionsAdmin, read: Draft}) {
     const [kept, setKept] = useState(read)
     const [draft, setDraft] = useState(read)
     const changes = changesOf(kept, draft)

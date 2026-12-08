@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {ArrivalCount, ArrivalSource} from "../gen/grpc/auth/v1/admin_pb.ts"
-import {armOf, arrivalDaysOf, medianOf, Post, postsOf, readingsOf} from "./readout.ts"
+import {armOf, arrivalDaysOf, arrivalTotalsOf, medianOf, Post, postsOf, readingsOf, youngOf} from "./readout.ts"
 
 const SINCE = new Date("2026-11-20T00:00:00Z")
 
@@ -55,6 +55,22 @@ describe("postsOf", () => {
         expect(posts.map(each => each.postId)).toEqual(["kept"])
     })
 
+    it("skips a row whose numbers are still syncing, as Zernio says them: null", () => {
+        const syncing = (postId: string, ageHours: number) => JSON.stringify({
+            postId, platform: "tiktok", publishedAt: "2026-11-21T16:00:00Z", ageHours, url: "",
+            analytics: {status: "published", syncStatus: "pending", analytics: null, platformPostUrl: null},
+            metadata: {record: {post: {experiment: "far-invasion"}}},
+        })
+        const posts = postsOf([
+            syncing("new", 13.57),
+            documentOf({postId: "synced-before", experiment: "far-invasion", ageHours: 30, metrics: {views: 800}}),
+            syncing("synced-before", 54),
+            JSON.stringify({...JSON.parse(documentOf({postId: "bare", experiment: "control"})), analytics: null}),
+        ], SINCE)
+
+        expect(posts.map(each => [each.postId, each.ageHours, each.views])).toEqual([["synced-before", 30, 800]])
+    })
+
     it("reads TikTok's business numbers once they came, and no hold at 2 s for photos", () => {
         const [young, video, photos] = postsOf([
             documentOf({postId: "young", experiment: "control", metrics: {views: 300, completionRate: 0, retentionCurve: {}}}),
@@ -71,6 +87,14 @@ describe("postsOf", () => {
         expect(young.business).toBeUndefined()
         expect(video.business).toEqual({heldAt2s: 0.65, toTheEnd: 0.2159, averageWatchSeconds: 6.59})
         expect(photos.business).toEqual({heldAt2s: undefined, toTheEnd: 0.1609, averageWatchSeconds: 7.39})
+    })
+})
+
+describe("youngOf", () => {
+    it("tells a post out under 7 days ago, even when its last row is at 6 days", () => {
+        const read = post("control", "2026-11-20", 500, {ageHours: 162})
+        expect(youngOf(read, new Date("2026-11-27T11:59:00Z"))).toBe(true)
+        expect(youngOf(read, new Date("2026-11-27T12:00:00Z"))).toBe(false)
     })
 })
 
@@ -147,5 +171,15 @@ describe("arrivalDaysOf", () => {
             {day: "2026-11-21", tiktok: 0, youtube: 0},
             {day: "2026-11-20", tiktok: 4, youtube: 0},
         ])
+    })
+})
+
+describe("arrivalTotalsOf", () => {
+    it("adds up each platform's arrivals over the days", () => {
+        expect(arrivalTotalsOf([
+            {day: "2026-11-22", tiktok: 1, youtube: 4},
+            {day: "2026-11-21", tiktok: 0, youtube: 0},
+            {day: "2026-11-20", tiktok: 2, youtube: 6},
+        ])).toEqual({tiktok: 3, youtube: 10})
     })
 })

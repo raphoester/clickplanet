@@ -26,7 +26,7 @@ func (h PlayRuleSetHandler) PlayRuleSet(
 	ctx context.Context,
 	req *connect.Request[quizzesv1.PlayRuleSetRequest],
 ) (*connect.Response[quizzesv1.PlayRuleSetResponse], error) {
-	_, _, err := h.rules.Play(ctx, cprules.Choice{
+	taken, _, err := h.rules.Play(ctx, cprules.Choice{
 		Set: cprules.SetName(req.Msg.GetRuleSet()), DecidedAt: req.Msg.GetDecidedAt().AsTime(),
 	})
 	switch {
@@ -35,5 +35,5 @@ func (h PlayRuleSetHandler) PlayRuleSet(
 	case err != nil:
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}
-	return connect.NewResponse(&quizzesv1.PlayRuleSetResponse{}), nil
+	return connect.NewResponse(&quizzesv1.PlayRuleSetResponse{Played: string(taken.Name)}), nil
 }

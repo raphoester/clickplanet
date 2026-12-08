@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import {BLAST_TIMELINE, blastOver, MAX_BLASTS} from "../../domain/blast.ts"
+import {BLAST_TIMELINE, blastOver, MAX_BLASTS, WAVE_SPEED} from "../../domain/blast.ts"
 import {isBehindGlobe} from "./bonusBox.ts"
 
 import debrisVertex from "./shaders/debris/vertex.glsl"
@@ -9,13 +9,14 @@ import ringFragment from "./shaders/ring/fragment.glsl"
 
 const DEBRIS_PER_BLAST = 140
 
-const RING_MARGIN = 1.2
+const RING_MARGIN = 1.5
 
 const INCOMING_REACH = 2.4
 
 const Z_AXIS = new THREE.Vector3(0, 0, 1)
 
 const TARGET_RED = new THREE.Color(1, 0.18, 0.1)
+const WAVE_CYAN = new THREE.Color(0.31, 0.82, 1)
 const SPLASH_RING = new THREE.Color(0.75, 0.93, 1)
 const BLAST_FLASH = 0xffc070
 const SPLASH_FLASH = 0xbfe8ff
@@ -33,27 +34,36 @@ export type BlastUniforms = {
     blasts: THREE.IUniform<THREE.Vector4[]>
     blastRadii: THREE.IUniform<number[]>
     motion: THREE.IUniform<number>
+    // Above 0 for a slot whose bomb raised a wave: its reach.
+    waveReaches: THREE.IUniform<number[]>
+    waveSpeed: THREE.IUniform<number>
 }
 
-export function blastUniforms(reducedMotion: boolean): BlastUniforms {
+export type SeaWaveUniforms = Pick<BlastUniforms, "time" | "blasts" | "motion" | "waveReaches" | "waveSpeed">
+
+export function blastUniforms(reducedMotion: boolean, spacing: number): BlastUniforms {
     return {
         time: {value: 0},
         blasts: {value: Array.from({length: MAX_BLASTS}, () => new THREE.Vector4(0, 0, 1, NEVER))},
         blastRadii: {value: new Array(MAX_BLASTS).fill(0)},
         motion: {value: reducedMotion ? 0 : 1},
+        waveReaches: {value: new Array(MAX_BLASTS).fill(0)},
+        waveSpeed: {value: WAVE_SPEED * spacing},
     }
 }
 
 export type Blasts = {
     readonly object: THREE.Object3D
 
-    start(centre: THREE.Vector3, radius: number, seconds: number, splash?: boolean): void
+    // A wave's reach above 0 runs its water over the sea from the impact.
+    start(centre: THREE.Vector3, radius: number, seconds: number, splash?: boolean, waveReach?: number): void
 
-    setAim(centre: THREE.Vector3 | undefined, radius: number): void
+    // With bands, the aim is a wave's: its reach in its depth's bands.
+    setAim(centre: THREE.Vector3 | undefined, radius: number, bands?: number): void
 
     setCharge(progress: number): void
 
-    newest(seconds: number): THREE.Vector3 | undefined
+    newest(seconds: number, wave?: boolean): THREE.Vector3 | undefined
 
     prime(): void
 
@@ -67,6 +77,7 @@ type Slot = {
     startedAt: number
     radius: number
     splash: boolean
+    wave: boolean
     flash: THREE.Sprite
     debris: THREE.Points
     incoming: THREE.Mesh
@@ -124,7 +135,7 @@ export function createBlasts(
         const incoming = createRing(ringGeometry)
 
         group.add(flash, debris, incoming)
-        return {centre: new THREE.Vector3(0, 0, 1), startedAt: NEVER, radius: 0, splash: false, flash, debris, incoming}
+        return {centre: new THREE.Vector3(0, 0, 1), startedAt: NEVER, radius: 0, splash: false, wave: false, flash, debris, incoming}
     })
 
     let priming = false
@@ -132,7 +143,7 @@ export function createBlasts(
     return {
         object: group,
 
-        start(centre, radius, seconds, splash = false) {
+        start(centre, radius, seconds, splash = false, waveReach = 0) {
             const index = oldest(slots)
             const slot = slots[index]
 
@@ -140,9 +151,11 @@ export function createBlasts(
             slot.startedAt = seconds
             slot.radius = radius
             slot.splash = splash
+            slot.wave = waveReach > 0
 
             uniforms.blasts.value[index].set(slot.centre.x, slot.centre.y, slot.centre.z, seconds)
             uniforms.blastRadii.value[index] = splash ? 0 : radius
+            uniforms.waveReaches.value[index] = waveReach
 
             const material = slot.debris.material as THREE.ShaderMaterial
             material.uniforms.centre.value.copy(slot.centre)
@@ -156,18 +169,22 @@ export function createBlasts(
             ringColour(slot.incoming, TARGET_RED)
         },
 
-        setAim(centre, radius) {
+        setAim(centre, radius, bands = 0) {
             aim.visible = centre !== undefined
-            if (centre) layRing(aim, centre, radius)
+            if (!centre) return
+            layRing(aim, centre, radius)
+            ringColour(aim, bands > 0 ? WAVE_CYAN : TARGET_RED)
+            ;(aim.material as THREE.ShaderMaterial).uniforms.bands.value = bands
         },
 
         setCharge(progress) {
             (aim.material as THREE.ShaderMaterial).uniforms.progress.value = progress
         },
 
-        newest(seconds) {
+        newest(seconds, wave = false) {
             let best: Slot | undefined
             for (const slot of slots) {
+                if (slot.wave !== wave) continue
                 const elapsed = seconds - slot.startedAt
                 if (elapsed < 0 || elapsed > BLAST_TIMELINE.fall + BLAST_TIMELINE.shock + 1) continue
                 if (!best || slot.startedAt > best.startedAt) best = slot
@@ -205,6 +222,7 @@ export function createBlasts(
                         || slot.flash.visible || slot.debris.visible || slot.incoming.visible
 
                     uniforms.blastRadii.value[index] = 0
+                    uniforms.waveReaches.value[index] = 0
                     slot.flash.visible = false
                     slot.debris.visible = false
                     slot.incoming.visible = false
@@ -215,7 +233,9 @@ export function createBlasts(
 
                 const sinceImpact = elapsed - BLAST_TIMELINE.fall
 
-                const ring = slot.splash && sinceImpact >= 0 ? rippleAt(sinceImpact) : incomingAt(elapsed)
+                const ring = slot.wave && sinceImpact >= 0
+                    ? {reach: 0, opacity: 0}
+                    : slot.splash && sinceImpact >= 0 ? rippleAt(sinceImpact) : incomingAt(elapsed)
                 slot.incoming.visible = ring.reach > 0.02 && ring.opacity > 0.01
                 if (slot.incoming.visible) {
                     if (slot.splash && sinceImpact >= 0) ringColour(slot.incoming, SPLASH_RING)
@@ -287,6 +307,7 @@ function createRing(geometry: THREE.PlaneGeometry): THREE.Mesh {
             opacity: {value: 1},
             edgeAt: {value: 1 / RING_MARGIN},
             progress: {value: 0},
+            bands: {value: 0},
         },
         vertexShader: ringVertex,
         fragmentShader: ringFragment,

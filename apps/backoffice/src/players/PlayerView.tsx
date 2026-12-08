@@ -11,6 +11,7 @@ import {Opened} from "../navigation.ts"
 import {useCall} from "../useCall.ts"
 import {ANTIBOT_OFF, mutingsOf, Profile, profileOf, readingOf, UNMUTED} from "./actions.ts"
 import {Caller, idOf, isAccount, whoOf} from "./caller.ts"
+import {CoinsPanel} from "./CoinsPanel.tsx"
 import {DiscordPanel} from "./DiscordPanel.tsx"
 import {FlagPanel} from "./FlagPanel.tsx"
 import {GrantPanel} from "./GrantPanel.tsx"
@@ -32,7 +33,7 @@ type Props = {
     onOpen: (opened: Opened) => void
 }
 
-type Tool = "ban" | "unban" | "warn" | "mute" | "unmute" | "revert" | "charges" | "flag" | "name" | "discord"
+type Tool = "ban" | "unban" | "warn" | "mute" | "unmute" | "revert" | "charges" | "coins" | "flag" | "name" | "discord"
 
 // One player, by account or by address: who it is and where it stands, the tools that take it, then what the game
 // and the antibot keep about it, and what it said.
@@ -154,7 +155,8 @@ function Tools({clients, caller, who, onBanned, onMuted, onRenamed}: ToolsProps)
         ] : []),
         {key: "revert", label: "Revert"},
         ...(isAccount(caller) ? [
-            {key: "charges" as const, label: "Charges"}, {key: "flag" as const, label: "Flag"},
+            {key: "charges" as const, label: "Charges"}, {key: "coins" as const, label: "Coins"},
+            {key: "flag" as const, label: "Flag"},
             {key: "name" as const, label: "Name"}, {key: "discord" as const, label: "Discord"},
         ] : []),
     ]
@@ -196,6 +198,7 @@ function Tools({clients, caller, who, onBanned, onMuted, onRenamed}: ToolsProps)
                 )}
                 {tool === "revert" && <RevertPanel planet={clients.planet} caller={caller} who={who}/>}
                 {tool === "charges" && isAccount(caller) && <GrantPanel planet={clients.planet} accountId={caller.accountId} who={who}/>}
+                {tool === "coins" && isAccount(caller) && <CoinsPanel coins={clients.coins} accountId={caller.accountId}/>}
                 {tool === "flag" && isAccount(caller) && <FlagPanel planet={clients.planet} accountId={caller.accountId} who={who}/>}
                 {tool === "name" && isAccount(caller) && (
                     <NamePanel player={clients.player} accountId={caller.accountId} who={who} onDone={onRenamed}/>

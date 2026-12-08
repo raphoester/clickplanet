@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package shop.v1;
+
+import "shop/v1/shop.proto";
+
+// What another module asks the shop. Promo alone does: the shop never learns what a mail is.
+service InternalService {
+  // The sale that runs now, by the server's clock, and the plans with their prices, as ListPlans tells the page. No
+  // plans while the shop is off, and no sale outside one.
+  rpc GetSale(GetSaleRequest) returns (GetSaleResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Per source a checkout carried (CreateCheckoutRequest.source), the Stripe pages opened, and the ones paid: a week's
+  // page paid, or a month's or a year's first invoice, never a renewal, each payment once whatever order Stripe told
+  // it in, and still counted once refunded. Each source asked once, in the order first asked, zeros for one no
+  // checkout carried. InvalidArgument for a source of another shape, or for more than 1,000.
+  rpc GetSourceFunnel(GetSourceFunnelRequest) returns (GetSourceFunnelResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetSaleRequest {}
+
+message GetSaleResponse {
+  // The week, the month and the year, in that order, at their full prices.
+  repeated PlanPrice plans = 1;
+  optional Sale sale = 2;
+}
+
+message GetSourceFunnelRequest {
+  repeated string sources = 1;
+}
+
+message GetSourceFunnelResponse {
+  repeated SourceFunnel funnels = 1;
+}
+
+message SourceFunnel {
+  string source = 1;
+  // The checkouts that carried it: each a Stripe page opened.
+  uint32 opened = 2;
+  // Of them, the ones paid.
+  uint32 paid = 3;
+}

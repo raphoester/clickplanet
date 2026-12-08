@@ -44,7 +44,7 @@ func (s *testSuite) TestFactsEachSubscriberCountsAtOnceAreAllKept() {
 	var wg sync.WaitGroup
 	for _, change := range []func(uint64) func(stats.Stats) stats.Stats{
 		func(i uint64) func(stats.Stats) stats.Stats { return stats.TakeAt(i, 0, at) },
-		stats.BombAt,
+		func(i uint64) func(stats.Stats) stats.Stats { return stats.BombAt(i, 1_000_000_000) },
 		func(i uint64) func(stats.Stats) stats.Stats { return stats.FortifyAt(i, 1) },
 		func(i uint64) func(stats.Stats) stats.Stats {
 			return stats.MessageAt(at.Add(time.Duration(i) * time.Second)) //nolint:gosec // i < 20.
@@ -64,6 +64,7 @@ func (s *testSuite) TestFactsEachSubscriberCountsAtOnceAreAllKept() {
 	s.Require().NoError(err)
 	s.Equal(uint64(20), counted.TilesTaken(), "no change overwrites another, the first ones included")
 	s.Equal(uint64(20), counted.BombsDropped())
+	s.Equal(uint64(20_000_000_000), counted.FishFried())
 	s.Equal(uint64(20), counted.TilesFortified())
 	s.Equal(uint64(20), counted.MessagesSent())
 }

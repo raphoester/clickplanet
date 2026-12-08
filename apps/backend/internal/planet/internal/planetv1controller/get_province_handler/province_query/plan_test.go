@@ -17,7 +17,7 @@ var server cppgtest.Server
 func TestMain(m *testing.M) { server.Run(m) }
 
 func TestTheLastFortifyIsFoundThroughItsIndex(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	_, err := db.On(t.Context()).ExecContext(t.Context(), `
 		INSERT INTO ledger_events (position, map, board, kind, tile, scope, country, previous, taken_at, account, payload)
 		SELECT n, 'world', 1,

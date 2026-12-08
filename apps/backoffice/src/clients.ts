@@ -1,7 +1,7 @@
 import {PromiseClient} from "@connectrpc/connect"
 import {
-    alertsAdmin, antibotAdmin, authAdmin, bonusesAdmin, boxesAdmin, chatAdmin, clipsAdmin, flagsAdmin, gamemasterAdmin, missionsAdmin, planetAdmin, playerAdmin,
-    progressionAdmin, promoAdmin, publishingAdmin, quizzesAdmin, supportAdmin, vandalsquadAdmin,
+    alertsAdmin, antibotAdmin, authAdmin, bonusesAdmin, boxesAdmin, chatAdmin, clipsAdmin, coinsAdmin, flagsAdmin, gamemasterAdmin, flagMissionsAdmin, planetAdmin, playerAdmin,
+    progressionAdmin, promoAdmin, publishingAdmin, quizzesAdmin, missionsAdmin, supportAdmin, vandalsquadAdmin,
 } from "./api.ts"
 import {AdminService as AlertsAdminService} from "./gen/grpc/alerts/v1/admin_connect.ts"
 import {AdminService as AntibotAdminService} from "./gen/grpc/antibot/v1/admin_connect.ts"
@@ -10,15 +10,17 @@ import {AdminService as BonusesAdminService} from "./gen/grpc/bonuses/v1/admin_c
 import {AdminService as BoxesAdminService} from "./gen/grpc/boxes/v1/admin_connect.ts"
 import {AdminService as ChatAdminService} from "./gen/grpc/chat/v1/admin_connect.ts"
 import {AdminService as ClipsAdminService} from "./gen/grpc/clips/v1/admin_connect.ts"
+import {AdminService as CoinsAdminService} from "./gen/grpc/coins/v1/admin_connect.ts"
 import {AdminService as FlagsAdminService} from "./gen/grpc/flags/v1/admin_connect.ts"
 import {AdminService as PlanetAdminService} from "./gen/grpc/planet/v1/admin_connect.ts"
 import {AdminService as PlayerAdminService} from "./gen/grpc/player/v1/admin_connect.ts"
 import {AdminService as ProgressionAdminService} from "./gen/grpc/progression/v1/admin_connect.ts"
 import {AdminService as GamemasterAdminService} from "./gen/grpc/gamemaster/v1/admin_connect.ts"
-import {AdminService as MissionsAdminService} from "./gen/grpc/missions/v1/admin_connect.ts"
+import {AdminService as FlagMissionsAdminService} from "./gen/grpc/flagmissions/v1/admin_connect.ts"
 import {AdminService as PromoAdminService} from "./gen/grpc/promo/v1/admin_connect.ts"
 import {AdminService as PublishingAdminService} from "./gen/grpc/publishing/v1/admin_connect.ts"
 import {AdminService as QuizzesAdminService} from "./gen/grpc/quizzes/v1/admin_connect.ts"
+import {AdminService as MissionsAdminService} from "./gen/grpc/missions/v1/admin_connect.ts"
 import {AdminService as SupportAdminService} from "./gen/grpc/support/v1/admin_connect.ts"
 import {AdminService as VandalsquadAdminService} from "./gen/grpc/vandalsquad/v1/admin_connect.ts"
 
@@ -35,12 +37,17 @@ export type BonusesAdmin = PromiseClient<typeof BonusesAdminService>
 export type BoxesAdmin = PromiseClient<typeof BoxesAdminService>
 // The rule sets the quizzes are asked by, and the bank's questions.
 export type QuizzesAdmin = PromiseClient<typeof QuizzesAdminService>
+// What a mission pays and a bonus costs in coins: one document, no sets. An account's coins and purchases; a grant or a
+// take of them is the connector's.
+export type CoinsAdmin = Pick<PromiseClient<typeof CoinsAdminService>, "getRules" | "saveRules" | "getCoins">
 export type PlanetAdmin = PromiseClient<typeof PlanetAdminService>
 export type PlayerAdmin = PromiseClient<typeof PlayerAdminService>
 export type ProgressionAdmin = PromiseClient<typeof ProgressionAdminService>
 export type GamemasterAdmin = PromiseClient<typeof GamemasterAdminService>
-// The numbers missions draws with. The flag days and totals are the connector's reads.
-export type MissionsAdmin = Pick<PromiseClient<typeof MissionsAdminService>, "getRules" | "saveRules">
+// The rule sets a player's missions run by: whether they run, how many are done in a day and open at once.
+export type MissionsAdmin = Pick<PromiseClient<typeof MissionsAdminService>, "getRules" | "saveRuleSet">
+// The numbers a flag's mission is drawn with. The flag days are the connector's read.
+export type FlagMissionsAdmin = Pick<PromiseClient<typeof FlagMissionsAdminService>, "getRules" | "saveRules">
 export type SupportAdmin = Pick<
     PromiseClient<typeof SupportAdminService>,
     "listNotes" | "answerNote" | "closeNote" | "listReports" | "decideReport" | "writeLetter" | "listLetters" | "closeLetter"
@@ -49,8 +56,9 @@ export type SupportAdmin = Pick<
 // The videos the operator posts by hand.
 export type ClipsAdmin = Pick<PromiseClient<typeof ClipsAdminService>, "createVideoUpload" | "keepVideo" | "listVideos" | "removeVideo">
 
-// Where the accounts came from, counted. Its sign-in and connection calls are App's and the Connect page's.
-export type AuthAdmin = Pick<PromiseClient<typeof AuthAdminService>, "countArrivals">
+// Where the accounts came from, and the push asks, counted. Its sign-in and connection calls are App's and the Connect
+// page's.
+export type AuthAdmin = Pick<PromiseClient<typeof AuthAdminService>, "countArrivals" | "countPushAsks">
 
 // The posts' numbers, a snapshot a day the server takes.
 export type PublishingAdmin = Pick<PromiseClient<typeof PublishingAdminService>, "listSnapshots" | "listRows">
@@ -68,13 +76,13 @@ export type VandalsquadAdmin = PromiseClient<typeof VandalsquadAdminService>
 export type FlagsAdmin = PromiseClient<typeof FlagsAdminService>
 
 export type Clients = {
-    alerts: AlertsAdmin, antibot: AntibotAdmin, auth: AuthAdmin, bonuses: BonusesAdmin, boxes: BoxesAdmin, chat: ChatAdmin, planet: PlanetAdmin, player: PlayerAdmin,
-    progression: ProgressionAdmin, gamemaster: GamemasterAdmin, missions: MissionsAdmin, support: SupportAdmin, clips: ClipsAdmin,
-    promo: PromoAdmin, publishing: PublishingAdmin, quizzes: QuizzesAdmin, vandalsquad: VandalsquadAdmin, flags: FlagsAdmin,
+    alerts: AlertsAdmin, antibot: AntibotAdmin, auth: AuthAdmin, bonuses: BonusesAdmin, boxes: BoxesAdmin, chat: ChatAdmin, coins: CoinsAdmin, planet: PlanetAdmin, player: PlayerAdmin,
+    progression: ProgressionAdmin, gamemaster: GamemasterAdmin, flagMissions: FlagMissionsAdmin, support: SupportAdmin, clips: ClipsAdmin,
+    promo: PromoAdmin, publishing: PublishingAdmin, quizzes: QuizzesAdmin, missions: MissionsAdmin, vandalsquad: VandalsquadAdmin, flags: FlagsAdmin,
 }
 
 export const CLIENTS: Clients = {
-    alerts: alertsAdmin, antibot: antibotAdmin, auth: authAdmin, bonuses: bonusesAdmin, boxes: boxesAdmin, chat: chatAdmin, planet: planetAdmin, player: playerAdmin,
-    progression: progressionAdmin, gamemaster: gamemasterAdmin, missions: missionsAdmin, support: supportAdmin, clips: clipsAdmin,
-    promo: promoAdmin, publishing: publishingAdmin, quizzes: quizzesAdmin, vandalsquad: vandalsquadAdmin, flags: flagsAdmin,
+    alerts: alertsAdmin, antibot: antibotAdmin, auth: authAdmin, bonuses: bonusesAdmin, boxes: boxesAdmin, chat: chatAdmin, coins: coinsAdmin, planet: planetAdmin, player: playerAdmin,
+    progression: progressionAdmin, gamemaster: gamemasterAdmin, flagMissions: flagMissionsAdmin, support: supportAdmin, clips: clipsAdmin,
+    promo: promoAdmin, publishing: publishingAdmin, quizzes: quizzesAdmin, missions: missionsAdmin, vandalsquad: vandalsquadAdmin, flags: flagsAdmin,
 }

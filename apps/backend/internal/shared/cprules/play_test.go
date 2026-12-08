@@ -132,18 +132,38 @@ func TestAChoiceOfTheSetInForceTakesNothing(t *testing.T) {
 	assert.Len(t, inForce.sets, 1)
 }
 
-func TestASetTheModuleDoesNotKeepIsRefusedAndTheRulesInForceStay(t *testing.T) {
+func TestASetTheModuleDoesNotKeepPlaysDefaultAndTheChoiceIsKept(t *testing.T) {
 	choices := cprules.NewMemoryChoices()
-	useCase, inForce := booted(t, keeping(seeded()), choices)
-
-	_, took, err := useCase.Play(t.Context(), cprules.Choice{Set: "rush", DecidedAt: finale})
-
-	require.ErrorIs(t, err, cprules.ErrUnknownSet)
-	assert.False(t, took)
-	assert.Equal(t, []cprules.SetName{cprules.Default}, inForce.names())
-	_, kept, err := choices.Choice(t.Context())
+	sets := keeping(seeded(), rush())
+	useCase, inForce := booted(t, sets, choices)
+	_, _, err := useCase.Play(t.Context(), cprules.Choice{Set: "rush", DecidedAt: finale})
 	require.NoError(t, err)
-	assert.False(t, kept, "a refused choice is not kept")
+
+	taken, took, err := useCase.Play(t.Context(), cprules.Choice{Set: "storm", DecidedAt: finale.Add(time.Hour)})
+
+	require.NoError(t, err, "answered as played")
+	assert.True(t, took)
+	assert.Equal(t, cprules.Default, taken.Name, "the answer says default plays")
+	assert.Equal(t, []cprules.SetName{cprules.Default, "rush", cprules.Default}, inForce.names())
+	chosen, kept, err := choices.Choice(t.Context())
+	require.NoError(t, err)
+	assert.True(t, kept)
+	assert.Equal(t, cprules.SetName("storm"), chosen.Set, "the choice is kept as the schedule made it")
+
+	sets.Keep(snapshot{Name: "storm", Rules: &planetv1.Rules{Clicks: &planetv1.ClickRules{Tempo: proto.Float64(2)}}})
+	taken, took, err = useCase.Execute(t.Context())
+	require.NoError(t, err)
+	assert.True(t, took)
+	assert.Equal(t, cprules.SetName("storm"), taken.Name, "a set of that name made later plays at the next save's replay")
+}
+
+func TestABootWhoseChosenSetIsGonePlaysDefault(t *testing.T) {
+	choices := cprules.NewMemoryChoices()
+	require.NoError(t, choices.Save(t.Context(), cprules.Choice{Set: "gone", DecidedAt: finale}))
+
+	_, inForce := booted(t, keeping(seeded()), choices)
+
+	assert.Equal(t, []cprules.SetName{cprules.Default}, inForce.names(), "the boot is not refused")
 }
 
 func TestAKeptSetThatCannotPlayIsRefused(t *testing.T) {

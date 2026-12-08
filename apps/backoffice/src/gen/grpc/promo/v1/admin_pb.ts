@@ -6,6 +6,7 @@
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Duration, Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 import { TeaserCard } from "./promo_pb.js";
+import { DueMail, Mailing, MailVersionKind, Scenario } from "./mails_pb.js";
 
 /**
  * @generated from message promo.v1.CreateBackgroundUploadRequest
@@ -1334,6 +1335,566 @@ export class TeaserBusy extends Message<TeaserBusy> {
 
   static equals(a: TeaserBusy | PlainMessage<TeaserBusy> | undefined, b: TeaserBusy | PlainMessage<TeaserBusy> | undefined): boolean {
     return proto3.util.equals(TeaserBusy, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.ListScenariosRequest
+ */
+export class ListScenariosRequest extends Message<ListScenariosRequest> {
+  constructor(data?: PartialMessage<ListScenariosRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.ListScenariosRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListScenariosRequest {
+    return new ListScenariosRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListScenariosRequest {
+    return new ListScenariosRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListScenariosRequest {
+    return new ListScenariosRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListScenariosRequest | PlainMessage<ListScenariosRequest> | undefined, b: ListScenariosRequest | PlainMessage<ListScenariosRequest> | undefined): boolean {
+    return proto3.util.equals(ListScenariosRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.ListScenariosResponse
+ */
+export class ListScenariosResponse extends Message<ListScenariosResponse> {
+  /**
+   * By name.
+   *
+   * @generated from field: repeated promo.v1.Scenario scenarios = 1;
+   */
+  scenarios: Scenario[] = [];
+
+  /**
+   * The audiences a scenario may name.
+   *
+   * @generated from field: repeated string audiences = 2;
+   */
+  audiences: string[] = [];
+
+  constructor(data?: PartialMessage<ListScenariosResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.ListScenariosResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "scenarios", kind: "message", T: Scenario, repeated: true },
+    { no: 2, name: "audiences", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListScenariosResponse {
+    return new ListScenariosResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListScenariosResponse {
+    return new ListScenariosResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListScenariosResponse {
+    return new ListScenariosResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListScenariosResponse | PlainMessage<ListScenariosResponse> | undefined, b: ListScenariosResponse | PlainMessage<ListScenariosResponse> | undefined): boolean {
+    return proto3.util.equals(ListScenariosResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.SaveScenarioRequest
+ */
+export class SaveScenarioRequest extends Message<SaveScenarioRequest> {
+  /**
+   * @generated from field: promo.v1.Scenario scenario = 1;
+   */
+  scenario?: Scenario;
+
+  /**
+   * @generated from field: bool dry_run = 2;
+   */
+  dryRun = false;
+
+  constructor(data?: PartialMessage<SaveScenarioRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.SaveScenarioRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "scenario", kind: "message", T: Scenario },
+    { no: 2, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveScenarioRequest {
+    return new SaveScenarioRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveScenarioRequest {
+    return new SaveScenarioRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveScenarioRequest {
+    return new SaveScenarioRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SaveScenarioRequest | PlainMessage<SaveScenarioRequest> | undefined, b: SaveScenarioRequest | PlainMessage<SaveScenarioRequest> | undefined): boolean {
+    return proto3.util.equals(SaveScenarioRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.SaveScenarioResponse
+ */
+export class SaveScenarioResponse extends Message<SaveScenarioResponse> {
+  /**
+   * What the save changes, one line each: none for a scenario saved as it was.
+   *
+   * @generated from field: repeated string changes = 1;
+   */
+  changes: string[] = [];
+
+  /**
+   * Every reason the rules refuse it: a dry run alone answers them, a save is InvalidArgument.
+   *
+   * @generated from field: repeated string refusals = 2;
+   */
+  refusals: string[] = [];
+
+  /**
+   * The running sequences that read the edit at their next step.
+   *
+   * @generated from field: uint32 running = 3;
+   */
+  running = 0;
+
+  /**
+   * Of those, the ones waiting on a step the edit removes, which end.
+   *
+   * @generated from field: uint32 ending = 4;
+   */
+  ending = 0;
+
+  constructor(data?: PartialMessage<SaveScenarioResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.SaveScenarioResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "changes", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 2, name: "refusals", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 3, name: "running", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "ending", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveScenarioResponse {
+    return new SaveScenarioResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveScenarioResponse {
+    return new SaveScenarioResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveScenarioResponse {
+    return new SaveScenarioResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SaveScenarioResponse | PlainMessage<SaveScenarioResponse> | undefined, b: SaveScenarioResponse | PlainMessage<SaveScenarioResponse> | undefined): boolean {
+    return proto3.util.equals(SaveScenarioResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.PreviewMailRequest
+ */
+export class PreviewMailRequest extends Message<PreviewMailRequest> {
+  /**
+   * @generated from field: string scenario = 1;
+   */
+  scenario = "";
+
+  /**
+   * 1 for the first.
+   *
+   * @generated from field: uint32 step = 2;
+   */
+  step = 0;
+
+  /**
+   * @generated from field: promo.v1.MailVersionKind version = 3;
+   */
+  version = MailVersionKind.UNSPECIFIED;
+
+  /**
+   * A language tag of the step's words; empty for "en". A tag it has no words in reads "en", as a player's would.
+   *
+   * @generated from field: string language = 4;
+   */
+  language = "";
+
+  /**
+   * A player the audience names: its items now. Empty for sample items.
+   *
+   * @generated from field: string account_id = 5;
+   */
+  accountId = "";
+
+  constructor(data?: PartialMessage<PreviewMailRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.PreviewMailRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "scenario", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "step", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "version", kind: "enum", T: proto3.getEnumType(MailVersionKind) },
+    { no: 4, name: "language", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PreviewMailRequest {
+    return new PreviewMailRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PreviewMailRequest {
+    return new PreviewMailRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PreviewMailRequest {
+    return new PreviewMailRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PreviewMailRequest | PlainMessage<PreviewMailRequest> | undefined, b: PreviewMailRequest | PlainMessage<PreviewMailRequest> | undefined): boolean {
+    return proto3.util.equals(PreviewMailRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.PreviewMailResponse
+ */
+export class PreviewMailResponse extends Message<PreviewMailResponse> {
+  /**
+   * @generated from field: string subject = 1;
+   */
+  subject = "";
+
+  /**
+   * @generated from field: string html = 2;
+   */
+  html = "";
+
+  /**
+   * @generated from field: string text = 3;
+   */
+  text = "";
+
+  /**
+   * The language the words were read in.
+   *
+   * @generated from field: string language = 4;
+   */
+  language = "";
+
+  constructor(data?: PartialMessage<PreviewMailResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.PreviewMailResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "subject", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "html", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "text", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "language", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PreviewMailResponse {
+    return new PreviewMailResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PreviewMailResponse {
+    return new PreviewMailResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PreviewMailResponse {
+    return new PreviewMailResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PreviewMailResponse | PlainMessage<PreviewMailResponse> | undefined, b: PreviewMailResponse | PlainMessage<PreviewMailResponse> | undefined): boolean {
+    return proto3.util.equals(PreviewMailResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.SendTestMailRequest
+ */
+export class SendTestMailRequest extends Message<SendTestMailRequest> {
+  /**
+   * @generated from field: string scenario = 1;
+   */
+  scenario = "";
+
+  /**
+   * 1 for the first.
+   *
+   * @generated from field: uint32 step = 2;
+   */
+  step = 0;
+
+  /**
+   * @generated from field: promo.v1.MailVersionKind version = 3;
+   */
+  version = MailVersionKind.UNSPECIFIED;
+
+  /**
+   * As PreviewMail's.
+   *
+   * @generated from field: string language = 4;
+   */
+  language = "";
+
+  constructor(data?: PartialMessage<SendTestMailRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.SendTestMailRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "scenario", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "step", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "version", kind: "enum", T: proto3.getEnumType(MailVersionKind) },
+    { no: 4, name: "language", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SendTestMailRequest {
+    return new SendTestMailRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SendTestMailRequest {
+    return new SendTestMailRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SendTestMailRequest {
+    return new SendTestMailRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SendTestMailRequest | PlainMessage<SendTestMailRequest> | undefined, b: SendTestMailRequest | PlainMessage<SendTestMailRequest> | undefined): boolean {
+    return proto3.util.equals(SendTestMailRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.SendTestMailResponse
+ */
+export class SendTestMailResponse extends Message<SendTestMailResponse> {
+  /**
+   * The address it went to: the operator's own.
+   *
+   * @generated from field: string to = 1;
+   */
+  to = "";
+
+  /**
+   * @generated from field: string subject = 2;
+   */
+  subject = "";
+
+  constructor(data?: PartialMessage<SendTestMailResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.SendTestMailResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "to", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "subject", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SendTestMailResponse {
+    return new SendTestMailResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SendTestMailResponse {
+    return new SendTestMailResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SendTestMailResponse {
+    return new SendTestMailResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SendTestMailResponse | PlainMessage<SendTestMailResponse> | undefined, b: SendTestMailResponse | PlainMessage<SendTestMailResponse> | undefined): boolean {
+    return proto3.util.equals(SendTestMailResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.ListMailingsRequest
+ */
+export class ListMailingsRequest extends Message<ListMailingsRequest> {
+  /**
+   * @generated from field: google.protobuf.Timestamp since = 1;
+   */
+  since?: Timestamp;
+
+  constructor(data?: PartialMessage<ListMailingsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.ListMailingsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "since", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListMailingsRequest {
+    return new ListMailingsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListMailingsRequest {
+    return new ListMailingsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListMailingsRequest {
+    return new ListMailingsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListMailingsRequest | PlainMessage<ListMailingsRequest> | undefined, b: ListMailingsRequest | PlainMessage<ListMailingsRequest> | undefined): boolean {
+    return proto3.util.equals(ListMailingsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.ListMailingsResponse
+ */
+export class ListMailingsResponse extends Message<ListMailingsResponse> {
+  /**
+   * @generated from field: repeated promo.v1.Mailing mailings = 1;
+   */
+  mailings: Mailing[] = [];
+
+  constructor(data?: PartialMessage<ListMailingsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.ListMailingsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "mailings", kind: "message", T: Mailing, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListMailingsResponse {
+    return new ListMailingsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListMailingsResponse {
+    return new ListMailingsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListMailingsResponse {
+    return new ListMailingsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListMailingsResponse | PlainMessage<ListMailingsResponse> | undefined, b: ListMailingsResponse | PlainMessage<ListMailingsResponse> | undefined): boolean {
+    return proto3.util.equals(ListMailingsResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.ListDueMailsRequest
+ */
+export class ListDueMailsRequest extends Message<ListDueMailsRequest> {
+  /**
+   * @generated from field: google.protobuf.Duration within = 1;
+   */
+  within?: Duration;
+
+  constructor(data?: PartialMessage<ListDueMailsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.ListDueMailsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "within", kind: "message", T: Duration },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListDueMailsRequest {
+    return new ListDueMailsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListDueMailsRequest {
+    return new ListDueMailsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListDueMailsRequest {
+    return new ListDueMailsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListDueMailsRequest | PlainMessage<ListDueMailsRequest> | undefined, b: ListDueMailsRequest | PlainMessage<ListDueMailsRequest> | undefined): boolean {
+    return proto3.util.equals(ListDueMailsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message promo.v1.ListDueMailsResponse
+ */
+export class ListDueMailsResponse extends Message<ListDueMailsResponse> {
+  /**
+   * @generated from field: repeated promo.v1.DueMail due = 1;
+   */
+  due: DueMail[] = [];
+
+  constructor(data?: PartialMessage<ListDueMailsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "promo.v1.ListDueMailsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "due", kind: "message", T: DueMail, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListDueMailsResponse {
+    return new ListDueMailsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListDueMailsResponse {
+    return new ListDueMailsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListDueMailsResponse {
+    return new ListDueMailsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListDueMailsResponse | PlainMessage<ListDueMailsResponse> | undefined, b: ListDueMailsResponse | PlainMessage<ListDueMailsResponse> | undefined): boolean {
+    return proto3.util.equals(ListDueMailsResponse, a, b);
   }
 }
 

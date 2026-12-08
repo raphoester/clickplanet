@@ -1,11 +1,11 @@
 import {useEffect, useRef} from "react"
-import {DayMissions, FlagMission} from "../../backends/missions.ts"
+import {MissionSlate, FlagMission} from "../../backends/missions.ts"
 import {newlyDoneFlagMission} from "../../domain/missions.ts"
 import {MissionsState} from "./missionsStore.ts"
 
 // The first read says nothing: a mission done before the page opened was cheered then.
 export function useFlagMissionDone(state: MissionsState, onDone: (mission: FlagMission) => void): void {
-    const last = useRef<DayMissions | undefined>(undefined)
+    const last = useRef<MissionSlate | undefined>(undefined)
     const latest = useRef(onDone)
     latest.current = onDone
 

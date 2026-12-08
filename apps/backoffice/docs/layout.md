@@ -56,7 +56,9 @@ src/
                     memory)
   clips/            Clip stats: ClipStatsPage, actions.ts (the CSV's file, every row of a window), table.ts (its columns)
   lab/              The Lab: LabPage over readout.ts (each post at 7 days, each experiment against its control, the
-                    arrivals' days)
+                    arrivals' days); ViewsChart, ViewsByDayChart and PostDots (the posts as dots), SignsChart (a panel
+                    per sign), ArrivalsChart, Legend; chart.ts (the log ticks, an experiment's color, the dots' lanes,
+                    the dot under the pointer, the arrival bars, a bar's path), format.ts (the numbers as written)
   videos/           Videos: VideosPage (the list), UploadPanel, actions.ts (the upload's steps, copyText)
   flags/            Flags, the sold flags: FlagsPage (the list), OpenPanel (open one), SoldCard (one, with Add days,
                     Rename and Close), actions.ts (the open's steps, the refusals, days left, the order), pin.ts (a
@@ -66,7 +68,8 @@ src/
                     the other capitals, zoom, pan and the capital moved) over mapView.ts (the view: region, world, zoom,
                     pan, a place under a point) and mapLand.ts (the board's land in pixels, a box at a time, the
                     whole world once a board), SubmissionVerdict (Approve or Reject, at the capital moved),
-                    OpenSubmittedPanel (an approved new flag opened), actions.ts (the calls and their refusals),
+                    ReopenPanel (Claude's rejection reopened for a verdict), OpenSubmittedPanel (an approved new
+                    flag opened), actions.ts (the calls and their refusals),
                     submissions.ts (the lists, the filters, the next one, the board's land and capitals, the capitals
                     near one and the flags of the same name, the photo warning, the founders who replied)
   promo/            Promo, the battle teasers: PromoPage, BackgroundsPanel (the library and its uploads), CardsPanel (a set's cards,
@@ -74,7 +77,8 @@ src/
                     problems), fill.ts (a card's words filled as the server fills them)
   ops/              Reconcile titles, Link Discord members (discordMembers.ts, its words), Game rules, Box & quiz rules
                     (BonusRulesPanel: three RuleSetsPanels, the boxes', the bonuses' and the quizzes'), Anti-bot rules (a form read off
-                    the proto), Mission rules (missionRules.ts, the four numbers), Rule schedule, Seasons, Timeline;
+                    the proto), Mission rules (missionRules.ts, the five numbers), Coin rules (coinRules.ts, each mission's rate),
+                    Rule schedule, Seasons, Timeline;
                     cutoff.ts (the daily cutoff: when days end, a battle off it); rules.ts (a planet set in words and as
                     the form edits it), ruleBook.ts (a module's set as RuleSetsPanel edits it, by a book: its frozen
                     switch, its groups, its set from protojson), boxRules.ts, bonusRules.ts and quizRules.ts (the boxes' book, the bonuses' and

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {DayMissions, FlagMission, Mission} from "../backends/missions.ts"
+import {MissionSlate, FlagMission, Mission} from "../backends/missions.ts"
 import {newlyDoneFlagMission, newlyPaid, parseSeenMissions, reachedOf, seenNow, timeLeft, unseen, xpOf} from "./missions.ts"
 
 const mission = (overrides: Partial<Mission> = {}): Mission => ({
@@ -56,7 +56,7 @@ describe("newlyDoneFlagMission", () => {
         done: false,
         ...overrides,
     })
-    const day = (flagMission?: FlagMission): DayMissions => ({endsAt: 0, missions: [], flagMission})
+    const day = (flagMission?: FlagMission): MissionSlate => ({paused: false, missions: [], flagMission})
 
     it("is the flag's mission read not done and done now", () => {
         const done = flag({done: true})

@@ -27,19 +27,19 @@ type XP interface {
 	XP(record progressionread.Record) *progressionv1.XpBreakdown
 }
 
-type Fronts interface {
-	Fronts(ctx context.Context, account accounts.AccountID) (*progressionv1.GetFrontsResponse, error)
+type TakesByCountry interface {
+	TakesByCountry(ctx context.Context, account accounts.AccountID) (*progressionv1.GetTakesByCountryResponse, error)
 }
 
-func NewPostgresQuery(db cppg.Conn, titles Titles, xp XP, fronts Fronts, clock cptime.Clock) *PostgresQuery {
-	return &PostgresQuery{db: db, titles: titles, xp: xp, fronts: fronts, clock: clock}
+func NewPostgresQuery(db cppg.Conn, titles Titles, xp XP, taken TakesByCountry, clock cptime.Clock) *PostgresQuery {
+	return &PostgresQuery{db: db, titles: titles, xp: xp, taken: taken, clock: clock}
 }
 
 type PostgresQuery struct {
 	db     cppg.Conn
 	titles Titles
 	xp     XP
-	fronts Fronts
+	taken  TakesByCountry
 	clock  cptime.Clock
 }
 
@@ -50,6 +50,8 @@ const progress = `
 		` + progressionread.StreakNow + `,
 		COALESCE(stats.streak_best, 0),
 		COALESCE(to_char(stats.streak_last_day, 'YYYY-MM-DD'), ''),
+		` + progressionread.FreezesNow + `,
+		` + progressionread.FrozenNow + `,
 		COALESCE(stats.messages_sent, 0),
 		COALESCE(stats.days_played, 0),
 		COALESCE(stats.bombs_dropped, 0),
@@ -79,7 +81,7 @@ func (q *PostgresQuery) Progress(ctx context.Context, account accounts.AccountID
 	)
 	if err := q.db.On(ctx).QueryRowContext(ctx, progress, uuid.UUID(account), q.clock.Now().UTC().Format(time.DateOnly)).Scan(
 		&answer.Stats.TilesTaken, &answer.Stats.StreakCurrent, &answer.Stats.StreakBest, &answer.Stats.StreakLastDay,
-		&answer.MessagesSent, &answer.DaysPlayed, &record.BombsDropped, &record.BonusesClaimed, &record.RightAnswers,
+		&answer.Stats.FreezesHeld, pq.Array(&answer.Stats.FrozenDays), &answer.MessagesSent, &answer.DaysPlayed, &record.BombsDropped, &record.BonusesClaimed, &record.RightAnswers,
 		&record.TilesFortified, &missions, &answer.Level, &choice, pq.Array(&held),
 	); err != nil {
 		return nil, fmt.Errorf("failed to read the progress: %w", err)
@@ -97,11 +99,11 @@ func (q *PostgresQuery) Progress(ctx context.Context, account accounts.AccountID
 	}
 	answer.Xp = q.xp.XP(record)
 
-	fronts, err := q.fronts.Fronts(ctx, account)
+	taken, err := q.taken.TakesByCountry(ctx, account)
 	if err != nil {
 		return nil, fmt.Errorf("failed to ask which countries the player plays for and against: %w", err)
 	}
-	answer.PlaysFor, answer.PlaysAgainst = fronts.GetPlaysFor(), fronts.GetPlaysAgainst()
+	answer.PlaysFor, answer.PlaysAgainst = taken.GetPlaysFor(), taken.GetPlaysAgainst()
 	answer.Titles = q.titles.Shown(held)
 	answer.WornTitle = q.titles.Worn(held, choice)
 	return answer, nil

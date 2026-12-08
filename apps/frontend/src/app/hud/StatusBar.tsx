@@ -4,8 +4,9 @@ import HomeLogo from "../components/HomeLogo.tsx"
 import {ShopIcon} from "../components/icons.tsx"
 import {useEdge} from "../components/useEdge.ts"
 import {useCountry} from "../countryStore.ts"
+import SaleTag from "../shop/SaleTag.tsx"
+import {openShopDoor} from "../shop/shopPanelStore.ts"
 import {useShop} from "../shop/shopStore.ts"
-import {useFlagForm} from "../flags/flagFormStore.ts"
 import {useScreen} from "./screenStore.ts"
 import {t, translator} from "../../i18n/page.ts"
 import "./StatusBar.css"
@@ -24,7 +25,6 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
     const boardOpen = useScreen((screen) => screen.sheet === "board")
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
     const selling = useShop((store) => store.plans.length > 0)
-    const openFlag = useFlagForm((form) => form.open)
 
     const name = translator().country(country.code)
 
@@ -42,13 +42,16 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
                 <span className="status-bar-name">{name}</span>
                 <span className="panel-box status-bar-rank" aria-hidden="true">{rank === null ? "—" : t("board.rankNumber", {rank})}</span>
             </button>
-            {selling && <button type="button"
-                                className="icon-button status-bar-shop shop-shine"
-                                aria-label={t("menu.shop")}
-                                aria-haspopup="dialog"
-                                onClick={() => openFlag()}>
-                <ShopIcon/>
-            </button>}
+            {selling && <span className="shop-door">
+                <button type="button"
+                        className="icon-button status-bar-shop shop-shine"
+                        aria-label={t("menu.shop")}
+                        aria-haspopup="dialog"
+                        onClick={openShopDoor}>
+                    <ShopIcon/>
+                </button>
+                <SaleTag/>
+            </span>}
         </div>
 
         {trailing}

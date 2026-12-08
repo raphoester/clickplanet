@@ -27,7 +27,7 @@ type PostgresQuery struct {
 }
 
 // The last of the changes ledger.Taking replays for the tile on the map that plays, on its board ($2, $3): a take, a
-// tile a spread, an enclose, a virus or a mine took, or a bomb's clear, as each event names its map and its board. Each
+// tile a spread, an enclose, a virus or a mine took, a move of its holder's tiles to its new flag, or a bomb's clear, as each event names its map and its board. Each
 // kind of payload reads its own index.
 const lastChange = `
 	SELECT COALESCE(account::text, ''), country, taken_at FROM (
@@ -48,6 +48,11 @@ const lastChange = `
 		(SELECT position, account, country, taken_at FROM ledger_events e
 		WHERE kind = 'mine' AND NOT forgotten AND map = $2 AND board = $3
 			AND payload @> jsonb_build_object('taken', jsonb_build_array(jsonb_build_object('tile', $1::integer)))
+		ORDER BY position DESC LIMIT 1)
+		UNION ALL
+		(SELECT position, account, country, taken_at FROM ledger_events e
+		WHERE kind = 'move' AND NOT forgotten AND map = $2 AND board = $3
+			AND payload @> jsonb_build_object('moved', jsonb_build_array(jsonb_build_object('tile', $1::integer)))
 		ORDER BY position DESC LIMIT 1)
 		UNION ALL
 		(SELECT position, account, '', taken_at FROM ledger_events e

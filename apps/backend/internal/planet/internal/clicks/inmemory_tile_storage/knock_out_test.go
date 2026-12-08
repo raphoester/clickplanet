@@ -205,3 +205,16 @@ func (s *testSuite) TestTheFlagsOutGoWithTheirArena() {
 	s.Empty(batch.KnockedOut)
 	s.Empty(storage.OutFlags())
 }
+
+func (s *testSuite) TestAKnockOutLeavesTheOtherFlagStandingAndSaysSo() {
+	ctx := context.Background()
+	storage := s.arenaWithFrance(inmemory_tile_storage.NewMemoryPersistence(map[uint32]string{}))
+	s.Equal(clicks.Standing{Flags: 2}, storage.Standing(), "France and Germany stand")
+	s.Empty(storage.KnockedOut(), "no knock-out yet")
+
+	_, err := clicks.NewClaiming(storage, tenShields, clicks.NewSnareLog()).Click(ctx, island[0], "de")
+
+	s.Require().NoError(err)
+	s.Equal(clicks.Standing{Flags: 1, Out: 1}, storage.Standing(), "Germany alone stands")
+	s.Len(storage.KnockedOut(), 1, "the knock-out is said")
+}

@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package progression.v1;
+
+// What progression plays: how many streak freezes an account may hold. "default" holds every value; another set holds
+// the values it changes, and plays default's for every value it leaves unset. Postgres keeps it as protojson
+// (progression.rule_sets.rules).
+message Rules {
+  StreakRules streak = 1;
+}
+
+message StreakRules {
+  // The most freezes an account may hold: a grant that would hold more is refused. 0 grants none.
+  optional uint32 freezes_held = 1;
+}

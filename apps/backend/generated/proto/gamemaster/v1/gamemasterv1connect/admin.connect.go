@@ -58,23 +58,27 @@ const (
 type AdminServiceClient interface {
 	// Every entry of the rule schedule by start, the past ones too, what plays now, and every season's finale.
 	GetSchedule(context.Context, *connect.Request[v1.GetScheduleRequest]) (*connect.Response[v1.GetScheduleResponse], error)
-	// Adds an entry that starts later. Its set must be one planet and the antibot keep, and a battle must start or end at
-	// the daily cutoff, overlap no other battle nor a season's finale, and leave each day some time: FailedPrecondition
+	// Adds an entry that starts later. Its set must be one at least one module keeps (planet, the antibot, the boxes, the
+	// bonuses, the quizzes or the missions): each module that keeps none of it plays its own default. A battle must start
+	// or end at the daily cutoff, overlap no other battle nor a season's finale, and leave each day some time: FailedPrecondition
 	// otherwise.
 	AddEntry(context.Context, *connect.Request[v1.AddEntryRequest]) (*connect.Response[v1.AddEntryResponse], error)
-	// Changes an entry that has not started, by the rules of AddEntry. FailedPrecondition once it started.
+	// Changes an entry that has not started, by the rules of AddEntry. Once it started, only its end moves sooner, or
+	// only its times and description change, which reach its round in scoring until it is scored: FailedPrecondition
+	// otherwise.
 	EditEntry(context.Context, *connect.Request[v1.EditEntryRequest]) (*connect.Response[v1.EditEntryResponse], error)
 	// Deletes an entry that has not started. FailedPrecondition once it started.
 	DeleteEntry(context.Context, *connect.Request[v1.DeleteEntryRequest]) (*connect.Response[v1.DeleteEntryResponse], error)
 	// Every season, by number. Scoring is told each one's start and end once it starts.
 	GetSeasons(context.Context, *connect.Request[v1.GetSeasonsRequest]) (*connect.Response[v1.GetSeasonsResponse], error)
 	// Adds a season after the last one, under the next number: it starts a break after the last one's end, and must
-	// start after now. Its finale's set must be one planet and the antibot keep, and it fits between the days like any
+	// start after now. Its finale's set must be one at least one module keeps, as AddEntry's, and it fits between the days like any
 	// battle of AddEntry: FailedPrecondition otherwise.
 	AddSeason(context.Context, *connect.Request[v1.AddSeasonRequest]) (*connect.Response[v1.AddSeasonResponse], error)
 	// Changes a season that has not ended; the seasons after it move with it. One that started keeps its break, and its
-	// end moves only to a time after now. Once its finale started, its end and its finale stay; a finale that changes or
-	// moves starts after now: FailedPrecondition otherwise.
+	// end moves only to a time after now. Once its finale started, its end and its finale's length and rule set stay,
+	// and only its times and description change, which reach its round in scoring until it is scored; a finale that
+	// changes otherwise or moves starts after now: FailedPrecondition otherwise.
 	EditSeason(context.Context, *connect.Request[v1.EditSeasonRequest]) (*connect.Response[v1.EditSeasonResponse], error)
 	// Deletes the last season, when it has not started. FailedPrecondition otherwise.
 	DeleteSeason(context.Context, *connect.Request[v1.DeleteSeasonRequest]) (*connect.Response[v1.DeleteSeasonResponse], error)
@@ -200,23 +204,27 @@ func (c *adminServiceClient) DeleteSeason(ctx context.Context, req *connect.Requ
 type AdminServiceHandler interface {
 	// Every entry of the rule schedule by start, the past ones too, what plays now, and every season's finale.
 	GetSchedule(context.Context, *connect.Request[v1.GetScheduleRequest]) (*connect.Response[v1.GetScheduleResponse], error)
-	// Adds an entry that starts later. Its set must be one planet and the antibot keep, and a battle must start or end at
-	// the daily cutoff, overlap no other battle nor a season's finale, and leave each day some time: FailedPrecondition
+	// Adds an entry that starts later. Its set must be one at least one module keeps (planet, the antibot, the boxes, the
+	// bonuses, the quizzes or the missions): each module that keeps none of it plays its own default. A battle must start
+	// or end at the daily cutoff, overlap no other battle nor a season's finale, and leave each day some time: FailedPrecondition
 	// otherwise.
 	AddEntry(context.Context, *connect.Request[v1.AddEntryRequest]) (*connect.Response[v1.AddEntryResponse], error)
-	// Changes an entry that has not started, by the rules of AddEntry. FailedPrecondition once it started.
+	// Changes an entry that has not started, by the rules of AddEntry. Once it started, only its end moves sooner, or
+	// only its times and description change, which reach its round in scoring until it is scored: FailedPrecondition
+	// otherwise.
 	EditEntry(context.Context, *connect.Request[v1.EditEntryRequest]) (*connect.Response[v1.EditEntryResponse], error)
 	// Deletes an entry that has not started. FailedPrecondition once it started.
 	DeleteEntry(context.Context, *connect.Request[v1.DeleteEntryRequest]) (*connect.Response[v1.DeleteEntryResponse], error)
 	// Every season, by number. Scoring is told each one's start and end once it starts.
 	GetSeasons(context.Context, *connect.Request[v1.GetSeasonsRequest]) (*connect.Response[v1.GetSeasonsResponse], error)
 	// Adds a season after the last one, under the next number: it starts a break after the last one's end, and must
-	// start after now. Its finale's set must be one planet and the antibot keep, and it fits between the days like any
+	// start after now. Its finale's set must be one at least one module keeps, as AddEntry's, and it fits between the days like any
 	// battle of AddEntry: FailedPrecondition otherwise.
 	AddSeason(context.Context, *connect.Request[v1.AddSeasonRequest]) (*connect.Response[v1.AddSeasonResponse], error)
 	// Changes a season that has not ended; the seasons after it move with it. One that started keeps its break, and its
-	// end moves only to a time after now. Once its finale started, its end and its finale stay; a finale that changes or
-	// moves starts after now: FailedPrecondition otherwise.
+	// end moves only to a time after now. Once its finale started, its end and its finale's length and rule set stay,
+	// and only its times and description change, which reach its round in scoring until it is scored; a finale that
+	// changes otherwise or moves starts after now: FailedPrecondition otherwise.
 	EditSeason(context.Context, *connect.Request[v1.EditSeasonRequest]) (*connect.Response[v1.EditSeasonResponse], error)
 	// Deletes the last season, when it has not started. FailedPrecondition otherwise.
 	DeleteSeason(context.Context, *connect.Request[v1.DeleteSeasonRequest]) (*connect.Response[v1.DeleteSeasonResponse], error)

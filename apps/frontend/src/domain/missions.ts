@@ -1,4 +1,4 @@
-import {DayMissions, FlagMission, FlagMissionOrder, Mission, MissionOrder, MissionRates} from "../backends/missions.ts"
+import {MissionSlate, FlagMission, FlagMissionOrder, Mission, MissionOrder, MissionRates} from "../backends/missions.ts"
 import {Countdown, countdownTo} from "./seasonClock.ts"
 
 export function reachedOf(order: MissionOrder | FlagMissionOrder): number {
@@ -64,7 +64,7 @@ export function newlyPaid(before: readonly Mission[], after: readonly Mission[])
 }
 
 // The flag's mission, when it was read not done and is done now.
-export function newlyDoneFlagMission(before: DayMissions, after: DayMissions): FlagMission | undefined {
+export function newlyDoneFlagMission(before: MissionSlate, after: MissionSlate): FlagMission | undefined {
     const was = before.flagMission
     const now = after.flagMission
     if (!was || !now || was.id !== now.id || was.done || !now.done) return undefined

@@ -1,29 +1,29 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, renderHook} from "@testing-library/react"
-import {DayMissions, MissionsBackend} from "../../backends/missions.ts"
+import {MissionSlate, MissionsBackend} from "../../backends/missions.ts"
 import {acceptedClicks} from "../clicks/acceptedClicks.ts"
 import {SETTLE_MS} from "../clicks/useAcceptedClicks.ts"
 import {NO_MISSIONS, useMissions} from "./missionsStore.ts"
 import {useMissionsFeed} from "./useMissionsFeed.ts"
 
-const day: DayMissions = {endsAt: Date.UTC(2026, 9, 26, 21, 0), missions: []}
+const day: MissionSlate = {paused: false, missions: []}
 
-const paid: DayMissions = {...day, missions: [{
+const paid: MissionSlate = {...day, missions: [{
     id: "bank", order: {kind: "takeFor", country: "fr", goal: 60, taken: 60}, done: true, paid: true,
 }]}
 
 function followable(missions: MissionsBackend["missions"]) {
-    let send: (day: DayMissions) => void = () => {}
+    let send: (day: MissionSlate) => void = () => {}
     const stop = vi.fn()
     const backend: MissionsBackend = {
         missions: vi.fn(missions),
-        follow: vi.fn((onDay: (day: DayMissions) => void) => {
+        follow: vi.fn((onDay: (day: MissionSlate) => void) => {
             send = onDay
             return stop
         }),
     }
-    return {backend, stop, send: (next: DayMissions) => act(() => send(next))}
+    return {backend, stop, send: (next: MissionSlate) => act(() => send(next))}
 }
 
 const state = () => useMissions.getState().state
@@ -74,7 +74,7 @@ describe("useMissionsFeed", () => {
     })
 
     it("keeps a streamed day over a read that started before it", async () => {
-        let answer: (day: DayMissions) => void = () => {}
+        let answer: (day: MissionSlate) => void = () => {}
         const {backend, send} = followable(() => new Promise((resolve) => {
             answer = resolve
         }))

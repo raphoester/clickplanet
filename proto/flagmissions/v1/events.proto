@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package flagmissions.v1;
+
+import "flagmissions/v1/flagmissions.proto";
+import "google/protobuf/timestamp.proto";
+
+// A flag finished its mission of the day. Told once, with the points it gave the flag. Its fields and numbers are
+// missions.v1.FlagMissionDone's, which it was until 2026-12-02.
+message FlagMissionDone {
+  string flag = 1;
+  // The mission as its players see it, done. A listener skips the kind it does not know.
+  FlagMission mission = 2;
+  google.protobuf.Timestamp done_at = 3;
+}

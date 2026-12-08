@@ -20,7 +20,7 @@ import (
 )
 
 func TestThePostgresStoreKeepsTheContract(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "boxes", migrations.FS)
+	db := server.OpenNewSchema(t, "boxes", migrations.FS)
 
 	suite.Run(t, &cprules.StoreContractSuite[*boxesv1.Rules]{
 		NewStore: func() cprules.Store[*boxesv1.Rules] {
@@ -40,7 +40,7 @@ func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 
 // With no bonuses schema to copy from, the migration seeds production's default.
 func TestTheMigrationSeedsDefaultWithProductionsRules(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "boxes", migrations.FS)
+	db := server.OpenNewSchema(t, "boxes", migrations.FS)
 
 	set, err := cprules.NewPostgresStore(db, parts.All()).Set(t.Context(), cprules.Default)
 	require.NoError(t, err)
@@ -49,7 +49,7 @@ func TestTheMigrationSeedsDefaultWithProductionsRules(t *testing.T) {
 }
 
 func TestAFrozenSetIsReadFrozen(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "boxes", migrations.FS)
+	db := server.OpenNewSchema(t, "boxes", migrations.FS)
 	_, err := db.On(t.Context()).ExecContext(t.Context(), `INSERT INTO rule_sets (name, rules) VALUES ('frozen', '{"frozen": true}')`)
 	require.NoError(t, err)
 

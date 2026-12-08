@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {BLAST_TIMELINE, blastOf, blastOver, mineBlastRadius, nearestTile, tilesWithin} from "./blast.ts"
+import {aimedAtSea, BLAST_TIMELINE, blastOf, blastOver, groundsHit, landingsOf, mineBlastRadius, nearestTile, tilesWithin} from "./blast.ts"
 import {EARTH_1_SCALE, scaleOf} from "./boardScale.ts"
 import {FIXTURE_1} from "../testdata/boards.ts"
 
@@ -54,6 +54,11 @@ describe("blastOf", () => {
         expect(blastOf({tile: undefined, cleared: 0})).toEqual({kind: "ocean"})
     })
 
+    it("names the grounds a wave reached before anything else", () => {
+        expect(blastOf({tile: undefined, cleared: 12, grounds: ["es", "ma"]})).toEqual({kind: "wave", grounds: ["es", "ma"]})
+        expect(blastOf({tile: undefined, cleared: 0, grounds: []})).toEqual({kind: "ocean"})
+    })
+
     it("names the country whose ground was hit", () => {
         expect(blastOf({tile: 7, cleared: 3}, "Germany")).toEqual({kind: "land", land: "Germany"})
         expect(blastOf({tile: 7, cleared: 0}, "Germany")).toEqual({kind: "land", land: "Germany"})
@@ -75,5 +80,58 @@ describe("mineBlastRadius", () => {
 
     it("reaches as many rings of a coarser board's own tiles", () => {
         expect(mineBlastRadius(2, scaleOf(FIXTURE_1))).toBeCloseTo(0.0970, 4)
+    })
+})
+
+describe("landingsOf", () => {
+    it("clears a bomb's tiles at its impact, all at once", () => {
+        expect(landingsOf({cleared: [3, 4], struck: [{tile: 5, shields: 1}]}))
+            .toEqual([{afterMs: 0, cleared: [3, 4], struck: [{tile: 5, shields: 1}]}])
+    })
+
+    it("clears a wave's tiles when its water reaches each, first reached first", () => {
+        const wave = {reach: 0.06, depth: 4, tiles: [
+            {tile: 5, afterMs: 90}, {tile: 3, afterMs: 90}, {tile: 9, afterMs: 200}, {tile: 4, afterMs: 310},
+        ]}
+
+        expect(landingsOf({cleared: [3, 4, 9], struck: [{tile: 5, shields: 0}], wave})).toEqual([
+            {afterMs: 90, cleared: [3], struck: [{tile: 5, shields: 0}]},
+            {afterMs: 200, cleared: [9], struck: []},
+            {afterMs: 310, cleared: [4], struck: []},
+        ])
+    })
+})
+
+describe("aimedAtSea", () => {
+    const spacing = 0.01
+    const positions = new Float32Array([1, 0, 0, Math.cos(spacing), Math.sin(spacing), 0])
+    const cellOf = (x: number, y: number, z: number) => {
+        let best: number | undefined, bestArc = 0.6 * spacing
+        for (let tile = 1; tile <= 2; tile++) {
+            const o = (tile - 1) * 3
+            const arc = Math.acos(Math.min((x * positions[o] + y * positions[o + 1] + z * positions[o + 2]) / Math.hypot(x, y, z), 1))
+            if (arc < bestArc) [best, bestArc] = [tile, arc]
+        }
+        return best
+    }
+    const at = (arc: number) => ({x: Math.cos(arc), y: -Math.sin(arc), z: 0})
+
+    it("calls an aim at sea past one spacing from every tile, as the server does", () => {
+        expect(aimedAtSea(at(2.5 * spacing), spacing, cellOf, positions)).toBe(true)
+        expect(aimedAtSea(at(1.2 * spacing), spacing, cellOf, positions)).toBe(true)
+    })
+
+    it("calls an aim on land within one spacing of a tile, its cell's or a neighbour's", () => {
+        expect(aimedAtSea(at(0), spacing, cellOf, positions)).toBe(false)
+        expect(aimedAtSea(at(0.8 * spacing), spacing, cellOf, positions)).toBe(false)
+    })
+})
+
+describe("groundsHit", () => {
+    it("names each ground the water reached, most tiles first", () => {
+        const grounds: Record<number, string> = {1: "ma", 2: "es", 3: "es", 4: "pt", 5: "ma", 6: "es"}
+        const wave = {reach: 0.06, depth: 4, tiles: [1, 2, 3, 4, 5, 6, 7].map((tile) => ({tile, afterMs: 0}))}
+
+        expect(groundsHit(wave, (tile) => grounds[tile])).toEqual(["es", "ma", "pt"])
     })
 })

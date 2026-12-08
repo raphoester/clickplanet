@@ -14,15 +14,10 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1/chatv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
-	"github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1/scoringv1connect"
 
 	moderationdata "github.com/raphoester/clickplanet.lol-backend/generated/moderation"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/postgres_announcement_store"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/rpc_scoring_results"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_champion_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_mute_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_rally_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_round_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_history_handler"
@@ -41,6 +36,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/mark_seen_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/mute_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/post_announcement_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/react_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/remove_message_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/send_message_handler"
@@ -94,18 +90,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/seen/usecases/mark_seen_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/account_muted_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/allegiance_pledged_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/battle_ended_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/board_switched_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/bomb_landed_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/day_ended_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/flag_knocked_out_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/flag_mission_done_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/fortified_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/player_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/player_reported_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/rally_called_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/season_ended_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
@@ -132,12 +119,11 @@ func NewModule(config Config) cpbootstrap.Module {
 func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	internal, baseURL, err := props.Internal.Dial()
 	if err != nil {
-		return fmt.Errorf("the chat asks the player module who posts, scoring who won and planet who plays for a flag: %w",
+		return fmt.Errorf("the chat asks the player module who posts and planet who plays for a flag: %w",
 			err)
 	}
 	player := playerv1connect.NewInternalServiceClient(internal, baseURL)
 	rooms := messages.NewRooms(rpc_planet_flags.New(planetv1connect.NewInternalServiceClient(internal, baseURL)))
-	results := rpc_scoring_results.New(scoringv1connect.NewInternalServiceClient(internal, baseURL))
 
 	db := cppg.New(config.Database)
 	if err := db.ConnectCtx(ctx); err != nil {
@@ -187,41 +173,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	drafts := messages.NewDrafts(message_ids.Provider{}, cptime.SystemClock{}, limits, cpflags.Codes{}, rooms)
 	thread := messages.NewThread(messageStore, cptime.SystemClock{}, window)
 
-	bombs, err := cpredis.Subscribe(ctx, streams, "chat-announcements-bombs",
-		log_subscriber.New(bomb_landed_subscriber.New(announce), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to subscribe to planet.v1.BombLanded: %w", err)
-	}
-
-	fortifies, err := cpredis.Subscribe(ctx, streams, "chat-announcements-fortifies",
-		log_subscriber.New(fortified_subscriber.New(announce), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to subscribe to planet.v1.Fortified: %w", err)
-	}
-
-	knockOuts, err := cpredis.Subscribe(ctx, streams, "chat-announcements-knock-outs",
-		log_subscriber.New(flag_knocked_out_subscriber.New(announce), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to subscribe to planet.v1.FlagKnockedOut: %w", err)
-	}
-
-	switches, err := cpredis.Subscribe(ctx, streams, "chat-announcements-board-switches",
-		log_subscriber.New(board_switched_subscriber.New(announce), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to subscribe to planet.v1.BoardSwitched: %w", err)
-	}
-
-	flagMissions, err := cpredis.Subscribe(ctx, streams, "chat-announcements-flag-missions",
-		log_subscriber.New(flag_mission_done_subscriber.New(announce), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to subscribe to missions.v1.FlagMissionDone: %w", err)
-	}
-
 	deletions, err := cpredis.Subscribe(ctx, streams, "chat-seen-forgotten",
 		log_subscriber.New(player_forgotten_subscriber.New(forget_seen_usecase.New(seenStore)), props.Logger))
 	if err != nil {
@@ -241,34 +192,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err != nil {
 		closeStores()
 		return fmt.Errorf("failed to subscribe to chat.v1.AccountMuted: %w", err)
-	}
-
-	rallies, err := cpredis.Subscribe(ctx, streams, "chat-announcements-rallies",
-		log_subscriber.New(rally_called_subscriber.New(announce_rally_usecase.New(authors, announce)), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to subscribe to planet.v1.RallyCalled: %w", err)
-	}
-
-	days, err := cpredis.Subscribe(ctx, streams, "chat-announcements-days",
-		log_subscriber.New(day_ended_subscriber.New(announce_round_usecase.New(results, announce)), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to subscribe to gamemaster.v1.DayEnded: %w", err)
-	}
-
-	battles, err := cpredis.Subscribe(ctx, streams, "chat-announcements-battles",
-		log_subscriber.New(battle_ended_subscriber.New(announce_round_usecase.New(results, announce)), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to subscribe to gamemaster.v1.BattleEnded: %w", err)
-	}
-
-	champions, err := cpredis.Subscribe(ctx, streams, "chat-announcements-champions",
-		log_subscriber.New(season_ended_subscriber.New(announce_champion_usecase.New(results, announce)), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to subscribe to gamemaster.v1.SeasonEnded: %w", err)
 	}
 
 	judging := config.Judge.withDefaults()
@@ -310,8 +233,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	// Not closers: closers run before the runners stop, and the runners use both.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune_usecase.NewRunner(storage.PruneInterval, prune),
-		cpredis.CloseAfter(streams, props.Logger, bombs, fortifies, knockOuts, switches, flagMissions, deletions, forgottenModeration, mutings, rallies,
-			days, battles, champions, departures, reports,
+		cpredis.CloseAfter(streams, props.Logger, deletions, forgottenModeration, mutings, departures, reports,
 			cpoutbox.NewRelay("chat-outbox", db, redis_outbox_sender.New(streams, streams.Commands()), props.Logger))))
 
 	messageLimiter := cpratelimit.New("message-limiter", config.RateLimiter, cptime.SystemClock{})
@@ -377,6 +299,15 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return chatv1connect.NewAdminServiceHandler(adminService, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount chat.v1.AdminService: %w", err)
+	}
+
+	internalService := chatv1controller.InternalService{
+		PostAnnouncementHandler: post_announcement_handler.New(announce),
+	}
+	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return chatv1connect.NewInternalServiceHandler(internalService, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount chat.v1.InternalService: %w", err)
 	}
 
 	props.Logger.Info("chat built", slog.String("schema", config.Database.Schema),

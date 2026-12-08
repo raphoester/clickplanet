@@ -31,14 +31,14 @@ type RuleSets struct {
 
 var _ schedule.Keeper = (*RuleSets)(nil)
 
-// An antibot that is off serves no route, and judges with no set: it lacks none.
+// An antibot that is off serves no route, and judges with no set: it keeps none, and lacks none.
 func (r *RuleSets) Keeps(ctx context.Context, set schedule.SetName) error {
 	ctx, cancel := context.WithTimeout(ctx, askTimeout)
 	defer cancel()
 
 	res, err := r.antibot.GetRuleSetNames(ctx, connect.NewRequest(&antibotv1.GetRuleSetNamesRequest{}))
 	if connect.CodeOf(err) == connect.CodeUnimplemented {
-		return nil
+		return schedule.ErrNoSets
 	}
 	if err != nil {
 		return fmt.Errorf("failed to ask the antibot which rule sets it keeps: %w", err)

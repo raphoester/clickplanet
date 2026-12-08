@@ -2,8 +2,8 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {cleanup, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import {BombAnnouncement, ChatMessage, FlagMissionAnnouncement, KnockOutAnnouncement, WorldGrewAnnouncement} from "../../backends/chat.ts"
-import {quoteOf} from "../../domain/chatLog.ts"
+import {BombAnnouncement, ChatMessage, FlagMissionAnnouncement, KnockOutAnnouncement, MoveAnnouncement, WorldGrewAnnouncement} from "../../backends/chat.ts"
+import {addAnnouncements, quoteOf} from "../../domain/chatLog.ts"
 import ChatLog from "./ChatLog.tsx"
 import {QUOTE_MAX_LENGTH} from "./QuoteLine.tsx"
 import {NameColor} from "../../backends/player.ts"
@@ -64,6 +64,16 @@ describe("ChatLog's knock-out line", () => {
     })
 })
 
+describe("ChatLog's move line", () => {
+    it("says who moved how many tiles to which flag", () => {
+        const moved: MoveAnnouncement = {kind: "move", id: "a1", announcedAt: Date.UTC(2026, 11, 1, 12), name: "Raph", country: "de", tiles: 1240}
+        render(<ChatLog loading={false} messages={[]} announcements={[moved]}/>)
+
+        const line = screen.getByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
+        expect(line.textContent).toBe("Raph moved 1,240 tiles to Germany")
+    })
+})
+
 describe("ChatLog's line of the world's switch", () => {
     it("says how many times the ground the world has", () => {
         const grew: WorldGrewAnnouncement = {kind: "board_switched", id: "a1", announcedAt: Date.UTC(2026, 10, 22, 4), times: 4}
@@ -91,6 +101,34 @@ describe("ChatLog's bomb line", () => {
 
     it("says a bomb that cleared nothing fell on empty land", () => {
         expect(lineOf({...bomb, cleared: 0})).toBe("France bombed empty land")
+    })
+
+    it("names the grounds a wave reached, the three with the most tiles", () => {
+        expect(lineOf({...bomb, tile: undefined, cleared: 40, grounds: ["es", "ma", "pt", "dz"]}))
+            .toBe("France's bomb raised a tsunami on Spain, Morocco, and Portugal")
+    })
+
+    it("names who dropped a bomb in the ocean and the fish it fried, in words", () => {
+        expect(lineOf({...bomb, tile: undefined, cleared: 0, name: "le professeur", fish: 24_300_000_000}))
+            .toBe("le professeur bombed the ocean and fried 24 billion fish")
+    })
+
+    it("tells the wave on a line of its own after the blast's, with no fish", () => {
+        const at = Date.UTC(2026, 11, 1, 12)
+        render(<ChatLog loading={false} messages={[]} announcements={addAnnouncements([], [
+            {kind: "tsunami", id: "a0", announcedAt: at + 1, country: "fr", grounds: ["es", "ma"]},
+            {...bomb, id: "a1", announcedAt: at, tile: undefined, cleared: 40, name: "le professeur", fish: 24_300_000_000},
+        ])}/>)
+
+        const lines = screen.getAllByText((_, element) => element?.classList.contains("chat-announcement-text") ?? false)
+        expect(lines.map((line) => line.textContent)).toEqual([
+            "le professeur bombed the ocean and fried 24 billion fish",
+            "France's bomb raised a tsunami on Spain and Morocco",
+        ])
+    })
+
+    it("keeps its words from before for a bomb at sea told with no fish", () => {
+        expect(lineOf({...bomb, tile: undefined, cleared: 0, name: "le professeur"})).toBe("France bombed the ocean")
     })
 })
 

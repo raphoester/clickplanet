@@ -23,7 +23,7 @@ func ParseEntryID(id string) (EntryID, error) {
 
 func (id EntryID) String() string { return uuid.UUID(id).String() }
 
-// SetName names a rule set as planet, the antibot, the boxes, the bonuses and the quizzes modules name theirs.
+// SetName names a rule set as planet, the antibot, the boxes, the bonuses, the quizzes and the missions name theirs.
 type SetName string
 
 // Default is what plays when no entry runs.
@@ -55,6 +55,7 @@ var (
 	ErrStarted         = errors.New("this entry has started, and runs to its end: schedule another at a higher priority")
 	ErrUnknownEntry    = errors.New("no entry has this id")
 	ErrUnknownSet      = errors.New("keeps no rule set of this name")
+	ErrNoSets          = errors.New("keeps no rule set at all")
 	ErrUnknownKind     = errors.New("no entry is of this kind: plain or battle")
 	ErrLongDescription = errors.New("the description is too long")
 )
@@ -179,11 +180,14 @@ func (e Entry) Changeable(now time.Time) error {
 }
 
 // Edited is the entry with the draft's values, and keeps its place in a tie. A running entry changes only by ending
-// sooner (endedSooner).
+// sooner (endedSooner), or by its points and its words (rescored).
 func (e Entry) Edited(draft Draft, now time.Time) (Entry, error) {
 	if err := e.Changeable(now); err != nil {
 		if e.runs(now) && e.onlyEndMoved(draft) {
 			return e.endedSooner(draft.EndsAt, now)
+		}
+		if e.runs(now) && e.onlyPointsOrWordsChanged(draft) {
+			return e.rescored(draft)
 		}
 		return Entry{}, err
 	}
@@ -203,11 +207,53 @@ func (e Entry) onlyEndMoved(draft Draft) bool {
 		!draft.EndsAt.Equal(e.endsAt)
 }
 
+// onlyPointsOrWordsChanged is true when the draft holds every value of the entry but its times or its description.
+func (e Entry) onlyPointsOrWordsChanged(draft Draft) bool {
+	return draft.Set == e.set && draft.Kind == e.kind && draft.StartsAt.Equal(e.startsAt) && draft.EndsAt.Equal(e.endsAt) &&
+		draft.Priority == e.priority && (draft.Times != e.times || draft.Description != e.description)
+}
+
+// rescored is a running entry with the draft's times and description: a battle's points changed while it runs, which
+// its round in scoring takes until it is scored.
+func (e Entry) rescored(draft Draft) (Entry, error) {
+	var found reasons
+	if err := draft.Description.Check(); err != nil {
+		found = append(found, err)
+	}
+	if err := draft.Times.Check(e.kind); err != nil {
+		found = append(found, err)
+	}
+	if len(found) > 0 {
+		return Entry{}, fmt.Errorf("%w: %w", ErrInvalidEntry, found)
+	}
+	rescored := e
+	rescored.times, rescored.description = draft.Times, draft.Description
+	return rescored, nil
+}
+
 // endedSooner is a running entry that ends at a time after now and before its end: never later, since a battle's arena
 // and the day after it were planned on its end.
+// Finished is a battle that runs, ended at a time, or now once that time passed; false when it ends by then already.
+func (e Entry) Finished(endsAt, now time.Time) (Entry, bool, error) {
+	if !e.endsAt.After(endsAt) {
+		return e, false, nil
+	}
+	if !e.runs(now) {
+		return Entry{}, false, fmt.Errorf("%w: %s does not run at %s", ErrInvalidEntry, e.id, now.UTC().Format(time.RFC3339))
+	}
+	if endsAt.Before(now) {
+		endsAt = now
+	}
+	ended, err := e.endedSooner(endsAt, now)
+	if err != nil {
+		return Entry{}, false, err
+	}
+	return ended, true, nil
+}
+
 func (e Entry) endedSooner(endsAt, now time.Time) (Entry, error) {
-	if !endsAt.After(now) || !endsAt.Before(e.endsAt) {
-		return Entry{}, fmt.Errorf("%w: it has started, and may only end sooner, after now and before %s, not at %s",
+	if endsAt.Before(now) || !endsAt.After(e.startsAt) || !endsAt.Before(e.endsAt) {
+		return Entry{}, fmt.Errorf("%w: it has started, and may only end sooner, at or after now and before %s, not at %s",
 			ErrInvalidEntry, e.endsAt.UTC().Format(time.RFC3339), endsAt.UTC().Format(time.RFC3339))
 	}
 	ended := e

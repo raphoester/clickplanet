@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"golang.org/x/sync/errgroup"
+	"google.golang.org/protobuf/proto"
 
 	playerv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/playerread"
@@ -36,10 +37,12 @@ const player = `
 		profiles.account_id IS NULL,
 		COALESCE(profiles.name, 'guest_' || guest_codes.code),
 		COALESCE(profiles.admin, false),
-		COALESCE(profiles.color, 0)
+		COALESCE(profiles.color, 0),
+		last_seen.seen_at
 	FROM (SELECT $1::uuid AS account_id) asked
 	LEFT JOIN profiles ON profiles.account_id = asked.account_id
 	LEFT JOIN guest_codes ON guest_codes.account_id = asked.account_id
+	LEFT JOIN last_seen ON last_seen.account_id = asked.account_id
 	WHERE (profiles.account_id IS NOT NULL OR guest_codes.account_id IS NOT NULL)
 	  -- An account its player asked to delete reads as deleted until a sign-in brings it back.
 	  AND NOT EXISTS (SELECT 1 FROM departures WHERE departures.account_id = asked.account_id AND departures.leaving)
@@ -66,9 +69,10 @@ func (q *PostgresQuery) Player(ctx context.Context, account cpsession.AccountID)
 	var (
 		guest  bool
 		color  int32
+		seenAt sql.NullTime
 		answer = &playerv1.Player{AccountId: account.String()}
 	)
-	err := q.db.On(ctx).QueryRowContext(ctx, player, uuid.UUID(account)).Scan(&guest, &answer.Name, &answer.Admin, &color)
+	err := q.db.On(ctx).QueryRowContext(ctx, player, uuid.UUID(account)).Scan(&guest, &answer.Name, &answer.Admin, &color, &seenAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNoPlayer
 	}
@@ -108,7 +112,11 @@ func (q *PostgresQuery) Player(ctx context.Context, account cpsession.AccountID)
 	if !createdAt.IsZero() {
 		answer.CreatedAtUnixMs = createdAt.UnixMilli()
 	}
-	return &playerv1.GetPlayerResponse{Player: answer, PastNames: left}, nil
+	response := &playerv1.GetPlayerResponse{Player: answer, PastNames: left}
+	if seenAt.Valid {
+		response.LastSeenAtUnixMs = proto.Int64(seenAt.Time.UnixMilli())
+	}
+	return response, nil
 }
 
 func (q *PostgresQuery) pastNames(ctx context.Context, account cpsession.AccountID) ([]*playerv1.PastName, error) {

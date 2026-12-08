@@ -15,13 +15,91 @@ export function mineBlastRadius(rings: number, scale: BoardScale): number {
     return (rings + 0.5) * scaledLength(TILE_SPACING, scale)
 }
 
+// Tile spacings a second over the sea, as the server times the water's arrival.
+export const WAVE_SPEED = 9
+
+export type WaveTile = {tile: number, afterMs: number}
+
+export type Wave = {
+    // Radians of arc from the point.
+    reach: number
+    depth: number
+    // Every tile its water reached, first reached first.
+    tiles: WaveTile[]
+}
+
+export type Landing<Struck extends {tile: number}> = {afterMs: number, cleared: number[], struck: Struck[]}
+
+// A wave's clear in parts, each when its water reaches its tiles; a bomb's is one part at its impact.
+export function landingsOf<Struck extends {tile: number}>(
+    {cleared, struck, wave}: {cleared: readonly number[], struck: readonly Struck[], wave?: Wave},
+): Landing<Struck>[] {
+    if (!wave) return [{afterMs: 0, cleared: [...cleared], struck: [...struck]}]
+
+    const after = new Map(wave.tiles.map(({tile, afterMs}) => [tile, afterMs]))
+    const landings = new Map<number, Landing<Struck>>()
+    const at = (tile: number) => {
+        const afterMs = after.get(tile) ?? 0
+        let landing = landings.get(afterMs)
+        if (!landing) landings.set(afterMs, landing = {afterMs, cleared: [], struck: []})
+        return landing
+    }
+    for (const tile of cleared) at(tile).cleared.push(tile)
+    for (const hit of struck) at(hit.tile).struck.push(hit)
+    return [...landings.values()].sort((a, b) => a.afterMs - b.afterMs)
+}
+
+// The grounds a wave's water reached, most tiles first.
+export function groundsHit(wave: Wave, groundOf: (tile: number) => string | undefined): string[] {
+    const tiles = new Map<string, number>()
+    for (const {tile} of wave.tiles) {
+        const ground = groundOf(tile)
+        if (ground) tiles.set(ground, (tiles.get(ground) ?? 0) + 1)
+    }
+    return [...tiles].sort(([a, many], [b, more]) => more - many || a.localeCompare(b)).map(([ground]) => ground)
+}
+
+const AIM_PROBES = 12
+
+// The server's call: an aim past one spacing from every tile is at sea. tileAt is the tile whose cell holds a point.
+export function aimedAtSea(
+    aim: {x: number, y: number, z: number},
+    spacing: number,
+    tileAt: (x: number, y: number, z: number) => number | undefined,
+    positions: Float32Array,
+): boolean {
+    const [x, y, z] = unit(aim.x, aim.y, aim.z)
+    const [ex, ez] = Math.hypot(x, z) > 1e-9 ? [-z / Math.hypot(x, z), x / Math.hypot(x, z)] : [1, 0]
+    const [nx, ny, nz] = [y * ez, z * ex - x * ez, -y * ex]
+    const land = (tile: number | undefined) => {
+        if (tile === undefined) return false
+        const o = (tile - 1) * 3
+        const [tx, ty, tz] = unit(positions[o], positions[o + 1], positions[o + 2])
+        return Math.acos(Math.min(tx * x + ty * y + tz * z, 1)) <= spacing
+    }
+    if (land(tileAt(x, y, z))) return false
+    for (const reach of [0.5 * spacing, spacing]) {
+        for (let k = 0; k < AIM_PROBES; k++) {
+            const bearing = (2 * Math.PI * k) / AIM_PROBES
+            const across = Math.sin(reach), along = Math.cos(reach)
+            const px = along * x + across * (Math.cos(bearing) * ex + Math.sin(bearing) * nx)
+            const py = along * y + across * Math.sin(bearing) * ny
+            const pz = along * z + across * (Math.cos(bearing) * ez + Math.sin(bearing) * nz)
+            if (land(tileAt(px, py, pz))) return false
+        }
+    }
+    return true
+}
+
 export type Blast =
     | {kind: "ocean"}
+    | {kind: "wave", grounds: string[]}
     | {kind: "land", land: string}
     | {kind: "empty"}
     | {kind: "tiles", count: number}
 
-export function blastOf(drop: {tile?: number, cleared: number}, land?: string): Blast {
+export function blastOf(drop: {tile?: number, cleared: number, grounds?: readonly string[]}, land?: string): Blast {
+    if (drop.grounds?.length) return {kind: "wave", grounds: [...drop.grounds]}
     if (drop.tile === undefined) return {kind: "ocean"}
     if (land) return {kind: "land", land}
     if (drop.cleared === 0) return {kind: "empty"}

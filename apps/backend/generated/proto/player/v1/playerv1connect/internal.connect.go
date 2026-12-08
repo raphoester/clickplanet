@@ -45,6 +45,12 @@ const (
 	// InternalServiceGetEmailProcedure is the fully-qualified name of the InternalService's GetEmail
 	// RPC.
 	InternalServiceGetEmailProcedure = "/player.v1.InternalService/GetEmail"
+	// InternalServiceGetLanguagesProcedure is the fully-qualified name of the InternalService's
+	// GetLanguages RPC.
+	InternalServiceGetLanguagesProcedure = "/player.v1.InternalService/GetLanguages"
+	// InternalServiceGetLeavingProcedure is the fully-qualified name of the InternalService's
+	// GetLeaving RPC.
+	InternalServiceGetLeavingProcedure = "/player.v1.InternalService/GetLeaving"
 )
 
 // InternalServiceClient is a client for the player.v1.InternalService service.
@@ -60,6 +66,13 @@ type InternalServiceClient interface {
 	// The address auth would write to an account at, for a module that must not ask auth: the oldest verified one it
 	// holds. InvalidArgument for an id that is not an account's.
 	GetEmail(context.Context, *connect.Request[v1.GetEmailRequest]) (*connect.Response[v1.GetEmailResponse], error)
+	// The language each of a page of accounts reads the game in, for what a module writes to it away from the page. An
+	// account that keeps none is left out: write to it in English.
+	GetLanguages(context.Context, *connect.Request[v1.GetLanguagesRequest]) (*connect.Response[v1.GetLanguagesResponse], error)
+	// Which of a page of accounts their players asked to delete, and did not bring back since: what PlayerLeaving and
+	// PlayerReturned told, read now, for a module that must not write to such an account and may not have heard every
+	// leaving. InvalidArgument for an id that is not an account's.
+	GetLeaving(context.Context, *connect.Request[v1.GetLeavingRequest]) (*connect.Response[v1.GetLeavingResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the player.v1.InternalService service. By
@@ -100,6 +113,20 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getLanguages: connect.NewClient[v1.GetLanguagesRequest, v1.GetLanguagesResponse](
+			httpClient,
+			baseURL+InternalServiceGetLanguagesProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetLanguages")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		getLeaving: connect.NewClient[v1.GetLeavingRequest, v1.GetLeavingResponse](
+			httpClient,
+			baseURL+InternalServiceGetLeavingProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetLeaving")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -109,6 +136,8 @@ type internalServiceClient struct {
 	getPlayers      *connect.Client[v1.GetPlayersRequest, v1.GetPlayersResponse]
 	getAccounts     *connect.Client[v1.GetAccountsRequest, v1.GetAccountsResponse]
 	getEmail        *connect.Client[v1.GetEmailRequest, v1.GetEmailResponse]
+	getLanguages    *connect.Client[v1.GetLanguagesRequest, v1.GetLanguagesResponse]
+	getLeaving      *connect.Client[v1.GetLeavingRequest, v1.GetLeavingResponse]
 }
 
 // IntroducePlayer calls player.v1.InternalService.IntroducePlayer.
@@ -131,6 +160,16 @@ func (c *internalServiceClient) GetEmail(ctx context.Context, req *connect.Reque
 	return c.getEmail.CallUnary(ctx, req)
 }
 
+// GetLanguages calls player.v1.InternalService.GetLanguages.
+func (c *internalServiceClient) GetLanguages(ctx context.Context, req *connect.Request[v1.GetLanguagesRequest]) (*connect.Response[v1.GetLanguagesResponse], error) {
+	return c.getLanguages.CallUnary(ctx, req)
+}
+
+// GetLeaving calls player.v1.InternalService.GetLeaving.
+func (c *internalServiceClient) GetLeaving(ctx context.Context, req *connect.Request[v1.GetLeavingRequest]) (*connect.Response[v1.GetLeavingResponse], error) {
+	return c.getLeaving.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the player.v1.InternalService service.
 type InternalServiceHandler interface {
 	// The player an account is, for the chat about to show who posts. Not a pure read: a guest is given its code the
@@ -144,6 +183,13 @@ type InternalServiceHandler interface {
 	// The address auth would write to an account at, for a module that must not ask auth: the oldest verified one it
 	// holds. InvalidArgument for an id that is not an account's.
 	GetEmail(context.Context, *connect.Request[v1.GetEmailRequest]) (*connect.Response[v1.GetEmailResponse], error)
+	// The language each of a page of accounts reads the game in, for what a module writes to it away from the page. An
+	// account that keeps none is left out: write to it in English.
+	GetLanguages(context.Context, *connect.Request[v1.GetLanguagesRequest]) (*connect.Response[v1.GetLanguagesResponse], error)
+	// Which of a page of accounts their players asked to delete, and did not bring back since: what PlayerLeaving and
+	// PlayerReturned told, read now, for a module that must not write to such an account and may not have heard every
+	// leaving. InvalidArgument for an id that is not an account's.
+	GetLeaving(context.Context, *connect.Request[v1.GetLeavingRequest]) (*connect.Response[v1.GetLeavingResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -180,6 +226,20 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGetLanguagesHandler := connect.NewUnaryHandler(
+		InternalServiceGetLanguagesProcedure,
+		svc.GetLanguages,
+		connect.WithSchema(internalServiceMethods.ByName("GetLanguages")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServiceGetLeavingHandler := connect.NewUnaryHandler(
+		InternalServiceGetLeavingProcedure,
+		svc.GetLeaving,
+		connect.WithSchema(internalServiceMethods.ByName("GetLeaving")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/player.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceIntroducePlayerProcedure:
@@ -190,6 +250,10 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceGetAccountsHandler.ServeHTTP(w, r)
 		case InternalServiceGetEmailProcedure:
 			internalServiceGetEmailHandler.ServeHTTP(w, r)
+		case InternalServiceGetLanguagesProcedure:
+			internalServiceGetLanguagesHandler.ServeHTTP(w, r)
+		case InternalServiceGetLeavingProcedure:
+			internalServiceGetLeavingHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -213,4 +277,12 @@ func (UnimplementedInternalServiceHandler) GetAccounts(context.Context, *connect
 
 func (UnimplementedInternalServiceHandler) GetEmail(context.Context, *connect.Request[v1.GetEmailRequest]) (*connect.Response[v1.GetEmailResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("player.v1.InternalService.GetEmail is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetLanguages(context.Context, *connect.Request[v1.GetLanguagesRequest]) (*connect.Response[v1.GetLanguagesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("player.v1.InternalService.GetLanguages is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetLeaving(context.Context, *connect.Request[v1.GetLeavingRequest]) (*connect.Response[v1.GetLeavingResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("player.v1.InternalService.GetLeaving is not implemented"))
 }

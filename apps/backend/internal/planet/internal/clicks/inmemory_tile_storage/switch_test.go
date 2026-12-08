@@ -38,7 +38,7 @@ func groundAt(name clicks.BoardName, landmasses [][]uint32, angles ...float64) *
 	}
 	borders := clicks.BordersOf(tiles, landmasses...)
 	ground, err := clicks.NewGround(name, geography, borders, bridges, clicks.NewCapitals(nil),
-		clicks.ProvincesOfLandmasses(borders))
+		clicks.ProvincesOfLandmasses(borders), clicks.NoSea{})
 	if err != nil {
 		panic(err)
 	}

@@ -33,7 +33,7 @@ func NewGate(tiles Tiles, countries clicks.Flags, allegiances Allegiances, reach
 }
 
 // Gate refuses a virus before it leaves the hand: a banned caller, a flag it does not play for, a tile out of its reach,
-// and a tile of no other flag or with a shield. The map checks the tile again under its lock.
+// and a tile of its own flag or with a shield. The map checks the tile again under its lock.
 type Gate struct {
 	tiles       Tiles
 	countries   clicks.Flags
@@ -60,7 +60,7 @@ func (g Gate) Aim(ctx context.Context, payer clicks.Payer, tile uint32, country 
 	if err := g.reach.Refuses(country, tile); err != nil {
 		return err //nolint:wrapcheck // the reach names the tile and the flag.
 	}
-	if owner == "" || owner == country || g.tiles.Shields(tile) > 0 {
+	if owner == country || g.tiles.Shields(tile) > 0 {
 		return fmt.Errorf("tile %d: %w", tile, clicks.ErrNotInfectable)
 	}
 

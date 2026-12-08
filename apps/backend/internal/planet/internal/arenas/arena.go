@@ -53,12 +53,20 @@ type Closing struct {
 	ClosedAt time.Time
 }
 
-// Arena is what planet keeps of one: its opening once it opened, and whether it closed.
+// Finishing is an arena whose game is over under its rules before the battle's end: its map takes no play from
+// FinishedAt on.
+type Finishing struct {
+	ID         ID
+	FinishedAt time.Time
+}
+
+// Arena is what planet keeps of one: its opening once it opened, whether its game finished, and whether it closed.
 type Arena struct {
-	ID      ID
-	Opening Opening
-	Opened  bool
-	Closed  bool
+	ID       ID
+	Opening  Opening
+	Opened   bool
+	Finished bool
+	Closed   bool
 }
 
 // Played is the map that plays while the arena is as it is: its own while it is open, else the world's.
@@ -92,4 +100,36 @@ func (a Arena) Close(now time.Time) (Closing, bool) {
 		return Closing{}, false
 	}
 	return Closing{ID: a.ID, ClosedAt: now.UTC()}, true
+}
+
+// Finish is the arena's game over now, or false: it finishes once, only while it plays, and never in its freeze after its
+// map played nor in the one before the battle's end.
+func (a Arena) Finish(now time.Time) (Finishing, bool) {
+	if !a.Opened || a.Closed || a.Finished || a.Opening.Freezes(now) {
+		return Finishing{}, false
+	}
+	return Finishing{ID: a.ID, FinishedAt: now.UTC()}, true
+}
+
+// Moving is the arena open given a sooner end: its battle's end moved.
+type Moving struct {
+	ID     ID
+	EndsAt time.Time
+}
+
+// MoveEnd is the arena's end moved to endsAt, or false when it ends then already. Only an arena open moves its end, and
+// only sooner, a time past too: each other move is refused. A finished arena moves its end and stays finished.
+func (a Arena) MoveEnd(endsAt time.Time) (Moving, bool, error) {
+	switch {
+	case !a.Opened:
+		return Moving{}, false, fmt.Errorf("%w: arena %s never opened", ErrRefused, a.ID)
+	case a.Closed:
+		return Moving{}, false, fmt.Errorf("%w: arena %s closed already", ErrRefused, a.ID)
+	case endsAt.Equal(a.Opening.EndsAt):
+		return Moving{}, false, nil
+	case endsAt.After(a.Opening.EndsAt):
+		return Moving{}, false, fmt.Errorf("%w: arena %s ends at %s, never later at %s", ErrRefused, a.ID,
+			a.Opening.EndsAt.UTC(), endsAt.UTC())
+	}
+	return Moving{ID: a.ID, EndsAt: endsAt.UTC()}, true, nil
 }

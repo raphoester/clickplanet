@@ -1,9 +1,30 @@
 # Linting
 
 `make lint` runs **golangci-lint**, configured in [`.golangci.yaml`](../.golangci.yaml).
-The version is pinned in the `Makefile` and matched by the CI job, because an
-unpinned linter turns a green branch red on somebody else's release schedule.
-`make setup-tools` installs that version.
+An unpinned linter turns a green branch red on somebody else's release schedule,
+so the hooks and CI's `lint` job run the same linter on the same Go:
+
+- **The version is in [`.golangci-lint-version`](../.golangci-lint-version)**, and
+  only there. CI's golangci-lint-action reads it with `version-file`. The
+  `Makefile` downloads that release's binary to `bin/golangci-lint-<version>`
+  (ignored by git) the first time a lint target needs it, so a version bump is a
+  one-line change and every clone follows it. `make setup-tools` only installs it.
+  A `golangci-lint` on your `PATH` is never used.
+- **The Go is the `go` line of `go.mod`.** CI's setup-go installs exactly that
+  version, and the `Makefile` runs the linter with `GOTOOLCHAIN=go<that version>`,
+  which Go downloads if needed. The linter reads the export data that this Go
+  writes, so another Go gives another verdict: golangci-lint v2.13.1 under
+  go1.27.3 stops at `export data version 5 is greater than maximum supported
+  version 4` (typecheck), where go1.27.0 is clean.
+- **gofumpt and gosec are the ones built into that golangci-lint.** A standalone
+  `gofumpt` in your editor can format differently. On 2026-12-02 the local
+  golangci-lint was v2.14.0 (gofumpt v0.12.0, gosec v2.29.0). It realigned
+  map-literal keys in `cmd/clips/internal/posts/findings_test.go` and reported
+  G407 on the four auth sealers, while CI's v2.13.1 (gofumpt v0.11.0, gosec
+  v2.28.0) passed both. G407 there is a false positive: the sealers use
+  `cipher.NewGCMWithRandomNonce`, whose `Seal` takes a nil nonce and draws a
+  random one. When the pin moves past v2.13.1, put a `//nolint:gosec` with that
+  reason on those lines.
 
 **Formatting is gofumpt**, enabled in the `formatters` block of the same file
 and run by `make tidy`. It goes through golangci-lint rather than a `gofumpt`

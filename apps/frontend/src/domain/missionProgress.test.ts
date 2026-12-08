@@ -1,13 +1,13 @@
 import {describe, expect, it} from "vitest"
-import {DayMissions, FlagMission, Mission, MissionOrder} from "../backends/missions.ts"
+import {MissionSlate, FlagMission, Mission, MissionOrder} from "../backends/missions.ts"
 import {movedOf, nearestDone, stillOpen} from "./missionProgress.ts"
 
 function mission(id: string, order: MissionOrder, done = false): Mission {
     return {id, order, done, paid: done}
 }
 
-function dayOf(missions: Mission[], flagMission?: FlagMission): DayMissions {
-    return {endsAt: 0, missions, flagMission}
+function dayOf(missions: Mission[], flagMission?: FlagMission): MissionSlate {
+    return {paused: false, missions, flagMission}
 }
 
 const rival = (taken: number, done = false) => mission("rival", {kind: "takeFrom", country: "ie", goal: 80, taken}, done)

@@ -22,6 +22,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconfigs"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop"
 )
 
 func TestTheExampleConfigStillReachesTheStructs(t *testing.T) {
@@ -141,6 +142,9 @@ gamemaster:
 missions:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: missions}
   redis: {address: localhost:6379}
+flagMissions:
+  database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: flagmissions}
+  redis: {address: localhost:6379}
 boxes:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: boxes}
   redis: {address: localhost:6379}
@@ -149,6 +153,9 @@ bonuses:
   redis: {address: localhost:6379}
 quizzes:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: quizzes}
+  redis: {address: localhost:6379}
+coins:
+  database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: coins}
   redis: {address: localhost:6379}
 support:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: support}
@@ -164,6 +171,9 @@ clips:
   redis: {address: localhost:6379}
 promo:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: promo}
+  redis: {address: localhost:6379}
+announcements:
+  redis: {address: localhost:6379}
 auth:
   enabled: true
   secret: "%s"
@@ -259,6 +269,18 @@ func TestTheBoxesModuleWithNoDatabaseIsRefused(t *testing.T) {
 	assert.ErrorContains(t, Config{}.Validate(), "boxes.database")
 }
 
+func TestTheExampleConfigReachesTheCoinsBlock(t *testing.T) {
+	var config Config
+	require.NoError(t, cpconfigs.Load(&config, cpconfigs.FromFile("example.yaml")))
+
+	assert.Equal(t, "coins", config.Coins.Database.Schema)
+	require.NoError(t, config.Coins.Validate())
+}
+
+func TestTheCoinsModuleWithNoDatabaseIsRefused(t *testing.T) {
+	assert.ErrorContains(t, Config{}.Validate(), "coins.database")
+}
+
 func TestTheExampleConfigReachesTheQuizzesBlock(t *testing.T) {
 	var config Config
 	require.NoError(t, cpconfigs.Load(&config, cpconfigs.FromFile("example.yaml")))
@@ -273,6 +295,10 @@ func TestTheQuizzesModuleWithNoDatabaseIsRefused(t *testing.T) {
 
 func TestTheMissionsModuleWithNoDatabaseIsRefused(t *testing.T) {
 	assert.ErrorContains(t, Config{}.Validate(), "missions.database")
+}
+
+func TestTheFlagMissionsModuleWithNoDatabaseIsRefused(t *testing.T) {
+	assert.ErrorContains(t, Config{}.Validate(), "flagmissions.database")
 }
 
 func TestThePlayerModuleWithNoDatabaseIsRefused(t *testing.T) {
@@ -399,6 +425,23 @@ func TestTheProductionShopSellsTheThreePlans(t *testing.T) {
 	assert.Equal(t, uint32(1000), config.Shop.Stripe.Plans.Month.Amount)
 	assert.Equal(t, uint32(6000), config.Shop.Stripe.Plans.Year.Amount)
 	require.NoError(t, config.Shop.Validate())
+}
+
+func TestTheProductionShopRunsBlackFriday(t *testing.T) {
+	config := productionConfig(t)
+
+	assert.Equal(t, shop.SaleConfig{
+		Coupon: "BLACKFRIDAY2026", PercentOff: 50,
+		From:  time.Date(2026, 11, 26, 17, 15, 0, 0, time.UTC),
+		Until: time.Date(2026, 11, 30, 22, 59, 0, 0, time.UTC),
+	}, config.Shop.Stripe.Sale)
+}
+
+func TestASaleWithNoEndIsRefused(t *testing.T) {
+	config := productionConfig(t)
+	config.Shop.Stripe.Sale.Until = time.Time{}
+
+	assert.ErrorContains(t, config.Shop.Validate(), "shop.stripe: sale")
 }
 
 func TestTheShopModuleWithNoDatabaseIsRefused(t *testing.T) {
@@ -534,6 +577,35 @@ func TestTheProductionConfigAnswersNotesThroughCloudflareAndTakesTheReplies(t *t
 	assert.Equal(t, "the-mailroom-secret-of-at-least-32-characters", config.Support.Mailroom.Secret)
 }
 
+// The marketing mails go from news@, so a mail marked as spam weighs less on the sign-in codes, with the codes' token.
+func TestTheProductionConfigSendsTheMarketingMailsFromNewsThroughCloudflare(t *testing.T) {
+	config := productionConfig(t)
+
+	emails := config.Promo.Emails
+	assert.Equal(t, "cloudflare", emails.Delivery)
+	assert.Equal(t, "news@clickplanet.lol", emails.From)
+	assert.Equal(t, "ClickPlanet", emails.FromName)
+	assert.Equal(t, "support@clickplanet.lol", emails.ReplyTo)
+	assert.Equal(t, "https://api.clickplanet.lol/promo/unsubscribe", emails.OneClickURL)
+	assert.Equal(t, config.Auth.Email.Cloudflare, emails.Cloudflare, "auth's token sends them")
+	require.NoError(t, config.Promo.Validate())
+
+	config.Promo.Emails.OneClickURL = "http://api.clickplanet.lol/promo/unsubscribe"
+	require.ErrorContains(t, config.Promo.Validate(), "promo.emails.oneClickURL")
+	config.Promo.Emails.OneClickURL, config.Promo.Emails.ReplyTo = "", "support"
+	require.ErrorContains(t, config.Promo.Validate(), "promo.emails.replyTo")
+}
+
+func TestTheExampleAndTheLocalStackWriteTheMarketingMailsToTheLog(t *testing.T) {
+	for _, path := range []string{"example.yaml", "../../../../deploy/backend.yaml"} {
+		var config Config
+		require.NoError(t, cpconfigs.Load(&config, cpconfigs.FromFile(path)))
+
+		assert.Equal(t, "log", config.Promo.Emails.Delivery, path)
+		require.NoError(t, config.Promo.Validate(), path)
+	}
+}
+
 // The antibot's rules are kept in postgres (antibot.rule_sets): a rule left in a file would be read by nothing.
 func TestEveryAntibotKeyIsOneTheConfigReads(t *testing.T) {
 	for _, path := range []string{"example.yaml", "../../../../deploy/vps/backend.yaml", "../../../../deploy/backend.yaml"} {
@@ -607,12 +679,15 @@ func TestEveryModuleOfProductionTalksToTheSameRedis(t *testing.T) {
 	config := productionConfig(t)
 
 	for name, redis := range map[string]cpredis.Config{
-		"auth": config.Auth.Redis, "chat": config.Chat.Redis, "player": config.Player.Redis,
+		"auth": config.Auth.Redis, "chat": config.Chat.Redis, "announcements": config.Announcements.Redis,
+		"player":      config.Player.Redis,
 		"progression": config.Progression.Redis,
-		"scoring":     config.Scoring.Redis, "support": config.Support.Redis, "missions": config.Missions.Redis,
+		"scoring":     config.Scoring.Redis, "support": config.Support.Redis, "missions": config.Missions.Redis, "flagMissions": config.FlagMissions.Redis,
 		"boxes": config.Boxes.Redis, "bonuses": config.Bonuses.Redis, "quizzes": config.Quizzes.Redis,
+		"coins":   config.Coins.Redis,
 		"antiBot": config.AntiBot.Redis, "gamemaster": config.Gamemaster.Redis, "clips": config.Clips.Redis,
 		"alerts": config.Alerts.Redis, "vandalSquad": config.VandalSquad.Redis, "flags": config.Flags.Redis,
+		"promo": config.Promo.Redis,
 	} {
 		assert.Equal(t, config.Planet.Redis, redis, "%s.redis is the planet's block", name)
 	}

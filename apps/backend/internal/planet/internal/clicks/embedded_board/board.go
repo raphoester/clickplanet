@@ -140,7 +140,7 @@ func (r *Registry) load(board cpboards.Board) (*clicks.Ground, error) {
 	started := time.Now()
 	name := board.Manifest.Name
 
-	geography, err := loadGeography(board)
+	geography, sea, err := loadGeography(board)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load the geography of board %s: %w", name, err)
 	}
@@ -161,7 +161,7 @@ func (r *Registry) load(board cpboards.Board) (*clicks.Ground, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to load the provinces of board %s: %w", name, err)
 	}
-	ground, err := clicks.NewGround(clicks.BoardName(name), geography, borders, bridges, capitals, provinces)
+	ground, err := clicks.NewGround(clicks.BoardName(name), geography, borders, bridges, capitals, provinces, sea)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build the ground of board %s: %w", name, err)
 	}
@@ -193,33 +193,38 @@ func checkTiles(board cpboards.Board, asset string, tiles uint32) error {
 	return nil
 }
 
-func loadGeography(board cpboards.Board) (*clicks.Geography, error) {
-	positions, tileOf, err := tilesOf(board)
+func loadGeography(board cpboards.Board) (*clicks.Geography, *sea, error) {
+	positions, tileOf, points, err := tilesOf(board)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	geography, err := clicks.NewGeography(positions, latticeEdges(board.Manifest.Lattice.Cols, tileOf))
 	if err != nil {
-		return nil, fmt.Errorf("failed to build the geography: %w", err)
+		return nil, nil, fmt.Errorf("failed to build the geography: %w", err)
 	}
-	return geography, nil
+	shape, err := shapeOf(board.Manifest)
+	if err != nil {
+		return nil, nil, err
+	}
+	return geography, newSea(shape, geography, points), nil
 }
 
-// tilesOf rebuilds the board's positions from its runs, in tile order, and each lattice point's tile: 0 at sea.
-func tilesOf(board cpboards.Board) ([]float32, []uint32, error) {
+// tilesOf rebuilds the board's positions from its runs, in tile order, each lattice point's tile (0 at sea), and each
+// tile's lattice point.
+func tilesOf(board cpboards.Board) ([]float32, []uint32, []int32, error) {
 	manifest := board.Manifest
 	blob, err := board.File(manifest.Files.Runs)
 	if err != nil {
-		return nil, nil, err //nolint:wrapcheck // the board names the file.
+		return nil, nil, nil, err //nolint:wrapcheck // the board names the file.
 	}
 	shape, err := shapeOf(manifest)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	cols := shape.cols
 	runs, err := decodeRuns(blob, latticeSize(cols))
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to decode %s: %w", manifest.Files.Runs, err)
+		return nil, nil, nil, fmt.Errorf("failed to decode %s: %w", manifest.Files.Runs, err)
 	}
 
 	isTile := make([]bool, latticeSize(cols))
@@ -230,6 +235,7 @@ func tilesOf(board cpboards.Board) ([]float32, []uint32, error) {
 	}
 
 	tileOf := make([]uint32, len(isTile))
+	points := make([]int32, 0, int(manifest.Tiles))
 	positions := make([]float32, 0, int(manifest.Tiles)*3)
 	tile := uint32(0)
 	// A tile's id is its rank among the tiles in the board's order, plus one: wire tile ids are 1-based.
@@ -239,19 +245,20 @@ func tilesOf(board cpboards.Board) ([]float32, []uint32, error) {
 		}
 		tile++
 		tileOf[id] = tile
+		points = append(points, int32(id)) //nolint:gosec // a lattice's points fit an int32.
 		position := shape.position(face, i, j)
 		positions = append(positions, position[0], position[1], position[2])
 	})
 	if err := checkTiles(board, manifest.Files.Runs, tile); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	if hash := positionsHash(positions); hash != manifest.PositionsHash {
-		return nil, nil, fmt.Errorf("%s rebuilds positions that hash to %08x, %s says %08x: they are not the page's",
+		return nil, nil, nil, fmt.Errorf("%s rebuilds positions that hash to %08x, %s says %08x: they are not the page's",
 			manifest.Files.Runs, hash, board.Asset, manifest.PositionsHash)
 	}
 
-	return positions, tileOf, nil
+	return positions, tileOf, points, nil
 }
 
 // latticeEdges are the ±1 exchanges of (face, i, j) between two tiles, each found from both ends.

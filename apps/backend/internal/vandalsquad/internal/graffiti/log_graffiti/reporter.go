@@ -20,6 +20,8 @@ func (r Reporter) Report(ctx context.Context, flagged graffiti.Graffiti) {
 	seen := flagged.TakeSnapshot()
 	r.logger.WarnContext(ctx, "graffiti flagged",
 		slog.String("kind", string(seen.Kind)),
+		slog.String("word", seen.Reading.Word),
+		slog.Float64("confidence", seen.Reading.Confidence),
 		slog.String("account", seen.Account.String()),
 		slog.String("flag", seen.Flag),
 		slog.Int("tiles", len(seen.Tiles)),

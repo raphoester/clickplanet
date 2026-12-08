@@ -12,6 +12,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/grant_time_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/release_held_time_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
@@ -40,7 +41,9 @@ func newFixture() fixture {
 	}
 	opening := catalog.NewOpening(&catalog.Sequence{}, f.clock)
 	f.grant = grant_time_usecase.New(opening, f.clock, cpatomic.FakeTransactioner{},
-		grant_time_usecase.Stores{Grants: f.grants, Submissions: f.submissions, Flags: f.flags}, f.outbox)
+		grant_time_usecase.Stores{
+			Grants: f.grants, Submissions: f.submissions, Judgements: judgements.NewMemoryStore(), Flags: f.flags,
+		}, f.outbox)
 	f.release = release_held_time_usecase.New(opening, f.clock, cpatomic.FakeTransactioner{},
 		release_held_time_usecase.Stores{Grants: f.grants, Submissions: f.submissions, Flags: f.flags}, f.outbox)
 	f.submissions.Seed(submissions.TestWaiting(id, founder, paidAt.Add(-time.Hour)))
@@ -84,7 +87,7 @@ func TestTheTimePaidBeforeTheReviewStartsAtTheApproval(t *testing.T) {
 	assert.Equal(t, catalog.Open, flag.State)
 	approvedAt := paidAt.Add(3 * 24 * time.Hour)
 	assert.Equal(t, approvedAt.AddDate(0, 1, 0), flag.EndsAt, "a month from its opening, not from the payment")
-	require.Len(t, f.outbox.Recorded(), 1)
+	require.Len(t, f.outbox.Recorded(), 2, "opened, and held by its founder")
 	assert.Equal(t, flag.ID.String(), f.outbox.Recorded()[0].(*flagsv1.FlagOpened).GetFlag())
 	submission, err := f.submissions.Submission(t.Context(), id)
 	require.NoError(t, err)
@@ -103,7 +106,7 @@ func TestEveryPaymentHeldAddsItsPeriodAndIsReleasedOnce(t *testing.T) {
 	require.NoError(t, f.release.Execute(t.Context(), id.String()))
 
 	assert.Equal(t, paidAt.AddDate(0, 1, 7), f.flag(t).EndsAt)
-	assert.Len(t, f.outbox.Recorded(), 1, "opened once")
+	assert.Len(t, f.outbox.Recorded(), 2, "opened once")
 	held, err := f.grants.Held(t.Context(), id)
 	require.NoError(t, err)
 	assert.Empty(t, held)

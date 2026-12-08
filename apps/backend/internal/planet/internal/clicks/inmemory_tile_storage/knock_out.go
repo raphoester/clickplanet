@@ -80,6 +80,10 @@ func (s *Storage) knockOutLocked(ctx context.Context, tile uint32, flag string) 
 	s.mines.dropTripped(country)
 	at := s.clock.Now().UTC()
 	s.out.add(clicks.OutFlag{Flag: country, By: flag, At: at})
+	select {
+	case s.knocked <- struct{}{}:
+	default:
+	}
 
 	return clicks.KnockOut{
 		Country: country, By: flag, Tile: tile, Account: cpctx.GetAccount(ctx), At: at, Cleared: cleared,
@@ -101,4 +105,17 @@ func (s *Storage) Stands(flag string) bool {
 	defer s.mu.RUnlock()
 
 	return s.capitals.Stands(flag, s.out.has(flag))
+}
+
+// KnockedOut has a value once a take knocked a flag out, until it is read.
+func (s *Storage) KnockedOut() <-chan struct{} {
+	return s.knocked
+}
+
+// Standing is the flags still in the game on the map in play, and how many it knocked out.
+func (s *Storage) Standing() clicks.Standing {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	return s.capitals.Standing(s.out.has, len(s.out.out))
 }

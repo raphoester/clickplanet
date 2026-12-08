@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import {isBehindGlobe} from "./bonusBox.ts"
+import {waveMarkSvg} from "./waveMark.ts"
 import {blastMarkSvg} from "./blastMark.ts"
 import {rallyMarkSvg} from "./rallyMark.ts"
 import {questionMarkSvg} from "./questionMark.ts"
@@ -86,7 +87,7 @@ export type BonusPointer = {
     dispose(): void
 }
 
-export function createBonusPointer(container: HTMLElement, variant?: "blast" | "rally"): BonusPointer {
+export function createBonusPointer(container: HTMLElement, variant?: "blast" | "wave" | "rally"): BonusPointer {
     const root = document.createElement("div")
     root.className = variant ? `bonus-pointer bonus-pointer--${variant}` : "bonus-pointer"
     root.hidden = true
@@ -98,11 +99,7 @@ export function createBonusPointer(container: HTMLElement, variant?: "blast" | "
     const badge = document.createElement("span")
     badge.className = "bonus-pointer-badge"
     if (!variant) badge.append(...colourLayers("bonus-pointer-badge-colour"))
-    badge.append(variant === "blast"
-        ? blastMarkSvg("bonus-pointer-mark")
-        : variant === "rally"
-            ? rallyMarkSvg("bonus-pointer-mark")
-            : questionMarkSvg("bonus-pointer-mark", "var(--cream)"))
+    badge.append(markOf(variant))
 
     root.append(arrow, badge)
     container.append(root)
@@ -154,4 +151,17 @@ function colourLayers(className: string): HTMLSpanElement[] {
         layer.className = `${className} ${className}--${kind}`
         return layer
     })
+}
+
+function markOf(variant?: "blast" | "wave" | "rally"): SVGSVGElement {
+    switch (variant) {
+        case "blast":
+            return blastMarkSvg("bonus-pointer-mark")
+        case "wave":
+            return waveMarkSvg("bonus-pointer-mark")
+        case "rally":
+            return rallyMarkSvg("bonus-pointer-mark")
+        case undefined:
+            return questionMarkSvg("bonus-pointer-mark", "var(--cream)")
+    }
 }

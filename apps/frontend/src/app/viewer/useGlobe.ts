@@ -288,6 +288,7 @@ export function useGlobe(options: UseGlobeOptions) {
     const showTerritory = useCallback((place: Place | undefined) => globeRef.current?.showTerritory(place), [])
     const flyToLastLoss = useCallback(() => globeRef.current?.flyToLastLoss(), [])
     const flyToMission = useCallback((target: MissionTarget) => globeRef.current?.flyToMission(target), [])
+    const flyToTile = useCallback((tile: number) => globeRef.current?.flyToTile(tile), [])
 
     const toggleBomb = useCallback(() => globeRef.current?.setArmed(!useBonus.getState().bombArmed), [])
     const toggleVirus = useCallback(() => globeRef.current?.setVirusAimed(!useBonus.getState().virusAimed), [])
@@ -317,5 +318,6 @@ export function useGlobe(options: UseGlobeOptions) {
         showTerritory,
         flyToLastLoss,
         flyToMission,
+        flyToTile,
     }
 }

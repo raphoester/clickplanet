@@ -58,6 +58,11 @@ export default function SettingsPlace({sound, support, account: accountStore, pa
                         checked={display.rendering === "sharp"}
                         onChange={(on) => display.setRendering(on ? "sharp" : "soft")}/>
             </li>
+            <li>
+                <Switch label={t("settings.clickEffects")}
+                        checked={display.clickEffects}
+                        onChange={display.setClickEffects}/>
+            </li>
         </ul>
         {sound && <SoundSettingsPanel {...sound}/>}
 

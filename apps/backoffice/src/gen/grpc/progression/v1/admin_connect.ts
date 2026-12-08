@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AdminGetProgressRequest, AdminGetProgressResponse, BackfillDaysPlayedRequest, BackfillDaysPlayedResponse, ForgiveMissedDayRequest, ForgiveMissedDayResponse, ReconcileLevelsRequest, ReconcileLevelsResponse, ReconcileTitlesRequest, ReconcileTitlesResponse } from "./admin_pb.js";
+import { AdminGetProgressRequest, AdminGetProgressResponse, BackfillDaysPlayedRequest, BackfillDaysPlayedResponse, BackfillTakesByCountryRequest, BackfillTakesByCountryResponse, ForgiveMissedDayRequest, ForgiveMissedDayResponse, GetRulesRequest, GetRulesResponse, GrantFreezesRequest, GrantFreezesResponse, GrantSeasonTopRequest, GrantSeasonTopResponse, ReconcileLevelsRequest, ReconcileLevelsResponse, ReconcileTitlesRequest, ReconcileTitlesResponse, SaveRuleSetRequest, SaveRuleSetResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -41,6 +41,21 @@ export const AdminService = {
       kind: MethodKind.Unary,
     },
     /**
+     * Counts each account's takes by country from planet's ledger, once, after the deploy that started keeping them:
+     * every take before the first one counted live, and each event a revert forgot taken off. A second run changes
+     * nothing; an account that took a tile below its bound while its page was read is left out, for the next run. A dry
+     * run counts the accounts it would fill and asks planet nothing. Run it off-peak: each page of 500 accounts is a scan
+     * of their ledger rows.
+     *
+     * @generated from rpc progression.v1.AdminService.BackfillTakesByCountry
+     */
+    backfillTakesByCountry: {
+      name: "BackfillTakesByCountry",
+      I: BackfillTakesByCountryRequest,
+      O: BackfillTakesByCountryResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
      * Raises every linked account to the level its XP reaches, after a deploy that changes what gives XP or the curve, and
      * removes a guest's level. It never lowers one: a level the players saw stays. It tells no player and pays no
      * level-up bonus; it tells the bonuses module what every account read unlocks (bonuses.v1.KeepUnlocks). A second run
@@ -73,7 +88,67 @@ export const AdminService = {
       kind: MethodKind.Unary,
     },
     /**
-     * What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every front.
+     * Gives one account a season's Top 1, Top 2 or Top 3 title (season_<n>_top_<place>), the title of the season's best
+     * players, which no career earns: read the season's board first (scoring's GetBoard for the book season-<n>, once the
+     * season ended), and give each of its first three its place. A tie on the board shares the place, so two players level
+     * first each get Top 1, by a call each. The title is a keepsake: the reconciliation never takes it back, and no call
+     * does, so check the account and the place with dry_run first. A player with the game open sees it earned at once.
+     * An account that holds it already is answered granted false, and nothing changes. Refused: InvalidArgument for a
+     * place other than 1, 2 or 3, FailedPrecondition for an account that is not a signed-in player (a guest earns no
+     * title, and an account player does not know is none).
+     *
+     * @generated from rpc progression.v1.AdminService.GrantSeasonTop
+     */
+    grantSeasonTop: {
+      name: "GrantSeasonTop",
+      I: GrantSeasonTopRequest,
+      O: GrantSeasonTopResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Gives an account streak freezes. A freeze is used on its own when the account misses a UTC day: the first take
+     * after k missed days uses k freezes and the streak runs through them, as through a forgiven day; a gap longer than
+     * the freezes held breaks the streak and uses none. A frozen day is no take: the days played and the XP stay. The
+     * grant_id is the caller's, any text of 1 to 64 characters: a second call with the same id grants nothing. Refused:
+     * NotFound for an account with no stats, InvalidArgument for no freezes or a bad grant_id, AlreadyExists for a
+     * grant_id granted already, FailedPrecondition for a grant that would hold more than streak.freezesHeld (GetRules).
+     * Run it with dry_run first.
+     *
+     * @generated from rpc progression.v1.AdminService.GrantFreezes
+     */
+    grantFreezes: {
+      name: "GrantFreezes",
+      I: GrantFreezesRequest,
+      O: GrantFreezesResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Every rule set progression keeps, and the one it plays now: the most streak freezes an account may hold.
+     * SaveRuleSet changes one. Progression plays "default": the schedule names none of its sets.
+     *
+     * @generated from rpc progression.v1.AdminService.GetRules
+     */
+    getRules: {
+      name: "GetRules",
+      I: GetRulesRequest,
+      O: GetRulesResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Makes a set, or replaces its values. A save of the set that plays now takes over at once. A save of default is
+     * refused while another set could not play over it.
+     *
+     * @generated from rpc progression.v1.AdminService.SaveRuleSet
+     */
+    saveRuleSet: {
+      name: "SaveRuleSet",
+      I: SaveRuleSetRequest,
+      O: SaveRuleSetResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * What the game keeps of one account's progression, a guest's too: the stats as kept, the titles, every country it took tiles for and from.
      * An account it keeps nothing about is zeros, not NotFound: player.v1's GetPlayer says whether it is one.
      *
      * @generated from rpc progression.v1.AdminService.GetProgress

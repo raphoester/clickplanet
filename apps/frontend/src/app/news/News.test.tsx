@@ -15,7 +15,7 @@ const PROGRESS: Moved = {id: "rival-3", order: {kind: "takeFrom", country: "ie",
 
 function news(progress?: Moved) {
     useCountry.setState({country: Countries.get("fr")!})
-    render(<News goThere={() => {}} progress={progress}/>)
+    render(<News goThere={() => {}} strikeBack={() => {}} answerPush={async () => {}} progress={progress}/>)
 }
 
 describe("News", () => {
@@ -32,7 +32,7 @@ describe("News", () => {
         news(PROGRESS)
         expect(screen.getByRole("progressbar")).toBeTruthy()
 
-        act(() => useNews.getState().tellBomb(DROP, undefined))
+        act(() => useNews.getState().tellBomb(DROP, undefined, []))
         expect(screen.queryByRole("progressbar")).toBeNull()
         expect(screen.getByRole("status").textContent).toContain("France")
 

@@ -1,5 +1,6 @@
 import {FormEvent, ReactNode, useEffect, useId, useRef, useState} from "react"
 import {FlagSubmitter, SubmissionRefusal, SubmissionRefusedError} from "../../backends/flags.ts"
+import type {Pin} from "../../domain/flags.ts"
 import {
     flagNameLength,
     flagNameOf,
@@ -18,9 +19,11 @@ import {CrownIcon, PictureIcon} from "../components/icons.tsx"
 import {useScreen} from "../hud/screenStore.ts"
 import {sizeLine} from "../support/attachmentLines.ts"
 import {capitalOf, coordinatesOf} from "./coordinates.ts"
+import AnthemPicker from "./AnthemPicker.tsx"
 import FlagCard from "./FlagCard.tsx"
 import {Draft, useFlagForm} from "./flagFormStore.ts"
 import FlagPitch from "./FlagPitch.tsx"
+import {useFlags} from "./flagsStore.ts"
 import {useFlagSubmissions} from "./submissionsStore.ts"
 import {FlagShooter, useMapShot} from "./mapShot.ts"
 import {usePreview} from "./usePreview.ts"
@@ -42,7 +45,6 @@ const FAILURES: Record<Failure, Key> = {
     "no-session": "support.failure.noSession",
     "guest": "flagSubmission.signIn",
     "decided": "flagSubmission.refusal.decided",
-    "waiting": "flagSubmission.refusal.waiting",
     "invalid": "flagSubmission.refusal.invalid",
     "off": "flagSubmission.refusal.off",
     "too-many": "flagSubmission.refusal.tooMany",
@@ -80,6 +82,8 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
     const aim = useFlagForm((form) => form.aim)
     const close = useFlagForm((form) => form.close)
     const showPaywall = useFlagForm((form) => form.showPaywall)
+    const payFor = useFlagForm((form) => form.payFor)
+    const catalog = useFlags((store) => store.catalog)
     const [state, setState] = useState<State>({kind: "writing"})
     const [problem, setProblem] = useState<PictureProblem>()
     const closing = useRef<AbortController>()
@@ -98,8 +102,13 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
     }, [])
 
     const change = draft.replaces !== undefined
+    // A place has one flag: a name of a flag whose time ended is that flag's claim, never a new flag.
+    const free = catalog.claimableNamed(flagNameOf(draft.name))
+    // Sent again once another flag took its name: under another one.
+    const taken = free === undefined && draft.taken !== undefined
+        && flagNameOf(draft.name).toLowerCase() === draft.taken.toLowerCase()
     const busy = state.kind !== "writing"
-    const canSend = !busy && readyToSend(draft, problem)
+    const canSend = !busy && free === undefined && !taken && readyToSend(draft, problem)
     const length = flagNameLength(draft.name)
     const failure = state.kind === "writing" ? state.failure : undefined
 
@@ -125,31 +134,8 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
         if (!canSend || pinned === undefined) return
 
         const signal = closing.current?.signal
-        let uploadId = ""
         try {
-            if (draft.file) {
-                setState({kind: "uploading", fraction: 0})
-                try {
-                    uploadId = await submitter.uploadPicture(draft.file, {
-                        signal,
-                        onProgress: (fraction) => setState({kind: "uploading", fraction}),
-                    })
-                } catch (e) {
-                    if (signal?.aborted) return
-                    if (e instanceof SubmissionRefusedError) throw e
-                    console.error("could not upload the flag's picture", e)
-                    setState({kind: "writing", failure: "upload-failed"})
-                    return
-                }
-            }
-            if (signal?.aborted) return
-            setState({kind: "sending"})
-            const submission = await submitter.submitFlag({
-                name: flagNameOf(draft.name), uploadId, pin: pinned.pin, replaces: draft.replaces,
-            })
-            if (signal?.aborted) return
-            useFlagSubmissions.getState().submitted(submission, draft.replaces)
-            showPaywall(submission, draft)
+            await send(pinned.pin, signal, draft.replaces)
         } catch (e) {
             if (signal?.aborted) return
             if (!(e instanceof SubmissionRefusedError)) console.error("could not send the flag", e)
@@ -163,6 +149,34 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
             }
             setState({kind: "writing", failure: refusal})
         }
+    }
+
+    // Each send uploads the picture again: the server may have used or dropped an upload it refused.
+    const send = async (pin: Pin, signal: AbortSignal | undefined, replaces: string | undefined) => {
+        let uploadId = ""
+        if (draft.file) {
+            setState({kind: "uploading", fraction: 0})
+            try {
+                uploadId = await submitter.uploadPicture(draft.file, {
+                    signal,
+                    onProgress: (fraction) => setState({kind: "uploading", fraction}),
+                })
+            } catch (e) {
+                if (signal?.aborted) return
+                if (e instanceof SubmissionRefusedError) throw e
+                console.error("could not upload the flag's picture", e)
+                setState({kind: "writing", failure: "upload-failed"})
+                return
+            }
+        }
+        if (signal?.aborted) return
+        setState({kind: "sending"})
+        const submission = await submitter.submitFlag({
+            name: flagNameOf(draft.name), uploadId, pin, replaces, anthem: draft.anthem,
+        })
+        if (signal?.aborted) return
+        useFlagSubmissions.getState().submitted(submission, replaces)
+        showPaywall(submission, draft)
     }
 
     const shown = preview
@@ -201,6 +215,13 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
                    readOnly={busy}
                    aria-describedby={counterId}
                    onChange={(e) => edit({name: e.target.value})}/>
+            {free && <div className="panel-box flag-form-claim" role="status">
+                <span>{t("flagSubmission.claimable", {flag: translator().country(free)})}</span>
+                <button type="button" className="button button-mini button-action" aria-haspopup="dialog" onClick={() => payFor(free)}>
+                    {t("flagSubmission.claim")}
+                </button>
+            </div>}
+            {taken && <p className="support-notice" role="status">{t("flagSubmission.nameTakenPickAnother")}</p>}
 
             <span className="menu-label">{t("flagSubmission.picture")}</span>
             <div className="flag-form-picture">
@@ -238,6 +259,7 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
                 </button>
             </div>
             {problem && <p className="support-notice" role="alert">{pictureLine(problem)}</p>}
+            {draft.taken !== undefined && !draft.file && <p className="flag-form-hint">{t("flagSubmission.pictureAgain")}</p>}
 
             <span className="menu-label">{t("flagSubmission.capital")}</span>
             {draft.pinned
@@ -257,6 +279,8 @@ export default function FlagSubmissionForm({submitter, shooter}: FlagSubmissionF
                         {t("flagSubmission.pinIt")}
                     </button>
                 </div>}
+
+            <AnthemPicker value={draft.anthem} disabled={busy} onChange={(anthem) => edit({anthem})}/>
 
             <FlagCard name={flagNameOf(draft.name)} shot={shot} picture={preview} capital={draft.pinned && capitalOf(draft.pinned)}/>
 

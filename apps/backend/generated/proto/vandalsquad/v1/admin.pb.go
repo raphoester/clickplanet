@@ -27,6 +27,7 @@ type GraffitiKind int32
 const (
 	GraffitiKind_GRAFFITI_KIND_UNSPECIFIED GraffitiKind = 0
 	GraffitiKind_GRAFFITI_KIND_SWASTIKA    GraffitiKind = 1
+	GraffitiKind_GRAFFITI_KIND_TEXT        GraffitiKind = 2
 )
 
 // Enum value maps for GraffitiKind.
@@ -34,10 +35,12 @@ var (
 	GraffitiKind_name = map[int32]string{
 		0: "GRAFFITI_KIND_UNSPECIFIED",
 		1: "GRAFFITI_KIND_SWASTIKA",
+		2: "GRAFFITI_KIND_TEXT",
 	}
 	GraffitiKind_value = map[string]int32{
 		"GRAFFITI_KIND_UNSPECIFIED": 0,
 		"GRAFFITI_KIND_SWASTIKA":    1,
+		"GRAFFITI_KIND_TEXT":        2,
 	}
 )
 
@@ -163,7 +166,9 @@ type Graffiti struct {
 	// The page opened on the drawing.
 	Link string `protobuf:"bytes,7,opt,name=link,proto3" json:"link,omitempty"`
 	// The board its tiles are on, by its name ("earth-1"): a tile id is a place only on its board.
-	Board         string `protobuf:"bytes,8,opt,name=board,proto3" json:"board,omitempty"`
+	Board string `protobuf:"bytes,8,opt,name=board,proto3" json:"board,omitempty"`
+	// What a text says, as the squad read it: unset for a swastika.
+	Reading       *TextReading `protobuf:"bytes,9,opt,name=reading,proto3" json:"reading,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -254,6 +259,68 @@ func (x *Graffiti) GetBoard() string {
 	return ""
 }
 
+func (x *Graffiti) GetReading() *TextReading {
+	if x != nil {
+		return x.Reading
+	}
+	return nil
+}
+
+type TextReading struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The banned word, as the squad's list writes it: "nigger", "sieg heil".
+	Word string `protobuf:"bytes,1,opt,name=word,proto3" json:"word,omitempty"`
+	// How sure the reading is that the writing says it, from 0 to 1: players paint letters on hexagons, and an O and a
+	// D, or an I and a 1, are told apart only so far.
+	Confidence    float64 `protobuf:"fixed64,2,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TextReading) Reset() {
+	*x = TextReading{}
+	mi := &file_vandalsquad_v1_admin_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TextReading) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TextReading) ProtoMessage() {}
+
+func (x *TextReading) ProtoReflect() protoreflect.Message {
+	mi := &file_vandalsquad_v1_admin_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TextReading.ProtoReflect.Descriptor instead.
+func (*TextReading) Descriptor() ([]byte, []int) {
+	return file_vandalsquad_v1_admin_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *TextReading) GetWord() string {
+	if x != nil {
+		return x.Word
+	}
+	return ""
+}
+
+func (x *TextReading) GetConfidence() float64 {
+	if x != nil {
+		return x.Confidence
+	}
+	return 0
+}
+
 var File_vandalsquad_v1_admin_proto protoreflect.FileDescriptor
 
 const file_vandalsquad_v1_admin_proto_rawDesc = "" +
@@ -261,7 +328,7 @@ const file_vandalsquad_v1_admin_proto_rawDesc = "" +
 	"\x1avandalsquad/v1/admin.proto\x12\x0evandalsquad.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x15\n" +
 	"\x13ListGraffitiRequest\"L\n" +
 	"\x14ListGraffitiResponse\x124\n" +
-	"\bgraffiti\x18\x01 \x03(\v2\x18.vandalsquad.v1.GraffitiR\bgraffiti\"\xaf\x02\n" +
+	"\bgraffiti\x18\x01 \x03(\v2\x18.vandalsquad.v1.GraffitiR\bgraffiti\"\xe6\x02\n" +
 	"\bGraffiti\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x1d\n" +
@@ -273,10 +340,17 @@ const file_vandalsquad_v1_admin_proto_rawDesc = "" +
 	"flagged_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tflaggedAt\x123\n" +
 	"\aseen_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x06seenAt\x12\x12\n" +
 	"\x04link\x18\a \x01(\tR\x04link\x12\x14\n" +
-	"\x05board\x18\b \x01(\tR\x05board*I\n" +
+	"\x05board\x18\b \x01(\tR\x05board\x125\n" +
+	"\areading\x18\t \x01(\v2\x1b.vandalsquad.v1.TextReadingR\areading\"A\n" +
+	"\vTextReading\x12\x12\n" +
+	"\x04word\x18\x01 \x01(\tR\x04word\x12\x1e\n" +
+	"\n" +
+	"confidence\x18\x02 \x01(\x01R\n" +
+	"confidence*a\n" +
 	"\fGraffitiKind\x12\x1d\n" +
 	"\x19GRAFFITI_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
-	"\x16GRAFFITI_KIND_SWASTIKA\x10\x012n\n" +
+	"\x16GRAFFITI_KIND_SWASTIKA\x10\x01\x12\x16\n" +
+	"\x12GRAFFITI_KIND_TEXT\x10\x022n\n" +
 	"\fAdminService\x12^\n" +
 	"\fListGraffiti\x12#.vandalsquad.v1.ListGraffitiRequest\x1a$.vandalsquad.v1.ListGraffitiResponse\"\x03\x90\x02\x01B\xd5\x01\n" +
 	"\x12com.vandalsquad.v1B\n" +
@@ -295,26 +369,28 @@ func file_vandalsquad_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_vandalsquad_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_vandalsquad_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_vandalsquad_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_vandalsquad_v1_admin_proto_goTypes = []any{
 	(GraffitiKind)(0),             // 0: vandalsquad.v1.GraffitiKind
 	(*ListGraffitiRequest)(nil),   // 1: vandalsquad.v1.ListGraffitiRequest
 	(*ListGraffitiResponse)(nil),  // 2: vandalsquad.v1.ListGraffitiResponse
 	(*Graffiti)(nil),              // 3: vandalsquad.v1.Graffiti
-	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
+	(*TextReading)(nil),           // 4: vandalsquad.v1.TextReading
+	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
 }
 var file_vandalsquad_v1_admin_proto_depIdxs = []int32{
 	3, // 0: vandalsquad.v1.ListGraffitiResponse.graffiti:type_name -> vandalsquad.v1.Graffiti
 	0, // 1: vandalsquad.v1.Graffiti.kind:type_name -> vandalsquad.v1.GraffitiKind
-	4, // 2: vandalsquad.v1.Graffiti.flagged_at:type_name -> google.protobuf.Timestamp
-	4, // 3: vandalsquad.v1.Graffiti.seen_at:type_name -> google.protobuf.Timestamp
-	1, // 4: vandalsquad.v1.AdminService.ListGraffiti:input_type -> vandalsquad.v1.ListGraffitiRequest
-	2, // 5: vandalsquad.v1.AdminService.ListGraffiti:output_type -> vandalsquad.v1.ListGraffitiResponse
-	5, // [5:6] is the sub-list for method output_type
-	4, // [4:5] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	5, // 2: vandalsquad.v1.Graffiti.flagged_at:type_name -> google.protobuf.Timestamp
+	5, // 3: vandalsquad.v1.Graffiti.seen_at:type_name -> google.protobuf.Timestamp
+	4, // 4: vandalsquad.v1.Graffiti.reading:type_name -> vandalsquad.v1.TextReading
+	1, // 5: vandalsquad.v1.AdminService.ListGraffiti:input_type -> vandalsquad.v1.ListGraffitiRequest
+	2, // 6: vandalsquad.v1.AdminService.ListGraffiti:output_type -> vandalsquad.v1.ListGraffitiResponse
+	6, // [6:7] is the sub-list for method output_type
+	5, // [5:6] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_vandalsquad_v1_admin_proto_init() }
@@ -328,7 +404,7 @@ func file_vandalsquad_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vandalsquad_v1_admin_proto_rawDesc), len(file_vandalsquad_v1_admin_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

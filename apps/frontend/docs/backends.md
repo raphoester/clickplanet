@@ -20,7 +20,7 @@ Beside them: `session.ts` (the click token, see [Sessions](sessions.md)),
 playing](who-is-playing.md)) and `PlayerReader`, who a player is on its card.
 `playerBackend.ts` implements them against `player.v1.PlayerService`.
 `progression.ts` is what a player earned: `ProgressionBackend` (its own titles,
-the title it wears and its fronts), `LevelReader` (its level and what each gated kind opens at, one `GetLevel` for the
+the title it wears and its takes by country), `LevelReader` (its level and what each gated kind opens at, one `GetLevel` for the
 whole page), `ProgressReader` (a player's progress on its
 card) and `ProgressionListener` (the titles it earns and the levels it reaches, live, on one stream).
 `progressionBackend.ts` implements them, and the badges, against `progression.v1.ProgressionService`
@@ -28,9 +28,13 @@ card) and `ProgressionListener` (the titles it earns and the levels it reaches, 
 `GetLevel` and the stream's `level_reached`, is the level the server keeps on its bar (`PlayerLevel`), or none when it
 keeps none (see the backend's [Levels](../../backend/docs/levels.md#the-public-reads)). `playerCards.ts` reads the
 two halves of a public card side by side (see [Who is playing](who-is-playing.md)).
+`coins.ts` is the player's coins and what each kind of mission pays in them: `CoinsReader`, which
+`ConnectCoinsBackend` (`coinsBackend.ts`) implements against `coins.v1.CoinService` and `FakeCoinsBackend` in fake mode
+(see [Coins](coins.md)).
 `support.ts` is what a player sends the operator —
 see [Support](support.md). `clips.ts` is the clips that name the player — see [In a
-clip](clip-appearances.md). `alerts.ts` is whether the player is in the game's Discord server, which a Discord sign-in joins — see [Discord pings](discord-alerts.md).
+clip](clip-appearances.md). `emails.ts` is the player's own yes or no to the marketing emails, and the `/emails` page's
+calls by key with no token — see [Sign-in](sign-in.md#the-marketing-emails). `alerts.ts` is whether the player is in the game's Discord server, which a Discord sign-in joins — see [Discord pings](discord-alerts.md).
 `flags.ts` is the list of flags: `FlagLister` and `FlagStream`. `flagsBackend.ts` implements both against
 `flags.v1.FlagService`, and `FakeFlagsBackend` both in fake mode (see [The flags stream](#the-flags-stream)). `flags.ts`
 also has `FlagSubmitter`, the flags a player sends for review, with `SubmissionRefusedError`: `ConnectFlagSubmissions`
@@ -182,6 +186,8 @@ Connect code is:
 - `failed_precondition` with a `FrozenRefusal` detail → `FrozenError`. The rules in
   force freeze the map (see [A frozen map](#a-frozen-map)); the click meter shakes,
   as for the throttle.
+- `failed_precondition` with a `MoveOffer` detail → `MoveOfferWaitsError`, on every play that changes the map: a move
+  offer waits for the account's answer, and the page reads it (see [The move offer](move-offer.md)).
 - `failed_precondition` with a `ReachRefusal` detail → `OutOfReachError`. While
   the reach plays, the tile is next to none of the flag's land and across no bridge from it
   (see [The reach](reach.md)); the meter shakes and says to take a tile next to it.
@@ -380,7 +386,8 @@ flags store listens (`useFlagsFeed`). It carries no token: it is the same for ev
   page already held six, which fill Chrome's six connections to a host: the flags stream waits for one, and so does
   every unary call.
 - **`FakeFlagsBackend`** says the stream opened a moment after it is listened to, and tells each `openFlag(name)`,
-  `addTime(code)`, `closeFlag(code)` and `renameFlag(code, name)` as `flag_changed`. The archive page opens no stream: it
+  `addTime(code)`, `endFlag(code)`, `claimElsewhere(code)`, `removeFlag(code)` and `renameFlag(code, name)` as
+  `flag_changed`. The archive page opens no stream: it
   reads the list once.
 
 See [The list of flags](flag-catalog.md).

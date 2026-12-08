@@ -45,12 +45,15 @@ const (
 	// InternalServiceCloseArenaProcedure is the fully-qualified name of the InternalService's
 	// CloseArena RPC.
 	InternalServiceCloseArenaProcedure = "/planet.v1.InternalService/CloseArena"
+	// InternalServiceMoveArenaEndProcedure is the fully-qualified name of the InternalService's
+	// MoveArenaEnd RPC.
+	InternalServiceMoveArenaEndProcedure = "/planet.v1.InternalService/MoveArenaEnd"
 	// InternalServiceGetLedgerProcedure is the fully-qualified name of the InternalService's GetLedger
 	// RPC.
 	InternalServiceGetLedgerProcedure = "/planet.v1.InternalService/GetLedger"
-	// InternalServiceGetTakesByCountryProcedure is the fully-qualified name of the InternalService's
-	// GetTakesByCountry RPC.
-	InternalServiceGetTakesByCountryProcedure = "/planet.v1.InternalService/GetTakesByCountry"
+	// InternalServiceGetAccountTakesProcedure is the fully-qualified name of the InternalService's
+	// GetAccountTakes RPC.
+	InternalServiceGetAccountTakesProcedure = "/planet.v1.InternalService/GetAccountTakes"
 	// InternalServiceGetPlayDaysProcedure is the fully-qualified name of the InternalService's
 	// GetPlayDays RPC.
 	InternalServiceGetPlayDaysProcedure = "/planet.v1.InternalService/GetPlayDays"
@@ -92,8 +95,9 @@ const (
 // InternalServiceClient is a client for the planet.v1.InternalService service.
 type InternalServiceClient interface {
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
-	// newer one, changes nothing. FailedPrecondition for a name planet keeps no set of, or a set it cannot play: planet
-	// plays on the set it plays.
+	// newer one, changes nothing. A name it keeps no set of plays default,
+	// which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
+	// kept that cannot play: planet plays on the set it plays.
 	PlayRuleSet(context.Context, *connect.Request[v1.PlayRuleSetRequest]) (*connect.Response[v1.PlayRuleSetResponse], error)
 	// Wipes the map: every tile goes blank, with no holder and no shield, and every fortify lock goes. The map starts a
 	// new epoch, so every client reads it again. Planet keeps each reset_id it applied, so a reset asked twice wipes
@@ -111,9 +115,19 @@ type InternalServiceClient interface {
 	// Deletes the arena's map and plays the world's again, with a new epoch. An arena never opened closes with the map
 	// left as it is, and never opens. One closed already is left as it is. InvalidArgument for a bad id.
 	CloseArena(context.Context, *connect.Request[v1.CloseArenaRequest]) (*connect.Response[v1.CloseArenaResponse], error)
+	// Moves the end of the arena open sooner, as its battle's end moved: kept, so a restart keeps it. Every play is
+	// refused from rule_set's arena.freeze before the new end, so an end within the freeze or past freezes the map at
+	// once. An arena that finished stays frozen. The same end again changes nothing. FailedPrecondition for a later end,
+	// or an arena that never opened or closed already; InvalidArgument for a bad id or no end.
+	MoveArenaEnd(context.Context, *connect.Request[v1.MoveArenaEndRequest]) (*connect.Response[v1.MoveArenaEndResponse], error)
 	// AdminService/GetLedger, for the clips module's cast and the vandal squad's patrols: who took which tile.
 	GetLedger(context.Context, *connect.Request[v1.GetLedgerRequest]) (*connect.Response[v1.GetLedgerResponse], error)
-	GetTakesByCountry(context.Context, *connect.Request[v1.GetTakesByCountryRequest]) (*connect.Response[v1.GetTakesByCountryResponse], error)
+	// Each account's takes before a position, from the postgres ledger, for progression's backfill of its takes by
+	// country: every take as TilesTaken tells it, a forgotten one too, by the flag that took it and the flag it took it
+	// from, and each event a revert forgot, as TakesForgotten tells it. An account with no before is read up to the
+	// ledger's end, which the answer names. An account with no take is left out. InvalidArgument for a bad id, or for more
+	// than 500 asked at once.
+	GetAccountTakes(context.Context, *connect.Request[v1.GetAccountTakesRequest]) (*connect.Response[v1.GetAccountTakesResponse], error)
 	// The UTC days each account asked took at least one tile on, from the postgres ledger: a take, or a spread or an
 	// enclose that took a tile, as TilesTaken tells them; a reverted take still counts. For progression's backfill of the
 	// days played. An account with no take is left out. InvalidArgument for a bad id, or for more than 500 asked at once.
@@ -134,7 +148,8 @@ type InternalServiceClient interface {
 	// a set postgres does not keep.
 	GetRuleSet(context.Context, *connect.Request[v1.GetRuleSetRequest]) (*connect.Response[v1.GetRuleSetResponse], error)
 	// Grants charges to an account at once, and answers what fit its stack and all it holds after. Planet grants each
-	// grant_id once: a call made again keeps nothing and answers the hand as it is. What does not fit is not granted.
+	// grant_id once: a call made again keeps nothing more, and answers what the first call kept and the hand as it is.
+	// What does not fit is not granted.
 	// InvalidArgument for a bad id, an unknown kind or no amount.
 	GrantCharges(context.Context, *connect.Request[v1.InternalGrantChargesRequest]) (*connect.Response[v1.InternalGrantChargesResponse], error)
 	// Fills each stack named up to its size, at once, in one grant. Planet keeps the grant_id for good and grants it
@@ -187,6 +202,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		moveArenaEnd: connect.NewClient[v1.MoveArenaEndRequest, v1.MoveArenaEndResponse](
+			httpClient,
+			baseURL+InternalServiceMoveArenaEndProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("MoveArenaEnd")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 		getLedger: connect.NewClient[v1.GetLedgerRequest, v1.GetLedgerResponse](
 			httpClient,
 			baseURL+InternalServiceGetLedgerProcedure,
@@ -194,10 +216,10 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		getTakesByCountry: connect.NewClient[v1.GetTakesByCountryRequest, v1.GetTakesByCountryResponse](
+		getAccountTakes: connect.NewClient[v1.GetAccountTakesRequest, v1.GetAccountTakesResponse](
 			httpClient,
-			baseURL+InternalServiceGetTakesByCountryProcedure,
-			connect.WithSchema(internalServiceMethods.ByName("GetTakesByCountry")),
+			baseURL+InternalServiceGetAccountTakesProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetAccountTakes")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
@@ -290,24 +312,25 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	playRuleSet       *connect.Client[v1.PlayRuleSetRequest, v1.PlayRuleSetResponse]
-	resetMap          *connect.Client[v1.ResetMapRequest, v1.ResetMapResponse]
-	openArena         *connect.Client[v1.OpenArenaRequest, v1.OpenArenaResponse]
-	closeArena        *connect.Client[v1.CloseArenaRequest, v1.CloseArenaResponse]
-	getLedger         *connect.Client[v1.GetLedgerRequest, v1.GetLedgerResponse]
-	getTakesByCountry *connect.Client[v1.GetTakesByCountryRequest, v1.GetTakesByCountryResponse]
-	getPlayDays       *connect.Client[v1.GetPlayDaysRequest, v1.GetPlayDaysResponse]
-	getLedgerTotals   *connect.Client[v1.GetLedgerTotalsRequest, v1.GetLedgerTotalsResponse]
-	getMapHistory     *connect.Client[v1.GetMapHistoryRequest, v1.GetMapHistoryResponse]
-	getTerritories    *connect.Client[v1.GetTerritoriesRequest, v1.GetTerritoriesResponse]
-	getCountrySizes   *connect.Client[v1.GetCountrySizesRequest, v1.GetCountrySizesResponse]
-	getAllegianceOf   *connect.Client[v1.GetAllegianceOfRequest, v1.GetAllegianceOfResponse]
-	getRuleSetNames   *connect.Client[v1.GetRuleSetNamesRequest, v1.GetRuleSetNamesResponse]
-	getRuleSet        *connect.Client[v1.GetRuleSetRequest, v1.GetRuleSetResponse]
-	grantCharges      *connect.Client[v1.InternalGrantChargesRequest, v1.InternalGrantChargesResponse]
-	fillCharges       *connect.Client[v1.FillChargesRequest, v1.FillChargesResponse]
-	getFreeze         *connect.Client[v1.GetFreezeRequest, v1.GetFreezeResponse]
-	getTiles          *connect.Client[v1.GetTilesRequest, v1.GetTilesResponse]
+	playRuleSet     *connect.Client[v1.PlayRuleSetRequest, v1.PlayRuleSetResponse]
+	resetMap        *connect.Client[v1.ResetMapRequest, v1.ResetMapResponse]
+	openArena       *connect.Client[v1.OpenArenaRequest, v1.OpenArenaResponse]
+	closeArena      *connect.Client[v1.CloseArenaRequest, v1.CloseArenaResponse]
+	moveArenaEnd    *connect.Client[v1.MoveArenaEndRequest, v1.MoveArenaEndResponse]
+	getLedger       *connect.Client[v1.GetLedgerRequest, v1.GetLedgerResponse]
+	getAccountTakes *connect.Client[v1.GetAccountTakesRequest, v1.GetAccountTakesResponse]
+	getPlayDays     *connect.Client[v1.GetPlayDaysRequest, v1.GetPlayDaysResponse]
+	getLedgerTotals *connect.Client[v1.GetLedgerTotalsRequest, v1.GetLedgerTotalsResponse]
+	getMapHistory   *connect.Client[v1.GetMapHistoryRequest, v1.GetMapHistoryResponse]
+	getTerritories  *connect.Client[v1.GetTerritoriesRequest, v1.GetTerritoriesResponse]
+	getCountrySizes *connect.Client[v1.GetCountrySizesRequest, v1.GetCountrySizesResponse]
+	getAllegianceOf *connect.Client[v1.GetAllegianceOfRequest, v1.GetAllegianceOfResponse]
+	getRuleSetNames *connect.Client[v1.GetRuleSetNamesRequest, v1.GetRuleSetNamesResponse]
+	getRuleSet      *connect.Client[v1.GetRuleSetRequest, v1.GetRuleSetResponse]
+	grantCharges    *connect.Client[v1.InternalGrantChargesRequest, v1.InternalGrantChargesResponse]
+	fillCharges     *connect.Client[v1.FillChargesRequest, v1.FillChargesResponse]
+	getFreeze       *connect.Client[v1.GetFreezeRequest, v1.GetFreezeResponse]
+	getTiles        *connect.Client[v1.GetTilesRequest, v1.GetTilesResponse]
 }
 
 // PlayRuleSet calls planet.v1.InternalService.PlayRuleSet.
@@ -330,14 +353,19 @@ func (c *internalServiceClient) CloseArena(ctx context.Context, req *connect.Req
 	return c.closeArena.CallUnary(ctx, req)
 }
 
+// MoveArenaEnd calls planet.v1.InternalService.MoveArenaEnd.
+func (c *internalServiceClient) MoveArenaEnd(ctx context.Context, req *connect.Request[v1.MoveArenaEndRequest]) (*connect.Response[v1.MoveArenaEndResponse], error) {
+	return c.moveArenaEnd.CallUnary(ctx, req)
+}
+
 // GetLedger calls planet.v1.InternalService.GetLedger.
 func (c *internalServiceClient) GetLedger(ctx context.Context, req *connect.Request[v1.GetLedgerRequest]) (*connect.Response[v1.GetLedgerResponse], error) {
 	return c.getLedger.CallUnary(ctx, req)
 }
 
-// GetTakesByCountry calls planet.v1.InternalService.GetTakesByCountry.
-func (c *internalServiceClient) GetTakesByCountry(ctx context.Context, req *connect.Request[v1.GetTakesByCountryRequest]) (*connect.Response[v1.GetTakesByCountryResponse], error) {
-	return c.getTakesByCountry.CallUnary(ctx, req)
+// GetAccountTakes calls planet.v1.InternalService.GetAccountTakes.
+func (c *internalServiceClient) GetAccountTakes(ctx context.Context, req *connect.Request[v1.GetAccountTakesRequest]) (*connect.Response[v1.GetAccountTakesResponse], error) {
+	return c.getAccountTakes.CallUnary(ctx, req)
 }
 
 // GetPlayDays calls planet.v1.InternalService.GetPlayDays.
@@ -403,8 +431,9 @@ func (c *internalServiceClient) GetTiles(ctx context.Context, req *connect.Reque
 // InternalServiceHandler is an implementation of the planet.v1.InternalService service.
 type InternalServiceHandler interface {
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
-	// newer one, changes nothing. FailedPrecondition for a name planet keeps no set of, or a set it cannot play: planet
-	// plays on the set it plays.
+	// newer one, changes nothing. A name it keeps no set of plays default,
+	// which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
+	// kept that cannot play: planet plays on the set it plays.
 	PlayRuleSet(context.Context, *connect.Request[v1.PlayRuleSetRequest]) (*connect.Response[v1.PlayRuleSetResponse], error)
 	// Wipes the map: every tile goes blank, with no holder and no shield, and every fortify lock goes. The map starts a
 	// new epoch, so every client reads it again. Planet keeps each reset_id it applied, so a reset asked twice wipes
@@ -422,9 +451,19 @@ type InternalServiceHandler interface {
 	// Deletes the arena's map and plays the world's again, with a new epoch. An arena never opened closes with the map
 	// left as it is, and never opens. One closed already is left as it is. InvalidArgument for a bad id.
 	CloseArena(context.Context, *connect.Request[v1.CloseArenaRequest]) (*connect.Response[v1.CloseArenaResponse], error)
+	// Moves the end of the arena open sooner, as its battle's end moved: kept, so a restart keeps it. Every play is
+	// refused from rule_set's arena.freeze before the new end, so an end within the freeze or past freezes the map at
+	// once. An arena that finished stays frozen. The same end again changes nothing. FailedPrecondition for a later end,
+	// or an arena that never opened or closed already; InvalidArgument for a bad id or no end.
+	MoveArenaEnd(context.Context, *connect.Request[v1.MoveArenaEndRequest]) (*connect.Response[v1.MoveArenaEndResponse], error)
 	// AdminService/GetLedger, for the clips module's cast and the vandal squad's patrols: who took which tile.
 	GetLedger(context.Context, *connect.Request[v1.GetLedgerRequest]) (*connect.Response[v1.GetLedgerResponse], error)
-	GetTakesByCountry(context.Context, *connect.Request[v1.GetTakesByCountryRequest]) (*connect.Response[v1.GetTakesByCountryResponse], error)
+	// Each account's takes before a position, from the postgres ledger, for progression's backfill of its takes by
+	// country: every take as TilesTaken tells it, a forgotten one too, by the flag that took it and the flag it took it
+	// from, and each event a revert forgot, as TakesForgotten tells it. An account with no before is read up to the
+	// ledger's end, which the answer names. An account with no take is left out. InvalidArgument for a bad id, or for more
+	// than 500 asked at once.
+	GetAccountTakes(context.Context, *connect.Request[v1.GetAccountTakesRequest]) (*connect.Response[v1.GetAccountTakesResponse], error)
 	// The UTC days each account asked took at least one tile on, from the postgres ledger: a take, or a spread or an
 	// enclose that took a tile, as TilesTaken tells them; a reverted take still counts. For progression's backfill of the
 	// days played. An account with no take is left out. InvalidArgument for a bad id, or for more than 500 asked at once.
@@ -445,7 +484,8 @@ type InternalServiceHandler interface {
 	// a set postgres does not keep.
 	GetRuleSet(context.Context, *connect.Request[v1.GetRuleSetRequest]) (*connect.Response[v1.GetRuleSetResponse], error)
 	// Grants charges to an account at once, and answers what fit its stack and all it holds after. Planet grants each
-	// grant_id once: a call made again keeps nothing and answers the hand as it is. What does not fit is not granted.
+	// grant_id once: a call made again keeps nothing more, and answers what the first call kept and the hand as it is.
+	// What does not fit is not granted.
 	// InvalidArgument for a bad id, an unknown kind or no amount.
 	GrantCharges(context.Context, *connect.Request[v1.InternalGrantChargesRequest]) (*connect.Response[v1.InternalGrantChargesResponse], error)
 	// Fills each stack named up to its size, at once, in one grant. Planet keeps the grant_id for good and grants it
@@ -494,6 +534,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceMoveArenaEndHandler := connect.NewUnaryHandler(
+		InternalServiceMoveArenaEndProcedure,
+		svc.MoveArenaEnd,
+		connect.WithSchema(internalServiceMethods.ByName("MoveArenaEnd")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	internalServiceGetLedgerHandler := connect.NewUnaryHandler(
 		InternalServiceGetLedgerProcedure,
 		svc.GetLedger,
@@ -501,10 +548,10 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
-	internalServiceGetTakesByCountryHandler := connect.NewUnaryHandler(
-		InternalServiceGetTakesByCountryProcedure,
-		svc.GetTakesByCountry,
-		connect.WithSchema(internalServiceMethods.ByName("GetTakesByCountry")),
+	internalServiceGetAccountTakesHandler := connect.NewUnaryHandler(
+		InternalServiceGetAccountTakesProcedure,
+		svc.GetAccountTakes,
+		connect.WithSchema(internalServiceMethods.ByName("GetAccountTakes")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
@@ -602,10 +649,12 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceOpenArenaHandler.ServeHTTP(w, r)
 		case InternalServiceCloseArenaProcedure:
 			internalServiceCloseArenaHandler.ServeHTTP(w, r)
+		case InternalServiceMoveArenaEndProcedure:
+			internalServiceMoveArenaEndHandler.ServeHTTP(w, r)
 		case InternalServiceGetLedgerProcedure:
 			internalServiceGetLedgerHandler.ServeHTTP(w, r)
-		case InternalServiceGetTakesByCountryProcedure:
-			internalServiceGetTakesByCountryHandler.ServeHTTP(w, r)
+		case InternalServiceGetAccountTakesProcedure:
+			internalServiceGetAccountTakesHandler.ServeHTTP(w, r)
 		case InternalServiceGetPlayDaysProcedure:
 			internalServiceGetPlayDaysHandler.ServeHTTP(w, r)
 		case InternalServiceGetLedgerTotalsProcedure:
@@ -655,12 +704,16 @@ func (UnimplementedInternalServiceHandler) CloseArena(context.Context, *connect.
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.CloseArena is not implemented"))
 }
 
+func (UnimplementedInternalServiceHandler) MoveArenaEnd(context.Context, *connect.Request[v1.MoveArenaEndRequest]) (*connect.Response[v1.MoveArenaEndResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.MoveArenaEnd is not implemented"))
+}
+
 func (UnimplementedInternalServiceHandler) GetLedger(context.Context, *connect.Request[v1.GetLedgerRequest]) (*connect.Response[v1.GetLedgerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetLedger is not implemented"))
 }
 
-func (UnimplementedInternalServiceHandler) GetTakesByCountry(context.Context, *connect.Request[v1.GetTakesByCountryRequest]) (*connect.Response[v1.GetTakesByCountryResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetTakesByCountry is not implemented"))
+func (UnimplementedInternalServiceHandler) GetAccountTakes(context.Context, *connect.Request[v1.GetAccountTakesRequest]) (*connect.Response[v1.GetAccountTakesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetAccountTakes is not implemented"))
 }
 
 func (UnimplementedInternalServiceHandler) GetPlayDays(context.Context, *connect.Request[v1.GetPlayDaysRequest]) (*connect.Response[v1.GetPlayDaysResponse], error) {

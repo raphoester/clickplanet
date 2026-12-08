@@ -1,11 +1,12 @@
 import {describe, expect, it} from "vitest"
 import {
+    appealable,
     changeable,
+    renamable,
+    flagRowsOf,
     flagNameLength,
-    foundedFlags,
     isValidFlagName,
     MAX_PICTURE_BYTES,
-    onItsWayOf,
     pictureFileRefusal,
     pictureShapeRefusal,
     pinAt,
@@ -79,40 +80,95 @@ describe("pointOfPin", () => {
 })
 
 describe("the account's submissions", () => {
-    it("hold the new flag on its way, waiting or approved and not open yet, the newest first", () => {
-        expect(onItsWayOf([submission("a", {state: "rejected"}), submission("o", {state: "opened", flag: "r-aaaaaaaaaa"})])).toBeUndefined()
-        expect(onItsWayOf([submission("b"), submission("a", {state: "rejected"})])?.id).toBe("b")
-        expect(onItsWayOf([submission("c", {state: "rejected"}), submission("b", {state: "approved", paid: true})])?.id).toBe("b")
-    })
-
     it("change while it waits and is not paid, never once paid or decided", () => {
         expect(changeable(submission("a"))).toBe(true)
         expect(changeable(submission("a", {paid: true}))).toBe(false)
         expect(changeable(submission("a", {state: "approved"}))).toBe(false)
         expect(changeable(submission("a", {state: "rejected"}))).toBe(false)
+        expect(changeable(submission("a", {appealed: true})), "a person looks at it again").toBe(false)
     })
 
-    it("name the flags the account founded, the newest first: each opened from one of them", () => {
-        expect(foundedFlags([
-            submission("c", {state: "waiting"}),
-            submission("b", {flag: "r-bbbbbbbbbb", state: "opened"}),
-            submission("a", {flag: "r-aaaaaaaaaa", state: "opened"}),
-            submission("x", {state: "approved"}),
-        ])).toEqual(["r-bbbbbbbbbb", "r-aaaaaaaaaa"])
+    it("go again under another name once another flag took theirs, unless paid or looked at by a person", () => {
+        expect(renamable(submission("a", {state: "approved", nameTaken: true}))).toBe(true)
+        expect(renamable(submission("a", {nameTaken: true})), "one that waits too").toBe(true)
+        expect(renamable(submission("a", {state: "approved"}))).toBe(false)
+        expect(renamable(submission("a", {nameTaken: true, paid: true})), "the team's rejection refunds it").toBe(false)
+        expect(renamable(submission("a", {nameTaken: true, appealed: true}))).toBe(false)
+        expect(renamable(submission("a", {state: "opened", flag: "r-k3p9x2ma0b", nameTaken: true}))).toBe(false)
+    })
+
+    it("ask a person to look again at a rejection the judge made, never at the operator's", () => {
+        expect(appealable(submission("a", {state: "rejected", rejectedByJudge: true}))).toBe(true)
+        expect(appealable(submission("a", {state: "rejected"}))).toBe(false)
+        expect(appealable(submission("a", {rejectedByJudge: true}))).toBe(false)
+    })
+
+    it("tell the verdict after an appeal again, the final rejection too", () => {
+        const rejected = [submission("a", {state: "rejected", rejectedByJudge: true})]
+        const told = withTold({}, untold(rejected, {}, FlagCatalog.BUILT_IN, []))
+
+        const appealed = [submission("a", {appealed: true})]
+        expect(untold(appealed, told, FlagCatalog.BUILT_IN, []), "it waits").toEqual([])
+
+        const final = [submission("a", {state: "rejected", appealed: true})]
+        expect(untold(final, told, FlagCatalog.BUILT_IN, []).map(({id, state}) => [id, state])).toEqual([["a", "rejected"]])
+        expect(untold(final, withTold(told, untold(final, told, FlagCatalog.BUILT_IN, [])), FlagCatalog.BUILT_IN, []))
+            .toEqual([])
     })
 
     it("tell each decision once, and a submission approved, opened, then its flag closed thrice", () => {
         const approved = [submission("b", {state: "approved"}), submission("a", {state: "rejected"}), submission("w")]
-        expect(untold(approved, {}, FlagCatalog.BUILT_IN).map(({id}) => id)).toEqual(["b", "a"])
+        const held = [{code: "r-aaaaaaaaaa"}]
+        expect(untold(approved, {}, FlagCatalog.BUILT_IN, held).map(({id}) => id)).toEqual(["b", "a"])
 
-        const told = withTold({}, untold(approved, {}, FlagCatalog.BUILT_IN))
-        expect(untold(approved, told, FlagCatalog.BUILT_IN)).toEqual([])
+        const told = withTold({}, untold(approved, {}, FlagCatalog.BUILT_IN, held))
+        expect(untold(approved, told, FlagCatalog.BUILT_IN, held)).toEqual([])
 
         const opened = [submission("b", {state: "opened", flag: "r-aaaaaaaaaa"}), ...approved.slice(1)]
-        expect(untold(opened, told, catalogOf(false)).map(({id, state}) => [id, state])).toEqual([["b", "opened"]])
+        expect(untold(opened, told, catalogOf(false), held).map(({id, state}) => [id, state])).toEqual([["b", "opened"]])
 
-        const toldOpened = withTold(told, untold(opened, told, catalogOf(false)))
-        expect(untold(opened, toldOpened, catalogOf(true)).map(({id, state}) => [id, state])).toEqual([["b", "closed"]])
+        const toldOpened = withTold(told, untold(opened, told, catalogOf(false), held))
+        expect(untold(opened, toldOpened, catalogOf(true), held).map(({id, state}) => [id, state])).toEqual([["b", "closed"]])
+    })
+
+    it("tell nothing of a flag another player claimed since", () => {
+        const opened = [submission("b", {state: "opened", flag: "r-aaaaaaaaaa"})]
+        const told = withTold({}, untold(opened, {}, catalogOf(true), [{code: "r-aaaaaaaaaa"}]))
+
+        expect(untold(opened, told, catalogOf(false), [])).toEqual([])
+    })
+})
+
+describe("the rows of the account's flags", () => {
+    const removed = FlagCatalog.BUILT_IN.withFlags([{code: "r-aaaaaaaaaa", name: "Bavaria", closed: true, sold: {
+        picture: {url: "https://media.test/b.png", width: 768, height: 512, stretch: false, focusX: 0.5, focusY: 0.5},
+        endsAt: 1, closedAt: 1, removed: true,
+    }}])
+    const keys = (rows: ReturnType<typeof flagRowsOf>) => rows.map(({key}) => key)
+
+    it("are each flag held, then the newest flag sent of each name the account does not hold", () => {
+        const mine = {
+            held: [{code: "r-aaaaaaaaaa"}],
+            submissions: [
+                submission("c", {name: "swabia", state: "rejected", rejection: {reason: "exists", note: ""}}),
+                submission("b", {name: "Swabia", state: "rejected", rejection: {reason: "other", note: "No."}}),
+                submission("a", {name: "BAVARIA", state: "rejected", rejection: {reason: "exists", note: ""}}),
+                submission("o", {state: "opened", flag: "r-aaaaaaaaaa"}),
+            ],
+        }
+        expect(keys(flagRowsOf(mine, removed, new Set()))).toEqual(["flag:r-aaaaaaaaaa", "c"])
+    })
+
+    it("leave out what the player put away while it is done, and never what waits", () => {
+        const mine = {
+            held: [{code: "r-aaaaaaaaaa"}],
+            submissions: [submission("w", {name: "Swabia"}), submission("p", {name: "Tyrol", state: "approved"})],
+        }
+        const dismissed = new Set(["flag:r-aaaaaaaaaa", "w", "p"])
+
+        expect(keys(flagRowsOf(mine, removed, dismissed))).toEqual(["w"])
+        expect(keys(flagRowsOf(mine, catalogOf(false), dismissed)), "open again, it is no longer done")
+            .toEqual(["flag:r-aaaaaaaaaa", "w"])
     })
 })
 

@@ -73,7 +73,7 @@ func TestASeasonIsAddedWithItsFinale(t *testing.T) {
 	assert.Equal(t, draft.Finale, calendar.TakeSnapshot()[1].Finale)
 }
 
-func TestAFinaleOfASetAModuleLacksIsRefused(t *testing.T) {
+func TestAFinaleOfASetNoModuleKeepsIsRefused(t *testing.T) {
 	seasons := store(t)
 	draft := season.Draft{Break: one.Break, Length: one.Length, Finale: season.Finale{Length: 2 * time.Hour, Set: "storm", Times: 3}}
 

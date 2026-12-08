@@ -133,16 +133,20 @@ func (p Plan) roundBefore(battle Battle) (round, bool) {
 	return round{}, false
 }
 
-// ArenaAction is what the gamemaster asks planet for an arena battle; at one instant a close is sent before an open.
+// ArenaAction is what the gamemaster asks planet for an arena battle; at one instant a move of an arena's end is sent
+// before its close, and a close before an open.
 type ArenaAction uint8
 
 const (
-	CloseArena ArenaAction = iota + 1
+	MoveArenaEnd ArenaAction = iota + 1
+	CloseArena
 	OpenArena
 )
 
 func (a ArenaAction) String() string {
 	switch a {
+	case MoveArenaEnd:
+		return "move arena end"
 	case CloseArena:
 		return "close arena"
 	case OpenArena:
@@ -152,7 +156,8 @@ func (a ArenaAction) String() string {
 }
 
 // ArenaCommand is what the gamemaster asks planet for an arena battle: At is the battle's start for an open, its end for a
-// close. The arena is named by the battle's round; an open names the battle's set, which says how its map starts.
+// close and a move. The arena is named by the battle's round; an open names the battle's set, which says how its map
+// starts. EndsAt is the battle's end: an open's and a move's are the end planet keeps once it answers.
 type ArenaCommand struct {
 	Action ArenaAction
 	Arena  RoundID
@@ -161,18 +166,26 @@ type ArenaCommand struct {
 	Set    schedule.SetName
 }
 
-// ArenaKey is a command's identity: a call is made until planet answers it, once per process.
+// ArenaKey is a command's identity: a call is made until planet answers it, once per process. A move is one per end.
 type ArenaKey struct {
 	Action ArenaAction
 	Arena  RoundID
+	EndsAt time.Time
 }
 
-func (c ArenaCommand) Key() ArenaKey { return ArenaKey{Action: c.Action, Arena: c.Arena} }
+func (c ArenaCommand) Key() ArenaKey {
+	key := ArenaKey{Action: c.Action, Arena: c.Arena}
+	if c.Action == MoveArenaEnd {
+		key.EndsAt = c.EndsAt
+	}
+	return key
+}
 
 // ArenasDueAt is every arena command whose time has come. An arena opens while its battle runs, once scoring answered
 // the round before it, scored on the map as it is or missed, and no arena battle before it waits for its map, until
 // planet tells it opened; it closes once the arena battle ended and scoring answered its round, scored on the arena or
-// missed. A close is due until planet tells the arena closed.
+// missed. A close is due until planet tells the arena closed. Until then, an arena opened whose end planet keeps is not
+// its battle's end, the sooner of its entry's and its season's, is moved to it: the one path of every early end.
 func (p Plan) ArenasDueAt(now time.Time) []ArenaCommand {
 	var due []ArenaCommand
 	for _, book := range p.books {
@@ -180,6 +193,9 @@ func (p Plan) ArenasDueAt(now time.Time) []ArenaCommand {
 			round := battle.Round()
 			if p.known.judged[round].Mode != Arena || p.known.closed.Contains(round) {
 				continue
+			}
+			if endsAt, told := p.known.ends[round]; p.known.opened.Contains(round) && (!told || !endsAt.Equal(battle.EndsAt)) {
+				due = append(due, ArenaCommand{Action: MoveArenaEnd, Arena: round, At: battle.EndsAt, EndsAt: battle.EndsAt})
 			}
 			switch {
 			case battle.runs(now) && !p.known.opened.Contains(round):

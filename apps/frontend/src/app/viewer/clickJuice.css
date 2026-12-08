@@ -1,0 +1,68 @@
+/* A tile taken: a burst of the flag's colours flies off it and fades. */
+.click-puff {
+    position: absolute;
+    z-index: 95;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.click-puff-particle {
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    width: 8px;
+    height: 8px;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--puff-colour, var(--gold));
+    animation: click-puff-fly 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+/* A shield struck: steel pieces. The last one broken flies in bigger pieces, longer. */
+.click-puff--shatter .click-puff-particle {
+    left: -5px;
+    top: -5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 0;
+    animation-duration: 0.6s;
+}
+
+@keyframes click-puff-fly {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1.2);
+    }
+    60% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(0.4);
+    }
+}
+
+/* The takes in a row, above the last tile taken. */
+.click-streak {
+    position: absolute;
+    z-index: 96;
+    pointer-events: none;
+    transform: translate(-50%, calc(-100% - var(--space-6)));
+    transition: opacity 0.25s ease-out;
+}
+
+.click-streak--gone {
+    opacity: 0;
+}
+
+.click-streak-count {
+    display: block;
+    color: var(--gold);
+    font-family: var(--font-display);
+    font-size: var(--display-l);
+    line-height: 1;
+    text-shadow: var(--text-outline);
+    white-space: nowrap;
+    transform-origin: 50% 100%;
+}

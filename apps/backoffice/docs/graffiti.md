@@ -1,8 +1,10 @@
 # Graffiti
 
-`src/graffiti/`, under Moderation. **Each drawing the vandal squad read as a swastika, drawn, for a person to judge
-before acting on its painter**: the squad flags by rules read off real swastikas (see the backend's
-[The vandal squad](../../backend/docs/vandalsquad.md)), and a rule is no eye. `vandalsquad.v1.AdminService/ListGraffiti`
+`src/graffiti/`, under Moderation. **Each drawing the vandal squad read as a swastika, and each writing it read as a
+banned word, drawn, for a person to judge before acting on its painter**: the squad flags by rules read off real
+swastikas and reads painted letters only so far (see the backend's
+[The vandal squad](../../backend/docs/vandalsquad.md)), and neither is an eye. A text says the word and how sure the
+reading is (`kindOf`: “nigger”, 99% sure), in its row and on its badge; a swastika says Swastika. `vandalsquad.v1.AdminService/ListGraffiti`
 answers the 500 newest, newest first, and the page asks `player.v1.AdminService/GetPlayers` for their painters' names
 and `antibot.v1.AdminService/InspectPlayer` for where each painter stands.
 
@@ -11,9 +13,11 @@ and `antibot.v1.AdminService/InspectPlayer` for where each painter stands.
   was painted with, its painter's name, "×2" when the painter has more than one, how long ago it was flagged, its
   size, and whether the painter is banned now. **All**, or **Painter not banned**: a graffiti whose painter is banned
   is dealt with. The squad keeps no verdict, so a drawing judged none stays in All.
-- **A graffiti has no id** in the proto. The squad tells one from another by its painter, its flag and its tiles, and
-  keeps its first flagging when it sees it again, so the address bar names it by those
-  (`#/graffiti/<flagged at, ms>-<flag>-<account id>`, `keyOf`). One the squad no longer lists says so.
+- **A graffiti has no id** in the proto. The squad tells one from another by its place, its board and its tiles, and
+  keeps its painter, its flag and its first flagging when it sees it again, in any flag, so the address bar names it by
+  those (`#/graffiti/<flagged at, ms>-<flag>-<account id>`, `keyOf`). **Its painter is the player who painted it
+  first**, with the flag it painted with, not one who painted it over since (see the backend's [Who painted
+  it](../../backend/docs/vandalsquad.md#who-painted-it)): Ban and Revert act on the writer. One the squad no longer lists says so.
 - **The drawing open is drawn large**, as the globe shows it from straight above its middle, north up and east right,
   with four tiles of margin: its tiles in the text color, the land around them in the map's grey, the sea left blank.
   Under it: its painter (the name opens the player page, with every tool; the id with Copy), its flag, its size, when

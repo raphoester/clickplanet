@@ -7,6 +7,7 @@ import {TargetIcon} from "../components/icons.tsx"
 import {useNow} from "../season/useNow.ts"
 import {partsOf} from "./orderParts.tsx"
 import {useLevel} from "../level/levelStore.ts"
+import {MissionCoins} from "../coins/Coins.tsx"
 import {useMissions} from "./missionsStore.ts"
 import {useSeenMissions} from "./seenMissionsStore.ts"
 import "./Missions.css"
@@ -35,7 +36,9 @@ export default function MissionsPlace({onSignIn, onGo}: MissionsPlaceProps) {
         : <p className="missions-text">{t("mission.none")}</p>
 
     return <div className="missions">
-        <p className="missions-left">{t("mission.endsIn", {time: translator().countdown(timeLeft(state.day.endsAt, now), 2)})}</p>
+        {state.day.paused && <p className="missions-left">{t("mission.paused")}</p>}
+        {!state.day.paused && state.day.nextAt !== undefined &&
+            <p className="missions-left">{t("mission.nextIn", {time: translator().countdown(timeLeft(state.day.nextAt, now), 2)})}</p>}
         {state.day.flagMission && <FlagMissionRow mission={state.day.flagMission} onGo={onGo}/>}
         <ol className="missions-list">
             {state.day.missions.map((mission) => <MissionRow key={mission.id} mission={mission} onSignIn={onSignIn} onGo={onGo}/>)}
@@ -75,7 +78,10 @@ function MissionRow({mission, onSignIn, onGo}: MissionRowProps) {
     return <li className={`panel-box mission${mission.paid ? " mission--paid" : ""}`}>
         <div className="mission-head">
             <span className="mission-order">{parts.line}</span>
-            {xp !== undefined && <span className="mission-reward mission-points">{t("mission.xp", {xp})}</span>}
+            <span className="mission-rewards">
+                {xp !== undefined && <span className="mission-reward mission-points">{t("mission.xp", {xp})}</span>}
+                <MissionCoins order={mission.order}/>
+            </span>
         </div>
         <div className="mission-foot">
             {parts.progress}

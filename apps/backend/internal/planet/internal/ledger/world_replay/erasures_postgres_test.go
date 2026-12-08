@@ -50,7 +50,7 @@ type noCarry struct{}
 func (noCarry) Each(func(child, parent uint32)) {}
 
 func (s *erasuresSuite) SetupSuite() {
-	s.db = server.CreateDatabase(s.T()).OpenSchema(s.T(), "planet", migrations.FS)
+	s.db = server.OpenNewSchema(s.T(), "planet", migrations.FS)
 	s.store = postgres_ledger_store.New(s.db)
 }
 
@@ -79,7 +79,7 @@ func (s *erasuresSuite) record(events ...ledger.Event) {
 func (s *erasuresSuite) forget(account string, before ledger.Position, entries func(func(inmemory_ledger_storage.Stored) bool)) {
 	s.Require().NoError(s.store.Save(s.T().Context(), inmemory_ledger_storage.Changes{
 		From: before, Entries: entries,
-		Marks: inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Position{{Account: account}: before}},
+		Marks: inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Span{{Account: account}: {Before: before}}},
 	}))
 }
 
