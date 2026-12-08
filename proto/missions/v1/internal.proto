@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package missions.v1;
+
+import "google/protobuf/timestamp.proto";
+import "missions/v1/rules.proto";
+
+service InternalService {
+  // Plays the rule set of this name. The missions keep the latest decision by decided_at, so a call made twice, or after
+  // a newer one, changes nothing. A name it keeps no set of plays default,
+  // which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
+  // kept that cannot play: they play on the set they play.
+  rpc PlayRuleSet(PlayRuleSetRequest) returns (PlayRuleSetResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  rpc GetRuleSetNames(GetRuleSetNamesRequest) returns (GetRuleSetNamesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // The values a set plays: default's, with the set's own written over them. NotFound for a set postgres does not keep.
+  rpc GetRuleSet(GetRuleSetRequest) returns (GetRuleSetResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message PlayRuleSetRequest {
+  string rule_set = 1;
+  google.protobuf.Timestamp decided_at = 2;
+}
+
+// The missions play the latest decision.
+message PlayRuleSetResponse {
+  // The set played: the one asked for, or "default" when the module keeps no set of that name.
+  string played = 1;
+}
+
+message GetRuleSetNamesRequest {}
+
+// The name of every rule set postgres keeps.
+message GetRuleSetNamesResponse {
+  repeated string names = 1;
+}
+
+message GetRuleSetRequest {
+  string name = 1;
+}
+
+message GetRuleSetResponse {
+  // Every value, the set's own or default's.
+  Rules played = 1;
+}

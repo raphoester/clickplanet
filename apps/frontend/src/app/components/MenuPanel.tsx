@@ -2,6 +2,7 @@ import {ReactNode, useEffect, useId, useRef} from "react";
 import {BackIcon} from "./icons.tsx";
 import ScrollArea from "./ScrollArea.tsx";
 import {useEscape} from "./useDialog.ts";
+import {usePanelSound} from "../sound/interfaceSounds.ts";
 import {t} from "../../i18n/page.ts";
 import "./MenuPanel.css"
 
@@ -20,6 +21,7 @@ export default function MenuPanel(props: MenuPanelProps) {
     }, [])
 
     useEscape(props.onClose)
+    usePanelSound()
 
     return <section className="menu-panel" aria-labelledby={titleId}>
         <div className="menu-panel-header">

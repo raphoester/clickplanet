@@ -63,7 +63,7 @@ address>`), so Back goes to the list, as it was.
   shows the last five its player chose to leave and never a name an operator took off. The player's own changes are
   kept since 17 Nov 2026, an operator's 90 days (the backend's [Player](../../backend/docs/player.md#the-names-a-player-left)).
   "none" for an account that never changed its name. **Only both empty**
-  (`not_found` and every stat, message, title and front at zero) says the game keeps nothing about the account. An
+  (`not_found` and every stat, message, title and country at zero) says the game keeps nothing about the account. An
   address has no profile, and is not asked.
 - **An account's page shows what it said, in its conversations** (`chat/TheirMessages`, as a report does), folded
   under "What Ana said" with its count of messages: it reads only once opened. Its lines are marked (`line-theirs`),

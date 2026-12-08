@@ -4,32 +4,28 @@ import (
 	"errors"
 	"fmt"
 
+	"google.golang.org/protobuf/proto"
+
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/flagmissions/flagmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/usecases/get_missions_usecase"
 )
 
 var ErrUnknownKind = errors.New("no message for this kind of mission")
 
-func Day(day get_missions_usecase.Out) (*missionsv1.GetMissionsResponse, error) {
-	encoded := &missionsv1.GetMissionsResponse{}
-	if ends := day.Day.Snapshot().EndsAt; !ends.IsZero() {
-		encoded.EndsAtUnixMs = ends.UnixMilli()
+// Missions is the account's slate as GetMissions answers it: whether the rules in force pause the missions, and when
+// the next comes once the account finished its most.
+func Missions(read get_missions_usecase.Out) (*missionsv1.GetMissionsResponse, error) {
+	encoded := &missionsv1.GetMissionsResponse{Paused: read.Rules.Off}
+	if next, capped := read.Slate.NextAt(read.At, read.Rules); capped {
+		encoded.NextAtUnixMs = proto.Int64(next.UnixMilli())
 	}
-	for _, status := range day.Sheet.Statuses(day.Brief) {
+	for _, status := range read.Slate.Statuses(read.At) {
 		mission, err := Mission(status)
 		if err != nil {
 			return nil, err
 		}
 		encoded.Missions = append(encoded.Missions, mission)
-	}
-	if status, ok := day.Flag.Status(); ok {
-		flag, err := flagmessage.Mission(status)
-		if err != nil {
-			return nil, fmt.Errorf("failed to encode the flag's mission: %w", err)
-		}
-		encoded.FlagMission = flag
 	}
 	return encoded, nil
 }
@@ -40,6 +36,9 @@ func Mission(status missions.MissionStatus) (*missionsv1.Mission, error) {
 		Done:   status.Done,
 		Paid:   status.Paid,
 		Reward: &missionsv1.MissionReward{Kind: &missionsv1.MissionReward_Xp{Xp: &missionsv1.Xp{}}},
+	}
+	if !status.LapsesAt.IsZero() {
+		encoded.LapsesAtUnixMs = proto.Int64(status.LapsesAt.UnixMilli())
 	}
 
 	switch order := status.Mission.Order.(type) {

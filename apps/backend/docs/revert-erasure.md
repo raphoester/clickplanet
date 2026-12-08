@@ -41,14 +41,18 @@ on every board (`world_replay`, the reader `GetMapHistory` uses: each era on its
 each reset). `ledger.Undoing` plays it twice to its end: with the caller's events, and as if it never made them (each
 through the erasure, the caller's own events read whatever an earlier revert forgot of them). A tile of the map in play
 where the two differ, and where the live map still shows the first, goes back to the second (`Restore`, a compare-and-set,
-paced as before). Then `Forget` marks every event read.
+paced as before). Then `Forget` marks the events it read: the current season's alone (see [Operator
+tools](admin.md#manual-bans-findplayers-topplayers-banplayer-unbanplayer-revertplayer-inspectplayer)).
 
 - **An account reaches every take since the reset**, from every scope and on every board: a take of `earth-1` that the
-  switch carried onto `earth-2` is given back on `earth-2`'s tiles that still show it.
+  switch carried onto `earth-2` is given back on `earth-2`'s tiles that still show it. **None before it**: an ended
+  season never changes (since 2026-11-30).
 - **A scope reaches the ledger's last 72 hours**: a take behind the head keeps no address, so nothing names it.
 - **`touched`** counts the tiles of the map in play the caller's takes changed, **`held`** those that still show it.
 - **Run again, a revert gives back what the one before could not reach**, and nothing more once all is given back.
-- **The read is the season's whole ledger**, as `GetMapHistory`'s: a seconds-long seq scan, once per call, dry or not.
+- **The read is the season's whole ledger**, as `GetMapHistory`'s, once per call, dry or not, in line with the other
+  whole reads, and from the season's first position: no ended season's row is read (`world_replay.PostgresReplay`, see
+  [Inside the planet module](planet-module.md)).
 
 **Until then a revert read the ledger in memory, 72 hours, and forgot more than it gave back.** An account's mark
 forgets every event of the account in postgres (#731), but the live map kept its takes older than 72 hours. Before #930
@@ -110,7 +114,7 @@ shields and all, and the revert gives the land back with the shields it struck a
 | `GetReplay` (memory `ReplayThrough`, `ledger.Footage`) | the clips' replay | forgotten takes skipped, a tile painted over them opened on the drawing | erased, from the erasure before the head |
 | `GetRecentMapHistory` (`recent_history_query`, `ledger.Rewind`) | the players' videos | the same, and the answer kept for the step | erased, from the erasure before the head, built again after a revert |
 | `GetLedger` (`changes_query`) | the clips' cast, the vandal squad, the backoffice Home | every take | the forgotten events left out (`NOT forgotten`) |
-| `GetSeasonReplay` (the gamemaster) | `/archive` | `GetMapHistory` kept for good, and a day in the browser | asked again each time, kept until a revert, half an hour in the browser |
+| `GetSeasonReplay` (the gamemaster) | `/archive` | `GetMapHistory` kept for good, and a day in the browser | a snapshot built once the map after the season is reset, which no revert reaches; a day in the browser |
 | `FindPlayers`, `TopPlayers` (memory `Replay`) | the operator | forgotten takes skipped | erased |
 | `RevertPlayer` (`world_replay`, `ledger.Undoing`) | the operator | the memory `Replay`, 72 hours | erased, from the reset, every board |
 
@@ -136,29 +140,68 @@ season: from the last reset, every stage apart, wiped at each reset and each swi
   the head through it.
 - **It moves on with the head**: it reads only the rows between the position it keeps and the new one, by the primary
   key, with the resets and switches between them.
-- **It is read again from the reset** when the forgetting changes (a revert, or the head passing a mark), and for a
-  position behind the one it keeps (memory's head is ahead of postgres's for a second after each sweep).
+- **It is read again from the reset** when the forgetting changes (a revert that forgets more), and for a position
+  behind the one it keeps (memory's head is ahead of postgres's for a second after each sweep). This read is not in
+  `PostgresReplay`'s line: a few seconds, 1.6 MB kept ([Cost](#cost)), and the 24 hours wait on it 2 minutes at most.
 - **A failed read keeps what was kept**: it moves a copy on, and keeps the copy only when the read ends well.
 
 ## The caches
 
-**What the reverts forgot is named by `forgetting.Forgetting`** (`planetv1controller/forgetting`): a hash of every mark
-in `ledger_forgotten` and `ledger_forgotten_accounts`, which names no caller. A revert that forgets more changes it,
-and so does the head passing a mark, 72 hours after its revert (one build more, for nothing).
+**What the reverts forgot is named by `forgetting.Forgetting`** (`planetv1controller/forgetting`): the count in
+`ledger_forgetting`, which names no caller. The flush raises it by one when it writes a mark or raises one, in the
+transaction that writes the mark and the `forgotten` column of its events (see [Durability](durability.md)). A revert
+that forgets nothing more (a mark at or below the one kept) leaves it, and so does the head passing a mark: the mark
+leaves, but the rows keep `forgotten`, so no map changes.
+
+**Until 2026-11-30 it was a hash of the live marks**, and the head passing a mark, 72 hours after its revert, changed it.
+On 2026-11-29 the marks of the reverts of 2026-11-26 left with the head (16:37 to 16:49 and 19:42 to 20:03 UTC), and
+every season part the gamemaster kept was stale. At 20:16 two players opened the season replays: the four parts
+(seasons 0 and 1, each with its finale) were built again at once, each a read of the whole ledger. The backend grew by
+about 1 GB on the 4 GB box, postgres lost its page cache, the box swapped, and no click got through from 20:26 to 20:37.
+Each part hit its 10 minutes, nothing was kept, and a second wave started at 20:39. The same came smaller at 13:07 (3
+parts, after a deploy) and 17:31 (2 parts). The next day a part was built again only after a revert, and planet read
+its whole ledger for one caller at a time (see [Inside the planet module](planet-module.md)). Since the snapshots
+(2026-11-30) no revert reaches an ended season, and each part is built once (see [The
+gamemaster](gamemaster.md#an-ended-seasons-replay)): `GetMapHistory` has no `kept` any more.
 
 - **`GetRecentMapHistory` keeps its answer by step and forgetting**: a revert builds the step again at the next call.
 - **The erasure before the head is kept by forgetting** ([above](#the-erasure-before-the-head)): a revert reads it again
   from the reset at the next call of either rewind.
-- **`GetMapHistory` answers `kept`** (`GetMapHistoryResponse.kept`, no history) when the caller sends the forgetting of
-  the history it keeps (`kept_forgetting`) and no revert forgot more. The gamemaster asks it at each `GetSeasonReplay`,
-  so an ended season's map, which a revert of an account changes too, is read again only after a revert.
 - Both read the forgetting before the history, so a revert during a build makes the next call build again.
+
+## Told to the other modules
+
+**Each event a revert forgets is told as `planet.v1.TakesForgotten`** (built 2026-11-30): the takes of one ledger event, by
+the flag that took them and the flag each tile wore before, its account and its position. Progression takes them off
+its takes by country (see [Progression](progression.md#takes-by-country)). Until then no module heard a revert: the stats, the
+standings and the missions still count a reverted take, and only the readers of the ledger above skipped it.
+
+- **The ledger is its outbox, as for `TilesTaken`.** The flush that writes a mark sets `forgotten` on its events and
+  records each event it newly forgets in `planet.ledger_forgotten_untold`, in the same statement and transaction: an
+  event forgotten already, by a revert before, is not recorded again. `relay_forgotten_usecase` (its own runner,
+  `planet-forgotten-relay`, on the ledger relay's tick) reads up to 1,000 of them by position, decodes each row
+  (`ledger.EventOf`), tells the ones with a take a player made (`Taking.Credited`, the rule `TilesTaken` tells by), and
+  deletes the positions it read. A crash between the send and the delete tells them again: each fact names its event.
+  A row that does not decode fails the batch, logged at Error each tick, rather than lose it.
+- **One fact per event, never split**: an enclose of a continent forgotten is a few hundred previous owners, never a
+  tile each.
+- **A revert forgets only the current season's events** (since 2026-11-30): an account's since the last reset, on
+  every board, and a scope's since the later of the reset and the ledger's head. So no fact names a take of an ended
+  season, and progression's takes by country of a reverted account lose the current season's takes alone. Before, a
+  revert by account forgot its events of every season: those rows stay forgotten, and the snapshots of seasons 0 and 1
+  were built as they were.
+- **An event forgotten before the deploy that told them is never told**: progression's backfill reads them from the ledger (see
+  [Progression](progression.md#the-backfill-of-the-takes-by-country)). An anonymized take (a deleted account's) names no account, and is told
+  to nobody.
 
 ## What is left
 
 - **The posts already made.** A clip posted before the revert is on TikTok and YouTube: take it down by hand.
-- **A browser's copy**: `GetRecentMapHistory` up to its step, half an hour; `GetSeasonReplay` half an hour.
+- **A browser's copy**: `GetRecentMapHistory` up to its step, half an hour.
 - **A revert by scope** reaches the last 72 hours alone: revert a vandal by its account.
+- **A caller reverted in two seasons keeps one mark, the later**: for the 72 hours after a reset, memory shows
+  `FindPlayers` and `TopPlayers` its takes of the ended season that the earlier revert forgot. The rows keep
+  `forgotten`, so every history and replay still erases them.
 - **`FindPlayers` and `TopPlayers`** read memory's ledger from an empty erasure at its head: a take back to what was
   under a drawing forgotten before the head counts as a take. They draw no map.
 - **A swastika nobody reverted**: the vandal squad flags what it sees, and the operator reverts its painter.
@@ -195,6 +238,14 @@ either rewind after the boot reads the season once.
 frontend regenerated its `planet/v1/admin` bindings, and the backoffice too, whose Revert tool shows it in the dry
 run.
 
+**A revert stops at the current season** (2026-11-30): migration `20261130132626_forgotten_from` (the marks'
+`from_position`, 0 for the marks already kept, which forgot from the start), one backend deploy with the gamemaster's
+snapshots (see [The gamemaster](gamemaster.md#an-ended-seasons-replay)).
+
+**The forgotten events told** (built 2026-11-30): migration `20261130100126_ledger_forgotten_untold`, one backend deploy;
+progression's `BackfillTakesByCountry` after it. The frontend and the backoffice regenerated `planet/v1` bindings they
+do not call.
+
 ## Production's rows
 
 Done on 2026-11-23, 14:54 to 15:27 UTC, through the connector, 25 accounts, each first dry, the owner's OK on the
@@ -223,8 +274,12 @@ running one again; one run twice gives back nothing more.
 tile given back or reset, a paint painted twice, a bomb and an enclosure, a wipe and another stage), `history_test.go`
 and `rewind_test.go` (a drawing in no frame and no hit, one reverted before a switch of board not carried over), `revert_player_usecase` (the paint never back on the live map),
 `replay_usecase` (the replay of a drawing painted over), the postgres suites of `history_query`, `recent_history_query`
-(the drawing before the day, the step built again after a revert), `changes_query` and `forgetting`, the
-`get_map_history_handler`'s `kept`, and `season_replay_query` (kept until a revert).
+(the drawing before the day, the step built again after a revert), `changes_query` and `forgetting`.
+
+A revert stops at the current season: `revert_player_usecase`'s (an account's take of an ended season never forgotten,
+dry or not), `world_replay`'s (a revert reads from the last reset, and answers the positions it read),
+`postgres_ledger_store`'s (a mark forgets and tells nothing before the season it was read from, and its span reads
+back) and memory's (a mark hides nothing before it).
 
 The revert of the whole season's: `ledger/undoing_test.go` (two scopes on one flag, a bomber, a bomb of another scope, a
 run back to where it started, an account across scopes, an arena's take, a revert run again, a reverted player's paint
@@ -243,3 +298,8 @@ struck since, a take by another flag, a take back by the flag struck, a live map
 wrote, a bomb's strike, a strike on a forgotten paint, a switch of board), `revert_player_usecase`'s (a dry run, the
 run, and a run again that gives none twice), `inmemory_tile_storage`'s `restore_test.go` (the shields set under the
 lock, told to the streams, tallied, flushed, and none twice).
+
+The forgotten events told: `postgres_ledger_store`'s suite (each event a mark forgets waits to be told once, in order;
+one forgotten already is not told again) and `relay_forgotten_usecase`'s (each event told once with its tiles by flag,
+a bomb and a take of no account told to nobody, a failed send marks nothing, a row that does not decode holds its
+batch); the e2e smoke test (a revert takes a take off the player's takes by country).

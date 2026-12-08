@@ -8,13 +8,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days/inmemory_day_store"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/flagmissions"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/flagmissions/inmemory_flag_day_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/inmemory_mission_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/usecases/get_missions_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -33,105 +30,79 @@ func (p pledges) FlagOf(_ context.Context, account missions.AccountID) (string, 
 }
 
 var (
-	now = time.Date(2026, 10, 26, 12, 0, 0, 0, time.UTC)
-	ada = missions.AccountID{15: 1}
-	bob = missions.AccountID{15: 2}
+	now   = time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	ada   = missions.AccountID{15: 1}
+	bob   = missions.AccountID{15: 2}
+	rules = missions.Rules{MaxDonePerDay: 5, Open: 3}
 )
 
-var standing = flagmissions.TestingStanding(map[string]uint32{"pl": 200, "fr": 100})
-
-func setUp(allegiances missions.Allegiances) (*get_missions_usecase.UseCase, *inmemory_mission_store.Store) {
-	return setUpAt(allegiances, standing, cptime.NewFixedClock(now))
-}
-
-func setUpAt(
-	allegiances missions.Allegiances, standing flagmissions.Standing, clock cptime.Clock,
-) (*get_missions_usecase.UseCase, *inmemory_mission_store.Store) {
+func setUp(allegiances missions.Allegiances, rules missions.Rules) (*get_missions_usecase.UseCase, *inmemory_mission_store.Store) {
 	store := inmemory_mission_store.New()
-	calendar := inmemory_day_store.New(days.TestingDayAt(now))
-	return get_missions_usecase.New(calendar, clock, store,
-		missions.NewBriefing(store, fixedPlanet{}, allegiances),
-		flagmissions.NewBriefing(inmemory_flag_day_store.New(), calendar, fixedPlanet{}, flagmissions.NewFixedStandings(standing),
-			allegiances, flagmissions.NewFixedSizings(flagmissions.TestingSizing()), clock)), store
+	read := func() missions.Rules { return rules }
+	return get_missions_usecase.New(cptime.NewFixedClock(now), missions.NewBriefing(store, fixedPlanet{}, allegiances, read), read), store
 }
 
-func TestTheFirstReadDrawsTheDayForThePledgedFlag(t *testing.T) {
-	useCase, _ := setUp(pledges{ada: "fr"})
+func TestTheFirstReadDrawsTheOpenMissionsForThePledgedFlag(t *testing.T) {
+	useCase, _ := setUp(pledges{ada: "fr"}, rules)
 
 	out, err := useCase.Execute(t.Context(), get_missions_usecase.In{Account: ada})
 
 	require.NoError(t, err)
 	world, err := fixedPlanet{}.World(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, missions.Draw(days.TestingDayAt(now), ada, "fr", world).Snapshot(), out.Brief.Snapshot())
-	assert.Equal(t, time.Date(2026, 10, 26, 21, 0, 0, 0, time.UTC), out.Day.Snapshot().EndsAt)
+	statuses := out.Slate.Statuses(now)
+	require.Len(t, statuses, 3)
+	first := missions.Draw(ada, 1, "fr", world, nil).Snapshot()
+	assert.Equal(t, first, statuses[0].Mission)
+	assert.Equal(t, now, out.At)
+	assert.Equal(t, rules, out.Rules)
+	kinds := cpcolls.NewSet[missions.Kind]()
+	for _, status := range statuses {
+		kinds.Add(missions.MissionOrderKind(status.Mission.Order))
+	}
+	assert.Equal(t, 3, kinds.Len(), "three of three kinds")
 }
 
-func TestTheDayStaysTheOneDrawnWhateverIsPledgedSince(t *testing.T) {
+func TestTheMissionsStayTheOnesDrawnWhateverIsPledgedSince(t *testing.T) {
 	pledged := pledges{ada: "fr"}
-	useCase, store := setUp(pledged)
+	useCase, _ := setUp(pledged, rules)
 	first, err := useCase.Execute(t.Context(), get_missions_usecase.In{Account: ada})
 	require.NoError(t, err)
-	bank := first.Brief.Snapshot()[0].ID
-	require.NoError(t, store.ChangeSheet(t.Context(), days.TestingDayAt(now), ada, func(missions.Sheet) missions.Sheet {
-		return missions.SheetOf(missions.SheetSnapshot{Progress: map[missions.MissionID]uint32{bank: 7}})
-	}))
 	pledged[ada] = "de"
 
 	out, err := useCase.Execute(t.Context(), get_missions_usecase.In{Account: ada})
 
 	require.NoError(t, err)
-	assert.Equal(t, first.Brief.Snapshot(), out.Brief.Snapshot())
-	assert.Equal(t, uint32(7), out.Sheet.Snapshot().Progress[bank])
+	assert.Equal(t, first.Slate.Snapshot(), out.Slate.Snapshot())
 }
 
 func TestWithNoFlagPledgedThereAreNoMissions(t *testing.T) {
-	useCase, _ := setUp(pledges{})
+	useCase, _ := setUp(pledges{}, rules)
 
 	out, err := useCase.Execute(t.Context(), get_missions_usecase.In{Account: ada})
 
 	require.NoError(t, err)
-	assert.Empty(t, out.Brief.Snapshot())
-	_, ok := out.Flag.Status()
-	assert.False(t, ok, "and no flag mission")
+	assert.Empty(t, out.Slate.Statuses(now))
 }
 
-func TestThePlayersOfAFlagShareItsMission(t *testing.T) {
-	useCase, _ := setUp(pledges{ada: "fr", bob: "fr"})
+func TestEachPlayerHasMissionsOfItsOwn(t *testing.T) {
+	useCase, _ := setUp(pledges{ada: "fr", bob: "fr"}, rules)
 
 	adas, err := useCase.Execute(t.Context(), get_missions_usecase.In{Account: ada})
 	require.NoError(t, err)
 	bobs, err := useCase.Execute(t.Context(), get_missions_usecase.In{Account: bob})
 	require.NoError(t, err)
 
-	world, err := fixedPlanet{}.World(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, flagmissions.Draw(days.TestingDayAt(now), "fr", world, standing, flagmissions.Day{}, flagmissions.TestingSizing()).Snapshot(), adas.Flag.Snapshot())
-	assert.Equal(t, adas.Flag.Snapshot(), bobs.Flag.Snapshot())
-	assert.NotEqual(t, adas.Brief.Snapshot(), bobs.Brief.Snapshot(), "each has missions of its own beside it")
+	assert.NotEqual(t, adas.Slate.Statuses(now), bobs.Slate.Statuses(now))
 }
 
-func TestWhileTheSeasonsTableWaitsForARoundTheMissionsShowNoFlagMissionYet(t *testing.T) {
-	unsettled := flagmissions.StandingOf(flagmissions.StandingSnapshot{Points: map[string]uint32{"fr": 100}})
-	useCase, _ := setUpAt(pledges{ada: "fr"}, unsettled, cptime.NewFixedClock(days.TestingDayAt(now).Snapshot().StartsAt.Add(time.Second)))
+func TestNoMissionIsDrawnWhileTheRulesAreOff(t *testing.T) {
+	paused := missions.Rules{Off: true, MaxDonePerDay: 5, Open: 3}
+	useCase, _ := setUp(pledges{ada: "fr"}, paused)
 
 	out, err := useCase.Execute(t.Context(), get_missions_usecase.In{Account: ada})
 
 	require.NoError(t, err)
-	assert.NotEmpty(t, out.Brief.Snapshot(), "the player's own missions are there")
-	_, ok := out.Flag.Status()
-	assert.False(t, ok, "the flag's waits for yesterday's round to be scored")
-}
-
-func TestNoMissionsWhenNoDayRuns(t *testing.T) {
-	store, calendar := inmemory_mission_store.New(), inmemory_day_store.New()
-	useCase := get_missions_usecase.New(calendar, cptime.NewFixedClock(now), store,
-		missions.NewBriefing(store, fixedPlanet{}, pledges{ada: "fr"}),
-		flagmissions.NewBriefing(inmemory_flag_day_store.New(), calendar, fixedPlanet{}, flagmissions.NewFixedStandings(standing),
-			pledges{ada: "fr"}, flagmissions.NewFixedSizings(flagmissions.TestingSizing()), cptime.NewFixedClock(now)))
-
-	out, err := useCase.Execute(t.Context(), get_missions_usecase.In{Account: ada})
-
-	require.NoError(t, err)
-	assert.Equal(t, get_missions_usecase.Out{}, out)
+	assert.Empty(t, out.Slate.Statuses(now))
+	assert.True(t, out.Rules.Off)
 }

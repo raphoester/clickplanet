@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package planet.v1;
 
+import "google/protobuf/timestamp.proto";
 import "planet/v1/history.proto";
 
 service ClickService {
@@ -38,7 +39,8 @@ service ClickService {
 
   rpc PlaceShield(PlaceShieldRequest) returns (PlaceShieldResponse);
 
-  // Infects an enemy tile with no shield: it becomes the caller's flag's, and the virus spreads from it on its own.
+  // Infects a blank or enemy tile with no shield: it becomes the caller's flag's, and the virus spreads from it on its
+  // own.
   rpc UseVirus(UseVirusRequest) returns (UseVirusResponse);
 
   // Lays a mine on a tile of the caller's flag with no mine: a take by another flag sets it off.
@@ -85,13 +87,57 @@ service ClickService {
   }
 
   // Not NO_SIDE_EFFECTS: the answer is about one caller now, and a cached one lies.
+  rpc GetLossRecap(GetLossRecapRequest) returns (GetLossRecapResponse);
+
+  // Not NO_SIDE_EFFECTS: the answer is about one caller now, and a cached one lies.
   rpc GetAllegiance(GetAllegianceRequest) returns (GetAllegianceResponse);
 
   // The only way to set or change the flag: a click or a shield never does.
   // Refused within the hour after a change, and while the rules in force lock the flags, as a click for another flag
   // is.
   rpc PledgeAllegiance(PledgeAllegianceRequest) returns (PledgeAllegianceResponse);
+
+  // The offer the caller's account waits on: the flag it just paid for, and the tiles it holds now. Unset for none. Not
+  // NO_SIDE_EFFECTS: the answer is about one caller now, and a cached one lies.
+  rpc GetMoveOffer(GetMoveOfferRequest) returns (GetMoveOfferResponse);
+
+  // Answers the offer: every tile the account holds now goes to the flag, which it plays for from now, with no wait.
+  rpc MoveTiles(MoveTilesRequest) returns (MoveTilesResponse);
+
+  // Answers the offer: the tiles and the flag stay, and the account may change its flag once, with no wait.
+  rpc KeepTiles(KeepTilesRequest) returns (KeepTilesResponse);
 }
+
+message GetMoveOfferRequest {}
+
+message GetMoveOfferResponse {
+  MoveOffer offer = 1;
+}
+
+// A flag the account just paid for, which it may move every tile it holds to, once. While it waits, no click, shield or
+// charge of the account changes the map: the detail of that FailedPrecondition, with no tiles.
+message MoveOffer {
+  string country_id = 1;
+
+  // The tiles the account holds now.
+  uint32 tiles = 2;
+}
+
+message MoveTilesRequest {
+  // The flag of the offer answered: another is FailedPrecondition.
+  string country_id = 1;
+}
+
+message MoveTilesResponse {
+  uint32 tiles = 1;
+}
+
+message KeepTilesRequest {
+  // The flag of the offer answered: another is FailedPrecondition.
+  string country_id = 1;
+}
+
+message KeepTilesResponse {}
 
 message GetAllegianceRequest {}
 
@@ -189,8 +235,8 @@ message ReachRefusal {}
 // stays held.
 message BombRefusal {}
 
-// The detail of the FailedPrecondition that UseVirus answers for a tile that is no enemy tile, or holds a shield: the
-// virus stays held.
+// The detail of the FailedPrecondition that UseVirus answers for a tile of the caller's flag, or that holds a shield:
+// the virus stays held.
 message VirusRefusal {}
 
 // The detail of the FailedPrecondition that LayMine answers for a tile that is not the flag's, holds a mine already, or
@@ -374,7 +420,27 @@ message PlanetEvent {
     TrapLaid trap_laid = 20;
 
     TrapSprung trap_sprung = 21;
+
+    // Only on the streams of the account offered: its offer, or none once it is answered.
+    MoveOfferChanged move_offer_changed = 22;
+
+    // The arena that plays finished under its rules: no play is taken on it from now on.
+    ArenaFinished arena_finished = 23;
   }
+}
+
+// An arena whose game is over under the rules in force before its end (arena.ends_when): its map takes no play from
+// finished_at on, and planet keeps that it finished. It names no winner and no reason. Told once, to the other modules
+// through planet's outbox (events:planet.v1.ArenaFinished), and to every page's stream as it finishes.
+message ArenaFinished {
+  string arena_id = 1;
+
+  google.protobuf.Timestamp finished_at = 2;
+}
+
+// The account's offer, or unset for none: it was answered, on this page or another.
+message MoveOfferChanged {
+  MoveOffer offer = 1;
 }
 
 // A trap a player of the flag laid. The tile holds it only while it has not changed since version.
@@ -460,7 +526,8 @@ message VirusSpread {
   // The flag the virus takes tiles for.
   string country_id = 2;
 
-  // The flag of the tile it was used on. It spreads into every enemy flag's land, not only this one's.
+  // The flag of the tile it was used on, empty for a blank tile. It spreads into blank tiles and every other flag's
+  // land, not only this one's.
   string victim_country_id = 3;
 
   // Each is country_id's now, and infected.
@@ -579,6 +646,27 @@ message ProvinceFortification {
   string account_id = 1;
   string country_id = 2;
   int64 fortified_at_unix_ms = 3;
+}
+
+message GetLossRecapRequest {
+  int64 since_unix_ms = 1;
+  string country_id = 2;
+}
+
+message GetLossRecapResponse {
+  LossRecap recap = 1;
+}
+
+message LossRecap {
+  uint32 tiles = 1;
+  repeated LossTaker takers = 2;
+  string board = 3;
+}
+
+message LossTaker {
+  string country_id = 1;
+  uint32 tiles = 2;
+  uint32 tile_id = 3;
 }
 
 message GetRecentMapHistoryRequest {}
@@ -740,6 +828,16 @@ message GetChargeRulesResponse {
 
   // How many clicks a trap takes from the bank of the player whose take sprang it.
   uint32 trap_clicks = 32;
+
+  // A bomb at sea splashes: it raises no wave.
+  bool waves_off = 33;
+
+  // How far a wave's water fills the sea from the point, in radians of arc on the unit globe: the page draws the aim at
+  // it over the sea.
+  double wave_reach = 34;
+
+  // The tiles a wave's water goes inland in the first quarter of its reach; one less each quarter after.
+  uint32 wave_depth = 35;
 }
 
 message TollStep {
@@ -813,8 +911,26 @@ message BombDropped {
 
   MapVersion version = 7;
 
-  // Each lost one shield and kept its flag: with the shields it kept.
+  // Each kept its flag and lost one shield, or, to a wave, as many as its water struck: with the shields it kept.
   repeated TileShields struck = 8;
+
+  // A bomb at sea that reached a coast: its water. Its cleared tiles and its struck come in the order it reached them.
+  Wave wave = 9;
+}
+
+message Wave {
+  // In radians of arc on the unit globe, from the point.
+  double reach = 1;
+  // The tiles the water goes inland in the first quarter of the reach; one less each quarter after.
+  uint32 depth = 2;
+  // Every tile its water reached, a tile nobody held too, first reached first.
+  repeated WaveTile tiles = 3;
+}
+
+message WaveTile {
+  uint32 tile_id = 1;
+  // How long after the impact the water reached it.
+  uint32 after_ms = 2;
 }
 
 // The one event of an enclosure on the stream: no tile_update is sent for the tiles it fills.

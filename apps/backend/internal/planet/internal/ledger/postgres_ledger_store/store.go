@@ -28,7 +28,7 @@ type Store struct {
 var _ inmemory_ledger_storage.Persistence = (*Store)(nil)
 
 func (s *Store) Load(ctx context.Context, visit func(inmemory_ledger_storage.Stored)) (inmemory_ledger_storage.Marks, error) {
-	marks := inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Position{}}
+	marks := inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Span{}}
 
 	head, err := storedHead(ctx, s.db.On(ctx))
 	if err != nil {
@@ -40,12 +40,12 @@ func (s *Store) Load(ctx context.Context, visit func(inmemory_ledger_storage.Sto
 		return marks, err
 	}
 
-	if err := s.loadForgotten(ctx, `SELECT scope, before_position FROM ledger_forgotten`, marks.Forgotten,
+	if err := s.loadForgotten(ctx, `SELECT scope, from_position, before_position FROM ledger_forgotten`, marks.Forgotten,
 		func(scope string) ledger.Caller { return ledger.Caller{Scope: scope} }); err != nil {
 		return marks, err
 	}
 
-	if err := s.loadForgotten(ctx, `SELECT account::text, before_position FROM ledger_forgotten_accounts`, marks.Forgotten,
+	if err := s.loadForgotten(ctx, `SELECT account::text, from_position, before_position FROM ledger_forgotten_accounts`, marks.Forgotten,
 		func(account string) ledger.Caller { return ledger.Caller{Account: account} }); err != nil {
 		return marks, err
 	}
@@ -56,7 +56,7 @@ func (s *Store) Load(ctx context.Context, visit func(inmemory_ledger_storage.Sto
 func (s *Store) loadForgotten(
 	ctx context.Context,
 	query string,
-	forgotten map[ledger.Caller]ledger.Position,
+	forgotten map[ledger.Caller]ledger.Span,
 	callerOf func(string) ledger.Caller,
 ) error {
 	rows, err := s.db.On(ctx).QueryContext(ctx, query)
@@ -67,13 +67,16 @@ func (s *Store) loadForgotten(
 
 	for rows.Next() {
 		var (
-			key    string
-			before int64
+			key          string
+			from, before int64
 		)
-		if err := rows.Scan(&key, &before); err != nil {
+		if err := rows.Scan(&key, &from, &before); err != nil {
 			return fmt.Errorf("failed to scan a forgotten caller: %w", err)
 		}
-		forgotten[callerOf(key)] = ledger.Position(before) //nolint:gosec // CHECK (before_position >= 0).
+		forgotten[callerOf(key)] = ledger.Span{
+			From:   ledger.Position(from),   //nolint:gosec // CHECK (from_position >= 0).
+			Before: ledger.Position(before), //nolint:gosec // CHECK (before_position >= 0).
+		}
 	}
 
 	if err := rows.Err(); err != nil {
@@ -111,6 +114,64 @@ func (s *Store) SaveRelayed(ctx context.Context, position ledger.Position) error
 	return nil
 }
 
+func (s *Store) Untold(ctx context.Context, most int, see func(ledger.Position, ledger.Entry)) error {
+	rows, err := s.db.On(ctx).QueryContext(ctx, `
+		SELECT events.position, events.map, events.board, events.kind, events.tile, events.scope, events.account::text,
+			events.country, events.previous, events.taken_at, events.payload
+		FROM ledger_forgotten_untold untold JOIN ledger_events events ON events.position = untold.position
+		ORDER BY untold.position
+		LIMIT $1
+	`, most)
+	if err != nil {
+		return fmt.Errorf("failed to read the forgotten events not told: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		position, entry, err := entryOf(rows)
+		if err != nil {
+			return err
+		}
+		see(position, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("failed to read the forgotten events not told: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) Told(ctx context.Context, positions []ledger.Position) error {
+	told := make([]int64, len(positions))
+	for i, position := range positions {
+		told[i] = int64(position) //nolint:gosec // a position fits a bigint.
+	}
+	if _, err := s.db.On(ctx).ExecContext(ctx,
+		`DELETE FROM ledger_forgotten_untold WHERE position = ANY($1::bigint[])`, pq.Array(told),
+	); err != nil {
+		return fmt.Errorf("failed to mark the forgotten events told: %w", err)
+	}
+	return nil
+}
+
+type scanner interface {
+	Scan(dest ...any) error
+}
+
+func entryOf(row scanner) (ledger.Position, ledger.Entry, error) {
+	var (
+		position int64
+		entry    ledger.Entry
+		account  sql.NullString
+	)
+	if err := row.Scan(&position, &entry.Stage.Map, &entry.Stage.Board, &entry.Kind, &entry.Tile, &entry.Scope, &account,
+		&entry.Country, &entry.Previous, &entry.At, &entry.Payload); err != nil {
+		return 0, ledger.Entry{}, fmt.Errorf("failed to scan an event: %w", err)
+	}
+	entry.Account = account.String
+	entry.At = entry.At.UTC()
+	return ledger.Position(position), entry, nil //nolint:gosec // CHECK (position >= 0).
+}
+
 func (s *Store) loadEvents(ctx context.Context, head int64, visit func(inmemory_ledger_storage.Stored)) error {
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
 		SELECT position, map, board, kind, tile, scope, account::text, country, previous, taken_at, payload
@@ -124,18 +185,11 @@ func (s *Store) loadEvents(ctx context.Context, head int64, visit func(inmemory_
 	defer func() { _ = rows.Close() }()
 
 	for rows.Next() {
-		var (
-			position int64
-			entry    ledger.Entry
-			account  sql.NullString
-		)
-		if err := rows.Scan(&position, &entry.Stage.Map, &entry.Stage.Board, &entry.Kind, &entry.Tile, &entry.Scope, &account,
-			&entry.Country, &entry.Previous, &entry.At, &entry.Payload); err != nil {
-			return fmt.Errorf("failed to scan an event: %w", err)
+		position, entry, err := entryOf(rows)
+		if err != nil {
+			return err
 		}
-		entry.Account = account.String
-		entry.At = entry.At.UTC()
-		visit(inmemory_ledger_storage.Stored{Position: ledger.Position(position), Entry: entry}) //nolint:gosec // CHECK (position >= 0).
+		visit(inmemory_ledger_storage.Stored{Position: position, Entry: entry})
 	}
 
 	if err := rows.Err(); err != nil {
@@ -230,19 +284,28 @@ func copyEvents(ctx context.Context, tx cppg.Querier, changes inmemory_ledger_st
 }
 
 const forgetScopesEvents = `
-	UPDATE ledger_events SET forgotten = true
-	FROM unnest($1::text[], $2::bigint[]) AS mark (scope, before_position)
-	WHERE ledger_events.scope = mark.scope
-		AND ledger_events.position >= $3 AND ledger_events.position < mark.before_position
-		AND NOT ledger_events.forgotten
+	WITH forgotten AS (
+		UPDATE ledger_events SET forgotten = true
+		FROM unnest($1::text[], $2::bigint[], $3::bigint[]) AS mark (scope, from_position, before_position)
+		WHERE ledger_events.scope = mark.scope
+			AND ledger_events.position >= $4 AND ledger_events.position >= mark.from_position
+			AND ledger_events.position < mark.before_position
+			AND NOT ledger_events.forgotten
+		RETURNING ledger_events.position
+	)
+	INSERT INTO ledger_forgotten_untold (position) SELECT position FROM forgotten ON CONFLICT DO NOTHING
 `
 
 const forgetAccountsEvents = `
-	UPDATE ledger_events SET forgotten = true
-	FROM unnest($1::uuid[], $2::bigint[]) AS mark (account, before_position)
-	WHERE ledger_events.account = mark.account
-		AND ledger_events.position < mark.before_position
-		AND NOT ledger_events.forgotten
+	WITH forgotten AS (
+		UPDATE ledger_events SET forgotten = true
+		FROM unnest($1::uuid[], $2::bigint[], $3::bigint[]) AS mark (account, from_position, before_position)
+		WHERE ledger_events.account = mark.account
+			AND ledger_events.position >= mark.from_position AND ledger_events.position < mark.before_position
+			AND NOT ledger_events.forgotten
+		RETURNING ledger_events.position
+	)
+	INSERT INTO ledger_forgotten_untold (position) SELECT position FROM forgotten ON CONFLICT DO NOTHING
 `
 
 func saveForgotten(ctx context.Context, tx cppg.Querier, marks inmemory_ledger_storage.Marks, head int64) error {
@@ -253,47 +316,83 @@ func saveForgotten(ctx context.Context, tx cppg.Querier, marks inmemory_ledger_s
 		return fmt.Errorf("failed to delete forgotten accounts: %w", err)
 	}
 
-	var (
-		scopes, accounts             []string
-		scopeBefores, accountBefores []int64
-	)
+	var scopes, accounts spans
 	for _, caller := range slices.SortedFunc(maps.Keys(marks.Forgotten), compareCallers) {
-		before := int64(marks.Forgotten[caller]) //nolint:gosec // a position fits a bigint.
 		if caller.Account != "" {
-			accounts, accountBefores = append(accounts, caller.Account), append(accountBefores, before)
+			accounts.add(caller.Account, marks.Forgotten[caller])
 			continue
 		}
-		scopes, scopeBefores = append(scopes, caller.Scope), append(scopeBefores, before)
+		scopes.add(caller.Scope, marks.Forgotten[caller])
 	}
 
-	if len(scopes) > 0 {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO ledger_forgotten (scope, before_position)
-			SELECT * FROM unnest($1::text[], $2::bigint[])
-			ON CONFLICT (scope) DO UPDATE SET before_position = GREATEST(ledger_forgotten.before_position, EXCLUDED.before_position)
-		`, pq.Array(scopes), pq.Array(scopeBefores)); err != nil {
+	var written int64
+	if len(scopes.callers) > 0 {
+		marked, err := tx.ExecContext(ctx, `
+			INSERT INTO ledger_forgotten (scope, from_position, before_position)
+			SELECT * FROM unnest($1::text[], $2::bigint[], $3::bigint[])
+			ON CONFLICT (scope) DO UPDATE
+			SET from_position = EXCLUDED.from_position, before_position = EXCLUDED.before_position
+			WHERE ledger_forgotten.before_position < EXCLUDED.before_position
+		`, scopes.args()...)
+		if err != nil {
 			return fmt.Errorf("failed to write forgotten scopes: %w", err)
 		}
-		if _, err := tx.ExecContext(ctx, forgetScopesEvents, pq.Array(scopes), pq.Array(scopeBefores), head); err != nil {
+		rows, err := marked.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("failed to count the forgotten scopes written: %w", err)
+		}
+		written += rows
+		if _, err := tx.ExecContext(ctx, forgetScopesEvents, append(scopes.args(), head)...); err != nil {
 			return fmt.Errorf("failed to forget the events of forgotten scopes: %w", err)
 		}
 	}
 
-	if len(accounts) > 0 {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO ledger_forgotten_accounts (account, before_position)
-			SELECT * FROM unnest($1::uuid[], $2::bigint[])
-			ON CONFLICT (account) DO UPDATE SET
-				before_position = GREATEST(ledger_forgotten_accounts.before_position, EXCLUDED.before_position)
-		`, pq.Array(accounts), pq.Array(accountBefores)); err != nil {
+	if len(accounts.callers) > 0 {
+		marked, err := tx.ExecContext(ctx, `
+			INSERT INTO ledger_forgotten_accounts (account, from_position, before_position)
+			SELECT * FROM unnest($1::uuid[], $2::bigint[], $3::bigint[])
+			ON CONFLICT (account) DO UPDATE
+			SET from_position = EXCLUDED.from_position, before_position = EXCLUDED.before_position
+			WHERE ledger_forgotten_accounts.before_position < EXCLUDED.before_position
+		`, accounts.args()...)
+		if err != nil {
 			return fmt.Errorf("failed to write forgotten accounts: %w", err)
 		}
-		if _, err := tx.ExecContext(ctx, forgetAccountsEvents, pq.Array(accounts), pq.Array(accountBefores)); err != nil {
+		rows, err := marked.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("failed to count the forgotten accounts written: %w", err)
+		}
+		written += rows
+		if _, err := tx.ExecContext(ctx, forgetAccountsEvents, accounts.args()...); err != nil {
 			return fmt.Errorf("failed to forget the events of forgotten accounts: %w", err)
 		}
 	}
 
+	if written == 0 {
+		return nil
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO ledger_forgetting (forgetting) VALUES (1)
+		ON CONFLICT (singleton) DO UPDATE SET forgetting = ledger_forgetting.forgetting + 1
+	`); err != nil {
+		return fmt.Errorf("failed to count a revert that forgot more: %w", err)
+	}
 	return nil
+}
+
+type spans struct {
+	callers        []string
+	froms, befores []int64
+}
+
+func (s *spans) add(caller string, read ledger.Span) {
+	s.callers = append(s.callers, caller)
+	s.froms = append(s.froms, int64(read.From))       //nolint:gosec // a position fits a bigint.
+	s.befores = append(s.befores, int64(read.Before)) //nolint:gosec // a position fits a bigint.
+}
+
+func (s spans) args() []any {
+	return []any{pq.Array(s.callers), pq.Array(s.froms), pq.Array(s.befores)}
 }
 
 func compareCallers(a, b ledger.Caller) int {

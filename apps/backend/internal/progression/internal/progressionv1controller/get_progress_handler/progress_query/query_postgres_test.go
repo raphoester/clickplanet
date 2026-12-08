@@ -34,11 +34,11 @@ func TestRunSuite(t *testing.T) {
 	suite.Run(t, new(testSuite))
 }
 
-type fakeFronts struct {
-	answer *progressionv1.GetFrontsResponse
+type fakeTakesByCountry struct {
+	answer *progressionv1.GetTakesByCountryResponse
 }
 
-func (f *fakeFronts) Fronts(context.Context, accounts.AccountID) (*progressionv1.GetFrontsResponse, error) {
+func (f *fakeTakesByCountry) TakesByCountry(context.Context, accounts.AccountID) (*progressionv1.GetTakesByCountryResponse, error) {
 	return f.answer, nil
 }
 
@@ -51,7 +51,7 @@ type testSuite struct {
 	titles     *postgres_title_store.Store
 	worn       *postgres_worn_title_store.Store
 	levels     *postgres_level_store.Store
-	fronts     *fakeFronts
+	taken      *fakeTakesByCountry
 	clock      *cptime.FixedClock
 }
 
@@ -71,14 +71,14 @@ func (s *testSuite) SetupSuite() {
 
 func (s *testSuite) SetupTest() {
 	s.Require().NoError(s.db.Purge(s.T().Context()))
-	s.fronts = &fakeFronts{answer: &progressionv1.GetFrontsResponse{}}
+	s.taken = &fakeTakesByCountry{answer: &progressionv1.GetTakesByCountryResponse{}}
 	s.clock = cptime.NewFixedClock(monday)
 	s.Require().NoError(s.nameplates.Keep(s.T().Context(), ada))
 }
 
 func (s *testSuite) query() *progress_query.PostgresQuery {
 	return progress_query.NewPostgresQuery(
-		s.db, inprocess_title_catalog.New(titles.NewCatalog()), inprocess_level_scale.New(levels.Scale{}), s.fronts, s.clock,
+		s.db, inprocess_title_catalog.New(titles.NewCatalog()), inprocess_level_scale.New(levels.Scale{}), s.taken, s.clock,
 	)
 }
 
@@ -137,6 +137,21 @@ func (s *testSuite) TestTheStreakIsReadAsOfToday() {
 
 	s.Zero(counted.GetStreakCurrent())
 	s.Equal(uint32(1), counted.GetStreakBest())
+}
+
+func (s *testSuite) TestADayMissedThatAFreezeCoversKeepsTheStreakAndShowsTheFreezeUsed() {
+	s.Require().NoError(s.stats.Record(s.T().Context(), ada, stats.Changes(
+		stats.TakeAt(5, 0, monday),
+		stats.FreezesGranted(stats.FreezeGrant{ID: "operator:gift", Freezes: 2}, stats.FreezeRules{Held: 2}),
+	)))
+	s.clock.Advance(48 * time.Hour)
+
+	counted := s.progress(ada).GetStats()
+
+	s.True(proto.Equal(&progressionv1.Stats{
+		TilesTaken: 1, StreakCurrent: 2, StreakBest: 1, StreakLastDay: "2026-09-14", FreezesHeld: 1,
+		FrozenDays: []string{"2026-09-15"},
+	}, counted), "%v", counted)
 }
 
 func (s *testSuite) TestAGuestOrAnAccountNeverNamedIsNotShown() {
@@ -206,7 +221,7 @@ func (s *testSuite) TestAnybodyReadsTheTopThreeCountriesThePlayerPlaysForAndAgai
 		}
 		return tiles
 	}
-	s.fronts.answer = &progressionv1.GetFrontsResponse{PlaysFor: countries("fr", "be"), PlaysAgainst: countries("de", "es", "it", "pt")}
+	s.taken.answer = &progressionv1.GetTakesByCountryResponse{PlaysFor: countries("fr", "be"), PlaysAgainst: countries("de", "es", "it", "pt")}
 
 	progress := s.progress(ada)
 

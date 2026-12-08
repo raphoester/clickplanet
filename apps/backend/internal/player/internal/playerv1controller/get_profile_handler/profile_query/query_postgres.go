@@ -28,9 +28,11 @@ type PostgresQuery struct {
 }
 
 const profile = `
-	SELECT COALESCE(profiles.name, ''), COALESCE(profiles.color, 0), profiles.name_chosen_at
+	SELECT COALESCE(profiles.name, ''), COALESCE(profiles.color, 0), profiles.name_chosen_at,
+		languages.language::text, COALESCE(languages.picked, false)
 	FROM (SELECT $1::uuid AS account_id) asked
 	LEFT JOIN profiles ON profiles.account_id = asked.account_id
+	LEFT JOIN languages ON languages.account_id = asked.account_id
 `
 
 func (q *PostgresQuery) Profile(ctx context.Context, account cpsession.AccountID) (*playerv1.GetProfileResponse, error) {
@@ -38,8 +40,11 @@ func (q *PostgresQuery) Profile(ctx context.Context, account cpsession.AccountID
 		name     string
 		color    int32
 		chosenAt sql.NullTime
+		language sql.NullString
+		picked   bool
 	)
-	if err := q.db.On(ctx).QueryRowContext(ctx, profile, uuid.UUID(account)).Scan(&name, &color, &chosenAt); err != nil {
+	if err := q.db.On(ctx).QueryRowContext(ctx, profile, uuid.UUID(account)).
+		Scan(&name, &color, &chosenAt, &language, &picked); err != nil {
 		return nil, fmt.Errorf("failed to read the profile: %w", err)
 	}
 
@@ -53,8 +58,12 @@ func (q *PostgresQuery) Profile(ctx context.Context, account cpsession.AccountID
 		chosen = chosenAt.Time
 	}
 
-	return &playerv1.GetProfileResponse{
+	answer := &playerv1.GetProfileResponse{
 		Profile: &playerv1.Profile{AccountId: account.String(), Name: name, RenamableAtUnixMs: q.renames.RenamableAt(chosen)},
 		Color:   kept,
-	}, nil
+	}
+	if language.Valid {
+		answer.Language = &playerv1.Language{Tag: language.String, Picked: picked}
+	}
+	return answer, nil
 }

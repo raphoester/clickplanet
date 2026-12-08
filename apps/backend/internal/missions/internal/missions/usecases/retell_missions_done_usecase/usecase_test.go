@@ -10,7 +10,6 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/donemessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/inmemory_mission_store"
@@ -18,28 +17,26 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 )
 
-var (
-	day   = days.TestingDayAt(time.Date(2026, 10, 26, 12, 0, 0, 0, time.UTC))
-	world = missions.World{Territories: []missions.Territory{{Flag: "dz", Tiles: 9_000}}}
-)
+var drawnAt = time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
 
 func account(i int) missions.AccountID {
 	return missions.AccountID{14: byte(i >> 8), 15: byte(i)}
 }
 
-// The account's first missions of its brief of the day taken to their goals, paid or not.
+// The account's first missions done, and one more open.
 func done(t *testing.T, store *inmemory_mission_store.Store, i, missionsDone int) {
 	t.Helper()
 
-	brief, err := store.KeepBrief(t.Context(), day, account(i), missions.Draw(day, account(i), "fr", world))
-	require.NoError(t, err)
-	progress := map[missions.MissionID]uint32{}
-	for _, mission := range brief.Snapshot()[:missionsDone] {
-		progress[mission.ID] = 1_000
+	for n := range missionsDone + 1 {
+		drawn := missions.DrawnSnapshot{
+			Mission: missions.MissionSnapshot{ID: missions.MissionID{13: byte(n), 14: byte(i >> 8), 15: byte(i)}, Order: missions.CatchBoxes{Goal: 3}},
+			Number:  n + 1, DrawnAt: drawnAt,
+		}
+		if n < missionsDone {
+			drawn.Progress, drawn.DoneAt = 3, drawnAt
+		}
+		require.NoError(t, store.Keep(t.Context(), account(i), drawn))
 	}
-	require.NoError(t, store.ChangeSheet(t.Context(), day, account(i), func(missions.Sheet) missions.Sheet {
-		return missions.SheetOf(missions.SheetSnapshot{Progress: progress})
-	}))
 }
 
 func retell(t *testing.T, store *inmemory_mission_store.Store, outbox cpatomic.Outbox, dryRun bool) (retell_missions_done_usecase.Out, error) {

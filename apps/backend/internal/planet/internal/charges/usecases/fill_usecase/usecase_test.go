@@ -64,8 +64,12 @@ func TestAFillToldAgainFillsNothingAndTellsNothing(t *testing.T) {
 
 type failingGrants struct{}
 
-func (failingGrants) Record(context.Context, charges.GrantID, time.Time) (bool, error) {
-	return false, errors.New("postgres is down")
+func (failingGrants) Record(context.Context, charges.GrantID, time.Time) (bool, int, error) {
+	return false, 0, errors.New("postgres is down")
+}
+
+func (failingGrants) Settle(context.Context, charges.GrantID, int) error {
+	return errors.New("postgres is down")
 }
 
 func TestAFillWhoseGrantCannotBeKeptFillsNothing(t *testing.T) {

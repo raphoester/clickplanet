@@ -42,6 +42,9 @@ if (!replay || has("help")) {
   --voice <wav>       a war report: the voice from 0.4s in, the anthem low under it, and what it says as subtitles in
                       place of the headline, which stays the post's title; its lines and their times from the
                       voices.json voice.mjs wrote beside it. The clip lasts as long as the voice, then its call
+  --phases <list>     a war report in phases: the phase each line of the voice tells, from 1, as --plan numbers a
+                      front's phases ("1,2,2,3"). Each phase plays while its lines are said, framed on its fighting,
+                      with an arrow from the flag that strikes to what it takes, and no bomb or bonus effect on screen
   --preview <s>       only the first s seconds of the clip
 
 Everything below is chosen from the replay when left out:
@@ -288,7 +291,7 @@ const COMMIT = commitOf()
 
 function pageOf() {
     const query = new URLSearchParams({fps: flag("fps", "30"), commit: COMMIT})
-    for (const name of ["since", "until", "hours", "seconds", "focus", "headline", "story", "pick"]) {
+    for (const name of ["since", "until", "hours", "seconds", "focus", "headline", "story", "pick", "phases"]) {
         if (flag(name)) query.set(name, flag(name))
     }
     for (const name of ["flags", "dive", "silent"]) {
@@ -313,6 +316,7 @@ async function record(recorders) {
         `  look: ${recording.look}`,
         `  music: ${recording.music ? `${recording.music.title}, the anthem of ${recording.music.whose}, from ${recording.music.from.toFixed(1)}s` : "none"}`,
         ...recording.voice ? [`  voice: ${recording.voice.seconds.toFixed(1)}s from ${recording.voice.at}s, in ${recording.voice.subtitles} subtitles`] : [],
+        ...recording.phases.length > 0 ? ["  phases:", ...recording.phases.map((phase) => `    ${phase}`)] : [],
         ...recording.fighters.length > 0
             ? [`  fighters: ${recording.fighters.map(({number, name, flag, took}) => `#${number} ${name} for ${flag} (${took} ${took === 1 ? "tile" : "tiles"})`).join(", ")}`] : [],
     ].join("\n"))

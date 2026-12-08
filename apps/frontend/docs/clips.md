@@ -317,6 +317,45 @@ What chooses, when a clip goes out, the client of the service and the run's summ
     it with the brand. The headline stays the `Clip`'s title and the `.txt`'s.
   - **Measured on 2026-11-25** on round 2's findings (saga 5, Palau in Russia, a script of 58 words): the voice 17.5 s
     in 5 s on a laptop's CPU, the clip 20.8 s, 16 subtitles.
+- **A war report in phases** (`--phases 1,1,2,3`, built 2026-12-01 for round 5 of the bench, posted since 2026-12-02
+  as the experiment `war-report-phased`; the root's [The video lab](../../../docs/video-lab.md), "The formats"): a
+  front's story, its phases each played while the lines that tell them are said. `--plan` lists a front's phases
+  (`phasesOf`, `domain/clip/phases.ts`: when, the flag that took the most, from whom, on whose ground), and `--phases`
+  names the phase each line of the voice tells, from 1, in order. **The findings carry each front's phases**
+  (`Front.phases`, `frontFound`), cut from the whole front, for the clips job's writer; so **a clip in phases plays its
+  whole front** (`reviewOf`), not the story's sides and place alone as another clip of a front does, and its phases
+  are the ones the writer told. The render job passes `--phases` from the pick's `script.phases`.
+  - **The clock** (`spokenOf`, `inPhaseAt`, `domain/clip/phased.ts`): a phase runs from the first word of its first
+    line to the last word of its last, its replay paced by its own changes as any clip's (`paceOf`); before the first
+    word the replay waits at the first phase's start, and on the breath between two it holds the phase just told.
+  - **The camera** (`phasedCameraOf`): each phase framed on the tiles its leader took, at the clip's dive at most and the
+    whole front's overview at least, closing in by 15% while it is said; a flight of 0.8 s centred on the breath to
+    the next; the whole front's overview over the 1.2 s after the last word.
+  - **The arrows** (`arrowsAt`, `src/clip/arrows.ts`; redesigned 2026-12-02 on the owner's notes on round 5): one
+    arrow for each push of the phase's leader (`thrusts`, `phasesOf`), 3 at most, each at least 15% of what it took. A
+    push is a run of takes that touch: each within 2.5 times the takes' spacing (the median distance from a take to its
+    nearest) of the next, so two fronts on either side of a land never join across it. Its arrow is one curve
+    (`curveThrough`): a quadratic from the heart of its first fifth of takes in time to the heart of its last, bent
+    toward the hearts between by least squares, at most 35% of its chord off it: it can bend, never turn a corner. A
+    push whose ends are closer than 35% of its spread (it took all over at once) comes from the leader's land nearest
+    to it, outside 80% of what it took. An arrow is kept only when every point of it is within 3 spacings of a tile
+    the leader holds at the phase's end: none crosses ground it does not hold. It grows on the voice's clock, not the
+    replay's: from 20% of its length, a small whole arrow fading in over 0.3 s from the phase's first word, easing out
+    to its whole length over 75% of the phase's words, then holding; at least 22% of the screen's width, its tail
+    drawn back along its first stretch; arcing a little off the globe. Its look is a campaign map's: a band that widens
+    from its tail (1.2% of the screen's width) to the head's neck (2.6%), a broad head (6% wide, 5.5% long), all
+    smaller on an arrow too short to hold them, filled in its flag's colour at 92% with a dark edge. The colour
+    (`arrowColoursOf`, `domain/clip/flagColors.ts`): the one that covers most of the flag's picture, white, grey and
+    black only when it has no other, a second flag of the story taking its next colour when its first is the hue of
+    one before it, softened (saturation × 0.8, lightness held between 45% and 62%). All faded out 0.3 s after the
+    phase's last word; an SVG over the globe and under the words, projected from the shot each frame (`onScreen`).
+    `--plan` lists each phase's pushes, from where by where to where.
+    Tried and dropped the same day, each on the owner's word: one arrow drawn through the takes' path as it grew (it
+    turned, and read as a glitch); short straight legs in turn (not smooth); straight arrows side by side across a
+    wide front, grown with the replay's takes ("parallel is useless", pauses with the replay, a triangle at birth, and
+    one joined two fronts across a land the flag did not hold).
+  - **No effect on screen** (`ReplayBackend.plain`): a bomb's crater and an enclosure's tiles change hands as clicks,
+    a spread shows only its tiles.
 - **A lab story's hook is read alone first** (`.clip-hook`, `HOOK_SECONDS`): big gold words over the first 1.5 s,
   "WHY IS HUNGARY IN INDONESIA?", below where the headline then fades in over half a second as the hook fades out, so
   the two never cross. The map plays under it from the first frame, and the counter shows. A hook in letters Luckiest
@@ -510,7 +549,9 @@ lab](../../../docs/video-lab.md), "Photos, not a video"): the same page, the sam
   at the 1st. Each photo is drawn 8 frames of the virtual clock before it is taken.
 - **The files**: `render.mjs` takes each photo as a JPEG of quality 92 at 1080×1920 (`clip-<n>-1.jpg` to
   `clip-<n>-7.jpg`), then their slideshow as `clip-<n>.mp4`, 3 s a photo (`scripts/slideshow.mjs`, the teasers'
-  ffmpeg, which their renderer shares), and names the photos in the `Clip` (`photos`, beside its `list`). Its record is
+  ffmpeg, which their renderer shares), and names the photos in the `Clip` (`photos`, beside its `list`). A carousel
+  goes to TikTok alone since 2026-12-01 (the backend's [The clips job](../../backend/docs/clips-job.md), "The lab"): the
+  slideshow is no longer YouTube's post, but stays the post's video, which the publishing module asks of every post. Its record is
   `format: carousel` with its section (`carouselRecordOf`: the list, the codes of its ranks, 7 photos, 3 s each) and
   no `globe`. 20 s on a laptop from a replay of 12 hours, the most of it the page reading the replay.
 

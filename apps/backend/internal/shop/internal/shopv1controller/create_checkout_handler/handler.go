@@ -38,7 +38,7 @@ func (h CreateCheckoutHandler) CreateCheckout(
 	}
 	page, err := h.useCase.Execute(ctx, create_checkout_usecase.In{
 		Account: cpctx.GetAccount(ctx), Linked: cpctx.GetLinked(ctx), Plan: renewalmessage.PlanOf(req.Msg.GetPlan()),
-		Target: target, StartsNow: req.Msg.GetStartsNow(),
+		Target: target, StartsNow: req.Msg.GetStartsNow(), Source: req.Msg.GetSource(),
 	})
 	switch {
 	case errors.Is(err, orders.ErrGuest), errors.Is(err, rpc_payables.ErrNotYours):
@@ -47,7 +47,7 @@ func (h CreateCheckoutHandler) CreateCheckout(
 		return nil, connect.NewError(connect.CodeNotFound, err)
 	case errors.Is(err, plans.ErrOff), errors.Is(err, rpc_payables.ErrNotPayable), errors.Is(err, renewals.ErrRenewing):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, plans.ErrInvalidPlan), errors.Is(err, orders.ErrNoAgreement):
+	case errors.Is(err, plans.ErrInvalidPlan), errors.Is(err, orders.ErrNoAgreement), errors.Is(err, orders.ErrInvalidSource):
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	case err != nil:
 		return nil, err //nolint:wrapcheck // the error net answers it.

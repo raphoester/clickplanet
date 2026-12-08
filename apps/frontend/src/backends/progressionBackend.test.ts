@@ -93,17 +93,17 @@ describe("ConnectProgressionBackend", () => {
     })
 
     it("reads every country the player plays for and against with the click token", async () => {
-        const getFronts = vi.fn(async () => ({
+        const getTakesByCountry = vi.fn(async () => ({
             playsFor: [new CountryTilesPb({countryId: "fr", tiles: 1200n})],
             playsAgainst: [new CountryTilesPb({countryId: "de", tiles: 900n}), new CountryTilesPb({countryId: "es", tiles: 4n})],
         }))
-        const backend = backendWith({getFronts})
+        const backend = backendWith({getTakesByCountry})
 
-        expect(await backend.fronts()).toEqual({
+        expect(await backend.takesByCountry()).toEqual({
             playsFor: [{countryCode: "fr", tiles: 1200}],
             playsAgainst: [{countryCode: "de", tiles: 900}, {countryCode: "es", tiles: 4}],
         })
-        expect(headersOf(getFronts).headers.get(SESSION_HEADER)).toBe("token-1")
+        expect(headersOf(getTakesByCountry).headers.get(SESSION_HEADER)).toBe("token-1")
     })
 
     it("wears a title with the click token, and answers the one the server says is worn", async () => {
@@ -166,7 +166,8 @@ describe("ConnectProgressionBackend public card", () => {
         const session = sessionOf("token-1")
         const getProgress = vi.fn(async () => ({
             progress: new ProgressPb({
-                stats: new StatsPb({tilesTaken: 1234n, streakCurrent: 3, streakBest: 7, streakLastDay: "2026-09-17"}),
+                stats: new StatsPb({tilesTaken: 1234n, streakCurrent: 3, streakBest: 7, streakLastDay: "2026-09-17",
+                    freezesHeld: 1, frozenDays: ["2026-09-15"]}),
                 titles: [new TitlePb({id: "og", name: "OG", feat: "Joined before November 2026"}), settlerPb],
                 wornTitle: settlerPb,
                 playsFor: [new CountryTilesPb({countryId: "fr", tiles: 1200n}), new CountryTilesPb({countryId: "be", tiles: 34n})],
@@ -175,7 +176,7 @@ describe("ConnectProgressionBackend public card", () => {
         }))
 
         expect(await backendWith({getProgress}, session).progress("account-1")).toEqual({
-            tilesTaken: 1234, streakCurrent: 3, streakBest: 7,
+            tilesTaken: 1234, streakCurrent: 3, streakBest: 7, freezesHeld: 1, frozenDays: ["2026-09-15"], lastPlayedDay: "2026-09-17",
             titles: [{id: "og", name: "OG", feat: "Joined before November 2026"}, settler],
             wornTitle: settler,
             playsFor: [{countryCode: "fr", tiles: 1200}, {countryCode: "be", tiles: 34}],
@@ -189,7 +190,7 @@ describe("ConnectProgressionBackend public card", () => {
         const getProgress = vi.fn(async () => ({progress: new ProgressPb()}))
 
         expect(await backendWith({getProgress}).progress("account-1")).toEqual({
-            tilesTaken: 0, streakCurrent: 0, streakBest: 0, titles: [], wornTitle: undefined, playsFor: [], playsAgainst: [],
+            tilesTaken: 0, streakCurrent: 0, streakBest: 0, freezesHeld: 0, frozenDays: [], titles: [], wornTitle: undefined, playsFor: [], playsAgainst: [],
         })
     })
 

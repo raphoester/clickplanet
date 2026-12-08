@@ -15,7 +15,6 @@ import (
 )
 
 var (
-	ErrWaiting      = errors.New("another of the account's submissions waits for its review")
 	ErrNotWaiting   = errors.New("the submission to replace no longer waits: the operator decided it")
 	ErrDecided      = errors.New("the submission is decided already")
 	ErrNotApproved  = errors.New("only an approved submission opens a flag")
@@ -24,6 +23,9 @@ var (
 	ErrNotPayable   = errors.New("a rejected submission is not paid for")
 	ErrPaidAlready  = errors.New("the submission's time is paid already")
 	ErrPaid         = errors.New("a submission paid for is not changed")
+	ErrAppealed     = errors.New("a submission a person looks at again is not changed")
+	ErrNotRejected  = errors.New("only a rejected submission is looked at again")
+	ErrPictureGone  = errors.New("the rejected picture was deleted: nothing is left to look at again")
 )
 
 // A rejected picture is deleted this long after the rejection. It never became public.
@@ -39,16 +41,18 @@ const (
 	Opened State = "opened"
 )
 
-// Draft is what a player typed: the place's name and its pin, and the account's submission that waits, which it
-// replaces.
+// Draft is what a player typed: the place's name and its pin, the anthem it chose, and the account's submission that
+// waits, which it replaces.
 type Draft struct {
 	Name catalog.Name
 	Pin  catalog.Pin
+	// The zero Anthem for none.
+	Anthem catalog.Anthem
 	// The zero id for none.
 	Replaces SubmissionID
 }
 
-func ParseDraft(name string, latitude, longitude float64, replaces string) (Draft, error) {
+func ParseDraft(name string, latitude, longitude float64, anthem catalog.Anthem, replaces string) (Draft, error) {
 	parsed, err := catalog.ParseName(name)
 	if err != nil {
 		return Draft{}, err //nolint:wrapcheck // the parse names it.
@@ -57,7 +61,7 @@ func ParseDraft(name string, latitude, longitude float64, replaces string) (Draf
 	if err != nil {
 		return Draft{}, err //nolint:wrapcheck // the parse names it.
 	}
-	draft := Draft{Name: parsed, Pin: pin}
+	draft := Draft{Name: parsed, Pin: pin, Anthem: anthem}
 	if replaces == "" {
 		return draft, nil
 	}
@@ -76,19 +80,22 @@ type Submission struct {
 	flag    catalog.FlagID
 	name    catalog.Name
 	pin     catalog.Pin
+	anthem  catalog.Anthem
 	picture pictures.Picture
 	others  pictures.OtherColors
 	held    bool
 	paid    bool
-	state   State
+	// Its player asked a person to look again at the judge's rejection.
+	appealed bool
+	state    State
 	// Only a rejected one.
 	rejection   Rejection
 	submittedAt time.Time
 	decidedAt   time.Time
 }
 
-// Submit is the account's new submission, refused while another of its submissions waits. It may replace the one
-// that waits, never one the operator decided: the ids it replaces are deleted unreviewed, with their pictures.
+// Submit is the account's new submission, beside any others of its that wait. It may replace one of its own that
+// waits, never one the operator decided: the ids it replaces are deleted unreviewed, with their pictures.
 func Submit(
 	id SubmissionID, account catalog.AccountID, draft Draft, drawn pictures.Drawn, earlier []Submission, at time.Time,
 ) (Submission, []SubmissionID, error) {
@@ -97,17 +104,18 @@ func Submit(
 		switch {
 		case submission.id == draft.Replaces && submission.state == Waiting && submission.paid:
 			return Submission{}, nil, fmt.Errorf("%w: %s", ErrPaid, submission.id)
+		case submission.id == draft.Replaces && submission.state == Waiting && submission.appealed:
+			return Submission{}, nil, fmt.Errorf("%w: %s", ErrAppealed, submission.id)
 		case submission.id == draft.Replaces && submission.state == Waiting:
 			replaced = append(replaced, submission.id)
-		case submission.state == Waiting:
-			return Submission{}, nil, fmt.Errorf("%w: %s", ErrWaiting, submission.id)
 		}
 	}
 	if draft.Replaces != (SubmissionID{}) && len(replaced) == 0 {
 		return Submission{}, nil, fmt.Errorf("%w: %s", ErrNotWaiting, draft.Replaces)
 	}
 	submission, err := Snapshot{
-		ID: id, Account: account, Name: draft.Name, Pin: draft.Pin, Picture: drawn.Picture.TakeSnapshot(),
+		ID: id, Account: account, Name: draft.Name, Pin: draft.Pin, Anthem: draft.Anthem.Library(),
+		Picture:     drawn.Picture.TakeSnapshot(),
 		OtherColors: drawn.OtherColors, Held: true, State: Waiting, SubmittedAt: at, DecidedAt: at,
 	}.Restore()
 	return submission, replaced, err
@@ -143,6 +151,26 @@ func (s Submission) Rejected(rejection Rejection, at time.Time) (Submission, err
 	return s, nil
 }
 
+// Reopened is a rejected submission waiting again for a person, at its founder's appeal, while its picture is held.
+func (s Submission) Reopened(account catalog.AccountID, at time.Time) (Submission, error) {
+	switch {
+	case s.account != account:
+		return s, fmt.Errorf("%w: %s", ErrNotYours, s.id)
+	case s.state != Rejected:
+		return s, fmt.Errorf("%s is %s: %w", s.id, s.state, ErrNotRejected)
+	case !s.held:
+		return s, fmt.Errorf("%w: %s", ErrPictureGone, s.id)
+	}
+	s.state, s.decidedAt, s.rejection, s.appealed = Waiting, at, Rejection{}, true
+	return s, nil
+}
+
+// PaidFor is the submission once a payment's time is held for it.
+func (s Submission) PaidFor() Submission {
+	s.paid = true
+	return s
+}
+
 // Open opens the flag of an approved submission, at its pin, with its name and picture, held by its founder, unless a
 // flag took its name since.
 func (s Submission) Open(opening catalog.Opening, names catalog.Names, endsAt time.Time) (Submission, catalog.Flag, error) {
@@ -152,7 +180,7 @@ func (s Submission) Open(opening catalog.Opening, names catalog.Names, endsAt ti
 	if err := names.Free(s.name, ""); err != nil {
 		return s, catalog.Flag{}, err //nolint:wrapcheck // the names say which.
 	}
-	flag, err := opening.OpenFor(s.account, s.name, s.picture, s.pin, endsAt)
+	flag, err := opening.OpenFor(s.account, s.name, s.picture, s.pin, s.anthem, endsAt)
 	if err != nil {
 		return s, catalog.Flag{}, err //nolint:wrapcheck // the opening names it.
 	}
@@ -163,8 +191,9 @@ func (s Submission) Open(opening catalog.Opening, names catalog.Names, endsAt ti
 
 // PayableBy is nil when the account may pay for the submission: its founder, while it waits with no time paid (the
 // time is held until its approval), once approved with none (the payment opens its flag), or opened (the time goes to
-// its flag, as the flag's rules say).
-func (s Submission) PayableBy(account catalog.AccountID) error {
+// its flag, as the flag's rules say). Never while another flag holds its name: the first to pay takes a name, an
+// approval reserves none, so its flag could never open and the payment would be refunded.
+func (s Submission) PayableBy(account catalog.AccountID, names catalog.Names) error {
 	if s.account != account {
 		return fmt.Errorf("%w: %s", ErrNotYours, s.id)
 	}
@@ -172,6 +201,9 @@ func (s Submission) PayableBy(account catalog.AccountID) error {
 	case Waiting, Approved:
 		if s.paid {
 			return fmt.Errorf("%w: %s", ErrPaidAlready, s.id)
+		}
+		if err := names.Free(s.name, ""); err != nil {
+			return fmt.Errorf("%s: %w", s.id, err)
 		}
 		return nil
 	case Opened:
@@ -185,6 +217,11 @@ func (s Submission) PayableBy(account catalog.AccountID) error {
 // Waiting is true until the operator's verdict: a payment's time is held for it till then.
 func (s Submission) Waiting() bool {
 	return s.state == Waiting
+}
+
+// WaitsPaidFor is true while it waits with its time paid: the operator reviews it while the shop sells.
+func (s Submission) WaitsPaidFor() bool {
+	return s.state == Waiting && s.paid
 }
 
 // OpenedFlag is the flag opened from the submission, once one was.
@@ -219,8 +256,9 @@ func (s Submission) PictureDeleted(now time.Time) (Submission, bool) {
 
 func (s Submission) TakeSnapshot() Snapshot {
 	return Snapshot{
-		ID: s.id, Account: s.account, Flag: s.flag, Name: s.name, Pin: s.pin,
-		Picture: s.picture.TakeSnapshot(), OtherColors: s.others, Held: s.held, Paid: s.paid, State: s.state,
+		ID: s.id, Account: s.account, Flag: s.flag, Name: s.name, Pin: s.pin, Anthem: s.anthem.Library(),
+		Picture: s.picture.TakeSnapshot(), OtherColors: s.others, Held: s.held, Paid: s.paid, Appealed: s.appealed,
+		State:     s.state,
 		Rejection: s.rejection, SubmittedAt: s.submittedAt, DecidedAt: s.decidedAt,
 	}
 }
@@ -229,16 +267,20 @@ type Snapshot struct {
 	ID      SubmissionID
 	Account catalog.AccountID
 	// The flag opened from it; empty until then.
-	Flag        catalog.FlagID
-	Name        catalog.Name
-	Pin         catalog.Pin
+	Flag catalog.FlagID
+	Name catalog.Name
+	Pin  catalog.Pin
+	// The library code of the anthem its flag takes, empty for none.
+	Anthem      string
 	Picture     pictures.Snapshot
 	OtherColors pictures.OtherColors
 	// The bucket holds the picture in private: until its approval, or 30 days after its rejection.
 	Held bool
 	// Time is paid and held for it until its flag opens: read from the payments' grants, never saved with it.
-	Paid  bool
-	State State
+	Paid bool
+	// Its player asked a person to look again: read from the appeals, never saved with it.
+	Appealed bool
+	State    State
 	// Only for a rejected one.
 	Rejection   Rejection
 	SubmittedAt time.Time
@@ -260,12 +302,16 @@ func (s Snapshot) Restore() (Submission, error) {
 	if _, err := catalog.ParsePin(s.Pin.Latitude, s.Pin.Longitude); err != nil {
 		return Submission{}, fmt.Errorf("the submission %s: %w", s.ID, err)
 	}
+	anthem, err := catalog.ParseAnthem(s.Anthem)
+	if err != nil {
+		return Submission{}, fmt.Errorf("the submission %s: %w", s.ID, err)
+	}
 	if err := s.checkState(); err != nil {
 		return Submission{}, fmt.Errorf("the submission %s: %w", s.ID, err)
 	}
 	return Submission{
-		id: s.ID, account: s.Account, flag: s.Flag, name: s.Name, pin: s.Pin, picture: picture,
-		others: s.OtherColors, held: s.Held, paid: s.Paid, state: s.State, rejection: s.Rejection,
+		id: s.ID, account: s.Account, flag: s.Flag, name: s.Name, pin: s.Pin, anthem: anthem, picture: picture,
+		others: s.OtherColors, held: s.Held, paid: s.Paid, appealed: s.Appealed, state: s.State, rejection: s.Rejection,
 		submittedAt: s.SubmittedAt, decidedAt: s.DecidedAt,
 	}, nil
 }

@@ -45,6 +45,9 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
   by province, the locks' switch, the wire, the ledger, the chat line; PR 4 built: the hover and the big flags by
   province, the grey province lines; PR 5 built: the zoom brings the provinces in, the Map setting gone; the PRs in
   order.
+- [The backend's context map](apps/backend/docs/context-map.md) — each PR's comment draws the arrows between the
+  backend's modules that it changes, read from the code; a PR that changes one explains it in a `## Context map`
+  section of its body. Never blocks a merge.
 - [Country Clicker's sources](docs/countryclicker.md) — `countryclicker/proto` and `countryclicker/map/boards/small`, a
   second game's contract and board, each app's copy, how to regenerate them.
 - [Git hooks](docs/git-hooks.md) — `./.githooks/install`, once per clone; what pre-commit, commit-msg and pre-push
@@ -57,13 +60,33 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
 - [The video lab](docs/video-lab.md) — PRs 1 to 3 built 2026-11-20, PR 6 (the readout: the backoffice's Lab page,
   auth's `CountArrivals`) 2026-11-23, PR 4 (the war report, on) 2026-11-25: new video formats beside the clips, on the two
   accounts there are (no new TikTok account: 94% of its views are For You's), one pick a run by a coin (2 of TikTok's 3
-  a day, half of YouTube's), `post.experiment` on every post, 2 or 3 experiments at once for 10 days each and the
+  a day, half of YouTube's, a quarter since 2026-12-01), `post.experiment` on every post, 2 or 3 experiments at once for 10 days each and the
   owner's verdict; the owner's order (the narrated war report, POV, far invasion, rankings, call to arms, satisfying);
+  the verdicts of 2026-12-01 (far invasion dropped, the carousel on TikTok alone) and the war report's interim reading; the war report in phases (designed 2026-12-01: the generator's phases, a line each, the camera and gold arrows, no effects; round 5 won by the phases 2026-12-02, its arrows redesigned and kept that day, on as the experiment `war-report-phased` beside the war report);
   the carousel (a list of countries in photos, on: its three lists and the measures chosen); the war report's bench
   (tones, models, Kokoro's Adam at 1.15, the owner's blind comparison before production, rounds run in a Claude Code
   session; round 1 won by the storyteller, round 2 by Sonnet, signed off 2026-11-25) and its subtitles in place of the
   headline; the war report posted: its brief, Sonnet's script in `choose`, the season's day, the episodes from the
   posts' records, Adam's voice in the render job; the costs.
+- [A sold flag's anthem](docs/flag-anthems.md) — designed 2026-11-28, PR 1 (the game's library) built that day: optional, chosen by the player at
+  the submission or by the holder later, from the game's library (the Navy Band's, picked by code) or a Wikimedia Commons
+  link (public domain, CC0, CC BY, CC BY-SA, credited where it plays), never a file on the player's word; the checks in
+  code (on Commons, audio, the licence, 30 days old, no problem tag, an MP3), the game's own copy, a Claude judge of the
+  file's text (Claude hears no audio), Commons read again weekly; the wire, the page, what it does not do, the PRs in
+  order.
+- [Marketing emails](docs/emails.md) — designed 2026-11-30, slices 0 to 2 built that day (no time sold for a flag
+  whose name another flag took, and its paywall's "Send it under another name"; the letterhead every mail wears,
+  `cpletterhead`, the sign-in code and support's mails on it; consent), slice 3 on 2026-12-01 (the engine and its
+  first scenario, a flag waiting, live at once) and slice 4 that day (each mail's funnel: sent, clicked, Stripe's
+  page opened, paid), the backoffice's page not: promo sends every marketing mail,
+  from scenarios kept as data (an audience in code, its steps, waits and words in four versions per language edited
+  through Claude's tools) and one sequence per player; the opt-out (no row means in, the box at sign-in, Unsubscribe
+  and one-click), the caps no scenario changes, the first scenario (a flag approved and never paid), the letterhead
+  every mail wears, `news@`, the funnel to Stripe through an opaque `source`, the map, the slices in order.
+- [The push ask](docs/push-ask.md) — built 2026-12-04, a fake door before web push: "Alert me when someone attacks my
+  land?" after the flag's under-attack moment, to returning accounts, once answered never again; the steps kept in
+  `auth.push_asks` beside the arrivals, `CountPushAsks` and the Lab's table; drop push under ~5% yes, build it on
+  Android at 20%.
 - [Chat moderation](docs/moderation.md) — the three layers (banned phrases at send, raid mode for guests, a Claude Haiku
   judge of reports alone) and the daily Claude audit; the policy the judge sends Claude and the audit reads: what stays,
   what goes, the mute steps capped at 24 hours and counted from the moderation history, usernames, reports, what goes

@@ -6,9 +6,11 @@ import userEvent from "@testing-library/user-event"
 import {FlagSubmitter, SubmissionRefusedError, SubmittedFlag} from "../../backends/flags.ts"
 import {UploadOptions} from "../../backends/support.ts"
 import {Submission} from "../../domain/flagSubmissions.ts"
+import {FlagCatalog} from "../../domain/flags.ts"
 import type {PlanPrice} from "../../domain/shop.ts"
 import {useScreen} from "../hud/screenStore.ts"
 import {useShop} from "../shop/shopStore.ts"
+import {useFlags} from "./flagsStore.ts"
 import {useFlagForm} from "./flagFormStore.ts"
 import FlagSubmissionForm from "./FlagSubmissionForm.tsx"
 import {FlagShooter} from "./mapShot.ts"
@@ -27,7 +29,9 @@ function bucket() {
         uploads.push({options, land: resolve, fail: () => reject(new Error("the bucket hung up"))})
     }))
     const submitFlag = vi.fn(async (sent: SubmittedFlag) => waiting(sent))
-    const submitter: FlagSubmitter = {uploadPicture, submitFlag, mySubmissions: vi.fn(async () => [])}
+    const submitter: FlagSubmitter = {
+        uploadPicture, submitFlag, myFlags: vi.fn(async () => ({submissions: [], held: [], credits: []})), appealSubmission: vi.fn(), setAnthem: vi.fn(), useCredit: vi.fn(),
+    }
     return {submitter, uploads, uploadPicture, submitFlag}
 }
 
@@ -48,7 +52,10 @@ const fileInput = () => document.querySelector("input[type=file]") as HTMLInputE
 beforeEach(() => {
     URL.createObjectURL = vi.fn(() => "blob:preview")
     URL.revokeObjectURL = vi.fn()
-    useFlagSubmissions.getState().serve({uploadPicture: vi.fn(), submitFlag: vi.fn(), mySubmissions: vi.fn(async () => [])})
+    useFlagSubmissions.getState().serve({
+        uploadPicture: vi.fn(), submitFlag: vi.fn(), myFlags: vi.fn(async () => ({submissions: [], held: [], credits: []})),
+        appealSubmission: vi.fn(), setAnthem: vi.fn(), useCredit: vi.fn(),
+    })
 })
 
 afterEach(() => {
@@ -79,6 +86,24 @@ describe("FlagSubmissionForm", () => {
         expect(useFlagSubmissions.getState().submissions.map(({state}) => state)).toEqual(["waiting"])
     })
 
+    it("sends the anthem picked from the game's recordings, each listed once under its country", async () => {
+        const {submitter, uploads, submitFlag} = bucket()
+        useFlagForm.getState().compose({name: "Heiliges Römisches Reich", file: png(), pinned: {pin: PIN}})
+        render(<FlagSubmissionForm submitter={submitter} shooter={NEVER_SHOT}/>)
+        const user = userEvent.setup()
+
+        const anthem = screen.getByRole<HTMLSelectElement>("combobox", {name: "Anthem (optional)"})
+        const options = [...anthem.options].map(({textContent}) => textContent)
+        expect(options[0]).toBe("No anthem")
+        expect(options).toContain("Germany: Das Lied der Deutschen")
+        expect(options.filter((option) => option?.endsWith(": God Save the King"))).toEqual(["United Kingdom: God Save the King"])
+        await user.selectOptions(anthem, "de")
+        await user.click(sendButton())
+        await act(async () => uploads[0].land("u-1"))
+
+        expect(submitFlag).toHaveBeenCalledWith(expect.objectContaining({name: "Heiliges Römisches Reich", anthem: "de"}))
+    })
+
     it("goes to the paywall once sent, keeping what was typed for Back and Fix it", async () => {
         const {submitter, uploads} = bucket()
         const draft = {name: "Bavaria", file: png(), pinned: {pin: PIN, place: "Upper Bavaria"}}
@@ -106,7 +131,7 @@ describe("FlagSubmissionForm", () => {
 
     it("shows the flag as the players will see it: on the map at its capital, its name and the capital's place", async () => {
         const file = png()
-        const shooter = vi.fn(async () => ({url: "blob:map", width: 560, height: 280, capital: {x: 4, y: -2}}))
+        const shooter = vi.fn(async () => ({url: "blob:map", width: 560, height: 280}))
         useFlagForm.getState().compose({name: "Bavaria", file, pinned: {pin: PIN, place: "Upper Bavaria"}})
         render(<FlagSubmissionForm submitter={bucket().submitter} shooter={shooter}/>)
 
@@ -122,7 +147,6 @@ describe("FlagSubmissionForm", () => {
         expect(shooter).toHaveBeenCalledWith(PIN, file)
         expect(shot.getAttribute("src")).toBe("blob:map")
         expect(shot.style.width).toBe("560px")
-        expect(card.querySelector<HTMLElement>(".flag-card-crown")?.style.left).toBe("calc(50% + 4px)")
     })
 
     it("shoots no map before the capital is put", () => {
@@ -187,7 +211,7 @@ describe("FlagSubmissionForm", () => {
 
     it("says a refusal in one line and keeps what was typed", async () => {
         const {submitter, uploads, submitFlag} = bucket()
-        submitFlag.mockRejectedValue(new SubmissionRefusedError("waiting"))
+        submitFlag.mockRejectedValue(new SubmissionRefusedError("too-many"))
         const file = png()
         useFlagForm.getState().compose({name: "Bavaria", file, pinned: {pin: PIN}})
         render(<FlagSubmissionForm submitter={submitter} shooter={NEVER_SHOT}/>)
@@ -196,10 +220,26 @@ describe("FlagSubmissionForm", () => {
         await user.click(sendButton())
         await act(async () => uploads[0].land("u-1"))
 
-        expect(screen.getByRole("alert").textContent).toBe("One of your flags is waiting already.")
+        expect(screen.getByRole("alert").textContent).toBe("Too many pictures today. Try again tomorrow.")
         expect(useFlagForm.getState().draft).toEqual({name: "Bavaria", file, pinned: {pin: PIN}})
         expect(nameField().value).toBe("Bavaria")
         expect(sendButton().disabled).toBe(false)
+    })
+
+    it("takes a name of a flag whose time ended to its claim, never to a new flag", async () => {
+        useFlags.setState({catalog: FlagCatalog.BUILT_IN.withFlags([{
+            code: "r-k3p9x2ma0b", name: "Bavaria", closed: true,
+            sold: {picture: {url: "https://media.test/b.png", width: 768, height: 512, stretch: false, focusX: 0.5, focusY: 0.5}, endsAt: 1, closedAt: 1},
+        }])})
+        useFlagForm.getState().compose({name: "bavaria ", file: png(), pinned: {pin: PIN}})
+        render(<FlagSubmissionForm submitter={bucket().submitter} shooter={NEVER_SHOT}/>)
+
+        expect(screen.getByRole("status").textContent).toBe("Bavaria is free. Claim it.Claim it")
+        expect(sendButton().disabled).toBe(true)
+        await userEvent.setup().click(screen.getByRole("button", {name: "Claim it"}))
+
+        expect(useFlagForm.getState().step).toEqual({kind: "flag", flag: "r-k3p9x2ma0b", fromHub: false})
+        useFlags.setState({catalog: FlagCatalog.BUILT_IN})
     })
 
     it("says a picture that did not go up, and sends nothing", async () => {

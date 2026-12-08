@@ -18,7 +18,7 @@
 }
 
 .sign-in-pitch {
-    text-align: left;
+    text-align: start;
 }
 
 .sign-in-pitch-perks {
@@ -184,7 +184,7 @@
 }
 
 .account-confirm-text {
-    text-align: left;
+    text-align: start;
 }
 
 .account-confirm-text a {
@@ -420,4 +420,23 @@
     text-shadow: var(--text-drop);
     text-align: center;
     overflow-wrap: anywhere;
+}
+
+.account-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0 0;
+    font-size: var(--text-s);
+    color: var(--text-soft);
+    cursor: pointer;
+}
+
+.account-consent input {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--gold);
+    cursor: pointer;
 }

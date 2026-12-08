@@ -1,4 +1,4 @@
-import {DayMissions, FlagMissionOrder, MissionOrder} from "../backends/missions.ts"
+import {MissionSlate, FlagMissionOrder, MissionOrder} from "../backends/missions.ts"
 import {reachedOf} from "./missions.ts"
 
 export type Moved = {
@@ -8,7 +8,7 @@ export type Moved = {
 }
 
 // The bank for the flag moves on every take: on the line it would never go.
-export function movedOf(before: DayMissions, after: DayMissions): Moved[] {
+export function movedOf(before: MissionSlate, after: MissionSlate): Moved[] {
     const moved: Moved[] = []
     for (const mission of after.missions) {
         const was = before.missions.find(({id}) => id === mission.id)
@@ -36,7 +36,7 @@ function shareOf({order}: Moved): number {
     return reachedOf(order) / order.goal
 }
 
-export function stillOpen(id: string, day: DayMissions): boolean {
+export function stillOpen(id: string, day: MissionSlate): boolean {
     if (day.flagMission?.id === id) return !day.flagMission.done
     const mission = day.missions.find((one) => one.id === id)
     return mission !== undefined && !mission.done

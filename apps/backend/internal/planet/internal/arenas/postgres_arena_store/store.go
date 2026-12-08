@@ -24,15 +24,16 @@ type Store struct {
 func (s *Store) Find(ctx context.Context, id arenas.ID) (arenas.Arena, error) {
 	arena := arenas.Arena{ID: id}
 	var (
-		endsAt, openedAt, closedAt sql.NullTime
-		freezeMs                   sql.NullInt64
+		endsAt, openedAt, finishedAt, closedAt sql.NullTime
+		freezeMs                               sql.NullInt64
 	)
 	err := s.db.On(ctx).QueryRowContext(ctx, `
-		SELECT a.ends_at, a.opened_at, a.freeze_ms, c.closed_at
+		SELECT a.ends_at, a.opened_at, a.freeze_ms, f.finished_at, c.closed_at
 		FROM (SELECT 1) AS one
 		LEFT JOIN arenas a ON a.id = $1
+		LEFT JOIN finished_arenas f ON f.id = $1
 		LEFT JOIN closed_arenas c ON c.id = $1
-	`, string(id)).Scan(&endsAt, &openedAt, &freezeMs, &closedAt)
+	`, string(id)).Scan(&endsAt, &openedAt, &freezeMs, &finishedAt, &closedAt)
 	if err != nil {
 		return arenas.Arena{}, fmt.Errorf("failed to read arena %s: %w", id, err)
 	}
@@ -43,7 +44,7 @@ func (s *Store) Find(ctx context.Context, id arenas.ID) (arenas.Arena, error) {
 			Freeze: time.Duration(freezeMs.Int64) * time.Millisecond,
 		}
 	}
-	arena.Closed = closedAt.Valid
+	arena.Finished, arena.Closed = finishedAt.Valid, closedAt.Valid
 	return arena, nil
 }
 
@@ -52,13 +53,14 @@ func (s *Store) Playing(ctx context.Context) (arenas.Arena, error) {
 		id               string
 		endsAt, openedAt time.Time
 		freezeMs         int64
+		finished         bool
 	)
 	err := s.db.On(ctx).QueryRowContext(ctx, `
-		SELECT id, ends_at, opened_at, freeze_ms FROM arenas a
+		SELECT id, ends_at, opened_at, freeze_ms, EXISTS (SELECT 1 FROM finished_arenas f WHERE f.id = a.id) FROM arenas a
 		WHERE NOT EXISTS (SELECT 1 FROM closed_arenas c WHERE c.id = a.id)
 		ORDER BY opened_at DESC
 		LIMIT 1
-	`).Scan(&id, &endsAt, &openedAt, &freezeMs)
+	`).Scan(&id, &endsAt, &openedAt, &freezeMs, &finished)
 	if errors.Is(err, sql.ErrNoRows) {
 		return arenas.Arena{}, nil
 	}
@@ -68,7 +70,7 @@ func (s *Store) Playing(ctx context.Context) (arenas.Arena, error) {
 	opening := arenas.Opening{
 		ID: arenas.ID(id), EndsAt: endsAt.UTC(), OpenedAt: openedAt.UTC(), Freeze: time.Duration(freezeMs) * time.Millisecond,
 	}
-	return arenas.Arena{ID: opening.ID, Opening: opening, Opened: true}, nil
+	return arenas.Arena{ID: opening.ID, Opening: opening, Opened: true, Finished: finished}, nil
 }
 
 func (s *Store) Stretches(ctx context.Context) ([]arenas.Stretch, error) {
@@ -106,6 +108,22 @@ func (s *Store) Open(ctx context.Context, opening arenas.Opening) error {
 	if _, err := s.db.On(ctx).ExecContext(ctx, `INSERT INTO arenas (id, ends_at, opened_at, freeze_ms) VALUES ($1, $2, $3, $4)`,
 		string(opening.ID), opening.EndsAt, opening.OpenedAt, opening.Freeze.Milliseconds()); err != nil {
 		return fmt.Errorf("failed to keep arena %s open: %w", opening.ID, err)
+	}
+	return nil
+}
+
+func (s *Store) Finish(ctx context.Context, finishing arenas.Finishing) error {
+	if _, err := s.db.On(ctx).ExecContext(ctx, `INSERT INTO finished_arenas (id, finished_at) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING`,
+		string(finishing.ID), finishing.FinishedAt); err != nil {
+		return fmt.Errorf("failed to keep arena %s finished: %w", finishing.ID, err)
+	}
+	return nil
+}
+
+func (s *Store) MoveEnd(ctx context.Context, moving arenas.Moving) error {
+	if _, err := s.db.On(ctx).ExecContext(ctx, `UPDATE arenas SET ends_at = $2 WHERE id = $1`,
+		string(moving.ID), moving.EndsAt); err != nil {
+		return fmt.Errorf("failed to move arena %s's end: %w", moving.ID, err)
 	}
 	return nil
 }

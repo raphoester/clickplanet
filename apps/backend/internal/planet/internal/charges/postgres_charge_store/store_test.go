@@ -18,7 +18,7 @@ var server cppgtest.Server
 func TestMain(m *testing.M) { server.Run(m) }
 
 func TestThePostgresStoreKeepsTheContract(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 
 	suite.Run(t, &charges.StoreContractSuite{
 		NewStore: func() charges.Store {
@@ -32,7 +32,7 @@ func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 }
 
 func TestAnEmptyHandIsNoRow(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	store := postgres_charge_store.New(db)
 	const alice charges.Holder = "01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f"
 	rows := func() int {

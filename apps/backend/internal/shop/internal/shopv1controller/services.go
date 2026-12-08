@@ -11,6 +11,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconnect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/create_checkout_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_sale_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_source_funnel_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_my_renewals_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_plans_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/stop_renewal_handler"
@@ -24,6 +26,14 @@ type ShopService struct {
 }
 
 var _ shopv1connect.ShopServiceHandler = ShopService{}
+
+// What another module asks the shop: promo alone, for a mail's sale and its funnel.
+type InternalService struct {
+	get_sale_handler.GetSaleHandler
+	get_source_funnel_handler.GetSourceFunnelHandler
+}
+
+var _ shopv1connect.InternalServiceHandler = InternalService{}
 
 var ErrNoSession = errors.New("a payment requires a session; call auth.v1.AuthService/CreateSession first")
 

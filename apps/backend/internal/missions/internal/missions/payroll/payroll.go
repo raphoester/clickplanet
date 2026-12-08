@@ -2,19 +2,17 @@ package payroll
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"time"
 
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 )
 
 type Store interface {
-	Brief(ctx context.Context, day days.Day, account missions.AccountID) (missions.Brief, error)
-	Sheet(ctx context.Context, day days.Day, account missions.AccountID) (missions.Sheet, error)
-	ChangeSheet(ctx context.Context, day days.Day, account missions.AccountID, change func(missions.Sheet) missions.Sheet) error
+	Slate(ctx context.Context, account missions.AccountID, since time.Time) (missions.Slate, error)
+	ChangeSlate(ctx context.Context, account missions.AccountID, since time.Time, change func(missions.Slate) missions.Slate) error
 	PaidInAll(ctx context.Context, account missions.AccountID) (uint64, error)
 }
 
@@ -32,21 +30,15 @@ type Payroll struct {
 	outbox   cpatomic.Outbox
 }
 
-// Pay runs in a transaction: MissionsPaid is recorded with the payments, or neither is. A mission pays XP, which
+// Pay runs in a transaction: MissionsPaid is recorded with the payments, or neither is. It pays each mission done
+// drawn since missions.Since(at), so a guest's is paid at a sign-in within two days. A mission pays XP, which
 // progression counts from MissionsDone: nothing is granted here.
-func (p Payroll) Pay(ctx context.Context, day days.Day, account missions.AccountID) error {
-	brief, err := p.store.Brief(ctx, day, account)
-	if errors.Is(err, missions.ErrNoBrief) {
-		return nil
-	}
+func (p Payroll) Pay(ctx context.Context, account missions.AccountID, at time.Time) error {
+	slate, err := p.store.Slate(ctx, account, missions.Since(at))
 	if err != nil {
-		return fmt.Errorf("failed to read the day's missions: %w", err)
+		return fmt.Errorf("failed to read the account's missions: %w", err)
 	}
-	sheet, err := p.store.Sheet(ctx, day, account)
-	if err != nil {
-		return fmt.Errorf("failed to read the day's progress: %w", err)
-	}
-	if _, due := sheet.WithPayments(brief); len(due) == 0 {
+	if _, due := slate.WithPayments(); len(due) == 0 {
 		return nil
 	}
 
@@ -59,12 +51,12 @@ func (p Payroll) Pay(ctx context.Context, day days.Day, account missions.Account
 	}
 
 	var paid []missions.MissionID
-	if err := p.store.ChangeSheet(ctx, day, account, func(sheet missions.Sheet) missions.Sheet {
-		next, payments := sheet.WithPayments(brief)
+	if err := p.store.ChangeSlate(ctx, account, missions.Since(at), func(slate missions.Slate) missions.Slate {
+		next, payments := slate.WithPayments()
 		paid = payments
 		return next
 	}); err != nil {
-		return fmt.Errorf("failed to keep the day's payments: %w", err)
+		return fmt.Errorf("failed to keep the payments: %w", err)
 	}
 
 	if len(paid) == 0 {
@@ -76,7 +68,7 @@ func (p Payroll) Pay(ctx context.Context, day days.Day, account missions.Account
 	}
 
 	if err := p.outbox.Record(ctx, &missionsv1.MissionsPaid{AccountId: account.String(), PaidInAll: inAll}); err != nil {
-		return fmt.Errorf("failed to tell the day's payments: %w", err)
+		return fmt.Errorf("failed to tell the payments: %w", err)
 	}
 	return nil
 }

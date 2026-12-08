@@ -94,6 +94,23 @@ describe("TrackPath", () => {
         expect(screen.getByText("25 missions")).toBeDefined()
     })
 
+    it("counts the fish in words, never in digits", () => {
+        const fish = (id: string, name: string, number: number): PlayerTitle =>
+            ({id, name, rank: {trackId: "fish", trackName: "Fish", number, count: 4}})
+        render(<TrackPath track={{
+            id: "fish", name: "Fish", progress: 14_300_000_000, steps: [
+                {title: fish("fisherman", "Fisherman", 1), threshold: 1_000_000_000, earned: true},
+                {title: fish("fish_killer", "Fish Killer", 2), threshold: 100_000_000_000, earned: false},
+                {title: fish("fish_terminator", "Fish Terminator", 3), threshold: 1_000_000_000_000, earned: false},
+                {title: fish("sushi_boss", "Sushi Boss", 4), threshold: 10_000_000_000_000, earned: false},
+            ],
+        }}/>)
+
+        expect(screen.getByText("86 billion fish to Fish Killer")).toBeDefined()
+        expect(screen.getAllByRole("listitem").map((step) => step.lastChild?.textContent))
+            .toEqual(["1 billion fish", "100 billion fish", "1 trillion fish", "10 trillion fish"])
+    })
+
     it("says nothing is left once every rank is held", () => {
         render(<TrackPath track={conquest(12_000, 3)}/>)
 

@@ -18,15 +18,18 @@ import {BoardChanges} from "./backends/boards.ts"
 import type {BoardAsset} from "./domain/board.ts"
 import {scaleOf} from "./domain/boardScale.ts"
 import {landmassNamesOf, provinceNamesOf} from "./i18n/load.ts"
-import {chatterNamed, chatterNameplateOf, FakeChatBackend} from "./backends/fakeChatBackend.ts"
+import {chatterNamed, chatterNameplateOf, FakeChatBackend, OWN_GUEST_NAME} from "./backends/fakeChatBackend.ts"
+import {FAKE_YOU} from "./backends/fakeAccounts.ts"
 import {FakeGifs} from "./backends/fakeGifs.ts"
 import {KlipyGifs} from "./backends/klipyGifs.ts"
 import {FakePresenceBackend} from "./backends/fakePresenceBackend.ts"
 import {FakeBadges} from "./backends/fakeBadges.ts"
 import {FakeNameplates} from "./backends/fakeNameplates.ts"
 import {FakeMissionsBackend} from "./backends/fakeMissionsBackend.ts"
+import {FakeCoinsBackend} from "./backends/fakeCoinsBackend.ts"
 import {newScoringServiceClient} from "./backends/scoringBackend.ts"
 import {closedOf} from "./domain/debrief.ts"
+import {groundsHit} from "./domain/blast.ts"
 import {battleCommands, FakeTurnBackend, seasonRunningAt} from "./backends/fakeTurnBackend.ts"
 import {ConnectTurnBackend, newGamemasterServiceClient} from "./backends/turnBackend.ts"
 import {API_BASE_URL} from "./backends/transport.ts"
@@ -48,12 +51,21 @@ import {
 } from "./backends/playerBackend.ts"
 import {ConnectProgressionBackend, newProgressionServiceClient} from "./backends/progressionBackend.ts"
 import {PlayerCards} from "./backends/playerCards.ts"
-import {ConnectMissionsBackend, newMissionServiceClient} from "./backends/missionsBackend.ts"
+import {ConnectMissionsBackend, newFlagMissionServiceClient, newMissionServiceClient} from "./backends/missionsBackend.ts"
+import {ConnectCoinsBackend, newCoinServiceClient} from "./backends/coinsBackend.ts"
 import {AccountStore} from "./app/account/accountStore.ts"
+import {useBadges} from "./app/badges/badgesStore.ts"
 import {rememberSignIn} from "./app/account/rememberedSignIn.ts"
 import SignInGate from "./app/account/SignInGate.tsx"
+import {useShop} from "./app/shop/shopStore.ts"
 import {callbackOf, CALLBACK_PATH} from "./domain/signInCallback.ts"
 import {ConnectClipsBackend, newClipsServiceClient} from "./backends/clipsBackend.ts"
+import {ConnectEmailKeyBackend, ConnectEmailsBackend, newEmailServiceClient} from "./backends/emailsBackend.ts"
+import {FakeEmailsBackend} from "./backends/fakeEmailsBackend.ts"
+import {FakePushAsks} from "./backends/fakePushAsks.ts"
+import {useNews} from "./app/news/newsStore.ts"
+import {LAST_SEEN_KEY} from "./app/news/useLossRecap.ts"
+import {ConnectPushAsks} from "./backends/pushAsksBackend.ts"
 import {FakeClipsBackend} from "./backends/fakeClipsBackend.ts"
 import {FakePromoBackend} from "./backends/fakePromoBackend.ts"
 import {ConnectPromoBackend, newPromoServiceClient} from "./backends/promoBackend.ts"
@@ -80,10 +92,12 @@ import {DiscordAlerts} from "./app/alerts/discordAlerts.ts"
 import {ConnectAntibotBackend, newAntibotServiceClient} from "./backends/antibotBackend.ts"
 import {FakeAntibotBackend} from "./backends/fakeAntibotBackend.ts"
 import {ConnectRecentHistory} from "./backends/recentHistory.ts"
+import {ConnectLossRecaps} from "./backends/lossRecaps.ts"
+import {FakeLossRecaps} from "./backends/fakeLossRecaps.ts"
 import {FakeRecentHistory} from "./backends/fakeRecentHistory.ts"
 import {FakeShownNames} from "./backends/fakeShownNames.ts"
 import {languageInterceptor} from "./backends/language.ts"
-import {speakChosenLanguage} from "./i18n/start.ts"
+import {pageLanguage, speakChosenLanguage} from "./i18n/start.ts"
 import {ConnectFlagsBackend, newFlagServiceClient} from "./backends/flagsBackend.ts"
 import {FakeFlagsBackend, NameRefusal} from "./backends/fakeFlagsBackend.ts"
 import {FakeFlagSubmissions} from "./backends/fakeFlagSubmissions.ts"
@@ -95,7 +109,10 @@ import {isOpenedCode} from "./domain/flags.ts"
 import {ConnectShop, newShopServiceClient} from "./backends/shopBackend.ts"
 import {FakeShop} from "./backends/fakeShop.ts"
 import type {ShopRefusal} from "./backends/shop.ts"
+import type {Plan} from "./domain/shop.ts"
 import {SHOP_RETURN_PARAM, shopReturnOf, withoutShopReturn} from "./domain/shopReturn.ts"
+import {hasMailLink, mailLinkOf, MailOpens, withoutMailLink} from "./domain/mailLink.ts"
+import {visitFromMail} from "./app/flags/mailVisit.ts"
 import {returnFromShop} from "./app/shop/shopReturn.ts"
 
 // Strip the OAuth code and state from the URL before anything else can read or leak them.
@@ -113,9 +130,12 @@ const speaking = speakChosenLanguage()
 const seen = landingOf(page, handedReferrer() ?? document.referrer)
 const recruiterName = recruiterNameOf(page)
 const shopReturn = shopReturnOf(page)
+const mailLink = mailLinkOf(page)
 if (page.searchParams.has(SHARE_FLAG_PARAM) || page.searchParams.has(SOURCE_TAG_PARAM)
-    || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || page.searchParams.has(SHOP_RETURN_PARAM)) {
-    window.history.replaceState(null, "", withoutShopReturn(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(page))))))
+    || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || page.searchParams.has(SHOP_RETURN_PARAM)
+    || hasMailLink(page)) {
+    window.history.replaceState(null, "",
+        withoutMailLink(withoutShopReturn(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(page)))))))
 }
 
 const connection = new ConnectionHealth()
@@ -191,24 +211,34 @@ function nameRefusedWords(name: string, refused: NameRefusal): string {
     }
 }
 
-function start(backends: Backends) {
+function start(backends: Backends, mailOpens: MailOpens | undefined) {
     void speaking.then(() => root.render(
         <StrictMode>
             <SignInGate callback={callback} account={backends.account}>
                 <PlayScreen linkedShot={shot}
                             showFront={guided}
                             shopReturn={shopReturn}
+                            mailOpens={mailOpens}
                             backends={backends}/>
             </SignInGate>
         </StrictMode>,
     ))
 }
 
+const COME_BACK_KEY = "clickplanet-fake-come-back"
+
 if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     // `?fakeBoard=earth-2` plays another board the page carries, to measure it (docs/boards.md); earth-1 otherwise.
     const played = boardOf(new URLSearchParams(window.location.search).get("fakeBoard") ?? FIRST_BOARD)
     const borders = loadBorders(played.urls.borders)
     const provinces = loadProvinces(played, borders)
+    // Past the page's own write as it closes.
+    const away = window.sessionStorage.getItem(COME_BACK_KEY)
+    if (away !== null) {
+        window.sessionStorage.removeItem(COME_BACK_KEY)
+        window.localStorage.setItem(LAST_SEEN_KEY,
+            JSON.stringify({at: Date.now() - Number(away) * 3_600_000, flag: useCountry.getState().country.code}))
+    }
     const fake = new FakeBackend(100, {
         board: played,
         boards,
@@ -222,10 +252,14 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     nameLandmasses(board)
     const fakePresence = new FakePresenceBackend()
     const fakeAccount = new FakeAccountBackend(fakePresence)
+    const fakeEmails = new FakeEmailsBackend()
+    const fakePushAsks = new FakePushAsks()
     const account = new AccountStore(fakeAccount, fakeAccount, fakeAccount, new NoSession(), {
         navigate: (url) => window.location.assign(url),
         remember: rememberSignIn,
         claimFlag: () => fake.claimFlag(),
+        language: pageLanguage(),
+        optOutOfEmails: () => fakeEmails.setEmailsOn(false),
     })
     const alerts = new DiscordAlerts(new FakeAlertsBackend(async () => (await fakeAccount.me()).linked.length > 0, FAKE_JOIN_LANDS_MS),
         () => account.connectDiscord(), joinDiscord)
@@ -236,6 +270,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakeShop = new FakeShop(fakeFlags, fakeSubmissions, async () => (await fakeAccount.me()).linked.length > 0, window.location.origin)
     const fakePromo = new FakePromoBackend()
     const fakeMissions = new FakeMissionsBackend(fake)
+    const fakeCoins = new FakeCoinsBackend(fakeMissions, fake, fakePresence, fakeSubmissions)
     const endDayAt = (endedAt: number) => {
         const today = fakeTurn.today()
         if (!today) return "no day runs"
@@ -249,6 +284,10 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     Object.assign(window, {
         fakeBackend: fake,
         connection,
+        askPush: () => {
+            useNews.getState().tellAttack()
+            return "your flag is under attack: the push ask follows its moment, until it is answered"
+        },
         freezeMap: () => {
             fake.freeze(true)
             return "the map is frozen: every click is refused"
@@ -306,23 +345,41 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
                 case "longer":
                     return `${code} ends ${days} days later`
                 case "reopened":
-                    return `${code} is open again for ${days} days, with the land it still holds`
-                case "too late":
-                    return `${code} closed more than 30 days ago: it cannot come back`
+                    return `${code} is open again for ${days} days, with the land it still holds and its holder`
+                case "taken":
+                    return `${code} was removed, and a new flag took its name: rename one of them first`
                 case "unknown":
                     return `no flag ${code}: openFlag(name) answers one`
             }
         },
+        endFlag: (code: string) => fakeFlags.end(code)
+            ? `${code}'s time ended: its players pick another flag, and any player may claim it from the flag picker's search`
+            : `no open flag ${code}: openFlag(name) answers one`,
+        claimElsewhere: (code: string) => fakeFlags.claimElsewhere(code)
+            ? `another player claimed ${code}: it is open again, and it left your flags`
+            : `no flag ${code} whose time ended: endFlag(code) ends one`,
+        renewingElsewhere: (code: string, on = true) => fakeShop.renewElsewhere(code, on),
         approveSubmission: () => fakeSubmissions.approve(),
         rejectSubmission: (reason?: RejectionReason, note?: string) => fakeSubmissions.reject(reason, note),
+        grantCredit: (period?: Plan) => fakeSubmissions.grantCredit(period),
         openSubmission: (days?: number) => fakeSubmissions.open(days),
         refuseSubmissions: (refusal?: Parameters<typeof fakeSubmissions.refuse>[0]) => fakeSubmissions.refuse(refusal),
         shopOff: () => fakeShop.turn(false),
         shopOn: () => fakeShop.turn(true),
         refuseCheckouts: (refusal?: ShopRefusal) => fakeShop.refuse(refusal),
-        closeFlag: (code: string, note = "It broke the game's rules.") => fakeFlags.close(code, note)
-            ? `${code} is closed: its players pick another flag, its land stays, its founder reads the note, and addTime(code) brings it back`
-            : `no open flag ${code}, or no note: openFlag(name) answers one`,
+        startSale: (minutes = 60, percentOff = 50) => {
+            const said = fakeShop.sell(minutes, percentOff)
+            useShop.getState().refresh()
+            return said
+        },
+        endSale: () => {
+            const said = fakeShop.endSale()
+            useShop.getState().refresh()
+            return said
+        },
+        removeFlag: (code: string, note = "It broke the game's rules.") => fakeFlags.remove(code, note)
+            ? `${code} is removed: its players pick another flag, its land stays, nobody may pay for it, its holder reads the note, and addTime(code) brings it back`
+            : `no flag ${code} to remove, or no note: openFlag(name) answers one`,
         renameFlag: (code: string, name: string) => {
             const renamed = fakeFlags.rename(code, name)
             switch (renamed) {
@@ -335,6 +392,19 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
                 case "taken":
                     return nameRefusedWords(name, renamed)
             }
+        },
+        offerMove: (country = "gb-wls", tiles?: number) => {
+            const offer = fake.offerMove(country, tiles)
+            return `${offer.countryId} offers to take your ${offer.tiles} tiles: answer it, and every play waits until then`
+        },
+        announceMove: (name = "Raph", country = "gb-wls", tiles = 1240) => {
+            fakeChat.announceMove({name, country, tiles})
+            return `the World's chat says ${name} moved ${tiles} tiles to ${country}`
+        },
+        comeBack: (hours = 8) => {
+            window.sessionStorage.setItem(COME_BACK_KEY, String(hours))
+            window.location.reload()
+            return `back after ${hours} hours away`
         },
         giveBomb: () => {
             const globe = (window as {clickplanetGlobe?: Globe}).clickplanetGlobe
@@ -405,6 +475,14 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             fakeMissions.prime()
             return "every mission is one tile from done: take a tile for your flag to finish and get them"
         },
+        giveCoins: (coins = 200) => {
+            fakeCoins.giveCoins(coins)
+            return `${coins} coins given: a signed-in page reads them when it comes back in view`
+        },
+        playDays: (days = 7) => {
+            fakeCoins.playDays(days)
+            return `${days} days played: a signed-in page reads them when it comes back in view`
+        },
         closeDay: () => endDayAt(Date.now()),
         closeBattle: () => {
             const round = fakeStandings.closeBattle()
@@ -436,7 +514,14 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             endDayAfterTurn(since)
             return `the final battle is on, at ×${times}`
         },
+        finishBattle: () => {
+            const roundId = fakeTurn.moveBattleEnd(Date.now() + 30_000)
+            if (roundId === undefined) return "no battle plays"
+            fake.finishArena(roundId)
+            return "the battle's arena finished: the map is frozen, and endBattle() ends it as the gamemaster does 30 s later"
+        },
         endBattle: () => {
+            fake.closeArena()
             fakeTurn.endBattle()
             return "the battle is over: closeBattle() or closeFinale() sends its results"
         },
@@ -456,6 +541,14 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             const clip = fakeClips.giveClip(headline)
             return `"${clip.title}" names you: signIn() reads it now, or come back to this tab 10 minutes after the last read`
         },
+        missDays: (days = 1) => {
+            const {streak, freezesHeld} = fakePresence.missDays(days)
+            useBadges.getState().expire(FAKE_YOU)
+            return streak > 0
+                ? `a day later: ${days} missed, kept by freezes; streak ${streak}, ${freezesHeld} freezes left`
+                : `a day later: ${days} missed, more than the freezes held; the streak broke, ${freezesHeld} freezes kept`
+        },
+        giveFreezes: (freezes = 1) => `${fakePresence.giveFreezes(freezes)} freezes held: missDays() uses them`,
     })
 
     const fakeChat = new FakeChatBackend()
@@ -469,7 +562,11 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakeNameplates = new FakeNameplates([fakeAccount, fakePresence, {nameplateOf: chatterNameplateOf}, fakeStandings])
     Object.assign(window, {fakeBadges, fakeNameplates})
     const clicker = fakePresence.counting(fakeMissions.counting(fakeStandings.counting(fake)))
-    fake.listenForBombs((drop) => fakeChat.announceBomb(drop))
+    fake.listenForBombs((drop) => void borders.then(({assignment, codes}) =>
+        fakeChat.announceBomb(drop, drop.wave ? groundsHit(drop.wave, (tile) => codes[assignment[tile - 1] ?? 0]) : [])))
+    fake.listenForMoves(({countryId, tiles}) => fakeChat.announceMove({
+        name: fakeAccount.nameplateOf(FAKE_YOU)?.name ?? OWN_GUEST_NAME, country: countryId, tiles,
+    }))
     fakeMissions.listenForFlagMissionsDone((flag, mission) => fakeChat.announceFlagMission(flag, mission))
     fake.listenForFortifications((fortification) => void Promise.all([borders, provinces]).then(([{codes}, {landmass}]) => {
         const of = landmass[fortification.province]
@@ -494,11 +591,14 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         trapper: fake,
         rallier: fake,
         allegiance: fake,
+        moveOffer: fake,
+        arenaFinishes: fake,
         clickBudgetSource: fake,
         connection,
         chatBackend: fakeChat,
         presence: fakePresence,
         playerInfo: new PlayerCards(fakePresence, fakePresence),
+        streaks: fakePresence,
         badges: fakeBadges,
         nameplates: fakeNameplates,
         titles: fakePresence,
@@ -514,12 +614,16 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         grantRules: fake,
         sessions: {listenForSessions: () => () => {}},
         levels: fakeAccount,
+        coins: fakeCoins,
         account,
         clips: fakeClips,
+        emails: fakeEmails,
         promo: fakePromo,
         alerts,
+        pushAsks: fakePushAsks,
         gifs: new FakeGifs(),
         recentHistory: new FakeRecentHistory(fake, () => borders.then(({assignment}) => assignment.length)),
+        lossRecaps: new FakeLossRecaps(() => borders.then(({assignment}) => assignment.length)),
         shownNames: new FakeShownNames(fakeNameplates),
         landings: localLandingStore(),
         flags: fakeFlags,
@@ -531,7 +635,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             if (back) returnFromShop(back)
             else window.location.assign(url)
         },
-    })
+    }, visitFromMail(mailLink, fakeEmails))
 } else {
     const backend = new PlanetBackend(newClickServiceClient(config), 100, session, newBonusServiceClient(config), boards)
     const board = boards.choose((signal) => backend.readBoard(signal)).then(boardOf)
@@ -543,15 +647,18 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const player = new ConnectPlayerBackend(newPlayerServiceClient(config), session, newKeepalivePlayerServiceClient(config))
     const progression = new ConnectProgressionBackend(newProgressionServiceClient(config), session)
     const standings = new ConnectStandingsBackend(newScoringServiceClient(config), session)
-    const missions = new ConnectMissionsBackend(newMissionServiceClient(config), session)
+    const missions = new ConnectMissionsBackend(newMissionServiceClient(config), newFlagMissionServiceClient(config), session)
     const support = new ConnectSupportBackend(newSupportServiceClient(config), session)
     const clips = new ConnectClipsBackend(newClipsServiceClient(config), session)
+    const emails = new ConnectEmailsBackend(newEmailServiceClient(config), session)
     const promo = new ConnectPromoBackend(newPromoServiceClient(config))
     const antibot = new ConnectAntibotBackend(newAntibotServiceClient(config), session)
     const account = new AccountStore(new ConnectAccountBackend(authClient, attest, landing), player, progression, session, {
         navigate: (url) => window.location.assign(url),
         remember: rememberSignIn,
         claimFlag: () => backend.claimFlag(),
+        language: pageLanguage(),
+        optOutOfEmails: () => emails.setEmailsOn(false),
     })
     const alerts = new DiscordAlerts(new ConnectAlertsBackend(newAlertsServiceClient(config), session),
         () => account.connectDiscord(), joinDiscord)
@@ -572,12 +679,15 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         trapper: backend,
         rallier: backend,
         allegiance: backend,
+        moveOffer: backend,
+        arenaFinishes: backend,
         clickBudgetSource: backend,
         connection,
         chatBackend,
         account,
         presence: player,
         playerInfo: new PlayerCards(player, progression),
+        streaks: progression,
         badges: progression,
         nameplates: player,
         titles: progression,
@@ -593,16 +703,20 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         grantRules: backend,
         sessions: backend,
         levels: progression,
+        coins: new ConnectCoinsBackend(newCoinServiceClient(config), session),
         clips,
+        emails,
         promo,
         alerts,
+        pushAsks: new ConnectPushAsks(authClient),
         gifs: klipyKey ? new KlipyGifs(klipyKey) : undefined,
         recentHistory: new ConnectRecentHistory(newClickServiceClient(config)),
+        lossRecaps: new ConnectLossRecaps(newClickServiceClient(config), session),
         shownNames: clips,
         landings: localLandingStore(),
         flags: new ConnectFlagsBackend(newFlagServiceClient(config), newFlagServiceClient(config, true)),
         flagSubmissions: new ConnectFlagSubmissions(newFlagServiceClient(config), session),
         shop: new ConnectShop(newShopServiceClient(config), session),
         toCheckout: (url) => window.location.assign(url),
-    })
+    }, visitFromMail(mailLink, new ConnectEmailKeyBackend(newEmailServiceClient(config))))
 }

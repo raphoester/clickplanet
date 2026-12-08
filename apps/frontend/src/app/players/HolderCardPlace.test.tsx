@@ -17,7 +17,7 @@ const ANA: PlayerLine = {
 const PEEK: Peek = {tile: 7, countryCode: "fr", ground: "fr", shields: 0, point: {x: 300, y: 200}, touch: false}
 
 const ANA_INFO: PlayerInfo = {
-    name: "Ana", guest: false, tilesTaken: 4_000, streakCurrent: 12, streakBest: 30, admin: true, color: NameColor.PINK,
+    name: "Ana", guest: false, tilesTaken: 4_000, streakCurrent: 12, streakBest: 30, freezesHeld: 0, frozenDays: [], admin: true, color: NameColor.PINK,
     titles: [], playsFor: [{countryCode: "fr", tiles: 3_000}], pastNames: [], playsAgainst: [],
 }
 

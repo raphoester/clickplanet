@@ -36,12 +36,15 @@ type Props struct {
 
 	Server ServerConfig
 
-	RPC     RPCRegistrar
+	RPC RPCRegistrar
+	// A plain http.Handler on the public listener, beside the services, for what no page calls: a mail's one-click
+	// unsubscribe. No CORS, no boot header.
+	HTTP    HTTPRegistrar
 	Runners RunnerRegistrar
 	Closers CloserRegistrar
 
 	AdminRPC  RPCRegistrar
-	AdminHTTP AdminHTTPRegistrar
+	AdminHTTP HTTPRegistrar
 	Admin     Dialer
 
 	InternalRPC RPCRegistrar
@@ -55,7 +58,7 @@ type Dialer interface {
 	Dial() (connect.HTTPClient, string, error)
 }
 
-type AdminHTTPRegistrar interface {
+type HTTPRegistrar interface {
 	Handle(pattern string, handler http.Handler) error
 }
 
@@ -209,7 +212,8 @@ func run(ctx context.Context, options Options, listen listenFunc) error {
 	routes := newRPCRoutes(errorNet, drainNet)
 	adminRoutes := newRPCRoutes(errorNet, drainNet)
 	internalRoutes := newRPCRoutes(errorNet, drainNet)
-	adminHTTP := &adminHandlers{}
+	publicHTTP := newHTTPHandlers("public")
+	adminHTTP := newHTTPHandlers("admin")
 	runners := newRunnerRegistry()
 	closers := newCloserRegistry()
 
@@ -218,7 +222,9 @@ func run(ctx context.Context, options Options, listen listenFunc) error {
 		return fmt.Errorf("failed to draw the boot id: %w", err)
 	}
 
-	registrars := registrars{routes: routes, admin: adminRoutes, adminHTTP: adminHTTP, internal: internalRoutes}
+	registrars := registrars{
+		routes: routes, http: publicHTTP, admin: adminRoutes, adminHTTP: adminHTTP, internal: internalRoutes,
+	}
 	if err := buildModules(ctx, options, metrics, registrars, runners, closers); err != nil {
 		return err
 	}
@@ -230,6 +236,12 @@ func run(ctx context.Context, options Options, listen listenFunc) error {
 		cphttpserver.NewCorsMiddleware(options.Server.AllowedOrigin),
 		cphttpserver.NewBootMiddleware(boot),
 	))
+	if err := publicHTTP.mountOn(router, cphttpserver.MiddlewareStack(
+		cphttpserver.NewLoggingMiddleware(options.Logger),
+		cphttpserver.IPReaderMiddleware,
+	)); err != nil {
+		return err
+	}
 	mountMetrics(router, metrics, options.Logger)
 
 	sides, err := listenSides(options, listen, adminRoutes, adminHTTP, internalRoutes)
@@ -246,7 +258,7 @@ func run(ctx context.Context, options Options, listen listenFunc) error {
 	return serve(ctx, options, public, router, sides, drain, runners, closers)
 }
 
-func listenSides(options Options, listen listenFunc, adminRoutes *rpcRoutes, adminHTTP *adminHandlers, internalRoutes *rpcRoutes) ([]*sideServer, error) {
+func listenSides(options Options, listen listenFunc, adminRoutes *rpcRoutes, adminHTTP *httpHandlers, internalRoutes *rpcRoutes) ([]*sideServer, error) {
 	opens := []func() (*sideServer, error){
 		func() (*sideServer, error) {
 			return listenLoopback(options, listen, "console", "consoleBindAddress", options.Server.ConsoleBindAddress, adminRoutes)
@@ -282,8 +294,9 @@ func closeSides(sides []*sideServer) {
 
 type registrars struct {
 	routes    *rpcRoutes
+	http      *httpHandlers
 	admin     *rpcRoutes
-	adminHTTP *adminHandlers
+	adminHTTP *httpHandlers
 	internal  *rpcRoutes
 }
 
@@ -314,6 +327,7 @@ func buildModules(
 			Metrics:     metrics,
 			Server:      options.Server,
 			RPC:         registrars.routes.forModule(module.Name),
+			HTTP:        registrars.http.forModule(module.Name),
 			AdminRPC:    registrars.admin.forModule(module.Name),
 			AdminHTTP:   registrars.adminHTTP.forModule(module.Name),
 			Admin:       adminDialer{address: options.Server.AdminBindAddress},

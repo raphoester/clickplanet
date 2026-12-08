@@ -53,13 +53,17 @@ func TestTheChallengeCookieLivesAsLongAsTheChallenge(t *testing.T) {
 	assert.Negative(t, cleared.MaxAge)
 }
 
-func TestTheLetterCarriesTheCodeInEveryPart(t *testing.T) {
+func TestTheLetterCarriesTheCodeInEveryPartOnTheLetterhead(t *testing.T) {
 	letter := signin.CodeLetter("123456")
 
 	assert.Equal(t, "Your ClickPlanet code: 123456", letter.Subject())
-	assert.Contains(t, letter.Text(), "123456")
-	assert.Contains(t, letter.HTML(), "123456")
-	assert.Contains(t, letter.Text(), "10 minutes")
+	assert.Equal(t, "Your ClickPlanet sign-in code is:\n\n123456\n\n"+
+		"It works for 10 minutes, in the browser where you asked for it.\n\n"+
+		"Did you not ask for it? Ignore this email. Nobody can sign in without the code.\n\n"+
+		"-- \nClickPlanet\nhttps://clickplanet.lol\n", letter.Text())
+	assert.Contains(t, letter.HTML(), "letter-spacing:6px;color:#FFC93C;\">123456</td>", "set big, in gold")
+	assert.Contains(t, letter.HTML(), `alt="ClickPlanet"`, "under the wordmark")
+	assert.NotContains(t, letter.HTML(), "nsubscribe", "a code is not marketing")
 }
 
 func TestTheOfferListsTheProvidersThenEmail(t *testing.T) {

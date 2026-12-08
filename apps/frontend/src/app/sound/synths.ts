@@ -7,6 +7,8 @@ export type Synth = (ctx: AudioContext, at: number, options: SynthOptions) => vo
 export type SynthOptions = {
     volume: number
     onWater: boolean
+    // A multiple of the sound's own pitch: the tile click's rises with a streak of takes.
+    pitch: number
 }
 
 type Tone = {
@@ -53,8 +55,9 @@ function noise(ctx: AudioContext): AudioBuffer {
 
 const detune = (spread: number) => 1 + (Math.random() * 2 - 1) * spread
 
-const click: Synth = (ctx, at, {volume}) => {
-    const pitch = detune(0.08)
+// Detuned less in a streak, so each take is heard a step above the last.
+const click: Synth = (ctx, at, {volume, pitch: rise}) => {
+    const pitch = rise * detune(rise > 1 ? 0.01 : 0.08)
     tone(ctx, at, volume, {type: "sine", from: 720 * pitch, to: 260 * pitch, start: 0, length: 0.07, gain: 0.25})
 }
 
@@ -155,13 +158,10 @@ const saturation = new Float32Array(1024).map((_, i) => {
 
 type Rig = {
     bus: GainNode
-    impact: number
     release: (lastsUntil: number) => void
 }
 
-function bombRig(ctx: AudioContext, at: number, volume: number, roomSize: number): Rig {
-    const impact = at + IMPACT_DELAY
-
+function blastRig(ctx: AudioContext, volume: number, roomSize: number): Rig {
     const bus = ctx.createGain()
     bus.gain.value = 0.4
 
@@ -187,6 +187,20 @@ function bombRig(ctx: AudioContext, at: number, volume: number, roomSize: number
     bus.connect(drive).connect(limiter).connect(level).connect(ctx.destination)
     level.connect(room).connect(wet).connect(ctx.destination)
 
+    const nodes: AudioNode[] = [bus, drive, limiter, level, room, wet]
+    return {
+        bus,
+        release: (lastsUntil) => window.setTimeout(
+            () => nodes.forEach((node) => node.disconnect()),
+            (lastsUntil - ctx.currentTime + 4.5) * 1000,
+        ),
+    }
+}
+
+// The bomb's whistle as it falls. It returns the impact, IMPACT_DELAY later.
+function fall(ctx: AudioContext, at: number, bus: AudioNode): number {
+    const impact = at + IMPACT_DELAY
+
     const whistle = ctx.createOscillator()
     const whistleGain = ctx.createGain()
     const wobble = ctx.createOscillator()
@@ -205,20 +219,14 @@ function bombRig(ctx: AudioContext, at: number, volume: number, roomSize: number
     wobble.start(at)
     whistle.stop(impact + 0.02)
     wobble.stop(impact + 0.02)
+    whistle.onended = () => whistleGain.disconnect()
+    wobble.onended = () => wobbleDepth.disconnect()
     filteredNoise(ctx, at, bus, {start: 0, length: IMPACT_DELAY, attack: IMPACT_DELAY * 0.9, gain: 0.08, filter: "bandpass", from: 600, to: 2400, q: 1.5})
 
-    const nodes: AudioNode[] = [whistleGain, wobbleDepth, bus, drive, limiter, level, room, wet]
-    return {
-        bus,
-        impact,
-        release: (lastsUntil) => window.setTimeout(
-            () => nodes.forEach((node) => node.disconnect()),
-            (lastsUntil - ctx.currentTime + 4.5) * 1000,
-        ),
-    }
+    return impact
 }
 
-function landBlast(ctx: AudioContext, {bus, impact, release}: Rig) {
+function landBlast(ctx: AudioContext, impact: number, {bus, release}: Rig) {
     const tail = 4.5
 
     filteredNoise(ctx, impact, bus, {start: 0, length: 0.12, attack: 0.001, gain: 1.4, filter: "highpass", from: 1500})
@@ -247,7 +255,7 @@ function landBlast(ctx: AudioContext, {bus, impact, release}: Rig) {
     release(impact + tail)
 }
 
-function waterBlast(ctx: AudioContext, {bus, impact, release}: Rig) {
+function waterBlast(ctx: AudioContext, impact: number, {bus, release}: Rig) {
     const tail = 3
 
     tone(ctx, impact, 1, {type: "sine", from: 95, to: 32, start: 0, length: 1.1, gain: 1.6}, bus)
@@ -275,8 +283,48 @@ function waterBlast(ctx: AudioContext, {bus, impact, release}: Rig) {
 }
 
 const bomb: Synth = (ctx, at, {volume, onWater}) => {
-    if (onWater) waterBlast(ctx, bombRig(ctx, at, volume, 0.35))
-    else landBlast(ctx, bombRig(ctx, at, volume, 0.55))
+    const rig = blastRig(ctx, volume, onWater ? 0.35 : 0.55)
+    const impact = fall(ctx, at, rig.bus)
+    if (onWater) waterBlast(ctx, impact, rig)
+    else landBlast(ctx, impact, rig)
+}
+
+// After the fall, the water rising: a low rumble, then the wash rolling in over two seconds.
+const wave: Synth = (ctx, at, {volume}) => {
+    const rig = blastRig(ctx, volume, 0.4)
+    const impact = fall(ctx, at, rig.bus)
+
+    tone(ctx, impact, 1, {type: "sine", from: 70, to: 30, start: 0, length: 1.4, gain: 1.6}, rig.bus)
+    filteredNoise(ctx, impact, rig.bus, {start: 0, length: 1.2, attack: 0.05, gain: 1.2, filter: "lowpass", from: 300, to: 70, q: 0.9})
+    filteredNoise(ctx, impact, rig.bus, {start: 0.35, length: 2.2, attack: 0.8, gain: 1.1, filter: "bandpass", from: 500, to: 1800, q: 0.5})
+
+    rig.release(impact + 2.6)
+}
+
+// The water striking a shield: a short clang of a few inharmonic partials.
+const clang: Synth = (ctx, at, {volume}) => {
+    const pitch = detune(0.05)
+    ;[620, 1490, 2370].forEach((from, i) => {
+        tone(ctx, at, volume, {type: "triangle", from: from * pitch, start: 0, length: 0.45 - i * 0.1, gain: 0.09})
+    })
+}
+
+const MINE_FUSE = 0.05
+
+// The pressure plate's click, then one short, dry thump. No fall: the take that set it off was the fall, so the thump
+// lands with the blast drawn.
+const mine: Synth = (ctx, at, {volume}) => {
+    const rig = blastRig(ctx, volume, 0.15)
+    const {bus} = rig
+    const burst = at + MINE_FUSE
+
+    filteredNoise(ctx, at, bus, {start: 0, length: 0.02, attack: 0.001, gain: 0.7, filter: "bandpass", from: 2500, q: 2})
+    tone(ctx, burst, 1, {type: "sine", from: 110, to: 40, start: 0, length: 0.5, gain: 2}, bus)
+    tone(ctx, burst, 1, {type: "square", from: 75, to: 40, start: 0, length: 0.25, gain: 0.35}, bus)
+    filteredNoise(ctx, burst, bus, {start: 0, length: 0.6, attack: 0.002, gain: 1.7, filter: "lowpass", from: 2200, to: 150, q: 1.4})
+    filteredNoise(ctx, burst, bus, {start: 0, length: 0.05, attack: 0.001, gain: 1, filter: "highpass", from: 2500})
+
+    rig.release(burst + 0.8)
 }
 
 const quiz: Synth = (ctx, at, {volume}) => {
@@ -370,6 +418,38 @@ const trap: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "sine", from: 140, to: 60, start: 0, length: 0.09, gain: 0.4})
 }
 
+// The last shield of a tile breaking: a dry crack of bright noise and a few high steel partials that drop as they ring,
+// under a quarter of a second.
+const shatter: Synth = (ctx, at, {volume}) => {
+    const pitch = detune(0.05)
+    filteredNoise(ctx, at, ctx.destination, {start: 0, length: 0.06, gain: 0.45 * volume, attack: 0.001, filter: "highpass", from: 2500})
+    ;[2210, 3170, 4430].forEach((from, i) => {
+        tone(ctx, at, volume, {type: "triangle", from: from * pitch, to: from * pitch * 0.85, start: 0.004 + i * 0.012, length: 0.2 - i * 0.04, gain: 0.06})
+    })
+}
+
+// The interface's sounds sit well under the tile click, the loudest sound a player hears often.
+
+// A button pressed: a soft, low wooden thock, a knock of dull noise over a sine that drops, under 70 ms.
+const press: Synth = (ctx, at, {volume}) => {
+    const pitch = detune(0.03)
+    filteredNoise(ctx, at, ctx.destination, {start: 0, length: 0.025, gain: 0.05 * volume, attack: 0.001, filter: "bandpass", from: 1400, q: 1.5})
+    tone(ctx, at, volume, {type: "sine", from: 300 * pitch, to: 150 * pitch, start: 0, length: 0.06, gain: 0.11})
+}
+
+// The pointer on a button: a tiny high tick, 20 ms.
+const hover: Synth = (ctx, at, {volume}) => {
+    tone(ctx, at, volume, {type: "triangle", from: 2100, to: 1800, start: 0, length: 0.02, gain: 0.025})
+}
+
+// A panel opening: two short notes a fifth apart, rising, 150 ms.
+const panel: Synth = (ctx, at, {volume}) => {
+    tone(ctx, at, volume, {type: "triangle", from: 587, start: 0, length: 0.07, gain: 0.06})
+    tone(ctx, at, volume, {type: "triangle", from: 880, start: 0.06, length: 0.09, gain: 0.06})
+}
+
 export const SYNTHS: Record<SoundName, Synth> = {
-    click, refused, bonusSpawn, bonusCaught, spread, enclose, bomb, chat, quiz, quizRight, quizWrong, title, fortify, trap,
+    click, refused, bonusSpawn, bonusCaught, spread, enclose, bomb, mine, chat, quiz, quizRight, quizWrong, title, fortify,
+    trap, wave, clang, shatter,
+    press, hover, panel,
 }

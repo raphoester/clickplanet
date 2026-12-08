@@ -31,6 +31,7 @@ internal/planet/internal/
   rallies/                        a rally's way from the hand to the globe, the account's last one, and what a click inside costs
     postgres_rally_store/
     usecases/
+  fish/                           the fish biomass of the world's sea, embedded, and the fish a bomb at sea fries in it
   notices/                        a spread, a rally and a trap sprung to every stream, a grant to the account's own, a mine or a
                                   trap laid to its flag's
   placements/                     a shield between the hand it left and the map's flush, and the boot that gives it back
@@ -49,13 +50,21 @@ internal/planet/internal/
   resets/                         the map's resets, each applied once
     postgres_reset_store/
     usecases/
+  archives/                       the ledger's rows before a reset, moved to R2 on the operator's order
+    postgres_archive_store/
+    postgres_archived/
+    s3_archive_bucket/
+    usecases/
   refusals/                       the callers planet refuses, and until when: the latest decision on each
     postgres_refusal_store/
     log_refusals/
   facts/                          what callers did, told in order to whoever listens: the log and its relay
   planetv1controller/             the edge: maps the wire to the use cases, nothing else
-    get_takes_by_country_handler/takes_query/   InternalService's one read, straight from ledger_events
+    get_account_takes_handler/account_takes_query/  InternalService/GetAccountTakes, progression's backfill of its
+                                                takes by country, straight from ledger_events
     get_ledger_handler/changes_query/           AdminService/GetLedger, straight from ledger_events too
+    get_loss_recap_handler/loss_recap_query/    ClickService/GetLossRecap: what a flag lost since a time, the map in memory
+                                                over ledger_events from that time
     get_tile_holder_handler/holder_query/       ClickService/GetTileHolder, the last take of one tile, from ledger_events
     get_recent_map_history_handler/recent_history_query/  ClickService/GetRecentMapHistory: the map in memory rewound
                                                 over ledger_events from its head, kept until the next half hour
@@ -80,10 +89,16 @@ internal/planet/internal/
   `RevertPlayer` live here: they are one moderation workflow — find, see the refusal, undo. The ban is the antibot's
   (`antibot.v1.AdminService`).
   **The postgres copy is the whole history**: the memory keeps 72h, while `ledger_events` keeps every event and
-  only blanks its address past the retention. `planet.v1.InternalService/GetTakesByCountry` reads it there
-  (`takes_query`): an account's tiles by the flag they were taken for and by the flag that held them, counting a
-  take's own row and each tile in a spread's or an enclose's payload, as `Taking.Replay` does. A parity test runs
-  every kind of event through both. It is what `progression` shows as "plays for" and "plays against".
+  only blanks its address past the retention. `planet.v1.InternalService/GetAccountTakes` reads it there
+  (`account_takes_query`), for progression's backfill of its takes by country, a page of 500 accounts at most: each account's
+  tiles before its bound by the flag they were taken for and by the flag that held them, counting a take's own row
+  and each tile in a spread's, an enclose's, a virus's or a mine's payload, as `Taking.Replay` does, a forgotten
+  event too; then each forgotten event before the bound, as `TakesForgotten` tells it; and the ledger's end, the bound
+  of an account with none. A parity test runs every kind of event through both. Until progression kept its own projection (built
+  2026-11-30) it asked planet's old `GetTakesByCountry` at each call, a read of the account's every event (see
+  [Progression](progression.md#takes-by-country)).
+  **The events a revert forgets are told** (`relay_forgotten_usecase`, `planet.v1.TakesForgotten`): see [A revert
+  erases the takes it forgot](revert-erasure.md#told-to-the-other-modules).
   **`InternalService/GetPlayDays(account_ids)` reads it there too** (`play_days_query`): the UTC days each account of a
   page (500 at most) took a tile on, from the events the relay tells as `TilesTaken` (a take, and a spread or an
   enclose that took a tile; a reverted one too), found through `ledger_events_account_kind`. A parity test runs every
@@ -101,7 +116,17 @@ internal/planet/internal/
   is asked. The read stops at the first event at or after `until`, since positions follow time, and the map's resets
   (`map_resets`, which write no event) wipe it at their time. It is the world's map: an event made while an arena's
   played changes no frame and no hit (see [Arena battles](arenas.md#the-ledgers-readers)). What a revert wrote is not in
-  it.
+  it. **The whole ledger is read for one caller at a time** (`world_replay.PostgresReplay.Replay`, in the order asked):
+  every `GetMapHistory` (the gamemaster's season parts, the clips) and every revert wait in one line. Each read holds a
+  season in memory and in postgres's page cache, and four at once stopped the clicks on 2026-11-29 (see [A revert
+  erases the takes it forgot](revert-erasure.md#the-caches)). A caller that leaves the line reads nothing, and a read
+  has 10 minutes from its turn, so the reads ahead of it spend none of its time.
+  **A read starts at its season's first position, by the primary key** (since 2026-11-30): `postgres_ledger_positions`
+  finds the first event a minute before the blank map in a few dozen lookups of the key, since positions follow time
+  to a few milliseconds, and the read filters the time from there. Until then the query filtered the time alone, and
+  postgres read every row of every season, then sorted the season: a 1-million-row ledger read for its last 10% touched
+  10,384 pages, and now 1,310, with no sort (`plan_test.go` pins the plan). The erasure before the head starts there too.
+  The ledger has no index on time: one built on millions of rows at boot could outrun its minute.
   **`ClickService/GetRecentMapHistory` is the last 24 hours of it, public**
   (`recent_history_query`, `ledger.Rewind`): rewound from the map in memory over the rows from the ledger's head, never
   replayed from the reset, and built once per half hour for every caller. See [The map's last 24
@@ -117,6 +142,9 @@ internal/planet/internal/
   after it none of its (see [Arena battles](arenas.md#the-ledgers-readers)). A revert writes no event, and the last second is not
   flushed yet, so the client names the holder only while the tile still wears its `country_id`. A parity test runs
   every kind through both.
+- **`archives/`** — the ledger's rows before a map reset, moved to R2 when the operator orders it (`Order`, `File`,
+  `Count`, `Next`, `Ordered`), and the guard that refuses a read from before an archived reset. See [The ledger's
+  archive](ledger-archive.md).
 - **`refusals/`** — the callers planet refuses, each a scope or an account (`Caller`), until when, and when that was
   decided (`Refusal`, `Decision`). It keeps the latest decision (`Refusal.Decided`), from the commands another module
   sends in planet's words (`RefuseCaller`, `AdmitCaller`). `Book.Refusal(payer)` is what the click, the bomb and the
@@ -149,6 +177,9 @@ internal/planet/internal/
 - **`rallies/`** — a rally's way from the hand to the globe (`Gate`, `Muster`), the call, the account's last rally in
   postgres (not map state: a ring is a place and a time), and the `Discount` the throttle asks what a click costs. See
   [The rally](rally.md).
+- **`fish/`** — the fish biomass of the world's sea, a 1° grid `make fish` writes from FishMIP's data, read at the boot
+  (`Embedded`), and the fish in a sea a bomb fills (`Biomass.Fish`), which `charges.Bombing` asks. See
+  [The fish a bomb at sea fries](bomb.md#the-fish-a-bomb-at-sea-fries).
 - **`notices/`** — what planet tells the streams open beside the map's changes: a spread and a rally to every one, all a
   signed-in account holds after a grant to its own, a mine or a trap laid to the streams of its flag's players alone
   (each stream knows its caller's flag, and every pledge moves it), and a trap sprung to every one, the taker's own with
@@ -191,6 +222,7 @@ because it serves every concept over one Connect service. It only maps.
 | `ledger/usecases/revert_player_usecase` | gives back what one caller's takes still show, from the whole season | `Ledger`, `World`, `Map` |
 | `ledger/usecases/anonymize_takes_usecase` | flushes the ledger, then takes a deleted account off every take postgres keeps, then forgets it as the holder of its tiles | `Ledger`, `Takes`, `Tiles` |
 | `ledger/usecases/replay_usecase` | the map as it was at a time, and every act on it since | `Ledger`, `Resets`, `MaxIndexReader`, `DenseMapReader`, `Clock` |
+| `ledger/usecases/relay_forgotten_usecase` | tells each event a revert forgot, once flushed, as `TakesForgotten`, then marks it told | `Ledger`, `Sender` |
 | `charges/usecases/drop_bomb_usecase` | spends a bomb where it was aimed | `Bombs`, `Map`, `Clearer`, `CountryChecker` |
 | `charges/usecases/get_charges_usecase` | what the caller holds | `Charges` |
 | `charges/usecases/use_refill_usecase` | fills the caller's bank with its refill | `Refills`, `Bank`, `Pricer` |
@@ -200,6 +232,8 @@ because it serves every concept over one Connect service. It only maps.
 | `charges/usecases/place_shield_usecase` | spends a shield on a tile of the caller's flag | `Gate`, `Escrow`, `Tiles` |
 | `placements/usecases/return_placements_usecase` | at boot, gives back every shield a stop left between the hand and the map | `Placements`, `Escrow` |
 | `resets/usecases/reset_map_usecase` | wipes the map once per reset (see [The map reset](map-reset.md)) | `Tiles`, `resets.Store` |
+| `archives/usecases/order_archive_usecase` | the operator orders the rows before a reset to R2, once the ledger's head passed it (see [The ledger's archive](ledger-archive.md)) | `Resets`, `Store` |
+| `archives/usecases/archive_ledger_usecase` | moves the next file of rows an order asked: written to R2, kept, then deleted a step at a time; a `Runner` | `Store`, `Bucket` |
 | `arenas/usecases/open_arena_usecase` | reads the battle's set, saves the world's map and plays the arena's seeded one, once per arena (see [Arena battles](arenas.md)) | `Tiles`, `Setups`, `Arenas`, `InPlay` |
 | `arenas/usecases/close_arena_usecase` | deletes the arena's map and plays the world's again, once per arena | `Tiles`, `Arenas`, `InPlay` |
 | `cprules.PlayUseCase` (shared, see [Shared](shared.md)) | plays the set postgres keeps, at boot and when it changes | `Store`, `Choices`, `Enforcer` |

@@ -19,11 +19,17 @@ export enum GraffitiKind {
    * @generated from enum value: GRAFFITI_KIND_SWASTIKA = 1;
    */
   SWASTIKA = 1,
+
+  /**
+   * @generated from enum value: GRAFFITI_KIND_TEXT = 2;
+   */
+  TEXT = 2,
 }
 // Retrieve enum metadata with: proto3.getEnumType(GraffitiKind)
 proto3.util.setEnumType(GraffitiKind, "vandalsquad.v1.GraffitiKind", [
   { no: 0, name: "GRAFFITI_KIND_UNSPECIFIED" },
   { no: 1, name: "GRAFFITI_KIND_SWASTIKA" },
+  { no: 2, name: "GRAFFITI_KIND_TEXT" },
 ]);
 
 /**
@@ -150,6 +156,13 @@ export class Graffiti extends Message<Graffiti> {
    */
   board = "";
 
+  /**
+   * What a text says, as the squad read it: unset for a swastika.
+   *
+   * @generated from field: vandalsquad.v1.TextReading reading = 9;
+   */
+  reading?: TextReading;
+
   constructor(data?: PartialMessage<Graffiti>) {
     super();
     proto3.util.initPartial(data, this);
@@ -166,6 +179,7 @@ export class Graffiti extends Message<Graffiti> {
     { no: 6, name: "seen_at", kind: "message", T: Timestamp },
     { no: 7, name: "link", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 8, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "reading", kind: "message", T: TextReading },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Graffiti {
@@ -182,6 +196,54 @@ export class Graffiti extends Message<Graffiti> {
 
   static equals(a: Graffiti | PlainMessage<Graffiti> | undefined, b: Graffiti | PlainMessage<Graffiti> | undefined): boolean {
     return proto3.util.equals(Graffiti, a, b);
+  }
+}
+
+/**
+ * @generated from message vandalsquad.v1.TextReading
+ */
+export class TextReading extends Message<TextReading> {
+  /**
+   * The banned word, as the squad's list writes it: "nigger", "sieg heil".
+   *
+   * @generated from field: string word = 1;
+   */
+  word = "";
+
+  /**
+   * How sure the reading is that the writing says it, from 0 to 1: players paint letters on hexagons, and an O and a
+   * D, or an I and a 1, are told apart only so far.
+   *
+   * @generated from field: double confidence = 2;
+   */
+  confidence = 0;
+
+  constructor(data?: PartialMessage<TextReading>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "vandalsquad.v1.TextReading";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "word", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "confidence", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TextReading {
+    return new TextReading().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TextReading {
+    return new TextReading().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TextReading {
+    return new TextReading().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TextReading | PlainMessage<TextReading> | undefined, b: TextReading | PlainMessage<TextReading> | undefined): boolean {
+    return proto3.util.equals(TextReading, a, b);
   }
 }
 

@@ -27,7 +27,7 @@ var (
 
 func seeded(t *testing.T) *battle_query.PostgresQuery {
 	t.Helper()
-	db := server.CreateDatabase(t).OpenSchema(t, "gamemaster", migrations.FS)
+	db := server.OpenNewSchema(t, "gamemaster", migrations.FS)
 	store := postgres_entry_store.New(db)
 	for _, entry := range []schedule.EntrySnapshot{
 		{ID: urf, Set: "urf", Kind: schedule.Battle, StartsAt: starts, EndsAt: starts.Add(time.Hour), Priority: 1, Times: 2, MadeAt: starts},

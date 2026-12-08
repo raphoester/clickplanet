@@ -14,6 +14,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/grant_time_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/take_back_time_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
@@ -29,6 +30,7 @@ var (
 type fixture struct {
 	grants      *grants.MemoryStore
 	submissions *submissions.MemoryStore
+	judged      *judgements.MemoryStore
 	flags       *catalog.MemoryStore
 	outbox      *cpatomic.FakeOutbox
 	clock       *cptime.FixedClock
@@ -38,12 +40,14 @@ type fixture struct {
 
 func newFixture() fixture {
 	f := fixture{
-		grants: grants.NewMemoryStore(), submissions: submissions.NewMemoryStore(), flags: catalog.NewMemoryStore(),
-		outbox: &cpatomic.FakeOutbox{}, clock: cptime.NewFixedClock(now),
+		grants: grants.NewMemoryStore(), submissions: submissions.NewMemoryStore(), judged: judgements.NewMemoryStore(),
+		flags: catalog.NewMemoryStore(), outbox: &cpatomic.FakeOutbox{}, clock: cptime.NewFixedClock(now),
 	}
 	f.grant = grant_time_usecase.New(catalog.NewOpening(&catalog.Sequence{}, f.clock), f.clock,
 		cpatomic.FakeTransactioner{},
-		grant_time_usecase.Stores{Grants: f.grants, Submissions: f.submissions, Flags: f.flags}, f.outbox)
+		grant_time_usecase.Stores{
+			Grants: f.grants, Submissions: f.submissions, Judgements: f.judged, Flags: f.flags,
+		}, f.outbox)
 	f.takeBack = take_back_time_usecase.New(f.clock, cpatomic.FakeTransactioner{}, f.grants, f.flags, f.outbox)
 	return f
 }
@@ -95,11 +99,14 @@ func TestTheFirstPaymentOpensTheApprovedSubmissionsFlagForItsPeriod(t *testing.T
 	assert.Equal(t, catalog.Open, flag.State)
 	assert.Equal(t, now.AddDate(0, 0, 7), flag.EndsAt)
 	assert.Equal(t, submissions.Opened, f.submissions.Kept()[0].State)
-	require.Len(t, f.outbox.Recorded(), 1)
+	require.Len(t, f.outbox.Recorded(), 2)
 	assert.True(t, proto.Equal(&flagsv1.FlagOpened{
 		Flag: "r-0000000001", Name: "Rennes", OpenedAt: timestamppb.New(now),
 		Pin: &flagsv1.Pin{Latitude: 48.1173, Longitude: -1.6778},
 	}, f.outbox.Recorded()[0]), "%v", f.outbox.Recorded()[0])
+	assert.True(t, proto.Equal(&flagsv1.FlagHeld{
+		Flag: "r-0000000001", AccountId: founder.String(), HeldAt: timestamppb.New(now),
+	}, f.outbox.Recorded()[1]), "the founder holds it: %v", f.outbox.Recorded()[1])
 }
 
 func TestAPaymentToldAgainGrantsOnce(t *testing.T) {
@@ -110,7 +117,7 @@ func TestAPaymentToldAgainGrantsOnce(t *testing.T) {
 	require.NoError(t, f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", submissionTarget(t), grants.Month)))
 
 	assert.Equal(t, now.AddDate(0, 1, 0), f.flag(t, "r-0000000001").EndsAt)
-	assert.Len(t, f.outbox.Recorded(), 1)
+	assert.Len(t, f.outbox.Recorded(), 2)
 }
 
 func TestALaterPaymentForTheSubmissionAddsItsPeriodToItsFlag(t *testing.T) {
@@ -122,7 +129,7 @@ func TestALaterPaymentForTheSubmissionAddsItsPeriodToItsFlag(t *testing.T) {
 	require.NoError(t, f.grant.Execute(t.Context(), paid(t, "stripe:in_2", submissionTarget(t), grants.Month)))
 
 	assert.Equal(t, now.AddDate(0, 2, 0), f.flag(t, "r-0000000001").EndsAt, "a renewal adds to the end, not to now")
-	assert.Len(t, f.outbox.Recorded(), 1, "the others know it open already")
+	assert.Len(t, f.outbox.Recorded(), 2, "the others know it open and held already")
 }
 
 func TestThePaymentOfAFlagsHolderAddsItsPeriodToItsEnd(t *testing.T) {
@@ -171,7 +178,10 @@ func TestAnotherAccountsPaymentClaimsAFlagWhoseTimeEnded(t *testing.T) {
 	assert.Equal(t, other, flag.Holder, "the claim makes the payer its holder")
 	assert.Equal(t, now.AddDate(0, 0, 7), flag.EndsAt)
 	assert.Equal(t, catalog.Name("Rennes"), flag.Name, "the same flag, with no review")
-	require.Len(t, f.outbox.Recorded(), 1)
+	require.Len(t, f.outbox.Recorded(), 2)
+	assert.True(t, proto.Equal(&flagsv1.FlagHeld{
+		Flag: "r-0000000001", AccountId: other.String(), HeldAt: timestamppb.New(now),
+	}, f.outbox.Recorded()[1]), "the claim tells its new holder: %v", f.outbox.Recorded()[1])
 }
 
 func TestALateRenewalOfTheOldHolderIsRefusedOnceAnotherAccountClaimedTheFlag(t *testing.T) {
@@ -325,10 +335,10 @@ func TestARefundTakesBackThePaymentsTimeAndClosesTheFlagItOpened(t *testing.T) {
 	flag := f.flag(t, "r-0000000001")
 	assert.Equal(t, catalog.Closed, flag.State)
 	assert.Equal(t, now.Add(time.Hour), flag.DecidedAt, "closed now, never before its opening")
-	require.Len(t, f.outbox.Recorded(), 2)
+	require.Len(t, f.outbox.Recorded(), 3)
 	assert.True(t, proto.Equal(&flagsv1.FlagClosed{
 		Flag: "r-0000000001", ClosedAt: timestamppb.New(now.Add(time.Hour)),
-	}, f.outbox.Recorded()[1]), "%v", f.outbox.Recorded()[1])
+	}, f.outbox.Recorded()[2]), "%v", f.outbox.Recorded()[2])
 }
 
 func TestARefundOfARenewalEndsTheFlagAPeriodSooner(t *testing.T) {
@@ -353,5 +363,99 @@ func TestAPaymentTakenBackBeforeItsGrantGrantsNothing(t *testing.T) {
 	require.NoError(t, f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", submissionTarget(t), grants.Week)))
 
 	assert.Equal(t, submissions.Approved, f.submissions.Kept()[0].State)
+	assert.Empty(t, f.outbox.Recorded())
+}
+
+func TestAPaymentForAFlagLeftUnsureAsksTheOperator(t *testing.T) {
+	f := newFixture()
+	f.submissions.Seed(submissions.TestWaiting(id, founder, now.Add(-time.Hour)))
+	unsure, err := judgements.Snapshot{
+		Submission: id, Verdict: judgements.Unsure, Why: "could be fictional", JudgedAt: now.Add(-time.Minute),
+	}.Restore()
+	require.NoError(t, err)
+	require.NoError(t, f.judged.Save(t.Context(), unsure))
+
+	require.NoError(t, f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", submissionTarget(t), grants.Month)))
+
+	require.Len(t, f.outbox.Recorded(), 1, "the time is held, and the operator told")
+	assert.True(t, proto.Equal(&flagsv1.ReviewAsked{
+		SubmissionId: id.String(), Name: "Rennes", Cause: flagsv1.ReviewCause_REVIEW_CAUSE_UNSURE,
+		Why: "could be fictional", AskedAt: timestamppb.New(now),
+	}, f.outbox.Recorded()[0]), "%v", f.outbox.Recorded()[0])
+}
+
+func TestAPaymentForAFlagNotJudgedYetTellsNothing(t *testing.T) {
+	f := newFixture()
+	f.submissions.Seed(submissions.TestWaiting(id, founder, now.Add(-time.Hour)))
+
+	require.NoError(t, f.grant.Execute(t.Context(), paid(t, "stripe:cs_1", submissionTarget(t), grants.Month)))
+
+	assert.Empty(t, f.outbox.Recorded(), "the judgement tells it, if unsure")
+}
+
+func TestACreditOpensItsOwnersApprovedFlagAsAPaymentWould(t *testing.T) {
+	f := newFixture()
+	f.approve()
+
+	require.NoError(t, f.grant.GrantCredited(t.Context(),
+		paidBy("credit:coins:1", submissionTarget(t), grants.Month, founder, now)))
+
+	flag := f.flag(t, "r-0000000001")
+	assert.Equal(t, catalog.Open, flag.State)
+	assert.Equal(t, founder, flag.Holder)
+	assert.Equal(t, now.AddDate(0, 1, 0), flag.EndsAt)
+	assert.Len(t, f.outbox.Recorded(), 2, "opened and held")
+	grant, err := f.grants.Grant(t.Context(), "credit:coins:1")
+	require.NoError(t, err)
+	assert.True(t, grant.Heard())
+}
+
+func TestACreditClaimsAFlagWhoseTimeEnded(t *testing.T) {
+	f := newFixture()
+	f.ended(t)
+
+	require.NoError(t, f.grant.GrantCredited(t.Context(),
+		paidBy("credit:coins:1", flagTarget(t, "r-0000000001"), grants.Week, other, now)))
+
+	assert.Equal(t, other, f.flag(t, "r-0000000001").Holder)
+	assert.Equal(t, now.AddDate(0, 0, 7), f.flag(t, "r-0000000001").EndsAt)
+}
+
+func TestACreditTheRulesRefuseKeepsAndTellsNothing(t *testing.T) {
+	for name, seed := range map[string]func(f fixture){
+		"a submission that waits": func(f fixture) {
+			f.submissions.Seed(submissions.TestWaiting(id, founder, now.Add(-time.Hour)))
+		},
+		"another account's submission": func(f fixture) {
+			approved := submissions.TestWaiting(id, other, now.Add(-time.Hour))
+			approved.State, approved.Held = submissions.Approved, false
+			f.submissions.Seed(approved)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture()
+			seed(f)
+
+			err := f.grant.GrantCredited(t.Context(),
+				paidBy("credit:coins:1", submissionTarget(t), grants.Month, founder, now))
+
+			require.Error(t, err)
+			assert.NotErrorIs(t, err, grants.ErrRefused, "nothing for the shop to refund")
+			assert.Empty(t, f.outbox.Recorded())
+			grant, err := f.grants.Grant(t.Context(), "credit:coins:1")
+			require.NoError(t, err)
+			assert.False(t, grant.Heard(), "nothing kept: the credit stays held")
+		})
+	}
+}
+
+func TestACreditOnAnOpenFlagAnotherAccountHoldsIsRefused(t *testing.T) {
+	f := newFixture()
+	require.NoError(t, f.flags.Save(t.Context(), catalog.HeldFlag("r-0000000001", "Rennes", founder, now)))
+
+	err := f.grant.GrantCredited(t.Context(),
+		paidBy("credit:coins:1", flagTarget(t, "r-0000000001"), grants.Month, other, now))
+
+	require.ErrorIs(t, err, catalog.ErrHeld)
 	assert.Empty(t, f.outbox.Recorded())
 }

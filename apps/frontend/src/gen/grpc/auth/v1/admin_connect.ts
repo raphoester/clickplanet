@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AdminCompleteSignInRequest, AdminCompleteSignInResponse, AdminSignOutRequest, AdminSignOutResponse, AdminStartSignInRequest, AdminStartSignInResponse, ApproveConnectionRequest, ApproveConnectionResponse, CountArrivalsRequest, CountArrivalsResponse, DescribeConnectionRequest, DescribeConnectionResponse, WhoAmIRequest, WhoAmIResponse } from "./admin_pb.js";
+import { AdminCompleteSignInRequest, AdminCompleteSignInResponse, AdminSignOutRequest, AdminSignOutResponse, AdminStartSignInRequest, AdminStartSignInResponse, ApproveConnectionRequest, ApproveConnectionResponse, CountArrivalsRequest, CountArrivalsResponse, CountPushAsksRequest, CountPushAsksResponse, DescribeConnectionRequest, DescribeConnectionResponse, WhoAmIRequest, WhoAmIResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -93,6 +93,20 @@ export const AdminService = {
       name: "CountArrivals",
       I: CountArrivalsRequest,
       O: CountArrivalsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * How many accounts the page asked whether they want alerts on their phone, and how many said yes and no, by the
+     * device of each step, in a window. An account asked on two devices counts on each. A deleted account's steps still
+     * count. A step and a device with no account are not listed.
+     *
+     * @generated from rpc auth.v1.AdminService.CountPushAsks
+     */
+    countPushAsks: {
+      name: "CountPushAsks",
+      I: CountPushAsksRequest,
+      O: CountPushAsksResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

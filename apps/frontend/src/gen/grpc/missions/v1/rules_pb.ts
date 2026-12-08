@@ -7,15 +7,33 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3 } from "@bufbuild/protobuf";
 
 /**
- * The numbers missions draws with: one document, kept in postgres as protojson, edited by the operator.
+ * Whether a player's missions run, and how many it may finish. "default" holds every value; another set holds the
+ * values it changes, and plays default's for every value it leaves unset. Postgres keeps it as protojson
+ * (missions.rule_sets.rules). The gamemaster plays a set by name, as it plays planet's: a battle's set turns them off.
  *
  * @generated from message missions.v1.Rules
  */
 export class Rules extends Message<Rules> {
   /**
-   * @generated from field: missions.v1.FlagMissionRules flag_missions = 1;
+   * No fact counts and no mission is drawn; the missions open stay, and their progress.
+   *
+   * @generated from field: optional bool off = 1;
    */
-  flagMissions?: FlagMissionRules;
+  off?: boolean;
+
+  /**
+   * The most missions an account finishes in any 24 hours: 1 to 50.
+   *
+   * @generated from field: optional uint32 max_done_per_day = 2;
+   */
+  maxDonePerDay?: number;
+
+  /**
+   * How many missions an account has open at once: 1 to 9.
+   *
+   * @generated from field: optional uint32 open = 3;
+   */
+  open?: number;
 
   constructor(data?: PartialMessage<Rules>) {
     super();
@@ -25,7 +43,9 @@ export class Rules extends Message<Rules> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "missions.v1.Rules";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "flag_missions", kind: "message", T: FlagMissionRules },
+    { no: 1, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 2, name: "max_done_per_day", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 3, name: "open", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Rules {
@@ -42,73 +62,6 @@ export class Rules extends Message<Rules> {
 
   static equals(a: Rules | PlainMessage<Rules> | undefined, b: Rules | PlainMessage<Rules> | undefined): boolean {
     return proto3.util.equals(Rules, a, b);
-  }
-}
-
-/**
- * A flag's mission of the day. Its goal is goal_percent of all its players did the day before, tiles taken and shields
- * broken, at least least_goal, rounded down to 10. It is worth most_points to a flag with no season points,
- * fewest_points to the season's leader, and in proportion to the leader's points between.
- *
- * @generated from message missions.v1.FlagMissionRules
- */
-export class FlagMissionRules extends Message<FlagMissionRules> {
-  /**
-   * 1 to 100.
-   *
-   * @generated from field: uint32 goal_percent = 1;
-   */
-  goalPercent = 0;
-
-  /**
-   * 10 or more.
-   *
-   * @generated from field: uint32 least_goal = 2;
-   */
-  leastGoal = 0;
-
-  /**
-   * The points for the season's leader: 1 or more.
-   *
-   * @generated from field: uint32 fewest_points = 3;
-   */
-  fewestPoints = 0;
-
-  /**
-   * The points for a flag with no season points: fewest_points to 100.
-   *
-   * @generated from field: uint32 most_points = 4;
-   */
-  mostPoints = 0;
-
-  constructor(data?: PartialMessage<FlagMissionRules>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "missions.v1.FlagMissionRules";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "goal_percent", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 2, name: "least_goal", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 3, name: "fewest_points", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 4, name: "most_points", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagMissionRules {
-    return new FlagMissionRules().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagMissionRules {
-    return new FlagMissionRules().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagMissionRules {
-    return new FlagMissionRules().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: FlagMissionRules | PlainMessage<FlagMissionRules> | undefined, b: FlagMissionRules | PlainMessage<FlagMissionRules> | undefined): boolean {
-    return proto3.util.equals(FlagMissionRules, a, b);
   }
 }
 

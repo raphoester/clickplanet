@@ -2,27 +2,33 @@ import {Race, Round, Score} from "../backends/standings.ts"
 import {Country} from "./countries.ts"
 import {LeaderboardEntry} from "./leaderboard.ts"
 
-export type CountryOrder = "points" | "tiles" | "gain" | "today"
+export type CountryOrder = "points" | "tiles" | "gain" | "taken" | "today"
 
 export type CountryLine = {
     country: Country
     tiles: number
     points: number
     today: number
-    // The tiles gained since the round that scores now opened; none while no round runs.
+    // The tiles gained since today's round opened, while it scores; none in a battle or while no round runs.
     gain: number | undefined
-    // Its place in that round at the round's last read; none for a country the round did not place.
+    // The tiles its players took since the running battle began; none while no battle runs.
+    taken: number | undefined
+    // Its place in the round that scores now at the round's last read; none for a country the round did not place.
     place: number | undefined
-    // Its rank on the tiles held and on the gain among the countries that hold ground now; none while no round runs
-    // or with no ground. A day places the sum of the two.
+    // Its ranks on the two figures that round adds; none while no round runs, or for a country it does not rank.
     ranks: Ranks | undefined
 }
 
-export type Ranks = {tiles: number, gain: number}
+// A day ranks the countries that hold ground on their tiles and their gain; a battle ranks the countries whose players
+// took tiles in it on their tiles and those takes.
+export type Ranks = {tiles: number, gain: number} | {tiles: number, taken: number}
 
 export function shownOrder(race: Race | undefined, picked: CountryOrder = "points"): CountryOrder {
     if (!race) return "tiles"
-    if ((picked === "gain" || picked === "today") && !scoringNow(race)) return "points"
+    if ((picked === "gain" || picked === "taken" || picked === "today") && !scoringNow(race)) return "points"
+    // The round's own column: a day's Gained, a battle's Taken.
+    if (picked === "gain" && race.battle) return "taken"
+    if (picked === "taken" && !race.battle) return "gain"
     return picked
 }
 
@@ -32,19 +38,26 @@ export function countryLines(
     order: CountryOrder,
 ): CountryLine[] {
     const now = scoringNow(race)
+    const battle = race?.battle
     const today = new Map(now?.standings.map((standing) => [standing.countryCode, standing]))
     const start = new Map(now?.start.map((held) => [held.countryCode, held.tiles]))
+    const takes = new Map(battle?.takes.map((took) => [took.countryCode, took.tiles]))
     const points = new Map(race?.scores.map((score) => [score.countryCode, score.points]))
-    const line = (entry: LeaderboardEntry): CountryLine => ({
-        ...entry,
-        points: points.get(entry.country.code) ?? 0,
-        today: today.get(entry.country.code)?.points ?? 0,
-        gain: now ? entry.tiles - (start.get(entry.country.code) ?? 0) : undefined,
-        place: today.get(entry.country.code)?.rank,
-        ranks: undefined,
-    })
+    const gainOf = (entry: LeaderboardEntry) => entry.tiles - (start.get(entry.country.code) ?? 0)
+    const ranksOf = battle ? fightersRanks(leaderboard, takes) : holdersRanks(leaderboard, gainOf)
+    const line = (entry: LeaderboardEntry): CountryLine => {
+        const unranked = {
+            ...entry,
+            points: points.get(entry.country.code) ?? 0,
+            today: today.get(entry.country.code)?.points ?? 0,
+            gain: now && !battle ? gainOf(entry) : undefined,
+            taken: battle ? takes.get(entry.country.code) ?? 0 : undefined,
+            place: today.get(entry.country.code)?.rank,
+        }
+        return {...unranked, ranks: ranksOf(unranked)}
+    }
 
-    const lines = ranked(leaderboard.map(line))
+    const lines = leaderboard.map(line)
     if (order === "tiles") return lines
 
     const held = new Set(leaderboard.map((entry) => entry.country.code))
@@ -56,12 +69,14 @@ export function countryLines(
         .sort((a, b) => ahead(a, b, order) || b.tiles - a.tiles || a.country.code.localeCompare(b.country.code))
 }
 
-function ahead(a: CountryLine, b: CountryLine, order: "points" | "gain" | "today"): number {
+function ahead(a: CountryLine, b: CountryLine, order: "points" | "gain" | "taken" | "today"): number {
     switch (order) {
         case "points":
             return b.points - a.points
         case "gain":
             return (b.gain ?? 0) - (a.gain ?? 0)
+        case "taken":
+            return (b.taken ?? 0) - (a.taken ?? 0)
         case "today":
             return (a.place ?? UNPLACED) - (b.place ?? UNPLACED)
     }
@@ -69,14 +84,34 @@ function ahead(a: CountryLine, b: CountryLine, order: "points" | "gain" | "today
 
 const UNPLACED = Number.MAX_SAFE_INTEGER
 
-// As scoring ranks them: among the countries that hold ground, the most first, a tie sharing its rank (1, 1, 3).
-function ranked(lines: CountryLine[]): CountryLine[] {
-    const holding = lines.filter((line) => line.tiles > 0)
-    const tilesRank = rankAmong(holding.map((line) => line.tiles))
-    const gainRank = rankAmong(holding.map((line) => line.gain ?? 0))
-    return lines.map((line) => line.tiles > 0 && line.gain !== undefined
-        ? {...line, ranks: {tiles: tilesRank(line.tiles), gain: gainRank(line.gain)}}
-        : line)
+type Unranked = Omit<CountryLine, "ranks">
+
+// As scoring ranks a day: among the countries that hold ground, the most first, a tie sharing its rank (1, 1, 3).
+function holdersRanks(
+    leaderboard: readonly LeaderboardEntry[],
+    gainOf: (entry: LeaderboardEntry) => number,
+): (line: Unranked) => Ranks | undefined {
+    const holding = leaderboard.filter((entry) => entry.tiles > 0)
+    const tilesRank = rankAmong(holding.map((entry) => entry.tiles))
+    const gainRank = rankAmong(holding.map(gainOf))
+    return (line) => line.tiles > 0 && line.gain !== undefined
+        ? {tiles: tilesRank(line.tiles), gain: gainRank(line.gain)}
+        : undefined
+}
+
+// As scoring ranks a battle: among the countries whose players took tiles in it, one knocked out with no tile left
+// too, on the tiles each holds and on the tiles it took.
+function fightersRanks(
+    leaderboard: readonly LeaderboardEntry[],
+    takes: ReadonlyMap<string, number>,
+): (line: Unranked) => Ranks | undefined {
+    const held = new Map(leaderboard.map((entry) => [entry.country.code, entry.tiles]))
+    const fighters = [...takes].filter(([, taken]) => taken > 0)
+    const tilesRank = rankAmong(fighters.map(([code]) => held.get(code) ?? 0))
+    const takenRank = rankAmong(fighters.map(([, taken]) => taken))
+    return (line) => line.taken !== undefined && line.taken > 0
+        ? {tiles: tilesRank(line.tiles), taken: takenRank(line.taken)}
+        : undefined
 }
 
 function rankAmong(values: number[]): (value: number) => number {

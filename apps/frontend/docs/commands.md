@@ -8,6 +8,7 @@ npm run test:watch # Re-run affected tests on change
 npm run lint       # ESLint check
 npm run proto      # Regenerate protobuf types from the shared ../../proto/ using buf CLI
 npm run atlas      # Repack the flag sprite atlas from static/countries/png100px
+npm run mail:wordmark # Draw the wordmark the backend's mails wear into static/mail (see static-assets.md)
 npm run map        # Copy every shared /map board into static/boards, and write boardsAsset.ts (see static-assets.md)
 npm run map:fixture # Write the tests' coarse board, fixture-1, into each app's test data (see testing.md)
 npm run map:generate -- earth-2 # Rewrite a board's runs, borders and capitals from the ground oracle; earth-1 with none named (see ../../map/README.md)
@@ -70,7 +71,10 @@ banner up at once, `giveTitle("warlord")` plays the unlock of any title (after
 mission's, `giveXp(30, "boxesCaught")` as any source's (`tilesTaken`, `daysPlayed`, `missionsDone`, `bombsDropped`,
 `boxesCaught`, `rightAnswers`, `tilesFortified`): the gain shows on the XP bar, and the level-up plays when it passes a
 level, once for a jump of several. Each take of a signed-in page is 1 XP, its first 100 more (see [The
-level](level.md)). `closeDay()` closes the
+level](level.md)), and its first adds a day to the player's streak (9), which plays the streak moment (see [The streak
+moment](streak-moment.md#in-fake-mode)); `missDays(1)` reads the streak a day after one missed, kept by the
+player's freeze (it holds 1, `giveFreezes(1)` adds one up to 2), and `missDays(3)` breaks it. `giveCoins(200)` gives
+coins to spend in the shop (see [Coins](coins.md#the-fake)). `closeDay()` closes the
 fake's day: scoring scores today's round, its countries with a little luck, the
 fake gamemaster debriefs it and the next day runs, and the chat announces the
 podium, so the cutoff plays (see [The cutoff, revealed](cutoff.md)). Each call
@@ -97,6 +101,8 @@ under its round `season-0/finale`: the chip and the start moment say "Final Batt
 edit of the season does: every season countdown follows (the home page has these four alone).
 `giveBox()` flies a bonus box at once,
 whatever the hand holds: its kind is drawn at the catch, as the server's is.
+`finishBattle()` finishes the battle's arena, as planet does when one flag stands: "The battle is over" at once, the
+map frozen, the end moved to 30 s from now; `endBattle()` then ends it and thaws the map.
 `endBattle()` ends the turn and leaves the battle's round undebriefed, so the line says
 the results are coming. `closeBattle()` scores the round with its numbers (its points at
 its times, the tiles each flag took, its top players, drawn with a little luck) and the
@@ -113,10 +119,16 @@ landmass starts locked to France. `fakeBackend.shareClicks("guests")` (or
 `"network"`) reads the bucket as shared, and `fakeBackend.unlockFlag()` ends the
 wait for another flag; `lockFlags()` locks the flags as a battle's rule set does, and `openFlags()` opens them (see
 [The flag played for](flag.md)); `openFlag("Bavaria", days)` opens a sold flag with a picture, `addTime(code, days)`
-ends it later or brings it back, `closeFlag(code)` closes it, and `renameFlag(code, name)` renames it (see [The list of
-flags](flag-catalog.md#in-fake-mode)); once `signIn()` has signed in, a flag sent from the flag picker waits until
+ends it later or brings it back, `endFlag(code)` ends its time (any player may claim it), `claimElsewhere(code)` has
+another player claim it, `renewingElsewhere(code)` keeps another player's renewal running on it, `removeFlag(code)`
+removes it, and `renameFlag(code, name)` renames it (see [The list of flags](flag-catalog.md#in-fake-mode));
+`offerMove(country = "gb-wls", tiles)` offers to move the fake player's tiles to a flag, every play refused until it is
+answered, and `announceMove(name, country, tiles)` writes the World's chat line of a move (see [The move
+offer](move-offer.md#in-fake-mode)); once `signIn()` has signed in, a flag sent from the flag picker waits until
 `approveSubmission()`, `rejectSubmission("hateful", "note")` or, after an approval, `openSubmission(days)`, and
 `refuseSubmissions("waiting")` refuses the next sends (see [Flag submissions](flag-submissions.md#in-fake-mode)),
+`askPush()` tells the flag under attack, and the push ask follows its moment until it is answered (see
+[The push ask](../../../docs/push-ask.md)),
 and `fakeBackend.shareClicks()` as the
 player's own again. `fakeBackend.closeShapes(false)` makes every enclose click
 close nothing, for the bubble that says so, and `closeShapes(true)` puts it back.

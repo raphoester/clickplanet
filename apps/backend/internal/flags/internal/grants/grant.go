@@ -24,6 +24,7 @@ var (
 	ErrNotHeld        = errors.New("the payment's time is not held for a review")
 	ErrStillWaiting   = errors.New("held time is released once its submission is decided")
 	ErrRefused        = errors.New("the rules refused the payment: it bought no time, and the shop refunds it")
+	ErrWaitsForReview = errors.New("a credit pays for a submission once approved, never while it waits for its review")
 )
 
 // Refuses is true for what makes a payment buy nothing for good: a submission rejected or gone, a name another flag
@@ -75,6 +76,14 @@ func (p Period) After(t time.Time) time.Time {
 		return t.AddDate(1, 0, 0)
 	}
 	return t
+}
+
+func ParsePeriod(s string) (Period, error) {
+	period := Period(s)
+	if err := period.check(); err != nil {
+		return "", err
+	}
+	return period, nil
 }
 
 func (p Period) check() error {
@@ -200,7 +209,23 @@ func (g Grant) ToSubmission(
 ) (Grant, submissions.Submission, catalog.Flag, []proto.Message, error) {
 	if submission.Waiting() {
 		g.held, g.submission, g.period, g.heldAt = true, submission.TakeSnapshot().ID, paid.Period, now
-		return g, submission, flag, nil, nil
+		return g, submission.PaidFor(), flag, nil, nil
+	}
+	return g.toDecided(submission, flag, opening, names, paid, now)
+}
+
+// Credited grants a credit's time to a submission its spender may pay for now, decided: an approved one opens its
+// flag for the period from now, an opened one pays for its flag, read beside it. Never one that waits: its time would
+// be held for a review that may reject it, and a rejection refunds payments, not credits.
+func (g Grant) Credited(
+	submission submissions.Submission, flag catalog.Flag, opening catalog.Opening, names catalog.Names, paid Paid,
+	now time.Time,
+) (Grant, submissions.Submission, catalog.Flag, []proto.Message, error) {
+	if err := submission.PayableBy(paid.By, names); err != nil {
+		return g, submission, flag, nil, err //nolint:wrapcheck // the submission names it.
+	}
+	if submission.Waiting() {
+		return g, submission, flag, nil, fmt.Errorf("%w: %s", ErrWaitsForReview, submission.TakeSnapshot().ID)
 	}
 	return g.toDecided(submission, flag, opening, names, paid, now)
 }
@@ -240,7 +265,7 @@ func (g Grant) toDecided(
 		return g, submission, flag, nil, err //nolint:wrapcheck // the submission names it.
 	}
 	g.granted, g.flag, g.added, g.grantedAt = true, flag.TakeSnapshot().ID, paid.Period.After(now).Sub(now), now
-	return g, submission, flag, flag.Facts(), nil
+	return g, submission, flag, append(flag.Facts(), flag.Handover(catalog.Flag{})...), nil
 }
 
 // ToFlag grants the time of a payment to a flag: its holder's open flag ends a period later; a closed one opens again
@@ -254,7 +279,7 @@ func (g Grant) ToFlag(flag catalog.Flag, paid Paid, now time.Time) (Grant, catal
 	if flag.TakeSnapshot().State == extended.TakeSnapshot().State {
 		return g, extended, nil, nil
 	}
-	return g, extended, extended.Facts(), nil
+	return g, extended, append(extended.Facts(), extended.Handover(flag)...), nil
 }
 
 // TakenBack is the grant once its payment was refunded or lost in a dispute. Once granted, the flag it went to is read

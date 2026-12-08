@@ -3,7 +3,9 @@ syntax = "proto3";
 package flags.v1;
 
 import "google/protobuf/timestamp.proto";
+import "flags/v1/credits.proto";
 import "flags/v1/flags.proto";
+import "flags/v1/time.proto";
 
 // No authentication of its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
 service AdminService {
@@ -44,8 +46,9 @@ service AdminService {
   rpc RenameFlag(RenameFlagRequest) returns (RenameFlagResponse);
 
   // Every submission waiting, the oldest first, then the 500 decided last, the latest first: what each player
-  // submitted, its picture as the server drew it, the verdict, and what the judge ruled. While the shop sells, a
-  // submission waits for review only once its time is paid.
+  // submitted, its picture as the server drew it, the verdict, what the judge ruled, and its player's appeal. While the
+  // shop sells, a submission waits for review only once its time is paid, or once its player asked a person to look
+  // again.
   rpc ListSubmissions(ListSubmissionsRequest) returns (ListSubmissionsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -61,10 +64,46 @@ service AdminService {
   // reason, or OTHER with no note.
   rpc RejectSubmission(RejectSubmissionRequest) returns (RejectSubmissionResponse);
 
+  // Reopens a submission the judge rejected, for the operator to decide: it waits again, as if its player had asked a
+  // person to look again. Its appeal is kept, so it shows even unpaid, is never judged again, and its player cannot
+  // ask again; ApproveSubmission or RejectSubmission then decides it. Nobody is told: its player sees it waiting. What
+  // was paid was refunded at the rejection, so an approval waits to be paid for again. NotFound for an unknown
+  // submission; FailedPrecondition for one not rejected, one the judge did not reject (the operator's own rejection, or
+  // one the judge was unsure of), one a person looked at already, or one whose picture was deleted (30 days after the
+  // rejection).
+  rpc ReopenSubmission(ReopenSubmissionRequest) returns (ReopenSubmissionResponse);
+
   // Opens the flag of an approved submission for every player, until its end, at the submission's pin: a flag sold
   // by hand until payments exist. FailedPrecondition for a submission not approved, opened already, or a name another
   // flag took since; InvalidArgument for an end gone by. A closed flag is never deleted: open one only when the owner says so.
   rpc OpenSubmittedFlag(OpenSubmittedFlagRequest) returns (OpenSubmittedFlagResponse);
+
+  // Gives a player a credit of flag time, a week, a month or a year, which it holds and uses later on a flag it may
+  // pay for, from the game's page: its own approved flag opens, the flag it holds ends later, or a flag whose time
+  // ended becomes its own. A guest cannot use one. InvalidArgument for no account or no period.
+  rpc GrantCredit(AdminGrantCreditRequest) returns (AdminGrantCreditResponse);
+
+  // A player's credits, held and used, the latest granted first.
+  rpc ListCredits(ListCreditsRequest) returns (ListCreditsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message AdminGrantCreditRequest {
+  string account_id = 1;
+  TimePeriod period = 2;
+}
+
+message AdminGrantCreditResponse {
+  string credit_id = 1;
+}
+
+message ListCreditsRequest {
+  string account_id = 1;
+}
+
+message ListCreditsResponse {
+  repeated Credit credits = 1;
 }
 
 message CreateFlagUploadRequest {
@@ -156,6 +195,11 @@ message KeptSubmission {
   uint32 other_colors_percent = 12;
   // What the judge, a Claude model, ruled on it as it waited; unset for one it never judged.
   Judgement judgement = 13;
+  // Its player asked a person to look again at the judge's rejection: it waits again, shown even unpaid, and is never
+  // judged again. Unset for none.
+  Appeal appeal = 14;
+  // The anthem its flag takes when it opens, as its player chose it; unset for none.
+  Anthem anthem = 15;
 }
 
 message Judgement {
@@ -189,6 +233,15 @@ message RejectSubmissionRequest {
 }
 
 message RejectSubmissionResponse {
+  KeptSubmission submission = 1;
+}
+
+message ReopenSubmissionRequest {
+  string submission_id = 1;
+}
+
+message ReopenSubmissionResponse {
+  // Waiting, with the judge's judgement and its appeal.
   KeptSubmission submission = 1;
 }
 

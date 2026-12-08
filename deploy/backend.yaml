@@ -47,6 +47,10 @@ chat:
     perSecond: 0.33
     burst: 5
 
+announcements:
+  redis:
+    address: redis:6379
+
 player:
   database:
     host: postgres
@@ -133,6 +137,18 @@ quizzes:
   redis:
     address: redis:6379
 
+coins:
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: coins
+  redis:
+    address: redis:6379
+
 missions:
   database:
     host: postgres
@@ -142,6 +158,18 @@ missions:
     dbName: postgres
     sslMode: disable
     schema: missions
+  redis:
+    address: redis:6379
+
+flagMissions:
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: flagmissions
   redis:
     address: redis:6379
 
@@ -203,6 +231,11 @@ promo:
     dbName: postgres
     sslMode: disable
     schema: promo
+  redis:
+    address: redis:6379
+  # The marketing mails are written to the log: a local stack sends no mail.
+  emails:
+    delivery: log
 
 # No key: the posts are refused, nothing goes to TikTok or YouTube from a local stack, and no snapshot is taken.
 publishing:

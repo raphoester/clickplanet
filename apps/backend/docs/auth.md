@@ -144,6 +144,11 @@ internal/auth/internal/
 - **`CompleteEmailSignIn(code)`** opens the cookie, spends a guess, checks the code (constant time) and the expiry, then signs in exactly as `CompleteSignIn` does: **`signin.Admitter` is the one place both paths go through** — the caller's account (`Visitor`), `accounts.OutcomeOf`, `SaveSignIn` and `auth.v1.SignedIn` recorded in one transaction, and the retry on `ErrIdentityTaken`. A wrong code is `InvalidArgument` and **keeps** `cp_email`, so the player types again; everything else clears it. Spent guesses, a lapsed challenge or no cookie are `FailedPrecondition`: ask for a new code.
 - **A code is not burnt by its success.** The cookie is cleared, and a replay needs both the HttpOnly cookie and the code — that is the player who just signed in, and a replay signs them in to the same account again.
 - **An email account is linked**: it is never pruned, it refills at the linked multiplier, and it may pick a username.
+- **The letter** (`signin.CodeLetter`): subject "Your ClickPlanet code: <code>", **on the letterhead's letter**
+  (`cpletterhead`, see [Shared](shared.md)): the wordmark, then on the panel "Your ClickPlanet sign-in code is:", the
+  code set big in gold on a raised box, "It works for 10 minutes, in the browser where you asked for it." and "Did you
+  not ask for it? Ignore this email. Nobody can sign in without the code.", then the game's address. No Unsubscribe: a
+  code is not marketing. The text twin says the same, then a signature (`-- `, "ClickPlanet", the address).
 - **`auth.email.delivery` is `cloudflare` or `log`**, through the shared `cpmail` (see [Shared](shared.md)), which support answers notes with too; `cpmail_mailer` hands it auth's letter from `auth.email.from`. `cpmail.Cloudflare` posts to the REST API with a token that has *Email Sending: Edit* only; a non-2xx, a body that is not JSON, or a permanent bounce of the address is an error, and nothing is set. `cpmail.Log` writes the letter, code included, to the server log at `WARN` — the local choice, with no account anywhere. The server warns at boot when it is on.
 - `auth.NewModuleWithFakeProviders` turns email on with `signin.FakeMailer` and codes `000001`, `000002`, ….
 

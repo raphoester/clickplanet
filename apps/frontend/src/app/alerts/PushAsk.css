@@ -1,0 +1,49 @@
+.push-ask-line {
+    flex-wrap: wrap;
+    justify-content: center;
+    color: var(--text);
+    animation: push-ask-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.push-ask-question {
+    white-space: normal;
+}
+
+.push-ask-buttons {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    pointer-events: auto;
+}
+
+.push-ask-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-s);
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.push-ask-close:hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--ink) 25%, transparent);
+}
+
+@keyframes push-ask-in {
+    from {
+        opacity: 0;
+        transform: translateY(-12px) scale(0.9);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .push-ask-line {
+        animation: none;
+    }
+}

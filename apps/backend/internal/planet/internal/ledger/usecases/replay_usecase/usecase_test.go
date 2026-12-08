@@ -295,7 +295,7 @@ func TestAReplayOpensARevertedDrawingPaintedOverOnWhatWasBeneathIt(t *testing.T)
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 2, Scope: "v", Country: "cn", Previous: "ie", At: start.Add(2 * time.Minute)})
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 1, Scope: "b", Country: "ie", Previous: "cn", At: start.Add(3 * time.Minute)})
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 2, Scope: "c", Country: "fr", Previous: "cn", At: start.Add(4 * time.Minute)})
-	h.book.Forget(ledger.Caller{Scope: "v"}, h.book.Replay(func(clicks.Stage, ledger.Event) {}))
+	h.book.Forget(ledger.Caller{Scope: "v"}, ledger.Span{Before: h.book.Replay(func(clicks.Stage, ledger.Event) {})})
 
 	out, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start.Add(time.Minute)})
 	require.NoError(t, err)

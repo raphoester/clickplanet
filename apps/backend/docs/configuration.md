@@ -55,7 +55,8 @@ The binary never reads inside a block to check it, so a new bound is added in th
 - `bonuses.Config` — an incomplete `bonuses.database` or `bonuses.redis` block
 - `boxes.Config` — an incomplete `boxes.database` or `boxes.redis` block
 - `flags.Config` — an incomplete `flags.database` or `flags.redis` block; with `flags.pictures.enabled`, an incomplete bucket block, a `publicBaseURL` that is no https origin, or an upload link good for more than 7 days
-- `shop.Config` — an incomplete `shop.database` or `shop.redis` block; one of `shop.stripe.secretKey` and `webhookSecret` without the other; with both, a key that is no `sk_` or `rk_`, a secret that is no `whsec_`, a `returnURL` that is no https page (or localhost), or a plan with no `price_` id, no amount or no three-letter currency
+- `shop.Config` — an incomplete `shop.database` or `shop.redis` block; one of `shop.stripe.secretKey` and `webhookSecret` without the other; with both, a key that is no `sk_` or `rk_`, a secret that is no `whsec_`, a `returnURL` that is no https page (or localhost), or a plan with no `price_` id, no amount or no three-letter currency; a `shop.stripe.sale` given in part, of a coupon id
+that is no Stripe id, of a percent off not from 1 to 99, or that ends before it starts
 - `support.Config` — an incomplete `support.database` block; a `support.email` that `cpmail.Config` refuses; a `support.mailroom.secret` under 32 characters; with `support.attachments.enabled`, an incomplete bucket block, or a link good for more than 7 days. Every other support setting has a usable default
 
 There is no struct-tag validation and therefore no validator dependency — a hook the config implements covers this app's needs.
@@ -63,7 +64,7 @@ There is no struct-tag validation and therefore no validator dependency — a ho
 **Each module owns its own config struct** — `planet.Config`, `chat.Config`, `auth.Config`, … — and `cmd/api`'s `Config` is every module's plus `httpServer`. The planet keys stayed at the top level of the file rather than moving under a `planet:` section: `Config` squashes that struct (`koanf:",squash"`), so the file and every `deploy/` environment variable are unchanged.
 
 - `httpServer.bindAddress` — the encoding is negotiated per request, so there is no format setting.
-- `redis` — each module's own block (`redis` at the top level for planet, `auth.redis`, `antiBot.redis`, `chat.redis`, `player.redis`, `progression.redis`, `scoring.redis`, `support.redis`, `missions.redis`, `gamemaster.redis`, `bonuses.redis`, `boxes.redis`, `alerts.redis`, `clips.redis`): the Redis it tells the others what happened through and hears them on (see [Telling other modules what happened](composite-layer.md#telling-other-modules-what-happened)). **Every block names the same Redis**, or a module publishes where nobody listens; `TestEveryModuleOfProductionTalksToTheSameRedis` pins it for `deploy/vps/backend.yaml`. Each module connects on its own, and one that cannot reach Redis refuses the boot
+- `redis` — each module's own block (`redis` at the top level for planet, `auth.redis`, `antiBot.redis`, `chat.redis`, `announcements.redis`, `player.redis`, `progression.redis`, `scoring.redis`, `support.redis`, `missions.redis`, `flagMissions.redis`, `gamemaster.redis`, `bonuses.redis`, `boxes.redis`, `alerts.redis`, `clips.redis`): the Redis it tells the others what happened through and hears them on (see [Telling other modules what happened](composite-layer.md#telling-other-modules-what-happened)). **Every block names the same Redis**, or a module publishes where nobody listens; `TestEveryModuleOfProductionTalksToTheSameRedis` pins it for `deploy/vps/backend.yaml`. Each module connects on its own, and one that cannot reach Redis refuses the boot
 - `redis.address`, `redis.password` — production reads the password from `REDIS_PASSWORD`
 - `redis.maxLen` — the most entries one stream keeps (100k), for a stream whose subscriber stopped; the trim keeps them far fewer while every subscriber keeps up
 - `redis.publishTimeout` — how long a click or any other publish waits on Redis (500ms); past it the event is lost and counted
@@ -88,6 +89,10 @@ There is no struct-tag validation and therefore no validator dependency — a ho
   hours](recent-map-history.md))
 - `ledgerStorage.flushInterval` — how often new takes are written to postgres (1s, and on shutdown)
 - `ledgerStorage.maxTakes` — the most takes kept (4M, ~100 MiB); past it the oldest go before the retention
+- `ledgerArchive.enabled`, `.bucket.*` — the files of the ledger's rows before a map reset, under
+  `planet/ledger-archive/`: off, `ArchiveLedger` answers FailedPrecondition and no row leaves postgres. On, the same five
+  bucket keys as `support.attachments.bucket` (production names the same bucket and key), any of them empty refusing the
+  boot. See [The ledger's archive](ledger-archive.md)
 - `tilesStorage.subscriberBuffer` — per-subscriber channel capacity, which is now per connected client rather than per fanout; a subscriber that falls that far behind is closed, never blocked on or skipped
 - **Every game rule is the rule set's, kept in postgres** (`planet.rule_sets`), not a key here: the refill, the bank
   and the scope multipliers, the toll and the charges. See [Rules](rules.md). The boxes and the welcome box are the boxes'
@@ -147,6 +152,8 @@ There is no struct-tag validation and therefore no validator dependency — a ho
 - `chat.judge.model` — the judge's model (`claude-haiku-5-5`)
 - `chat.judge.callsPerHour` — the most reports the model judges in an hour (6); the rest are left open
 - `chat.blockedIPs` — prefixes refused every chat RPC, parsed by `shared/cpipblock` exactly as `vpnBlocklist.allow` is
+- `announcements.redis` — where the announcements module hears the game's facts it has the chat show; it has no switch
+  and no database. See [The announcements](announcements.md)
 - `player.tagSalt` — salts the hash of an address the roster caps its visits with. It is never shown, so empty, which generates one at boot, costs nothing. Production reads it from `CHAT_TAG_SALT`, the chat's old variable
 - `player.database.*` — profiles, guest codes, departures and the operator's renames, same shape as `database`, schema `player`; required. `player.database.password` belongs in the environment
 - `player.renameRetention`, `player.pruneInterval` — how long an operator's rename is kept (`ListRenames`, default 90
@@ -163,11 +170,16 @@ There is no struct-tag validation and therefore no validator dependency — a ho
 - `quizzes.database.*` — the quizzes' rule sets, the answers counted, each question's rating and the outbox, schema
   `quizzes`, one connection in production; required. See [The quizzes](quizzes-module.md)
 - `quizzes.offers.forgetAfter`, `quizzes.offers.sweepInterval` — the same as the boxes', for the quizzes (5m, 1s)
-- `missions.database.*` — the briefs, the sheets, the progress, the payments, the days, the flag missions and their rules, same shape as `database`, schema `missions`; required. `missions.database.password` belongs in the environment
+- `coins.database.*` — the coin rates, each account's wallet, its goals paid and its ledger, schema `coins`, one
+  connection of its own in production; required. See [Coins](coins.md)
+- `missions.database.*` — the briefs, the sheets, the progress, the payments and the days, same shape as `database`, schema `missions`; required. `missions.database.password` belongs in the environment
+- `flagMissions.database.*` — the flags' days, their missions, the days told and the numbers a flag's mission is drawn with, same shape as `database`, schema `flagmissions`; required. `flagMissions.database.password` belongs in the environment. In production its pool holds 1 connection of its own, and missions keeps its 2
 - `scoring.database.*` — the standings and the rounds, same shape as `database`, schema `scoring`; required. `scoring.database.password` belongs in the environment
 - `gamemaster.dailyCutoff` — the time of day, UTC, every day of a season ends at, as a duration from midnight (`21h`); 0s
-  to under 24h. A day is a round the gamemaster tells scoring to score, and tells missions as it starts (see [The gamemaster module](gamemaster.md))
+  to under 24h. A day is a round the gamemaster tells scoring to score, and tells the flag missions as it starts (see [The gamemaster module](gamemaster.md))
+- `gamemaster.arenaFinishGrace` — how long a battle runs on after its arena finished (30s unset): its entry's end moves to the finish plus this. See [An arena that finishes early](gamemaster.md#an-arena-that-finishes-early)
 - `gamemaster.database.*` — the rule schedule's entries, the seasons, same shape as `database`, schema `gamemaster`; required. `gamemaster.database.password` belongs in the environment. See [The gamemaster module](gamemaster.md)
+- `gamemaster.replays.enabled`, `.bucket.*` — the snapshot of each ended season's replay, under `gamemaster/season-replays/`: off, none is built and `GetSeasonReplay` answers NotFound. On, the same five bucket keys as `support.attachments.bucket` (production names the same bucket and key), any of them empty refusing the boot. See [An ended season's replay](gamemaster.md#an-ended-seasons-replay)
 - `flags.database.*`, `flags.redis.*` — the flags opened since the game shipped and the outbox of what is told of them, same shape as `database`, schema `flags`; required. See [The flags module](flags.md)
 - `flags.pictures.enabled`, `.bucket.*`, `.publicBaseURL`, `.maxBytes`, `.uploadTTL` — the pictures of the flags opened since: off, no flag can be opened. On, uploaded under `flags/uploads/` (5 MB and a 10-minute link by default), drawn again under `flags/pictures/`, read by the pages from `publicBaseURL` (`https://media.clickplanet.lol`). A player's submission is held under `flags/submissions/` until its review
 - `flags.submissionUploads.burst`, `.perSecond` — the pictures of flags an account and an address upload in a day for a submission: 20 a day by default, refilled over the day
@@ -175,9 +187,12 @@ There is no struct-tag validation and therefore no validator dependency — a ho
 - `flags.judge.anthropic.apiKey` (`ANTHROPIC_API_KEY`), `.baseURL`, `flags.judge.model` — the Claude model that reviews each flag sent ([The judge](flags.md#the-judge)); no key, no judge, and the operator reviews every flag; the model unset is Claude Haiku 5.5
 - `shop.database.*`, `shop.redis.*` — what the shop sold (payments, renewals, the Stripe events acted on) and the outbox of the flags' commands, same shape as `database`, schema `shop`; required. See [The shop](shop.md)
 - `shop.stripe.secretKey`, `.webhookSecret`, `.returnURL`, `.plans.{week,month,year}.{priceId,amount,currency}` — Stripe Managed Payments: a restricted key (`rk_`, Checkout Sessions and Subscriptions written, Invoices read) or a secret key (`sk_`), `env://STRIPE_SECRET_KEY`; the webhook endpoint's signing secret, `env://STRIPE_WEBHOOK_SECRET`; the game's page Stripe sends the buyer back to (`https://clickplanet.lol/play`); each plan's Stripe price and what it charges with VAT, in the currency's smallest unit (400, 1000, 6000 eur), as the page shows it. Either secret empty: the shop is off, no plan is on sale and `/stripe/webhook` is not served
+- `shop.stripe.sale.{coupon,percentOff,from,until}` — a sale over every plan: the Stripe coupon each checkout gets from
+  `from` until `until` (excluded, the coupon's `redeem_by`), and the percent off it takes, as the page shows it; none, no
+  sale. See [The shop](shop.md#a-sale)
 - `support.database.*` — what players send the operator, same shape as `database`, schema `support`; required. `support.database.password` belongs in the environment
-- `alerts.enabled`, `alerts.database.*` (schema `alerts`), `alerts.redis.*`, `alerts.gameUrl`, `alerts.discord.*` — the game's Discord server: off, nothing is read. On, `botToken` (`env://DISCORD_BOT_TOKEN`, the bot of `auth.discord`'s application) and the three Discord ids are required. `auth.discord.joinServer` makes every Discord sign-in join it. See [Discord pings](alerts.md)
-- `vandalSquad.enabled`, `vandalSquad.database.*`, `vandalSquad.redis.*`, `vandalSquad.gameUrl`, `vandalSquad.window`, `vandalSquad.interval` — the squad that flags the swastikas players paint: off, nothing is read. On, every `interval` (1m, at most the window) it reads in planet's ledger what each player painted in the last `window` (1h, at most 72h, the most the ledger reads at once), asking planet over the internal listener; `gameUrl` is the page a graffiti's link opens (`https://clickplanet.lol/play`). `database` is the graffiti it flagged, same shape as `database`, schema `vandalsquad`; `redis` is where it hears `PlayerForgotten`. See [The vandal squad](vandalsquad.md)
+- `alerts.enabled`, `alerts.database.*` (schema `alerts`), `alerts.redis.*`, `alerts.gameUrl`, `alerts.backofficeUrl` (where a warning to the staff links, `https://backoffice.clickplanet.lol`), `alerts.discord.*` — the game's Discord server: off, nothing is read. On, `botToken` (`env://DISCORD_BOT_TOKEN`, the bot of `auth.discord`'s application) and the three Discord ids are required; `staffChannelId`, the staff's private channel, is not: empty, nobody is told of a flag that waits on a person. `auth.discord.joinServer` makes every Discord sign-in join it. See [Discord pings](alerts.md)
+- `vandalSquad.enabled`, `vandalSquad.database.*`, `vandalSquad.redis.*`, `vandalSquad.gameUrl`, `vandalSquad.window`, `vandalSquad.lookBack`, `vandalSquad.interval`, `vandalSquad.bannedWords` — the squad that flags the swastikas and the banned words players paint: off, nothing is read. On, every `interval` (1m, at most the window) it reads in planet's ledger what each flag's players painted in the last `window` (1h, at most 72h, the most the ledger reads at once), asking planet over the internal listener, and a new graffiti's takes of the last `lookBack` (6h, from the window to 72h) for the player who painted it first; `gameUrl` is the page a graffiti's link opens (`https://clickplanet.lol/play`). `database` is the graffiti it flagged, same shape as `database`, schema `vandalsquad`; `redis` is where it hears `PlayerForgotten`; `bannedWords` adds to the words a writing is flagged for (`writings.DefaultWords`, player's banned names and "nigga"), none by default. See [The vandal squad](vandalsquad.md)
 - `clips.database.*` — the casts, who each post names, the opt-outs, the videos and the name verdicts, same shape as `database`, schema `clips`; required. `clips.database.password` belongs in the environment
 - `support.retention`, `support.pruneInterval` — how long a note keeps its sender (default 90 days; the text is kept after) and how long a report is kept, and how often the prune runs (1h)
 - `support.rateLimiter.*` — the per-IP throttle on the notes and the reports, same shape as `rateLimiter` (default one a minute, three in hand)
@@ -199,12 +214,22 @@ There is no struct-tag validation and therefore no validator dependency — a ho
 - `clips.videos.bucket.*` — the same five keys as `support.attachments.bucket`; production names the same bucket and key. Any of them empty with videos on refuses the boot
 - `clips.judge.anthropic.apiKey` — the name judge's key to Anthropic's API, `env://ANTHROPIC_API_KEY` in production, the chat judge's own; empty sends nothing, no cast names anyone, and the module does not hear the names set (`PlayerNamed`). `clips.judge.anthropic.baseURL` is a test's fake. See [The names a post may show](clip-name-verdicts.md)
 - `clips.judge.model` — the name judge's model (`claude-haiku-5-5`)
-- `promo.database.*` — the teasers' backgrounds and each rule set's cards, same shape as `database`, schema `promo`; required. `promo.database.password` belongs in the environment. See [Promo](promo.md)
+- `promo.database.*` — the teasers' backgrounds and each rule set's cards, and the marketing emails' opt-outs, keys, departures, scenarios, sequences, mailings and bounces, same shape as `database`, schema `promo`; required. `promo.database.password` belongs in the environment. See [Promo](promo.md)
+- `promo.redis.*` — player's facts of an account's departure (`PlayerLeaving`, `PlayerReturned`, `PlayerForgotten`), same shape as `redis`; required, and production names the planet's Redis
 - `promo.backgrounds.enabled` — off, every background call of `promo.v1.AdminService` is refused and the bucket block is not read, so no card is saved and no battle is teased
 - `promo.backgrounds.maxBytes` — the most bytes of one background (2097152, 2 MiB)
 - `promo.backgrounds.uploadTTL` — how long an upload link is good for (10m). More than 7 days refuses the boot
 - `promo.backgrounds.publicBaseURL` — the public domain's origin the backgrounds are read from, `https://media.clickplanet.lol` in production: an `https` scheme and a host, no path. Anything else with backgrounds on refuses the boot
 - `promo.backgrounds.bucket.*` — the same five keys as `support.attachments.bucket`; production names the same bucket and key. Any of them empty with backgrounds on refuses the boot
+- `promo.emails.delivery`, `from`, `fromName`, `cloudflare.accountId`, `cloudflare.apiToken` — the marketing mails'
+  sender, a `cpmail.Config` as `support.email`: `log` unless set (each mail written to the log, and a warning at boot),
+  `news@clickplanet.lol` and `ClickPlanet`. Production sends through Cloudflare with `env://CLOUDFLARE_EMAIL_TOKEN`,
+  auth's token. See [The marketing mails](promo-mails.md)
+- `promo.emails.replyTo` — where a reply goes (`support@clickplanet.lol`); not an address refuses the boot
+- `promo.emails.oneClickURL` — the one-click unsubscribe as Gmail's and Yahoo's servers reach it, every mail's
+  `List-Unsubscribe` with `?k=<key>` (`https://api.clickplanet.lol/promo/unsubscribe`); not `https`, or with a query,
+  refuses the boot. The Unsubscribe link and the items' links are on `httpServer.allowedOrigin`
+- `promo.emails.interval` — how often a round runs (10m)
 - `publishing.zernio.apiKey` — the posting service's key, `env://ZERNIO_API_KEY` in `deploy/vps/backend.yaml`, the repository's Actions secret, which only the deploy reads since 2026-11-10; empty leaves the module off, every call of `publishing.v1.AdminService` refused, and the server runs. See [Publishing](publishing.md)
 - `publishing.zernio.baseURL` — a test's fake; empty is Zernio's own API. One that is no `http` or `https` address refuses the boot
 - `publishing.database.*` — the daily snapshots of the posts' numbers, same shape as `database`, schema `publishing`, one connection in production. No host: no snapshot is taken and the two lists are refused, and posting still works. See [The posts' numbers](post-stats.md)

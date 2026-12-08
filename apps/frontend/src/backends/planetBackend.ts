@@ -1,6 +1,7 @@
 import {
     AllegianceLockedError,
     AllegianceSource,
+    ArenaFinishSource,
     BankFullError,
     BannedError,
     BombDrop,
@@ -55,6 +56,9 @@ import {
     TrapRefusedError,
     Trapper,
     TrapSprung,
+    MoveOffer,
+    MoveOfferSource,
+    MoveOfferWaitsError,
 } from "./backend.ts";
 import {ALL_OFF, BonusReward, BonusRules, Charges, NO_CHARGES, Switches} from "../domain/bonus.ts";
 import {Allegiance} from "../domain/allegiance.ts";
@@ -79,6 +83,7 @@ import {
     TrapRefusal,
     RallyRefusal,
     Rally as RallyMessage,
+    MoveOffer as MoveOfferMessage,
 } from "../gen/grpc/planet/v1/planet_pb.ts";
 import {ClickBudget, ClickBudgetSource, ClickPrice, now as budgetNow, SharedBy} from "./clickBudget.ts";
 import {Rallies, Rally, WHOLE_CLICK} from "../domain/rallies.ts";
@@ -112,7 +117,7 @@ function sameGrant(a: GrantRules, b: GrantRules): boolean {
     return a.signInRefill === b.signInRefill && a.gatesOn === b.gatesOn && a.openKinds.join() === b.openKinds.join()
 }
 
-export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesListener, ClickBudgetSource, BonusListener, GrantSource, SessionSource, Bomber, Refiller, Shielder, Infector, Miner, Trapper, Rallier, AllegianceSource, ChargesRefresher, GrantRulesRefresher, TileHolders, LandmassReader, ProvinceReader {
+export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesListener, ClickBudgetSource, BonusListener, GrantSource, SessionSource, Bomber, Refiller, Shielder, Infector, Miner, Trapper, Rallier, AllegianceSource, MoveOfferSource, ArenaFinishSource, ChargesRefresher, GrantRulesRefresher, TileHolders, LandmassReader, ProvinceReader {
     private pendingUpdates: Update[] = []
     private readonly updateBatchCallbacks = new Map<string, (updates: Update[]) => void>()
     private readonly updateCallbacks = new Map<string, (update: Update) => void>()
@@ -127,6 +132,8 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     private readonly knockOutCallbacks = new Map<string, (knockOut: KnockOut) => void>()
     private readonly cutOffCallbacks = new Map<string, (cutOff: CutOff) => void>()
     private readonly allegianceCallbacks = new Map<string, (allegiance: Allegiance | undefined) => void>()
+    private readonly moveOfferCallbacks = new Map<string, (offer: MoveOffer | undefined) => void>()
+    private readonly finishCallbacks = new Map<string, (arenaId: string) => void>()
     private readonly flushTimer: ReturnType<typeof setInterval>
     private stopListening: () => void
 
@@ -160,6 +167,15 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     private allegianceHeld = 0
 
     private flagged: {token: string, ready: Promise<void>} | undefined
+
+    private moveOffer: MoveOffer | undefined
+
+    // The epoch of the map whose arena finished: it takes no play until the close starts another, whatever GetBudget says.
+    private finishedEpoch: number | undefined
+
+    // Each read of the offer is numbered as it goes out: one that answers after a newer one, or after the stream, is dropped.
+    private moveOfferAsked = 0
+    private moveOfferHeld = 0
 
     private readonly stopFollowingTokens: () => void
 
@@ -212,6 +228,8 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         this.knockOutCallbacks.clear()
         this.cutOffCallbacks.clear()
         this.allegianceCallbacks.clear()
+        this.moveOfferCallbacks.clear()
+        this.finishCallbacks.clear()
         this.pendingUpdates = []
     }
 
@@ -314,20 +332,26 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     }
 
     private reportBudget(): void {
-        const anchor = this.budgetAnchor
-        if (!anchor) return
+        const budget = this.reportedBudget()
+        if (budget) this.budgetCallbacks.forEach(callback => callback(budget))
+    }
 
-        const budget = {...anchor, tokens: anchor.tokens - this.inFlight}
-        this.budgetCallbacks.forEach(callback => callback(budget))
+    private reportedBudget(): ClickBudget | undefined {
+        const anchor = this.budgetAnchor
+        if (!anchor) return undefined
+        return {...anchor, tokens: anchor.tokens - this.inFlight, frozen: anchor.frozen || this.arenaFinished()}
+    }
+
+    private arenaFinished(): boolean {
+        return this.finishedEpoch !== undefined && this.finishedEpoch === this.streamVersion?.epoch
     }
 
     public watchClickBudget(callback: (budget: ClickBudget) => void): () => void {
         const id = generateUUID()
         this.budgetCallbacks.set(id, callback)
 
-        if (this.budgetAnchor) {
-            callback({...this.budgetAnchor, tokens: this.budgetAnchor.tokens - this.inFlight})
-        }
+        const budget = this.reportedBudget()
+        if (budget) callback(budget)
 
         return () => this.budgetCallbacks.delete(id)
     }
@@ -550,6 +574,20 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                     return
                 }
 
+                const changed = moveOfferChangedOf(event)
+                if (changed) {
+                    this.holdMoveOffer(changed.offer)
+                    return
+                }
+
+                const finished = arenaFinishedOf(event)
+                if (finished) {
+                    this.finishedEpoch = this.streamVersion?.epoch
+                    this.reportBudget()
+                    this.finishCallbacks.forEach(callback => callback(finished))
+                    return
+                }
+
                 const spread = spreadOf(event)
                 if (spread) this.bonusCallbacks.forEach(handlers => handlers.onSpread(spread))
             },
@@ -567,17 +605,75 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         void this.readRules()
         const token = this.streamToken ?? this.session.heldIdentity()
         if (token) void this.readAllegiance(token)
+        void this.readMoveOffer()
     }
 
     // Updates from before a gap land before the globe hears of it, or they would outrank what it reads again.
     private streamOpened(version: MapVersion) {
         this.flushUpdates()
+        const finished = this.arenaFinished()
         this.streamVersion = version
+        // The close starts another map: the finished one's freeze goes with it.
+        if (finished && !this.arenaFinished()) this.reportBudget()
         this.openingCallbacks.forEach(callback => callback(version))
         // A gap may have hidden a mine or a trap laid or a rally called, and a new session may play for another flag.
         void this.readMines()
         void this.readTraps()
         void this.readRallies()
+        void this.readMoveOffer()
+    }
+
+    // An offer waits only for an account: a page with no token has none to read.
+    private async readMoveOffer(): Promise<void> {
+        const token = this.streamToken ?? this.session.heldIdentity()
+        if (!token) return
+        const asked = ++this.moveOfferAsked
+
+        try {
+            const res = await retrying(() => this.client.getMoveOffer({}, {headers: new Headers({[SESSION_HEADER]: token})}), "getMoveOffer")
+            if (token !== (this.streamToken ?? this.session.heldIdentity())) return
+            this.holdMoveOffer(moveOfferOf(res.offer), asked)
+        } catch (e) {
+            if (e instanceof ConnectError && e.code === Code.Unimplemented) return
+            console.error("could not read the move offer", e)
+        }
+    }
+
+    private holdMoveOffer(offer: MoveOffer | undefined, asked = ++this.moveOfferAsked): void {
+        if (asked < this.moveOfferHeld) return
+        this.moveOfferHeld = asked
+        this.moveOffer = offer
+        this.moveOfferCallbacks.forEach(callback => callback(offer))
+    }
+
+    public listenForMoveOffer(callback: (offer: MoveOffer | undefined) => void): () => void {
+        const id = generateUUID()
+        this.moveOfferCallbacks.set(id, callback)
+        callback(this.moveOffer)
+
+        return () => this.moveOfferCallbacks.delete(id)
+    }
+
+    public async moveTiles(countryId: string): Promise<void> {
+        await this.answerMoveOffer((headers) => this.client.moveTiles({countryId}, {headers}), "moveTiles")
+    }
+
+    public async keepTiles(countryId: string): Promise<void> {
+        await this.answerMoveOffer((headers) => this.client.keepTiles({countryId}, {headers}), "keepTiles")
+    }
+
+    // Either answer changes the flag held or its wait. A refusal says the offer was answered elsewhere: it is gone.
+    private async answerMoveOffer(send: (headers: Headers) => Promise<unknown>, name: string): Promise<void> {
+        const token = await this.session.identity()
+        if (!token) return
+
+        try {
+            await retrying(() => send(new Headers({[SESSION_HEADER]: token})), name)
+        } catch (e) {
+            if (!(e instanceof ConnectError) || e.code !== Code.FailedPrecondition) throw e
+        }
+        this.holdMoveOffer(undefined)
+        await this.readAllegiance(token)
     }
 
     // The mines of the flag the server says the caller plays for: no other flag's.
@@ -669,6 +765,9 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                 rallyCost: res.rallyCost,
                 traps: res.traps,
                 trapClicks: res.trapClicks,
+                wavesOff: res.wavesOff,
+                waveReach: res.waveReach,
+                waveDepth: res.waveDepth,
             }
             this.holdRules(rules)
         } catch (e) {
@@ -800,6 +899,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     private holdRefusal(e: unknown): void {
         const locked = allegianceDetailOf(e)
         if (locked) this.holdAllegiance(locked)
+        if (moveOfferDetailOf(e)) void this.readMoveOffer()
     }
 
     private holdAllegiance(allegiance: Allegiance | undefined, asked = ++this.allegianceAsked): boolean {
@@ -859,6 +959,13 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         this.knockOutCallbacks.set(id, callback)
 
         return () => this.knockOutCallbacks.delete(id)
+    }
+
+    public listenForArenaFinishes(callback: (arenaId: string) => void): () => void {
+        const id = generateUUID()
+        this.finishCallbacks.set(id, callback)
+
+        return () => this.finishCallbacks.delete(id)
     }
 
     public listenForCutOffs(callback: (cutOff: CutOff) => void): () => void {
@@ -933,8 +1040,13 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         const headers = new Headers()
         if (sessionToken) headers.set(SESSION_HEADER, sessionToken)
 
-        await this.client.dropBomb({target, countryId}, {headers})
-        this.followSession(sessionToken)
+        try {
+            await this.client.dropBomb({target, countryId}, {headers})
+            this.followSession(sessionToken)
+        } catch (e) {
+            this.holdRefusal(e)
+            throw e
+        }
     }
 
     public async useRefill(countryId: string): Promise<void> {
@@ -1345,11 +1457,19 @@ export function bombOf(event: PlanetEvent): BombDrop | undefined {
         cleared: dropped.clearedTileIds,
         struck: dropped.struck.map(({tileId, shields}) => ({tile: tileId, shields})),
         version: versionOf(dropped.version),
+        ...(dropped.wave && {wave: {
+            reach: dropped.wave.reach,
+            depth: dropped.wave.depth,
+            tiles: dropped.wave.tiles.map(({tileId, afterMs}) => ({tile: tileId, afterMs})),
+        }}),
     }
 }
 
 export function asBonusError(e: unknown): unknown {
     if (e instanceof SessionUnavailableError) return e
+
+    const waits = moveOfferDetailOf(e)
+    if (waits) return new MoveOfferWaitsError(waits.countryId, {cause: e})
 
     if (e instanceof ConnectError) {
         if (e.code === Code.NotFound || e.code === Code.Unimplemented) return new BonusLostError({cause: e})
@@ -1367,6 +1487,8 @@ function bannedOf(e: ConnectError): BannedError | undefined {
 }
 
 export function asShieldError(e: unknown): unknown {
+    const waits = moveOfferDetailOf(e)
+    if (waits) return new MoveOfferWaitsError(waits.countryId, {cause: e})
     const locked = allegianceDetailOf(e)
     if (locked) return new AllegianceLockedError(locked, {cause: e})
     if (e instanceof ConnectError && e.code === Code.FailedPrecondition) return new ShieldRefusedError({cause: e})
@@ -1474,6 +1596,27 @@ export function allegianceDetailOf(e: unknown): Allegiance | undefined {
     return allegianceOfMessage(e.findDetails(AllegianceMessage)[0])
 }
 
+export function moveOfferOf(message: MoveOfferMessage | undefined): MoveOffer | undefined {
+    if (!message || message.countryId === "") return undefined
+    return {countryId: message.countryId, tiles: message.tiles}
+}
+
+// The detail of a play refused while the account's offer waits: its flag, with no tiles.
+export function moveOfferDetailOf(e: unknown): MoveOffer | undefined {
+    if (!(e instanceof ConnectError) || e.code !== Code.FailedPrecondition) return undefined
+    return moveOfferOf(e.findDetails(MoveOfferMessage)[0])
+}
+
+export function arenaFinishedOf(event: PlanetEvent): string | undefined {
+    if (event.event.case !== "arenaFinished") return undefined
+    return event.event.value.arenaId
+}
+
+export function moveOfferChangedOf(event: PlanetEvent): {offer: MoveOffer | undefined} | undefined {
+    if (event.event.case !== "moveOfferChanged") return undefined
+    return {offer: moveOfferOf(event.event.value.offer)}
+}
+
 export function budgetDetailOf(e: unknown): ClickBudgetMessage | undefined {
     if (!(e instanceof ConnectError)) return undefined
 
@@ -1482,6 +1625,9 @@ export function budgetDetailOf(e: unknown): ClickBudgetMessage | undefined {
 
 export function asClickError(e: unknown): unknown {
     if (e instanceof SessionUnavailableError) return e
+
+    const waits = moveOfferDetailOf(e)
+    if (waits) return new MoveOfferWaitsError(waits.countryId, {cause: e})
 
     const locked = allegianceDetailOf(e)
     if (locked) return new AllegianceLockedError(locked, {cause: e})

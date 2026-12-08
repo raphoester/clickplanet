@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package auth.v1;
 
+import "auth/v1/auth.proto";
 import "google/protobuf/timestamp.proto";
 
 // The admin page's own sign-in: Google only, an account flagged operator only, a session of its own (cp_admin). And
@@ -33,6 +34,13 @@ service AdminService {
   // made, guests included. A deleted account's arrival still counts, so a day's count never shrinks. A day and a source
   // with no account are not listed. TikTok was counted apart from 2026-11-20; before, its arrivals are unknown.
   rpc CountArrivals(CountArrivalsRequest) returns (CountArrivalsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // How many accounts the page asked whether they want alerts on their phone, and how many said yes and no, by the
+  // device of each step, in a window. An account asked on two devices counts on each. A deleted account's steps still
+  // count. A step and a device with no account are not listed.
+  rpc CountPushAsks(CountPushAsksRequest) returns (CountPushAsksResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }
@@ -118,5 +126,29 @@ message ArrivalCount {
   string day = 1;
   ArrivalSource source = 2;
   // The accounts made that day by an arrival from that source.
+  uint32 accounts = 3;
+}
+
+enum PushAskStep {
+  PUSH_ASK_STEP_UNSPECIFIED = 0;
+  PUSH_ASK_STEP_SHOWN = 1;
+  PUSH_ASK_STEP_YES = 2;
+  PUSH_ASK_STEP_NO = 3;
+}
+
+message CountPushAsksRequest {
+  // The steps taken in [since, until). Unset is from the first step kept, and until now.
+  google.protobuf.Timestamp since = 1;
+  google.protobuf.Timestamp until = 2;
+}
+
+message CountPushAsksResponse {
+  repeated PushAskCount counts = 1;
+}
+
+message PushAskCount {
+  PushAskStep step = 1;
+  Device device = 2;
+  // The accounts that took that step on that device in the window.
   uint32 accounts = 3;
 }

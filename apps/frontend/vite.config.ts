@@ -5,10 +5,10 @@ import {INSTAGRAM_PROFILE, TIKTOK_PROFILE, YOUTUBE_CHANNEL} from './src/links.ts
 import {WEB_ANALYTICS_TOKEN, withoutAnalytics} from './src/webAnalytics.ts'
 import {withFlagCodes} from './src/flagCodes.ts'
 
-// The archive's and the video's pages at their paths in npm run dev, as the Workers asset handler serves archive.html
-// at /archive.
+// The archive's, the video's and the emails' pages at their paths in npm run dev, as the Workers asset handler serves
+// archive.html at /archive.
 function pageRoutes(): Plugin {
-    const PAGES = new Map([["/archive", "archive.html"], ["/video", "video.html"]])
+    const PAGES = new Map([["/archive", "archive.html"], ["/video", "video.html"], ["/emails", "emails.html"]])
 
     return {
         name: "clickplanet-page-routes",
@@ -66,7 +66,7 @@ export default defineConfig({
     },
     build: {
         rollupOptions: {
-            input: {home: "index.html", play: "play.html", archive: "archive.html", video: "video.html", privacy: "privacy.html", terms: "terms.html", sale: "sale.html", refunds: "refunds.html"},
+            input: {home: "index.html", play: "play.html", archive: "archive.html", video: "video.html", privacy: "privacy.html", terms: "terms.html", sale: "sale.html", refunds: "refunds.html", emails: "emails.html"},
         },
     },
     test: {

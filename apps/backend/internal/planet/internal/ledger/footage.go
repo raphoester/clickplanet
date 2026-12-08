@@ -46,7 +46,7 @@ func (f *Footage) see(scene Scene) {
 			f.rewindShields(tile, 0)
 		}
 		for i, tile := range scene.Blast.Struck {
-			f.rewindShields(tile, scene.Blast.Left[i]+1)
+			f.rewindShields(tile, scene.Blast.Left[i]+scene.Blast.Broke(i))
 		}
 	case scene.Enclosure != nil:
 		for _, impact := range scene.Enclosure.Impacts {

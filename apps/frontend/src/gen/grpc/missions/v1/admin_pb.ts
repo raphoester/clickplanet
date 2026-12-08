@@ -5,149 +5,206 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
-import { FlagMission } from "./missions_pb.js";
-import { MissionKind } from "./kind_pb.js";
 import { Rules } from "./rules_pb.js";
+import { MissionKind } from "./kind_pb.js";
 
 /**
- * @generated from message missions.v1.ListFlagDaysRequest
+ * @generated from message missions.v1.GetRulesRequest
  */
-export class ListFlagDaysRequest extends Message<ListFlagDaysRequest> {
-  /**
-   * The days that started at or after it.
-   *
-   * @generated from field: google.protobuf.Timestamp since = 1;
-   */
-  since?: Timestamp;
-
-  /**
-   * The days that started before it. Unset is now.
-   *
-   * @generated from field: google.protobuf.Timestamp until = 2;
-   */
-  until?: Timestamp;
-
-  constructor(data?: PartialMessage<ListFlagDaysRequest>) {
+export class GetRulesRequest extends Message<GetRulesRequest> {
+  constructor(data?: PartialMessage<GetRulesRequest>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "missions.v1.ListFlagDaysRequest";
+  static readonly typeName = "missions.v1.GetRulesRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "since", kind: "message", T: Timestamp },
-    { no: 2, name: "until", kind: "message", T: Timestamp },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListFlagDaysRequest {
-    return new ListFlagDaysRequest().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRulesRequest {
+    return new GetRulesRequest().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListFlagDaysRequest {
-    return new ListFlagDaysRequest().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRulesRequest {
+    return new GetRulesRequest().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListFlagDaysRequest {
-    return new ListFlagDaysRequest().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRulesRequest {
+    return new GetRulesRequest().fromJsonString(jsonString, options);
   }
 
-  static equals(a: ListFlagDaysRequest | PlainMessage<ListFlagDaysRequest> | undefined, b: ListFlagDaysRequest | PlainMessage<ListFlagDaysRequest> | undefined): boolean {
-    return proto3.util.equals(ListFlagDaysRequest, a, b);
+  static equals(a: GetRulesRequest | PlainMessage<GetRulesRequest> | undefined, b: GetRulesRequest | PlainMessage<GetRulesRequest> | undefined): boolean {
+    return proto3.util.equals(GetRulesRequest, a, b);
   }
 }
 
 /**
- * @generated from message missions.v1.ListFlagDaysResponse
+ * @generated from message missions.v1.GetRulesResponse
  */
-export class ListFlagDaysResponse extends Message<ListFlagDaysResponse> {
+export class GetRulesResponse extends Message<GetRulesResponse> {
   /**
-   * @generated from field: repeated missions.v1.FlagDays days = 1;
-   */
-  days: FlagDays[] = [];
-
-  constructor(data?: PartialMessage<ListFlagDaysResponse>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "missions.v1.ListFlagDaysResponse";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "days", kind: "message", T: FlagDays, repeated: true },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListFlagDaysResponse {
-    return new ListFlagDaysResponse().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListFlagDaysResponse {
-    return new ListFlagDaysResponse().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListFlagDaysResponse {
-    return new ListFlagDaysResponse().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: ListFlagDaysResponse | PlainMessage<ListFlagDaysResponse> | undefined, b: ListFlagDaysResponse | PlainMessage<ListFlagDaysResponse> | undefined): boolean {
-    return proto3.util.equals(ListFlagDaysResponse, a, b);
-  }
-}
-
-/**
- * A day and the day of every flag played in it.
- *
- * @generated from message missions.v1.FlagDays
- */
-export class FlagDays extends Message<FlagDays> {
-  /**
-   * @generated from field: missions.v1.Day day = 1;
-   */
-  day?: Day;
-
-  /**
-   * By flag.
+   * Every set postgres keeps, "default" first, as kept: one that cannot play too, so it can be mended.
    *
-   * @generated from field: repeated missions.v1.FlagDay flags = 2;
+   * @generated from field: repeated missions.v1.RuleSet sets = 1;
    */
-  flags: FlagDay[] = [];
+  sets: RuleSet[] = [];
 
-  constructor(data?: PartialMessage<FlagDays>) {
+  /**
+   * The set the missions play now: the one the schedule played last, or "default".
+   *
+   * @generated from field: string playing = 2;
+   */
+  playing = "";
+
+  constructor(data?: PartialMessage<GetRulesResponse>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "missions.v1.FlagDays";
+  static readonly typeName = "missions.v1.GetRulesResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "day", kind: "message", T: Day },
-    { no: 2, name: "flags", kind: "message", T: FlagDay, repeated: true },
+    { no: 1, name: "sets", kind: "message", T: RuleSet, repeated: true },
+    { no: 2, name: "playing", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagDays {
-    return new FlagDays().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRulesResponse {
+    return new GetRulesResponse().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagDays {
-    return new FlagDays().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRulesResponse {
+    return new GetRulesResponse().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagDays {
-    return new FlagDays().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRulesResponse {
+    return new GetRulesResponse().fromJsonString(jsonString, options);
   }
 
-  static equals(a: FlagDays | PlainMessage<FlagDays> | undefined, b: FlagDays | PlainMessage<FlagDays> | undefined): boolean {
-    return proto3.util.equals(FlagDays, a, b);
+  static equals(a: GetRulesResponse | PlainMessage<GetRulesResponse> | undefined, b: GetRulesResponse | PlainMessage<GetRulesResponse> | undefined): boolean {
+    return proto3.util.equals(GetRulesResponse, a, b);
   }
 }
 
 /**
- * A day as the gamemaster told it.
+ * @generated from message missions.v1.RuleSet
+ */
+export class RuleSet extends Message<RuleSet> {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name = "";
+
+  /**
+   * @generated from field: missions.v1.Rules rules = 2;
+   */
+  rules?: Rules;
+
+  constructor(data?: PartialMessage<RuleSet>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "missions.v1.RuleSet";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "rules", kind: "message", T: Rules },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RuleSet {
+    return new RuleSet().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RuleSet {
+    return new RuleSet().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RuleSet {
+    return new RuleSet().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RuleSet | PlainMessage<RuleSet> | undefined, b: RuleSet | PlainMessage<RuleSet> | undefined): boolean {
+    return proto3.util.equals(RuleSet, a, b);
+  }
+}
+
+/**
+ * @generated from message missions.v1.SaveRuleSetRequest
+ */
+export class SaveRuleSetRequest extends Message<SaveRuleSetRequest> {
+  /**
+   * @generated from field: missions.v1.RuleSet set = 1;
+   */
+  set?: RuleSet;
+
+  constructor(data?: PartialMessage<SaveRuleSetRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "missions.v1.SaveRuleSetRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "set", kind: "message", T: RuleSet },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveRuleSetRequest {
+    return new SaveRuleSetRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveRuleSetRequest {
+    return new SaveRuleSetRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveRuleSetRequest {
+    return new SaveRuleSetRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SaveRuleSetRequest | PlainMessage<SaveRuleSetRequest> | undefined, b: SaveRuleSetRequest | PlainMessage<SaveRuleSetRequest> | undefined): boolean {
+    return proto3.util.equals(SaveRuleSetRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message missions.v1.SaveRuleSetResponse
+ */
+export class SaveRuleSetResponse extends Message<SaveRuleSetResponse> {
+  constructor(data?: PartialMessage<SaveRuleSetResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "missions.v1.SaveRuleSetResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveRuleSetResponse {
+    return new SaveRuleSetResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveRuleSetResponse {
+    return new SaveRuleSetResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveRuleSetResponse {
+    return new SaveRuleSetResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SaveRuleSetResponse | PlainMessage<SaveRuleSetResponse> | undefined, b: SaveRuleSetResponse | PlainMessage<SaveRuleSetResponse> | undefined): boolean {
+    return proto3.util.equals(SaveRuleSetResponse, a, b);
+  }
+}
+
+/**
+ * A UTC day.
  *
  * @generated from message missions.v1.Day
  */
 export class Day extends Message<Day> {
   /**
-   * The id of the day's round in scoring, as "season-1/day-5".
+   * Its date, as "2026-12-02".
    *
    * @generated from field: string id = 1;
    */
@@ -190,67 +247,6 @@ export class Day extends Message<Day> {
 
   static equals(a: Day | PlainMessage<Day> | undefined, b: Day | PlainMessage<Day> | undefined): boolean {
     return proto3.util.equals(Day, a, b);
-  }
-}
-
-/**
- * @generated from message missions.v1.FlagDay
- */
-export class FlagDay extends Message<FlagDay> {
-  /**
-   * @generated from field: string country_id = 1;
-   */
-  countryId = "";
-
-  /**
-   * Tiles taken for the flag that day, anywhere.
-   *
-   * @generated from field: uint64 tiles_taken = 2;
-   */
-  tilesTaken = protoInt64.zero;
-
-  /**
-   * Shields of other flags the flag broke that day.
-   *
-   * @generated from field: uint64 shields_broken = 3;
-   */
-  shieldsBroken = protoInt64.zero;
-
-  /**
-   * Unset when the map had nothing to aim at.
-   *
-   * @generated from field: missions.v1.FlagMission mission = 4;
-   */
-  mission?: FlagMission;
-
-  constructor(data?: PartialMessage<FlagDay>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "missions.v1.FlagDay";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "tiles_taken", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
-    { no: 3, name: "shields_broken", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
-    { no: 4, name: "mission", kind: "message", T: FlagMission },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagDay {
-    return new FlagDay().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagDay {
-    return new FlagDay().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagDay {
-    return new FlagDay().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: FlagDay | PlainMessage<FlagDay> | undefined, b: FlagDay | PlainMessage<FlagDay> | undefined): boolean {
-    return proto3.util.equals(FlagDay, a, b);
   }
 }
 
@@ -348,25 +344,18 @@ export class DayTotals extends Message<DayTotals> {
   day?: Day;
 
   /**
-   * Accounts with a brief that day.
+   * Accounts drawn a mission that day.
    *
    * @generated from field: uint32 briefs = 2;
    */
   briefs = 0;
 
   /**
-   * Of them, the ones that finished at least one of their missions.
+   * Of them, the ones that finished at least one of the missions drawn that day.
    *
    * @generated from field: uint32 finished_any = 3;
    */
   finishedAny = 0;
-
-  /**
-   * Of them, the ones that finished every one of their missions.
-   *
-   * @generated from field: uint32 finished_all = 4;
-   */
-  finishedAll = 0;
 
   /**
    * Every kind drawn that day, in the order of MissionKind.
@@ -386,7 +375,6 @@ export class DayTotals extends Message<DayTotals> {
     { no: 1, name: "day", kind: "message", T: Day },
     { no: 2, name: "briefs", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "finished_any", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 4, name: "finished_all", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "kinds", kind: "message", T: KindTotals, repeated: true },
   ]);
 
@@ -417,7 +405,7 @@ export class KindTotals extends Message<KindTotals> {
   kind = MissionKind.UNSPECIFIED;
 
   /**
-   * Missions of the kind in the day's briefs.
+   * Missions of the kind drawn that day.
    *
    * @generated from field: uint32 drawn = 2;
    */
@@ -489,142 +477,6 @@ export class KindTotals extends Message<KindTotals> {
 
   static equals(a: KindTotals | PlainMessage<KindTotals> | undefined, b: KindTotals | PlainMessage<KindTotals> | undefined): boolean {
     return proto3.util.equals(KindTotals, a, b);
-  }
-}
-
-/**
- * @generated from message missions.v1.GetRulesRequest
- */
-export class GetRulesRequest extends Message<GetRulesRequest> {
-  constructor(data?: PartialMessage<GetRulesRequest>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "missions.v1.GetRulesRequest";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRulesRequest {
-    return new GetRulesRequest().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRulesRequest {
-    return new GetRulesRequest().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRulesRequest {
-    return new GetRulesRequest().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: GetRulesRequest | PlainMessage<GetRulesRequest> | undefined, b: GetRulesRequest | PlainMessage<GetRulesRequest> | undefined): boolean {
-    return proto3.util.equals(GetRulesRequest, a, b);
-  }
-}
-
-/**
- * @generated from message missions.v1.GetRulesResponse
- */
-export class GetRulesResponse extends Message<GetRulesResponse> {
-  /**
-   * @generated from field: missions.v1.Rules rules = 1;
-   */
-  rules?: Rules;
-
-  constructor(data?: PartialMessage<GetRulesResponse>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "missions.v1.GetRulesResponse";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "rules", kind: "message", T: Rules },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRulesResponse {
-    return new GetRulesResponse().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRulesResponse {
-    return new GetRulesResponse().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRulesResponse {
-    return new GetRulesResponse().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: GetRulesResponse | PlainMessage<GetRulesResponse> | undefined, b: GetRulesResponse | PlainMessage<GetRulesResponse> | undefined): boolean {
-    return proto3.util.equals(GetRulesResponse, a, b);
-  }
-}
-
-/**
- * @generated from message missions.v1.SaveRulesRequest
- */
-export class SaveRulesRequest extends Message<SaveRulesRequest> {
-  /**
-   * @generated from field: missions.v1.Rules rules = 1;
-   */
-  rules?: Rules;
-
-  constructor(data?: PartialMessage<SaveRulesRequest>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "missions.v1.SaveRulesRequest";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "rules", kind: "message", T: Rules },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveRulesRequest {
-    return new SaveRulesRequest().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveRulesRequest {
-    return new SaveRulesRequest().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveRulesRequest {
-    return new SaveRulesRequest().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: SaveRulesRequest | PlainMessage<SaveRulesRequest> | undefined, b: SaveRulesRequest | PlainMessage<SaveRulesRequest> | undefined): boolean {
-    return proto3.util.equals(SaveRulesRequest, a, b);
-  }
-}
-
-/**
- * @generated from message missions.v1.SaveRulesResponse
- */
-export class SaveRulesResponse extends Message<SaveRulesResponse> {
-  constructor(data?: PartialMessage<SaveRulesResponse>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "missions.v1.SaveRulesResponse";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveRulesResponse {
-    return new SaveRulesResponse().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveRulesResponse {
-    return new SaveRulesResponse().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveRulesResponse {
-    return new SaveRulesResponse().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: SaveRulesResponse | PlainMessage<SaveRulesResponse> | undefined, b: SaveRulesResponse | PlainMessage<SaveRulesResponse> | undefined): boolean {
-    return proto3.util.equals(SaveRulesResponse, a, b);
   }
 }
 

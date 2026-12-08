@@ -5,10 +5,13 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_complete_sign_in_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_sign_out_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_start_sign_in_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/answer_push_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/approve_connection_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/ask_push_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/complete_email_sign_in_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/complete_sign_in_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/count_arrivals_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/count_push_asks_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/create_session_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/delete_account_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/describe_connection_handler"
@@ -43,6 +46,8 @@ type AuthService struct {
 	sign_out_handler.SignOutHandler
 	sign_out_everywhere_handler.SignOutEverywhereHandler
 	delete_account_handler.DeleteAccountHandler
+	ask_push_handler.AskPushHandler
+	answer_push_handler.AnswerPushHandler
 }
 
 var _ authv1connect.AuthServiceHandler = AuthService{}
@@ -69,6 +74,7 @@ type AdminService struct {
 	describe_connection_handler.DescribeConnectionHandler
 	approve_connection_handler.ApproveConnectionHandler
 	count_arrivals_handler.CountArrivalsHandler
+	count_push_asks_handler.CountPushAsksHandler
 }
 
 var _ authv1connect.AdminServiceHandler = AdminService{}

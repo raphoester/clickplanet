@@ -170,27 +170,3 @@ func MissionOf(snapshot MissionSnapshot) (Mission, error) {
 func (m Mission) Snapshot() MissionSnapshot {
 	return MissionSnapshot{ID: m.id, Order: m.order}
 }
-
-type Brief struct {
-	missions []Mission
-}
-
-func BriefOf(snapshots []MissionSnapshot) (Brief, error) {
-	brief := Brief{missions: make([]Mission, 0, len(snapshots))}
-	for _, snapshot := range snapshots {
-		mission, err := MissionOf(snapshot)
-		if err != nil {
-			return Brief{}, err
-		}
-		brief.missions = append(brief.missions, mission)
-	}
-	return brief, nil
-}
-
-func (b Brief) Snapshot() []MissionSnapshot {
-	snapshots := make([]MissionSnapshot, 0, len(b.missions))
-	for _, mission := range b.missions {
-		snapshots = append(snapshots, mission.Snapshot())
-	}
-	return snapshots
-}

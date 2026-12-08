@@ -10,12 +10,10 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/inmemory_mission_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/payroll"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
 type accounts struct {
@@ -29,85 +27,94 @@ func (a *accounts) Linked(context.Context, missions.AccountID) (bool, error) {
 }
 
 var (
-	day      = days.TestingDayAt(time.Date(2026, 10, 26, 12, 0, 0, 0, time.UTC))
-	ada      = missions.AccountID{15: 1}
-	drawn    = missions.Draw(day, ada, "fr", missions.World{Territories: []missions.Territory{{Flag: "dz", Tiles: 9_000}}})
-	bank     = drawn.Snapshot()[0]
-	bankGoal = bank.Order.(missions.TakeFor).Goal
+	now = time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	ada = missions.AccountID{15: 1}
 )
 
-func setUp(t *testing.T, accounts *accounts, taken uint32) (payroll.Payroll, *inmemory_mission_store.Store, *cpatomic.FakeOutbox) {
+// The account's mission of this number, drawn an hour before now, done at done unless zero.
+func keep(t *testing.T, store *inmemory_mission_store.Store, number int, done time.Time, paid bool) {
 	t.Helper()
 
-	store := inmemory_mission_store.New()
-	_, err := store.KeepBrief(t.Context(), day, ada, drawn)
-	require.NoError(t, err)
-	require.NoError(t, store.ChangeSheet(t.Context(), day, ada, func(missions.Sheet) missions.Sheet {
-		return missions.SheetOf(missions.SheetSnapshot{Progress: map[missions.MissionID]uint32{bank.ID: taken}})
+	progress := uint32(0)
+	if !done.IsZero() {
+		progress = 3
+	}
+	require.NoError(t, store.Keep(t.Context(), ada, missions.DrawnSnapshot{
+		Mission: missions.MissionSnapshot{ID: missions.MissionID{15: byte(number)}, Order: missions.CatchBoxes{Goal: 3}}, //nolint:gosec // a few numbers.
+		Number:  number, DrawnAt: now.Add(-time.Hour), Progress: progress, DoneAt: done, Paid: paid,
 	}))
-	outbox := &cpatomic.FakeOutbox{}
-	return payroll.New(store, accounts, outbox), store, outbox
 }
 
-func pay(t *testing.T, paying payroll.Payroll) error {
+func pay(t *testing.T, paying payroll.Payroll, at time.Time) error {
 	t.Helper()
 
 	return cpatomic.FakeTransactioner{}.InTx(t.Context(), func(ctx context.Context) error {
-		return paying.Pay(ctx, day, ada)
+		return paying.Pay(ctx, ada, at)
 	})
 }
 
-func TestASignedInAccountIsPaidEachMissionDoneOnceAndGrantedNoCharge(t *testing.T) {
-	paying, store, outbox := setUp(t, &accounts{linked: true}, bankGoal)
+func paidOf(t *testing.T, store *inmemory_mission_store.Store) []bool {
+	t.Helper()
 
-	require.NoError(t, pay(t, paying))
-	require.NoError(t, pay(t, paying))
+	slate, err := store.Slate(t.Context(), ada, time.Time{})
+	require.NoError(t, err)
+	kept := slate.Snapshot().Missions
+	paid := make([]bool, 0, len(kept))
+	for _, each := range kept {
+		paid = append(paid, each.Paid)
+	}
+	return paid
+}
+
+func TestASignedInAccountIsPaidEachMissionDoneOnceAndGrantedNoCharge(t *testing.T) {
+	store, outbox := inmemory_mission_store.New(), &cpatomic.FakeOutbox{}
+	keep(t, store, 1, now, false)
+	keep(t, store, 2, time.Time{}, false)
+	paying := payroll.New(store, &accounts{linked: true}, outbox)
+
+	require.NoError(t, pay(t, paying, now))
+	require.NoError(t, pay(t, paying, now))
 
 	require.Len(t, outbox.Recorded(), 1, "a mission pays XP, which progression counts: no planet.v1.GrantCharges")
 	assert.True(t, proto.Equal(&missionsv1.MissionsPaid{AccountId: ada.String(), PaidInAll: 1}, outbox.Recorded()[0]))
-	sheet, err := store.Sheet(t.Context(), day, ada)
-	require.NoError(t, err)
-	assert.True(t, sheet.Snapshot().Paid.Contains(bank.ID))
+	assert.Equal(t, []bool{true, false}, paidOf(t, store))
 }
 
-func TestTheMissionsPaidCountEveryDayOfTheAccount(t *testing.T) {
-	paying, store, outbox := setUp(t, &accounts{linked: true}, bankGoal)
-	yesterday := days.TestingDayAt(time.Date(2026, 10, 25, 12, 0, 0, 0, time.UTC))
-	require.NoError(t, store.ChangeSheet(t.Context(), yesterday, ada, func(missions.Sheet) missions.Sheet {
-		return missions.SheetOf(missions.SheetSnapshot{Paid: cpcolls.NewSet(missions.MissionID{15: 1}, missions.MissionID{15: 2})})
-	}))
+func TestTheMissionsPaidCountEveryMissionOfTheAccount(t *testing.T) {
+	store, outbox := inmemory_mission_store.New(), &cpatomic.FakeOutbox{}
+	keep(t, store, 1, now.Add(-time.Hour), true)
+	keep(t, store, 2, now.Add(-time.Hour), true)
+	keep(t, store, 3, now, false)
 
-	require.NoError(t, pay(t, paying))
+	require.NoError(t, pay(t, payroll.New(store, &accounts{linked: true}, outbox), now))
 
 	assert.True(t, proto.Equal(&missionsv1.MissionsPaid{AccountId: ada.String(), PaidInAll: 3}, outbox.Recorded()[0]))
 }
 
 func TestAGuestIsNotPaidYet(t *testing.T) {
-	paying, store, outbox := setUp(t, &accounts{linked: false}, bankGoal)
+	store, outbox := inmemory_mission_store.New(), &cpatomic.FakeOutbox{}
+	keep(t, store, 1, now, false)
 
-	require.NoError(t, pay(t, paying))
+	require.NoError(t, pay(t, payroll.New(store, &accounts{linked: false}, outbox), now))
 
 	assert.Empty(t, outbox.Recorded())
-	sheet, err := store.Sheet(t.Context(), day, ada)
-	require.NoError(t, err)
-	assert.True(t, sheet.Snapshot().Paid.Empty(), "it is paid when it signs in")
+	assert.Equal(t, []bool{false}, paidOf(t, store), "it is paid when it signs in")
 }
 
-func TestWithNothingDoneAuthIsNotAsked(t *testing.T) {
-	asked := &accounts{linked: true}
-	paying, _, outbox := setUp(t, asked, bankGoal-1)
+func TestAMissionDoneTwoDaysBeforeIsPaidNoMore(t *testing.T) {
+	store, outbox := inmemory_mission_store.New(), &cpatomic.FakeOutbox{}
+	keep(t, store, 1, now, false)
 
-	require.NoError(t, pay(t, paying))
+	require.NoError(t, pay(t, payroll.New(store, &accounts{linked: true}, outbox), now.Add(missions.Lapse+missions.Window)))
 
-	assert.Zero(t, asked.asked)
 	assert.Empty(t, outbox.Recorded())
 }
 
-func TestADayNeverDrawnPaysNothing(t *testing.T) {
-	asked := &accounts{linked: true}
-	outbox := &cpatomic.FakeOutbox{}
+func TestWithNothingDonePlayerIsNotAsked(t *testing.T) {
+	asked, store, outbox := &accounts{linked: true}, inmemory_mission_store.New(), &cpatomic.FakeOutbox{}
+	keep(t, store, 1, time.Time{}, false)
 
-	require.NoError(t, pay(t, payroll.New(inmemory_mission_store.New(), asked, outbox)))
+	require.NoError(t, pay(t, payroll.New(store, asked, outbox), now))
 
 	assert.Zero(t, asked.asked)
 	assert.Empty(t, outbox.Recorded())

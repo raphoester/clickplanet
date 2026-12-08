@@ -27,14 +27,20 @@ func TestALetterGoesFromTheInboxWithItsOwnAddressToReplyTo(t *testing.T) {
 	from := cpmail.Named{Address: "support@clickplanet.lol", Name: "ClickPlanet"}
 
 	_, err := letter_post.New(mailer, from, inbox).Send(t.Context(), letters.Mail{
-		Letter: letters.LetterID{15: 1}, To: "ada@example.com", Subject: "Re: Your flag", Text: "Thanks!",
+		Letter: letters.LetterID{15: 1}, To: "ada@example.com", Subject: "Re: Your flag", Text: "Thanks!\n\nCould you <crop> it?",
 		Thread: []cpmail.MessageID{"l1@clickplanet.lol"},
 	})
 	require.NoError(t, err)
 
-	assert.Equal(t, []cpmail.Mail{{
+	require.Len(t, mailer.sent, 1)
+	sent := mailer.sent[0]
+	assert.Contains(t, sent.HTML, `alt="ClickPlanet"`, "on the letterhead")
+	assert.Contains(t, sent.HTML, ">Could you &lt;crop&gt; it?</p>", "a paragraph each")
+	assert.NotContains(t, sent.HTML, "nsubscribe", "a letter is not marketing")
+	sent.HTML = ""
+	assert.Equal(t, cpmail.Mail{
 		From: from, To: "ada@example.com", ReplyTo: letters.AddressOf(inbox, letters.LetterID{15: 1}),
-		Subject: "Re: Your flag", Text: "Thanks!",
+		Subject: "Re: Your flag", Text: "Thanks!\n\nCould you <crop> it?\n\n-- \nClickPlanet\nhttps://clickplanet.lol\n",
 		Headers: map[string]string{"In-Reply-To": "<l1@clickplanet.lol>", "References": "<l1@clickplanet.lol>"},
-	}}, mailer.sent)
+	}, sent)
 }

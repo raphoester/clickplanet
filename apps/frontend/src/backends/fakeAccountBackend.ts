@@ -3,15 +3,15 @@ import {CALLBACK_PATH} from "../domain/signInCallback.ts"
 import {FAKE_YOU} from "./fakeAccounts.ts"
 import {FAKE_MISSION_RATES} from "./fakeMissionsBackend.ts"
 import {Nameplate} from "./nameplates.ts"
-import {ColoredProfile, NameColor, PlayerBackend, PlayerError, Profile} from "./player.ts"
-import {Fronts, LevelRead, LevelReader, PlayerLevel, PlayerTitle, ProgressionBackend, TitleDashboard, XpRates} from "./progression.ts"
+import {ColoredProfile, KeptLanguage, NameColor, PlayerBackend, PlayerError, Profile} from "./player.ts"
+import {TakesByCountry, LevelRead, LevelReader, PlayerLevel, PlayerTitle, ProgressionBackend, TitleDashboard, XpRates} from "./progression.ts"
 
 // Offers no provider until offerSignIn(). completeSignIn takes the code for the name to sign in with: the console's
 // signIn() calls it, as the callback page would.
 // What the signed-in player has earned: the fake's presence makes it up, the same career its card shows.
 export type FakeCareer = {
     ownDashboard(): TitleDashboard
-    ownFronts(): Fronts
+    ownTakesByCountry(): TakesByCountry
     ownLevel(): PlayerLevel
     wear(id: string): PlayerTitle | undefined
 }
@@ -37,8 +37,9 @@ export class FakeAccountBackend implements AccountBackend, PlayerBackend, Progre
     private linked: Provider[] = []
     private name = ""
     private color = NameColor.UNSPECIFIED
+    private language?: KeptLanguage
     // The account deleteAccount() asked to delete: the next sign-in brings it back, as the server would within 30 days.
-    private leaving?: {linked: Provider[], name: string, color: NameColor}
+    private leaving?: {linked: Provider[], name: string, color: NameColor, language?: KeptLanguage}
 
     public offerSignIn(): void {
         this.offered = ["google", "discord", "email"]
@@ -83,12 +84,12 @@ export class FakeAccountBackend implements AccountBackend, PlayerBackend, Progre
     }
 
     public async deleteAccount(): Promise<void> {
-        this.leaving = {linked: this.linked, name: this.name, color: this.color}
+        this.leaving = {linked: this.linked, name: this.name, color: this.color, language: this.language}
         this.forget()
     }
 
     public async profile(): Promise<ColoredProfile> {
-        return {accountId: FAKE_YOU, name: this.name, color: this.color}
+        return {accountId: FAKE_YOU, name: this.name, color: this.color, language: this.language}
     }
 
     // What GetNameplates answers for the page's own account once it has a username, as the server would.
@@ -109,6 +110,12 @@ export class FakeAccountBackend implements AccountBackend, PlayerBackend, Progre
         return color
     }
 
+    public async setLanguage(told: KeptLanguage): Promise<void> {
+        this.requireSignedIn()
+        if (this.language?.picked && !told.picked) return
+        this.language = told
+    }
+
     public async titles(): Promise<TitleDashboard> {
         return this.career?.ownDashboard() ?? {wearable: [], tracks: []}
     }
@@ -118,8 +125,8 @@ export class FakeAccountBackend implements AccountBackend, PlayerBackend, Progre
         return this.career?.wear(id)
     }
 
-    public async fronts(): Promise<Fronts> {
-        return this.career?.ownFronts() ?? {playsFor: [], playsAgainst: []}
+    public async takesByCountry(): Promise<TakesByCountry> {
+        return this.career?.ownTakesByCountry() ?? {playsFor: [], playsAgainst: []}
     }
 
     // A guest has no level, but the ladder all the same.
@@ -142,6 +149,7 @@ export class FakeAccountBackend implements AccountBackend, PlayerBackend, Progre
         this.linked = leaving.linked
         this.name = leaving.name
         this.color = leaving.color
+        this.language = leaving.language
         this.leaving = undefined
         return true
     }
@@ -150,5 +158,6 @@ export class FakeAccountBackend implements AccountBackend, PlayerBackend, Progre
         this.linked = []
         this.name = ""
         this.color = NameColor.UNSPECIFIED
+        this.language = undefined
     }
 }

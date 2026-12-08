@@ -1,8 +1,8 @@
 # Player (`internal/player/`)
 
-**Who an account is to the other players: the name it chose or its guest code, its color, whether it is an admin of the game, and who is playing now; an account asked deleted, hidden from the others until it is purged or comes back; the names an operator gave it; and the names its player left, the last few on its card.** It makes no account and mints nothing. Always on: the chat asks it who posts. Its only upstream is `auth`, and it tells the other modules what they need of an account in its own words (below), so none of them needs to hear auth.
+**Who an account is to the other players: the name it chose or its guest code, its color, whether it is an admin of the game, who is playing now and when each player was last seen; an account asked deleted, hidden from the others until it is purged or comes back; the names an operator gave it; the names its player left, the last few on its card; and the language a signed-in account reads the game in, for the other modules.** It makes no account and mints nothing. Always on: the chat asks it who posts. Its only upstream is `auth`, and it tells the other modules what they need of an account in its own words (below), so none of them needs to hear auth.
 
-**What an account did and earned is [Progression](progression.md)**: the stats, the streaks, the titles and the title worn, the fronts, the badges and the season finales fought were player's until 2026-11-04. They moved out because they made player hear the whole game, while the whole game asks player who a player is: see [Why a module of its own](progression.md#why-a-module-of-its-own).
+**What an account did and earned is [Progression](progression.md)**: the stats, the streaks, the titles and the title worn, the takes by country, the badges and the season finales fought were player's until 2026-11-04. They moved out because they made player hear the whole game, while the whole game asks player who a player is: see [Why a module of its own](progression.md#why-a-module-of-its-own).
 
 ```
 internal/player/internal/
@@ -36,6 +36,12 @@ internal/player/internal/
     inmemory_past_name_store/       the same port in a slice, and Kept for a test, behind the testing tag
     usecases/keep_past_name_usecase/  — on player.v1.NameLeft: the name kept, unless the account was forgotten since
     usecases/forget_past_names_usecase/  — on player's own player.v1.PlayerForgotten: the account's past names deleted
+  languages/                        Tag (Tags), Language (LanguageOf, Told, TakeSnapshot), Snapshot (Restore): the language a
+                                    signed-in account reads, as its page tells it; the Store port and its contract suite
+    postgres_language_store/        the Store over player.languages, under an advisory lock per account
+    inmemory_language_store/        the same port in a map, and Kept for a test, behind the testing tag
+    usecases/set_language_usecase/  — player.v1.PlayerService/SetLanguage: a pick replaces any, the browser's only the browser's
+    usecases/forget_language_usecase/  — on player's own player.v1.PlayerForgotten
   departures/                       Departure (Decided), Decision (Leaves, Returns, TakeSnapshot): an account its player
                                     asked to delete, hidden from the others; the Store port and its contract suite
     postgres_departure_store/       the Store over player.departures, under an advisory lock per account
@@ -45,8 +51,11 @@ internal/player/internal/
   presence/                         Visit, Entry, RosterOf, TTL: who is playing
     inmemory_visit_storage/         the last visit of each account, capped, keyed, pruned every 5s (a Runner), and each change to its subscribers
     usecases/announce_usecase/  listen_for_events_usecase/  move_visit_usecase/  forget_visit_usecase/
+    usecases/leave_usecase/         — Leave: the visit forgotten, and when the account left kept
+  last_seen/                        a read projection, no domain: PostgresProjection over player.last_seen, when a page of
+                                    each named account last announced it or left (Seen, Left, Forget)
   playerv1controller/               PlayerService, InternalService and AdminService (bags), the session interceptor
-    get_profile_handler/  set_name_handler/  set_color_handler/  introduce_player_handler/  get_player_handler/
+    get_profile_handler/  set_name_handler/  set_color_handler/  set_language_handler/  introduce_player_handler/  get_player_handler/
     get_players_handler/  get_nameplates_handler/  get_accounts_handler/  announce_handler/  leave_handler/  get_roster_handler/  listen_for_events_handler/
     get_player_by_name_handler/       its holder_query: PostgresQuery, the player that holds a folded name
     admin_get_player_handler/  search_players_handler/  rename_player_handler/  list_renames_handler/   AdminService's
@@ -54,6 +63,7 @@ internal/player/internal/
       admin_get_player_handler/admin_player_query/   PostgresQuery: who one account is, a guest's too
       search_players_handler/matches_query/   PostgresQuery: the accounts a part of a name finds, straight from SQL
       list_renames_handler/renames_query/   PostgresQuery: the operator's renames, newest first, one account's or everybody's
+    get_languages_handler/languages_query/   PostgresQuery: InternalService's GetLanguages
     get_profile_handler/profile_query/  get_player_handler/player_query/  get_players_handler/players_query/
                                     PostgresQuery: the response straight from SQL
     get_roster_handler/roster_query/    MemoryQuery: the roster, from its Lines port
@@ -71,7 +81,7 @@ internal/player/internal/
 ```
 
 - **The caller is the account in the click token.** Every call of `PlayerService` but `GetPlayer`, `GetNameplates`, `GetPlayerByName` and `ListenForEvents` sits behind `cpconnect.NewSessionInterceptor`, always enforcing, with the process's one verifier (`props.Sessions`), on the key `auth` hands over the internal listener, as every module does. No token, a bad one, or a token with no account is `Unauthenticated`. `player_session_checks{verdict}` counts the verdicts.
-- **`GetProfile`** answers the account id and its name, empty when none was chosen, when the name may change again, and its color. The caller's own titles and fronts are progression's `GetTitles` and `GetFronts`.
+- **`GetProfile`** answers the account id and its name, empty when none was chosen, when the name may change again, its color, and the language it keeps ([The language an account reads](#the-language-an-account-reads)). The caller's own titles and takes by country are progression's `GetTitles` and `GetTakesByCountry`.
 - **`SetName` chooses a username.** `players.NameOf` is the rule. It puts the name in **NFC** and cuts the spaces (U+0020) at its ends — the same text, as it shows — and changes nothing else. Then:
   - **3 to 15 characters, counted in code points after NFC**, as postgres' `char_length` counts, so both agree. A letter with a combining mark NFC cannot compose counts two.
   - **Each is a letter of any script (`\p{L}`), a combining mark (`Mn`, `Mc`) right after a letter or a mark, at most 3 in a row, a decimal digit (`Nd`), `_` or a space.** Never two spaces in a row. So emojis, punctuation, symbols, controls, enclosing marks, and every other space (NBSP, ideographic) are refused. **Invisible characters are refused by name**, since some are letters or marks: Hangul fillers (U+3164, U+115F…, `Other_Default_Ignorable_Code_Point`) and variation selectors; zero-width, bidi and soft hyphen are format characters, refused as not letters. **A letter of a historic script is refused** (`cpscripts.Historic`, see [Shared](shared.md)): cuneiform, hieroglyphs, runes and the like, which players used in names and chat spam (Nov 2026).
@@ -114,13 +124,13 @@ internal/player/internal/
   - **`GetPlayers(account_ids)` is the internal service's, handler and all**: the same `get_players_handler`
     serves both, so the admin page names a page of players exactly as the chat and the season board do, and a
     read never draws a guest code. The planet's `TopPlayers` names no row, so the page asks both, and joins them. Planet
-    could not ask `player` when this was built: `player` asked planet for the fronts, and a cycle is the one thing two
-    modules may not have. Progression asks for the fronts since 2026-11-04.
+    could not ask `player` when this was built: `player` asked planet for the takes by country, and a cycle is the one
+    thing two modules may not have. Progression asks for them since 2026-11-04, and keeps its own since 2026-11-30.
   - **`GetPlayer(account_id)` is who one account is**, a guest's too, which the public `GetPlayer` refuses
     (`admin_get_player_handler`, `admin_player_query`): its name (the username, `guest_` and the code, or empty for
     an account never shown), `guest` (no username), `linked` and `created_at_unix_ms` from auth (`GetAccount`, one
     call), `admin`, its color, and `former_names`, every name it held before (see [The names a player
-    left](#the-names-a-player-left)). How far it went (its stats, messages, titles and fronts) is
+    left](#the-names-a-player-left)). How far it went (its stats, messages, titles and takes by country) is
     `progression.v1.AdminService/GetProgress`, which the back office asks beside it (see [Progression](progression.md)).
     `NotFound` (`admin_player_query.ErrNoPlayer`) is only an account with no name, no guest code, and that auth knows
     nothing of (not linked, no creation date): an account never shown that auth made answers with an empty name. Until
@@ -210,6 +220,18 @@ internal/player/internal/
     max-age=10`; no rate limit, as no read of names has one: every name is on the roster and the boards already.
 - **The tag is private.** `players.TagOf` (SHA-256 of `player.tagSalt`, a NUL and the address, cut to 6 hex characters) is kept on a roster visit so the storage can cap the visits of one address, and never leaves the server.
 - **Who is playing is `presence`, in memory only.** A client calls **`Announce(country_id)`** with its click token when it gets one, when its flag or name changes, and every 30s. A visit counts for `presence.TTL` (90s), so a hidden tab whose timers fire once a minute stays on; the prune runs every 5s. A restart empties it, and clients fill it again within one interval. **`Leave`** takes the caller off at once: a client sends it with `keepalive` when its page closes.
+  - **When a player was last seen is kept in postgres, `player.last_seen`** (migration `20261201135232_last_seen`), one
+    row per account: `seen_at`, when a page of it last announced it or left. It is a read projection: no rule decides
+    from it, only the card shows it (`GetPlayer`'s `last_seen_at_unix_ms`), so it has no domain package and no store
+    port, only `last_seen.PostgresProjection`, written straight to postgres and never held in memory. **An announce of
+    a named account writes it** (`announce_usecase`, after the visit is recorded), with an upsert that changes the row
+    only when the kept time is more than a minute older, so a player online costs one write a minute at most and the
+    card is right to the minute. A guest's announce writes nothing: no card shows a guest's. **`Leave` writes the exact
+    moment** (`leave_usecase`), but only over a row an announce made, so it keeps nothing of a guest, and never moves a
+    time back. A sign-out or a deletion request takes the visit off and writes nothing: they say nothing of a page.
+    **A failure to write is a real error**, answered to the page by the error net as `internal`, as any other failure of
+    an announce. The visit is recorded before the write and kept when it fails, so the roster never waits on postgres:
+    the page announces again within 30s.
   - **`ListenForEvents` is the roster, live.** It needs no token and reads none: nothing on it is anybody's own. The titles an account earns have their own stream since 2026-11-04, progression's ([A title earned reaches the player at once](progression.md#a-title-earned-reaches-the-player-at-once)); `PlayerEvent.title_earned` (5) is reserved. The first event is the whole roster (`roster`, in the admin `GetRoster`'s order); each one after is a line that joined or changed (`entry`), or the key of one that left (`left`); `heartbeat` every `httpServer.streamHeartbeat`. **A line's `key` is the storage's**: a counter handed to an account's first visit, kept by every later announce, `Move` and `Rename`, so a sign-in renames one line rather than adding one. It says nothing about the account; **the line's `account_id` does**, so a client can say which player it means with an id and never with a name. `Storage.Subscribe` answers the roster and registers the subscriber under one lock, so nothing is lost between the two, and every change is published under that lock, in order. An announce that changes nothing on the line (name, flag, guest, admin, color) publishes nothing, unless the visit had gone stale. **A subscriber `SubscriberBuffer` (256) changes behind is closed, not skipped**: a skipped change would leave its roster wrong for good, and the stream ends, reconnects and starts from a whole roster.
   - **One entry per account**, so the tabs of one browser and the devices of one signed-in player are one line. A visitor who never got a click token is not listed: announcing must not cost a Turnstile mint.
   - **Named as the chat names a sender**, by the same use case (`introduce_player_usecase`): the username, or `guest_` and the guest code, with its color, read on every announce. **A line carries no badge**: the page reads its streak and title from progression's `GetBadges` by the line's `account_id`, so a title worn or a streak extended reaches the others within the page's 5 minutes, not on the stream. **No address, and no hash of one, is on a line.**
@@ -229,8 +251,9 @@ internal/player/internal/
   ```
 
   **Two steps, and the write names the account.** A name is a handle: a rename frees it, and another account can take it between the moment you read it and the moment you write. So read the id, check it is the player you mean, and act on the id. An account with no username has no profile row, so it cannot be one: pick the name first.
-- **`GetPlayer(account_id)` is what anybody may know about who a player with a username is**: the name it holds now, the last names it left (`past_names`, see [The names a player left](#the-names-a-player-left)), its color, `admin`, and `created_at_unix_ms`, when auth made the account (as a guest or by a first sign-in, so a guest who signs in keeps its first day). How far it went (its stats as of today, its titles, the countries it plays for and against) is progression's `GetProgress`, which the page asks beside it ([The public card](progression.md#the-public-card)); fields 2 and 6 to 9 are reserved. It needs no token (the session interceptor does not list it), is `NO_SIDE_EFFECTS`, and answers `public, max-age=10`. **The account id is the only thing that names a player**: a chat message, a roster line and a standing each carry it, so a card opened from one is the card of that account, whatever it is called now. A name cannot do that: a rename frees it, and the next account to take it would get the first one's card. **It answers the account id it was asked**, as every `Player` carries one. An id that is not an account, an empty one included, is `InvalidArgument` (`players.AccountIDOf`). **A guest is its id and its name alone**: `guest_` and its code, and `guest`, with every other field unset, and nothing asked of auth. It shows no streak and wears no title anywhere else, and the card is what a username gives; the globe names who holds a tile with it (planet's `GetTileHolder`). An account the game never named is `NotFound` (`player_query.ErrNoPlayer`): one that never existed, a deleted one, or one never shown, which has no guest code. `rpc_account_reader.CreatedAt` asks `auth.v1.InternalService/GetAccount` on each call, which also answers `created_at_unix_ms` (zero for an account auth does not know, and the answer then carries zero). **A failure to ask auth is a real error**, the error net's `internal`, as for `SetName`.
-- **`auth.v1.AccountDeleted` deletes the profile, the guest code and the renames** (`player-profiles-accounts`, `forget_account_usecase`), and tells `player.v1.PlayerForgotten` (below), on which the past names go too. The group was `player-accounts` until 2026-11-04: see [The deploy that moved the others to player's events](#the-deploy-that-moved-the-others-to-players-events).
+- **`GetPlayer(account_id)` is what anybody may know about who a player with a username is**: the name it holds now, the last names it left (`past_names`, see [The names a player left](#the-names-a-player-left)), its color, `admin`, `last_seen_at_unix_ms`, when a page of it last announced it or left (unset for an account no page announced since
+2026-12-01; see who is playing, above), and `created_at_unix_ms`, when auth made the account (as a guest or by a first sign-in, so a guest who signs in keeps its first day). How far it went (its stats as of today, its titles, the countries it plays for and against) is progression's `GetProgress`, which the page asks beside it ([The public card](progression.md#the-public-card)); fields 2 and 6 to 9 are reserved. It needs no token (the session interceptor does not list it), is `NO_SIDE_EFFECTS`, and answers `public, max-age=10`. **The account id is the only thing that names a player**: a chat message, a roster line and a standing each carry it, so a card opened from one is the card of that account, whatever it is called now. A name cannot do that: a rename frees it, and the next account to take it would get the first one's card. **It answers the account id it was asked**, as every `Player` carries one. An id that is not an account, an empty one included, is `InvalidArgument` (`players.AccountIDOf`). **A guest is its id and its name alone**: `guest_` and its code, and `guest`, with every other field unset, and nothing asked of auth. It shows no streak and wears no title anywhere else, and the card is what a username gives; the globe names who holds a tile with it (planet's `GetTileHolder`). An account the game never named is `NotFound` (`player_query.ErrNoPlayer`): one that never existed, a deleted one, or one never shown, which has no guest code. `rpc_account_reader.CreatedAt` asks `auth.v1.InternalService/GetAccount` on each call, which also answers `created_at_unix_ms` (zero for an account auth does not know, and the answer then carries zero). **A failure to ask auth is a real error**, the error net's `internal`, as for `SetName`.
+- **`auth.v1.AccountDeleted` deletes the profile, the guest code, the renames and when it was last seen** (`player-profiles-accounts`, `forget_account_usecase`, in one transaction), and tells `player.v1.PlayerForgotten` (below), on which the past names go too. The group was `player-accounts` until 2026-11-04: see [The deploy that moved the others to player's events](#the-deploy-that-moved-the-others-to-players-events).
 - **Errors are real errors.** Every `Store` method returns one; absence is `ErrNoProfile`, which the use cases answer as an empty profile. On a request a database error is the error net's `internal`. On an event it is counted in `events_failed_total`, logged by `log_subscriber`, and the event tried again, then buried in `events:dead`. Each event's write has a 5s timeout (`subscribers.Timeout`), so a stuck database cannot hold a subscriber.
 - **`players.StoreContractSuite`** is the port's behaviour, run on `inmemory_player_store` and on postgres. The use cases are tested over the in-memory one, which can `FailWith` an error.
 - **The pool closes after the subscribers stop** (`cppg.CloseAfter`), so what they read before the shutdown is still written.
@@ -283,6 +306,45 @@ changed its name to pass for another, or a rival back under a new one.
   A bad name its player held for its 7 days and left itself shows until the account goes: nothing takes a past name off
   yet (see [Chat moderation](../../../docs/moderation.md#not-built-yet)).
 
+## The language an account reads
+
+**Player keeps the language each signed-in account reads the game in**, as its page tells it (`languages`,
+`player.languages`, migration `20261130161834_languages`), so a module can write to the account away from the page in
+that language: the promo module's emails first. Until 2026-11-30 only the browser knew it. Nothing reads it yet.
+
+- **Why player.** It is per account, and player already tells the other modules what they need of an account
+  (`GetAccounts`, `GetEmail`), so none asks auth. It is not shown to the other players, and nothing else in player
+  reads it: a concept of its own beside `players`, with its own store, table and forget.
+- **What is kept**: the page's tag (`en`, `fr`, `de`, `tr`, `pt-BR`, `pl`, `id`, `es`, `cs`, `ru`, `bg`, `sv`, `hu`,
+  `ar`, `hi`, `vi`, `ms`, `zh-Hans`, `ja`), `picked`, and when it was told. **The tag is the page's own code**, the
+  one its catalogue files are named by and `Accept-Language` sends, so a reader picks its words by it with no table.
+  `languages.Tags` is the list, in the page's order; another tag is `InvalidArgument` (`ErrUnknownLanguage`). The
+  column is the enum `language_tag`, and `TestTheTableKeepsExactlyThePagesLanguages` pins it to the list. A language
+  added to the page needs its tag in `languages.Tags` and an `ALTER TYPE language_tag ADD VALUE` migration; until
+  then the server refuses it, and the account keeps the one it had.
+- **A signed-in account only.** A guest has no address: nothing can be written to it away from the page, and on the
+  page `Accept-Language` already says its language on every call. So a guest's page sends nothing and costs no call
+  and no row. The rule is the session token's `linked` claim (`languages.LanguageOf`), as the shop's and the flags'
+  are: no call to auth. A guest is `PermissionDenied` (`ErrGuest`). An account with no username keeps one too.
+- **A pick and the browser's are told apart** (`picked`): the player picked it in the settings, or the page took the
+  browser's. **The browser's never replaces a pick** (`Language.Told`): a phone with no pick must not undo the pick
+  made on a computer. A pick replaces any language, the browser's the browser's. `Store.Change` reads, decides and
+  writes under an advisory lock per account, as the departures do, so two pages at once cannot undo a pick either.
+- **`PlayerService/SetLanguage(language)`** keeps it and answers what the account keeps now: the pick when it told
+  the browser's over one. It takes the identity token (`Identified`): it writes only the caller's own state, so a
+  resumed session sends it with no Turnstile check.
+- **`GetProfile` answers it** (`GetProfileResponse.language`, unset when none): the page reads the profile at each
+  load of a signed-in account already, so it tells the server only when the two differ (see the frontend's
+  [Translation](../../frontend/docs/i18n.md#the-servers-copy)).
+- **`InternalService/GetLanguages(account_ids)`** is how another module reads it (`languages_query`): each account
+  that keeps one, once, in the order asked, as an `AccountLanguage` with its tag and `picked`. An account that keeps
+  none is left out: write to it in English. An id that is not an account is `InvalidArgument`. `NO_SIDE_EFFECTS`.
+  A call of its own: `GetPlayers`' `Player` is what anybody may know of a player (the public card answers it too),
+  and `GetAccounts` is what auth says of an account, asked on every title award.
+- **Forgotten with the account**, after the forget, on player's own `PlayerForgotten`
+  (`player-languages-forgotten`, `forget_language_usecase`), as the past names are. A token lives an hour, and auth
+  forgets an account 30 days after its player asked: no page of it is left to tell one after the forget.
+
 ## What player tells the others
 
 **Player is the other modules' one source on an account**, so they need not hear auth: auth is player's detail. Each
@@ -293,10 +355,10 @@ event goes through player's outbox (relay `player-outbox`; `outbox_event` gained
 disagreeing with player for good (see [What may not be lost](composite-layer.md#what-may-not-be-lost-the-outbox)).
 **Who hears them**: `PlayerCreated`, the offers (the sign-in refill; planet until 2026-11-11), progression (a nameplate) and scoring (a player it
 may rank); `PlayerSignedIn`, missions (what a guest finished that day is paid); `PlayerNamed`, alerts (the Discord
-member's nickname) and clips (the name judged for the videos); `PlayerLeaving` and `PlayerReturned`, progression, scoring (a player it ranks no more, then again)
-and alerts (a nickname taken off and given back);
+member's nickname) and clips (the name judged for the videos); `PlayerLeaving` and `PlayerReturned`, progression, scoring (a player it ranks no more, then again),
+alerts (a nickname taken off and given back) and promo (an account that gets no marketing mail, then does again);
 `PlayerForgotten`, every module that keeps something of an account: progression, planet, chat, scoring, support,
-missions, alerts and clips, and player itself (the past names); `NameLeft`, player alone (the past names). `GetAccounts` is asked by progression and missions. Since 2026-11-04 no game module but
+missions, alerts, clips and promo, and player itself (the past names); `NameLeft`, player alone (the past names). `GetAccounts` is asked by progression and missions. Since 2026-11-04 no game module but
 alerts hears or asks auth, which needs it for a Discord join's token (see [Discord pings](alerts.md)). The connector
 (`mcp`) asks it too, for a bearer token's operator (`GetTokenOperator`):
 `TestOnlyPlayerAlertsAndTheConnectorSpeakAuthsLanguage` pins it.
@@ -336,9 +398,15 @@ alerts hears or asks auth, which needs it for a Discord join's token (see [Disco
   account is `InvalidArgument`, and reads nothing; a failure to ask auth is the error net's `internal`.
   `NO_SIDE_EFFECTS`. Progression asks it on each title award and once per page of a reconciliation, missions whether
   an account is signed in before it pays.
+- **`InternalService/GetLeaving(account_ids)`** (2026-12-01, `get_leaving_handler/leaving_query`): which of a page of
+  accounts are leaving, by the latest decision `departures` keeps, once each, in no order; an account never decided is
+  not. Promo asks it once per round of the marketing mails: its own record of `PlayerLeaving` misses the accounts asked
+  deleted before it listened (see [The marketing mails](promo-mails.md#what-no-scenario-changes)). An id that is not an
+  account is `InvalidArgument`. `NO_SIDE_EFFECTS`.
 - **`InternalService/GetEmail(account_id)`** is the address to write to an account at, auth's `GetEmail` passed
   through (`get_email_handler/email_query`): the oldest verified one it holds, or the field unset. Support asks it for
-  the address a note is answered at, since it must not ask auth. An id that is not an account is `InvalidArgument`.
+  the address a note is answered at, and promo the address of each marketing mail, since neither may ask auth. An id
+  that is not an account is `InvalidArgument`.
   `NO_SIDE_EFFECTS`.
 
 ## An account asked deleted

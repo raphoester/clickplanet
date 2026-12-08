@@ -62,7 +62,7 @@ func listenLoopback(options Options, listen listenFunc, name, key, address strin
 	}, nil
 }
 
-func listenAdmin(options Options, listen listenFunc, routes *rpcRoutes, handlers *adminHandlers) (*sideServer, error) {
+func listenAdmin(options Options, listen listenFunc, routes *rpcRoutes, handlers *httpHandlers) (*sideServer, error) {
 	address, gate := options.Server.AdminBindAddress, options.AdminGate
 	if address == "" {
 		if !gate.empty() {

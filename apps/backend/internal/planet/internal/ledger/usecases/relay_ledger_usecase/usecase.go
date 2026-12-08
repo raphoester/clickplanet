@@ -1,8 +1,10 @@
 package relay_ledger_usecase
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -127,6 +129,8 @@ func (u *UseCase) factsOf(position ledger.Position, on clicks.Stage, event ledge
 		facts = append(facts, knockedOutOf(position, told))
 	case ledger.Switching:
 		facts = append(facts, switchedOf(position, on, told))
+	case ledger.Moving:
+		facts = append(facts, movedOf(position, told))
 	}
 	return facts
 }
@@ -141,7 +145,7 @@ func takenOf(position ledger.Position, event ledger.Event, board clicks.BoardNam
 	var part *planetv1.TilesTaken
 	var index uint32
 	event.Replay(func(taking ledger.Taking) {
-		if taking.Account == "" || taking.Cleared() {
+		if !taking.Credited() {
 			return
 		}
 		if part == nil || len(part.Tiles) == PartTiles {
@@ -197,12 +201,31 @@ func landedOf(position ledger.Position, bombing ledger.Bombing, borders Borders)
 		LandedAt:  timestamppb.New(bombing.At),
 		AccountId: bombing.Account,
 		Position:  uint64(position),
+		Fish:      bombing.Blast.Fish,
 	}
 	if bombing.Blast.Tile != 0 {
 		landed.Ground = borders.CountryOf(bombing.Blast.Tile)
 		landed.LandmassId = uint32(borders.LandmassOf(bombing.Blast.Tile))
 	}
+	if bombing.Blast.Wave != nil {
+		landed.Grounds = groundsHit(bombing.Blast.Wave.Hits, borders)
+	}
 	return landed
+}
+
+func groundsHit(hits []clicks.WaveHit, borders Borders) []*planetv1.GroundHit {
+	tiles := map[string]uint32{}
+	for _, hit := range hits {
+		tiles[borders.CountryOf(hit.Tile)]++
+	}
+	grounds := make([]*planetv1.GroundHit, 0, len(tiles))
+	for ground, count := range tiles {
+		grounds = append(grounds, &planetv1.GroundHit{Ground: ground, Tiles: count})
+	}
+	slices.SortFunc(grounds, func(a, b *planetv1.GroundHit) int {
+		return cmp.Or(cmp.Compare(b.GetTiles(), a.GetTiles()), cmp.Compare(a.GetGround(), b.GetGround()))
+	})
+	return grounds
 }
 
 // A province is inside the landmass of each of its tiles; a fortify made before provinces names its landmass alone.
@@ -258,5 +281,15 @@ func switchedOf(position ledger.Position, on clicks.Stage, switching ledger.Swit
 		ToTiles:    switching.ToTiles,
 		SwitchedAt: timestamppb.New(switching.At),
 		Position:   uint64(position),
+	}
+}
+
+func movedOf(position ledger.Position, moving ledger.Moving) *planetv1.TilesMoved {
+	return &planetv1.TilesMoved{
+		AccountId: moving.Account,
+		Country:   moving.Country,
+		Tiles:     uint32(len(moving.Moved)), //nolint:gosec // bounded by the map.
+		MovedAt:   timestamppb.New(moving.At),
+		Position:  uint64(position),
 	}
 }

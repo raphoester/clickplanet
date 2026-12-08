@@ -1,4 +1,5 @@
 import {BonusReward, BonusRules, Charges, Switches} from "../domain/bonus.ts"
+import {Wave} from "../domain/blast.ts"
 import {QuizOffer, QuizOutcome, QuizQuestion} from "../domain/quiz.ts"
 import {Allegiance} from "../domain/allegiance.ts"
 import {Rally} from "../domain/rallies.ts"
@@ -259,10 +260,13 @@ export type BombDrop = {
 
     cleared: number[]
 
-    // Each lost a shield and kept its flag.
+    // Each lost a shield, or to a wave as many as its water struck, and kept its flag.
     struck: {tile: number, shields: number}[]
 
     version: MapVersion
+
+    // A bomb at sea that reached a coast.
+    wave?: Wave
 }
 
 export interface Bomber {
@@ -377,6 +381,36 @@ export interface AllegianceSource {
     pledgeAllegiance(countryId: string): Promise<void>
 
     refreshAllegiance(): Promise<void>
+}
+
+// The arena that plays finished under its rules: its map takes no play until it closes. Told once, as it finishes: a
+// stream opened later hears nothing.
+export interface ArenaFinishSource {
+    listenForArenaFinishes(callback: (arenaId: string) => void): () => void
+}
+
+// A flag the account just paid for, which it may move every tile it holds to, once.
+export type MoveOffer = {
+    countryId: string
+    tiles: number
+}
+
+// Told only to the account offered: its offer, or none once it is answered, here or on another page.
+export interface MoveOfferSource {
+    listenForMoveOffer(callback: (offer: MoveOffer | undefined) => void): () => void
+
+    // An offer already answered elsewhere ends with none, and throws nothing.
+    moveTiles(countryId: string): Promise<void>
+
+    keepTiles(countryId: string): Promise<void>
+}
+
+// While a move offer waits, no play of the account changes the map.
+export class MoveOfferWaitsError extends Error {
+    constructor(readonly countryId: string, options?: ErrorOptions) {
+        super(`a move of the tiles to ${countryId} waits for an answer`, options)
+        this.name = "MoveOfferWaitsError"
+    }
 }
 
 export class AllegianceLockedError extends Error {

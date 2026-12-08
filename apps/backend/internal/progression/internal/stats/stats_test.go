@@ -102,11 +102,11 @@ func TestAMessageCountsAMessageAndLeavesTheTilesAndTheStreakAlone(t *testing.T) 
 }
 
 func TestEachCounterCountsItsOwnActAndLeavesTheStreakAlone(t *testing.T) {
-	counted := stats.Stats{}.WithBomb(3).WithFortify(4, 137).WithFortify(9, 1).WithBonus(beforeMidnight).
+	counted := stats.Stats{}.WithBomb(3, 14_000_000_000).WithFortify(4, 137).WithFortify(9, 1).WithBonus(beforeMidnight).
 		WithBonus(beforeMidnight.Add(time.Minute)).WithRightAnswer(beforeMidnight)
 
 	assert.Equal(t, stats.StatsSnapshot{
-		BombsDropped: 1, TilesFortified: 138, BonusesClaimed: 2, RightAnswers: 1,
+		BombsDropped: 1, FishFried: 14_000_000_000, TilesFortified: 138, BonusesClaimed: 2, RightAnswers: 1,
 		Counted: stats.Counted{
 			BombsBelow: 4, FortifiesBelow: 10, BonusesUntil: beforeMidnight.Add(time.Minute), AnswersUntil: beforeMidnight,
 		},
@@ -116,10 +116,11 @@ func TestEachCounterCountsItsOwnActAndLeavesTheStreakAlone(t *testing.T) {
 
 func TestALedgerFactAtOrBeforeTheLastOneCountedIsCountedAlready(t *testing.T) {
 	counted := stats.Stats{}.WithTake(7, 0, beforeMidnight).WithTake(7, 0, beforeMidnight).WithTake(3, 0, beforeMidnight).
-		WithBomb(7).WithBomb(7).WithFortify(7, 60).WithFortify(7, 60)
+		WithBomb(7, 9_000_000_000).WithBomb(7, 9_000_000_000).WithFortify(7, 60).WithFortify(7, 60)
 
 	assert.Equal(t, uint64(1), counted.TilesTaken())
 	assert.Equal(t, uint64(1), counted.BombsDropped(), "takes, bombs and fortifies each keep their own mark")
+	assert.Equal(t, uint64(9_000_000_000), counted.FishFried(), "a bomb told twice fries its fish once")
 	assert.Equal(t, uint64(60), counted.TilesFortified())
 	assert.Equal(t, uint64(2), counted.WithTake(8, 0, beforeMidnight).TilesTaken())
 }
@@ -199,7 +200,7 @@ func TestATakeCountedAlreadyAddsNoDayPlayed(t *testing.T) {
 }
 
 func TestNoOtherFactAddsADayPlayed(t *testing.T) {
-	counted := stats.Stats{}.WithMessage(beforeMidnight).WithBomb(1).WithFortify(2, 3).WithBonus(beforeMidnight).
+	counted := stats.Stats{}.WithMessage(beforeMidnight).WithBomb(1, 0).WithFortify(2, 3).WithBonus(beforeMidnight).
 		WithRightAnswer(beforeMidnight).WithMissionsPaid(4)
 
 	assert.Zero(t, counted.DaysPlayed())

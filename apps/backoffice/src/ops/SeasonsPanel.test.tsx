@@ -9,6 +9,7 @@ import {RuleSet as AntibotRuleSet} from "../gen/grpc/antibot/v1/admin_pb.ts"
 import {RuleSet as BonusesRuleSet} from "../gen/grpc/bonuses/v1/admin_pb.ts"
 import {RuleSet as BoxesRuleSet} from "../gen/grpc/boxes/v1/admin_pb.ts"
 import {RuleSet as QuizzesRuleSet} from "../gen/grpc/quizzes/v1/admin_pb.ts"
+import {RuleSet as MissionsRuleSet} from "../gen/grpc/missions/v1/admin_pb.ts"
 import {AddSeasonRequest, EditSeasonRequest} from "../gen/grpc/gamemaster/v1/admin_pb.ts"
 import {RuleSet} from "../gen/grpc/planet/v1/admin_pb.ts"
 import {SeasonsPanel} from "./SeasonsPanel.tsx"
@@ -33,7 +34,7 @@ const later = (date: Date, seconds: number) => new Date(date.getTime() + seconds
 const alerts = () => screen.queryAllByRole("alert").map(alert => alert.textContent)
 
 function show(admin: FakeAdmin) {
-    render(<SeasonsPanel gamemaster={admin.gamemaster} planet={admin} antibot={admin.antibot} boxes={admin.boxes} bonuses={admin.bonuses} quizzes={admin.quizzes}/>)
+    render(<SeasonsPanel gamemaster={admin.gamemaster} planet={admin} antibot={admin.antibot} boxes={admin.boxes} bonuses={admin.bonuses} quizzes={admin.quizzes} missions={admin.missions}/>)
 }
 
 async function edit(number: number) {
@@ -264,7 +265,7 @@ describe("the seasons page", () => {
         expect(asked.finale?.times).toBe(3)
     })
 
-    it("offers a final battle only a set planet, the antibot, the boxes, the bonuses and the quizzes all keep", async () => {
+    it("offers a final battle every set one module keeps at least", async () => {
         const admin = new FakeAdmin()
         admin.rules.sets.push(new RuleSet({name: "rush"}), new RuleSet({name: "urf"}), new RuleSet({name: "storm"}),
             new RuleSet({name: "calm"}))
@@ -274,12 +275,13 @@ describe("the seasons page", () => {
         admin.bonusRules.sets.push(new BonusesRuleSet({name: "urf"}), new BonusesRuleSet({name: "storm"}),
             new BonusesRuleSet({name: "calm"}))
         admin.quizRules.sets.push(new QuizzesRuleSet({name: "urf"}), new QuizzesRuleSet({name: "calm"}))
+        admin.missionRuleSets.sets.push(new MissionsRuleSet({name: "urf"}), new MissionsRuleSet({name: "calm"}))
         show(admin)
 
         fireEvent.click(await screen.findByRole("button", {name: "Add a season"}))
         fireEvent.click(screen.getByLabelText("Ends with a final battle"))
 
         expect(within(screen.getByLabelText("Rule set")).getAllByRole("option").map(option => option.textContent))
-            .toEqual(["Pick a set", "default", "urf"])
+            .toEqual(["Pick a set", "default", "rush", "urf", "storm", "calm"])
     })
 })

@@ -11,7 +11,7 @@ service ProgressionService {
 
   rpc WearTitle(WearTitleRequest) returns (WearTitleResponse);
 
-  rpc GetFronts(GetFrontsRequest) returns (GetFrontsResponse);
+  rpc GetTakesByCountry(GetTakesByCountryRequest) returns (GetTakesByCountryResponse);
 
   // The badges of a page of accounts, for the page to draw beside their names. At most 100 ids, or InvalidArgument.
   rpc GetBadges(GetBadgesRequest) returns (GetBadgesResponse) {
@@ -38,6 +38,11 @@ message Stats {
   uint32 streak_current = 2;
   uint32 streak_best = 3;
   string streak_last_day = 4;
+  // The streak freezes held as of today: the ones that keep the streak through the days missed since its last day are
+  // used already.
+  uint32 freezes_held = 5;
+  // The days a freeze kept on the streak as of today, as YYYY-MM-DD, in order: the days missed since its last day too.
+  repeated string frozen_days = 6;
 }
 
 message CountryTiles {
@@ -45,9 +50,9 @@ message CountryTiles {
   uint64 tiles = 2;
 }
 
-message GetFrontsRequest {}
+message GetTakesByCountryRequest {}
 
-message GetFrontsResponse {
+message GetTakesByCountryResponse {
   repeated CountryTiles plays_for = 1;
   repeated CountryTiles plays_against = 2;
 }

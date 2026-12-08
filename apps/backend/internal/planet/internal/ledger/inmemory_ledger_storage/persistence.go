@@ -25,7 +25,7 @@ type Stored struct {
 
 type Marks struct {
 	Head      ledger.Position
-	Forgotten map[ledger.Caller]ledger.Position
+	Forgotten map[ledger.Caller]ledger.Span
 }
 
 type Changes struct {
@@ -85,14 +85,14 @@ func (s *Storage) restoreLocked(stored Stored) error {
 	return nil
 }
 
-func (s *Storage) applyMarksLocked(head ledger.Position, forgotten map[ledger.Caller]ledger.Position) {
+func (s *Storage) applyMarksLocked(head ledger.Position, forgotten map[ledger.Caller]ledger.Span) {
 	if s.headPositionLocked() < head {
 		s.next = max(s.next, head)
 		s.dropLocked(int(head - s.headPositionLocked())) //nolint:gosec // bounded by what was loaded.
 	}
 
 	if forgotten == nil {
-		forgotten = make(map[ledger.Caller]ledger.Position)
+		forgotten = make(map[ledger.Caller]ledger.Span)
 	}
 	s.forgotten = forgotten
 	s.forgetMarksLocked()
@@ -140,10 +140,10 @@ func (s *Storage) Flush(ctx context.Context) error {
 	views := s.viewsLocked(from)
 	dirty := s.dirtyMarks
 	s.dirtyMarks = cpcolls.NewSet[ledger.Caller]()
-	forgotten := make(map[ledger.Caller]ledger.Position, dirty.Len())
+	forgotten := make(map[ledger.Caller]ledger.Span, dirty.Len())
 	dirty.ForEach(func(caller ledger.Caller) {
-		if before, ok := s.forgotten[caller]; ok {
-			forgotten[caller] = before
+		if read, ok := s.forgotten[caller]; ok {
+			forgotten[caller] = read
 		}
 	})
 	s.mu.Unlock()

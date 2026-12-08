@@ -4,7 +4,7 @@ import {Caller} from "./players/caller.ts"
 
 export type PageId =
     | "home" | "notes" | "reports" | "players" | "replay" | "clips" | "lab" | "videos" | "titles" | "discord" | "rules"
-    | "bonusRules" | "antibotRules" | "missionRules" | "schedule" | "seasons" | "timeline" | "promo" | "graffiti" | "flags"
+    | "bonusRules" | "antibotRules" | "missionRules" | "coinRules" | "schedule" | "seasons" | "timeline" | "promo" | "graffiti" | "flags"
     | "submissions"
 
 export type MenuGroup = {label: string, pages: {page: PageId, label: string}[]}
@@ -34,6 +34,7 @@ export const MENU: MenuGroup[] = [
             {page: "bonusRules", label: "Box & quiz rules"},
             {page: "antibotRules", label: "Anti-bot rules"},
             {page: "missionRules", label: "Mission rules"},
+            {page: "coinRules", label: "Coin rules"},
             {page: "schedule", label: "Rule schedule"},
             {page: "seasons", label: "Seasons"},
             {page: "flags", label: "Flags"},

@@ -141,7 +141,7 @@ virus**: a virus lasts two minutes, a mine can wait days, so a mine that goes of
 that day as played, and keeps a streak. A mine goes off once, so it keeps a streak a day or two at most.
 
 `GetLedgerTotals` counts the `mine` events (`mines`). `GetLedger` reads its takes and its strikes as a spread's; the
-holder query, `GetTakesByCountry` and `GetPlayDays` read its takes. **Its strikes are told as `ShieldsStruck`**, under
+holder query, `GetAccountTakes` and `GetPlayDays` read its takes. **Its strikes are told as `ShieldsStruck`**, under
 the mine's player, as a virus's.
 
 ## Known gaps

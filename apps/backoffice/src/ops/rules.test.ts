@@ -30,7 +30,7 @@ describe("the rules", () => {
     })
 
     it("edits every value of a set", () => {
-        const edited = new Set([...GROUPS.flatMap(group => group.fields.map(field => field.path)), "charges.enclose.unlimited", "charges.spread.unlimited", "toll.steps", "frozen", "allegianceLocked", "arena.on", "reach", "capitals.knockOut", "capitals.fixedShields", "capitals.cutOff", "charges.bomb.off", "charges.enclose.off", "charges.spread.off", "charges.rally.off", "arena.board"])
+        const edited = new Set([...GROUPS.flatMap(group => group.fields.map(field => field.path)), "charges.enclose.unlimited", "charges.spread.unlimited", "toll.steps", "frozen", "allegianceLocked", "arena.on", "reach", "capitals.knockOut", "capitals.fixedShields", "capitals.cutOff", "charges.bomb.off", "charges.enclose.off", "charges.spread.off", "charges.rally.off", "arena.board", "arena.endsWhen"])
 
         const values = leaves(played().rules!.toJson({emitDefaultValues: true}))
 
@@ -252,5 +252,18 @@ describe("the rules", () => {
 
         const [asked] = admin.askedFor("saveRuleSet") as {set: RuleSet}[]
         expect(asked.set.equals(rush())).toBe(true)
+    })
+
+    it("keeps when an arena ends through an edit, and says it changed", () => {
+        const rules = Rules.fromJson({...rush().rules!.toJson() as JsonObject, arena: {on: true, endsWhen: "ARENA_END_LAST_FLAG_STANDING"}})
+        const set = new RuleSet({name: "siege", rules})
+
+        const draft = draftOf(set)
+        expect(draft.lastFlagStanding).toBe(true)
+        expect(ruleSetOf(draft).equals(set)).toBe(true)
+        expect(changesOf(draft, {...draft, lastFlagStanding: false})).toEqual([
+            {label: "Ends when one flag stands", before: "yes", after: "no"},
+        ])
+        expect(ruleSetOf({...draft, lastFlagStanding: undefined}).rules?.arena?.endsWhen).toBeUndefined()
     })
 })

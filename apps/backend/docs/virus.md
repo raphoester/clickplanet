@@ -1,9 +1,9 @@
 # The virus
 
-**A virus is a charge that takes one enemy tile, then spreads on its own** (the design "Player Level and Unlocks", the
-owner, 2026-11-16). The player taps Virus, then an enemy tile: the tile becomes the player's flag's and is infected.
-Every 20 s each infected tile infects one enemy tile next to it, of any flag, so it doubles: 1, 2, 4, 8, 16, 32. A
-defender who takes an infected tile back cures that tile, and it spreads no more.
+**A virus is a charge that takes one blank or enemy tile, then spreads on its own** (the design "Player Level and
+Unlocks", the owner, 2026-11-16). The player taps Virus, then a tile that is not its flag's: the tile becomes the
+player's flag's and is infected. Every 20 s each infected tile infects one tile next to it, blank or of any other flag,
+so it doubles: 1, 2, 4, 8, 16, 32. A defender who takes an infected tile back cures that tile, and it spreads no more.
 
 **It is built and dormant**: no box and no right answer is a virus yet, as the bonuses' `kinds.virus` weighs 0 in
 `default`, `gates.open.virus` is off there (migration `20261116122504_virus_offers`), and no other set holds either.
@@ -17,16 +17,19 @@ defender who takes an infected tile back cures that tile, and it spreads no more
   64; the owner launched it at 32.
 - **A spread every `charges.virus.every`** (20 s in `default`, 1 s to 10 min), from the tiles the virus infected before
   that tick. A tile it takes at a tick spreads from the next one.
-- **Each infected tile picks one enemy tile next to it, of any flag, at random** (`clicks.Contagion.target`). A shield
-  absorbs the infection as it absorbs a click: one shield struck, the tile keeps its flag, and the infection counts.
-- **Any enemy flag, never a blank tile**: a virus crosses borders. It spreads into the land of every flag next to its
-  tiles but its own, not only the flag of the tile it was aimed at (`victim`, kept for the stream). **Why** (the owner,
-  2026-11-16): the first rule, the flag it hit alone, stopped a virus at the first border. It never crosses water: it
-  walks `Geography.Neighbours`.
-- **It ends** at the tick it infects nothing (no enemy tile next to any tile it holds), when no tile it
+- **Each infected tile picks one tile next to it, blank or of any other flag, at random** (`clicks.Contagion.target`).
+  A shield absorbs the infection as it absorbs a click: one shield struck, the tile keeps its flag, and the infection
+  counts.
+- **Blank tiles and every other flag**: a virus crosses borders. It spreads into every tile next to its tiles but its
+  own flag's, not only the flag of the tile it was aimed at (`victim`, kept for the stream, none for a blank tile).
+  **Why** (the owner, 2026-11-16): the first rule, the flag it hit alone, stopped a virus at the first border. Blank
+  tiles since 2026-11-30 (the owner): until then a virus took enemy tiles alone. It never crosses water: it walks
+  `Geography.Neighbours`.
+- **It ends** at the tick it infects nothing (no tile next to any tile it holds but its own flag's), when no tile it
   infected is still its flag's, or once it made its most infections. The end is told: every page stops drawing it.
-- **The aim must be an enemy tile with no shield**, else the virus stays in the hand: `FailedPrecondition` with a
-  `planet.v1.VirusRefusal` (`clicks.ErrNotInfectable`). A blank tile has no flag to spread into.
+- **The aim must be a blank or enemy tile with no shield**, else the virus stays in the hand: `FailedPrecondition` with
+  a `planet.v1.VirusRefusal` (`clicks.ErrNotInfectable`). A blank tile since 2026-11-30 (the owner: "allow viruses to
+  be put on empty tiles").
 - **A hand holds `charges.virus.held` viruses** (1 in `default`), as bombs, each used alone. Until 2026-11-16 a virus
   was held or not, and a second grant replaced the first.
 - The values are read at each use and each tick, so a smaller cap stops a live virus at its next tick.
@@ -36,7 +39,7 @@ defender who takes an infected tile back cures that tile, and it spreads no more
 `ClickService/UseVirus{tile_id, country_id}`, session-gated and frozen like `DropBomb`, and not throttled: holding a
 virus the server granted is the gate. `viruses.Gate` refuses before the virus leaves the hand, in this order: a banned
 caller (`BanRefusal`), an unknown flag or a tile off the map (`InvalidArgument`), a flag the caller does not play for (as a
-shield), a tile out of the reach while it plays (`ReachRefusal`), and a tile of no other flag or with a shield
+shield), a tile out of the reach while it plays (`ReachRefusal`), and a tile of its flag or with a shield
 (`VirusRefusal`). A failed read of the refusals or of the flag refuses nothing, as for a click. Then
 `use_virus_usecase` spends the virus (`Held.AfterVirus`; none held is `NotFound`) and starts it on the map, which checks
 the tile again under its lock: a shield placed meanwhile gives the virus back (`Held.WithVirusBack`).
@@ -111,12 +114,12 @@ table is built again on a deploy).
 its strikes as `ShieldsStruck`. So they count in progression's stats (and the XP from them), in the missions that count
 takes, in scoring's tiles taken, in the attack pings, and in the days played. **Why**: the virus takes tiles for the
 player's flag with a charge the player spent, exactly as a spread does, and every reader of the ledger (the holder card,
-the replays, the map history, `GetTakesByCountry`, `GetPlayDays`, `GetLedger`, a revert) reads takes through `Replay`. A
+the replays, the map history, `GetAccountTakes`, `GetPlayDays`, `GetLedger`, a revert) reads takes through `Replay`. A
 kind that took tiles and told no `TilesTaken` would break the parity those readers and progression and scoring keep with
 the ledger. **The side effect**: a virus that spreads past midnight UTC counts a day played for its player, who may not
 have clicked that day. A virus lasts about two minutes, so it is rare.
 
-`GetLedgerTotals` counts the `virus` events (`viruses`). The holder query, `GetTakesByCountry`, `GetPlayDays` and
+`GetLedgerTotals` counts the `virus` events (`viruses`). The holder query, `GetAccountTakes`, `GetPlayDays` and
 `GetLedger` read its payload as a spread's.
 
 ## Known gaps
@@ -128,8 +131,9 @@ have clicked that day. A virus lasts about two minutes, so it is rare.
 ## Tests
 
 `clicks`' `virus_test.go` pins the aim, the infections, the end and the cure; `contagion_test.go`, on the real tile
-storage, the use as one change, a refused aim that changes nothing, the doubling, any enemy flag's land and never a blank tile, a shield that
-absorbs and counts, the cap and the end told, a cure, a virus with nowhere to go, and its takes held for its player.
+storage, the use as one change, a refused aim that changes nothing, an aim at a blank tile, the doubling, blank tiles
+and any other flag's land, a shield that absorbs and counts, the cap and the end told, a cure, a virus with nowhere to
+go, and its takes held for its player.
 `inmemory_tile_storage`'s `viruses_test.go` the flush and the boot, a virus that ended with no row, a flush with no virus
 changed, a bomb's cure, a wipe and an arena; `postgres_tile_store`'s the rows of each map, replaced as a whole and
 wiped with their map. `viruses`' gate, `use_virus_usecase` (the spend, the virus given back, none held, a wallet down) and

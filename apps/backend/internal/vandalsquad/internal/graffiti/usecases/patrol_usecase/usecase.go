@@ -8,14 +8,12 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpboards"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/drawings"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/graffiti"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/paint"
-	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad/internal/swastikas"
 )
 
-// A painting smaller than the smallest swastika players drew is no drawing worth reading.
+// A painting smaller than the smallest swastika players drew, or a word of four letters, is no drawing worth reading.
 const leastTiles = 12
 
 type Planet interface {
@@ -26,7 +24,7 @@ type Planet interface {
 }
 
 type Graffiti interface {
-	PaintedBy(ctx context.Context, account cpsession.AccountID) ([]graffiti.Graffiti, error)
+	On(ctx context.Context, board drawings.Board, tiles []drawings.TileID) ([]graffiti.Graffiti, error)
 	Save(ctx context.Context, graffiti ...graffiti.Graffiti) error
 }
 
@@ -50,8 +48,8 @@ type UseCase struct {
 	patrol   graffiti.Patrol
 }
 
-// One look at what each player painted lately: the tiles it still holds, split into drawings, each read, and each
-// swastika that shows on the map flagged.
+// One look at what each flag's players painted lately: the tiles they still hold, read as drawings and writings, and
+// each swastika and banned word that shows on the map flagged under the player who first painted it.
 func (u *UseCase) Execute(ctx context.Context) error {
 	now := u.clock.Now()
 	board, takes, err := u.planet.Takes(ctx, u.patrol.Since(now), now)
@@ -70,7 +68,7 @@ func (u *UseCase) Execute(ctx context.Context) error {
 
 	var painted []drawings.TileID
 	for _, painting := range paintings {
-		painted = append(painted, painting.Tiles...)
+		painted = append(painted, painting.IDs()...)
 	}
 	tiles, err := u.planet.Tiles(ctx, board, unique(painted))
 	if errors.Is(err, drawings.ErrOtherBoard) {
@@ -88,13 +86,9 @@ func (u *UseCase) Execute(ctx context.Context) error {
 	var sightings []graffiti.Sighting
 	var rims []drawings.TileID
 	for _, painting := range paintings {
-		for _, drawing := range drawings.Split(painting.Held(onMap)) {
-			if _, ok := swastikas.ReadingOf(drawing, scale); ok {
-				sightings = append(sightings, graffiti.Sighting{
-					Board: board, Account: painting.Account, Flag: painting.Flag, Kind: graffiti.Swastika, Drawing: drawing, At: now,
-				})
-				rims = append(rims, drawing.Rim()...)
-			}
+		for _, seen := range u.patrol.SightingsOf(board, painting.Flag, painting.Held(onMap), scale, now) {
+			sightings = append(sightings, seen)
+			rims = append(rims, seen.Drawing.Rim()...)
 		}
 	}
 	if len(sightings) == 0 {
@@ -113,15 +107,16 @@ func (u *UseCase) Execute(ctx context.Context) error {
 		flags[tile.ID] = tile.Flag
 	}
 
+	earlier := &painters{planet: u.planet, board: board, since: u.patrol.PaintersSince(now), until: now}
 	for _, seen := range sightings {
-		if err := u.note(ctx, seen, flags); err != nil {
+		if err := u.note(ctx, seen, flags, earlier); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (u *UseCase) note(ctx context.Context, seen graffiti.Sighting, flags map[drawings.TileID]string) error {
+func (u *UseCase) note(ctx context.Context, seen graffiti.Sighting, flags map[drawings.TileID]string, earlier *painters) error {
 	rim := seen.Drawing.Rim()
 	aroundFlags := make([]string, len(rim))
 	for i, id := range rim {
@@ -131,21 +126,66 @@ func (u *UseCase) note(ctx context.Context, seen graffiti.Sighting, flags map[dr
 		return nil
 	}
 
-	painted, err := u.graffiti.PaintedBy(ctx, seen.Account)
+	kept, err := u.graffiti.On(ctx, seen.Board, seen.Drawing.IDs())
 	if err != nil {
-		return fmt.Errorf("failed to read the graffiti its painter has: %w", err)
+		return fmt.Errorf("failed to read the graffiti on a drawing's tiles: %w", err)
 	}
-	noted, fresh, err := u.patrol.Note(painted, seen)
+	noted, again, err := u.patrol.SeenAgain(kept, seen)
 	if err != nil {
 		return err //nolint:wrapcheck // the patrol named it.
 	}
+	if again {
+		return u.keep(ctx, noted)
+	}
+
+	painter, ok, err := earlier.of(ctx, seen.Drawing.IDs(), drawings.GroundOf(seen.Flag, aroundFlags))
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return nil
+	}
+	noted, err = u.patrol.GraffitiOf(seen, painter)
+	if err != nil {
+		return err //nolint:wrapcheck // the patrol named it.
+	}
+	if err := u.keep(ctx, noted); err != nil {
+		return err
+	}
+	u.reporter.Report(ctx, noted)
+	return nil
+}
+
+func (u *UseCase) keep(ctx context.Context, noted graffiti.Graffiti) error {
 	if err := u.graffiti.Save(ctx, noted); err != nil {
 		return fmt.Errorf("failed to keep a graffiti: %w", err)
 	}
-	if fresh {
-		u.reporter.Report(ctx, noted)
-	}
 	return nil
+}
+
+// The takes a new graffiti's painter is read from, asked of planet once a patrol, when one is first needed.
+type painters struct {
+	planet       Planet
+	board        drawings.Board
+	since, until time.Time
+	takes        []paint.Take
+	read         bool
+}
+
+func (p *painters) of(ctx context.Context, tiles []drawings.TileID, ground string) (paint.Painter, bool, error) {
+	if !p.read {
+		board, takes, err := p.planet.Takes(ctx, p.since, p.until)
+		if err != nil {
+			return paint.Painter{}, false, fmt.Errorf("failed to read who painted a new graffiti: %w", err)
+		}
+		if board != p.board {
+			// The world switched boards since the patrol read: the next patrol reads it again.
+			takes = nil
+		}
+		p.takes, p.read = takes, true
+	}
+	painter, ok := paint.FirstPainterOf(p.takes, tiles, ground)
+	return painter, ok, nil
 }
 
 func unique(ids []drawings.TileID) []drawings.TileID {

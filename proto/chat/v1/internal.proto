@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package chat.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// What another module asks of the chat. The chat knows no game: another module tells it a line to show, in the chat's
+// words.
+service InternalService {
+  // Keeps a line between the messages, with no sender, and shows it to every open chat of its room once:
+  // announcement_id is the call's idempotency key, so a line posted again is kept and shown once. InvalidArgument for
+  // an id that is no UUID, a kind the chat does not know, a payload that is no JSON or no time.
+  rpc PostAnnouncement(PostAnnouncementRequest) returns (PostAnnouncementResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+// The kinds of line another module posts. A page writes each from its payload, and shows nothing for a kind it does not
+// know. The chat's own line, a mute, is not one of them.
+enum AnnouncementKind {
+  ANNOUNCEMENT_KIND_UNSPECIFIED = 0;
+  ANNOUNCEMENT_KIND_BOMB = 1;
+  ANNOUNCEMENT_KIND_ROUND = 2;
+  ANNOUNCEMENT_KIND_FORTIFY = 3;
+  ANNOUNCEMENT_KIND_CHAMPION = 4;
+  ANNOUNCEMENT_KIND_FLAG_MISSION = 5;
+  ANNOUNCEMENT_KIND_KNOCK_OUT = 6;
+  ANNOUNCEMENT_KIND_RALLY = 7;
+  ANNOUNCEMENT_KIND_BOARD_SWITCHED = 8;
+  ANNOUNCEMENT_KIND_TSUNAMI = 9;
+  ANNOUNCEMENT_KIND_MOVE = 10;
+}
+
+message PostAnnouncementRequest {
+  // A UUID named after the fact the line tells, so a fact told twice is one line.
+  string announcement_id = 1;
+  AnnouncementKind kind = 2;
+  // The values the page writes the line with, as a JSON object: chat.v1.Announcement.payload.
+  string payload = 3;
+  google.protobuf.Timestamp announced_at = 4;
+  // A flag's room the line is told in, as SendMessageRequest.flag_room; none is the world alone. The world shows every
+  // line.
+  string flag_room = 5;
+}
+
+message PostAnnouncementResponse {}

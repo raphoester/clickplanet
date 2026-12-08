@@ -1,6 +1,5 @@
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
 import {createConnectTransport} from "@connectrpc/connect-web"
-import {MissionKind} from "../gen/grpc/missions/v1/kind_pb.ts"
 import {ProgressionService} from "../gen/grpc/progression/v1/progression_connect.ts"
 import {
     CountryTiles as CountryTilesPb,
@@ -17,10 +16,11 @@ import {
 import {AccountBadge, BadgesBackend} from "./badges.ts"
 import {UnlockLevels} from "../domain/bonus.ts"
 import {chargeKindOf} from "./bonusKind.ts"
-import {MissionOrder, MissionRates} from "./missions.ts"
+import {orderKindOf} from "./missionKind.ts"
+import {MissionRates} from "./missions.ts"
 import {
     CountryTiles,
-    Fronts,
+    TakesByCountry,
     LevelRead,
     LevelReader,
     PlayerLevel,
@@ -72,9 +72,9 @@ export class ConnectProgressionBackend implements ProgressionBackend, ProgressRe
         return titleOf(res.worn)
     }
 
-    public async fronts(): Promise<Fronts> {
+    public async takesByCountry(): Promise<TakesByCountry> {
         const res = await this.authenticated((headers) =>
-            retrying(() => this.client.getFronts({}, {headers}), "GetFronts"))
+            retrying(() => this.client.getTakesByCountry({}, {headers}), "GetTakesByCountry"))
         return {playsFor: res.playsFor.map(countryTilesOf), playsAgainst: res.playsAgainst.map(countryTilesOf)}
     }
 
@@ -197,31 +197,6 @@ function xpSourceOf(source: XpSourcePb): XpSource | undefined {
     }
 }
 
-function orderKindOf(kind: MissionKind): MissionOrder["kind"] | undefined {
-    switch (kind) {
-        case MissionKind.TAKE_FOR:
-            return "takeFor"
-        case MissionKind.TAKE_FROM:
-            return "takeFrom"
-        case MissionKind.TAKE_IN:
-            return "takeIn"
-        case MissionKind.TAKE_FROM_IN:
-            return "takeFromIn"
-        case MissionKind.CATCH_BOXES:
-            return "catchBoxes"
-        case MissionKind.ANSWER_QUIZZES:
-            return "answerQuizzes"
-        case MissionKind.BOMB_IN:
-            return "bombIn"
-        case MissionKind.SHIELD_TILES:
-            return "shieldTiles"
-        case MissionKind.FORTIFY_TILES:
-            return "fortifyTiles"
-        case MissionKind.UNSPECIFIED:
-            return undefined
-    }
-}
-
 function tell(event: ProgressionEvent, on: ProgressionEvents): void {
     switch (event.event.case) {
         case "titleEarned": {
@@ -250,6 +225,9 @@ function progressOf(progress: ProgressPb | undefined): Progress {
         tilesTaken: Number(progress?.stats?.tilesTaken ?? 0),
         streakCurrent: progress?.stats?.streakCurrent ?? 0,
         streakBest: progress?.stats?.streakBest ?? 0,
+        freezesHeld: progress?.stats?.freezesHeld ?? 0,
+        frozenDays: progress?.stats?.frozenDays ?? [],
+        lastPlayedDay: progress?.stats?.streakLastDay || undefined,
         titles: (progress?.titles ?? []).flatMap((title) => titleOf(title) ?? []),
         wornTitle: titleOf(progress?.wornTitle),
         playsFor: (progress?.playsFor ?? []).map(countryTilesOf),

@@ -22,8 +22,10 @@ with Discord before the sign-in joined the server, or whose join failed. Each on
 invite) gets its flag's role and is linked, with no action of theirs; the others cannot be added by anyone but
 themselves, and the game offers them "Join Discord". Every linked player, new or not, is also given their username
 as their nickname in the server when they do not wear it yet: the first run after the nicknames came names everyone
-linked before. It asks first, takes the long timeout, and says how many it linked, how many it named, how many are not
-in the server, and how many it could not link or name (`membersLinkedWords`, `discordMembers.ts`); the server's log says
+linked before. A player linked before who holds another role than the one of the flag they play for is given it:
+the players of a sold flag who pledged before the bot knew its name (Heiliges Römisches Reich's, at the deploy that
+gave sold flags their roles). It asks first, takes the long timeout, and says how many it linked, how many it moved to
+their flag's role, how many it named, how many are not in the server, and how many it could not link or name (`membersLinkedWords`, `discordMembers.ts`); the server's log says
 why. The server's owner and the members whose role is above the bot's cannot be renamed, and are counted there at each
 run. It is harmless twice, but it links again an account unlinked on the player page that is still in the server.
 Alerts off, it says so. See the backend's
@@ -171,38 +173,62 @@ in the form, and is never listed as a watchdog turned off.
   which value is missing or no number (`flawOf`). A part's line shows its switch as the set plays it, "(default)" when
   it is default's.
 
-**Mission rules** (`MissionRulesPanel`, `missionRules.ts`) is `missions.v1.AdminService/GetRules` and `SaveRules` (the
-backend's [missions rules](../../backend/docs/missions.md#the-rules)): the four numbers a flag mission is drawn with, one
-document and no sets, so no list: a field each, labelled by what it does (`FIELDS`; a test fails when
-`missions.v1.FlagMissionRules` gains a number the form does not name), what a save changes, and a save that asks first.
+**Mission rules** (`MissionRulesPanel`) holds two things. First **Player missions**, the missions' rule sets
+(`missionRuleSets.ts`, `missions.v1.AdminService/GetRules` and `SaveRuleSet`, see the backend's
+[missions' rules](../../backend/docs/missions.md#the-rules)), in the same list and form as the quizzes' (`RuleSetsPanel`):
+each set with what it plays (`5 a day, 3 open`, or `Off`, `playsOf`), `off`, `maxDonePerDay` and `open`. The schedule
+plays them by name, so a set a battle plays needs one here too, or the schedule page says the missions lack it. Then
+the flag missions' numbers: `missionRules.ts`, `flagmissions.v1.AdminService/GetRules` and `SaveRules`
+(the backend's [flag missions' rules](../../backend/docs/flagmissions.md#the-rules), `missions.v1`'s until 2026-12-02):
+the five numbers a flag mission is drawn with, one document and no sets, so no list: a field each, labelled by what it
+does (`FIELDS`; a test fails when `flagmissions.v1.Rules` gains a number the form does not name), what a save changes, and a save that asks first.
 A number left empty or not whole is named and keeps the save off (`flawOf`); the server checks the rest and its words are
 quoted. A save saves every number, and the form stays, with "Saved." and what was saved as what the next save changes
 from. The question says when it plays: a flag draws its mission once a day, so most flags see it the next day.
 
+**Coin rules** (`CoinRulesPanel`, `coinRules.ts`) is `coins.v1.AdminService/GetRules` and `SaveRules` (the backend's
+[coins](../../backend/docs/coins.md)): what each kind of mission pays in coins once done, and the items on sale for
+coins (`Rules.offers`), **one document and no sets** (the gamemaster plays no coin set: no battle sells at other prices). A group per kind of mission (`KINDS`, in `missions.v1.MissionKind`'s order; a test fails when
+`coins.v1.MissionCoins` gains a kind the form does not name), each with two whole numbers, "Coins, 0 is XP only" and
+"Per, tiles" (or the kind's unit): a mission done pays floor(goal × coins / per) coins. Then **Offers**: one row per
+offer, in the order the page shows them, with its item (`ITEMS`: each charge of `CHARGES`, one per
+`planet.v1.BonusKind`, a test failing on a kind the form does not name, then "Streak freeze"), its quantity and its price
+in coins, a Remove button, and "Add an offer". An offer read with no item is left out: the server keeps none. The change
+list says the offers before and after as one line ("1 × Streak freeze for 100 coins"). A value left empty, not whole, or
+an offer of 0 is named before the save; the server names the rest (two offers of one item and quantity). The rates and the offers are saved
+whole and together, so a save never drops the offers. After a save the form stays, with "Saved.".
+
+**An account's coins** are the player page's Coins tool (`players/CoinsPanel.tsx`, `players/coins.ts`): `GetCoins`
+with 50 entries, the balance, the purchases (`purchase.offer` in the offers' words, and what its keeper kept and how
+many coins came back, or "Paid, not granted yet": "1 × Streak freeze for 100 coins · Kept 0, 100 coins back") and the ledger, each entry's source (missions, operator, purchase, refund).
+`GrantCoins` and `TakeCoins` stay the connector's (`CoinsAdmin` picks `getRules`, `saveRules` and `getCoins`).
+
 **Rule schedule** (`SchedulePanel`, `schedule.ts`) is `gamemaster.v1.AdminService` (the backend's
 [gamemaster module](../../backend/docs/gamemaster.md)), with planet's, the antibot's, the boxes' (`boxes.v1`), the bonuses' (`bonuses.v1`) and
-the quizzes' (`quizzes.v1`) `GetRules` beside it: the gamemaster plays its set in all four, and keeps an entry only of a set
-all four keep.
+the quizzes' (`quizzes.v1`) and, since 2026-12-02, the missions' (`missions.v1`) `GetRules` beside it: the gamemaster
+plays its set in every one of them, and keeps an entry of a set one of them keeps at least: each that keeps none of
+it plays its own default (since 2026-12-02; the backend's [A set a module
+lacks](../../backend/docs/gamemaster.md#a-set-a-module-lacks)).
 
 - **What plays now, its kind and since when**, from `GetSchedule.playing`, and what planet, the antibot, the boxes, the
-  bonuses and the quizzes each play ("Planet plays calm, the antibot plays calm, the boxes play calm, the bonuses play
-  calm, the quizzes play calm."). When a module does not play the schedule's set, the page says so in red ("The boxes do
-  not play calm."): a module refused it, since it keeps no
-  such set.
+  bonuses, the quizzes and the missions each play ("Planet plays calm, the antibot plays calm, the boxes play calm, the
+  bonuses play calm, the quizzes play calm, the missions play calm."). When a module plays neither the schedule's set nor its default for a set it keeps none
+  of (`plays`), the page says so in red ("The boxes do not play calm."): a module refused it, a set that cannot play.
 - **The schedule**: every entry, by start, with its start and end on one line, what they share said once ("5 nov.
   2026, 22:00 – 23:00", `spanOf`), its kind, a battle's times (`3×`) and its description (cut at 60 characters, whole
   on hover), the row playing marked, an ended one muted. A row that has not ended and names a set a module keeps none
-  of says which ("No set rush in planet, the antibot, the boxes, the bonuses or the quizzes.", `lacking`).
+  of says which play their default, as information ("missions: default, quizzes: default", `lacking`); a set no
+  module keeps (saved before the rule) is the one warning, in red.
 - **On a phone (below 720px) each entry is a card**, not a row of seven columns: its set, kind, times and priority on
   the first line, then its span, its description and its buttons (`.schedule` in `index.css`). A cell breaks a word
   only when it cannot fit, so no column is squeezed to a letter wide.
 - **Only an entry to come has Edit and Delete.** A running entry runs to its end; to change what plays, add an entry
   at a higher priority. There is no button that changes which set plays at once; the set playing is edited on its rules page.
-- **Add an entry** opens a form: the set (only the ones all four modules keep, `playable`), its kind, a battle's times, its description, its start and
+- **Add an entry** opens a form: the set (every set one module keeps at least, planet's first, `playable`), its kind, a battle's times, its description, its start and
   end (`datetime-local`, in the operator's own time zone, named above the fields) and its priority (the higher plays).
   For a battle, the form says when days end ("Days end at 23:00.", from `GetSeasons.daily_cutoff`) and warns in red of
   one that neither starts nor ends then (`offCutoffOf`); Add stays on. Add, Save and Delete ask first
-  (`ConfirmAction`); the server's refusal is quoted, its times in the operator's own (a set a module lacks, an entry
+  (`ConfirmAction`); the server's refusal is quoted, its times in the operator's own (a set no module keeps, an entry
   that started, a start in the past), and the form stays.
 - **The description is the entry's words for the players**, plain text the game client shows behind the battle chip
   ("Triple points. A bonus box every minute."): the client cannot know a set's values, so the operator writes them.
@@ -244,7 +270,9 @@ length the server keeps.
   Battle that neither starts nor ends at the cutoff** ("The final battle runs 15:00 to 19:00: it must start or end at
   23:00, when a day ends."). Save stays on: the server holds the rules.
 - **A season that has not ended has Edit**; a running one keeps its start (the field is locked). Once its Final
-  Battle started, the end and the finale are locked: the server refuses them (`FailedPrecondition`). **Only the last
+  Battle started, the end, the finale's tick box, its hours and its set are locked: the server refuses them
+  (`FailedPrecondition`). **Its times and its description stay open until it ends** (2026-11-28, the owner, after a ×10
+  that had to go back to ×3 mid-battle): the server sends the new times to scoring, whose round takes them. **Only the last
   season, before it starts, has Delete.**
 - Add, Save and Delete ask first (`ConfirmAction`), with the times in the operator's time ("Run season 1 from … to …
   (27 d 6 h long, starting 16 h after season 0 ends), ending with a final battle of 4 h, urf × 3 from …?"); the

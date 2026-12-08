@@ -8,6 +8,36 @@ import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { Pin } from "./flags_pb.js";
 
 /**
+ * @generated from enum flags.v1.ReviewCause
+ */
+export enum ReviewCause {
+  /**
+   * @generated from enum value: REVIEW_CAUSE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Its player asked a person to look again at the judge's rejection.
+   *
+   * @generated from enum value: REVIEW_CAUSE_APPEAL = 1;
+   */
+  APPEAL = 1,
+
+  /**
+   * The judge was unsure, and its time is paid.
+   *
+   * @generated from enum value: REVIEW_CAUSE_UNSURE = 2;
+   */
+  UNSURE = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(ReviewCause)
+proto3.util.setEnumType(ReviewCause, "flags.v1.ReviewCause", [
+  { no: 0, name: "REVIEW_CAUSE_UNSPECIFIED" },
+  { no: 1, name: "REVIEW_CAUSE_APPEAL" },
+  { no: 2, name: "REVIEW_CAUSE_UNSURE" },
+]);
+
+/**
  * Players may play for the flag from opened_at.
  *
  * @generated from message flags.v1.FlagOpened
@@ -69,6 +99,58 @@ export class FlagOpened extends Message<FlagOpened> {
 }
 
 /**
+ * The account holds the flag from held_at: its payment opened the flag, or claimed it from another holder or from none.
+ * Told once per change of holder, never again at a boot: the same holder's renewal or reopening tells nothing.
+ *
+ * @generated from message flags.v1.FlagHeld
+ */
+export class FlagHeld extends Message<FlagHeld> {
+  /**
+   * @generated from field: string flag = 1;
+   */
+  flag = "";
+
+  /**
+   * @generated from field: string account_id = 2;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp held_at = 3;
+   */
+  heldAt?: Timestamp;
+
+  constructor(data?: PartialMessage<FlagHeld>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.FlagHeld";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "held_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagHeld {
+    return new FlagHeld().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagHeld {
+    return new FlagHeld().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagHeld {
+    return new FlagHeld().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagHeld | PlainMessage<FlagHeld> | undefined, b: FlagHeld | PlainMessage<FlagHeld> | undefined): boolean {
+    return proto3.util.equals(FlagHeld, a, b);
+  }
+}
+
+/**
  * No player may play for the flag from closed_at: its time ended, or the operator removed it. It stays in the catalog:
  * history still names it. A flag removed after its end is told closed again.
  *
@@ -115,7 +197,8 @@ export class FlagClosed extends Message<FlagClosed> {
 }
 
 /**
- * The flag's name from renamed_at: the operator's rename. Its code stays. Only the flags module listens.
+ * The flag's name from renamed_at: the operator's rename. Its code stays. The flags module and the alerts listen (the
+ * flag's Discord role wears its name).
  *
  * @generated from message flags.v1.FlagRenamed
  */
@@ -164,6 +247,51 @@ export class FlagRenamed extends Message<FlagRenamed> {
 
   static equals(a: FlagRenamed | PlainMessage<FlagRenamed> | undefined, b: FlagRenamed | PlainMessage<FlagRenamed> | undefined): boolean {
     return proto3.util.equals(FlagRenamed, a, b);
+  }
+}
+
+/**
+ * The flag's holder set its anthem, or took it off, at changed_at: the pages read the flag again.
+ *
+ * @generated from message flags.v1.AnthemChanged
+ */
+export class AnthemChanged extends Message<AnthemChanged> {
+  /**
+   * @generated from field: string flag = 1;
+   */
+  flag = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp changed_at = 2;
+   */
+  changedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<AnthemChanged>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.AnthemChanged";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "changed_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AnthemChanged {
+    return new AnthemChanged().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AnthemChanged {
+    return new AnthemChanged().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AnthemChanged {
+    return new AnthemChanged().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AnthemChanged | PlainMessage<AnthemChanged> | undefined, b: AnthemChanged | PlainMessage<AnthemChanged> | undefined): boolean {
+    return proto3.util.equals(AnthemChanged, a, b);
   }
 }
 
@@ -300,6 +428,74 @@ export class TimeRefused extends Message<TimeRefused> {
 
   static equals(a: TimeRefused | PlainMessage<TimeRefused> | undefined, b: TimeRefused | PlainMessage<TimeRefused> | undefined): boolean {
     return proto3.util.equals(TimeRefused, a, b);
+  }
+}
+
+/**
+ * A submission waits on a person, the operator: its player asked a person to look again at the judge's rejection, or
+ * the judge was unsure and its time is paid, whichever came first. Told once for each.
+ *
+ * @generated from message flags.v1.ReviewAsked
+ */
+export class ReviewAsked extends Message<ReviewAsked> {
+  /**
+   * @generated from field: string submission_id = 1;
+   */
+  submissionId = "";
+
+  /**
+   * In English.
+   *
+   * @generated from field: string name = 2;
+   */
+  name = "";
+
+  /**
+   * @generated from field: flags.v1.ReviewCause cause = 3;
+   */
+  cause = ReviewCause.UNSPECIFIED;
+
+  /**
+   * What decided the judge, in its words.
+   *
+   * @generated from field: string why = 4;
+   */
+  why = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp asked_at = 5;
+   */
+  askedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<ReviewAsked>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.ReviewAsked";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "cause", kind: "enum", T: proto3.getEnumType(ReviewCause) },
+    { no: 4, name: "why", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "asked_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReviewAsked {
+    return new ReviewAsked().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReviewAsked {
+    return new ReviewAsked().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReviewAsked {
+    return new ReviewAsked().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReviewAsked | PlainMessage<ReviewAsked> | undefined, b: ReviewAsked | PlainMessage<ReviewAsked> | undefined): boolean {
+    return proto3.util.equals(ReviewAsked, a, b);
   }
 }
 

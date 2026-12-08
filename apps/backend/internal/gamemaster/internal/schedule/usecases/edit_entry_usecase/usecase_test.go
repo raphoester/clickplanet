@@ -73,7 +73,7 @@ func TestAnEntryThatStartedRunsAsItIs(t *testing.T) {
 	assert.Equal(t, schedule.SetName("rush"), entry.TakeSnapshot().Set)
 }
 
-func TestASetAModuleLacksIsRefused(t *testing.T) {
+func TestASetNoModuleKeepsIsRefused(t *testing.T) {
 	frozen := calm
 	frozen.Set = "frozen"
 	store := kept(t)

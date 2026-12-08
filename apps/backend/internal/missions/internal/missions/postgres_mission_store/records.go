@@ -12,12 +12,11 @@ import (
 
 var ErrUnknownKind = errors.New("not a kind of mission")
 
-// Every mission has an id and a kind; its kind's own fields are its payload, so a new kind is no migration. A brief
-// drawn before missions paid XP keeps the charge it paid as "reward", which nothing reads.
+// Every mission has an id and a kind, a value of the enum mission_kind; its kind's own fields are its payload.
 type missionRecord struct {
-	ID      uuid.UUID       `json:"id"`
-	Kind    string          `json:"kind"`
-	Payload json.RawMessage `json:"payload"`
+	ID      uuid.UUID
+	Kind    string
+	Payload json.RawMessage
 }
 
 const (

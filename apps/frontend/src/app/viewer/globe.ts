@@ -72,6 +72,7 @@ import {
     UpdatesListener,
     VPNBlockedError,
     FrozenError,
+    MoveOfferWaitsError,
     OutOfReachError,
     Infector,
     VirusRefusedError,
@@ -87,6 +88,10 @@ import {clickCostOf, Rallies, WHOLE_CLICK} from "../../domain/rallies.ts";
 import {createRallyMarks, RallyCallers} from "./rallyMarks.ts";
 import {createRallyPops} from "./rallyPops.ts";
 import {createTrapSnaps} from "./trapSnaps.ts";
+import {createClickJuice} from "./clickJuice.ts";
+import {createClickBuzz, isTouch} from "./clickBuzz.ts";
+import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
+import {streakPitch} from "../../domain/clickStreak.ts";
 import {InfectionChange, infectionMarksOf} from "../../domain/infections.ts";
 import {layingOf} from "../../domain/mines.ts";
 import {marksOf} from "../../domain/flagMarks.ts";
@@ -108,12 +113,13 @@ import {createVirusSlime, SLIME_IMPACT} from "./virusSlime.ts";
 import {ALL_OFF, atRest, BonusNotice, BonusReward, BonusRules, Charges, NO_CHARGES, restingSwitch, sameSwitches, Switches, switched, switchesHeld} from "../../domain/bonus.ts";
 import {canClick, ClickBudget, ClickBudgetSource, now as monotonicNow} from "../../backends/clickBudget.ts";
 import {BlastUniforms, blastUniforms, createBlasts} from "./blasts.ts";
-import {BLAST_TIMELINE, IMPACT_DELAY, mineBlastRadius} from "../../domain/blast.ts";
+import {aimedAtSea, BLAST_TIMELINE, groundsHit, IMPACT_DELAY, landingsOf, mineBlastRadius} from "../../domain/blast.ts";
+import {latticeFaces, tileAt} from "../../domain/latticeCells.ts";
 import {HoldToDrop} from "../../domain/holdToDrop.ts";
 import {ClickOrDrag} from "../../domain/clickOrDrag.ts";
 import {Peek, Peeked, Point, TilePeek} from "../../domain/tilePeek.ts";
 import {type Place, placeKey, rankHoldings, Territory, TerritoryPeek} from "../../domain/territory.ts";
-import {FLIGHT_SECONDS, flightAt, territoryShotOf} from "../../domain/flight.ts";
+import {FLIGHT_SECONDS, flightAt, INTRO_SECONDS, orbitOf, territoryShotOf} from "../../domain/flight.ts";
 import {pointOf} from "../../domain/clip/geometry.ts";
 import {Front, FrontChanges} from "../../domain/front.ts";
 import {OpenGround, openTileNear, opensOn} from "../../domain/openTiles.ts";
@@ -317,7 +323,8 @@ type Pilot = {
     cancel(): void
 }
 
-type Flight = {from: Shot, to: Shot, since: number, seconds: number}
+// A flight with no start yet starts on the first frame that draws it: the first frames of a page come late.
+type Flight = {from: Shot, to: Shot, since: number | undefined, seconds: number}
 
 export type GlobeOptions = {
     // The board the globe draws: every tile id the backends hand it is a tile of it. The game page's is the one GetMap
@@ -361,7 +368,7 @@ export type GlobeOptions = {
     bonusListener?: BonusListener
     boxCatcher?: BoxCatcher
     bomber?: Bomber
-    onBombDropped: (drop: BombDrop, land: string | undefined) => void
+    onBombDropped: (drop: BombDrop, land: string | undefined, grounds: string[]) => void
     onArmedChange: (armed: boolean) => void
     infector?: Infector
     onVirusAimChange?: (aimed: boolean) => void
@@ -412,6 +419,7 @@ export type Globe = {
     territoryOf(place: Place): Territory
     showTerritory(place: Place | undefined): void
     flyToLastLoss(): void
+    flyToTile(tile: number): void
     setMissions(targets: readonly MissionTarget[]): void
     flyToMission(target: MissionTarget): void
     capture(): Promise<CapturedFrame>
@@ -570,7 +578,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         slotTexture: slots.texture,
         slotFrames: slots.frames,
         pulseTime: {value: 0},
-        ...blastUniforms(prefersReducedMotion()),
+        ...blastUniforms(prefersReducedMotion(), board.spacing),
         ...fortifyUniforms(),
     };
 
@@ -924,6 +932,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const blasts = createBlasts(uniforms, uniforms.pixelsPerRadian, uniforms.pixelRatio)
     scene.add(blasts.object)
     const blastPointer = createBonusPointer(eventTarget, "blast")
+    const wavePointer = createBonusPointer(eventTarget, "wave")
 
     // Every rally on, of every flag; the page's flag's rings in the rally's colour, with an arrow to the newest.
     const rallies = new Rallies()
@@ -936,6 +945,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     })
     const rallyPops = createRallyPops(eventTarget)
     const trapSnaps = createTrapSnaps(eventTarget)
+    const juice = createClickJuice(eventTarget, prefersReducedMotion)
+    const buzz = createClickBuzz({isOn: () => useDisplaySettings.getState().clickEffects})
     const pointAt = (tile: number) => {
         const at = (tile - 1) * 3
         return new THREE.Vector3(geometryData.positions[at], geometryData.positions[at + 1], geometryData.positions[at + 2])
@@ -1031,6 +1042,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     let flight: Flight | undefined
+    // The flight that follows the one under way.
+    let then: Shot | undefined
     let taken = false
 
     const territoryShot = (tiles: ArrayLike<number>) => {
@@ -1056,21 +1069,28 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (to) fly(to)
     }
 
-    const flyDown = (tile: number) => {
+    const downTo = (tile: number): Shot => {
         const {most} = flownZoomsOf(renderer.domElement.height / renderer.getPixelRatio(), scale)
-        fly({direction: pointOf(geometryData.positions, tile), zoom: Math.min(most, maxZoom)})
+        return {direction: pointOf(geometryData.positions, tile), zoom: Math.min(most, maxZoom)}
     }
+
+    const flyDown = (tile: number) => fly(downTo(tile))
 
     const pilot: Pilot = {
         shotAt: (seconds) => {
             if (!flight) return undefined
+            flight.since ??= seconds
             const share = flight.seconds > 0 ? (seconds - flight.since) / flight.seconds : 1
             const shot = flightAt(flight.from, flight.to, share)
-            if (share >= 1) flight = undefined
+            if (share >= 1) {
+                flight = then ? {from: flight.to, to: then, since: seconds, seconds: prefersReducedMotion() ? 0 : FLIGHT_SECONDS} : undefined
+                then = undefined
+            }
             return shot
         },
         cancel: () => {
             flight = undefined
+            then = undefined
             taken = true
         },
     }
@@ -1087,7 +1107,13 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     const home = showFront && !linkedShot ? homeOf(country.code) : undefined
     const homeShot = home === undefined ? undefined : territoryShot(landmasses.tilesOf(home))
-    if (homeShot) aim(camera, homeShot)
+    // A first visit opens in orbit, a quarter turn away, and turns and zooms in on its country: the planet is the fight.
+    if (homeShot) {
+        const {width, height} = renderer.domElement
+        const orbit = orbitOf(homeShot.direction, width / height, MIN_ZOOM)
+        aim(camera, orbit)
+        flight = {from: orbit, to: homeShot, since: undefined, seconds: prefersReducedMotion() ? 0 : INTRO_SECONDS}
+    }
 
     let army: GhostArmy | undefined
 
@@ -1139,7 +1165,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (taken || !homeShot) return
         const open = openTileNear(front, homeShot.direction, openGround)
         const target = open ?? front.nearestTo(homeShot.direction)
-        if (target !== undefined) flyDown(target)
+        if (target !== undefined && flight) then = downTo(target)
+        else if (target !== undefined) flyDown(target)
         tapped = open
         aimedAt = performance.now() / 1000
     }
@@ -1459,9 +1486,15 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         onCharges(held)
     }
 
+    const aimFaces = latticeFaces(geometryData.cells.lattice)
+    const cellTile = (x: number, y: number, z: number) => tileAt(geometryData.cells, aimFaces, x, y, z)
     const aimAt = (point: THREE.Vector3 | undefined) => {
         if (!armed) return
-        blasts.setAim(point, armed.radius)
+        if (point && rules && !rules.wavesOff && aimedAtSea(point, board.spacing, cellTile, geometryData.positions)) {
+            blasts.setAim(point, rules.waveReach, rules.waveDepth)
+        } else {
+            blasts.setAim(point, armed.radius)
+        }
     }
 
     const takeReward = ({reward, charges: held}: ClaimedBonus) => {
@@ -1599,7 +1632,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         })
     }
 
-    let pendingClears: {at: number, drop: BombDrop}[] = []
+    // A wave's are one a moment its water reaches tiles; dams is the clang's volume when the water strikes shields.
+    let pendingClears: {at: number, drop: BombDrop, dams?: number}[] = []
 
     // A later change of a tile wins over the clear, by its version, however long the clear waited.
     const land = ({cleared, struck, version}: BombDrop) => {
@@ -1619,7 +1653,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         const due = pendingClears.filter((clear) => clear.at <= upTo)
         if (due.length === 0) return false
         pendingClears = pendingClears.filter((clear) => clear.at > upTo)
-        for (const {drop} of due) land(drop)
+        for (const {drop, dams} of due) {
+            land(drop)
+            if (dams !== undefined && drop.struck.length > 0) playSound("clang", {volume: dams})
+        }
         return true
     }
 
@@ -1630,22 +1667,28 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         tiles.heard(drop.version)
         const seconds = performance.now() / 1000
         const centre = new THREE.Vector3(drop.point.x, drop.point.y, drop.point.z)
-        blasts.start(centre, drop.radius, seconds, drop.tile === undefined)
-
-        if (document.hidden) {
-            land(drop)
-        } else if (drop.cleared.length > 0 || drop.struck.length > 0) {
-            pendingClears.push({at: seconds + IMPACT_DELAY, drop})
-        }
+        blasts.start(centre, drop.radius, seconds, drop.tile === undefined, drop.wave?.reach)
 
         const own = ownDropAt !== undefined && drop.countryId === country.code && seconds - ownDropAt < OWN_DROP_WINDOW_SECONDS
+        const volume = own ? 1 : DISTANT_BOMB_VOLUME
+        if (document.hidden) {
+            land(drop)
+        } else {
+            for (const {afterMs, cleared, struck} of landingsOf(drop)) {
+                if (cleared.length === 0 && struck.length === 0) continue
+                const dams = drop.wave ? volume : undefined
+                pendingClears.push({at: seconds + IMPACT_DELAY + afterMs / 1000, drop: {...drop, cleared, struck}, dams})
+            }
+        }
+
         if (own) {
             ownDropAt = undefined
             shakeFrom = seconds + IMPACT_DELAY
         }
-        playSound("bomb", {volume: own ? 1 : DISTANT_BOMB_VOLUME, onWater: drop.tile === undefined})
+        playSound(drop.wave ? "wave" : "bomb", {volume, onWater: drop.tile === undefined})
         const landmass = landmassOf(drop.tile)
-        onBombDropped(drop, landmass === undefined ? undefined : translator().landmass(landmass, borders.codes[landmass]))
+        const grounds = drop.wave ? groundsHit(drop.wave, (tile) => borders.codes[landmassOf(tile) ?? 0]) : []
+        onBombDropped(drop, landmass === undefined ? undefined : translator().landmass(landmass, borders.codes[landmass]), grounds)
     })
 
     // Each blast drawn as a bomb's at its impact, with no fall: the take that set it off was the fall.
@@ -1657,7 +1700,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             blasts.start(new THREE.Vector3(x, y, z), radius, seconds - BLAST_TIMELINE.fall)
         }
         invalidate()
-        playSound("bomb", {volume: ours ? 1 : DISTANT_BOMB_VOLUME})
+        playSound("mine", {volume: ours ? 1 : DISTANT_BOMB_VOLUME})
     }
 
     const placeNameAt = (tile: number | undefined): string | undefined => {
@@ -1717,11 +1760,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         })
     }
 
-    // A tile of no other flag, or with a shield, is refused here before the virus leaves the hand; the server checks again.
+    // A tile of the player's flag, or with a shield, is refused here before the virus leaves the hand; the server checks
+    // again.
     const infect = (tile: number, owner: string | undefined, shields: number) => {
         if (!infector) return
-        if (owner === undefined || owner === country.code || shields > 0) {
-            onNotice("virusNoEnemy")
+        if (owner === country.code || shields > 0) {
+            onNotice("virusRefused")
             playSound("refused")
             return
         }
@@ -1729,7 +1773,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         playSound("click")
         infector.useVirus(tile, country.code).catch((e) => {
             if (lifetime.signal.aborted) return
-            if (e instanceof VirusRefusedError) onNotice("virusNoEnemy")
+            if (e instanceof VirusRefusedError) onNotice("virusRefused")
             else if (e instanceof OutOfReachError) onOutOfReach()
             else if (e instanceof AllegianceLockedError) onAllegianceLocked(e.allegiance)
             else reportClaimFailure(e, {onSessionUnavailable, onBanned})
@@ -1752,7 +1796,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const driveBlasts = (seconds: number) => {
         let drawing = blasts.update(seconds, camera)
         blastPointer.update(blasts.newest(seconds), camera)
+        wavePointer.update(blasts.newest(seconds, true), camera)
         if (rallyMarks.update(monotonicNow(), camera, canvasSize())) drawing = true
+        juice.update(camera)
         if (flushClears(seconds)) drawing = true
 
         if (armed) {
@@ -1952,12 +1998,14 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (budget?.frozen) {
             onFrozen()
             playSound("refused")
+            juice.break()
             return
         }
 
         if (reach && !reach.reaches(tile)) {
             onOutOfReach()
             playSound("refused")
+            juice.break()
             return
         }
 
@@ -2030,6 +2078,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (!canClick(budget, monotonicNow(), cost)) {
             onRateLimited()
             playSound("refused")
+            juice.break()
             return
         }
 
@@ -2039,7 +2088,13 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             ? {changes: [], claim: undefined}
             : ownership.applyOptimistic(tile, country.code)
         applyChanges(changes)
-        playSound("click")
+        // Read at the click, so the switch needs no new globe.
+        const streak = !useDisplaySettings.getState().clickEffects || outcome === "unchanged" ? 1
+            : outcome === "shielded" ? juice.hit(pointAt(tile), camera, shields === 1)
+            : juice.take(pointAt(tile), camera, country.code)
+        playSound("click", {pitch: streakPitch(streak)})
+        if (outcome === "shielded" && shields === 1) playSound("shatter")
+        if (outcome !== "unchanged") buzz(outcome === "shielded" && shields === 1 ? "shatter" : "tick", isTouch(event))
 
         const seconds = performance.now() / 1000
         ownClicks.record(tile, country.code, seconds)
@@ -2071,7 +2126,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }, (e) => {
             if (lifetime.signal.aborted) return
             applyChanges(ownership.rollback(claim))
-            if (reportClickFailure(e, {onRateLimited, onFrozen, onVPNBlocked, onBanned, onSessionUnavailable, onAllegianceLocked, onOutOfReach})) playSound("refused")
+            if (!reportClickFailure(e, {onRateLimited, onFrozen, onVPNBlocked, onBanned, onSessionUnavailable, onAllegianceLocked, onOutOfReach})) return
+            playSound("refused")
+            juice.break()
         })
     }, listenerOptions);
 
@@ -2241,7 +2298,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         markArmed(changes)
     })
 
-    const atmosphere = addDisplayObjects(scene, field.displayPoints, graphics, sphere)
+    const atmosphere = addDisplayObjects(scene, field.displayPoints, graphics, sphere, uniforms)
     // A bomb's effects built and first drawn at its drop froze the page for ~0.8 s: both happen at load, and the
     // virus's goo with them.
     void renderer.compileAsync(scene, camera).then(() => {
@@ -2257,15 +2314,23 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         return waiting
     }
 
-    // Paint only, as a ghost: the tiles go back to what they show as soon as the frame is read.
-    type Preview = {code: string, direction: GlobePoint, resolve: (shot: FlagShot) => void, reject: (reason: Error) => void, ground?: number[]}
+    // Paint only, as a ghost: the tiles go back to what they show as soon as the frame is read. They wear no shield
+    // meanwhile: the badges of the players' shields there covered the new flag (the owner, 2026-11-26, at Bavaria). The
+    // capital wears the game's crown and no other mark, nor does any tile of its ground: a crown drawn on the card at the
+    // pin floated between the tiles (the owner, 2026-11-27, at Sardinia), and the rings of the flag played showed on it.
+    type Preview = {code: string, direction: GlobePoint, resolve: (shot: FlagShot) => void, reject: (reason: Error) => void, ground?: number[], marks?: number[]}
     const previewCodes = new Map<string, string>()
     let preview: Preview | undefined
 
     const endPreview = () => {
         const ground = preview?.ground
+        const marks = preview?.marks
         preview = undefined
-        if (ground) repaint(ground)
+        if (!ground) return
+        field.setShields(ground.map((tile) => ({tile, shields: shielded.shieldsOf(tile), was: 0})))
+        // Taken in the tick that drew the frame, put back once it is read: nothing else marks a tile in between.
+        if (marks) field.putMarks(ground, marks)
+        repaint(ground)
     }
 
     const flyToPreview = (direction: GlobePoint) => {
@@ -2283,11 +2348,21 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             return
         }
         const {width, height} = renderer.domElement
-        const projected = new THREE.Vector3(job.direction.x, job.direction.y, job.direction.z).project(camera)
-        const at = {x: (projected.x + 1) / 2 * width, y: (1 - projected.y) / 2 * height}
-        const capital = picker.pick(camera, at.x, at.y)
+        const pixelOf = (point: THREE.Vector3) => {
+            const projected = point.project(camera)
+            return {x: (projected.x + 1) / 2 * width, y: (1 - projected.y) / 2 * height}
+        }
+        const pinned = pixelOf(new THREE.Vector3(job.direction.x, job.direction.y, job.direction.z))
+        const capital = picker.pick(camera, pinned.x, pinned.y)
+        // The shot is centred on the capital's tile, or on the pin at sea.
+        const at = capital === undefined ? pinned : pixelOf(pointAt(capital))
         job.ground = capital === undefined ? [] : groundAround(capital, PREVIEW_RINGS, (tile) => neighbourhood().of(tile))
         field.setOwners(job.ground.map((tile) => ({tile, country: job.code})))
+        field.setShields(job.ground.map((tile) => ({tile, shields: 0, was: shielded.shieldsOf(tile)})))
+        job.marks = field.takeMarks(job.ground)
+        if (capital !== undefined) field.setCapitalMarks([capital], true)
+        // The pointer left on the tile tapped would ring it: the next move lights it again.
+        field.setHover(undefined)
         captureRequests.push({
             resolve: (frame) => {
                 if (preview === job) endPreview()
@@ -2521,6 +2596,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         flyToLastLoss: () => {
             if (lost !== undefined) flyDown(lost)
         },
+        flyToTile: (tile: number) => {
+            pilot.cancel()
+            flyDown(tile)
+        },
         setMissions: (targets: readonly MissionTarget[]) => {
             markMissions(missionMarks.follow(targets))
             const grounds = groundsOf(targets)
@@ -2587,9 +2666,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
             bonusPointer.dispose()
             blastPointer.dispose()
+            wavePointer.dispose()
             rallyMarks.dispose()
             rallyPops.dispose()
             trapSnaps.dispose()
+            juice.dispose()
             tapPointer?.dispose()
             blasts.dispose()
             field.dispose()
@@ -2807,7 +2888,7 @@ export function reportClaimFailure(
     error: unknown,
     handlers: {onSessionUnavailable: () => void, onBanned: (until: number) => void},
 ) {
-    if (error instanceof BonusLostError || error instanceof BombRefusedError) return
+    if (error instanceof BonusLostError || error instanceof BombRefusedError || error instanceof MoveOfferWaitsError) return
     if (error instanceof SessionUnavailableError) handlers.onSessionUnavailable()
     else if (error instanceof BannedError) handlers.onBanned(error.until)
     else console.error(error)
@@ -2832,7 +2913,7 @@ export function reportClickFailure(
     else if (error instanceof SessionUnavailableError) handlers.onSessionUnavailable()
     else if (error instanceof AllegianceLockedError) handlers.onAllegianceLocked(error.allegiance)
     else if (error instanceof OutOfReachError) handlers.onOutOfReach()
-    else {
+    else if (!(error instanceof MoveOfferWaitsError)) {
         console.error(error)
         return false
     }

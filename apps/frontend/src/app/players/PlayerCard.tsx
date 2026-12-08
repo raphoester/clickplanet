@@ -7,6 +7,7 @@ import {authorStyle} from "../chat/authorStyle.ts"
 import AdminCrown from "../components/AdminCrown.tsx"
 import Bubble, {BUBBLE_MS} from "../components/Bubble.tsx"
 import CountryFlag from "../components/CountryFlag.tsx"
+import {ClockIcon} from "../components/icons.tsx"
 import Modal from "../components/Modal.tsx"
 import {StatTile, StatTiles} from "../components/StatTiles.tsx"
 import ReportPlayerModal from "../support/ReportPlayerModal.tsx"
@@ -16,7 +17,9 @@ import TitleBanner from "../titles/TitleBanner.tsx"
 import TitleEmblem from "../titles/TitleEmblem.tsx"
 import {metalOf, OG} from "../titles/titleArt.ts"
 import {truncate} from "../truncate.ts"
-import PlayerFronts from "./PlayerFronts.tsx"
+import {daysSince, sinceSeen} from "../../domain/lastActive.ts"
+import PlayerTakesByCountry from "./PlayerTakesByCountry.tsx"
+import {rosterEntries, useRoster} from "./rosterStore.ts"
 import {usePlayerInfo} from "./usePlayerInfo.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
@@ -37,6 +40,7 @@ export default function PlayerCard({player, backend, reporter, onClose}: PlayerC
     const state = usePlayerInfo(backend, player)
     const badge = useBadge(player.accountId)
     const country = translator().country(player.countryCode)
+    const online = useRoster((roster) => rosterEntries(roster).some((entry) => entry.accountId === player.accountId))
 
     const admin = player.admin || (state.kind === "ready" && state.info.admin)
     const color = state.kind === "ready" ? state.info.color : player.color
@@ -71,6 +75,7 @@ export default function PlayerCard({player, backend, reporter, onClose}: PlayerC
                 <CountryFlag code={player.countryCode}/>
             </span>
             <span className="player-card-country-name">{country}</span>
+            {online ? <Online/> : info && <LastActive info={info}/>}
         </div>
         {info && <PastNames names={info.pastNames}/>}
 
@@ -80,7 +85,7 @@ export default function PlayerCard({player, backend, reporter, onClose}: PlayerC
         {worn && <TitleBanner title={worn}/>}
         {info && <PlayerTitles titles={info.titles}/>}
         {info && <PlayerStats info={info}/>}
-        {info && <PlayerFronts playsFor={info.playsFor} playsAgainst={info.playsAgainst}/>}
+        {info && <PlayerTakesByCountry playsFor={info.playsFor} playsAgainst={info.playsAgainst}/>}
     </Modal>
 }
 
@@ -137,12 +142,51 @@ function HeldTitle({title}: {title: PlayerTitle}) {
     </>
 }
 
-export function PlayerStats({info}: {info: PlayerInfo}) {
+// The streak freezes held are the own account's alone: another player's card passes none.
+export function PlayerStats({info, freezes}: {info: PlayerInfo, freezes?: number}) {
     return <StatTiles>
         <StatTile label={t("player.tilesTaken")} value={translator().number(info.tilesTaken)}/>
         <StatTile label={t("player.streak")} value={t("common.days", {count: info.streakCurrent})}/>
         <StatTile label={t("player.bestStreak")} value={t("common.days", {count: info.streakBest})}/>
+        {freezes !== undefined && freezes > 0 && <StatTile label={t("player.freezes")} value={translator().number(freezes)}/>}
         {info.createdAt !== undefined && <StatTile label={t("player.playingSince")}
                                                    value={translator().dateTime(info.createdAt, {dateStyle: "medium"})}/>}
     </StatTiles>
+}
+
+// The player is on the roster now, beside its flag.
+function Online() {
+    return <span className="player-card-seen">
+        <span className="player-card-seen-separator" aria-hidden="true">·</span>
+        <span className="player-card-online-dot" aria-hidden="true"/>
+        {t("player.online")}
+    </span>
+}
+
+// When a page of the player was last open, beside its flag; before it was kept, the day it last took a tile.
+function LastActive({info}: {info: PlayerInfo}) {
+    const now = Date.now()
+    const when = info.lastSeenAt !== undefined ? seenAgo(info.lastSeenAt, now)
+        : info.lastPlayedDay !== undefined ? playedAgo(info.lastPlayedDay, now)
+            : undefined
+    if (when === undefined) return null
+
+    const label = t("player.lastActive")
+    return <span className="player-card-seen" title={label} aria-label={`${label}: ${when}`} role="note">
+        <span className="player-card-seen-separator" aria-hidden="true">·</span>
+        <ClockIcon size={14}/>
+        <span aria-hidden="true">{when}</span>
+    </span>
+}
+
+function seenAgo(at: number, now: number): string {
+    const since = sinceSeen(at, now)
+    return since.unit === "now" ? t("player.seenJustNow") : translator().before(since.count, since.unit)
+}
+
+function playedAgo(day: string, now: number): string {
+    const days = daysSince(day, now)
+    return days === 0 ? t("player.activeToday")
+        : days === 1 ? t("player.activeYesterday")
+            : t("player.activeDaysAgo", {count: days})
 }

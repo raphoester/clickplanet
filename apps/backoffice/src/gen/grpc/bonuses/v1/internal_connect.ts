@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, PlayRuleSetRequest, PlayRuleSetResponse } from "./internal_pb.js";
+import { GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetUnlockedKindsRequest, GetUnlockedKindsResponse, PlayRuleSetRequest, PlayRuleSetResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -14,8 +14,9 @@ export const InternalService = {
   methods: {
     /**
      * Plays the rule set of this name. The bonuses module keeps the latest decision by decided_at, so a call made twice, or
-     * after a newer one, changes nothing. FailedPrecondition for a name it keeps no set of, or a set it cannot play: it
-     * plays on the set it plays.
+     * after a newer one, changes nothing. A name it keeps no set of plays default,
+     * which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
+     * kept that cannot play: it plays on the set it plays.
      *
      * @generated from rpc bonuses.v1.InternalService.PlayRuleSet
      */
@@ -45,6 +46,19 @@ export const InternalService = {
       name: "GetRuleSet",
       I: GetRuleSetRequest,
       O: GetRuleSetResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The kinds an account has, whatever the gates: the ones the set in force opens to everyone, and the ones progression
+     * unlocked for it. A guest has the open ones. InvalidArgument for a bad id.
+     *
+     * @generated from rpc bonuses.v1.InternalService.GetUnlockedKinds
+     */
+    getUnlockedKinds: {
+      name: "GetUnlockedKinds",
+      I: GetUnlockedKindsRequest,
+      O: GetUnlockedKindsResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

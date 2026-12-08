@@ -63,6 +63,48 @@ func TestARenewalsInvoiceIsReadAsAPaymentWhoseIntentIsAskedLater(t *testing.T) {
 	assert.Empty(t, notice.Payment.Intent)
 }
 
+const mail = "mail:e1856fcf-a624-4763-b17c-ee36620bafc7"
+
+func sourced(metadata map[string]any, source string) map[string]any {
+	metadata["source"] = source
+	return metadata
+}
+
+func TestAWeekPaidCarriesTheSourceOfThePageItPaid(t *testing.T) {
+	payload, signature := stripe_gateway.Signed("evt_1", stripe.EventTypeCheckoutSessionCompleted,
+		stripe_gateway.Session("cs_1", "pi_1", sourced(stripe_gateway.Metadata(account, submission, "week"), mail)),
+		time.Now())
+
+	assert.Equal(t, orders.Source(mail), read(t, payload, signature).Payment.Source)
+}
+
+// A month's page is paid by the subscription's first invoice; each renewal after pays for no page, though the
+// subscription's metadata still names the source: the funnel counts the page once.
+func TestOnlyTheFirstInvoiceOfARenewingPlanCarriesItsPagesSource(t *testing.T) {
+	first := stripe_gateway.Invoice("in_1", "sub_1", sourced(stripe_gateway.Metadata(account, submission, "month"), mail))
+	first["billing_reason"] = "subscription_create"
+	payload, signature := stripe_gateway.Signed("evt_1", stripe.EventTypeInvoicePaid, first, time.Now())
+	assert.Equal(t, orders.Source(mail), read(t, payload, signature).Payment.Source)
+
+	renewal := stripe_gateway.Invoice("in_2", "sub_1", sourced(stripe_gateway.Metadata(account, submission, "month"), mail))
+	payload, signature = stripe_gateway.Signed("evt_2", stripe.EventTypeInvoicePaid, renewal, time.Now())
+	notice := read(t, payload, signature)
+	assert.Equal(t, notices.Paid, notice.Kind, "a renewal still pays its period")
+	assert.Empty(t, notice.Payment.Source)
+}
+
+// What the funnel counts never holds up a payment's time.
+func TestASourceThatDoesNotReadIsNoneAndThePaymentStillCounts(t *testing.T) {
+	payload, signature := stripe_gateway.Signed("evt_1", stripe.EventTypeCheckoutSessionCompleted,
+		stripe_gateway.Session("cs_1", "pi_1", sourced(stripe_gateway.Metadata(account, submission, "week"), "mail x")),
+		time.Now())
+
+	notice := read(t, payload, signature)
+
+	assert.Equal(t, notices.Paid, notice.Kind)
+	assert.Empty(t, notice.Payment.Source)
+}
+
 func TestAnInvoiceOfAChangeToTheSubscriptionPaysNoPeriod(t *testing.T) {
 	for _, reason := range []string{"subscription_update", "manual", "subscription_threshold"} {
 		invoice := stripe_gateway.Invoice("in_1", "sub_1", stripe_gateway.Metadata(account, submission, "month"))

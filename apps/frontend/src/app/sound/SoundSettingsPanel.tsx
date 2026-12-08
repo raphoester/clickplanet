@@ -15,6 +15,7 @@ const LABELS: Record<SwitchName, Key> = {
     chat: "sound.chatMessage",
     quiz: "sound.quiz",
     title: "sound.titleUnlocked",
+    press: "sound.buttons",
 }
 
 export type SoundSettingsPanelProps = {

@@ -48,7 +48,7 @@ func keep(t *testing.T, store *postgres_entry_store.Store, entries ...schedule.E
 }
 
 func TestEveryEntryIsListedByStartWithWhatPlaysNow(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "gamemaster", migrations.FS)
+	db := server.OpenNewSchema(t, "gamemaster", migrations.FS)
 	keep(t, postgres_entry_store.New(db),
 		schedule.EntrySnapshot{
 			ID: calm, Set: "calm", Kind: schedule.Plain, StartsAt: finale.Add(10 * time.Minute), EndsAt: finale.Add(30 * time.Minute),
@@ -85,7 +85,7 @@ func TestEveryEntryIsListedByStartWithWhatPlaysNow(t *testing.T) {
 }
 
 func TestWhileASeasonsFinalePlaysItNamesTheSeasonAndNoEntry(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "gamemaster", migrations.FS)
+	db := server.OpenNewSchema(t, "gamemaster", migrations.FS)
 	keep(t, postgres_entry_store.New(db), schedule.EntrySnapshot{
 		ID: calm, Set: "calm", Kind: schedule.Plain, StartsAt: finale, EndsAt: seasonEnds.Add(time.Hour), Priority: 9, MadeAt: madeAt,
 	})
@@ -100,7 +100,7 @@ func TestWhileASeasonsFinalePlaysItNamesTheSeasonAndNoEntry(t *testing.T) {
 }
 
 func TestWithNoEntryRunningDefaultPlaysAndNamesNone(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "gamemaster", migrations.FS)
+	db := server.OpenNewSchema(t, "gamemaster", migrations.FS)
 	keep(t, postgres_entry_store.New(db),
 		schedule.EntrySnapshot{
 			ID: rush, Set: "rush", Kind: schedule.Battle, StartsAt: finale, EndsAt: battleEnds, Priority: 1, Times: 3, MadeAt: madeAt,

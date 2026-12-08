@@ -48,7 +48,7 @@ export function languageOf(story: Story): string {
     return story.kind === "callup" && story.finaleAt !== undefined ? voiceOf(story.attacker, story.finaleAt).language : "en"
 }
 
-// Photos on TikTok and their slideshow on YouTube: codes, the ranks from the 1st.
+// Photos on TikTok, and their slideshow as the post's video: codes, the ranks from the 1st.
 export function carouselRecordOf(list: ListName, codes: readonly string[], photos: number, secondsPerPhoto: number, generator: string): ClipRecord {
     return new ClipRecord({
         format: "carousel",

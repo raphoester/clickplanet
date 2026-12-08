@@ -1,0 +1,55 @@
+package rpc_progression_freezes_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"connectrpc.com/connect"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+
+	progressionv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/rpc_progression_freezes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets"
+)
+
+type progression struct {
+	asked []*progressionv1.InternalGrantFreezesRequest
+	kept  uint32
+	err   error
+}
+
+func (p *progression) GrantFreezes(
+	_ context.Context, req *connect.Request[progressionv1.InternalGrantFreezesRequest],
+) (*connect.Response[progressionv1.InternalGrantFreezesResponse], error) {
+	p.asked = append(p.asked, req.Msg)
+	if p.err != nil {
+		return nil, p.err
+	}
+	return connect.NewResponse(&progressionv1.InternalGrantFreezesResponse{Kept: p.kept}), nil
+}
+
+var grant = purchases.Grant{Purchase: purchases.ID{15: 1}, Account: wallets.AccountID{15: 2}, Item: offers.StreakFreeze, Quantity: 1}
+
+func TestAPurchaseOfFreezesIsGrantedUnderItsIDAndAnswersWhatWasKept(t *testing.T) {
+	asked := &progression{kept: 1}
+
+	kept, err := rpc_progression_freezes.New(asked).Grant(t.Context(), grant)
+	require.NoError(t, err)
+
+	assert.Equal(t, uint32(1), kept)
+	require.Len(t, asked.asked, 1)
+	assert.True(t, proto.Equal(&progressionv1.InternalGrantFreezesRequest{
+		GrantId: "00000000-0000-0000-0000-000000000001", AccountId: "00000000-0000-0000-0000-000000000002", Freezes: 1,
+	}, asked.asked[0]), "%v", asked.asked[0])
+}
+
+func TestARefusalForGoodIsTold(t *testing.T) {
+	_, err := rpc_progression_freezes.New(&progression{err: connect.NewError(connect.CodeInvalidArgument, errors.New("no"))}).Grant(t.Context(), grant)
+
+	require.ErrorIs(t, err, purchases.ErrRefused)
+}

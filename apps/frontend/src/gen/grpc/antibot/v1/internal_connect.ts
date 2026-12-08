@@ -14,8 +14,9 @@ export const InternalService = {
   methods: {
     /**
      * Judges with the rule set of this name. The antibot keeps the latest decision by decided_at, so a call made twice,
-     * or after a newer one, changes nothing. FailedPrecondition for a name the antibot keeps no set of, or a set it cannot
-     * play: it judges on with the set it plays.
+     * or after a newer one, changes nothing. A name it keeps no set of plays default,
+     * which the answer says, and the choice is kept: a set of that name made later plays. FailedPrecondition for a set
+     * kept that cannot play: it judges on with the set it judges with.
      *
      * @generated from rpc antibot.v1.InternalService.PlayRuleSet
      */

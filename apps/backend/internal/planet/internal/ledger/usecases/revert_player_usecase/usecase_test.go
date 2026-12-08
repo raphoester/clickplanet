@@ -64,11 +64,12 @@ func (m *stubMap) Restore(_ context.Context, restorations []clicks.Restoration) 
 	return restored, nil
 }
 
-// world is the ledger postgres keeps from the blank map, with the switches of board in it, and the marks a revert
-// sets on it.
+// world is the ledger postgres keeps, the season's from its blank map at reset, with the switches of board in it, and
+// the marks a revert sets on it.
 type world struct {
 	t        *testing.T
 	entries  []ledger.Entry
+	reset    int
 	switches map[int]func(ledger.Replayed)
 }
 
@@ -76,25 +77,25 @@ func newWorld(t *testing.T) *world {
 	return &world{t: t, switches: map[int]func(ledger.Replayed){}}
 }
 
-func (w *world) Replay(_ context.Context, start func(first clicks.Stage) ledger.Replayed) (ledger.Position, error) {
+func (w *world) Replay(_ context.Context, start func(first clicks.Stage) ledger.Replayed) (ledger.Span, error) {
 	replayed := start(clicks.WorldStage)
-	for i, entry := range w.entries {
-		if change, ok := w.switches[i]; ok {
+	for i, entry := range w.entries[w.reset:] {
+		if change, ok := w.switches[w.reset+i]; ok {
 			change(replayed)
 		}
 		if err := replayed.Record(entry); err != nil {
-			return 0, fmt.Errorf("failed to replay an event: %w", err)
+			return ledger.Span{}, fmt.Errorf("failed to replay an event: %w", err)
 		}
 	}
 	if change, ok := w.switches[len(w.entries)]; ok {
 		change(replayed)
 	}
-	return ledger.Position(len(w.entries)), nil
+	return ledger.Span{From: ledger.Position(w.reset), Before: ledger.Position(len(w.entries))}, nil
 }
 
-func (w *world) Forget(caller ledger.Caller, before ledger.Position) {
-	for i := range w.entries[:before] {
-		if caller.Made(ledger.Taking{Scope: w.entries[i].Scope, Account: w.entries[i].Account}) {
+func (w *world) Forget(caller ledger.Caller, read ledger.Span) {
+	for i := range w.entries {
+		if read.Holds(ledger.Position(i)) && caller.Made(ledger.Taking{Scope: w.entries[i].Scope, Account: w.entries[i].Account}) {
 			w.entries[i].Forgotten = true
 		}
 	}
@@ -273,6 +274,27 @@ func TestAnAccountIsRevertedWhateverScopeItTookFrom(t *testing.T) {
 	assert.Equal(t, 1, book.kept("campus"), "only the account's takes are forgotten")
 }
 
+func TestAnAccountsRevertForgetsNothingOfAnEndedSeasonDryOrNot(t *testing.T) {
+	const guest = "0b7e5b6c-8f3a-4d2e-9c1a-2f6d8e4b7a10"
+	book := newWorld(t)
+	book.record(clicks.WorldStage, ledger.Taking{Tile: 1, Scope: "campus", Account: guest, Country: "ps", Previous: "il"})
+	book.reset = len(book.entries)
+	tiles := &stubMap{owners: map[uint32]string{2: "il"}}
+	book.seed(tiles)
+	book.record(clicks.WorldStage, ledger.Taking{Tile: 2, Scope: "home", Account: guest, Country: "ps", Previous: "il"})
+	tiles.owners[2] = "ps"
+
+	dry, err := revert(book, tiles, 10).Execute(t.Context(), revert_player_usecase.In{Account: guest, DryRun: true})
+	require.NoError(t, err)
+	out, err := revert(book, tiles, 10).Execute(t.Context(), revert_player_usecase.In{Account: guest})
+	require.NoError(t, err)
+
+	assert.Equal(t, revert_player_usecase.Out{Account: guest, Touched: 1, Held: 1}, dry)
+	assert.Equal(t, revert_player_usecase.Out{Account: guest, Touched: 1, Held: 1, Restored: 1}, out)
+	assert.False(t, book.entries[0].Forgotten, "an ended season never changes")
+	assert.True(t, book.entries[len(book.entries)-1].Forgotten)
+}
+
 func TestItGivesTheBombersBlastBackToTheTilesStillEmpty(t *testing.T) {
 	book := newWorld(t)
 	tiles := &stubMap{owners: map[uint32]string{1: "il", 2: "il", 3: "ps"}}
@@ -355,7 +377,7 @@ func TestARevertRunAgainGivesBackTheTakesTheOneBeforeCouldNotReach(t *testing.T)
 	book.seed(tiles)
 	book.take(tiles, 1, "9.9.9.9", "de")
 	book.take(tiles, 2, "9.9.9.9", "de")
-	book.Forget(ledger.Caller{Scope: "9.9.9.9"}, ledger.Position(len(book.entries)))
+	book.Forget(ledger.Caller{Scope: "9.9.9.9"}, ledger.Span{Before: ledger.Position(len(book.entries))})
 	tiles.owners[2] = "se"
 
 	out, err := revert(book, tiles, 10).Execute(t.Context(), revert_player_usecase.In{Scope: "9.9.9.9"})

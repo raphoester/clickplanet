@@ -30,6 +30,17 @@ ledgerStorage:
   flushInterval: 1s
   maxTakes: 4000000
 
+# The rows before a map reset, moved to R2 when the operator asks (ArchiveLedger). Same bucket and key as the support
+# files, under planet/ledger-archive/, which media.clickplanet.lol does not serve: the files name accounts.
+ledgerArchive:
+  enabled: true
+  bucket:
+    endpoint: https://76f6f3883c3a531ae90d1dc4b96bf810.r2.cloudflarestorage.com
+    region: auto
+    name: clickplanet-media
+    accessKeyId: 918067992c114dc8f4fcea4aa7ac7921
+    secretAccessKey: env://MEDIA_BUCKET_SECRET
+
 vpnBlocklist:
   enabled: true
   includeDatacenters: true
@@ -47,9 +58,7 @@ antiBot:
     sslMode: disable
     schema: antibot
     pool:
-      # One since the shop took the second (2026-11-24), so the sum below max_connections did not grow: its writes are
-      # the evidence each minute and a ban with its command, which lose nothing by waiting.
-      maxOpenConns: 1
+      maxOpenConns: 2
 
   redis:
     address: redis:6379
@@ -205,6 +214,13 @@ chat:
       apiKey: env://ANTHROPIC_API_KEY
     callsPerHour: 6
 
+# The game's lines in the chat: it hears the bombs, the podiums, the flags' missions and the rest, and asks the chat
+# to show each. See apps/backend/docs/announcements.md.
+announcements:
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
+
 player:
   database:
     host: postgres
@@ -214,9 +230,8 @@ player:
     dbName: clickplanet
     sslMode: disable
     schema: player
-    # Three since the flags module took the fourth (2026-11-23), so the sum below max_connections did not grow.
     pool:
-      maxOpenConns: 3
+      maxOpenConns: 4
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
@@ -233,10 +248,8 @@ progression:
     dbName: clickplanet
     sslMode: disable
     schema: progression
-    # Three since the boxes took the fourth (2026-11-15), so the sum below max_connections did not grow: its writes are
-    # the subscribers', which lose nothing by waiting.
     pool:
-      maxOpenConns: 3
+      maxOpenConns: 4
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
@@ -271,6 +284,16 @@ gamemaster:
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
+  # Each ended season's replay, built once. Same bucket and key as the support files, under gamemaster/season-replays/,
+  # which media.clickplanet.lol does not serve: the backend streams it.
+  replays:
+    enabled: true
+    bucket:
+      endpoint: https://76f6f3883c3a531ae90d1dc4b96bf810.r2.cloudflarestorage.com
+      region: auto
+      name: clickplanet-media
+      accessKeyId: 918067992c114dc8f4fcea4aa7ac7921
+      secretAccessKey: env://MEDIA_BUCKET_SECRET
 
 # The boxes each caller is offered. Their rules are the rule sets postgres keeps (boxes.rule_sets), edited on the
 # backoffice.
@@ -283,7 +306,7 @@ boxes:
     dbName: clickplanet
     sslMode: disable
     schema: boxes
-    # Its rule sets and each box caught, a few hundred an hour. Progression gave it its fourth connection.
+    # Its rule sets and each box caught, a few hundred an hour.
     pool:
       maxOpenConns: 1
   redis:
@@ -321,7 +344,7 @@ quizzes:
     dbName: clickplanet
     sslMode: disable
     schema: quizzes
-    # Its rule sets and each answer counted, about a thousand a day. The alerts module gave it its second connection.
+    # Its rule sets and each answer counted, about a thousand a day.
     pool:
       maxOpenConns: 1
   redis:
@@ -330,6 +353,24 @@ quizzes:
   offers:
     forgetAfter: 5m
     sweepInterval: 1s
+
+# The coins each account earns by playing. What the game pays in them is the rule sets postgres keeps
+# (coins.rule_sets), edited on the backoffice.
+coins:
+  database:
+    host: postgres
+    password: env://POSTGRES_PASSWORD
+    port: "5432"
+    user: clickplanet
+    dbName: clickplanet
+    sslMode: disable
+    schema: coins
+    # Its rule sets and each mission done paid, a few thousand a day.
+    pool:
+      maxOpenConns: 1
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
 
 missions:
   database:
@@ -342,6 +383,23 @@ missions:
     schema: missions
     pool:
       maxOpenConns: 2
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
+
+# Each flag's mission of the day, worth season points: it hears the gamemaster's days, and asks scoring the season's
+# table and planet the map.
+flagMissions:
+  database:
+    host: postgres
+    password: env://POSTGRES_PASSWORD
+    port: "5432"
+    user: clickplanet
+    dbName: clickplanet
+    sslMode: disable
+    schema: flagmissions
+    pool:
+      maxOpenConns: 1
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
@@ -405,6 +463,13 @@ shop:
       week: {priceId: price_1UfNUYLHEylmuTbaiJs2fSwB, amount: 400, currency: eur}
       month: {priceId: price_1UfNUZLHEylmuTbaf3Z0QASO, amount: 1000, currency: eur}
       year: {priceId: price_1UfNUaLHEylmuTba8MZfjsvG, amount: 6000, currency: eur}
+    # Black Friday 2026: half off every plan's first payment. The coupon is limited to the flags' products and redeemable
+    # until the sale's end; past it the plans sell at full price again, with no deploy.
+    sale:
+      coupon: BLACKFRIDAY2026
+      percentOff: 50
+      from: "2026-11-26T17:15:00Z"
+      until: "2026-11-30T22:59:00Z"
 
 support:
   database:
@@ -415,9 +480,8 @@ support:
     dbName: clickplanet
     sslMode: disable
     schema: support
-    # One since the vandal squad took the other (2026-11-12), so the sum below max_connections did not grow.
     pool:
-      maxOpenConns: 1
+      maxOpenConns: 2
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
@@ -492,9 +556,8 @@ alerts:
     dbName: clickplanet
     sslMode: disable
     schema: alerts
-    # One since the quizzes took the other (2026-11-13), so the sum below max_connections did not grow.
     pool:
-      maxOpenConns: 1
+      maxOpenConns: 2
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
@@ -504,6 +567,9 @@ alerts:
     guildId: "1310907949106860032"
     alertsChannelId: "1566864909709607044"
     battlesChannelId: "1566864959739011324"
+    # The staff's private channel, told of each flag that waits on a person (an appeal, or a paid flag the judge left
+    # unsure). The owner made it (the bot may not); empty, nobody is told.
+    staffChannelId: "1575835114892431450"
 
 # The squad that flags the swastikas players paint on the map, at Warn in the log and in
 # vandalsquad.v1.AdminService/ListGraffiti. It reverts and bans nobody. See apps/backend/docs/vandalsquad.md.
@@ -525,7 +591,8 @@ vandalSquad:
 
 # A battle's teaser: each rule set's cards, over the backgrounds the operator uploads on the backoffice's Promo page.
 # Same bucket and key as the support files, under promo/backgrounds/; Cloudflare serves that prefix alone on
-# media.clickplanet.lol. See deploy/vps/README.md, "Battle teasers".
+# media.clickplanet.lol. See deploy/vps/README.md, "Battle teasers". And the marketing mails, which send themselves
+# from news@ every 10 minutes (apps/backend/docs/promo-mails.md).
 promo:
   database:
     host: postgres
@@ -536,7 +603,11 @@ promo:
     sslMode: disable
     schema: promo
     pool:
-      maxOpenConns: 1
+      maxOpenConns: 2
+  # Player's facts of an account's departure.
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
   backgrounds:
     enabled: true
     maxBytes: 2097152
@@ -547,6 +618,18 @@ promo:
       name: clickplanet-media
       accessKeyId: 918067992c114dc8f4fcea4aa7ac7921
       secretAccessKey: env://MEDIA_BUCKET_SECRET
+  # From news@, so a mail marked as spam weighs less on the sign-in codes, with the codes' token. A reply goes to
+  # support@, whose stray mail the mailroom forwards to the operator; mail sent to news@ itself is routed to the
+  # mailroom too. Both set up in Cloudflare on 2026-12-01 (docs/emails.md).
+  emails:
+    delivery: cloudflare
+    from: news@clickplanet.lol
+    fromName: ClickPlanet
+    replyTo: support@clickplanet.lol
+    oneClickURL: https://api.clickplanet.lol/promo/unsubscribe
+    cloudflare:
+      accountId: 76f6f3883c3a531ae90d1dc4b96bf810
+      apiToken: env://CLOUDFLARE_EMAIL_TOKEN
 
 # The game's posts on its own TikTok and YouTube, through Zernio: how many each platform takes in a day, when each post
 # goes out, the posts already there, and a snapshot a day of their numbers, in the publishing schema

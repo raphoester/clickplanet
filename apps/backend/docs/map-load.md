@@ -11,6 +11,7 @@ The response never repeats a tile id. `GetMapResponse` carries `board`, the name
 - `clicks/postgres_tile_store/` — that port, over the `planet.tiles` table. See [Durability](durability.md).
 - `ledger/inmemory_ledger_storage/` — the ledger, in memory, flushed through its own `Persistence` port.
 - `ledger/postgres_ledger_store/` — that port, over `planet.ledger_events`, `ledger_head`, `ledger_forgotten`, `ledger_forgotten_accounts` and `ledger_relayed`, and `AnonymizeTakes` for a deleted account.
+- `ledger/postgres_ledger_positions/` — the position of a time in `planet.ledger_events`, searched on the primary key, so a read of a season or a window skips the rows of the others.
 - `charges/postgres_charge_store/` — `charges.Store`, the charges each account holds, over `planet.charges`, with no copy in memory.
 - `clicks.Board` (not an adapter) — validates tile IDs
 - flag codes are checked against planet's catalog (`shared/cpflags`): the flags the game ships with and the ones opened since — see [The flags module](flags.md)

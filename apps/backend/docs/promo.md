@@ -1,5 +1,11 @@
 # The promo module (`internal/promo/`)
 
+**Promo is how the game reaches out: a battle's teaser, and the marketing emails.** The emails are concepts of their
+own beside the teasers, and share no type with the cards. Their design is the root's [Marketing
+emails](../../../docs/emails.md); what is built is [The marketing emails' consent](#the-marketing-emails-consent) below,
+and the engine that sends them, its scenarios, sequences, mailings and round, and each mail's funnel (sent → clicked →
+Stripe's page opened → paid), in [The marketing mails](promo-mails.md).
+
 **What the game shows of a battle before it starts: a teaser of cards, each a background and words over it.** The
 cards are data, kept per rule set under the set's name, the way planet, the antibot and the offers keep their rules (the owner,
 2026-11-05: "game modes and battle kinds should be represented as data"). A battle that plays `urf` is teased with
@@ -7,13 +13,32 @@ cards are data, kept per rule set under the set's name, the way planet, the anti
 
 ```
 internal/promo/
-  module.go                         Config (database, backgrounds), NewModule: the server's
+  module.go                         Config (database, redis, backgrounds), NewModule: the server's
   job.go                            JobConfig, ListDue, PostTeasers: the teasers job's (cmd/teasers), see teasers-job.md
   internal/
     teasers/                        a battle's teaser as a post: when it goes out, its words, the post through
                                     publishing's InternalService (see teasers-job.md)
     teaser_job/                     the teasers job's alone, which the server never builds (see teasers-job.md)
-    migrations/                     backgrounds, cards
+    migrations/                     backgrounds, cards; optouts, keys, departures; scenarios, sequences, mailings,
+                                    bounced (the mails', see promo-mails.md, with audiences/, scenarios/, sequences/,
+                                    mailings/, bounces/, sales/, rounds/ and mails/)
+    accounts/                       AccountID, IDOf: the account every concept of the emails names
+    optouts/                        ErrGuest; MemoryStore behind the testing tag
+      postgres_optout_store/        Keep (a second no keeps the first's time) and Forget
+      usecases/set_emails_usecase/  the caller's own yes or no, a signed-in account only (the token's linked claim)
+      usecases/set_emails_by_key_usecase/   the yes or no of the account a key names, with no token
+      usecases/forget_optout_usecase/
+    keys/                           Key, KeyOf (32 lowercase hex), ErrInvalidKey, ErrUnknownKey; MemoryStore (testing)
+      postgres_key_store/           AccountOf (the account a key names) and Forget
+      usecases/forget_key_usecase/
+    departures/                     Departure, Decision (Leaves, Returns), Decided: the latest wins; StoreContractSuite
+      postgres_departure_store/     Change under an advisory lock of promo's own, Forget
+      inmemory_departure_store/     behind the testing tag
+      usecases/decide_departure_usecase/  usecases/forget_departure_usecase/
+    subscribers/                    player_leaving_subscriber, player_returned_subscriber, player_forgotten_subscriber,
+                                    log_subscriber
+    unsubscribecontroller/
+      one_click_handler/            POST /promo/unsubscribe (RFC 8058), a plain handler on the public listener
     placeholders/                   RulePaths, BattlePaths, Battle, Played, Check, Fill: `{path}` in a card's words,
                                     filled with a value of planet.v1.Rules, of bonuses.v1.Rules (`bonuses.…`), of
                                     quizzes.v1.Rules (`quizzes.…`) or of the battle
@@ -34,8 +59,12 @@ internal/promo/
       rpc_rule_sets/                the sets planet keeps and the values each plays, planet's, the offers' and the
                                     quizzes', from planet.v1, bonuses.v1 and quizzes.v1 InternalService
       usecases/save_cards_usecase/  checks the cards and that planet keeps the set, then replaces its cards
-    promov1controller/              AdminService and PromoService (bags), NewCacheInterceptor
+    promov1controller/              AdminService, PromoService and EmailService (bags), NewCacheInterceptor,
+                                    NewSessionInterceptor (EmailService's)
       promoread/                    Filled: a card as players read it
+      caller/                       AccountOf: the account the session interceptor read off the token
+      get_emails_handler/emails_query/   PostgresQuery: whether the caller is in (no row means in)
+      set_emails_handler/  stop_emails_handler/  resume_emails_handler/
       create_background_upload_handler/  keep_background_handler/  remove_background_handler/  save_cards_handler/
       list_backgrounds_handler/backgrounds_query/   PostgresQuery: the library, the newest first, with public URLs
       get_cards_handler/cards_query/   PostgresQuery: every set planet keeps, its cards as written and as read
@@ -155,19 +184,104 @@ module](publishing.md): a carousel of the cards on TikTok, a slideshow of them o
 battles within 36 hours that no post teases yet; **`PostTeaser(battle_id, photo_urls, video_url)`** checks the battle is
 still due, writes the words, plans the slot and posts it, and answers posted, held, skipped, busy or failed. The
 teasers job only renders the cards, which needs a browser, and uploads them. **The job is in this package too**, a
-second root beside the module (`job.go`, `internal/teaser_job/`), as the clips job is in clips': its own binary,
-`cmd/teasers`. See [Battle teasers on TikTok and YouTube](teasers-job.md).
+second root beside the module (`job.go`, `internal/teaser_job/`): its own binary, `cmd/teasers`. The clips job was the
+same until 2026-12-02, and lives under `cmd/clips/internal/` now (see [Bounded contexts](bounded-contexts.md)). See [Battle teasers on TikTok and YouTube](teasers-job.md).
+
+## The marketing emails' consent
+
+**Slice 2 of [Marketing emails](../../../docs/emails.md), built 2026-11-30: the "no" and the links.** Every signed-in
+player is in, the ones from before too, and nothing was backfilled: the owner chose an opt-out. Slice 3 (2026-12-01)
+sends the mails and reads all of this: see [The marketing mails](promo-mails.md).
+
+### The opt-out
+
+- **No row means in** (`promo.optouts`, one row an account, with the time it said no), as the clips keep their own
+  `opt_outs` (see [The players a clip names](clip-appearances.md)). Auth and player never hear of it: a module that
+  sends nothing has no reason to know who said no.
+- **`promo.v1.EmailService/GetEmails` and `SetEmails(on)`** are the caller's own, on the public router, with the
+  identity token (`NewSessionInterceptor`, `Identified`): they write nothing but the caller's state, so a resumed
+  session sends them with no Turnstile check. **A signed-in account only**: the token's `linked` claim, as player's
+  `SetLanguage` reads it (see [Player](player.md)), with no call to auth; a guest has no address, and is
+  `PermissionDenied` (`optouts.ErrGuest`). `SetEmails(false)` keeps a row (a second keeps the first one's time);
+  `SetEmails(true)` deletes it. `GetEmails` is a query (`emails_query`), true with no row.
+- **The page calls them** from the box at sign-in, left unticked (`SetEmails(false)` once the sign-in lands; a ticked
+  box writes nothing, so a returning player who once said no stays at no), and from the switch in You (the frontend's
+  [Sign-in](../../frontend/docs/sign-in.md#the-marketing-emails)).
+
+### The key and the page a mail links to
+
+- **The key** (`promo.keys`): random, one per account, never expiring, so the link names no account and works for
+  good. 32 lowercase hexadecimal characters, 128 random bits (`keys.KeyOf` checks the shape; the table's check holds it
+  too), unique. **It is drawn the first time a mail needs it**, by the round and by `PreviewMail` and `SendTestMail`
+  (`draw_key_usecase`, see [The marketing mails](promo-mails.md#the-mail)).
+- **`StopEmails(key)` and `ResumeEmails(key)` take no token: the key is the proof** (`set_emails_by_key_usecase`).
+  Whoever holds the key, a forward of the mail included, may stop and resume that account's marketing emails, and
+  nothing else: no link signs anyone in. `NotFound` for a key no account holds (never drawn, or forgotten with its
+  account), `InvalidArgument` for one that is not a key's shape. The page that calls them is the frontend's
+  `/emails?k=<key>` ([Pages and routes](../../frontend/docs/routes.md)): one button, never a stop on load, since mail
+  scanners open links before people do.
+- **The one-click unsubscribe (RFC 8058)**: every marketing mail will carry `List-Unsubscribe:
+  <https://api.clickplanet.lol/promo/unsubscribe?k=<key>>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, so
+  Gmail and Yahoo show their own Unsubscribe and post it from their servers. **`POST /promo/unsubscribe?k=` stops the
+  mails whatever the body is, and answers 200 whether or not the key is known**, or is one (`one_click_handler`): the
+  answer says nothing of which keys exist. A stop that was not kept (the database down) is a 500, logged, so the
+  mailbox may try again. **A GET never unsubscribes**: it is a 303 to the page, `<httpServer.allowedOrigin>/emails?k=`,
+  and its button. Another method is a 405. It is a plain handler on the **public** listener (`props.HTTP`, see [The
+  composite layer](composite-layer.md)), not the admin one Stripe's webhook is on: Caddy routes `/promo/*` to it with no
+  CORS (`deploy/vps/caddy/Caddyfile`), as no page calls it.
+
+### An account asked deleted, and one forgotten
+
+**Promo hears player's `PlayerLeaving`, `PlayerReturned` and `PlayerForgotten`, and so depends on player**
+(`cmd/api/modules_test.go`'s `TestPromoHearsPlayerAndNoModuleSpeaksPromosLanguage`; see [Twenty bounded contexts, one
+process](bounded-contexts.md)). Each listener takes a fact twice, late or out of order (see [The composite
+layer](composite-layer.md#every-listener-takes-a-fact-twice-late-or-out-of-order)):
+
+- **A leaving and a return are kept with the time each was decided at, and the latest wins** (`promo.departures`,
+  `departures.Departure.Decided`, `promo-departures-leaving`, `promo-departures-returns`), as player, progression and
+  scoring keep theirs. The time is the event's own `decided_at`, the moment player decided it. A fact told again is the
+  same decision; a leaving heard after a later return, from the other stream, changes nothing; a return heard before
+  its leaving is kept, and the leaving finds it later. `Change` reads, decides and writes under an advisory lock of
+  promo's own (`0x70646570`), not the `0x64657061` the other three share. **The round reads it**: a leaving account gets no
+  marketing mail. A decision with no time is refused (`departures.ErrNoTime`).
+- **A forgotten account loses its opt-out, its key and its departure** (`promo-optouts-forgotten`,
+  `promo-keys-forgotten`, `promo-departures-forgotten`), and its sequences, mailings and bounced addresses (see [The
+  marketing mails](promo-mails.md#an-account-forgotten)), each deleting what is left, which is nothing the second time. A mail's link that named the key then reads as a key no account holds.
+- **What stays uncertain, on purpose**: a leaving or a return told after the forget would keep a departure row again,
+  for an account that no longer exists. It cannot come that late: the purge forgets an account 30 days after its last
+  decision, and a fact is tried four minutes today, 24 hours at most once [How long a fact is
+  tried](composite-layer.md#how-long-a-fact-is-tried) is built. Such a row names no address and would say `leaving`,
+  which mails nothing. A `SetEmails` after the forget cannot come either: a token lives an hour.
+- **The accounts asked deleted before this deploy are not heard leaving.** The new groups read what is left of
+  player's streams, and the trim took the `PlayerLeaving`s every other group had handled. **So the round asks player
+  too** (`InternalService/GetLeaving`, see [The marketing mails](promo-mails.md#what-no-scenario-changes)): no mail goes
+  to an account asked deleted, whenever it was.
+
+### The deploy
+
+- `promo.redis` in the configuration, the planet's Redis (`TestEveryModuleOfProductionTalksToTheSameRedis`).
+- Caddy: `/promo.v1.EmailService/*` with the game's CORS, `/promo/*` with none, both to the public listener.
+- **To try the page**, `SendTestMail` mails you a step with your own key; its Unsubscribe link opens it.
 
 ## Kept
 
 `promo` schema, migration `20261105120000_promo`: `backgrounds(background_id, name, media_type, size_bytes,
 kept_at)` and `cards(rule_set, position, background_id, headline, line)`, keyed by the set and the position, with a
-foreign key to the background. One pool, `promo.database`; the module runs nothing, so its pool is closed as a
-closer, once the listeners shut down.
+foreign key to the background. Migration `20261130172953_consent`: `optouts(account_id, opted_out_at)`,
+`keys(account_id, key, drawn_at)`, the key unique and of its shape, and `departures(account_id, leaving, decided_at)`.
+Migration `20261201125418_mails`: the mails' `scenarios`, `sequences`, `mailings` and `bounced` (see [The marketing
+mails](promo-mails.md#kept)). One pool, `promo.database`, and one Redis connection, `promo.redis`, for player's facts:
+both close after the eight subscribers and the round's runner return (`cppg.CloseAfter` around `cpredis.CloseAfter`), not as closers, which run before the runners stop.
 
-## Who it asks
+## Who it asks and hears
 
-**Promo depends on planet, the offers, the gamemaster, scoring and publishing, and nothing depends on promo.** It asks publishing
+**Promo depends on planet, the offers, the gamemaster, scoring, publishing, player, flags and the shop, and nothing
+depends on promo**, which sends every marketing mail. It hears player's `PlayerLeaving`, `PlayerReturned` and
+`PlayerForgotten` (see [An account asked deleted, and one forgotten](#an-account-asked-deleted-and-one-forgotten)); each
+round of the mails asks flags the flags that wait (`ListUnpaidSubmissions`), the shop its sale (`GetSale`) and player the
+accounts leaving, then each mail's address and language (`GetLeaving`, `GetEmail`, `GetLanguages`; see [The marketing
+mails](promo-mails.md)). Each `ListMailings` asks the shop, once for the mails it lists, the Stripe pages their visits
+opened and the ones paid (`GetSourceFunnel`, see [The marketing mails](promo-mails.md#the-funnel)). It asks publishing
 the posts that tease a battle (`ListPosts`, on each `ListDueTeasers` and `PostTeaser`), a teaser's slot (`PlanPost`
 with `by`) and the post (`SchedulePost`), on its `InternalService` (see [Battle teasers on TikTok and
 YouTube](teasers-job.md)). It asks planet the sets it
@@ -194,5 +308,23 @@ test `TestAnOperatorWritesASetsCardsAndAPageReadsTheBattlesTeaserFilled` gives p
 to the fake bucket, saves `rush`'s cards on the console listener, reads season 0's finale's teaser on the public
 listener, filled with rush's values and the finale's points (`1st place wins 75 points`, ×3), and is refused the
 background's removal.
+
+**The consent's**: the key's shape (`keys`), the account id (`accounts`); the use cases on the memory stores (a no kept
+with its first time, a yes that forgets it, a guest refused; a key's stop and resume, twice once, a key no account
+holds or one forgotten changing nothing, a store failure that is no unknown key; each forget twice); the departures'
+decisions told twice, in the other order on each stream, and with no time, and their store contract on memory and on
+postgres; each listener's fact delivered twice and in the other order (`player_leaving_subscriber`,
+`player_returned_subscriber`: a return heard before its leaving, a leaving heard after a later return), the forget of
+each concept twice, a forget of an account promo keeps nothing of, and an event with no account; the stores and the
+query on postgres (a no kept once with its first time, the table's one key per account and one account per key of its
+shape, no row means in); the handlers (the caller's own with the linked claim, a guest `PermissionDenied`, no account
+`Unauthenticated`; a key stopped and resumed with no token, `NotFound`, `InvalidArgument`); the session interceptor
+(the caller's own takes either token, the key's calls none); the one-click handler (a POST that stops whatever its
+body, twice once, 200 for a key unknown, malformed or missing, a GET or HEAD a 303 to the page with the key escaped,
+another method a 405, a stop not kept a 500). cpbootstrap's `public_http_test.go` pins `props.HTTP`: served on the
+public listener alone with no CORS or boot header, a pattern claimed twice or over a service refusing the boot. The
+smoke test `TestAPlayersNoIsPromosAndItsMailsLinksNeedNoToken` says no with the identity token, turns the mails back on
+by key with none, stops them with the one-click POST on the public listener, and sees the account heard leaving, then
+forgotten with nothing kept.
 
 The teasers' tests, the server's and the job's, are in [Battle teasers on TikTok and YouTube](teasers-job.md#tests).

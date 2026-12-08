@@ -105,7 +105,7 @@ func (s *testSuite) TestARevertedPlayersTakesAreInNoFrameAndNoHit() {
 	s.Require().NoError(s.store.Save(s.T().Context(), inmemory_ledger_storage.Changes{
 		From:    6,
 		Entries: slices.Values([]inmemory_ledger_storage.Stored{}),
-		Marks:   inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Position{{Account: eve}: 5}},
+		Marks:   inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Span{{Account: eve}: {Before: 5}}},
 	}))
 
 	history, err := history_query.NewPostgresQuery(world_replay.NewPostgresReplay(s.db, postgres_era_store.New(s.db), s.carries)).History(s.T().Context(), since, until, time.Hour)

@@ -60,6 +60,15 @@ cache entirely:
   size in `atlasAsset.ts`. Regenerate with `npm run atlas`. A flag with no picture in it wears a blank of it, which the
   page finds where no picture is: a repack must leave some room. The page draws each sold flag's picture under it, in the
 same texture, and never changes the file (see [The list of flags](flag-catalog.md#a-sold-flag-on-the-globe)).
+- `/static/mail/wordmark-<hash>.png` — "ClickPlanet" in Luckiest Guy, `--gold` in the `--text-outline` of `--ink`, at
+  twice `--display-xl`, which every mail of the game wears at the top: Gmail draws no web font, so the word is a
+  picture (the backend's [Shared](../../backend/docs/shared.md), `cpletterhead`). Nothing on the page reads it; the
+  backend links it by its URL, written by hand in `internal/shared/cpletterhead/wordmark.go`, since it cannot read this
+  app's files. Regenerate with `npm run mail:wordmark`, which reads the two colours from `src/tokens.css`, draws Google
+  Fonts' Luckiest Guy (its version and its bytes pinned) with `sharp`, and prints the URL and the size to write there.
+  **It never removes a wordmark**: a mail sent links it for good, so a new one goes beside the old. A merge normally
+  deploys the frontend before the backend restarts (see [A server restart reloads the
+  page](../../../docs/reload-on-restart.md#the-order-of-the-deploys)), so a new wordmark is live before a mail names it.
 - `/static/reactions/<name>-<hash>.svg` — the chat's reaction images. URLs in
   `app/chat/reactionsAsset.ts`. Regenerate with `npm run reactions` — see
   [Reactions](chat.md#reactions).

@@ -10,12 +10,12 @@ import (
 )
 
 type Ledger interface {
-	Forget(caller ledger.Caller, before ledger.Position)
+	Forget(caller ledger.Caller, read ledger.Span)
 }
 
-// World reads the world's ledger from its last blank map, every board, and answers the position after the last event.
+// World reads the world's ledger from its last blank map, every board, and answers the positions it read.
 type World interface {
-	Replay(ctx context.Context, start func(first clicks.Stage) ledger.Replayed) (ledger.Position, error)
+	Replay(ctx context.Context, start func(first clicks.Stage) ledger.Replayed) (ledger.Span, error)
 }
 
 // ErrArenaPlays is a revert asked while an arena's map plays: the world's waits aside, and Forget would hide its takes
@@ -70,7 +70,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
 	}
 
 	var undoing *ledger.Undoing
-	end, err := u.world.Replay(ctx, func(first clicks.Stage) ledger.Replayed {
+	read, err := u.world.Replay(ctx, func(first clicks.Stage) ledger.Replayed {
 		undoing = ledger.NewUndoing(caller, first)
 		return undoing
 	})
@@ -105,7 +105,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
 		}
 	}
 
-	u.ledger.Forget(caller, end)
+	u.ledger.Forget(caller, read)
 
 	return out, nil
 }

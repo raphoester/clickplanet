@@ -14,13 +14,17 @@ import ClipNotice from "../clips/ClipNotice.tsx"
 import {useClipNotice} from "../clips/useClipNotice.ts"
 import FlagMissionDone from "../missions/FlagMissionDone.tsx"
 import AskNudge from "../nudges/AskNudge.tsx"
+import SaleNudge from "../nudges/SaleNudge.tsx"
 import {useAsk} from "../nudges/useAsk.ts"
 import {useNudgeLane} from "../nudges/useNudgeLane.ts"
+import {useSaleNudge} from "../nudges/useSaleNudge.ts"
 import RoundReveal from "../season/RoundReveal.tsx"
 import {useRoundReveal} from "../season/useRoundReveal.ts"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import TitleUnlocked from "../titles/TitleUnlocked.tsx"
 import LevelUp from "../level/LevelUp.tsx"
+import StreakMoment from "../streak/StreakMoment.tsx"
+import {StreakAccount, useStreakMoment} from "../streak/useStreakMoment.ts"
 import VideoMoment from "../video/VideoMoment.tsx"
 import WorldGrew from "../world/WorldGrew.tsx"
 import {useWorldGrew} from "../world/useWorldGrew.ts"
@@ -28,7 +32,10 @@ import type {BoardAsset} from "../../domain/board.ts"
 import {wonTheDay} from "../../domain/roundReveal.ts"
 import {ListenForClicks} from "../clicks/acceptedClicks.ts"
 import {useCountry} from "../countryStore.ts"
+import {openShopDoor} from "../shop/shopPanelStore.ts"
+import {useShop} from "../shop/shopStore.ts"
 import {useAnnouncements} from "./announcementsStore.ts"
+import {useMomentsAcrossTabs} from "./useMomentsAcrossTabs.ts"
 
 export type MomentsProps = {
     shown: boolean
@@ -38,6 +45,8 @@ export type MomentsProps = {
     clips: ClipsBackend
     clipsAccount?: string
     accountId?: string
+    // A signed-in account, whose streak going up, kept by a freeze or broken plays its moment. None for a guest.
+    streak?: StreakAccount
     play: PlaySound
     onWear: (id: string) => Promise<unknown>
     // Where the player can make a video: what a moment's button opens, and what lights the dots at a moment.
@@ -55,6 +64,7 @@ export default function Moments(props: MomentsProps) {
     const current = useAnnouncements((announcements) => announcements.queue[0])
     const announce = useAnnouncements((announcements) => announcements.announce)
     const dismiss = useAnnouncements((announcements) => announcements.dismiss)
+    useMomentsAcrossTabs()
 
     const countryCode = useCountry((store) => store.country.code)
     const battle = useSchedule((schedule) => schedule.battle)
@@ -68,7 +78,11 @@ export default function Moments(props: MomentsProps) {
     const battleTeaser = useBattleTeaser(nextBattleOf(battles, now), now, props.guided, props.listenForClicks)
     const clipNotice = useClipNotice(props.clips, props.clipsAccount)
     const worldGrew = useWorldGrew(props.board, props.guided)
-    const asks = useAsk({guided: props.guided, battlePlays: battle !== undefined}, battleTeaser.teased, now)
+    const streak = useStreakMoment(props.streak)
+    const scene = {guided: props.guided, battlePlays: battle !== undefined}
+    const sale = useSaleNudge(scene, now)
+    const saleRuns = useShop((store) => store.sale !== undefined)
+    const asks = useAsk({...scene, saleRuns}, battleTeaser.teased, now)
     const laneOpen = useNudgeLane(props.shown)
 
     useEffect(() => {
@@ -81,6 +95,9 @@ export default function Moments(props: MomentsProps) {
         if (clipNotice.appearance) announce({kind: "clip", appearance: clipNotice.appearance})
     }, [announce, clipNotice.appearance])
     useEffect(() => {
+        if (streak.moment) announce({kind: "streak", moment: streak.moment})
+    }, [announce, streak.moment])
+    useEffect(() => {
         if (worldGrew.grew) announce({kind: "worldGrew", grew: worldGrew.grew})
     }, [announce, worldGrew.grew])
 
@@ -88,8 +105,9 @@ export default function Moments(props: MomentsProps) {
     useEffect(() => {
         if (!nudgeDue) return
         if (battleTeaser.teaser) announce({kind: "teaser", ...battleTeaser.teaser})
+        else if (sale.due) announce({kind: "sale", sale: sale.due})
         else if (asks.ask) announce({kind: "ask", ask: asks.ask})
-    }, [announce, nudgeDue, battleTeaser.teaser, asks.ask])
+    }, [announce, nudgeDue, battleTeaser.teaser, sale.due, asks.ask])
 
     const video = props.video
     const videoMoment = props.shown && video !== undefined && current !== undefined && (current.kind === "clip" || current.kind === "video"
@@ -111,6 +129,14 @@ export default function Moments(props: MomentsProps) {
                                   onClose={dismiss}/>
         case "level":
             return <LevelUp key={key} level={current.level} from={current.from} play={props.play} onClose={dismiss}/>
+        case "streak":
+            return <StreakMoment key={key}
+                                 moment={current.moment}
+                                 play={props.play}
+                                 onClose={() => {
+                                     streak.dismiss(current.moment)
+                                     dismiss()
+                                 }}/>
         case "round":
         case "results":
             return <RoundReveal key={key}
@@ -182,6 +208,18 @@ export default function Moments(props: MomentsProps) {
                               play={props.play}
                               onClose={() => {
                                   worldGrew.dismiss()
+                                  dismiss()
+                              }}/>
+        case "sale":
+            return <SaleNudge key={key}
+                              sale={current.sale}
+                              onOpen={() => {
+                                  sale.seen(current.sale)
+                                  dismiss()
+                                  openShopDoor()
+                              }}
+                              onClose={() => {
+                                  sale.seen(current.sale)
                                   dismiss()
                               }}/>
         case "ask":

@@ -2,6 +2,7 @@ package cprules
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 
@@ -57,7 +58,7 @@ func (u *PlayUseCase[M]) Execute(ctx context.Context) (Snapshot[M], bool, error)
 		chosen = NoChoice
 	}
 
-	set, err := u.sets.Set(ctx, chosen.Set)
+	set, err := u.setOrDefault(ctx, chosen.Set)
 	if err != nil {
 		return Snapshot[M]{}, false, fmt.Errorf("could not read the rules to play: %w", err)
 	}
@@ -66,7 +67,8 @@ func (u *PlayUseCase[M]) Execute(ctx context.Context) (Snapshot[M], bool, error)
 	return u.take(ctx, set)
 }
 
-// Play refuses a set the module keeps none of, or one that cannot play: the rules in force stay.
+// Play plays default for a set the module keeps none of, and keeps the choice: a set of that name made later plays at
+// the next Execute. It refuses a set kept that cannot play: the rules in force stay.
 func (u *PlayUseCase[M]) Play(ctx context.Context, choice Choice) (Snapshot[M], bool, error) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -75,7 +77,7 @@ func (u *PlayUseCase[M]) Play(ctx context.Context, choice Choice) (Snapshot[M], 
 		return u.tell(ctx, u.taken, false)
 	}
 
-	set, err := u.sets.Set(ctx, choice.Set)
+	set, err := u.setOrDefault(ctx, choice.Set)
 	if err != nil {
 		return u.taken.TakePlayedSnapshot(), false, fmt.Errorf("could not play the rule set %q: %w", choice.Set, err)
 	}
@@ -85,6 +87,17 @@ func (u *PlayUseCase[M]) Play(ctx context.Context, choice Choice) (Snapshot[M], 
 	u.chosen = choice
 
 	return u.take(ctx, set)
+}
+
+// A set the module keeps none of plays default, whose values every set plays where it holds none: the schedule may
+// name a set one module has and another has not, and a set chosen may be gone at the next boot. A set kept that cannot
+// play is no fallback: it is refused.
+func (u *PlayUseCase[M]) setOrDefault(ctx context.Context, name SetName) (Set[M], error) {
+	set, err := u.sets.Set(ctx, name)
+	if errors.Is(err, ErrUnknownSet) && name != Default {
+		return u.sets.Set(ctx, Default) //nolint:wrapcheck // the caller names what was read.
+	}
+	return set, err //nolint:wrapcheck // the caller names what was read.
 }
 
 func (u *PlayUseCase[M]) take(ctx context.Context, set Set[M]) (Snapshot[M], bool, error) {

@@ -11,6 +11,7 @@ import {
 import {AccountNameplate, NameplatesBackend} from "./nameplates.ts"
 import {
     ColoredProfile,
+    KeptLanguage,
     NameColor,
     Player,
     PlayerBackend,
@@ -79,7 +80,8 @@ export class ConnectPlayerBackend implements PlayerBackend, PresenceBackend, Pla
     public async profile(): Promise<ColoredProfile> {
         const res = await this.authenticated((headers) =>
             retrying(() => this.client.getProfile({}, {headers}), "GetProfile"))
-        return {...profileOf(res.profile), color: res.color}
+        const language = res.language && {language: res.language.tag, picked: res.language.picked}
+        return {...profileOf(res.profile), color: res.color, language}
     }
 
     public async setName(name: string): Promise<Profile> {
@@ -90,6 +92,14 @@ export class ConnectPlayerBackend implements PlayerBackend, PresenceBackend, Pla
     public async setColor(color: NameColor): Promise<NameColor> {
         const res = await this.authenticated((headers) => this.client.setColor({color}, {headers}))
         return res.color
+    }
+
+    // The identity token is enough: it writes the caller's own state alone.
+    public async setLanguage(told: KeptLanguage): Promise<void> {
+        const token = await this.session.identity()
+        const headers = new Headers()
+        if (token) headers.set(SESSION_HEADER, token)
+        await this.client.setLanguage({language: {tag: told.language, picked: told.picked}}, {headers})
     }
 
     public heldSession(): string | undefined {
@@ -225,7 +235,7 @@ function rosterEventOf(event: PlayerEventPb): RosterEvent | undefined {
     }
 }
 
-function playerOf({player, pastNames}: GetPlayerResponse): Player {
+function playerOf({player, pastNames, lastSeenAtUnixMs}: GetPlayerResponse): Player {
     const createdAt = Number(player?.createdAtUnixMs ?? 0)
     return {
         name: player?.name ?? "",
@@ -234,5 +244,6 @@ function playerOf({player, pastNames}: GetPlayerResponse): Player {
         admin: player?.admin ?? false,
         color: player?.color ?? NameColor.UNSPECIFIED,
         pastNames: pastNames.map((past) => ({name: past.name, leftAt: Number(past.leftAtUnixMs)})),
+        lastSeenAt: lastSeenAtUnixMs === undefined ? undefined : Number(lastSeenAtUnixMs),
     }
 }

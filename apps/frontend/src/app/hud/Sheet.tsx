@@ -2,6 +2,7 @@ import {ReactNode, useEffect, useId, useRef} from "react"
 import {CloseIcon} from "../components/icons.tsx"
 import ScrollArea from "../components/ScrollArea.tsx"
 import {useEscape} from "../components/useDialog.ts"
+import {usePanelSound} from "../sound/interfaceSounds.ts"
 import {t} from "../../i18n/page.ts"
 import "./Sheet.css"
 
@@ -22,6 +23,7 @@ export default function Sheet(props: SheetProps) {
     }, [])
 
     useEscape(props.onClose)
+    usePanelSound()
 
     return <section className={props.className ? `sheet panel ${props.className}` : "sheet panel"}
                     aria-labelledby={titleId}>

@@ -1,6 +1,8 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
     AllegianceSource,
+    MoveOfferSource,
+    ArenaFinishSource,
     BankFullError,
     Bomber,
     BonusListener,
@@ -44,6 +46,8 @@ import SessionUnavailableModal from "../components/SessionUnavailableModal.tsx";
 import VPNBlockedModal from "../components/VPNBlockedModal.tsx";
 import BannedModal from "../components/BannedModal.tsx";
 import WarningModal from "../components/WarningModal.tsx";
+import MoveOfferModal from "../moveOffer/MoveOfferModal.tsx";
+import {useMoveOfferFeed} from "../moveOffer/useMoveOfferFeed.ts";
 import WelcomeBackModal from "../account/WelcomeBackModal.tsx";
 import SharePlace from "../share/SharePlace.tsx";
 import SharePreview from "../share/SharePreview.tsx";
@@ -74,10 +78,12 @@ import {useTerritoryCard} from "../territory/useTerritoryCard.ts";
 import {usePresence} from "../players/usePresence.ts";
 import {useRosterFeed} from "../players/useRosterFeed.ts";
 import {useProgressionEvents} from "../account/useProgressionEvents.ts";
-import {LevelReader, ProgressionListener} from "../../backends/progression.ts";
+import {LevelReader, ProgressionListener, ProgressReader} from "../../backends/progression.ts";
 import {useGatesFeed} from "../bonus/gatesFeed.ts";
 import {useLevel, useLevelFeed} from "../level/levelStore.ts";
 import LevelLine from "../level/LevelLine.tsx";
+import CoinBalance from "../coins/CoinBalance.tsx";
+import {CoinsBackend, useCoinsFeed} from "../coins/coinsStore.ts";
 import {WarningAcknowledger, WarningsListener} from "../../backends/antibot.ts";
 import {useWarningFeed} from "../warning/useWarningFeed.ts";
 import {useBadges} from "../badges/badgesStore.ts";
@@ -129,10 +135,13 @@ import {Shop} from "../../backends/shop.ts";
 import {useShopFeed} from "../shop/shopStore.ts";
 import {useShopReturn} from "../shop/shopReturn.ts";
 import type {ShopReturn} from "../../domain/shopReturn.ts";
+import {useMailVisit} from "../flags/mailVisit.ts";
+import type {MailOpens} from "../../domain/mailLink.ts";
 import ScheduleChip, {BattleSheet, SeasonSheet} from "../battle/ScheduleChip.tsx";
 import {useMood} from "../battle/useMood.ts";
 import {moodOf} from "../../domain/mood.ts";
 import {useBattleOver} from "../battle/useBattleOver.ts";
+import {useArenaFinishes} from "../battle/useArenaFinishes.ts";
 import BattleOver from "../battle/BattleOver.tsx";
 import {countryLines, shownOrder} from "../../domain/race.ts";
 import {useCountryOrder} from "../countryOrderStore.ts";
@@ -140,6 +149,7 @@ import {endedBookOf} from "../../domain/debrief.ts";
 import {acceptedClicks} from "../clicks/acceptedClicks.ts";
 import {useGuidedTakes} from "../frontGuide.ts";
 import {ClipsBackend, ClipsNameBackend} from "../../backends/clips.ts";
+import {MarketingEmailsBackend} from "../../backends/emails.ts";
 import {PromoBackend} from "../../backends/promo.ts";
 import {useFlagMissionDone} from "../missions/useFlagMissionDone.ts";
 import OutModal from "../knockout/OutModal.tsx";
@@ -148,8 +158,12 @@ import {useHeldFlagClosings} from "../flags/useHeldFlagClosings.ts";
 import {DiscordAlerts} from "../alerts/discordAlerts.ts";
 import {useDiscordAlerts} from "../alerts/useDiscordAlerts.ts";
 import {useUnderAttack} from "../alerts/useUnderAttack.ts";
+import {PUSH_DEVICE, usePushAsk} from "../alerts/usePushAsk.ts";
+import {useLossRecap} from "../news/useLossRecap.ts";
+import {PushAsks} from "../../backends/pushAsks.ts";
 import {Halo} from "../viewer/atmosphere.ts";
 import {RecentHistorySource} from "../../backends/recentHistory.ts";
+import {LossRecaps} from "../../backends/lossRecaps.ts";
 import {ShownNamesBackend} from "../../backends/clips.ts";
 import {LandingStore} from "../../domain/landing.ts";
 import {dayOf} from "../../domain/video/dots.ts";
@@ -183,10 +197,16 @@ export type Backends = {
     trapper: Trapper
     rallier: Rallier
     allegiance: AllegianceSource
+    // The offer to move the account's tiles to a flag it just paid for.
+    moveOffer: MoveOfferSource
+    // The arena that plays finished: the battle on it is over before its end.
+    arenaFinishes: ArenaFinishSource
     chatBackend: ChatRooms
     account: AccountStore
     presence: PresenceBackend
     playerInfo: PlayerInfoBackend
+    // The own account's streak, its best and its freezes, for the streak moment.
+    streaks: ProgressReader
     badges: BadgesBackend
     nameplates: NameplatesBackend
     titles: ProgressionListener
@@ -203,13 +223,19 @@ export type Backends = {
     sessions: SessionSource
     // The player's level on its bar, and the level each gated bonus opens at.
     levels: LevelReader
+    // The player's coins, and what each kind of mission pays in coins.
+    coins: CoinsBackend
     clips: ClipsBackend & ClipsNameBackend
+    // The player's own yes or no to the marketing emails, in You.
+    emails: MarketingEmailsBackend
     // A battle's teaser cards.
     promo: PromoBackend
     alerts: DiscordAlerts
+    pushAsks: PushAsks
     gifs: GifSearch | undefined
     // The map's last 24 hours, for the player's video.
     recentHistory: RecentHistorySource
+    lossRecaps: LossRecaps
     // Which names a player's video, and its address, may show.
     shownNames: ShownNamesBackend
     landings: LandingStore
@@ -228,6 +254,8 @@ export type PlayScreenProps = {
     showFront?: boolean
     // Back from Stripe's page.
     shopReturn?: ShopReturn
+    // What a marketing mail's link opens: a flag's pay page, or the account's flags.
+    mailOpens?: MailOpens
     backends: Backends
 }
 
@@ -286,9 +314,14 @@ export default function PlayScreen(props: PlayScreenProps) {
             useLevel.getState().reached(level)
             announce({kind: "level", level, from})
         },
-        xpGained: (gained) => useLevel.getState().gained(gained),
+        xpGained: (gained) => {
+            useLevel.getState().gained(gained)
+            // The day's first take moved the streak: the next read of this player's badge says how far.
+            if (ownAccountId && gained.gains.some(({source}) => source === "daysPlayed")) useBadges.getState().expire(ownAccountId)
+        },
     })
     useWarningFeed(backends.warnings)
+    useMoveOfferFeed(backends.moveOffer)
     const crowd = useRoster(onlineCount)
     useScheduleFeed(backends.turn, backends.standings)
     useTeaserCardsFeed(backends.promo)
@@ -297,6 +330,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         account.kind !== 'ready' ? "nobody" : linked ? "player" : account.offered.length > 0 ? "guest" : "nobody")
     useShopFeed(backends.shop, linked)
     useShopReturn(props.shopReturn)
+    useMailVisit(props.mailOpens)
     useHeldFlagClosings(backends.allegiance, allegiance?.countryId)
     const turn = useSchedule((schedule) => schedule.turn)
     const battle = useSchedule((schedule) => schedule.battle)
@@ -309,10 +343,13 @@ export default function PlayScreen(props: PlayScreenProps) {
     const [accepted] = useState(acceptedClicks)
     useGuidedTakes(props.showFront ?? false, accepted.listenForClicks)
     useLevelFeed(backends.levels, backends.sessions, {accountId: ownAccountId, linked, listenForClicks: accepted.listenForClicks})
+    useCoinsFeed(backends.coins, {accountId: ownAccountId, linked})
     useGatesFeed(backends.grantRules)
     const mood = moodOf(turn, frozen)
     useMood(mood)
-    const battleOver = useBattleOver(battle, debrief)
+    useArenaFinishes(backends.arenaFinishes)
+    const finished = useSchedule((schedule) => schedule.finished)
+    const battleOver = useBattleOver(battle, debrief, finished)
     const countryOrder = useCountryOrder((stored) => stored.order)
     const setCountryOrder = useCountryOrder((stored) => stored.setOrder)
     const [pitchOpen, setPitchOpen] = useState(false)
@@ -358,6 +395,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         showTerritory,
         flyToLastLoss,
         flyToMission,
+        flyToTile,
     } = useGlobe({
         container,
         board: backends.board,
@@ -392,6 +430,9 @@ export default function PlayScreen(props: PlayScreenProps) {
     const rules = useBonus((bonus) => bonus.rules)
 
     useUnderAttack(countryState.code, tileDeltas, accepted.listenForClicks)
+    usePushAsk(backends.pushAsks)
+    useLossRecap(backends.lossRecaps, status.state === 'ready', countryState.code, backends.board)
+    const answerPush = useCallback((yes: boolean) => backends.pushAsks.answer(yes, PUSH_DEVICE), [backends.pushAsks])
     // The page cannot tell an arena's map from the world's: a battle that plays the knock-out is taken for one.
     const arena = battle !== undefined && rules?.knockOut === true
     const video = useVideoOffer({
@@ -494,8 +535,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         playerInfo: backends.playerInfo,
         listenForClicks: accepted.listenForClicks,
         clips: backends.clips,
-        shop: backends.shop,
-        toCheckout: backends.toCheckout,
+        emails: backends.emails,
     }
     const share = {
         address,
@@ -545,7 +585,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                                     onSignIn={openPitch}
                                     compact={compact}
                                     popover={clicks}
-                                    footer={<LevelLine/>}>
+                                    footer={<><LevelLine/><CoinBalance backend={backends.coins}/></>}>
             <Inventory onToggle={toggleSwitch}
                        onToggleBomb={toggleBomb}
                        onToggleVirus={toggleVirus}
@@ -655,6 +695,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                  listenForClicks={accepted.listenForClicks}
                  clips={backends.clips}
                  clipsAccount={linked && username !== undefined ? ownAccountId : undefined}
+                 streak={linked && ownAccountId !== undefined ? {accountId: ownAccountId, progress: backends.streaks} : undefined}
                  accountId={ownAccountId}
                  play={sound.play}
                  onWear={backends.account.wearTitle}
@@ -669,6 +710,8 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <News connect={discord.connect}
               goThere={flyToLastLoss}
+              strikeBack={flyToTile}
+              answerPush={answerPush}
               progress={missionsPaid ? undefined : progress}/>
 
         {battleOver.over && <BattleOver key={battleKeyOf(battleOver.over)}
@@ -680,6 +723,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         <VPNBlockedModal/>
         <BannedModal/>
         <WarningModal warnings={backends.warnings}/>
+        <MoveOfferModal/>
         {account.kind === 'ready' && account.restored &&
             <WelcomeBackModal onClose={() => backends.account.welcomedBack()}/>}
 

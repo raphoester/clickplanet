@@ -7,11 +7,13 @@ View on each ended plaque, opens it (`ARCHIVE_PATH`).
 
 - **The history is the gamemaster's `GetSeasonReplay`** (`TurnBackend.seasonReplay`): the map every 30 minutes over
   the season, or every 10 seconds over its Final Battle, and each tile's changes and shield hits (see the backend's
-  [The gamemaster](../../backend/docs/gamemaster.md)). Its first read after a deploy replays planet's whole ledger, so
-  the client allows it 5 minutes and shows "Rebuilding the map…". It is the world's map: over an arena battle it
-  stands still and no tile heats (see the backend's [Arena battles](../../backend/docs/arenas.md#the-ledgers-readers)).
-  A take a revert forgot is in no frame and heats no tile, and the browser reads the map again within the half hour
-  (the backend's [A revert erases the takes it forgot](../../backend/docs/revert-erasure.md)).
+  [The gamemaster](../../backend/docs/gamemaster.md)). Since 2026-11-30 the backend builds it once, after the map of
+  the season after it is reset, and streams the snapshot; before that it answers NotFound and the page shows no replay
+  (see the backend's [An ended season's replay](../../backend/docs/gamemaster.md#an-ended-seasons-replay)). The client
+  still allows it 5 minutes and shows "Rebuilding the map…" while it loads. It is the world's map: over an arena battle
+  it stands still and no tile heats (see the backend's [Arena battles](../../backend/docs/arenas.md#the-ledgers-readers)).
+  A take a revert forgot is in no frame and heats no tile (the backend's [A revert erases the takes it
+  forgot](../../backend/docs/revert-erasure.md)), and no revert reaches an ended season, so the browser keeps it a day.
 - **`MapReel` (`domain/mapHistory.ts`) gives any frame's map**: a copy of the owners every 32 frames, a `Uint16Array`
   of country indexes, so a seek back costs a copy and a few frames.
 - **Each era is drawn on its own board** (`domain/eras.ts`). The history lists the eras of the world's map it covers

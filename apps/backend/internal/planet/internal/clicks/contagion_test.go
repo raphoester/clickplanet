@@ -81,18 +81,27 @@ func TestAVirusTakesTheTileItIsAimedAtAndInfectsItAsOneChange(t *testing.T) {
 	assert.Equal(t, []clicks.Virus{virus}, tiles.Viruses())
 }
 
-func TestAVirusAimedAtNoEnemyTileOrAShieldedOneChangesNothing(t *testing.T) {
+func TestAVirusAimedAtItsOwnFlagsTileOrAShieldedOneChangesNothing(t *testing.T) {
 	tiles := claimable(t, map[uint32]string{5: "de", 6: "fr"})
 	shield(t, tiles, 5, "de", 1)
 
-	for _, tile := range []uint32{5, 6, 7} {
+	for _, tile := range []uint32{5, 6} {
 		_, _, err := contagion(tiles).Start(t.Context(), aimedAt(tile), 32, noon)
 		require.ErrorIs(t, err, clicks.ErrNotInfectable, "tile %d", tile)
 	}
 
-	assert.Equal(t, []string{"de", "fr", ""}, owners(tiles, 5, 6, 7))
+	assert.Equal(t, []string{"de", "fr"}, owners(tiles, 5, 6))
 	assert.Equal(t, 1, tiles.Shields(5))
 	assert.Empty(t, tiles.Viruses())
+}
+
+func TestAVirusAimedAtABlankTileTakesItAndHitsNoFlag(t *testing.T) {
+	tiles := claimable(t, map[uint32]string{})
+
+	virus := started(t, tiles, 5, 32)
+
+	assert.Empty(t, virus.TakeSnapshot().Victim)
+	assert.Equal(t, []string{"", "fr", ""}, owners(tiles, 4, 5, 6))
 }
 
 func TestEachInfectedTileInfectsOneEnemyTileAtEachTick(t *testing.T) {
@@ -112,14 +121,17 @@ func TestEachInfectedTileInfectsOneEnemyTileAtEachTick(t *testing.T) {
 	assert.Equal(t, 4, virus.TakeSnapshot().Infections)
 }
 
-func TestAVirusSpreadsIntoAnyEnemyFlagButNeverABlankTile(t *testing.T) {
+func TestAVirusSpreadsIntoBlankTilesAndAnyOtherFlag(t *testing.T) {
 	tiles := claimable(t, map[uint32]string{5: "de", 6: "it"})
 	started(t, tiles, 5, 32)
 
 	_, _, err := contagion(tiles).Spread(t.Context(), "v-1", 32, noon)
 	require.NoError(t, err)
+	assert.Equal(t, []string{"fr", "fr", "it"}, owners(tiles, 4, 5, 6), "tile 4 was blank")
 
-	assert.Equal(t, []string{"", "fr", "fr"}, owners(tiles, 4, 5, 6), "it crosses from the flag it hit into another")
+	_, _, err = contagion(tiles).Spread(t.Context(), "v-1", 32, noon)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"fr", "fr", "fr", "fr", ""}, owners(tiles, 3, 4, 5, 6, 7), "it crosses into another flag")
 }
 
 func TestAShieldAbsorbsAnInfectionWhichCountsTowardTheMost(t *testing.T) {
@@ -174,7 +186,7 @@ func TestATileTakenBackIsCuredAndSpreadsNoMore(t *testing.T) {
 }
 
 func TestAVirusWithNowhereToGoEnds(t *testing.T) {
-	tiles := claimable(t, map[uint32]string{4: "fr", 5: "de"})
+	tiles := claimable(t, map[uint32]string{4: "fr", 5: "de", 6: "fr"})
 	started(t, tiles, 5, 32)
 	changes := infections(t, tiles)
 

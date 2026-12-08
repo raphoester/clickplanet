@@ -80,6 +80,18 @@ func (r Rules) MayDraw(kind Kind, unlocked Unlocked) bool {
 	return !r.Gates.On || r.Gates.Open[kind] || unlocked.Holds(kind)
 }
 
+// Available is every kind the account has whatever the gates: the open ones and the ones progression unlocked for it,
+// in Kinds' order.
+func (r Rules) Available(unlocked Unlocked) Unlocked {
+	available := Unlocked{}
+	for _, kind := range Kinds {
+		if r.Gates.Open[kind] || unlocked.Holds(kind) {
+			available = append(available, kind)
+		}
+	}
+	return available
+}
+
 // A guest draws only the open kinds, so gates whose open kinds all weigh 0 pay a guest's box nothing.
 func gatesProblem(r Rules) error {
 	if !r.Gates.On {

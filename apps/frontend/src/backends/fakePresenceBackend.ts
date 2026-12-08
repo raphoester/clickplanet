@@ -6,7 +6,7 @@ import {Nameplate} from "./nameplates.ts"
 import {NameColor, PastName, Player, PlayerReader, Presence, PresenceBackend, RosterEntry, RosterEvent} from "./player.ts"
 import {
     CountryTiles,
-    Fronts,
+    TakesByCountry,
     PlayerLevel,
     PlayerTitle,
     Progress,
@@ -29,18 +29,30 @@ type FakeRank = {id: string, name: string, threshold: number}
 
 const amount = new Intl.NumberFormat("en")
 
-const TRACKS: {id: string, name: string, measure: "tiles" | "streak", feat: (n: string) => string, ranks: FakeRank[]}[] = [
-    {id: "conquest", name: "Conquest", measure: "tiles", feat: (n) => `Took ${n} tiles`, ranks: [
+const inWords = new Intl.NumberFormat("en", {notation: "compact", compactDisplay: "long"})
+
+type Measure = "tiles" | "streak" | "fish"
+
+type Reached = Record<Measure, number>
+
+const TRACKS: {id: string, name: string, measure: Measure, feat: (n: number) => string, ranks: FakeRank[]}[] = [
+    {id: "conquest", name: "Conquest", measure: "tiles", feat: (n) => `Took ${amount.format(n)} tiles`, ranks: [
         {id: "settler", name: "Settler", threshold: 100},
         {id: "raider", name: "Raider", threshold: 1_000},
         {id: "warlord", name: "Warlord", threshold: 10_000},
         {id: "conqueror", name: "Conqueror", threshold: 100_000},
         {id: "warmaster", name: "Warmaster", threshold: 1_000_000},
     ]},
-    {id: "devotion", name: "Devotion", measure: "streak", feat: (n) => `Played ${n} days in a row`, ranks: [
+    {id: "devotion", name: "Devotion", measure: "streak", feat: (n) => `Played ${amount.format(n)} days in a row`, ranks: [
         {id: "loyal", name: "Loyal", threshold: 7},
         {id: "devoted", name: "Devoted", threshold: 30},
         {id: "unbroken", name: "Unbroken", threshold: 100},
+    ]},
+    {id: "fish", name: "Fish", measure: "fish", feat: (n) => `Fried ${inWords.format(n)} fish`, ranks: [
+        {id: "fisherman", name: "Fisherman", threshold: 1_000_000_000},
+        {id: "fish_killer", name: "Fish Killer", threshold: 100_000_000_000},
+        {id: "fish_terminator", name: "Fish Terminator", threshold: 1_000_000_000_000},
+        {id: "sushi_boss", name: "Sushi Boss", threshold: 10_000_000_000_000},
     ]},
 ]
 
@@ -53,28 +65,27 @@ function rankedTitle(trackIndex: number, rankIndex: number): PlayerTitle {
         id: rank.id,
         name: rank.name,
         rank: {trackId: track.id, trackName: track.name, number: rankIndex + 1, count: track.ranks.length},
-        feat: track.feat(amount.format(rank.threshold)),
+        feat: track.feat(rank.threshold),
     }
 }
 
-function shownTitles(tilesTaken: number, streakBest: number, createdAt: number): PlayerTitle[] {
+function shownTitles(reached: Reached, createdAt: number): PlayerTitle[] {
     const shown = createdAt < Date.UTC(2026, 10, 1) ? [OG_TITLE] : []
     TRACKS.forEach((track, trackIndex) => {
-        const reached = track.measure === "tiles" ? tilesTaken : streakBest
-        const highest = track.ranks.filter((rank) => reached >= rank.threshold).length - 1
+        const highest = track.ranks.filter((rank) => reached[track.measure] >= rank.threshold).length - 1
         if (highest >= 0) shown.push(rankedTitle(trackIndex, highest))
     })
     return shown
 }
 
-// The tracks as the dashboard of a player that reached tilesTaken and streakBest, every rank earned up to there.
-function dashboardOf(tilesTaken: number, streakBest: number, titles: PlayerTitle[]): TitleDashboard {
+// The tracks as the dashboard of a player that reached so far on each measure, every rank earned up to there.
+function dashboardOf(reached: Reached, titles: PlayerTitle[]): TitleDashboard {
     const tracks = TRACKS.map((track, trackIndex) => {
-        const reached = track.measure === "tiles" ? tilesTaken : streakBest
+        const progress = reached[track.measure]
         return {
-            id: track.id, name: track.name, progress: reached,
+            id: track.id, name: track.name, progress,
             steps: track.ranks.map((rank, rankIndex) => ({
-                title: rankedTitle(trackIndex, rankIndex), threshold: rank.threshold, earned: reached >= rank.threshold,
+                title: rankedTitle(trackIndex, rankIndex), threshold: rank.threshold, earned: progress >= rank.threshold,
             })),
         }
     })
@@ -106,6 +117,13 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
     private ownXp?: number
     // Whether this page took a tile yet: its first take is the day's, worth a day played.
     private tookToday = false
+    // The signed-in player's streak: the day's first take adds one, as the server's.
+    private ownStreak = YOU.streak
+    // The signed-in player's streak freezes held, and the days they kept on its streak.
+    private ownFreezes = 1
+    private ownFrozen: string[] = []
+    // The days missDays() moved the fake's today on by, so each one freezes days of its own.
+    private daysPassed = 0
     private readonly listeners = new Set<ProgressionEvents>()
 
     constructor(private readonly now: () => number = () => Date.now()) {
@@ -150,10 +168,42 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
             clickTile: async (tileId, countryId, switches) => {
                 await clicker.clickTile(tileId, countryId, switches)
                 const day = this.tookToday ? [] : [{source: "daysPlayed" as const, xp: 100}]
+                if (!this.tookToday) this.ownStreak++
                 this.tookToday = true
                 this.gain([{source: "tilesTaken", xp: 1}, ...day])
             },
         }
+    }
+
+    // As the server reads the streak on the day after days missed: the freezes held keep them all, used, or it reads 0
+    // and keeps the freezes. The page reads it once its own badge is read again.
+    public missDays(days: number): {streak: number, freezesHeld: number} {
+        const missed = Array.from({length: days}, (_, i) => utcDayOf(this.now() + (this.daysPassed + i + 1) * DAY_MS))
+        this.daysPassed += days + 1
+        this.tookToday = false
+        if (days <= this.ownFreezes) {
+            this.ownFreezes -= days
+            this.ownFrozen.push(...missed)
+            this.ownStreak += days
+        } else {
+            this.ownStreak = 0
+            this.ownFrozen = []
+        }
+        return {streak: this.ownStreak, freezesHeld: this.ownFreezes}
+    }
+
+    // As a purchase's grant: all of them kept, or none when the account would hold more than the cap. Answers how many
+    // were kept.
+    public grantFreezes(freezes: number): number {
+        if (this.ownFreezes + freezes > FAKE_FREEZES_HELD) return 0
+        this.ownFreezes += freezes
+        return freezes
+    }
+
+    // As the operator's GrantFreezes, but kept to the cap rather than refused.
+    public giveFreezes(freezes: number): number {
+        this.ownFreezes = Math.min(FAKE_FREEZES_HELD, this.ownFreezes + freezes)
+        return this.ownFreezes
     }
 
     private gain(gains: {source: XpSource, xp: number}[]): {level: PlayerLevel, heard: boolean} {
@@ -215,8 +265,8 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         const player = playerOf(accountId)
         if (!player) return undefined
         if (player.guest) return {name: player.name, guest: true, admin: false, color: NameColor.UNSPECIFIED, pastNames: []}
-        const {createdAt, pastNames} = this.career(player)
-        return {name: player.name, guest: false, admin: player.admin, color: player.color, createdAt, pastNames}
+        const {createdAt, pastNames, lastSeenAt} = this.career(player)
+        return {name: player.name, guest: false, admin: player.admin, color: player.color, createdAt, pastNames, lastSeenAt}
     }
 
     public async progress(accountId: string): Promise<Progress | undefined> {
@@ -226,12 +276,15 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         const career = this.career(player)
         return {
             tilesTaken: career.tilesTaken,
-            streakCurrent: player.streak,
+            streakCurrent: player === YOU ? this.ownStreak : player.streak,
             streakBest: career.streakBest,
+            freezesHeld: player === YOU ? this.ownFreezes : 0,
+            frozenDays: player === YOU ? [...this.ownFrozen] : [],
+            lastPlayedDay: career.lastPlayedDay,
             titles: career.titles,
             wornTitle: player === YOU ? this.ownWorn() : career.wornTitle,
-            playsFor: career.playsFor.slice(0, SHOWN_FRONTS),
-            playsAgainst: career.playsAgainst.slice(0, SHOWN_FRONTS),
+            playsFor: career.playsFor.slice(0, SHOWN_COUNTRIES),
+            playsAgainst: career.playsAgainst.slice(0, SHOWN_COUNTRIES),
             level: player === YOU ? this.ownLevel() : fakeLevelOf(career.xp),
         }
     }
@@ -240,7 +293,7 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
     // show. Undefined for an account this fake does not know.
     public badgeOf(accountId: string): Badge | undefined {
         if (accountId === fakeAccountId(OWN_GUEST_NAME)) return {streak: 0}
-        if (accountId === FAKE_YOU) return {streak: YOU.streak, wornTitle: this.ownWorn()}
+        if (accountId === FAKE_YOU) return {streak: this.ownStreak, wornTitle: this.ownWorn()}
         const player = PLAYERS.find((p) => p.accountId === accountId)
         if (!player) return undefined
         if (player.guest) return {streak: 0}
@@ -256,7 +309,7 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
 
     public ownDashboard(): TitleDashboard {
         const career = this.career(YOU)
-        return {...dashboardOf(career.tilesTaken, career.streakBest, career.titles), worn: this.ownWorn()}
+        return {...dashboardOf(career.reached, career.titles), worn: this.ownWorn()}
     }
 
     // WearTitle, for the signed-in player: it answers the title worn now.
@@ -270,7 +323,7 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         return titles.find((title) => title.id === this.ownChoice) ?? wornTitle
     }
 
-    public ownFronts(): Fronts {
+    public ownTakesByCountry(): TakesByCountry {
         const {playsFor, playsAgainst} = this.career(YOU)
         return {playsFor, playsAgainst}
     }
@@ -280,18 +333,31 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         const tilesTaken = seed % 25_000
         const streakBest = player.streak + seed % 40
         const createdAt = this.now() - (1 + seed % 200) * 86_400_000
-        const titles = shownTitles(tilesTaken, streakBest, createdAt)
+        const lastPlayedDay = new Date(this.now() - (player.streak > 0 ? 0 : 1 + seed % 30) * 86_400_000).toISOString().slice(0, 10)
+        const lastSeenAt = fakeLastSeenAt(seed, this.now())
+        const reached = {tiles: tilesTaken, streak: streakBest, fish: (seed % 300) * 1_000_000_000}
+        const titles = shownTitles(reached, createdAt)
         return {
-            tilesTaken, streakBest, createdAt, titles, wornTitle: titles.find((title) => title.rank) ?? titles[0],
+            tilesTaken, streakBest, reached, createdAt, lastPlayedDay, titles, wornTitle: titles.find((title) => title.rank) ?? titles[0],
             xp: fakeXpOf(seed),
             pastNames: fakePastNames(seed, this.now()),
-            playsFor: fronts([player.countryCode, ...rivals(player.countryCode, seed, seed % 4)], tilesTaken, 6),
-            playsAgainst: fronts(rivals(player.countryCode, seed >>> 3, 2 + seed % 9), Math.floor(tilesTaken * 0.7), 2),
+            lastSeenAt,
+            playsFor: countryTilesOf([player.countryCode, ...rivals(player.countryCode, seed, seed % 4)], tilesTaken, 6),
+            playsAgainst: countryTilesOf(rivals(player.countryCode, seed >>> 3, 2 + seed % 9), Math.floor(tilesTaken * 0.7), 2),
         }
     }
 }
 
-const SHOWN_FRONTS = 3
+const SHOWN_COUNTRIES = 3
+
+const DAY_MS = 86_400_000
+
+// progression's streak.freezesHeld in its default rule set.
+const FAKE_FREEZES_HELD = 2
+
+function utcDayOf(at: number): string {
+    return new Date(at).toISOString().slice(0, 10)
+}
 
 const FAKE_PAST_NAMES = ["BraveFox42", "QuietOwl17", "Nova_8", "Tiny Comet", "RedPanda61", "Kartograf"]
 
@@ -318,7 +384,7 @@ function rivals(own: string, seed: number, count: number): string[] {
     return Array.from({length: count}, (_, i) => others[(seed + i * 7) % others.length])
 }
 
-function fronts(countries: string[], tiles: number, steepness: number): CountryTiles[] {
+function countryTilesOf(countries: string[], tiles: number, steepness: number): CountryTiles[] {
     const weights = countries.map((_, i) => 1 / steepness ** i)
     const total = weights.reduce((sum, weight) => sum + weight, 0)
     return countries
@@ -328,4 +394,20 @@ function fronts(countries: string[], tiles: number, steepness: number): CountryT
 
 function onShift(index: number, now: number): boolean {
     return Math.floor(now / SHIFT_MS + index * 0.7) % 3 !== 0
+}
+
+// Minutes, hours or days ago, and none for one player in five, which falls back to its last day played.
+function fakeLastSeenAt(seed: number, now: number): number | undefined {
+    switch ((seed >>> 7) % 5) {
+        case 0:
+            return now - (1 + seed % 50) * 60_000
+        case 1:
+            return now - (1 + seed % 20) * 3_600_000
+        case 2:
+            return now - (1 + seed % 10) * 86_400_000
+        case 3:
+            return now - 20_000
+        default:
+            return undefined
+    }
 }

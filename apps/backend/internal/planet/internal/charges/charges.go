@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 )
 
 var ErrNotHeld = errors.New("no such charge held")
@@ -43,6 +44,14 @@ type Gain struct {
 
 func (g Gain) Count(kind Kind) int {
 	return g.After.Count(kind) - g.Before.Count(kind)
+}
+
+func (g Gain) Kept() int {
+	kept := 0
+	for _, kind := range slices.Compact(slices.Sorted(slices.Values(g.Paid))) {
+		kept += g.Count(kind)
+	}
+	return kept
 }
 
 func (c Charges) Grant(ctx context.Context, holder Holder, kind Kind, amount int) (Gain, error) {

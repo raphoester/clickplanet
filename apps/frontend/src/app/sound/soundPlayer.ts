@@ -11,6 +11,7 @@ export const MIN_GAP_MS: Record<SoundName, number> = {
     spread: 60,
     enclose: 200,
     bomb: 150,
+    mine: 150,
     chat: 1500,
     quiz: 0,
     quizRight: 0,
@@ -18,6 +19,12 @@ export const MIN_GAP_MS: Record<SoundName, number> = {
     title: 1000,
     fortify: 600,
     trap: 120,
+    wave: 150,
+    clang: 120,
+    shatter: 60,
+    press: 40,
+    hover: 45,
+    panel: 120,
 }
 
 const LATE_MS = 300
@@ -98,7 +105,7 @@ export function createSoundPlayer(options: SoundPlayerOptions): SoundPlayer {
     }
 
     return {
-        play: (name, {volume = 1, onWater = false} = {}) => {
+        play: (name, {volume = 1, onWater = false, pitch = 1} = {}) => {
             if (!ctx || !isAudible(name) || isHidden()) return
 
             const t = now()
@@ -106,11 +113,11 @@ export function createSoundPlayer(options: SoundPlayerOptions): SoundPlayer {
             if (last !== undefined && t - last < MIN_GAP_MS[name]) return
             lastPlayed.set(name, t)
 
-            start(name, {volume, onWater})
+            start(name, {volume, onWater, pitch})
         },
         preview: (name) => {
             if (!ctx) ctx = createContext()
-            start(name, {volume: 1, onWater: false})
+            start(name, {volume: 1, onWater: false, pitch: 1})
         },
         unlock: () => {
             if (!SOUNDS.some(isAudible)) return

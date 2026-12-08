@@ -43,7 +43,7 @@ var lateEvening = time.Date(2026, 10, 8, 23, 30, 0, 0, time.UTC)
 func onDay(n int) time.Time { return lateEvening.AddDate(0, 0, n) }
 
 func (s *testSuite) SetupSuite() {
-	s.db = server.CreateDatabase(s.T()).OpenSchema(s.T(), "planet", migrations.FS)
+	s.db = server.OpenNewSchema(s.T(), "planet", migrations.FS)
 	s.store = postgres_ledger_store.New(s.db)
 }
 
@@ -186,7 +186,7 @@ func (s *testSuite) TestOnlyTheAccountsAskedAreAnsweredAndOneWithNoTakeIsLeftOut
 func (s *testSuite) TestARevertedTakeStillCounts() {
 	s.recordMarked(inmemory_ledger_storage.Marks{
 		Head:      1,
-		Forgotten: map[ledger.Caller]ledger.Position{{Account: ada}: 1},
+		Forgotten: map[ledger.Caller]ledger.Span{{Account: ada}: {Before: 1}},
 	}, ledger.Taking{Tile: 1, Scope: "203.0.113.7", Account: ada, Country: "fr", At: lateEvening})
 
 	s.Len(s.playDays(ada).GetAccounts(), 1)

@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package promo.v1;
+
+// A player's marketing emails, on the public router: every signed-in account gets them until it says no, and the "no"
+// is promo's own. GetEmails and SetEmails need the identity token and act on the caller's account alone. StopEmails
+// and ResumeEmails take no token: the key in a mail's Unsubscribe link is the proof. MailClicked takes none either: a
+// mail's links name no account.
+service EmailService {
+  // Whether the caller's account gets the marketing emails: true until it says no. PermissionDenied for a guest.
+  rpc GetEmails(GetEmailsRequest) returns (GetEmailsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Turns the caller's marketing emails on or off. PermissionDenied for a guest.
+  rpc SetEmails(SetEmailsRequest) returns (SetEmailsResponse);
+  // Stops the marketing emails of the account a key names, from the page a mail's Unsubscribe link opens. Twice is
+  // once. NotFound for a key promo never drew, InvalidArgument for one that is not a key's shape.
+  rpc StopEmails(StopEmailsRequest) returns (StopEmailsResponse);
+  // Turns them back on, from the same page. NotFound and InvalidArgument as StopEmails.
+  rpc ResumeEmails(ResumeEmailsRequest) returns (ResumeEmailsResponse);
+  // A marketing mail's link was opened, the page tells as it opens: the first click is kept. Twice is once, and an id
+  // no mail holds keeps nothing. InvalidArgument for one that is not a mail id's shape.
+  rpc MailClicked(MailClickedRequest) returns (MailClickedResponse);
+}
+
+message GetEmailsRequest {}
+
+message GetEmailsResponse {
+  bool on = 1;
+}
+
+message SetEmailsRequest {
+  bool on = 1;
+}
+
+message SetEmailsResponse {
+  bool on = 1;
+}
+
+message StopEmailsRequest {
+  // The k of clickplanet.lol/emails?k=<key>: 32 lowercase hexadecimal characters.
+  string key = 1;
+}
+
+message StopEmailsResponse {}
+
+message ResumeEmailsRequest {
+  string key = 1;
+}
+
+message ResumeEmailsResponse {}
+
+message MailClickedRequest {
+  // The m of clickplanet.lol/play?submission=<id>&m=<mail id>: a UUID.
+  string mail_id = 1;
+}
+
+message MailClickedResponse {}

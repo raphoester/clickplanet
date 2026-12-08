@@ -19,7 +19,7 @@ var server cppgtest.Server
 func TestMain(m *testing.M) { server.Run(m) }
 
 func TestAMarkForgetsItsCallersEventsWithoutReadingTheWholeLedger(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "planet", migrations.FS)
+	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	_, err := db.On(t.Context()).ExecContext(t.Context(), `
 		INSERT INTO ledger_events (position, map, board, kind, tile, scope, country, previous, taken_at, account)
 		SELECT n, 'world', 1, 'take', n % 260503 + 1, CASE WHEN n < 150000 THEN NULL ELSE '203.0.113.' || (n % 250) END,
@@ -29,9 +29,10 @@ func TestAMarkForgetsItsCallersEventsWithoutReadingTheWholeLedger(t *testing.T) 
 	_, err = db.On(t.Context()).ExecContext(t.Context(), `VACUUM ANALYZE ledger_events`)
 	require.NoError(t, err)
 
-	scopes := explain(t, db, postgres_ledger_store.ForgetScopesEvents, pq.Array([]string{"203.0.113.7"}), pq.Array([]int64{200000}), 150000)
+	scopes := explain(t, db, postgres_ledger_store.ForgetScopesEvents,
+		pq.Array([]string{"203.0.113.7"}), pq.Array([]int64{100000}), pq.Array([]int64{200000}), 150000)
 	accounts := explain(t, db, postgres_ledger_store.ForgetAccountsEvents,
-		pq.Array([]string{"0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"}), pq.Array([]int64{200000}))
+		pq.Array([]string{"0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"}), pq.Array([]int64{100000}), pq.Array([]int64{200000}))
 
 	assert.Contains(t, scopes, "ledger_events_pkey", scopes)
 	assert.NotContains(t, scopes, "Seq Scan on ledger_events", scopes)

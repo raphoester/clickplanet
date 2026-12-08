@@ -77,6 +77,9 @@ zero or a `false` of its own; nothing falls back to a default in Go or in SQL. I
   [Bomb](bomb.md)
 - `charges.bomb.off` — no bomb: a bomb held is not dropped, and a grant keeps none; the bombs held are kept (off). See
   [Bomb](bomb.md)
+- `charges.bomb.tsunami.rings`, `.depth`, `.bombs`, `.off` — a bomb at sea's wave: its reach in tile spacings (16), how
+  far inland its water goes near the point (4), the most work it does in bombs at `bomb.rings` (2, so 116 at 4 rings),
+  and no wave, a splash (on in `default` until the page draws the wave). See [Bomb](bomb.md#a-bomb-at-sea-raises-a-wave)
 - `charges.enclose.maxTiles`, `.held` — the biggest shape and the stack (25, 3). See [Enclose](enclose.md)
 - `charges.enclose.unlimited` — a click with enclose on needs no charge and spends none (off). See
   [Unlimited enclosures](enclose.md#unlimited-enclosures-chargesencloseunlimited)
@@ -110,6 +113,9 @@ zero or a `false` of its own; nothing falls back to a default in Go or in SQL. I
   rule of it (off; **refused in `default`**, or every battle would be one: `PartOf.InDefault`). `arena.freeze` — how
   long an arena takes no play after its map plays and before the battle ends, 0 to 30 s (8 s), read from the battle's
   set as its arena opens. See [Arena battles](arenas.md)
+- `arena.endsWhen` — when an arena's game is over: `ARENA_END_TIME`, at the battle's end (default's), or
+  `ARENA_END_LAST_FLAG_STANDING`, once one flag or none stands after a knock-out, which needs `arena.on` and
+  `capitals.knockOut`. See [An arena that finishes before its end](arenas.md#an-arena-that-finishes-before-its-end-arenaendswhen)
 - `seed` — how an arena's fresh map starts: one pattern of a `oneof`. `capitals {shields}`, each capital held by its
   country with that many shields, past `charges.shield.perTile`, 0 to 255 (100). Until 2026-11-10 it was
   `arena.capitalShields`. See [Seeds](arenas.md#seeds)
@@ -185,7 +191,7 @@ The readers call it where they use the rules, not when they are built: a set tak
 - **`cprules.PlayUseCase` plays when something changes, never on a timer**: at boot and after each save (`Execute`) the
   set the schedule chose last, and `default` until it chose one; then each `planet.v1.InternalService/PlayRuleSet` the
   schedule calls (`Play`, from `planetv1controller/play_rule_set_handler`); the same turn called again, with the same
-  `decided_at`, is no newer and changes nothing (see [The gamemaster as a reconciler](gamemaster-reconciler.md)). A missing or broken set at boot refuses the boot. Each time it reads the set to
+  `decided_at`, is no newer and changes nothing (see [The gamemaster as a reconciler](gamemaster-reconciler.md)). A kept choice whose set is gone plays `default` at boot; a broken set refuses the boot. Each time it reads the set to
   play from the store and enforces it when its values changed (`Set.Equal`), one play at a time under a lock. A failed
   read, or a kept set that cannot play, keeps the rules in force, and `cprules.LoggedPlay` logs it; each set taken is
   logged at Warn (`rules in force`, `set`, `rules`: every value it plays, as protojson). A save of `default` changes
@@ -193,8 +199,10 @@ The readers call it where they use the rules, not when they are built: a set tak
   at the next play or boot.
 - **The choice is kept** in `planet.rule_set_choice` (`cprules.Choice`: the set and when the schedule decided it, one
   row, `cprules.PostgresChoices`): a later decision overrules it, and an older one or one sent again changes nothing. A
-  set planet keeps none of, or one that cannot play, is refused (`FailedPrecondition`) and the choice is not kept; the
-  schedule calls again each minute.
+  set planet keeps none of plays `default`, the choice kept and the call answered with `played: "default"`; one that
+  cannot play is refused (`FailedPrecondition`) and the choice is not kept, and the schedule calls again each minute.
+  One rule for every module that keeps rule sets, in `cprules.PlayUseCase` (see [A set a module
+  lacks](gamemaster.md#a-set-a-module-lacks), since 2026-12-02).
 - `InForce.Enforce` also stamps when the set took over (`Since`) and wakes each `Watch()`er: every planet stream sends
   `PlanetEvent.rules_changed`, and the web client reads `GetBudget` and `GetChargeRules` again, so an open tab shows a
   new refill and new sizes with no reload. `GetChargeRules` is a GET no cache keeps for that reason. Until 2026-11-11 it
@@ -227,7 +235,7 @@ A value read where it is used applies from the next use. **A value that carries 
 [The gamemaster module](gamemaster.md)). No operator call picks the set in force (the user's rule, 2026-10-26: an
 operator never overrides the schedule, here or anywhere). Its values change with a save: a save of the set in force
 takes over at once (2026-10-28, see [The operator](#the-operator)). `planet.v1.InternalService/GetRuleSetNames`
-answers the names of the sets postgres keeps, so the gamemaster module refuses an entry of a set planet lacks.
+answers the names of the sets postgres keeps, so the gamemaster module refuses an entry of a set no module keeps.
 
 ## The machine, in the YAML
 

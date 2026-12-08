@@ -77,6 +77,10 @@ its own.
   `PlayerCreated` ([A guest's first sign-in](sign-in-refill.md)). Without it, ten minutes in memory
   (`inmemory_grant_store`): a box's or an answer's id is its token's, which lives minutes and never outlives a
   restart. A bad id or account, an unknown kind or no amount is `InvalidArgument`.
+  **A call made again answers what the first one kept** (since 2026-12-02): the grant id is kept with what it kept
+  (`charge_grants.kept`, or the memory's), written in the grant's transaction (`Grants.Settle`), so a caller that lost
+  the answer learns the outcome, never a bare "granted before". The coins' shop refunds what a purchase did not keep this
+  way ([Coins](coins.md)). A fill and a command keep what they added too; a grant kept before 2026-12-02 answers 0.
 - **Or with a fill**, `InternalService/FillCharges{grant_id, account_id, kinds}` (`internal_fill_charges_handler`,
   `fill_usecase`): each stack named topped up to its size (`Held.Filling`), in one transaction and one grant, its id kept
   for good in `charge_grants`, so one `charges_granted` names every kind, a full stack's with 0 kept. A kind the rules

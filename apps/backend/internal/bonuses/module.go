@@ -26,6 +26,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/get_rule_set_names_handler/rule_set_names_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/get_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/get_rules_handler/rule_sets_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/get_unlocked_kinds_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/play_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/save_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/commands/keep_unlocks_handler"
@@ -175,9 +176,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	internalService := bonusesv1controller.InternalService{
-		PlayRuleSetHandler:     play_rule_set_handler.New(playRules),
-		GetRuleSetNamesHandler: get_rule_set_names_handler.New(rule_set_names_query.NewPostgresQuery(db)),
-		GetRuleSetHandler:      get_rule_set_handler.New(rule_set_query.NewPostgresQuery(db)),
+		PlayRuleSetHandler:      play_rule_set_handler.New(playRules),
+		GetRuleSetNamesHandler:  get_rule_set_names_handler.New(rule_set_names_query.NewPostgresQuery(db)),
+		GetRuleSetHandler:       get_rule_set_handler.New(rule_set_query.NewPostgresQuery(db)),
+		GetUnlockedKindsHandler: get_unlocked_kinds_handler.New(unlockStore, winRules),
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return bonusesv1connect.NewInternalServiceHandler(internalService, options...)

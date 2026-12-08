@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
+import { Device } from "./auth_pb.js";
 
 /**
  * Where an account came from, by the tag of the first address it opened.
@@ -60,6 +61,38 @@ proto3.util.setEnumType(ArrivalSource, "auth.v1.ArrivalSource", [
   { no: 3, name: "ARRIVAL_SOURCE_TIKTOK" },
   { no: 4, name: "ARRIVAL_SOURCE_RECRUIT" },
   { no: 5, name: "ARRIVAL_SOURCE_RECRUIT_VIDEO" },
+]);
+
+/**
+ * @generated from enum auth.v1.PushAskStep
+ */
+export enum PushAskStep {
+  /**
+   * @generated from enum value: PUSH_ASK_STEP_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PUSH_ASK_STEP_SHOWN = 1;
+   */
+  SHOWN = 1,
+
+  /**
+   * @generated from enum value: PUSH_ASK_STEP_YES = 2;
+   */
+  YES = 2,
+
+  /**
+   * @generated from enum value: PUSH_ASK_STEP_NO = 3;
+   */
+  NO = 3,
+}
+// Retrieve enum metadata with: proto3.getEnumType(PushAskStep)
+proto3.util.setEnumType(PushAskStep, "auth.v1.PushAskStep", [
+  { no: 0, name: "PUSH_ASK_STEP_UNSPECIFIED" },
+  { no: 1, name: "PUSH_ASK_STEP_SHOWN" },
+  { no: 2, name: "PUSH_ASK_STEP_YES" },
+  { no: 3, name: "PUSH_ASK_STEP_NO" },
 ]);
 
 /**
@@ -641,6 +674,139 @@ export class ArrivalCount extends Message<ArrivalCount> {
 
   static equals(a: ArrivalCount | PlainMessage<ArrivalCount> | undefined, b: ArrivalCount | PlainMessage<ArrivalCount> | undefined): boolean {
     return proto3.util.equals(ArrivalCount, a, b);
+  }
+}
+
+/**
+ * @generated from message auth.v1.CountPushAsksRequest
+ */
+export class CountPushAsksRequest extends Message<CountPushAsksRequest> {
+  /**
+   * The steps taken in [since, until). Unset is from the first step kept, and until now.
+   *
+   * @generated from field: google.protobuf.Timestamp since = 1;
+   */
+  since?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp until = 2;
+   */
+  until?: Timestamp;
+
+  constructor(data?: PartialMessage<CountPushAsksRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "auth.v1.CountPushAsksRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "since", kind: "message", T: Timestamp },
+    { no: 2, name: "until", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CountPushAsksRequest {
+    return new CountPushAsksRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CountPushAsksRequest {
+    return new CountPushAsksRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CountPushAsksRequest {
+    return new CountPushAsksRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CountPushAsksRequest | PlainMessage<CountPushAsksRequest> | undefined, b: CountPushAsksRequest | PlainMessage<CountPushAsksRequest> | undefined): boolean {
+    return proto3.util.equals(CountPushAsksRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message auth.v1.CountPushAsksResponse
+ */
+export class CountPushAsksResponse extends Message<CountPushAsksResponse> {
+  /**
+   * @generated from field: repeated auth.v1.PushAskCount counts = 1;
+   */
+  counts: PushAskCount[] = [];
+
+  constructor(data?: PartialMessage<CountPushAsksResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "auth.v1.CountPushAsksResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "counts", kind: "message", T: PushAskCount, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CountPushAsksResponse {
+    return new CountPushAsksResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CountPushAsksResponse {
+    return new CountPushAsksResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CountPushAsksResponse {
+    return new CountPushAsksResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CountPushAsksResponse | PlainMessage<CountPushAsksResponse> | undefined, b: CountPushAsksResponse | PlainMessage<CountPushAsksResponse> | undefined): boolean {
+    return proto3.util.equals(CountPushAsksResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message auth.v1.PushAskCount
+ */
+export class PushAskCount extends Message<PushAskCount> {
+  /**
+   * @generated from field: auth.v1.PushAskStep step = 1;
+   */
+  step = PushAskStep.UNSPECIFIED;
+
+  /**
+   * @generated from field: auth.v1.Device device = 2;
+   */
+  device = Device.UNSPECIFIED;
+
+  /**
+   * The accounts that took that step on that device in the window.
+   *
+   * @generated from field: uint32 accounts = 3;
+   */
+  accounts = 0;
+
+  constructor(data?: PartialMessage<PushAskCount>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "auth.v1.PushAskCount";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "step", kind: "enum", T: proto3.getEnumType(PushAskStep) },
+    { no: 2, name: "device", kind: "enum", T: proto3.getEnumType(Device) },
+    { no: 3, name: "accounts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PushAskCount {
+    return new PushAskCount().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PushAskCount {
+    return new PushAskCount().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PushAskCount {
+    return new PushAskCount().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PushAskCount | PlainMessage<PushAskCount> | undefined, b: PushAskCount | PlainMessage<PushAskCount> | undefined): boolean {
+    return proto3.util.equals(PushAskCount, a, b);
   }
 }
 

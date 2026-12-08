@@ -78,7 +78,7 @@ func (s *StoreContractSuite) TestMessagesAndTakesAddUpOnOneAccount() {
 func (s *StoreContractSuite) TestAFactToldAgainAfterItWasKeptIsNotCountedAgain() {
 	for range 2 {
 		for _, change := range []func(Stats) Stats{
-			TakeAt(4, 0, contractAt), MessageAt(contractAt), BombAt(5), FortifyAt(6, 60), BonusAt(contractAt),
+			TakeAt(4, 0, contractAt), MessageAt(contractAt), BombAt(5, 14_000_000_000), FortifyAt(6, 60), BonusAt(contractAt),
 			RightAnswerAt(contractAt), MissionsPaid(3),
 		} {
 			s.record(1, change)
@@ -87,7 +87,7 @@ func (s *StoreContractSuite) TestAFactToldAgainAfterItWasKeptIsNotCountedAgain()
 
 	s.Equal(StatsSnapshot{
 		Account: accounts.AccountID{15: 1}, TilesTaken: 1, Streak: StreakOf(1, DayOf(contractAt)), StreakBest: 1, DaysPlayed: 1, MessagesSent: 1,
-		BombsDropped: 1, TilesFortified: 60, BonusesClaimed: 1, RightAnswers: 1, MissionsDone: 3,
+		BombsDropped: 1, FishFried: 14_000_000_000, TilesFortified: 60, BonusesClaimed: 1, RightAnswers: 1, MissionsDone: 3,
 		Counted: Counted{
 			TakesBelow: TakeMark{Position: 4, Index: 1}, BombsBelow: 6, FortifiesBelow: 7,
 			MessagesUntil: contractAt, BonusesUntil: contractAt, AnswersUntil: contractAt,
@@ -116,6 +116,23 @@ func (s *StoreContractSuite) TestTheForgivenDaysReadBack() {
 	s.Equal([]Day{DayOf(contractAt.Add(24 * time.Hour)), DayOf(contractAt.Add(72 * time.Hour))}, s.stats(1).ForgivenDays())
 	s.Equal(StreakOf(4, DayOf(contractAt.Add(72*time.Hour))), s.stats(1).Streak())
 	s.Nil(s.stats(2).ForgivenDays(), "an account never forgiven keeps no day")
+}
+
+func (s *StoreContractSuite) TestTheFreezesHeldUsedAndGrantedReadBack() {
+	grant := FreezeGrant{ID: "operator:gift", Freezes: 2}
+	s.recordTake(1, 0, contractAt)
+	s.record(1, FreezesGranted(grant, FreezeRules{Held: 3}))
+	s.recordTake(1, 1, contractAt.Add(48*time.Hour))
+	s.recordTake(2, 2, contractAt)
+
+	want := NewStats(accounts.AccountID{15: 1}).WithTake(0, 0, contractAt)
+	want, err := want.WithFreezesGranted(grant, FreezeRules{Held: 3})
+	s.Require().NoError(err)
+	s.Equal(want.WithTake(1, 0, contractAt.Add(48*time.Hour)), s.stats(1))
+	s.Equal(uint32(1), s.stats(1).FreezesHeld())
+	s.Equal([]Day{DayOf(contractAt.Add(24 * time.Hour))}, s.stats(1).FrozenDays())
+	s.True(s.stats(1).Granted(grant.ID))
+	s.Equal(NewStats(accounts.AccountID{15: 2}).WithTake(2, 0, contractAt), s.stats(2), "an account given none keeps none")
 }
 
 func (s *StoreContractSuite) TestTheMissionsByKindReadBackWithTheHighestTotalsOfEachKind() {

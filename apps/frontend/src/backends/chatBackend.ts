@@ -329,6 +329,9 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
                 landmass: typeof values.landmass === "number" && values.landmass > 0 ? values.landmass : undefined,
                 tile: typeof values.tile === "number" && values.tile > 0 ? values.tile : undefined,
                 cleared: typeof values.cleared === "number" ? values.cleared : 0,
+                ...groundsOf(values.grounds),
+                ...(typeof values.name === "string" && values.name !== "" ? {name: values.name} : {}),
+                ...(typeof values.fish === "number" && values.fish > 0 ? {fish: values.fish} : {}),
             }
         case "mute":
             if (typeof values.name !== "string" || values.name === "") return undefined
@@ -413,6 +416,18 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
                 ground: typeof values.ground === "string" && values.ground !== "" ? values.ground : undefined,
                 landmass: typeof values.landmass === "number" && values.landmass > 0 ? values.landmass : undefined,
             }
+        case "move":
+            if (typeof values.name !== "string" || values.name === "") return undefined
+            if (typeof values.country !== "string" || values.country === "") return undefined
+            if (typeof values.tiles !== "number" || !(values.tiles >= 0)) return undefined
+            return {
+                kind: "move",
+                id: announcement.id,
+                announcedAt: Number(announcement.announcedAtUnixMs),
+                name: values.name,
+                country: values.country,
+                tiles: values.tiles,
+            }
         case "board_switched": {
             if (typeof values.fromTiles !== "number" || !(values.fromTiles > 0)) return undefined
             if (typeof values.toTiles !== "number" || !(values.toTiles > 0)) return undefined
@@ -421,6 +436,18 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
                 id: announcement.id,
                 announcedAt: Number(announcement.announcedAtUnixMs),
                 times: Math.round(values.toTiles / values.fromTiles),
+            }
+        }
+        case "tsunami": {
+            if (typeof values.country !== "string" || values.country === "") return undefined
+            const {grounds} = groundsOf(values.grounds)
+            if (grounds === undefined) return undefined
+            return {
+                kind: "tsunami",
+                id: announcement.id,
+                announcedAt: Number(announcement.announcedAtUnixMs),
+                country: values.country,
+                grounds,
             }
         }
         default:
@@ -453,4 +480,9 @@ function isPodiumPlace(value: unknown): value is PodiumPlace {
 
 function decodedCount(count: ReactionCountPb): ReactionCount {
     return {reaction: count.reaction, count: count.count, mine: count.mine, reactorAccountIds: count.reactorAccountIds}
+}
+
+function groundsOf(value: unknown): {grounds?: string[]} {
+    const grounds = Array.isArray(value) ? value.filter((ground): ground is string => typeof ground === "string" && ground !== "") : []
+    return grounds.length > 0 ? {grounds} : {}
 }

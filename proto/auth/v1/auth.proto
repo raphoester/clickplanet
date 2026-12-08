@@ -28,6 +28,15 @@ service AuthService {
   // Signs the account out everywhere and hides it from the other players. It is erased after a grace period, unless a
   // sign-in to it brings it back first.
   rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+
+  // Whether the page may ask the caller if it wants alerts on its phone, and the ask kept as shown when it may: an
+  // account made on an earlier UTC day, never answered, shown at most twice and never twice on one UTC day. Nothing is
+  // sent to anybody yet: the answers say whether to build the alerts. Unauthenticated with no session.
+  rpc AskPush(AskPushRequest) returns (AskPushResponse);
+
+  // The caller's yes or no to the ask it was shown. FailedPrecondition for an account never shown it, or one that
+  // answered already. Unauthenticated with no session.
+  rpc AnswerPush(AnswerPushRequest) returns (AnswerPushResponse);
 }
 
 message CreateSessionRequest {
@@ -192,3 +201,29 @@ message SignOutEverywhereResponse {}
 message DeleteAccountRequest {}
 
 message DeleteAccountResponse {}
+
+// What the browser says it runs on.
+enum Device {
+  DEVICE_UNSPECIFIED = 0;
+  DEVICE_ANDROID = 1;
+  DEVICE_IPHONE = 2;
+  DEVICE_DESKTOP = 3;
+  // A tablet, or a phone that is neither.
+  DEVICE_OTHER = 4;
+}
+
+message AskPushRequest {
+  Device device = 1;
+}
+
+message AskPushResponse {
+  bool asked = 1;
+}
+
+message AnswerPushRequest {
+  Device device = 1;
+
+  bool yes = 2;
+}
+
+message AnswerPushResponse {}

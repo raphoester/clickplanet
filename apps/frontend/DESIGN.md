@@ -38,6 +38,10 @@ Two families, and each has one job.
 - **A player's words are never set in the display face.** Luckiest Guy has
   capitals only and Latin only: a Bulgarian username would come out in two
   fonts, half of it lowercase. Rubik covers Latin, Cyrillic, Hebrew and Arabic.
+- **A language Luckiest Guy cannot draw** (Cyrillic, Arabic, Devanagari, Chinese,
+  Japanese, Vietnamese) sets `--font-display` to a heavy face of its own in
+  `tokens.css`; `src/i18n/displayFace.ts` loads it for that language alone (see
+  [`docs/i18n.md`](docs/i18n.md#the-display-face)).
 - **Sentence case, and no letter-spaced capitals.** Tracked uppercase labels in
   a condensed face are what made the old menus read as a generic dashboard.
 - **Sizes are tokens**: `--text-xs` to `--text-l` for Rubik, `--display-s` to
@@ -69,8 +73,10 @@ system exists to stop.
 | `--gold` | Reward and progress: panel headers, title names, progress fills, first place |
 | `--xp` (and `-shade`, `-ink`) | The level: its chip, its bar, "XP to level 13", the pill of an XP gain ("+100 XP") and what each way to gain XP pays. Not the level-up moment, which is a reward |
 | `--gain`, `--loss` | Tiles won and lost, nowhere else |
+| `--online` | A player playing now: the dot beside its flag on its card |
 | `--mission` | A mission's place: the ring that names it in a card, the red of the ring and the outline the globe draws for it |
 | `--streak` | The streak flame |
+| `--freeze` (and `-light`, `-shade`) | A streak freeze: its ice cube, the ice on the flame and the rays when one keeps a missed day |
 | `--war`, `--tape` | A battle: its chip, the warning tape along the dock and the chip, the start moment; the Final Battle to come: its face and tape on the season chip, the home page's panel; a battle to come: its teaser, its cards' dots. Nowhere else |
 | `--refill`, `--spread`, `--bomb`, `--enclose`, `--shield`, `--virus`, `--mine`, `--rally`, `--trap` (and `-light`) | A bonus kind: its box, its slot, its reward line; All's four small boxes. `--rally` is also its halo on the globe, its pin's edge, a rallied click's "−0.5" and the bank's "0.5 per click" |
 | `--bronze` … `--pumpkin-glow`, `--conquest` … `--halloween-enamel` | Medals only (below) |
@@ -130,7 +136,7 @@ Every title is a medal, and the medals obey the same rules as everything else:
   under the whole medal.
 - **The track names the center and the ribbon**: Conquest navy and red, Chatter
   teal, Devotion brown and orange, Defense slate and steel, Bombs char and yellow,
-  Loot plum and pink, Quiz green and blue, Missions olive and lime, OG violet. A
+  Loot plum and pink, Quiz green and blue, Missions olive and lime, Fish deep sea and salmon, OG violet. A
   standalone title may have a look of its own: Halloween is a night-green center and
   a stem-green ribbon.
 - **A season's title is the one medal with a frame**: a laurel wreath in its metal

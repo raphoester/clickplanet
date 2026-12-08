@@ -73,6 +73,30 @@ service AdminService {
   // this build does not carry or has no carry-over to, and for the board the map plays already. Run it with dry_run
   // first: it answers the same counts and changes nothing.
   rpc SwitchBoard(SwitchBoardRequest) returns (SwitchBoardResponse);
+
+  // Moves the ledger's rows before a map reset to R2, a gzipped file of JSON lines at a time, each file's rows then
+  // deleted from postgres. It answers at once: the server does it in the background, a file a few seconds, and goes on
+  // after a restart. No revert reaches a row before the last reset, so none of them changes again. Call it only once
+  // the gamemaster kept the replay and the totals of every season before that reset: neither is built again from
+  // rows that left. A history or totals asked from before the reset are refused from then on. Run it with dry_run
+  // first: it answers the same counts and changes nothing.
+  rpc ArchiveLedger(ArchiveLedgerRequest) returns (ArchiveLedgerResponse);
+}
+
+message ArchiveLedgerRequest {
+  // The reset as the gamemaster named it: "season-2" moves every row from before season 2's map.
+  string reset_id = 1;
+  // Counts what would move, and changes nothing.
+  bool dry_run = 2;
+}
+
+message ArchiveLedgerResponse {
+  // The first position the reset's map kept: every row before it moves.
+  uint64 before = 1;
+  // The rows before it still in postgres.
+  uint64 left = 2;
+  // The rows before it in R2's files already.
+  uint64 archived = 3;
 }
 
 message SwitchBoardRequest {

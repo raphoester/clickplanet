@@ -40,6 +40,15 @@ describe("BattleChip", () => {
         expect(screen.getByRole("button", {name: "Battle ends in 1h 23m 00s"})).toBeDefined()
     })
 
+    it("follows the battle's end when the gamemaster moves it sooner", () => {
+        vi.useFakeTimers({now})
+        const {rerender} = render(<BattleChip battle={battle} compact={false}/>)
+        expect(screen.getByRole("button", {name: "Battle ends in 1h 23m 05s"})).toBeDefined()
+
+        rerender(<BattleChip battle={{...battle, endsAt: now + 30 * SECOND}} compact={false}/>)
+        expect(screen.getByRole("button", {name: "Battle ends in 00m 30s"})).toBeDefined()
+    })
+
     it("names the season's finale the final battle", () => {
         vi.useFakeTimers({now})
         const finale = {...battle, entryId: "", roundId: "season-0/finale", endsSeason: true}

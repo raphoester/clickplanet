@@ -24,6 +24,14 @@ func (p Pin) Point() Vec3 {
 	}
 }
 
+func PinOf(point Vec3) Pin {
+	unit := point.Unit()
+	return Pin{
+		Latitude:  math.Asin(max(-1, min(1, unit.Y))) * 180 / math.Pi,
+		Longitude: math.Atan2(unit.Z, -unit.X) * 180 / math.Pi,
+	}
+}
+
 type Pinned struct {
 	Flag string
 	Pin  Pin

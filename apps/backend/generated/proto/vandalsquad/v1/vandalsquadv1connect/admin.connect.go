@@ -41,8 +41,8 @@ const (
 // AdminServiceClient is a client for the vandalsquad.v1.AdminService service.
 type AdminServiceClient interface {
 	// The graffiti the vandal squad flagged since the server started, newest first: each drawing a player painted on the
-	// map that reads as a swastika, who painted it, with which flag, how many tiles, and a link that opens the globe on
-	// it. Nothing is reverted or banned: revert the player with planet_revert_player and ban it with
+	// map that reads as a swastika and each writing that says a banned word, who painted it, with which flag, how many
+	// tiles, and a link that opens the globe on it. Nothing is reverted or banned: revert the player with planet_revert_player and ban it with
 	// antibot_ban_player. Kept in memory, so a restart forgets the list; the log keeps a line of each.
 	ListGraffiti(context.Context, *connect.Request[v1.ListGraffitiRequest]) (*connect.Response[v1.ListGraffitiResponse], error)
 }
@@ -81,8 +81,8 @@ func (c *adminServiceClient) ListGraffiti(ctx context.Context, req *connect.Requ
 // AdminServiceHandler is an implementation of the vandalsquad.v1.AdminService service.
 type AdminServiceHandler interface {
 	// The graffiti the vandal squad flagged since the server started, newest first: each drawing a player painted on the
-	// map that reads as a swastika, who painted it, with which flag, how many tiles, and a link that opens the globe on
-	// it. Nothing is reverted or banned: revert the player with planet_revert_player and ban it with
+	// map that reads as a swastika and each writing that says a banned word, who painted it, with which flag, how many
+	// tiles, and a link that opens the globe on it. Nothing is reverted or banned: revert the player with planet_revert_player and ban it with
 	// antibot_ban_player. Kept in memory, so a restart forgets the list; the log keeps a line of each.
 	ListGraffiti(context.Context, *connect.Request[v1.ListGraffitiRequest]) (*connect.Response[v1.ListGraffitiResponse], error)
 }
