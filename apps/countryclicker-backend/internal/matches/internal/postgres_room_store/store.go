@@ -64,6 +64,13 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 				},
 			},
 			{
+				// A room counting down seats and unseats guests: its nations and players are written whole.
+				"the lobbies' seats", `
+				WITH gone AS (DELETE FROM nations WHERE room = ANY($1::uuid[]))
+				DELETE FROM players WHERE room = ANY($1::uuid[])`,
+				[]any{pq.Array(c.lobbies)},
+			},
+			{
 				"the nations", `
 				INSERT INTO nations (room, nation, flag, capital)
 				SELECT * FROM unnest($1::uuid[], $2::smallint[], $3::text[], $4::integer[])
@@ -112,7 +119,8 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 }
 
 type columns struct {
-	rooms struct {
+	lobbies []string
+	rooms   struct {
 		id, board, phase, bots                []string
 		left, length, countdown, clicksPerSec []float64
 		version                               []int64
@@ -144,6 +152,9 @@ func (c *columns) add(kept match.Kept) error {
 		return err
 	}
 	id := kept.ID.String()
+	if kept.Phase == match.Countdown {
+		c.lobbies = append(c.lobbies, id)
+	}
 	r := &c.rooms
 	r.id = append(r.id, id)
 	r.board = append(r.board, kept.Board)

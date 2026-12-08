@@ -18,6 +18,7 @@ export type Match = {
     nations: Nation[]
     seats: Seat[]
     seatCount: number
+    seatsPerNation: number
     // Your seat's index; unset when you have no seat.
     you?: number
     // One byte per tile, in tile order: 0 neutral, else the nation's index plus one.

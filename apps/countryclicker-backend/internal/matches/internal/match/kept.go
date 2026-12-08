@@ -140,10 +140,7 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 
 func (m *Match) restoreNations(nations []Nation) error {
 	want := m.rules.Nations()
-	if m.phase == Countdown {
-		want = 1
-	}
-	if len(nations) != want {
+	if len(nations) != want && (m.phase != Countdown || len(nations) < 1 || len(nations) > want) {
 		return fmt.Errorf("%w: %d nations in a match of %d", ErrNotRestorable, len(nations), want)
 	}
 	for i, nation := range nations {
@@ -191,6 +188,12 @@ func (m *Match) restoreSeats(k Kept, now time.Time) error {
 	}
 	for _, seat := range seats {
 		m.seats = append(m.seats, *seat)
+	}
+	for nation := range m.nations {
+		seated := m.seated(nation)
+		if seated > m.rules.SeatsPerNation || (m.phase == Countdown && seated == 0) {
+			return fmt.Errorf("%w: %d seats in nation %d", ErrNotRestorable, seated, nation)
+		}
 	}
 	return nil
 }

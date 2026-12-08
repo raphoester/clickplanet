@@ -57,7 +57,9 @@ type Reached struct {
 	Guest uuid.UUID
 	Step  Step
 	Match uuid.UUID
-	At    time.Time
+	// The guests in the match: 1 for a match against bots alone.
+	Humans int
+	At     time.Time
 }
 
 type Store interface {

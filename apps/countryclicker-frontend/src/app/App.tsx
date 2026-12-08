@@ -1,10 +1,14 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from "react"
-import type {Backends, MatchUpdate, Refusal} from "../backends/backends.ts"
+import type {Backends, MatchUpdate, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft} from "../domain/clock.ts"
 import {countryName} from "../domain/countries.ts"
 import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.ts"
 import {arrivalOf} from "../domain/landing.ts"
 import {type Match, nationOf, ranking, withResult, withTake, yourNation} from "../domain/match.ts"
+import {hasSeat, roomLink, roomOf, type RoomListing, withoutRoom, yourFlag} from "../domain/rooms.ts"
+import {writeToClipboard} from "./clipboard.ts"
+import {FlagList} from "./components/FlagList.tsx"
+import type {Value} from "./components/visibleOptions.ts"
 import {Flag} from "./Flag.tsx"
 import {useGlobe} from "./useGlobe.ts"
 import {boardOf, FIRST_BOARD} from "./viewer/boards.ts"
@@ -15,6 +19,7 @@ const TICK_MS = 250
 const NOTE_MS = 1500
 const HOME_ZOOM = 1.6
 const MATCH_ZOOM = 2.4
+const LIST_EVERY_MS = 3000
 
 const REFUSALS: Record<Refusal, string> = {
     fast: "Too fast",
@@ -30,30 +35,71 @@ export function App({backends}: {backends: Backends}) {
     const globe = useGlobe(container, board)
     const guest = useGuest(backends)
     const capitals = useCapitals(board.urls.capitals, board.tiles)
-    const flag = useMemo(
+    const [picked, setPicked] = useState<string>()
+    const linked = useMemo(
         () => capitals === undefined ? undefined : chooseFlag(new URL(window.location.href), currentTimeZone(), new Set(capitals.values())),
         [capitals],
     )
+    const flag = picked ?? linked
+    const flags = useMemo(() => capitals === undefined ? [] : valuesOf(capitals), [capitals])
 
     const [screen, setScreen] = useState<Screen>({kind: "home"})
     const [match, setMatch] = useState<Match>()
     const [note, setNote] = useState<string>()
-    const now = useNow(screen.kind === "match")
+    const now = useNow(screen.kind === "match" || screen.kind === "home")
+    const rooms = useRooms(backends, guest, screen.kind === "home")
 
-    useEffect(() => {
+    const seated = useCallback((seating: Seating, id: string, chosen: string) => {
+        switch (seating.kind) {
+            case "seated":
+                setPicked(chosen)
+                setScreen({kind: "match", id: seating.id})
+                return
+            case "full":
+                // Unseated, the room shows its flags: the guest picks one with a seat.
+                setScreen({kind: "match", id})
+                return
+            case "started":
+                setNote("This match has started")
+                setScreen({kind: "home"})
+                return
+            case "gone":
+                setNote("This room is gone")
+                setScreen({kind: "home"})
+                return
+        }
+    }, [])
+
+    const join = useCallback(async (id: string, chosen: string) => {
         if (guest === undefined) return
-        let cancelled = false
+        setScreen({kind: "joining"})
+        try {
+            await guest
+            seated(await backends.joinRoom(id, chosen), id, chosen)
+        } catch (e) {
+            console.error("the room was not joined", e)
+            setScreen({kind: "home"})
+        }
+    }, [backends, guest, seated])
+
+    const booted = useRef(false)
+    useEffect(() => {
+        if (guest === undefined || flag === undefined || booted.current) return
+        booted.current = true
+        const url = new URL(window.location.href)
+        const room = roomOf(url)
+        if (room !== undefined) window.history.replaceState(null, "", withoutRoom(url))
         guest
             .then(() => backends.currentMatch())
             .then((id) => {
-                if (cancelled || id === undefined) return
-                setScreen((before) => before.kind === "home" ? {kind: "match", id} : before)
+                if (id !== undefined) {
+                    setScreen((before) => before.kind === "home" ? {kind: "match", id} : before)
+                    return
+                }
+                if (room !== undefined) void join(room, flag)
             })
             .catch((e: unknown) => console.error("the current match was not read", e))
-        return () => {
-            cancelled = true
-        }
-    }, [backends, guest])
+    }, [backends, guest, flag, join])
 
     useEffect(() => {
         if (globe === undefined || capitals === undefined || flag === undefined || screen.kind !== "home") return
@@ -96,6 +142,21 @@ export function App({backends}: {backends: Backends}) {
         })
     }, [globe, backends, playing])
 
+    const changeFlag = useCallback(async (id: string, chosen: string) => {
+        try {
+            const seating = await backends.changeFlag(id, chosen)
+            if (seating.kind === "seated") setPicked(chosen)
+            if (seating.kind === "full") setNote(`${countryName(chosen)} is full here`)
+        } catch (e) {
+            console.error("the flag did not change", e)
+        }
+    }, [backends])
+
+    const copyLink = useCallback(async (id: string) => {
+        const copied = await writeToClipboard(roomLink(new URL(window.location.href), id))
+        setNote(copied ? "Link copied" : "The link was not copied")
+    }, [])
+
     const play = useCallback(async () => {
         if (guest === undefined) return
         setScreen({kind: "joining"})
@@ -113,10 +174,25 @@ export function App({backends}: {backends: Backends}) {
         <>
             <div className="globe" ref={container}/>
             {screen.kind !== "match" && (
-                <Home flag={flag} joining={screen.kind === "joining"} onPlay={() => void play()}/>
+                <Home
+                    flag={flag}
+                    joining={screen.kind === "joining"}
+                    rooms={rooms}
+                    now={now}
+                    onPlay={() => void play()}
+                    onJoin={(id) => flag !== undefined && void join(id, flag)}
+                />
             )}
             {screen.kind === "match" && match !== undefined && match.phase === "countdown" && (
-                <Room match={match} now={now}/>
+                <Room
+                    match={match}
+                    now={now}
+                    flags={flags}
+                    wanted={flag}
+                    onPick={(chosen) => void (match.you === undefined ? join(match.id, chosen) : changeFlag(match.id, chosen))}
+                    onCopyLink={() => void copyLink(match.id)}
+                    onLeave={() => setScreen({kind: "home"})}
+                />
             )}
             {screen.kind === "match" && match !== undefined && match.phase === "playing" && (
                 <Hud match={match} now={now}/>
@@ -190,7 +266,48 @@ function useNow(ticking: boolean): number {
     return now
 }
 
-function Home({flag, joining, onPlay}: {flag?: string, joining: boolean, onPlay: () => void}) {
+function valuesOf(capitals: Capitals): Value[] {
+    return [...new Set(capitals.values())]
+        .map((code) => ({code, name: countryName(code)}))
+        .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+// The public list of rooms, read every few seconds while it shows.
+function useRooms(backends: Backends, guest: Promise<void> | undefined, showing: boolean): RoomListing[] {
+    const [rooms, setRooms] = useState<RoomListing[]>([])
+
+    useEffect(() => {
+        if (guest === undefined || !showing) return
+        let cancelled = false
+        const read = () => {
+            guest
+                .then(() => backends.listRooms())
+                .then((listed) => {
+                    if (!cancelled) setRooms(listed)
+                })
+                .catch((e: unknown) => console.error("the rooms were not listed", e))
+        }
+        read()
+        const timer = window.setInterval(read, LIST_EVERY_MS)
+        return () => {
+            cancelled = true
+            window.clearInterval(timer)
+        }
+    }, [backends, guest, showing])
+
+    return rooms
+}
+
+type HomeProps = {
+    flag?: string
+    joining: boolean
+    rooms: RoomListing[]
+    now: number
+    onPlay: () => void
+    onJoin: (id: string) => void
+}
+
+function Home({flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
     return (
         <div className="overlay">
             <h1 className="home-title display">Country Clicker</h1>
@@ -203,16 +320,62 @@ function Home({flag, joining, onPlay}: {flag?: string, joining: boolean, onPlay:
             <button className="button button-action button-play" disabled={joining || flag === undefined} onClick={onPlay}>
                 Play
             </button>
+            {rooms.length > 0 && (
+                <div className="rooms panel">
+                    {rooms.map((room) => (
+                        <button
+                            key={room.id}
+                            className="room-row panel-box"
+                            disabled={joining || room.phase !== "countdown" || flag === undefined}
+                            onClick={() => onJoin(room.id)}
+                        >
+                            <span className="room-flags">
+                                {room.nations.map((nation) => (
+                                    <span key={nation.flag} className="room-flag">
+                                        <Flag code={nation.flag} height={14}/>{nation.humans}
+                                    </span>
+                                ))}
+                            </span>
+                            <span className="room-seats">{room.humans}/{room.seatCount}</span>
+                            <span className="room-time">
+                                {room.phase === "countdown" ? clockOf(secondsLeft(room.countdownEndsAt, now)) : "Playing"}
+                            </span>
+                        </button>
+                    ))}
+                </div>
+            )}
         </div>
     )
 }
 
-function Room({match, now}: {match: Match, now: number}) {
+type RoomProps = {
+    match: Match
+    now: number
+    flags: Value[]
+    // The flag the guest came with: shown full when the room had no seat for it.
+    wanted?: string
+    onPick: (flag: string) => void
+    onCopyLink: () => void
+    onLeave: () => void
+}
+
+function Room({match, now, flags, wanted, onPick, onCopyLink, onLeave}: RoomProps) {
+    const unseated = match.you === undefined
+    const [picking, setPicking] = useState(false)
+    const full = useMemo(
+        () => new Set(flags.filter((value) => !hasSeat(match, value.code)).map((value) => value.code)),
+        [flags, match],
+    )
+    const mine = unseated ? wanted : yourFlag(match)
+    const selected = flags.find((value) => value.code === mine)
     const slots = Array.from({length: Math.max(match.seatCount, match.seats.length)}, (_, i) => match.seats[i])
     return (
         <div className="overlay">
             <div className="room panel">
                 <div className="room-count">{clockOf(secondsLeft(match.countdownEndsAt, now))}</div>
+                {unseated && wanted !== undefined && (
+                    <div className="room-line">{countryName(wanted)} is full here. Pick another flag.</div>
+                )}
                 <div className="seats">
                     {slots.map((seat, i) => {
                         if (seat === undefined) return <div key={i} className="seat seat-empty panel-box">…</div>
@@ -223,6 +386,23 @@ function Room({match, now}: {match: Match, now: number}) {
                             </div>
                         )
                     })}
+                </div>
+                {(unseated || picking) && (
+                    <FlagList
+                        values={flags}
+                        selected={selected}
+                        full={full}
+                        onChange={(value) => {
+                            setPicking(false)
+                            onPick(value.code)
+                        }}
+                    />
+                )}
+                <div className="room-actions">
+                    {unseated
+                        ? <button className="button" onClick={onLeave}>Back</button>
+                        : <button className="button" onClick={() => setPicking((before) => !before)}>Change flag</button>}
+                    <button className="button" onClick={onCopyLink}>Copy link</button>
                 </div>
             </div>
         </div>

@@ -99,3 +99,27 @@ func TestAnEndedRoomIsNoLongerKept(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []match.Kept{still}, read)
 }
+
+func TestALobbysSeatsAreKeptAsTheyAreNow(t *testing.T) {
+	s := store(t)
+	first, second := uuid.NewString(), uuid.NewString()
+	lobby := match.Kept{
+		ID: match.ID(uuid.New()), Board: "small", Rules: playing().Rules, Phase: match.Countdown, Left: 42 * time.Second,
+		Nations: []match.Nation{{Index: 0, Flag: "it", Capital: 12}, {Index: 1, Flag: "jp", Capital: 90}},
+		Players: []match.KeptPlayer{
+			{Seat: 0, Name: "Guest 1", Nation: 0, Guest: first, Clicks: 8},
+			{Seat: 1, Name: "Guest 2", Nation: 1, Guest: second, Clicks: 8},
+		},
+	}
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{lobby}}))
+
+	next := lobby
+	next.Left = 30 * time.Second
+	next.Nations = []match.Nation{{Index: 0, Flag: "jp", Capital: 90}}
+	next.Players = []match.KeptPlayer{{Seat: 0, Name: "Guest 2", Nation: 0, Guest: second, Clicks: 8}}
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{next}}))
+	read, err := s.Kept(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, []match.Kept{next}, read)
+}

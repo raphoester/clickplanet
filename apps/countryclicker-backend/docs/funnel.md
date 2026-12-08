@@ -8,7 +8,10 @@ writes a row.
 |---|---|---|
 | `arrivals` | the page loads (`Arrive`) | guest, at, host (`countryclicker.com` or `.lol`), source (`?s=`), referrer (its host), `first` (the guest's first arrival) |
 | `beats` | every 30 s while the page shows (`Beat`) | guest, at |
-| `steps` | the matches report it | guest, step, match, at: `first_click` and `ten_clicks` (a guest's 1st and 10th take **in one match**), `match_started`, `match_finished` |
+| `steps` | the matches report it | guest, step, match, `humans` (the guests in the match: 1 for a match against bots alone, more for a shared one), at: `first_click` and `ten_clicks` (a guest's 1st and 10th take **in one match**), `match_started`, `match_finished` |
+
+Nobody joins a match once it plays, so `humans` is the same in every step of a match. The steps kept before rooms were
+shared have 1.
 
 A guest is a token in the page's localStorage: a new browser or a cleared storage is a new guest. Each step is kept once
 per guest and match. The matches report steps without waiting: a queue the module writes once a second, which drops a
@@ -19,7 +22,7 @@ A session is a guest's arrivals and beats with no gap of 5 minutes or more. Its 
 ## The daily read
 
 Per day and per host and source of the newcomers' first arrival: how many came, the share who made 10 clicks in a
-match, the share who finished their first match, the median length of their first session (in seconds), and the share
+match, the share who finished their first match, the share whose first match was shared with other guests, the median length of their first session (in seconds), and the share
 who came back the next day. Paste it into psql on the box
 (`docker compose exec postgres psql -U clickplanet -d countryclicker`).
 
@@ -52,7 +55,7 @@ first_sessions AS (
     GROUP BY guest
 ),
 first_matches AS (
-    SELECT DISTINCT ON (guest) guest, match_id
+    SELECT DISTINCT ON (guest) guest, match_id, humans
     FROM funnel.steps
     WHERE step = 'match_started'
     ORDER BY guest, at
@@ -68,6 +71,9 @@ SELECT n.day,
            SELECT 1 FROM first_matches f JOIN funnel.steps s ON s.guest = f.guest AND s.match_id = f.match_id
            WHERE f.guest = n.guest AND s.step = 'match_finished'
        ))::int), 3) AS finished_first_match,
+       round(avg((EXISTS (
+           SELECT 1 FROM first_matches f WHERE f.guest = n.guest AND f.humans > 1
+       ))::int), 3) AS shared_first_match,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY fs.seconds) AS median_first_session_s,
        round(avg((EXISTS (
            SELECT 1 FROM seen r WHERE r.guest = n.guest AND r.at::date = n.day + 1

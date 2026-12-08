@@ -43,9 +43,9 @@ func (s Store) Reach(ctx context.Context, steps []visit.Reached) error {
 	return s.db.InTx(ctx, func(ctx context.Context) error { //nolint:wrapcheck // the step's error names it.
 		for _, step := range steps {
 			if _, err := s.db.On(ctx).ExecContext(ctx, `
-				INSERT INTO steps (guest, step, match_id, at) VALUES ($1, $2, $3, $4)
+				INSERT INTO steps (guest, step, match_id, humans, at) VALUES ($1, $2, $3, $4, $5)
 				ON CONFLICT (guest, step, match_id) DO NOTHING`,
-				step.Guest, string(step.Step), step.Match, step.At,
+				step.Guest, string(step.Step), step.Match, step.Humans, step.At,
 			); err != nil {
 				return fmt.Errorf("failed to keep the step %s: %w", step.Step, err)
 			}

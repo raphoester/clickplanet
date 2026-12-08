@@ -4,11 +4,19 @@ package matches.v1;
 
 import "google/protobuf/timestamp.proto";
 
-// The matches: short games between nations on a small globe, in rooms the bots fill. Every call names its guest by the
-// token in X-Session-Token.
+// The matches: short games between nations on a small globe, in rooms guests share and the bots fill. Every call names
+// its guest by the token in X-Session-Token.
 service MatchService {
-  // A new room for the caller, playing for flag. The countdown starts now, and never resets.
+  // A seat for the caller, playing for flag: in the room counting down with a free seat for flag and the most guests,
+  // else in a new room, whose countdown starts now and never resets.
   rpc Play(PlayRequest) returns (PlayResponse);
+  // A seat for the caller in the room of the list or of a link, while it counts down. A flag with no seat left there is
+  // ResourceExhausted; a room whose match plays is FailedPrecondition.
+  rpc JoinRoom(JoinRoomRequest) returns (JoinRoomResponse);
+  // The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
+  rpc ChangeFlag(ChangeFlagRequest) returns (ChangeFlagResponse);
+  // Every room still to play: the public list.
+  rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
   // The room the caller waits or plays in, if any: a page that reloads picks its match up again.
   rpc GetCurrentMatch(GetCurrentMatchRequest) returns (GetCurrentMatchResponse);
   // A take of tile for the caller's nation: next to its land or across a bridge from it.
@@ -24,6 +32,48 @@ message PlayRequest {
 
 message PlayResponse {
   string match_id = 1;
+}
+
+message JoinRoomRequest {
+  string match_id = 1;
+  // A country code, lower case ("fr"), with a capital on the board.
+  string flag = 2;
+}
+
+message JoinRoomResponse {
+  // The room the caller is in: another one when it plays a match there.
+  string match_id = 1;
+}
+
+message ChangeFlagRequest {
+  string match_id = 1;
+  string flag = 2;
+}
+
+message ChangeFlagResponse {}
+
+message ListRoomsRequest {}
+
+message ListRoomsResponse {
+  // The rooms counting down first, the most guests first.
+  repeated Room rooms = 1;
+}
+
+message Room {
+  string match_id = 1;
+  // Countdown or playing. Nobody joins a playing room.
+  Phase phase = 2;
+  google.protobuf.Timestamp countdown_ends_at = 3;
+  uint32 seat_count = 4;
+  uint32 seats_per_nation = 5;
+  // The nations guests play for, with how many guests each.
+  repeated RoomNation nations = 6;
+  uint32 humans = 7;
+}
+
+message RoomNation {
+  string flag = 1;
+  uint32 humans = 2;
 }
 
 message GetCurrentMatchRequest {}
@@ -85,6 +135,8 @@ message MatchState {
   optional uint32 you = 10;
   // How many seats the match has, filled or not.
   uint32 seat_count = 11;
+  // A nation's seats: a flag whose nation holds as many has no seat left.
+  uint32 seats_per_nation = 12;
 }
 
 message Nation {
