@@ -2,7 +2,7 @@ import {Code, ConnectError, createPromiseClient, type Interceptor, type PromiseC
 import {createConnectTransport} from "@connectrpc/connect-web"
 import type {ChatMessage} from "../domain/chatLog.ts"
 import type {Arrival} from "../domain/landing.ts"
-import type {Blast, ChargeKind, Charges, Claim, EndReason, Loot, LootRules, Match, Phase, Result, Take} from "../domain/match.ts"
+import type {Blast, ChargeKind, Charges, Claim, EndReason, KnockOut, Loot, LootRules, Match, Phase, Result, Take} from "../domain/match.ts"
 import {isValidName, nameOf} from "../domain/names.ts"
 import type {Difficulty, MapSize, Offer, Settings} from "../domain/roomSettings.ts"
 import type {RoomListing} from "../domain/rooms.ts"
@@ -42,6 +42,7 @@ export type MatchUpdate =
     | {kind: "take", take: Take}
     | {kind: "blast", blast: Blast}
     | {kind: "claim", claim: Claim}
+    | {kind: "knockOut", knockOut: KnockOut}
     | {kind: "loot", loot: Loot}
     | {kind: "dropped", tiles: number[]}
     | {kind: "ended", result: Result}
@@ -464,6 +465,10 @@ export function updateOf(event: MatchEvent): MatchUpdate | undefined {
                 kind: "claim",
                 claim: {kind: claimed, seat, tile, version: Number(version), takes: tiles.map(takeOf), infected, ended, charges: chargesOf(charges)},
             }
+        }
+        case "knockedOut": {
+            const {nation, by, seat, tile, version, taken} = event.event.value
+            return {kind: "knockOut", knockOut: {nation, by, seat, tile, version: Number(version), taken}}
         }
         case "boxLooted": {
             const {tile, seat, kind, gained, charges} = event.event.value

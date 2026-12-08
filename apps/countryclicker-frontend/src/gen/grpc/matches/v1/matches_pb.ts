@@ -173,7 +173,7 @@ export enum EndReason {
   TIME_UP = 1,
 
   /**
-   * One nation stood alone, the others wiped out.
+   * One nation stood alone, the others wiped out or knocked out.
    *
    * @generated from enum value: END_REASON_LAST_STANDING = 2;
    */
@@ -1773,6 +1773,12 @@ export class MatchEvent extends Message<MatchEvent> {
      */
     value: BoxesDropped;
     case: "boxesDropped";
+  } | {
+    /**
+     * @generated from field: matches.v1.KnockedOut knocked_out = 10;
+     */
+    value: KnockedOut;
+    case: "knockedOut";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<MatchEvent>) {
@@ -1791,6 +1797,7 @@ export class MatchEvent extends Message<MatchEvent> {
     { no: 7, name: "tiles_claimed", kind: "message", T: TilesClaimed, oneof: "event" },
     { no: 8, name: "box_looted", kind: "message", T: BoxLooted, oneof: "event" },
     { no: 9, name: "boxes_dropped", kind: "message", T: BoxesDropped, oneof: "event" },
+    { no: 10, name: "knocked_out", kind: "message", T: KnockedOut, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchEvent {
@@ -2447,7 +2454,7 @@ export class Nation extends Message<Nation> {
   tiles = 0;
 
   /**
-   * Wiped out: it held no tile, and its seats play no more.
+   * Wiped out or knocked out: it holds no tile, and its seats play no more.
    *
    * @generated from field: bool out = 5;
    */
@@ -2709,13 +2716,89 @@ export class BombDropped extends Message<BombDropped> {
 }
 
 /**
+ * The one event of a knock-out, after the change that took the capital: every other tile of the nation is the taker's,
+ * held by the seat that took the capital, with no shield.
+ *
+ * @generated from message matches.v1.KnockedOut
+ */
+export class KnockedOut extends Message<KnockedOut> {
+  /**
+   * The nation out of the match.
+   *
+   * @generated from field: uint32 nation = 1;
+   */
+  nation = 0;
+
+  /**
+   * The nation that took the capital.
+   *
+   * @generated from field: uint32 by = 2;
+   */
+  by = 0;
+
+  /**
+   * @generated from field: uint32 seat = 3;
+   */
+  seat = 0;
+
+  /**
+   * The capital.
+   *
+   * @generated from field: uint32 tile = 4;
+   */
+  tile = 0;
+
+  /**
+   * @generated from field: uint64 version = 5;
+   */
+  version = protoInt64.zero;
+
+  /**
+   * @generated from field: repeated uint32 taken = 6;
+   */
+  taken: number[] = [];
+
+  constructor(data?: PartialMessage<KnockedOut>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.KnockedOut";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "nation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "by", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "seat", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 6, name: "taken", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): KnockedOut {
+    return new KnockedOut().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): KnockedOut {
+    return new KnockedOut().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): KnockedOut {
+    return new KnockedOut().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: KnockedOut | PlainMessage<KnockedOut> | undefined, b: KnockedOut | PlainMessage<KnockedOut> | undefined): boolean {
+    return proto3.util.equals(KnockedOut, a, b);
+  }
+}
+
+/**
  * How a match ended, whole: a room's next match may already count down when it is read.
  *
  * @generated from message matches.v1.MatchEnded
  */
 export class MatchEnded extends Message<MatchEnded> {
   /**
-   * The nation with the most tiles: the one left standing, when the others were wiped out.
+   * The nation with the most tiles: the one left standing, when the others are out.
    *
    * @generated from field: uint32 winner = 1;
    */

@@ -52,26 +52,26 @@ export const BOARDS: Readonly<Record<string, BoardAsset>> = {
             ],
             "order": "canonical"
         },
-        "tiles": 17122,
-        "spacing": 0.01569561630980357,
-        "positionsHash": 302530393,
+        "tiles": 17174,
+        "spacing": 0.01569561207440775,
+        "positionsHash": 613361120,
         "files": {
-            "runs": "runs-54e82503.bin",
-            "borders": "borders-8db98d85.bin",
-            "capitals": "capitals-439c515f.json",
-            "bridges": "bridges-848a0667.json",
-            "terrain": "terrain-6206505d.bin"
+            "runs": "runs-9f988a8e.bin",
+            "borders": "borders-0840d264.bin",
+            "capitals": "capitals-7c088839.json",
+            "bridges": "bridges-38594719.json",
+            "terrain": "terrain-a28752f6.bin"
         },
         "page": {
-            "borderLines": "borderLines-47e5f15a.bin"
+            "borderLines": "borderLines-8febab6a.bin"
         },
         "urls": {
-            "runs": "/static/boards/d100/runs-54e82503.bin",
-            "borders": "/static/boards/d100/borders-8db98d85.bin",
-            "capitals": "/static/boards/d100/capitals-439c515f.json",
-            "bridges": "/static/boards/d100/bridges-848a0667.json",
-            "terrain": "/static/boards/d100/terrain-6206505d.bin",
-            "borderLines": "/static/boards/d100/borderLines-47e5f15a.bin"
+            "runs": "/static/boards/d100/runs-9f988a8e.bin",
+            "borders": "/static/boards/d100/borders-0840d264.bin",
+            "capitals": "/static/boards/d100/capitals-7c088839.json",
+            "bridges": "/static/boards/d100/bridges-38594719.json",
+            "terrain": "/static/boards/d100/terrain-a28752f6.bin",
+            "borderLines": "/static/boards/d100/borderLines-8febab6a.bin"
         }
     },
     "d120": {
@@ -124,26 +124,26 @@ export const BOARDS: Readonly<Record<string, BoardAsset>> = {
             ],
             "order": "canonical"
         },
-        "tiles": 11853,
-        "spacing": 0.018881317421204417,
-        "positionsHash": 3869731270,
+        "tiles": 11910,
+        "spacing": 0.018879663852425174,
+        "positionsHash": 971794259,
         "files": {
-            "runs": "runs-367391c3.bin",
-            "borders": "borders-399aca5e.bin",
-            "capitals": "capitals-8ab9170b.json",
-            "bridges": "bridges-0a892bca.json",
-            "terrain": "terrain-e68626d8.bin"
+            "runs": "runs-b53fbcc4.bin",
+            "borders": "borders-4b6e8caa.bin",
+            "capitals": "capitals-7e104fa0.json",
+            "bridges": "bridges-15946469.json",
+            "terrain": "terrain-4de69dda.bin"
         },
         "page": {
-            "borderLines": "borderLines-e3b69b16.bin"
+            "borderLines": "borderLines-8352608b.bin"
         },
         "urls": {
-            "runs": "/static/boards/d120/runs-367391c3.bin",
-            "borders": "/static/boards/d120/borders-399aca5e.bin",
-            "capitals": "/static/boards/d120/capitals-8ab9170b.json",
-            "bridges": "/static/boards/d120/bridges-0a892bca.json",
-            "terrain": "/static/boards/d120/terrain-e68626d8.bin",
-            "borderLines": "/static/boards/d120/borderLines-e3b69b16.bin"
+            "runs": "/static/boards/d120/runs-b53fbcc4.bin",
+            "borders": "/static/boards/d120/borders-4b6e8caa.bin",
+            "capitals": "/static/boards/d120/capitals-7e104fa0.json",
+            "bridges": "/static/boards/d120/bridges-15946469.json",
+            "terrain": "/static/boards/d120/terrain-4de69dda.bin",
+            "borderLines": "/static/boards/d120/borderLines-8352608b.bin"
         }
     },
     "d150": {
@@ -196,26 +196,26 @@ export const BOARDS: Readonly<Record<string, BoardAsset>> = {
             ],
             "order": "canonical"
         },
-        "tiles": 7519,
-        "spacing": 0.023698430068800336,
-        "positionsHash": 3596325242,
+        "tiles": 7575,
+        "spacing": 0.023698407648355777,
+        "positionsHash": 1777323255,
         "files": {
-            "runs": "runs-240c37b3.bin",
-            "borders": "borders-a078b9d7.bin",
-            "capitals": "capitals-2c0b2587.json",
-            "bridges": "bridges-afc66c47.json",
-            "terrain": "terrain-5e08c6f6.bin"
+            "runs": "runs-f696e270.bin",
+            "borders": "borders-d5be8651.bin",
+            "capitals": "capitals-35f9a803.json",
+            "bridges": "bridges-af243fc8.json",
+            "terrain": "terrain-7ed2e6e8.bin"
         },
         "page": {
-            "borderLines": "borderLines-1476c912.bin"
+            "borderLines": "borderLines-6f487a3c.bin"
         },
         "urls": {
-            "runs": "/static/boards/d150/runs-240c37b3.bin",
-            "borders": "/static/boards/d150/borders-a078b9d7.bin",
-            "capitals": "/static/boards/d150/capitals-2c0b2587.json",
-            "bridges": "/static/boards/d150/bridges-afc66c47.json",
-            "terrain": "/static/boards/d150/terrain-5e08c6f6.bin",
-            "borderLines": "/static/boards/d150/borderLines-1476c912.bin"
+            "runs": "/static/boards/d150/runs-f696e270.bin",
+            "borders": "/static/boards/d150/borders-d5be8651.bin",
+            "capitals": "/static/boards/d150/capitals-35f9a803.json",
+            "bridges": "/static/boards/d150/bridges-af243fc8.json",
+            "terrain": "/static/boards/d150/terrain-7ed2e6e8.bin",
+            "borderLines": "/static/boards/d150/borderLines-6f487a3c.bin"
         }
     },
     "d79": {
@@ -268,26 +268,26 @@ export const BOARDS: Readonly<Record<string, BoardAsset>> = {
             ],
             "order": "canonical"
         },
-        "tiles": 27214,
-        "spacing": 0.012461832418703583,
-        "positionsHash": 4242650653,
+        "tiles": 27259,
+        "spacing": 0.01246182994864059,
+        "positionsHash": 3793348690,
         "files": {
-            "runs": "runs-192624f2.bin",
-            "borders": "borders-b0828e7f.bin",
-            "capitals": "capitals-bda9f282.json",
-            "bridges": "bridges-92642898.json",
-            "terrain": "terrain-2bf3376a.bin"
+            "runs": "runs-2ee22074.bin",
+            "borders": "borders-1ba19e6a.bin",
+            "capitals": "capitals-f3ccc72a.json",
+            "bridges": "bridges-076fbedd.json",
+            "terrain": "terrain-9743bde0.bin"
         },
         "page": {
-            "borderLines": "borderLines-dcf1f402.bin"
+            "borderLines": "borderLines-91343df5.bin"
         },
         "urls": {
-            "runs": "/static/boards/d79/runs-192624f2.bin",
-            "borders": "/static/boards/d79/borders-b0828e7f.bin",
-            "capitals": "/static/boards/d79/capitals-bda9f282.json",
-            "bridges": "/static/boards/d79/bridges-92642898.json",
-            "terrain": "/static/boards/d79/terrain-2bf3376a.bin",
-            "borderLines": "/static/boards/d79/borderLines-dcf1f402.bin"
+            "runs": "/static/boards/d79/runs-2ee22074.bin",
+            "borders": "/static/boards/d79/borders-1ba19e6a.bin",
+            "capitals": "/static/boards/d79/capitals-f3ccc72a.json",
+            "bridges": "/static/boards/d79/bridges-076fbedd.json",
+            "terrain": "/static/boards/d79/terrain-9743bde0.bin",
+            "borderLines": "/static/boards/d79/borderLines-91343df5.bin"
         }
     },
     "d90": {
@@ -340,26 +340,26 @@ export const BOARDS: Readonly<Record<string, BoardAsset>> = {
             ],
             "order": "canonical"
         },
-        "tiles": 21439,
-        "spacing": 0.01405612409303414,
-        "positionsHash": 2927614663,
+        "tiles": 21489,
+        "spacing": 0.014056118613410122,
+        "positionsHash": 167678666,
         "files": {
-            "runs": "runs-01d378f1.bin",
-            "borders": "borders-208f660d.bin",
-            "capitals": "capitals-f86a0b1b.json",
-            "bridges": "bridges-37f21aad.json",
-            "terrain": "terrain-705636f4.bin"
+            "runs": "runs-834c97cc.bin",
+            "borders": "borders-10f388b3.bin",
+            "capitals": "capitals-954bb421.json",
+            "bridges": "bridges-15387060.json",
+            "terrain": "terrain-306dd0ce.bin"
         },
         "page": {
-            "borderLines": "borderLines-bca937a1.bin"
+            "borderLines": "borderLines-047774cf.bin"
         },
         "urls": {
-            "runs": "/static/boards/d90/runs-01d378f1.bin",
-            "borders": "/static/boards/d90/borders-208f660d.bin",
-            "capitals": "/static/boards/d90/capitals-f86a0b1b.json",
-            "bridges": "/static/boards/d90/bridges-37f21aad.json",
-            "terrain": "/static/boards/d90/terrain-705636f4.bin",
-            "borderLines": "/static/boards/d90/borderLines-bca937a1.bin"
+            "runs": "/static/boards/d90/runs-834c97cc.bin",
+            "borders": "/static/boards/d90/borders-10f388b3.bin",
+            "capitals": "/static/boards/d90/capitals-954bb421.json",
+            "bridges": "/static/boards/d90/bridges-15387060.json",
+            "terrain": "/static/boards/d90/terrain-306dd0ce.bin",
+            "borderLines": "/static/boards/d90/borderLines-047774cf.bin"
         }
     }
 }

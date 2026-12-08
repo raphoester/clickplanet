@@ -11,6 +11,7 @@ import {innerSphere} from "./sphere.ts"
 import {loadTerrain} from "./terrain.ts"
 import {type NationPaint, TerritoryLayer} from "./territoryLayer.ts"
 import {type Bridge, near, tileGraph} from "../../domain/tileGraph.ts"
+import {createTileBoxes} from "./tileBoxes.ts"
 import {createTileMarks} from "./tileMarks.ts"
 import {TilePicker} from "./tilePicker.ts"
 import {layoutViewport} from "./viewport.ts"
@@ -70,6 +71,8 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     scene.add(borders.object)
     const tileMarks = createTileMarks(geometry.positions)
     scene.add(tileMarks.object)
+    const tileBoxes = createTileBoxes(geometry.positions, board.spacing)
+    scene.add(tileBoxes.object)
     const graph = tileGraph(board.lattice, geometry.points, bridges)
     const drawingBuffer = new THREE.Vector2()
 
@@ -129,12 +132,14 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     window.addEventListener("resize", resize)
 
     const press = new ClickOrDrag(CLICK_TOLERANCE)
+    // ClickPlanet's drop: only the primary press, held still on a tile, drops; never a tap.
     const onDown = (event: PointerEvent) => {
         press.begin(event)
-        if (armed === undefined) return
-        aimAt(event)
+        if (armed === undefined || !event.isTrusted || !event.isPrimary || event.button !== 0) return
         const tile = tileUnder(event)
-        if (tile !== undefined) hold.begin(event.pointerId, event.clientX, event.clientY, clock.getElapsedTime(), tile)
+        if (tile === undefined) return
+        hold.begin(event.pointerId, event.clientX, event.clientY, clock.getElapsedTime(), tile)
+        aimAt(event)
     }
     const onMove = (event: PointerEvent) => {
         press.move(event)
@@ -153,12 +158,21 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         if (spot === undefined) return
         const bounds = renderer.domElement.getBoundingClientRect()
         const scale = renderer.domElement.width / bounds.width
-        const tile = picker.pick(camera, (spot.clientX - bounds.left) * scale, (spot.clientY - bounds.top) * scale)
+        const x = spot.clientX - bounds.left
+        const y = spot.clientY - bounds.top
+        const tile = tileBoxes.tileAt(camera, x, y, bounds.width, bounds.height, event.pointerType === "touch")
+            ?? picker.pick(camera, x * scale, y * scale)
         if (tile !== undefined) clicked.forEach((callback) => callback(tile))
+    }
+    // iOS takes a finger for its own gesture with a pointercancel and no pointerup.
+    const onCancel = (event: PointerEvent) => {
+        hold.end(event.pointerId)
+        if (dropping === event.pointerId) dropping = undefined
     }
     renderer.domElement.addEventListener("pointerdown", onDown)
     renderer.domElement.addEventListener("pointermove", onMove)
     renderer.domElement.addEventListener("pointerup", onUp)
+    renderer.domElement.addEventListener("pointercancel", onCancel)
 
     // Slower turns zoomed in, so a drag moves the ground about as far as the finger.
     const turnSpeed = () => 0.6 / Math.sqrt(camera.zoom)
@@ -188,6 +202,7 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         const tilePx = board.spacing * camera.zoom * cssHeight / (2 * cameraSize)
         borders.update(drawingBuffer.x, drawingBuffer.y, renderer.getPixelRatio(), tilePx)
         tileMarks.resize(tilePx)
+        tileBoxes.update(seconds, camera, tilePx)
         renderer.render(scene, camera)
     })
 
@@ -207,7 +222,10 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
                 hold.cancel()
             }
         },
-        marks: (boxes, infected) => tileMarks.show(boxes, infected),
+        marks(boxes, infected) {
+            tileBoxes.show(boxes)
+            tileMarks.show(infected)
+        },
         onBombDropped(callback) {
             dropped.add(callback)
             return () => dropped.delete(callback)
@@ -228,9 +246,11 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             renderer.domElement.removeEventListener("pointerdown", onDown)
             renderer.domElement.removeEventListener("pointermove", onMove)
             renderer.domElement.removeEventListener("pointerup", onUp)
+            renderer.domElement.removeEventListener("pointercancel", onCancel)
             controls.dispose()
             aim.dispose()
             tileMarks.dispose()
+            tileBoxes.dispose()
             cleanup()
         },
     }

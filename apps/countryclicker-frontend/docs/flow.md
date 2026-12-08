@@ -115,9 +115,13 @@ note under the scores: `ResourceExhausted` is too fast, a `ReachRefusal` is out 
 already yours) shows nothing, anything else is a miss. The page logs no refusal; the browser itself still logs the
 answer's HTTP status (400, 429), as on ClickPlanet.
 
-A capital's shields show on it; a click on an enemy capital with shields removes one. A nation with no tile left is
-out: greyed in the list, and for its players "Your nation is out", no clicks, no slots. The result follows at once when
-one nation is left.
+A capital's shields show on it; a click on an enemy capital with shields removes one. A take of a nation's capital
+knocks it out: the stream sends one `KnockedOut` after the take (`withKnockOut` in `src/domain/match.ts`), every other
+tile of its land turns the taker's colour, and the note under the scores says ClickPlanet's chat line, "Germany knocked
+out France", with the whole names ClickPlanet's chat gives (`fullCountryName` in `src/domain/countries.ts`: its own
+five names, else CLDR's short English name unless it is an abbreviation, else its long one), not the catalogue's cut
+ones ("Liechtenst..."). A nation with no tile left is out: greyed in the list, and for its players "Your nation is out", no
+clicks, no slots; they still watch and chat. The result follows at once when one nation is left.
 
 ### Loot
 
@@ -130,7 +134,8 @@ charge (a second press or Escape puts it away); the phase leaving `playing` drop
 - **Spread** and **enclose**: the next clicks call `Click` with `spread` or `enclose` while the slot is picked.
 - **Virus**: the next click calls `UseVirus` on the tile, then the slot is put away. Infected tiles wear a purple dot.
 - **Bomb**: the globe is armed with the blast's radius and range (below, [the globe](globe.md#the-bombs-aim)); a hold on
-  a tile calls `DropBomb`.
+  a tile calls `DropBomb`, never a tap, as on ClickPlanet. The press that arms it says ClickPlanet's line for it, "Hold
+  your finger still on the planet to drop it", under the scores; ClickPlanet says it for a player's first 3 bombs only.
 
 The stream's `TilesClaimed`, `BoxLooted`, `BoxesDropped` and `BombDropped` change the map, the boxes, the infected
 tiles and the seats' charges (`withClaim`, `withLoot`, `withDropped` in `src/domain/match.ts`). A refusal is a note:
@@ -172,4 +177,6 @@ stream sends the result after the room's state.
 
 A short note shows for 1.5 s beside the control that caused it: under Play on home ("This match has started", "This room
 is gone"), under the nations for a flag change, under Copy link, under the name field, under the settings for a
-setting, under Start now for a start, under the result's buttons for Rematch, under the scores for a click.
+setting, under Start now for a start, under the result's buttons for Rematch, under the scores for a click. A long
+note wraps there, balanced, at its size and at most 240 px wide, as ClickPlanet's notice bubble does; on a phone it
+stays clear of the charge column.

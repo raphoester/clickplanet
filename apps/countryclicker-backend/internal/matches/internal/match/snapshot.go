@@ -39,7 +39,7 @@ type Snapshot struct {
 type NationCount struct {
 	Nation
 	Tiles int
-	// Wiped out: it held no tile, and plays no more.
+	// Wiped out or knocked out: it holds no tile, and plays no more.
 	Out bool
 }
 
