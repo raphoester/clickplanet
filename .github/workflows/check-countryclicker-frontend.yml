@@ -1,0 +1,39 @@
+name: check countryclicker frontend
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'apps/countryclicker-frontend/**'
+      - 'countryclicker/**'
+      - '.github/workflows/check-countryclicker-frontend.yml'
+  pull_request:
+    paths:
+      - 'apps/countryclicker-frontend/**'
+      - 'countryclicker/**'
+      - '.github/workflows/check-countryclicker-frontend.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: apps/countryclicker-frontend
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/countryclicker-frontend/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm run build
+
+      - run: npm test
