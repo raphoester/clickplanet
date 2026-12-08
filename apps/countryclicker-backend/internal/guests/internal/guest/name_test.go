@@ -124,6 +124,10 @@ func TestANameRefusesTheNWordHoweverItIsSpelled(t *testing.T) {
 	for _, value := range []string{
 		"nigga", "NIGGA", "Nigga", "n1gga", "nigg4", "n1gg4", "niiigga", "nigggaaa", "n i g g a", "n_i_g_g_a",
 		"niggas", "niggaz", "Niggah", "xXniggaXx", "Snigga", "nigga420", "ｎｉｇｇａ",
+		"nigguh", "NIGGUH", "Nigguh", "n1gguh", "ni99uh", "niiigguhhh", "n i g g u h", "n_i_g_g_u_h", "nigguhs",
+		"xXnigguhXx", "Snigguh", "ｎｉｇｇｕｈ",
+		"niqqa", "NIQQA", "Niqqa", "n1qqa", "niqq4", "n1qq4", "niiiqqqa", "n i q q a", "n_i_q_q_a", "niqqas", "niqqaz",
+		"xXniqqaXx", "Sniqqa", "ｎｉｑｑａ",
 		"nigger", "niggers", "n1gg3r", "NIGGERRR", "n i g g e r", "Snigger",
 	} {
 		_, err := guest.NameOf(value)
@@ -135,7 +139,9 @@ func TestANameRefusesTheNWordHoweverItIsSpelled(t *testing.T) {
 		require.ErrorIs(t, err, guest.ErrInvalidName, "%q", value)
 	}
 
-	for _, value := range []string{"Niger", "Nigeria", "Nigerian_Fan", "Nigar", "Niga", "Nigel", "Nightingale"} {
+	for _, value := range []string{
+		"Niger", "Nigeria", "Nigerian_Fan", "Nigar", "Niga", "Nigel", "Nightingale", "Niqab",
+	} {
 		_, err := guest.NameOf(value)
 		require.NoError(t, err, "%q", value)
 	}
