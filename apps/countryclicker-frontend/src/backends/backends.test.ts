@@ -1,8 +1,8 @@
 import {Code, ConnectError} from "@connectrpc/connect"
 import {describe, expect, it} from "vitest"
 import {Timestamp} from "@bufbuild/protobuf"
-import {MatchEvent, MatchState, Phase, Room} from "../gen/grpc/matches/v1/matches_pb.ts"
-import {listingOf, refusalOf, seatingOf, updateOf} from "./backends.ts"
+import {MatchEnded, MatchEvent, MatchState, Phase, Room, SeatResult, Standing} from "../gen/grpc/matches/v1/matches_pb.ts"
+import {listingOf, refusalOf, resultOf, seatingOf, updateOf} from "./backends.ts"
 
 describe("refusalOf", () => {
     it("names a click too fast, out of reach, or else missed", () => {
@@ -62,5 +62,33 @@ describe("updateOf", () => {
 
     it("skips a heartbeat", () => {
         expect(updateOf(new MatchEvent({event: {case: "heartbeat", value: {}}}))).toBeUndefined()
+    })
+})
+
+describe("resultOf", () => {
+    it("reads the whole result: the nations with their flags, every seat ranked, and yours", () => {
+        const result = resultOf(new MatchEnded({
+            winner: 1,
+            ranking: [new Standing({nation: 1, tiles: 40, flag: "jp"}), new Standing({nation: 0, tiles: 12, flag: "fr"})],
+            seats: [
+                new SeatResult({seat: 3, name: "Bot 3", nation: 1, bot: true, taken: 30, nationRank: 1, matchRank: 1}),
+                new SeatResult({seat: 0, name: "Ada", nation: 0, taken: 9, nationRank: 1, matchRank: 2}),
+            ],
+            you: 0,
+        }))
+
+        expect(result).toEqual({
+            winner: 1,
+            ranking: [{nation: 1, tiles: 40, flag: "jp"}, {nation: 0, tiles: 12, flag: "fr"}],
+            seats: [
+                {seat: 3, name: "Bot 3", nation: 1, bot: true, taken: 30, nationRank: 1, matchRank: 1},
+                {seat: 0, name: "Ada", nation: 0, bot: false, taken: 9, nationRank: 1, matchRank: 2},
+            ],
+            you: 0,
+        })
+    })
+
+    it("has no seat of yours for a caller who had none", () => {
+        expect(resultOf(new MatchEnded({winner: 0})).you).toBeUndefined()
     })
 })

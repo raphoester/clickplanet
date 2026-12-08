@@ -29,13 +29,14 @@ func smallGround(t *testing.T) *ground.Ground {
 
 func defaultRules() rules.Rules {
 	return rules.Rules{
-		Seats:          12,
-		SeatsPerNation: 3,
-		Length:         10 * time.Minute,
-		Countdown:      time.Minute,
-		ClicksPerSec:   4,
-		ClickBurst:     8,
-		Bots:           rules.Normal,
+		Seats:            12,
+		SeatsPerNation:   3,
+		Length:           10 * time.Minute,
+		Countdown:        time.Minute,
+		RematchCountdown: 20 * time.Second,
+		ClicksPerSec:     4,
+		ClickBurst:       8,
+		Bots:             rules.Normal,
 	}
 }
 
@@ -106,7 +107,6 @@ func TestAClickTakesATileNextToTheNationsLand(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, match.Take{Tile: next, Owner: 1, Seat: 0, Version: 1, Count: 1}, take)
-	assert.Equal(t, 1, m.TilesOf(0))
 }
 
 func TestAClickFarFromTheNationsLandIsRefused(t *testing.T) {
@@ -201,7 +201,6 @@ func TestTheNationWithTheMostTilesWins(t *testing.T) {
 	require.Len(t, result.Ranking, 4)
 	assert.Equal(t, result.Ranking[0].Index, result.Winner)
 	assert.True(t, slices.IsSortedFunc(result.Ranking, func(a, b match.NationCount) int { return b.Tiles - a.Tiles }))
-	assert.Positive(t, m.TilesOf(0))
 }
 
 func TestAFlagWithNoGroundOnTheBoardOpensNoRoom(t *testing.T) {

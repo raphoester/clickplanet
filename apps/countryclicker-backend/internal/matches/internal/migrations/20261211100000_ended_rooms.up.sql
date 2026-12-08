@@ -1,0 +1,1 @@
+ALTER TYPE room_phase ADD VALUE IF NOT EXISTS 'ended';

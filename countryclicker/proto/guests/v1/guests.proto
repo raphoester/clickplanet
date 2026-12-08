@@ -9,6 +9,9 @@ service GuestService {
   rpc CreateGuest(CreateGuestRequest) returns (CreateGuestResponse);
   // The guest the call's token names: Unauthenticated when it names none.
   rpc GetGuest(GetGuestRequest) returns (GetGuestResponse);
+  // The caller's name from now on: 3 to 15 letters, digits, underscores or spaces, as ClickPlanet's usernames.
+  // InvalidArgument for one it refuses. A seat in a room still counting down takes it at once.
+  rpc SetName(SetNameRequest) returns (SetNameResponse);
 }
 
 message Guest {
@@ -26,5 +29,13 @@ message CreateGuestResponse {
 message GetGuestRequest {}
 
 message GetGuestResponse {
+  Guest guest = 1;
+}
+
+message SetNameRequest {
+  string name = 1;
+}
+
+message SetNameResponse {
   Guest guest = 1;
 }

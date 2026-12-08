@@ -191,3 +191,77 @@ export class GetGuestResponse extends Message<GetGuestResponse> {
   }
 }
 
+/**
+ * @generated from message guests.v1.SetNameRequest
+ */
+export class SetNameRequest extends Message<SetNameRequest> {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name = "";
+
+  constructor(data?: PartialMessage<SetNameRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "guests.v1.SetNameRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SetNameRequest {
+    return new SetNameRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SetNameRequest {
+    return new SetNameRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SetNameRequest {
+    return new SetNameRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SetNameRequest | PlainMessage<SetNameRequest> | undefined, b: SetNameRequest | PlainMessage<SetNameRequest> | undefined): boolean {
+    return proto3.util.equals(SetNameRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message guests.v1.SetNameResponse
+ */
+export class SetNameResponse extends Message<SetNameResponse> {
+  /**
+   * @generated from field: guests.v1.Guest guest = 1;
+   */
+  guest?: Guest;
+
+  constructor(data?: PartialMessage<SetNameResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "guests.v1.SetNameResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "guest", kind: "message", T: Guest },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SetNameResponse {
+    return new SetNameResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SetNameResponse {
+    return new SetNameResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SetNameResponse {
+    return new SetNameResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SetNameResponse | PlainMessage<SetNameResponse> | undefined, b: SetNameResponse | PlainMessage<SetNameResponse> | undefined): boolean {
+    return proto3.util.equals(SetNameResponse, a, b);
+  }
+}
+

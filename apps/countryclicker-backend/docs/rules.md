@@ -8,6 +8,7 @@ A new room reads the rules in force: one row, `default`, in `matches.rules`. Its
 | `seats_per_nation` | 3 | so 4 nations |
 | `match_length` | 10 minutes | from the start to the end |
 | `countdown` | 60 seconds | from the room's opening to the start |
+| `rematch_countdown` | 20 seconds | from a rematch's first press to its start |
 | `clicks_per_second` | 4 | a guest's cap |
 | `click_burst` | 8 | clicks a guest may make at once |
 | `bot_difficulty` | normal | `easy` (1.6 s a click), `normal` (1 s), `hard` (0.6 s) |

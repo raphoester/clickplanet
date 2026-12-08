@@ -5,7 +5,8 @@ import (
 	"sync"
 )
 
-// Directory reads a guest by its token, and keeps each one it read: a guest never changes.
+// Directory reads a guest by its token, and keeps each one it read: a guest changes only by its own calls, which tell
+// the directory.
 type Directory struct {
 	store Store
 	known sync.Map
@@ -27,7 +28,7 @@ func (d *Directory) ByToken(ctx context.Context, token Token) (Guest, error) {
 	return g, nil
 }
 
-// Remember keeps a guest just made, so its first call reads no row.
+// Remember keeps a guest just made or renamed, so its next call reads no row.
 func (d *Directory) Remember(token Token, g Guest) {
 	d.known.Store(token, g)
 }

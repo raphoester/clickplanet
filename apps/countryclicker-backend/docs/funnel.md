@@ -8,9 +8,11 @@ writes a row.
 |---|---|---|
 | `arrivals` | the page loads (`Arrive`) | guest, at, host (`countryclicker.com` or `.lol`), source (`?s=`), referrer (its host), `first` (the guest's first arrival) |
 | `beats` | every 30 s while the page shows (`Beat`) | guest, at |
-| `steps` | the matches report it | guest, step, match, `humans` (the guests in the match: 1 for a match against bots alone, more for a shared one), at: `first_click` and `ten_clicks` (a guest's 1st and 10th take **in one match**), `match_started`, `match_finished` |
+| `steps` | the matches report it | guest, step, match, `humans` (the guests in the match: 1 for a match against bots alone, more for a shared one), at: `first_click` and `ten_clicks` (a guest's 1st and 10th take **in one match**), `match_started`, `match_finished`, `rematch` (a press on Rematch, with the match that ended), `rematch_started` (a rematch's match starts, with its own match) |
 
-Nobody joins a match once it plays, so `humans` is the same in every step of a match. The steps kept before rooms were
+Nobody joins a match once it plays, so `humans` is the same in every step of a match. A rematch plays in the same
+room under its own match id, so each match of a room counts its own steps. A `rematch` step is the owner's "starts a
+second match" press; `rematch_started` says the lobby it opened did play. The steps kept before rooms were
 shared have 1.
 
 A guest is a token in the page's localStorage: a new browser or a cleared storage is a new guest. Each step is kept once
@@ -22,8 +24,9 @@ A session is a guest's arrivals and beats with no gap of 5 minutes or more. Its 
 ## The daily read
 
 Per day and per host and source of the newcomers' first arrival: how many came, the share who made 10 clicks in a
-match, the share who finished their first match, the share whose first match was shared with other guests, the median length of their first session (in seconds), and the share
-who came back the next day. Paste it into psql on the box
+match, the share who finished their first match, the share whose first match was shared with other guests, the share who pressed Rematch on a match they finished, the
+share who played a rematch, the median length of their first session (in seconds), and the share who came back the
+next day. Paste it into psql on the box
 (`docker compose exec postgres psql -U clickplanet -d countryclicker`).
 
 `postgres_visit_store`'s tests run this query, so it stays in step with the tables.
@@ -74,6 +77,12 @@ SELECT n.day,
        round(avg((EXISTS (
            SELECT 1 FROM first_matches f WHERE f.guest = n.guest AND f.humans > 1
        ))::int), 3) AS shared_first_match,
+       round(avg((EXISTS (
+           SELECT 1 FROM funnel.steps s WHERE s.guest = n.guest AND s.step = 'rematch'
+       ))::int), 3) AS pressed_rematch,
+       round(avg((EXISTS (
+           SELECT 1 FROM funnel.steps s WHERE s.guest = n.guest AND s.step = 'rematch_started'
+       ))::int), 3) AS played_rematch,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY fs.seconds) AS median_first_session_s,
        round(avg((EXISTS (
            SELECT 1 FROM seen r WHERE r.guest = n.guest AND r.at::date = n.day + 1

@@ -14,9 +14,15 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpconnect"
 )
 
+// Renames hears each guest's new name: the rooms still counting down show it at once. It must not block.
+type Renames interface {
+	Renamed(id guest.ID, name guest.Name)
+}
+
 type Service struct {
 	Store     guest.Store
 	Directory *guest.Directory
+	Renames   Renames
 	Now       func() time.Time
 }
 
@@ -52,6 +58,31 @@ func (s Service) GetGuest(
 		return nil, fmt.Errorf("failed to read the caller: %w", err)
 	}
 	return connect.NewResponse(&guestsv1.GetGuestResponse{Guest: toProto(g)}), nil
+}
+
+func (s Service) SetName(
+	ctx context.Context,
+	req *connect.Request[guestsv1.SetNameRequest],
+) (*connect.Response[guestsv1.SetNameResponse], error) {
+	token := guest.Token(req.Header().Get(cpconnect.SessionHeader))
+	g, err := s.Directory.ByToken(ctx, token)
+	if errors.Is(err, guest.ErrUnknown) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, err)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the caller: %w", err)
+	}
+	name, err := guest.NameOf(req.Msg.GetName())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if err := s.Store.Rename(ctx, g.ID, name); err != nil {
+		return nil, err //nolint:wrapcheck // the error net answers Internal.
+	}
+	renamed := g.Renamed(name)
+	s.Directory.Remember(token, renamed)
+	s.Renames.Renamed(g.ID, name)
+	return connect.NewResponse(&guestsv1.SetNameResponse{Guest: toProto(renamed)}), nil
 }
 
 func toProto(g guest.Guest) *guestsv1.Guest {

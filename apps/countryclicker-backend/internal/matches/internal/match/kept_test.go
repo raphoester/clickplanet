@@ -33,7 +33,7 @@ func TestAKeptMatchRestoresAsItWasWithItsClockPaused(t *testing.T) {
 	assert.Equal(t, before.Nations, after.Nations)
 	assert.Equal(t, before.Seats, after.Seats)
 	assert.Equal(t, later.Add(kept.Left), after.EndsAt)
-	assert.Equal(t, m.TilesOf(0), restored.TilesOf(0))
+	assert.Equal(t, m.Result(), restored.Result())
 }
 
 func TestARoomCountingDownRestoresWithTheCountdownLeft(t *testing.T) {

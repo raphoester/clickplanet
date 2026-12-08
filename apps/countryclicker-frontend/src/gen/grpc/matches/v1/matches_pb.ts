@@ -465,6 +465,82 @@ export class RoomNation extends Message<RoomNation> {
 }
 
 /**
+ * @generated from message matches.v1.RematchRequest
+ */
+export class RematchRequest extends Message<RematchRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  constructor(data?: PartialMessage<RematchRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.RematchRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RematchRequest {
+    return new RematchRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RematchRequest {
+    return new RematchRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RematchRequest {
+    return new RematchRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RematchRequest | PlainMessage<RematchRequest> | undefined, b: RematchRequest | PlainMessage<RematchRequest> | undefined): boolean {
+    return proto3.util.equals(RematchRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message matches.v1.RematchResponse
+ */
+export class RematchResponse extends Message<RematchResponse> {
+  /**
+   * The room the caller is in: another one when it plays a match there.
+   *
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  constructor(data?: PartialMessage<RematchResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.RematchResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RematchResponse {
+    return new RematchResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RematchResponse {
+    return new RematchResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RematchResponse {
+    return new RematchResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RematchResponse | PlainMessage<RematchResponse> | undefined, b: RematchResponse | PlainMessage<RematchResponse> | undefined): boolean {
+    return proto3.util.equals(RematchResponse, a, b);
+  }
+}
+
+/**
  * @generated from message matches.v1.GetCurrentMatchRequest
  */
 export class GetCurrentMatchRequest extends Message<GetCurrentMatchRequest> {
@@ -500,7 +576,7 @@ export class GetCurrentMatchRequest extends Message<GetCurrentMatchRequest> {
  */
 export class GetCurrentMatchResponse extends Message<GetCurrentMatchResponse> {
   /**
-   * None when the caller waits or plays in no room.
+   * None when the caller waits or plays in no room, and has no result to read.
    *
    * @generated from field: optional string match_id = 1;
    */
@@ -1037,6 +1113,8 @@ export class TileTaken extends Message<TileTaken> {
 }
 
 /**
+ * How a match ended, whole: a room's next match may already count down when it is read.
+ *
  * @generated from message matches.v1.MatchEnded
  */
 export class MatchEnded extends Message<MatchEnded> {
@@ -1055,11 +1133,18 @@ export class MatchEnded extends Message<MatchEnded> {
   ranking: Standing[] = [];
 
   /**
-   * The tiles the caller's own takes hold at the end.
+   * Every seat, most tiles taken first.
    *
-   * @generated from field: uint32 your_tiles = 3;
+   * @generated from field: repeated matches.v1.SeatResult seats = 4;
    */
-  yourTiles = 0;
+  seats: SeatResult[] = [];
+
+  /**
+   * The caller's seat in the match that ended: none for a caller with no seat in it.
+   *
+   * @generated from field: optional uint32 you = 5;
+   */
+  you?: number;
 
   constructor(data?: PartialMessage<MatchEnded>) {
     super();
@@ -1071,7 +1156,8 @@ export class MatchEnded extends Message<MatchEnded> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "winner", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 2, name: "ranking", kind: "message", T: Standing, repeated: true },
-    { no: 3, name: "your_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "seats", kind: "message", T: SeatResult, repeated: true },
+    { no: 5, name: "you", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchEnded {
@@ -1105,6 +1191,11 @@ export class Standing extends Message<Standing> {
    */
   tiles = 0;
 
+  /**
+   * @generated from field: string flag = 3;
+   */
+  flag = "";
+
   constructor(data?: PartialMessage<Standing>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1115,6 +1206,7 @@ export class Standing extends Message<Standing> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "nation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 2, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Standing {
@@ -1131,6 +1223,85 @@ export class Standing extends Message<Standing> {
 
   static equals(a: Standing | PlainMessage<Standing> | undefined, b: Standing | PlainMessage<Standing> | undefined): boolean {
     return proto3.util.equals(Standing, a, b);
+  }
+}
+
+/**
+ * @generated from message matches.v1.SeatResult
+ */
+export class SeatResult extends Message<SeatResult> {
+  /**
+   * @generated from field: uint32 seat = 1;
+   */
+  seat = 0;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name = "";
+
+  /**
+   * @generated from field: uint32 nation = 3;
+   */
+  nation = 0;
+
+  /**
+   * @generated from field: bool bot = 4;
+   */
+  bot = false;
+
+  /**
+   * The takes the seat made in the match.
+   *
+   * @generated from field: uint32 taken = 5;
+   */
+  taken = 0;
+
+  /**
+   * 1 for the most tiles taken in its nation.
+   *
+   * @generated from field: uint32 nation_rank = 6;
+   */
+  nationRank = 0;
+
+  /**
+   * 1 for the most tiles taken in the match, bots counted.
+   *
+   * @generated from field: uint32 match_rank = 7;
+   */
+  matchRank = 0;
+
+  constructor(data?: PartialMessage<SeatResult>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.SeatResult";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "seat", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "nation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "bot", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "taken", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "nation_rank", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "match_rank", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SeatResult {
+    return new SeatResult().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SeatResult {
+    return new SeatResult().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SeatResult {
+    return new SeatResult().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SeatResult | PlainMessage<SeatResult> | undefined, b: SeatResult | PlainMessage<SeatResult> | undefined): boolean {
+    return proto3.util.equals(SeatResult, a, b);
   }
 }
 

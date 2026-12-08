@@ -2,12 +2,14 @@ import {Code, ConnectError, createPromiseClient, type Interceptor, type PromiseC
 import {createConnectTransport} from "@connectrpc/connect-web"
 import type {Arrival} from "../domain/landing.ts"
 import type {Match, Phase, Result, Take} from "../domain/match.ts"
+import {isValidName, nameOf} from "../domain/names.ts"
 import type {RoomListing} from "../domain/rooms.ts"
 import {FunnelService} from "../gen/grpc/funnel/v1/funnel_connect.ts"
 import {GuestService} from "../gen/grpc/guests/v1/guests_connect.ts"
 import {MatchService} from "../gen/grpc/matches/v1/matches_connect.ts"
 import {type MatchEvent, type MatchState, type MatchEnded, Phase as WirePhase, type Room} from "../gen/grpc/matches/v1/matches_pb.ts"
 import {Restarts, restartInterceptor} from "./restarts.ts"
+import {localNameStore, type NameStore} from "./names.ts"
 import {localTokenStore, sessionInterceptor, type TokenStore} from "./session.ts"
 import {API_BASE_URL, NO_TIMEOUT, openStream} from "./transport.ts"
 
@@ -24,20 +26,30 @@ export type Refusal = "fast" | "reach" | "other"
 // How a join or a flag change went: a seat, no seat left for the flag, a match that plays already, or no such room.
 export type Seating = {kind: "seated", id: string} | {kind: "full"} | {kind: "started"} | {kind: "gone"}
 
+// How a new name went: taken, or refused by the rules.
+export type Naming = {kind: "named", name: string} | {kind: "refused"}
+
 export type Backends = {
+    // The guest, named as this browser last picked.
     ensureGuest(): Promise<Guest>
+    setName(name: string): Promise<Naming>
     arrive(arrival: Arrival): Promise<void>
     beat(): Promise<void>
     play(flag: string): Promise<string>
     joinRoom(matchId: string, flag: string): Promise<Seating>
     changeFlag(matchId: string, flag: string): Promise<Seating>
+    rematch(matchId: string): Promise<Seating>
     listRooms(): Promise<RoomListing[]>
     currentMatch(): Promise<string | undefined>
     click(matchId: string, tile: number): Promise<Refusal | undefined>
     listen(matchId: string, onUpdate: (update: MatchUpdate) => void): () => void
 }
 
-export function connectBackends(baseUrl: string = API_BASE_URL, tokens: TokenStore = localTokenStore()): Backends {
+export function connectBackends(
+    baseUrl: string = API_BASE_URL,
+    tokens: TokenStore = localTokenStore(),
+    names: NameStore = localNameStore(),
+): Backends {
     const restarts = new Restarts(() => window.location.reload())
     const interceptors: Interceptor[] = [restartInterceptor(restarts), sessionInterceptor(tokens)]
     const transport = createConnectTransport({baseUrl, interceptors, useBinaryFormat: true, defaultTimeoutMs: 5000})
@@ -51,18 +63,41 @@ export function connectBackends(baseUrl: string = API_BASE_URL, tokens: TokenSto
         return {id: guest?.id ?? "", name: guest?.name ?? ""}
     }
 
+    const readGuest = async (): Promise<Guest> => {
+        if (tokens.read() === undefined) return createGuest()
+        try {
+            const {guest} = await guests.getGuest({})
+            return {id: guest?.id ?? "", name: guest?.name ?? ""}
+        } catch (e) {
+            // A token the server no longer knows makes a new guest.
+            if (ConnectError.from(e).code === Code.Unauthenticated) return createGuest()
+            throw e
+        }
+    }
+
+    const setName = async (typed: string): Promise<Naming> => {
+        const name = nameOf(typed)
+        if (!isValidName(name)) return {kind: "refused"}
+        try {
+            const {guest} = await guests.setName({name})
+            const named = guest?.name ?? name
+            names.write(named)
+            return {kind: "named", name: named}
+        } catch (e) {
+            if (ConnectError.from(e).code === Code.InvalidArgument) return {kind: "refused"}
+            throw e
+        }
+    }
+
     return {
         async ensureGuest() {
-            if (tokens.read() === undefined) return createGuest()
-            try {
-                const {guest} = await guests.getGuest({})
-                return {id: guest?.id ?? "", name: guest?.name ?? ""}
-            } catch (e) {
-                // A token the server no longer knows makes a new guest.
-                if (ConnectError.from(e).code === Code.Unauthenticated) return createGuest()
-                throw e
-            }
+            const guest = await readGuest()
+            const kept = names.read()
+            if (kept === undefined || kept === guest.name) return guest
+            const naming = await setName(kept).catch(() => ({kind: "refused"} as const))
+            return naming.kind === "named" ? {...guest, name: naming.name} : guest
         },
+        setName,
         async arrive(arrival) {
             await funnel.arrive({arrival})
         },
@@ -85,6 +120,14 @@ export function connectBackends(baseUrl: string = API_BASE_URL, tokens: TokenSto
             try {
                 await matches.changeFlag({matchId, flag})
                 return {kind: "seated", id: matchId}
+            } catch (e) {
+                return seatingOf(e)
+            }
+        },
+        async rematch(matchId) {
+            try {
+                const {matchId: id} = await matches.rematch({matchId})
+                return {kind: "seated", id}
             } catch (e) {
                 return seatingOf(e)
             }
@@ -190,10 +233,12 @@ export function matchOf(state: MatchState): Match {
     }
 }
 
-function resultOf(ended: MatchEnded): Result {
+export function resultOf(ended: MatchEnded): Result {
     return {
         winner: ended.winner,
-        ranking: ended.ranking.map(({nation, tiles}) => ({nation, tiles})),
-        yourTiles: ended.yourTiles,
+        ranking: ended.ranking.map(({nation, tiles, flag}) => ({nation, tiles, flag})),
+        seats: ended.seats.map(({seat, name, nation, bot, taken, nationRank, matchRank}) =>
+            ({seat, name, nation, bot, taken, nationRank, matchRank})),
+        you: ended.you,
     }
 }

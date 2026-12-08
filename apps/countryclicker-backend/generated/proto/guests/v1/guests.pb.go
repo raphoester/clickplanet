@@ -241,6 +241,94 @@ func (x *GetGuestResponse) GetGuest() *Guest {
 	return nil
 }
 
+type SetNameRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetNameRequest) Reset() {
+	*x = SetNameRequest{}
+	mi := &file_guests_v1_guests_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetNameRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetNameRequest) ProtoMessage() {}
+
+func (x *SetNameRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_guests_v1_guests_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetNameRequest.ProtoReflect.Descriptor instead.
+func (*SetNameRequest) Descriptor() ([]byte, []int) {
+	return file_guests_v1_guests_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SetNameRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type SetNameResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Guest         *Guest                 `protobuf:"bytes,1,opt,name=guest,proto3" json:"guest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetNameResponse) Reset() {
+	*x = SetNameResponse{}
+	mi := &file_guests_v1_guests_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetNameResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetNameResponse) ProtoMessage() {}
+
+func (x *SetNameResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_guests_v1_guests_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetNameResponse.ProtoReflect.Descriptor instead.
+func (*SetNameResponse) Descriptor() ([]byte, []int) {
+	return file_guests_v1_guests_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SetNameResponse) GetGuest() *Guest {
+	if x != nil {
+		return x.Guest
+	}
+	return nil
+}
+
 var File_guests_v1_guests_proto protoreflect.FileDescriptor
 
 const file_guests_v1_guests_proto_rawDesc = "" +
@@ -255,10 +343,15 @@ const file_guests_v1_guests_proto_rawDesc = "" +
 	"\x05guest\x18\x02 \x01(\v2\x10.guests.v1.GuestR\x05guest\"\x11\n" +
 	"\x0fGetGuestRequest\":\n" +
 	"\x10GetGuestResponse\x12&\n" +
-	"\x05guest\x18\x01 \x01(\v2\x10.guests.v1.GuestR\x05guest2\xa1\x01\n" +
+	"\x05guest\x18\x01 \x01(\v2\x10.guests.v1.GuestR\x05guest\"$\n" +
+	"\x0eSetNameRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"9\n" +
+	"\x0fSetNameResponse\x12&\n" +
+	"\x05guest\x18\x01 \x01(\v2\x10.guests.v1.GuestR\x05guest2\xe3\x01\n" +
 	"\fGuestService\x12L\n" +
 	"\vCreateGuest\x12\x1d.guests.v1.CreateGuestRequest\x1a\x1e.guests.v1.CreateGuestResponse\x12C\n" +
-	"\bGetGuest\x12\x1a.guests.v1.GetGuestRequest\x1a\x1b.guests.v1.GetGuestResponseB\xb2\x01\n" +
+	"\bGetGuest\x12\x1a.guests.v1.GetGuestRequest\x1a\x1b.guests.v1.GetGuestResponse\x12@\n" +
+	"\aSetName\x12\x19.guests.v1.SetNameRequest\x1a\x1a.guests.v1.SetNameResponseB\xb2\x01\n" +
 	"\rcom.guests.v1B\vGuestsProtoP\x01ZOgithub.com/raphoester/countryclicker-backend/generated/proto/guests/v1;guestsv1\xa2\x02\x03GXX\xaa\x02\tGuests.V1\xca\x02\tGuests\\V1\xe2\x02\x15Guests\\V1\\GPBMetadata\xea\x02\n" +
 	"Guests::V1b\x06proto3"
 
@@ -274,26 +367,31 @@ func file_guests_v1_guests_proto_rawDescGZIP() []byte {
 	return file_guests_v1_guests_proto_rawDescData
 }
 
-var file_guests_v1_guests_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_guests_v1_guests_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_guests_v1_guests_proto_goTypes = []any{
 	(*Guest)(nil),               // 0: guests.v1.Guest
 	(*CreateGuestRequest)(nil),  // 1: guests.v1.CreateGuestRequest
 	(*CreateGuestResponse)(nil), // 2: guests.v1.CreateGuestResponse
 	(*GetGuestRequest)(nil),     // 3: guests.v1.GetGuestRequest
 	(*GetGuestResponse)(nil),    // 4: guests.v1.GetGuestResponse
+	(*SetNameRequest)(nil),      // 5: guests.v1.SetNameRequest
+	(*SetNameResponse)(nil),     // 6: guests.v1.SetNameResponse
 }
 var file_guests_v1_guests_proto_depIdxs = []int32{
 	0, // 0: guests.v1.CreateGuestResponse.guest:type_name -> guests.v1.Guest
 	0, // 1: guests.v1.GetGuestResponse.guest:type_name -> guests.v1.Guest
-	1, // 2: guests.v1.GuestService.CreateGuest:input_type -> guests.v1.CreateGuestRequest
-	3, // 3: guests.v1.GuestService.GetGuest:input_type -> guests.v1.GetGuestRequest
-	2, // 4: guests.v1.GuestService.CreateGuest:output_type -> guests.v1.CreateGuestResponse
-	4, // 5: guests.v1.GuestService.GetGuest:output_type -> guests.v1.GetGuestResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0, // 2: guests.v1.SetNameResponse.guest:type_name -> guests.v1.Guest
+	1, // 3: guests.v1.GuestService.CreateGuest:input_type -> guests.v1.CreateGuestRequest
+	3, // 4: guests.v1.GuestService.GetGuest:input_type -> guests.v1.GetGuestRequest
+	5, // 5: guests.v1.GuestService.SetName:input_type -> guests.v1.SetNameRequest
+	2, // 6: guests.v1.GuestService.CreateGuest:output_type -> guests.v1.CreateGuestResponse
+	4, // 7: guests.v1.GuestService.GetGuest:output_type -> guests.v1.GetGuestResponse
+	6, // 8: guests.v1.GuestService.SetName:output_type -> guests.v1.SetNameResponse
+	6, // [6:9] is the sub-list for method output_type
+	3, // [3:6] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_guests_v1_guests_proto_init() }
@@ -307,7 +405,7 @@ func file_guests_v1_guests_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_guests_v1_guests_proto_rawDesc), len(file_guests_v1_guests_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

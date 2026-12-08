@@ -17,8 +17,13 @@ service MatchService {
   rpc ChangeFlag(ChangeFlagRequest) returns (ChangeFlagResponse);
   // Every room still to play: the public list.
   rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
-  // The room the caller waits or plays in, if any: a page that reloads picks its match up again.
+  // The room the caller waits or plays in, else the room whose result the caller had a seat in: a page that reloads
+  // picks its match up again.
   rpc GetCurrentMatch(GetCurrentMatchRequest) returns (GetCurrentMatchResponse);
+  // A seat for the caller, who played the room's match that ended, in the room's next match: same room, same rules, a
+  // fresh map, for the same flag. The first press opens its lobby, whose countdown never resets. Refused like JoinRoom;
+  // a caller with no seat in the match that ended is PermissionDenied.
+  rpc Rematch(RematchRequest) returns (RematchResponse);
   // A take of tile for the caller's nation: next to its land or across a bridge from it.
   rpc Click(ClickRequest) returns (ClickResponse);
   // The match, live: its state at once, then each change.
@@ -76,10 +81,19 @@ message RoomNation {
   uint32 humans = 2;
 }
 
+message RematchRequest {
+  string match_id = 1;
+}
+
+message RematchResponse {
+  // The room the caller is in: another one when it plays a match there.
+  string match_id = 1;
+}
+
 message GetCurrentMatchRequest {}
 
 message GetCurrentMatchResponse {
-  // None when the caller waits or plays in no room.
+  // None when the caller waits or plays in no room, and has no result to read.
   optional string match_id = 1;
 }
 
@@ -162,16 +176,34 @@ message TileTaken {
   uint64 version = 4;
 }
 
+// How a match ended, whole: a room's next match may already count down when it is read.
 message MatchEnded {
   // The nation with the most tiles.
   uint32 winner = 1;
   // Every nation, most tiles first.
   repeated Standing ranking = 2;
-  // The tiles the caller's own takes hold at the end.
-  uint32 your_tiles = 3;
+  reserved 3;
+  // Every seat, most tiles taken first.
+  repeated SeatResult seats = 4;
+  // The caller's seat in the match that ended: none for a caller with no seat in it.
+  optional uint32 you = 5;
 }
 
 message Standing {
   uint32 nation = 1;
   uint32 tiles = 2;
+  string flag = 3;
+}
+
+message SeatResult {
+  uint32 seat = 1;
+  string name = 2;
+  uint32 nation = 3;
+  bool bot = 4;
+  // The takes the seat made in the match.
+  uint32 taken = 5;
+  // 1 for the most tiles taken in its nation.
+  uint32 nation_rank = 6;
+  // 1 for the most tiles taken in the match, bots counted.
+  uint32 match_rank = 7;
 }

@@ -8,6 +8,8 @@ Players are guests only: no sign-in, no Turnstile, no cookie. `src/backends/sess
 - Each call sends it in the `X-Session-Token` header.
 - With no token, the page calls `GuestService.CreateGuest` and keeps the token it answers.
 - With a token, it calls `GetGuest`. A token the server answers `Unauthenticated` to makes a new guest.
+- The name the guest picked is in `localStorage` under `countryclicker-name`. When the guest's name is not it (a new
+  guest), the page calls `SetName` with it.
 
 ## The arrival
 

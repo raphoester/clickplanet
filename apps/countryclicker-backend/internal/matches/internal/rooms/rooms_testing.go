@@ -57,7 +57,7 @@ func (s *MemoryStore) Keep(_ context.Context, batch Batch) error {
 		}
 		s.kept[kept.ID] = kept
 	}
-	for _, id := range batch.Ended {
+	for _, id := range batch.Gone {
 		delete(s.kept, id)
 	}
 	return nil

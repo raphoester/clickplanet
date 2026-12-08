@@ -12,7 +12,7 @@ import (
 
 func defaults() rules.Rules {
 	return rules.Rules{
-		Seats: 12, SeatsPerNation: 3, Length: 10 * time.Minute, Countdown: time.Minute,
+		Seats: 12, SeatsPerNation: 3, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
 		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal,
 	}
 }
@@ -43,4 +43,21 @@ func TestAHarderBotClicksMoreOften(t *testing.T) {
 	hard, err := rules.Hard.Interval()
 	require.NoError(t, err)
 	assert.Less(t, hard, easy)
+}
+
+func TestARematchKeepsTheRulesWithItsOwnCountdown(t *testing.T) {
+	r := defaults()
+
+	rematch := r.Rematch()
+
+	assert.Equal(t, 20*time.Second, rematch.Countdown)
+	rematch.Countdown = r.Countdown
+	assert.Equal(t, r, rematch)
+}
+
+func TestANegativeRematchCountdownIsRefused(t *testing.T) {
+	r := defaults()
+	r.RematchCountdown = -time.Second
+
+	require.Error(t, r.Validate())
 }

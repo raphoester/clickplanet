@@ -28,3 +28,13 @@ func TestTwoGuestsGetTwoTokens(t *testing.T) {
 	assert.NotEqual(t, first.Token.Hash(), second.Token.Hash())
 	assert.NotEqual(t, first.Guest.ID, second.Guest.ID)
 }
+
+func TestTheNameAGuestIsGivenIsOneItCouldPick(t *testing.T) {
+	for range 50 {
+		arrival, err := guest.NewArrival(time.Now())
+		require.NoError(t, err)
+
+		_, err = guest.NameOf(string(arrival.Guest.Name))
+		require.NoError(t, err, "the lobby shows it in the name field")
+	}
+}

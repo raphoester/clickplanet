@@ -1,10 +1,22 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from "react"
-import type {Backends, MatchUpdate, Refusal, Seating} from "../backends/backends.ts"
+import type {Backends, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft} from "../domain/clock.ts"
 import {countryName} from "../domain/countries.ts"
 import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.ts"
 import {arrivalOf} from "../domain/landing.ts"
-import {type Match, nationOf, ranking, withResult, withTake, yourNation} from "../domain/match.ts"
+import {
+    flagOf,
+    type Match,
+    nationOf,
+    ordinal,
+    ranking,
+    type Result,
+    showsResult,
+    withTake,
+    yourNation,
+    yourResult,
+} from "../domain/match.ts"
+import {isValidName, MAX_INPUT_LENGTH, nameOf} from "../domain/names.ts"
 import {hasSeat, roomLink, roomOf, type RoomListing, withoutRoom, yourFlag} from "../domain/rooms.ts"
 import {writeToClipboard} from "./clipboard.ts"
 import {FlagList} from "./components/FlagList.tsx"
@@ -45,6 +57,9 @@ export function App({backends}: {backends: Backends}) {
 
     const [screen, setScreen] = useState<Screen>({kind: "home"})
     const [match, setMatch] = useState<Match>()
+    // The result of the room's match that ended, and that match's last state, painted while the result shows.
+    const [result, setResult] = useState<Result>()
+    const [final, setFinal] = useState<Match>()
     const [note, setNote] = useState<string>()
     const now = useNow(screen.kind === "match" || screen.kind === "home")
     const rooms = useRooms(backends, guest, screen.kind === "home")
@@ -107,11 +122,13 @@ export function App({backends}: {backends: Backends}) {
         if (capital !== undefined) globe.lookAt(capital, HOME_ZOOM)
     }, [globe, capitals, flag, screen.kind])
 
+    const resulting = showsResult(result, match)
+    const painted = resulting && final !== undefined ? final : match
     useEffect(() => {
-        if (globe === undefined || match === undefined) return
-        globe.paintAll(match.owners)
-        globe.nations([...match.nations].sort((a, b) => a.index - b.index))
-    }, [globe, match])
+        if (globe === undefined || painted === undefined) return
+        globe.paintAll(painted.owners)
+        globe.nations([...painted.nations].sort((a, b) => a.index - b.index))
+    }, [globe, painted])
 
     const matchId = screen.kind === "match" ? screen.id : undefined
     const yours = match === undefined ? undefined : yourNation(match)
@@ -123,7 +140,24 @@ export function App({backends}: {backends: Backends}) {
     useEffect(() => {
         if (matchId === undefined) return
         setMatch(undefined)
-        return backends.listen(matchId, (update) => setMatch((before) => matchAfter(before, update)))
+        setResult(undefined)
+        setFinal(undefined)
+        return backends.listen(matchId, (update) => {
+            switch (update.kind) {
+                case "state":
+                    setMatch(update.match)
+                    if (update.match.phase === "ended") setFinal(update.match)
+                    // Seated in the room's next match: its lobby takes the place of the result.
+                    else if (update.match.you !== undefined) setResult(undefined)
+                    return
+                case "take":
+                    setMatch((before) => before === undefined ? before : withTake(before, update.take))
+                    return
+                case "ended":
+                    setResult(update.result)
+                    return
+            }
+        })
     }, [backends, matchId])
 
     useEffect(() => {
@@ -149,6 +183,27 @@ export function App({backends}: {backends: Backends}) {
             if (seating.kind === "full") setNote(`${countryName(chosen)} is full here`)
         } catch (e) {
             console.error("the flag did not change", e)
+        }
+    }, [backends])
+
+    const rematch = useCallback(async (id: string) => {
+        try {
+            const seating = await backends.rematch(id)
+            if (seating.kind === "seated" && seating.id !== id) setScreen({kind: "match", id: seating.id})
+            if (seating.kind === "full") setNote("Your flag is full here")
+            if (seating.kind === "started") setNote("This match has started")
+            if (seating.kind === "gone") setNote("This room is gone")
+        } catch (e) {
+            console.error("the rematch was not joined", e)
+        }
+    }, [backends])
+
+    const rename = useCallback(async (typed: string) => {
+        try {
+            const naming = await backends.setName(typed)
+            if (naming.kind === "refused") setNote("Pick another name")
+        } catch (e) {
+            console.error("the name was not set", e)
         }
     }, [backends])
 
@@ -183,7 +238,7 @@ export function App({backends}: {backends: Backends}) {
                     onJoin={(id) => flag !== undefined && void join(id, flag)}
                 />
             )}
-            {screen.kind === "match" && match !== undefined && match.phase === "countdown" && (
+            {screen.kind === "match" && match !== undefined && match.phase === "countdown" && !resulting && (
                 <Room
                     match={match}
                     now={now}
@@ -191,29 +246,25 @@ export function App({backends}: {backends: Backends}) {
                     wanted={flag}
                     onPick={(chosen) => void (match.you === undefined ? join(match.id, chosen) : changeFlag(match.id, chosen))}
                     onCopyLink={() => void copyLink(match.id)}
+                    onRename={(typed) => void rename(typed)}
                     onLeave={() => setScreen({kind: "home"})}
                 />
             )}
-            {screen.kind === "match" && match !== undefined && match.phase === "playing" && (
+            {screen.kind === "match" && match !== undefined && match.phase === "playing" && !resulting && (
                 <Hud match={match} now={now}/>
             )}
-            {screen.kind === "match" && match !== undefined && match.phase === "ended" && (
-                <ResultCard match={match} onPlay={() => void play()}/>
+            {screen.kind === "match" && resulting && (
+                <ResultCard
+                    result={result}
+                    next={match?.phase === "ended" ? undefined : match}
+                    now={now}
+                    onRematch={() => match !== undefined && void rematch(match.id)}
+                    onPlay={() => void play()}
+                />
             )}
             {note !== undefined && <div className="note panel">{note}</div>}
         </>
     )
-}
-
-function matchAfter(before: Match | undefined, update: MatchUpdate): Match | undefined {
-    switch (update.kind) {
-        case "state":
-            return update.match
-        case "take":
-            return before === undefined ? before : withTake(before, update.take)
-        case "ended":
-            return before === undefined ? before : withResult(before, update.result)
-    }
 }
 
 // The guest this browser plays as, made on its first visit; its arrival is told once it has a token, then a beat
@@ -356,10 +407,11 @@ type RoomProps = {
     wanted?: string
     onPick: (flag: string) => void
     onCopyLink: () => void
+    onRename: (name: string) => void
     onLeave: () => void
 }
 
-function Room({match, now, flags, wanted, onPick, onCopyLink, onLeave}: RoomProps) {
+function Room({match, now, flags, wanted, onPick, onCopyLink, onRename, onLeave}: RoomProps) {
     const unseated = match.you === undefined
     const [picking, setPicking] = useState(false)
     const full = useMemo(
@@ -369,10 +421,12 @@ function Room({match, now, flags, wanted, onPick, onCopyLink, onLeave}: RoomProp
     const mine = unseated ? wanted : yourFlag(match)
     const selected = flags.find((value) => value.code === mine)
     const slots = Array.from({length: Math.max(match.seatCount, match.seats.length)}, (_, i) => match.seats[i])
+    const yourName = match.seats.find((seat) => seat.index === match.you)?.name
     return (
         <div className="overlay">
             <div className="room panel">
                 <div className="room-count">{clockOf(secondsLeft(match.countdownEndsAt, now))}</div>
+                {yourName !== undefined && <NameField key={yourName} current={yourName} onSave={onRename}/>}
                 {unseated && wanted !== undefined && (
                     <div className="room-line">{countryName(wanted)} is full here. Pick another flag.</div>
                 )}
@@ -426,31 +480,97 @@ function Hud({match, now}: {match: Match, now: number}) {
     )
 }
 
-function ResultCard({match, onPlay}: {match: Match, onPlay: () => void}) {
-    const result = match.result
-    const winner = result === undefined ? undefined : nationOf(match, result.winner)
+// The guest's name, prefilled with the one its seat shows. Saved on Enter or with the button.
+function NameField({current, onSave}: {current: string, onSave: (name: string) => void}) {
+    const [draft, setDraft] = useState(current)
+    const name = nameOf(draft)
+    const canSave = name !== current && isValidName(name)
+    return (
+        <form
+            className="name-row"
+            onSubmit={(event) => {
+                event.preventDefault()
+                if (canSave) onSave(name)
+            }}
+        >
+            <input
+                className="field name-field"
+                value={draft}
+                aria-label="Your name"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                maxLength={MAX_INPUT_LENGTH}
+                onChange={(event) => setDraft(event.target.value)}
+            />
+            <button type="submit" className="button" disabled={!canSave}>Save</button>
+        </form>
+    )
+}
+
+type ResultCardProps = {
+    result: Result
+    // The room's next match, once someone pressed Rematch: its lobby, or its match playing.
+    next?: Match
+    now: number
+    onRematch: () => void
+    onPlay: () => void
+}
+
+function ResultCard({result, next, now, onRematch, onPlay}: ResultCardProps) {
+    const winner = flagOf(result, result.winner)
+    const yours = yourResult(result)
+    const yourFlag = yours === undefined ? undefined : flagOf(result, yours.nation)
+    const started = next !== undefined && next.phase !== "countdown"
     return (
         <div className="overlay">
             <div className="result panel">
                 {winner !== undefined && (
                     <h2 className="result-winner">
-                        <Flag code={winner.flag} height={26}/> {countryName(winner.flag)}
+                        <Flag code={winner} height={26}/> {countryName(winner)}
                     </h2>
                 )}
-                {result?.ranking.map((standing) => {
-                    const nation = nationOf(match, standing.nation)
-                    if (nation === undefined) return null
-                    return (
-                        <div key={standing.nation} className="result-row panel-box">
-                            <Flag code={nation.flag}/>
-                            <span>{countryName(nation.flag)}</span>
-                            <span>{standing.tiles}</span>
-                        </div>
-                    )
-                })}
-                {result !== undefined && <div className="result-yours">You: {result.yourTiles}</div>}
-                <button className="button button-action" onClick={onPlay}>Play again</button>
+                {result.ranking.map((standing) => (
+                    <div key={standing.nation} className="result-row panel-box">
+                        <Flag code={standing.flag}/>
+                        <span>{countryName(standing.flag)}</span>
+                        <span>{standing.tiles}</span>
+                    </div>
+                ))}
+                {yours !== undefined && yourFlag !== undefined && (
+                    <div className="result-yours">
+                        You: {yours.taken} tiles taken · {ordinal(yours.nationRank)} in {countryName(yourFlag)} ·{" "}
+                        {ordinal(yours.matchRank)} of {result.seats.length}
+                    </div>
+                )}
+                <div className="result-seats">
+                    {result.seats.map((seat) => {
+                        const flag = flagOf(result, seat.nation)
+                        return (
+                            <div key={seat.seat} className={`result-seat${seat.seat === result.you ? " nation-yours" : ""}`}>
+                                <span className="result-rank">{ordinal(seat.matchRank)}</span>
+                                {flag !== undefined && <Flag code={flag} height={14}/>}
+                                <span className="result-name">{seat.name}</span>
+                                {seat.bot && <span className="result-bot">bot</span>}
+                                <span className="result-taken">{seat.taken}</span>
+                            </div>
+                        )
+                    })}
+                </div>
+                <div className="room-actions">
+                    {!started && (
+                        <button className="button button-action" onClick={onRematch}>
+                            Rematch
+                            {next !== undefined && ` ${clockOf(secondsLeft(next.countdownEndsAt, now))} · ${humansOf(next)} in`}
+                        </button>
+                    )}
+                    <button className="button" onClick={onPlay}>Play again</button>
+                </div>
             </div>
         </div>
     )
+}
+
+function humansOf(match: Match): number {
+    return match.seats.filter((seat) => !seat.bot).length
 }

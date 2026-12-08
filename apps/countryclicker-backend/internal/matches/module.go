@@ -1,5 +1,6 @@
-// Package matches is the game: public rooms guests share, that wait 60 seconds, bots that fill them, ten minutes of clicks on the small
-// board, and the result. The matches play in memory, kept in postgres every few seconds: a deploy pauses them.
+// Package matches is the game: public rooms guests share, that wait 60 seconds, bots that fill them, ten minutes of
+// clicks on the small board, the result, and the rematch in the same room. The matches play in memory, kept in postgres
+// every few seconds: a deploy pauses them.
 package matches
 
 import (
@@ -33,11 +34,12 @@ const moduleName = "matches"
 type Module struct {
 	config  Config
 	callers *guests.Callers
+	renames *guests.Renames
 	steps   *funnel.Steps
 }
 
-func New(config Config, callers *guests.Callers, steps *funnel.Steps) *Module {
-	return &Module{config: config, callers: callers, steps: steps}
+func New(config Config, callers *guests.Callers, renames *guests.Renames, steps *funnel.Steps) *Module {
+	return &Module{config: config, callers: callers, renames: renames, steps: steps}
 }
 
 func (m *Module) Bootstrap() cpbootstrap.Module {
@@ -78,6 +80,7 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return fmt.Errorf("failed to resume the rooms: %w", err)
 	}
+	m.renames.Listen(func(id guests.GuestID, name string) { all.Rename(id.String(), name) })
 	// Not a closer: closers run before the runner's last keep.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, all.Runner(props.Logger)))
 
@@ -115,6 +118,10 @@ func (m milestones) Reached(guest string, milestone rooms.Milestone, id match.ID
 		m.steps.Reached(guest, funnel.MatchStarted, uuid.UUID(id), humans, at)
 	case rooms.MatchFinished:
 		m.steps.Reached(guest, funnel.MatchFinished, uuid.UUID(id), humans, at)
+	case rooms.Rematched:
+		m.steps.Reached(guest, funnel.Rematched, uuid.UUID(id), humans, at)
+	case rooms.RematchStarted:
+		m.steps.Reached(guest, funnel.RematchStarted, uuid.UUID(id), humans, at)
 	}
 }
 

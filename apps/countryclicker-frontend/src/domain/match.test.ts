@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {type Match, ranking, withResult, withTake, yourNation} from "./match.ts"
+import {type Match, ordinal, type Result, ranking, showsResult, withTake, yourNation, yourResult} from "./match.ts"
 
 function match(): Match {
     return {
@@ -52,10 +52,45 @@ describe("yourNation", () => {
     })
 })
 
-describe("withResult", () => {
-    it("ends the match", () => {
-        const ended = withResult(match(), {winner: 1, ranking: [], yourTiles: 1})
-        expect(ended.phase).toBe("ended")
-        expect(ended.result?.winner).toBe(1)
+function result(you?: number): Result {
+    return {
+        winner: 0,
+        ranking: [{nation: 0, tiles: 3, flag: "fr"}, {nation: 1, tiles: 1, flag: "jp"}],
+        seats: [
+            {seat: 1, name: "Bot 1", nation: 1, bot: true, taken: 5, nationRank: 1, matchRank: 1},
+            {seat: 0, name: "Guest 4821", nation: 0, bot: false, taken: 2, nationRank: 1, matchRank: 2},
+        ],
+        you,
+    }
+}
+
+describe("yourResult", () => {
+    it("is your seat's line", () => {
+        expect(yourResult(result(0))?.matchRank).toBe(2)
+        expect(yourResult(result())).toBeUndefined()
+    })
+})
+
+describe("showsResult", () => {
+    const lobby = {...match(), phase: "countdown" as const}
+
+    it("shows over the ended match and over a rematch lobby you have not joined", () => {
+        expect(showsResult(result(0), {...match(), phase: "ended"})).toBe(true)
+        expect(showsResult(result(0), {...lobby, you: undefined})).toBe(true)
+    })
+
+    it("gives way once you sit in the room's next match", () => {
+        expect(showsResult(result(0), lobby)).toBe(false)
+    })
+
+    it("never shows a match you had no seat in", () => {
+        expect(showsResult(result(), {...lobby, you: undefined})).toBe(false)
+        expect(showsResult(undefined, lobby)).toBe(false)
+    })
+})
+
+describe("ordinal", () => {
+    it("names a rank", () => {
+        expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd"])
     })
 })

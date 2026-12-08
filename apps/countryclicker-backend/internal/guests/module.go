@@ -1,5 +1,6 @@
 // Package guests is who plays: a guest named by a token the page keeps in its localStorage and sends as
-// X-Session-Token, with a generated name. No sign-in. The other modules read the caller through Callers.
+// X-Session-Token, with a generated name it may change. No sign-in. The other modules read the caller through Callers,
+// and hear a new name through Renames.
 package guests
 
 import (
@@ -8,6 +9,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -62,18 +65,45 @@ func (c *Callers) CallerOf(ctx context.Context, header http.Header) (Caller, err
 	return Caller{ID: GuestID(g.ID), Name: string(g.Name)}, nil
 }
 
+// Renames tells the other modules each guest's new name. They listen as they build; a name set before goes to no one.
+type Renames struct {
+	mu        sync.Mutex
+	listeners []func(id GuestID, name string)
+}
+
+func (r *Renames) Listen(listener func(id GuestID, name string)) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.listeners = append(r.listeners, listener)
+}
+
+func (r *Renames) Renamed(id guest.ID, name guest.Name) {
+	r.mu.Lock()
+	listeners := slices.Clone(r.listeners)
+	r.mu.Unlock()
+	for _, listener := range listeners {
+		listener(GuestID(id), string(name))
+	}
+}
+
 type Module struct {
 	config  Config
 	callers *Callers
+	renames *Renames
 }
 
 func New(config Config) *Module {
-	return &Module{config: config, callers: &Callers{}}
+	return &Module{config: config, callers: &Callers{}, renames: &Renames{}}
 }
 
 // Callers is how the other modules read the caller of a call.
 func (m *Module) Callers() *Callers {
 	return m.callers
+}
+
+// Renames is how the other modules hear a guest's new name.
+func (m *Module) Renames() *Renames {
+	return m.renames
 }
 
 func (m *Module) Bootstrap() cpbootstrap.Module {
@@ -99,7 +129,7 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	directory := guest.NewDirectory(store)
 	m.callers.directory = directory
 
-	service := guestsv1controller.Service{Store: store, Directory: directory, Now: time.Now}
+	service := guestsv1controller.Service{Store: store, Directory: directory, Renames: m.renames, Now: time.Now}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return guestsv1connect.NewGuestServiceHandler(service, options...)
 	}); err != nil {

@@ -22,9 +22,11 @@ type Rules struct {
 	SeatsPerNation int
 	Length         time.Duration
 	Countdown      time.Duration
-	ClicksPerSec   float64
-	ClickBurst     int
-	Bots           Difficulty
+	// A rematch's lobby counts down this long, from its first press.
+	RematchCountdown time.Duration
+	ClicksPerSec     float64
+	ClickBurst       int
+	Bots             Difficulty
 }
 
 // Nations is how many nations a match plays.
@@ -37,7 +39,7 @@ func (r Rules) Validate() error {
 	if r.Seats <= 0 || r.SeatsPerNation <= 0 || r.Seats%r.SeatsPerNation != 0 || r.Nations() < 2 {
 		errs = append(errs, fmt.Errorf("%d seats, %d a nation, are not two nations or more", r.Seats, r.SeatsPerNation))
 	}
-	if r.Length <= 0 || r.Countdown < 0 {
+	if r.Length <= 0 || r.Countdown < 0 || r.RematchCountdown < 0 {
 		errs = append(errs, fmt.Errorf("a match of %s after a countdown of %s", r.Length, r.Countdown))
 	}
 	if r.ClicksPerSec <= 0 || r.ClickBurst <= 0 {
@@ -47,6 +49,12 @@ func (r Rules) Validate() error {
 		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
+}
+
+// Rematch is the rules of a room's next match: the same, with the rematch's countdown.
+func (r Rules) Rematch() Rules {
+	r.Countdown = r.RematchCountdown
+	return r
 }
 
 // Interval is how long a bot of this difficulty waits between two clicks, on average: a human's pace.

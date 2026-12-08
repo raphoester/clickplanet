@@ -31,7 +31,8 @@ var (
 const (
 	// The tick: the bots' clicks and the clocks move this often.
 	tick = 100 * time.Millisecond
-	// How long an ended room stays, for a page that reconnects to read its result.
+	// How long a room whose match ended stays once nobody listens to it: its result shows while a page does, and a page
+	// that reconnects finds it.
 	linger = 2 * time.Minute
 	// A listener this many events behind is dropped: its page reconnects and reads the state again.
 	backlog = 512
@@ -44,13 +45,7 @@ const (
 type Event struct {
 	State *match.Snapshot
 	Take  *match.Take
-	End   *Ending
-}
-
-type Ending struct {
-	Result match.Result
-	// The tiles each seat's own takes hold, by seat.
-	Tiles []int
+	End   *match.Result
 }
 
 // Milestone is a step a guest reaches in a match, for the funnel.
@@ -61,6 +56,10 @@ const (
 	TenClicks
 	MatchStarted
 	MatchFinished
+	// A press on Rematch, told with the match that ended.
+	Rematched
+	// A rematch's match starts.
+	RematchStarted
 )
 
 // Milestones hears each guest's steps, with the count of guests in the match. It must not block: it is told under a
@@ -69,14 +68,14 @@ type Milestones interface {
 	Reached(guest string, milestone Milestone, id match.ID, humans int, at time.Time)
 }
 
-// Batch is what a keep writes: the rooms still to play, as they are, and the ones that ended or emptied since the last
-// keep.
+// Batch is what a keep writes: every room's matches as they are, and the matches that went since the last keep.
 type Batch struct {
-	Kept  []match.Kept
-	Ended []match.ID
+	Kept []match.Kept
+	// A closed room's, a result a rematch's start ended, a rematch lobby its last guest left.
+	Gone []match.ID
 }
 
-// Store keeps the rooms still to play. A kept match holds only the tiles taken since the last keep: Kept reads them all.
+// Store keeps the rooms' matches. A kept match holds only the tiles taken since the last keep: Kept reads them all.
 type Store interface {
 	Kept(ctx context.Context) ([]match.Kept, error)
 	Keep(ctx context.Context, batch Batch) error
@@ -93,20 +92,28 @@ type Rooms struct {
 	rooms map[match.ID]*room
 }
 
+// A room plays a match, then each rematch, under its first match's id.
 type room struct {
-	mu     sync.Mutex
-	match  *match.Match
+	mu    sync.Mutex
+	now   func() time.Time
+	match *match.Match
+	// The match that ended, while the rematch lobby in match counts down: its result shows until the lobby's match starts.
+	last   *match.Match
 	random *rand.Rand
 	// Each listener's events, by the number the room gave it.
 	listeners map[int]chan Event
 	joined    int
-	endedAt   time.Time
-	// The tiles taken since the last keep.
-	unsaved *cpcolls.Set[ground.Tile]
-	// Whether the store no longer keeps the ended match.
+	// Since when nobody listens.
+	quiet   time.Time
+	endedAt time.Time
+	// The tiles taken since the last keep, by match.
+	unsaved map[match.ID]*cpcolls.Set[ground.Tile]
+	// The matches whose rows the next keep deletes.
+	gone []match.ID
+	// Whether the room goes: its last guest left before its match started, or nobody read its result for a while.
+	closed bool
+	// Whether the store no longer keeps the closed room.
 	forgotten bool
-	// Whether its last guest left it before it started: it goes without playing.
-	emptied bool
 }
 
 func New(g *ground.Ground, maxRooms int, now func() time.Time, milestones Milestones, store Store) *Rooms {
@@ -115,16 +122,20 @@ func New(g *ground.Ground, maxRooms int, now func() time.Time, milestones Milest
 	}
 }
 
-func newRoom(m *match.Match) *room {
+func newRoom(m *match.Match, now func() time.Time) *room {
 	return &room{
+		now:       now,
 		match:     m,
 		random:    rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())), //nolint:gosec // bots, not secrets.
 		listeners: map[int]chan Event{},
-		unsaved:   cpcolls.NewSet[ground.Tile](),
+		quiet:     now(),
+		endedAt:   now(),
+		unsaved:   map[match.ID]*cpcolls.Set[ground.Tile]{},
 	}
 }
 
-// Load resumes every room the store keeps, each clock where it was when it was kept.
+// Load resumes every room the store keeps, each clock where it was when it was kept: a match, or a result with the
+// rematch lobby that follows it.
 func (r *Rooms) Load(ctx context.Context) error {
 	kept, err := r.store.Kept(ctx)
 	if err != nil {
@@ -138,8 +149,29 @@ func (r *Rooms) Load(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("failed to resume the match %s: %w", k.ID, err)
 		}
-		r.rooms[k.ID] = newRoom(m)
+		found, ok := r.rooms[k.Room]
+		if !ok {
+			r.rooms[k.Room] = newRoom(m, r.now)
+			continue
+		}
+		if err := found.resume(m); err != nil {
+			return fmt.Errorf("failed to resume the room %s: %w", k.Room, err)
+		}
 	}
+	return nil
+}
+
+// resume adds the room's second kept match: an ended one and the rematch lobby that follows it.
+func (rm *room) resume(m *match.Match) error {
+	ended, next := rm.match, m
+	if next.Phase() == match.Ended {
+		ended, next = next, ended
+	}
+	if rm.last != nil || ended.Phase() != match.Ended || next.Phase() != match.Countdown {
+		return fmt.Errorf("%w: the room keeps matches in phases %d and %d", match.ErrNotRestorable, ended.Phase(),
+			next.Phase())
+	}
+	rm.match, rm.last = next, ended
 	return nil
 }
 
@@ -153,9 +185,9 @@ func (r *Rooms) Play(player match.Player, flag ground.Flag, in rules.Rules) (mat
 		return id, nil
 	}
 	if target := r.playTargetLocked(flag); target != nil {
-		return target.match.ID(), r.seatLocked(target, player, flag)
+		return target.match.Room(), r.seatLocked(target, player, flag)
 	}
-	if len(r.rooms) >= r.maxRooms {
+	if r.liveLocked() >= r.maxRooms {
 		return match.ID{}, ErrFull
 	}
 
@@ -164,8 +196,19 @@ func (r *Rooms) Play(player match.Player, flag ground.Flag, in rules.Rules) (mat
 	if err != nil {
 		return match.ID{}, err //nolint:wrapcheck // the match names why.
 	}
-	r.rooms[id] = newRoom(m)
+	r.rooms[id] = newRoom(m, r.now)
 	return id, nil
+}
+
+// liveLocked is how many rooms wait or play: a result costs the server little.
+func (r *Rooms) liveLocked() int {
+	live := 0
+	for _, found := range r.rooms {
+		if found.phase() != match.Ended {
+			live++
+		}
+	}
+	return live
 }
 
 // playTargetLocked is the room Play sends a newcomer for flag to: one whose countdown runs and that has a seat for flag,
@@ -178,7 +221,7 @@ func (r *Rooms) playTargetLocked(flag ground.Flag) *room {
 	)
 	for _, candidate := range r.rooms {
 		candidate.mu.Lock()
-		fits := !candidate.emptied && candidate.match.Fits(flag)
+		fits := !candidate.closed && candidate.match.Fits(flag)
 		summary := candidate.match.Summary()
 		candidate.mu.Unlock()
 		if !fits {
@@ -198,8 +241,23 @@ func (r *Rooms) Join(id match.ID, player match.Player, flag ground.Flag) (match.
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	return r.moveLocked(id, player, func(target *room) error { return r.seatLocked(target, player, flag) })
+}
+
+// Rematch seats the guest, who had a seat in the room's match that ended, in the room's next match, for the same flag:
+// the first press opens its lobby, whose countdown never resets. Seated like Join.
+func (r *Rooms) Rematch(id match.ID, player match.Player) (match.ID, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	return r.moveLocked(id, player, func(target *room) error { return target.rematch(player, r.milestones) })
+}
+
+// moveLocked seats the player in the room id, by seat. A guest who plays a match elsewhere gets that match back; one
+// who waits in another room leaves it.
+func (r *Rooms) moveLocked(id match.ID, player match.Player, seat func(target *room) error) (match.ID, error) {
 	target, ok := r.rooms[id]
-	if !ok || target.isEmptied() {
+	if !ok || target.isClosed() {
 		return match.ID{}, ErrNoRoom
 	}
 	before, waiting := r.joinedLocked(player.Guest)
@@ -209,13 +267,54 @@ func (r *Rooms) Join(id match.ID, player match.Player, flag ground.Flag) (match.
 	if waiting && r.rooms[before].phase() == match.Playing {
 		return before, nil
 	}
-	if err := r.seatLocked(target, player, flag); err != nil {
+	if err := seat(target); err != nil {
 		return match.ID{}, err
 	}
 	if waiting {
 		r.rooms[before].leave(player.Guest)
 	}
 	return id, nil
+}
+
+func (rm *room) rematch(player match.Player, milestones Milestones) error {
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	now := rm.now()
+	ended := rm.ended()
+	switch {
+	case ended == nil && rm.match.Phase() == match.Playing:
+		return match.ErrStarted
+	case ended == nil:
+		return match.ErrNotSeated
+	case ended == rm.match:
+		next, err := ended.Next(match.ID(uuid.New()), player, now)
+		if err != nil {
+			return err //nolint:wrapcheck // the match names why.
+		}
+		rm.match, rm.last = next, ended
+	default:
+		flag, ok := ended.FlagOf(player.Guest)
+		if !ok {
+			return match.ErrNotSeated
+		}
+		if err := rm.match.Join(player, flag, now); err != nil {
+			return err //nolint:wrapcheck // the match names why.
+		}
+	}
+	milestones.Reached(player.Guest, Rematched, ended.ID(), ended.Humans(), now)
+	rm.changed(now, milestones)
+	return nil
+}
+
+// ended is the room's match that ended, whose result shows: none once a rematch started.
+func (rm *room) ended() *match.Match {
+	if rm.last != nil {
+		return rm.last
+	}
+	if rm.match.Phase() == match.Ended {
+		return rm.match
+	}
+	return nil
 }
 
 func (r *Rooms) seatLocked(target *room, player match.Player, flag ground.Flag) error {
@@ -243,6 +342,22 @@ func (r *Rooms) ChangeFlag(id match.ID, guest string, flag ground.Flag) error {
 	return nil
 }
 
+// Rename gives the guest's seat its new name in the room it waits in.
+func (r *Rooms) Rename(guest, name string) {
+	r.mu.Lock()
+	all := slices.Collect(maps.Values(r.rooms))
+	r.mu.Unlock()
+
+	for _, found := range all {
+		found.mu.Lock()
+		if found.match.Rename(guest, name) {
+			snapshot := found.match.Snapshot()
+			found.tell(Event{State: &snapshot})
+		}
+		found.mu.Unlock()
+	}
+}
+
 // List is every room still to play, as the public list shows it: the rooms counting down first, the most guests first.
 func (r *Rooms) List() []match.Summary {
 	r.mu.Lock()
@@ -252,7 +367,7 @@ func (r *Rooms) List() []match.Summary {
 	var listed []match.Summary
 	for _, found := range all {
 		found.mu.Lock()
-		if !found.emptied && found.match.Phase() != match.Ended {
+		if !found.closed && found.match.Phase() != match.Ended {
 			listed = append(listed, found.match.Summary())
 		}
 		found.mu.Unlock()
@@ -274,25 +389,45 @@ func (rm *room) phase() match.Phase {
 	return rm.match.Phase()
 }
 
-func (rm *room) isEmptied() bool {
+func (rm *room) isClosed() bool {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
-	return rm.emptied
+	return rm.closed
 }
 
-// leave takes the guest out of the room it waits in. A room its last guest leaves goes without playing.
+// leave takes the guest out of the room it waits in. A room its last guest leaves goes without playing; a rematch
+// lobby its last guest leaves goes, and the result it followed shows again.
 func (rm *room) leave(guest string) {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
 	if rm.match.Leave(guest) != nil {
 		return
 	}
-	if rm.match.Humans() == 0 {
-		rm.emptied = true
+	if rm.match.Humans() == 0 && rm.last == nil {
+		rm.closed = true
 		return
+	}
+	if rm.match.Humans() == 0 {
+		rm.forget(rm.match.ID())
+		rm.match, rm.last, rm.quiet = rm.last, nil, rm.now()
 	}
 	snapshot := rm.match.Snapshot()
 	rm.tell(Event{State: &snapshot})
+}
+
+// forget drops a match the room no longer holds: the next keep deletes its rows.
+func (rm *room) forget(id match.ID) {
+	rm.gone = append(rm.gone, id)
+	delete(rm.unsaved, id)
+}
+
+func (rm *room) unsavedOf(id match.ID) *cpcolls.Set[ground.Tile] {
+	unsaved, ok := rm.unsaved[id]
+	if !ok {
+		unsaved = cpcolls.NewSet[ground.Tile]()
+		rm.unsaved[id] = unsaved
+	}
+	return unsaved
 }
 
 // changed tells the listeners the room's seats, and starts the match at once when guests hold every seat.
@@ -302,11 +437,29 @@ func (rm *room) changed(now time.Time, milestones Milestones) {
 	rm.move(now, milestones)
 }
 
-// Joined is the room the guest waits or plays in, if any.
-func (r *Rooms) Joined(guest string) (match.ID, bool) {
+// Current is the room the guest waits or plays in, else the room whose result it had a seat in, the latest first.
+func (r *Rooms) Current(guest string) (match.ID, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.joinedLocked(guest)
+	if id, ok := r.joinedLocked(guest); ok {
+		return id, true
+	}
+	var (
+		current match.ID
+		latest  time.Time
+		found   bool
+	)
+	for id, existing := range r.rooms {
+		existing.mu.Lock()
+		ended := existing.ended()
+		seated := !existing.closed && ended != nil && ended.SeatOf(guest) >= 0
+		endedAt := existing.endedAt
+		existing.mu.Unlock()
+		if seated && (!found || endedAt.After(latest)) {
+			current, latest, found = id, endedAt, true
+		}
+	}
+	return current, found
 }
 
 func (r *Rooms) joinedLocked(guest string) (match.ID, bool) {
@@ -345,12 +498,12 @@ func (r *Rooms) Click(id match.ID, guest string, tile ground.Tile) (match.Take, 
 		return match.Take{}, err //nolint:wrapcheck // the match names why.
 	}
 	found.tell(Event{Take: &take})
-	found.unsaved.Add(take.Tile)
+	found.unsavedOf(found.match.ID()).Add(take.Tile)
 	switch take.Count {
 	case 1:
-		r.milestones.Reached(guest, FirstClick, id, found.match.Humans(), now)
+		r.milestones.Reached(guest, FirstClick, found.match.ID(), found.match.Humans(), now)
 	case 10:
-		r.milestones.Reached(guest, TenClicks, id, found.match.Humans(), now)
+		r.milestones.Reached(guest, TenClicks, found.match.ID(), found.match.Humans(), now)
 	}
 	return take, nil
 }
@@ -359,8 +512,8 @@ func (r *Rooms) Click(id match.ID, guest string, tile ground.Tile) (match.Take, 
 // goes, or when the listener falls behind.
 type Subscription struct {
 	State match.Snapshot
-	// How the match ended, for a listener that comes after the end.
-	Ended  *Ending
+	// How the room's last match ended, for a listener that comes after the end: a rematch lobby may count down in State.
+	Ended  *match.Result
 	Events <-chan Event
 	Close  func()
 }
@@ -375,10 +528,10 @@ func (r *Rooms) Listen(id match.ID) (Subscription, error) {
 	found.joined++
 	l, events := found.joined, make(chan Event, backlog)
 	found.listeners[l] = events
-	var ended *Ending
-	if found.match.Phase() == match.Ended {
-		ending := found.ending()
-		ended = &ending
+	var ended *match.Result
+	if last := found.ended(); last != nil {
+		result := last.Result()
+		ended = &result
 	}
 	return Subscription{
 		State:  found.match.Snapshot(),
@@ -409,9 +562,20 @@ func (rm *room) drop(l int) {
 	}
 	delete(rm.listeners, l)
 	close(events)
+	if len(rm.listeners) == 0 {
+		rm.quiet = rm.now()
+	}
 }
 
-// Keep writes every room still to play to the store, and forgets the ones that ended.
+// matches is what the room holds: its match, and the result a rematch lobby follows.
+func (rm *room) matches() []*match.Match {
+	if rm.last != nil {
+		return []*match.Match{rm.match, rm.last}
+	}
+	return []*match.Match{rm.match}
+}
+
+// Keep writes every room's matches to the store, and deletes the ones that went.
 func (r *Rooms) Keep(ctx context.Context) error {
 	now := r.now()
 	r.mu.Lock()
@@ -419,47 +583,60 @@ func (r *Rooms) Keep(ctx context.Context) error {
 	r.mu.Unlock()
 
 	var batch Batch
-	taken := map[match.ID]*cpcolls.Set[ground.Tile]{}
-	for id, found := range all {
+	taken := map[*room]map[match.ID]*cpcolls.Set[ground.Tile]{}
+	gone := map[*room]int{}
+	for _, found := range all {
 		found.mu.Lock()
 		switch {
-		case found.match.Phase() == match.Ended || found.emptied:
-			if !found.forgotten {
-				batch.Ended = append(batch.Ended, id)
+		case found.closed && found.forgotten:
+		case found.closed:
+			batch.Gone = append(batch.Gone, found.gone...)
+			for _, m := range found.matches() {
+				batch.Gone = append(batch.Gone, m.ID())
 			}
 		default:
-			kept := found.match.Kept(now)
-			kept.Holds = slices.DeleteFunc(kept.Holds, func(hold match.Hold) bool {
-				return !found.unsaved.Contains(hold.Tile)
-			})
-			batch.Kept = append(batch.Kept, kept)
-			taken[id] = found.unsaved
-			found.unsaved = cpcolls.NewSet[ground.Tile]()
+			taken[found] = map[match.ID]*cpcolls.Set[ground.Tile]{}
+			for _, m := range found.matches() {
+				unsaved := found.unsaved[m.ID()]
+				kept := m.Kept(now)
+				kept.Holds = slices.DeleteFunc(kept.Holds, func(hold match.Hold) bool { return !unsaved.Contains(hold.Tile) })
+				batch.Kept = append(batch.Kept, kept)
+				taken[found][m.ID()] = unsaved
+				delete(found.unsaved, m.ID())
+			}
+			batch.Gone = append(batch.Gone, found.gone...)
+			gone[found] = len(found.gone)
 		}
 		found.mu.Unlock()
 	}
-	if len(batch.Kept) == 0 && len(batch.Ended) == 0 {
+	if len(batch.Kept) == 0 && len(batch.Gone) == 0 {
 		return nil
 	}
 
 	err := r.store.Keep(ctx, batch)
-	for id, found := range all {
+	for _, found := range all {
 		found.mu.Lock()
-		if unsaved, ok := taken[id]; ok && err != nil {
-			found.unsaved.AddSet(unsaved)
-		}
-		if err == nil && slices.Contains(batch.Ended, id) {
+		switch {
+		case err != nil:
+			for id, unsaved := range taken[found] {
+				if unsaved != nil {
+					found.unsavedOf(id).AddSet(unsaved)
+				}
+			}
+		case found.closed:
 			found.forgotten = true
+		default:
+			found.gone = found.gone[gone[found]:]
 		}
 		found.mu.Unlock()
 	}
 	if err != nil {
-		return fmt.Errorf("failed to keep %d rooms: %w", len(batch.Kept), err)
+		return fmt.Errorf("failed to keep %d matches: %w", len(batch.Kept), err)
 	}
 	return nil
 }
 
-// Runner moves every room each tick: countdowns, bots, ends, and the ended rooms' removal. It keeps them every few
+// Runner moves every room each tick: countdowns, bots, ends, and the closed rooms' removal. It keeps them every few
 // seconds, and once more as it stops.
 type Runner struct {
 	rooms  *Rooms
@@ -517,21 +694,22 @@ func (r *Rooms) Tick() {
 	}
 }
 
-// advance moves the room to now, and says whether it is done with.
+// advance moves the room to now, and says whether it is done with. A result nobody reads for a while closes its room;
+// a closed room goes once the store no longer keeps it.
 func (rm *room) advance(now time.Time, milestones Milestones) bool {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
-	if rm.emptied {
+	if rm.closed {
+		if rm.forgotten {
+			for l := range rm.listeners {
+				rm.drop(l)
+			}
+		}
 		return rm.forgotten
 	}
 	if rm.match.Phase() == match.Ended {
-		if now.Sub(rm.endedAt) < linger || !rm.forgotten {
-			return false
-		}
-		for l := range rm.listeners {
-			rm.drop(l)
-		}
-		return true
+		rm.closed = len(rm.listeners) == 0 && now.Sub(rm.quiet) >= linger
+		return false
 	}
 	rm.move(now, milestones)
 	return false
@@ -540,20 +718,27 @@ func (rm *room) advance(now time.Time, milestones Milestones) bool {
 func (rm *room) move(now time.Time, milestones Milestones) {
 	moment := rm.match.Tick(now, rm.random)
 	if moment.Started {
+		if rm.last != nil {
+			rm.forget(rm.last.ID())
+			rm.last = nil
+		}
 		snapshot := rm.match.Snapshot()
 		rm.tell(Event{State: &snapshot})
 		rm.reached(snapshot, milestones, MatchStarted, now)
+		if rm.match.IsRematch() {
+			rm.reached(snapshot, milestones, RematchStarted, now)
+		}
 	}
 	for i := range moment.Takes {
 		rm.tell(Event{Take: &moment.Takes[i]})
-		rm.unsaved.Add(moment.Takes[i].Tile)
+		rm.unsavedOf(rm.match.ID()).Add(moment.Takes[i].Tile)
 	}
 	if moment.Ended {
-		rm.endedAt = now
+		rm.endedAt, rm.quiet = now, now
 		snapshot := rm.match.Snapshot()
 		rm.tell(Event{State: &snapshot})
-		ending := rm.ending()
-		rm.tell(Event{End: &ending})
+		result := rm.match.Result()
+		rm.tell(Event{End: &result})
 		rm.reached(snapshot, milestones, MatchFinished, now)
 	}
 }
@@ -564,15 +749,6 @@ func (rm *room) reached(snapshot match.Snapshot, milestones Milestones, mileston
 			milestones.Reached(seat.Guest, milestone, snapshot.ID, rm.match.Humans(), at)
 		}
 	}
-}
-
-func (rm *room) ending() Ending {
-	snapshot := rm.match.Snapshot()
-	tiles := make([]int, len(snapshot.Seats))
-	for i := range tiles {
-		tiles[i] = rm.match.TilesOf(i)
-	}
-	return Ending{Result: rm.match.Result(), Tiles: tiles}
 }
 
 func (r *Rooms) closeAll() {

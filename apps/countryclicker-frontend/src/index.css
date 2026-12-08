@@ -311,3 +311,70 @@ body {
     color: var(--text-soft);
     font-size: var(--text-l);
 }
+
+.name-row {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.field {
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0 var(--space-3);
+    color: var(--ink);
+    background: var(--text);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
+    font-family: var(--font-text);
+    font-weight: 500;
+    font-size: var(--text-l);
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.field:focus {
+    box-shadow: 0 0 0 3px var(--secondary);
+}
+
+.name-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.result-seats {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    max-height: 30vh;
+    overflow-y: auto;
+}
+
+.result-seat {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-m);
+    font-size: var(--text-m);
+}
+
+.result-rank {
+    min-width: 2.5em;
+    color: var(--text-soft);
+}
+
+.result-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.result-bot {
+    color: var(--text-muted);
+}
+
+.result-taken {
+    margin-left: auto;
+}

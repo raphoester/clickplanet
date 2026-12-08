@@ -577,6 +577,95 @@ func (x *RoomNation) GetHumans() uint32 {
 	return 0
 }
 
+type RematchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RematchRequest) Reset() {
+	*x = RematchRequest{}
+	mi := &file_matches_v1_matches_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RematchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RematchRequest) ProtoMessage() {}
+
+func (x *RematchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RematchRequest.ProtoReflect.Descriptor instead.
+func (*RematchRequest) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *RematchRequest) GetMatchId() string {
+	if x != nil {
+		return x.MatchId
+	}
+	return ""
+}
+
+type RematchResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The room the caller is in: another one when it plays a match there.
+	MatchId       string `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RematchResponse) Reset() {
+	*x = RematchResponse{}
+	mi := &file_matches_v1_matches_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RematchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RematchResponse) ProtoMessage() {}
+
+func (x *RematchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RematchResponse.ProtoReflect.Descriptor instead.
+func (*RematchResponse) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RematchResponse) GetMatchId() string {
+	if x != nil {
+		return x.MatchId
+	}
+	return ""
+}
+
 type GetCurrentMatchRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -585,7 +674,7 @@ type GetCurrentMatchRequest struct {
 
 func (x *GetCurrentMatchRequest) Reset() {
 	*x = GetCurrentMatchRequest{}
-	mi := &file_matches_v1_matches_proto_msgTypes[10]
+	mi := &file_matches_v1_matches_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -597,7 +686,7 @@ func (x *GetCurrentMatchRequest) String() string {
 func (*GetCurrentMatchRequest) ProtoMessage() {}
 
 func (x *GetCurrentMatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[10]
+	mi := &file_matches_v1_matches_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -610,12 +699,12 @@ func (x *GetCurrentMatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCurrentMatchRequest.ProtoReflect.Descriptor instead.
 func (*GetCurrentMatchRequest) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{10}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{12}
 }
 
 type GetCurrentMatchResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// None when the caller waits or plays in no room.
+	// None when the caller waits or plays in no room, and has no result to read.
 	MatchId       *string `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3,oneof" json:"match_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -623,7 +712,7 @@ type GetCurrentMatchResponse struct {
 
 func (x *GetCurrentMatchResponse) Reset() {
 	*x = GetCurrentMatchResponse{}
-	mi := &file_matches_v1_matches_proto_msgTypes[11]
+	mi := &file_matches_v1_matches_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -635,7 +724,7 @@ func (x *GetCurrentMatchResponse) String() string {
 func (*GetCurrentMatchResponse) ProtoMessage() {}
 
 func (x *GetCurrentMatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[11]
+	mi := &file_matches_v1_matches_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -648,7 +737,7 @@ func (x *GetCurrentMatchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCurrentMatchResponse.ProtoReflect.Descriptor instead.
 func (*GetCurrentMatchResponse) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{11}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetCurrentMatchResponse) GetMatchId() string {
@@ -669,7 +758,7 @@ type ClickRequest struct {
 
 func (x *ClickRequest) Reset() {
 	*x = ClickRequest{}
-	mi := &file_matches_v1_matches_proto_msgTypes[12]
+	mi := &file_matches_v1_matches_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -681,7 +770,7 @@ func (x *ClickRequest) String() string {
 func (*ClickRequest) ProtoMessage() {}
 
 func (x *ClickRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[12]
+	mi := &file_matches_v1_matches_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -694,7 +783,7 @@ func (x *ClickRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClickRequest.ProtoReflect.Descriptor instead.
 func (*ClickRequest) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{12}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ClickRequest) GetMatchId() string {
@@ -719,7 +808,7 @@ type ClickResponse struct {
 
 func (x *ClickResponse) Reset() {
 	*x = ClickResponse{}
-	mi := &file_matches_v1_matches_proto_msgTypes[13]
+	mi := &file_matches_v1_matches_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -731,7 +820,7 @@ func (x *ClickResponse) String() string {
 func (*ClickResponse) ProtoMessage() {}
 
 func (x *ClickResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[13]
+	mi := &file_matches_v1_matches_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -744,7 +833,7 @@ func (x *ClickResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClickResponse.ProtoReflect.Descriptor instead.
 func (*ClickResponse) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{13}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{15}
 }
 
 type ListenForEventsRequest struct {
@@ -756,7 +845,7 @@ type ListenForEventsRequest struct {
 
 func (x *ListenForEventsRequest) Reset() {
 	*x = ListenForEventsRequest{}
-	mi := &file_matches_v1_matches_proto_msgTypes[14]
+	mi := &file_matches_v1_matches_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -768,7 +857,7 @@ func (x *ListenForEventsRequest) String() string {
 func (*ListenForEventsRequest) ProtoMessage() {}
 
 func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[14]
+	mi := &file_matches_v1_matches_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -781,7 +870,7 @@ func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListenForEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListenForEventsRequest) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{14}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListenForEventsRequest) GetMatchId() string {
@@ -806,7 +895,7 @@ type MatchEvent struct {
 
 func (x *MatchEvent) Reset() {
 	*x = MatchEvent{}
-	mi := &file_matches_v1_matches_proto_msgTypes[15]
+	mi := &file_matches_v1_matches_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -818,7 +907,7 @@ func (x *MatchEvent) String() string {
 func (*MatchEvent) ProtoMessage() {}
 
 func (x *MatchEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[15]
+	mi := &file_matches_v1_matches_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -831,7 +920,7 @@ func (x *MatchEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchEvent.ProtoReflect.Descriptor instead.
 func (*MatchEvent) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{15}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *MatchEvent) GetEvent() isMatchEvent_Event {
@@ -915,7 +1004,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_matches_v1_matches_proto_msgTypes[16]
+	mi := &file_matches_v1_matches_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -927,7 +1016,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[16]
+	mi := &file_matches_v1_matches_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -940,7 +1029,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{16}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Heartbeat) GetVersion() uint64 {
@@ -977,7 +1066,7 @@ type MatchState struct {
 
 func (x *MatchState) Reset() {
 	*x = MatchState{}
-	mi := &file_matches_v1_matches_proto_msgTypes[17]
+	mi := &file_matches_v1_matches_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -989,7 +1078,7 @@ func (x *MatchState) String() string {
 func (*MatchState) ProtoMessage() {}
 
 func (x *MatchState) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[17]
+	mi := &file_matches_v1_matches_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1002,7 +1091,7 @@ func (x *MatchState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchState.ProtoReflect.Descriptor instead.
 func (*MatchState) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{17}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *MatchState) GetMatchId() string {
@@ -1102,7 +1191,7 @@ type Nation struct {
 
 func (x *Nation) Reset() {
 	*x = Nation{}
-	mi := &file_matches_v1_matches_proto_msgTypes[18]
+	mi := &file_matches_v1_matches_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1114,7 +1203,7 @@ func (x *Nation) String() string {
 func (*Nation) ProtoMessage() {}
 
 func (x *Nation) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[18]
+	mi := &file_matches_v1_matches_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1127,7 +1216,7 @@ func (x *Nation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Nation.ProtoReflect.Descriptor instead.
 func (*Nation) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{18}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Nation) GetIndex() uint32 {
@@ -1170,7 +1259,7 @@ type Seat struct {
 
 func (x *Seat) Reset() {
 	*x = Seat{}
-	mi := &file_matches_v1_matches_proto_msgTypes[19]
+	mi := &file_matches_v1_matches_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1182,7 +1271,7 @@ func (x *Seat) String() string {
 func (*Seat) ProtoMessage() {}
 
 func (x *Seat) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[19]
+	mi := &file_matches_v1_matches_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1195,7 +1284,7 @@ func (x *Seat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Seat.ProtoReflect.Descriptor instead.
 func (*Seat) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{19}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Seat) GetIndex() uint32 {
@@ -1239,7 +1328,7 @@ type TileTaken struct {
 
 func (x *TileTaken) Reset() {
 	*x = TileTaken{}
-	mi := &file_matches_v1_matches_proto_msgTypes[20]
+	mi := &file_matches_v1_matches_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1251,7 +1340,7 @@ func (x *TileTaken) String() string {
 func (*TileTaken) ProtoMessage() {}
 
 func (x *TileTaken) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[20]
+	mi := &file_matches_v1_matches_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1264,7 +1353,7 @@ func (x *TileTaken) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TileTaken.ProtoReflect.Descriptor instead.
 func (*TileTaken) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{20}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *TileTaken) GetTile() uint32 {
@@ -1295,21 +1384,24 @@ func (x *TileTaken) GetVersion() uint64 {
 	return 0
 }
 
+// How a match ended, whole: a room's next match may already count down when it is read.
 type MatchEnded struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The nation with the most tiles.
 	Winner uint32 `protobuf:"varint,1,opt,name=winner,proto3" json:"winner,omitempty"`
 	// Every nation, most tiles first.
 	Ranking []*Standing `protobuf:"bytes,2,rep,name=ranking,proto3" json:"ranking,omitempty"`
-	// The tiles the caller's own takes hold at the end.
-	YourTiles     uint32 `protobuf:"varint,3,opt,name=your_tiles,json=yourTiles,proto3" json:"your_tiles,omitempty"`
+	// Every seat, most tiles taken first.
+	Seats []*SeatResult `protobuf:"bytes,4,rep,name=seats,proto3" json:"seats,omitempty"`
+	// The caller's seat in the match that ended: none for a caller with no seat in it.
+	You           *uint32 `protobuf:"varint,5,opt,name=you,proto3,oneof" json:"you,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MatchEnded) Reset() {
 	*x = MatchEnded{}
-	mi := &file_matches_v1_matches_proto_msgTypes[21]
+	mi := &file_matches_v1_matches_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1321,7 +1413,7 @@ func (x *MatchEnded) String() string {
 func (*MatchEnded) ProtoMessage() {}
 
 func (x *MatchEnded) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[21]
+	mi := &file_matches_v1_matches_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1334,7 +1426,7 @@ func (x *MatchEnded) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchEnded.ProtoReflect.Descriptor instead.
 func (*MatchEnded) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{21}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *MatchEnded) GetWinner() uint32 {
@@ -1351,9 +1443,16 @@ func (x *MatchEnded) GetRanking() []*Standing {
 	return nil
 }
 
-func (x *MatchEnded) GetYourTiles() uint32 {
+func (x *MatchEnded) GetSeats() []*SeatResult {
 	if x != nil {
-		return x.YourTiles
+		return x.Seats
+	}
+	return nil
+}
+
+func (x *MatchEnded) GetYou() uint32 {
+	if x != nil && x.You != nil {
+		return *x.You
 	}
 	return 0
 }
@@ -1362,13 +1461,14 @@ type Standing struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Nation        uint32                 `protobuf:"varint,1,opt,name=nation,proto3" json:"nation,omitempty"`
 	Tiles         uint32                 `protobuf:"varint,2,opt,name=tiles,proto3" json:"tiles,omitempty"`
+	Flag          string                 `protobuf:"bytes,3,opt,name=flag,proto3" json:"flag,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Standing) Reset() {
 	*x = Standing{}
-	mi := &file_matches_v1_matches_proto_msgTypes[22]
+	mi := &file_matches_v1_matches_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1380,7 +1480,7 @@ func (x *Standing) String() string {
 func (*Standing) ProtoMessage() {}
 
 func (x *Standing) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[22]
+	mi := &file_matches_v1_matches_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1393,7 +1493,7 @@ func (x *Standing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Standing.ProtoReflect.Descriptor instead.
 func (*Standing) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{22}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *Standing) GetNation() uint32 {
@@ -1406,6 +1506,108 @@ func (x *Standing) GetNation() uint32 {
 func (x *Standing) GetTiles() uint32 {
 	if x != nil {
 		return x.Tiles
+	}
+	return 0
+}
+
+func (x *Standing) GetFlag() string {
+	if x != nil {
+		return x.Flag
+	}
+	return ""
+}
+
+type SeatResult struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Seat   uint32                 `protobuf:"varint,1,opt,name=seat,proto3" json:"seat,omitempty"`
+	Name   string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Nation uint32                 `protobuf:"varint,3,opt,name=nation,proto3" json:"nation,omitempty"`
+	Bot    bool                   `protobuf:"varint,4,opt,name=bot,proto3" json:"bot,omitempty"`
+	// The takes the seat made in the match.
+	Taken uint32 `protobuf:"varint,5,opt,name=taken,proto3" json:"taken,omitempty"`
+	// 1 for the most tiles taken in its nation.
+	NationRank uint32 `protobuf:"varint,6,opt,name=nation_rank,json=nationRank,proto3" json:"nation_rank,omitempty"`
+	// 1 for the most tiles taken in the match, bots counted.
+	MatchRank     uint32 `protobuf:"varint,7,opt,name=match_rank,json=matchRank,proto3" json:"match_rank,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SeatResult) Reset() {
+	*x = SeatResult{}
+	mi := &file_matches_v1_matches_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SeatResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SeatResult) ProtoMessage() {}
+
+func (x *SeatResult) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SeatResult.ProtoReflect.Descriptor instead.
+func (*SeatResult) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *SeatResult) GetSeat() uint32 {
+	if x != nil {
+		return x.Seat
+	}
+	return 0
+}
+
+func (x *SeatResult) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SeatResult) GetNation() uint32 {
+	if x != nil {
+		return x.Nation
+	}
+	return 0
+}
+
+func (x *SeatResult) GetBot() bool {
+	if x != nil {
+		return x.Bot
+	}
+	return false
+}
+
+func (x *SeatResult) GetTaken() uint32 {
+	if x != nil {
+		return x.Taken
+	}
+	return 0
+}
+
+func (x *SeatResult) GetNationRank() uint32 {
+	if x != nil {
+		return x.NationRank
+	}
+	return 0
+}
+
+func (x *SeatResult) GetMatchRank() uint32 {
+	if x != nil {
+		return x.MatchRank
 	}
 	return 0
 }
@@ -1444,7 +1646,11 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\n" +
 	"RoomNation\x12\x12\n" +
 	"\x04flag\x18\x01 \x01(\tR\x04flag\x12\x16\n" +
-	"\x06humans\x18\x02 \x01(\rR\x06humans\"\x18\n" +
+	"\x06humans\x18\x02 \x01(\rR\x06humans\"+\n" +
+	"\x0eRematchRequest\x12\x19\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\",\n" +
+	"\x0fRematchResponse\x12\x19\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\"\x18\n" +
 	"\x16GetCurrentMatchRequest\"F\n" +
 	"\x17GetCurrentMatchResponse\x12\x1e\n" +
 	"\bmatch_id\x18\x01 \x01(\tH\x00R\amatchId\x88\x01\x01B\v\n" +
@@ -1496,28 +1702,42 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\x04tile\x18\x01 \x01(\rR\x04tile\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\rR\x05owner\x12\x12\n" +
 	"\x04seat\x18\x03 \x01(\rR\x04seat\x12\x18\n" +
-	"\aversion\x18\x04 \x01(\x04R\aversion\"s\n" +
+	"\aversion\x18\x04 \x01(\x04R\aversion\"\xa7\x01\n" +
 	"\n" +
 	"MatchEnded\x12\x16\n" +
 	"\x06winner\x18\x01 \x01(\rR\x06winner\x12.\n" +
-	"\aranking\x18\x02 \x03(\v2\x14.matches.v1.StandingR\aranking\x12\x1d\n" +
-	"\n" +
-	"your_tiles\x18\x03 \x01(\rR\tyourTiles\"8\n" +
+	"\aranking\x18\x02 \x03(\v2\x14.matches.v1.StandingR\aranking\x12,\n" +
+	"\x05seats\x18\x04 \x03(\v2\x16.matches.v1.SeatResultR\x05seats\x12\x15\n" +
+	"\x03you\x18\x05 \x01(\rH\x00R\x03you\x88\x01\x01B\x06\n" +
+	"\x04_youJ\x04\b\x03\x10\x04\"L\n" +
 	"\bStanding\x12\x16\n" +
 	"\x06nation\x18\x01 \x01(\rR\x06nation\x12\x14\n" +
-	"\x05tiles\x18\x02 \x01(\rR\x05tiles*W\n" +
+	"\x05tiles\x18\x02 \x01(\rR\x05tiles\x12\x12\n" +
+	"\x04flag\x18\x03 \x01(\tR\x04flag\"\xb4\x01\n" +
+	"\n" +
+	"SeatResult\x12\x12\n" +
+	"\x04seat\x18\x01 \x01(\rR\x04seat\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
+	"\x06nation\x18\x03 \x01(\rR\x06nation\x12\x10\n" +
+	"\x03bot\x18\x04 \x01(\bR\x03bot\x12\x14\n" +
+	"\x05taken\x18\x05 \x01(\rR\x05taken\x12\x1f\n" +
+	"\vnation_rank\x18\x06 \x01(\rR\n" +
+	"nationRank\x12\x1d\n" +
+	"\n" +
+	"match_rank\x18\a \x01(\rR\tmatchRank*W\n" +
 	"\x05Phase\x12\x15\n" +
 	"\x11PHASE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fPHASE_COUNTDOWN\x10\x01\x12\x11\n" +
 	"\rPHASE_PLAYING\x10\x02\x12\x0f\n" +
-	"\vPHASE_ENDED\x10\x032\x92\x04\n" +
+	"\vPHASE_ENDED\x10\x032\xd6\x04\n" +
 	"\fMatchService\x129\n" +
 	"\x04Play\x12\x17.matches.v1.PlayRequest\x1a\x18.matches.v1.PlayResponse\x12E\n" +
 	"\bJoinRoom\x12\x1b.matches.v1.JoinRoomRequest\x1a\x1c.matches.v1.JoinRoomResponse\x12K\n" +
 	"\n" +
 	"ChangeFlag\x12\x1d.matches.v1.ChangeFlagRequest\x1a\x1e.matches.v1.ChangeFlagResponse\x12H\n" +
 	"\tListRooms\x12\x1c.matches.v1.ListRoomsRequest\x1a\x1d.matches.v1.ListRoomsResponse\x12Z\n" +
-	"\x0fGetCurrentMatch\x12\".matches.v1.GetCurrentMatchRequest\x1a#.matches.v1.GetCurrentMatchResponse\x12<\n" +
+	"\x0fGetCurrentMatch\x12\".matches.v1.GetCurrentMatchRequest\x1a#.matches.v1.GetCurrentMatchResponse\x12B\n" +
+	"\aRematch\x12\x1a.matches.v1.RematchRequest\x1a\x1b.matches.v1.RematchResponse\x12<\n" +
 	"\x05Click\x12\x18.matches.v1.ClickRequest\x1a\x19.matches.v1.ClickResponse\x12O\n" +
 	"\x0fListenForEvents\x12\".matches.v1.ListenForEventsRequest\x1a\x16.matches.v1.MatchEvent0\x01B\xba\x01\n" +
 	"\x0ecom.matches.v1B\fMatchesProtoP\x01ZQgithub.com/raphoester/countryclicker-backend/generated/proto/matches/v1;matchesv1\xa2\x02\x03MXX\xaa\x02\n" +
@@ -1537,7 +1757,7 @@ func file_matches_v1_matches_proto_rawDescGZIP() []byte {
 }
 
 var file_matches_v1_matches_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_matches_v1_matches_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_matches_v1_matches_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_matches_v1_matches_proto_goTypes = []any{
 	(Phase)(0),                      // 0: matches.v1.Phase
 	(*PlayRequest)(nil),             // 1: matches.v1.PlayRequest
@@ -1550,55 +1770,61 @@ var file_matches_v1_matches_proto_goTypes = []any{
 	(*ListRoomsResponse)(nil),       // 8: matches.v1.ListRoomsResponse
 	(*Room)(nil),                    // 9: matches.v1.Room
 	(*RoomNation)(nil),              // 10: matches.v1.RoomNation
-	(*GetCurrentMatchRequest)(nil),  // 11: matches.v1.GetCurrentMatchRequest
-	(*GetCurrentMatchResponse)(nil), // 12: matches.v1.GetCurrentMatchResponse
-	(*ClickRequest)(nil),            // 13: matches.v1.ClickRequest
-	(*ClickResponse)(nil),           // 14: matches.v1.ClickResponse
-	(*ListenForEventsRequest)(nil),  // 15: matches.v1.ListenForEventsRequest
-	(*MatchEvent)(nil),              // 16: matches.v1.MatchEvent
-	(*Heartbeat)(nil),               // 17: matches.v1.Heartbeat
-	(*MatchState)(nil),              // 18: matches.v1.MatchState
-	(*Nation)(nil),                  // 19: matches.v1.Nation
-	(*Seat)(nil),                    // 20: matches.v1.Seat
-	(*TileTaken)(nil),               // 21: matches.v1.TileTaken
-	(*MatchEnded)(nil),              // 22: matches.v1.MatchEnded
-	(*Standing)(nil),                // 23: matches.v1.Standing
-	(*timestamppb.Timestamp)(nil),   // 24: google.protobuf.Timestamp
+	(*RematchRequest)(nil),          // 11: matches.v1.RematchRequest
+	(*RematchResponse)(nil),         // 12: matches.v1.RematchResponse
+	(*GetCurrentMatchRequest)(nil),  // 13: matches.v1.GetCurrentMatchRequest
+	(*GetCurrentMatchResponse)(nil), // 14: matches.v1.GetCurrentMatchResponse
+	(*ClickRequest)(nil),            // 15: matches.v1.ClickRequest
+	(*ClickResponse)(nil),           // 16: matches.v1.ClickResponse
+	(*ListenForEventsRequest)(nil),  // 17: matches.v1.ListenForEventsRequest
+	(*MatchEvent)(nil),              // 18: matches.v1.MatchEvent
+	(*Heartbeat)(nil),               // 19: matches.v1.Heartbeat
+	(*MatchState)(nil),              // 20: matches.v1.MatchState
+	(*Nation)(nil),                  // 21: matches.v1.Nation
+	(*Seat)(nil),                    // 22: matches.v1.Seat
+	(*TileTaken)(nil),               // 23: matches.v1.TileTaken
+	(*MatchEnded)(nil),              // 24: matches.v1.MatchEnded
+	(*Standing)(nil),                // 25: matches.v1.Standing
+	(*SeatResult)(nil),              // 26: matches.v1.SeatResult
+	(*timestamppb.Timestamp)(nil),   // 27: google.protobuf.Timestamp
 }
 var file_matches_v1_matches_proto_depIdxs = []int32{
 	9,  // 0: matches.v1.ListRoomsResponse.rooms:type_name -> matches.v1.Room
 	0,  // 1: matches.v1.Room.phase:type_name -> matches.v1.Phase
-	24, // 2: matches.v1.Room.countdown_ends_at:type_name -> google.protobuf.Timestamp
+	27, // 2: matches.v1.Room.countdown_ends_at:type_name -> google.protobuf.Timestamp
 	10, // 3: matches.v1.Room.nations:type_name -> matches.v1.RoomNation
-	17, // 4: matches.v1.MatchEvent.heartbeat:type_name -> matches.v1.Heartbeat
-	18, // 5: matches.v1.MatchEvent.state:type_name -> matches.v1.MatchState
-	21, // 6: matches.v1.MatchEvent.tile_taken:type_name -> matches.v1.TileTaken
-	22, // 7: matches.v1.MatchEvent.ended:type_name -> matches.v1.MatchEnded
+	19, // 4: matches.v1.MatchEvent.heartbeat:type_name -> matches.v1.Heartbeat
+	20, // 5: matches.v1.MatchEvent.state:type_name -> matches.v1.MatchState
+	23, // 6: matches.v1.MatchEvent.tile_taken:type_name -> matches.v1.TileTaken
+	24, // 7: matches.v1.MatchEvent.ended:type_name -> matches.v1.MatchEnded
 	0,  // 8: matches.v1.MatchState.phase:type_name -> matches.v1.Phase
-	24, // 9: matches.v1.MatchState.countdown_ends_at:type_name -> google.protobuf.Timestamp
-	24, // 10: matches.v1.MatchState.ends_at:type_name -> google.protobuf.Timestamp
-	19, // 11: matches.v1.MatchState.nations:type_name -> matches.v1.Nation
-	20, // 12: matches.v1.MatchState.seats:type_name -> matches.v1.Seat
-	23, // 13: matches.v1.MatchEnded.ranking:type_name -> matches.v1.Standing
-	1,  // 14: matches.v1.MatchService.Play:input_type -> matches.v1.PlayRequest
-	3,  // 15: matches.v1.MatchService.JoinRoom:input_type -> matches.v1.JoinRoomRequest
-	5,  // 16: matches.v1.MatchService.ChangeFlag:input_type -> matches.v1.ChangeFlagRequest
-	7,  // 17: matches.v1.MatchService.ListRooms:input_type -> matches.v1.ListRoomsRequest
-	11, // 18: matches.v1.MatchService.GetCurrentMatch:input_type -> matches.v1.GetCurrentMatchRequest
-	13, // 19: matches.v1.MatchService.Click:input_type -> matches.v1.ClickRequest
-	15, // 20: matches.v1.MatchService.ListenForEvents:input_type -> matches.v1.ListenForEventsRequest
-	2,  // 21: matches.v1.MatchService.Play:output_type -> matches.v1.PlayResponse
-	4,  // 22: matches.v1.MatchService.JoinRoom:output_type -> matches.v1.JoinRoomResponse
-	6,  // 23: matches.v1.MatchService.ChangeFlag:output_type -> matches.v1.ChangeFlagResponse
-	8,  // 24: matches.v1.MatchService.ListRooms:output_type -> matches.v1.ListRoomsResponse
-	12, // 25: matches.v1.MatchService.GetCurrentMatch:output_type -> matches.v1.GetCurrentMatchResponse
-	14, // 26: matches.v1.MatchService.Click:output_type -> matches.v1.ClickResponse
-	16, // 27: matches.v1.MatchService.ListenForEvents:output_type -> matches.v1.MatchEvent
-	21, // [21:28] is the sub-list for method output_type
-	14, // [14:21] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	27, // 9: matches.v1.MatchState.countdown_ends_at:type_name -> google.protobuf.Timestamp
+	27, // 10: matches.v1.MatchState.ends_at:type_name -> google.protobuf.Timestamp
+	21, // 11: matches.v1.MatchState.nations:type_name -> matches.v1.Nation
+	22, // 12: matches.v1.MatchState.seats:type_name -> matches.v1.Seat
+	25, // 13: matches.v1.MatchEnded.ranking:type_name -> matches.v1.Standing
+	26, // 14: matches.v1.MatchEnded.seats:type_name -> matches.v1.SeatResult
+	1,  // 15: matches.v1.MatchService.Play:input_type -> matches.v1.PlayRequest
+	3,  // 16: matches.v1.MatchService.JoinRoom:input_type -> matches.v1.JoinRoomRequest
+	5,  // 17: matches.v1.MatchService.ChangeFlag:input_type -> matches.v1.ChangeFlagRequest
+	7,  // 18: matches.v1.MatchService.ListRooms:input_type -> matches.v1.ListRoomsRequest
+	13, // 19: matches.v1.MatchService.GetCurrentMatch:input_type -> matches.v1.GetCurrentMatchRequest
+	11, // 20: matches.v1.MatchService.Rematch:input_type -> matches.v1.RematchRequest
+	15, // 21: matches.v1.MatchService.Click:input_type -> matches.v1.ClickRequest
+	17, // 22: matches.v1.MatchService.ListenForEvents:input_type -> matches.v1.ListenForEventsRequest
+	2,  // 23: matches.v1.MatchService.Play:output_type -> matches.v1.PlayResponse
+	4,  // 24: matches.v1.MatchService.JoinRoom:output_type -> matches.v1.JoinRoomResponse
+	6,  // 25: matches.v1.MatchService.ChangeFlag:output_type -> matches.v1.ChangeFlagResponse
+	8,  // 26: matches.v1.MatchService.ListRooms:output_type -> matches.v1.ListRoomsResponse
+	14, // 27: matches.v1.MatchService.GetCurrentMatch:output_type -> matches.v1.GetCurrentMatchResponse
+	12, // 28: matches.v1.MatchService.Rematch:output_type -> matches.v1.RematchResponse
+	16, // 29: matches.v1.MatchService.Click:output_type -> matches.v1.ClickResponse
+	18, // 30: matches.v1.MatchService.ListenForEvents:output_type -> matches.v1.MatchEvent
+	23, // [23:31] is the sub-list for method output_type
+	15, // [15:23] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_matches_v1_matches_proto_init() }
@@ -1606,21 +1832,22 @@ func file_matches_v1_matches_proto_init() {
 	if File_matches_v1_matches_proto != nil {
 		return
 	}
-	file_matches_v1_matches_proto_msgTypes[11].OneofWrappers = []any{}
-	file_matches_v1_matches_proto_msgTypes[15].OneofWrappers = []any{
+	file_matches_v1_matches_proto_msgTypes[13].OneofWrappers = []any{}
+	file_matches_v1_matches_proto_msgTypes[17].OneofWrappers = []any{
 		(*MatchEvent_Heartbeat)(nil),
 		(*MatchEvent_State)(nil),
 		(*MatchEvent_TileTaken)(nil),
 		(*MatchEvent_Ended)(nil),
 	}
-	file_matches_v1_matches_proto_msgTypes[17].OneofWrappers = []any{}
+	file_matches_v1_matches_proto_msgTypes[19].OneofWrappers = []any{}
+	file_matches_v1_matches_proto_msgTypes[23].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_matches_v1_matches_proto_rawDesc), len(file_matches_v1_matches_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   23,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

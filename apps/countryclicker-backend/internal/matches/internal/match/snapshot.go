@@ -12,7 +12,9 @@ import (
 
 // Snapshot is the whole match, copied: a stream sends it as it opens, and again when the phase changes.
 type Snapshot struct {
-	ID             ID
+	ID ID
+	// The room's id, which the page knows the match by.
+	Room           ID
 	Board          string
 	Phase          Phase
 	CountdownEnds  time.Time
@@ -42,6 +44,16 @@ func (m *Match) ID() ID {
 	return m.id
 }
 
+// Room is the room's id: its first match's.
+func (m *Match) Room() ID {
+	return m.room
+}
+
+// IsRematch is whether the match is a room's next one, after its first.
+func (m *Match) IsRematch() bool {
+	return m.id != m.room
+}
+
 func (m *Match) Phase() Phase {
 	return m.phase
 }
@@ -57,6 +69,7 @@ func (m *Match) Snapshot() Snapshot {
 	}
 	return Snapshot{
 		ID:             m.id,
+		Room:           m.room,
 		Board:          m.ground.Name(),
 		Phase:          m.phase,
 		CountdownEnds:  m.countdownEnds,
@@ -70,7 +83,8 @@ func (m *Match) Snapshot() Snapshot {
 	}
 }
 
-// Summary is the room as the public list shows it: its phase, its countdown, and the guests of each nation.
+// Summary is the room as the public list shows it: its phase, its countdown, and the guests of each nation. Its ID is
+// the room's.
 type Summary struct {
 	ID             ID
 	Phase          Phase
@@ -97,7 +111,7 @@ func (m *Match) Summary() Summary {
 		}
 	}
 	return Summary{
-		ID:             m.id,
+		ID:             m.room,
 		Phase:          m.phase,
 		CountdownEnds:  m.countdownEnds,
 		SeatCount:      m.rules.Seats,
@@ -120,27 +134,40 @@ func (m *Match) counts() []NationCount {
 	return counts
 }
 
-// Result is how the match ended: the nation with the most tiles wins, a tie to the lower index.
+// Result is how the match ended: the nation with the most tiles wins, a tie to the lower index. Every seat is ranked by
+// the tiles it took, in its nation and in the match: a tie to the lower seat.
 type Result struct {
 	Winner  int
 	Ranking []NationCount
+	// Most tiles taken first.
+	Seats []SeatResult
+}
+
+type SeatResult struct {
+	SeatView
+	// The takes the seat made.
+	Taken int
+	// 1 for the most taken in its nation.
+	NationRank int
+	// 1 for the most taken in the match, bots counted.
+	MatchRank int
 }
 
 func (m *Match) Result() Result {
 	ranking := m.counts()
 	slices.SortStableFunc(ranking, func(a, b NationCount) int { return cmp.Compare(b.Tiles, a.Tiles) })
-	return Result{Winner: ranking[0].Index, Ranking: ranking}
-}
-
-// TilesOf is how many tiles the seat's own takes hold.
-func (m *Match) TilesOf(seat int) int {
-	held := 0
-	for _, holder := range m.holders {
-		if int(holder) == seat+1 {
-			held++
-		}
+	views := m.Snapshot().Seats
+	seats := make([]SeatResult, len(m.seats))
+	for i, seat := range m.seats {
+		seats[i] = SeatResult{SeatView: views[i], Taken: seat.takes}
 	}
-	return held
+	slices.SortStableFunc(seats, func(a, b SeatResult) int { return cmp.Compare(b.Taken, a.Taken) })
+	inNation := map[int]int{}
+	for i := range seats {
+		inNation[seats[i].Nation]++
+		seats[i].MatchRank, seats[i].NationRank = i+1, inNation[seats[i].Nation]
+	}
+	return Result{Winner: ranking[0].Index, Ranking: ranking, Seats: seats}
 }
 
 // bucket caps a guest's clicks: it refills at the rules' rate, up to their burst.

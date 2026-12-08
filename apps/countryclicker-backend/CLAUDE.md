@@ -9,12 +9,13 @@ backend layout (`apps/backend`), trimmed to what this game needs; it imports not
 - [Configuration](docs/configuration.md) — the YAML (`deploy/vps/countryclicker.yaml`, `deploy/countryclicker.yaml`),
   `env://` secrets, the four allowed origins, the pools and the connection budget shared with ClickPlanet.
 - [Guests](docs/guests.md) — no sign-in: a token in the page's localStorage, sent as `X-Session-Token`, a generated
-  name; how the other modules read the caller.
+  name, `SetName` with ClickPlanet's username rules; how the other modules read the caller and hear a new name.
 - [Matches](docs/matches.md) — the public rooms guests share, Play's routing, the list and the links, the 60 s
-  countdown, the bots, the click rules, the cap, the end, the stream; played in memory, kept in postgres every 2 s and
-  at a stop, so a deploy pauses a match and the next boot resumes it.
+  countdown, the bots, the click rules, the cap, the end and its personal ranks, the rematch in the same room, the
+  result's lifetime, the stream; played in memory, kept in postgres every 2 s and at a stop, so a deploy pauses a match
+  and the next boot resumes it, result and rematch lobby included.
 - [Funnel](docs/funnel.md) — the arrivals, the heartbeats and the steps of a match with its count of guests, in the
   schema `funnel`; the saved daily read per host and source (newcomers, 10 clicks, first match finished, first match
-  shared, median session, next-day return).
+  shared, pressed Rematch, played a rematch, median session, next-day return).
 - [Rules](docs/rules.md) — the knobs a new room reads, one row in `matches.rules`, edited by hand in SQL.
 - [Deploy](docs/deploy.md) — a second container on ClickPlanet's box, its workflow, its database, its Caddy site.

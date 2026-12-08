@@ -8,7 +8,8 @@ Country Clicker backend only. ClickPlanet does not change for it.
   regenerate it with the backend's copy.
 - [The globe](docs/globe.md) — what was copied from ClickPlanet's viewer, what was cut, and how a nation's land wears
   its flag.
-- [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room and its flag change, the match,
-  the result, the stream and its reconnect, the match picked up again after a server restart.
-- [The guest and the funnel](docs/guest-and-funnel.md) — the guest token in `localStorage`, the arrival, the beats,
+- [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room, its name field and its flag
+  change, the match, the result with the personal ranks, Rematch and Play again, the stream and its reconnect, the match
+  or result picked up again after a server restart.
+- [The guest and the funnel](docs/guest-and-funnel.md) — the guest token and name in `localStorage`, the arrival, the beats,
   the reload on a server restart.

@@ -33,9 +33,9 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 			return err
 		}
 	}
-	ended := make([]string, len(batch.Ended))
-	for i, id := range batch.Ended {
-		ended[i] = id.String()
+	gone := make([]string, len(batch.Gone))
+	for i, id := range batch.Gone {
+		gone[i] = id.String()
 	}
 	return s.db.InTx(ctx, func(ctx context.Context) error { //nolint:wrapcheck // each statement names its error.
 		for _, statement := range []struct {
@@ -45,22 +45,24 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 		}{
 			{
 				"the rooms", `
-				INSERT INTO rooms (id, board, phase, time_left, version, seats, seats_per_nation, match_length, countdown,
-				                   clicks_per_second, click_burst, bot_difficulty, kept_at)
-				SELECT id, board, phase::room_phase, make_interval(secs => time_left), version, seats, seats_per_nation,
-				       make_interval(secs => match_length), make_interval(secs => countdown), clicks_per_second,
-				       click_burst, bot_difficulty::bot_difficulty, now()
+				INSERT INTO rooms (id, room, board, phase, time_left, version, seats, seats_per_nation, match_length,
+				                   countdown, rematch_countdown, clicks_per_second, click_burst, bot_difficulty, kept_at)
+				SELECT id, room, board, phase::room_phase, make_interval(secs => time_left), version, seats,
+				       seats_per_nation, make_interval(secs => match_length), make_interval(secs => countdown),
+				       make_interval(secs => rematch_countdown), clicks_per_second, click_burst,
+				       bot_difficulty::bot_difficulty, now()
 				FROM unnest($1::uuid[], $2::text[], $3::text[], $4::float8[], $5::bigint[], $6::integer[],
-				            $7::integer[], $8::float8[], $9::float8[], $10::real[], $11::integer[], $12::text[])
+				            $7::integer[], $8::float8[], $9::float8[], $10::real[], $11::integer[], $12::text[],
+				            $13::uuid[], $14::float8[])
 				     AS r(id, board, phase, time_left, version, seats, seats_per_nation, match_length, countdown,
-				          clicks_per_second, click_burst, bot_difficulty)
+				          clicks_per_second, click_burst, bot_difficulty, room, rematch_countdown)
 				ON CONFLICT (id) DO UPDATE SET phase = excluded.phase, time_left = excluded.time_left,
 				    version = excluded.version, kept_at = excluded.kept_at`,
 				[]any{
 					pq.Array(c.rooms.id), pq.Array(c.rooms.board), pq.Array(c.rooms.phase), pq.Array(c.rooms.left),
 					pq.Array(c.rooms.version), pq.Array(c.rooms.seats), pq.Array(c.rooms.perNation),
 					pq.Array(c.rooms.length), pq.Array(c.rooms.countdown), pq.Array(c.rooms.clicksPerSec),
-					pq.Array(c.rooms.burst), pq.Array(c.rooms.bots),
+					pq.Array(c.rooms.burst), pq.Array(c.rooms.bots), pq.Array(c.rooms.room), pq.Array(c.rooms.rematch),
 				},
 			},
 			{
@@ -108,7 +110,7 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 				ON CONFLICT (room, tile) DO UPDATE SET seat = excluded.seat`,
 				[]any{pq.Array(c.tiles.room), pq.Array(c.tiles.tile), pq.Array(c.tiles.seat)},
 			},
-			{"the ended rooms", `DELETE FROM rooms WHERE id = ANY($1::uuid[])`, []any{pq.Array(ended)}},
+			{"the matches gone", `DELETE FROM rooms WHERE id = ANY($1::uuid[])`, []any{pq.Array(gone)}},
 		} {
 			if _, err := s.db.On(ctx).ExecContext(ctx, statement.query, statement.args...); err != nil {
 				return fmt.Errorf("failed to keep %s: %w", statement.what, err)
@@ -121,10 +123,10 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 type columns struct {
 	lobbies []string
 	rooms   struct {
-		id, board, phase, bots                []string
-		left, length, countdown, clicksPerSec []float64
-		version                               []int64
-		seats, perNation, burst               []int64
+		id, room, board, phase, bots                   []string
+		left, length, countdown, rematch, clicksPerSec []float64
+		version                                        []int64
+		seats, perNation, burst                        []int64
 	}
 	nations struct {
 		room, flag      []string
@@ -157,6 +159,7 @@ func (c *columns) add(kept match.Kept) error {
 	}
 	r := &c.rooms
 	r.id = append(r.id, id)
+	r.room = append(r.room, kept.Room.String())
 	r.board = append(r.board, kept.Board)
 	r.phase = append(r.phase, phase)
 	r.left = append(r.left, kept.Left.Seconds())
@@ -165,6 +168,7 @@ func (c *columns) add(kept match.Kept) error {
 	r.perNation = append(r.perNation, int64(kept.Rules.SeatsPerNation))
 	r.length = append(r.length, kept.Rules.Length.Seconds())
 	r.countdown = append(r.countdown, kept.Rules.Countdown.Seconds())
+	r.rematch = append(r.rematch, kept.Rules.RematchCountdown.Seconds())
 	r.clicksPerSec = append(r.clicksPerSec, kept.Rules.ClicksPerSec)
 	r.burst = append(r.burst, int64(kept.Rules.ClickBurst))
 	r.bots = append(r.bots, string(kept.Rules.Bots))
@@ -208,6 +212,7 @@ func phaseOf(phase match.Phase) (string, error) {
 	case match.Playing:
 		return "playing", nil
 	case match.Ended:
+		return "ended", nil
 	}
 	return "", fmt.Errorf("a match in phase %d is not kept", phase)
 }
@@ -218,6 +223,8 @@ func phaseNamed(name string) (match.Phase, error) {
 		return match.Countdown, nil
 	case "playing":
 		return match.Playing, nil
+	case "ended":
+		return match.Ended, nil
 	}
 	return 0, fmt.Errorf("no phase %q", name)
 }
@@ -228,27 +235,29 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 		byID = map[uuid.UUID]int{}
 	)
 	err := s.each(ctx, "rooms", `
-		SELECT id, board, phase, extract(epoch FROM time_left), version, seats, seats_per_nation,
-		       extract(epoch FROM match_length), extract(epoch FROM countdown), clicks_per_second, click_burst,
-		       bot_difficulty
+		SELECT id, room, board, phase, extract(epoch FROM time_left), version, seats, seats_per_nation,
+		       extract(epoch FROM match_length), extract(epoch FROM countdown), extract(epoch FROM rematch_countdown),
+		       clicks_per_second, click_burst, bot_difficulty
 		FROM rooms ORDER BY kept_at, id`,
 		func(rows *sql.Rows) error {
 			var (
-				id                      uuid.UUID
-				k                       match.Kept
-				phase, bots             string
-				left, length, countdown float64
+				id, room                         uuid.UUID
+				k                                match.Kept
+				phase, bots                      string
+				left, length, countdown, rematch float64
 			)
-			if err := rows.Scan(&id, &k.Board, &phase, &left, &k.Version, &k.Rules.Seats, &k.Rules.SeatsPerNation,
-				&length, &countdown, &k.Rules.ClicksPerSec, &k.Rules.ClickBurst, &bots); err != nil {
+			if err := rows.Scan(&id, &room, &k.Board, &phase, &left, &k.Version, &k.Rules.Seats,
+				&k.Rules.SeatsPerNation, &length, &countdown, &rematch, &k.Rules.ClicksPerSec, &k.Rules.ClickBurst,
+				&bots); err != nil {
 				return err //nolint:wrapcheck // each wraps it.
 			}
 			p, err := phaseNamed(phase)
 			if err != nil {
 				return err
 			}
-			k.ID, k.Phase, k.Left = match.ID(id), p, seconds(left)
+			k.ID, k.Room, k.Phase, k.Left = match.ID(id), match.ID(room), p, seconds(left)
 			k.Rules.Length, k.Rules.Countdown, k.Rules.Bots = seconds(length), seconds(countdown), rules.Difficulty(bots)
+			k.Rules.RematchCountdown = seconds(rematch)
 			byID[id] = len(all)
 			all = append(all, k)
 			return nil

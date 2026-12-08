@@ -75,6 +75,25 @@ func (s Service) JoinRoom(
 	return connect.NewResponse(&matchesv1.JoinRoomResponse{MatchId: in.String()}), nil
 }
 
+func (s Service) Rematch(
+	ctx context.Context,
+	req *connect.Request[matchesv1.RematchRequest],
+) (*connect.Response[matchesv1.RematchResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	in, err := s.Rooms.Rematch(id, player)
+	if err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.RematchResponse{MatchId: in.String()}), nil
+}
+
 func (s Service) ChangeFlag(
 	ctx context.Context,
 	req *connect.Request[matchesv1.ChangeFlagRequest],
@@ -132,7 +151,7 @@ func (s Service) GetCurrentMatch(
 		return nil, err
 	}
 	response := &matchesv1.GetCurrentMatchResponse{}
-	if id, ok := s.Rooms.Joined(player.Guest); ok {
+	if id, ok := s.Rooms.Current(player.Guest); ok {
 		response.MatchId = new(id.String())
 	}
 	return connect.NewResponse(response), nil
@@ -178,9 +197,8 @@ func (s Service) ListenForEvents(
 	if err := stream.Send(stateEvent(subscription.State, player.Guest)); err != nil {
 		return err //nolint:wrapcheck // the stream is gone.
 	}
-	seat := seatOf(subscription.State, player.Guest)
 	if subscription.Ended != nil {
-		if err := stream.Send(endedEvent(*subscription.Ended, seat)); err != nil {
+		if err := stream.Send(endedEvent(*subscription.Ended, player.Guest)); err != nil {
 			return err //nolint:wrapcheck // the stream is gone.
 		}
 	}
@@ -208,14 +226,13 @@ func (s Service) ListenForEvents(
 			}
 			switch {
 			case change.State != nil:
-				seat = seatOf(*change.State, player.Guest)
 				version = change.State.Version
 				event = stateEvent(*change.State, player.Guest)
 			case change.Take != nil:
 				version = change.Take.Version
 				event = takenEvent(*change.Take)
 			case change.End != nil:
-				event = endedEvent(*change.End, seat)
+				event = endedEvent(*change.End, player.Guest)
 			}
 		}
 		if err := stream.Send(event); err != nil {
@@ -248,6 +265,7 @@ func refusal(err error) error {
 		{match.ErrFlagFull, connect.CodeResourceExhausted},
 		{match.ErrStarted, connect.CodeFailedPrecondition},
 		{match.ErrNotSeated, connect.CodePermissionDenied},
+		{match.ErrNotEnded, connect.CodeFailedPrecondition},
 		{match.ErrNotPlaying, connect.CodeFailedPrecondition},
 		{match.ErrHeld, connect.CodeFailedPrecondition},
 		{match.ErrOutOfReach, connect.CodeFailedPrecondition},
@@ -293,7 +311,7 @@ func stateEvent(snapshot match.Snapshot, guest string) *matchesv1.MatchEvent {
 		owners[i] = byte(owner)
 	}
 	state := &matchesv1.MatchState{
-		MatchId:         snapshot.ID.String(),
+		MatchId:         snapshot.Room.String(),
 		Board:           snapshot.Board,
 		Phase:           phaseOf(snapshot.Phase),
 		CountdownEndsAt: timestamppb.New(snapshot.CountdownEnds),
@@ -333,20 +351,33 @@ func takenEvent(take match.Take) *matchesv1.MatchEvent {
 	}}}
 }
 
-func endedEvent(ending rooms.Ending, seat int) *matchesv1.MatchEvent {
-	ranking := make([]*matchesv1.Standing, len(ending.Result.Ranking))
-	for i, standing := range ending.Result.Ranking {
+func endedEvent(result match.Result, guest string) *matchesv1.MatchEvent {
+	ranking := make([]*matchesv1.Standing, len(result.Ranking))
+	for i, standing := range result.Ranking {
 		ranking[i] = &matchesv1.Standing{
 			Nation: uint32(standing.Index), //nolint:gosec // a match has a handful of nations.
 			Tiles:  uint32(standing.Tiles), //nolint:gosec // a board has fewer tiles than uint32 holds.
+			Flag:   string(standing.Flag),
 		}
 	}
 	ended := &matchesv1.MatchEnded{
-		Winner:  uint32(ending.Result.Winner), //nolint:gosec // a match has a handful of nations.
+		Winner:  uint32(result.Winner), //nolint:gosec // a match has a handful of nations.
 		Ranking: ranking,
+		Seats:   make([]*matchesv1.SeatResult, len(result.Seats)),
 	}
-	if seat >= 0 && seat < len(ending.Tiles) {
-		ended.YourTiles = uint32(ending.Tiles[seat]) //nolint:gosec // a board has fewer tiles than uint32 holds.
+	for i, seat := range result.Seats {
+		ended.Seats[i] = &matchesv1.SeatResult{
+			Seat:       uint32(seat.Index), //nolint:gosec // a match has a handful of seats.
+			Name:       seat.Name,
+			Nation:     uint32(seat.Nation), //nolint:gosec // a match has a handful of nations.
+			Bot:        seat.Bot,
+			Taken:      uint32(seat.Taken),      //nolint:gosec // a match has far fewer takes.
+			NationRank: uint32(seat.NationRank), //nolint:gosec // a match has a handful of seats.
+			MatchRank:  uint32(seat.MatchRank),  //nolint:gosec // a match has a handful of seats.
+		}
+		if seat.Guest != "" && seat.Guest == guest {
+			ended.You = new(uint32(seat.Index)) //nolint:gosec // a match has a handful of seats.
+		}
 	}
 	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_Ended{Ended: ended}}
 }
