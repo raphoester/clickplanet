@@ -34,7 +34,7 @@ var (
 // inside other words ("nazi" is in "Nazir"), nor a number alone ("88").
 var DefaultBannedNames = []string{
 	"hitler", "sieg heil", "seig heil", "white power", "gas the jews", "1488",
-	"nigger", "nigga",
+	"nigger", "nigga", "nigguh", "niqqa",
 	"卐", "ϟϟ",
 }
 

@@ -15,8 +15,10 @@ its token, its name (generated, "Guest 4821", until it picks one) and when it ca
   plus "nigga"**, the open-a n-word, which ClickPlanet keeps in a name ([moderation](../../../docs/moderation.md)):
   there, the daily audit renames what the list misses; here nothing renames a guest. The same engine as the chat
   (`cpphrases`, `Anywhere`) folds its spellings: `n1gg4`, `niiigga`, `n i g g a`, `n_i_g_g_a`, `niggaz`, `xXniggaXx`.
-  "Niger", "Nigeria", "Nigar" and "Niga" pass (one g). "Snigger" is refused, as on ClickPlanet. `make phrases` copies
-  only the chat's list (`messages.DefaultBannedPhrases`), and the chat keeps "nigga" as ClickPlanet's does.
+  Two spellings no folding reaches are listed too: "nigguh" and "niqqa" (`ni99uh`, `n1qq4`, `niqqaz`). "Niger",
+  "Nigeria", "Nigar" and "Niga" pass (one g), "Niqab" too (one q). "Snigger" is refused, as on ClickPlanet.
+  `make phrases` copies only the chat's list (`messages.DefaultBannedPhrases`), and the chat keeps "nigga" as
+  ClickPlanet's does.
 - The other modules read the caller with `guests.Callers` (`CallerOf`), handed to them in `cmd/api/main.go`. It reads
   the token through a cache (`guest.Directory`), so a click costs no query. `SetName` updates the cache.
 - They hear a new name through `guests.Renames`: the matches give it to the guest's seat in a room counting down.
