@@ -25,7 +25,13 @@ var (
 
 type gate struct{ err error }
 
-func (g gate) Lay(context.Context, clicks.Payer, uint32, string) error { return g.err }
+// The gate answers alice's flag, fr, whatever flag the page asked.
+func (g gate) Lay(context.Context, clicks.Payer, uint32, string) (string, error) {
+	if g.err != nil {
+		return "", g.err
+	}
+	return "fr", nil
+}
 
 type trapline struct {
 	laid []clicks.TrapSnapshot
@@ -108,4 +114,13 @@ func TestAWalletThatFailsFailsTheLayWithoutSayingThereIsNoTrap(t *testing.T) {
 	require.ErrorIs(t, err, down)
 	assert.NotErrorIs(t, err, lay_trap_usecase.ErrNoTrap)
 	assert.Empty(t, p.trapline.laid)
+}
+
+func TestATrapIsLaidForTheFlagTheGateAnswersNotThePages(t *testing.T) {
+	useCase, p := setup(nil, charges.Held{Traps: 1})
+
+	require.NoError(t, useCase.Execute(calling(t), lay_trap_usecase.In{TileID: 8, CountryID: "bs"}))
+
+	assert.Equal(t, []clicks.TrapSnapshot{{Tile: 8, Flag: "fr", Account: aliceID}}, p.trapline.laid)
+	assert.Equal(t, []notices.TrapLaid{{Flag: "fr", Tile: 8, Version: laidAt}}, p.board.told)
 }

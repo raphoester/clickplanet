@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/drop_bomb_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
@@ -43,7 +44,7 @@ func (s *stubClearer) Clear(_ context.Context, blast clicks.Blast) (clicks.Blast
 type countries struct{}
 
 func (countries) Playable(_ context.Context, country string) (bool, error) {
-	return country == "fr", nil
+	return country == "fr" || country == "bs", nil
 }
 
 var inForce = func() func() charges.Rules {
@@ -54,9 +55,21 @@ var inForce = func() func() charges.Rules {
 
 var rules = charges.NewBombing(inForce, clicks.Spacing(0.005), fish.Even(1))
 
-type block struct{ err error }
+// The caller plays for "fr", whatever flag the page asked, unless it holds no allegiance that can be read.
+type block struct {
+	err    error
+	unread bool
+}
 
-func (b *block) Refusal(context.Context, clicks.Payer) error { return b.err }
+func (b *block) Played(_ context.Context, _ clicks.Payer, asked string) (string, error) {
+	if b.err != nil {
+		return "", b.err
+	}
+	if b.unread {
+		return asked, allegiances.ErrUnread
+	}
+	return "fr", nil
+}
 
 type parts struct {
 	bombs   *charges.MemoryStore
@@ -143,6 +156,7 @@ func TestNoBombNoBlast(t *testing.T) {
 
 func TestAMalformedDropDoesNotCostTheBomb(t *testing.T) {
 	useCase, p := setup(1, 0.001)
+	p.block.unread = true
 
 	_, err := useCase.Execute(dropping(t), drop_bomb_usecase.In{Target: clicks.Vec3{X: 1}, CountryID: "xx"})
 	require.ErrorIs(t, err, clicks.ErrUnknownCountry)
@@ -193,4 +207,23 @@ func TestADropOfAnAccountWhoseOfferWaitsIsRefusedAndKeepsItsBomb(t *testing.T) {
 	require.ErrorIs(t, err, waits)
 	assert.Equal(t, charges.Held{Bombs: 1}, p.bombs.Kept(bomber))
 	assert.Empty(t, p.clearer.cleared)
+}
+
+func TestADropForAStaleFlagBlastsForTheFlagTheCallerPlaysFor(t *testing.T) {
+	useCase, _ := setup(1, 0.001)
+
+	blast, err := useCase.Execute(dropping(t), drop_bomb_usecase.In{Target: clicks.Vec3{X: 1}, CountryID: "bs"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "fr", blast.CountryID, "a page that holds a stale flag bombs for the one the account plays for")
+}
+
+func TestADropWhoseAllegianceCannotBeReadStillLands(t *testing.T) {
+	useCase, p := setup(1, 0.001)
+	p.block.unread = true
+
+	_, err := useCase.Execute(dropping(t), drop_bomb_usecase.In{Target: clicks.Vec3{X: 1}, CountryID: "fr"})
+
+	require.NoError(t, err, "as a click: a failed read refuses nobody")
+	assert.Len(t, p.clearer.cleared, 1)
 }

@@ -50,7 +50,11 @@ cache entirely:
   country's main one, keyed by its borders file (which the file names) and its landmass ids, fetched by `landmassNamesOf`
   once the page knows its board (see [Translation](i18n.md)). Regenerate with `npm run landmassNames -- <board>` after
   the board's borders change. The [`translate` skill](i18n.md#translating) reads it, and writes each language's names
-  in `src/i18n/landmasses/<board>/`.
+  in `src/i18n/landmasses/<board>/`. Natural Earth names no small island, so the generator gives one its province's
+  name and a number ("Arctic Archipelago 9"); `scripts/map/landmassNames/<board>.json` names it by hand, each line the
+  landmass id, the generated name it replaces (`was`) and its name. The generator fails when a landmass no longer has
+  the name `was` says (a regenerated board renumbers them) and on two landmasses of one country named alike. 27 on
+  `earth-2` since 2026-12-08, Canada's islands, from a player's list checked against each landmass's position.
 - `/static/boards/<board>/provinceNames-<hash>.json` — the English names of a board's provinces, keyed by its provinces
   file (which the file names) and its province ids, but a province that is its country's whole main landmass, which
   reads as the country (see [Provinces](../../../docs/provinces.md#names)). `earth-2` and `siege-1` only; named in

@@ -88,9 +88,18 @@ type Reached struct {
 	At     time.Time
 }
 
+// Played is the board a match started on: once a match.
+type Played struct {
+	Match uuid.UUID
+	Board string
+	At    time.Time
+}
+
 type Store interface {
 	Arrive(ctx context.Context, arrival Arrival) error
 	Beat(ctx context.Context, guest uuid.UUID, at time.Time) error
 	// Reach keeps each step once: a step kept already is skipped.
 	Reach(ctx context.Context, steps []Reached) error
+	// Play keeps each match's board once: a match kept already is skipped.
+	Play(ctx context.Context, played []Played) error
 }

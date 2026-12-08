@@ -27,7 +27,7 @@ import {
     yourResult,
 } from "../domain/match.ts"
 import {isValidName, MAX_INPUT_LENGTH, nameOf} from "../domain/names.ts"
-import {minutesOf, type Settings} from "../domain/roomSettings.ts"
+import {MAP_SIZE_NAMES, minutesOf, type Settings} from "../domain/roomSettings.ts"
 import {hasSeat, roomLink, roomOf, type RoomListing, seatGroups, withoutRoom, yourFlag} from "../domain/rooms.ts"
 import {Chat} from "./chat/Chat.tsx"
 import {writeToClipboard} from "./clipboard.ts"
@@ -38,7 +38,8 @@ import {OwnerPanel} from "./components/OwnerPanel.tsx"
 import type {Value} from "./components/visibleOptions.ts"
 import {Flag} from "./Flag.tsx"
 import {useGlobe} from "./useGlobe.ts"
-import {boardOf, FIRST_BOARD} from "./viewer/boards.ts"
+import {boardNamed, boardOf} from "./viewer/boards.ts"
+import {BoardChanges} from "../backends/boards.ts"
 import {capitalOf, type Capitals, loadCapitals} from "./viewer/capitals.ts"
 import {shieldsOf} from "./viewer/territoryLayer.ts"
 
@@ -81,13 +82,17 @@ function bombNote(bombing: Bombing): string | undefined {
 }
 
 // A short note, shown beside the control that caused it.
-type Place = "home" | "flag" | "link" | "rematch" | "click" | "owner"
+type Place = "home" | "flag" | "link" | "room" | "rematch" | "click"
 type Note = {text: string, at: Place}
 
 type Screen = {kind: "home"} | {kind: "joining"} | {kind: "match", id: string}
 
 export function App({backends}: {backends: Backends}) {
-    const board = boardOf(FIRST_BOARD)
+    const changes = useMemo(
+        () => new BoardChanges({reload: () => window.location.reload(), carries: (name) => boardNamed(name) !== undefined}),
+        [],
+    )
+    const board = boardOf(changes.board)
     const container = useRef<HTMLDivElement>(null)
     const globe = useGlobe(container, board)
     const guest = useGuest(backends)
@@ -107,6 +112,8 @@ export function App({backends}: {backends: Backends}) {
     const [looted, setLooted] = useState<Loot>()
     const [final, setFinal] = useState<Match>()
     const [note, setNote] = useState<Note>()
+    // The room whose Room panel the owner opened.
+    const [hosting, setHosting] = useState<string>()
     const now = useNow(screen.kind === "match" || screen.kind === "home")
     const rooms = useRooms(backends, guest, screen.kind === "home")
 
@@ -211,6 +218,7 @@ export function App({backends}: {backends: Backends}) {
         return backends.listen(matchId, (update) => {
             switch (update.kind) {
                 case "state":
+                    if (changes.named(update.match.board)) return
                     setMatch(update.match)
                     if (update.match.phase === "ended") setFinal(update.match)
                     // Seated in the room's next match: its lobby takes the place of the result.
@@ -237,7 +245,7 @@ export function App({backends}: {backends: Backends}) {
                     return
             }
         })
-    }, [backends, matchId])
+    }, [backends, changes, matchId])
 
     useEffect(() => {
         if (note === undefined) return
@@ -365,7 +373,7 @@ export function App({backends}: {backends: Backends}) {
             await backends.kick(id, kicked)
         } catch (e) {
             console.error("the guest was not kicked", e)
-            setNote({text: "The kick did not go through", at: "owner"})
+            setNote({text: "The kick did not go through", at: "flag"})
         }
     }, [backends])
 
@@ -382,18 +390,18 @@ export function App({backends}: {backends: Backends}) {
             await ordered()
         } catch (e) {
             console.error(`the room's ${what} did not go through`, e)
-            setNote({text: "That did not go through", at: "owner"})
+            setNote({text: "That did not go through", at: "room"})
         }
     }, [])
 
     const startNow = useCallback((id: string, bots: number) => void order("start", async () => {
         const ordering = await backends.startNow(id, bots)
-        if (ordering.kind === "refused") setNote({text: "Add a bot to play", at: "owner"})
+        if (ordering.kind === "refused") setNote({text: "Add a bot to play", at: "room"})
     }), [backends, order])
 
     const changeSettings = useCallback((id: string, settings: Settings) => void order("settings", async () => {
         const ordering = await backends.changeSettings(id, settings)
-        if (ordering.kind === "refused") setNote({text: "A player would lose their seat", at: "owner"})
+        if (ordering.kind === "refused") setNote({text: "A player would lose their seat", at: "room"})
     }), [backends, order])
 
     const copyLink = useCallback(async (id: string) => {
@@ -414,6 +422,11 @@ export function App({backends}: {backends: Backends}) {
         }
     }, [backends, guest, flag])
 
+    const roomShown = screen.kind === "match" && match !== undefined && match.phase === "countdown" && !resulting
+    useEffect(() => {
+        if (!roomShown) setHosting(undefined)
+    }, [roomShown])
+
     return (
         <>
             <div className="globe" ref={container}/>
@@ -428,12 +441,12 @@ export function App({backends}: {backends: Backends}) {
                     onJoin={(id) => flag !== undefined && void join(id, flag)}
                 />
             )}
-            {screen.kind === "match" && match !== undefined && match.phase === "countdown" && !resulting && (
+            {roomShown && match !== undefined && (
                 <Room
                     match={match}
                     flagNote={noteAt(note, "flag")}
                     linkNote={noteAt(note, "link")}
-                    ownerNote={noteAt(note, "owner")}
+                    roomNote={noteAt(note, "room")}
                     now={now}
                     flags={flags}
                     wanted={flag}
@@ -446,6 +459,8 @@ export function App({backends}: {backends: Backends}) {
                     onRestart={() => void order("restart", () => backends.restartCountdown(match.id))}
                     onStartNow={(bots) => startNow(match.id, bots)}
                     onChangeSettings={(settings) => changeSettings(match.id, settings)}
+                    hosting={hosting === match.id}
+                    onHost={(shown) => setHosting(shown ? match.id : undefined)}
                 />
             )}
             {screen.kind === "match" && match !== undefined && match.phase === "playing" && !resulting && (
@@ -476,6 +491,8 @@ export function App({backends}: {backends: Backends}) {
                     name={nameIn(match, resulting ? result : undefined)}
                     owner={match.owner}
                     onKick={(guestId) => void kick(match.id, guestId)}
+                    folded={roomShown && hosting === match.id}
+                    onUnfold={() => setHosting(undefined)}
                 />
             )}
         </>
@@ -619,9 +636,9 @@ function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
                                     ))}
                                 </span>
                                 <span className="room-seats">{room.humans}/{room.seatCount}</span>
-                                <span className="room-length">{minutesOf(room.lengthMs)}</span>
+                                <span className="room-length">{MAP_SIZE_NAMES[room.size]} · {minutesOf(room.lengthMs)}</span>
                                 <span className="room-time">{roomTime(room, now)}</span>
-                                {open && <span className="room-join">Join</span>}
+                                {open && !room.stopped && <span className="room-join">Join</span>}
                             </button>
                         )
                     })}
@@ -642,7 +659,8 @@ type RoomProps = {
     match: Match
     flagNote?: string
     linkNote?: string
-    ownerNote?: string
+    // A refusal of the owner's order, under the Room panel.
+    roomNote?: string
     now: number
     flags: Value[]
     // The flag the guest came with: shown full when the room had no seat for it.
@@ -658,13 +676,15 @@ type RoomProps = {
     onRestart: () => void
     onStartNow: (bots: number) => void
     onChangeSettings: (settings: Settings) => void
+    // The owner's Room panel shows.
+    hosting: boolean
+    onHost: (shown: boolean) => void
 }
 
 function Room(props: RoomProps) {
-    const {match, flagNote, linkNote, ownerNote, now, flags, wanted, onPick, onCopyLink, onRename, onLeave, onKick} = props
+    const {match, flagNote, linkNote, roomNote, now, flags, wanted, onPick, onCopyLink, onRename, onLeave, onKick, hosting} = props
     const unseated = match.you === undefined
     const [picking, setPicking] = useState(false)
-    const [hosting, setHosting] = useState(false)
     const full = useMemo(
         () => new Set(flags.filter((value) => !hasSeat(match, value.code)).map((value) => value.code)),
         [flags, match],
@@ -679,7 +699,7 @@ function Room(props: RoomProps) {
                     {match.stopped ? "Waiting" : `Starting in ${clockOf(secondsLeft(match.countdownEndsAt, now))}`}
                 </div>
                 <div className="room-settings">
-                    {minutesOf(match.lengthMs)} · {match.seatCount} seats · {BOT_NAMES[match.bots]} bots
+                    {MAP_SIZE_NAMES[match.size]} map · {minutesOf(match.lengthMs)} · {match.seatCount} seats · {BOT_NAMES[match.bots]} bots
                 </div>
                 {yourName !== undefined && <NameField key={yourName} current={yourName} onSave={onRename}/>}
                 {unseated && wanted !== undefined && (
@@ -729,14 +749,14 @@ function Room(props: RoomProps) {
                         onChange={props.onChangeSettings}
                     />
                 )}
-                <NoteLine text={ownerNote}/>
+                <NoteLine text={roomNote}/>
                 <div className="room-actions">
                     {unseated
                         ? <button className="button" onClick={onLeave}>Back</button>
                         : <button className="button" onClick={() => setPicking((before) => !before)}>Change flag</button>}
                     <button className="button" onClick={onCopyLink}>Copy link</button>
                     {match.owner && match.offer !== undefined && (
-                        <button className="button" aria-expanded={hosting} onClick={() => setHosting((before) => !before)}>
+                        <button className="button" aria-expanded={hosting} onClick={() => props.onHost(!hosting)}>
                             Room
                         </button>
                     )}

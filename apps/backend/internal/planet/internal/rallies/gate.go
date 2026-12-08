@@ -11,7 +11,7 @@ import (
 )
 
 type Allegiances interface {
-	PlayError(ctx context.Context, payer clicks.Payer, flag string) error
+	Played(ctx context.Context, payer clicks.Payer, asked string) (string, error)
 }
 
 type Refusals interface {
@@ -38,19 +38,21 @@ type Gate struct {
 }
 
 // A failed read of the refusals, of the flag or of the last rally refuses nothing, as for a click.
-func (g Gate) Call(ctx context.Context, payer clicks.Payer, account cpsession.AccountID, country string) error {
+// Call answers the flag the rally is for: the one the caller plays for, whatever flag the page asked.
+func (g Gate) Call(ctx context.Context, payer clicks.Payer, account cpsession.AccountID, asked string) (string, error) {
 	if refusal, refused, err := g.refusals.Refusal(ctx, payer); err == nil && refused {
-		return refusal
+		return "", refusal
+	}
+	country, err := g.allegiances.Played(ctx, payer, asked)
+	if err != nil && !errors.Is(err, allegiances.ErrUnread) {
+		return "", err //nolint:wrapcheck // the book names why.
 	}
 	if err := clicks.CheckFlag(ctx, g.countries, country); err != nil {
-		return err //nolint:wrapcheck // the check names it.
-	}
-	if err := g.allegiances.PlayError(ctx, payer, country); err != nil && !errors.Is(err, allegiances.ErrUnread) {
-		return err //nolint:wrapcheck // the book names the flag the caller plays for.
+		return "", err //nolint:wrapcheck // the check names it.
 	}
 	if last, err := g.calls.Last(ctx, account); err == nil && last.On(g.clock.Now()) {
-		return ErrRallyOn
+		return "", ErrRallyOn
 	}
 
-	return nil
+	return country, nil
 }

@@ -16,7 +16,7 @@ function lobby(you?: number): Match {
         seatCount: 4,
         seatsPerNation: 2,
         lengthMs: 600_000,
-        bots: "normal",
+        bots: "normal", size: "medium",
         stopped: false,
         you,
         owners: new Uint8Array(4),

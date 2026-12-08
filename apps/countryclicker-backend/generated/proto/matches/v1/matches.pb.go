@@ -75,6 +75,65 @@ func (BotDifficulty) EnumDescriptor() ([]byte, []int) {
 	return file_matches_v1_matches_proto_rawDescGZIP(), []int{0}
 }
 
+// A room's map: the same Earth, its tiles about 150 (tiny), 120, 100 (medium), 90 or 79 km (huge) apart.
+type MapSize int32
+
+const (
+	MapSize_MAP_SIZE_UNSPECIFIED MapSize = 0
+	MapSize_MAP_SIZE_TINY        MapSize = 1
+	MapSize_MAP_SIZE_SMALL       MapSize = 2
+	MapSize_MAP_SIZE_MEDIUM      MapSize = 3
+	MapSize_MAP_SIZE_BIG         MapSize = 4
+	MapSize_MAP_SIZE_HUGE        MapSize = 5
+)
+
+// Enum value maps for MapSize.
+var (
+	MapSize_name = map[int32]string{
+		0: "MAP_SIZE_UNSPECIFIED",
+		1: "MAP_SIZE_TINY",
+		2: "MAP_SIZE_SMALL",
+		3: "MAP_SIZE_MEDIUM",
+		4: "MAP_SIZE_BIG",
+		5: "MAP_SIZE_HUGE",
+	}
+	MapSize_value = map[string]int32{
+		"MAP_SIZE_UNSPECIFIED": 0,
+		"MAP_SIZE_TINY":        1,
+		"MAP_SIZE_SMALL":       2,
+		"MAP_SIZE_MEDIUM":      3,
+		"MAP_SIZE_BIG":         4,
+		"MAP_SIZE_HUGE":        5,
+	}
+)
+
+func (x MapSize) Enum() *MapSize {
+	p := new(MapSize)
+	*p = x
+	return p
+}
+
+func (x MapSize) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MapSize) Descriptor() protoreflect.EnumDescriptor {
+	return file_matches_v1_matches_proto_enumTypes[1].Descriptor()
+}
+
+func (MapSize) Type() protoreflect.EnumType {
+	return &file_matches_v1_matches_proto_enumTypes[1]
+}
+
+func (x MapSize) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MapSize.Descriptor instead.
+func (MapSize) EnumDescriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{1}
+}
+
 type Phase int32
 
 const (
@@ -112,11 +171,11 @@ func (x Phase) String() string {
 }
 
 func (Phase) Descriptor() protoreflect.EnumDescriptor {
-	return file_matches_v1_matches_proto_enumTypes[1].Descriptor()
+	return file_matches_v1_matches_proto_enumTypes[2].Descriptor()
 }
 
 func (Phase) Type() protoreflect.EnumType {
-	return &file_matches_v1_matches_proto_enumTypes[1]
+	return &file_matches_v1_matches_proto_enumTypes[2]
 }
 
 func (x Phase) Number() protoreflect.EnumNumber {
@@ -125,7 +184,7 @@ func (x Phase) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Phase.Descriptor instead.
 func (Phase) EnumDescriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{1}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{2}
 }
 
 type ChargeKind int32
@@ -167,11 +226,11 @@ func (x ChargeKind) String() string {
 }
 
 func (ChargeKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_matches_v1_matches_proto_enumTypes[2].Descriptor()
+	return file_matches_v1_matches_proto_enumTypes[3].Descriptor()
 }
 
 func (ChargeKind) Type() protoreflect.EnumType {
-	return &file_matches_v1_matches_proto_enumTypes[2]
+	return &file_matches_v1_matches_proto_enumTypes[3]
 }
 
 func (x ChargeKind) Number() protoreflect.EnumNumber {
@@ -180,7 +239,7 @@ func (x ChargeKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ChargeKind.Descriptor instead.
 func (ChargeKind) EnumDescriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{2}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{3}
 }
 
 type EndReason int32
@@ -218,11 +277,11 @@ func (x EndReason) String() string {
 }
 
 func (EndReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_matches_v1_matches_proto_enumTypes[3].Descriptor()
+	return file_matches_v1_matches_proto_enumTypes[4].Descriptor()
 }
 
 func (EndReason) Type() protoreflect.EnumType {
-	return &file_matches_v1_matches_proto_enumTypes[3]
+	return &file_matches_v1_matches_proto_enumTypes[4]
 }
 
 func (x EndReason) Number() protoreflect.EnumNumber {
@@ -231,7 +290,7 @@ func (x EndReason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use EndReason.Descriptor instead.
 func (EndReason) EnumDescriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{3}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{4}
 }
 
 type PlayRequest struct {
@@ -603,7 +662,8 @@ type Room struct {
 	Humans      uint32               `protobuf:"varint,7,opt,name=humans,proto3" json:"humans,omitempty"`
 	MatchLength *durationpb.Duration `protobuf:"bytes,8,opt,name=match_length,json=matchLength,proto3" json:"match_length,omitempty"`
 	// The owner holds the countdown: countdown_ends_at means nothing.
-	Stopped       bool `protobuf:"varint,9,opt,name=stopped,proto3" json:"stopped,omitempty"`
+	Stopped       bool    `protobuf:"varint,9,opt,name=stopped,proto3" json:"stopped,omitempty"`
+	MapSize       MapSize `protobuf:"varint,10,opt,name=map_size,json=mapSize,proto3,enum=matches.v1.MapSize" json:"map_size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -699,6 +759,13 @@ func (x *Room) GetStopped() bool {
 		return x.Stopped
 	}
 	return false
+}
+
+func (x *Room) GetMapSize() MapSize {
+	if x != nil {
+		return x.MapSize
+	}
+	return MapSize_MAP_SIZE_UNSPECIFIED
 }
 
 type RoomNation struct {
@@ -1646,6 +1713,7 @@ type RoomSettings struct {
 	SeatCount      uint32                 `protobuf:"varint,2,opt,name=seat_count,json=seatCount,proto3" json:"seat_count,omitempty"`
 	SeatsPerNation uint32                 `protobuf:"varint,3,opt,name=seats_per_nation,json=seatsPerNation,proto3" json:"seats_per_nation,omitempty"`
 	BotDifficulty  BotDifficulty          `protobuf:"varint,4,opt,name=bot_difficulty,json=botDifficulty,proto3,enum=matches.v1.BotDifficulty" json:"bot_difficulty,omitempty"`
+	MapSize        MapSize                `protobuf:"varint,5,opt,name=map_size,json=mapSize,proto3,enum=matches.v1.MapSize" json:"map_size,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1708,14 +1776,23 @@ func (x *RoomSettings) GetBotDifficulty() BotDifficulty {
 	return BotDifficulty_BOT_DIFFICULTY_UNSPECIFIED
 }
 
+func (x *RoomSettings) GetMapSize() MapSize {
+	if x != nil {
+		return x.MapSize
+	}
+	return MapSize_MAP_SIZE_UNSPECIFIED
+}
+
 // Every value the room's owner may pick.
 type SettingsOffer struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	MatchLengths    []*durationpb.Duration `protobuf:"bytes,1,rep,name=match_lengths,json=matchLengths,proto3" json:"match_lengths,omitempty"`
 	SeatPlans       []*SeatPlan            `protobuf:"bytes,2,rep,name=seat_plans,json=seatPlans,proto3" json:"seat_plans,omitempty"`
 	BotDifficulties []BotDifficulty        `protobuf:"varint,3,rep,packed,name=bot_difficulties,json=botDifficulties,proto3,enum=matches.v1.BotDifficulty" json:"bot_difficulties,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Smallest first.
+	MapSizes      []MapSize `protobuf:"varint,4,rep,packed,name=map_sizes,json=mapSizes,proto3,enum=matches.v1.MapSize" json:"map_sizes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SettingsOffer) Reset() {
@@ -1765,6 +1842,13 @@ func (x *SettingsOffer) GetSeatPlans() []*SeatPlan {
 func (x *SettingsOffer) GetBotDifficulties() []BotDifficulty {
 	if x != nil {
 		return x.BotDifficulties
+	}
+	return nil
+}
+
+func (x *SettingsOffer) GetMapSizes() []MapSize {
+	if x != nil {
+		return x.MapSizes
 	}
 	return nil
 }
@@ -2273,11 +2357,13 @@ type MatchState struct {
 	Stopped bool `protobuf:"varint,20,opt,name=stopped,proto3" json:"stopped,omitempty"`
 	// What the owner may pick for the room's next match: only for the owner, while the room counts down.
 	Offer *SettingsOffer `protobuf:"bytes,21,opt,name=offer,proto3" json:"offer,omitempty"`
+	// The size of the room's map: board names the board it is.
+	MapSize MapSize `protobuf:"varint,22,opt,name=map_size,json=mapSize,proto3,enum=matches.v1.MapSize" json:"map_size,omitempty"`
 	// Every tile with a box on it.
-	Boxes []uint32 `protobuf:"varint,22,rep,packed,name=boxes,proto3" json:"boxes,omitempty"`
+	Boxes []uint32 `protobuf:"varint,23,rep,packed,name=boxes,proto3" json:"boxes,omitempty"`
 	// Every tile a live virus infects.
-	Infected      []uint32   `protobuf:"varint,23,rep,packed,name=infected,proto3" json:"infected,omitempty"`
-	Loot          *LootRules `protobuf:"bytes,24,opt,name=loot,proto3" json:"loot,omitempty"`
+	Infected      []uint32   `protobuf:"varint,24,rep,packed,name=infected,proto3" json:"infected,omitempty"`
+	Loot          *LootRules `protobuf:"bytes,25,opt,name=loot,proto3" json:"loot,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2450,6 +2536,13 @@ func (x *MatchState) GetOffer() *SettingsOffer {
 		return x.Offer
 	}
 	return nil
+}
+
+func (x *MatchState) GetMapSize() MapSize {
+	if x != nil {
+		return x.MapSize
+	}
+	return MapSize_MAP_SIZE_UNSPECIFIED
 }
 
 func (x *MatchState) GetBoxes() []uint32 {
@@ -3497,7 +3590,7 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\x12ChangeFlagResponse\"\x12\n" +
 	"\x10ListRoomsRequest\";\n" +
 	"\x11ListRoomsResponse\x12&\n" +
-	"\x05rooms\x18\x01 \x03(\v2\x10.matches.v1.RoomR\x05rooms\"\xfd\x02\n" +
+	"\x05rooms\x18\x01 \x03(\v2\x10.matches.v1.RoomR\x05rooms\"\xad\x03\n" +
 	"\x04Room\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12'\n" +
 	"\x05phase\x18\x02 \x01(\x0e2\x11.matches.v1.PhaseR\x05phase\x12F\n" +
@@ -3508,7 +3601,9 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\anations\x18\x06 \x03(\v2\x16.matches.v1.RoomNationR\anations\x12\x16\n" +
 	"\x06humans\x18\a \x01(\rR\x06humans\x12<\n" +
 	"\fmatch_length\x18\b \x01(\v2\x19.google.protobuf.DurationR\vmatchLength\x12\x18\n" +
-	"\astopped\x18\t \x01(\bR\astopped\"8\n" +
+	"\astopped\x18\t \x01(\bR\astopped\x12.\n" +
+	"\bmap_size\x18\n" +
+	" \x01(\x0e2\x13.matches.v1.MapSizeR\amapSize\"8\n" +
 	"\n" +
 	"RoomNation\x12\x12\n" +
 	"\x04flag\x18\x01 \x01(\tR\x04flag\x12\x16\n" +
@@ -3553,18 +3648,20 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\x15ChangeSettingsRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x124\n" +
 	"\bsettings\x18\x02 \x01(\v2\x18.matches.v1.RoomSettingsR\bsettings\"\x18\n" +
-	"\x16ChangeSettingsResponse\"\xd7\x01\n" +
+	"\x16ChangeSettingsResponse\"\x87\x02\n" +
 	"\fRoomSettings\x12<\n" +
 	"\fmatch_length\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\vmatchLength\x12\x1d\n" +
 	"\n" +
 	"seat_count\x18\x02 \x01(\rR\tseatCount\x12(\n" +
 	"\x10seats_per_nation\x18\x03 \x01(\rR\x0eseatsPerNation\x12@\n" +
-	"\x0ebot_difficulty\x18\x04 \x01(\x0e2\x19.matches.v1.BotDifficultyR\rbotDifficulty\"\xca\x01\n" +
+	"\x0ebot_difficulty\x18\x04 \x01(\x0e2\x19.matches.v1.BotDifficultyR\rbotDifficulty\x12.\n" +
+	"\bmap_size\x18\x05 \x01(\x0e2\x13.matches.v1.MapSizeR\amapSize\"\xfc\x01\n" +
 	"\rSettingsOffer\x12>\n" +
 	"\rmatch_lengths\x18\x01 \x03(\v2\x19.google.protobuf.DurationR\fmatchLengths\x123\n" +
 	"\n" +
 	"seat_plans\x18\x02 \x03(\v2\x14.matches.v1.SeatPlanR\tseatPlans\x12D\n" +
-	"\x10bot_difficulties\x18\x03 \x03(\x0e2\x19.matches.v1.BotDifficultyR\x0fbotDifficulties\"S\n" +
+	"\x10bot_difficulties\x18\x03 \x03(\x0e2\x19.matches.v1.BotDifficultyR\x0fbotDifficulties\x120\n" +
+	"\tmap_sizes\x18\x04 \x03(\x0e2\x13.matches.v1.MapSizeR\bmapSizes\"S\n" +
 	"\bSeatPlan\x12\x1d\n" +
 	"\n" +
 	"seat_count\x18\x01 \x01(\rR\tseatCount\x12(\n" +
@@ -3589,7 +3686,7 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\rboxes_dropped\x18\t \x01(\v2\x18.matches.v1.BoxesDroppedH\x00R\fboxesDroppedB\a\n" +
 	"\x05eventJ\x04\b\x06\x10\a\"%\n" +
 	"\tHeartbeat\x12\x18\n" +
-	"\aversion\x18\x01 \x01(\x04R\aversion\"\x83\a\n" +
+	"\aversion\x18\x01 \x01(\x04R\aversion\"\xb3\a\n" +
 	"\n" +
 	"MatchState\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x14\n" +
@@ -3614,10 +3711,11 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\fmatch_length\x18\x12 \x01(\v2\x19.google.protobuf.DurationR\vmatchLength\x12@\n" +
 	"\x0ebot_difficulty\x18\x13 \x01(\x0e2\x19.matches.v1.BotDifficultyR\rbotDifficulty\x12\x18\n" +
 	"\astopped\x18\x14 \x01(\bR\astopped\x12/\n" +
-	"\x05offer\x18\x15 \x01(\v2\x19.matches.v1.SettingsOfferR\x05offer\x12\x14\n" +
-	"\x05boxes\x18\x16 \x03(\rR\x05boxes\x12\x1a\n" +
-	"\binfected\x18\x17 \x03(\rR\binfected\x12)\n" +
-	"\x04loot\x18\x18 \x01(\v2\x15.matches.v1.LootRulesR\x04lootB\x06\n" +
+	"\x05offer\x18\x15 \x01(\v2\x19.matches.v1.SettingsOfferR\x05offer\x12.\n" +
+	"\bmap_size\x18\x16 \x01(\x0e2\x13.matches.v1.MapSizeR\amapSize\x12\x14\n" +
+	"\x05boxes\x18\x17 \x03(\rR\x05boxes\x12\x1a\n" +
+	"\binfected\x18\x18 \x03(\rR\binfected\x12)\n" +
+	"\x04loot\x18\x19 \x01(\v2\x15.matches.v1.LootRulesR\x04lootB\x06\n" +
 	"\x04_youJ\x04\b\x0e\x10\x0f\"\xfd\x01\n" +
 	"\tLootRules\x12\x1d\n" +
 	"\n" +
@@ -3709,7 +3807,14 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\x1aBOT_DIFFICULTY_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13BOT_DIFFICULTY_EASY\x10\x01\x12\x19\n" +
 	"\x15BOT_DIFFICULTY_NORMAL\x10\x02\x12\x17\n" +
-	"\x13BOT_DIFFICULTY_HARD\x10\x03*W\n" +
+	"\x13BOT_DIFFICULTY_HARD\x10\x03*\x84\x01\n" +
+	"\aMapSize\x12\x18\n" +
+	"\x14MAP_SIZE_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rMAP_SIZE_TINY\x10\x01\x12\x12\n" +
+	"\x0eMAP_SIZE_SMALL\x10\x02\x12\x13\n" +
+	"\x0fMAP_SIZE_MEDIUM\x10\x03\x12\x10\n" +
+	"\fMAP_SIZE_BIG\x10\x04\x12\x11\n" +
+	"\rMAP_SIZE_HUGE\x10\x05*W\n" +
 	"\x05Phase\x12\x15\n" +
 	"\x11PHASE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fPHASE_COUNTDOWN\x10\x01\x12\x11\n" +
@@ -3760,147 +3865,152 @@ func file_matches_v1_matches_proto_rawDescGZIP() []byte {
 	return file_matches_v1_matches_proto_rawDescData
 }
 
-var file_matches_v1_matches_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_matches_v1_matches_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
 var file_matches_v1_matches_proto_msgTypes = make([]protoimpl.MessageInfo, 54)
 var file_matches_v1_matches_proto_goTypes = []any{
 	(BotDifficulty)(0),               // 0: matches.v1.BotDifficulty
-	(Phase)(0),                       // 1: matches.v1.Phase
-	(ChargeKind)(0),                  // 2: matches.v1.ChargeKind
-	(EndReason)(0),                   // 3: matches.v1.EndReason
-	(*PlayRequest)(nil),              // 4: matches.v1.PlayRequest
-	(*PlayResponse)(nil),             // 5: matches.v1.PlayResponse
-	(*JoinRoomRequest)(nil),          // 6: matches.v1.JoinRoomRequest
-	(*JoinRoomResponse)(nil),         // 7: matches.v1.JoinRoomResponse
-	(*ChangeFlagRequest)(nil),        // 8: matches.v1.ChangeFlagRequest
-	(*ChangeFlagResponse)(nil),       // 9: matches.v1.ChangeFlagResponse
-	(*ListRoomsRequest)(nil),         // 10: matches.v1.ListRoomsRequest
-	(*ListRoomsResponse)(nil),        // 11: matches.v1.ListRoomsResponse
-	(*Room)(nil),                     // 12: matches.v1.Room
-	(*RoomNation)(nil),               // 13: matches.v1.RoomNation
-	(*RematchRequest)(nil),           // 14: matches.v1.RematchRequest
-	(*RematchResponse)(nil),          // 15: matches.v1.RematchResponse
-	(*GetCurrentMatchRequest)(nil),   // 16: matches.v1.GetCurrentMatchRequest
-	(*GetCurrentMatchResponse)(nil),  // 17: matches.v1.GetCurrentMatchResponse
-	(*ClickRequest)(nil),             // 18: matches.v1.ClickRequest
-	(*ClickResponse)(nil),            // 19: matches.v1.ClickResponse
-	(*DropBombRequest)(nil),          // 20: matches.v1.DropBombRequest
-	(*DropBombResponse)(nil),         // 21: matches.v1.DropBombResponse
-	(*UseVirusRequest)(nil),          // 22: matches.v1.UseVirusRequest
-	(*UseVirusResponse)(nil),         // 23: matches.v1.UseVirusResponse
-	(*KickPlayerRequest)(nil),        // 24: matches.v1.KickPlayerRequest
-	(*KickPlayerResponse)(nil),       // 25: matches.v1.KickPlayerResponse
-	(*StopCountdownRequest)(nil),     // 26: matches.v1.StopCountdownRequest
-	(*StopCountdownResponse)(nil),    // 27: matches.v1.StopCountdownResponse
-	(*RestartCountdownRequest)(nil),  // 28: matches.v1.RestartCountdownRequest
-	(*RestartCountdownResponse)(nil), // 29: matches.v1.RestartCountdownResponse
-	(*StartNowRequest)(nil),          // 30: matches.v1.StartNowRequest
-	(*StartNowResponse)(nil),         // 31: matches.v1.StartNowResponse
-	(*ChangeSettingsRequest)(nil),    // 32: matches.v1.ChangeSettingsRequest
-	(*ChangeSettingsResponse)(nil),   // 33: matches.v1.ChangeSettingsResponse
-	(*RoomSettings)(nil),             // 34: matches.v1.RoomSettings
-	(*SettingsOffer)(nil),            // 35: matches.v1.SettingsOffer
-	(*SeatPlan)(nil),                 // 36: matches.v1.SeatPlan
-	(*ReachRefusal)(nil),             // 37: matches.v1.ReachRefusal
-	(*HeldRefusal)(nil),              // 38: matches.v1.HeldRefusal
-	(*RangeRefusal)(nil),             // 39: matches.v1.RangeRefusal
-	(*VirusRefusal)(nil),             // 40: matches.v1.VirusRefusal
-	(*ListenForEventsRequest)(nil),   // 41: matches.v1.ListenForEventsRequest
-	(*MatchEvent)(nil),               // 42: matches.v1.MatchEvent
-	(*Heartbeat)(nil),                // 43: matches.v1.Heartbeat
-	(*MatchState)(nil),               // 44: matches.v1.MatchState
-	(*LootRules)(nil),                // 45: matches.v1.LootRules
-	(*Charges)(nil),                  // 46: matches.v1.Charges
-	(*TilesClaimed)(nil),             // 47: matches.v1.TilesClaimed
-	(*BoxLooted)(nil),                // 48: matches.v1.BoxLooted
-	(*BoxesDropped)(nil),             // 49: matches.v1.BoxesDropped
-	(*TileShields)(nil),              // 50: matches.v1.TileShields
-	(*Nation)(nil),                   // 51: matches.v1.Nation
-	(*Seat)(nil),                     // 52: matches.v1.Seat
-	(*TileTaken)(nil),                // 53: matches.v1.TileTaken
-	(*BombDropped)(nil),              // 54: matches.v1.BombDropped
-	(*MatchEnded)(nil),               // 55: matches.v1.MatchEnded
-	(*Standing)(nil),                 // 56: matches.v1.Standing
-	(*SeatResult)(nil),               // 57: matches.v1.SeatResult
-	(*timestamppb.Timestamp)(nil),    // 58: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),      // 59: google.protobuf.Duration
+	(MapSize)(0),                     // 1: matches.v1.MapSize
+	(Phase)(0),                       // 2: matches.v1.Phase
+	(ChargeKind)(0),                  // 3: matches.v1.ChargeKind
+	(EndReason)(0),                   // 4: matches.v1.EndReason
+	(*PlayRequest)(nil),              // 5: matches.v1.PlayRequest
+	(*PlayResponse)(nil),             // 6: matches.v1.PlayResponse
+	(*JoinRoomRequest)(nil),          // 7: matches.v1.JoinRoomRequest
+	(*JoinRoomResponse)(nil),         // 8: matches.v1.JoinRoomResponse
+	(*ChangeFlagRequest)(nil),        // 9: matches.v1.ChangeFlagRequest
+	(*ChangeFlagResponse)(nil),       // 10: matches.v1.ChangeFlagResponse
+	(*ListRoomsRequest)(nil),         // 11: matches.v1.ListRoomsRequest
+	(*ListRoomsResponse)(nil),        // 12: matches.v1.ListRoomsResponse
+	(*Room)(nil),                     // 13: matches.v1.Room
+	(*RoomNation)(nil),               // 14: matches.v1.RoomNation
+	(*RematchRequest)(nil),           // 15: matches.v1.RematchRequest
+	(*RematchResponse)(nil),          // 16: matches.v1.RematchResponse
+	(*GetCurrentMatchRequest)(nil),   // 17: matches.v1.GetCurrentMatchRequest
+	(*GetCurrentMatchResponse)(nil),  // 18: matches.v1.GetCurrentMatchResponse
+	(*ClickRequest)(nil),             // 19: matches.v1.ClickRequest
+	(*ClickResponse)(nil),            // 20: matches.v1.ClickResponse
+	(*DropBombRequest)(nil),          // 21: matches.v1.DropBombRequest
+	(*DropBombResponse)(nil),         // 22: matches.v1.DropBombResponse
+	(*UseVirusRequest)(nil),          // 23: matches.v1.UseVirusRequest
+	(*UseVirusResponse)(nil),         // 24: matches.v1.UseVirusResponse
+	(*KickPlayerRequest)(nil),        // 25: matches.v1.KickPlayerRequest
+	(*KickPlayerResponse)(nil),       // 26: matches.v1.KickPlayerResponse
+	(*StopCountdownRequest)(nil),     // 27: matches.v1.StopCountdownRequest
+	(*StopCountdownResponse)(nil),    // 28: matches.v1.StopCountdownResponse
+	(*RestartCountdownRequest)(nil),  // 29: matches.v1.RestartCountdownRequest
+	(*RestartCountdownResponse)(nil), // 30: matches.v1.RestartCountdownResponse
+	(*StartNowRequest)(nil),          // 31: matches.v1.StartNowRequest
+	(*StartNowResponse)(nil),         // 32: matches.v1.StartNowResponse
+	(*ChangeSettingsRequest)(nil),    // 33: matches.v1.ChangeSettingsRequest
+	(*ChangeSettingsResponse)(nil),   // 34: matches.v1.ChangeSettingsResponse
+	(*RoomSettings)(nil),             // 35: matches.v1.RoomSettings
+	(*SettingsOffer)(nil),            // 36: matches.v1.SettingsOffer
+	(*SeatPlan)(nil),                 // 37: matches.v1.SeatPlan
+	(*ReachRefusal)(nil),             // 38: matches.v1.ReachRefusal
+	(*HeldRefusal)(nil),              // 39: matches.v1.HeldRefusal
+	(*RangeRefusal)(nil),             // 40: matches.v1.RangeRefusal
+	(*VirusRefusal)(nil),             // 41: matches.v1.VirusRefusal
+	(*ListenForEventsRequest)(nil),   // 42: matches.v1.ListenForEventsRequest
+	(*MatchEvent)(nil),               // 43: matches.v1.MatchEvent
+	(*Heartbeat)(nil),                // 44: matches.v1.Heartbeat
+	(*MatchState)(nil),               // 45: matches.v1.MatchState
+	(*LootRules)(nil),                // 46: matches.v1.LootRules
+	(*Charges)(nil),                  // 47: matches.v1.Charges
+	(*TilesClaimed)(nil),             // 48: matches.v1.TilesClaimed
+	(*BoxLooted)(nil),                // 49: matches.v1.BoxLooted
+	(*BoxesDropped)(nil),             // 50: matches.v1.BoxesDropped
+	(*TileShields)(nil),              // 51: matches.v1.TileShields
+	(*Nation)(nil),                   // 52: matches.v1.Nation
+	(*Seat)(nil),                     // 53: matches.v1.Seat
+	(*TileTaken)(nil),                // 54: matches.v1.TileTaken
+	(*BombDropped)(nil),              // 55: matches.v1.BombDropped
+	(*MatchEnded)(nil),               // 56: matches.v1.MatchEnded
+	(*Standing)(nil),                 // 57: matches.v1.Standing
+	(*SeatResult)(nil),               // 58: matches.v1.SeatResult
+	(*timestamppb.Timestamp)(nil),    // 59: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),      // 60: google.protobuf.Duration
 }
 var file_matches_v1_matches_proto_depIdxs = []int32{
-	12, // 0: matches.v1.ListRoomsResponse.rooms:type_name -> matches.v1.Room
-	1,  // 1: matches.v1.Room.phase:type_name -> matches.v1.Phase
-	58, // 2: matches.v1.Room.countdown_ends_at:type_name -> google.protobuf.Timestamp
-	13, // 3: matches.v1.Room.nations:type_name -> matches.v1.RoomNation
-	59, // 4: matches.v1.Room.match_length:type_name -> google.protobuf.Duration
-	34, // 5: matches.v1.ChangeSettingsRequest.settings:type_name -> matches.v1.RoomSettings
-	59, // 6: matches.v1.RoomSettings.match_length:type_name -> google.protobuf.Duration
-	0,  // 7: matches.v1.RoomSettings.bot_difficulty:type_name -> matches.v1.BotDifficulty
-	59, // 8: matches.v1.SettingsOffer.match_lengths:type_name -> google.protobuf.Duration
-	36, // 9: matches.v1.SettingsOffer.seat_plans:type_name -> matches.v1.SeatPlan
-	0,  // 10: matches.v1.SettingsOffer.bot_difficulties:type_name -> matches.v1.BotDifficulty
-	43, // 11: matches.v1.MatchEvent.heartbeat:type_name -> matches.v1.Heartbeat
-	44, // 12: matches.v1.MatchEvent.state:type_name -> matches.v1.MatchState
-	53, // 13: matches.v1.MatchEvent.tile_taken:type_name -> matches.v1.TileTaken
-	55, // 14: matches.v1.MatchEvent.ended:type_name -> matches.v1.MatchEnded
-	54, // 15: matches.v1.MatchEvent.bomb_dropped:type_name -> matches.v1.BombDropped
-	47, // 16: matches.v1.MatchEvent.tiles_claimed:type_name -> matches.v1.TilesClaimed
-	48, // 17: matches.v1.MatchEvent.box_looted:type_name -> matches.v1.BoxLooted
-	49, // 18: matches.v1.MatchEvent.boxes_dropped:type_name -> matches.v1.BoxesDropped
-	1,  // 19: matches.v1.MatchState.phase:type_name -> matches.v1.Phase
-	58, // 20: matches.v1.MatchState.countdown_ends_at:type_name -> google.protobuf.Timestamp
-	58, // 21: matches.v1.MatchState.ends_at:type_name -> google.protobuf.Timestamp
-	51, // 22: matches.v1.MatchState.nations:type_name -> matches.v1.Nation
-	52, // 23: matches.v1.MatchState.seats:type_name -> matches.v1.Seat
-	50, // 24: matches.v1.MatchState.shields:type_name -> matches.v1.TileShields
-	59, // 25: matches.v1.MatchState.match_length:type_name -> google.protobuf.Duration
-	0,  // 26: matches.v1.MatchState.bot_difficulty:type_name -> matches.v1.BotDifficulty
-	35, // 27: matches.v1.MatchState.offer:type_name -> matches.v1.SettingsOffer
-	45, // 28: matches.v1.MatchState.loot:type_name -> matches.v1.LootRules
-	59, // 29: matches.v1.LootRules.virus_every:type_name -> google.protobuf.Duration
-	46, // 30: matches.v1.LootRules.held:type_name -> matches.v1.Charges
-	2,  // 31: matches.v1.TilesClaimed.kind:type_name -> matches.v1.ChargeKind
-	53, // 32: matches.v1.TilesClaimed.tiles:type_name -> matches.v1.TileTaken
-	46, // 33: matches.v1.TilesClaimed.charges:type_name -> matches.v1.Charges
-	2,  // 34: matches.v1.BoxLooted.kind:type_name -> matches.v1.ChargeKind
-	46, // 35: matches.v1.BoxLooted.charges:type_name -> matches.v1.Charges
-	46, // 36: matches.v1.Seat.charges:type_name -> matches.v1.Charges
-	50, // 37: matches.v1.BombDropped.struck:type_name -> matches.v1.TileShields
-	56, // 38: matches.v1.MatchEnded.ranking:type_name -> matches.v1.Standing
-	57, // 39: matches.v1.MatchEnded.seats:type_name -> matches.v1.SeatResult
-	3,  // 40: matches.v1.MatchEnded.reason:type_name -> matches.v1.EndReason
-	4,  // 41: matches.v1.MatchService.Play:input_type -> matches.v1.PlayRequest
-	6,  // 42: matches.v1.MatchService.JoinRoom:input_type -> matches.v1.JoinRoomRequest
-	8,  // 43: matches.v1.MatchService.ChangeFlag:input_type -> matches.v1.ChangeFlagRequest
-	10, // 44: matches.v1.MatchService.ListRooms:input_type -> matches.v1.ListRoomsRequest
-	16, // 45: matches.v1.MatchService.GetCurrentMatch:input_type -> matches.v1.GetCurrentMatchRequest
-	14, // 46: matches.v1.MatchService.Rematch:input_type -> matches.v1.RematchRequest
-	18, // 47: matches.v1.MatchService.Click:input_type -> matches.v1.ClickRequest
-	20, // 48: matches.v1.MatchService.DropBomb:input_type -> matches.v1.DropBombRequest
-	22, // 49: matches.v1.MatchService.UseVirus:input_type -> matches.v1.UseVirusRequest
-	24, // 50: matches.v1.MatchService.KickPlayer:input_type -> matches.v1.KickPlayerRequest
-	26, // 51: matches.v1.MatchService.StopCountdown:input_type -> matches.v1.StopCountdownRequest
-	28, // 52: matches.v1.MatchService.RestartCountdown:input_type -> matches.v1.RestartCountdownRequest
-	30, // 53: matches.v1.MatchService.StartNow:input_type -> matches.v1.StartNowRequest
-	32, // 54: matches.v1.MatchService.ChangeSettings:input_type -> matches.v1.ChangeSettingsRequest
-	41, // 55: matches.v1.MatchService.ListenForEvents:input_type -> matches.v1.ListenForEventsRequest
-	5,  // 56: matches.v1.MatchService.Play:output_type -> matches.v1.PlayResponse
-	7,  // 57: matches.v1.MatchService.JoinRoom:output_type -> matches.v1.JoinRoomResponse
-	9,  // 58: matches.v1.MatchService.ChangeFlag:output_type -> matches.v1.ChangeFlagResponse
-	11, // 59: matches.v1.MatchService.ListRooms:output_type -> matches.v1.ListRoomsResponse
-	17, // 60: matches.v1.MatchService.GetCurrentMatch:output_type -> matches.v1.GetCurrentMatchResponse
-	15, // 61: matches.v1.MatchService.Rematch:output_type -> matches.v1.RematchResponse
-	19, // 62: matches.v1.MatchService.Click:output_type -> matches.v1.ClickResponse
-	21, // 63: matches.v1.MatchService.DropBomb:output_type -> matches.v1.DropBombResponse
-	23, // 64: matches.v1.MatchService.UseVirus:output_type -> matches.v1.UseVirusResponse
-	25, // 65: matches.v1.MatchService.KickPlayer:output_type -> matches.v1.KickPlayerResponse
-	27, // 66: matches.v1.MatchService.StopCountdown:output_type -> matches.v1.StopCountdownResponse
-	29, // 67: matches.v1.MatchService.RestartCountdown:output_type -> matches.v1.RestartCountdownResponse
-	31, // 68: matches.v1.MatchService.StartNow:output_type -> matches.v1.StartNowResponse
-	33, // 69: matches.v1.MatchService.ChangeSettings:output_type -> matches.v1.ChangeSettingsResponse
-	42, // 70: matches.v1.MatchService.ListenForEvents:output_type -> matches.v1.MatchEvent
-	56, // [56:71] is the sub-list for method output_type
-	41, // [41:56] is the sub-list for method input_type
-	41, // [41:41] is the sub-list for extension type_name
-	41, // [41:41] is the sub-list for extension extendee
-	0,  // [0:41] is the sub-list for field type_name
+	13, // 0: matches.v1.ListRoomsResponse.rooms:type_name -> matches.v1.Room
+	2,  // 1: matches.v1.Room.phase:type_name -> matches.v1.Phase
+	59, // 2: matches.v1.Room.countdown_ends_at:type_name -> google.protobuf.Timestamp
+	14, // 3: matches.v1.Room.nations:type_name -> matches.v1.RoomNation
+	60, // 4: matches.v1.Room.match_length:type_name -> google.protobuf.Duration
+	1,  // 5: matches.v1.Room.map_size:type_name -> matches.v1.MapSize
+	35, // 6: matches.v1.ChangeSettingsRequest.settings:type_name -> matches.v1.RoomSettings
+	60, // 7: matches.v1.RoomSettings.match_length:type_name -> google.protobuf.Duration
+	0,  // 8: matches.v1.RoomSettings.bot_difficulty:type_name -> matches.v1.BotDifficulty
+	1,  // 9: matches.v1.RoomSettings.map_size:type_name -> matches.v1.MapSize
+	60, // 10: matches.v1.SettingsOffer.match_lengths:type_name -> google.protobuf.Duration
+	37, // 11: matches.v1.SettingsOffer.seat_plans:type_name -> matches.v1.SeatPlan
+	0,  // 12: matches.v1.SettingsOffer.bot_difficulties:type_name -> matches.v1.BotDifficulty
+	1,  // 13: matches.v1.SettingsOffer.map_sizes:type_name -> matches.v1.MapSize
+	44, // 14: matches.v1.MatchEvent.heartbeat:type_name -> matches.v1.Heartbeat
+	45, // 15: matches.v1.MatchEvent.state:type_name -> matches.v1.MatchState
+	54, // 16: matches.v1.MatchEvent.tile_taken:type_name -> matches.v1.TileTaken
+	56, // 17: matches.v1.MatchEvent.ended:type_name -> matches.v1.MatchEnded
+	55, // 18: matches.v1.MatchEvent.bomb_dropped:type_name -> matches.v1.BombDropped
+	48, // 19: matches.v1.MatchEvent.tiles_claimed:type_name -> matches.v1.TilesClaimed
+	49, // 20: matches.v1.MatchEvent.box_looted:type_name -> matches.v1.BoxLooted
+	50, // 21: matches.v1.MatchEvent.boxes_dropped:type_name -> matches.v1.BoxesDropped
+	2,  // 22: matches.v1.MatchState.phase:type_name -> matches.v1.Phase
+	59, // 23: matches.v1.MatchState.countdown_ends_at:type_name -> google.protobuf.Timestamp
+	59, // 24: matches.v1.MatchState.ends_at:type_name -> google.protobuf.Timestamp
+	52, // 25: matches.v1.MatchState.nations:type_name -> matches.v1.Nation
+	53, // 26: matches.v1.MatchState.seats:type_name -> matches.v1.Seat
+	51, // 27: matches.v1.MatchState.shields:type_name -> matches.v1.TileShields
+	60, // 28: matches.v1.MatchState.match_length:type_name -> google.protobuf.Duration
+	0,  // 29: matches.v1.MatchState.bot_difficulty:type_name -> matches.v1.BotDifficulty
+	36, // 30: matches.v1.MatchState.offer:type_name -> matches.v1.SettingsOffer
+	1,  // 31: matches.v1.MatchState.map_size:type_name -> matches.v1.MapSize
+	46, // 32: matches.v1.MatchState.loot:type_name -> matches.v1.LootRules
+	60, // 33: matches.v1.LootRules.virus_every:type_name -> google.protobuf.Duration
+	47, // 34: matches.v1.LootRules.held:type_name -> matches.v1.Charges
+	3,  // 35: matches.v1.TilesClaimed.kind:type_name -> matches.v1.ChargeKind
+	54, // 36: matches.v1.TilesClaimed.tiles:type_name -> matches.v1.TileTaken
+	47, // 37: matches.v1.TilesClaimed.charges:type_name -> matches.v1.Charges
+	3,  // 38: matches.v1.BoxLooted.kind:type_name -> matches.v1.ChargeKind
+	47, // 39: matches.v1.BoxLooted.charges:type_name -> matches.v1.Charges
+	47, // 40: matches.v1.Seat.charges:type_name -> matches.v1.Charges
+	51, // 41: matches.v1.BombDropped.struck:type_name -> matches.v1.TileShields
+	57, // 42: matches.v1.MatchEnded.ranking:type_name -> matches.v1.Standing
+	58, // 43: matches.v1.MatchEnded.seats:type_name -> matches.v1.SeatResult
+	4,  // 44: matches.v1.MatchEnded.reason:type_name -> matches.v1.EndReason
+	5,  // 45: matches.v1.MatchService.Play:input_type -> matches.v1.PlayRequest
+	7,  // 46: matches.v1.MatchService.JoinRoom:input_type -> matches.v1.JoinRoomRequest
+	9,  // 47: matches.v1.MatchService.ChangeFlag:input_type -> matches.v1.ChangeFlagRequest
+	11, // 48: matches.v1.MatchService.ListRooms:input_type -> matches.v1.ListRoomsRequest
+	17, // 49: matches.v1.MatchService.GetCurrentMatch:input_type -> matches.v1.GetCurrentMatchRequest
+	15, // 50: matches.v1.MatchService.Rematch:input_type -> matches.v1.RematchRequest
+	19, // 51: matches.v1.MatchService.Click:input_type -> matches.v1.ClickRequest
+	21, // 52: matches.v1.MatchService.DropBomb:input_type -> matches.v1.DropBombRequest
+	23, // 53: matches.v1.MatchService.UseVirus:input_type -> matches.v1.UseVirusRequest
+	25, // 54: matches.v1.MatchService.KickPlayer:input_type -> matches.v1.KickPlayerRequest
+	27, // 55: matches.v1.MatchService.StopCountdown:input_type -> matches.v1.StopCountdownRequest
+	29, // 56: matches.v1.MatchService.RestartCountdown:input_type -> matches.v1.RestartCountdownRequest
+	31, // 57: matches.v1.MatchService.StartNow:input_type -> matches.v1.StartNowRequest
+	33, // 58: matches.v1.MatchService.ChangeSettings:input_type -> matches.v1.ChangeSettingsRequest
+	42, // 59: matches.v1.MatchService.ListenForEvents:input_type -> matches.v1.ListenForEventsRequest
+	6,  // 60: matches.v1.MatchService.Play:output_type -> matches.v1.PlayResponse
+	8,  // 61: matches.v1.MatchService.JoinRoom:output_type -> matches.v1.JoinRoomResponse
+	10, // 62: matches.v1.MatchService.ChangeFlag:output_type -> matches.v1.ChangeFlagResponse
+	12, // 63: matches.v1.MatchService.ListRooms:output_type -> matches.v1.ListRoomsResponse
+	18, // 64: matches.v1.MatchService.GetCurrentMatch:output_type -> matches.v1.GetCurrentMatchResponse
+	16, // 65: matches.v1.MatchService.Rematch:output_type -> matches.v1.RematchResponse
+	20, // 66: matches.v1.MatchService.Click:output_type -> matches.v1.ClickResponse
+	22, // 67: matches.v1.MatchService.DropBomb:output_type -> matches.v1.DropBombResponse
+	24, // 68: matches.v1.MatchService.UseVirus:output_type -> matches.v1.UseVirusResponse
+	26, // 69: matches.v1.MatchService.KickPlayer:output_type -> matches.v1.KickPlayerResponse
+	28, // 70: matches.v1.MatchService.StopCountdown:output_type -> matches.v1.StopCountdownResponse
+	30, // 71: matches.v1.MatchService.RestartCountdown:output_type -> matches.v1.RestartCountdownResponse
+	32, // 72: matches.v1.MatchService.StartNow:output_type -> matches.v1.StartNowResponse
+	34, // 73: matches.v1.MatchService.ChangeSettings:output_type -> matches.v1.ChangeSettingsResponse
+	43, // 74: matches.v1.MatchService.ListenForEvents:output_type -> matches.v1.MatchEvent
+	60, // [60:75] is the sub-list for method output_type
+	45, // [45:60] is the sub-list for method input_type
+	45, // [45:45] is the sub-list for extension type_name
+	45, // [45:45] is the sub-list for extension extendee
+	0,  // [0:45] is the sub-list for field type_name
 }
 
 func init() { file_matches_v1_matches_proto_init() }
@@ -3926,7 +4036,7 @@ func file_matches_v1_matches_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_matches_v1_matches_proto_rawDesc), len(file_matches_v1_matches_proto_rawDesc)),
-			NumEnums:      4,
+			NumEnums:      5,
 			NumMessages:   54,
 			NumExtensions: 0,
 			NumServices:   1,

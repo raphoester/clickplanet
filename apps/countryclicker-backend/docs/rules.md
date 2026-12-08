@@ -13,7 +13,6 @@ A new room reads the rules in force: one row, `default`, in `matches.rules`. Its
 | `click_burst` | 8 | clicks a guest may make at once |
 | `bot_difficulty` | normal | `easy` (1.6 s a click), `normal` (1 s), `hard` (0.6 s); also the share of neutral takes and how many targets a bot weighs for a charge, and its share of boxes taken ([matches](matches.md#bots)) |
 | `near_km` | 1500 | how far apart two capitals may be and still be near: the bots' nations, and the rooms Play prefers ([matches](matches.md#near)) |
-| `capital_shields` | 32 | shields each capital starts with: Capital Siege's 50 on `siege-1`'s 27,259 tiles is 31.4 on `d100`'s 17,122, rounded up. At most 255 |
 
 Edit the row by hand on the box. A room reads the row as it opens, so a change applies to the next room, never to one
 waiting or playing. A room's owner may then change its own length, seats, seats a nation and bot difficulty from a
@@ -27,14 +26,18 @@ docker compose exec postgres psql -U clickplanet -d countryclicker \
 The table refuses a seat count that is not a whole number of nations, or fewer than two nations, and a `near_km` of 0
 or less.
 
-`capital_shields` changed with the board (`small` to `d100`, 2026-12-08): 10 to 32, scaled by the tile count. A nation's land grows by about
-3 tiles a second, so in the first minute it reaches about 750 km from its capital on `d100`: two nations 1,500 km apart
+A capital's shields count tiles, so the board computes them, not the table ([map sizes](matches.md#map-sizes)):
+`20261215100000_map_sizes` dropped `capital_shields` (32, `d100`'s value) and the km-scaled `bomb_rings`. A room keeps
+its own shields in its `rooms` row. The loot's knobs count tiles too, but stay in the table: the owner wants them the
+same on every board, so a bomb clears 19 tiles within 5 steps on a tiny map as on a huge one. A nation's land grows by
+about 3 tiles a second, so in the first minute it reaches about 750 km from its capital on `d100`: two nations 1,500 km apart
 meet in about a minute. The click cap and the countdowns are as they were.
 
 ## Loot
 
 The boxes and the four charges ([matches](matches.md#loot)), in tiles and lattice steps, so they mean the same on any
-board. `20261215100000_loot` added them and dropped `bomb_every`: a bomb comes from a box now.
+board. `20261215110000_loot` added them, brought `bomb_rings` back in rings of tiles, and dropped `bomb_every`: a bomb
+comes from a box now.
 
 | Column | Default | Meaning |
 |---|---|---|

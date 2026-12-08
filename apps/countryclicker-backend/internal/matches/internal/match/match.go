@@ -39,6 +39,7 @@ var (
 	ErrBots       = errors.New("more bots than free seats")
 	ErrFewNations = errors.New("a match needs two nations or more")
 	ErrUnseated   = errors.New("the settings leave a seated guest without a seat")
+	ErrBoard      = errors.New("the board is not the one of the room's map size")
 )
 
 type ID uuid.UUID
@@ -168,6 +169,9 @@ func open(id, room ID, g *ground.Ground, r rules.Rules, host Player, flag ground
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the rules name the difficulty.
 	}
+	if err := plays(r, g); err != nil {
+		return nil, err
+	}
 	m := &Match{
 		botPlay:       play,
 		id:            id,
@@ -187,6 +191,18 @@ func open(id, room ID, g *ground.Ground, r rules.Rules, host Player, flag ground
 		return nil, err
 	}
 	return m, nil
+}
+
+// plays is whether g is the board of the rules' map size.
+func plays(r rules.Rules, g *ground.Ground) error {
+	board, err := r.Size.Board()
+	if err != nil {
+		return err //nolint:wrapcheck // the rules name the size.
+	}
+	if board != g.Name() {
+		return fmt.Errorf("%w: a %s map plays %s, not %s", ErrBoard, r.Size, board, g.Name())
+	}
+	return nil
 }
 
 // Join seats the player in the room, playing for flag: in the flag's nation when it has a free seat, else in a new
@@ -500,14 +516,18 @@ func (m *Match) dealt(bots int) []int {
 	return filled
 }
 
-// Configure gives the room's next match the rules, while it counts down. Rules that would leave a seated guest
-// without its seat are refused.
-func (m *Match) Configure(r rules.Rules) error {
+// Configure gives the room's next match the rules, on g, the board of their map size, while it counts down. Rules that
+// would leave a seated guest without its seat are refused: on another board, each nation's flag needs a capital there,
+// apart from the others' and not touching one.
+func (m *Match) Configure(r rules.Rules, g *ground.Ground) error {
 	if m.phase != Countdown {
 		return ErrStarted
 	}
 	if err := r.Validate(); err != nil {
 		return err //nolint:wrapcheck // the rules name why.
+	}
+	if err := plays(r, g); err != nil {
+		return err
 	}
 	play, err := r.Bots.Play()
 	if err != nil {
@@ -522,8 +542,37 @@ func (m *Match) Configure(r rules.Rules) error {
 				r.SeatsPerNation)
 		}
 	}
+	if g != m.ground {
+		if err := m.move(g); err != nil {
+			return err
+		}
+	}
 	m.rules, m.botPlay = r, play
 	m.endsAt = m.countdownEnds.Add(r.Length)
+	return nil
+}
+
+// move puts the room counting down on g: each nation on its flag's capital there. No tile is held yet.
+func (m *Match) move(g *ground.Ground) error {
+	moved := make([]Nation, len(m.nations))
+	for i, nation := range m.nations {
+		capital, ok := g.Capital(nation.Flag)
+		if !ok {
+			return fmt.Errorf("%w: %s has no ground on %s", ErrUnseated, nation.Flag, g.Name())
+		}
+		for _, other := range moved[:i] {
+			if other.Capital == capital || slices.Contains(g.Touching(other.Capital), capital) {
+				return fmt.Errorf("%w: %s's capital touches %s's on %s", ErrUnseated, nation.Flag, other.Flag, g.Name())
+			}
+		}
+		nation.Capital = capital
+		moved[i] = nation
+	}
+	m.ground, m.nations = g, moved
+	m.owners = make([]Owner, g.Tiles())
+	m.holders = make([]uint8, g.Tiles())
+	m.shields = make([]uint8, g.Tiles())
+	m.boxes = make([]bool, g.Tiles())
 	return nil
 }
 

@@ -16,7 +16,6 @@ ALTER TABLE rules DROP COLUMN box_every, DROP COLUMN boxes_max, DROP COLUMN box_
     DROP COLUMN spread_per_box, DROP COLUMN spread_rings, DROP COLUMN enclose_held, DROP COLUMN enclose_per_box,
     DROP COLUMN enclose_max_tiles, DROP COLUMN virus_held, DROP COLUMN virus_every, DROP COLUMN virus_infections,
     DROP COLUMN bomb_range;
-ALTER TABLE rules DROP CONSTRAINT rules_bomb_rings_steps;
-ALTER TABLE rules ALTER COLUMN bomb_rings TYPE real USING 6;
+ALTER TABLE rules DROP COLUMN bomb_rings;
 ALTER TABLE rules ADD COLUMN bomb_every interval NOT NULL DEFAULT interval '2 minutes' CHECK (bomb_every > interval '0');
 ALTER TABLE rules ALTER COLUMN bomb_every DROP DEFAULT;

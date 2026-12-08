@@ -142,6 +142,7 @@ func (s Service) ListRooms(
 			Humans:          uint32(summary.Humans), //nolint:gosec // a match has a handful of seats.
 			MatchLength:     durationpb.New(summary.Settings.Length),
 			Stopped:         summary.Stopped,
+			MapSize:         sizeOf(summary.Settings.Size),
 		}
 	}
 	return connect.NewResponse(response), nil
@@ -296,11 +297,16 @@ func (s Service) ChangeSettings(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
+	size, err := sizeNamed(wire.GetMapSize())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
 	settings := rules.Settings{
 		Length:         wire.GetMatchLength().AsDuration(),
 		Seats:          int(wire.GetSeatCount()),
 		SeatsPerNation: int(wire.GetSeatsPerNation()),
 		Bots:           bots,
+		Size:           size,
 	}
 	if err := s.Rooms.Configure(id, player.Guest, settings); err != nil {
 		return nil, refusal(err)
@@ -419,6 +425,7 @@ func refusal(err error) error {
 		{rooms.ErrKicked, connect.CodePermissionDenied, nil},
 		{rooms.ErrSelf, connect.CodeInvalidArgument, nil},
 		{rules.ErrNotOffered, connect.CodeInvalidArgument, nil},
+		{rooms.ErrNoBoard, connect.CodeInvalidArgument, nil},
 		{match.ErrBots, connect.CodeInvalidArgument, nil},
 		{match.ErrFewNations, connect.CodeFailedPrecondition, nil},
 		{match.ErrUnseated, connect.CodeFailedPrecondition, nil},
@@ -505,6 +512,7 @@ func stateEvent(room rooms.State, guest string) *matchesv1.MatchEvent {
 		MatchLength:     durationpb.New(snapshot.Settings.Length),
 		BotDifficulty:   difficultyOf(snapshot.Settings.Bots),
 		Stopped:         snapshot.Stopped,
+		MapSize:         sizeOf(snapshot.Settings.Size),
 		Shields:         shieldsOf(snapshot.Shields),
 		BombRadius:      snapshot.BombRadius,
 		Boxes:           tilesOf(snapshot.Boxes),
@@ -731,5 +739,43 @@ func offerOf(offer rules.Offer) *matchesv1.SettingsOffer {
 	for _, d := range offer.Difficulties {
 		wire.BotDifficulties = append(wire.BotDifficulties, difficultyOf(d))
 	}
+	for _, size := range offer.Sizes {
+		wire.MapSizes = append(wire.MapSizes, sizeOf(size))
+	}
 	return wire
+}
+
+var errNoSize = errors.New("no such map size")
+
+func sizeOf(size rules.Size) matchesv1.MapSize {
+	switch size {
+	case rules.Tiny:
+		return matchesv1.MapSize_MAP_SIZE_TINY
+	case rules.Small:
+		return matchesv1.MapSize_MAP_SIZE_SMALL
+	case rules.Medium:
+		return matchesv1.MapSize_MAP_SIZE_MEDIUM
+	case rules.Big:
+		return matchesv1.MapSize_MAP_SIZE_BIG
+	case rules.Huge:
+		return matchesv1.MapSize_MAP_SIZE_HUGE
+	}
+	return matchesv1.MapSize_MAP_SIZE_UNSPECIFIED
+}
+
+func sizeNamed(size matchesv1.MapSize) (rules.Size, error) {
+	switch size {
+	case matchesv1.MapSize_MAP_SIZE_TINY:
+		return rules.Tiny, nil
+	case matchesv1.MapSize_MAP_SIZE_SMALL:
+		return rules.Small, nil
+	case matchesv1.MapSize_MAP_SIZE_MEDIUM:
+		return rules.Medium, nil
+	case matchesv1.MapSize_MAP_SIZE_BIG:
+		return rules.Big, nil
+	case matchesv1.MapSize_MAP_SIZE_HUGE:
+		return rules.Huge, nil
+	case matchesv1.MapSize_MAP_SIZE_UNSPECIFIED:
+	}
+	return "", fmt.Errorf("%w: %s", errNoSize, size)
 }

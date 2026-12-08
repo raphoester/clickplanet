@@ -103,3 +103,26 @@ export function namesOf(evidence, countryNames) {
 
     return named
 }
+
+/**
+ * The names given by hand, each to the landmass the generator named `was`, so a renumbered board fails here.
+ * @param {Map<number, {name: string, main: boolean}>} named
+ * @param {{landmass: number, was: string, name: string}[]} overrides
+ * @param {(landmass: number) => string} codeOf
+ */
+export function overriddenOf(named, overrides, codeOf) {
+    const out = new Map(named)
+    for (const {landmass, was, name} of overrides) {
+        const given = out.get(landmass)
+        if (given === undefined || given.main) throw new Error(`override "${name}": landmass ${landmass} is not a named landmass`)
+        if (given.name !== was) throw new Error(`override "${name}": landmass ${landmass} is "${given.name}", not "${was}"`)
+        out.set(landmass, {name, main: false})
+    }
+    const taken = new Map()
+    for (const [landmass, {name}] of out) {
+        const key = `${codeOf(landmass)} ${keyOfName(name)}`
+        if (taken.has(key)) throw new Error(`landmasses ${taken.get(key)} and ${landmass} are both "${name}"`)
+        taken.set(key, landmass)
+    }
+    return out
+}

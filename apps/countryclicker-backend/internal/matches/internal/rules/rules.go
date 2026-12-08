@@ -1,5 +1,5 @@
 // Package rules is the knobs a new room reads: how many seats, how many a nation, how long the countdown and the match,
-// the cap on a guest's clicks, how hard the bots play, how far is near, the capitals' shields and the loot.
+// the cap on a guest's clicks, how hard the bots play, how far is near, the loot, and the size of its map.
 package rules
 
 import (
@@ -30,9 +30,13 @@ type Rules struct {
 	Bots             Difficulty
 	// How far apart two capitals may be and still be near: the bots' nations and Play's rooms are near the guests'.
 	NearKm int
-	// The shields each capital starts with: ClickPlanet's Capital Siege seed, scaled to the board.
+	// Loot is the boxes and charges: every count in tiles or lattice steps, the same on every board.
+	Loot Loot
+	// The room's map.
+	Size Size
+	// The shields each capital starts with, set from the board of the room's map size, never from the table:
+	// ClickPlanet's Capital Siege seed, scaled to the board.
 	CapitalShields int
-	Loot           Loot
 }
 
 // Loot is the boxes on the map and the four charges they hold: every count is in tiles, or lattice steps, never km.
@@ -68,6 +72,75 @@ func (w Weights) Sum() int {
 // MaxShields is what a tile's count holds.
 const MaxShields = 255
 
+// OnSize is the rules with the map size.
+func (r Rules) OnSize(size Size) Rules {
+	r.Size = size
+	return r
+}
+
+// OnBoard is the rules with the shields the board gives each capital.
+func (r Rules) OnBoard(capitalShields int) Rules {
+	r.CapitalShields = capitalShields
+	return r
+}
+
+// Size is a room's map: one board each, the same Earth at another density.
+type Size string
+
+const (
+	Tiny   Size = "tiny"
+	Small  Size = "small"
+	Medium Size = "medium"
+	Big    Size = "big"
+	Huge   Size = "huge"
+)
+
+// DefaultSize is the map of every room Play opens: the density the owner picked from a bench of screenshots.
+const DefaultSize = Medium
+
+// sizes is each size's board, smallest first: the densities of the owner's bench (2026-12-08).
+var sizes = []struct {
+	size  Size
+	board string
+}{
+	{size: Tiny, board: "d150"},
+	{size: Small, board: "d120"},
+	{size: Medium, board: "d100"},
+	{size: Big, board: "d90"},
+	{size: Huge, board: "d79"},
+}
+
+var ErrNoSize = errors.New("no such map size")
+
+// Sizes is every size, smallest first.
+func Sizes() []Size {
+	all := make([]Size, len(sizes))
+	for i, s := range sizes {
+		all[i] = s.size
+	}
+	return all
+}
+
+// Board is the board a room of the size plays.
+func (s Size) Board() (string, error) {
+	for _, known := range sizes {
+		if known.size == s {
+			return known.board, nil
+		}
+	}
+	return "", fmt.Errorf("%w: %q", ErrNoSize, s)
+}
+
+// SizeOf is the size whose board is board.
+func SizeOf(board string) (Size, error) {
+	for _, known := range sizes {
+		if known.board == board {
+			return known.size, nil
+		}
+	}
+	return "", fmt.Errorf("%w: no size plays the board %q", ErrNoSize, board)
+}
+
 // Nations is how many nations a match plays.
 func (r Rules) Nations() int {
 	return r.Seats / r.SeatsPerNation
@@ -94,6 +167,9 @@ func (r Rules) Validate() error {
 		errs = append(errs, fmt.Errorf("%d shields on a capital, not 0 to %d", r.CapitalShields, MaxShields))
 	}
 	if err := r.Loot.Validate(); err != nil {
+		errs = append(errs, err)
+	}
+	if _, err := r.Size.Board(); err != nil {
 		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
@@ -165,15 +241,16 @@ type Settings struct {
 	Seats          int
 	SeatsPerNation int
 	Bots           Difficulty
+	Size           Size
 }
 
 func (r Rules) Settings() Settings {
-	return Settings{Length: r.Length, Seats: r.Seats, SeatsPerNation: r.SeatsPerNation, Bots: r.Bots}
+	return Settings{Length: r.Length, Seats: r.Seats, SeatsPerNation: r.SeatsPerNation, Bots: r.Bots, Size: r.Size}
 }
 
 // With is the rules with the owner's settings.
 func (r Rules) With(s Settings) Rules {
-	r.Length, r.Seats, r.SeatsPerNation, r.Bots = s.Length, s.Seats, s.SeatsPerNation, s.Bots
+	r.Length, r.Seats, r.SeatsPerNation, r.Bots, r.Size = s.Length, s.Seats, s.SeatsPerNation, s.Bots, s.Size
 	return r
 }
 
@@ -184,6 +261,8 @@ type Offer struct {
 	Lengths      []time.Duration
 	Plans        []SeatPlan
 	Difficulties []Difficulty
+	// Smallest first.
+	Sizes []Size
 }
 
 // SeatPlan is a room's seats and how many a nation has.
@@ -210,6 +289,7 @@ func TheOffer() Offer {
 			{Seats: 16, SeatsPerNation: 4},
 		},
 		Difficulties: []Difficulty{Easy, Normal, Hard},
+		Sizes:        Sizes(),
 	}
 }
 
@@ -217,9 +297,9 @@ func TheOffer() Offer {
 func (o Offer) Allows(s Settings) error {
 	plan := SeatPlan{Seats: s.Seats, SeatsPerNation: s.SeatsPerNation}
 	if !slices.Contains(o.Lengths, s.Length) || !slices.Contains(o.Plans, plan) ||
-		!slices.Contains(o.Difficulties, s.Bots) {
-		return fmt.Errorf("%w: %s, %d seats, %d a nation, %s bots", ErrNotOffered, s.Length, s.Seats,
-			s.SeatsPerNation, s.Bots)
+		!slices.Contains(o.Difficulties, s.Bots) || !slices.Contains(o.Sizes, s.Size) {
+		return fmt.Errorf("%w: %s, %d seats, %d a nation, %s bots, a %s map", ErrNotOffered, s.Length, s.Seats,
+			s.SeatsPerNation, s.Bots, s.Size)
 	}
 	return nil
 }

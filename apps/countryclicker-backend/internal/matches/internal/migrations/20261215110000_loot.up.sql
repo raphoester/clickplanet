@@ -2,8 +2,10 @@
 -- and lattice steps, never km. A bomb comes from a box now, not every bomb_every: the timer goes. A blast is a disc of
 -- bomb_rings rings (2: 19 tiles) within bomb_range steps (5) of the bomber's land, on every board.
 ALTER TABLE rules DROP COLUMN bomb_every;
-ALTER TABLE rules ALTER COLUMN bomb_rings TYPE integer USING 2;
-ALTER TABLE rules ADD CONSTRAINT rules_bomb_rings_steps CHECK (bomb_rings BETWEEN 1 AND 3);
+-- 20261215100000_map_sizes dropped the km-scaled bomb_rings: it comes back in tiles, the same on every board.
+ALTER TABLE rules ADD COLUMN bomb_rings integer NOT NULL DEFAULT 2
+    CONSTRAINT rules_bomb_rings_steps CHECK (bomb_rings BETWEEN 1 AND 3);
+ALTER TABLE rules ALTER COLUMN bomb_rings DROP DEFAULT;
 ALTER TABLE rules
     ADD COLUMN box_every         interval NOT NULL DEFAULT interval '5 seconds' CHECK (box_every > interval '0'),
     ADD COLUMN boxes_max         integer  NOT NULL DEFAULT 8 CHECK (boxes_max >= 0),

@@ -50,11 +50,12 @@ func (s *MemoryStore) Keep(_ context.Context, batch Batch) error {
 	if s.down {
 		return ErrStoreDown
 	}
-	for _, kept := range batch.Kept {
+	for i := range batch.Kept {
+		kept := batch.Kept[i]
 		// A tile's seat, as the rows hold it: cleared for a tile a bomb blanked.
 		const cleared = -1
 		seats := map[ground.Tile]int{}
-		for _, before := range []match.Kept{s.kept[kept.ID], kept} {
+		for _, before := range []*match.Kept{new(s.kept[kept.ID]), &kept} {
 			for _, hold := range before.Holds {
 				seats[hold.Tile] = hold.Seat
 			}

@@ -14,6 +14,10 @@ const FAILURES: Record<ChatSendFailure, string> = {
 const COUNTER_SHOWS_FROM = MAX_TEXT_LENGTH - 40
 // Wide enough for the chat beside the room's card: it starts open there, folded on a phone.
 const OPENS_FROM = "(min-width: 760px)"
+function onWideScreen(): boolean {
+    return window.matchMedia?.(OPENS_FROM).matches ?? false
+}
+
 const CLOCK = new Intl.DateTimeFormat(undefined, {hour: "2-digit", minute: "2-digit"})
 
 export type ChatProps = {
@@ -26,18 +30,26 @@ export type ChatProps = {
     // You own the room: a kick on each other guest's message.
     owner: boolean
     onKick: (guest: string) => void
+    // The owner's Room panel shows: on a phone the chat folds, as both cover the bottom of the screen.
+    folded?: boolean
+    // The chat unfolded on a phone: the Room panel closes.
+    onUnfold?: () => void
 }
 
 // The room's chat: ClickPlanet's log and composer, for one room. Folded on a phone, with the count of messages unread.
-export function Chat({backends, matchId, canPost, name, owner, onKick}: ChatProps) {
+export function Chat({backends, matchId, canPost, name, owner, onKick, folded = false, onUnfold}: ChatProps) {
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [loading, setLoading] = useState(true)
-    const [open, setOpen] = useState(() => window.matchMedia?.(OPENS_FROM).matches ?? false)
+    const [open, setOpen] = useState(onWideScreen)
     const [unread, setUnread] = useState(0)
     const [failure, setFailure] = useState<ChatSendFailure>()
     const [reported, setReported] = useState<ReadonlySet<string>>(new Set())
     const opened = useRef(open)
     opened.current = open
+
+    useEffect(() => {
+        if (folded && !onWideScreen()) setOpen(false)
+    }, [folded])
 
     useEffect(() => {
         setMessages([])
@@ -94,7 +106,8 @@ export function Chat({backends, matchId, canPost, name, owner, onKick}: ChatProp
                 className="chat-head"
                 aria-expanded={open}
                 onClick={() => {
-                    setOpen((before) => !before)
+                    if (!open && !onWideScreen()) onUnfold?.()
+                    setOpen(!open)
                     setUnread(0)
                 }}
             >

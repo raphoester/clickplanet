@@ -32,9 +32,18 @@ func (b board) Owner(tile uint32) (string, bool) {
 
 func (b board) Shields(tile uint32) int { return b.shields[tile] }
 
-type flags struct{ err error }
+// The caller plays for played, or for the flag the page asked when played names none.
+type flags struct {
+	played string
+	err    error
+}
 
-func (f flags) PlayError(context.Context, clicks.Payer, string) error { return f.err }
+func (f flags) Played(_ context.Context, _ clicks.Payer, asked string) (string, error) {
+	if f.played == "" {
+		return asked, f.err
+	}
+	return f.played, f.err
+}
 
 type reach struct{ err error }
 
@@ -58,7 +67,8 @@ func gateWith(allegiance flags, reached reach, refused refusals) viruses.Gate {
 
 func aim(g viruses.Gate, t *testing.T, tile uint32, country string) error {
 	t.Helper()
-	return g.Aim(t.Context(), clicks.Payer{Account: alice}, tile, country) //nolint:wrapcheck // the test reads the gate's own error.
+	_, err := g.Aim(t.Context(), clicks.Payer{Account: alice}, tile, country)
+	return err //nolint:wrapcheck // the test reads the gate's own error.
 }
 
 func TestAVirusGoesOnAnEnemyOrBlankTileWithNoShield(t *testing.T) {
@@ -102,4 +112,13 @@ func TestAnUnknownFlagATileOffTheMapAnotherFlagOrATileOutOfReachIsRefused(t *tes
 	require.ErrorIs(t, aim(g, t, 101, "fr"), clicks.ErrTileOutOfRange)
 	require.ErrorIs(t, aim(gateWith(flags{err: notYours}, reach{}, refusals{}), t, 8, "fr"), notYours)
 	require.ErrorIs(t, aim(gateWith(flags{}, reach{err: clicks.ErrOutOfReach}, refusals{}), t, 8, "fr"), clicks.ErrOutOfReach)
+}
+
+func TestAVirusIsForTheCallersFlagWhateverFlagThePageAsked(t *testing.T) {
+	g := gateWith(flags{played: "fr"}, reach{}, refusals{})
+
+	flag, err := g.Aim(t.Context(), clicks.Payer{Account: alice}, 8, "de")
+
+	require.NoError(t, err, "a page that holds the tile's flag, stale, still infects it for the one the account plays for")
+	assert.Equal(t, "fr", flag)
 }

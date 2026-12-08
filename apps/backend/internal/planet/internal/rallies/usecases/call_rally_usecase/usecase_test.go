@@ -28,8 +28,12 @@ var (
 
 type gate struct{ err error }
 
-func (g gate) Call(context.Context, clicks.Payer, cpsession.AccountID, string) error {
-	return g.err
+// The gate answers alice's flag, fr, whatever flag the page asked.
+func (g gate) Call(context.Context, clicks.Payer, cpsession.AccountID, string) (string, error) {
+	if g.err != nil {
+		return "", g.err
+	}
+	return "fr", nil
 }
 
 type parts struct {
@@ -171,4 +175,13 @@ func TestWhileRalliesAreOffACallIsRefusedAndTheRallyStaysHeld(t *testing.T) {
 	require.ErrorIs(t, err, rallies.ErrRalliesOff)
 	assert.Equal(t, charges.Held{Rallies: 2}, hands.Kept(alice), "the rallies held are kept for when the set stops")
 	assert.Empty(t, told.Told())
+}
+
+func TestARallyIsCalledForTheFlagTheGateAnswersNotThePages(t *testing.T) {
+	useCase, _ := setup(nil, charges.Held{Rallies: 1})
+
+	rally, err := useCase.Execute(calling(t), call_rally_usecase.In{Point: north, CountryID: "bs"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "fr", rally.TakeSnapshot().Flag)
 }

@@ -72,15 +72,13 @@ func (a Allegiance) Released() Allegiance {
 	return Allegiance{flag: a.flag}
 }
 
-func (a Allegiance) PlayError(flag string, lock Lock) error {
-	switch a.flag {
-	case flag:
-		return nil
-	case "":
-		return Refusal{Reason: ErrNoFlag}
+// Played is the flag a play of the account is for: the one it pledged, whatever flag the page asked. An account that
+// pledged none plays for none.
+func (a Allegiance) Played() (string, error) {
+	if a.flag == "" {
+		return "", Refusal{Reason: ErrNoFlag}
 	}
-
-	return Refusal{Flag: a.flag, Until: a.change.ChangeableAt(), Locked: bool(lock), Reason: ErrOtherFlag}
+	return a.flag, nil
 }
 
 func (a Allegiance) TakeSnapshot() Snapshot {

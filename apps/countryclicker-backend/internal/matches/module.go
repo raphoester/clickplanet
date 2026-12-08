@@ -24,6 +24,7 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/postgres_room_store"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/postgres_rules_store"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpboards"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cppg"
@@ -87,13 +88,9 @@ func (m *Module) Bootstrap() cpbootstrap.Module {
 }
 
 func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
-	board, err := cpboards.Named(cpboards.Files(), m.config.board())
+	grounds, err := loadGrounds()
 	if err != nil {
-		return fmt.Errorf("failed to read the board: %w", err)
-	}
-	g, err := ground.Load(board)
-	if err != nil {
-		return fmt.Errorf("failed to load the board %s: %w", board.Manifest.Name, err)
+		return err
 	}
 
 	db := cppg.New(m.config.Database)
@@ -111,7 +108,7 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to read the rules: %w", err)
 	}
 
-	all := rooms.New(g, m.config.maxRooms(), time.Now, milestones{steps: m.steps}, postgres_room_store.New(db))
+	all := rooms.New(grounds, m.config.maxRooms(), time.Now, milestones{steps: m.steps}, postgres_room_store.New(db))
 	if err := all.Load(ctx); err != nil {
 		_ = db.Close()
 		return fmt.Errorf("failed to resume the rooms: %w", err)
@@ -135,14 +132,39 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	}
 
 	props.Logger.Info("matches built",
-		slog.String("board", board.Manifest.Name),
+		slog.Int("boards", len(grounds)),
 		slog.Int("max_rooms", m.config.maxRooms()),
 	)
 	return nil
 }
 
+// loadGrounds loads the board of every map size: a room plays any of them, and the boot resumes a room on its own.
+func loadGrounds() ([]*ground.Ground, error) {
+	var grounds []*ground.Ground
+	for _, size := range rules.Sizes() {
+		name, err := size.Board()
+		if err != nil {
+			return nil, fmt.Errorf("failed to name the %s map's board: %w", size, err)
+		}
+		board, err := cpboards.Named(cpboards.Files(), name)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read the board of the %s map: %w", size, err)
+		}
+		g, err := ground.Load(board)
+		if err != nil {
+			return nil, fmt.Errorf("failed to load the board %s: %w", name, err)
+		}
+		grounds = append(grounds, g)
+	}
+	return grounds, nil
+}
+
 type milestones struct {
 	steps *funnel.Steps
+}
+
+func (m milestones) Played(id match.ID, board string, at time.Time) {
+	m.steps.Played(uuid.UUID(id), board, at)
 }
 
 func (m milestones) Reached(guest string, milestone rooms.Milestone, id match.ID, humans int, at time.Time) {
@@ -199,26 +221,13 @@ func (p players) PlayerOf(ctx context.Context, header http.Header) (match.Player
 	return match.Player{Guest: caller.ID.String(), Name: caller.Name}, nil
 }
 
-const (
-	defaultBoard    = "d100"
-	defaultMaxRooms = 200
-)
+const defaultMaxRooms = 200
 
 type Config struct {
 	Database cppg.Config
 
-	// The board every match plays, by name. Default: d100.
-	Board string
-
 	// The most matches the process holds at once. Default: 200.
 	MaxRooms int
-}
-
-func (c Config) board() string {
-	if c.Board == "" {
-		return defaultBoard
-	}
-	return c.Board
 }
 
 func (c Config) maxRooms() int {

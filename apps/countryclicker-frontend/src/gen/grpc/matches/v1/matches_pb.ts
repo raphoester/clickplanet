@@ -39,6 +39,52 @@ proto3.util.setEnumType(BotDifficulty, "matches.v1.BotDifficulty", [
 ]);
 
 /**
+ * A room's map: the same Earth, its tiles about 150 (tiny), 120, 100 (medium), 90 or 79 km (huge) apart.
+ *
+ * @generated from enum matches.v1.MapSize
+ */
+export enum MapSize {
+  /**
+   * @generated from enum value: MAP_SIZE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: MAP_SIZE_TINY = 1;
+   */
+  TINY = 1,
+
+  /**
+   * @generated from enum value: MAP_SIZE_SMALL = 2;
+   */
+  SMALL = 2,
+
+  /**
+   * @generated from enum value: MAP_SIZE_MEDIUM = 3;
+   */
+  MEDIUM = 3,
+
+  /**
+   * @generated from enum value: MAP_SIZE_BIG = 4;
+   */
+  BIG = 4,
+
+  /**
+   * @generated from enum value: MAP_SIZE_HUGE = 5;
+   */
+  HUGE = 5,
+}
+// Retrieve enum metadata with: proto3.getEnumType(MapSize)
+proto3.util.setEnumType(MapSize, "matches.v1.MapSize", [
+  { no: 0, name: "MAP_SIZE_UNSPECIFIED" },
+  { no: 1, name: "MAP_SIZE_TINY" },
+  { no: 2, name: "MAP_SIZE_SMALL" },
+  { no: 3, name: "MAP_SIZE_MEDIUM" },
+  { no: 4, name: "MAP_SIZE_BIG" },
+  { no: 5, name: "MAP_SIZE_HUGE" },
+]);
+
+/**
  * @generated from enum matches.v1.Phase
  */
 export enum Phase {
@@ -499,6 +545,11 @@ export class Room extends Message<Room> {
    */
   stopped = false;
 
+  /**
+   * @generated from field: matches.v1.MapSize map_size = 10;
+   */
+  mapSize = MapSize.UNSPECIFIED;
+
   constructor(data?: PartialMessage<Room>) {
     super();
     proto3.util.initPartial(data, this);
@@ -516,6 +567,7 @@ export class Room extends Message<Room> {
     { no: 7, name: "humans", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 8, name: "match_length", kind: "message", T: Duration },
     { no: 9, name: "stopped", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 10, name: "map_size", kind: "enum", T: proto3.getEnumType(MapSize) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Room {
@@ -1356,6 +1408,11 @@ export class RoomSettings extends Message<RoomSettings> {
    */
   botDifficulty = BotDifficulty.UNSPECIFIED;
 
+  /**
+   * @generated from field: matches.v1.MapSize map_size = 5;
+   */
+  mapSize = MapSize.UNSPECIFIED;
+
   constructor(data?: PartialMessage<RoomSettings>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1368,6 +1425,7 @@ export class RoomSettings extends Message<RoomSettings> {
     { no: 2, name: "seat_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "seats_per_nation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "bot_difficulty", kind: "enum", T: proto3.getEnumType(BotDifficulty) },
+    { no: 5, name: "map_size", kind: "enum", T: proto3.getEnumType(MapSize) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomSettings {
@@ -1408,6 +1466,13 @@ export class SettingsOffer extends Message<SettingsOffer> {
    */
   botDifficulties: BotDifficulty[] = [];
 
+  /**
+   * Smallest first.
+   *
+   * @generated from field: repeated matches.v1.MapSize map_sizes = 4;
+   */
+  mapSizes: MapSize[] = [];
+
   constructor(data?: PartialMessage<SettingsOffer>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1419,6 +1484,7 @@ export class SettingsOffer extends Message<SettingsOffer> {
     { no: 1, name: "match_lengths", kind: "message", T: Duration, repeated: true },
     { no: 2, name: "seat_plans", kind: "message", T: SeatPlan, repeated: true },
     { no: 3, name: "bot_difficulties", kind: "enum", T: proto3.getEnumType(BotDifficulty), repeated: true },
+    { no: 4, name: "map_sizes", kind: "enum", T: proto3.getEnumType(MapSize), repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SettingsOffer {
@@ -1914,21 +1980,28 @@ export class MatchState extends Message<MatchState> {
   offer?: SettingsOffer;
 
   /**
+   * The size of the room's map: board names the board it is.
+   *
+   * @generated from field: matches.v1.MapSize map_size = 22;
+   */
+  mapSize = MapSize.UNSPECIFIED;
+
+  /**
    * Every tile with a box on it.
    *
-   * @generated from field: repeated uint32 boxes = 22;
+   * @generated from field: repeated uint32 boxes = 23;
    */
   boxes: number[] = [];
 
   /**
    * Every tile a live virus infects.
    *
-   * @generated from field: repeated uint32 infected = 23;
+   * @generated from field: repeated uint32 infected = 24;
    */
   infected: number[] = [];
 
   /**
-   * @generated from field: matches.v1.LootRules loot = 24;
+   * @generated from field: matches.v1.LootRules loot = 25;
    */
   loot?: LootRules;
 
@@ -1960,9 +2033,10 @@ export class MatchState extends Message<MatchState> {
     { no: 19, name: "bot_difficulty", kind: "enum", T: proto3.getEnumType(BotDifficulty) },
     { no: 20, name: "stopped", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 21, name: "offer", kind: "message", T: SettingsOffer },
-    { no: 22, name: "boxes", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
-    { no: 23, name: "infected", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
-    { no: 24, name: "loot", kind: "message", T: LootRules },
+    { no: 22, name: "map_size", kind: "enum", T: proto3.getEnumType(MapSize) },
+    { no: 23, name: "boxes", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 24, name: "infected", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 25, name: "loot", kind: "message", T: LootRules },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchState {

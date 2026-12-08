@@ -9,11 +9,11 @@ afterEach(cleanup)
 const match: Match = {
     id: "m", board: "d100", phase: "countdown", nations: [{index: 0, flag: "fr", capital: 1, tiles: 0, out: false}],
     seats: [{index: 0, name: "Guest 1", nation: 0, bot: false, charges: NO_CHARGES, guest: "g1"}],
-    seatCount: 12, seatsPerNation: 3, lengthMs: 600_000, bots: "normal", stopped: false,
+    seatCount: 12, seatsPerNation: 3, lengthMs: 600_000, bots: "normal", size: "medium", stopped: false,
     offer: {
         lengthsMs: [180_000, 600_000],
         plans: [{seatCount: 4, seatsPerNation: 1}, {seatCount: 4, seatsPerNation: 2}, {seatCount: 12, seatsPerNation: 3}],
-        difficulties: ["easy", "normal", "hard"],
+        difficulties: ["easy", "normal", "hard"], sizes: ["tiny", "small", "medium", "big", "huge"],
     },
     owners: new Uint8Array(), shields: new Map(), bombRadius: 0,
     loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES}, boxes: new Set(), infected: new Set(), version: 0, owner: true, kicked: false,
@@ -47,6 +47,14 @@ describe("OwnerPanel", () => {
     it("sends a new seat count with a seats a nation it allows", () => {
         const handlers = renderPanel()
         fireEvent.change(screen.getByLabelText("Seats"), {target: {value: "4"}})
-        expect(handlers.onChange).toHaveBeenCalledWith({lengthMs: 600_000, seatCount: 4, seatsPerNation: 2, bots: "normal"})
+        expect(handlers.onChange).toHaveBeenCalledWith({
+            lengthMs: 600_000, seatCount: 4, seatsPerNation: 2, bots: "normal", size: "medium",
+        })
+    })
+
+    it("sends the map size picked", () => {
+        const handlers = renderPanel()
+        fireEvent.change(screen.getByLabelText("Map"), {target: {value: "tiny"}})
+        expect(handlers.onChange).toHaveBeenCalledWith({lengthMs: 600_000, seatCount: 12, seatsPerNation: 3, bots: "normal", size: "tiny"})
     })
 })

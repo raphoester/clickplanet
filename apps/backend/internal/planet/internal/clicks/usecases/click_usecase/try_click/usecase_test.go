@@ -140,10 +140,6 @@ func TestEachAnswerIsAnOutcome(t *testing.T) {
 		"unchanged": {answer{out: click_usecase.Out{Outcome: clicks.Unchanged}}, planetv1.ClickOutcome_CLICK_OUTCOME_UNCHANGED},
 		"refused":   {answer{err: clicks.NewRefusal(at.Add(time.Hour))}, planetv1.ClickOutcome_CLICK_OUTCOME_REFUSED},
 		"throttled": {answer{err: clicks.ErrThrottled}, planetv1.ClickOutcome_CLICK_OUTCOME_THROTTLED},
-		"another flag": {
-			answer{err: fmt.Errorf("may not play: %w", allegiances.Refusal{Flag: "de", Reason: allegiances.ErrOtherFlag})},
-			planetv1.ClickOutcome_CLICK_OUTCOME_OTHER_FLAG,
-		},
 		"no flag": {
 			answer{err: fmt.Errorf("may not play: %w", allegiances.Refusal{Reason: allegiances.ErrNoFlag})},
 			planetv1.ClickOutcome_CLICK_OUTCOME_OTHER_FLAG,

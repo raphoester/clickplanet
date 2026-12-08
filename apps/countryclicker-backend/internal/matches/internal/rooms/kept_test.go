@@ -18,12 +18,12 @@ func keeping(t *testing.T) (*rooms.Rooms, *rooms.MemoryStore, *ground.Ground, *c
 	t.Helper()
 	_, g, c := setup(t, 10)
 	store := rooms.NewMemoryStore()
-	return rooms.New(g, 10, c.now, &milestones{}, store), store, g, c
+	return rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, store), store, g, c
 }
 
 func resumed(t *testing.T, store *rooms.MemoryStore, g *ground.Ground, c *clock) *rooms.Rooms {
 	t.Helper()
-	r := rooms.New(g, 10, c.now, &milestones{}, store)
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, store)
 	require.NoError(t, r.Load(t.Context()))
 	return r
 }

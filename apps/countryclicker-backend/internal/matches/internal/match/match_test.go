@@ -39,6 +39,7 @@ func defaultRules() rules.Rules {
 		Bots:             rules.Normal,
 		CapitalShields:   10,
 		NearKm:           1500,
+		Size:             rules.Medium,
 		Loot:             rules.TheLoot(),
 	}
 }

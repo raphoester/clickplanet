@@ -116,3 +116,23 @@ func TestTwoCapitalsAreTheirGreatCircleApart(t *testing.T) {
 	assert.InDelta(t, 880, g.Apart(paris, berlin), 100)
 	assert.InDelta(t, 0, g.Apart(paris, paris), 1e-9)
 }
+
+func TestACapitalsShieldsScaleWithTheBoard(t *testing.T) {
+	for _, board := range []struct {
+		name    string
+		shields int
+	}{
+		{name: "d150", shields: 14},
+		{name: "d120", shields: 22},
+		{name: "d100", shields: 32},
+		{name: "d90", shields: 40},
+		{name: "d79", shields: 50},
+	} {
+		manifest, err := cpboards.Named(cpboards.Files(), board.name)
+		require.NoError(t, err)
+		g, err := ground.Load(manifest)
+		require.NoError(t, err)
+
+		assert.Equal(t, board.shields, g.CapitalShields(), "%s: 50 shields on 27,259 tiles, scaled", board.name)
+	}
+}

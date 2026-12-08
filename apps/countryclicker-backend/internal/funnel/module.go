@@ -65,6 +65,14 @@ func (s *Steps) Reached(guest string, step Step, match uuid.UUID, humans int, at
 	s.steps.Reach(visit.Reached{Guest: id, Step: visit.Step(step), Match: match, Humans: humans, At: at})
 }
 
+// Played is the board match started on.
+func (s *Steps) Played(match uuid.UUID, board string, at time.Time) {
+	if s.steps == nil {
+		return
+	}
+	s.steps.Play(visit.Played{Match: match, Board: board, At: at})
+}
+
 type Module struct {
 	config  Config
 	callers *guests.Callers

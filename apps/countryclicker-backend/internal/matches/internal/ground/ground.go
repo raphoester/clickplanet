@@ -32,6 +32,17 @@ func (g *Ground) Radius(rings int) float64 {
 	return (float64(rings) + 0.5) * g.spacing
 }
 
+const (
+	// ClickPlanet's Capital Siege seeds each capital with 50 shields on siege-1's 27,259 tiles.
+	siegeShields = 50
+	siegeTiles   = 27259
+)
+
+// CapitalShields is the shields each capital starts with: Capital Siege's, scaled by the board's tiles, rounded up.
+func (g *Ground) CapitalShields() int {
+	return int(math.Ceil(float64(siegeShields) * float64(g.Tiles()) / siegeTiles))
+}
+
 func (g *Ground) Name() string {
 	return g.name
 }

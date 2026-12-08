@@ -59,26 +59,17 @@ func TestALockStillTakesAFirstFlagAndTheSameFlag(t *testing.T) {
 	assert.Equal(t, first.TakeSnapshot(), again.TakeSnapshot())
 }
 
-func TestAnotherFlagPlayedUnderALockIsRefusedWithTheLock(t *testing.T) {
-	kept := allegiances.Snapshot{Flag: "de"}.Restore()
+func TestOnlyTheFlagHeldIsPlayed(t *testing.T) {
+	flag, err := allegiances.Snapshot{Flag: "de", ChangedAt: at}.Restore().Played()
 
-	require.NoError(t, kept.PlayError("de", locked))
-
-	var refusal allegiances.Refusal
-	require.ErrorAs(t, kept.PlayError("fr", locked), &refusal)
-	assert.Equal(t, allegiances.Refusal{Flag: "de", Locked: true, Reason: allegiances.ErrOtherFlag}, refusal)
+	require.NoError(t, err)
+	assert.Equal(t, "de", flag)
 }
 
-func TestOnlyTheFlagHeldIsPlayed(t *testing.T) {
-	kept := allegiances.Snapshot{Flag: "de", ChangedAt: at}.Restore()
+func TestAnAccountThatPledgedNoFlagPlaysForNone(t *testing.T) {
+	_, err := allegiances.Allegiance{}.Played()
 
-	require.NoError(t, kept.PlayError("de", open))
-
-	err := kept.PlayError("fr", open)
-	require.ErrorIs(t, err, allegiances.ErrOtherFlag)
-	var refusal allegiances.Refusal
-	require.ErrorAs(t, err, &refusal)
-	assert.Equal(t, allegiances.Refusal{Flag: "de", Until: at.Add(time.Hour), Reason: allegiances.ErrOtherFlag}, refusal)
+	require.ErrorIs(t, err, allegiances.ErrNoFlag)
 }
 
 func TestInAnArenaAFlagThatDoesNotStandIsRefused(t *testing.T) {
