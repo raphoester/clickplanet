@@ -390,7 +390,7 @@ export class MatchState extends Message<MatchState> {
   version = protoInt64.zero;
 
   /**
-   * The caller's seat.
+   * The caller's seat: none for a caller with no seat in the match.
    *
    * @generated from field: optional uint32 you = 10;
    */

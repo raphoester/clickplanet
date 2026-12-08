@@ -1,0 +1,143 @@
+// Package matches is the game: rooms that wait 60 seconds, bots that fill them, ten minutes of clicks on the small
+// board, and the result. The matches live in the process's memory: a deploy ends the ones playing.
+package matches
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"connectrpc.com/connect"
+
+	"github.com/raphoester/countryclicker-backend/generated/proto/matches/v1/matchesv1connect"
+	"github.com/raphoester/countryclicker-backend/internal/guests"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/matchesv1controller"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/migrations"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/postgres_rules_store"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpboards"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpbootstrap"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cppg"
+)
+
+const moduleName = "matches"
+
+type Module struct {
+	config  Config
+	callers *guests.Callers
+}
+
+func New(config Config, callers *guests.Callers) *Module {
+	return &Module{config: config, callers: callers}
+}
+
+func (m *Module) Bootstrap() cpbootstrap.Module {
+	return cpbootstrap.Module{
+		Name:       moduleName,
+		Enabled:    true,
+		DiSequence: m.build,
+	}
+}
+
+func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
+	board, err := cpboards.Named(cpboards.Files(), m.config.board())
+	if err != nil {
+		return fmt.Errorf("failed to read the board: %w", err)
+	}
+	g, err := ground.Load(board)
+	if err != nil {
+		return fmt.Errorf("failed to load the board %s: %w", board.Manifest.Name, err)
+	}
+
+	db := cppg.New(m.config.Database)
+	if err := db.ConnectCtx(ctx); err != nil {
+		return fmt.Errorf("failed to connect the matches to postgres: %w", err)
+	}
+	if err := db.Migrate(ctx, migrations.FS); err != nil {
+		_ = db.Close()
+		return fmt.Errorf("failed to migrate the %s schema: %w", m.config.Database.Schema, err)
+	}
+	props.Closers.Add("matches postgres", db.Close)
+
+	store := postgres_rules_store.New(db)
+	if _, err := store.InForce(ctx); err != nil {
+		return fmt.Errorf("failed to read the rules: %w", err)
+	}
+
+	all := rooms.New(g, m.config.maxRooms(), time.Now)
+	props.Runners.Add(all.Runner())
+
+	service := matchesv1controller.Service{
+		Callers:   players{callers: m.callers},
+		Rules:     store,
+		Rooms:     all,
+		Heartbeat: props.Server.StreamHeartbeat,
+	}
+	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return matchesv1connect.NewMatchServiceHandler(service, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount matches.v1.MatchService: %w", err)
+	}
+
+	props.Logger.Info("matches built",
+		slog.String("board", board.Manifest.Name),
+		slog.Int("max_rooms", m.config.maxRooms()),
+	)
+	return nil
+}
+
+type players struct {
+	callers *guests.Callers
+}
+
+func (p players) PlayerOf(ctx context.Context, header http.Header) (match.Player, error) {
+	caller, err := p.callers.CallerOf(ctx, header)
+	if errors.Is(err, guests.ErrUnknownCaller) {
+		return match.Player{}, fmt.Errorf("%w: %w", matchesv1controller.ErrUnknownCaller, err)
+	}
+	if err != nil {
+		return match.Player{}, err //nolint:wrapcheck // the guests module names why.
+	}
+	return match.Player{Guest: caller.ID.String(), Name: caller.Name}, nil
+}
+
+const (
+	defaultBoard    = "small"
+	defaultMaxRooms = 200
+)
+
+type Config struct {
+	Database cppg.Config
+
+	// The board every match plays, by name. Default: small.
+	Board string
+
+	// The most matches the process holds at once. Default: 200.
+	MaxRooms int
+}
+
+func (c Config) board() string {
+	if c.Board == "" {
+		return defaultBoard
+	}
+	return c.Board
+}
+
+func (c Config) maxRooms() int {
+	if c.MaxRooms <= 0 {
+		return defaultMaxRooms
+	}
+	return c.MaxRooms
+}
+
+func (c Config) Validate() error {
+	if err := c.Database.Validate(); err != nil {
+		return fmt.Errorf("matches.database: %w", err)
+	}
+	return nil
+}

@@ -1,0 +1,27 @@
+# Country Clicker's API in the local stack (docker-compose.yaml). Its database is made once:
+# docker compose exec postgres createdb -U postgres countryclicker
+httpServer:
+  bindAddress: 0.0.0.0:8080
+  streamHeartbeat: 30s
+  allowedOrigins:
+    - http://localhost:5173
+
+guests:
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: countryclicker
+    sslMode: disable
+    schema: guests
+
+matches:
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: countryclicker
+    sslMode: disable
+    schema: matches

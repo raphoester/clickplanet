@@ -2000,6 +2000,37 @@ The steps below are in Stripe's Dashboard, live mode. Nothing in the repo writes
 **Caddy** routes `/stripe/*` to the admin listener with no CORS, as `/mailroom/*`; a request nobody signed is `400`.
 **The postgres pool**: the shop holds 1 connection, the antibot's second (section 13).
 
+## 18. Country Clicker
+
+A second game on this box: `apps/countryclicker-backend` as the container `cc-backend` (compose service
+`countryclicker`, profile `countryclicker`), its own database `countryclicker` on this postgres, and the Caddy site
+`api.countryclicker.com`. Its page is the Worker `countryclicker`. See
+[its deploy doc](../../apps/countryclicker-backend/docs/deploy.md).
+
+`.github/workflows/deploy-countryclicker-backend.yml` does what `deploy-backend.yml` does for ClickPlanet: build the
+image to GHCR, render the env files (`.env.countryclicker` beside `.env`), create the database when it is missing,
+validate and reload Caddy, and roll only `cc-backend`. It never restarts postgres or ClickPlanet.
+
+`max_connections` went from 42 to 50 for its pools. The next ClickPlanet deploy recreates `cp-postgres` with it: a few
+seconds of ClickPlanet without its database.
+
+### The operator's steps
+
+| Step | Where | State |
+|---|---|---|
+| Zones `countryclicker.com` and `countryclicker.lol`, Free plan, SSL/TLS **Full (strict)** | Cloudflare | done 2026-12-08 |
+| `api.countryclicker.com` A record, proxied, the box's IPv4 (as `api.clickplanet.lol`) | Cloudflare | done 2026-12-08 |
+| Nameservers of both domains: `lindsey.ns.cloudflare.com`, `nitin.ns.cloudflare.com` | GoDaddy | to do |
+| Add both zones to the `CLOUDFLARE_API_TOKEN` token's zone resources, DNS:Edit (Caddy's DNS-01 for `api.countryclicker.com`) | Cloudflare → API tokens | to do |
+| The Worker `countryclicker` in Workers Builds: root `apps/countryclicker-frontend`, build `npm ci && npm run build`, deploy `npx wrangler deploy`, env `VITE_API_BASE_URL=https://api.countryclicker.com` | Cloudflare → Workers | to do, after the merge |
+| Worker custom domains: `countryclicker.com`, `www.countryclicker.com`, `countryclicker.lol`, `www.countryclicker.lol` (as `clickplanet.lol` and `www`) | Cloudflare → the Worker | to do, once the Worker and the zones are active |
+| If the box's first `docker compose pull countryclicker` is refused, make the package `countryclicker-backend` public as `clickplanet-backend` is | GitHub → Packages | check on the first deploy |
+
+### Its rules
+
+The knobs of a new room are one row of `matches.rules` in the database `countryclicker`, edited in psql: see
+[Rules](../../apps/countryclicker-backend/docs/rules.md).
+
 ## Rollback
 
 - **Bad backend build:** `BACKEND_IMAGE=ghcr.io/raphoester/clickplanet-backend:<sha>` appended to `.env` on the box, then `docker compose up -d backend`. The next deploy renders `.env` again and drops the pin, so fix forward rather than leaving it.
@@ -2008,3 +2039,4 @@ The steps below are in Stripe's Dashboard, live mode. Nothing in the repo writes
 - **Backend rolled back below the chat mute:** that build refuses a history holding an announcement kind it does not know, so the chat is hidden until `delete from chat.announcements where kind = 'mute'` in psql.
 - **In-process storage misbehaving:** there is no config switch back to Redis — that code is gone. Roll the backend image back to a pre-migration `<sha>` and restore the matching Redis stack from git history.
 - **Frontend:** roll back the deployment of the `clickplanet` Worker in the Cloudflare dashboard.
+- **Country Clicker:** `COUNTRYCLICKER_IMAGE=ghcr.io/raphoester/countryclicker-backend:<sha>` appended to `.env`, then `docker compose --profile countryclicker up -d --no-deps countryclicker`. Its matches are in memory: a rollback ends the ones playing.

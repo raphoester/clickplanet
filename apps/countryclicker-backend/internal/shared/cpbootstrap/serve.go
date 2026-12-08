@@ -1,0 +1,119 @@
+package cpbootstrap
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"sync"
+	"syscall"
+	"time"
+)
+
+func serve(
+	ctx context.Context,
+	options Options,
+	public net.Listener,
+	router http.Handler,
+	drain context.CancelFunc,
+	runners *runnerRegistry,
+	closers *closerRegistry,
+) error {
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
+
+	server := &http.Server{
+		Addr:      options.Server.BindAddress,
+		Handler:   router,
+		Protocols: protocols,
+
+		// Only the header read is bounded: live streams are responses that stay open for hours.
+		ReadHeaderTimeout: readHeaderTimeout,
+	}
+
+	running, stopRunning := context.WithCancel(ctx)
+	defer stopRunning()
+
+	started := startRunners(running, runners, options.Logger)
+
+	options.Logger.Info("Listening", slog.String("address", server.Addr))
+
+	serveErr := make(chan error, 1)
+	go func() {
+		err := server.Serve(public)
+		if errors.Is(err, http.ErrServerClosed) {
+			err = nil
+		}
+		serveErr <- err
+	}()
+
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(signals)
+
+	select {
+	case err := <-serveErr:
+		stop(options, closers, stopRunning, started)
+		if err != nil {
+			return fmt.Errorf("failed to serve: %w", err)
+		}
+		return nil
+
+	case sig := <-signals:
+		options.Logger.Info("shutting down", slog.String("signal", sig.String()))
+
+	case <-ctx.Done():
+		options.Logger.Info("shutting down", slog.String("reason", "context cancelled"))
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), options.ShutdownTimeout)
+	defer cancel()
+
+	// Before Shutdown, which would otherwise wait out its deadline on every open stream.
+	drain()
+
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		options.Logger.Error("failed to shut down the http server", slog.Any("error", err))
+	}
+
+	stop(options, closers, stopRunning, started)
+	options.Logger.Info("shutdown complete")
+
+	return nil
+}
+
+const readHeaderTimeout = 10 * time.Second
+
+func startRunners(ctx context.Context, runners *runnerRegistry, logger *slog.Logger) *sync.WaitGroup {
+	started := &sync.WaitGroup{}
+
+	for _, runner := range runners.runners {
+		started.Add(1)
+		go func() {
+			defer started.Done()
+			runner.Run(ctx)
+			logger.Debug("runner stopped", slog.String("runner", runner.Name()))
+		}()
+	}
+
+	return started
+}
+
+func stop(options Options, closers *closerRegistry, stopRunning context.CancelFunc, started *sync.WaitGroup) {
+	for _, closer := range closers.all() {
+		if err := closer.close(); err != nil {
+			options.Logger.Error("failed to close",
+				slog.String("closer", closer.name),
+				slog.Any("error", err),
+			)
+		}
+	}
+
+	stopRunning()
+	started.Wait()
+}

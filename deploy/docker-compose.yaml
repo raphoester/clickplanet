@@ -44,6 +44,20 @@ services:
         target: /home/app/config/config.yaml
     command: [ "./api", "-config", "/home/app/config/config.yaml" ]
 
+  countryclicker:
+    image: countryclicker-back:local
+    container_name: cc-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8090:8080"
+    volumes:
+      - type: bind
+        source: ./countryclicker.yaml
+        target: /home/app/config/config.yaml
+    command: [ "./api", "-config", "/home/app/config/config.yaml" ]
+
 volumes:
   pg_data:
   redis_data:

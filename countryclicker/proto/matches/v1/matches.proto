@@ -72,7 +72,7 @@ message MatchState {
   bytes owners = 8;
   // The count of takes so far: each TileTaken carries the next.
   uint64 version = 9;
-  // The caller's seat.
+  // The caller's seat: none for a caller with no seat in the match.
   optional uint32 you = 10;
   // How many seats the match has, filled or not.
   uint32 seat_count = 11;

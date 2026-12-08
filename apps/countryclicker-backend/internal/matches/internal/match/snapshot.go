@@ -1,0 +1,126 @@
+package match
+
+import (
+	"cmp"
+	"math"
+	"slices"
+	"time"
+
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
+)
+
+// Snapshot is the whole match, copied: a stream sends it as it opens, and again when the phase changes.
+type Snapshot struct {
+	ID            ID
+	Board         string
+	Phase         Phase
+	CountdownEnds time.Time
+	EndsAt        time.Time
+	Nations       []NationCount
+	Seats         []SeatView
+	SeatCount     int
+	Owners        []Owner
+	Version       uint64
+}
+
+type NationCount struct {
+	Nation
+	Tiles int
+}
+
+type SeatView struct {
+	Index  int
+	Name   string
+	Nation int
+	Bot    bool
+	Guest  string
+}
+
+func (m *Match) ID() ID {
+	return m.id
+}
+
+func (m *Match) Phase() Phase {
+	return m.phase
+}
+
+func (m *Match) Rules() rules.Rules {
+	return m.rules
+}
+
+func (m *Match) Snapshot() Snapshot {
+	seats := make([]SeatView, len(m.seats))
+	for i, seat := range m.seats {
+		seats[i] = SeatView{Index: seat.Index, Name: seat.Name, Nation: seat.Nation, Bot: seat.Bot(), Guest: seat.Guest}
+	}
+	return Snapshot{
+		ID:            m.id,
+		Board:         m.ground.Name(),
+		Phase:         m.phase,
+		CountdownEnds: m.countdownEnds,
+		EndsAt:        m.endsAt,
+		Nations:       m.counts(),
+		Seats:         seats,
+		SeatCount:     m.rules.Seats,
+		Owners:        slices.Clone(m.owners),
+		Version:       m.version,
+	}
+}
+
+func (m *Match) counts() []NationCount {
+	counts := make([]NationCount, len(m.nations))
+	for i, nation := range m.nations {
+		counts[i] = NationCount{Nation: nation}
+	}
+	for _, owner := range m.owners {
+		if owner != 0 {
+			counts[owner-1].Tiles++
+		}
+	}
+	return counts
+}
+
+// Result is how the match ended: the nation with the most tiles wins, a tie to the lower index.
+type Result struct {
+	Winner  int
+	Ranking []NationCount
+}
+
+func (m *Match) Result() Result {
+	ranking := m.counts()
+	slices.SortStableFunc(ranking, func(a, b NationCount) int { return cmp.Compare(b.Tiles, a.Tiles) })
+	return Result{Winner: ranking[0].Index, Ranking: ranking}
+}
+
+// TilesOf is how many tiles the seat's own takes hold.
+func (m *Match) TilesOf(seat int) int {
+	held := 0
+	for _, holder := range m.holders {
+		if int(holder) == seat+1 {
+			held++
+		}
+	}
+	return held
+}
+
+// bucket caps a guest's clicks: it refills at the rules' rate, up to their burst.
+type bucket struct {
+	rate   float64
+	burst  float64
+	tokens float64
+	at     time.Time
+}
+
+func newBucket(r rules.Rules, now time.Time) bucket {
+	return bucket{rate: r.ClicksPerSec, burst: float64(r.ClickBurst), tokens: float64(r.ClickBurst), at: now}
+}
+
+func (b *bucket) take(now time.Time) bool {
+	b.tokens = math.Min(b.burst, b.tokens+now.Sub(b.at).Seconds()*b.rate)
+	b.at = now
+	if b.tokens < 1 {
+		return false
+	}
+	b.tokens--
+	return true
+}
