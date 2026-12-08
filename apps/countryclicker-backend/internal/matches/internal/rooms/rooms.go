@@ -254,6 +254,9 @@ func (r *Rooms) Load(ctx context.Context) error {
 	}
 	for id, found := range r.rooms {
 		found.guests = guests[id]
+		if len(found.guests) > 0 {
+			continue
+		}
 		// A room kept with no guests yet: its seats arrived in their order.
 		for _, m := range slices.Backward(found.matches()) {
 			for _, seat := range m.Snapshot().Seats {
@@ -532,22 +535,57 @@ func (rm *room) isClosed() bool {
 func (rm *room) leave(guest string) {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
-	rm.leaveLocked(guest)
+	_ = rm.leaveLocked(guest)
 }
 
-func (rm *room) leaveLocked(guest string) {
-	if rm.match.Leave(guest) != nil {
-		return
+func (rm *room) leaveLocked(guest string) error {
+	if err := rm.match.Leave(guest); err != nil {
+		return err //nolint:wrapcheck // the match names why.
 	}
+	rm.depart(guest)
 	if rm.match.Humans() == 0 && rm.last == nil {
 		rm.closed = true
-		return
+		return nil
 	}
 	if rm.match.Humans() == 0 {
 		rm.forget(rm.match.ID())
 		rm.match, rm.last, rm.quiet = rm.last, nil, rm.now()
 	}
 	rm.tellState()
+	return nil
+}
+
+// Leave takes the guest out of the room it waits in, at its word, and out of every result it read: it goes home.
+func (r *Rooms) Leave(id match.ID, guest string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	found, ok := r.rooms[id]
+	if !ok {
+		return ErrNoRoom
+	}
+	if err := found.leaveAt(guest); err != nil {
+		return err
+	}
+	for other, existing := range r.rooms {
+		if other != id {
+			existing.mu.Lock()
+			existing.depart(guest)
+			existing.mu.Unlock()
+		}
+	}
+	return nil
+}
+
+func (rm *room) leaveAt(guest string) error {
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	switch {
+	case rm.closed:
+		return ErrNoRoom
+	case rm.kicked(guest):
+		return ErrKicked
+	}
+	return rm.leaveLocked(guest)
 }
 
 // forget drops a match the room no longer holds: the next keep deletes its rows.
@@ -586,7 +624,7 @@ func (r *Rooms) Current(guest string) (match.ID, bool) {
 	for id, existing := range r.rooms {
 		existing.mu.Lock()
 		ended := existing.ended()
-		seated := !existing.closed && ended != nil && ended.SeatOf(guest) >= 0 && !existing.kicked(guest)
+		seated := !existing.closed && ended != nil && ended.SeatOf(guest) >= 0 && existing.staying(guest)
 		endedAt := existing.endedAt
 		existing.mu.Unlock()
 		if seated && (!found || endedAt.After(latest)) {
@@ -679,7 +717,7 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 				unsaved.Add(change.Take.Tile)
 				rm.clicked(*change.Take, now, milestones)
 			}
-			rm.knockedOut(change.Take.KnockOuts, unsaved)
+			rm.fallen(change.Take.Fall, unsaved)
 			fall = joinFall(fall, change.Take.Fall)
 		case change.Claim != nil:
 			rm.tell(Event{Claim: change.Claim})
@@ -689,7 +727,7 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 				}
 			}
 			rm.used(change.Claim.Seat, change.Claim.Kind, now, milestones)
-			rm.knockedOut(change.Claim.KnockOuts, unsaved)
+			rm.fallen(change.Claim.Fall, unsaved)
 			fall = joinFall(fall, change.Claim.Fall)
 		case change.Blast != nil:
 			rm.tell(Event{Blast: change.Blast})
@@ -697,7 +735,7 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 				unsaved.Add(tile)
 			}
 			rm.used(change.Blast.Seat, match.Bomb, now, milestones)
-			rm.knockedOut(change.Blast.KnockOuts, unsaved)
+			rm.fallen(change.Blast.Fall, unsaved)
 			fall = joinFall(fall, change.Blast.Fall)
 		case change.Loot != nil:
 			rm.tell(Event{Loot: change.Loot})
@@ -709,11 +747,18 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 	rm.fell(fall, now, milestones)
 }
 
-func (rm *room) knockedOut(knockOuts []match.KnockOut, unsaved *cpcolls.Set[ground.Tile]) {
-	for _, knockOut := range knockOuts {
+// fallen marks the land a change cut off for the next keep, and tells each knock-out after it, with the land it blanked
+// or handed over.
+func (rm *room) fallen(fall match.Fall, unsaved *cpcolls.Set[ground.Tile]) {
+	for _, tile := range fall.Cut {
+		unsaved.Add(tile)
+	}
+	for _, knockOut := range fall.KnockOuts {
 		rm.tell(Event{KnockOut: &knockOut})
-		for _, tile := range knockOut.Taken {
-			unsaved.Add(tile)
+		for _, tiles := range [][]ground.Tile{knockOut.Taken, knockOut.Cleared, knockOut.Cut} {
+			for _, tile := range tiles {
+				unsaved.Add(tile)
+			}
 		}
 	}
 }
@@ -902,7 +947,7 @@ func (r *Rooms) Keep(ctx context.Context) error {
 	return nil
 }
 
-// cleared is every tile taken since the last keep that no take holds now: a bomb blanked it.
+// cleared is every tile taken since the last keep that no take holds now: a bomb, a cut or a knock-out blanked it.
 func cleared(unsaved *cpcolls.Set[ground.Tile], holds []match.Hold) []ground.Tile {
 	held := cpcolls.NewSet[ground.Tile]()
 	for _, hold := range holds {
@@ -1092,6 +1137,19 @@ func (rm *room) arrive(guest string) {
 	rm.guestsChanged = true
 }
 
+// depart takes the guest out of the room's guests, unless it was kicked: it comes back last.
+func (rm *room) depart(guest string) {
+	stayed := slices.DeleteFunc(slices.Clone(rm.guests), func(g Guest) bool { return g == Guest{Guest: guest} })
+	if len(stayed) != len(rm.guests) {
+		rm.guests, rm.guestsChanged = stayed, true
+	}
+}
+
+// staying is whether the guest is among the room's guests: neither kicked nor gone.
+func (rm *room) staying(guest string) bool {
+	return slices.Contains(rm.guests, Guest{Guest: guest})
+}
+
 // present is whether the guest has a seat in the room: in its match, or in the result it shows.
 func (rm *room) present(guest string) bool {
 	return slices.ContainsFunc(rm.matches(), func(m *match.Match) bool { return m.SeatOf(guest) >= 0 })
@@ -1148,8 +1206,7 @@ func (r *Rooms) Kick(id match.ID, owner, guest string) error {
 	}
 	found.guestsChanged = true
 	if found.match.Phase() == match.Countdown && found.match.SeatOf(guest) >= 0 {
-		found.leaveLocked(guest)
-		return nil
+		return found.leaveLocked(guest)
 	}
 	found.tellState()
 	return nil

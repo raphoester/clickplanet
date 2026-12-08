@@ -5,6 +5,7 @@ import {countryName, fullCountryName} from "../domain/countries.ts"
 import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.ts"
 import {arrivalOf} from "../domain/landing.ts"
 import {
+    type Blast,
     type ChargeKind,
     flagOf,
     type KnockOut,
@@ -41,6 +42,7 @@ import {Flag} from "./Flag.tsx"
 import {NoteLine} from "./NoteLine.tsx"
 import {Room} from "./room/Room.tsx"
 import {useGlobe} from "./useGlobe.ts"
+import {useSound} from "./useSound.ts"
 import {boardNamed, boardOf} from "./viewer/boards.ts"
 import {BoardChanges} from "../backends/boards.ts"
 import {capitalOf, type Capitals, loadCapitals} from "./viewer/capitals.ts"
@@ -94,7 +96,7 @@ function bombNote(bombing: Bombing): string | undefined {
 }
 
 // A short note, shown beside the control that caused it.
-type Place = "home" | "flag" | "link" | "room" | "start" | "rematch" | "click"
+type Place = "home" | "flag" | "link" | "leave" | "room" | "start" | "rematch" | "click"
 type Note = {text: string, at: Place}
 
 type Screen = {kind: "home"} | {kind: "joining"} | {kind: "match", id: string}
@@ -106,7 +108,8 @@ export function App({backends}: {backends: Backends}) {
     )
     const board = boardOf(changes.board)
     const container = useRef<HTMLDivElement>(null)
-    const globe = useGlobe(container, board)
+    const playSound = useSound()
+    const globe = useGlobe(container, board, playSound)
     const guest = useGuest(backends)
     const capitals = useCapitals(board.urls.capitals, board.tiles)
     const [picked, setPicked] = useState<string>()
@@ -125,7 +128,7 @@ export function App({backends}: {backends: Backends}) {
     const [knockedOut, setKnockedOut] = useState<KnockOut>()
     const [final, setFinal] = useState<Match>()
     const [note, setNote] = useState<Note>()
-    // The room whose Room panel the owner opened.
+    // The room whose Settings tab the owner opened.
     const [hosting, setHosting] = useState<string>()
     const now = useNow(screen.kind === "match" || screen.kind === "home")
     const rooms = useRooms(backends, guest, screen.kind === "home")
@@ -193,8 +196,7 @@ export function App({backends}: {backends: Backends}) {
     useEffect(() => {
         if (globe === undefined || painted === undefined) return
         globe.nations(painted.nations)
-        globe.paintAll(painted.owners)
-        globe.shields(painted.shields)
+        globe.paint(painted.owners, painted.shields, painted.version)
     }, [globe, painted])
 
     const marked = painted?.phase === "playing" ? painted : undefined
@@ -229,6 +231,12 @@ export function App({backends}: {backends: Backends}) {
         const by = match.seats.find((each) => each.index === seat)
         globe.played(tile, owner, by === undefined ? undefined : {seat, name: by.name, bot: by.bot})
     }
+    // Every seat's bomb, as the stream tells it, before the globe is painted with it: your own shakes your screen.
+    const bombedRef = useRef<(blast: Blast) => void>(() => {})
+    bombedRef.current = (blast) => {
+        if (globe === undefined || match === undefined) return
+        globe.bomb(blast, match.bombRadius, blast.seat === match.you)
+    }
 
     useEffect(() => {
         if (matchId === undefined) return
@@ -249,6 +257,7 @@ export function App({backends}: {backends: Backends}) {
                     setMatch((before) => before === undefined ? before : withTake(before, update.take))
                     return
                 case "blast":
+                    bombedRef.current(update.blast)
                     setMatch((before) => before === undefined ? before : withBlast(before, update.blast))
                     return
                 case "claim": {
@@ -398,6 +407,20 @@ export function App({backends}: {backends: Backends}) {
         }
     }, [backends])
 
+    // Home only once the server freed the seat: a reload stays home.
+    const leave = useCallback(async (left: Match) => {
+        if (left.you !== undefined) {
+            try {
+                if ((await backends.leaveRoom(left.id)).kind === "started") return
+            } catch (e) {
+                console.error("the room was not left", e)
+                setNote({text: "That did not go through", at: "leave"})
+                return
+            }
+        }
+        setScreen({kind: "home"})
+    }, [backends])
+
     // Whether the name was taken.
     const rename = useCallback(async (typed: string): Promise<boolean> => {
         try {
@@ -489,13 +512,14 @@ export function App({backends}: {backends: Backends}) {
                     linkNote={noteAt(note, "link")}
                     roomNote={noteAt(note, "room")}
                     startNote={noteAt(note, "start")}
+                    leaveNote={noteAt(note, "leave")}
                     now={now}
                     flags={flags}
                     wanted={flag}
                     onPick={(chosen) => void (match.you === undefined ? join(match.id, chosen) : changeFlag(match.id, chosen))}
                     onCopyLink={() => void copyLink(match.id)}
                     onRename={rename}
-                    onLeave={() => setScreen({kind: "home"})}
+                    onLeave={() => void leave(match)}
                     onKick={(guestId) => void kick(match.id, guestId)}
                     onStop={() => void order("stop", () => backends.stopCountdown(match.id))}
                     onRestart={() => void order("restart", () => backends.restartCountdown(match.id))}

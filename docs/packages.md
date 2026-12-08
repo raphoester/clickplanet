@@ -11,7 +11,8 @@ shaders), the painted flags (`flagAtlas.ts`, `flagSlots.ts`, `borderField.ts`, `
 `territoryLayer.ts`), the borders and the province lines (`borderLines.ts` and its worker), the bridges (`bridges.ts`,
 `bridgeArcs.ts`), the hover (`tilePicker.ts`), the click glints (`clickGlints.ts`), the zoom limits and the tile sizes
 (`zoom.ts`, `pointSize.ts`), the scene, the earth, the air, the stars, the terrain, the capitals, the shield marks, the
-blasts, the bonus box, the fortify waves, the frame loop and the pixel ratio. Its `domain/` holds the board's geometry
+blasts, the bomb's sound and the sound player (`synths.ts`, `soundPlayer.ts`, plain Web Audio), the bonus box, the
+fortify waves, the frame loop and the pixel ratio. Its `domain/` holds the board's geometry
 (`board.ts`, `lattice.ts`, `latticeCells.ts`, `tileChunks.ts`, `terrain.ts`, `provinces.ts`, `landmasses.ts`, the
 outline files, `boardScale.ts`) and the few types those files share.
 
@@ -24,6 +25,10 @@ outline files, `boardScale.ts`) and the few types those files share.
   (`setOutlineMarks`, the tiles' eighth mark) and, zoomed out, a gold band in its cell (`outlinedCell`, `NO_CELL` by
   default); `createBridgeArcs` takes the lift, ClickPlanet's arch (`ARCHED`, the default) or none (`ON_THE_SEA`);
   `bonusBox.ts` exports its faces, halo, spin and burst, so Country Clicker's box on a tile wears ClickPlanet's look.
+- **The sound**: `synths.ts` holds the bomb's sound (`bomb`) and the pieces ClickPlanet's other sounds are built of
+  (`tone`, `filteredNoise`, `reverb`, `blastRig`, `fall`); its other sounds stay in its `src/app/sound/synths.ts`.
+  `soundPlayer.ts` is ClickPlanet's player with the sounds and their gaps handed in: ClickPlanet hands it its 21
+  sounds and its settings, Country Clicker the bomb alone ([sound](../apps/frontend/docs/sound.md)).
 
 **`packages/ui`, `@clickplanet/ui`: the shared look.** `tokens.css` (every colour, font, size, radius, outline and
 shadow: see the page's [`DESIGN.md`](../apps/frontend/DESIGN.md)), `base.css` (the panel, the box in a panel, the

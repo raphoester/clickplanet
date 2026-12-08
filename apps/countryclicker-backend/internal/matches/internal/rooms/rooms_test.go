@@ -70,7 +70,7 @@ var (
 	shortRules = rules.Rules{
 		Seats: 4, SeatsPerNation: 2, Length: time.Minute, Countdown: 10 * time.Second, RematchCountdown: 5 * time.Second,
 		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
-		Loot: rules.TheLoot(), Size: rules.Medium,
+		Loot: rules.TheLoot(), Size: rules.Medium, KnockOut: rules.Blank,
 	}
 	host = match.Player{Guest: "guest-1", Name: "Guest 1000"}
 )

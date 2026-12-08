@@ -21,10 +21,16 @@ Every room is public: several guests share one, and bots fill the seats left.
   last guest leaves goes without playing.
 - `ChangeFlag{match_id, flag}` moves the caller's seat to `flag`'s nation while the room counts down, refused like
   `JoinRoom`. A refused change leaves the seat where it was.
+- `LeaveRoom{match_id}` takes the caller out of the room it waits in: the page's Leave. It is the leave of a join
+  elsewhere (`leaveLocked`): the seat goes, the crown passes ([the owner](#the-owner-and-the-kick)), a room its last
+  guest leaves goes without playing, a rematch lobby its last guest leaves goes and its result shows again, and the
+  room gets its state again. The caller also goes from the guests of every room whose result it read, so
+  `GetCurrentMatch` answers none of them. A room whose match plays or ended is `FailedPrecondition`; a caller with no
+  seat there, or kicked from it, is `PermissionDenied`, as for `Rematch`; no such room is `NotFound`.
 - `ListRooms{}` is every room still to play: its phase, countdown (or `stopped`), seats, match length, and the guests
   of each nation. The rooms counting down come first, the most guests first.
 - `GetCurrentMatch{}` answers the id of the room the caller waits or plays in, else the room whose result it had a seat
-  in (the latest), or none. A page that reloads calls it.
+  in and is still a guest of (the latest), or none. A page that reloads calls it.
 
 The seats: 12, 3 per nation, so 4 nations ([rules](rules.md)). A guest sits in its flag's nation while it has a free
 seat. A flag with no nation yet gets one while the room has fewer than 4, when its capital is not another nation's nor
@@ -79,16 +85,37 @@ ClickPlanet's shields, copied, on a match's clock.
   keeps the flag: `TileTaken` tells the same owner and the shields left. With none left, the next click takes it. Any
   change of owner zeroes a tile's shields (ClickPlanet's rule). Only capitals get shields.
 - **The knock-out.** A take of a nation's capital by another nation knocks it out at once (ClickPlanet's
-  [knock-out](../../backend/docs/capitals.md#the-knock-out-capitalsknockout)). **Every other tile of its land goes to
-  the taker's nation**, held by the seat that took the capital, with no shield (ClickPlanet blanks them; the owner chose
-  the taker for Country Clicker, 2026-12-08). The rule reads the capital's nation, not the tile's last owner: a capital
-  a bomb left blank knocks its nation out at the next take of another nation, and its own nation may take it back. A
-  bomb never knocks out. A charge asks once its whole claim is written. The stream tells one `KnockedOut` (the nation, the
-  taker's nation and seat, the capital, the tiles handed over) at its own version, after the change that took the
-  capital. Its tiles count as no take in the result.
-- **Out.** A nation with no tile left is out, at once: knocked out, or wiped out by a click, a charge or a bomb. Its
-  players keep their tiles taken and their place in the result, stay on the page to watch and chat, and are refused
-  clicks and charges. Its bots stop.
+  [knock-out](../../backend/docs/capitals.md#the-knock-out-capitalsknockout)). Every other tile of its land goes
+  **blank** (ClickPlanet's rule, and the default), or **to the taker's nation**, held by the seat that took the capital,
+  with no shield: the room's `knock_out` rule, `blank` or `taker` ([rules](rules.md)), which the owner picks in the lobby
+  ([the owner's controls](#the-owners-controls)). Play's public rooms read the rules table: blank. A bomb never knocks
+  out. A charge asks once its whole claim is written. The stream tells one `KnockedOut` (the nation, the taker's nation
+  and seat, the capital, `land`: which of the two happened, the tiles `cleared` or `taken`, and the taker's land the
+  hand-over `cut`) at its own version, after the change that took the capital. Its tiles count as no take in the result.
+- **The cut-off.** ClickPlanet's [cut-off](../../backend/docs/capitals.md#the-cut-off-capitalscutoff), with no knob:
+  **a nation holds only the land linked to its capital through its own tiles**, next to each other on the lattice or
+  across a bridge, as a take walks (the owner, 2026-12-09). A change that cuts land off its nation's capital blanks that
+  land in the same change, at its version: no shield, a virus on it cured, a box on it left in place. A tile cut counts
+  as no take. Every change can cut: a click, a spread, an enclosure, a virus's use and tick, a bomb (the bomber's own
+  land too, beyond its blast), and a knock-out's hand-over to the taker. The change's own event tells the tiles: `cut`
+  on `TileTaken`, `TilesClaimed` and `BombDropped`, and `KnockedOut.cut`. A separate event would not do: the page skips
+  an event at a version it already counts.
+  - **The capital is the root, even blank**: a bomb that blanks a capital cuts its nation's whole land, and the nation is
+    wiped out. A nation on a one-tile seat (a microstate too small for the board) has nothing to cut.
+  - **The order**: the cut runs once the whole change is written, before the knock-outs, and skips a nation a
+    knock-out takes out (the knock-out decides its land). With `taker`, it walks the taker again after the hand-over.
+  - **The cost**: it walks only a nation that lost a tile in the change, and only when a tile it lost could cut: its
+    capital, or a tile with two or more of the nation's tiles (before the change) among its neighbours. A tile at the
+    tip of the land cuts nothing and walks nothing. A walk floods out from the capital over the nation's tiles, with
+    marks and a queue kept between walks: on `d79` (27,259 tiles, the largest board), a nation holding every tile but
+    one walks in 0.33 ms and allocates nothing (`BenchmarkTheCutWalksTheLargestBoardWhole`, Apple M2 Max), under the
+    room's lock.
+  - **Known gap**: the rule reads only the nations that lost a tile (as ClickPlanet's). A spread of 2 or 3 rings that
+    strikes a shielded capital may take tiles past it that link to the spreader's land only through that capital; they
+    stay. The default `spread_rings`, 1, never does it.
+- **Out.** A nation with no tile left is out, at once: knocked out, or wiped out by a click, a charge, a bomb or the
+  cut-off. Its players keep their tiles taken and their place in the result, stay on the page to watch and chat, and
+  are refused clicks and charges. Its bots stop.
 - **Last standing.** When one nation is left (or none, from a bomb), the match ends at once.
 
 ## Loot
@@ -134,8 +161,8 @@ ClickPlanet's four charges (spread, enclose, virus, bomb), won from boxes on the
 | a virus on a tile the nation holds, with a shield, or out of reach | `FailedPrecondition` with a `VirusRefusal` |
 
 - **The stream.** A spread, an enclosure, a virus's use and each virus tick tell `TilesClaimed` (the kind, seat, tile,
-  the tiles taken with their shields, the tiles infected, whether the virus ended, the seat's charges, one version).
-  `BombDropped` tells the tiles cleared and struck and the bomber's charges. The state carries `boxes`, `infected`,
+  the tiles taken with their shields, the tiles infected, whether the virus ended, the seat's charges, the land cut off,
+  one version). `BombDropped` tells the tiles cleared and struck, the land cut off and the bomber's charges. The state carries `boxes`, `infected`,
   each seat's `charges` and the match's `loot` rules (range, rings, sizes) for the page's aim.
 
 ## Bots
@@ -184,7 +211,8 @@ The cap on rooms (`max_rooms`) counts only the rooms waiting or playing.
 
 A room's owner is its first arrival still in it, passing to the next oldest guest when it leaves. The room keeps its
 guests in their order of arrival (a seat taken by `Play`, `JoinRoom` or `Rematch`); a guest is in the room while it has
-a seat in its match or in the result it shows. A guest who left goes from the list, and comes back last.
+a seat in its match or in the result it shows, until it leaves the room's lobby (by `LeaveRoom` or a join elsewhere),
+or calls `LeaveRoom` in another room. A guest who left goes from the list, and comes back last.
 
 - `MatchState.owner` tells the caller it owns the room; `Seat.guest` names each guest's seat (empty for a bot);
   `Seat.owner` marks the owner's seat for every listener, for the room's crown.
@@ -196,8 +224,8 @@ a seat in its match or in the result it shows. A guest who left goes from the li
   routes it there, `GetCurrentMatch` never answers it, and the chat refuses its messages ([chat](chat.md)). Its stream
   hears `MatchState.kicked`, and its page goes home. Nothing follows it to another room.
 - `matches.room_guests` keeps each room's guests (room, guest, `arrival`, `kicked`), written whole at a keep when they
-  changed, deleted with the room's last match: the owner and the kicks survive a restart. A room kept before had none:
-  the boot reads its seats in their order.
+  changed, deleted with the room's last match: the owner, the kicks and the leaves survive a restart. A room kept with
+  none (before this table, or every guest gone): the boot reads its seats in their order.
 
 ## The owner's controls
 
@@ -214,13 +242,14 @@ lobby, each `PermissionDenied` for anyone else, `FailedPrecondition` once the ma
   holds does not play: the match may have fewer nations and seats than its rules. Fewer than two nations is
   `FailedPrecondition`, and the room stays as it was.
 - `ChangeSettings{match_id, settings}` gives the room's next match (the lobby counting down) a match length, a seat
-  count, seats a nation, a bot difficulty and a map size, from the offer (`rules.TheOffer`). A value outside it is
+  count, seats a nation, a bot difficulty, a map size and the knock-out's land, from the offer (`rules.TheOffer`). A value outside it is
   `InvalidArgument`; settings that would leave a seated guest without a seat (more nations seated, or more guests in a
   nation, than they allow) are `FailedPrecondition`, and nothing changes. Everyone in the lobby gets the state again.
 - The settings live in the room's rules, kept in its `rooms` row with `stopped`: they survive a restart, and a rematch
   keeps them. A new room reads the rules table ([rules](rules.md)).
-- `MatchState` carries `match_length`, `bot_difficulty`, `map_size`, `stopped` and, for the owner while the room counts down,
-  `offer`: every value it may pick.
+- `MatchState` carries `match_length`, `bot_difficulty`, `map_size`, `knock_out`, `stopped` and, for the owner while the
+  room counts down, `offer`: every value it may pick. `ListRooms` shows a room's shape (seats, length, map), not how it
+  plays: no bot difficulty, no knock-out.
 
 | Setting | Offered |
 |---|---|
@@ -228,6 +257,7 @@ lobby, each `PermissionDenied` for anyone else, `FailedPrecondition` once the ma
 | seats / seats a nation | 4/1, 4/2, 6/1, 6/2, 6/3, 8/2, 8/4, 12/2, 12/3, 12/4, 16/4 (2 to 6 nations) |
 | bot difficulty | easy, normal, hard |
 | map size | tiny, small, medium, big, huge |
+| knock-out | blank, to the taker |
 
 ## Map sizes
 
@@ -269,8 +299,8 @@ plays keeps the name it started with.
 ## The stream
 
 `ListenForEvents{match_id}` sends the whole `MatchState` of the room's match first, then its result if the room has one,
-then each `TileTaken`, `TilesClaimed`, `BombDropped` and `KnockedOut`, a new `MatchState` when the phase or the seats
-change, `MatchEnded` at the end, and a `Heartbeat`
+then each `TileTaken`, `TilesClaimed`, `BombDropped` and `KnockedOut` (each with the land it cut off), a new
+`MatchState` when the phase or the seats change, `MatchEnded` at the end, and a `Heartbeat`
 every `streamHeartbeat`. `you` is the caller's seat, unset for a caller with no seat. `match_id` on the wire is always
 the room's. A listener 512 events behind is dropped; its page reconnects and reads the state again.
 
@@ -290,14 +320,16 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 | `room_loot` | match | the loot rules in force for the match |
 | `boxes` | box on the map | its tile, written whole at each keep |
 | `viruses` | live virus | its seat, the tiles it infects, the infections made, `wait` (to its next spread), written whole at each keep |
-| `tiles` | tile a take holds or a bomb cleared | the seat, NULL for a tile a bomb left neutral. A keep writes only the tiles changed since the last one; a failed keep's are written by the next. A capital no take has changed has no row. |
+| `tiles` | tile a take holds or a bomb, a cut-off or a knock-out cleared | the seat, NULL for a tile left neutral. A keep writes only the tiles changed since the last one; a failed keep's are written by the next. A capital no take has changed has no row. |
 
 - **The clock pauses.** A room keeps the time it had left (`time_left`, a bot's `wait`), not a deadline. At boot,
   every kept room resumes with that time from the moment the server is back: the time the server was down is not
   played. Same for a countdown, for the next box (counted from the time played) and for each virus's `wait`.
 - **The war is resumed**: the capitals' shields, the boxes, each seat's charges, the viruses, the tiles cleared, the
   nations out (recomputed from the tiles: a nation knocked out holds none) and the end's reason. A room kept before the
-  knock-out may hold a nation whose capital another holds: the next change of its match knocks it out.
+  knock-out may hold a nation whose capital another holds: the next change of its match knocks it out. A room kept
+  before `20261217100000_knock_out` plays `blank`; one kept before the cut-off may hold land cut off, which goes blank at
+  its nation's next walk.
 - **A result is resumed**, and its rematch lobby with it: a page that reloads reads them again. Its idle two minutes
   count from the boot. A room that closes (its last guest left before its match, or nobody read its result), a result
   a rematch's start ended, and a lobby its last guest left have their rows deleted by the next keep, in the same

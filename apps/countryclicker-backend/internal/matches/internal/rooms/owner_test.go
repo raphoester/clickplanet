@@ -103,7 +103,9 @@ func TestTheOwnersSettingsShowInTheLobbyAndPlayInItsMatchAndRematch(t *testing.T
 	r, heard, c := heardSetup(t)
 	id, err := r.Play(guest(1), "fr", twelveSeats)
 	require.NoError(t, err)
-	settings := rules.Settings{Length: 3 * time.Minute, Seats: 6, SeatsPerNation: 2, Bots: rules.Easy, Size: rules.Medium}
+	settings := rules.Settings{
+		Length: 3 * time.Minute, Seats: 6, SeatsPerNation: 2, Bots: rules.Easy, Size: rules.Medium, KnockOut: rules.ToTaker,
+	}
 
 	require.NoError(t, r.Configure(id, guest(1).Guest, settings))
 	assert.Equal(t, settings, stateOf(t, r, id).Settings)
@@ -130,7 +132,7 @@ func TestSettingsOutsideTheOfferOrThatUnseatAGuestAreRefused(t *testing.T) {
 	offTheOffer.Length = 7 * time.Minute
 	require.ErrorIs(t, r.Configure(id, guest(1).Guest, offTheOffer), rules.ErrNotOffered)
 
-	oneANation := rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 1, Bots: rules.Normal, Size: rules.Medium}
+	oneANation := rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 1, Bots: rules.Normal, Size: rules.Medium, KnockOut: rules.Blank}
 	require.ErrorIs(t, r.Configure(id, guest(1).Guest, oneANation), match.ErrUnseated)
 	assert.Len(t, stateOf(t, r, id).Seats, 2)
 }

@@ -14,7 +14,7 @@ func defaults() rules.Rules {
 	return rules.Rules{
 		Seats: 12, SeatsPerNation: 3, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
 		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal, NearKm: 1500, CapitalShields: 10, Loot: rules.TheLoot(),
-		Size: rules.Medium,
+		Size: rules.Medium, KnockOut: rules.Blank,
 	}
 }
 
@@ -99,7 +99,7 @@ func TestEveryOfferedSettingPlaysValidRules(t *testing.T) {
 			for _, bots := range offer.Difficulties {
 				settings := rules.Settings{
 					Length: length, Seats: plan.Seats, SeatsPerNation: plan.SeatsPerNation, Bots: bots,
-					Size: rules.Medium,
+					Size: rules.Medium, KnockOut: rules.Blank,
 				}
 				require.NoError(t, offer.Allows(settings))
 				require.NoError(t, defaults().With(settings).Validate())
@@ -125,7 +125,7 @@ func TestASettingOutsideTheOfferIsRefused(t *testing.T) {
 func TestSettingsChangeOnlyTheirKnobs(t *testing.T) {
 	changed := defaults().With(rules.Settings{
 		Length: 5 * time.Minute, Seats: 6, SeatsPerNation: 2, Bots: rules.Hard,
-		Size: rules.Medium,
+		Size: rules.Medium, KnockOut: rules.Blank,
 	})
 
 	want := defaults()

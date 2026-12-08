@@ -115,6 +115,24 @@ func (s Service) ChangeFlag(
 	return connect.NewResponse(&matchesv1.ChangeFlagResponse{}), nil
 }
 
+func (s Service) LeaveRoom(
+	ctx context.Context,
+	req *connect.Request[matchesv1.LeaveRoomRequest],
+) (*connect.Response[matchesv1.LeaveRoomResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if err := s.Rooms.Leave(id, player.Guest); err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.LeaveRoomResponse{}), nil
+}
+
 func (s Service) ListRooms(
 	ctx context.Context,
 	req *connect.Request[matchesv1.ListRoomsRequest],
@@ -301,12 +319,17 @@ func (s Service) ChangeSettings(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
+	knockOut, err := knockOutNamed(wire.GetKnockOut())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
 	settings := rules.Settings{
 		Length:         wire.GetMatchLength().AsDuration(),
 		Seats:          int(wire.GetSeatCount()),
 		SeatsPerNation: int(wire.GetSeatsPerNation()),
 		Bots:           bots,
 		Size:           size,
+		KnockOut:       knockOut,
 	}
 	if err := s.Rooms.Configure(id, player.Guest, settings); err != nil {
 		return nil, refusal(err)
@@ -517,6 +540,7 @@ func stateEvent(room rooms.State, guest string) *matchesv1.MatchEvent {
 		BotDifficulty:   difficultyOf(snapshot.Settings.Bots),
 		Stopped:         snapshot.Stopped,
 		MapSize:         sizeOf(snapshot.Settings.Size),
+		KnockOut:        knockOutOf(snapshot.Settings.KnockOut),
 		Shields:         shieldsOf(snapshot.Shields),
 		BombRadius:      snapshot.BombRadius,
 		Boxes:           tilesOf(snapshot.Boxes),
@@ -554,6 +578,7 @@ func takenEvent(take match.Take) *matchesv1.MatchEvent {
 		Seat:    uint32(take.Seat), //nolint:gosec // a match has a handful of seats.
 		Version: take.Version,
 		Shields: uint32(take.Shields), //nolint:gosec // a tile holds 255 at most.
+		Cut:     tilesOf(take.Cut),
 	}}}
 }
 
@@ -580,6 +605,7 @@ func blastEvent(blast match.Blast) *matchesv1.MatchEvent {
 		Cleared: cleared,
 		Struck:  shieldsOf(blast.Struck),
 		Bombs:   uint32(blast.Charges.Bombs), //nolint:gosec // a seat holds a handful.
+		Cut:     tilesOf(blast.Cut),
 	}}}
 }
 
@@ -597,6 +623,7 @@ func claimEvent(claim match.Claim) *matchesv1.MatchEvent {
 		Infected: tilesOf(claim.Infected),
 		Ended:    claim.Ended,
 		Charges:  chargesOf(claim.Charges),
+		Cut:      tilesOf(claim.Cut),
 	}}}
 }
 
@@ -608,6 +635,9 @@ func knockedOutEvent(knockOut match.KnockOut) *matchesv1.MatchEvent {
 		Tile:    uint32(knockOut.Capital),
 		Version: knockOut.Version,
 		Taken:   tilesOf(knockOut.Taken),
+		Land:    knockOutOf(knockOut.Land),
+		Cleared: tilesOf(knockOut.Cleared),
+		Cut:     tilesOf(knockOut.Cut),
 	}}}
 }
 
@@ -757,7 +787,33 @@ func offerOf(offer rules.Offer) *matchesv1.SettingsOffer {
 	for _, size := range offer.Sizes {
 		wire.MapSizes = append(wire.MapSizes, sizeOf(size))
 	}
+	for _, knockOut := range offer.KnockOuts {
+		wire.KnockOuts = append(wire.KnockOuts, knockOutOf(knockOut))
+	}
 	return wire
+}
+
+var errNoKnockOut = errors.New("no such knock-out")
+
+func knockOutOf(knockOut rules.KnockOut) matchesv1.KnockOut {
+	switch knockOut {
+	case rules.Blank:
+		return matchesv1.KnockOut_KNOCK_OUT_BLANK
+	case rules.ToTaker:
+		return matchesv1.KnockOut_KNOCK_OUT_TAKER
+	}
+	return matchesv1.KnockOut_KNOCK_OUT_UNSPECIFIED
+}
+
+func knockOutNamed(knockOut matchesv1.KnockOut) (rules.KnockOut, error) {
+	switch knockOut {
+	case matchesv1.KnockOut_KNOCK_OUT_BLANK:
+		return rules.Blank, nil
+	case matchesv1.KnockOut_KNOCK_OUT_TAKER:
+		return rules.ToTaker, nil
+	case matchesv1.KnockOut_KNOCK_OUT_UNSPECIFIED:
+	}
+	return "", fmt.Errorf("%w: %s", errNoKnockOut, knockOut)
 }
 
 var errNoSize = errors.New("no such map size")

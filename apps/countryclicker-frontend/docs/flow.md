@@ -29,7 +29,7 @@ from the address. `src/domain/rooms.ts` reads and writes the link.
 
 A join answers one of: a seat (the room), the flag full there, the match started ("This match has started"), or the
 room gone ("This room is gone"). When the flag is full, the page listens to the room with no seat and shows its seats
-with "France is full here. Pick another flag." and the flag list. A pick calls `JoinRoom` again; Back goes home. A
+with "France is full here. Pick another flag." and the flag list. A pick calls `JoinRoom` again; Leave goes home. A
 guest who picked no other flag when the countdown ends is left out of the match (`leftOut` in `src/domain/match.ts`):
 the page goes home with "This match has started", as for a link to a match that plays.
 
@@ -62,9 +62,21 @@ for each free seat (`freeSeats`): bots fill those at 0. Every row is the same he
 The layout is picked in code (`src/app/useWide.ts`, `min-width: 760px`, as the chat and the CSS):
 
 - Wide: the room link with Copy at the top left, the chat under it ([chat.md](chat.md)); the countdown and the nations
-  over the globe; at the right, the name field and the players list, then the room's settings under it.
+  over the globe, then Change flag, the owner's Start now and Leave; at the right, the name field and the players list,
+  then the room's settings under it. No tabs: both views show.
 - Phone: the countdown at the top; at the bottom, one sheet with the nations and the players list in two columns, then
-  Change flag, Copy link and, for the owner, Room. The phone shows no settings to the others.
+  Change flag, Copy link and Leave. The owner's sheet has two tabs at its top, ClickPlanet's chat tabs (the open one
+  blue): Players, the view above, and Settings, the owner's controls with Copy link and Leave under them. The phone
+  shows the others no settings and no tabs.
+
+### Leave
+
+Leave ends the row of buttons, on both tabs and on a wide screen. It calls `LeaveRoom` and goes home once the server
+answers: the seat goes, the crown passes to the next oldest guest, and a reload stays home, since `GetCurrentMatch` no
+longer answers that room, nor a result the guest read before it. The page keeps no room id past its boot: `?r=` leaves
+the address then, and `sessionStorage` holds only the board. A match that started meanwhile shows; a failed call shows
+"That did not go through" under the row. A guest with no seat (its flag full) has none to free: Leave goes home at once.
+A match that plays has no Leave.
 
 Your name shows in a field over the players list, prefilled with your seat's (the generated "Guest 4821" until you pick one). Save calls
 `GuestService.SetName`; the room sends its state again with the new name. `src/domain/names.ts` is ClickPlanet's
@@ -80,12 +92,12 @@ another's; the page then shows "Japan is full here" under the nations. A pick ca
 ## The owner's controls
 
 `src/app/components/RoomSettings.tsx`. On a wide screen the settings panel shows to everyone: the owner edits it, the
-others read the values. The owner's − n bots + and Start now sit under Change flag, over the globe. On a phone the owner
-sees one more button, Room, which opens the same controls in the sheet. A newcomer's path (Play, the countdown, the
+others read the values. The owner's − n bots + and Start now sit beside Change flag, over the globe. On a phone the owner
+opens the same controls in the sheet's Settings tab. A newcomer's path (Play, the countdown, the
 match) needs none of them.
 
 - Stop timer / Start timer: `StopCountdown`, `RestartCountdown`. A stopped room shows Waiting in place of the countdown.
-- Length, Seats, Per nation, Map, Bots: each pick calls `ChangeSettings` at once, from the offer the state carries. Per
+- Length, Seats, Per nation, Map, Bots, Knock-out (Blank or To taker): each pick calls `ChangeSettings` at once, from the offer the state carries. Per
   nation lists only what the offer pairs with the seat count; a new seat count keeps the seats a nation, else takes the
   nearest below (`src/domain/roomSettings.ts`). A refusal shows "A player would lose their seat".
 - − n bots + and Start now: `StartNow` with 0 up to the free seats, every free seat at first. A refusal (one nation)
@@ -96,12 +108,12 @@ match) needs none of them.
 Map picks the room's size, so its board ([the board](board.md)). The page draws one board for its life, as
 ClickPlanet's does: a match state naming another board writes that board in `sessionStorage` and reloads the page
 (`src/backends/boards.ts`, a copy of ClickPlanet's `BoardChanges`). After the reload the page draws the kept board,
-`GetCurrentMatch` finds the room again and the lobby shows on the new map. The open Room panel closes with the reload.
+`GetCurrentMatch` finds the room again and the lobby shows on the new map. The sheet opens on Players after the reload.
 A board this build does not carry reloads once, for a newer build, then fails (`StaleBundleError`). Play's rooms are on
 `d100`, so a guest back home from another map reloads onto it the same way.
 
-On a phone (under 760 px) the panel and the open chat would cover each other: opening Room folds the chat, and
-unfolding the chat closes Room.
+On a phone (under 760 px) the settings and the open chat would cover each other: the Settings tab folds the chat, and
+unfolding the chat goes back to Players.
 
 ## The match
 
@@ -121,10 +133,17 @@ shows over the tile, a bot's in the muted text ([globe.md](globe.md#the-seats-na
 
 A capital's shields show on it; a click on an enemy capital with shields removes one. A take of a nation's capital
 knocks it out: the stream sends one `KnockedOut` after the take (`withKnockOut` in `src/domain/match.ts`), every other
-tile of its land turns the taker's colour, and the note under the scores says ClickPlanet's chat line, "Germany knocked
+tile of its land goes blank (its `cleared`), or turns the taker's colour (its `taken`) when the room's Knock-out says To
+taker, and the note under the scores says ClickPlanet's chat line, the same for both, "Germany knocked
 out France", with the whole names ClickPlanet's chat gives (`fullCountryName` in `src/domain/countries.ts`: its own
 five names, else CLDR's short English name unless it is an abbreviation, else its long one), not the catalogue's cut
-ones ("Liechtenst..."). A nation with no tile left is out: greyed in the list, and for its players "Your nation is out", no
+ones ("Liechtenst...").
+
+Land cut off from its nation's capital goes blank with the change that cut it
+([matches](../../countryclicker-backend/docs/matches.md#war)): each `TileTaken`, `TilesClaimed`, `BombDropped` and
+`KnockedOut` carries its `cut`, and `withTake`, `withClaim`, `withBlast` and `withKnockOut` blank those tiles at the
+change's version, with their shields and infection; a box on one stays. The globe draws the owners, so the land goes
+blank in the same frame as the take. A nation with no tile left is out: greyed in the list, and for its players "Your nation is out", no
 clicks, no slots; they still watch and chat. The result follows at once when one nation is left.
 
 ### Loot
@@ -142,7 +161,9 @@ charge (a second press or Escape puts it away); the phase leaving `playing` drop
   your finger still on the planet to drop it", under the scores; ClickPlanet says it for a player's first 3 bombs only.
 
 The stream's `TilesClaimed`, `BoxLooted`, `BoxesDropped` and `BombDropped` change the map, the boxes, the infected
-tiles and the seats' charges (`withClaim`, `withLoot`, `withDropped` in `src/domain/match.ts`). A refusal is a note:
+tiles and the seats' charges (`withClaim`, `withLoot`, `withDropped`, `withBlast` in `src/domain/match.ts`). Every
+seat's `BombDropped` goes off on the globe as ClickPlanet's bomb, with its sound, and its tiles clear when it lands
+([globe.md](globe.md#a-bomb-going-off)). A refusal is a note:
 a `RangeRefusal` is "Too far from your land", no bomb is "No bomb", a `VirusRefusal` is "Pick enemy or blank land", no
 virus is "No virus".
 
