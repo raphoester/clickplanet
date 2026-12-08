@@ -7,7 +7,7 @@ import {OwnerPanel} from "./OwnerPanel.tsx"
 afterEach(cleanup)
 
 const match: Match = {
-    id: "m", board: "small", phase: "countdown", nations: [{index: 0, flag: "fr", capital: 1, tiles: 0, out: false}],
+    id: "m", board: "d100", phase: "countdown", nations: [{index: 0, flag: "fr", capital: 1, tiles: 0, out: false}],
     seats: [{index: 0, name: "Guest 1", nation: 0, bot: false, bombs: 0, guest: "g1"}],
     seatCount: 12, seatsPerNation: 3, lengthMs: 600_000, bots: "normal", stopped: false,
     offer: {

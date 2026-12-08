@@ -45,6 +45,7 @@ func (g *Geography) Within(centre Vec3, radius float64) []uint32 {
 	return found
 }
 
+// Position is the tile's point on the unit sphere: none for a tile off the board.
 func (g *Geography) Position(id uint32) (Vec3, bool) {
 	if id == 0 || id > g.stats.Tiles {
 		return Vec3{}, false

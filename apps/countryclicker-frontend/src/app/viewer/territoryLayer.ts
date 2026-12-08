@@ -22,6 +22,8 @@ const FACE_TEXELS = 8
 // A nation's flag is painted over its land at least this many tiles high, and as its land grows, about as high as it.
 const LEAST_FLAG_TILES = 3
 const FLAG_REACH = 0.7
+// The ring around your capital, in tiles from it.
+const RING_TILES = 1.8
 
 export type NationPaint = {flag: string, capital: number, tiles: number}
 
@@ -83,6 +85,7 @@ export class TerritoryLayer {
                 shieldMost: {value: 1},
                 tileSpacing: {value: spacing},
                 pixelRatio: {value: window.devicePixelRatio || 1},
+                yourCapital: {value: new THREE.Vector4()},
             },
             vertexShader,
             fragmentShader,
@@ -109,6 +112,18 @@ export class TerritoryLayer {
         if (index < 0 || index >= this.cells.texels.length) return
         this.owners[this.cells.texels[index]] = owner
         this.ownerTexture.needsUpdate = true
+    }
+
+    // A gold ring around your capital, by its wire id; none for 0.
+    yours(capital: number): void {
+        const ring = this.material.uniforms.yourCapital.value as THREE.Vector4
+        if (capital < 1 || capital > this.cells.texels.length) {
+            ring.set(0, 0, 0, 0)
+            return
+        }
+        const at = (capital - 1) * 3
+        const centre = new THREE.Vector3(this.positions[at], this.positions[at + 1], this.positions[at + 2]).normalize()
+        ring.set(centre.x, centre.y, centre.z, this.spacing * RING_TILES)
     }
 
     nations(nations: readonly NationPaint[]): void {

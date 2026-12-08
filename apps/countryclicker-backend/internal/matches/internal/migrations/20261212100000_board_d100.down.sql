@@ -1,0 +1,2 @@
+ALTER TABLE rooms DROP COLUMN near_km;
+ALTER TABLE rules DROP COLUMN near_km;

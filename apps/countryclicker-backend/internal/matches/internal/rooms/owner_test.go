@@ -16,7 +16,7 @@ import (
 
 func heardSetup(t *testing.T) (*rooms.Rooms, *milestones, *clock) {
 	t.Helper()
-	board, err := cpboards.Named(cpboards.Files(), "small")
+	board, err := cpboards.Named(cpboards.Files(), "d100")
 	require.NoError(t, err)
 	g, err := ground.Load(board)
 	require.NoError(t, err)

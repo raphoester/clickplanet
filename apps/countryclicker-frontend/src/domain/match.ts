@@ -172,6 +172,18 @@ export function showsResult(result: Result | undefined, match: Match | undefined
     return result !== undefined && result.you !== undefined && (match === undefined || match.you === undefined || match.phase === "ended")
 }
 
+// Whether you are left out of the room's match: it plays or ended, you have no seat in it, and no result of yours shows.
+// A guest who came by a link with a full flag and picked no other one is there when the countdown ends.
+export function leftOut(match: Match, result: Result | undefined): boolean {
+    return match.you === undefined && match.phase !== "countdown" && !showsResult(result, match)
+}
+
+// The result's seats with yours first, then the others by tiles taken.
+export function yoursFirst(result: Result): SeatResult[] {
+    const yours = result.seats.filter((seat) => seat.seat === result.you)
+    return [...yours, ...result.seats.filter((seat) => seat.seat !== result.you)]
+}
+
 export function nationOf(match: Match, index: number): Nation | undefined {
     return match.nations.find((nation) => nation.index === index)
 }

@@ -23,7 +23,7 @@ guests:
       maxOpenConns: 2
 
 matches:
-  board: small
+  board: d100
   maxRooms: 200
   database:
     host: postgres

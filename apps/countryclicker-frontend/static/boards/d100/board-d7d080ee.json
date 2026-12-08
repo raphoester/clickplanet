@@ -1,8 +1,8 @@
 {
-  "name": "small",
+  "name": "d100",
   "body": "earth",
   "lattice": {
-    "cols": 40,
+    "cols": 77,
     "warp": {
       "a": -0.08982266,
       "b": -0.13216128,
@@ -48,14 +48,14 @@
     ],
     "order": "canonical"
   },
-  "tiles": 4641,
-  "spacing": 0.030231349300912775,
-  "positionsHash": 1114934272,
+  "tiles": 17122,
+  "spacing": 0.01569561630980357,
+  "positionsHash": 302530393,
   "files": {
-    "runs": "runs-037bd485.bin",
-    "borders": "borders-2c729939.bin",
-    "capitals": "capitals-b50d7298.json",
-    "bridges": "bridges-da82516a.json",
-    "terrain": "terrain-9c89adb0.bin"
+    "runs": "runs-54e82503.bin",
+    "borders": "borders-8db98d85.bin",
+    "capitals": "capitals-439c515f.json",
+    "bridges": "bridges-848a0667.json",
+    "terrain": "terrain-6206505d.bin"
   }
 }

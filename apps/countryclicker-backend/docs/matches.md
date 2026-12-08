@@ -1,13 +1,15 @@
 # Matches
 
-A match is four nations of three seats on the board `small`, for ten minutes (the numbers are [rules](rules.md)).
+A match is four nations of three seats on the board `d100`, for ten minutes (the numbers are [rules](rules.md)). The
+nations of a room are near each other, so they meet in the first minutes ([near](#near)).
 
 ## The room
 
 Every room is public: several guests share one, and bots fill the seats left.
 
-- `Play{flag}` seats the caller, playing for `flag`, in a room whose countdown runs and that has a seat for `flag`: the
-  one with the most guests, then the one that starts first. With none, it opens a new room. It never asks the caller to
+- `Play{flag}` seats the caller, playing for `flag`, in a room whose countdown runs and that has a seat for `flag`: a
+  room near `flag` first ([near](#near)), then the one with the most guests, then the one that starts first. A far room
+  still beats a new one. With none, it opens a new room. It never asks the caller to
   change flag. A guest whose room still waits or plays gets that room back. A flag with no capital on the board is
   `InvalidArgument`. Only `Play` routes, and never to a room whose owner stopped its countdown
   ([the owner's controls](#the-owners-controls)): such a room is reached from the list or a link alone
@@ -28,10 +30,26 @@ seat. A flag with no nation yet gets one while the room has fewer than 4, when i
 touching one: the bots' rule. Otherwise the flag has no seat in that room. Only the flags in play get a capital.
 
 - The countdown starts with the room's first guest and never resets when others join. At its end, the other nations
-  are drawn from the board's flags under the same rule, and bots ("Bot 5") fill every empty seat. When guests hold
+  are drawn from the board's flags under the same rule, near the guests' nations ([near](#near)), and bots ("Bot 5")
+  fill every empty seat. When guests hold
   every seat, the match starts at once.
 - While the room counts down, each join, leave and flag change sends the whole `MatchState` again.
 - Each nation starts on its capital. All other land is neutral.
+
+## Near
+
+Two capitals are near when the great circle between them is `near_km` or less (1,500 km, [rules](rules.md)). A flag is
+near a room when its capital is near one of the room's nations' capitals.
+
+- **The bots' nations**: at the start, the flags near one of the guests' nations are drawn first, at random; when they
+  run out (an island, a far country), the nearest of the rest follow, nearest first. The flags already in play, the
+  flags with no capital on the board, and a capital that is another nation's or touches one are skipped, as before.
+  From France: Germany, Belgium, Spain, Italy, Hungary… From New Zealand, with none near: Australia and the islands
+  nearest.
+- **Play** sends a newcomer to a room near its flag before a room with more guests (above).
+
+`ground.Apart` measures the arc between two tiles on the board's own positions. A room keeps the `near_km` it opened
+with.
 
 ## Clicks
 
@@ -42,12 +60,13 @@ touching one: the bots' rule. Otherwise the flag has no seat in that room. Only 
 | the caller has no seat in the match | `PermissionDenied` |
 | the match does not play (countdown or ended) | `FailedPrecondition` |
 | the caller's nation is out | `FailedPrecondition` |
-| the tile is already the nation's | `FailedPrecondition` |
-| the tile is not next to the nation's land, nor across a bridge from it | `FailedPrecondition` |
+| the tile is already the nation's | `FailedPrecondition` with a `HeldRefusal` |
+| the tile is not next to the nation's land, nor across a bridge from it | `FailedPrecondition` with a `ReachRefusal` |
 | past the cap (4 a second, 8 at once, per guest) | `ResourceExhausted` |
 | no such tile | `InvalidArgument` |
 | no such match | `NotFound` |
 
+The details are ClickPlanet's `ReachRefusal`, copied: the page tells the `FailedPrecondition`s apart by them.
 A neutral or an enemy tile with no shield takes one click. Bridges are ClickPlanet's reach, copied: a bridge's ends
 touch.
 
@@ -55,17 +74,17 @@ touch.
 
 ClickPlanet's shields and bombs, copied, on a match's clock.
 
-- **Shields.** Each capital starts with `capital_shields` (10). A click on an enemy tile with shields removes one and
+- **Shields.** Each capital starts with `capital_shields` (32). A click on an enemy tile with shields removes one and
   keeps the flag: `TileTaken` tells the same owner and the shields left. With none left, the next click takes it. Any
   change of owner zeroes a tile's shields (ClickPlanet's rule). Only capitals get shields.
 - **Bombs.** Every seat of a nation still in, human or bot, gets a bomb each `bomb_every` (2 minutes) of match time,
   up to `bombs_held` (1) held; the first comes 2 minutes in. `DropBomb{match_id, tile}` aims one at a tile: every held
-  tile within `bomb_rings` (3) rings' arc of it (a circle, ClickPlanet's `Within`; about 33 tiles inland) goes neutral,
-  whoever owns it, the bomber's own included. A tile with shields loses one instead. A bomb takes no tile for the
-  bomber and is not under the click cap. It is refused like a click (no seat, not playing, nation out), plus
-  `FailedPrecondition` with no bomb held and `InvalidArgument` off the board. The stream tells `BombDropped` (the
-  tiles cleared, the tiles struck with their shields left, the bomber's bombs left, one version) and `BombsGranted`
-  (every seat's bombs, and when the next comes). `bombs_held = 0` plays with no bombs.
+  tile within `bomb_rings` (6) rings' arc of it (a circle, ClickPlanet's `Within`; about 130 tiles inland, some 600 km
+  across on `d100`) goes neutral, whoever owns it, the bomber's own included. A tile with shields loses one instead. A
+  bomb takes no tile for the bomber and is not under the click cap. It is refused like a click (no seat, not playing,
+  nation out), plus `FailedPrecondition` with no bomb held and `InvalidArgument` off the board. The stream tells
+  `BombDropped` (the tiles cleared, the tiles struck with their shields left, the bomber's bombs left, one version) and
+  `BombsGranted` (every seat's bombs, and when the next comes). `bombs_held = 0` plays with no bombs.
 - **Out.** A nation with no tile left is out, at once, by a click or a bomb. Its players keep their tiles taken and their
   place in the result, stay on the page, and are refused clicks and bombs. Its bots stop.
 - **Last standing.** When one nation is left (or none, from a bomb), the match ends at once.
@@ -194,9 +213,15 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
   a rematch's start ended, and a lobby its last guest left have their rows deleted by the next keep, in the same
   transaction as the other rows (the funnel's steps are in their own schema and stay). A closed room goes from memory
   only once its rows are gone.
-- **The boot refuses a room that does not restore**: a board, a rule set or a seat that does not fit. A board change
-  needs the kept rooms emptied by hand (`DELETE FROM matches.rooms`).
+- **The boot refuses a room that does not restore**: a board, a rule set or a seat that does not fit.
 - **The page** reloads on the new boot id ([reload on restart](../../../docs/reload-on-restart.md)), calls
   `GetCurrentMatch` and listens to its match again.
+
+## A new board
+
+A new board renumbers every tile, so the rooms kept on the old one do not restore. The migration that brings the new
+board deletes them all (`DELETE FROM rooms`, its rows of nations, players, bots and tiles with it): the deploy ends the
+matches in play, their results and their lobbies, without a result. The pages reload on the new boot id, find no match
+(`GetCurrentMatch`), and go home. `20261212100000_board_d100` did it for `small` to `d100`. The funnel's steps stay.
 
 At most 200 rooms × 12 seats: a keep is seven statements in one transaction, whatever the count.

@@ -12,7 +12,7 @@ import (
 )
 
 func TestAStoppedCountdownNeverStartsTheMatch(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 
 	require.NoError(t, m.Stop())
 	moment := m.Tick(start.Add(time.Hour), seeded())
@@ -22,7 +22,7 @@ func TestAStoppedCountdownNeverStartsTheMatch(t *testing.T) {
 }
 
 func TestARestartRunsTheCountdownWholeFromNow(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 	require.NoError(t, m.Stop())
 
 	require.NoError(t, m.Restart(start.Add(5*time.Minute)))
@@ -34,7 +34,7 @@ func TestARestartRunsTheCountdownWholeFromNow(t *testing.T) {
 }
 
 func TestStartNowWithNoBotNeedsTwoNations(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 
 	require.ErrorIs(t, m.StartNow(0, start, seeded()), match.ErrFewNations)
 	assert.Len(t, m.Snapshot().Nations, 1, "a refused start leaves the room as it was")
@@ -50,7 +50,7 @@ func TestStartNowWithNoBotNeedsTwoNations(t *testing.T) {
 }
 
 func TestStartNowDealsTheBotsToTheNationsWithTheFewestSeats(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 
 	require.NoError(t, m.StartNow(2, start, seeded()))
 
@@ -68,7 +68,7 @@ func TestStartNowDealsTheBotsToTheNationsWithTheFewestSeats(t *testing.T) {
 }
 
 func TestStartNowRefusesMoreBotsThanFreeSeats(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 
 	require.ErrorIs(t, m.StartNow(12, start, seeded()), match.ErrBots)
 	require.ErrorIs(t, m.StartNow(-1, start, seeded()), match.ErrBots)
@@ -77,7 +77,7 @@ func TestStartNowRefusesMoreBotsThanFreeSeats(t *testing.T) {
 }
 
 func TestConfigureGivesTheNextMatchItsSettings(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 	settings := rules.Settings{Length: 3 * time.Minute, Seats: 6, SeatsPerNation: 2, Bots: rules.Easy}
 
 	require.NoError(t, m.Configure(defaultRules().With(settings)))
@@ -92,14 +92,14 @@ func TestConfigureGivesTheNextMatchItsSettings(t *testing.T) {
 }
 
 func TestConfigureNeverDropsASeatedGuest(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 	require.NoError(t, m.Join(match.Player{Guest: "guest-2", Name: "Guest 2"}, "fr", start))
 	require.NoError(t, m.Join(match.Player{Guest: "guest-3", Name: "Guest 3"}, "jp", start))
 
 	oneEach := defaultRules().With(rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 1, Bots: rules.Normal})
 	require.ErrorIs(t, m.Configure(oneEach), match.ErrUnseated, "two guests play for fr")
 
-	m2 := newMatch(t, smallGround(t))
+	m2 := newMatch(t, boardGround(t))
 	require.NoError(t, m2.Join(match.Player{Guest: "guest-2", Name: "Guest 2"}, "jp", start))
 	require.NoError(t, m2.Join(match.Player{Guest: "guest-3", Name: "Guest 3"}, "br", start))
 	twoNations := defaultRules().With(rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 2, Bots: rules.Normal})
@@ -109,7 +109,7 @@ func TestConfigureNeverDropsASeatedGuest(t *testing.T) {
 }
 
 func TestARestoredRoomKeepsItsStoppedCountdownAndSettings(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := newMatch(t, g)
 	require.NoError(t, m.Configure(defaultRules().With(rules.Settings{
 		Length: 5 * time.Minute, Seats: 8, SeatsPerNation: 2, Bots: rules.Hard,
@@ -125,7 +125,7 @@ func TestARestoredRoomKeepsItsStoppedCountdownAndSettings(t *testing.T) {
 }
 
 func TestAMatchStartedWithFewerNationsRestores(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := newMatch(t, g)
 	require.NoError(t, m.StartNow(1, start, seeded()))
 
