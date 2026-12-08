@@ -18,8 +18,8 @@ export const NO_CHARGES: Charges = {spread: 0, enclose: 0, virus: 0, bomb: 0}
 // The match's loot rules the page needs: a bomb's range and rings, the most of each charge a seat holds.
 export type LootRules = {bombRange: number, bombRings: number, held: Charges}
 
-// `guest` is the guest's id, what a kick names; empty for a bot.
-export type Seat = {index: number, name: string, nation: number, bot: boolean, charges: Charges, guest: string}
+// `guest` is the guest's id, what a kick names; empty for a bot. `owner`: the room's owner sits here.
+export type Seat = {index: number, name: string, nation: number, bot: boolean, charges: Charges, guest: string, owner: boolean}
 
 export type Standing = {nation: number, tiles: number, flag: string}
 
@@ -260,10 +260,17 @@ export function leftOut(match: Match, result: Result | undefined): boolean {
     return match.you === undefined && match.phase !== "countdown" && !showsResult(result, match)
 }
 
-// The result's seats with yours first, then the others by tiles taken.
-export function yoursFirst(result: Result): SeatResult[] {
-    const yours = result.seats.filter((seat) => seat.seat === result.you)
-    return [...yours, ...result.seats.filter((seat) => seat.seat !== result.you)]
+// A nation of the result, at its place: the tiles it held at the end, and the takes of its players, most first.
+export type NationResult = {place: number, nation: number, flag: string, tiles: number, taken: number, seats: SeatResult[]}
+
+export function nationsOf(result: Result): NationResult[] {
+    return result.ranking.map((standing, i) => {
+        const seats = result.seats
+            .filter((seat) => seat.nation === standing.nation)
+            .sort((a, b) => a.nationRank - b.nationRank)
+        const taken = seats.reduce((sum, seat) => sum + seat.taken, 0)
+        return {place: i + 1, nation: standing.nation, flag: standing.flag, tiles: standing.tiles, taken, seats}
+    })
 }
 
 export function nationOf(match: Match, index: number): Nation | undefined {

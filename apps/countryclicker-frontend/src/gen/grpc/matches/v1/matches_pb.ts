@@ -2523,6 +2523,13 @@ export class Seat extends Message<Seat> {
    */
   charges?: Charges;
 
+  /**
+   * The room's owner sits here: every listener sees it.
+   *
+   * @generated from field: bool owner = 8;
+   */
+  owner = false;
+
   constructor(data?: PartialMessage<Seat>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2537,6 +2544,7 @@ export class Seat extends Message<Seat> {
     { no: 4, name: "bot", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 6, name: "guest", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "charges", kind: "message", T: Charges },
+    { no: 8, name: "owner", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Seat {

@@ -120,6 +120,33 @@ func TestANameRefusesASlurOrANaziReferenceHoweverItIsSpelledAndWherever(t *testi
 	}
 }
 
+func TestANameRefusesTheNWordHoweverItIsSpelled(t *testing.T) {
+	for _, value := range []string{
+		"nigga", "NIGGA", "Nigga", "n1gga", "nigg4", "n1gg4", "niiigga", "nigggaaa", "n i g g a", "n_i_g_g_a",
+		"niggas", "niggaz", "Niggah", "xXniggaXx", "Snigga", "nigga420", "ｎｉｇｇａ",
+		"nigguh", "NIGGUH", "Nigguh", "n1gguh", "ni99uh", "niiigguhhh", "n i g g u h", "n_i_g_g_u_h", "nigguhs",
+		"xXnigguhXx", "Snigguh", "ｎｉｇｇｕｈ",
+		"niqqa", "NIQQA", "Niqqa", "n1qqa", "niqq4", "n1qq4", "niiiqqqa", "n i q q a", "n_i_q_q_a", "niqqas", "niqqaz",
+		"xXniqqaXx", "Sniqqa", "ｎｉｑｑａ",
+		"nigger", "niggers", "n1gg3r", "NIGGERRR", "n i g g e r", "Snigger",
+	} {
+		_, err := guest.NameOf(value)
+		require.ErrorIs(t, err, guest.ErrBannedName, "%q", value)
+	}
+
+	for _, value := range []string{"n.i.g.g.a", "n-i-g-g-a", "nigg@", "N|gga", "nіgga"} {
+		_, err := guest.NameOf(value)
+		require.ErrorIs(t, err, guest.ErrInvalidName, "%q", value)
+	}
+
+	for _, value := range []string{
+		"Niger", "Nigeria", "Nigerian_Fan", "Nigar", "Niga", "Nigel", "Nightingale", "Niqab",
+	} {
+		_, err := guest.NameOf(value)
+		require.NoError(t, err, "%q", value)
+	}
+}
+
 func TestAWordThatHidesASlurIsRefusedAsAName(t *testing.T) {
 	_, err := guest.NameOf("Snigger")
 
@@ -136,7 +163,7 @@ func TestARefusedNameNeverSaysWhichPhrase(t *testing.T) {
 func TestANameThatOnlyLooksLikeABannedOneIsKept(t *testing.T) {
 	for _, value := range []string{
 		"Niger", "NigerFan", "Nigeria_42", "Nazir", "Whitley", "Player88", "Hitchcock", "Grape Ape",
-		"White_Wolf", "Che Guevara", "niiigga", "the_faggot",
+		"White_Wolf", "Che Guevara", "the_faggot",
 	} {
 		_, err := guest.NameOf(value)
 		require.NoError(t, err, "%q", value)

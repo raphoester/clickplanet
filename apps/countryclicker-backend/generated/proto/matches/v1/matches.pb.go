@@ -3088,7 +3088,9 @@ type Seat struct {
 	// The guest's id: empty for a bot.
 	Guest string `protobuf:"bytes,6,opt,name=guest,proto3" json:"guest,omitempty"`
 	// What it holds of each charge.
-	Charges       *Charges `protobuf:"bytes,7,opt,name=charges,proto3" json:"charges,omitempty"`
+	Charges *Charges `protobuf:"bytes,7,opt,name=charges,proto3" json:"charges,omitempty"`
+	// The room's owner sits here: every listener sees it.
+	Owner         bool `protobuf:"varint,8,opt,name=owner,proto3" json:"owner,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3163,6 +3165,13 @@ func (x *Seat) GetCharges() *Charges {
 		return x.Charges
 	}
 	return nil
+}
+
+func (x *Seat) GetOwner() bool {
+	if x != nil {
+		return x.Owner
+	}
+	return false
 }
 
 // A click that hit a tile: it changed hands, or a shield on it took the click and it kept its owner.
@@ -3759,14 +3768,15 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\x04flag\x18\x02 \x01(\tR\x04flag\x12\x18\n" +
 	"\acapital\x18\x03 \x01(\rR\acapital\x12\x14\n" +
 	"\x05tiles\x18\x04 \x01(\rR\x05tiles\x12\x10\n" +
-	"\x03out\x18\x05 \x01(\bR\x03out\"\xa5\x01\n" +
+	"\x03out\x18\x05 \x01(\bR\x03out\"\xbb\x01\n" +
 	"\x04Seat\x12\x14\n" +
 	"\x05index\x18\x01 \x01(\rR\x05index\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
 	"\x06nation\x18\x03 \x01(\rR\x06nation\x12\x10\n" +
 	"\x03bot\x18\x04 \x01(\bR\x03bot\x12\x14\n" +
 	"\x05guest\x18\x06 \x01(\tR\x05guest\x12-\n" +
-	"\acharges\x18\a \x01(\v2\x13.matches.v1.ChargesR\achargesJ\x04\b\x05\x10\x06\"}\n" +
+	"\acharges\x18\a \x01(\v2\x13.matches.v1.ChargesR\acharges\x12\x14\n" +
+	"\x05owner\x18\b \x01(\bR\x05ownerJ\x04\b\x05\x10\x06\"}\n" +
 	"\tTileTaken\x12\x12\n" +
 	"\x04tile\x18\x01 \x01(\rR\x04tile\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\rR\x05owner\x12\x12\n" +

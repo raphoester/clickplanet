@@ -523,7 +523,8 @@ export function matchOf(state: MatchState): Match {
         countdownEndsAt: state.countdownEndsAt?.toDate(),
         endsAt: state.endsAt?.toDate(),
         nations: state.nations.map(({index, flag, capital, tiles, out}) => ({index, flag, capital, tiles, out})),
-        seats: state.seats.map(({index, name, nation, bot, charges, guest}) => ({index, name, nation, bot, charges: chargesOf(charges), guest})),
+        seats: state.seats.map(({index, name, nation, bot, charges, guest, owner}) =>
+            ({index, name, nation, bot, charges: chargesOf(charges), guest, owner})),
         seatCount: state.seatCount,
         seatsPerNation: state.seatsPerNation,
         lengthMs: msOf(state.matchLength),

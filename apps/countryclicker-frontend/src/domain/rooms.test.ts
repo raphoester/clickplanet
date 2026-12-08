@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {type Match, NO_CHARGES} from "./match.ts"
-import {hasSeat, roomLink, roomOf, seatGroups, withoutRoom, yourFlag} from "./rooms.ts"
+import {hasSeat, nationPicks, players, roomLink, roomOf, withoutRoom, yourFlag} from "./rooms.ts"
 
 function lobby(you?: number): Match {
     return {
@@ -9,9 +9,9 @@ function lobby(you?: number): Match {
         phase: "countdown",
         nations: [{index: 0, flag: "fr", capital: 1, tiles: 0, out: false}, {index: 1, flag: "jp", capital: 4, tiles: 0, out: false}],
         seats: [
-            {index: 0, name: "Guest 1", nation: 0, bot: false, charges: NO_CHARGES, guest: "guest-1"},
-            {index: 1, name: "Guest 2", nation: 0, bot: false, charges: NO_CHARGES, guest: "guest-2"},
-            {index: 2, name: "Guest 3", nation: 1, bot: false, charges: NO_CHARGES, guest: "guest-3"},
+            {index: 0, name: "Guest 1", nation: 0, bot: false, charges: NO_CHARGES, guest: "guest-1", owner: true},
+            {index: 1, name: "Guest 2", nation: 0, bot: false, charges: NO_CHARGES, guest: "guest-2", owner: false},
+            {index: 2, name: "Guest 3", nation: 1, bot: false, charges: NO_CHARGES, guest: "guest-3", owner: false},
         ],
         seatCount: 4,
         seatsPerNation: 2,
@@ -64,14 +64,25 @@ describe("the room link", () => {
     })
 })
 
-describe("seatGroups", () => {
-    it("groups the seats by nation, then the nations still free", () => {
-        const groups = seatGroups({...lobby(0), seatCount: 6})
+describe("players", () => {
+    it("lists the seats by nation, in the order the nations were seated", () => {
+        const match = lobby()
+        const late = {...match.seats[0], index: 3, name: "Guest 4"}
 
-        expect(groups.map((group) => [group.flag, group.seats.map((seat) => seat?.name)])).toEqual([
-            ["fr", ["Guest 1", "Guest 2"]],
-            ["jp", ["Guest 3", undefined]],
-            [undefined, [undefined, undefined]],
-        ])
+        expect(players({...match, seats: [match.seats[2], late, ...match.seats.slice(0, 2)]}).map((seat) => seat.name))
+            .toEqual(["Guest 1", "Guest 2", "Guest 4", "Guest 3"])
+    })
+})
+
+describe("nationPicks", () => {
+    it("lists the nations in play with their seats taken, a full one closed", () => {
+        expect(nationPicks(lobby())).toEqual([{flag: "fr", seated: 2, open: false}, {flag: "jp", seated: 1, open: true}])
+    })
+
+    it("leaves out a nation nobody sits in", () => {
+        const match = lobby()
+        const nations = [...match.nations, {index: 2, flag: "br", capital: 9, tiles: 0, out: false}]
+
+        expect(nationPicks({...match, nations}).map((pick) => pick.flag)).toEqual(["fr", "jp"])
     })
 })
