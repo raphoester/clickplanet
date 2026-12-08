@@ -34,6 +34,7 @@ import {
     chatFailureOf,
     chatMessageOf,
     infectingOf,
+    leavingOf,
     listingOf,
     once,
     refusalOf,
@@ -120,6 +121,18 @@ describe("seatingOf", () => {
 
     it("throws anything else", () => {
         expect(() => seatingOf(new ConnectError("down", Code.Unavailable))).toThrow()
+    })
+})
+
+describe("leavingOf", () => {
+    it("names a match already playing, and leaves a room with no seat or gone", () => {
+        expect(leavingOf(new ConnectError("started", Code.FailedPrecondition))).toEqual({kind: "started"})
+        expect(leavingOf(new ConnectError("no seat", Code.PermissionDenied))).toEqual({kind: "left"})
+        expect(leavingOf(new ConnectError("gone", Code.NotFound))).toEqual({kind: "left"})
+    })
+
+    it("throws anything else", () => {
+        expect(() => leavingOf(new ConnectError("down", Code.Unavailable))).toThrow()
     })
 })
 

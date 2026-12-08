@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ChangeFlagRequest, ChangeFlagResponse, ChangeSettingsRequest, ChangeSettingsResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, KickPlayerRequest, KickPlayerResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlaceShieldRequest, PlaceShieldResponse, PlayRequest, PlayResponse, RematchRequest, RematchResponse, RestartCountdownRequest, RestartCountdownResponse, StartNowRequest, StartNowResponse, StopCountdownRequest, StopCountdownResponse, UseVirusRequest, UseVirusResponse } from "./matches_pb.js";
+import { ChangeFlagRequest, ChangeFlagResponse, ChangeSettingsRequest, ChangeSettingsResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, KickPlayerRequest, KickPlayerResponse, LeaveRoomRequest, LeaveRoomResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlaceShieldRequest, PlaceShieldResponse, PlayRequest, PlayResponse, RematchRequest, RematchResponse, RestartCountdownRequest, RestartCountdownResponse, StartNowRequest, StartNowResponse, StopCountdownRequest, StopCountdownResponse, UseVirusRequest, UseVirusResponse } from "./matches_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -48,6 +48,19 @@ export const MatchService = {
       name: "ChangeFlag",
       I: ChangeFlagRequest,
       O: ChangeFlagResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller leaves the room it waits in: its seat goes, the next oldest guest owns the room, and GetCurrentMatch no
+     * longer answers it. A room its last guest leaves goes without playing. A room whose match plays is
+     * FailedPrecondition; a caller with no seat there is PermissionDenied.
+     *
+     * @generated from rpc matches.v1.MatchService.LeaveRoom
+     */
+    leaveRoom: {
+      name: "LeaveRoom",
+      I: LeaveRoomRequest,
+      O: LeaveRoomResponse,
       kind: MethodKind.Unary,
     },
     /**

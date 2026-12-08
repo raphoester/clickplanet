@@ -39,6 +39,8 @@ const (
 	MatchServiceJoinRoomProcedure = "/matches.v1.MatchService/JoinRoom"
 	// MatchServiceChangeFlagProcedure is the fully-qualified name of the MatchService's ChangeFlag RPC.
 	MatchServiceChangeFlagProcedure = "/matches.v1.MatchService/ChangeFlag"
+	// MatchServiceLeaveRoomProcedure is the fully-qualified name of the MatchService's LeaveRoom RPC.
+	MatchServiceLeaveRoomProcedure = "/matches.v1.MatchService/LeaveRoom"
 	// MatchServiceListRoomsProcedure is the fully-qualified name of the MatchService's ListRooms RPC.
 	MatchServiceListRoomsProcedure = "/matches.v1.MatchService/ListRooms"
 	// MatchServiceGetCurrentMatchProcedure is the fully-qualified name of the MatchService's
@@ -83,6 +85,10 @@ type MatchServiceClient interface {
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
 	// The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
 	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)
+	// The caller leaves the room it waits in: its seat goes, the next oldest guest owns the room, and GetCurrentMatch no
+	// longer answers it. A room its last guest leaves goes without playing. A room whose match plays is
+	// FailedPrecondition; a caller with no seat there is PermissionDenied.
+	LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error)
 	// Every room still to play: the public list.
 	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
 	// The room the caller waits or plays in, else the room whose result the caller had a seat in: a page that reloads
@@ -156,6 +162,12 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+MatchServiceChangeFlagProcedure,
 			connect.WithSchema(matchServiceMethods.ByName("ChangeFlag")),
+			connect.WithClientOptions(opts...),
+		),
+		leaveRoom: connect.NewClient[v1.LeaveRoomRequest, v1.LeaveRoomResponse](
+			httpClient,
+			baseURL+MatchServiceLeaveRoomProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("LeaveRoom")),
 			connect.WithClientOptions(opts...),
 		),
 		listRooms: connect.NewClient[v1.ListRoomsRequest, v1.ListRoomsResponse](
@@ -244,6 +256,7 @@ type matchServiceClient struct {
 	play             *connect.Client[v1.PlayRequest, v1.PlayResponse]
 	joinRoom         *connect.Client[v1.JoinRoomRequest, v1.JoinRoomResponse]
 	changeFlag       *connect.Client[v1.ChangeFlagRequest, v1.ChangeFlagResponse]
+	leaveRoom        *connect.Client[v1.LeaveRoomRequest, v1.LeaveRoomResponse]
 	listRooms        *connect.Client[v1.ListRoomsRequest, v1.ListRoomsResponse]
 	getCurrentMatch  *connect.Client[v1.GetCurrentMatchRequest, v1.GetCurrentMatchResponse]
 	rematch          *connect.Client[v1.RematchRequest, v1.RematchResponse]
@@ -272,6 +285,11 @@ func (c *matchServiceClient) JoinRoom(ctx context.Context, req *connect.Request[
 // ChangeFlag calls matches.v1.MatchService.ChangeFlag.
 func (c *matchServiceClient) ChangeFlag(ctx context.Context, req *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error) {
 	return c.changeFlag.CallUnary(ctx, req)
+}
+
+// LeaveRoom calls matches.v1.MatchService.LeaveRoom.
+func (c *matchServiceClient) LeaveRoom(ctx context.Context, req *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error) {
+	return c.leaveRoom.CallUnary(ctx, req)
 }
 
 // ListRooms calls matches.v1.MatchService.ListRooms.
@@ -349,6 +367,10 @@ type MatchServiceHandler interface {
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
 	// The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
 	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)
+	// The caller leaves the room it waits in: its seat goes, the next oldest guest owns the room, and GetCurrentMatch no
+	// longer answers it. A room its last guest leaves goes without playing. A room whose match plays is
+	// FailedPrecondition; a caller with no seat there is PermissionDenied.
+	LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error)
 	// Every room still to play: the public list.
 	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
 	// The room the caller waits or plays in, else the room whose result the caller had a seat in: a page that reloads
@@ -418,6 +440,12 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		MatchServiceChangeFlagProcedure,
 		svc.ChangeFlag,
 		connect.WithSchema(matchServiceMethods.ByName("ChangeFlag")),
+		connect.WithHandlerOptions(opts...),
+	)
+	matchServiceLeaveRoomHandler := connect.NewUnaryHandler(
+		MatchServiceLeaveRoomProcedure,
+		svc.LeaveRoom,
+		connect.WithSchema(matchServiceMethods.ByName("LeaveRoom")),
 		connect.WithHandlerOptions(opts...),
 	)
 	matchServiceListRoomsHandler := connect.NewUnaryHandler(
@@ -506,6 +534,8 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 			matchServiceJoinRoomHandler.ServeHTTP(w, r)
 		case MatchServiceChangeFlagProcedure:
 			matchServiceChangeFlagHandler.ServeHTTP(w, r)
+		case MatchServiceLeaveRoomProcedure:
+			matchServiceLeaveRoomHandler.ServeHTTP(w, r)
 		case MatchServiceListRoomsProcedure:
 			matchServiceListRoomsHandler.ServeHTTP(w, r)
 		case MatchServiceGetCurrentMatchProcedure:
@@ -551,6 +581,10 @@ func (UnimplementedMatchServiceHandler) JoinRoom(context.Context, *connect.Reque
 
 func (UnimplementedMatchServiceHandler) ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.ChangeFlag is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.LeaveRoom is not implemented"))
 }
 
 func (UnimplementedMatchServiceHandler) ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error) {

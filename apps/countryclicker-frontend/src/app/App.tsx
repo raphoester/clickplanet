@@ -104,7 +104,7 @@ function bombNote(bombing: Bombing): string | undefined {
 }
 
 // A short note, shown beside the control that caused it.
-type Place = "home" | "flag" | "link" | "room" | "start" | "rematch" | "click"
+type Place = "home" | "flag" | "link" | "leave" | "room" | "start" | "rematch" | "click"
 type Note = {text: string, at: Place}
 
 type Screen = {kind: "home"} | {kind: "joining"} | {kind: "match", id: string}
@@ -135,7 +135,7 @@ export function App({backends}: {backends: Backends}) {
     const [knockedOut, setKnockedOut] = useState<KnockOut>()
     const [final, setFinal] = useState<Match>()
     const [note, setNote] = useState<Note>()
-    // The room whose Room panel the owner opened.
+    // The room whose Settings tab the owner opened.
     const [hosting, setHosting] = useState<string>()
     const now = useNow(screen.kind === "match" || screen.kind === "home")
     const rooms = useRooms(backends, guest, screen.kind === "home")
@@ -430,6 +430,20 @@ export function App({backends}: {backends: Backends}) {
         }
     }, [backends])
 
+    // Home only once the server freed the seat: a reload stays home.
+    const leave = useCallback(async (left: Match) => {
+        if (left.you !== undefined) {
+            try {
+                if ((await backends.leaveRoom(left.id)).kind === "started") return
+            } catch (e) {
+                console.error("the room was not left", e)
+                setNote({text: "That did not go through", at: "leave"})
+                return
+            }
+        }
+        setScreen({kind: "home"})
+    }, [backends])
+
     // Whether the name was taken.
     const rename = useCallback(async (typed: string): Promise<boolean> => {
         try {
@@ -521,13 +535,14 @@ export function App({backends}: {backends: Backends}) {
                     linkNote={noteAt(note, "link")}
                     roomNote={noteAt(note, "room")}
                     startNote={noteAt(note, "start")}
+                    leaveNote={noteAt(note, "leave")}
                     now={now}
                     flags={flags}
                     wanted={flag}
                     onPick={(chosen) => void (match.you === undefined ? join(match.id, chosen) : changeFlag(match.id, chosen))}
                     onCopyLink={() => void copyLink(match.id)}
                     onRename={rename}
-                    onLeave={() => setScreen({kind: "home"})}
+                    onLeave={() => void leave(match)}
                     onKick={(guestId) => void kick(match.id, guestId)}
                     onStop={() => void order("stop", () => backends.stopCountdown(match.id))}
                     onRestart={() => void order("restart", () => backends.restartCountdown(match.id))}

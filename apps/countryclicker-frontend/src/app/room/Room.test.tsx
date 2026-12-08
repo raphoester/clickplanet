@@ -35,15 +35,20 @@ const offer = {
     difficulties: ["normal" as const], sizes: ["medium" as const],
 }
 
-function renderRoom(over: Partial<Match> = {}, wide = false) {
+function renderRoom(over: Partial<Match> = {}, wide = false, hosting = false) {
     vi.stubGlobal("matchMedia", () => ({matches: wide, addEventListener: vi.fn(), removeEventListener: vi.fn()}))
     const props: RoomProps = {
-        match: {...match, ...over}, now: 0, flags: [], hosting: false,
+        match: {...match, ...over}, now: 0, flags: [], hosting,
         onPick: vi.fn(), onCopyLink: vi.fn(), onRename: vi.fn(async () => true), onLeave: vi.fn(), onKick: vi.fn(),
         onStop: vi.fn(), onRestart: vi.fn(), onStartNow: vi.fn(), onChangeSettings: vi.fn(), onHost: vi.fn(),
     }
     render(<Room {...props}/>)
     return props
+}
+
+function bottomRow(): string[] {
+    const leave = screen.getByRole("button", {name: "Leave"})
+    return within(leave.parentElement!).getAllByRole("button").map((button) => button.textContent ?? "")
 }
 
 describe("Room", () => {
@@ -72,26 +77,63 @@ describe("Room", () => {
         expect(screen.getByText("Medium")).toBeDefined()
         expect(screen.queryByRole("combobox")).toBeNull()
         expect(screen.queryByText("Start now")).toBeNull()
-        expect(screen.queryByText("Room")).toBeNull()
+        expect(screen.queryByRole("tablist")).toBeNull()
     })
 
-    it("gives the owner the settings and Start now on a wide screen", () => {
-        renderRoom({owner: true, offer}, true)
+    it("gives the owner the settings, Start now and Leave on a wide screen, with no tabs", () => {
+        const props = renderRoom({owner: true, offer}, true)
 
         expect(screen.getByLabelText("Map")).toBeDefined()
         expect(screen.getByText("Start now")).toBeDefined()
-        expect(screen.queryByText("Room")).toBeNull()
+        expect(screen.queryByRole("tablist")).toBeNull()
+        expect(bottomRow().at(-1)).toBe("Leave")
+        fireEvent.click(screen.getByRole("button", {name: "Leave"}))
+        expect(props.onLeave).toHaveBeenCalledOnce()
     })
 
-    it("keeps the settings behind Room on a phone, for the owner alone", () => {
-        renderRoom()
-        expect(screen.queryByText("Map")).toBeNull()
-        expect(screen.queryByText("Room")).toBeNull()
-        cleanup()
+    it("gives a guest who does not own the room no tabs on a phone, and ends its row with Leave", () => {
+        const props = renderRoom()
 
-        const props = renderRoom({owner: true, offer})
+        expect(screen.queryByRole("tablist")).toBeNull()
         expect(screen.queryByText("Map")).toBeNull()
-        fireEvent.click(screen.getByText("Room"))
+        expect(bottomRow()).toEqual(["Change flag", "Copy link", "Leave"])
+        fireEvent.click(screen.getByRole("button", {name: "Leave"}))
+        expect(props.onLeave).toHaveBeenCalledOnce()
+    })
+
+    it("opens the owner's phone panel on Players, with Settings in the next tab", () => {
+        const props = renderRoom({owner: true, offer})
+
+        const tabs = within(screen.getByRole("tablist")).getAllByRole("tab")
+        expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("aria-selected")])).toEqual([
+            ["Players", "true"], ["Settings", "false"],
+        ])
+        expect(screen.getByRole("list", {name: "Players"})).toBeDefined()
+        expect(screen.queryByLabelText("Map")).toBeNull()
+        expect(bottomRow()).toEqual(["Change flag", "Copy link", "Leave"])
+        fireEvent.click(screen.getByRole("tab", {name: "Settings"}))
         expect(props.onHost).toHaveBeenCalledWith(true)
+    })
+
+    it("shows the owner's settings in the Settings tab, with the same row but Change flag", () => {
+        const props = renderRoom({owner: true, offer}, false, true)
+
+        expect(screen.getByRole("tab", {name: "Settings"}).getAttribute("aria-selected")).toBe("true")
+        expect(screen.getByLabelText("Map")).toBeDefined()
+        expect(screen.getByText("Start now")).toBeDefined()
+        expect(screen.queryByRole("list", {name: "Players"})).toBeNull()
+        expect(bottomRow()).toEqual(["Copy link", "Leave"])
+        fireEvent.click(screen.getByRole("tab", {name: "Players"}))
+        expect(props.onHost).toHaveBeenCalledWith(false)
+    })
+
+    it("gives a guest with no seat Leave in place of Change flag", () => {
+        const props = renderRoom({you: undefined}, false, false)
+
+        expect(screen.queryByText("Change flag")).toBeNull()
+        expect(screen.queryByText("Back")).toBeNull()
+        expect(bottomRow()).toEqual(["Copy link", "Leave"])
+        fireEvent.click(screen.getByRole("button", {name: "Leave"}))
+        expect(props.onLeave).toHaveBeenCalledOnce()
     })
 })

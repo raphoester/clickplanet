@@ -22,6 +22,7 @@ export type RoomProps = {
     roomNote?: string
     // A refusal of the owner's Start now.
     startNote?: string
+    leaveNote?: string
     now: number
     flags: Value[]
     // The flag the guest came with: shown full when the room had no seat for it.
@@ -37,13 +38,13 @@ export type RoomProps = {
     onRestart: () => void
     onStartNow: (bots: number) => void
     onChangeSettings: (settings: Settings) => void
-    // The owner's Room panel shows, on a phone.
+    // The owner's Settings tab is open, on a phone.
     hosting: boolean
     onHost: (shown: boolean) => void
 }
 
 // The lobby: on a wide screen the link over the chat on the left, the countdown and the nation pick over the globe,
-// the players and the settings on the right. On a phone one panel at the bottom, the settings behind Room.
+// the players and the settings on the right. On a phone one panel at the bottom, the owner's settings in a tab.
 export function Room(props: RoomProps) {
     const {match, now} = props
     const wide = useWide()
@@ -69,9 +70,10 @@ export function Room(props: RoomProps) {
             <NoteLine text={props.flagNote}/>
         </>
     )
-    const flagButton = unseated
-        ? <button className="button" onClick={props.onLeave}>Back</button>
-        : <button className="button" onClick={() => setPicking((before) => !before)}>Change flag</button>
+    const flagButton = !unseated && (
+        <button className="button" onClick={() => setPicking((before) => !before)}>Change flag</button>
+    )
+    const leaveButton = <button className="button" onClick={props.onLeave}>Leave</button>
     const roster = <Players match={match} onKick={props.onKick} onRename={props.onRename}/>
     const settings = (
         <RoomSettings match={match} onStop={props.onStop} onRestart={props.onRestart} onChange={props.onChangeSettings}/>
@@ -88,8 +90,10 @@ export function Room(props: RoomProps) {
                     <div className="room-actions">
                         {flagButton}
                         {hosts && <StartNow match={match} onStartNow={props.onStartNow}/>}
+                        {leaveButton}
                     </div>
                     <NoteLine text={props.startNote}/>
+                    <NoteLine text={props.leaveNote}/>
                 </div>
                 <div className="lobby-right">
                     <div className="lobby-players panel">{roster}</div>
@@ -107,6 +111,7 @@ export function Room(props: RoomProps) {
         <div className="lobby lobby-phone">
             {count}
             <div className="lobby-sheet panel">
+                {hosts && <RoomTabs settings={hosting} onSettings={props.onHost}/>}
                 {hosting
                     ? (
                         <>
@@ -125,14 +130,36 @@ export function Room(props: RoomProps) {
                 <div className="room-actions">
                     {!hosting && flagButton}
                     <button className="button" onClick={props.onCopyLink}>Copy link</button>
-                    {hosts && (
-                        <button className="button" aria-expanded={hosting} onClick={() => props.onHost(!hosting)}>
-                            Room
-                        </button>
-                    )}
+                    {leaveButton}
                 </div>
                 <NoteLine text={props.linkNote}/>
+                <NoteLine text={props.leaveNote}/>
             </div>
+        </div>
+    )
+}
+
+function RoomTabs({settings, onSettings}: {settings: boolean, onSettings: (shown: boolean) => void}) {
+    return (
+        <div className="room-tabs" role="tablist" aria-label="Room">
+            <button
+                type="button"
+                role="tab"
+                aria-selected={!settings}
+                className={settings ? "room-tab" : "room-tab room-tab--on"}
+                onClick={() => onSettings(false)}
+            >
+                Players
+            </button>
+            <button
+                type="button"
+                role="tab"
+                aria-selected={settings}
+                className={settings ? "room-tab room-tab--on" : "room-tab"}
+                onClick={() => onSettings(true)}
+            >
+                Settings
+            </button>
         </div>
     )
 }

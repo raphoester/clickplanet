@@ -15,10 +15,10 @@ backend layout (`apps/backend`), trimmed to what this game needs; it imports not
   links, the 60 s countdown, the bots, a room's nations near each other, the click rules, the cap, the war (capital
   shields, the knock-out that hands the land to the taker, wiped out, last standing), the loot (boxes near the fronts,
   spread, enclose, virus, the bomb's range and disc, shields placed on the nation's tiles), the bots' charges, the end
-  and its personal ranks, the rematch in the same room, the owner and the kick, the owner's controls (stop the countdown, start now with bots, the settings
-  offered), the result's lifetime, the stream; played in memory, kept in postgres every 2 s and at a stop, so a deploy
-  pauses a match and the next boot resumes it, result and rematch lobby included; a new board's migration drops the
-  kept rooms.
+  and its personal ranks, the rematch in the same room, the owner, the leave and the kick, the owner's controls (stop
+  the countdown, start now with bots, the settings offered), the result's lifetime, the stream; played in memory, kept
+  in postgres every 2 s and at a stop, so a deploy pauses a match and the next boot resumes it, result and rematch
+  lobby included; a new board's migration drops the kept rooms.
 - [Funnel](docs/funnel.md) — the arrivals, the heartbeats and the steps of a match with its count of guests, each
   match's board, in the schema `funnel`; the saved daily read per host and source (newcomers, 10 clicks, first match
   finished, first match shared, pressed Rematch, played a rematch, median session, next-day return).

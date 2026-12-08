@@ -16,6 +16,10 @@ service MatchService {
   rpc JoinRoom(JoinRoomRequest) returns (JoinRoomResponse);
   // The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
   rpc ChangeFlag(ChangeFlagRequest) returns (ChangeFlagResponse);
+  // The caller leaves the room it waits in: its seat goes, the next oldest guest owns the room, and GetCurrentMatch no
+  // longer answers it. A room its last guest leaves goes without playing. A room whose match plays is
+  // FailedPrecondition; a caller with no seat there is PermissionDenied.
+  rpc LeaveRoom(LeaveRoomRequest) returns (LeaveRoomResponse);
   // Every room still to play: the public list.
   rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
   // The room the caller waits or plays in, else the room whose result the caller had a seat in: a page that reloads
@@ -88,6 +92,12 @@ message ChangeFlagRequest {
 }
 
 message ChangeFlagResponse {}
+
+message LeaveRoomRequest {
+  string match_id = 1;
+}
+
+message LeaveRoomResponse {}
 
 message ListRoomsRequest {}
 

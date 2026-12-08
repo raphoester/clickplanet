@@ -427,6 +427,74 @@ export class ChangeFlagResponse extends Message<ChangeFlagResponse> {
 }
 
 /**
+ * @generated from message matches.v1.LeaveRoomRequest
+ */
+export class LeaveRoomRequest extends Message<LeaveRoomRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  constructor(data?: PartialMessage<LeaveRoomRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.LeaveRoomRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LeaveRoomRequest {
+    return new LeaveRoomRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LeaveRoomRequest {
+    return new LeaveRoomRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LeaveRoomRequest {
+    return new LeaveRoomRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LeaveRoomRequest | PlainMessage<LeaveRoomRequest> | undefined, b: LeaveRoomRequest | PlainMessage<LeaveRoomRequest> | undefined): boolean {
+    return proto3.util.equals(LeaveRoomRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message matches.v1.LeaveRoomResponse
+ */
+export class LeaveRoomResponse extends Message<LeaveRoomResponse> {
+  constructor(data?: PartialMessage<LeaveRoomResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.LeaveRoomResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LeaveRoomResponse {
+    return new LeaveRoomResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LeaveRoomResponse {
+    return new LeaveRoomResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LeaveRoomResponse {
+    return new LeaveRoomResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LeaveRoomResponse | PlainMessage<LeaveRoomResponse> | undefined, b: LeaveRoomResponse | PlainMessage<LeaveRoomResponse> | undefined): boolean {
+    return proto3.util.equals(LeaveRoomResponse, a, b);
+  }
+}
+
+/**
  * @generated from message matches.v1.ListRoomsRequest
  */
 export class ListRoomsRequest extends Message<ListRoomsRequest> {
