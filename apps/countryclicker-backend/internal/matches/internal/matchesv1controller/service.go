@@ -491,6 +491,7 @@ func stateEvent(room rooms.State, guest string) *matchesv1.MatchEvent {
 			Bot:     seat.Bot,
 			Guest:   seat.Guest,
 			Charges: chargesOf(seat.Charges),
+			Owner:   seat.Guest != "" && seat.Guest == room.Owner,
 		}
 	}
 	owners := make([]byte, len(snapshot.Owners))

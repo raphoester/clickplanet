@@ -18,8 +18,8 @@ export const NO_CHARGES: Charges = {spread: 0, enclose: 0, virus: 0, bomb: 0}
 // The match's loot rules the page needs: a bomb's range and rings, the most of each charge a seat holds.
 export type LootRules = {bombRange: number, bombRings: number, held: Charges}
 
-// `guest` is the guest's id, what a kick names; empty for a bot.
-export type Seat = {index: number, name: string, nation: number, bot: boolean, charges: Charges, guest: string}
+// `guest` is the guest's id, what a kick names; empty for a bot. `owner`: the room's owner sits here.
+export type Seat = {index: number, name: string, nation: number, bot: boolean, charges: Charges, guest: string, owner: boolean}
 
 export type Standing = {nation: number, tiles: number, flag: string}
 
