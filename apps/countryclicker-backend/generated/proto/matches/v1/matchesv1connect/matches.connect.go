@@ -44,6 +44,8 @@ const (
 	// MatchServiceGetCurrentMatchProcedure is the fully-qualified name of the MatchService's
 	// GetCurrentMatch RPC.
 	MatchServiceGetCurrentMatchProcedure = "/matches.v1.MatchService/GetCurrentMatch"
+	// MatchServiceRematchProcedure is the fully-qualified name of the MatchService's Rematch RPC.
+	MatchServiceRematchProcedure = "/matches.v1.MatchService/Rematch"
 	// MatchServiceClickProcedure is the fully-qualified name of the MatchService's Click RPC.
 	MatchServiceClickProcedure = "/matches.v1.MatchService/Click"
 	// MatchServiceListenForEventsProcedure is the fully-qualified name of the MatchService's
@@ -63,8 +65,13 @@ type MatchServiceClient interface {
 	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)
 	// Every room still to play: the public list.
 	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
-	// The room the caller waits or plays in, if any: a page that reloads picks its match up again.
+	// The room the caller waits or plays in, else the room whose result the caller had a seat in: a page that reloads
+	// picks its match up again.
 	GetCurrentMatch(context.Context, *connect.Request[v1.GetCurrentMatchRequest]) (*connect.Response[v1.GetCurrentMatchResponse], error)
+	// A seat for the caller, who played the room's match that ended, in the room's next match: same room, same rules, a
+	// fresh map, for the same flag. The first press opens its lobby, whose countdown never resets. Refused like JoinRoom;
+	// a caller with no seat in the match that ended is PermissionDenied.
+	Rematch(context.Context, *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
 	// The match, live: its state at once, then each change.
@@ -112,6 +119,12 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(matchServiceMethods.ByName("GetCurrentMatch")),
 			connect.WithClientOptions(opts...),
 		),
+		rematch: connect.NewClient[v1.RematchRequest, v1.RematchResponse](
+			httpClient,
+			baseURL+MatchServiceRematchProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("Rematch")),
+			connect.WithClientOptions(opts...),
+		),
 		click: connect.NewClient[v1.ClickRequest, v1.ClickResponse](
 			httpClient,
 			baseURL+MatchServiceClickProcedure,
@@ -134,6 +147,7 @@ type matchServiceClient struct {
 	changeFlag      *connect.Client[v1.ChangeFlagRequest, v1.ChangeFlagResponse]
 	listRooms       *connect.Client[v1.ListRoomsRequest, v1.ListRoomsResponse]
 	getCurrentMatch *connect.Client[v1.GetCurrentMatchRequest, v1.GetCurrentMatchResponse]
+	rematch         *connect.Client[v1.RematchRequest, v1.RematchResponse]
 	click           *connect.Client[v1.ClickRequest, v1.ClickResponse]
 	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.MatchEvent]
 }
@@ -163,6 +177,11 @@ func (c *matchServiceClient) GetCurrentMatch(ctx context.Context, req *connect.R
 	return c.getCurrentMatch.CallUnary(ctx, req)
 }
 
+// Rematch calls matches.v1.MatchService.Rematch.
+func (c *matchServiceClient) Rematch(ctx context.Context, req *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error) {
+	return c.rematch.CallUnary(ctx, req)
+}
+
 // Click calls matches.v1.MatchService.Click.
 func (c *matchServiceClient) Click(ctx context.Context, req *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error) {
 	return c.click.CallUnary(ctx, req)
@@ -185,8 +204,13 @@ type MatchServiceHandler interface {
 	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)
 	// Every room still to play: the public list.
 	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
-	// The room the caller waits or plays in, if any: a page that reloads picks its match up again.
+	// The room the caller waits or plays in, else the room whose result the caller had a seat in: a page that reloads
+	// picks its match up again.
 	GetCurrentMatch(context.Context, *connect.Request[v1.GetCurrentMatchRequest]) (*connect.Response[v1.GetCurrentMatchResponse], error)
+	// A seat for the caller, who played the room's match that ended, in the room's next match: same room, same rules, a
+	// fresh map, for the same flag. The first press opens its lobby, whose countdown never resets. Refused like JoinRoom;
+	// a caller with no seat in the match that ended is PermissionDenied.
+	Rematch(context.Context, *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
 	// The match, live: its state at once, then each change.
@@ -230,6 +254,12 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(matchServiceMethods.ByName("GetCurrentMatch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	matchServiceRematchHandler := connect.NewUnaryHandler(
+		MatchServiceRematchProcedure,
+		svc.Rematch,
+		connect.WithSchema(matchServiceMethods.ByName("Rematch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	matchServiceClickHandler := connect.NewUnaryHandler(
 		MatchServiceClickProcedure,
 		svc.Click,
@@ -254,6 +284,8 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 			matchServiceListRoomsHandler.ServeHTTP(w, r)
 		case MatchServiceGetCurrentMatchProcedure:
 			matchServiceGetCurrentMatchHandler.ServeHTTP(w, r)
+		case MatchServiceRematchProcedure:
+			matchServiceRematchHandler.ServeHTTP(w, r)
 		case MatchServiceClickProcedure:
 			matchServiceClickHandler.ServeHTTP(w, r)
 		case MatchServiceListenForEventsProcedure:
@@ -285,6 +317,10 @@ func (UnimplementedMatchServiceHandler) ListRooms(context.Context, *connect.Requ
 
 func (UnimplementedMatchServiceHandler) GetCurrentMatch(context.Context, *connect.Request[v1.GetCurrentMatchRequest]) (*connect.Response[v1.GetCurrentMatchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.GetCurrentMatch is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) Rematch(context.Context, *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.Rematch is not implemented"))
 }
 
 func (UnimplementedMatchServiceHandler) Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error) {

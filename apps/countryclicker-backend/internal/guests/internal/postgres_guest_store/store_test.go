@@ -40,3 +40,24 @@ func TestATokenNoGuestHasIsUnknown(t *testing.T) {
 
 	require.ErrorIs(t, err, guest.ErrUnknown)
 }
+
+func TestARenamedGuestIsReadBackUnderItsNewName(t *testing.T) {
+	store := postgres_guest_store.New(server.CreateDatabase(t).OpenSchema(t, "guests", migrations.FS))
+	arrival, err := guest.NewArrival(time.Now())
+	require.NoError(t, err)
+	require.NoError(t, store.Save(t.Context(), arrival.Guest, arrival.Token))
+
+	require.NoError(t, store.Rename(t.Context(), arrival.Guest.ID, "Ada Lovelace"))
+
+	read, err := store.ByToken(t.Context(), arrival.Token)
+	require.NoError(t, err)
+	assert.Equal(t, guest.Name("Ada Lovelace"), read.Name)
+}
+
+func TestRenamingAGuestNobodyIsIsUnknown(t *testing.T) {
+	store := postgres_guest_store.New(server.CreateDatabase(t).OpenSchema(t, "guests", migrations.FS))
+	arrival, err := guest.NewArrival(time.Now())
+	require.NoError(t, err)
+
+	require.ErrorIs(t, store.Rename(t.Context(), arrival.Guest.ID, "Ada"), guest.ErrUnknown)
+}

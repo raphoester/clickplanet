@@ -57,7 +57,7 @@ func describeModules(config Config) []cpbootstrap.Module {
 	return []cpbootstrap.Module{
 		guestsModule.Bootstrap(),
 		funnelModule.Bootstrap(),
-		matches.New(config.Matches, guestsModule.Callers(), funnelModule.Steps()).Bootstrap(),
+		matches.New(config.Matches, guestsModule.Callers(), guestsModule.Renames(), funnelModule.Steps()).Bootstrap(),
 	}
 }
 

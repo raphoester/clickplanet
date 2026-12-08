@@ -61,7 +61,7 @@ func (m *milestones) Reached(guest string, milestone rooms.Milestone, _ match.ID
 
 var (
 	shortRules = rules.Rules{
-		Seats: 4, SeatsPerNation: 2, Length: time.Minute, Countdown: 10 * time.Second,
+		Seats: 4, SeatsPerNation: 2, Length: time.Minute, Countdown: 10 * time.Second, RematchCountdown: 5 * time.Second,
 		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard,
 	}
 	host = match.Player{Guest: "guest-1", Name: "Guest 1000"}
@@ -132,11 +132,12 @@ func TestAListenerHearsTheStartTheTakesAndTheEnd(t *testing.T) {
 	require.NotEmpty(t, events)
 	last := events[len(events)-1]
 	require.NotNil(t, last.End)
-	assert.Equal(t, 1, last.End.Tiles[0])
-	assert.Len(t, last.End.Result.Ranking, 2)
+	assert.Equal(t, 1, last.End.Seats[0].Taken)
+	assert.Equal(t, host.Guest, last.End.Seats[0].Guest)
+	assert.Len(t, last.End.Ranking, 2)
 }
 
-func TestAnEndedRoomGoesAfterAWhile(t *testing.T) {
+func TestAResultStaysWhileAPageShowsItAndGoesAWhileAfter(t *testing.T) {
 	r, _, c := setup(t, 10)
 	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
@@ -149,15 +150,28 @@ func TestAnEndedRoomGoesAfterAWhile(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, late.Ended)
 	assert.Equal(t, match.Ended, late.State.Phase)
-	require.NoError(t, r.Keep(t.Context()))
-
-	c.pass(2 * time.Minute)
+	c.pass(time.Hour)
 	r.Tick()
+	require.NoError(t, r.Keep(t.Context()))
+	still, err := r.Listen(id)
+	require.NoError(t, err, "a page still shows the result")
+	still.Close()
 
-	_, open := <-late.Events
-	assert.False(t, open)
+	late.Close()
+	c.pass(2*time.Minute - time.Second)
+	r.Tick()
+	current, ok := r.Current(host.Guest)
+	require.True(t, ok, "a page that reconnects finds its result")
+	assert.Equal(t, id, current)
+
+	c.pass(time.Second)
+	r.Tick()
+	require.NoError(t, r.Keep(t.Context()))
+	r.Tick()
 	_, err = r.Listen(id)
 	require.ErrorIs(t, err, rooms.ErrNoRoom)
+	_, ok = r.Current(host.Guest)
+	assert.False(t, ok)
 }
 
 func TestAGuestsStepsAreHeardOnceEach(t *testing.T) {
@@ -188,6 +202,20 @@ func TestAGuestsStepsAreHeardOnceEach(t *testing.T) {
 		{host.Guest, rooms.TenClicks},
 		{host.Guest, rooms.MatchFinished},
 	}, heard.seen)
+}
+
+func TestAPlayerTheServerIsFullOfResultsStillOpensARoom(t *testing.T) {
+	r, _, c := setup(t, 1)
+	_, err := r.Play(host, "fr", shortRules)
+	require.NoError(t, err)
+	c.pass(10 * time.Second)
+	r.Tick()
+	c.pass(time.Minute)
+	r.Tick()
+
+	_, err = r.Play(match.Player{Guest: "guest-2", Name: "Guest 2000"}, "jp", shortRules)
+
+	require.NoError(t, err)
 }
 
 func clickNext(r *rooms.Rooms, g *ground.Ground, id match.ID, owned []ground.Tile) ground.Tile {

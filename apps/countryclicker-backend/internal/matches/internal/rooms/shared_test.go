@@ -19,7 +19,7 @@ func guest(n int) match.Player {
 }
 
 var twelveSeats = rules.Rules{
-	Seats: 12, SeatsPerNation: 3, Length: time.Minute, Countdown: time.Minute,
+	Seats: 12, SeatsPerNation: 3, Length: time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
 	ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard,
 }
 
@@ -141,7 +141,7 @@ func TestAJoinFromALinkLeavesTheRoomTheGuestWaitedIn(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, friends, got)
-	joined, ok := r.Joined(guest(3).Guest)
+	joined, ok := r.Current(guest(3).Guest)
 	require.True(t, ok)
 	assert.Equal(t, friends, joined)
 	assert.Len(t, r.List(), 1, "the room its last guest left goes")

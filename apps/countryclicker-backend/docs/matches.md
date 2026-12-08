@@ -19,7 +19,8 @@ Every room is public: several guests share one, and bots fill the seats left.
   `JoinRoom`. A refused change leaves the seat where it was.
 - `ListRooms{}` is every room still to play: its phase, countdown, seats, and the guests of each nation. The rooms
   counting down come first, the most guests first.
-- `GetCurrentMatch{}` answers the id of the room the caller waits or plays in, or none. A page that reloads calls it.
+- `GetCurrentMatch{}` answers the id of the room the caller waits or plays in, else the room whose result it had a seat
+  in (the latest), or none. A page that reloads calls it.
 
 The seats: 12, 3 per nation, so 4 nations ([rules](rules.md)). A guest sits in its flag's nation while it has a free
 seat. A flag with no nation yet gets one while the room has fewer than 4, when its capital is not another nation's nor
@@ -55,15 +56,41 @@ enemy's otherwise. Their seats say `bot`.
 
 ## The end
 
-At ten minutes the nation with the most tiles wins (a tie goes to the lower index). The result names the winner, the
-ranking, and the tiles the caller's own takes hold.
+At ten minutes the nation with the most tiles wins (a tie goes to the lower index). The result (`MatchEnded`) names the
+winner, the ranking of the nations with their flags, and every seat, humans and bots: its name, its tiles taken (its
+takes), its rank in its nation and its rank in the match, by tiles taken (a tie to the lower seat). `you` is the
+caller's seat in it. The result carries its own names and flags: the room's next match may count down when it is read.
+
+## The rematch
+
+`Rematch{match_id}` seats the caller, who had a seat in the room's match that ended, in the room's next match: the same
+room id and link, the same rules, a fresh map, for the flag it played. The first press opens the lobby; its countdown,
+`rematch_countdown` (20 s, [rules](rules.md)), starts then and never resets. The lobby is a room counting down like any
+other: Play routes newcomers to its empty seats, the list shows it, its link joins it, and at 0 bots fill the rest. A
+flag with no seat left is `ResourceExhausted`, a rematch that plays already is `FailedPrecondition`, a caller with no
+seat in the match that ended is `PermissionDenied`. A caller who waits in another room leaves it, one who plays
+elsewhere gets that match back, as with `JoinRoom`.
+
+A match of a room is the room's id (its first match's) plus its own id: the funnel counts each match's steps apart.
+
+## The result's lifetime
+
+A result stays while a page listens to its room, and two minutes (`linger`) after the last one leaves: a page that
+reconnects finds it. While a rematch lobby counts down, the result stays beside it, sent after the lobby's state to
+every listener, until the lobby's match starts. A lobby its last guest leaves goes, and the room shows its result again.
+The cap on rooms (`max_rooms`) counts only the rooms waiting or playing.
+
+## Names
+
+`guests.SetName` reaches the seat of a room still counting down at once: the room sends its state again. A seat that
+plays keeps the name it started with.
 
 ## The stream
 
-`ListenForEvents{match_id}` sends the whole `MatchState` first, then each `TileTaken`, a new `MatchState` when the
-phase changes, `MatchEnded` at the end, and a `Heartbeat` every `streamHeartbeat`. `you` is the caller's seat, unset
-for a caller with no seat. A listener 512 events behind is dropped; its page reconnects and reads the state again. An
-ended room stays two minutes, for a page that reconnects to read its result, then goes.
+`ListenForEvents{match_id}` sends the whole `MatchState` of the room's match first, then its result if the room has one,
+then each `TileTaken`, a new `MatchState` when the phase or the seats change, `MatchEnded` at the end, and a `Heartbeat`
+every `streamHeartbeat`. `you` is the caller's seat, unset for a caller with no seat. `match_id` on the wire is always
+the room's. A listener 512 events behind is dropped; its page reconnects and reads the state again.
 
 ## A deploy pauses a match
 
@@ -74,7 +101,7 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 
 | Table (schema `matches`) | One row per | Holds |
 |---|---|---|
-| `rooms` | room | board, phase (`countdown` or `playing`), `time_left`, version, the rules in force for the match, `kept_at` |
+| `rooms` | match | its `room` (the room's first match's id), board, phase (`countdown`, `playing` or `ended`), `time_left`, version, the rules in force for the match, `kept_at`. A room has one row, or two while a rematch lobby follows its result |
 | `nations` | nation | its flag and capital. A room counting down writes its nations and players whole at each keep: seats come and go there |
 | `players` | human seat | name, nation, guest, takes, `clicks` (what the cap still allows) |
 | `bots` | bot seat | name, nation, takes, `wait` (to its next click) |
@@ -83,8 +110,11 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 - **The clock pauses.** A room keeps the time it had left (`time_left`, a bot's `wait`), not a deadline. At boot,
   every kept room resumes with that time from the moment the server is back: the time the server was down is not
   played. Same for a countdown.
-- **An ended match is not resumed.** Nor is a room its last guest left. The keep after its end deletes its rows (the funnel's steps are in their own
-  schema and stay). The room stays in memory two minutes for its result, and goes only once its rows are gone.
+- **A result is resumed**, and its rematch lobby with it: a page that reloads reads them again. Its idle two minutes
+  count from the boot. A room that closes (its last guest left before its match, or nobody read its result), a result
+  a rematch's start ended, and a lobby its last guest left have their rows deleted by the next keep, in the same
+  transaction as the other rows (the funnel's steps are in their own schema and stay). A closed room goes from memory
+  only once its rows are gone.
 - **The boot refuses a room that does not restore**: a board, a rule set or a seat that does not fit. A board change
   needs the kept rooms emptied by hand (`DELETE FROM matches.rooms`).
 - **The page** reloads on the new boot id ([reload on restart](../../../docs/reload-on-restart.md)), calls

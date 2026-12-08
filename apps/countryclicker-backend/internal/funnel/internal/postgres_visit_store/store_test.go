@@ -106,19 +106,20 @@ func TestTheDocsDailyReadRunsAndCountsANewcomer(t *testing.T) {
 	require.NoError(t, store.Reach(t.Context(), []visit.Reached{
 		{Guest: guest, Step: visit.MatchStarted, Match: match, Humans: 3, At: at},
 		{Guest: guest, Step: visit.MatchFinished, Match: match, Humans: 3, At: at.Add(10 * time.Minute)},
+		{Guest: guest, Step: visit.Rematched, Match: match, Humans: 3, At: at.Add(10 * time.Minute)},
 	}))
 
 	var (
-		day                                           time.Time
-		host, source                                  string
-		newcomers                                     int
-		tenClicks, finished, shared, median, cameBack float64
+		day                                                            time.Time
+		host, source                                                   string
+		newcomers                                                      int
+		tenClicks, finished, shared, pressed, played, median, cameBack float64
 	)
 	require.NoError(t, db.On(t.Context()).QueryRowContext(t.Context(), query).
-		Scan(&day, &host, &source, &newcomers, &tenClicks, &finished, &shared, &median, &cameBack))
+		Scan(&day, &host, &source, &newcomers, &tenClicks, &finished, &shared, &pressed, &played, &median, &cameBack))
 
-	assert.Equal(t, []any{"countryclicker.com", "t", 1, 0.0, 1.0, 1.0, 30.0, 1.0},
-		[]any{host, source, newcomers, tenClicks, finished, shared, median, cameBack})
+	assert.Equal(t, []any{"countryclicker.com", "t", 1, 0.0, 1.0, 1.0, 1.0, 0.0, 30.0, 1.0},
+		[]any{host, source, newcomers, tenClicks, finished, shared, pressed, played, median, cameBack})
 }
 
 func between(t *testing.T, text, open, closing string) string {

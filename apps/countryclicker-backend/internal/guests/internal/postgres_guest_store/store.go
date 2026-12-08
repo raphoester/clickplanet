@@ -50,3 +50,14 @@ func (s Store) ByToken(ctx context.Context, token guest.Token) (guest.Guest, err
 	g.ID, g.Name = guest.ID(id), guest.Name(name)
 	return g, nil
 }
+
+func (s Store) Rename(ctx context.Context, id guest.ID, name guest.Name) error {
+	result, err := s.db.On(ctx).ExecContext(ctx, `UPDATE guests SET name = $2 WHERE id = $1`, uuid.UUID(id), string(name))
+	if err != nil {
+		return fmt.Errorf("failed to rename guest %s: %w", id, err)
+	}
+	if renamed, err := result.RowsAffected(); err != nil || renamed == 0 {
+		return fmt.Errorf("failed to rename guest %s: %w", id, guest.ErrUnknown)
+	}
+	return nil
+}

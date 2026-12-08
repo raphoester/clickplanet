@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ChangeFlagRequest, ChangeFlagResponse, ClickRequest, ClickResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse } from "./matches_pb.js";
+import { ChangeFlagRequest, ChangeFlagResponse, ClickRequest, ClickResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse, RematchRequest, RematchResponse } from "./matches_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -62,7 +62,8 @@ export const MatchService = {
       kind: MethodKind.Unary,
     },
     /**
-     * The room the caller waits or plays in, if any: a page that reloads picks its match up again.
+     * The room the caller waits or plays in, else the room whose result the caller had a seat in: a page that reloads
+     * picks its match up again.
      *
      * @generated from rpc matches.v1.MatchService.GetCurrentMatch
      */
@@ -70,6 +71,19 @@ export const MatchService = {
       name: "GetCurrentMatch",
       I: GetCurrentMatchRequest,
       O: GetCurrentMatchResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * A seat for the caller, who played the room's match that ended, in the room's next match: same room, same rules, a
+     * fresh map, for the same flag. The first press opens its lobby, whose countdown never resets. Refused like JoinRoom;
+     * a caller with no seat in the match that ended is PermissionDenied.
+     *
+     * @generated from rpc matches.v1.MatchService.Rematch
+     */
+    rematch: {
+      name: "Rematch",
+      I: RematchRequest,
+      O: RematchResponse,
       kind: MethodKind.Unary,
     },
     /**

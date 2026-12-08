@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateGuestRequest, CreateGuestResponse, GetGuestRequest, GetGuestResponse } from "./guests_pb.js";
+import { CreateGuestRequest, CreateGuestResponse, GetGuestRequest, GetGuestResponse, SetNameRequest, SetNameResponse } from "./guests_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -35,6 +35,18 @@ export const GuestService = {
       name: "GetGuest",
       I: GetGuestRequest,
       O: GetGuestResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller's name from now on: 3 to 15 letters, digits, underscores or spaces, as ClickPlanet's usernames.
+     * InvalidArgument for one it refuses. A seat in a room still counting down takes it at once.
+     *
+     * @generated from rpc guests.v1.GuestService.SetName
+     */
+    setName: {
+      name: "SetName",
+      I: SetNameRequest,
+      O: SetNameResponse,
       kind: MethodKind.Unary,
     },
   }

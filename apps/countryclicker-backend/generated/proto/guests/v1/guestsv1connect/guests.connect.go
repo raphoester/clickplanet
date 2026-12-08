@@ -38,6 +38,8 @@ const (
 	GuestServiceCreateGuestProcedure = "/guests.v1.GuestService/CreateGuest"
 	// GuestServiceGetGuestProcedure is the fully-qualified name of the GuestService's GetGuest RPC.
 	GuestServiceGetGuestProcedure = "/guests.v1.GuestService/GetGuest"
+	// GuestServiceSetNameProcedure is the fully-qualified name of the GuestService's SetName RPC.
+	GuestServiceSetNameProcedure = "/guests.v1.GuestService/SetName"
 )
 
 // GuestServiceClient is a client for the guests.v1.GuestService service.
@@ -46,6 +48,9 @@ type GuestServiceClient interface {
 	CreateGuest(context.Context, *connect.Request[v1.CreateGuestRequest]) (*connect.Response[v1.CreateGuestResponse], error)
 	// The guest the call's token names: Unauthenticated when it names none.
 	GetGuest(context.Context, *connect.Request[v1.GetGuestRequest]) (*connect.Response[v1.GetGuestResponse], error)
+	// The caller's name from now on: 3 to 15 letters, digits, underscores or spaces, as ClickPlanet's usernames.
+	// InvalidArgument for one it refuses. A seat in a room still counting down takes it at once.
+	SetName(context.Context, *connect.Request[v1.SetNameRequest]) (*connect.Response[v1.SetNameResponse], error)
 }
 
 // NewGuestServiceClient constructs a client for the guests.v1.GuestService service. By default, it
@@ -71,6 +76,12 @@ func NewGuestServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(guestServiceMethods.ByName("GetGuest")),
 			connect.WithClientOptions(opts...),
 		),
+		setName: connect.NewClient[v1.SetNameRequest, v1.SetNameResponse](
+			httpClient,
+			baseURL+GuestServiceSetNameProcedure,
+			connect.WithSchema(guestServiceMethods.ByName("SetName")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -78,6 +89,7 @@ func NewGuestServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 type guestServiceClient struct {
 	createGuest *connect.Client[v1.CreateGuestRequest, v1.CreateGuestResponse]
 	getGuest    *connect.Client[v1.GetGuestRequest, v1.GetGuestResponse]
+	setName     *connect.Client[v1.SetNameRequest, v1.SetNameResponse]
 }
 
 // CreateGuest calls guests.v1.GuestService.CreateGuest.
@@ -90,12 +102,20 @@ func (c *guestServiceClient) GetGuest(ctx context.Context, req *connect.Request[
 	return c.getGuest.CallUnary(ctx, req)
 }
 
+// SetName calls guests.v1.GuestService.SetName.
+func (c *guestServiceClient) SetName(ctx context.Context, req *connect.Request[v1.SetNameRequest]) (*connect.Response[v1.SetNameResponse], error) {
+	return c.setName.CallUnary(ctx, req)
+}
+
 // GuestServiceHandler is an implementation of the guests.v1.GuestService service.
 type GuestServiceHandler interface {
 	// A new guest, with its generated name ("Guest 4821") and the token that names it from now on.
 	CreateGuest(context.Context, *connect.Request[v1.CreateGuestRequest]) (*connect.Response[v1.CreateGuestResponse], error)
 	// The guest the call's token names: Unauthenticated when it names none.
 	GetGuest(context.Context, *connect.Request[v1.GetGuestRequest]) (*connect.Response[v1.GetGuestResponse], error)
+	// The caller's name from now on: 3 to 15 letters, digits, underscores or spaces, as ClickPlanet's usernames.
+	// InvalidArgument for one it refuses. A seat in a room still counting down takes it at once.
+	SetName(context.Context, *connect.Request[v1.SetNameRequest]) (*connect.Response[v1.SetNameResponse], error)
 }
 
 // NewGuestServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -117,12 +137,20 @@ func NewGuestServiceHandler(svc GuestServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(guestServiceMethods.ByName("GetGuest")),
 		connect.WithHandlerOptions(opts...),
 	)
+	guestServiceSetNameHandler := connect.NewUnaryHandler(
+		GuestServiceSetNameProcedure,
+		svc.SetName,
+		connect.WithSchema(guestServiceMethods.ByName("SetName")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/guests.v1.GuestService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case GuestServiceCreateGuestProcedure:
 			guestServiceCreateGuestHandler.ServeHTTP(w, r)
 		case GuestServiceGetGuestProcedure:
 			guestServiceGetGuestHandler.ServeHTTP(w, r)
+		case GuestServiceSetNameProcedure:
+			guestServiceSetNameHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -138,4 +166,8 @@ func (UnimplementedGuestServiceHandler) CreateGuest(context.Context, *connect.Re
 
 func (UnimplementedGuestServiceHandler) GetGuest(context.Context, *connect.Request[v1.GetGuestRequest]) (*connect.Response[v1.GetGuestResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("guests.v1.GuestService.GetGuest is not implemented"))
+}
+
+func (UnimplementedGuestServiceHandler) SetName(context.Context, *connect.Request[v1.SetNameRequest]) (*connect.Response[v1.SetNameResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("guests.v1.GuestService.SetName is not implemented"))
 }

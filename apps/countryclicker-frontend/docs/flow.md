@@ -49,6 +49,12 @@ left. It never opens a new room on a reload.
 While the phase is countdown: the time left to `countdown_ends_at`, and the seats, filled or empty, with each guest's
 flag. Bots are seats with `bot` set, named like "Bot 3". The state comes again at each join, leave and flag change.
 
+Your name shows in a field, prefilled with your seat's (the generated "Guest 4821" until you pick one). Save calls
+`GuestService.SetName`; the room sends its state again with the new name. `src/domain/names.ts` is ClickPlanet's
+username check, copied, so the page refuses at once what the server would (the server also refuses its banned names):
+a refused name shows "Pick another name". The page keeps the name in `localStorage` (`countryclicker-name`,
+`src/backends/names.ts`) and sends it again when the guest is new.
+
 Change flag opens the flag list (`src/app/components/FlagList.tsx`, a copy of ClickPlanet's `SelectWithSearch`): a flag
 with no seat is marked Full and cannot be picked (`hasSeat`: its nation holds `seats_per_nation`, or the room has all its
 nations). The server also refuses a new nation whose capital touches another's; the page then shows "Japan is full
@@ -64,5 +70,17 @@ note: `ResourceExhausted` is too fast, `FailedPrecondition` is out of reach, any
 
 ## The result
 
-On `MatchEnded`: the winner, the ranking with each nation's tiles, your tiles, and Play again, which starts over at
-Play.
+On `MatchEnded`: the winner, the ranking with each nation's flag and tiles, your line (tiles taken, your rank in your
+nation, your rank in the match), and every seat by tiles taken, bots marked "bot". The result carries its own names and
+flags: the room's state may already be its next match. It shows only for a guest who had a seat in that match
+(`showsResult` in `src/domain/match.ts`), and the globe keeps the ended match's map behind it.
+
+Two buttons:
+
+- **Rematch** calls `MatchService.Rematch` on the room. The first press opens the room's next match, same room and link,
+  for your flag; its 20 s countdown starts then. Once you sit in it, the lobby takes the place of the result. Who has
+  not pressed yet sees the countdown and how many are in on the button. Once the rematch plays, the button goes.
+- **Play again** starts over at Play.
+
+A reload on the result reads it again: `GetCurrentMatch` answers the room whose result you had a seat in, and the
+stream sends the result after the room's state.

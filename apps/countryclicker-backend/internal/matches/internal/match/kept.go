@@ -15,7 +15,9 @@ var ErrNotRestorable = errors.New("the kept match does not restore")
 // Kept is a match as the store keeps it. Its clocks are the time they had left, so the time the server is down is not
 // played.
 type Kept struct {
-	ID      ID
+	ID ID
+	// The room's id: its first match's.
+	Room    ID
 	Board   string
 	Rules   rules.Rules
 	Phase   Phase
@@ -52,10 +54,11 @@ type Hold struct {
 	Seat int
 }
 
-// Kept is the match as it is at now. An ended match has nothing left to play: the rooms do not keep one.
+// Kept is the match as it is at now. An ended match is kept for its result: it has no clock left.
 func (m *Match) Kept(now time.Time) Kept {
 	kept := Kept{
 		ID:      m.id,
+		Room:    m.room,
 		Board:   m.ground.Name(),
 		Rules:   m.rules,
 		Phase:   m.phase,
@@ -104,6 +107,7 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 	}
 	m := &Match{
 		id:      k.ID,
+		room:    k.Room,
 		ground:  g,
 		rules:   k.Rules,
 		phase:   k.Phase,
@@ -119,6 +123,8 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 	case Playing:
 		m.countdownEnds = now
 		m.endsAt = now.Add(k.Left)
+	case Ended:
+		m.countdownEnds, m.endsAt = now, now
 	default:
 		return nil, fmt.Errorf("%w: phase %d", ErrNotRestorable, k.Phase)
 	}
@@ -149,7 +155,7 @@ func (m *Match) restoreNations(nations []Nation) error {
 			return fmt.Errorf("%w: nation %d, %s, at %d", ErrNotRestorable, nation.Index, nation.Flag, nation.Capital)
 		}
 		m.nations = append(m.nations, nation)
-		if m.phase == Playing {
+		if m.phase != Countdown {
 			m.owners[nation.Capital-1] = nation.Owner()
 		}
 	}

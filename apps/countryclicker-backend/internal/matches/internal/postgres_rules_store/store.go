@@ -21,20 +21,21 @@ func New(db cppg.Conn) Store {
 
 func (s Store) InForce(ctx context.Context) (rules.Rules, error) {
 	var (
-		r                 rules.Rules
-		length, countdown float64
-		bots              string
+		r                          rules.Rules
+		length, countdown, rematch float64
+		bots                       string
 	)
 	err := s.db.On(ctx).QueryRowContext(ctx, `
 		SELECT seats, seats_per_nation, extract(epoch FROM match_length), extract(epoch FROM countdown),
-		       clicks_per_second, click_burst, bot_difficulty
+		       extract(epoch FROM rematch_countdown), clicks_per_second, click_burst, bot_difficulty
 		FROM rules WHERE name = 'default'`,
-	).Scan(&r.Seats, &r.SeatsPerNation, &length, &countdown, &r.ClicksPerSec, &r.ClickBurst, &bots)
+	).Scan(&r.Seats, &r.SeatsPerNation, &length, &countdown, &rematch, &r.ClicksPerSec, &r.ClickBurst, &bots)
 	if err != nil {
 		return rules.Rules{}, fmt.Errorf("failed to read the rules in force: %w", err)
 	}
 	r.Length = time.Duration(length * float64(time.Second))
 	r.Countdown = time.Duration(countdown * float64(time.Second))
+	r.RematchCountdown = time.Duration(rematch * float64(time.Second))
 	r.Bots = rules.Difficulty(bots)
 	if err := r.Validate(); err != nil {
 		return rules.Rules{}, fmt.Errorf("the rules in force are not playable: %w", err)

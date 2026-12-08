@@ -50,6 +50,10 @@ const (
 	TenClicks     Step = "ten_clicks"
 	MatchStarted  Step = "match_started"
 	MatchFinished Step = "match_finished"
+	// A press on Rematch, kept with the match that ended.
+	Rematched Step = "rematch"
+	// A rematch's match starts.
+	RematchStarted Step = "rematch_started"
 )
 
 // Reached is a guest's step in one match.

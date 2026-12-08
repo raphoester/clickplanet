@@ -26,6 +26,7 @@ var (
 	ErrStarted    = errors.New("the match has started: nobody joins it now")
 	ErrFlagFull   = errors.New("the room has no seat left for the flag")
 	ErrSeated     = errors.New("the guest has a seat in the match already")
+	ErrNotEnded   = errors.New("the match has not ended")
 )
 
 type ID uuid.UUID
@@ -85,7 +86,9 @@ func (s Seat) Bot() bool {
 }
 
 type Match struct {
-	id     ID
+	id ID
+	// The room's: its first match's id. A rematch plays in the same room, under its own id.
+	room   ID
 	ground *ground.Ground
 	rules  rules.Rules
 	phase  Phase
@@ -106,6 +109,23 @@ type Match struct {
 
 // New is a room for host, playing for flag: its countdown starts now.
 func New(id ID, g *ground.Ground, r rules.Rules, host Player, flag ground.Flag, now time.Time) (*Match, error) {
+	return open(id, id, g, r, host, flag, now)
+}
+
+// Next is the room's next match, once this one ended: the same room and rules, a fresh map, and the rematch's
+// countdown from now. Host, who had a seat in this one, plays for the same flag.
+func (m *Match) Next(id ID, host Player, now time.Time) (*Match, error) {
+	if m.phase != Ended {
+		return nil, ErrNotEnded
+	}
+	flag, ok := m.FlagOf(host.Guest)
+	if !ok {
+		return nil, ErrNotSeated
+	}
+	return open(id, m.room, m.ground, m.rules.Rematch(), host, flag, now)
+}
+
+func open(id, room ID, g *ground.Ground, r rules.Rules, host Player, flag ground.Flag, now time.Time) (*Match, error) {
 	interval, err := r.Bots.Interval()
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the rules name the difficulty.
@@ -113,6 +133,7 @@ func New(id ID, g *ground.Ground, r rules.Rules, host Player, flag ground.Flag, 
 	m := &Match{
 		botPace:       interval,
 		id:            id,
+		room:          room,
 		ground:        g,
 		rules:         r,
 		phase:         Countdown,
@@ -246,6 +267,26 @@ func (m *Match) ChangeFlag(guest string, flag ground.Flag, now time.Time) error 
 		return err
 	}
 	return nil
+}
+
+// Rename gives the guest's seat its new name, while the room counts down: a seat that plays keeps the name it started
+// with. It says whether the seat took it.
+func (m *Match) Rename(guest, name string) bool {
+	seat := m.SeatOf(guest)
+	if seat < 0 || m.phase != Countdown || m.seats[seat].Name == name {
+		return false
+	}
+	m.seats[seat].Name = name
+	return true
+}
+
+// FlagOf is the flag the guest's seat plays for.
+func (m *Match) FlagOf(guest string) (ground.Flag, bool) {
+	seat := m.SeatOf(guest)
+	if seat < 0 {
+		return "", false
+	}
+	return m.nations[m.seats[seat].Nation].Flag, true
 }
 
 // Humans is how many seats guests hold.

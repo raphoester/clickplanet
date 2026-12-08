@@ -1,4 +1,4 @@
-// Package guest is who plays: a guest named by a token the page keeps, with a generated name.
+// Package guest is who plays: a guest named by a token the page keeps, with a generated name it may change.
 package guest
 
 import (
@@ -31,17 +31,22 @@ func (t Token) Hash() []byte {
 	return sum[:]
 }
 
-type Name string
-
 type Guest struct {
 	ID        ID
 	Name      Name
 	CreatedAt time.Time
 }
 
+// Renamed is the guest under the name it picked.
+func (g Guest) Renamed(name Name) Guest {
+	g.Name = name
+	return g
+}
+
 type Store interface {
 	Save(ctx context.Context, guest Guest, token Token) error
 	ByToken(ctx context.Context, token Token) (Guest, error)
+	Rename(ctx context.Context, id ID, name Name) error
 }
 
 // Arrival is a new guest: its id, its token and its name ("Guest 4821"), all drawn at random.

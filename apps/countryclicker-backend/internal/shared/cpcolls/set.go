@@ -29,3 +29,10 @@ func (s *Set[T]) Contains(item T) bool {
 	_, ok := s.items[item]
 	return ok
 }
+
+func (s *Set[T]) Len() int {
+	if s == nil {
+		return 0
+	}
+	return len(s.items)
+}
