@@ -26,11 +26,18 @@ service MatchService {
   // a caller with no seat in the match that ended is PermissionDenied.
   rpc Rematch(RematchRequest) returns (RematchResponse);
   // A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
-  // the click strikes one and the tile keeps its flag. A seat of a nation wiped out is FailedPrecondition.
+  // the click strikes one and the tile keeps its flag. A box on the tile is looted. With spread or enclose on, and one
+  // held, the click spends it once accepted. A seat of a nation wiped out is FailedPrecondition; spread and enclose
+  // both on is InvalidArgument.
   rpc Click(ClickRequest) returns (ClickResponse);
-  // The caller's bomb on tile, anywhere on the board: every held tile within bomb_radius goes neutral, whoever's it was,
-  // but a shielded one, which loses one shield. No bomb held, or a seat of a nation wiped out, is FailedPrecondition.
+  // The caller's bomb on tile, within loot.bomb_range steps of its nation's land: every held tile of the blast goes
+  // neutral, whoever's it was, but a shielded one, which loses one shield. A tile further is FailedPrecondition with a
+  // RangeRefusal; no bomb held, or a seat of a nation wiped out, FailedPrecondition.
   rpc DropBomb(DropBombRequest) returns (DropBombResponse);
+  // The caller's virus on tile: a blank or enemy tile with no shield, next to its nation's land. It takes the tile, then
+  // spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
+  // reach, with a ReachRefusal; no virus held, FailedPrecondition.
+  rpc UseVirus(UseVirusRequest) returns (UseVirusResponse);
   // The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
   // seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
   // the room, or the caller itself, is InvalidArgument.
@@ -96,6 +103,7 @@ message Room {
   google.protobuf.Duration match_length = 8;
   // The owner holds the countdown: countdown_ends_at means nothing.
   bool stopped = 9;
+  MapSize map_size = 10;
 }
 
 message RoomNation {
@@ -123,6 +131,9 @@ message ClickRequest {
   string match_id = 1;
   // The wire id: the tile's index on the board, plus one.
   uint32 tile = 2;
+  // The charge the player switched on for this click: one at a time.
+  bool spread = 3;
+  bool enclose = 4;
 }
 
 message ClickResponse {}
@@ -137,6 +148,13 @@ message DropBombResponse {
   // The bombs the caller holds after it.
   uint32 bombs = 1;
 }
+
+message UseVirusRequest {
+  string match_id = 1;
+  uint32 tile = 2;
+}
+
+message UseVirusResponse {}
 
 message KickPlayerRequest {
   string match_id = 1;
@@ -184,6 +202,7 @@ message RoomSettings {
   uint32 seat_count = 2;
   uint32 seats_per_nation = 3;
   BotDifficulty bot_difficulty = 4;
+  MapSize map_size = 5;
 }
 
 // Every value the room's owner may pick.
@@ -191,6 +210,18 @@ message SettingsOffer {
   repeated google.protobuf.Duration match_lengths = 1;
   repeated SeatPlan seat_plans = 2;
   repeated BotDifficulty bot_difficulties = 3;
+  // Smallest first.
+  repeated MapSize map_sizes = 4;
+}
+
+// A room's map: the same Earth, its tiles about 150 (tiny), 120, 100 (medium), 90 or 79 km (huge) apart.
+enum MapSize {
+  MAP_SIZE_UNSPECIFIED = 0;
+  MAP_SIZE_TINY = 1;
+  MAP_SIZE_SMALL = 2;
+  MAP_SIZE_MEDIUM = 3;
+  MAP_SIZE_BIG = 4;
+  MAP_SIZE_HUGE = 5;
 }
 
 message SeatPlan {
@@ -205,6 +236,13 @@ message ReachRefusal {}
 // The detail of the FailedPrecondition that Click answers for a tile the caller's nation holds already.
 message HeldRefusal {}
 
+// The detail of the FailedPrecondition that DropBomb answers for a tile further than loot.bomb_range steps from the
+// caller's nation's land.
+message RangeRefusal {}
+
+// The detail of the FailedPrecondition that UseVirus answers for a tile of the caller's nation, or with a shield.
+message VirusRefusal {}
+
 message ListenForEventsRequest {
   string match_id = 1;
 }
@@ -216,8 +254,12 @@ message MatchEvent {
     TileTaken tile_taken = 3;
     MatchEnded ended = 4;
     BombDropped bomb_dropped = 5;
-    BombsGranted bombs_granted = 6;
+    TilesClaimed tiles_claimed = 7;
+    BoxLooted box_looted = 8;
+    BoxesDropped boxes_dropped = 9;
   }
+  // BombsGranted: bombs come from boxes now.
+  reserved 6;
 }
 
 // Every httpServer.streamHeartbeat, so Cloudflare never cuts a silent stream.
@@ -255,9 +297,9 @@ message MatchState {
   uint32 seats_per_nation = 12;
   // Every tile with shields on it: only a capital its nation still holds has some.
   repeated TileShields shields = 13;
-  // When every seat of a nation still standing gets its next bomb: none when the match ends first.
-  google.protobuf.Timestamp next_bomb_at = 14;
-  // The arc a bomb clears around the tile it hits, in radians on the unit sphere: the aiming ring.
+  // next_bomb_at: bombs come from boxes now.
+  reserved 14;
+  // The arc the page draws a blast's aim in, in radians on the unit sphere: the aiming ring.
   double bomb_radius = 15;
   // The caller owns the room: its first arrival still in it. The owner kicks.
   bool owner = 16;
@@ -269,6 +311,71 @@ message MatchState {
   bool stopped = 20;
   // What the owner may pick for the room's next match: only for the owner, while the room counts down.
   SettingsOffer offer = 21;
+  // The size of the room's map: board names the board it is.
+  MapSize map_size = 22;
+  // Every tile with a box on it.
+  repeated uint32 boxes = 23;
+  // Every tile a live virus infects.
+  repeated uint32 infected = 24;
+  LootRules loot = 25;
+}
+
+// How big each charge is, in tiles and lattice steps.
+message LootRules {
+  // A bomb lands within bomb_range steps of the bomber's land, and clears bomb_rings rings around it.
+  uint32 bomb_range = 1;
+  uint32 bomb_rings = 2;
+  uint32 spread_rings = 3;
+  uint32 enclose_max_tiles = 4;
+  google.protobuf.Duration virus_every = 5;
+  // What a seat holds at most of each.
+  Charges held = 6;
+}
+
+// What a seat holds of each charge.
+message Charges {
+  uint32 bombs = 1;
+  uint32 spread_clicks = 2;
+  uint32 enclosures = 3;
+  uint32 viruses = 4;
+}
+
+enum ChargeKind {
+  CHARGE_KIND_UNSPECIFIED = 0;
+  CHARGE_KIND_SPREAD = 1;
+  CHARGE_KIND_ENCLOSE = 2;
+  CHARGE_KIND_VIRUS = 3;
+  CHARGE_KIND_BOMB = 4;
+}
+
+// What a charge took at one version: a spread's disc, an enclosure's pockets, or a virus's use or tick.
+message TilesClaimed {
+  ChargeKind kind = 1;
+  uint32 seat = 2;
+  // The tile clicked, or the tile the virus was used on.
+  uint32 tile = 3;
+  uint64 version = 4;
+  // Each tile taken, or struck and kept by its owner.
+  repeated TileTaken tiles = 5;
+  // A virus's: every tile it infects now, and whether it ended, those tiles cured.
+  repeated uint32 infected = 6;
+  bool ended = 7;
+  // What the seat holds after it.
+  Charges charges = 8;
+}
+
+// A box a take opened: its kind, drawn as it opened, and how many the seat kept (0 into a full stack).
+message BoxLooted {
+  uint32 tile = 1;
+  uint32 seat = 2;
+  ChargeKind kind = 3;
+  uint32 gained = 4;
+  Charges charges = 5;
+}
+
+// The boxes a moment dropped on the map.
+message BoxesDropped {
+  repeated uint32 tiles = 1;
 }
 
 message TileShields {
@@ -291,10 +398,12 @@ message Seat {
   string name = 2;
   uint32 nation = 3;
   bool bot = 4;
-  // The bombs it holds.
-  uint32 bombs = 5;
+  // bombs: charges.bombs now.
+  reserved 5;
   // The guest's id: empty for a bot.
   string guest = 6;
+  // What it holds of each charge.
+  Charges charges = 7;
 }
 
 // A click that hit a tile: it changed hands, or a shield on it took the click and it kept its owner.
@@ -320,14 +429,6 @@ message BombDropped {
   repeated TileShields struck = 5;
   // The bombs the seat holds after it.
   uint32 bombs = 6;
-}
-
-// A bomb for every seat of a nation still standing, up to what a seat holds.
-message BombsGranted {
-  // Each seat's bombs after it, by seat index.
-  repeated uint32 bombs = 1;
-  // When the next comes: none when the match ends first.
-  google.protobuf.Timestamp next_bomb_at = 2;
 }
 
 enum EndReason {

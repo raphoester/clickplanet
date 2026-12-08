@@ -81,7 +81,11 @@ export const SEATS = {
  */
 export const SEATS_BY_BOARD = {
     // None: a country the 100 km lattice misses has no ground on Country Clicker's board, and no flag in play.
+    "d150": {},
+    "d120": {},
     "d100": {},
+    "d90": {},
+    "d79": {},
 }
 
 /** @param {string} board @returns {typeof SEATS} */

@@ -50,7 +50,7 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
 - [The backend's context map](apps/backend/docs/context-map.md) — each PR's comment draws the arrows between the
   backend's modules that it changes, read from the code; a PR that changes one explains it in a `## Context map`
   section of its body. Never blocks a merge.
-- [Country Clicker's sources](docs/countryclicker.md) — `countryclicker/proto` and `countryclicker/map/boards/d100`, a
+- [Country Clicker's sources](docs/countryclicker.md) — `countryclicker/proto` and `countryclicker/map/boards/` (five map sizes), a
   second game's contract and board, each app's copy, how to regenerate them.
 - [Git hooks](docs/git-hooks.md) — `./.githooks/install`, once per clone; what pre-commit, commit-msg and pre-push
   check.

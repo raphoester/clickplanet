@@ -53,13 +53,16 @@ type State struct {
 	Kicked []string
 }
 
-// Event is one change a listener hears: the whole state, a take, a bomb that went off, the bombs granted, or the end.
+// Event is one change a listener hears: the whole state, a take, a charge's claim, a bomb that went off, a box looted,
+// the boxes dropped, or the end.
 type Event struct {
-	State *State
-	Take  *match.Take
-	Blast *match.Blast
-	Grant *match.Grant
-	End   *match.Result
+	State   *State
+	Take    *match.Take
+	Claim   *match.Claim
+	Blast   *match.Blast
+	Loot    *match.Loot
+	Dropped *match.Dropped
+	End     *match.Result
 }
 
 // Milestone is a step a guest reaches in a match, for the funnel.
@@ -76,6 +79,12 @@ const (
 	RematchStarted
 	// The guest's first bomb in the match.
 	BombDropped
+	// The guest looted a box.
+	BoxLooted
+	// The guest's first spread, enclosure and virus in the match.
+	SpreadUsed
+	EncloseUsed
+	VirusUsed
 	// The guest's nation is wiped out.
 	KnockedOut
 	// The match ended at once, one nation standing alone: told to every guest in it, beside MatchFinished.
@@ -94,6 +103,8 @@ const (
 // room's lock.
 type Milestones interface {
 	Reached(guest string, milestone Milestone, id match.ID, humans int, at time.Time)
+	// Played is the board a match started on: once a match.
+	Played(id match.ID, board string, at time.Time)
 }
 
 // Batch is what a keep writes: every room's matches as they are, and the matches that went since the last keep.
@@ -121,7 +132,8 @@ type Store interface {
 }
 
 type Rooms struct {
-	ground     *ground.Ground
+	// Every board a room may play, by name.
+	grounds    map[string]*ground.Ground
 	maxRooms   int
 	now        func() time.Time
 	milestones Milestones
@@ -159,10 +171,39 @@ type room struct {
 	guestsChanged bool
 }
 
-func New(g *ground.Ground, maxRooms int, now func() time.Time, milestones Milestones, store Store) *Rooms {
-	return &Rooms{
-		ground: g, maxRooms: maxRooms, now: now, milestones: milestones, store: store, rooms: map[match.ID]*room{},
+// New holds the rooms, each on one of grounds: a room plays the board of its map size.
+func New(grounds []*ground.Ground, maxRooms int, now func() time.Time, milestones Milestones, store Store) *Rooms {
+	byName := make(map[string]*ground.Ground, len(grounds))
+	for _, g := range grounds {
+		byName[g.Name()] = g
 	}
+	return &Rooms{
+		grounds: byName, maxRooms: maxRooms, now: now, milestones: milestones, store: store, rooms: map[match.ID]*room{},
+	}
+}
+
+// ErrNoBoard is a board the server does not hold.
+var ErrNoBoard = errors.New("the server holds no such board")
+
+func (r *Rooms) groundOf(board string) (*ground.Ground, error) {
+	g, ok := r.grounds[board]
+	if !ok {
+		return nil, fmt.Errorf("%w: %q", ErrNoBoard, board)
+	}
+	return g, nil
+}
+
+// onBoard is the rules on g: a capital's shields scale with it.
+func onBoard(in rules.Rules, g *ground.Ground) rules.Rules {
+	return in.OnBoard(g.CapitalShields())
+}
+
+func (r *Rooms) groundFor(size rules.Size) (*ground.Ground, error) {
+	board, err := size.Board()
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the rules name the size.
+	}
+	return r.groundOf(board)
 }
 
 func newRoom(m *match.Match, now func() time.Time) *room {
@@ -187,8 +228,13 @@ func (r *Rooms) Load(ctx context.Context) error {
 	now := r.now()
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	for _, k := range kept {
-		m, err := k.Restore(r.ground, now)
+	for i := range kept {
+		k := &kept[i]
+		g, err := r.groundOf(k.Board)
+		if err != nil {
+			return fmt.Errorf("failed to resume the match %s: %w", k.ID, err)
+		}
+		m, err := k.Restore(g, now)
 		if err != nil {
 			return fmt.Errorf("failed to resume the match %s: %w", k.ID, err)
 		}
@@ -249,8 +295,12 @@ func (r *Rooms) Play(player match.Player, flag ground.Flag, in rules.Rules) (mat
 		return match.ID{}, ErrFull
 	}
 
+	g, err := r.groundFor(in.Size)
+	if err != nil {
+		return match.ID{}, err
+	}
 	id := match.ID(uuid.New())
-	m, err := match.New(id, r.ground, in, player, flag, r.now())
+	m, err := match.New(id, g, onBoard(in, g), player, flag, r.now())
 	if err != nil {
 		return match.ID{}, err //nolint:wrapcheck // the match names why.
 	}
@@ -567,65 +617,122 @@ func (r *Rooms) room(id match.ID) (*room, error) {
 	return found, nil
 }
 
-// Click is the guest's take of tile, told to the room's listeners.
-func (r *Rooms) Click(id match.ID, guest string, tile ground.Tile) (match.Take, error) {
-	found, err := r.room(id)
-	if err != nil {
-		return match.Take{}, err
-	}
-	found.mu.Lock()
-	defer found.mu.Unlock()
-	if found.kicked(guest) {
-		return match.Take{}, ErrKicked
-	}
-	now := r.now()
-	take, err := found.match.Click(guest, tile, now)
-	if err != nil {
-		return match.Take{}, err //nolint:wrapcheck // the match names why.
-	}
-	found.tell(Event{Take: &take})
-	if take.Struck {
-		return take, nil
-	}
-	found.unsavedOf(found.match.ID()).Add(take.Tile)
-	switch take.Count {
-	case 1:
-		r.milestones.Reached(guest, FirstClick, found.match.ID(), found.match.Humans(), now)
-	case 10:
-		r.milestones.Reached(guest, TenClicks, found.match.ID(), found.match.Humans(), now)
-	}
-	found.fell(take.Fall, now, r.milestones)
-	return take, nil
+// Click is the guest's take of tile, with the charge it switched on, told to the room's listeners.
+func (r *Rooms) Click(id match.ID, guest string, tile ground.Tile, use match.Use) error {
+	return r.play(id, guest, func(found *room, now time.Time) ([]match.Change, error) {
+		return found.match.Click(guest, tile, use, now, found.random) //nolint:wrapcheck // the match names why.
+	})
+}
+
+// UseVirus is the guest's virus on tile, told to the room's listeners.
+func (r *Rooms) UseVirus(id match.ID, guest string, tile ground.Tile) error {
+	return r.play(id, guest, func(found *room, now time.Time) ([]match.Change, error) {
+		return found.match.UseVirus(guest, tile, now, found.random) //nolint:wrapcheck // the match names why.
+	})
 }
 
 // Drop is the guest's bomb on tile, told to the room's listeners.
 func (r *Rooms) Drop(id match.ID, guest string, tile ground.Tile) (match.Blast, error) {
+	var blast match.Blast
+	err := r.play(id, guest, func(found *room, _ time.Time) ([]match.Change, error) {
+		var err error
+		blast, err = found.match.Drop(guest, tile)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // the match names why.
+		}
+		return []match.Change{{Blast: &blast}}, nil
+	})
+	return blast, err
+}
+
+// play runs one call of the guest's on the room's match, and tells what it changed.
+func (r *Rooms) play(id match.ID, guest string, call func(found *room, now time.Time) ([]match.Change, error)) error {
 	found, err := r.room(id)
 	if err != nil {
-		return match.Blast{}, err
+		return err
 	}
 	found.mu.Lock()
 	defer found.mu.Unlock()
 	if found.kicked(guest) {
-		return match.Blast{}, ErrKicked
+		return ErrKicked
 	}
 	now := r.now()
-	blast, err := found.match.Drop(guest, tile)
+	changes, err := call(found, now)
 	if err != nil {
-		return match.Blast{}, err //nolint:wrapcheck // the match names why.
+		return err
 	}
-	found.blasted(&blast)
-	r.milestones.Reached(guest, BombDropped, found.match.ID(), found.match.Humans(), now)
-	found.fell(blast.Fall, now, r.milestones)
-	return blast, nil
+	found.apply(changes, now, r.milestones)
+	return nil
 }
 
-func (rm *room) blasted(blast *match.Blast) {
-	rm.tell(Event{Blast: blast})
+// apply tells each change, in order, marks the tiles it wrote for the next keep, tells the funnel the guests' steps,
+// and ends the match when one nation stands alone.
+func (rm *room) apply(changes []match.Change, now time.Time, milestones Milestones) {
+	var fall match.Fall
 	unsaved := rm.unsavedOf(rm.match.ID())
-	for _, tile := range blast.Cleared {
-		unsaved.Add(tile)
+	for _, change := range changes {
+		switch {
+		case change.Take != nil:
+			rm.tell(Event{Take: change.Take})
+			if !change.Take.Struck {
+				unsaved.Add(change.Take.Tile)
+				rm.clicked(*change.Take, now, milestones)
+			}
+			fall = joinFall(fall, change.Take.Fall)
+		case change.Claim != nil:
+			rm.tell(Event{Claim: change.Claim})
+			for _, take := range change.Claim.Takes {
+				if !take.Struck {
+					unsaved.Add(take.Tile)
+				}
+			}
+			rm.used(change.Claim.Seat, change.Claim.Kind, now, milestones)
+			fall = joinFall(fall, change.Claim.Fall)
+		case change.Blast != nil:
+			rm.tell(Event{Blast: change.Blast})
+			for _, tile := range change.Blast.Cleared {
+				unsaved.Add(tile)
+			}
+			rm.used(change.Blast.Seat, match.Bomb, now, milestones)
+			fall = joinFall(fall, change.Blast.Fall)
+		case change.Loot != nil:
+			rm.tell(Event{Loot: change.Loot})
+			rm.reachedBy(change.Loot.Seat, BoxLooted, now, milestones)
+		case change.Dropped != nil:
+			rm.tell(Event{Dropped: change.Dropped})
+		}
 	}
+	rm.fell(fall, now, milestones)
+}
+
+func joinFall(a, b match.Fall) match.Fall {
+	return match.Fall{Out: append(a.Out, b.Out...), Ended: a.Ended || b.Ended}
+}
+
+// clicked tells the funnel a guest's first and tenth take.
+func (rm *room) clicked(take match.Take, now time.Time, milestones Milestones) {
+	switch take.Count {
+	case 1:
+		rm.reachedBy(take.Seat, FirstClick, now, milestones)
+	case 10:
+		rm.reachedBy(take.Seat, TenClicks, now, milestones)
+	}
+}
+
+func (rm *room) used(seat int, kind match.Kind, now time.Time, milestones Milestones) {
+	step := map[match.Kind]Milestone{
+		match.Spread: SpreadUsed, match.Enclose: EncloseUsed, match.Virus: VirusUsed, match.Bomb: BombDropped,
+	}[kind]
+	rm.reachedBy(seat, step, now, milestones)
+}
+
+// reachedBy tells the funnel the seat's step, when a guest holds it.
+func (rm *room) reachedBy(seat int, milestone Milestone, now time.Time, milestones Milestones) {
+	guest := rm.match.GuestOf(seat)
+	if guest == "" {
+		return
+	}
+	milestones.Reached(guest, milestone, rm.match.ID(), rm.match.Humans(), now)
 }
 
 // fell tells the funnel the guests whose nation a change wiped out, and ends the match when one nation stands alone.
@@ -882,22 +989,10 @@ func (rm *room) move(now time.Time, milestones Milestones) {
 	if moment.Started {
 		rm.started(now, milestones)
 	}
-	if moment.Granted {
-		grant := rm.match.Granted()
-		rm.tell(Event{Grant: &grant})
+	rm.apply(moment.Changes, now, milestones)
+	if moment.Ended && len(moment.Changes) == 0 {
+		rm.finish(now, milestones)
 	}
-	for _, change := range moment.Changes {
-		switch {
-		case change.Take != nil:
-			rm.tell(Event{Take: change.Take})
-			if !change.Take.Struck {
-				rm.unsavedOf(rm.match.ID()).Add(change.Take.Tile)
-			}
-		case change.Blast != nil:
-			rm.blasted(change.Blast)
-		}
-	}
-	rm.fell(match.Fall{Out: moment.Out, Ended: moment.Ended}, now, milestones)
 }
 
 // started tells the start: the result a rematch followed goes.
@@ -908,6 +1003,7 @@ func (rm *room) started(now time.Time, milestones Milestones) {
 		rm.last = nil
 	}
 	snapshot := rm.tellState().Snapshot
+	milestones.Played(snapshot.ID, snapshot.Board, now)
 	rm.reached(snapshot, milestones, MatchStarted, now)
 	if rm.match.IsRematch() && before != nil {
 		rm.rematchStarted(snapshot, before, milestones, now)
@@ -1108,7 +1204,11 @@ func (r *Rooms) Configure(id match.ID, owner string, settings rules.Settings) er
 		if err := rules.TheOffer().Allows(settings); err != nil {
 			return err //nolint:wrapcheck // the rules name why.
 		}
-		if err := found.match.Configure(found.match.Rules().With(settings)); err != nil {
+		g, err := r.groundFor(settings.Size)
+		if err != nil {
+			return err
+		}
+		if err := found.match.Configure(onBoard(found.match.Rules().With(settings), g), g); err != nil {
 			return err //nolint:wrapcheck // the match names why.
 		}
 		found.changed(now, r.milestones)

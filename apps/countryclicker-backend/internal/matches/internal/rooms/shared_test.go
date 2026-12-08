@@ -20,8 +20,8 @@ func guest(n int) match.Player {
 
 var twelveSeats = rules.Rules{
 	Seats: 12, SeatsPerNation: 3, Length: time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-	ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10, BombEvery: 2 * time.Minute,
-	BombRings: 3, BombsHeld: 1,
+	ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
+	Loot: rules.TheLoot(), Size: rules.Medium,
 }
 
 func TestPlaySendsANewcomerToTheRoomCountingDown(t *testing.T) {
@@ -231,7 +231,7 @@ func TestTheListShowsTheRoomsCountingDownFirst(t *testing.T) {
 func TestAStepCountsTheGuestsInTheMatch(t *testing.T) {
 	_, g, c := setup(t, 10)
 	heard := &humansHeard{}
-	r := rooms.New(g, 10, c.now, heard, rooms.NewMemoryStore())
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.NewMemoryStore())
 	id, err := r.Play(guest(1), "fr", shortRules)
 	require.NoError(t, err)
 	_, err = r.Join(id, guest(2), "jp")
@@ -245,6 +245,8 @@ func TestAStepCountsTheGuestsInTheMatch(t *testing.T) {
 type humansHeard struct {
 	humans []int
 }
+
+func (*humansHeard) Played(match.ID, string, time.Time) {}
 
 func (h *humansHeard) Reached(_ string, _ rooms.Milestone, _ match.ID, humans int, _ time.Time) {
 	h.humans = append(h.humans, humans)

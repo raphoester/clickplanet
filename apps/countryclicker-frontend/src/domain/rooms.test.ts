@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import type {Match} from "./match.ts"
+import {type Match, NO_CHARGES} from "./match.ts"
 import {hasSeat, roomLink, roomOf, seatGroups, withoutRoom, yourFlag} from "./rooms.ts"
 
 function lobby(you?: number): Match {
@@ -9,19 +9,22 @@ function lobby(you?: number): Match {
         phase: "countdown",
         nations: [{index: 0, flag: "fr", capital: 1, tiles: 0, out: false}, {index: 1, flag: "jp", capital: 4, tiles: 0, out: false}],
         seats: [
-            {index: 0, name: "Guest 1", nation: 0, bot: false, bombs: 0, guest: "guest-1"},
-            {index: 1, name: "Guest 2", nation: 0, bot: false, bombs: 0, guest: "guest-2"},
-            {index: 2, name: "Guest 3", nation: 1, bot: false, bombs: 0, guest: "guest-3"},
+            {index: 0, name: "Guest 1", nation: 0, bot: false, charges: NO_CHARGES, guest: "guest-1"},
+            {index: 1, name: "Guest 2", nation: 0, bot: false, charges: NO_CHARGES, guest: "guest-2"},
+            {index: 2, name: "Guest 3", nation: 1, bot: false, charges: NO_CHARGES, guest: "guest-3"},
         ],
         seatCount: 4,
         seatsPerNation: 2,
         lengthMs: 600_000,
-        bots: "normal",
+        bots: "normal", size: "medium",
         stopped: false,
         you,
         owners: new Uint8Array(4),
         shields: new Map(),
         bombRadius: 0,
+        loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES},
+        boxes: new Set(),
+        infected: new Set(),
         version: 0,
         owner: false,
         kicked: false,

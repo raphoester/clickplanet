@@ -70,6 +70,12 @@ const (
 	StartedNow Step = "started_now"
 	// The room's owner changed the settings of its next match.
 	ChangedSettings Step = "changed_settings"
+	// The guest's first box looted in the match.
+	BoxLooted Step = "box_looted"
+	// The guest's first spread, enclosure and virus in the match; a bomb is bomb_dropped.
+	SpreadUsed  Step = "spread_used"
+	EncloseUsed Step = "enclose_used"
+	VirusUsed   Step = "virus_used"
 )
 
 // Reached is a guest's step in one match.
@@ -82,9 +88,18 @@ type Reached struct {
 	At     time.Time
 }
 
+// Played is the board a match started on: once a match.
+type Played struct {
+	Match uuid.UUID
+	Board string
+	At    time.Time
+}
+
 type Store interface {
 	Arrive(ctx context.Context, arrival Arrival) error
 	Beat(ctx context.Context, guest uuid.UUID, at time.Time) error
 	// Reach keeps each step once: a step kept already is skipped.
 	Reach(ctx context.Context, steps []Reached) error
+	// Play keeps each match's board once: a match kept already is skipped.
+	Play(ctx context.Context, played []Played) error
 }

@@ -193,6 +193,17 @@ body {
     pointer-events: auto;
 }
 
+@media (max-width: 759px) {
+    .hud-slots {
+        top: calc(120px + env(safe-area-inset-top));
+        right: calc(var(--space-3) + env(safe-area-inset-right));
+        bottom: auto;
+        left: auto;
+        flex-direction: column;
+        transform: none;
+    }
+}
+
 /* ClickPlanet's armed canvas: a crosshair, and no callout or selection under a long press. */
 .globe-armed {
     cursor: crosshair;

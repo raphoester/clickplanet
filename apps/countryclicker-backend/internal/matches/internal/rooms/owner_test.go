@@ -22,7 +22,7 @@ func heardSetup(t *testing.T) (*rooms.Rooms, *milestones, *clock) {
 	require.NoError(t, err)
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
 	heard := &milestones{}
-	return rooms.New(g, 10, c.now, heard, rooms.NewMemoryStore()), heard, c
+	return rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.NewMemoryStore()), heard, c
 }
 
 func TestPlayNeverSendsANewcomerToAStoppedRoom(t *testing.T) {
@@ -103,7 +103,7 @@ func TestTheOwnersSettingsShowInTheLobbyAndPlayInItsMatchAndRematch(t *testing.T
 	r, heard, c := heardSetup(t)
 	id, err := r.Play(guest(1), "fr", twelveSeats)
 	require.NoError(t, err)
-	settings := rules.Settings{Length: 3 * time.Minute, Seats: 6, SeatsPerNation: 2, Bots: rules.Easy}
+	settings := rules.Settings{Length: 3 * time.Minute, Seats: 6, SeatsPerNation: 2, Bots: rules.Easy, Size: rules.Medium}
 
 	require.NoError(t, r.Configure(id, guest(1).Guest, settings))
 	assert.Equal(t, settings, stateOf(t, r, id).Settings)
@@ -130,7 +130,7 @@ func TestSettingsOutsideTheOfferOrThatUnseatAGuestAreRefused(t *testing.T) {
 	offTheOffer.Length = 7 * time.Minute
 	require.ErrorIs(t, r.Configure(id, guest(1).Guest, offTheOffer), rules.ErrNotOffered)
 
-	oneANation := rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 1, Bots: rules.Normal}
+	oneANation := rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 1, Bots: rules.Normal, Size: rules.Medium}
 	require.ErrorIs(t, r.Configure(id, guest(1).Guest, oneANation), match.ErrUnseated)
 	assert.Len(t, stateOf(t, r, id).Seats, 2)
 }

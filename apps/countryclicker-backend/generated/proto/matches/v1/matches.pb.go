@@ -75,6 +75,65 @@ func (BotDifficulty) EnumDescriptor() ([]byte, []int) {
 	return file_matches_v1_matches_proto_rawDescGZIP(), []int{0}
 }
 
+// A room's map: the same Earth, its tiles about 150 (tiny), 120, 100 (medium), 90 or 79 km (huge) apart.
+type MapSize int32
+
+const (
+	MapSize_MAP_SIZE_UNSPECIFIED MapSize = 0
+	MapSize_MAP_SIZE_TINY        MapSize = 1
+	MapSize_MAP_SIZE_SMALL       MapSize = 2
+	MapSize_MAP_SIZE_MEDIUM      MapSize = 3
+	MapSize_MAP_SIZE_BIG         MapSize = 4
+	MapSize_MAP_SIZE_HUGE        MapSize = 5
+)
+
+// Enum value maps for MapSize.
+var (
+	MapSize_name = map[int32]string{
+		0: "MAP_SIZE_UNSPECIFIED",
+		1: "MAP_SIZE_TINY",
+		2: "MAP_SIZE_SMALL",
+		3: "MAP_SIZE_MEDIUM",
+		4: "MAP_SIZE_BIG",
+		5: "MAP_SIZE_HUGE",
+	}
+	MapSize_value = map[string]int32{
+		"MAP_SIZE_UNSPECIFIED": 0,
+		"MAP_SIZE_TINY":        1,
+		"MAP_SIZE_SMALL":       2,
+		"MAP_SIZE_MEDIUM":      3,
+		"MAP_SIZE_BIG":         4,
+		"MAP_SIZE_HUGE":        5,
+	}
+)
+
+func (x MapSize) Enum() *MapSize {
+	p := new(MapSize)
+	*p = x
+	return p
+}
+
+func (x MapSize) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MapSize) Descriptor() protoreflect.EnumDescriptor {
+	return file_matches_v1_matches_proto_enumTypes[1].Descriptor()
+}
+
+func (MapSize) Type() protoreflect.EnumType {
+	return &file_matches_v1_matches_proto_enumTypes[1]
+}
+
+func (x MapSize) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MapSize.Descriptor instead.
+func (MapSize) EnumDescriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{1}
+}
+
 type Phase int32
 
 const (
@@ -112,11 +171,11 @@ func (x Phase) String() string {
 }
 
 func (Phase) Descriptor() protoreflect.EnumDescriptor {
-	return file_matches_v1_matches_proto_enumTypes[1].Descriptor()
+	return file_matches_v1_matches_proto_enumTypes[2].Descriptor()
 }
 
 func (Phase) Type() protoreflect.EnumType {
-	return &file_matches_v1_matches_proto_enumTypes[1]
+	return &file_matches_v1_matches_proto_enumTypes[2]
 }
 
 func (x Phase) Number() protoreflect.EnumNumber {
@@ -125,7 +184,62 @@ func (x Phase) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Phase.Descriptor instead.
 func (Phase) EnumDescriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{1}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{2}
+}
+
+type ChargeKind int32
+
+const (
+	ChargeKind_CHARGE_KIND_UNSPECIFIED ChargeKind = 0
+	ChargeKind_CHARGE_KIND_SPREAD      ChargeKind = 1
+	ChargeKind_CHARGE_KIND_ENCLOSE     ChargeKind = 2
+	ChargeKind_CHARGE_KIND_VIRUS       ChargeKind = 3
+	ChargeKind_CHARGE_KIND_BOMB        ChargeKind = 4
+)
+
+// Enum value maps for ChargeKind.
+var (
+	ChargeKind_name = map[int32]string{
+		0: "CHARGE_KIND_UNSPECIFIED",
+		1: "CHARGE_KIND_SPREAD",
+		2: "CHARGE_KIND_ENCLOSE",
+		3: "CHARGE_KIND_VIRUS",
+		4: "CHARGE_KIND_BOMB",
+	}
+	ChargeKind_value = map[string]int32{
+		"CHARGE_KIND_UNSPECIFIED": 0,
+		"CHARGE_KIND_SPREAD":      1,
+		"CHARGE_KIND_ENCLOSE":     2,
+		"CHARGE_KIND_VIRUS":       3,
+		"CHARGE_KIND_BOMB":        4,
+	}
+)
+
+func (x ChargeKind) Enum() *ChargeKind {
+	p := new(ChargeKind)
+	*p = x
+	return p
+}
+
+func (x ChargeKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ChargeKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_matches_v1_matches_proto_enumTypes[3].Descriptor()
+}
+
+func (ChargeKind) Type() protoreflect.EnumType {
+	return &file_matches_v1_matches_proto_enumTypes[3]
+}
+
+func (x ChargeKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ChargeKind.Descriptor instead.
+func (ChargeKind) EnumDescriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{3}
 }
 
 type EndReason int32
@@ -163,11 +277,11 @@ func (x EndReason) String() string {
 }
 
 func (EndReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_matches_v1_matches_proto_enumTypes[2].Descriptor()
+	return file_matches_v1_matches_proto_enumTypes[4].Descriptor()
 }
 
 func (EndReason) Type() protoreflect.EnumType {
-	return &file_matches_v1_matches_proto_enumTypes[2]
+	return &file_matches_v1_matches_proto_enumTypes[4]
 }
 
 func (x EndReason) Number() protoreflect.EnumNumber {
@@ -176,7 +290,7 @@ func (x EndReason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use EndReason.Descriptor instead.
 func (EndReason) EnumDescriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{2}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{4}
 }
 
 type PlayRequest struct {
@@ -548,7 +662,8 @@ type Room struct {
 	Humans      uint32               `protobuf:"varint,7,opt,name=humans,proto3" json:"humans,omitempty"`
 	MatchLength *durationpb.Duration `protobuf:"bytes,8,opt,name=match_length,json=matchLength,proto3" json:"match_length,omitempty"`
 	// The owner holds the countdown: countdown_ends_at means nothing.
-	Stopped       bool `protobuf:"varint,9,opt,name=stopped,proto3" json:"stopped,omitempty"`
+	Stopped       bool    `protobuf:"varint,9,opt,name=stopped,proto3" json:"stopped,omitempty"`
+	MapSize       MapSize `protobuf:"varint,10,opt,name=map_size,json=mapSize,proto3,enum=matches.v1.MapSize" json:"map_size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -644,6 +759,13 @@ func (x *Room) GetStopped() bool {
 		return x.Stopped
 	}
 	return false
+}
+
+func (x *Room) GetMapSize() MapSize {
+	if x != nil {
+		return x.MapSize
+	}
+	return MapSize_MAP_SIZE_UNSPECIFIED
 }
 
 type RoomNation struct {
@@ -872,7 +994,10 @@ type ClickRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	MatchId string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
 	// The wire id: the tile's index on the board, plus one.
-	Tile          uint32 `protobuf:"varint,2,opt,name=tile,proto3" json:"tile,omitempty"`
+	Tile uint32 `protobuf:"varint,2,opt,name=tile,proto3" json:"tile,omitempty"`
+	// The charge the player switched on for this click: one at a time.
+	Spread        bool `protobuf:"varint,3,opt,name=spread,proto3" json:"spread,omitempty"`
+	Enclose       bool `protobuf:"varint,4,opt,name=enclose,proto3" json:"enclose,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -919,6 +1044,20 @@ func (x *ClickRequest) GetTile() uint32 {
 		return x.Tile
 	}
 	return 0
+}
+
+func (x *ClickRequest) GetSpread() bool {
+	if x != nil {
+		return x.Spread
+	}
+	return false
+}
+
+func (x *ClickRequest) GetEnclose() bool {
+	if x != nil {
+		return x.Enclose
+	}
+	return false
 }
 
 type ClickResponse struct {
@@ -1055,6 +1194,94 @@ func (x *DropBombResponse) GetBombs() uint32 {
 	return 0
 }
 
+type UseVirusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	Tile          uint32                 `protobuf:"varint,2,opt,name=tile,proto3" json:"tile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UseVirusRequest) Reset() {
+	*x = UseVirusRequest{}
+	mi := &file_matches_v1_matches_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UseVirusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UseVirusRequest) ProtoMessage() {}
+
+func (x *UseVirusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UseVirusRequest.ProtoReflect.Descriptor instead.
+func (*UseVirusRequest) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *UseVirusRequest) GetMatchId() string {
+	if x != nil {
+		return x.MatchId
+	}
+	return ""
+}
+
+func (x *UseVirusRequest) GetTile() uint32 {
+	if x != nil {
+		return x.Tile
+	}
+	return 0
+}
+
+type UseVirusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UseVirusResponse) Reset() {
+	*x = UseVirusResponse{}
+	mi := &file_matches_v1_matches_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UseVirusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UseVirusResponse) ProtoMessage() {}
+
+func (x *UseVirusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UseVirusResponse.ProtoReflect.Descriptor instead.
+func (*UseVirusResponse) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{19}
+}
+
 type KickPlayerRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	MatchId string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
@@ -1066,7 +1293,7 @@ type KickPlayerRequest struct {
 
 func (x *KickPlayerRequest) Reset() {
 	*x = KickPlayerRequest{}
-	mi := &file_matches_v1_matches_proto_msgTypes[18]
+	mi := &file_matches_v1_matches_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1078,7 +1305,7 @@ func (x *KickPlayerRequest) String() string {
 func (*KickPlayerRequest) ProtoMessage() {}
 
 func (x *KickPlayerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[18]
+	mi := &file_matches_v1_matches_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1091,7 +1318,7 @@ func (x *KickPlayerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KickPlayerRequest.ProtoReflect.Descriptor instead.
 func (*KickPlayerRequest) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{18}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *KickPlayerRequest) GetMatchId() string {
@@ -1116,7 +1343,7 @@ type KickPlayerResponse struct {
 
 func (x *KickPlayerResponse) Reset() {
 	*x = KickPlayerResponse{}
-	mi := &file_matches_v1_matches_proto_msgTypes[19]
+	mi := &file_matches_v1_matches_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1128,7 +1355,7 @@ func (x *KickPlayerResponse) String() string {
 func (*KickPlayerResponse) ProtoMessage() {}
 
 func (x *KickPlayerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[19]
+	mi := &file_matches_v1_matches_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1141,7 +1368,7 @@ func (x *KickPlayerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KickPlayerResponse.ProtoReflect.Descriptor instead.
 func (*KickPlayerResponse) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{19}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{21}
 }
 
 type StopCountdownRequest struct {
@@ -1153,7 +1380,7 @@ type StopCountdownRequest struct {
 
 func (x *StopCountdownRequest) Reset() {
 	*x = StopCountdownRequest{}
-	mi := &file_matches_v1_matches_proto_msgTypes[20]
+	mi := &file_matches_v1_matches_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1165,7 +1392,7 @@ func (x *StopCountdownRequest) String() string {
 func (*StopCountdownRequest) ProtoMessage() {}
 
 func (x *StopCountdownRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[20]
+	mi := &file_matches_v1_matches_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1178,7 +1405,7 @@ func (x *StopCountdownRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopCountdownRequest.ProtoReflect.Descriptor instead.
 func (*StopCountdownRequest) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{20}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *StopCountdownRequest) GetMatchId() string {
@@ -1196,7 +1423,7 @@ type StopCountdownResponse struct {
 
 func (x *StopCountdownResponse) Reset() {
 	*x = StopCountdownResponse{}
-	mi := &file_matches_v1_matches_proto_msgTypes[21]
+	mi := &file_matches_v1_matches_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1208,7 +1435,7 @@ func (x *StopCountdownResponse) String() string {
 func (*StopCountdownResponse) ProtoMessage() {}
 
 func (x *StopCountdownResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[21]
+	mi := &file_matches_v1_matches_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1221,7 +1448,7 @@ func (x *StopCountdownResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopCountdownResponse.ProtoReflect.Descriptor instead.
 func (*StopCountdownResponse) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{21}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{23}
 }
 
 type RestartCountdownRequest struct {
@@ -1233,7 +1460,7 @@ type RestartCountdownRequest struct {
 
 func (x *RestartCountdownRequest) Reset() {
 	*x = RestartCountdownRequest{}
-	mi := &file_matches_v1_matches_proto_msgTypes[22]
+	mi := &file_matches_v1_matches_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1245,7 +1472,7 @@ func (x *RestartCountdownRequest) String() string {
 func (*RestartCountdownRequest) ProtoMessage() {}
 
 func (x *RestartCountdownRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[22]
+	mi := &file_matches_v1_matches_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1258,7 +1485,7 @@ func (x *RestartCountdownRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestartCountdownRequest.ProtoReflect.Descriptor instead.
 func (*RestartCountdownRequest) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{22}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *RestartCountdownRequest) GetMatchId() string {
@@ -1276,7 +1503,7 @@ type RestartCountdownResponse struct {
 
 func (x *RestartCountdownResponse) Reset() {
 	*x = RestartCountdownResponse{}
-	mi := &file_matches_v1_matches_proto_msgTypes[23]
+	mi := &file_matches_v1_matches_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1288,7 +1515,7 @@ func (x *RestartCountdownResponse) String() string {
 func (*RestartCountdownResponse) ProtoMessage() {}
 
 func (x *RestartCountdownResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[23]
+	mi := &file_matches_v1_matches_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1301,7 +1528,7 @@ func (x *RestartCountdownResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestartCountdownResponse.ProtoReflect.Descriptor instead.
 func (*RestartCountdownResponse) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{23}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{25}
 }
 
 type StartNowRequest struct {
@@ -1314,7 +1541,7 @@ type StartNowRequest struct {
 
 func (x *StartNowRequest) Reset() {
 	*x = StartNowRequest{}
-	mi := &file_matches_v1_matches_proto_msgTypes[24]
+	mi := &file_matches_v1_matches_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1326,7 +1553,7 @@ func (x *StartNowRequest) String() string {
 func (*StartNowRequest) ProtoMessage() {}
 
 func (x *StartNowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[24]
+	mi := &file_matches_v1_matches_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1339,7 +1566,7 @@ func (x *StartNowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartNowRequest.ProtoReflect.Descriptor instead.
 func (*StartNowRequest) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{24}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *StartNowRequest) GetMatchId() string {
@@ -1364,7 +1591,7 @@ type StartNowResponse struct {
 
 func (x *StartNowResponse) Reset() {
 	*x = StartNowResponse{}
-	mi := &file_matches_v1_matches_proto_msgTypes[25]
+	mi := &file_matches_v1_matches_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1376,7 +1603,7 @@ func (x *StartNowResponse) String() string {
 func (*StartNowResponse) ProtoMessage() {}
 
 func (x *StartNowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[25]
+	mi := &file_matches_v1_matches_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1389,7 +1616,7 @@ func (x *StartNowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartNowResponse.ProtoReflect.Descriptor instead.
 func (*StartNowResponse) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{25}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{27}
 }
 
 type ChangeSettingsRequest struct {
@@ -1402,7 +1629,7 @@ type ChangeSettingsRequest struct {
 
 func (x *ChangeSettingsRequest) Reset() {
 	*x = ChangeSettingsRequest{}
-	mi := &file_matches_v1_matches_proto_msgTypes[26]
+	mi := &file_matches_v1_matches_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1414,7 +1641,7 @@ func (x *ChangeSettingsRequest) String() string {
 func (*ChangeSettingsRequest) ProtoMessage() {}
 
 func (x *ChangeSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[26]
+	mi := &file_matches_v1_matches_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1427,7 +1654,7 @@ func (x *ChangeSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeSettingsRequest.ProtoReflect.Descriptor instead.
 func (*ChangeSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{26}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ChangeSettingsRequest) GetMatchId() string {
@@ -1452,7 +1679,7 @@ type ChangeSettingsResponse struct {
 
 func (x *ChangeSettingsResponse) Reset() {
 	*x = ChangeSettingsResponse{}
-	mi := &file_matches_v1_matches_proto_msgTypes[27]
+	mi := &file_matches_v1_matches_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1464,7 +1691,7 @@ func (x *ChangeSettingsResponse) String() string {
 func (*ChangeSettingsResponse) ProtoMessage() {}
 
 func (x *ChangeSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[27]
+	mi := &file_matches_v1_matches_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1477,7 +1704,7 @@ func (x *ChangeSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeSettingsResponse.ProtoReflect.Descriptor instead.
 func (*ChangeSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{27}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{29}
 }
 
 type RoomSettings struct {
@@ -1486,13 +1713,14 @@ type RoomSettings struct {
 	SeatCount      uint32                 `protobuf:"varint,2,opt,name=seat_count,json=seatCount,proto3" json:"seat_count,omitempty"`
 	SeatsPerNation uint32                 `protobuf:"varint,3,opt,name=seats_per_nation,json=seatsPerNation,proto3" json:"seats_per_nation,omitempty"`
 	BotDifficulty  BotDifficulty          `protobuf:"varint,4,opt,name=bot_difficulty,json=botDifficulty,proto3,enum=matches.v1.BotDifficulty" json:"bot_difficulty,omitempty"`
+	MapSize        MapSize                `protobuf:"varint,5,opt,name=map_size,json=mapSize,proto3,enum=matches.v1.MapSize" json:"map_size,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *RoomSettings) Reset() {
 	*x = RoomSettings{}
-	mi := &file_matches_v1_matches_proto_msgTypes[28]
+	mi := &file_matches_v1_matches_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1504,7 +1732,7 @@ func (x *RoomSettings) String() string {
 func (*RoomSettings) ProtoMessage() {}
 
 func (x *RoomSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[28]
+	mi := &file_matches_v1_matches_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1517,7 +1745,7 @@ func (x *RoomSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomSettings.ProtoReflect.Descriptor instead.
 func (*RoomSettings) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{28}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *RoomSettings) GetMatchLength() *durationpb.Duration {
@@ -1548,19 +1776,28 @@ func (x *RoomSettings) GetBotDifficulty() BotDifficulty {
 	return BotDifficulty_BOT_DIFFICULTY_UNSPECIFIED
 }
 
+func (x *RoomSettings) GetMapSize() MapSize {
+	if x != nil {
+		return x.MapSize
+	}
+	return MapSize_MAP_SIZE_UNSPECIFIED
+}
+
 // Every value the room's owner may pick.
 type SettingsOffer struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	MatchLengths    []*durationpb.Duration `protobuf:"bytes,1,rep,name=match_lengths,json=matchLengths,proto3" json:"match_lengths,omitempty"`
 	SeatPlans       []*SeatPlan            `protobuf:"bytes,2,rep,name=seat_plans,json=seatPlans,proto3" json:"seat_plans,omitempty"`
 	BotDifficulties []BotDifficulty        `protobuf:"varint,3,rep,packed,name=bot_difficulties,json=botDifficulties,proto3,enum=matches.v1.BotDifficulty" json:"bot_difficulties,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Smallest first.
+	MapSizes      []MapSize `protobuf:"varint,4,rep,packed,name=map_sizes,json=mapSizes,proto3,enum=matches.v1.MapSize" json:"map_sizes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SettingsOffer) Reset() {
 	*x = SettingsOffer{}
-	mi := &file_matches_v1_matches_proto_msgTypes[29]
+	mi := &file_matches_v1_matches_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1572,7 +1809,7 @@ func (x *SettingsOffer) String() string {
 func (*SettingsOffer) ProtoMessage() {}
 
 func (x *SettingsOffer) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[29]
+	mi := &file_matches_v1_matches_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1585,7 +1822,7 @@ func (x *SettingsOffer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsOffer.ProtoReflect.Descriptor instead.
 func (*SettingsOffer) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{29}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SettingsOffer) GetMatchLengths() []*durationpb.Duration {
@@ -1609,6 +1846,13 @@ func (x *SettingsOffer) GetBotDifficulties() []BotDifficulty {
 	return nil
 }
 
+func (x *SettingsOffer) GetMapSizes() []MapSize {
+	if x != nil {
+		return x.MapSizes
+	}
+	return nil
+}
+
 type SeatPlan struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	SeatCount      uint32                 `protobuf:"varint,1,opt,name=seat_count,json=seatCount,proto3" json:"seat_count,omitempty"`
@@ -1619,7 +1863,7 @@ type SeatPlan struct {
 
 func (x *SeatPlan) Reset() {
 	*x = SeatPlan{}
-	mi := &file_matches_v1_matches_proto_msgTypes[30]
+	mi := &file_matches_v1_matches_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1631,7 +1875,7 @@ func (x *SeatPlan) String() string {
 func (*SeatPlan) ProtoMessage() {}
 
 func (x *SeatPlan) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[30]
+	mi := &file_matches_v1_matches_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1644,7 +1888,7 @@ func (x *SeatPlan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeatPlan.ProtoReflect.Descriptor instead.
 func (*SeatPlan) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{30}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SeatPlan) GetSeatCount() uint32 {
@@ -1671,7 +1915,7 @@ type ReachRefusal struct {
 
 func (x *ReachRefusal) Reset() {
 	*x = ReachRefusal{}
-	mi := &file_matches_v1_matches_proto_msgTypes[31]
+	mi := &file_matches_v1_matches_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1683,7 +1927,7 @@ func (x *ReachRefusal) String() string {
 func (*ReachRefusal) ProtoMessage() {}
 
 func (x *ReachRefusal) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[31]
+	mi := &file_matches_v1_matches_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1696,7 +1940,7 @@ func (x *ReachRefusal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReachRefusal.ProtoReflect.Descriptor instead.
 func (*ReachRefusal) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{31}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{33}
 }
 
 // The detail of the FailedPrecondition that Click answers for a tile the caller's nation holds already.
@@ -1708,7 +1952,7 @@ type HeldRefusal struct {
 
 func (x *HeldRefusal) Reset() {
 	*x = HeldRefusal{}
-	mi := &file_matches_v1_matches_proto_msgTypes[32]
+	mi := &file_matches_v1_matches_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1720,7 +1964,7 @@ func (x *HeldRefusal) String() string {
 func (*HeldRefusal) ProtoMessage() {}
 
 func (x *HeldRefusal) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[32]
+	mi := &file_matches_v1_matches_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1733,7 +1977,82 @@ func (x *HeldRefusal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeldRefusal.ProtoReflect.Descriptor instead.
 func (*HeldRefusal) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{32}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{34}
+}
+
+// The detail of the FailedPrecondition that DropBomb answers for a tile further than loot.bomb_range steps from the
+// caller's nation's land.
+type RangeRefusal struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RangeRefusal) Reset() {
+	*x = RangeRefusal{}
+	mi := &file_matches_v1_matches_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RangeRefusal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RangeRefusal) ProtoMessage() {}
+
+func (x *RangeRefusal) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RangeRefusal.ProtoReflect.Descriptor instead.
+func (*RangeRefusal) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{35}
+}
+
+// The detail of the FailedPrecondition that UseVirus answers for a tile of the caller's nation, or with a shield.
+type VirusRefusal struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VirusRefusal) Reset() {
+	*x = VirusRefusal{}
+	mi := &file_matches_v1_matches_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VirusRefusal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VirusRefusal) ProtoMessage() {}
+
+func (x *VirusRefusal) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VirusRefusal.ProtoReflect.Descriptor instead.
+func (*VirusRefusal) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{36}
 }
 
 type ListenForEventsRequest struct {
@@ -1745,7 +2064,7 @@ type ListenForEventsRequest struct {
 
 func (x *ListenForEventsRequest) Reset() {
 	*x = ListenForEventsRequest{}
-	mi := &file_matches_v1_matches_proto_msgTypes[33]
+	mi := &file_matches_v1_matches_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1757,7 +2076,7 @@ func (x *ListenForEventsRequest) String() string {
 func (*ListenForEventsRequest) ProtoMessage() {}
 
 func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[33]
+	mi := &file_matches_v1_matches_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1770,7 +2089,7 @@ func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListenForEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListenForEventsRequest) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{33}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListenForEventsRequest) GetMatchId() string {
@@ -1789,7 +2108,9 @@ type MatchEvent struct {
 	//	*MatchEvent_TileTaken
 	//	*MatchEvent_Ended
 	//	*MatchEvent_BombDropped
-	//	*MatchEvent_BombsGranted
+	//	*MatchEvent_TilesClaimed
+	//	*MatchEvent_BoxLooted
+	//	*MatchEvent_BoxesDropped
 	Event         isMatchEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1797,7 +2118,7 @@ type MatchEvent struct {
 
 func (x *MatchEvent) Reset() {
 	*x = MatchEvent{}
-	mi := &file_matches_v1_matches_proto_msgTypes[34]
+	mi := &file_matches_v1_matches_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1809,7 +2130,7 @@ func (x *MatchEvent) String() string {
 func (*MatchEvent) ProtoMessage() {}
 
 func (x *MatchEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[34]
+	mi := &file_matches_v1_matches_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1822,7 +2143,7 @@ func (x *MatchEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchEvent.ProtoReflect.Descriptor instead.
 func (*MatchEvent) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{34}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *MatchEvent) GetEvent() isMatchEvent_Event {
@@ -1877,10 +2198,28 @@ func (x *MatchEvent) GetBombDropped() *BombDropped {
 	return nil
 }
 
-func (x *MatchEvent) GetBombsGranted() *BombsGranted {
+func (x *MatchEvent) GetTilesClaimed() *TilesClaimed {
 	if x != nil {
-		if x, ok := x.Event.(*MatchEvent_BombsGranted); ok {
-			return x.BombsGranted
+		if x, ok := x.Event.(*MatchEvent_TilesClaimed); ok {
+			return x.TilesClaimed
+		}
+	}
+	return nil
+}
+
+func (x *MatchEvent) GetBoxLooted() *BoxLooted {
+	if x != nil {
+		if x, ok := x.Event.(*MatchEvent_BoxLooted); ok {
+			return x.BoxLooted
+		}
+	}
+	return nil
+}
+
+func (x *MatchEvent) GetBoxesDropped() *BoxesDropped {
+	if x != nil {
+		if x, ok := x.Event.(*MatchEvent_BoxesDropped); ok {
+			return x.BoxesDropped
 		}
 	}
 	return nil
@@ -1910,8 +2249,16 @@ type MatchEvent_BombDropped struct {
 	BombDropped *BombDropped `protobuf:"bytes,5,opt,name=bomb_dropped,json=bombDropped,proto3,oneof"`
 }
 
-type MatchEvent_BombsGranted struct {
-	BombsGranted *BombsGranted `protobuf:"bytes,6,opt,name=bombs_granted,json=bombsGranted,proto3,oneof"`
+type MatchEvent_TilesClaimed struct {
+	TilesClaimed *TilesClaimed `protobuf:"bytes,7,opt,name=tiles_claimed,json=tilesClaimed,proto3,oneof"`
+}
+
+type MatchEvent_BoxLooted struct {
+	BoxLooted *BoxLooted `protobuf:"bytes,8,opt,name=box_looted,json=boxLooted,proto3,oneof"`
+}
+
+type MatchEvent_BoxesDropped struct {
+	BoxesDropped *BoxesDropped `protobuf:"bytes,9,opt,name=boxes_dropped,json=boxesDropped,proto3,oneof"`
 }
 
 func (*MatchEvent_Heartbeat) isMatchEvent_Event() {}
@@ -1924,7 +2271,11 @@ func (*MatchEvent_Ended) isMatchEvent_Event() {}
 
 func (*MatchEvent_BombDropped) isMatchEvent_Event() {}
 
-func (*MatchEvent_BombsGranted) isMatchEvent_Event() {}
+func (*MatchEvent_TilesClaimed) isMatchEvent_Event() {}
+
+func (*MatchEvent_BoxLooted) isMatchEvent_Event() {}
+
+func (*MatchEvent_BoxesDropped) isMatchEvent_Event() {}
 
 // Every httpServer.streamHeartbeat, so Cloudflare never cuts a silent stream.
 type Heartbeat struct {
@@ -1936,7 +2287,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_matches_v1_matches_proto_msgTypes[35]
+	mi := &file_matches_v1_matches_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1948,7 +2299,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[35]
+	mi := &file_matches_v1_matches_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1961,7 +2312,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{35}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *Heartbeat) GetVersion() uint64 {
@@ -1994,9 +2345,7 @@ type MatchState struct {
 	SeatsPerNation uint32 `protobuf:"varint,12,opt,name=seats_per_nation,json=seatsPerNation,proto3" json:"seats_per_nation,omitempty"`
 	// Every tile with shields on it: only a capital its nation still holds has some.
 	Shields []*TileShields `protobuf:"bytes,13,rep,name=shields,proto3" json:"shields,omitempty"`
-	// When every seat of a nation still standing gets its next bomb: none when the match ends first.
-	NextBombAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=next_bomb_at,json=nextBombAt,proto3" json:"next_bomb_at,omitempty"`
-	// The arc a bomb clears around the tile it hits, in radians on the unit sphere: the aiming ring.
+	// The arc the page draws a blast's aim in, in radians on the unit sphere: the aiming ring.
 	BombRadius float64 `protobuf:"fixed64,15,opt,name=bomb_radius,json=bombRadius,proto3" json:"bomb_radius,omitempty"`
 	// The caller owns the room: its first arrival still in it. The owner kicks.
 	Owner bool `protobuf:"varint,16,opt,name=owner,proto3" json:"owner,omitempty"`
@@ -2007,14 +2356,21 @@ type MatchState struct {
 	// The owner holds the countdown: countdown_ends_at means nothing.
 	Stopped bool `protobuf:"varint,20,opt,name=stopped,proto3" json:"stopped,omitempty"`
 	// What the owner may pick for the room's next match: only for the owner, while the room counts down.
-	Offer         *SettingsOffer `protobuf:"bytes,21,opt,name=offer,proto3" json:"offer,omitempty"`
+	Offer *SettingsOffer `protobuf:"bytes,21,opt,name=offer,proto3" json:"offer,omitempty"`
+	// The size of the room's map: board names the board it is.
+	MapSize MapSize `protobuf:"varint,22,opt,name=map_size,json=mapSize,proto3,enum=matches.v1.MapSize" json:"map_size,omitempty"`
+	// Every tile with a box on it.
+	Boxes []uint32 `protobuf:"varint,23,rep,packed,name=boxes,proto3" json:"boxes,omitempty"`
+	// Every tile a live virus infects.
+	Infected      []uint32   `protobuf:"varint,24,rep,packed,name=infected,proto3" json:"infected,omitempty"`
+	Loot          *LootRules `protobuf:"bytes,25,opt,name=loot,proto3" json:"loot,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MatchState) Reset() {
 	*x = MatchState{}
-	mi := &file_matches_v1_matches_proto_msgTypes[36]
+	mi := &file_matches_v1_matches_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2026,7 +2382,7 @@ func (x *MatchState) String() string {
 func (*MatchState) ProtoMessage() {}
 
 func (x *MatchState) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[36]
+	mi := &file_matches_v1_matches_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2039,7 +2395,7 @@ func (x *MatchState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchState.ProtoReflect.Descriptor instead.
 func (*MatchState) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{36}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *MatchState) GetMatchId() string {
@@ -2133,13 +2489,6 @@ func (x *MatchState) GetShields() []*TileShields {
 	return nil
 }
 
-func (x *MatchState) GetNextBombAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.NextBombAt
-	}
-	return nil
-}
-
 func (x *MatchState) GetBombRadius() float64 {
 	if x != nil {
 		return x.BombRadius
@@ -2189,6 +2538,417 @@ func (x *MatchState) GetOffer() *SettingsOffer {
 	return nil
 }
 
+func (x *MatchState) GetMapSize() MapSize {
+	if x != nil {
+		return x.MapSize
+	}
+	return MapSize_MAP_SIZE_UNSPECIFIED
+}
+
+func (x *MatchState) GetBoxes() []uint32 {
+	if x != nil {
+		return x.Boxes
+	}
+	return nil
+}
+
+func (x *MatchState) GetInfected() []uint32 {
+	if x != nil {
+		return x.Infected
+	}
+	return nil
+}
+
+func (x *MatchState) GetLoot() *LootRules {
+	if x != nil {
+		return x.Loot
+	}
+	return nil
+}
+
+// How big each charge is, in tiles and lattice steps.
+type LootRules struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A bomb lands within bomb_range steps of the bomber's land, and clears bomb_rings rings around it.
+	BombRange       uint32               `protobuf:"varint,1,opt,name=bomb_range,json=bombRange,proto3" json:"bomb_range,omitempty"`
+	BombRings       uint32               `protobuf:"varint,2,opt,name=bomb_rings,json=bombRings,proto3" json:"bomb_rings,omitempty"`
+	SpreadRings     uint32               `protobuf:"varint,3,opt,name=spread_rings,json=spreadRings,proto3" json:"spread_rings,omitempty"`
+	EncloseMaxTiles uint32               `protobuf:"varint,4,opt,name=enclose_max_tiles,json=encloseMaxTiles,proto3" json:"enclose_max_tiles,omitempty"`
+	VirusEvery      *durationpb.Duration `protobuf:"bytes,5,opt,name=virus_every,json=virusEvery,proto3" json:"virus_every,omitempty"`
+	// What a seat holds at most of each.
+	Held          *Charges `protobuf:"bytes,6,opt,name=held,proto3" json:"held,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LootRules) Reset() {
+	*x = LootRules{}
+	mi := &file_matches_v1_matches_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LootRules) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LootRules) ProtoMessage() {}
+
+func (x *LootRules) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LootRules.ProtoReflect.Descriptor instead.
+func (*LootRules) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *LootRules) GetBombRange() uint32 {
+	if x != nil {
+		return x.BombRange
+	}
+	return 0
+}
+
+func (x *LootRules) GetBombRings() uint32 {
+	if x != nil {
+		return x.BombRings
+	}
+	return 0
+}
+
+func (x *LootRules) GetSpreadRings() uint32 {
+	if x != nil {
+		return x.SpreadRings
+	}
+	return 0
+}
+
+func (x *LootRules) GetEncloseMaxTiles() uint32 {
+	if x != nil {
+		return x.EncloseMaxTiles
+	}
+	return 0
+}
+
+func (x *LootRules) GetVirusEvery() *durationpb.Duration {
+	if x != nil {
+		return x.VirusEvery
+	}
+	return nil
+}
+
+func (x *LootRules) GetHeld() *Charges {
+	if x != nil {
+		return x.Held
+	}
+	return nil
+}
+
+// What a seat holds of each charge.
+type Charges struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bombs         uint32                 `protobuf:"varint,1,opt,name=bombs,proto3" json:"bombs,omitempty"`
+	SpreadClicks  uint32                 `protobuf:"varint,2,opt,name=spread_clicks,json=spreadClicks,proto3" json:"spread_clicks,omitempty"`
+	Enclosures    uint32                 `protobuf:"varint,3,opt,name=enclosures,proto3" json:"enclosures,omitempty"`
+	Viruses       uint32                 `protobuf:"varint,4,opt,name=viruses,proto3" json:"viruses,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Charges) Reset() {
+	*x = Charges{}
+	mi := &file_matches_v1_matches_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Charges) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Charges) ProtoMessage() {}
+
+func (x *Charges) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Charges.ProtoReflect.Descriptor instead.
+func (*Charges) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *Charges) GetBombs() uint32 {
+	if x != nil {
+		return x.Bombs
+	}
+	return 0
+}
+
+func (x *Charges) GetSpreadClicks() uint32 {
+	if x != nil {
+		return x.SpreadClicks
+	}
+	return 0
+}
+
+func (x *Charges) GetEnclosures() uint32 {
+	if x != nil {
+		return x.Enclosures
+	}
+	return 0
+}
+
+func (x *Charges) GetViruses() uint32 {
+	if x != nil {
+		return x.Viruses
+	}
+	return 0
+}
+
+// What a charge took at one version: a spread's disc, an enclosure's pockets, or a virus's use or tick.
+type TilesClaimed struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Kind  ChargeKind             `protobuf:"varint,1,opt,name=kind,proto3,enum=matches.v1.ChargeKind" json:"kind,omitempty"`
+	Seat  uint32                 `protobuf:"varint,2,opt,name=seat,proto3" json:"seat,omitempty"`
+	// The tile clicked, or the tile the virus was used on.
+	Tile    uint32 `protobuf:"varint,3,opt,name=tile,proto3" json:"tile,omitempty"`
+	Version uint64 `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
+	// Each tile taken, or struck and kept by its owner.
+	Tiles []*TileTaken `protobuf:"bytes,5,rep,name=tiles,proto3" json:"tiles,omitempty"`
+	// A virus's: every tile it infects now, and whether it ended, those tiles cured.
+	Infected []uint32 `protobuf:"varint,6,rep,packed,name=infected,proto3" json:"infected,omitempty"`
+	Ended    bool     `protobuf:"varint,7,opt,name=ended,proto3" json:"ended,omitempty"`
+	// What the seat holds after it.
+	Charges       *Charges `protobuf:"bytes,8,opt,name=charges,proto3" json:"charges,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TilesClaimed) Reset() {
+	*x = TilesClaimed{}
+	mi := &file_matches_v1_matches_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TilesClaimed) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TilesClaimed) ProtoMessage() {}
+
+func (x *TilesClaimed) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TilesClaimed.ProtoReflect.Descriptor instead.
+func (*TilesClaimed) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *TilesClaimed) GetKind() ChargeKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ChargeKind_CHARGE_KIND_UNSPECIFIED
+}
+
+func (x *TilesClaimed) GetSeat() uint32 {
+	if x != nil {
+		return x.Seat
+	}
+	return 0
+}
+
+func (x *TilesClaimed) GetTile() uint32 {
+	if x != nil {
+		return x.Tile
+	}
+	return 0
+}
+
+func (x *TilesClaimed) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *TilesClaimed) GetTiles() []*TileTaken {
+	if x != nil {
+		return x.Tiles
+	}
+	return nil
+}
+
+func (x *TilesClaimed) GetInfected() []uint32 {
+	if x != nil {
+		return x.Infected
+	}
+	return nil
+}
+
+func (x *TilesClaimed) GetEnded() bool {
+	if x != nil {
+		return x.Ended
+	}
+	return false
+}
+
+func (x *TilesClaimed) GetCharges() *Charges {
+	if x != nil {
+		return x.Charges
+	}
+	return nil
+}
+
+// A box a take opened: its kind, drawn as it opened, and how many the seat kept (0 into a full stack).
+type BoxLooted struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tile          uint32                 `protobuf:"varint,1,opt,name=tile,proto3" json:"tile,omitempty"`
+	Seat          uint32                 `protobuf:"varint,2,opt,name=seat,proto3" json:"seat,omitempty"`
+	Kind          ChargeKind             `protobuf:"varint,3,opt,name=kind,proto3,enum=matches.v1.ChargeKind" json:"kind,omitempty"`
+	Gained        uint32                 `protobuf:"varint,4,opt,name=gained,proto3" json:"gained,omitempty"`
+	Charges       *Charges               `protobuf:"bytes,5,opt,name=charges,proto3" json:"charges,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BoxLooted) Reset() {
+	*x = BoxLooted{}
+	mi := &file_matches_v1_matches_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoxLooted) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoxLooted) ProtoMessage() {}
+
+func (x *BoxLooted) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoxLooted.ProtoReflect.Descriptor instead.
+func (*BoxLooted) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *BoxLooted) GetTile() uint32 {
+	if x != nil {
+		return x.Tile
+	}
+	return 0
+}
+
+func (x *BoxLooted) GetSeat() uint32 {
+	if x != nil {
+		return x.Seat
+	}
+	return 0
+}
+
+func (x *BoxLooted) GetKind() ChargeKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ChargeKind_CHARGE_KIND_UNSPECIFIED
+}
+
+func (x *BoxLooted) GetGained() uint32 {
+	if x != nil {
+		return x.Gained
+	}
+	return 0
+}
+
+func (x *BoxLooted) GetCharges() *Charges {
+	if x != nil {
+		return x.Charges
+	}
+	return nil
+}
+
+// The boxes a moment dropped on the map.
+type BoxesDropped struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tiles         []uint32               `protobuf:"varint,1,rep,packed,name=tiles,proto3" json:"tiles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BoxesDropped) Reset() {
+	*x = BoxesDropped{}
+	mi := &file_matches_v1_matches_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoxesDropped) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoxesDropped) ProtoMessage() {}
+
+func (x *BoxesDropped) ProtoReflect() protoreflect.Message {
+	mi := &file_matches_v1_matches_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoxesDropped.ProtoReflect.Descriptor instead.
+func (*BoxesDropped) Descriptor() ([]byte, []int) {
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *BoxesDropped) GetTiles() []uint32 {
+	if x != nil {
+		return x.Tiles
+	}
+	return nil
+}
+
 type TileShields struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Tile          uint32                 `protobuf:"varint,1,opt,name=tile,proto3" json:"tile,omitempty"`
@@ -2199,7 +2959,7 @@ type TileShields struct {
 
 func (x *TileShields) Reset() {
 	*x = TileShields{}
-	mi := &file_matches_v1_matches_proto_msgTypes[37]
+	mi := &file_matches_v1_matches_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2211,7 +2971,7 @@ func (x *TileShields) String() string {
 func (*TileShields) ProtoMessage() {}
 
 func (x *TileShields) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[37]
+	mi := &file_matches_v1_matches_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2224,7 +2984,7 @@ func (x *TileShields) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TileShields.ProtoReflect.Descriptor instead.
 func (*TileShields) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{37}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *TileShields) GetTile() uint32 {
@@ -2256,7 +3016,7 @@ type Nation struct {
 
 func (x *Nation) Reset() {
 	*x = Nation{}
-	mi := &file_matches_v1_matches_proto_msgTypes[38]
+	mi := &file_matches_v1_matches_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2268,7 +3028,7 @@ func (x *Nation) String() string {
 func (*Nation) ProtoMessage() {}
 
 func (x *Nation) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[38]
+	mi := &file_matches_v1_matches_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2281,7 +3041,7 @@ func (x *Nation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Nation.ProtoReflect.Descriptor instead.
 func (*Nation) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{38}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *Nation) GetIndex() uint32 {
@@ -2325,17 +3085,17 @@ type Seat struct {
 	Name   string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Nation uint32                 `protobuf:"varint,3,opt,name=nation,proto3" json:"nation,omitempty"`
 	Bot    bool                   `protobuf:"varint,4,opt,name=bot,proto3" json:"bot,omitempty"`
-	// The bombs it holds.
-	Bombs uint32 `protobuf:"varint,5,opt,name=bombs,proto3" json:"bombs,omitempty"`
 	// The guest's id: empty for a bot.
-	Guest         string `protobuf:"bytes,6,opt,name=guest,proto3" json:"guest,omitempty"`
+	Guest string `protobuf:"bytes,6,opt,name=guest,proto3" json:"guest,omitempty"`
+	// What it holds of each charge.
+	Charges       *Charges `protobuf:"bytes,7,opt,name=charges,proto3" json:"charges,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Seat) Reset() {
 	*x = Seat{}
-	mi := &file_matches_v1_matches_proto_msgTypes[39]
+	mi := &file_matches_v1_matches_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2347,7 +3107,7 @@ func (x *Seat) String() string {
 func (*Seat) ProtoMessage() {}
 
 func (x *Seat) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[39]
+	mi := &file_matches_v1_matches_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2360,7 +3120,7 @@ func (x *Seat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Seat.ProtoReflect.Descriptor instead.
 func (*Seat) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{39}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *Seat) GetIndex() uint32 {
@@ -2391,18 +3151,18 @@ func (x *Seat) GetBot() bool {
 	return false
 }
 
-func (x *Seat) GetBombs() uint32 {
-	if x != nil {
-		return x.Bombs
-	}
-	return 0
-}
-
 func (x *Seat) GetGuest() string {
 	if x != nil {
 		return x.Guest
 	}
 	return ""
+}
+
+func (x *Seat) GetCharges() *Charges {
+	if x != nil {
+		return x.Charges
+	}
+	return nil
 }
 
 // A click that hit a tile: it changed hands, or a shield on it took the click and it kept its owner.
@@ -2421,7 +3181,7 @@ type TileTaken struct {
 
 func (x *TileTaken) Reset() {
 	*x = TileTaken{}
-	mi := &file_matches_v1_matches_proto_msgTypes[40]
+	mi := &file_matches_v1_matches_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2433,7 +3193,7 @@ func (x *TileTaken) String() string {
 func (*TileTaken) ProtoMessage() {}
 
 func (x *TileTaken) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[40]
+	mi := &file_matches_v1_matches_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2446,7 +3206,7 @@ func (x *TileTaken) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TileTaken.ProtoReflect.Descriptor instead.
 func (*TileTaken) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{40}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *TileTaken) GetTile() uint32 {
@@ -2503,7 +3263,7 @@ type BombDropped struct {
 
 func (x *BombDropped) Reset() {
 	*x = BombDropped{}
-	mi := &file_matches_v1_matches_proto_msgTypes[41]
+	mi := &file_matches_v1_matches_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2515,7 +3275,7 @@ func (x *BombDropped) String() string {
 func (*BombDropped) ProtoMessage() {}
 
 func (x *BombDropped) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[41]
+	mi := &file_matches_v1_matches_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2528,7 +3288,7 @@ func (x *BombDropped) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BombDropped.ProtoReflect.Descriptor instead.
 func (*BombDropped) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{41}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *BombDropped) GetTile() uint32 {
@@ -2573,61 +3333,6 @@ func (x *BombDropped) GetBombs() uint32 {
 	return 0
 }
 
-// A bomb for every seat of a nation still standing, up to what a seat holds.
-type BombsGranted struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Each seat's bombs after it, by seat index.
-	Bombs []uint32 `protobuf:"varint,1,rep,packed,name=bombs,proto3" json:"bombs,omitempty"`
-	// When the next comes: none when the match ends first.
-	NextBombAt    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=next_bomb_at,json=nextBombAt,proto3" json:"next_bomb_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BombsGranted) Reset() {
-	*x = BombsGranted{}
-	mi := &file_matches_v1_matches_proto_msgTypes[42]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BombsGranted) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BombsGranted) ProtoMessage() {}
-
-func (x *BombsGranted) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[42]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BombsGranted.ProtoReflect.Descriptor instead.
-func (*BombsGranted) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{42}
-}
-
-func (x *BombsGranted) GetBombs() []uint32 {
-	if x != nil {
-		return x.Bombs
-	}
-	return nil
-}
-
-func (x *BombsGranted) GetNextBombAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.NextBombAt
-	}
-	return nil
-}
-
 // How a match ended, whole: a room's next match may already count down when it is read.
 type MatchEnded struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2646,7 +3351,7 @@ type MatchEnded struct {
 
 func (x *MatchEnded) Reset() {
 	*x = MatchEnded{}
-	mi := &file_matches_v1_matches_proto_msgTypes[43]
+	mi := &file_matches_v1_matches_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2658,7 +3363,7 @@ func (x *MatchEnded) String() string {
 func (*MatchEnded) ProtoMessage() {}
 
 func (x *MatchEnded) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[43]
+	mi := &file_matches_v1_matches_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2671,7 +3376,7 @@ func (x *MatchEnded) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchEnded.ProtoReflect.Descriptor instead.
 func (*MatchEnded) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{43}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *MatchEnded) GetWinner() uint32 {
@@ -2720,7 +3425,7 @@ type Standing struct {
 
 func (x *Standing) Reset() {
 	*x = Standing{}
-	mi := &file_matches_v1_matches_proto_msgTypes[44]
+	mi := &file_matches_v1_matches_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2732,7 +3437,7 @@ func (x *Standing) String() string {
 func (*Standing) ProtoMessage() {}
 
 func (x *Standing) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[44]
+	mi := &file_matches_v1_matches_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2745,7 +3450,7 @@ func (x *Standing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Standing.ProtoReflect.Descriptor instead.
 func (*Standing) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{44}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *Standing) GetNation() uint32 {
@@ -2787,7 +3492,7 @@ type SeatResult struct {
 
 func (x *SeatResult) Reset() {
 	*x = SeatResult{}
-	mi := &file_matches_v1_matches_proto_msgTypes[45]
+	mi := &file_matches_v1_matches_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2799,7 +3504,7 @@ func (x *SeatResult) String() string {
 func (*SeatResult) ProtoMessage() {}
 
 func (x *SeatResult) ProtoReflect() protoreflect.Message {
-	mi := &file_matches_v1_matches_proto_msgTypes[45]
+	mi := &file_matches_v1_matches_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2812,7 +3517,7 @@ func (x *SeatResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeatResult.ProtoReflect.Descriptor instead.
 func (*SeatResult) Descriptor() ([]byte, []int) {
-	return file_matches_v1_matches_proto_rawDescGZIP(), []int{45}
+	return file_matches_v1_matches_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *SeatResult) GetSeat() uint32 {
@@ -2885,7 +3590,7 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\x12ChangeFlagResponse\"\x12\n" +
 	"\x10ListRoomsRequest\";\n" +
 	"\x11ListRoomsResponse\x12&\n" +
-	"\x05rooms\x18\x01 \x03(\v2\x10.matches.v1.RoomR\x05rooms\"\xfd\x02\n" +
+	"\x05rooms\x18\x01 \x03(\v2\x10.matches.v1.RoomR\x05rooms\"\xad\x03\n" +
 	"\x04Room\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12'\n" +
 	"\x05phase\x18\x02 \x01(\x0e2\x11.matches.v1.PhaseR\x05phase\x12F\n" +
@@ -2896,7 +3601,9 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\anations\x18\x06 \x03(\v2\x16.matches.v1.RoomNationR\anations\x12\x16\n" +
 	"\x06humans\x18\a \x01(\rR\x06humans\x12<\n" +
 	"\fmatch_length\x18\b \x01(\v2\x19.google.protobuf.DurationR\vmatchLength\x12\x18\n" +
-	"\astopped\x18\t \x01(\bR\astopped\"8\n" +
+	"\astopped\x18\t \x01(\bR\astopped\x12.\n" +
+	"\bmap_size\x18\n" +
+	" \x01(\x0e2\x13.matches.v1.MapSizeR\amapSize\"8\n" +
 	"\n" +
 	"RoomNation\x12\x12\n" +
 	"\x04flag\x18\x01 \x01(\tR\x04flag\x12\x16\n" +
@@ -2908,16 +3615,22 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\x16GetCurrentMatchRequest\"F\n" +
 	"\x17GetCurrentMatchResponse\x12\x1e\n" +
 	"\bmatch_id\x18\x01 \x01(\tH\x00R\amatchId\x88\x01\x01B\v\n" +
-	"\t_match_id\"=\n" +
+	"\t_match_id\"o\n" +
 	"\fClickRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x12\n" +
-	"\x04tile\x18\x02 \x01(\rR\x04tile\"\x0f\n" +
+	"\x04tile\x18\x02 \x01(\rR\x04tile\x12\x16\n" +
+	"\x06spread\x18\x03 \x01(\bR\x06spread\x12\x18\n" +
+	"\aenclose\x18\x04 \x01(\bR\aenclose\"\x0f\n" +
 	"\rClickResponse\"@\n" +
 	"\x0fDropBombRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x12\n" +
 	"\x04tile\x18\x02 \x01(\rR\x04tile\"(\n" +
 	"\x10DropBombResponse\x12\x14\n" +
-	"\x05bombs\x18\x01 \x01(\rR\x05bombs\"D\n" +
+	"\x05bombs\x18\x01 \x01(\rR\x05bombs\"@\n" +
+	"\x0fUseVirusRequest\x12\x19\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x12\n" +
+	"\x04tile\x18\x02 \x01(\rR\x04tile\"\x12\n" +
+	"\x10UseVirusResponse\"D\n" +
 	"\x11KickPlayerRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x14\n" +
 	"\x05guest\x18\x02 \x01(\tR\x05guest\"\x14\n" +
@@ -2935,26 +3648,30 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\x15ChangeSettingsRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x124\n" +
 	"\bsettings\x18\x02 \x01(\v2\x18.matches.v1.RoomSettingsR\bsettings\"\x18\n" +
-	"\x16ChangeSettingsResponse\"\xd7\x01\n" +
+	"\x16ChangeSettingsResponse\"\x87\x02\n" +
 	"\fRoomSettings\x12<\n" +
 	"\fmatch_length\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\vmatchLength\x12\x1d\n" +
 	"\n" +
 	"seat_count\x18\x02 \x01(\rR\tseatCount\x12(\n" +
 	"\x10seats_per_nation\x18\x03 \x01(\rR\x0eseatsPerNation\x12@\n" +
-	"\x0ebot_difficulty\x18\x04 \x01(\x0e2\x19.matches.v1.BotDifficultyR\rbotDifficulty\"\xca\x01\n" +
+	"\x0ebot_difficulty\x18\x04 \x01(\x0e2\x19.matches.v1.BotDifficultyR\rbotDifficulty\x12.\n" +
+	"\bmap_size\x18\x05 \x01(\x0e2\x13.matches.v1.MapSizeR\amapSize\"\xfc\x01\n" +
 	"\rSettingsOffer\x12>\n" +
 	"\rmatch_lengths\x18\x01 \x03(\v2\x19.google.protobuf.DurationR\fmatchLengths\x123\n" +
 	"\n" +
 	"seat_plans\x18\x02 \x03(\v2\x14.matches.v1.SeatPlanR\tseatPlans\x12D\n" +
-	"\x10bot_difficulties\x18\x03 \x03(\x0e2\x19.matches.v1.BotDifficultyR\x0fbotDifficulties\"S\n" +
+	"\x10bot_difficulties\x18\x03 \x03(\x0e2\x19.matches.v1.BotDifficultyR\x0fbotDifficulties\x120\n" +
+	"\tmap_sizes\x18\x04 \x03(\x0e2\x13.matches.v1.MapSizeR\bmapSizes\"S\n" +
 	"\bSeatPlan\x12\x1d\n" +
 	"\n" +
 	"seat_count\x18\x01 \x01(\rR\tseatCount\x12(\n" +
 	"\x10seats_per_nation\x18\x02 \x01(\rR\x0eseatsPerNation\"\x0e\n" +
 	"\fReachRefusal\"\r\n" +
-	"\vHeldRefusal\"3\n" +
+	"\vHeldRefusal\"\x0e\n" +
+	"\fRangeRefusal\"\x0e\n" +
+	"\fVirusRefusal\"3\n" +
 	"\x16ListenForEventsRequest\x12\x19\n" +
-	"\bmatch_id\x18\x01 \x01(\tR\amatchId\"\xe3\x02\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\"\xe2\x03\n" +
 	"\n" +
 	"MatchEvent\x125\n" +
 	"\theartbeat\x18\x01 \x01(\v2\x15.matches.v1.HeartbeatH\x00R\theartbeat\x12.\n" +
@@ -2963,10 +3680,13 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"tile_taken\x18\x03 \x01(\v2\x15.matches.v1.TileTakenH\x00R\ttileTaken\x12.\n" +
 	"\x05ended\x18\x04 \x01(\v2\x16.matches.v1.MatchEndedH\x00R\x05ended\x12<\n" +
 	"\fbomb_dropped\x18\x05 \x01(\v2\x17.matches.v1.BombDroppedH\x00R\vbombDropped\x12?\n" +
-	"\rbombs_granted\x18\x06 \x01(\v2\x18.matches.v1.BombsGrantedH\x00R\fbombsGrantedB\a\n" +
-	"\x05event\"%\n" +
+	"\rtiles_claimed\x18\a \x01(\v2\x18.matches.v1.TilesClaimedH\x00R\ftilesClaimed\x126\n" +
+	"\n" +
+	"box_looted\x18\b \x01(\v2\x15.matches.v1.BoxLootedH\x00R\tboxLooted\x12?\n" +
+	"\rboxes_dropped\x18\t \x01(\v2\x18.matches.v1.BoxesDroppedH\x00R\fboxesDroppedB\a\n" +
+	"\x05eventJ\x04\b\x06\x10\a\"%\n" +
 	"\tHeartbeat\x12\x18\n" +
-	"\aversion\x18\x01 \x01(\x04R\aversion\"\xde\x06\n" +
+	"\aversion\x18\x01 \x01(\x04R\aversion\"\xb3\a\n" +
 	"\n" +
 	"MatchState\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x14\n" +
@@ -2983,9 +3703,7 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\n" +
 	"seat_count\x18\v \x01(\rR\tseatCount\x12(\n" +
 	"\x10seats_per_nation\x18\f \x01(\rR\x0eseatsPerNation\x121\n" +
-	"\ashields\x18\r \x03(\v2\x17.matches.v1.TileShieldsR\ashields\x12<\n" +
-	"\fnext_bomb_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"nextBombAt\x12\x1f\n" +
+	"\ashields\x18\r \x03(\v2\x17.matches.v1.TileShieldsR\ashields\x12\x1f\n" +
 	"\vbomb_radius\x18\x0f \x01(\x01R\n" +
 	"bombRadius\x12\x14\n" +
 	"\x05owner\x18\x10 \x01(\bR\x05owner\x12\x16\n" +
@@ -2993,8 +3711,46 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\fmatch_length\x18\x12 \x01(\v2\x19.google.protobuf.DurationR\vmatchLength\x12@\n" +
 	"\x0ebot_difficulty\x18\x13 \x01(\x0e2\x19.matches.v1.BotDifficultyR\rbotDifficulty\x12\x18\n" +
 	"\astopped\x18\x14 \x01(\bR\astopped\x12/\n" +
-	"\x05offer\x18\x15 \x01(\v2\x19.matches.v1.SettingsOfferR\x05offerB\x06\n" +
-	"\x04_you\";\n" +
+	"\x05offer\x18\x15 \x01(\v2\x19.matches.v1.SettingsOfferR\x05offer\x12.\n" +
+	"\bmap_size\x18\x16 \x01(\x0e2\x13.matches.v1.MapSizeR\amapSize\x12\x14\n" +
+	"\x05boxes\x18\x17 \x03(\rR\x05boxes\x12\x1a\n" +
+	"\binfected\x18\x18 \x03(\rR\binfected\x12)\n" +
+	"\x04loot\x18\x19 \x01(\v2\x15.matches.v1.LootRulesR\x04lootB\x06\n" +
+	"\x04_youJ\x04\b\x0e\x10\x0f\"\xfd\x01\n" +
+	"\tLootRules\x12\x1d\n" +
+	"\n" +
+	"bomb_range\x18\x01 \x01(\rR\tbombRange\x12\x1d\n" +
+	"\n" +
+	"bomb_rings\x18\x02 \x01(\rR\tbombRings\x12!\n" +
+	"\fspread_rings\x18\x03 \x01(\rR\vspreadRings\x12*\n" +
+	"\x11enclose_max_tiles\x18\x04 \x01(\rR\x0fencloseMaxTiles\x12:\n" +
+	"\vvirus_every\x18\x05 \x01(\v2\x19.google.protobuf.DurationR\n" +
+	"virusEvery\x12'\n" +
+	"\x04held\x18\x06 \x01(\v2\x13.matches.v1.ChargesR\x04held\"~\n" +
+	"\aCharges\x12\x14\n" +
+	"\x05bombs\x18\x01 \x01(\rR\x05bombs\x12#\n" +
+	"\rspread_clicks\x18\x02 \x01(\rR\fspreadClicks\x12\x1e\n" +
+	"\n" +
+	"enclosures\x18\x03 \x01(\rR\n" +
+	"enclosures\x12\x18\n" +
+	"\aviruses\x18\x04 \x01(\rR\aviruses\"\x8a\x02\n" +
+	"\fTilesClaimed\x12*\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x16.matches.v1.ChargeKindR\x04kind\x12\x12\n" +
+	"\x04seat\x18\x02 \x01(\rR\x04seat\x12\x12\n" +
+	"\x04tile\x18\x03 \x01(\rR\x04tile\x12\x18\n" +
+	"\aversion\x18\x04 \x01(\x04R\aversion\x12+\n" +
+	"\x05tiles\x18\x05 \x03(\v2\x15.matches.v1.TileTakenR\x05tiles\x12\x1a\n" +
+	"\binfected\x18\x06 \x03(\rR\binfected\x12\x14\n" +
+	"\x05ended\x18\a \x01(\bR\x05ended\x12-\n" +
+	"\acharges\x18\b \x01(\v2\x13.matches.v1.ChargesR\acharges\"\xa6\x01\n" +
+	"\tBoxLooted\x12\x12\n" +
+	"\x04tile\x18\x01 \x01(\rR\x04tile\x12\x12\n" +
+	"\x04seat\x18\x02 \x01(\rR\x04seat\x12*\n" +
+	"\x04kind\x18\x03 \x01(\x0e2\x16.matches.v1.ChargeKindR\x04kind\x12\x16\n" +
+	"\x06gained\x18\x04 \x01(\rR\x06gained\x12-\n" +
+	"\acharges\x18\x05 \x01(\v2\x13.matches.v1.ChargesR\acharges\"$\n" +
+	"\fBoxesDropped\x12\x14\n" +
+	"\x05tiles\x18\x01 \x03(\rR\x05tiles\";\n" +
 	"\vTileShields\x12\x12\n" +
 	"\x04tile\x18\x01 \x01(\rR\x04tile\x12\x18\n" +
 	"\ashields\x18\x02 \x01(\rR\ashields\"t\n" +
@@ -3003,14 +3759,14 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\x04flag\x18\x02 \x01(\tR\x04flag\x12\x18\n" +
 	"\acapital\x18\x03 \x01(\rR\acapital\x12\x14\n" +
 	"\x05tiles\x18\x04 \x01(\rR\x05tiles\x12\x10\n" +
-	"\x03out\x18\x05 \x01(\bR\x03out\"\x86\x01\n" +
+	"\x03out\x18\x05 \x01(\bR\x03out\"\xa5\x01\n" +
 	"\x04Seat\x12\x14\n" +
 	"\x05index\x18\x01 \x01(\rR\x05index\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
 	"\x06nation\x18\x03 \x01(\rR\x06nation\x12\x10\n" +
 	"\x03bot\x18\x04 \x01(\bR\x03bot\x12\x14\n" +
-	"\x05bombs\x18\x05 \x01(\rR\x05bombs\x12\x14\n" +
-	"\x05guest\x18\x06 \x01(\tR\x05guest\"}\n" +
+	"\x05guest\x18\x06 \x01(\tR\x05guest\x12-\n" +
+	"\acharges\x18\a \x01(\v2\x13.matches.v1.ChargesR\achargesJ\x04\b\x05\x10\x06\"}\n" +
 	"\tTileTaken\x12\x12\n" +
 	"\x04tile\x18\x01 \x01(\rR\x04tile\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\rR\x05owner\x12\x12\n" +
@@ -3023,11 +3779,7 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\aversion\x18\x03 \x01(\x04R\aversion\x12\x18\n" +
 	"\acleared\x18\x04 \x03(\rR\acleared\x12/\n" +
 	"\x06struck\x18\x05 \x03(\v2\x17.matches.v1.TileShieldsR\x06struck\x12\x14\n" +
-	"\x05bombs\x18\x06 \x01(\rR\x05bombs\"b\n" +
-	"\fBombsGranted\x12\x14\n" +
-	"\x05bombs\x18\x01 \x03(\rR\x05bombs\x12<\n" +
-	"\fnext_bomb_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"nextBombAt\"\xd6\x01\n" +
+	"\x05bombs\x18\x06 \x01(\rR\x05bombs\"\xd6\x01\n" +
 	"\n" +
 	"MatchEnded\x12\x16\n" +
 	"\x06winner\x18\x01 \x01(\rR\x06winner\x12.\n" +
@@ -3055,16 +3807,30 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\x1aBOT_DIFFICULTY_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13BOT_DIFFICULTY_EASY\x10\x01\x12\x19\n" +
 	"\x15BOT_DIFFICULTY_NORMAL\x10\x02\x12\x17\n" +
-	"\x13BOT_DIFFICULTY_HARD\x10\x03*W\n" +
+	"\x13BOT_DIFFICULTY_HARD\x10\x03*\x84\x01\n" +
+	"\aMapSize\x12\x18\n" +
+	"\x14MAP_SIZE_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rMAP_SIZE_TINY\x10\x01\x12\x12\n" +
+	"\x0eMAP_SIZE_SMALL\x10\x02\x12\x13\n" +
+	"\x0fMAP_SIZE_MEDIUM\x10\x03\x12\x10\n" +
+	"\fMAP_SIZE_BIG\x10\x04\x12\x11\n" +
+	"\rMAP_SIZE_HUGE\x10\x05*W\n" +
 	"\x05Phase\x12\x15\n" +
 	"\x11PHASE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fPHASE_COUNTDOWN\x10\x01\x12\x11\n" +
 	"\rPHASE_PLAYING\x10\x02\x12\x0f\n" +
-	"\vPHASE_ENDED\x10\x03*]\n" +
+	"\vPHASE_ENDED\x10\x03*\x87\x01\n" +
+	"\n" +
+	"ChargeKind\x12\x1b\n" +
+	"\x17CHARGE_KIND_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12CHARGE_KIND_SPREAD\x10\x01\x12\x17\n" +
+	"\x13CHARGE_KIND_ENCLOSE\x10\x02\x12\x15\n" +
+	"\x11CHARGE_KIND_VIRUS\x10\x03\x12\x14\n" +
+	"\x10CHARGE_KIND_BOMB\x10\x04*]\n" +
 	"\tEndReason\x12\x1a\n" +
 	"\x16END_REASON_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12END_REASON_TIME_UP\x10\x01\x12\x1c\n" +
-	"\x18END_REASON_LAST_STANDING\x10\x022\xbf\b\n" +
+	"\x18END_REASON_LAST_STANDING\x10\x022\x86\t\n" +
 	"\fMatchService\x129\n" +
 	"\x04Play\x12\x17.matches.v1.PlayRequest\x1a\x18.matches.v1.PlayResponse\x12E\n" +
 	"\bJoinRoom\x12\x1b.matches.v1.JoinRoomRequest\x1a\x1c.matches.v1.JoinRoomResponse\x12K\n" +
@@ -3074,7 +3840,8 @@ const file_matches_v1_matches_proto_rawDesc = "" +
 	"\x0fGetCurrentMatch\x12\".matches.v1.GetCurrentMatchRequest\x1a#.matches.v1.GetCurrentMatchResponse\x12B\n" +
 	"\aRematch\x12\x1a.matches.v1.RematchRequest\x1a\x1b.matches.v1.RematchResponse\x12<\n" +
 	"\x05Click\x12\x18.matches.v1.ClickRequest\x1a\x19.matches.v1.ClickResponse\x12E\n" +
-	"\bDropBomb\x12\x1b.matches.v1.DropBombRequest\x1a\x1c.matches.v1.DropBombResponse\x12K\n" +
+	"\bDropBomb\x12\x1b.matches.v1.DropBombRequest\x1a\x1c.matches.v1.DropBombResponse\x12E\n" +
+	"\bUseVirus\x12\x1b.matches.v1.UseVirusRequest\x1a\x1c.matches.v1.UseVirusResponse\x12K\n" +
 	"\n" +
 	"KickPlayer\x12\x1d.matches.v1.KickPlayerRequest\x1a\x1e.matches.v1.KickPlayerResponse\x12T\n" +
 	"\rStopCountdown\x12 .matches.v1.StopCountdownRequest\x1a!.matches.v1.StopCountdownResponse\x12]\n" +
@@ -3098,127 +3865,152 @@ func file_matches_v1_matches_proto_rawDescGZIP() []byte {
 	return file_matches_v1_matches_proto_rawDescData
 }
 
-var file_matches_v1_matches_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_matches_v1_matches_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
+var file_matches_v1_matches_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_matches_v1_matches_proto_msgTypes = make([]protoimpl.MessageInfo, 54)
 var file_matches_v1_matches_proto_goTypes = []any{
 	(BotDifficulty)(0),               // 0: matches.v1.BotDifficulty
-	(Phase)(0),                       // 1: matches.v1.Phase
-	(EndReason)(0),                   // 2: matches.v1.EndReason
-	(*PlayRequest)(nil),              // 3: matches.v1.PlayRequest
-	(*PlayResponse)(nil),             // 4: matches.v1.PlayResponse
-	(*JoinRoomRequest)(nil),          // 5: matches.v1.JoinRoomRequest
-	(*JoinRoomResponse)(nil),         // 6: matches.v1.JoinRoomResponse
-	(*ChangeFlagRequest)(nil),        // 7: matches.v1.ChangeFlagRequest
-	(*ChangeFlagResponse)(nil),       // 8: matches.v1.ChangeFlagResponse
-	(*ListRoomsRequest)(nil),         // 9: matches.v1.ListRoomsRequest
-	(*ListRoomsResponse)(nil),        // 10: matches.v1.ListRoomsResponse
-	(*Room)(nil),                     // 11: matches.v1.Room
-	(*RoomNation)(nil),               // 12: matches.v1.RoomNation
-	(*RematchRequest)(nil),           // 13: matches.v1.RematchRequest
-	(*RematchResponse)(nil),          // 14: matches.v1.RematchResponse
-	(*GetCurrentMatchRequest)(nil),   // 15: matches.v1.GetCurrentMatchRequest
-	(*GetCurrentMatchResponse)(nil),  // 16: matches.v1.GetCurrentMatchResponse
-	(*ClickRequest)(nil),             // 17: matches.v1.ClickRequest
-	(*ClickResponse)(nil),            // 18: matches.v1.ClickResponse
-	(*DropBombRequest)(nil),          // 19: matches.v1.DropBombRequest
-	(*DropBombResponse)(nil),         // 20: matches.v1.DropBombResponse
-	(*KickPlayerRequest)(nil),        // 21: matches.v1.KickPlayerRequest
-	(*KickPlayerResponse)(nil),       // 22: matches.v1.KickPlayerResponse
-	(*StopCountdownRequest)(nil),     // 23: matches.v1.StopCountdownRequest
-	(*StopCountdownResponse)(nil),    // 24: matches.v1.StopCountdownResponse
-	(*RestartCountdownRequest)(nil),  // 25: matches.v1.RestartCountdownRequest
-	(*RestartCountdownResponse)(nil), // 26: matches.v1.RestartCountdownResponse
-	(*StartNowRequest)(nil),          // 27: matches.v1.StartNowRequest
-	(*StartNowResponse)(nil),         // 28: matches.v1.StartNowResponse
-	(*ChangeSettingsRequest)(nil),    // 29: matches.v1.ChangeSettingsRequest
-	(*ChangeSettingsResponse)(nil),   // 30: matches.v1.ChangeSettingsResponse
-	(*RoomSettings)(nil),             // 31: matches.v1.RoomSettings
-	(*SettingsOffer)(nil),            // 32: matches.v1.SettingsOffer
-	(*SeatPlan)(nil),                 // 33: matches.v1.SeatPlan
-	(*ReachRefusal)(nil),             // 34: matches.v1.ReachRefusal
-	(*HeldRefusal)(nil),              // 35: matches.v1.HeldRefusal
-	(*ListenForEventsRequest)(nil),   // 36: matches.v1.ListenForEventsRequest
-	(*MatchEvent)(nil),               // 37: matches.v1.MatchEvent
-	(*Heartbeat)(nil),                // 38: matches.v1.Heartbeat
-	(*MatchState)(nil),               // 39: matches.v1.MatchState
-	(*TileShields)(nil),              // 40: matches.v1.TileShields
-	(*Nation)(nil),                   // 41: matches.v1.Nation
-	(*Seat)(nil),                     // 42: matches.v1.Seat
-	(*TileTaken)(nil),                // 43: matches.v1.TileTaken
-	(*BombDropped)(nil),              // 44: matches.v1.BombDropped
-	(*BombsGranted)(nil),             // 45: matches.v1.BombsGranted
-	(*MatchEnded)(nil),               // 46: matches.v1.MatchEnded
-	(*Standing)(nil),                 // 47: matches.v1.Standing
-	(*SeatResult)(nil),               // 48: matches.v1.SeatResult
-	(*timestamppb.Timestamp)(nil),    // 49: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),      // 50: google.protobuf.Duration
+	(MapSize)(0),                     // 1: matches.v1.MapSize
+	(Phase)(0),                       // 2: matches.v1.Phase
+	(ChargeKind)(0),                  // 3: matches.v1.ChargeKind
+	(EndReason)(0),                   // 4: matches.v1.EndReason
+	(*PlayRequest)(nil),              // 5: matches.v1.PlayRequest
+	(*PlayResponse)(nil),             // 6: matches.v1.PlayResponse
+	(*JoinRoomRequest)(nil),          // 7: matches.v1.JoinRoomRequest
+	(*JoinRoomResponse)(nil),         // 8: matches.v1.JoinRoomResponse
+	(*ChangeFlagRequest)(nil),        // 9: matches.v1.ChangeFlagRequest
+	(*ChangeFlagResponse)(nil),       // 10: matches.v1.ChangeFlagResponse
+	(*ListRoomsRequest)(nil),         // 11: matches.v1.ListRoomsRequest
+	(*ListRoomsResponse)(nil),        // 12: matches.v1.ListRoomsResponse
+	(*Room)(nil),                     // 13: matches.v1.Room
+	(*RoomNation)(nil),               // 14: matches.v1.RoomNation
+	(*RematchRequest)(nil),           // 15: matches.v1.RematchRequest
+	(*RematchResponse)(nil),          // 16: matches.v1.RematchResponse
+	(*GetCurrentMatchRequest)(nil),   // 17: matches.v1.GetCurrentMatchRequest
+	(*GetCurrentMatchResponse)(nil),  // 18: matches.v1.GetCurrentMatchResponse
+	(*ClickRequest)(nil),             // 19: matches.v1.ClickRequest
+	(*ClickResponse)(nil),            // 20: matches.v1.ClickResponse
+	(*DropBombRequest)(nil),          // 21: matches.v1.DropBombRequest
+	(*DropBombResponse)(nil),         // 22: matches.v1.DropBombResponse
+	(*UseVirusRequest)(nil),          // 23: matches.v1.UseVirusRequest
+	(*UseVirusResponse)(nil),         // 24: matches.v1.UseVirusResponse
+	(*KickPlayerRequest)(nil),        // 25: matches.v1.KickPlayerRequest
+	(*KickPlayerResponse)(nil),       // 26: matches.v1.KickPlayerResponse
+	(*StopCountdownRequest)(nil),     // 27: matches.v1.StopCountdownRequest
+	(*StopCountdownResponse)(nil),    // 28: matches.v1.StopCountdownResponse
+	(*RestartCountdownRequest)(nil),  // 29: matches.v1.RestartCountdownRequest
+	(*RestartCountdownResponse)(nil), // 30: matches.v1.RestartCountdownResponse
+	(*StartNowRequest)(nil),          // 31: matches.v1.StartNowRequest
+	(*StartNowResponse)(nil),         // 32: matches.v1.StartNowResponse
+	(*ChangeSettingsRequest)(nil),    // 33: matches.v1.ChangeSettingsRequest
+	(*ChangeSettingsResponse)(nil),   // 34: matches.v1.ChangeSettingsResponse
+	(*RoomSettings)(nil),             // 35: matches.v1.RoomSettings
+	(*SettingsOffer)(nil),            // 36: matches.v1.SettingsOffer
+	(*SeatPlan)(nil),                 // 37: matches.v1.SeatPlan
+	(*ReachRefusal)(nil),             // 38: matches.v1.ReachRefusal
+	(*HeldRefusal)(nil),              // 39: matches.v1.HeldRefusal
+	(*RangeRefusal)(nil),             // 40: matches.v1.RangeRefusal
+	(*VirusRefusal)(nil),             // 41: matches.v1.VirusRefusal
+	(*ListenForEventsRequest)(nil),   // 42: matches.v1.ListenForEventsRequest
+	(*MatchEvent)(nil),               // 43: matches.v1.MatchEvent
+	(*Heartbeat)(nil),                // 44: matches.v1.Heartbeat
+	(*MatchState)(nil),               // 45: matches.v1.MatchState
+	(*LootRules)(nil),                // 46: matches.v1.LootRules
+	(*Charges)(nil),                  // 47: matches.v1.Charges
+	(*TilesClaimed)(nil),             // 48: matches.v1.TilesClaimed
+	(*BoxLooted)(nil),                // 49: matches.v1.BoxLooted
+	(*BoxesDropped)(nil),             // 50: matches.v1.BoxesDropped
+	(*TileShields)(nil),              // 51: matches.v1.TileShields
+	(*Nation)(nil),                   // 52: matches.v1.Nation
+	(*Seat)(nil),                     // 53: matches.v1.Seat
+	(*TileTaken)(nil),                // 54: matches.v1.TileTaken
+	(*BombDropped)(nil),              // 55: matches.v1.BombDropped
+	(*MatchEnded)(nil),               // 56: matches.v1.MatchEnded
+	(*Standing)(nil),                 // 57: matches.v1.Standing
+	(*SeatResult)(nil),               // 58: matches.v1.SeatResult
+	(*timestamppb.Timestamp)(nil),    // 59: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),      // 60: google.protobuf.Duration
 }
 var file_matches_v1_matches_proto_depIdxs = []int32{
-	11, // 0: matches.v1.ListRoomsResponse.rooms:type_name -> matches.v1.Room
-	1,  // 1: matches.v1.Room.phase:type_name -> matches.v1.Phase
-	49, // 2: matches.v1.Room.countdown_ends_at:type_name -> google.protobuf.Timestamp
-	12, // 3: matches.v1.Room.nations:type_name -> matches.v1.RoomNation
-	50, // 4: matches.v1.Room.match_length:type_name -> google.protobuf.Duration
-	31, // 5: matches.v1.ChangeSettingsRequest.settings:type_name -> matches.v1.RoomSettings
-	50, // 6: matches.v1.RoomSettings.match_length:type_name -> google.protobuf.Duration
-	0,  // 7: matches.v1.RoomSettings.bot_difficulty:type_name -> matches.v1.BotDifficulty
-	50, // 8: matches.v1.SettingsOffer.match_lengths:type_name -> google.protobuf.Duration
-	33, // 9: matches.v1.SettingsOffer.seat_plans:type_name -> matches.v1.SeatPlan
-	0,  // 10: matches.v1.SettingsOffer.bot_difficulties:type_name -> matches.v1.BotDifficulty
-	38, // 11: matches.v1.MatchEvent.heartbeat:type_name -> matches.v1.Heartbeat
-	39, // 12: matches.v1.MatchEvent.state:type_name -> matches.v1.MatchState
-	43, // 13: matches.v1.MatchEvent.tile_taken:type_name -> matches.v1.TileTaken
-	46, // 14: matches.v1.MatchEvent.ended:type_name -> matches.v1.MatchEnded
-	44, // 15: matches.v1.MatchEvent.bomb_dropped:type_name -> matches.v1.BombDropped
-	45, // 16: matches.v1.MatchEvent.bombs_granted:type_name -> matches.v1.BombsGranted
-	1,  // 17: matches.v1.MatchState.phase:type_name -> matches.v1.Phase
-	49, // 18: matches.v1.MatchState.countdown_ends_at:type_name -> google.protobuf.Timestamp
-	49, // 19: matches.v1.MatchState.ends_at:type_name -> google.protobuf.Timestamp
-	41, // 20: matches.v1.MatchState.nations:type_name -> matches.v1.Nation
-	42, // 21: matches.v1.MatchState.seats:type_name -> matches.v1.Seat
-	40, // 22: matches.v1.MatchState.shields:type_name -> matches.v1.TileShields
-	49, // 23: matches.v1.MatchState.next_bomb_at:type_name -> google.protobuf.Timestamp
-	50, // 24: matches.v1.MatchState.match_length:type_name -> google.protobuf.Duration
-	0,  // 25: matches.v1.MatchState.bot_difficulty:type_name -> matches.v1.BotDifficulty
-	32, // 26: matches.v1.MatchState.offer:type_name -> matches.v1.SettingsOffer
-	40, // 27: matches.v1.BombDropped.struck:type_name -> matches.v1.TileShields
-	49, // 28: matches.v1.BombsGranted.next_bomb_at:type_name -> google.protobuf.Timestamp
-	47, // 29: matches.v1.MatchEnded.ranking:type_name -> matches.v1.Standing
-	48, // 30: matches.v1.MatchEnded.seats:type_name -> matches.v1.SeatResult
-	2,  // 31: matches.v1.MatchEnded.reason:type_name -> matches.v1.EndReason
-	3,  // 32: matches.v1.MatchService.Play:input_type -> matches.v1.PlayRequest
-	5,  // 33: matches.v1.MatchService.JoinRoom:input_type -> matches.v1.JoinRoomRequest
-	7,  // 34: matches.v1.MatchService.ChangeFlag:input_type -> matches.v1.ChangeFlagRequest
-	9,  // 35: matches.v1.MatchService.ListRooms:input_type -> matches.v1.ListRoomsRequest
-	15, // 36: matches.v1.MatchService.GetCurrentMatch:input_type -> matches.v1.GetCurrentMatchRequest
-	13, // 37: matches.v1.MatchService.Rematch:input_type -> matches.v1.RematchRequest
-	17, // 38: matches.v1.MatchService.Click:input_type -> matches.v1.ClickRequest
-	19, // 39: matches.v1.MatchService.DropBomb:input_type -> matches.v1.DropBombRequest
-	21, // 40: matches.v1.MatchService.KickPlayer:input_type -> matches.v1.KickPlayerRequest
-	23, // 41: matches.v1.MatchService.StopCountdown:input_type -> matches.v1.StopCountdownRequest
-	25, // 42: matches.v1.MatchService.RestartCountdown:input_type -> matches.v1.RestartCountdownRequest
-	27, // 43: matches.v1.MatchService.StartNow:input_type -> matches.v1.StartNowRequest
-	29, // 44: matches.v1.MatchService.ChangeSettings:input_type -> matches.v1.ChangeSettingsRequest
-	36, // 45: matches.v1.MatchService.ListenForEvents:input_type -> matches.v1.ListenForEventsRequest
-	4,  // 46: matches.v1.MatchService.Play:output_type -> matches.v1.PlayResponse
-	6,  // 47: matches.v1.MatchService.JoinRoom:output_type -> matches.v1.JoinRoomResponse
-	8,  // 48: matches.v1.MatchService.ChangeFlag:output_type -> matches.v1.ChangeFlagResponse
-	10, // 49: matches.v1.MatchService.ListRooms:output_type -> matches.v1.ListRoomsResponse
-	16, // 50: matches.v1.MatchService.GetCurrentMatch:output_type -> matches.v1.GetCurrentMatchResponse
-	14, // 51: matches.v1.MatchService.Rematch:output_type -> matches.v1.RematchResponse
-	18, // 52: matches.v1.MatchService.Click:output_type -> matches.v1.ClickResponse
-	20, // 53: matches.v1.MatchService.DropBomb:output_type -> matches.v1.DropBombResponse
-	22, // 54: matches.v1.MatchService.KickPlayer:output_type -> matches.v1.KickPlayerResponse
-	24, // 55: matches.v1.MatchService.StopCountdown:output_type -> matches.v1.StopCountdownResponse
-	26, // 56: matches.v1.MatchService.RestartCountdown:output_type -> matches.v1.RestartCountdownResponse
-	28, // 57: matches.v1.MatchService.StartNow:output_type -> matches.v1.StartNowResponse
-	30, // 58: matches.v1.MatchService.ChangeSettings:output_type -> matches.v1.ChangeSettingsResponse
-	37, // 59: matches.v1.MatchService.ListenForEvents:output_type -> matches.v1.MatchEvent
-	46, // [46:60] is the sub-list for method output_type
-	32, // [32:46] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	13, // 0: matches.v1.ListRoomsResponse.rooms:type_name -> matches.v1.Room
+	2,  // 1: matches.v1.Room.phase:type_name -> matches.v1.Phase
+	59, // 2: matches.v1.Room.countdown_ends_at:type_name -> google.protobuf.Timestamp
+	14, // 3: matches.v1.Room.nations:type_name -> matches.v1.RoomNation
+	60, // 4: matches.v1.Room.match_length:type_name -> google.protobuf.Duration
+	1,  // 5: matches.v1.Room.map_size:type_name -> matches.v1.MapSize
+	35, // 6: matches.v1.ChangeSettingsRequest.settings:type_name -> matches.v1.RoomSettings
+	60, // 7: matches.v1.RoomSettings.match_length:type_name -> google.protobuf.Duration
+	0,  // 8: matches.v1.RoomSettings.bot_difficulty:type_name -> matches.v1.BotDifficulty
+	1,  // 9: matches.v1.RoomSettings.map_size:type_name -> matches.v1.MapSize
+	60, // 10: matches.v1.SettingsOffer.match_lengths:type_name -> google.protobuf.Duration
+	37, // 11: matches.v1.SettingsOffer.seat_plans:type_name -> matches.v1.SeatPlan
+	0,  // 12: matches.v1.SettingsOffer.bot_difficulties:type_name -> matches.v1.BotDifficulty
+	1,  // 13: matches.v1.SettingsOffer.map_sizes:type_name -> matches.v1.MapSize
+	44, // 14: matches.v1.MatchEvent.heartbeat:type_name -> matches.v1.Heartbeat
+	45, // 15: matches.v1.MatchEvent.state:type_name -> matches.v1.MatchState
+	54, // 16: matches.v1.MatchEvent.tile_taken:type_name -> matches.v1.TileTaken
+	56, // 17: matches.v1.MatchEvent.ended:type_name -> matches.v1.MatchEnded
+	55, // 18: matches.v1.MatchEvent.bomb_dropped:type_name -> matches.v1.BombDropped
+	48, // 19: matches.v1.MatchEvent.tiles_claimed:type_name -> matches.v1.TilesClaimed
+	49, // 20: matches.v1.MatchEvent.box_looted:type_name -> matches.v1.BoxLooted
+	50, // 21: matches.v1.MatchEvent.boxes_dropped:type_name -> matches.v1.BoxesDropped
+	2,  // 22: matches.v1.MatchState.phase:type_name -> matches.v1.Phase
+	59, // 23: matches.v1.MatchState.countdown_ends_at:type_name -> google.protobuf.Timestamp
+	59, // 24: matches.v1.MatchState.ends_at:type_name -> google.protobuf.Timestamp
+	52, // 25: matches.v1.MatchState.nations:type_name -> matches.v1.Nation
+	53, // 26: matches.v1.MatchState.seats:type_name -> matches.v1.Seat
+	51, // 27: matches.v1.MatchState.shields:type_name -> matches.v1.TileShields
+	60, // 28: matches.v1.MatchState.match_length:type_name -> google.protobuf.Duration
+	0,  // 29: matches.v1.MatchState.bot_difficulty:type_name -> matches.v1.BotDifficulty
+	36, // 30: matches.v1.MatchState.offer:type_name -> matches.v1.SettingsOffer
+	1,  // 31: matches.v1.MatchState.map_size:type_name -> matches.v1.MapSize
+	46, // 32: matches.v1.MatchState.loot:type_name -> matches.v1.LootRules
+	60, // 33: matches.v1.LootRules.virus_every:type_name -> google.protobuf.Duration
+	47, // 34: matches.v1.LootRules.held:type_name -> matches.v1.Charges
+	3,  // 35: matches.v1.TilesClaimed.kind:type_name -> matches.v1.ChargeKind
+	54, // 36: matches.v1.TilesClaimed.tiles:type_name -> matches.v1.TileTaken
+	47, // 37: matches.v1.TilesClaimed.charges:type_name -> matches.v1.Charges
+	3,  // 38: matches.v1.BoxLooted.kind:type_name -> matches.v1.ChargeKind
+	47, // 39: matches.v1.BoxLooted.charges:type_name -> matches.v1.Charges
+	47, // 40: matches.v1.Seat.charges:type_name -> matches.v1.Charges
+	51, // 41: matches.v1.BombDropped.struck:type_name -> matches.v1.TileShields
+	57, // 42: matches.v1.MatchEnded.ranking:type_name -> matches.v1.Standing
+	58, // 43: matches.v1.MatchEnded.seats:type_name -> matches.v1.SeatResult
+	4,  // 44: matches.v1.MatchEnded.reason:type_name -> matches.v1.EndReason
+	5,  // 45: matches.v1.MatchService.Play:input_type -> matches.v1.PlayRequest
+	7,  // 46: matches.v1.MatchService.JoinRoom:input_type -> matches.v1.JoinRoomRequest
+	9,  // 47: matches.v1.MatchService.ChangeFlag:input_type -> matches.v1.ChangeFlagRequest
+	11, // 48: matches.v1.MatchService.ListRooms:input_type -> matches.v1.ListRoomsRequest
+	17, // 49: matches.v1.MatchService.GetCurrentMatch:input_type -> matches.v1.GetCurrentMatchRequest
+	15, // 50: matches.v1.MatchService.Rematch:input_type -> matches.v1.RematchRequest
+	19, // 51: matches.v1.MatchService.Click:input_type -> matches.v1.ClickRequest
+	21, // 52: matches.v1.MatchService.DropBomb:input_type -> matches.v1.DropBombRequest
+	23, // 53: matches.v1.MatchService.UseVirus:input_type -> matches.v1.UseVirusRequest
+	25, // 54: matches.v1.MatchService.KickPlayer:input_type -> matches.v1.KickPlayerRequest
+	27, // 55: matches.v1.MatchService.StopCountdown:input_type -> matches.v1.StopCountdownRequest
+	29, // 56: matches.v1.MatchService.RestartCountdown:input_type -> matches.v1.RestartCountdownRequest
+	31, // 57: matches.v1.MatchService.StartNow:input_type -> matches.v1.StartNowRequest
+	33, // 58: matches.v1.MatchService.ChangeSettings:input_type -> matches.v1.ChangeSettingsRequest
+	42, // 59: matches.v1.MatchService.ListenForEvents:input_type -> matches.v1.ListenForEventsRequest
+	6,  // 60: matches.v1.MatchService.Play:output_type -> matches.v1.PlayResponse
+	8,  // 61: matches.v1.MatchService.JoinRoom:output_type -> matches.v1.JoinRoomResponse
+	10, // 62: matches.v1.MatchService.ChangeFlag:output_type -> matches.v1.ChangeFlagResponse
+	12, // 63: matches.v1.MatchService.ListRooms:output_type -> matches.v1.ListRoomsResponse
+	18, // 64: matches.v1.MatchService.GetCurrentMatch:output_type -> matches.v1.GetCurrentMatchResponse
+	16, // 65: matches.v1.MatchService.Rematch:output_type -> matches.v1.RematchResponse
+	20, // 66: matches.v1.MatchService.Click:output_type -> matches.v1.ClickResponse
+	22, // 67: matches.v1.MatchService.DropBomb:output_type -> matches.v1.DropBombResponse
+	24, // 68: matches.v1.MatchService.UseVirus:output_type -> matches.v1.UseVirusResponse
+	26, // 69: matches.v1.MatchService.KickPlayer:output_type -> matches.v1.KickPlayerResponse
+	28, // 70: matches.v1.MatchService.StopCountdown:output_type -> matches.v1.StopCountdownResponse
+	30, // 71: matches.v1.MatchService.RestartCountdown:output_type -> matches.v1.RestartCountdownResponse
+	32, // 72: matches.v1.MatchService.StartNow:output_type -> matches.v1.StartNowResponse
+	34, // 73: matches.v1.MatchService.ChangeSettings:output_type -> matches.v1.ChangeSettingsResponse
+	43, // 74: matches.v1.MatchService.ListenForEvents:output_type -> matches.v1.MatchEvent
+	60, // [60:75] is the sub-list for method output_type
+	45, // [45:60] is the sub-list for method input_type
+	45, // [45:45] is the sub-list for extension type_name
+	45, // [45:45] is the sub-list for extension extendee
+	0,  // [0:45] is the sub-list for field type_name
 }
 
 func init() { file_matches_v1_matches_proto_init() }
@@ -3227,23 +4019,25 @@ func file_matches_v1_matches_proto_init() {
 		return
 	}
 	file_matches_v1_matches_proto_msgTypes[13].OneofWrappers = []any{}
-	file_matches_v1_matches_proto_msgTypes[34].OneofWrappers = []any{
+	file_matches_v1_matches_proto_msgTypes[38].OneofWrappers = []any{
 		(*MatchEvent_Heartbeat)(nil),
 		(*MatchEvent_State)(nil),
 		(*MatchEvent_TileTaken)(nil),
 		(*MatchEvent_Ended)(nil),
 		(*MatchEvent_BombDropped)(nil),
-		(*MatchEvent_BombsGranted)(nil),
+		(*MatchEvent_TilesClaimed)(nil),
+		(*MatchEvent_BoxLooted)(nil),
+		(*MatchEvent_BoxesDropped)(nil),
 	}
-	file_matches_v1_matches_proto_msgTypes[36].OneofWrappers = []any{}
-	file_matches_v1_matches_proto_msgTypes[43].OneofWrappers = []any{}
+	file_matches_v1_matches_proto_msgTypes[40].OneofWrappers = []any{}
+	file_matches_v1_matches_proto_msgTypes[51].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_matches_v1_matches_proto_rawDesc), len(file_matches_v1_matches_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   46,
+			NumEnums:      5,
+			NumMessages:   54,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

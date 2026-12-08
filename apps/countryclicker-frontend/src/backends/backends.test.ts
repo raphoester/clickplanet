@@ -3,14 +3,18 @@ import {describe, expect, it, vi} from "vitest"
 import {Timestamp} from "@bufbuild/protobuf"
 import {
     BombDropped,
-    BombsGranted,
+    BoxLooted,
+    ChargeKind,
+    Charges,
     BotDifficulty,
+    MapSize,
     EndReason,
     HeldRefusal,
     MatchEnded,
     MatchEvent,
     MatchState,
     Phase,
+    RangeRefusal,
     ReachRefusal,
     Room,
     RoomSettings,
@@ -18,9 +22,11 @@ import {
     SettingsOffer,
     Standing,
     TileShields,
+    TilesClaimed,
+    VirusRefusal,
 } from "../gen/grpc/matches/v1/matches_pb.ts"
 import {ChatMessage} from "../gen/grpc/chat/v1/chat_pb.ts"
-import {chatFailureOf, chatMessageOf, listingOf, once, refusalOf, resultOf, seatingOf, updateOf, wireSettingsOf} from "./backends.ts"
+import {bombingOf, chatFailureOf, chatMessageOf, infectingOf, listingOf, once, refusalOf, resultOf, seatingOf, updateOf, wireSettingsOf} from "./backends.ts"
 
 describe("chatFailureOf", () => {
     it("names a message too fast, a bad text, no seat in the room, or else failed", () => {
@@ -37,6 +43,16 @@ describe("chatMessageOf", () => {
         expect(chatMessageOf(new ChatMessage({
             id: "m1", sentAt: Timestamp.fromDate(sentAt), guest: "g1", name: "Ada", text: "gg", mine: true,
         }))).toEqual({id: "m1", sentAt: sentAt.getTime(), guest: "g1", name: "Ada", text: "gg", mine: true})
+    })
+})
+
+describe("bombingOf and infectingOf", () => {
+    it("tell a bomb too far from the bomber's land, and a virus on its own land", () => {
+        expect(bombingOf(new ConnectError("far", Code.FailedPrecondition, undefined, [new RangeRefusal()]))).toEqual({kind: "refused", far: true})
+        expect(bombingOf(new ConnectError("none", Code.FailedPrecondition))).toEqual({kind: "refused", far: false})
+        expect(infectingOf(new ConnectError("own", Code.FailedPrecondition, undefined, [new VirusRefusal()]))).toEqual({kind: "refused", refusal: "own"})
+        expect(infectingOf(new ConnectError("far", Code.FailedPrecondition, undefined, [new ReachRefusal()]))).toEqual({kind: "refused", refusal: "reach"})
+        expect(() => bombingOf(new ConnectError("down", Code.Unavailable))).toThrow()
     })
 })
 
@@ -89,9 +105,10 @@ describe("listingOf", () => {
         const room = new Room({
             matchId: "m", phase: Phase.COUNTDOWN, countdownEndsAt: Timestamp.fromDate(ends), seatCount: 12,
             seatsPerNation: 3, nations: [{flag: "fr", humans: 2}], humans: 2, matchLength: {seconds: 300n}, stopped: true,
+            mapSize: MapSize.BIG,
         })
         expect(listingOf(room)).toEqual({
-            id: "m", phase: "countdown", countdownEndsAt: ends, seatCount: 12, seatsPerNation: 3, lengthMs: 300_000,
+            id: "m", phase: "countdown", countdownEndsAt: ends, seatCount: 12, seatsPerNation: 3, lengthMs: 300_000, size: "big",
             stopped: true, nations: [{flag: "fr", humans: 2}], humans: 2,
         })
     })
@@ -101,24 +118,26 @@ describe("the owner's settings", () => {
     it("reads the offer and the room's settings from a state", () => {
         const state = new MatchState({
             matchId: "m", board: "d100", phase: Phase.COUNTDOWN, owner: true, stopped: true, matchLength: {seconds: 180n},
-            botDifficulty: BotDifficulty.HARD, seatCount: 6, seatsPerNation: 2,
+            botDifficulty: BotDifficulty.HARD, seatCount: 6, seatsPerNation: 2, mapSize: MapSize.TINY,
             offer: new SettingsOffer({
                 matchLengths: [{seconds: 180n}, {seconds: 600n}],
                 seatPlans: [{seatCount: 6, seatsPerNation: 2}],
                 botDifficulties: [BotDifficulty.EASY, BotDifficulty.HARD],
+                mapSizes: [MapSize.TINY, MapSize.HUGE],
             }),
         })
         const update = updateOf(new MatchEvent({event: {case: "state", value: state}}))
 
         expect(update?.kind === "state" && update.match).toMatchObject({
-            lengthMs: 180_000, bots: "hard", stopped: true,
-            offer: {lengthsMs: [180_000, 600_000], plans: [{seatCount: 6, seatsPerNation: 2}], difficulties: ["easy", "hard"]},
+            lengthMs: 180_000, bots: "hard", size: "tiny", stopped: true,
+            offer: {lengthsMs: [180_000, 600_000], plans: [{seatCount: 6, seatsPerNation: 2}], difficulties: ["easy", "hard"],
+                sizes: ["tiny", "huge"]},
         })
     })
 
     it("sends the settings the owner picked", () => {
-        expect(wireSettingsOf({lengthMs: 300_000, seatCount: 8, seatsPerNation: 4, bots: "easy"})).toEqual(new RoomSettings({
-            matchLength: {seconds: 300n}, seatCount: 8, seatsPerNation: 4, botDifficulty: BotDifficulty.EASY,
+        expect(wireSettingsOf({lengthMs: 300_000, seatCount: 8, seatsPerNation: 4, bots: "easy", size: "huge"})).toEqual(new RoomSettings({
+            matchLength: {seconds: 300n}, seatCount: 8, seatsPerNation: 4, botDifficulty: BotDifficulty.EASY, mapSize: MapSize.HUGE,
         }))
     })
 })
@@ -155,12 +174,31 @@ describe("updateOf", () => {
         expect(update).toEqual({kind: "blast", blast: {tile: 7, seat: 2, version: 12, cleared: [6, 8], struck: [{tile: 9, shields: 4}], bombs: 0}})
     })
 
-    it("reads a grant with the next one's time", () => {
-        const at = new Date("2026-12-08T12:04:00Z")
+    it("reads a charge's claim whole", () => {
         const update = updateOf(new MatchEvent({
-            event: {case: "bombsGranted", value: new BombsGranted({bombs: [1, 0], nextBombAt: Timestamp.fromDate(at)})},
+            event: {
+                case: "tilesClaimed",
+                value: new TilesClaimed({
+                    kind: ChargeKind.VIRUS, seat: 1, tile: 5, version: 14n, tiles: [{tile: 5, owner: 2, version: 14n}],
+                    infected: [5], ended: false, charges: new Charges({bombs: 1, spreadClicks: 4}),
+                }),
+            },
         }))
-        expect(update).toEqual({kind: "grant", grant: {bombs: [1, 0], nextBombAt: at}})
+        expect(update).toEqual({
+            kind: "claim",
+            claim: {
+                kind: "virus", seat: 1, tile: 5, version: 14, takes: [{tile: 5, owner: 2, version: 14, shields: 0}],
+                infected: [5], ended: false, charges: {spread: 4, enclose: 0, virus: 0, bomb: 1},
+            },
+        })
+    })
+
+    it("reads a box looted and the boxes dropped", () => {
+        const looted = updateOf(new MatchEvent({
+            event: {case: "boxLooted", value: new BoxLooted({tile: 3, seat: 0, kind: ChargeKind.ENCLOSE, gained: 2, charges: new Charges({enclosures: 2})})},
+        }))
+        expect(looted).toEqual({kind: "loot", loot: {tile: 3, seat: 0, kind: "enclose", gained: 2, charges: {spread: 0, enclose: 2, virus: 0, bomb: 0}}})
+        expect(updateOf(new MatchEvent({event: {case: "boxesDropped", value: {tiles: [4, 9]}}}))).toEqual({kind: "dropped", tiles: [4, 9]})
     })
 
     it("skips a heartbeat", () => {

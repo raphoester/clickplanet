@@ -23,27 +23,24 @@ type Ground struct {
 	// Each tile's ends of a bridge, by index: tile-1.
 	bridges  [][]Tile
 	capitals map[Flag]Tile
-	// The mean arc between touching tiles, measured at load: a bomb's rings are counted in it.
+	// The mean arc between touching tiles, measured at load.
 	spacing float64
 }
 
-// Radius is the arc a bomb of rings clears around the tile it hits: rings × the board's spacing, as ClickPlanet's.
-func (g *Ground) Radius(rings float64) float64 {
-	return rings * g.spacing
+// Radius is the arc of rings around a tile, and half a spacing more: the page draws a blast of rings in it.
+func (g *Ground) Radius(rings int) float64 {
+	return (float64(rings) + 0.5) * g.spacing
 }
 
-// Blast is every tile within radius of arc of tile: a true circle, not rings of neighbours, so it crosses the sea.
-func (g *Ground) Blast(tile Tile, radius float64) []Tile {
-	centre, ok := g.geography.Position(uint32(tile))
-	if !ok {
-		return nil
-	}
-	within := g.geography.Within(centre, radius)
-	tiles := make([]Tile, len(within))
-	for i, id := range within {
-		tiles[i] = Tile(id)
-	}
-	return tiles
+const (
+	// ClickPlanet's Capital Siege seeds each capital with 50 shields on siege-1's 27,259 tiles.
+	siegeShields = 50
+	siegeTiles   = 27259
+)
+
+// CapitalShields is the shields each capital starts with: Capital Siege's, scaled by the board's tiles, rounded up.
+func (g *Ground) CapitalShields() int {
+	return int(math.Ceil(float64(siegeShields) * float64(g.Tiles()) / siegeTiles))
 }
 
 func (g *Ground) Name() string {

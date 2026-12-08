@@ -9,15 +9,23 @@ const ADMIN_REACH = 0.3
 const GEO_REACH = 0.12
 const POINT_REACH = 0.3
 const CAPITAL_REACH = 0.5
+// An island's point names the landmass of the nearest tile this many spacings away, when their areas agree: no islet
+// names a stretch of coast, and no island the piece of it one country holds (New Guinea is not Indonesia's Papua). A
+// landmass of a few tiles is a coarse measure of its island, so its bound is looser.
+const ISLAND_REACH = 1.5
+const ISLAND_SMALLEST = 0.2
+const islandLargest = (tiles) => 1.5 + 2.5 / tiles
 
 const OTHER_LANGUAGES = ["NAME_DE", "NAME_FR", "NAME_ES", "NAME_IT", "NAME_NL", "NAME_PT", "NAME_SV", "NAME_PL"]
 
 /**
  * Which Natural Earth feature each tile sits in, per layer, counted per landmass and per country.
- * @param {{count: number, lon: Float64Array, lat: Float64Array, codes: string[], landmass: Uint16Array}} map
+ * @param {{count: number, lon: Float64Array, lat: Float64Array, codes: string[], landmass: Uint16Array, spacing: number, tileKm2: number}} map
+ *   spacing in degrees of arc
  * @param {Record<string, {features: object[]}>} layers Natural Earth's own files, by name
+ * @param {[string, string, number, number, number][]} islands Wikidata's: id, English name, lon, lat, km²
  */
-export function evidenceOf(map, layers) {
+export function evidenceOf(map, layers, islands) {
     const members = Array.from({length: map.codes.length}, () => [])
     for (let t = 0; t < map.count; t++) members[map.landmass[t]].push(t)
 
@@ -130,6 +138,24 @@ export function evidenceOf(map, layers) {
             bump(byLandmass, map.landmass[tile], i)
         })
         evidence.layers.islandPoint = {names, byCountry: {}, byLandmass}
+    }
+
+    {
+        const largest = new Map()
+        for (const [id, name, lon, lat, km2] of islands) {
+            const tile = near(lon, lat, ISLAND_REACH * map.spacing)
+            if (tile < 0) continue
+            const k = map.landmass[tile]
+            const ratio = km2 / (members[k].length * map.tileKm2)
+            if (ratio < ISLAND_SMALLEST || ratio > islandLargest(members[k].length)) continue
+            if ((largest.get(k)?.km2 ?? 0) < km2) largest.set(k, {id, name, km2})
+        }
+        const byLandmass = {}, names = {}
+        for (const [k, {id, name}] of largest) {
+            names[id] = name
+            byLandmass[k] = {[id]: 1}
+        }
+        evidence.layers.wikidataIsland = {names, byCountry: {}, byLandmass}
     }
 
     const codeOfAdm0 = new Map()

@@ -1,4 +1,19 @@
-/* ClickPlanet's inventory slot and bomb icon (apps/frontend: Inventory.css, BonusAward.css), the parts a bomb uses. */
+/* ClickPlanet's inventory slots and charge icons (apps/frontend: Inventory.css, BonusAward.css), the four charges'. */
+.inventory-slot--spread {
+    --bonus-accent: var(--spread-light);
+    --bonus-box: var(--spread);
+}
+
+.inventory-slot--enclose {
+    --bonus-accent: var(--enclose-light);
+    --bonus-box: var(--enclose);
+}
+
+.inventory-slot--virus {
+    --bonus-accent: var(--virus-light);
+    --bonus-box: var(--virus);
+}
+
 .inventory-slot--bomb {
     --bonus-accent: var(--bomb-light);
     --bonus-box: var(--bomb);
@@ -80,6 +95,16 @@
     overflow: visible;
     stroke-linejoin: round;
     stroke-linecap: round;
+}
+
+.bonus-icon-ink {
+    fill: var(--cream);
+    stroke: var(--ink);
+    stroke-width: 2.5;
+}
+
+.bonus-icon-ink--soft {
+    fill: color-mix(in srgb, var(--cream) 55%, var(--bonus-box));
 }
 
 .bonus-icon-fuse {

@@ -2,9 +2,9 @@ import {Code, ConnectError, createPromiseClient, type Interceptor, type PromiseC
 import {createConnectTransport} from "@connectrpc/connect-web"
 import type {ChatMessage} from "../domain/chatLog.ts"
 import type {Arrival} from "../domain/landing.ts"
-import type {Blast, EndReason, Grant, Match, Phase, Result, Take} from "../domain/match.ts"
+import type {Blast, ChargeKind, Charges, Claim, EndReason, Loot, LootRules, Match, Phase, Result, Take} from "../domain/match.ts"
 import {isValidName, nameOf} from "../domain/names.ts"
-import type {Difficulty, Offer, Settings} from "../domain/roomSettings.ts"
+import type {Difficulty, MapSize, Offer, Settings} from "../domain/roomSettings.ts"
 import type {RoomListing} from "../domain/rooms.ts"
 import {ChatService} from "../gen/grpc/chat/v1/chat_connect.ts"
 import type {ChatMessage as WireChatMessage} from "../gen/grpc/chat/v1/chat_pb.ts"
@@ -13,16 +13,22 @@ import {GuestService} from "../gen/grpc/guests/v1/guests_connect.ts"
 import {MatchService} from "../gen/grpc/matches/v1/matches_connect.ts"
 import {
     BotDifficulty as WireDifficulty,
+    ChargeKind as WireChargeKind,
+    type Charges as WireCharges,
+    MapSize as WireMapSize,
     EndReason as WireEndReason,
     HeldRefusal,
     type MatchEnded,
     type MatchEvent,
     type MatchState,
     Phase as WirePhase,
+    RangeRefusal,
     ReachRefusal,
     type Room,
     RoomSettings,
     type SettingsOffer,
+    type TileTaken,
+    VirusRefusal,
 } from "../gen/grpc/matches/v1/matches_pb.ts"
 import {Restarts, restartInterceptor} from "./restarts.ts"
 import {localNameStore, type NameStore} from "./names.ts"
@@ -35,14 +41,22 @@ export type MatchUpdate =
     | {kind: "state", match: Match}
     | {kind: "take", take: Take}
     | {kind: "blast", blast: Blast}
-    | {kind: "grant", grant: Grant}
+    | {kind: "claim", claim: Claim}
+    | {kind: "loot", loot: Loot}
+    | {kind: "dropped", tiles: number[]}
     | {kind: "ended", result: Result}
 
 // Why a click was refused, in the page's words: too fast, a tile out of reach, a tile already yours, or else.
 export type Refusal = "fast" | "reach" | "held" | "other"
 
-// How a bomb went: dropped, with the bombs left, or refused.
-export type Bombing = {kind: "dropped", bombs: number} | {kind: "refused"}
+// How a bomb went: dropped, or refused: too far from your land, or else.
+export type Bombing = {kind: "dropped"} | {kind: "refused", far: boolean}
+
+// How a virus went: used, or refused: on your own land or a shield, or else.
+export type Infecting = {kind: "used"} | {kind: "refused", refusal: "own" | "reach" | "other"}
+
+// The charge a click spends: none, a spread click or an enclosure.
+export type ClickUse = "spread" | "enclose" | undefined
 
 // How a join or a flag change went: a seat, no seat left for the flag, a match that plays already, or no such room.
 export type Seating = {kind: "seated", id: string} | {kind: "full"} | {kind: "started"} | {kind: "gone"}
@@ -71,8 +85,9 @@ export type Backends = {
     rematch(matchId: string): Promise<Seating>
     listRooms(): Promise<RoomListing[]>
     currentMatch(): Promise<string | undefined>
-    click(matchId: string, tile: number): Promise<Refusal | undefined>
+    click(matchId: string, tile: number, use?: ClickUse): Promise<Refusal | undefined>
     dropBomb(matchId: string, tile: number): Promise<Bombing>
+    useVirus(matchId: string, tile: number): Promise<Infecting>
     listen(matchId: string, onUpdate: (update: MatchUpdate) => void): () => void
     // The room's owner takes guest out of it for good.
     kick(matchId: string, guest: string): Promise<void>
@@ -194,9 +209,9 @@ export function connectBackends(
             const {matchId} = await matches.getCurrentMatch({})
             return matchId
         },
-        async click(matchId, tile) {
+        async click(matchId, tile, use) {
             try {
-                await matches.click({matchId, tile})
+                await matches.click({matchId, tile, spread: use === "spread", enclose: use === "enclose"})
                 return undefined
             } catch (e) {
                 return refusalOf(e)
@@ -204,11 +219,18 @@ export function connectBackends(
         },
         async dropBomb(matchId, tile) {
             try {
-                const {bombs} = await matches.dropBomb({matchId, tile})
-                return {kind: "dropped", bombs}
+                await matches.dropBomb({matchId, tile})
+                return {kind: "dropped"}
             } catch (e) {
-                if (ConnectError.from(e).code === Code.FailedPrecondition) return {kind: "refused"}
-                throw e
+                return bombingOf(e)
+            }
+        },
+        async useVirus(matchId, tile) {
+            try {
+                await matches.useVirus({matchId, tile})
+                return {kind: "used"}
+            } catch (e) {
+                return infectingOf(e)
             }
         },
         listen(matchId, onUpdate) {
@@ -308,6 +330,21 @@ export function refusalOf(e: unknown): Refusal {
     return "other"
 }
 
+// A refused bomb: too far from the bomber's land, or else. Anything but a FailedPrecondition is an error.
+export function bombingOf(e: unknown): Bombing {
+    const refused = ConnectError.from(e)
+    if (refused.code === Code.FailedPrecondition) return {kind: "refused", far: refused.findDetails(RangeRefusal).length > 0}
+    throw e
+}
+
+export function infectingOf(e: unknown): Infecting {
+    const refused = ConnectError.from(e)
+    if (refused.findDetails(VirusRefusal).length > 0) return {kind: "refused", refusal: "own"}
+    if (refused.findDetails(ReachRefusal).length > 0) return {kind: "refused", refusal: "reach"}
+    if (refused.code === Code.FailedPrecondition) return {kind: "refused", refusal: "other"}
+    throw e
+}
+
 // The call made at most once: a second ask while it runs, or after it answered, gets the same answer. A call that
 // failed is made again on the next ask. ClickPlanet's session mint, kept pending the same way.
 export function once<T>(call: () => Promise<T>): () => Promise<T> {
@@ -352,6 +389,22 @@ const WIRE_DIFFICULTIES: Record<Difficulty, WireDifficulty> = {
     hard: WireDifficulty.HARD,
 }
 
+const SIZES: Partial<Record<WireMapSize, MapSize>> = {
+    [WireMapSize.TINY]: "tiny",
+    [WireMapSize.SMALL]: "small",
+    [WireMapSize.MEDIUM]: "medium",
+    [WireMapSize.BIG]: "big",
+    [WireMapSize.HUGE]: "huge",
+}
+
+const WIRE_SIZES: Record<MapSize, WireMapSize> = {
+    tiny: WireMapSize.TINY,
+    small: WireMapSize.SMALL,
+    medium: WireMapSize.MEDIUM,
+    big: WireMapSize.BIG,
+    huge: WireMapSize.HUGE,
+}
+
 function msOf(duration: {seconds: bigint, nanos: number} | undefined): number {
     return duration === undefined ? 0 : Number(duration.seconds) * 1000 + Math.round(duration.nanos / 1e6)
 }
@@ -362,6 +415,7 @@ export function wireSettingsOf(settings: Settings): RoomSettings {
         seatCount: settings.seatCount,
         seatsPerNation: settings.seatsPerNation,
         botDifficulty: WIRE_DIFFICULTIES[settings.bots],
+        mapSize: WIRE_SIZES[settings.size],
     })
 }
 
@@ -370,6 +424,7 @@ export function offerOf(offer: SettingsOffer): Offer {
         lengthsMs: offer.matchLengths.map(msOf),
         plans: offer.seatPlans.map(({seatCount, seatsPerNation}) => ({seatCount, seatsPerNation})),
         difficulties: offer.botDifficulties.flatMap((each) => DIFFICULTIES[each] ?? []),
+        sizes: offer.mapSizes.flatMap((each) => SIZES[each] ?? []),
     }
 }
 
@@ -381,6 +436,7 @@ export function listingOf(room: Room): RoomListing {
         seatCount: room.seatCount,
         seatsPerNation: room.seatsPerNation,
         lengthMs: msOf(room.matchLength),
+        size: SIZES[room.mapSize] ?? "medium",
         stopped: room.stopped,
         nations: room.nations.map(({flag, humans}) => ({flag, humans})),
         humans: room.humans,
@@ -391,10 +447,8 @@ export function updateOf(event: MatchEvent): MatchUpdate | undefined {
     switch (event.event.case) {
         case "state":
             return {kind: "state", match: matchOf(event.event.value)}
-        case "tileTaken": {
-            const {tile, owner, version, shields} = event.event.value
-            return {kind: "take", take: {tile, owner, version: Number(version), shields}}
-        }
+        case "tileTaken":
+            return {kind: "take", take: takeOf(event.event.value)}
         case "bombDropped": {
             const {tile, seat, version, cleared, struck, bombs} = event.event.value
             return {
@@ -402,15 +456,52 @@ export function updateOf(event: MatchEvent): MatchUpdate | undefined {
                 blast: {tile, seat, version: Number(version), cleared, struck: struck.map(({tile, shields}) => ({tile, shields})), bombs},
             }
         }
-        case "bombsGranted": {
-            const {bombs, nextBombAt} = event.event.value
-            return {kind: "grant", grant: {bombs, nextBombAt: nextBombAt?.toDate()}}
+        case "tilesClaimed": {
+            const {kind, seat, tile, version, tiles, infected, ended, charges} = event.event.value
+            const claimed = KINDS[kind]
+            if (claimed === undefined) return undefined
+            return {
+                kind: "claim",
+                claim: {kind: claimed, seat, tile, version: Number(version), takes: tiles.map(takeOf), infected, ended, charges: chargesOf(charges)},
+            }
         }
+        case "boxLooted": {
+            const {tile, seat, kind, gained, charges} = event.event.value
+            const looted = KINDS[kind]
+            if (looted === undefined) return undefined
+            return {kind: "loot", loot: {tile, seat, kind: looted, gained, charges: chargesOf(charges)}}
+        }
+        case "boxesDropped":
+            return {kind: "dropped", tiles: event.event.value.tiles}
         case "ended":
             return {kind: "ended", result: resultOf(event.event.value)}
         default:
             return undefined
     }
+}
+
+function takeOf({tile, owner, version, shields}: TileTaken): Take {
+    return {tile, owner, version: Number(version), shields}
+}
+
+const KINDS: Partial<Record<WireChargeKind, ChargeKind>> = {
+    [WireChargeKind.SPREAD]: "spread",
+    [WireChargeKind.ENCLOSE]: "enclose",
+    [WireChargeKind.VIRUS]: "virus",
+    [WireChargeKind.BOMB]: "bomb",
+}
+
+export function chargesOf(charges: WireCharges | undefined): Charges {
+    return {
+        spread: charges?.spreadClicks ?? 0,
+        enclose: charges?.enclosures ?? 0,
+        virus: charges?.viruses ?? 0,
+        bomb: charges?.bombs ?? 0,
+    }
+}
+
+function lootRulesOf(state: MatchState): LootRules {
+    return {bombRange: state.loot?.bombRange ?? 0, bombRings: state.loot?.bombRings ?? 0, held: chargesOf(state.loot?.held)}
 }
 
 const PHASES: Partial<Record<WirePhase, Phase>> = {
@@ -432,18 +523,21 @@ export function matchOf(state: MatchState): Match {
         countdownEndsAt: state.countdownEndsAt?.toDate(),
         endsAt: state.endsAt?.toDate(),
         nations: state.nations.map(({index, flag, capital, tiles, out}) => ({index, flag, capital, tiles, out})),
-        seats: state.seats.map(({index, name, nation, bot, bombs, guest}) => ({index, name, nation, bot, bombs, guest})),
+        seats: state.seats.map(({index, name, nation, bot, charges, guest}) => ({index, name, nation, bot, charges: chargesOf(charges), guest})),
         seatCount: state.seatCount,
         seatsPerNation: state.seatsPerNation,
         lengthMs: msOf(state.matchLength),
         bots: DIFFICULTIES[state.botDifficulty] ?? "normal",
+        size: SIZES[state.mapSize] ?? "medium",
         stopped: state.stopped,
         offer: state.offer === undefined ? undefined : offerOf(state.offer),
         you: state.you,
         owners: state.owners,
         shields: new Map(state.shields.map(({tile, shields}) => [tile, shields])),
-        nextBombAt: state.nextBombAt?.toDate(),
         bombRadius: state.bombRadius,
+        loot: lootRulesOf(state),
+        boxes: new Set(state.boxes),
+        infected: new Set(state.infected),
         version: Number(state.version),
         owner: state.owner,
         kicked: state.kicked,

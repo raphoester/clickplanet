@@ -8,7 +8,9 @@ sources live at the root and each app holds a committed copy.
   `matches.v1` (play, click, the match's stream), `funnel.v1` (the page's arrivals and heartbeats). It is its own buf
   module, a copy of `proto/buf.yaml`. Regenerate after an edit: `make proto` in `apps/countryclicker-backend`,
   `npm run proto` in `apps/countryclicker-frontend`.
-- `countryclicker/map/boards/d100/` is the one board: 17,122 tiles of a 59,292-point lattice (`cols` 77, about 100 km
+- `countryclicker/map/boards/` holds five boards, one a map size: `d150` (tiny, 51 columns, 7,519 tiles), `d120`
+  (small, 64, 11,853), `d100` (medium), `d90` (big, 86, 21,439) and `d79` (huge, 97, 27,214), generated the same way.
+  `d100`, Play's board, is 17,122 tiles of a 59,292-point lattice (`cols` 77, about 100 km
   apart), on `siege-1`'s warp and rotated corners, at a lower density. Its capitals (176) and bridges (159: 116
   stepping stones, 15 sea lanes, 28 second ways) are ClickPlanet's, snapped to this lattice; every one of `earth-1`'s
   lanes is laid. The owner picked the density from a bench of screenshots on 2026-12-08: on `small` (190 km, 4,641

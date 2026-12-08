@@ -17,7 +17,7 @@ flag.
 ## The list of rooms
 
 Under Play, home shows every room still to play under "Open rooms" (`ListRooms`, read every 3 s while home shows): one
-button a room, with the flags in it and their guests, the seats taken ("2/12"), the match length, the countdown and
+button a room, with the flags in it and their guests, the seats taken ("2/12"), the map size and the match length ("Tiny · 5 min"), the countdown and
 Join, Waiting when its owner stopped it, or Playing. A playing room cannot be joined. A tap on a room counting down joins
 it with the flag (`JoinRoom`).
 
@@ -72,13 +72,22 @@ The room's owner sees one more button in the lobby, Room. It opens the owner's p
 (`src/app/components/OwnerPanel.tsx`); a newcomer's path (Play, the countdown, the match) never shows it.
 
 - Stop timer / Start timer: `StopCountdown`, `RestartCountdown`. A stopped room shows Waiting in place of the countdown.
-- Length, Seats, Per nation, Bots: each pick calls `ChangeSettings` at once, from the offer the state carries. Per
+- Length, Seats, Per nation, Map, Bots: each pick calls `ChangeSettings` at once, from the offer the state carries. Per
   nation lists only what the offer pairs with the seat count; a new seat count keeps the seats a nation, else takes the
   nearest below (`src/domain/roomSettings.ts`). A refusal shows "A player would lose their seat".
 - − n bots + and Start now: `StartNow` with 0 up to the free seats, every free seat at first. A refusal (one nation)
   shows "Add a bot to play".
 
-Everyone in the lobby sees the settings under the countdown: "10 min · 12 seats · normal bots".
+Everyone in the lobby sees the settings under the countdown: "Medium map · 10 min · 12 seats · normal bots".
+
+### Another map
+
+Map picks the room's size, so its board ([the board](board.md)). The page draws one board for its life, as
+ClickPlanet's does: a match state naming another board writes that board in `sessionStorage` and reloads the page
+(`src/backends/boards.ts`, a copy of ClickPlanet's `BoardChanges`). After the reload the page draws the kept board,
+`GetCurrentMatch` finds the room again and the lobby shows on the new map. The open Room panel closes with the reload.
+A board this build does not carry reloads once, for a newer build, then fails (`StaleBundleError`). Play's rooms are on
+`d100`, so a guest back home from another map reloads onto it the same way.
 
 On a phone (under 760 px) the panel and the open chat would cover each other: opening Room folds the chat, and
 unfolding the chat closes Room.
@@ -95,11 +104,27 @@ note under the scores: `ResourceExhausted` is too fast, a `ReachRefusal` is out 
 already yours) shows nothing, anything else is a miss. The page logs no refusal; the browser itself still logs the
 answer's HTTP status (400, 429), as on ClickPlanet.
 
-A capital's shields show on it; a click on an enemy capital with shields removes one. The bomb's slot, ClickPlanet's,
-sits at the bottom with its count: a bomb comes every 2 minutes of match time, one held at most. A press on the slot
-aims it (Escape or a second press puts it away); a hold on a tile drops it (`DropBomb`), and the stream's `BombDropped`
-clears the tiles. A nation with no tile left is out: greyed in the list, and for its players "Your nation is out", no
-clicks, no slot. The result follows at once when one nation is left.
+A capital's shields show on it; a click on an enemy capital with shields removes one. A nation with no tile left is
+out: greyed in the list, and for its players "Your nation is out", no clicks, no slots. The result follows at once when
+one nation is left.
+
+### Loot
+
+Boxes lie on the map as gold boxes; a take of a box's tile loots it, and the note under the scores says what it gave
+("+4 Spread", or "Spread full" for a full stack). ClickPlanet's inventory, cut to four slots (spread, enclose, virus,
+bomb, `src/app/components/Inventory.tsx`), shows each count: at the bottom centre on desktop, a column on the right
+under the scores on a phone (under 760 px), so the chat at the bottom never covers it. A press on a slot picks the
+charge (a second press or Escape puts it away); the phase leaving `playing` drops the pick.
+
+- **Spread** and **enclose**: the next clicks call `Click` with `spread` or `enclose` while the slot is picked.
+- **Virus**: the next click calls `UseVirus` on the tile, then the slot is put away. Infected tiles wear a purple dot.
+- **Bomb**: the globe is armed with the blast's radius and range (below, [the globe](globe.md#the-bombs-aim)); a hold on
+  a tile calls `DropBomb`.
+
+The stream's `TilesClaimed`, `BoxLooted`, `BoxesDropped` and `BombDropped` change the map, the boxes, the infected
+tiles and the seats' charges (`withClaim`, `withLoot`, `withDropped` in `src/domain/match.ts`). A refusal is a note:
+a `RangeRefusal` is "Too far from your land", no bomb is "No bomb", a `VirusRefusal` is "Pick enemy or blank land", no
+virus is "No virus".
 
 ## The result
 
