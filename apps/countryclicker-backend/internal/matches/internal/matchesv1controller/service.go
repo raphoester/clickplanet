@@ -115,6 +115,24 @@ func (s Service) ChangeFlag(
 	return connect.NewResponse(&matchesv1.ChangeFlagResponse{}), nil
 }
 
+func (s Service) LeaveRoom(
+	ctx context.Context,
+	req *connect.Request[matchesv1.LeaveRoomRequest],
+) (*connect.Response[matchesv1.LeaveRoomResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if err := s.Rooms.Leave(id, player.Guest); err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.LeaveRoomResponse{}), nil
+}
+
 func (s Service) ListRooms(
 	ctx context.Context,
 	req *connect.Request[matchesv1.ListRoomsRequest],
