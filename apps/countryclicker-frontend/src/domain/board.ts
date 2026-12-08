@@ -4,7 +4,7 @@ import {chunksOf, type TileChunks} from "./tileChunks.ts"
 
 // The board every map played before boards were named: the backfill wrote it everywhere (docs/boards.md). A history or an
 // answer that names no board is of it, and the fake backend plays it.
-export const FIRST_BOARD = "small"
+export const FIRST_BOARD = "d100"
 
 // A board is a geometry: the lattice it is cut from, and which of its points are tiles (/map/README.md).
 export type Board = {

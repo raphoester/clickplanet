@@ -120,6 +120,13 @@ message DropBombResponse {
   uint32 bombs = 1;
 }
 
+// The detail of the FailedPrecondition that Click answers for a tile that touches none of the nation's land and that no
+// bridge from its land leads to.
+message ReachRefusal {}
+
+// The detail of the FailedPrecondition that Click answers for a tile the caller's nation holds already.
+message HeldRefusal {}
+
 message ListenForEventsRequest {
   string match_id = 1;
 }

@@ -80,7 +80,7 @@ func way(g *ground.Ground, owners []match.Owner, owner match.Owner, target groun
 }
 
 func TestEachCapitalStartsWithItsShields(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := war(t, g, 2, 10)
 
 	snapshot := m.Snapshot()
@@ -93,7 +93,7 @@ func TestEachCapitalStartsWithItsShields(t *testing.T) {
 }
 
 func TestAClickOnAShieldedCapitalStrikesAShieldAndTheLastClickTakesIt(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := war(t, g, 3, 2)
 	enemy := m.Snapshot().Nations[1]
 	at := march(t, g, m, enemy.Capital, start.Add(time.Minute))
@@ -120,7 +120,7 @@ func TestAClickOnAShieldedCapitalStrikesAShieldAndTheLastClickTakesIt(t *testing
 }
 
 func TestTheLastNationStandingWinsAtOnce(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := war(t, g, 2, 0)
 	enemy := m.Snapshot().Nations[1]
 	at := march(t, g, m, enemy.Capital, start.Add(time.Minute))
@@ -138,7 +138,7 @@ func TestTheLastNationStandingWinsAtOnce(t *testing.T) {
 }
 
 func TestAMatchThatRunsItsTimeEndsByTime(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := war(t, g, 2, 10)
 
 	moment := m.Tick(start.Add(11*time.Minute), seeded())
@@ -148,7 +148,7 @@ func TestAMatchThatRunsItsTimeEndsByTime(t *testing.T) {
 }
 
 func TestASeatOfANationWipedOutCanNeitherClickNorBomb(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := war(t, g, 3, 0, rival)
 	germany := m.Snapshot().Nations[1]
 	require.Equal(t, ground.Flag("de"), germany.Flag)
@@ -166,7 +166,7 @@ func TestASeatOfANationWipedOutCanNeitherClickNorBomb(t *testing.T) {
 }
 
 func TestEverySeatGetsABombEachTwoMinutesUpToWhatItHolds(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := war(t, g, 2, 10)
 
 	assert.False(t, m.Tick(start.Add(2*time.Minute+59*time.Second), seeded()).Granted)
@@ -184,7 +184,7 @@ func TestEverySeatGetsABombEachTwoMinutesUpToWhatItHolds(t *testing.T) {
 }
 
 func TestABombBlanksEveryHeldTileInItsCircleButStrikesAShieldedOne(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := war(t, g, 2, 3, rival)
 	paris, _ := g.Capital("fr")
 	at := start.Add(time.Minute)
@@ -213,7 +213,7 @@ func TestABombBlanksEveryHeldTileInItsCircleButStrikesAShieldedOne(t *testing.T)
 }
 
 func TestABombBeforeTheFirstGrantIsRefused(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := war(t, g, 2, 10)
 	paris, _ := g.Capital("fr")
 
@@ -223,7 +223,7 @@ func TestABombBeforeTheFirstGrantIsRefused(t *testing.T) {
 }
 
 func TestNoBombHeldPlaysNoBombs(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	r := defaultRules()
 	r.BombsHeld = 0
 	m, err := match.New(match.ID(uuid.New()), g, r, host, "fr", start)
@@ -237,7 +237,7 @@ func TestNoBombHeldPlaysNoBombs(t *testing.T) {
 }
 
 func TestTheBotsDropTheirBombsOnEnemyLand(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m, random := started(t, g)
 
 	blasts := 0
@@ -257,7 +257,7 @@ func TestTheBotsDropTheirBombsOnEnemyLand(t *testing.T) {
 }
 
 func TestAKeptWarRestoresItsShieldsBombsBlanksAndTheNationsOut(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := war(t, g, 3, 1, rival, match.Player{Guest: "guest-3", Name: "Guest 5555"})
 	germany := m.Snapshot().Nations[1]
 	at := march(t, g, m, germany.Capital, start.Add(time.Minute))

@@ -21,25 +21,25 @@ export const clickPlanetBoardsDir = path.resolve(frontendRoot, "..", "..", "map"
 
 export const EARTH_1 = {name: "earth-1", body: "earth", lattice: {cols: 301, warp: null, corners: null, order: "three"}}
 
-// The one board of Country Clicker's slice 1: siege-1's lattice, warped and rotated the same, at cols 40, about 4,600
-// tiles 190 km apart. A match of 12 at about 1 click a second each fills it in about 6 minutes.
-export const SMALL = {
-    name: "small",
+// The board Country Clicker plays: siege-1's lattice, warped and rotated the same, at cols 77, about 17,100 tiles 100 km
+// apart. The owner picked its density from a bench of screenshots (2026-12-08): at 190 km Europe did not read.
+export const D100 = {
+    name: "d100",
     body: "earth",
-    lattice: {cols: 40, warp: {a: -0.08982266, b: -0.13216128, c: 0.26291902}, corners: rotatedCorners(), order: "canonical"},
+    lattice: {cols: 77, warp: {a: -0.08982266, b: -0.13216128, c: 0.26291902}, corners: rotatedCorners(), order: "canonical"},
 }
 
-// Every board the generator writes, by name: `npm run map:generate -- small`.
-export const BOARD_DEFINITIONS = Object.fromEntries([SMALL].map((board) => [board.name, board]))
+// Every board the generator writes, by name: `npm run map:generate -- d100`.
+export const BOARD_DEFINITIONS = Object.fromEntries([D100].map((board) => [board.name, board]))
 
 /**
- * The board a script is asked for, by name among its arguments: small when none is.
+ * The board a script is asked for, by name among its arguments: d100 when none is.
  * @param {readonly string[]} args
  */
 export function boardAsked(args) {
     const names = args.filter((arg) => !arg.startsWith("-") && arg in BOARD_DEFINITIONS)
     if (names.length > 1) throw new Error(`one board at a time: ${names.join(", ")}`)
-    return BOARD_DEFINITIONS[names[0] ?? SMALL.name]
+    return BOARD_DEFINITIONS[names[0] ?? D100.name]
 }
 
 const MANIFEST = /^board-[0-9a-f]{8}\.json$/
@@ -52,7 +52,7 @@ export function blobNamed(pattern, directory) {
     return names[0]
 }
 
-export const boardDir = (name = SMALL.name) => path.join(boardsDir, name)
+export const boardDir = (name = D100.name) => path.join(boardsDir, name)
 
 export const clickPlanetBoardDir = (name) => path.join(clickPlanetBoardsDir, name)
 

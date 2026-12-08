@@ -6,22 +6,24 @@ import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.t
 import {arrivalOf} from "../domain/landing.ts"
 import {
     flagOf,
+    leftOut,
     type Match,
-    nationOf,
     ordinal,
     ranking,
     type Result,
+    type SeatResult,
     showsResult,
     withBlast,
     withGrant,
     withTake,
     youAreOut,
     yourBombs,
+    yoursFirst,
     yourNation,
     yourResult,
 } from "../domain/match.ts"
 import {isValidName, MAX_INPUT_LENGTH, nameOf} from "../domain/names.ts"
-import {hasSeat, roomLink, roomOf, type RoomListing, withoutRoom, yourFlag} from "../domain/rooms.ts"
+import {hasSeat, roomLink, roomOf, type RoomListing, seatGroups, withoutRoom, yourFlag} from "../domain/rooms.ts"
 import {writeToClipboard} from "./clipboard.ts"
 import {BombSlot} from "./components/BombSlot.tsx"
 import "./components/BombSlot.css"
@@ -40,11 +42,17 @@ const HOME_ZOOM = 1.6
 const MATCH_ZOOM = 2.4
 const LIST_EVERY_MS = 3000
 
-const REFUSALS: Record<Refusal, string> = {
+// A click on a tile already yours says nothing.
+const REFUSALS: Record<Refusal, string | undefined> = {
     fast: "Too fast",
     reach: "Out of reach",
+    held: undefined,
     other: "Missed",
 }
+
+// A short note, shown beside the control that caused it.
+type Place = "home" | "flag" | "link" | "rematch" | "click"
+type Note = {text: string, at: Place}
 
 type Screen = {kind: "home"} | {kind: "joining"} | {kind: "match", id: string}
 
@@ -67,7 +75,7 @@ export function App({backends}: {backends: Backends}) {
     // The result of the room's match that ended, and that match's last state, painted while the result shows.
     const [result, setResult] = useState<Result>()
     const [final, setFinal] = useState<Match>()
-    const [note, setNote] = useState<string>()
+    const [note, setNote] = useState<Note>()
     const now = useNow(screen.kind === "match" || screen.kind === "home")
     const rooms = useRooms(backends, guest, screen.kind === "home")
 
@@ -82,11 +90,11 @@ export function App({backends}: {backends: Backends}) {
                 setScreen({kind: "match", id})
                 return
             case "started":
-                setNote("This match has started")
+                setNote({text: "This match has started", at: "home"})
                 setScreen({kind: "home"})
                 return
             case "gone":
-                setNote("This room is gone")
+                setNote({text: "This room is gone", at: "home"})
                 setScreen({kind: "home"})
                 return
         }
@@ -140,11 +148,23 @@ export function App({backends}: {backends: Backends}) {
     }, [globe, painted])
 
     const matchId = screen.kind === "match" ? screen.id : undefined
-    const yours = match === undefined ? undefined : yourNation(match)
+    const yours = match === undefined || resulting ? undefined : yourNation(match)
     const yourCapital = match?.id === matchId ? yours?.capital : undefined
+    const phase = match?.phase
     useEffect(() => {
-        if (globe !== undefined && yourCapital !== undefined) globe.lookAt(yourCapital, MATCH_ZOOM)
-    }, [globe, matchId, yourCapital])
+        if (globe === undefined) return
+        globe.yours(yourCapital ?? 0)
+        // Again at the start: the guest may have turned the globe while the room counted down.
+        if (yourCapital !== undefined) globe.lookAt(yourCapital, MATCH_ZOOM)
+    }, [globe, matchId, yourCapital, phase])
+
+    // Left out of a match that started without you: back home, as for a link to a match that plays.
+    const outside = match !== undefined && match.id === matchId && leftOut(match, result)
+    useEffect(() => {
+        if (!outside) return
+        setNote({text: "This match has started", at: "home"})
+        setScreen({kind: "home"})
+    }, [outside])
 
     useEffect(() => {
         if (matchId === undefined) return
@@ -186,7 +206,8 @@ export function App({backends}: {backends: Backends}) {
         if (globe === undefined || playing === undefined) return
         return globe.onTileClicked((tile) => {
             void backends.click(playing, tile).then((refusal) => {
-                if (refusal !== undefined) setNote(REFUSALS[refusal])
+                const text = refusal === undefined ? undefined : REFUSALS[refusal]
+                if (text !== undefined) setNote({text, at: "click"})
             })
         })
     }, [globe, backends, playing])
@@ -217,7 +238,7 @@ export function App({backends}: {backends: Backends}) {
             setArmed(false)
             void backends.dropBomb(playing, tile)
                 .then((bombing) => {
-                    if (bombing.kind === "refused") setNote("No bomb")
+                    if (bombing.kind === "refused") setNote({text: "No bomb", at: "click"})
                 })
                 .catch((e: unknown) => console.error("the bomb was not dropped", e))
         })
@@ -227,36 +248,47 @@ export function App({backends}: {backends: Backends}) {
         try {
             const seating = await backends.changeFlag(id, chosen)
             if (seating.kind === "seated") setPicked(chosen)
-            if (seating.kind === "full") setNote(`${countryName(chosen)} is full here`)
+            if (seating.kind === "full") setNote({text: `${countryName(chosen)} is full here`, at: "flag"})
         } catch (e) {
             console.error("the flag did not change", e)
         }
     }, [backends])
 
+    // One Rematch call at a time: a second press while the first is on its way sends nothing.
+    const [rematching, setRematching] = useState(false)
+    const rematchSent = useRef(false)
     const rematch = useCallback(async (id: string) => {
+        if (rematchSent.current) return
+        rematchSent.current = true
+        setRematching(true)
         try {
             const seating = await backends.rematch(id)
             if (seating.kind === "seated" && seating.id !== id) setScreen({kind: "match", id: seating.id})
-            if (seating.kind === "full") setNote("Your flag is full here")
-            if (seating.kind === "started") setNote("This match has started")
-            if (seating.kind === "gone") setNote("This room is gone")
+            if (seating.kind === "full") setNote({text: "Your flag is full here", at: "rematch"})
+            if (seating.kind === "started") setNote({text: "This match has started", at: "rematch"})
+            if (seating.kind === "gone") setNote({text: "This room is gone", at: "rematch"})
         } catch (e) {
             console.error("the rematch was not joined", e)
+        } finally {
+            rematchSent.current = false
+            setRematching(false)
         }
     }, [backends])
 
-    const rename = useCallback(async (typed: string) => {
+    // Whether the name was taken.
+    const rename = useCallback(async (typed: string): Promise<boolean> => {
         try {
             const naming = await backends.setName(typed)
-            if (naming.kind === "refused") setNote("Pick another name")
+            return naming.kind === "named"
         } catch (e) {
             console.error("the name was not set", e)
+            return false
         }
     }, [backends])
 
     const copyLink = useCallback(async (id: string) => {
         const copied = await writeToClipboard(roomLink(new URL(window.location.href), id))
-        setNote(copied ? "Link copied" : "The link was not copied")
+        setNote({text: copied ? "Link copied" : "The link was not copied", at: "link"})
     }, [])
 
     const play = useCallback(async () => {
@@ -277,6 +309,7 @@ export function App({backends}: {backends: Backends}) {
             <div className="globe" ref={container}/>
             {screen.kind !== "match" && (
                 <Home
+                    note={noteAt(note, "home")}
                     flag={flag}
                     joining={screen.kind === "joining"}
                     rooms={rooms}
@@ -288,30 +321,49 @@ export function App({backends}: {backends: Backends}) {
             {screen.kind === "match" && match !== undefined && match.phase === "countdown" && !resulting && (
                 <Room
                     match={match}
+                    flagNote={noteAt(note, "flag")}
+                    linkNote={noteAt(note, "link")}
                     now={now}
                     flags={flags}
                     wanted={flag}
                     onPick={(chosen) => void (match.you === undefined ? join(match.id, chosen) : changeFlag(match.id, chosen))}
                     onCopyLink={() => void copyLink(match.id)}
-                    onRename={(typed) => void rename(typed)}
+                    onRename={rename}
                     onLeave={() => setScreen({kind: "home"})}
                 />
             )}
             {screen.kind === "match" && match !== undefined && match.phase === "playing" && !resulting && (
-                <Hud match={match} now={now} armed={aiming} onToggleBomb={() => setArmed((before) => !before)}/>
+                <Hud
+                    match={match}
+                    now={now}
+                    note={noteAt(note, "click")}
+                    armed={aiming}
+                    onToggleBomb={() => setArmed((before) => !before)}
+                />
             )}
             {screen.kind === "match" && resulting && (
                 <ResultCard
                     result={result}
+                    note={noteAt(note, "rematch")}
+                    rematching={rematching}
                     next={match?.phase === "ended" ? undefined : match}
                     now={now}
                     onRematch={() => match !== undefined && void rematch(match.id)}
                     onPlay={() => void play()}
                 />
             )}
-            {note !== undefined && <div className="note panel">{note}</div>}
         </>
     )
+}
+
+function noteAt(note: Note | undefined, at: Place): string | undefined {
+    return note?.at === at ? note.text : undefined
+}
+
+// A short note beside the control that caused it.
+function NoteLine({text}: {text?: string}) {
+    if (text === undefined) return null
+    return <div className="note" role="status">{text}</div>
 }
 
 // The guest this browser plays as, made on its first visit; its arrival is told once it has a token, then a beat
@@ -383,7 +435,8 @@ function useRooms(backends: Backends, guest: Promise<void> | undefined, showing:
                 .then((listed) => {
                     if (!cancelled) setRooms(listed)
                 })
-                .catch((e: unknown) => console.error("the rooms were not listed", e))
+                // Read again in a few seconds, as during a server restart: a warning, not an error.
+                .catch((e: unknown) => console.warn("the rooms were not listed", e))
         }
         read()
         const timer = window.setInterval(read, LIST_EVERY_MS)
@@ -397,6 +450,7 @@ function useRooms(backends: Backends, guest: Promise<void> | undefined, showing:
 }
 
 type HomeProps = {
+    note?: string
     flag?: string
     joining: boolean
     rooms: RoomListing[]
@@ -405,7 +459,7 @@ type HomeProps = {
     onJoin: (id: string) => void
 }
 
-function Home({flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
+function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
     return (
         <div className="overlay">
             <h1 className="home-title display">Country Clicker</h1>
@@ -418,28 +472,34 @@ function Home({flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
             <button className="button button-action button-play" disabled={joining || flag === undefined} onClick={onPlay}>
                 Play
             </button>
+            <NoteLine text={note}/>
             {rooms.length > 0 && (
                 <div className="rooms panel">
-                    {rooms.map((room) => (
-                        <button
-                            key={room.id}
-                            className="room-row panel-box"
-                            disabled={joining || room.phase !== "countdown" || flag === undefined}
-                            onClick={() => onJoin(room.id)}
-                        >
-                            <span className="room-flags">
-                                {room.nations.map((nation) => (
-                                    <span key={nation.flag} className="room-flag">
-                                        <Flag code={nation.flag} height={14}/>{nation.humans}
-                                    </span>
-                                ))}
-                            </span>
-                            <span className="room-seats">{room.humans}/{room.seatCount}</span>
-                            <span className="room-time">
-                                {room.phase === "countdown" ? clockOf(secondsLeft(room.countdownEndsAt, now)) : "Playing"}
-                            </span>
-                        </button>
-                    ))}
+                    <h2 className="rooms-title">Open rooms</h2>
+                    {rooms.map((room) => {
+                        const open = room.phase === "countdown"
+                        return (
+                            <button
+                                key={room.id}
+                                className="room-row panel-box"
+                                disabled={joining || !open || flag === undefined}
+                                onClick={() => onJoin(room.id)}
+                            >
+                                <span className="room-flags">
+                                    {room.nations.map((nation) => (
+                                        <span key={nation.flag} className="room-flag">
+                                            <Flag code={nation.flag} height={18}/>{nation.humans}
+                                        </span>
+                                    ))}
+                                </span>
+                                <span className="room-seats">{room.humans}/{room.seatCount}</span>
+                                <span className="room-time">
+                                    {open ? clockOf(secondsLeft(room.countdownEndsAt, now)) : "Playing"}
+                                </span>
+                                {open && <span className="room-join">Join</span>}
+                            </button>
+                        )
+                    })}
                 </div>
             )}
         </div>
@@ -448,17 +508,20 @@ function Home({flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
 
 type RoomProps = {
     match: Match
+    flagNote?: string
+    linkNote?: string
     now: number
     flags: Value[]
     // The flag the guest came with: shown full when the room had no seat for it.
     wanted?: string
     onPick: (flag: string) => void
     onCopyLink: () => void
-    onRename: (name: string) => void
+    // Whether the name was taken.
+    onRename: (name: string) => Promise<boolean>
     onLeave: () => void
 }
 
-function Room({match, now, flags, wanted, onPick, onCopyLink, onRename, onLeave}: RoomProps) {
+function Room({match, flagNote, linkNote, now, flags, wanted, onPick, onCopyLink, onRename, onLeave}: RoomProps) {
     const unseated = match.you === undefined
     const [picking, setPicking] = useState(false)
     const full = useMemo(
@@ -467,27 +530,36 @@ function Room({match, now, flags, wanted, onPick, onCopyLink, onRename, onLeave}
     )
     const mine = unseated ? wanted : yourFlag(match)
     const selected = flags.find((value) => value.code === mine)
-    const slots = Array.from({length: Math.max(match.seatCount, match.seats.length)}, (_, i) => match.seats[i])
     const yourName = match.seats.find((seat) => seat.index === match.you)?.name
     return (
         <div className="overlay">
             <div className="room panel">
-                <div className="room-count">{clockOf(secondsLeft(match.countdownEndsAt, now))}</div>
+                <div className="room-count">Starting in {clockOf(secondsLeft(match.countdownEndsAt, now))}</div>
                 {yourName !== undefined && <NameField key={yourName} current={yourName} onSave={onRename}/>}
                 {unseated && wanted !== undefined && (
                     <div className="room-line">{countryName(wanted)} is full here. Pick another flag.</div>
                 )}
-                <div className="seats">
-                    {slots.map((seat, i) => {
-                        if (seat === undefined) return <div key={i} className="seat seat-empty panel-box">…</div>
-                        const nation = nationOf(match, seat.nation)
-                        return (
-                            <div key={i} className={`seat panel-box${seat.index === match.you ? " nation-yours" : ""}`}>
-                                {nation !== undefined && <Flag code={nation.flag} height={14}/>} {seat.name}
-                            </div>
-                        )
-                    })}
+                <div className="seat-groups">
+                    {seatGroups(match).map((group, g) => (
+                        <div
+                            key={group.flag ?? `free-${g}`}
+                            className="seat-group"
+                            style={{gridTemplateColumns: `28px repeat(${group.seats.length}, minmax(0, 1fr))`}}
+                        >
+                            <span className="seat-group-flag">
+                                {group.flag !== undefined && <Flag code={group.flag} height={18}/>}
+                            </span>
+                            {group.seats.map((seat, i) => seat === undefined
+                                ? <div key={i} className="seat seat-empty panel-box">…</div>
+                                : (
+                                    <div key={i} className={`seat panel-box${seat.index === match.you ? " nation-yours" : ""}`}>
+                                        {seat.name}
+                                    </div>
+                                ))}
+                        </div>
+                    ))}
                 </div>
+                <NoteLine text={flagNote}/>
                 {(unseated || picking) && (
                     <FlagList
                         values={flags}
@@ -505,6 +577,7 @@ function Room({match, now, flags, wanted, onPick, onCopyLink, onRename, onLeave}
                         : <button className="button" onClick={() => setPicking((before) => !before)}>Change flag</button>}
                     <button className="button" onClick={onCopyLink}>Copy link</button>
                 </div>
+                <NoteLine text={linkNote}/>
             </div>
         </div>
     )
@@ -513,11 +586,12 @@ function Room({match, now, flags, wanted, onPick, onCopyLink, onRename, onLeave}
 type HudProps = {
     match: Match
     now: number
+    note?: string
     armed: boolean
     onToggleBomb: () => void
 }
 
-function Hud({match, now, armed, onToggleBomb}: HudProps) {
+function Hud({match, now, note, armed, onToggleBomb}: HudProps) {
     const yours = yourNation(match)
     const out = youAreOut(match)
     return (
@@ -530,12 +604,13 @@ function Hud({match, now, armed, onToggleBomb}: HudProps) {
                             key={nation.index}
                             className={`nation panel-box${nation.index === yours?.index ? " nation-yours" : ""}${nation.out ? " nation-out" : ""}`}
                         >
-                            <Flag code={nation.flag}/>
+                            <Flag code={nation.flag} height={16}/>
                             {nation.tiles}
                         </div>
                     ))}
                 </div>
                 {out && <div className="hud-out panel">Your nation is out</div>}
+                <NoteLine text={note}/>
             </div>
             {!out && match.bombRadius > 0 && (
                 <div className="hud-slots">
@@ -546,19 +621,27 @@ function Hud({match, now, armed, onToggleBomb}: HudProps) {
     )
 }
 
-// The guest's name, prefilled with the one its seat shows. Saved on Enter or with the button.
-function NameField({current, onSave}: {current: string, onSave: (name: string) => void}) {
+// The guest's name, prefilled with the one its seat shows. Enter and the button save it alike: a name the rules or the
+// server refuse says so under the field.
+function NameField({current, onSave}: {current: string, onSave: (name: string) => Promise<boolean>}) {
     const [draft, setDraft] = useState(current)
+    const [refused, setRefused] = useState(false)
     const name = nameOf(draft)
-    const canSave = name !== current && isValidName(name)
+    const changed = name !== current && name !== ""
     return (
         <form
-            className="name-row"
+            className="name-form"
             onSubmit={(event) => {
                 event.preventDefault()
-                if (canSave) onSave(name)
+                if (!changed) return
+                if (!isValidName(name)) {
+                    setRefused(true)
+                    return
+                }
+                void onSave(name).then((taken) => setRefused(!taken))
             }}
         >
+            <div className="name-row">
             <input
                 className="field name-field"
                 value={draft}
@@ -567,15 +650,23 @@ function NameField({current, onSave}: {current: string, onSave: (name: string) =
                 autoCapitalize="off"
                 spellCheck={false}
                 maxLength={MAX_INPUT_LENGTH}
-                onChange={(event) => setDraft(event.target.value)}
+                onChange={(event) => {
+                    setDraft(event.target.value)
+                    setRefused(false)
+                }}
             />
-            <button type="submit" className="button" disabled={!canSave}>Save</button>
+            <button type="submit" className="button" disabled={!changed}>Save</button>
+            </div>
+            <NoteLine text={refused ? "Pick another name" : undefined}/>
         </form>
     )
 }
 
 type ResultCardProps = {
     result: Result
+    note?: string
+    // A Rematch call is on its way.
+    rematching: boolean
     // The room's next match, once someone pressed Rematch: its lobby, or its match playing.
     next?: Match
     now: number
@@ -583,7 +674,7 @@ type ResultCardProps = {
     onPlay: () => void
 }
 
-function ResultCard({result, next, now, onRematch, onPlay}: ResultCardProps) {
+function ResultCard({result, note, rematching, next, now, onRematch, onPlay}: ResultCardProps) {
     const winner = flagOf(result, result.winner)
     const yours = yourResult(result)
     const yourFlag = yours === undefined ? undefined : flagOf(result, yours.nation)
@@ -611,29 +702,32 @@ function ResultCard({result, next, now, onRematch, onPlay}: ResultCardProps) {
                     </div>
                 )}
                 <div className="result-seats">
-                    {result.seats.map((seat) => {
-                        const flag = flagOf(result, seat.nation)
-                        return (
-                            <div key={seat.seat} className={`result-seat${seat.seat === result.you ? " nation-yours" : ""}`}>
-                                <span className="result-rank">{ordinal(seat.matchRank)}</span>
-                                {flag !== undefined && <Flag code={flag} height={14}/>}
-                                <span className="result-name">{seat.name}</span>
-                                {seat.bot && <span className="result-bot">bot</span>}
-                                <span className="result-taken">{seat.taken}</span>
-                            </div>
-                        )
-                    })}
+                    {yoursFirst(result).map((seat) => <ResultSeat key={seat.seat} result={result} seat={seat}/>)}
                 </div>
                 <div className="room-actions">
                     {!started && (
-                        <button className="button button-action" onClick={onRematch}>
+                        <button className="button button-action" disabled={rematching} onClick={onRematch}>
                             Rematch
                             {next !== undefined && ` ${clockOf(secondsLeft(next.countdownEndsAt, now))} · ${humansOf(next)} in`}
                         </button>
                     )}
                     <button className="button" onClick={onPlay}>Play again</button>
                 </div>
+                <NoteLine text={note}/>
             </div>
+        </div>
+    )
+}
+
+function ResultSeat({result, seat}: {result: Result, seat: SeatResult}) {
+    const flag = flagOf(result, seat.nation)
+    return (
+        <div className={`result-seat${seat.seat === result.you ? " nation-yours" : ""}`}>
+            <span className="result-rank">{ordinal(seat.matchRank)}</span>
+            {flag !== undefined && <Flag code={flag} height={14}/>}
+            <span className="result-name">{seat.name}</span>
+            {seat.bot && <span className="result-bot">bot</span>}
+            <span className="result-taken">{seat.taken}</span>
         </div>
     )
 }

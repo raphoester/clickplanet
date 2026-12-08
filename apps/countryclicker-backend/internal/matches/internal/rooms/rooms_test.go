@@ -35,7 +35,7 @@ func (c *clock) pass(d time.Duration) {
 
 func setup(t *testing.T, maxRooms int) (*rooms.Rooms, *ground.Ground, *clock) {
 	t.Helper()
-	board, err := cpboards.Named(cpboards.Files(), "small")
+	board, err := cpboards.Named(cpboards.Files(), "d100")
 	require.NoError(t, err)
 	g, err := ground.Load(board)
 	require.NoError(t, err)
@@ -62,8 +62,8 @@ func (m *milestones) Reached(guest string, milestone rooms.Milestone, _ match.ID
 var (
 	shortRules = rules.Rules{
 		Seats: 4, SeatsPerNation: 2, Length: time.Minute, Countdown: 10 * time.Second, RematchCountdown: 5 * time.Second,
-		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, CapitalShields: 10, BombEvery: 2 * time.Minute, BombRings: 3,
-		BombsHeld: 1,
+		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10, BombEvery: 2 * time.Minute,
+		BombRings: 3, BombsHeld: 1,
 	}
 	host = match.Player{Guest: "guest-1", Name: "Guest 1000"}
 )
@@ -176,7 +176,7 @@ func TestAResultStaysWhileAPageShowsItAndGoesAWhileAfter(t *testing.T) {
 }
 
 func TestAGuestsStepsAreHeardOnceEach(t *testing.T) {
-	board, err := cpboards.Named(cpboards.Files(), "small")
+	board, err := cpboards.Named(cpboards.Files(), "d100")
 	require.NoError(t, err)
 	g, err := ground.Load(board)
 	require.NoError(t, err)

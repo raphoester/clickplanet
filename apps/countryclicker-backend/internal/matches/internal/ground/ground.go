@@ -64,6 +64,18 @@ func (g *Ground) Touching(tile Tile) []Tile {
 	return append(touching, g.bridges[tile-1]...)
 }
 
+// EarthKm is the Earth's mean radius.
+const EarthKm = 6371
+
+// Apart is the great-circle distance between two tiles, in km.
+func (g *Ground) Apart(a, b Tile) float64 {
+	pa, _ := g.geography.Position(uint32(a))
+	pb, _ := g.geography.Position(uint32(b))
+	cross := Vec3{X: pa.Y*pb.Z - pa.Z*pb.Y, Y: pa.Z*pb.X - pa.X*pb.Z, Z: pa.X*pb.Y - pa.Y*pb.X}
+	dot := pa.X*pb.X + pa.Y*pb.Y + pa.Z*pb.Z
+	return EarthKm * math.Atan2(math.Sqrt(cross.X*cross.X+cross.Y*cross.Y+cross.Z*cross.Z), dot)
+}
+
 // Capital is the flag's capital: none for a flag with no ground on the board.
 func (g *Ground) Capital(flag Flag) (Tile, bool) {
 	tile, ok := g.capitals[flag]

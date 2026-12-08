@@ -33,6 +33,8 @@ uniform float shieldMost;
 // The mean arc between two touching tiles, and the screen's pixel ratio: how large a tile is drawn.
 uniform float tileSpacing;
 uniform float pixelRatio;
+// Your nation's capital, xyz on the sphere, and w the radius of the gold ring around it; w 0 for none.
+uniform vec4 yourCapital;
 
 // Must match CELL_COLUMNS and TILE_COLUMNS in territoryLayer.ts and TERRAIN_COLUMNS in terrain.ts.
 const int CELL_COLUMNS = 256;
@@ -50,6 +52,9 @@ const float EDGE_FULL = 18.0;
 // A held tile's edge, darker than a neutral one's, so the land of one nation reads as tiles.
 const float HELD_EDGE = 0.22;
 const float CAPITAL_DOT = 0.2;
+const vec3 GOLD = vec3(1.0, 0.79, 0.24);
+// The ring's width, of its radius.
+const float RING_WIDTH = 0.16;
 
 #include ../flagFrame.glsl;
 
@@ -189,6 +194,16 @@ vec3 shielded(vec3 colour, float shields, vec3 ground, vec3 centre, float pixelA
     return mix(colour, mark.rgb, mark.a * inside);
 }
 
+// The gold ring, outlined in ink, around your capital.
+vec3 withYourRing(vec3 colour, vec3 ground, float pixelArc) {
+    if (yourCapital.w <= 0.0) return colour;
+    float off = abs(distance(ground, yourCapital.xyz) - yourCapital.w);
+    float halfWidth = max(yourCapital.w * RING_WIDTH, 2.0 * pixelArc) * 0.5;
+    float ink = 1.0 - smoothstep(halfWidth + pixelArc, halfWidth + 2.0 * pixelArc, off);
+    float gold = 1.0 - smoothstep(halfWidth, halfWidth + pixelArc, off);
+    return mix(mix(colour, vec3(0.02), ink), GOLD, gold);
+}
+
 void main() {
     vec3 forward = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
     float along = dot(vWorld, forward);
@@ -234,14 +249,14 @@ void main() {
     uvec2 bits = texelFetch(tileCells, ivec2(word % CELL_COLUMNS, word / CELL_COLUMNS), 0).rg;
     uint bit = uint(id & 31);
     if (((bits.x >> bit) & 1u) == 0u) {
-        gl_FragColor = vec4(land * (1.0 - CELL_EDGE * cellEdge(offset, stepArc, pixelArc)), 1.0);
+        gl_FragColor = vec4(withYourRing(land * (1.0 - CELL_EDGE * cellEdge(offset, stepArc, pixelArc)), ground, pixelArc), 1.0);
         return;
     }
 
     int texel = int(bits.y + popcount(bits.x & ((1u << bit) - 1u)));
     int owner = int(texelFetch(tileOwners, ivec2(texel % TILE_COLUMNS, texel / TILE_COLUMNS), 0).r);
     if (owner == 0) {
-        gl_FragColor = vec4(land * (1.0 - CELL_EDGE * cellEdge(offset, stepArc, pixelArc)), 1.0);
+        gl_FragColor = vec4(withYourRing(land * (1.0 - CELL_EDGE * cellEdge(offset, stepArc, pixelArc)), ground, pixelArc), 1.0);
         return;
     }
 
@@ -256,5 +271,5 @@ void main() {
         float shields = nationShields[nation];
         if (shields > 0.5) colour = shielded(colour, shields, ground, normalize(nationFrames[nation].xyz), pixelArc);
     }
-    gl_FragColor = vec4(colour, 1.0);
+    gl_FragColor = vec4(withYourRing(colour, ground, pixelArc), 1.0);
 }
