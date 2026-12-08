@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/migrations"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/postgres_room_store"
@@ -35,17 +36,21 @@ func playing() match.Kept {
 		Board: "small",
 		Rules: rules.Rules{
 			Seats: 4, SeatsPerNation: 2, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-			ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard,
+			ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, CapitalShields: 10, BombEvery: 2 * time.Minute, BombRings: 3,
+			BombsHeld: 1,
 		},
 		Phase:   match.Playing,
 		Left:    7*time.Minute + 1500*time.Millisecond,
 		Version: 3,
-		Nations: []match.Nation{{Index: 0, Flag: "fr", Capital: 31}, {Index: 1, Flag: "de", Capital: 77}},
+		Nations: []match.KeptNation{
+			{Nation: match.Nation{Index: 0, Flag: "fr", Capital: 31}, Shields: 7},
+			{Nation: match.Nation{Index: 1, Flag: "de", Capital: 77}, Shields: 10},
+		},
 		Players: []match.KeptPlayer{{
-			Seat: 0, Name: "Guest 4821", Nation: 0, Guest: uuid.NewString(), Takes: 2, Clicks: 6.5,
+			Seat: 0, Name: "Guest 4821", Nation: 0, Guest: uuid.NewString(), Takes: 2, Clicks: 6.5, Bombs: 1,
 		}},
 		Bots: []match.KeptBot{
-			{Seat: 1, Name: "Bot 1", Nation: 0, Takes: 0, Wait: 250 * time.Millisecond},
+			{Seat: 1, Name: "Bot 1", Nation: 0, Takes: 0, Wait: 250 * time.Millisecond, Bombs: 1},
 			{Seat: 2, Name: "Bot 2", Nation: 1, Takes: 1, Wait: time.Second},
 			{Seat: 3, Name: "Bot 3", Nation: 1, Takes: 0, Wait: 0},
 		},
@@ -59,7 +64,7 @@ func TestAKeptRoomReadsBackAsItWasKept(t *testing.T) {
 	id := match.ID(uuid.New())
 	waiting := match.Kept{
 		ID: id, Room: id, Board: "small", Rules: kept.Rules, Phase: match.Countdown, Left: 42 * time.Second,
-		Nations: []match.Nation{{Index: 0, Flag: "it", Capital: 12}},
+		Nations: []match.KeptNation{{Nation: match.Nation{Index: 0, Flag: "it", Capital: 12}}},
 		Players: []match.KeptPlayer{{Seat: 0, Name: "Guest 1", Nation: 0, Guest: uuid.NewString(), Clicks: 8}},
 	}
 
@@ -91,14 +96,36 @@ func TestAKeepAddsItsTilesToTheOnesBefore(t *testing.T) {
 	assert.Equal(t, []match.Kept{want}, read)
 }
 
+func TestATileABombBlankedReadsBackClearedOverItsTake(t *testing.T) {
+	s := store(t)
+	kept := playing()
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{kept}}))
+
+	next := kept
+	next.Version = 4
+	next.Holds = nil
+	next.Cleared = []ground.Tile{30, 31}
+	next.Nations[0].Shields = 0
+	next.Players = []match.KeptPlayer{{
+		Seat: 0, Name: "Guest 4821", Nation: 0, Guest: kept.Players[0].Guest, Takes: 2, Clicks: 8,
+	}}
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{next}}))
+	read, err := s.Kept(t.Context())
+
+	require.NoError(t, err)
+	want := next
+	want.Holds = []match.Hold{{Tile: 32, Seat: 0}, {Tile: 78, Seat: 2}}
+	assert.Equal(t, []match.Kept{want}, read)
+}
+
 func TestAResultAndTheRematchLobbyThatFollowsItReadBackInOneRoom(t *testing.T) {
 	s := store(t)
 	ended := playing()
-	ended.Phase, ended.Left = match.Ended, 0
+	ended.Phase, ended.Left, ended.Reason = match.Ended, 0, match.LastStanding
 	lobby := match.Kept{
 		ID: match.ID(uuid.New()), Room: ended.Room, Board: "small", Rules: ended.Rules, Phase: match.Countdown,
 		Left:    12 * time.Second,
-		Nations: []match.Nation{{Index: 0, Flag: "fr", Capital: 31}},
+		Nations: []match.KeptNation{{Nation: match.Nation{Index: 0, Flag: "fr", Capital: 31}}},
 		Players: []match.KeptPlayer{{Seat: 0, Name: "Ada", Nation: 0, Guest: ended.Players[0].Guest, Clicks: 8}},
 	}
 	lobby.Rules.Countdown = lobby.Rules.RematchCountdown
@@ -128,7 +155,10 @@ func TestALobbysSeatsAreKeptAsTheyAreNow(t *testing.T) {
 	id := match.ID(uuid.New())
 	lobby := match.Kept{
 		ID: id, Room: id, Board: "small", Rules: playing().Rules, Phase: match.Countdown, Left: 42 * time.Second,
-		Nations: []match.Nation{{Index: 0, Flag: "it", Capital: 12}, {Index: 1, Flag: "jp", Capital: 90}},
+		Nations: []match.KeptNation{
+			{Nation: match.Nation{Index: 0, Flag: "it", Capital: 12}},
+			{Nation: match.Nation{Index: 1, Flag: "jp", Capital: 90}},
+		},
 		Players: []match.KeptPlayer{
 			{Seat: 0, Name: "Guest 1", Nation: 0, Guest: first, Clicks: 8},
 			{Seat: 1, Name: "Guest 2", Nation: 1, Guest: second, Clicks: 8},
@@ -138,7 +168,7 @@ func TestALobbysSeatsAreKeptAsTheyAreNow(t *testing.T) {
 
 	next := lobby
 	next.Left = 30 * time.Second
-	next.Nations = []match.Nation{{Index: 0, Flag: "jp", Capital: 90}}
+	next.Nations = []match.KeptNation{{Nation: match.Nation{Index: 0, Flag: "jp", Capital: 90}}}
 	next.Players = []match.KeptPlayer{{Seat: 0, Name: "Guest 2", Nation: 0, Guest: second, Clicks: 8}}
 	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{next}}))
 	read, err := s.Kept(t.Context())

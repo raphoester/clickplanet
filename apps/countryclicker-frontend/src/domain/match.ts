@@ -1,16 +1,21 @@
 export type Phase = "countdown" | "playing" | "ended"
 
-export type Nation = {index: number, flag: string, capital: number, tiles: number}
+// A nation wiped out held no tile: its seats play no more.
+export type Nation = {index: number, flag: string, capital: number, tiles: number, out: boolean}
 
-export type Seat = {index: number, name: string, nation: number, bot: boolean}
+export type Seat = {index: number, name: string, nation: number, bot: boolean, bombs: number}
 
 export type Standing = {nation: number, tiles: number, flag: string}
 
 // A seat as the result ranks it: by the tiles it took, in its nation and in the match.
 export type SeatResult = {seat: number, name: string, nation: number, bot: boolean, taken: number, nationRank: number, matchRank: number}
 
+// Why a match ended: its time ran out, or one nation stood alone.
+export type EndReason = "time" | "lastStanding"
+
 // How a match ended, whole: the room's next match may already count down beside it.
 export type Result = {
+    reason: EndReason
     winner: number
     ranking: Standing[]
     // Most tiles taken first.
@@ -34,28 +39,99 @@ export type Match = {
     you?: number
     // One byte per tile, in tile order: 0 neutral, else the nation's index plus one.
     owners: Uint8Array
+    // Each tile with shields on it, by wire id: only a capital its nation still holds has some.
+    shields: ReadonlyMap<number, number>
+    // When every seat of a nation still standing gets its next bomb; unset when the match ends first.
+    nextBombAt?: Date
+    // The arc a bomb clears around the tile it hits, in radians.
+    bombRadius: number
     version: number
 }
 
-export type Take = {tile: number, owner: number, version: number}
+// A click that hit a tile: it changed hands, or a shield took it and the tile kept its owner. `shields` is the tile's
+// count after it.
+export type Take = {tile: number, owner: number, version: number, shields: number}
 
-// The match after a take. A take the match already counts, by its version, changes nothing: a reopened stream sends the
-// state again.
+// A bomb that went off, whole: the tiles it blanked, and the shielded ones it struck with the shields each kept.
+export type Blast = {
+    tile: number
+    seat: number
+    version: number
+    cleared: number[]
+    struck: {tile: number, shields: number}[]
+    // The bombs the seat holds after it.
+    bombs: number
+}
+
+// Each seat's bombs after a grant, by seat index, and when the next one comes.
+export type Grant = {bombs: number[], nextBombAt?: Date}
+
+// The match after a take. A change the match already counts, by its version, changes nothing: a reopened stream sends
+// the state again.
 export function withTake(match: Match, take: Take): Match {
     if (take.version <= match.version) return match
     const index = take.tile - 1
     if (index < 0 || index >= match.owners.length) return {...match, version: take.version}
 
-    const before = match.owners[index]
     const owners = match.owners.slice()
-    owners[index] = take.owner
-    const nations = match.nations.map((nation) => {
-        const owner = nation.index + 1
-        if (owner === before && owner !== take.owner) return {...nation, tiles: nation.tiles - 1}
-        if (owner === take.owner && owner !== before) return {...nation, tiles: nation.tiles + 1}
-        return nation
+    const tiles = new Map<number, number>()
+    move(owners, tiles, take.tile, take.owner)
+    const shields = new Map(match.shields)
+    setShields(shields, take.tile, take.shields)
+    return {...match, owners, nations: counted(match, tiles), shields, version: take.version}
+}
+
+// The match after a bomb: its blank and its strikes, at one version.
+export function withBlast(match: Match, blast: Blast): Match {
+    if (blast.version <= match.version) return match
+    const owners = match.owners.slice()
+    const tiles = new Map<number, number>()
+    const shields = new Map(match.shields)
+    for (const tile of blast.cleared) {
+        if (tile >= 1 && tile <= owners.length) move(owners, tiles, tile, 0)
+        shields.delete(tile)
+    }
+    for (const {tile, shields: left} of blast.struck) setShields(shields, tile, left)
+    const seats = match.seats.map((seat) => seat.index === blast.seat ? {...seat, bombs: blast.bombs} : seat)
+    return {...match, owners, nations: counted(match, tiles), shields, seats, version: blast.version}
+}
+
+export function withGrant(match: Match, grant: Grant): Match {
+    const seats = match.seats.map((seat) => ({...seat, bombs: grant.bombs[seat.index] ?? seat.bombs}))
+    return {...match, seats, nextBombAt: grant.nextBombAt}
+}
+
+// move gives tile to owner, and counts the change in each nation's tiles.
+function move(owners: Uint8Array, tiles: Map<number, number>, tile: number, owner: number) {
+    const before = owners[tile - 1]
+    if (before === owner) return
+    owners[tile - 1] = owner
+    tiles.set(before, (tiles.get(before) ?? 0) - 1)
+    tiles.set(owner, (tiles.get(owner) ?? 0) + 1)
+}
+
+function setShields(shields: Map<number, number>, tile: number, count: number) {
+    if (count > 0) shields.set(tile, count)
+    else shields.delete(tile)
+}
+
+// The nations after their tiles moved: one left with none is out for good.
+function counted(match: Match, moved: ReadonlyMap<number, number>): Nation[] {
+    return match.nations.map((nation) => {
+        const change = moved.get(nation.index + 1) ?? 0
+        if (change === 0) return nation
+        const tiles = nation.tiles + change
+        return {...nation, tiles, out: nation.out || (match.phase === "playing" && tiles === 0)}
     })
-    return {...match, owners, nations, version: take.version}
+}
+
+// Whether your nation was wiped out: you watch the end, and cannot click.
+export function youAreOut(match: Match): boolean {
+    return yourNation(match)?.out === true
+}
+
+export function yourBombs(match: Match): number {
+    return match.seats.find((seat) => seat.index === match.you)?.bombs ?? 0
 }
 
 // Most tiles first; among equals, the nation seated first.

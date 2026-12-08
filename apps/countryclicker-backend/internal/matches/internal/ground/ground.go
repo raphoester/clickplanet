@@ -23,6 +23,27 @@ type Ground struct {
 	// Each tile's ends of a bridge, by index: tile-1.
 	bridges  [][]Tile
 	capitals map[Flag]Tile
+	// The mean arc between touching tiles, measured at load: a bomb's rings are counted in it.
+	spacing float64
+}
+
+// Radius is the arc a bomb of rings clears around the tile it hits: rings × the board's spacing, as ClickPlanet's.
+func (g *Ground) Radius(rings float64) float64 {
+	return rings * g.spacing
+}
+
+// Blast is every tile within radius of arc of tile: a true circle, not rings of neighbours, so it crosses the sea.
+func (g *Ground) Blast(tile Tile, radius float64) []Tile {
+	centre, ok := g.geography.Position(uint32(tile))
+	if !ok {
+		return nil
+	}
+	within := g.geography.Within(centre, radius)
+	tiles := make([]Tile, len(within))
+	for i, id := range within {
+		tiles[i] = Tile(id)
+	}
+	return tiles
 }
 
 func (g *Ground) Name() string {
@@ -81,7 +102,9 @@ func Load(board cpboards.Board) (*Ground, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Ground{name: board.Manifest.Name, geography: geography, bridges: bridges, capitals: capitals}, nil
+	return &Ground{
+		name: board.Manifest.Name, geography: geography, bridges: bridges, capitals: capitals, spacing: geography.Spacing(),
+	}, nil
 }
 
 func loadBridges(board cpboards.Board) ([][]Tile, error) {

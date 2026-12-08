@@ -7,16 +7,18 @@ function lobby(you?: number): Match {
         id: "m",
         board: "small",
         phase: "countdown",
-        nations: [{index: 0, flag: "fr", capital: 1, tiles: 0}, {index: 1, flag: "jp", capital: 4, tiles: 0}],
+        nations: [{index: 0, flag: "fr", capital: 1, tiles: 0, out: false}, {index: 1, flag: "jp", capital: 4, tiles: 0, out: false}],
         seats: [
-            {index: 0, name: "Guest 1", nation: 0, bot: false},
-            {index: 1, name: "Guest 2", nation: 0, bot: false},
-            {index: 2, name: "Guest 3", nation: 1, bot: false},
+            {index: 0, name: "Guest 1", nation: 0, bot: false, bombs: 0},
+            {index: 1, name: "Guest 2", nation: 0, bot: false, bombs: 0},
+            {index: 2, name: "Guest 3", nation: 1, bot: false, bombs: 0},
         ],
         seatCount: 4,
         seatsPerNation: 2,
         you,
         owners: new Uint8Array(4),
+        shields: new Map(),
+        bombRadius: 0,
         version: 0,
     }
 }

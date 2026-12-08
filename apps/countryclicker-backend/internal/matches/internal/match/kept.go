@@ -17,16 +17,26 @@ var ErrNotRestorable = errors.New("the kept match does not restore")
 type Kept struct {
 	ID ID
 	// The room's id: its first match's.
-	Room    ID
-	Board   string
-	Rules   rules.Rules
-	Phase   Phase
+	Room  ID
+	Board string
+	Rules rules.Rules
+	Phase Phase
+	// Why an ended match ended: none for one still to end.
+	Reason  EndReason
 	Left    time.Duration
 	Version uint64
-	Nations []Nation
+	Nations []KeptNation
 	Players []KeptPlayer
 	Bots    []KeptBot
 	Holds   []Hold
+	// The tiles a take held once, and a bomb blanked: a capital among them is neutral now.
+	Cleared []ground.Tile
+}
+
+type KeptNation struct {
+	Nation
+	// The shields its capital holds.
+	Shields int
 }
 
 type KeptPlayer struct {
@@ -37,6 +47,7 @@ type KeptPlayer struct {
 	Takes  int
 	// What the click cap still allows at once.
 	Clicks float64
+	Bombs  int
 }
 
 type KeptBot struct {
@@ -45,7 +56,8 @@ type KeptBot struct {
 	Nation int
 	Takes  int
 	// Until its next click.
-	Wait time.Duration
+	Wait  time.Duration
+	Bombs int
 }
 
 // Hold is a tile a seat's take holds.
@@ -62,20 +74,24 @@ func (m *Match) Kept(now time.Time) Kept {
 		Board:   m.ground.Name(),
 		Rules:   m.rules,
 		Phase:   m.phase,
+		Reason:  m.reason,
 		Left:    max(0, m.clock().Sub(now)),
 		Version: m.version,
-		Nations: append([]Nation{}, m.nations...),
+	}
+	for _, nation := range m.nations {
+		kept.Nations = append(kept.Nations, KeptNation{Nation: nation, Shields: int(m.shields[nation.Capital-1])})
 	}
 	for _, seat := range m.seats {
 		if seat.bot != nil {
 			kept.Bots = append(kept.Bots, KeptBot{
 				Seat: seat.Index, Name: seat.Name, Nation: seat.Nation, Takes: seat.takes, Wait: max(0, seat.bot.next.Sub(now)),
+				Bombs: seat.bombs,
 			})
 			continue
 		}
 		kept.Players = append(kept.Players, KeptPlayer{
 			Seat: seat.Index, Name: seat.Name, Nation: seat.Nation, Guest: seat.Guest, Takes: seat.takes,
-			Clicks: seat.cap.allowed(now),
+			Clicks: seat.cap.allowed(now), Bombs: seat.bombs,
 		})
 	}
 	for i, holder := range m.holders {
@@ -101,20 +117,23 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 	if err := k.Rules.Validate(); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNotRestorable, err)
 	}
-	interval, err := k.Rules.Bots.Interval()
+	play, err := k.Rules.Bots.Play()
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNotRestorable, err)
 	}
 	m := &Match{
-		id:      k.ID,
-		room:    k.Room,
-		ground:  g,
-		rules:   k.Rules,
-		phase:   k.Phase,
-		botPace: interval,
-		version: k.Version,
-		owners:  make([]Owner, g.Tiles()),
-		holders: make([]uint8, g.Tiles()),
+		id:         k.ID,
+		room:       k.Room,
+		ground:     g,
+		rules:      k.Rules,
+		phase:      k.Phase,
+		reason:     k.Reason,
+		botPlay:    play,
+		bombRadius: g.Radius(k.Rules.BombRings),
+		version:    k.Version,
+		owners:     make([]Owner, g.Tiles()),
+		holders:    make([]uint8, g.Tiles()),
+		shields:    make([]uint8, g.Tiles()),
 	}
 	switch k.Phase {
 	case Countdown:
@@ -123,6 +142,7 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 	case Playing:
 		m.countdownEnds = now
 		m.endsAt = now.Add(k.Left)
+		m.grants = m.grantsAt(k.Left)
 	case Ended:
 		m.countdownEnds, m.endsAt = now, now
 	default:
@@ -141,10 +161,44 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 		m.owners[hold.Tile-1] = m.nations[m.seats[hold.Seat].Nation].Owner()
 		m.holders[hold.Tile-1] = uint8(hold.Seat + 1) //nolint:gosec // a match has a handful of seats.
 	}
+	for _, tile := range k.Cleared {
+		if !g.Valid(tile) {
+			return nil, fmt.Errorf("%w: tile %d cleared, off the board", ErrNotRestorable, tile)
+		}
+		m.owners[tile-1], m.holders[tile-1] = 0, 0
+	}
+	if err := m.restoreShields(k.Nations); err != nil {
+		return nil, err
+	}
 	return m, nil
 }
 
-func (m *Match) restoreNations(nations []Nation) error {
+// restoreShields puts back the shields on each capital its nation still holds, and counts each nation's tiles: a
+// nation that holds none is out.
+func (m *Match) restoreShields(nations []KeptNation) error {
+	if m.phase == Countdown {
+		return nil
+	}
+	m.tiles, m.out = make([]int, len(m.nations)), make([]bool, len(m.nations))
+	for _, owner := range m.owners {
+		if owner != 0 {
+			m.tiles[owner-1]++
+		}
+	}
+	for i, nation := range nations {
+		m.out[i] = m.tiles[i] == 0
+		if nation.Shields == 0 {
+			continue
+		}
+		if nation.Shields < 0 || nation.Shields > rules.MaxShields || m.owners[nation.Capital-1] != nation.Owner() {
+			return fmt.Errorf("%w: %d shields on the capital of nation %d", ErrNotRestorable, nation.Shields, i)
+		}
+		m.shields[nation.Capital-1] = uint8(nation.Shields)
+	}
+	return nil
+}
+
+func (m *Match) restoreNations(nations []KeptNation) error {
 	want := m.rules.Nations()
 	if len(nations) != want && (m.phase != Countdown || len(nations) < 1 || len(nations) > want) {
 		return fmt.Errorf("%w: %d nations in a match of %d", ErrNotRestorable, len(nations), want)
@@ -154,7 +208,7 @@ func (m *Match) restoreNations(nations []Nation) error {
 		if nation.Index != i || !ok || capital != nation.Capital {
 			return fmt.Errorf("%w: nation %d, %s, at %d", ErrNotRestorable, nation.Index, nation.Flag, nation.Capital)
 		}
-		m.nations = append(m.nations, nation)
+		m.nations = append(m.nations, nation.Nation)
 		if m.phase != Countdown {
 			m.owners[nation.Capital-1] = nation.Owner()
 		}
@@ -169,7 +223,7 @@ func (m *Match) restoreSeats(k Kept, now time.Time) error {
 	seats := make([]*Seat, len(k.Players)+len(k.Bots))
 	place := func(seat Seat) error {
 		if seat.Index < 0 || seat.Index >= len(seats) || seats[seat.Index] != nil || seat.Nation < 0 ||
-			seat.Nation >= len(m.nations) {
+			seat.Nation >= len(m.nations) || seat.bombs < 0 || seat.bombs > m.rules.BombsHeld {
 			return fmt.Errorf("%w: seat %d of nation %d", ErrNotRestorable, seat.Index, seat.Nation)
 		}
 		seats[seat.Index] = &seat
@@ -180,14 +234,15 @@ func (m *Match) restoreSeats(k Kept, now time.Time) error {
 		c.tokens = math.Min(c.burst, player.Clicks)
 		if err := place(Seat{
 			Index: player.Seat, Name: player.Name, Nation: player.Nation, Guest: player.Guest, cap: c, takes: player.Takes,
+			bombs: player.Bombs,
 		}); err != nil {
 			return err
 		}
 	}
 	for _, b := range k.Bots {
 		if err := place(Seat{
-			Index: b.Seat, Name: b.Name, Nation: b.Nation, takes: b.Takes,
-			bot: &bot{interval: m.botPace, next: now.Add(b.Wait)},
+			Index: b.Seat, Name: b.Name, Nation: b.Nation, takes: b.Takes, bombs: b.Bombs,
+			bot: &bot{interval: m.botPlay.Interval, next: now.Add(b.Wait)},
 		}); err != nil {
 			return err
 		}

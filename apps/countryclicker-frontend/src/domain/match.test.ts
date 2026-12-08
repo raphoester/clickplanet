@@ -1,43 +1,106 @@
 import {describe, expect, it} from "vitest"
-import {type Match, ordinal, type Result, ranking, showsResult, withTake, yourNation, yourResult} from "./match.ts"
+import {
+    type Match,
+    ordinal,
+    type Result,
+    ranking,
+    showsResult,
+    withBlast,
+    withGrant,
+    withTake,
+    yourBombs,
+    yourNation,
+    youAreOut,
+    yourResult,
+} from "./match.ts"
 
 function match(): Match {
     return {
         id: "m",
         board: "small",
         phase: "playing",
-        nations: [{index: 0, flag: "fr", capital: 1, tiles: 1}, {index: 1, flag: "jp", capital: 4, tiles: 1}],
-        seats: [{index: 0, name: "Guest 4821", nation: 0, bot: false}, {index: 1, name: "Bot", nation: 1, bot: true}],
+        nations: [{index: 0, flag: "fr", capital: 1, tiles: 1, out: false}, {index: 1, flag: "jp", capital: 4, tiles: 1, out: false}],
+        seats: [{index: 0, name: "Guest 4821", nation: 0, bot: false, bombs: 0}, {index: 1, name: "Bot", nation: 1, bot: true, bombs: 0}],
         seatCount: 2,
         seatsPerNation: 1,
         you: 0,
         owners: Uint8Array.from([1, 0, 0, 2]),
+        shields: new Map([[1, 10], [4, 2]]),
+        bombRadius: 0.1,
         version: 2,
     }
 }
 
 describe("withTake", () => {
     it("paints a neutral tile and counts it", () => {
-        const after = withTake(match(), {tile: 2, owner: 1, version: 3})
+        const after = withTake(match(), {tile: 2, owner: 1, version: 3, shields: 0})
         expect([...after.owners]).toEqual([1, 1, 0, 2])
         expect(after.nations.map((n) => n.tiles)).toEqual([2, 1])
         expect(after.version).toBe(3)
     })
 
     it("moves an enemy's tile from its count to the taker's", () => {
-        const after = withTake(match(), {tile: 4, owner: 1, version: 3})
+        const after = withTake({...match(), shields: new Map([[1, 10]])}, {tile: 4, owner: 1, version: 3, shields: 0})
         expect(after.nations.map((n) => n.tiles)).toEqual([2, 0])
+    })
+
+    it("strikes a shield and keeps the tile's owner when the take is its own owner", () => {
+        const after = withTake(match(), {tile: 4, owner: 2, version: 3, shields: 1})
+        expect([...after.owners]).toEqual([1, 0, 0, 2])
+        expect(after.nations.map((n) => n.tiles)).toEqual([1, 1])
+        expect(after.shields.get(4)).toBe(1)
+    })
+
+    it("puts out a nation its last tile left", () => {
+        const after = withTake(match(), {tile: 4, owner: 1, version: 3, shields: 0})
+        expect(after.nations[1].out).toBe(true)
+        expect(after.shields.has(4)).toBe(false)
+        expect(youAreOut({...after, you: 1})).toBe(true)
+        expect(youAreOut(after)).toBe(false)
     })
 
     it("skips a take it already counts", () => {
         const before = match()
-        expect(withTake(before, {tile: 2, owner: 1, version: 2})).toBe(before)
+        expect(withTake(before, {tile: 2, owner: 1, version: 2, shields: 0})).toBe(before)
+    })
+})
+
+describe("withBlast", () => {
+    it("blanks the tiles it cleared, strikes the shielded ones and spends the seat's bomb", () => {
+        const before = {...match(), owners: Uint8Array.from([1, 1, 2, 2]), seats: match().seats.map((seat) => ({...seat, bombs: 1}))}
+        before.nations = [{...before.nations[0], tiles: 2}, {...before.nations[1], tiles: 2}]
+
+        const after = withBlast(before, {tile: 3, seat: 0, version: 3, cleared: [2, 3], struck: [{tile: 4, shields: 1}], bombs: 0})
+
+        expect([...after.owners]).toEqual([1, 0, 0, 2])
+        expect(after.nations.map((n) => n.tiles)).toEqual([1, 1])
+        expect(after.shields.get(4)).toBe(1)
+        expect(yourBombs(after)).toBe(0)
+        expect(after.version).toBe(3)
+    })
+
+    it("skips a blast it already counts", () => {
+        const before = match()
+        expect(withBlast(before, {tile: 1, seat: 0, version: 2, cleared: [1], struck: [], bombs: 0})).toBe(before)
+    })
+})
+
+describe("withGrant", () => {
+    it("gives each seat its bombs and the next grant's time", () => {
+        const next = new Date("2026-12-08T12:05:00Z")
+        const after = withGrant(match(), {bombs: [1, 1], nextBombAt: next})
+        expect(yourBombs(after)).toBe(1)
+        expect(after.nextBombAt).toBe(next)
     })
 })
 
 describe("ranking", () => {
     it("puts the most tiles first, and the first seated among equals", () => {
-        const nations = [{index: 0, flag: "fr", capital: 1, tiles: 3}, {index: 1, flag: "jp", capital: 2, tiles: 5}, {index: 2, flag: "br", capital: 3, tiles: 3}]
+        const nations = [
+            {index: 0, flag: "fr", capital: 1, tiles: 3, out: false},
+            {index: 1, flag: "jp", capital: 2, tiles: 5, out: false},
+            {index: 2, flag: "br", capital: 3, tiles: 3, out: false},
+        ]
         expect(ranking(nations).map((n) => n.flag)).toEqual(["jp", "fr", "br"])
     })
 })
@@ -54,6 +117,7 @@ describe("yourNation", () => {
 
 function result(you?: number): Result {
     return {
+        reason: "time",
         winner: 0,
         ranking: [{nation: 0, tiles: 3, flag: "fr"}, {nation: 1, tiles: 1, flag: "jp"}],
         seats: [

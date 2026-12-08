@@ -6,10 +6,10 @@ Country Clicker backend only. ClickPlanet does not change for it.
 - [Commands](docs/commands.md) — dev, build, test, lint, the bindings, the deploy; `./node_modules/.bin/tsc -b`.
 - [The board](docs/board.md) — the `small` board in `static/boards/small/`, made by `npm run map:generate`, and how to
   regenerate it with the backend's copy.
-- [The globe](docs/globe.md) — what was copied from ClickPlanet's viewer, what was cut, and how a nation's land wears
-  its flag.
+- [The globe](docs/globe.md) — what was copied from ClickPlanet's viewer, what was cut, how a nation's land wears
+  its flag, a capital's shields and the bomb's aim.
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room, its name field and its flag
-  change, the match, the result with the personal ranks, Rematch and Play again, the stream and its reconnect, the match
-  or result picked up again after a server restart.
+  change, the match with its shields, bomb and wiped-out nations, the result with the personal ranks, Rematch and Play
+  again, the stream and its reconnect, the match or result picked up again after a server restart.
 - [The guest and the funnel](docs/guest-and-funnel.md) — the guest token and name in `localStorage`, the arrival, the beats,
   the reload on a server restart.

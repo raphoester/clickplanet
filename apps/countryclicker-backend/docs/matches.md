@@ -40,24 +40,50 @@ touching one: the bots' rule. Otherwise the flag has no seat in that room. Only 
 |---|---|
 | the caller has no seat in the match | `PermissionDenied` |
 | the match does not play (countdown or ended) | `FailedPrecondition` |
+| the caller's nation is out | `FailedPrecondition` |
 | the tile is already the nation's | `FailedPrecondition` |
 | the tile is not next to the nation's land, nor across a bridge from it | `FailedPrecondition` |
 | past the cap (4 a second, 8 at once, per guest) | `ResourceExhausted` |
 | no such tile | `InvalidArgument` |
 | no such match | `NotFound` |
 
-A neutral or an enemy tile takes one click. Bridges are ClickPlanet's reach, copied: a bridge's ends touch.
+A neutral or an enemy tile with no shield takes one click. Bridges are ClickPlanet's reach, copied: a bridge's ends
+touch.
+
+## War
+
+ClickPlanet's shields and bombs, copied, on a match's clock.
+
+- **Shields.** Each capital starts with `capital_shields` (10). A click on an enemy tile with shields removes one and
+  keeps the flag: `TileTaken` tells the same owner and the shields left. With none left, the next click takes it. Any
+  change of owner zeroes a tile's shields (ClickPlanet's rule). Only capitals get shields.
+- **Bombs.** Every seat of a nation still in, human or bot, gets a bomb each `bomb_every` (2 minutes) of match time,
+  up to `bombs_held` (1) held; the first comes 2 minutes in. `DropBomb{match_id, tile}` aims one at a tile: every held
+  tile within `bomb_rings` (3) rings' arc of it (a circle, ClickPlanet's `Within`; about 33 tiles inland) goes neutral,
+  whoever owns it, the bomber's own included. A tile with shields loses one instead. A bomb takes no tile for the
+  bomber and is not under the click cap. It is refused like a click (no seat, not playing, nation out), plus
+  `FailedPrecondition` with no bomb held and `InvalidArgument` off the board. The stream tells `BombDropped` (the
+  tiles cleared, the tiles struck with their shields left, the bomber's bombs left, one version) and `BombsGranted`
+  (every seat's bombs, and when the next comes). `bombs_held = 0` plays with no bombs.
+- **Out.** A nation with no tile left is out, at once, by a click or a bomb. Its players keep their tiles taken and their
+  place in the result, stay on the page, and are refused clicks and bombs. Its bots stop.
+- **Last standing.** When one nation is left (or none, from a bomb), the match ends at once.
+
+The grants are counted from the time played (`match_length − time_left`), so a restart neither gives nor loses one.
 
 ## Bots
 
 Bots live in the engine and write straight to the match's map. Each waits its difficulty's interval (normal: 1 s), give
-or take 40%, then takes a tile its nation's land reaches: a neutral one four times in five while there is one, an
-enemy's otherwise. Their seats say `bot`.
+or take 40%, then takes a tile its nation's land reaches: a neutral one at its difficulty's share while there is one
+(easy 9 in 10, normal 4 in 5, hard 3 in 5), an enemy's otherwise; a click on a shielded capital strikes it. A bot that
+holds a bomb drops it on its turn when it finds a target: it looks at its difficulty's number of enemy tiles (easy 1,
+normal 4, hard 12), scores each blast as +1 an enemy tile hit and −2 one of its own, and drops on the best when it
+scores above 0. Their seats say `bot`.
 
 ## The end
 
-At ten minutes the nation with the most tiles wins (a tie goes to the lower index). The result (`MatchEnded`) names the
-winner, the ranking of the nations with their flags, and every seat, humans and bots: its name, its tiles taken (its
+At ten minutes the nation with the most tiles wins (a tie goes to the lower index), unless one nation was left standing
+before ([war](#war)). The result (`MatchEnded`) names its reason (`TIME_UP` or `LAST_STANDING`), the winner, the ranking of the nations with their flags, and every seat, humans and bots: its name, its tiles taken (its
 takes), its rank in its nation and its rank in the match, by tiles taken (a tie to the lower seat). `you` is the
 caller's seat in it. The result carries its own names and flags: the room's next match may count down when it is read.
 
@@ -102,14 +128,16 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 | Table (schema `matches`) | One row per | Holds |
 |---|---|---|
 | `rooms` | match | its `room` (the room's first match's id), board, phase (`countdown`, `playing` or `ended`), `time_left`, version, the rules in force for the match, `kept_at`. A room has one row, or two while a rematch lobby follows its result |
-| `nations` | nation | its flag and capital. A room counting down writes its nations and players whole at each keep: seats come and go there |
-| `players` | human seat | name, nation, guest, takes, `clicks` (what the cap still allows) |
-| `bots` | bot seat | name, nation, takes, `wait` (to its next click) |
-| `tiles` | tile a take holds | the seat. A keep writes only the tiles taken since the last one; a failed keep's are written by the next. A capital no take has changed has no row. |
+| `nations` | nation | its flag, capital and its capital's `shields`. A room counting down writes its nations and players whole at each keep: seats come and go there |
+| `players` | human seat | name, nation, guest, takes, `clicks` (what the cap still allows), `bombs` held |
+| `bots` | bot seat | name, nation, takes, `wait` (to its next click), `bombs` held |
+| `tiles` | tile a take holds or a bomb cleared | the seat, NULL for a tile a bomb left neutral. A keep writes only the tiles changed since the last one; a failed keep's are written by the next. A capital no take has changed has no row. |
 
 - **The clock pauses.** A room keeps the time it had left (`time_left`, a bot's `wait`), not a deadline. At boot,
   every kept room resumes with that time from the moment the server is back: the time the server was down is not
-  played. Same for a countdown.
+  played. Same for a countdown, and for the bombs: the next grant is counted from the time played.
+- **The war is resumed**: the capitals' shields, each seat's bombs, the tiles cleared, the nations out (recomputed from
+  the tiles) and the end's reason.
 - **A result is resumed**, and its rematch lobby with it: a page that reloads reads them again. Its idle two minutes
   count from the boot. A room that closes (its last guest left before its match, or nobody read its result), a result
   a rematch's start ended, and a lobby its last guest left have their rows deleted by the next keep, in the same

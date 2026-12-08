@@ -1,7 +1,19 @@
 import {Code, ConnectError} from "@connectrpc/connect"
 import {describe, expect, it} from "vitest"
 import {Timestamp} from "@bufbuild/protobuf"
-import {MatchEnded, MatchEvent, MatchState, Phase, Room, SeatResult, Standing} from "../gen/grpc/matches/v1/matches_pb.ts"
+import {
+    BombDropped,
+    BombsGranted,
+    EndReason,
+    MatchEnded,
+    MatchEvent,
+    MatchState,
+    Phase,
+    Room,
+    SeatResult,
+    Standing,
+    TileShields,
+} from "../gen/grpc/matches/v1/matches_pb.ts"
 import {listingOf, refusalOf, resultOf, seatingOf, updateOf} from "./backends.ts"
 
 describe("refusalOf", () => {
@@ -57,7 +69,25 @@ describe("updateOf", () => {
 
     it("reads a take", () => {
         const update = updateOf(new MatchEvent({event: {case: "tileTaken", value: {tile: 3, owner: 2, version: 9n}}}))
-        expect(update).toEqual({kind: "take", take: {tile: 3, owner: 2, version: 9}})
+        expect(update).toEqual({kind: "take", take: {tile: 3, owner: 2, version: 9, shields: 0}})
+    })
+
+    it("reads a bomb whole: its blank, its strikes and the bombs left", () => {
+        const update = updateOf(new MatchEvent({
+            event: {
+                case: "bombDropped",
+                value: new BombDropped({tile: 7, seat: 2, version: 12n, cleared: [6, 8], struck: [new TileShields({tile: 9, shields: 4})], bombs: 0}),
+            },
+        }))
+        expect(update).toEqual({kind: "blast", blast: {tile: 7, seat: 2, version: 12, cleared: [6, 8], struck: [{tile: 9, shields: 4}], bombs: 0}})
+    })
+
+    it("reads a grant with the next one's time", () => {
+        const at = new Date("2026-12-08T12:04:00Z")
+        const update = updateOf(new MatchEvent({
+            event: {case: "bombsGranted", value: new BombsGranted({bombs: [1, 0], nextBombAt: Timestamp.fromDate(at)})},
+        }))
+        expect(update).toEqual({kind: "grant", grant: {bombs: [1, 0], nextBombAt: at}})
     })
 
     it("skips a heartbeat", () => {
@@ -75,9 +105,11 @@ describe("resultOf", () => {
                 new SeatResult({seat: 0, name: "Ada", nation: 0, taken: 9, nationRank: 1, matchRank: 2}),
             ],
             you: 0,
+            reason: EndReason.LAST_STANDING,
         }))
 
         expect(result).toEqual({
+            reason: "lastStanding",
             winner: 1,
             ranking: [{nation: 1, tiles: 40, flag: "jp"}, {nation: 0, tiles: 12, flag: "fr"}],
             seats: [

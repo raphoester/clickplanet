@@ -1,13 +1,20 @@
 import {Code, ConnectError, createPromiseClient, type Interceptor, type PromiseClient} from "@connectrpc/connect"
 import {createConnectTransport} from "@connectrpc/connect-web"
 import type {Arrival} from "../domain/landing.ts"
-import type {Match, Phase, Result, Take} from "../domain/match.ts"
+import type {Blast, EndReason, Grant, Match, Phase, Result, Take} from "../domain/match.ts"
 import {isValidName, nameOf} from "../domain/names.ts"
 import type {RoomListing} from "../domain/rooms.ts"
 import {FunnelService} from "../gen/grpc/funnel/v1/funnel_connect.ts"
 import {GuestService} from "../gen/grpc/guests/v1/guests_connect.ts"
 import {MatchService} from "../gen/grpc/matches/v1/matches_connect.ts"
-import {type MatchEvent, type MatchState, type MatchEnded, Phase as WirePhase, type Room} from "../gen/grpc/matches/v1/matches_pb.ts"
+import {
+    EndReason as WireEndReason,
+    type MatchEnded,
+    type MatchEvent,
+    type MatchState,
+    Phase as WirePhase,
+    type Room,
+} from "../gen/grpc/matches/v1/matches_pb.ts"
 import {Restarts, restartInterceptor} from "./restarts.ts"
 import {localNameStore, type NameStore} from "./names.ts"
 import {localTokenStore, sessionInterceptor, type TokenStore} from "./session.ts"
@@ -18,10 +25,15 @@ export type Guest = {id: string, name: string}
 export type MatchUpdate =
     | {kind: "state", match: Match}
     | {kind: "take", take: Take}
+    | {kind: "blast", blast: Blast}
+    | {kind: "grant", grant: Grant}
     | {kind: "ended", result: Result}
 
 // Why a click was refused, in the page's words: too fast, or a tile out of reach.
 export type Refusal = "fast" | "reach" | "other"
+
+// How a bomb went: dropped, with the bombs left, or refused.
+export type Bombing = {kind: "dropped", bombs: number} | {kind: "refused"}
 
 // How a join or a flag change went: a seat, no seat left for the flag, a match that plays already, or no such room.
 export type Seating = {kind: "seated", id: string} | {kind: "full"} | {kind: "started"} | {kind: "gone"}
@@ -42,6 +54,7 @@ export type Backends = {
     listRooms(): Promise<RoomListing[]>
     currentMatch(): Promise<string | undefined>
     click(matchId: string, tile: number): Promise<Refusal | undefined>
+    dropBomb(matchId: string, tile: number): Promise<Bombing>
     listen(matchId: string, onUpdate: (update: MatchUpdate) => void): () => void
 }
 
@@ -148,6 +161,15 @@ export function connectBackends(
                 return refusalOf(e)
             }
         },
+        async dropBomb(matchId, tile) {
+            try {
+                const {bombs} = await matches.dropBomb({matchId, tile})
+                return {kind: "dropped", bombs}
+            } catch (e) {
+                if (ConnectError.from(e).code === Code.FailedPrecondition) return {kind: "refused"}
+                throw e
+            }
+        },
         listen(matchId, onUpdate) {
             return openStream(
                 (signal) => matches.listenForEvents({matchId}, {signal, timeoutMs: NO_TIMEOUT}),
@@ -200,8 +222,19 @@ export function updateOf(event: MatchEvent): MatchUpdate | undefined {
         case "state":
             return {kind: "state", match: matchOf(event.event.value)}
         case "tileTaken": {
-            const {tile, owner, version} = event.event.value
-            return {kind: "take", take: {tile, owner, version: Number(version)}}
+            const {tile, owner, version, shields} = event.event.value
+            return {kind: "take", take: {tile, owner, version: Number(version), shields}}
+        }
+        case "bombDropped": {
+            const {tile, seat, version, cleared, struck, bombs} = event.event.value
+            return {
+                kind: "blast",
+                blast: {tile, seat, version: Number(version), cleared, struck: struck.map(({tile, shields}) => ({tile, shields})), bombs},
+            }
+        }
+        case "bombsGranted": {
+            const {bombs, nextBombAt} = event.event.value
+            return {kind: "grant", grant: {bombs, nextBombAt: nextBombAt?.toDate()}}
         }
         case "ended":
             return {kind: "ended", result: resultOf(event.event.value)}
@@ -216,6 +249,11 @@ const PHASES: Partial<Record<WirePhase, Phase>> = {
     [WirePhase.ENDED]: "ended",
 }
 
+const REASONS: Partial<Record<WireEndReason, EndReason>> = {
+    [WireEndReason.TIME_UP]: "time",
+    [WireEndReason.LAST_STANDING]: "lastStanding",
+}
+
 export function matchOf(state: MatchState): Match {
     return {
         id: state.matchId,
@@ -223,18 +261,22 @@ export function matchOf(state: MatchState): Match {
         phase: PHASES[state.phase] ?? "countdown",
         countdownEndsAt: state.countdownEndsAt?.toDate(),
         endsAt: state.endsAt?.toDate(),
-        nations: state.nations.map(({index, flag, capital, tiles}) => ({index, flag, capital, tiles})),
-        seats: state.seats.map(({index, name, nation, bot}) => ({index, name, nation, bot})),
+        nations: state.nations.map(({index, flag, capital, tiles, out}) => ({index, flag, capital, tiles, out})),
+        seats: state.seats.map(({index, name, nation, bot, bombs}) => ({index, name, nation, bot, bombs})),
         seatCount: state.seatCount,
         seatsPerNation: state.seatsPerNation,
         you: state.you,
         owners: state.owners,
+        shields: new Map(state.shields.map(({tile, shields}) => [tile, shields])),
+        nextBombAt: state.nextBombAt?.toDate(),
+        bombRadius: state.bombRadius,
         version: Number(state.version),
     }
 }
 
 export function resultOf(ended: MatchEnded): Result {
     return {
+        reason: REASONS[ended.reason] ?? "time",
         winner: ended.winner,
         ranking: ended.ranking.map(({nation, tiles, flag}) => ({nation, tiles, flag})),
         seats: ended.seats.map(({seat, name, nation, bot, taken, nationRank, matchRank}) =>

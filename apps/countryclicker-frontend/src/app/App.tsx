@@ -12,19 +12,26 @@ import {
     ranking,
     type Result,
     showsResult,
+    withBlast,
+    withGrant,
     withTake,
+    youAreOut,
+    yourBombs,
     yourNation,
     yourResult,
 } from "../domain/match.ts"
 import {isValidName, MAX_INPUT_LENGTH, nameOf} from "../domain/names.ts"
 import {hasSeat, roomLink, roomOf, type RoomListing, withoutRoom, yourFlag} from "../domain/rooms.ts"
 import {writeToClipboard} from "./clipboard.ts"
+import {BombSlot} from "./components/BombSlot.tsx"
+import "./components/BombSlot.css"
 import {FlagList} from "./components/FlagList.tsx"
 import type {Value} from "./components/visibleOptions.ts"
 import {Flag} from "./Flag.tsx"
 import {useGlobe} from "./useGlobe.ts"
 import {boardOf, FIRST_BOARD} from "./viewer/boards.ts"
 import {capitalOf, type Capitals, loadCapitals} from "./viewer/capitals.ts"
+import {shieldsOf} from "./viewer/territoryLayer.ts"
 
 const BEAT_EVERY_MS = 30_000
 const TICK_MS = 250
@@ -127,7 +134,9 @@ export function App({backends}: {backends: Backends}) {
     useEffect(() => {
         if (globe === undefined || painted === undefined) return
         globe.paintAll(painted.owners)
-        globe.nations([...painted.nations].sort((a, b) => a.index - b.index))
+        const nations = [...painted.nations].sort((a, b) => a.index - b.index)
+        globe.nations(nations)
+        globe.shields(shieldsOf(nations, painted.shields))
     }, [globe, painted])
 
     const matchId = screen.kind === "match" ? screen.id : undefined
@@ -153,6 +162,12 @@ export function App({backends}: {backends: Backends}) {
                 case "take":
                     setMatch((before) => before === undefined ? before : withTake(before, update.take))
                     return
+                case "blast":
+                    setMatch((before) => before === undefined ? before : withBlast(before, update.blast))
+                    return
+                case "grant":
+                    setMatch((before) => before === undefined ? before : withGrant(before, update.grant))
+                    return
                 case "ended":
                     setResult(update.result)
                     return
@@ -166,13 +181,45 @@ export function App({backends}: {backends: Backends}) {
         return () => window.clearTimeout(timer)
     }, [note])
 
-    const playing = match !== undefined && match.phase === "playing" ? match.id : undefined
+    const playing = match !== undefined && match.phase === "playing" && !youAreOut(match) ? match.id : undefined
     useEffect(() => {
         if (globe === undefined || playing === undefined) return
         return globe.onTileClicked((tile) => {
             void backends.click(playing, tile).then((refusal) => {
                 if (refusal !== undefined) setNote(REFUSALS[refusal])
             })
+        })
+    }, [globe, backends, playing])
+
+    // A bomb is aimed from its slot and dropped by a hold on a tile, as on ClickPlanet. Put away when none is left,
+    // when the nation is out or when the match stops.
+    const [armed, setArmed] = useState(false)
+    const bombs = match === undefined ? 0 : yourBombs(match)
+    const aiming = armed && playing !== undefined && bombs > 0
+    const radius = match?.bombRadius
+    useEffect(() => {
+        if (globe === undefined) return
+        globe.arm(aiming ? radius : undefined)
+    }, [globe, aiming, radius])
+
+    useEffect(() => {
+        if (!aiming) return
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setArmed(false)
+        }
+        window.addEventListener("keydown", onKey)
+        return () => window.removeEventListener("keydown", onKey)
+    }, [aiming])
+
+    useEffect(() => {
+        if (globe === undefined || playing === undefined) return
+        return globe.onBombDropped((tile) => {
+            setArmed(false)
+            void backends.dropBomb(playing, tile)
+                .then((bombing) => {
+                    if (bombing.kind === "refused") setNote("No bomb")
+                })
+                .catch((e: unknown) => console.error("the bomb was not dropped", e))
         })
     }, [globe, backends, playing])
 
@@ -251,7 +298,7 @@ export function App({backends}: {backends: Backends}) {
                 />
             )}
             {screen.kind === "match" && match !== undefined && match.phase === "playing" && !resulting && (
-                <Hud match={match} now={now}/>
+                <Hud match={match} now={now} armed={aiming} onToggleBomb={() => setArmed((before) => !before)}/>
             )}
             {screen.kind === "match" && resulting && (
                 <ResultCard
@@ -463,20 +510,39 @@ function Room({match, now, flags, wanted, onPick, onCopyLink, onRename, onLeave}
     )
 }
 
-function Hud({match, now}: {match: Match, now: number}) {
+type HudProps = {
+    match: Match
+    now: number
+    armed: boolean
+    onToggleBomb: () => void
+}
+
+function Hud({match, now, armed, onToggleBomb}: HudProps) {
     const yours = yourNation(match)
+    const out = youAreOut(match)
     return (
-        <div className="hud">
-            <div className="hud-clock panel">{clockOf(secondsLeft(match.endsAt, now))}</div>
-            <div className="nations">
-                {ranking(match.nations).map((nation) => (
-                    <div key={nation.index} className={`nation panel-box${nation.index === yours?.index ? " nation-yours" : ""}`}>
-                        <Flag code={nation.flag}/>
-                        {nation.tiles}
-                    </div>
-                ))}
+        <>
+            <div className="hud">
+                <div className="hud-clock panel">{clockOf(secondsLeft(match.endsAt, now))}</div>
+                <div className="nations">
+                    {ranking(match.nations).map((nation) => (
+                        <div
+                            key={nation.index}
+                            className={`nation panel-box${nation.index === yours?.index ? " nation-yours" : ""}${nation.out ? " nation-out" : ""}`}
+                        >
+                            <Flag code={nation.flag}/>
+                            {nation.tiles}
+                        </div>
+                    ))}
+                </div>
+                {out && <div className="hud-out panel">Your nation is out</div>}
             </div>
-        </div>
+            {!out && match.bombRadius > 0 && (
+                <div className="hud-slots">
+                    <BombSlot bombs={yourBombs(match)} armed={armed} onToggle={onToggleBomb}/>
+                </div>
+            )}
+        </>
     )
 }
 
@@ -530,6 +596,7 @@ function ResultCard({result, next, now, onRematch, onPlay}: ResultCardProps) {
                         <Flag code={winner} height={26}/> {countryName(winner)}
                     </h2>
                 )}
+                {result.reason === "lastStanding" && <div className="result-reason">Last nation standing</div>}
                 {result.ranking.map((standing) => (
                     <div key={standing.nation} className="result-row panel-box">
                         <Flag code={standing.flag}/>

@@ -170,6 +170,42 @@ body {
     background: color-mix(in srgb, var(--gold) 22%, var(--panel-raised));
 }
 
+.nation-out {
+    opacity: 0.45;
+    filter: grayscale(1);
+}
+
+.hud-out {
+    padding: var(--space-2) var(--space-4) var(--space-1);
+    font-family: var(--font-display);
+    font-size: var(--display-m);
+}
+
+/* The bomb's slot sits at the bottom, under the thumb, as ClickPlanet's inventory does. */
+.hud-slots {
+    position: fixed;
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: var(--space-2);
+    pointer-events: auto;
+}
+
+/* ClickPlanet's armed canvas: a crosshair, and no callout or selection under a long press. */
+.globe-armed {
+    cursor: crosshair;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.result-reason {
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: var(--display-m);
+}
+
 .room {
     display: flex;
     flex-direction: column;

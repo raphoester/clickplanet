@@ -36,3 +36,12 @@ func (s *Set[T]) Len() int {
 	}
 	return len(s.items)
 }
+
+func (s *Set[T]) ForEach(do func(item T)) {
+	if s == nil {
+		return
+	}
+	for item := range s.items {
+		do(item)
+	}
+}

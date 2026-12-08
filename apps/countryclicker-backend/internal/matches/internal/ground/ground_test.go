@@ -47,3 +47,28 @@ func TestAFlagWithNoGroundHasNoCapital(t *testing.T) {
 	_, ok := g.Capital("va")
 	assert.False(t, ok)
 }
+
+func TestABombOfThreeRingsClearsAboutThirtyTilesInland(t *testing.T) {
+	board, err := cpboards.Named(cpboards.Files(), "small")
+	require.NoError(t, err)
+	g, err := ground.Load(board)
+	require.NoError(t, err)
+	paris, _ := g.Capital("fr")
+
+	blast := g.Blast(paris, g.Radius(3))
+
+	assert.Contains(t, blast, paris)
+	for _, neighbour := range g.Touching(paris) {
+		assert.Contains(t, blast, neighbour)
+	}
+	assert.InDelta(t, 33, len(blast), 12, "π × 3² × 2/√3 tiles, give or take the coast")
+}
+
+func TestABlastOffTheBoardClearsNothing(t *testing.T) {
+	board, err := cpboards.Named(cpboards.Files(), "small")
+	require.NoError(t, err)
+	g, err := ground.Load(board)
+	require.NoError(t, err)
+
+	assert.Empty(t, g.Blast(0, g.Radius(3)))
+}

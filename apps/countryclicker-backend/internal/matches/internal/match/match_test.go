@@ -37,6 +37,10 @@ func defaultRules() rules.Rules {
 		ClicksPerSec:     4,
 		ClickBurst:       8,
 		Bots:             rules.Normal,
+		CapitalShields:   10,
+		BombEvery:        2 * time.Minute,
+		BombRings:        3,
+		BombsHeld:        1,
 	}
 }
 
@@ -173,7 +177,7 @@ func TestTheBotsGrowTheirLand(t *testing.T) {
 
 	takes := 0
 	for second := range 60 {
-		takes += len(m.Tick(start.Add(time.Minute+time.Duration(second)*time.Second), random).Takes)
+		takes += len(m.Tick(start.Add(time.Minute+time.Duration(second)*time.Second), random).Changes)
 	}
 
 	assert.Greater(t, takes, 300)

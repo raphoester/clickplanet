@@ -1,0 +1,108 @@
+/* ClickPlanet's inventory slot and bomb icon (apps/frontend: Inventory.css, BonusAward.css), the parts a bomb uses. */
+.inventory-slot--bomb {
+    --bonus-accent: var(--bomb-light);
+    --bonus-box: var(--bomb);
+}
+
+.inventory-slot {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    color: var(--text-soft);
+    box-shadow: var(--drop-s);
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.12s ease;
+}
+
+.inventory-slot:not(:disabled):hover,
+.inventory-slot:focus-visible {
+    background: color-mix(in srgb, var(--bonus-box) 20%, var(--panel-raised));
+}
+
+.inventory-slot:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: none;
+}
+
+.inventory-slot:disabled {
+    cursor: default;
+}
+
+.inventory-slot--empty {
+    opacity: 0.35;
+    filter: grayscale(0.8);
+    box-shadow: none;
+}
+
+.inventory-slot--on {
+    color: var(--text);
+    background: color-mix(in srgb, var(--bonus-box) 35%, var(--panel-raised));
+    box-shadow: var(--drop-s), inset 0 0 0 2px var(--bonus-accent), 0 0 14px color-mix(in srgb, var(--bonus-box) 60%, transparent);
+}
+
+.inventory-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-s);
+    background: var(--bonus-box);
+}
+
+.inventory-box .bonus-icon {
+    width: 28px;
+    height: 28px;
+}
+
+.inventory-count {
+    position: absolute;
+    right: -7px;
+    bottom: -7px;
+    padding: 2px 4px;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--cream);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: var(--text-xs);
+    line-height: 1;
+}
+
+.bonus-icon {
+    overflow: visible;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.bonus-icon-fuse {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+}
+
+.bonus-icon-dark {
+    fill: var(--ink);
+    stroke: var(--ink);
+    stroke-width: 2.5;
+}
+
+.bonus-icon-shine {
+    fill: none;
+    stroke: var(--cream);
+    stroke-width: 3;
+    opacity: 0.8;
+}
+
+.bonus-icon-spark {
+    fill: var(--gold-light);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+}

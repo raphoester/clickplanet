@@ -41,6 +41,36 @@ proto3.util.setEnumType(Phase, "matches.v1.Phase", [
 ]);
 
 /**
+ * @generated from enum matches.v1.EndReason
+ */
+export enum EndReason {
+  /**
+   * @generated from enum value: END_REASON_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The time ran out: the nation with the most tiles wins.
+   *
+   * @generated from enum value: END_REASON_TIME_UP = 1;
+   */
+  TIME_UP = 1,
+
+  /**
+   * One nation stood alone, the others wiped out.
+   *
+   * @generated from enum value: END_REASON_LAST_STANDING = 2;
+   */
+  LAST_STANDING = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(EndReason)
+proto3.util.setEnumType(EndReason, "matches.v1.EndReason", [
+  { no: 0, name: "END_REASON_UNSPECIFIED" },
+  { no: 1, name: "END_REASON_TIME_UP" },
+  { no: 2, name: "END_REASON_LAST_STANDING" },
+]);
+
+/**
  * @generated from message matches.v1.PlayRequest
  */
 export class PlayRequest extends Message<PlayRequest> {
@@ -687,6 +717,90 @@ export class ClickResponse extends Message<ClickResponse> {
 }
 
 /**
+ * @generated from message matches.v1.DropBombRequest
+ */
+export class DropBombRequest extends Message<DropBombRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  /**
+   * The wire id of the tile it is aimed at.
+   *
+   * @generated from field: uint32 tile = 2;
+   */
+  tile = 0;
+
+  constructor(data?: PartialMessage<DropBombRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.DropBombRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): DropBombRequest {
+    return new DropBombRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): DropBombRequest {
+    return new DropBombRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): DropBombRequest {
+    return new DropBombRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: DropBombRequest | PlainMessage<DropBombRequest> | undefined, b: DropBombRequest | PlainMessage<DropBombRequest> | undefined): boolean {
+    return proto3.util.equals(DropBombRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message matches.v1.DropBombResponse
+ */
+export class DropBombResponse extends Message<DropBombResponse> {
+  /**
+   * The bombs the caller holds after it.
+   *
+   * @generated from field: uint32 bombs = 1;
+   */
+  bombs = 0;
+
+  constructor(data?: PartialMessage<DropBombResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.DropBombResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "bombs", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): DropBombResponse {
+    return new DropBombResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): DropBombResponse {
+    return new DropBombResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): DropBombResponse {
+    return new DropBombResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: DropBombResponse | PlainMessage<DropBombResponse> | undefined, b: DropBombResponse | PlainMessage<DropBombResponse> | undefined): boolean {
+    return proto3.util.equals(DropBombResponse, a, b);
+  }
+}
+
+/**
  * @generated from message matches.v1.ListenForEventsRequest
  */
 export class ListenForEventsRequest extends Message<ListenForEventsRequest> {
@@ -754,6 +868,18 @@ export class MatchEvent extends Message<MatchEvent> {
      */
     value: MatchEnded;
     case: "ended";
+  } | {
+    /**
+     * @generated from field: matches.v1.BombDropped bomb_dropped = 5;
+     */
+    value: BombDropped;
+    case: "bombDropped";
+  } | {
+    /**
+     * @generated from field: matches.v1.BombsGranted bombs_granted = 6;
+     */
+    value: BombsGranted;
+    case: "bombsGranted";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<MatchEvent>) {
@@ -768,6 +894,8 @@ export class MatchEvent extends Message<MatchEvent> {
     { no: 2, name: "state", kind: "message", T: MatchState, oneof: "event" },
     { no: 3, name: "tile_taken", kind: "message", T: TileTaken, oneof: "event" },
     { no: 4, name: "ended", kind: "message", T: MatchEnded, oneof: "event" },
+    { no: 5, name: "bomb_dropped", kind: "message", T: BombDropped, oneof: "event" },
+    { no: 6, name: "bombs_granted", kind: "message", T: BombsGranted, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchEvent {
@@ -904,6 +1032,27 @@ export class MatchState extends Message<MatchState> {
    */
   seatsPerNation = 0;
 
+  /**
+   * Every tile with shields on it: only a capital its nation still holds has some.
+   *
+   * @generated from field: repeated matches.v1.TileShields shields = 13;
+   */
+  shields: TileShields[] = [];
+
+  /**
+   * When every seat of a nation still standing gets its next bomb: none when the match ends first.
+   *
+   * @generated from field: google.protobuf.Timestamp next_bomb_at = 14;
+   */
+  nextBombAt?: Timestamp;
+
+  /**
+   * The arc a bomb clears around the tile it hits, in radians on the unit sphere: the aiming ring.
+   *
+   * @generated from field: double bomb_radius = 15;
+   */
+  bombRadius = 0;
+
   constructor(data?: PartialMessage<MatchState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -924,6 +1073,9 @@ export class MatchState extends Message<MatchState> {
     { no: 10, name: "you", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 11, name: "seat_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 12, name: "seats_per_nation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 13, name: "shields", kind: "message", T: TileShields, repeated: true },
+    { no: 14, name: "next_bomb_at", kind: "message", T: Timestamp },
+    { no: 15, name: "bomb_radius", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchState {
@@ -940,6 +1092,49 @@ export class MatchState extends Message<MatchState> {
 
   static equals(a: MatchState | PlainMessage<MatchState> | undefined, b: MatchState | PlainMessage<MatchState> | undefined): boolean {
     return proto3.util.equals(MatchState, a, b);
+  }
+}
+
+/**
+ * @generated from message matches.v1.TileShields
+ */
+export class TileShields extends Message<TileShields> {
+  /**
+   * @generated from field: uint32 tile = 1;
+   */
+  tile = 0;
+
+  /**
+   * @generated from field: uint32 shields = 2;
+   */
+  shields = 0;
+
+  constructor(data?: PartialMessage<TileShields>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.TileShields";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "shields", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TileShields {
+    return new TileShields().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TileShields {
+    return new TileShields().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TileShields {
+    return new TileShields().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TileShields | PlainMessage<TileShields> | undefined, b: TileShields | PlainMessage<TileShields> | undefined): boolean {
+    return proto3.util.equals(TileShields, a, b);
   }
 }
 
@@ -969,6 +1164,13 @@ export class Nation extends Message<Nation> {
    */
   tiles = 0;
 
+  /**
+   * Wiped out: it held no tile, and its seats play no more.
+   *
+   * @generated from field: bool out = 5;
+   */
+  out = false;
+
   constructor(data?: PartialMessage<Nation>) {
     super();
     proto3.util.initPartial(data, this);
@@ -981,6 +1183,7 @@ export class Nation extends Message<Nation> {
     { no: 2, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "capital", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "out", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Nation {
@@ -1024,6 +1227,13 @@ export class Seat extends Message<Seat> {
    */
   bot = false;
 
+  /**
+   * The bombs it holds.
+   *
+   * @generated from field: uint32 bombs = 5;
+   */
+  bombs = 0;
+
   constructor(data?: PartialMessage<Seat>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1036,6 +1246,7 @@ export class Seat extends Message<Seat> {
     { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "nation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "bot", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "bombs", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Seat {
@@ -1056,6 +1267,8 @@ export class Seat extends Message<Seat> {
 }
 
 /**
+ * A click that hit a tile: it changed hands, or a shield on it took the click and it kept its owner.
+ *
  * @generated from message matches.v1.TileTaken
  */
 export class TileTaken extends Message<TileTaken> {
@@ -1065,7 +1278,7 @@ export class TileTaken extends Message<TileTaken> {
   tile = 0;
 
   /**
-   * The nation's index plus one.
+   * The owner after the click: the nation's index plus one.
    *
    * @generated from field: uint32 owner = 2;
    */
@@ -1081,6 +1294,13 @@ export class TileTaken extends Message<TileTaken> {
    */
   version = protoInt64.zero;
 
+  /**
+   * The tile's shields after the click: 0 on any change of owner.
+   *
+   * @generated from field: uint32 shields = 5;
+   */
+  shields = 0;
+
   constructor(data?: PartialMessage<TileTaken>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1093,6 +1313,7 @@ export class TileTaken extends Message<TileTaken> {
     { no: 2, name: "owner", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "seat", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 5, name: "shields", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TileTaken {
@@ -1113,13 +1334,139 @@ export class TileTaken extends Message<TileTaken> {
 }
 
 /**
+ * A bomb that went off, whole, at one version.
+ *
+ * @generated from message matches.v1.BombDropped
+ */
+export class BombDropped extends Message<BombDropped> {
+  /**
+   * The tile it hit.
+   *
+   * @generated from field: uint32 tile = 1;
+   */
+  tile = 0;
+
+  /**
+   * @generated from field: uint32 seat = 2;
+   */
+  seat = 0;
+
+  /**
+   * @generated from field: uint64 version = 3;
+   */
+  version = protoInt64.zero;
+
+  /**
+   * The tiles it blanked: neutral now.
+   *
+   * @generated from field: repeated uint32 cleared = 4;
+   */
+  cleared: number[] = [];
+
+  /**
+   * The shielded tiles it struck, each with the shields it kept: they keep their owner.
+   *
+   * @generated from field: repeated matches.v1.TileShields struck = 5;
+   */
+  struck: TileShields[] = [];
+
+  /**
+   * The bombs the seat holds after it.
+   *
+   * @generated from field: uint32 bombs = 6;
+   */
+  bombs = 0;
+
+  constructor(data?: PartialMessage<BombDropped>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.BombDropped";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "seat", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 4, name: "cleared", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 5, name: "struck", kind: "message", T: TileShields, repeated: true },
+    { no: 6, name: "bombs", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BombDropped {
+    return new BombDropped().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BombDropped {
+    return new BombDropped().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BombDropped {
+    return new BombDropped().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BombDropped | PlainMessage<BombDropped> | undefined, b: BombDropped | PlainMessage<BombDropped> | undefined): boolean {
+    return proto3.util.equals(BombDropped, a, b);
+  }
+}
+
+/**
+ * A bomb for every seat of a nation still standing, up to what a seat holds.
+ *
+ * @generated from message matches.v1.BombsGranted
+ */
+export class BombsGranted extends Message<BombsGranted> {
+  /**
+   * Each seat's bombs after it, by seat index.
+   *
+   * @generated from field: repeated uint32 bombs = 1;
+   */
+  bombs: number[] = [];
+
+  /**
+   * When the next comes: none when the match ends first.
+   *
+   * @generated from field: google.protobuf.Timestamp next_bomb_at = 2;
+   */
+  nextBombAt?: Timestamp;
+
+  constructor(data?: PartialMessage<BombsGranted>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.BombsGranted";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "bombs", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 2, name: "next_bomb_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BombsGranted {
+    return new BombsGranted().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BombsGranted {
+    return new BombsGranted().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BombsGranted {
+    return new BombsGranted().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BombsGranted | PlainMessage<BombsGranted> | undefined, b: BombsGranted | PlainMessage<BombsGranted> | undefined): boolean {
+    return proto3.util.equals(BombsGranted, a, b);
+  }
+}
+
+/**
  * How a match ended, whole: a room's next match may already count down when it is read.
  *
  * @generated from message matches.v1.MatchEnded
  */
 export class MatchEnded extends Message<MatchEnded> {
   /**
-   * The nation with the most tiles.
+   * The nation with the most tiles: the one left standing, when the others were wiped out.
    *
    * @generated from field: uint32 winner = 1;
    */
@@ -1146,6 +1493,11 @@ export class MatchEnded extends Message<MatchEnded> {
    */
   you?: number;
 
+  /**
+   * @generated from field: matches.v1.EndReason reason = 6;
+   */
+  reason = EndReason.UNSPECIFIED;
+
   constructor(data?: PartialMessage<MatchEnded>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1158,6 +1510,7 @@ export class MatchEnded extends Message<MatchEnded> {
     { no: 2, name: "ranking", kind: "message", T: Standing, repeated: true },
     { no: 4, name: "seats", kind: "message", T: SeatResult, repeated: true },
     { no: 5, name: "you", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 6, name: "reason", kind: "enum", T: proto3.getEnumType(EndReason) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchEnded {

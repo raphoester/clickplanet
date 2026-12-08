@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ChangeFlagRequest, ChangeFlagResponse, ClickRequest, ClickResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse, RematchRequest, RematchResponse } from "./matches_pb.js";
+import { ChangeFlagRequest, ChangeFlagResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse, RematchRequest, RematchResponse } from "./matches_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -87,7 +87,8 @@ export const MatchService = {
       kind: MethodKind.Unary,
     },
     /**
-     * A take of tile for the caller's nation: next to its land or across a bridge from it.
+     * A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
+     * the click strikes one and the tile keeps its flag. A seat of a nation wiped out is FailedPrecondition.
      *
      * @generated from rpc matches.v1.MatchService.Click
      */
@@ -95,6 +96,18 @@ export const MatchService = {
       name: "Click",
       I: ClickRequest,
       O: ClickResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller's bomb on tile, anywhere on the board: every held tile within bomb_radius goes neutral, whoever's it was,
+     * but a shielded one, which loses one shield. No bomb held, or a seat of a nation wiped out, is FailedPrecondition.
+     *
+     * @generated from rpc matches.v1.MatchService.DropBomb
+     */
+    dropBomb: {
+      name: "DropBomb",
+      I: DropBombRequest,
+      O: DropBombResponse,
       kind: MethodKind.Unary,
     },
     /**
