@@ -19,7 +19,7 @@ var ErrNoTrap = errors.New("no trap to lay")
 const returnTimeout = 5 * time.Second
 
 type Gate interface {
-	Lay(ctx context.Context, payer clicks.Payer, tile uint32, country string) error
+	Lay(ctx context.Context, payer clicks.Payer, tile uint32, asked string) (string, error)
 }
 
 type Hands interface {
@@ -56,7 +56,8 @@ type UseCase struct {
 // the flag's streams of the trap laid.
 func (u *UseCase) Execute(ctx context.Context, in In) error {
 	payer := clicks.PayerOf(ctx)
-	if err := u.gate.Lay(ctx, payer, in.TileID, in.CountryID); err != nil {
+	flag, err := u.gate.Lay(ctx, payer, in.TileID, in.CountryID)
+	if err != nil {
 		return err //nolint:wrapcheck // the gate names why.
 	}
 
@@ -71,7 +72,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 	var version clicks.MapVersion
 	account, err := uuid.Parse(payer.Account)
 	if err == nil {
-		version, err = u.trapline.Lay(ctx, clicks.NewTrap(cpsession.AccountID(account), in.CountryID, in.TileID))
+		version, err = u.trapline.Lay(ctx, clicks.NewTrap(cpsession.AccountID(account), flag, in.TileID))
 	}
 	if err != nil {
 		returning, cancel := context.WithTimeout(context.WithoutCancel(ctx), returnTimeout)
@@ -80,7 +81,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 			u.hands.Return(returning, holder, charges.Held.WithTrapBack))
 	}
 
-	u.board.PublishTrapLaid(notices.TrapLaid{Flag: in.CountryID, Tile: in.TileID, Version: version})
+	u.board.PublishTrapLaid(notices.TrapLaid{Flag: flag, Tile: in.TileID, Version: version})
 
 	return nil
 }

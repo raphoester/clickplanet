@@ -1,6 +1,7 @@
 package allegiances_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -81,11 +82,15 @@ func TestNoAccountChangesItsFlagWhileTheRulesLockThem(t *testing.T) {
 	require.NoError(t, b.Pledge(t.Context(), payer, "fr"))
 
 	lock = true
-	require.ErrorIs(t, b.Pledge(t.Context(), payer, "de"), allegiances.ErrLocked)
-	require.NoError(t, b.Pledge(t.Context(), clicks.Payer{Account: bob}, "de"), "a first flag is still taken")
+	err := b.Pledge(t.Context(), payer, "de")
+	require.ErrorIs(t, err, allegiances.ErrLocked)
 	var refusal allegiances.Refusal
-	require.ErrorAs(t, b.PlayError(t.Context(), payer, "de"), &refusal)
+	require.ErrorAs(t, err, &refusal)
 	assert.True(t, refusal.Locked)
+	require.NoError(t, b.Pledge(t.Context(), clicks.Payer{Account: bob}, "de"), "a first flag is still taken")
+	flag, err := b.Played(t.Context(), payer, "de")
+	require.NoError(t, err)
+	assert.Equal(t, "fr", flag, "the lock keeps the account on its flag")
 
 	lock = false
 	require.NoError(t, b.Pledge(t.Context(), payer, "de"))
@@ -108,7 +113,9 @@ func TestACallerWithNoAccountPledgesNothingAndPlaysAnyFlag(t *testing.T) {
 	payer := clicks.Payer{Scope: "1.2.3.4"}
 
 	require.ErrorIs(t, b.Pledge(t.Context(), payer, "fr"), allegiances.ErrNoAccount)
-	require.NoError(t, b.PlayError(t.Context(), payer, "de"))
+	flag, err := b.Played(t.Context(), payer, "de")
+	require.NoError(t, err)
+	assert.Equal(t, "de", flag)
 
 	assert.Equal(t, allegiances.Snapshot{}, store.Kept(allegiances.NoAccount))
 }
@@ -123,19 +130,36 @@ func TestAFlagThatIsNoCountryIsRefusedAndNotKept(t *testing.T) {
 	assert.Equal(t, "fr", store.Kept(alice).Flag)
 }
 
-func TestAnAccountPlaysOnlyTheFlagItPledged(t *testing.T) {
+func TestAnAccountPlaysForTheFlagItPledgedWhateverFlagThePageAsks(t *testing.T) {
 	b, store, clock := book()
 	payer := clicks.Payer{Account: alice}
 
-	require.ErrorIs(t, b.PlayError(t.Context(), payer, "fr"), allegiances.ErrNoFlag)
+	_, err := b.Played(t.Context(), payer, "fr")
+	require.ErrorIs(t, err, allegiances.ErrNoFlag)
 	assert.Equal(t, allegiances.Snapshot{}, store.Kept(alice), "a refused click pledges nothing")
+	flag, err := b.Played(t.Context(), payer, "zz")
+	require.NoError(t, err, "the click refuses a flag that is no country")
+	assert.Equal(t, "zz", flag)
 
 	require.NoError(t, b.Pledge(t.Context(), payer, "fr"))
-	require.NoError(t, b.PlayError(t.Context(), payer, "fr"))
-
 	clock.Advance(2 * time.Hour)
-	require.ErrorIs(t, b.PlayError(t.Context(), payer, "de"), allegiances.ErrOtherFlag)
-	require.NoError(t, b.PlayError(t.Context(), payer, "zz"), "the click refuses a flag that is no country")
+	for _, asked := range []string{"fr", "de", "zz", ""} {
+		flag, err := b.Played(t.Context(), payer, asked)
+		require.NoError(t, err, asked)
+		assert.Equal(t, "fr", flag, "a page that asks %q plays for the flag pledged", asked)
+	}
+}
+
+func TestAFlagThatCannotBeReadPlaysTheFlagAsked(t *testing.T) {
+	b, store, _ := book()
+	payer := clicks.Payer{Account: alice}
+	require.NoError(t, b.Pledge(t.Context(), payer, "fr"))
+	store.FailWith(errors.New("postgres is down"))
+
+	flag, err := b.Played(t.Context(), payer, "de")
+
+	require.ErrorIs(t, err, allegiances.ErrUnread)
+	assert.Equal(t, "de", flag)
 }
 
 func TestEachFlagSetOrChangedIsToldOnceWritten(t *testing.T) {
@@ -244,7 +268,9 @@ func TestThePlayersOfAFlagClosedPickAnotherAtOnceAndKeepItWhileALockHolds(t *tes
 	require.NoError(t, flags.Close(t.Context(), rennes, at.Add(time.Minute)))
 	require.ErrorIs(t, b.Pledge(t.Context(), clicks.Payer{Account: alice}, "de"), allegiances.ErrLocked,
 		"a battle plays to its end: the flag closed stays playable, and the lock holds")
-	require.NoError(t, b.PlayError(t.Context(), clicks.Payer{Account: alice}, rennes))
+	flag, err := b.Played(t.Context(), clicks.Payer{Account: alice}, "de")
+	require.NoError(t, err)
+	assert.Equal(t, rennes, flag)
 
 	locked = false
 	require.NoError(t, b.Pledge(t.Context(), clicks.Payer{Account: alice}, "de"), "no hour of wait")

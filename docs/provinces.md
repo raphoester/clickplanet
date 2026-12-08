@@ -91,7 +91,7 @@ Each province's English name, in `static/boards/<board>/provinceNames-<hash>.jso
 - **Overrides**, where a better name exists ("Northern Italy", "Central Germany", "Paris Basin", "Upper Peninsula"),
   and for Natural Earth's own bad names ("West Soudan" is West Darfur, "Eastern National Capital Area" Kenya's Eastern
   Province, the nameless Antarctic unit's piece the Ronne Ice Shelf). Claude wrote them, and the owner reviews them:
-  `scripts/map/provinceNames/<board>.json`, 149 on `earth-2` and 109 on `siege-1`. An override names a province by the
+  `scripts/map/provinceNames/<board>.json`, 152 on `earth-2` and 109 on `siege-1`. An override names a province by the
   exact set of its units, each with its Natural Earth name so the list reads, and a point (`at`, [lon, lat]) when two
   provinces have the same units (Michigan's two peninsulas):
 

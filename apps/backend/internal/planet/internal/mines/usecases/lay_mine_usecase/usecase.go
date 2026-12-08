@@ -19,7 +19,7 @@ var ErrNoMine = errors.New("no mine to lay")
 const returnTimeout = 5 * time.Second
 
 type Gate interface {
-	Lay(ctx context.Context, payer clicks.Payer, tile uint32, country string) error
+	Lay(ctx context.Context, payer clicks.Payer, tile uint32, asked string) (string, error)
 }
 
 type Hands interface {
@@ -56,7 +56,8 @@ type UseCase struct {
 // the flag's streams of the mine laid.
 func (u *UseCase) Execute(ctx context.Context, in In) error {
 	payer := clicks.PayerOf(ctx)
-	if err := u.gate.Lay(ctx, payer, in.TileID, in.CountryID); err != nil {
+	flag, err := u.gate.Lay(ctx, payer, in.TileID, in.CountryID)
+	if err != nil {
 		return err //nolint:wrapcheck // the gate names why.
 	}
 
@@ -71,7 +72,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 	var version clicks.MapVersion
 	account, err := uuid.Parse(payer.Account)
 	if err == nil {
-		mine := clicks.NewMine(cpsession.AccountID(account), payer.Scope, payer.Linked, in.CountryID, in.TileID)
+		mine := clicks.NewMine(cpsession.AccountID(account), payer.Scope, payer.Linked, flag, in.TileID)
 		version, err = u.minefield.Lay(ctx, mine)
 	}
 	if err != nil {
@@ -81,7 +82,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 			u.hands.Return(returning, holder, charges.Held.WithMineBack))
 	}
 
-	u.board.PublishMineLaid(notices.MineLaid{Flag: in.CountryID, Tile: in.TileID, Version: version})
+	u.board.PublishMineLaid(notices.MineLaid{Flag: flag, Tile: in.TileID, Version: version})
 
 	return nil
 }

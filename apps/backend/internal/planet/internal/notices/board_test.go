@@ -121,7 +121,8 @@ func TestAPledgeMovesEveryStreamOfTheAccountToItsNewFlag(t *testing.T) {
 	board.PublishMineLaid(notices.MineLaid{Flag: "de", Tile: 3})
 	board.PublishMineLaid(notices.MineLaid{Flag: "fr", Tile: 4})
 
-	require.Len(t, tab, 1)
+	require.Len(t, tab, 2)
+	assert.Equal(t, &notices.Pledged{Flag: "fr"}, (<-tab).Pledged, "the page open on the old flag hears the new one")
 	assert.Equal(t, uint32(4), (<-tab).MineLaid.Tile, "it hears its new flag's mines, and no more its old flag's")
 	require.Len(t, other, 1)
 	assert.Equal(t, uint32(3), (<-other).MineLaid.Tile)
