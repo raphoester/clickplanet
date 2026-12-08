@@ -11,6 +11,7 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
 )
 
 var rival = match.Player{Guest: "guest-2", Name: "Guest 2000"}
@@ -94,7 +95,7 @@ func TestTheLastNationStandingEndsTheMatchAtOnce(t *testing.T) {
 	assert.NotContains(t, steps.seen, reached{guest: host.Guest, milestone: rooms.KnockedOut})
 }
 
-func TestAKnockOutIsToldWholeAfterItsTakeAndItsLandIsKept(t *testing.T) {
+func TestAKnockOutIsToldWholeAfterItsTakeAndItsBlankLandIsKept(t *testing.T) {
 	r, store, g, c := keeping(t)
 	id := duel(t, r, c)
 	subscription, err := r.Listen(id)
@@ -125,11 +126,13 @@ func TestAKnockOutIsToldWholeAfterItsTakeAndItsLandIsKept(t *testing.T) {
 	assert.Equal(t, events[at-1].Take.Version+1, knockOut.Version)
 	assert.Equal(t, 1, knockOut.Nation)
 	assert.Equal(t, 0, knockOut.By)
-	assert.NotEmpty(t, knockOut.Taken)
+	assert.Equal(t, rules.Blank, knockOut.Land, "Play's rooms blank the land")
+	assert.NotEmpty(t, knockOut.Cleared)
+	assert.Empty(t, knockOut.Taken)
 	require.NotNil(t, events[len(events)-1].End)
 	before := stateOf(t, r, id)
-	for _, tile := range knockOut.Taken {
-		assert.Equal(t, match.Owner(1), before.Owners[tile-1])
+	for _, tile := range knockOut.Cleared {
+		assert.Equal(t, match.Owner(0), before.Owners[tile-1])
 	}
 	require.NoError(t, r.Keep(t.Context()))
 	c.pass(time.Minute)

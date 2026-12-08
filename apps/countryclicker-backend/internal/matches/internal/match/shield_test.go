@@ -16,7 +16,13 @@ import (
 // of Germany's next to it: the rival reaches the tile, and its bomb too.
 func front(t *testing.T, g *ground.Ground) (*match.Match, ground.Tile) {
 	t.Helper()
-	m := war(t, g, 2, 0, rival)
+	return frontOf(t, g, 0)
+}
+
+// frontOf is a front whose capitals hold these shields: a bomb that blanks Paris cuts France's whole land.
+func frontOf(t *testing.T, g *ground.Ground, shields int) (*match.Match, ground.Tile) {
+	t.Helper()
+	m := war(t, g, 2, shields, rival)
 	paris, _ := g.Capital("fr")
 	tile := g.Touching(paris)[0]
 	m.Hold(0, tile)
@@ -181,7 +187,7 @@ func TestAClickStrikesAPlacedShieldAsACapitalsAndTheLastClickTakesTheTile(t *tes
 
 func TestABombOnAPlacedShieldStrikesOneAndTheTileKeepsItsFlag(t *testing.T) {
 	g := boardGround(t)
-	m, tile := front(t, g)
+	m, tile := frontOf(t, g, 5)
 	m.Give(0, match.Charges{Shields: 2})
 	for range 2 {
 		require.NoError(t, placed(m, host.Guest, tile))
@@ -197,22 +203,28 @@ func TestABombOnAPlacedShieldStrikesOneAndTheTileKeepsItsFlag(t *testing.T) {
 	assert.Equal(t, 1, shieldsOn(m, tile))
 }
 
-func TestAKnockOutTakesThePlacedShieldsOffTheLandItHandsOver(t *testing.T) {
+func TestAKnockOutTakesThePlacedShieldsOffTheLandItBlanksOrHandsOver(t *testing.T) {
 	g := boardGround(t)
-	m := war(t, g, 3, 0, rival)
-	paris, _ := g.Capital("fr")
-	tile := g.Touching(paris)[0]
-	m.Hold(0, tile)
-	m.Give(0, match.Charges{Shields: 1})
-	require.NoError(t, placed(m, host.Guest, tile))
-	m.Hold(1, g.Touching(paris)[1])
+	for land, owner := range map[rules.KnockOut]match.Owner{rules.Blank: 0, rules.ToTaker: 1} {
+		t.Run(string(land), func(t *testing.T) {
+			r := defaultRules()
+			r.Seats, r.SeatsPerNation, r.CapitalShields, r.KnockOut = 3, 1, 0, land
+			m := warOf(t, g, r, rival)
+			germany := m.Snapshot().Nations[1]
+			at := march(t, g, m, germany.Capital, start.Add(time.Minute))
+			tiles := unheld(m, g.Disc(germany.Capital, 2))
+			m.Hold(1, tiles...)
+			m.Give(1, match.Charges{Shields: 1})
+			require.NoError(t, placed(m, rival.Guest, tiles[0]))
 
-	take, err := click(m, rival.Guest, paris, played)
+			take, err := click(m, host.Guest, germany.Capital, at.Add(time.Second))
 
-	require.NoError(t, err)
-	require.Len(t, take.KnockOuts, 1)
-	assert.Equal(t, match.Owner(2), m.Snapshot().Owners[tile-1])
-	assert.Equal(t, 0, shieldsOn(m, tile))
+			require.NoError(t, err)
+			require.Len(t, take.KnockOuts, 1)
+			assert.Equal(t, owner, m.Snapshot().Owners[tiles[0]-1])
+			assert.Zero(t, shieldsOn(m, tiles[0]))
+		})
+	}
 }
 
 func TestAKeptMatchRestoresThePlacedShields(t *testing.T) {
@@ -255,4 +267,26 @@ func unheldNextTo(g *ground.Ground, m *match.Match, tile ground.Tile) ground.Til
 		}
 	}
 	return 0
+}
+
+func TestALandCutOffLosesTheShieldsPlacedOnIt(t *testing.T) {
+	g := boardGround(t)
+	m := war(t, g, 3, 0, rival)
+	berlin, _ := g.Capital("de")
+	land := corridor(t, g, m, berlin, 8)
+	m.Hold(1, land[1:]...)
+	m.Give(1, match.Charges{Shields: 2})
+	for _, tile := range []ground.Tile{land[2], land[6]} {
+		_, err := m.PlaceShield(rival.Guest, tile)
+		require.NoError(t, err)
+	}
+	middle := land[4]
+	m.Hold(0, blankBeside(t, g, m, middle))
+
+	take, err := click(m, host.Guest, middle, start.Add(time.Minute+time.Second))
+
+	require.NoError(t, err)
+	assert.Contains(t, take.Cut, land[6])
+	assert.Zero(t, shieldsOn(m, land[6]), "a tile cut loses the shields placed on it")
+	assert.Equal(t, 1, shieldsOn(m, land[2]), "the land still linked to its capital keeps its shields")
 }

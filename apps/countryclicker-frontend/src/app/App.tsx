@@ -5,6 +5,7 @@ import {countryName, fullCountryName} from "../domain/countries.ts"
 import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.ts"
 import {arrivalOf} from "../domain/landing.ts"
 import {
+    type Blast,
     type ChargeKind,
     flagOf,
     type KnockOut,
@@ -43,6 +44,7 @@ import {Flag} from "./Flag.tsx"
 import {NoteLine} from "./NoteLine.tsx"
 import {Room} from "./room/Room.tsx"
 import {useGlobe} from "./useGlobe.ts"
+import {useSound} from "./useSound.ts"
 import {boardNamed, boardOf} from "./viewer/boards.ts"
 import {BoardChanges} from "../backends/boards.ts"
 import {capitalOf, type Capitals, loadCapitals} from "./viewer/capitals.ts"
@@ -116,7 +118,8 @@ export function App({backends}: {backends: Backends}) {
     )
     const board = boardOf(changes.board)
     const container = useRef<HTMLDivElement>(null)
-    const globe = useGlobe(container, board)
+    const playSound = useSound()
+    const globe = useGlobe(container, board, playSound)
     const guest = useGuest(backends)
     const capitals = useCapitals(board.urls.capitals, board.tiles)
     const [picked, setPicked] = useState<string>()
@@ -203,8 +206,7 @@ export function App({backends}: {backends: Backends}) {
     useEffect(() => {
         if (globe === undefined || painted === undefined) return
         globe.nations(painted.nations)
-        globe.paintAll(painted.owners)
-        globe.shields(painted.shields)
+        globe.paint(painted.owners, painted.shields, painted.version)
     }, [globe, painted])
 
     const marked = painted?.phase === "playing" ? painted : undefined
@@ -245,6 +247,12 @@ export function App({backends}: {backends: Backends}) {
         if (globe === undefined || match === undefined || seat === match.you) return
         globe.shielded(tile)
     }
+    // Every seat's bomb, as the stream tells it, before the globe is painted with it: your own shakes your screen.
+    const bombedRef = useRef<(blast: Blast) => void>(() => {})
+    bombedRef.current = (blast) => {
+        if (globe === undefined || match === undefined) return
+        globe.bomb(blast, match.bombRadius, blast.seat === match.you)
+    }
 
     useEffect(() => {
         if (matchId === undefined) return
@@ -265,6 +273,7 @@ export function App({backends}: {backends: Backends}) {
                     setMatch((before) => before === undefined ? before : withTake(before, update.take))
                     return
                 case "blast":
+                    bombedRef.current(update.blast)
                     setMatch((before) => before === undefined ? before : withBlast(before, update.blast))
                     return
                 case "claim": {

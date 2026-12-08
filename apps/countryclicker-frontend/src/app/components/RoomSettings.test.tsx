@@ -9,11 +9,11 @@ afterEach(cleanup)
 const match: Match = {
     id: "m", board: "d100", phase: "countdown", nations: [{index: 0, flag: "fr", capital: 1, tiles: 0, out: false}],
     seats: [{index: 0, name: "Guest 1", nation: 0, bot: false, charges: NO_CHARGES, guest: "g1", owner: true}],
-    seatCount: 12, seatsPerNation: 3, lengthMs: 600_000, bots: "normal", size: "medium", stopped: false,
+    seatCount: 12, seatsPerNation: 3, lengthMs: 600_000, bots: "normal", size: "medium", knockOut: "blank", stopped: false,
     offer: {
         lengthsMs: [180_000, 600_000],
         plans: [{seatCount: 4, seatsPerNation: 1}, {seatCount: 4, seatsPerNation: 2}, {seatCount: 12, seatsPerNation: 3}],
-        difficulties: ["easy", "normal", "hard"], sizes: ["tiny", "small", "medium", "big", "huge"],
+        difficulties: ["easy", "normal", "hard"], sizes: ["tiny", "small", "medium", "big", "huge"], knockOuts: ["blank", "taker"],
     },
     owners: new Uint8Array(), shields: new Map(), bombRadius: 0,
     loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES, shieldPerTile: 5}, boxes: new Set(), infected: new Set(), version: 0, owner: true, kicked: false,
@@ -41,20 +41,35 @@ describe("RoomSettings", () => {
         const handlers = renderSettings()
         fireEvent.change(screen.getByLabelText("Seats"), {target: {value: "4"}})
         expect(handlers.onChange).toHaveBeenCalledWith({
-            lengthMs: 600_000, seatCount: 4, seatsPerNation: 2, bots: "normal", size: "medium",
+            lengthMs: 600_000, seatCount: 4, seatsPerNation: 2, bots: "normal", size: "medium", knockOut: "blank",
         })
     })
 
     it("sends the map size picked", () => {
         const handlers = renderSettings()
         fireEvent.change(screen.getByLabelText("Map"), {target: {value: "tiny"}})
-        expect(handlers.onChange).toHaveBeenCalledWith({lengthMs: 600_000, seatCount: 12, seatsPerNation: 3, bots: "normal", size: "tiny"})
+        expect(handlers.onChange).toHaveBeenCalledWith({
+            lengthMs: 600_000, seatCount: 12, seatsPerNation: 3, bots: "normal", size: "tiny", knockOut: "blank",
+        })
+    })
+
+    it("sends the knock-out picked, beside the other settings", () => {
+        const handlers = renderSettings()
+        const knockOut = screen.getByLabelText("Knock-out")
+        expect([...knockOut.querySelectorAll("option")].map((option) => option.textContent)).toEqual(["Blank", "To taker"])
+
+        fireEvent.change(knockOut, {target: {value: "taker"}})
+
+        expect(handlers.onChange).toHaveBeenCalledWith({
+            lengthMs: 600_000, seatCount: 12, seatsPerNation: 3, bots: "normal", size: "medium", knockOut: "taker",
+        })
     })
 
     it("shows the settings with no control to a guest who does not own the room", () => {
-        renderSettings({owner: false, offer: undefined})
+        renderSettings({owner: false, offer: undefined, knockOut: "taker"})
 
         expect(screen.getByText("Medium")).toBeDefined()
+        expect(screen.getByText("To taker")).toBeDefined()
         expect(screen.getByText("10 min")).toBeDefined()
         expect(screen.queryByRole("combobox")).toBeNull()
         expect(screen.queryByText("Stop timer")).toBeNull()

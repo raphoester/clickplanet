@@ -1,5 +1,6 @@
 // Package rules is the knobs a new room reads: how many seats, how many a nation, how long the countdown and the match,
-// the cap on a guest's clicks, how hard the bots play, how far is near, the loot, and the size of its map.
+// the cap on a guest's clicks, how hard the bots play, how far is near, the loot, the size of its map, and what a
+// knock-out does with the land.
 package rules
 
 import (
@@ -34,6 +35,8 @@ type Rules struct {
 	Loot Loot
 	// The room's map.
 	Size Size
+	// What a knock-out does with the land of the nation it puts out.
+	KnockOut KnockOut
 	// The shields each capital starts with, set from the board of the room's map size, never from the table:
 	// ClickPlanet's Capital Siege seed, scaled to the board.
 	CapitalShields int
@@ -69,6 +72,25 @@ type Weights struct {
 
 func (w Weights) Sum() int {
 	return w.Spread + w.Enclose + w.Virus + w.Bomb + w.Shield
+}
+
+// KnockOut is what a take of a nation's capital does with the rest of its land.
+type KnockOut string
+
+const (
+	// Every tile but the capital goes blank: ClickPlanet's rule.
+	Blank KnockOut = "blank"
+	// Every tile goes to the taker's nation, held by the seat that took the capital.
+	ToTaker KnockOut = "taker"
+)
+
+var ErrNoKnockOut = errors.New("no such knock-out")
+
+func (k KnockOut) Validate() error {
+	if k != Blank && k != ToTaker {
+		return fmt.Errorf("%w: %q", ErrNoKnockOut, k)
+	}
+	return nil
 }
 
 // MaxShields is what a tile's count holds.
@@ -174,6 +196,9 @@ func (r Rules) Validate() error {
 	if _, err := r.Size.Board(); err != nil {
 		errs = append(errs, err)
 	}
+	if err := r.KnockOut.Validate(); err != nil {
+		errs = append(errs, err)
+	}
 	return errors.Join(errs...)
 }
 
@@ -248,15 +273,20 @@ type Settings struct {
 	SeatsPerNation int
 	Bots           Difficulty
 	Size           Size
+	KnockOut       KnockOut
 }
 
 func (r Rules) Settings() Settings {
-	return Settings{Length: r.Length, Seats: r.Seats, SeatsPerNation: r.SeatsPerNation, Bots: r.Bots, Size: r.Size}
+	return Settings{
+		Length: r.Length, Seats: r.Seats, SeatsPerNation: r.SeatsPerNation, Bots: r.Bots, Size: r.Size,
+		KnockOut: r.KnockOut,
+	}
 }
 
 // With is the rules with the owner's settings.
 func (r Rules) With(s Settings) Rules {
 	r.Length, r.Seats, r.SeatsPerNation, r.Bots, r.Size = s.Length, s.Seats, s.SeatsPerNation, s.Bots, s.Size
+	r.KnockOut = s.KnockOut
 	return r
 }
 
@@ -268,7 +298,8 @@ type Offer struct {
 	Plans        []SeatPlan
 	Difficulties []Difficulty
 	// Smallest first.
-	Sizes []Size
+	Sizes     []Size
+	KnockOuts []KnockOut
 }
 
 // SeatPlan is a room's seats and how many a nation has.
@@ -296,6 +327,7 @@ func TheOffer() Offer {
 		},
 		Difficulties: []Difficulty{Easy, Normal, Hard},
 		Sizes:        Sizes(),
+		KnockOuts:    []KnockOut{Blank, ToTaker},
 	}
 }
 
@@ -303,9 +335,10 @@ func TheOffer() Offer {
 func (o Offer) Allows(s Settings) error {
 	plan := SeatPlan{Seats: s.Seats, SeatsPerNation: s.SeatsPerNation}
 	if !slices.Contains(o.Lengths, s.Length) || !slices.Contains(o.Plans, plan) ||
-		!slices.Contains(o.Difficulties, s.Bots) || !slices.Contains(o.Sizes, s.Size) {
-		return fmt.Errorf("%w: %s, %d seats, %d a nation, %s bots, a %s map", ErrNotOffered, s.Length, s.Seats,
-			s.SeatsPerNation, s.Bots, s.Size)
+		!slices.Contains(o.Difficulties, s.Bots) || !slices.Contains(o.Sizes, s.Size) ||
+		!slices.Contains(o.KnockOuts, s.KnockOut) {
+		return fmt.Errorf("%w: %s, %d seats, %d a nation, %s bots, a %s map, a knock-out %s", ErrNotOffered, s.Length,
+			s.Seats, s.SeatsPerNation, s.Bots, s.Size, s.KnockOut)
 	}
 	return nil
 }

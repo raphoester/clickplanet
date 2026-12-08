@@ -39,6 +39,38 @@ proto3.util.setEnumType(BotDifficulty, "matches.v1.BotDifficulty", [
 ]);
 
 /**
+ * What a take of a nation's capital does with the rest of its land.
+ *
+ * @generated from enum matches.v1.KnockOut
+ */
+export enum KnockOut {
+  /**
+   * @generated from enum value: KNOCK_OUT_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Every tile but the capital goes blank: ClickPlanet's rule.
+   *
+   * @generated from enum value: KNOCK_OUT_BLANK = 1;
+   */
+  BLANK = 1,
+
+  /**
+   * Every tile goes to the taker's nation.
+   *
+   * @generated from enum value: KNOCK_OUT_TAKER = 2;
+   */
+  TAKER = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(KnockOut)
+proto3.util.setEnumType(KnockOut, "matches.v1.KnockOut", [
+  { no: 0, name: "KNOCK_OUT_UNSPECIFIED" },
+  { no: 1, name: "KNOCK_OUT_BLANK" },
+  { no: 2, name: "KNOCK_OUT_TAKER" },
+]);
+
+/**
  * A room's map: the same Earth, its tiles about 150 (tiny), 120, 100 (medium), 90 or 79 km (huge) apart.
  *
  * @generated from enum matches.v1.MapSize
@@ -1569,6 +1601,11 @@ export class RoomSettings extends Message<RoomSettings> {
    */
   mapSize = MapSize.UNSPECIFIED;
 
+  /**
+   * @generated from field: matches.v1.KnockOut knock_out = 6;
+   */
+  knockOut = KnockOut.UNSPECIFIED;
+
   constructor(data?: PartialMessage<RoomSettings>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1582,6 +1619,7 @@ export class RoomSettings extends Message<RoomSettings> {
     { no: 3, name: "seats_per_nation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "bot_difficulty", kind: "enum", T: proto3.getEnumType(BotDifficulty) },
     { no: 5, name: "map_size", kind: "enum", T: proto3.getEnumType(MapSize) },
+    { no: 6, name: "knock_out", kind: "enum", T: proto3.getEnumType(KnockOut) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomSettings {
@@ -1629,6 +1667,11 @@ export class SettingsOffer extends Message<SettingsOffer> {
    */
   mapSizes: MapSize[] = [];
 
+  /**
+   * @generated from field: repeated matches.v1.KnockOut knock_outs = 5;
+   */
+  knockOuts: KnockOut[] = [];
+
   constructor(data?: PartialMessage<SettingsOffer>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1641,6 +1684,7 @@ export class SettingsOffer extends Message<SettingsOffer> {
     { no: 2, name: "seat_plans", kind: "message", T: SeatPlan, repeated: true },
     { no: 3, name: "bot_difficulties", kind: "enum", T: proto3.getEnumType(BotDifficulty), repeated: true },
     { no: 4, name: "map_sizes", kind: "enum", T: proto3.getEnumType(MapSize), repeated: true },
+    { no: 5, name: "knock_outs", kind: "enum", T: proto3.getEnumType(KnockOut), repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SettingsOffer {
@@ -2175,6 +2219,11 @@ export class MatchState extends Message<MatchState> {
    */
   loot?: LootRules;
 
+  /**
+   * @generated from field: matches.v1.KnockOut knock_out = 26;
+   */
+  knockOut = KnockOut.UNSPECIFIED;
+
   constructor(data?: PartialMessage<MatchState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2207,6 +2256,7 @@ export class MatchState extends Message<MatchState> {
     { no: 23, name: "boxes", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
     { no: 24, name: "infected", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
     { no: 25, name: "loot", kind: "message", T: LootRules },
+    { no: 26, name: "knock_out", kind: "enum", T: proto3.getEnumType(KnockOut) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchState {
@@ -2424,6 +2474,13 @@ export class TilesClaimed extends Message<TilesClaimed> {
    */
   charges?: Charges;
 
+  /**
+   * The land the claim cut off from its nations' capitals: blank now, at the claim's version.
+   *
+   * @generated from field: repeated uint32 cut = 9;
+   */
+  cut: number[] = [];
+
   constructor(data?: PartialMessage<TilesClaimed>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2440,6 +2497,7 @@ export class TilesClaimed extends Message<TilesClaimed> {
     { no: 6, name: "infected", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
     { no: 7, name: "ended", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 8, name: "charges", kind: "message", T: Charges },
+    { no: 9, name: "cut", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TilesClaimed {
@@ -2850,6 +2908,13 @@ export class TileTaken extends Message<TileTaken> {
    */
   shields = 0;
 
+  /**
+   * The land the click cut off from its nation's capital: blank now, at the click's version. Empty in a claim's tiles.
+   *
+   * @generated from field: repeated uint32 cut = 6;
+   */
+  cut: number[] = [];
+
   constructor(data?: PartialMessage<TileTaken>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2863,6 +2928,7 @@ export class TileTaken extends Message<TileTaken> {
     { no: 3, name: "seat", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 5, name: "shields", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "cut", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TileTaken {
@@ -2926,6 +2992,13 @@ export class BombDropped extends Message<BombDropped> {
    */
   bombs = 0;
 
+  /**
+   * The land the blast cut off from its nations' capitals, the bomber's own included: blank now, at the blast's version.
+   *
+   * @generated from field: repeated uint32 cut = 7;
+   */
+  cut: number[] = [];
+
   constructor(data?: PartialMessage<BombDropped>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2940,6 +3013,7 @@ export class BombDropped extends Message<BombDropped> {
     { no: 4, name: "cleared", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
     { no: 5, name: "struck", kind: "message", T: TileShields, repeated: true },
     { no: 6, name: "bombs", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "cut", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BombDropped {
@@ -2960,8 +3034,8 @@ export class BombDropped extends Message<BombDropped> {
 }
 
 /**
- * The one event of a knock-out, after the change that took the capital: every other tile of the nation is the taker's,
- * held by the seat that took the capital, with no shield.
+ * The one event of a knock-out, after the change that took the capital: every other tile of the nation goes blank, or
+ * to the taker's nation, held by the seat that took the capital, with no shield, as the room's knock_out says.
  *
  * @generated from message matches.v1.KnockedOut
  */
@@ -2998,9 +3072,32 @@ export class KnockedOut extends Message<KnockedOut> {
   version = protoInt64.zero;
 
   /**
+   * The tiles handed to the taker's nation.
+   *
    * @generated from field: repeated uint32 taken = 6;
    */
   taken: number[] = [];
+
+  /**
+   * What became of the land: blank, or the taker's.
+   *
+   * @generated from field: matches.v1.KnockOut land = 7;
+   */
+  land = KnockOut.UNSPECIFIED;
+
+  /**
+   * The tiles blanked.
+   *
+   * @generated from field: repeated uint32 cleared = 8;
+   */
+  cleared: number[] = [];
+
+  /**
+   * The taker's land the hand-over cut off from its capital: blank now.
+   *
+   * @generated from field: repeated uint32 cut = 9;
+   */
+  cut: number[] = [];
 
   constructor(data?: PartialMessage<KnockedOut>) {
     super();
@@ -3016,6 +3113,9 @@ export class KnockedOut extends Message<KnockedOut> {
     { no: 4, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 6, name: "taken", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 7, name: "land", kind: "enum", T: proto3.getEnumType(KnockOut) },
+    { no: 8, name: "cleared", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 9, name: "cut", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): KnockedOut {

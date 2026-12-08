@@ -11,6 +11,7 @@ import {
     EndReason,
     HeldRefusal,
     KnockedOut,
+    KnockOut,
     MatchEnded,
     MatchEvent,
     MatchState,
@@ -156,27 +157,31 @@ describe("the owner's settings", () => {
         const state = new MatchState({
             matchId: "m", board: "d100", phase: Phase.COUNTDOWN, owner: true, stopped: true, matchLength: {seconds: 180n},
             botDifficulty: BotDifficulty.HARD, seatCount: 6, seatsPerNation: 2, mapSize: MapSize.TINY,
+            knockOut: KnockOut.TAKER,
             seats: [new Seat({index: 0, name: "Ada", guest: "g1", owner: true}), new Seat({index: 1, name: "Bo", guest: "g2"})],
             offer: new SettingsOffer({
                 matchLengths: [{seconds: 180n}, {seconds: 600n}],
                 seatPlans: [{seatCount: 6, seatsPerNation: 2}],
                 botDifficulties: [BotDifficulty.EASY, BotDifficulty.HARD],
                 mapSizes: [MapSize.TINY, MapSize.HUGE],
+                knockOuts: [KnockOut.BLANK, KnockOut.TAKER],
             }),
         })
         const update = updateOf(new MatchEvent({event: {case: "state", value: state}}))
 
         expect(update?.kind === "state" && update.match).toMatchObject({
-            lengthMs: 180_000, bots: "hard", size: "tiny", stopped: true,
+            lengthMs: 180_000, bots: "hard", size: "tiny", knockOut: "taker", stopped: true,
             seats: [{name: "Ada", owner: true}, {name: "Bo", owner: false}],
             offer: {lengthsMs: [180_000, 600_000], plans: [{seatCount: 6, seatsPerNation: 2}], difficulties: ["easy", "hard"],
-                sizes: ["tiny", "huge"]},
+                sizes: ["tiny", "huge"], knockOuts: ["blank", "taker"]},
         })
     })
 
     it("sends the settings the owner picked", () => {
-        expect(wireSettingsOf({lengthMs: 300_000, seatCount: 8, seatsPerNation: 4, bots: "easy", size: "huge"})).toEqual(new RoomSettings({
+        const settings = {lengthMs: 300_000, seatCount: 8, seatsPerNation: 4, bots: "easy", size: "huge", knockOut: "taker"} as const
+        expect(wireSettingsOf(settings)).toEqual(new RoomSettings({
             matchLength: {seconds: 300n}, seatCount: 8, seatsPerNation: 4, botDifficulty: BotDifficulty.EASY, mapSize: MapSize.HUGE,
+            knockOut: KnockOut.TAKER,
         }))
     })
 })
@@ -198,26 +203,40 @@ describe("updateOf", () => {
         expect(update?.kind === "state" && update.match.you).toBe(0)
     })
 
-    it("reads a take", () => {
-        const update = updateOf(new MatchEvent({event: {case: "tileTaken", value: {tile: 3, owner: 2, seat: 4, version: 9n}}}))
-        expect(update).toEqual({kind: "take", take: {tile: 3, owner: 2, seat: 4, version: 9, shields: 0}})
+    it("reads a take, with the land it cut off", () => {
+        const update = updateOf(new MatchEvent({event: {case: "tileTaken", value: {tile: 3, owner: 2, seat: 4, version: 9n, cut: [5, 6]}}}))
+        expect(update).toEqual({kind: "take", take: {tile: 3, owner: 2, seat: 4, version: 9, shields: 0, cut: [5, 6]}})
     })
 
     it("reads a bomb whole: its blank, its strikes and the bombs left", () => {
         const update = updateOf(new MatchEvent({
             event: {
                 case: "bombDropped",
-                value: new BombDropped({tile: 7, seat: 2, version: 12n, cleared: [6, 8], struck: [new TileShields({tile: 9, shields: 4})], bombs: 0}),
+                value: new BombDropped({
+                    tile: 7, seat: 2, version: 12n, cleared: [6, 8], struck: [new TileShields({tile: 9, shields: 4})], bombs: 0, cut: [10],
+                }),
             },
         }))
-        expect(update).toEqual({kind: "blast", blast: {tile: 7, seat: 2, version: 12, cleared: [6, 8], struck: [{tile: 9, shields: 4}], bombs: 0}})
+        expect(update).toEqual({
+            kind: "blast", blast: {tile: 7, seat: 2, version: 12, cleared: [6, 8], struck: [{tile: 9, shields: 4}], bombs: 0, cut: [10]},
+        })
     })
 
-    it("reads a knock-out whole", () => {
+    it("reads a knock-out whole: its land to the taker, and the land the hand-over cut off", () => {
         const update = updateOf(new MatchEvent({
-            event: {case: "knockedOut", value: new KnockedOut({nation: 1, by: 0, seat: 2, tile: 7, version: 13n, taken: [6, 8]})},
+            event: {
+                case: "knockedOut",
+                value: new KnockedOut({nation: 1, by: 0, seat: 2, tile: 7, version: 13n, land: KnockOut.TAKER, taken: [6, 8], cut: [9]}),
+            },
         }))
-        expect(update).toEqual({kind: "knockOut", knockOut: {nation: 1, by: 0, seat: 2, tile: 7, version: 13, taken: [6, 8]}})
+        expect(update).toEqual({kind: "knockOut", knockOut: {nation: 1, by: 0, seat: 2, tile: 7, version: 13, taken: [6, 8], cleared: [], cut: [9]}})
+    })
+
+    it("reads a knock-out that blanked the land", () => {
+        const update = updateOf(new MatchEvent({
+            event: {case: "knockedOut", value: new KnockedOut({nation: 1, by: 0, seat: 2, tile: 7, version: 13n, land: KnockOut.BLANK, cleared: [6, 8]})},
+        }))
+        expect(update).toEqual({kind: "knockOut", knockOut: {nation: 1, by: 0, seat: 2, tile: 7, version: 13, taken: [], cleared: [6, 8], cut: []}})
     })
 
     it("reads a charge's claim whole", () => {
@@ -226,15 +245,15 @@ describe("updateOf", () => {
                 case: "tilesClaimed",
                 value: new TilesClaimed({
                     kind: ChargeKind.VIRUS, seat: 1, tile: 5, version: 14n, tiles: [{tile: 5, owner: 2, seat: 1, version: 14n}],
-                    infected: [5], ended: false, charges: new Charges({bombs: 1, spreadClicks: 4}),
+                    infected: [5], ended: false, charges: new Charges({bombs: 1, spreadClicks: 4}), cut: [7],
                 }),
             },
         }))
         expect(update).toEqual({
             kind: "claim",
             claim: {
-                kind: "virus", seat: 1, tile: 5, version: 14, takes: [{tile: 5, owner: 2, seat: 1, version: 14, shields: 0}],
-                infected: [5], ended: false, charges: {spread: 4, enclose: 0, shield: 0, virus: 0, bomb: 1},
+                kind: "virus", seat: 1, tile: 5, version: 14, takes: [{tile: 5, owner: 2, seat: 1, version: 14, shields: 0, cut: []}],
+                infected: [5], ended: false, charges: {spread: 4, enclose: 0, shield: 0, virus: 0, bomb: 1}, cut: [7],
             },
         })
     })

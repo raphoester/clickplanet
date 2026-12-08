@@ -9,14 +9,16 @@ Country Clicker's page: one React page over a Three.js globe. The globe is Click
   them with the backend's copy.
 - [The globe](docs/globe.md) — ClickPlanet's parts from `packages/globe` (tiles with their flags, hover, glints,
   shields, borders, bridges on the sea, zoom), your capital's gold ring, the seats' names (a bot's muted, none covering
-  another), the bomb's aim and range ring, ClickPlanet's boxes on tiles and the tap on one.
+  another), the bomb's aim and range ring, ClickPlanet's bomb going off for every seat's bomb (the fall, the flash, the
+  debris, the ring, the sound, the tiles cleared when it lands, the shake, the warm-up at load), ClickPlanet's boxes on
+  tiles and the tap on one.
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room (link and chat, nations, the
   players with the crown and the bot seats, the settings), its name field and its flag change, the owner's controls
-  (timer, start now with bots, settings, the phone's Players and Settings tabs, the map size and the reload onto its
-  board), Leave and the reload that stays home, the match with its shields, loot, five charge slots (the shield placed
-  on your tiles) and the nations knocked out or wiped out, the result (the winner, your box, the nations with their
-  players, Tiles and Taken), Rematch and Play again, the stream and its reconnect, the match or result picked up again
-  after a server restart.
+  (timer, start now with bots, settings with the knock-out, the phone's Players and Settings tabs, the map size and the
+  reload onto its board), Leave and the reload that stays home, the match with its shields, loot, five charge slots
+  (the shield placed on your tiles), the land cut off going blank and the nations knocked out or wiped out, the result
+  (the winner, your box, the nations with their players, Tiles and Taken), Rematch and Play again, the stream and its
+  reconnect, the match or result picked up again after a server restart.
 - [The chat](docs/chat.md) — one chat per room beside the lobby, match and result, ClickPlanet's panel and composer,
   the history read again after a reconnect, Report, the owner's Kick, the kicked guest sent home.
 - [The guest and the funnel](docs/guest-and-funnel.md) — the guest token and name in `localStorage`, the arrival, the beats,

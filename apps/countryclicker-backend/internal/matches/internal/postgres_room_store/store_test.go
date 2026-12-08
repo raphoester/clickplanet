@@ -37,7 +37,7 @@ func playing() match.Kept {
 		Rules: rules.Rules{
 			Seats: 4, SeatsPerNation: 2, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
 			ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
-			Loot: rules.TheLoot(),
+			Loot: rules.TheLoot(), KnockOut: rules.ToTaker,
 		},
 		Phase:   match.Playing,
 		Left:    7*time.Minute + 1500*time.Millisecond,
@@ -243,7 +243,7 @@ func TestALobbyKeepsItsOwnersSettingsAndItsStoppedCountdown(t *testing.T) {
 
 	lobby.Stopped = true
 	lobby.Rules = lobby.Rules.With(rules.Settings{
-		Length: 3 * time.Minute, Seats: 6, SeatsPerNation: 3, Bots: rules.Easy,
+		Length: 3 * time.Minute, Seats: 6, SeatsPerNation: 3, Bots: rules.Easy, KnockOut: rules.Blank,
 	})
 	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{lobby}}))
 	read, err := s.Kept(t.Context())

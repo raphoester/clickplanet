@@ -24,6 +24,7 @@ import {layoutViewport} from "@clickplanet/globe/viewport.ts"
 import {maxZoomOf, MIN_ZOOM} from "@clickplanet/globe/zoom.ts"
 import {createClickGlints} from "@clickplanet/globe/clickGlints.ts"
 import {blastUniforms} from "@clickplanet/globe/blasts.ts"
+import type {PlaySound} from "@clickplanet/globe/soundPlayer.ts"
 import {fortifyUniforms} from "@clickplanet/globe/fortifyWaves.ts"
 import {drawShieldMarks, shieldCellsOf} from "@clickplanet/globe/shieldMarks.ts"
 import {cellOf, latticeFaces} from "@clickplanet/globe/domain/latticeCells.ts"
@@ -32,15 +33,18 @@ import {bordersHashOf, landmassProvinces, NO_PROVINCES} from "@clickplanet/globe
 import type {OwnerChange, ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts"
 import type {MapView} from "@clickplanet/globe/domain/display.ts"
 import type {BoardAsset} from "../../domain/board.ts"
+import type {TileLook, Truth} from "../../domain/heldClears.ts"
 import {ClickOrDrag} from "../../domain/clickOrDrag.ts"
 import {HoldToDrop} from "../../domain/holdToDrop.ts"
 import {LandmassLeaders} from "../../domain/landmassLeaders.ts"
 import {near, tileGraph, tilePointsOf} from "../../domain/tileGraph.ts"
 import {createAimRing} from "./aimRing.ts"
+import {type BombDropped, type BombSound, createBombs} from "./bombs.ts"
 import {type Clicker, createSeatPlates} from "./seatPlates.ts"
 import {createTileBoxes} from "./tileBoxes.ts"
 
 export type {Clicker} from "./seatPlates.ts"
+export type {BombDropped, BombSound} from "./bombs.ts"
 
 const CAMERA_DISTANCE = 5
 // ClickPlanet's: how far a press may wander and stay a click.
@@ -58,16 +62,17 @@ const SHIELD_MOST = 10
 export type NationFlag = {index: number, flag: string}
 
 export type Globe = {
-    paintAll(owners: Uint8Array): void
+    // Each tile's owner and each tile with shields on it, by wire id, at the match's version.
+    paint(owners: Uint8Array, shields: ReadonlyMap<number, number>, version: number): void
     nations(nations: readonly NationFlag[]): void
-    // Each tile with shields on it, by wire id.
-    shields(shields: ReadonlyMap<number, number>): void
     // Aims a bomb, or puts it away with none: while aimed, a click claims no tile.
     arm(aim: BombAim | undefined): void
     // The boxes on the map and the tiles a virus infects, by wire id.
     marks(boxes: ReadonlySet<number>, infected: ReadonlySet<number>): void
     // Each bomb dropped, on the tile it was held on, by its wire id.
     onBombDropped(callback: (tile: number) => void): () => void
+    // A bomb that went off, as the stream tells it: ClickPlanet's blast and sound, its tiles held until it lands.
+    bomb(bomb: BombDropped, radius: number, own: boolean): void
     // Your capital's tile outlined in gold, by its wire id; none for 0.
     yours(capital: number): void
     // Your click's glint, as you click: a hit on another nation's shielded tile, else a take.
@@ -89,7 +94,12 @@ export type BombAim = {radius: number, range: number, owner: number, owners: Uin
 
 // The globe a match draws: ClickPlanet's globe from the shared package (its tiles and flags, hover, glints, borders and
 // bridges, zoom range), with this game's capital outline, boxes, bomb aim and seat names over it.
-export async function createGlobe(container: HTMLElement, board: BoardAsset, signal?: AbortSignal): Promise<Globe> {
+export async function createGlobe(
+    container: HTMLElement,
+    board: BoardAsset,
+    playSound: PlaySound<BombSound>,
+    signal?: AbortSignal,
+): Promise<Globe> {
     const borderLinesUrl = board.urls.borderLines
     if (borderLinesUrl === undefined) throw new Error(`board ${board.name} has no border lines: run \`npm run borderLines -- ${board.name}\``)
     const scale = scaleOf(board)
@@ -187,17 +197,23 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     scene.add(glints.object)
     const boxes = createTileBoxes(geometry.positions, board.spacing)
     scene.add(boxes.object)
+    const bombs = createBombs(uniforms, uniforms.pixelsPerRadian, uniforms.pixelRatio, playSound)
+    scene.add(bombs.object)
     addDisplayObjects(scene, field.displayPoints, graphics, sphere, uniforms)
+    // ClickPlanet's: a bomb's effects built and first drawn at its drop froze the page for ~0.8 s, so both happen at load.
+    void renderer.compileAsync(scene, camera).then(() => bombs.prime())
     const plates = createSeatPlates(container, geometry.positions)
     const graph = tileGraph(board.lattice, tilePointsOf(geometry.cells), bridges.all)
     const faces = latticeFaces(board.lattice)
 
     // What the globe shows: each tile's owner, each nation's flag and each tile's shields, so a change paints only the
-    // tiles it moves.
+    // tiles it moves. The truth is the match's, which a bomb's held tiles cover until it lands.
     let owners = new Uint8Array(field.size)
     let flags: string[] = []
     let shown = new Map<number, number>()
-    const infected = new Set<number>()
+    let infected = new Set<number>()
+    let truth: Truth = {owners: new Uint8Array(field.size), shields: new Map(), version: 0}
+    let infectedTruth: ReadonlySet<number> = new Set()
     const flagOf = (owner: number) => owner === 0 ? undefined : flags[owner - 1]
     const recount = () => {
         const moved = leaders.count(owners, flags)
@@ -205,6 +221,57 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         territories.setRows(moved, (landmass) => leaders.leaderOf(landmass))
         arrangeSlots()
     }
+    const showOwners = (next: Uint8Array) => {
+        const changes: OwnerChange[] = []
+        for (let i = 0; i < field.size && i < next.length; i++) {
+            if (next[i] !== owners[i]) changes.push({tile: i + 1, country: flagOf(next[i])})
+        }
+        owners = next
+        field.setOwners(changes)
+        recount()
+    }
+    const showShields = (next: ReadonlyMap<number, number>) => {
+        const changes: ShieldChange[] = []
+        for (const [tile, was] of shown) {
+            if (!next.has(tile)) changes.push({tile, shields: 0, was})
+        }
+        let most = 0
+        for (const [tile, shields] of next) {
+            most = Math.max(most, shields)
+            const was = shown.get(tile) ?? 0
+            if (shields !== was) changes.push({tile, shields, was})
+        }
+        shown = new Map(next)
+        field.setShields(changes)
+        const sheet = most <= SHIELD_MOST ? SHIELD_MOST : Math.ceil(most / 10) * 10
+        if (sheet === uniforms.shieldMost.value) return
+        uniforms.shieldMost.value = sheet
+        uniforms.shieldMarks.value.dispose()
+        uniforms.shieldMarks.value = drawShieldMarks(sheet, () => {})
+        uniforms.shieldCells.value = shieldCellsOf(sheet)
+    }
+    const showInfected = (next: ReadonlySet<number>) => {
+        field.setInfectedMarks([...infected].filter((tile) => !next.has(tile)), false)
+        field.setInfectedMarks([...next].filter((tile) => !infected.has(tile)), true)
+        infected = new Set(next)
+    }
+    // The truth, with each tile a bomb holds as it showed before.
+    const redraw = () => {
+        const nextOwners = truth.owners.slice(0, field.size)
+        const nextShields = new Map(truth.shields)
+        const nextInfected = new Set(infectedTruth)
+        for (const [tile, look] of bombs.looks()) {
+            if (tile >= 1 && tile <= nextOwners.length) nextOwners[tile - 1] = look.owner
+            if (look.shields > 0) nextShields.set(tile, look.shields)
+            else nextShields.delete(tile)
+            if (look.infected) nextInfected.add(tile)
+            else nextInfected.delete(tile)
+        }
+        showOwners(nextOwners)
+        showShields(nextShields)
+        showInfected(nextInfected)
+    }
+    const lookOf = (tile: number): TileLook => ({owner: owners[tile - 1] ?? 0, shields: shown.get(tile) ?? 0, infected: infected.has(tile)})
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enablePan = false
@@ -376,6 +443,11 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             field.setHover(armed === undefined ? picker.pick(camera, pendingPointer.x, pendingPointer.y) : undefined)
             pendingPointer = undefined
         }
+        const struck = bombs.update(seconds, camera)
+        if (struck !== undefined) {
+            redraw()
+            for (const tile of struck) glints.playHit(tile, camera)
+        }
         glints.update(seconds, camera, renderer.domElement.height, ratio)
 
         renderer.getDrawingBufferSize(drawingBuffer)
@@ -386,18 +458,18 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
 
         field.cull(camera)
         outline.cull(camera)
+        // Undone after the render, or OrbitControls reads it back as the player turning.
+        const shake = bombs.shakeAt(seconds, camera.zoom)
+        camera.position.add(shake)
         renderer.render(scene, camera)
+        camera.position.sub(shake)
     })
 
     return {
-        paintAll(next) {
-            const changes: OwnerChange[] = []
-            for (let i = 0; i < field.size && i < next.length; i++) {
-                if (next[i] !== owners[i]) changes.push({tile: i + 1, country: flagOf(next[i])})
-            }
-            owners = next.slice(0, field.size)
-            field.setOwners(changes)
-            recount()
+        paint(nextOwners, nextShields, version) {
+            truth = {owners: nextOwners, shields: nextShields, version}
+            bombs.see(truth)
+            redraw()
         },
         nations(nations) {
             const next: string[] = []
@@ -415,26 +487,6 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             field.setOwners(changes)
             recount()
         },
-        shields(next) {
-            const changes: ShieldChange[] = []
-            for (const [tile, was] of shown) {
-                if (!next.has(tile)) changes.push({tile, shields: 0, was})
-            }
-            let most = 0
-            for (const [tile, shields] of next) {
-                most = Math.max(most, shields)
-                const was = shown.get(tile) ?? 0
-                if (shields !== was) changes.push({tile, shields, was})
-            }
-            shown = new Map(next)
-            field.setShields(changes)
-            const sheet = most <= SHIELD_MOST ? SHIELD_MOST : Math.ceil(most / 10) * 10
-            if (sheet === uniforms.shieldMost.value) return
-            uniforms.shieldMost.value = sheet
-            uniforms.shieldMarks.value.dispose()
-            uniforms.shieldMarks.value = drawShieldMarks(sheet, () => {})
-            uniforms.shieldCells.value = shieldCellsOf(sheet)
-        },
         arm(bombAim) {
             const wasArmed = armed !== undefined
             armed = bombAim
@@ -449,14 +501,16 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         },
         marks(onBoxes, onInfected) {
             boxes.show(onBoxes)
-            field.setInfectedMarks([...infected].filter((tile) => !onInfected.has(tile)), false)
-            field.setInfectedMarks([...onInfected].filter((tile) => !infected.has(tile)), true)
-            infected.clear()
-            for (const tile of onInfected) infected.add(tile)
+            infectedTruth = onInfected
+            redraw()
         },
         onBombDropped(callback) {
             dropped.add(callback)
             return () => dropped.delete(callback)
+        },
+        bomb(bomb, radius, own) {
+            if (bomb.tile < 1 || bomb.tile > field.size) return
+            bombs.drop(bomb, positionOf(bomb.tile), radius, own, clock.getElapsedTime(), lookOf)
         },
         yours(capital) {
             const at = (capital - 1) * 3
@@ -503,6 +557,7 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             controls.dispose()
             aim.dispose()
             boxes.dispose()
+            bombs.dispose()
             arcs.dispose()
             glints.dispose()
             plates.dispose()

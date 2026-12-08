@@ -1,6 +1,6 @@
 // Package match is one match: its room's countdown, its nations and seats, its small map in memory, the takes, the
-// shields, the boxes and the charges they hold, the viruses, the bots, the nations knocked out or wiped out
-// and the result.
+// shields, the land cut off from its capital, the boxes and the charges they hold, the viruses, the bots, the nations
+// knocked out or wiped out and the result.
 // Nothing here locks: a room holds the match under its lock.
 package match
 
@@ -135,6 +135,9 @@ type Match struct {
 	viruses   []*virus
 	infection map[ground.Tile]*virus
 	version   uint64
+	// The tiles the change being made took from a nation, for the cut that ends it; and the cut's walk.
+	lost []loss
+	walk ground.Walk
 }
 
 // EndReason is why a match ended.
@@ -375,22 +378,31 @@ type Take struct {
 	Fall
 }
 
-// Fall is what a change did to the nations: the ones it left with no tile, out for the rest of the match, and whether
-// only one stands, which ends the match at once.
+// Fall is what a change did to the nations: the land it cut off from their capitals, blank at the change's version,
+// the nations it knocked out, the ones it left with no tile, out for the rest of the match, and whether only one
+// stands, which ends the match at once.
 type Fall struct {
+	Cut       []ground.Tile
 	KnockOuts []KnockOut
 	Out       []int
 	Ended     bool
 }
 
-// KnockOut is a nation whose capital another took: its land is the taker's, held by the seat that took the capital.
+// KnockOut is a nation whose capital another took: its land goes blank, or to the taker's nation, held by the seat
+// that took the capital, as the rules say.
 type KnockOut struct {
 	Nation  int
 	By      int
 	Seat    int
 	Capital ground.Tile
 	Version uint64
-	Taken   []ground.Tile
+	// What became of the land: blank, or the taker's.
+	Land rules.KnockOut
+	// The tiles handed to the taker, or blanked.
+	Taken, Cleared []ground.Tile
+	// The taker's land the hand-over cut from its capital, blank too: none, as the land handed over links through the
+	// capital taken.
+	Cut []ground.Tile
 }
 
 // Change is one write to the match, in the order the match made it: a take, a claim of a charge, a blast, a box looted,
@@ -759,7 +771,8 @@ func (m *Match) hit(seat int, tile ground.Tile) Take {
 	return Take{Tile: tile, Owner: owner, Seat: seat, Version: m.version, Count: m.seats[seat].takes}
 }
 
-// set gives tile to owner, held by holder: every change of owner takes its shields off and cures it.
+// set gives tile to owner, held by holder: every change of owner takes its shields off and cures it. A tile taken from
+// a nation is noted for the cut.
 func (m *Match) set(tile ground.Tile, owner Owner, holder int) {
 	if infected := m.infection[tile]; infected != nil {
 		infected.cure(tile)
@@ -767,6 +780,9 @@ func (m *Match) set(tile ground.Tile, owner Owner, holder int) {
 	}
 	if before := m.owners[tile-1]; before != 0 {
 		m.tiles[before-1]--
+		if before != owner {
+			m.lost = append(m.lost, loss{tile: tile, nation: int(before) - 1})
+		}
 	}
 	if owner != 0 {
 		m.tiles[owner-1]++
@@ -776,10 +792,10 @@ func (m *Match) set(tile ground.Tile, owner Owner, holder int) {
 	m.shields[tile-1] = 0
 }
 
-// fall puts out every nation left with no tile, its capital's knocked out first, and ends the match when one nation
-// stands alone, or none.
+// fall ends a change: it blanks the land the change cut off, knocks out each nation whose capital another took, puts
+// out every nation left with no tile, and ends the match when one nation stands alone, or none.
 func (m *Match) fall() Fall {
-	var fall Fall
+	fall := Fall{Cut: m.cutOff()}
 	for _, nation := range m.nations {
 		if m.fallen(nation) {
 			fall.KnockOuts = append(fall.KnockOuts, m.knockOut(nation))
@@ -808,17 +824,34 @@ func (m *Match) fallen(nation Nation) bool {
 	return !m.out[nation.Index] && holder != 0 && holder != nation.Owner()
 }
 
+// knockOut blanks the nation's land, or hands it to the taker of its capital, at a version of its own. The cut reads the
+// taker's land after a hand-over.
 func (m *Match) knockOut(nation Nation) KnockOut {
 	by, seat := m.owners[nation.Capital-1], int(m.holders[nation.Capital-1])-1
 	m.version++
-	knockOut := KnockOut{Nation: nation.Index, By: int(by) - 1, Seat: seat, Capital: nation.Capital, Version: m.version}
+	knockOut := KnockOut{
+		Nation: nation.Index, By: int(by) - 1, Seat: seat, Capital: nation.Capital, Version: m.version,
+		Land: m.rules.KnockOut,
+	}
+	var land []ground.Tile
 	for i, owner := range m.owners {
 		if owner == nation.Owner() {
-			tile := ground.Tile(i + 1)
-			m.set(tile, by, seat+1)
-			knockOut.Taken = append(knockOut.Taken, tile)
+			land = append(land, ground.Tile(i+1))
 		}
 	}
+	if knockOut.Land == rules.ToTaker {
+		for _, tile := range land {
+			m.set(tile, by, seat+1)
+		}
+		knockOut.Taken = land
+		knockOut.Cut = m.cutOff(knockOut.By)
+		return knockOut
+	}
+	for _, tile := range land {
+		m.set(tile, 0, 0)
+	}
+	knockOut.Cleared = land
+	knockOut.Cut = m.cutOff()
 	return knockOut
 }
 

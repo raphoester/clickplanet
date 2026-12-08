@@ -97,7 +97,7 @@ opens the same controls in the sheet's Settings tab. A newcomer's path (Play, th
 match) needs none of them.
 
 - Stop timer / Start timer: `StopCountdown`, `RestartCountdown`. A stopped room shows Waiting in place of the countdown.
-- Length, Seats, Per nation, Map, Bots: each pick calls `ChangeSettings` at once, from the offer the state carries. Per
+- Length, Seats, Per nation, Map, Bots, Knock-out (Blank or To taker): each pick calls `ChangeSettings` at once, from the offer the state carries. Per
   nation lists only what the offer pairs with the seat count; a new seat count keeps the seats a nation, else takes the
   nearest below (`src/domain/roomSettings.ts`). A refusal shows "A player would lose their seat".
 - − n bots + and Start now: `StartNow` with 0 up to the free seats, every free seat at first. A refusal (one nation)
@@ -134,10 +134,17 @@ shows over the tile, a bot's in the muted text ([globe.md](globe.md#the-seats-na
 A tile's shields show on it, a capital's or placed ([shield](#loot)); a click on an enemy tile with shields removes
 one. A take of a nation's capital
 knocks it out: the stream sends one `KnockedOut` after the take (`withKnockOut` in `src/domain/match.ts`), every other
-tile of its land turns the taker's colour, and the note under the scores says ClickPlanet's chat line, "Germany knocked
+tile of its land goes blank (its `cleared`), or turns the taker's colour (its `taken`) when the room's Knock-out says To
+taker, and the note under the scores says ClickPlanet's chat line, the same for both, "Germany knocked
 out France", with the whole names ClickPlanet's chat gives (`fullCountryName` in `src/domain/countries.ts`: its own
 five names, else CLDR's short English name unless it is an abbreviation, else its long one), not the catalogue's cut
-ones ("Liechtenst..."). A nation with no tile left is out: greyed in the list, and for its players "Your nation is out", no
+ones ("Liechtenst...").
+
+Land cut off from its nation's capital goes blank with the change that cut it
+([matches](../../countryclicker-backend/docs/matches.md#war)): each `TileTaken`, `TilesClaimed`, `BombDropped` and
+`KnockedOut` carries its `cut`, and `withTake`, `withClaim`, `withBlast` and `withKnockOut` blank those tiles at the
+change's version, with their shields and infection; a box on one stays. The globe draws the owners, so the land goes
+blank in the same frame as the take. A nation with no tile left is out: greyed in the list, and for its players "Your nation is out", no
 clicks, no slots; they still watch and chat. The result follows at once when one nation is left.
 
 ### Loot
@@ -164,8 +171,10 @@ charge (a second press or Escape puts it away); the phase leaving `playing` drop
   your finger still on the planet to drop it", under the scores; ClickPlanet says it for a player's first 3 bombs only.
 
 The stream's `TilesClaimed`, `BoxLooted`, `BoxesDropped`, `BombDropped` and `ShieldPlaced` change the map, the boxes,
-the infected tiles, the shields and the seats' charges (`withClaim`, `withLoot`, `withDropped`, `withPlacement` in
-`src/domain/match.ts`); another seat's placement glints steel. A refusal is a note:
+the infected tiles, the shields and the seats' charges (`withClaim`, `withLoot`, `withDropped`, `withBlast`,
+`withPlacement` in `src/domain/match.ts`); another seat's placement glints steel. Every seat's `BombDropped` goes off
+on the globe as ClickPlanet's bomb, with its sound, and its tiles clear when it lands
+([globe.md](globe.md#a-bomb-going-off)). A refusal is a note:
 a `RangeRefusal` is "Too far from your land", no bomb is "No bomb", a `VirusRefusal` is "Pick enemy or blank land", no
 virus is "No virus".
 

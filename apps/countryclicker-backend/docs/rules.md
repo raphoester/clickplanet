@@ -13,10 +13,12 @@ A new room reads the rules in force: one row, `default`, in `matches.rules`. Its
 | `click_burst` | 8 | clicks a guest may make at once |
 | `bot_difficulty` | normal | `easy` (1.6 s a click), `normal` (1 s), `hard` (0.6 s); also the share of neutral takes and how many targets a bot weighs for a charge, and its share of boxes taken ([matches](matches.md#bots)) |
 | `near_km` | 1500 | how far apart two capitals may be and still be near: the bots' nations, and the rooms Play prefers ([matches](matches.md#near)) |
+| `knock_out` | blank | where a knocked-out nation's land goes: `blank` (ClickPlanet's rule) or `taker`, the nation that took its capital ([matches](matches.md#war)) |
 
 Edit the row by hand on the box. A room reads the row as it opens, so a change applies to the next room, never to one
-waiting or playing. A room's owner may then change its own length, seats, seats a nation and bot difficulty from a
-fixed offer ([the owner's controls](matches.md#the-owners-controls)).
+waiting or playing. A room's owner may then change its own length, seats, seats a nation, bot difficulty, map size
+and knock-out from a fixed offer ([the owner's controls](matches.md#the-owners-controls)).
+`20261217100000_knock_out` added `knock_out` to the table and to each room's `rooms` row, `blank` for both.
 
 ```sh
 docker compose exec postgres psql -U clickplanet -d countryclicker \
@@ -37,7 +39,7 @@ meet in about a minute. The click cap and the countdowns are as they were.
 
 The boxes and the five charges ([matches](matches.md#loot)), in tiles and lattice steps, so they mean the same on any
 board. `20261215110000_loot` added them, brought `bomb_rings` back in rings of tiles, and dropped `bomb_every`: a bomb
-comes from a box now. `20261217100000_shields` added the shield.
+comes from a box now. `20261218100000_shields` added the shield.
 
 | Column | Default | Meaning |
 |---|---|---|

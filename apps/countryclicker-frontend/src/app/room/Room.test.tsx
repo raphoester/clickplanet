@@ -24,7 +24,7 @@ const match: Match = {
         {...seat, index: 2, name: "Bo", nation: 1, guest: "g2"},
         {...seat, index: 3, name: "Cy", nation: 2, guest: "g3"},
     ],
-    seatCount: 6, seatsPerNation: 2, lengthMs: 600_000, bots: "normal", size: "medium", stopped: true,
+    seatCount: 6, seatsPerNation: 2, lengthMs: 600_000, bots: "normal", size: "medium", knockOut: "blank", stopped: true,
     owners: new Uint8Array(), shields: new Map(), bombRadius: 0,
     loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES, shieldPerTile: 5}, boxes: new Set(), infected: new Set(), version: 0,
     owner: false, kicked: false, you: 2,
@@ -32,7 +32,7 @@ const match: Match = {
 
 const offer = {
     lengthsMs: [600_000], plans: [{seatCount: 6, seatsPerNation: 2}],
-    difficulties: ["normal" as const], sizes: ["medium" as const],
+    difficulties: ["normal" as const], sizes: ["medium" as const], knockOuts: ["blank" as const, "taker" as const],
 }
 
 function renderRoom(over: Partial<Match> = {}, wide = false, hosting = false) {
