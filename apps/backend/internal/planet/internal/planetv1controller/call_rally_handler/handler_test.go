@@ -99,8 +99,8 @@ func TestABannedCallerIsDeniedAndToldUntilWhen(t *testing.T) {
 	assert.IsType(t, &planetv1.BanRefusal{}, detailOf(t, err))
 }
 
-func TestARallyForAnotherFlagIsRefusedWithTheFlagHeld(t *testing.T) {
-	_, err := call(t, &stubUseCase{err: allegiances.Refusal{Flag: "de", Reason: allegiances.ErrOtherFlag}})
+func TestARallyOfAnAccountWithNoFlagIsRefusedWithItsAllegiance(t *testing.T) {
+	_, err := call(t, &stubUseCase{err: allegiances.Refusal{Reason: allegiances.ErrNoFlag}})
 
 	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
 	assert.IsType(t, &planetv1.Allegiance{}, detailOf(t, err))

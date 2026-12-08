@@ -104,19 +104,21 @@ func TestAnOfferIsAnsweredOnce(t *testing.T) {
 
 type plays struct{ err error }
 
-func (p plays) PlayError(context.Context, clicks.Payer, string) error { return p.err }
+func (p plays) Played(_ context.Context, _ clicks.Payer, asked string) (string, error) {
+	return asked, p.err
+}
 
 func TestTheBlockRefusesEveryWriteOfAnAccountWhoseOfferWaits(t *testing.T) {
 	other := errors.New("another flag")
 	block := moves.NewBlock(newWorld(t).offers(), plays{err: other})
 
 	var refusal moves.Refusal
-	err := block.PlayError(t.Context(), clicks.Payer{Account: ada.String(), Linked: true}, "fr")
+	_, err := block.Played(t.Context(), clicks.Payer{Account: ada.String(), Linked: true}, "fr")
 	require.ErrorAs(t, err, &refusal)
 	assert.Equal(t, moves.Refusal{Flag: bavaria}, refusal)
 	require.ErrorIs(t, block.Refusal(t.Context(), clicks.Payer{Account: ada.String(), Linked: true}), moves.ErrWaits)
 
-	err = block.PlayError(t.Context(), clicks.Payer{Account: moves.AccountID{15: 2}.String(), Linked: true}, "fr")
+	_, err = block.Played(t.Context(), clicks.Payer{Account: moves.AccountID{15: 2}.String(), Linked: true}, "fr")
 	require.ErrorIs(t, err, other, "with none, the allegiance decides")
 	require.NoError(t, block.Refusal(t.Context(), clicks.Payer{Account: ada.String()}), "a guest's token is never a holder's")
 }

@@ -27,9 +27,18 @@ func (b board) Owner(tile uint32) (string, bool) {
 	return b[tile], true
 }
 
-type flags struct{ err error }
+// The caller plays for played, or for the flag the page asked when played names none.
+type flags struct {
+	played string
+	err    error
+}
 
-func (f flags) PlayError(context.Context, clicks.Payer, string) error { return f.err }
+func (f flags) Played(_ context.Context, _ clicks.Payer, asked string) (string, error) {
+	if f.played == "" {
+		return asked, f.err
+	}
+	return f.played, f.err
+}
 
 type refusals struct {
 	refusal clicks.Refusal
@@ -49,7 +58,8 @@ func gateWith(allegiance flags, refused refusals) traps.Gate {
 
 func lay(g traps.Gate, t *testing.T, tile uint32, country string) error {
 	t.Helper()
-	return g.Lay(t.Context(), clicks.Payer{Account: alice}, tile, country) //nolint:wrapcheck // the test reads the gate's own error.
+	_, err := g.Lay(t.Context(), clicks.Payer{Account: alice}, tile, country)
+	return err //nolint:wrapcheck // the test reads the gate's own error.
 }
 
 func TestATrapGoesOnATileOfTheCallersFlagACapitalToo(t *testing.T) {
@@ -89,4 +99,13 @@ func TestAnUnknownFlagATileOffTheMapOrAnotherFlagIsRefused(t *testing.T) {
 	require.ErrorIs(t, lay(g, t, 7, "xx"), clicks.ErrUnknownCountry)
 	require.ErrorIs(t, lay(g, t, 101, "fr"), clicks.ErrTileOutOfRange)
 	require.ErrorIs(t, lay(gateWith(flags{err: notYours}, refusals{}), t, 7, "fr"), notYours)
+}
+
+func TestATrapIsForTheCallersFlagWhateverFlagThePageAsked(t *testing.T) {
+	g := gateWith(flags{played: "fr"}, refusals{})
+
+	flag, err := g.Lay(t.Context(), clicks.Payer{Account: alice}, 7, "de")
+
+	require.NoError(t, err, "a page that holds a stale flag lays the trap for the one the account plays for")
+	assert.Equal(t, "fr", flag)
 }

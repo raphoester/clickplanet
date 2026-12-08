@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 )
@@ -24,9 +25,9 @@ type Clearer interface {
 	Clear(ctx context.Context, blast clicks.Blast) (clicks.Blast, error)
 }
 
-// Block refuses a drop of an account whose offer to move its tiles waits.
+// Block refuses a drop of an account whose offer to move its tiles waits, and names the flag the caller plays for.
 type Block interface {
-	Refusal(ctx context.Context, payer clicks.Payer) error
+	Played(ctx context.Context, payer clicks.Payer, asked string) (string, error)
 }
 
 type In struct {
@@ -60,11 +61,12 @@ func (u *UseCase) Execute(ctx context.Context, in In) (clicks.Blast, error) {
 	if err := u.rules.Refuses(); err != nil {
 		return clicks.Blast{}, err //nolint:wrapcheck // the sentinel, for the handler.
 	}
-	if err := clicks.CheckFlag(ctx, u.countries, in.CountryID); err != nil {
-		return clicks.Blast{}, err //nolint:wrapcheck // the check names it.
-	}
-	if err := u.block.Refusal(ctx, clicks.PayerOf(ctx)); err != nil {
+	flag, err := u.block.Played(ctx, clicks.PayerOf(ctx), in.CountryID)
+	if err != nil && !errors.Is(err, allegiances.ErrUnread) {
 		return clicks.Blast{}, err //nolint:wrapcheck // the block names it.
+	}
+	if err := clicks.CheckFlag(ctx, u.countries, flag); err != nil {
+		return clicks.Blast{}, err //nolint:wrapcheck // the check names it.
 	}
 
 	tile, arc := u.geography.Nearest(in.Target)
@@ -79,7 +81,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (clicks.Blast, error) {
 		return clicks.Blast{}, err
 	}
 
-	blast, err := u.clearer.Clear(ctx, u.rules.Blast(in.CountryID, in.Target, tile, arc, u.geography))
+	blast, err := u.clearer.Clear(ctx, u.rules.Blast(flag, in.Target, tile, arc, u.geography))
 	if err != nil {
 		return clicks.Blast{}, fmt.Errorf("failed to clear the blast at tile %d: %w", tile, err)
 	}

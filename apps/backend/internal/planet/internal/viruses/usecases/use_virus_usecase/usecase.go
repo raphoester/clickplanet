@@ -19,7 +19,7 @@ var ErrNoVirus = errors.New("no virus to use")
 const returnTimeout = 5 * time.Second
 
 type Gate interface {
-	Aim(ctx context.Context, payer clicks.Payer, tile uint32, country string) error
+	Aim(ctx context.Context, payer clicks.Payer, tile uint32, asked string) (string, error)
 }
 
 type Hands interface {
@@ -56,7 +56,8 @@ type UseCase struct {
 // Execute spends the virus once the gate let it through, and gives it back when the map refuses the tile after all.
 func (u *UseCase) Execute(ctx context.Context, in In) error {
 	payer := clicks.PayerOf(ctx)
-	if err := u.gate.Aim(ctx, payer, in.TileID, in.CountryID); err != nil {
+	flag, err := u.gate.Aim(ctx, payer, in.TileID, in.CountryID)
+	if err != nil {
 		return err //nolint:wrapcheck // the gate names why.
 	}
 	id, err := u.ids.NewID()
@@ -74,7 +75,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 
 	account, err := uuid.Parse(payer.Account)
 	if err == nil {
-		virus := clicks.NewVirus(id, cpsession.AccountID(account), payer.Scope, payer.Linked, in.CountryID, in.TileID)
+		virus := clicks.NewVirus(id, cpsession.AccountID(account), payer.Scope, payer.Linked, flag, in.TileID)
 		_, err = u.contagion.Start(ctx, virus, u.outbreak.Most(), u.outbreak.Next())
 	}
 	if err != nil {

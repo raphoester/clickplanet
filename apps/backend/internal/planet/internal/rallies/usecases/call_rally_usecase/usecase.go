@@ -19,7 +19,7 @@ var ErrNoRally = errors.New("no rally to call")
 const returnTimeout = 5 * time.Second
 
 type Gate interface {
-	Call(ctx context.Context, payer clicks.Payer, account cpsession.AccountID, country string) error
+	Call(ctx context.Context, payer clicks.Payer, account cpsession.AccountID, asked string) (string, error)
 }
 
 type Hands interface {
@@ -73,7 +73,8 @@ func (u *UseCase) Execute(ctx context.Context, in In) (rallies.Rally, error) {
 	if err != nil {
 		return rallies.Rally{}, err //nolint:wrapcheck // PointOf names it.
 	}
-	if err := u.gate.Call(ctx, payer, account, in.CountryID); err != nil {
+	flag, err := u.gate.Call(ctx, payer, account, in.CountryID)
+	if err != nil {
 		return rallies.Rally{}, err //nolint:wrapcheck // the gate names why.
 	}
 
@@ -85,7 +86,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (rallies.Rally, error) {
 		return rallies.Rally{}, err //nolint:wrapcheck // the wallet names it.
 	}
 
-	rally, err := u.muster.Rally(account, in.CountryID, point)
+	rally, err := u.muster.Rally(account, flag, point)
 	if err == nil {
 		err = u.calls.Change(ctx, account, func(last rallies.Rally) (rallies.Rally, error) { return last.Called(rally) })
 	}
