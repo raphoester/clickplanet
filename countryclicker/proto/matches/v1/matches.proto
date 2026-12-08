@@ -30,6 +30,10 @@ service MatchService {
   // The caller's bomb on tile, anywhere on the board: every held tile within bomb_radius goes neutral, whoever's it was,
   // but a shielded one, which loses one shield. No bomb held, or a seat of a nation wiped out, is FailedPrecondition.
   rpc DropBomb(DropBombRequest) returns (DropBombResponse);
+  // The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
+  // seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
+  // the room, or the caller itself, is InvalidArgument.
+  rpc KickPlayer(KickPlayerRequest) returns (KickPlayerResponse);
   // The match, live: its state at once, then each change.
   rpc ListenForEvents(ListenForEventsRequest) returns (stream MatchEvent);
 }
@@ -120,6 +124,14 @@ message DropBombResponse {
   uint32 bombs = 1;
 }
 
+message KickPlayerRequest {
+  string match_id = 1;
+  // The guest's id, as a seat or a chat message names it.
+  string guest = 2;
+}
+
+message KickPlayerResponse {}
+
 message ListenForEventsRequest {
   string match_id = 1;
 }
@@ -174,6 +186,10 @@ message MatchState {
   google.protobuf.Timestamp next_bomb_at = 14;
   // The arc a bomb clears around the tile it hits, in radians on the unit sphere: the aiming ring.
   double bomb_radius = 15;
+  // The caller owns the room: its first arrival still in it. The owner kicks.
+  bool owner = 16;
+  // The caller was kicked from the room: it never comes back.
+  bool kicked = 17;
 }
 
 message TileShields {
@@ -198,6 +214,8 @@ message Seat {
   bool bot = 4;
   // The bombs it holds.
   uint32 bombs = 5;
+  // The guest's id: empty for a bot.
+  string guest = 6;
 }
 
 // A click that hit a tile: it changed hands, or a shield on it took the click and it kept its owner.

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"connectrpc.com/connect"
@@ -196,6 +197,27 @@ func (s Service) DropBomb(
 	}), nil
 }
 
+func (s Service) KickPlayer(
+	ctx context.Context,
+	req *connect.Request[matchesv1.KickPlayerRequest],
+) (*connect.Response[matchesv1.KickPlayerResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if err := s.Rooms.Kick(id, player.Guest, req.Msg.GetGuest()); err != nil {
+		if errors.Is(err, match.ErrNotSeated) {
+			return nil, connect.NewError(connect.CodeInvalidArgument, err)
+		}
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.KickPlayerResponse{}), nil
+}
+
 func (s Service) ListenForEvents(
 	ctx context.Context,
 	req *connect.Request[matchesv1.ListenForEventsRequest],
@@ -285,6 +307,9 @@ func refusal(err error) error {
 	}{
 		{rooms.ErrNoRoom, connect.CodeNotFound},
 		{rooms.ErrFull, connect.CodeResourceExhausted},
+		{rooms.ErrNotOwner, connect.CodePermissionDenied},
+		{rooms.ErrKicked, connect.CodePermissionDenied},
+		{rooms.ErrSelf, connect.CodeInvalidArgument},
 		{match.ErrTooFast, connect.CodeResourceExhausted},
 		{match.ErrNoGround, connect.CodeInvalidArgument},
 		{match.ErrOffBoard, connect.CodeInvalidArgument},
@@ -315,7 +340,8 @@ func seatOf(snapshot match.Snapshot, guest string) int {
 	return -1
 }
 
-func stateEvent(snapshot match.Snapshot, guest string) *matchesv1.MatchEvent {
+func stateEvent(room rooms.State, guest string) *matchesv1.MatchEvent {
+	snapshot := room.Snapshot
 	nations := make([]*matchesv1.Nation, len(snapshot.Nations))
 	for i, nation := range snapshot.Nations {
 		nations[i] = &matchesv1.Nation{
@@ -334,6 +360,7 @@ func stateEvent(snapshot match.Snapshot, guest string) *matchesv1.MatchEvent {
 			Nation: uint32(seat.Nation), //nolint:gosec // a match has a handful of nations.
 			Bot:    seat.Bot,
 			Bombs:  uint32(seat.Bombs), //nolint:gosec // a seat holds a handful.
+			Guest:  seat.Guest,
 		}
 	}
 	owners := make([]byte, len(snapshot.Owners))
@@ -354,6 +381,8 @@ func stateEvent(snapshot match.Snapshot, guest string) *matchesv1.MatchEvent {
 		SeatsPerNation:  uint32(snapshot.SeatsPerNation), //nolint:gosec // a match has a handful of seats.
 		Shields:         shieldsOf(snapshot.Shields),
 		BombRadius:      snapshot.BombRadius,
+		Owner:           room.Owner != "" && room.Owner == guest,
+		Kicked:          slices.Contains(room.Kicked, guest),
 	}
 	if !snapshot.NextBomb.IsZero() {
 		state.NextBombAt = timestamppb.New(snapshot.NextBomb)

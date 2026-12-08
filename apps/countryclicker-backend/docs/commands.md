@@ -12,5 +12,7 @@ Run from `apps/countryclicker-backend`. The targets are copies of ClickPlanet's 
 | `make proto` | regenerates `generated/proto` from `../../countryclicker/proto`. |
 | `make map` | copies `../../countryclicker/map/boards` into `generated/map/boards`, embedded in the binary. |
 | `make check-map` | fails when that copy differs from the source. |
+| `make phrases` | copies ClickPlanet's banned chat phrases (`apps/backend`, `messages.DefaultBannedPhrases`) into `generated/phrases/banned.txt`. |
+| `make check-phrases` | fails when that copy differs from ClickPlanet's list. CI runs it. |
 | `make dBuild` | builds the image `countryclicker-back:local` for the local stack. |
 | `go run ./cmd/api -config ../../deploy/countryclicker.yaml` | the API on its own, against the local stack's postgres. |

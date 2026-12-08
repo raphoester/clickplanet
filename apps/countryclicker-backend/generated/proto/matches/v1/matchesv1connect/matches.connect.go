@@ -50,6 +50,8 @@ const (
 	MatchServiceClickProcedure = "/matches.v1.MatchService/Click"
 	// MatchServiceDropBombProcedure is the fully-qualified name of the MatchService's DropBomb RPC.
 	MatchServiceDropBombProcedure = "/matches.v1.MatchService/DropBomb"
+	// MatchServiceKickPlayerProcedure is the fully-qualified name of the MatchService's KickPlayer RPC.
+	MatchServiceKickPlayerProcedure = "/matches.v1.MatchService/KickPlayer"
 	// MatchServiceListenForEventsProcedure is the fully-qualified name of the MatchService's
 	// ListenForEvents RPC.
 	MatchServiceListenForEventsProcedure = "/matches.v1.MatchService/ListenForEvents"
@@ -80,6 +82,10 @@ type MatchServiceClient interface {
 	// The caller's bomb on tile, anywhere on the board: every held tile within bomb_radius goes neutral, whoever's it was,
 	// but a shielded one, which loses one shield. No bomb held, or a seat of a nation wiped out, is FailedPrecondition.
 	DropBomb(context.Context, *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error)
+	// The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
+	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
+	// the room, or the caller itself, is InvalidArgument.
+	KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error)
 	// The match, live: its state at once, then each change.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MatchEvent], error)
 }
@@ -143,6 +149,12 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(matchServiceMethods.ByName("DropBomb")),
 			connect.WithClientOptions(opts...),
 		),
+		kickPlayer: connect.NewClient[v1.KickPlayerRequest, v1.KickPlayerResponse](
+			httpClient,
+			baseURL+MatchServiceKickPlayerProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("KickPlayer")),
+			connect.WithClientOptions(opts...),
+		),
 		listenForEvents: connect.NewClient[v1.ListenForEventsRequest, v1.MatchEvent](
 			httpClient,
 			baseURL+MatchServiceListenForEventsProcedure,
@@ -162,6 +174,7 @@ type matchServiceClient struct {
 	rematch         *connect.Client[v1.RematchRequest, v1.RematchResponse]
 	click           *connect.Client[v1.ClickRequest, v1.ClickResponse]
 	dropBomb        *connect.Client[v1.DropBombRequest, v1.DropBombResponse]
+	kickPlayer      *connect.Client[v1.KickPlayerRequest, v1.KickPlayerResponse]
 	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.MatchEvent]
 }
 
@@ -205,6 +218,11 @@ func (c *matchServiceClient) DropBomb(ctx context.Context, req *connect.Request[
 	return c.dropBomb.CallUnary(ctx, req)
 }
 
+// KickPlayer calls matches.v1.MatchService.KickPlayer.
+func (c *matchServiceClient) KickPlayer(ctx context.Context, req *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error) {
+	return c.kickPlayer.CallUnary(ctx, req)
+}
+
 // ListenForEvents calls matches.v1.MatchService.ListenForEvents.
 func (c *matchServiceClient) ListenForEvents(ctx context.Context, req *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MatchEvent], error) {
 	return c.listenForEvents.CallServerStream(ctx, req)
@@ -235,6 +253,10 @@ type MatchServiceHandler interface {
 	// The caller's bomb on tile, anywhere on the board: every held tile within bomb_radius goes neutral, whoever's it was,
 	// but a shielded one, which loses one shield. No bomb held, or a seat of a nation wiped out, is FailedPrecondition.
 	DropBomb(context.Context, *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error)
+	// The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
+	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
+	// the room, or the caller itself, is InvalidArgument.
+	KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error)
 	// The match, live: its state at once, then each change.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MatchEvent]) error
 }
@@ -294,6 +316,12 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(matchServiceMethods.ByName("DropBomb")),
 		connect.WithHandlerOptions(opts...),
 	)
+	matchServiceKickPlayerHandler := connect.NewUnaryHandler(
+		MatchServiceKickPlayerProcedure,
+		svc.KickPlayer,
+		connect.WithSchema(matchServiceMethods.ByName("KickPlayer")),
+		connect.WithHandlerOptions(opts...),
+	)
 	matchServiceListenForEventsHandler := connect.NewServerStreamHandler(
 		MatchServiceListenForEventsProcedure,
 		svc.ListenForEvents,
@@ -318,6 +346,8 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 			matchServiceClickHandler.ServeHTTP(w, r)
 		case MatchServiceDropBombProcedure:
 			matchServiceDropBombHandler.ServeHTTP(w, r)
+		case MatchServiceKickPlayerProcedure:
+			matchServiceKickPlayerHandler.ServeHTTP(w, r)
 		case MatchServiceListenForEventsProcedure:
 			matchServiceListenForEventsHandler.ServeHTTP(w, r)
 		default:
@@ -359,6 +389,10 @@ func (UnimplementedMatchServiceHandler) Click(context.Context, *connect.Request[
 
 func (UnimplementedMatchServiceHandler) DropBomb(context.Context, *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.DropBomb is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.KickPlayer is not implemented"))
 }
 
 func (UnimplementedMatchServiceHandler) ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MatchEvent]) error {

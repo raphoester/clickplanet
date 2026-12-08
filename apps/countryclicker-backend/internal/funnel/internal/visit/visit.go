@@ -60,6 +60,8 @@ const (
 	KnockedOut Step = "knocked_out"
 	// The match ended at once, one nation standing alone: a match without it ran its time.
 	EndedLastStanding Step = "ended_last_standing"
+	// The guest's first chat message in the match: in its lobby, while it plays or under its result.
+	ChatMessage Step = "chat_message"
 )
 
 // Reached is a guest's step in one match.

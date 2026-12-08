@@ -1,4 +1,4 @@
-.PHONY: proto map check-map test lint tidy check-format check-migrations setup-tools deadcode dBuild
+.PHONY: proto map check-map phrases check-phrases test lint tidy check-format check-migrations setup-tools deadcode dBuild
 
 TEST_TAG := testing
 
@@ -20,6 +20,15 @@ check-map:
 		echo "$(MAP_ASSET_DIR)/boards is not $(MAP_DIR)/boards. Run 'make map'." >&2; \
 		exit 1; \
 	}
+
+PHRASES_FROM := ../backend/internal/chat/internal/messages/banned.go
+PHRASES_TO := generated/phrases/banned.txt
+
+phrases:
+	@go run ./cmd/phrases -from $(PHRASES_FROM) -to $(PHRASES_TO)
+
+check-phrases:
+	@go run ./cmd/phrases -check -from $(PHRASES_FROM) -to $(PHRASES_TO)
 
 # BASE=<git revision>: also check against a database that ran every migration of that revision.
 check-migrations:

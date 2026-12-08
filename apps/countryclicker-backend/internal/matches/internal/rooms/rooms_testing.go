@@ -18,15 +18,16 @@ var ErrStoreDown = errors.New("the store is down")
 
 // MemoryStore keeps the rooms as the postgres store does: each keep's tiles over the ones before.
 type MemoryStore struct {
-	mu   sync.Mutex
-	kept map[match.ID]match.Kept
-	down bool
+	mu     sync.Mutex
+	kept   map[match.ID]match.Kept
+	guests map[match.ID][]Guest
+	down   bool
 }
 
 var _ Store = (*MemoryStore)(nil)
 
 func NewMemoryStore() *MemoryStore {
-	return &MemoryStore{kept: map[match.ID]match.Kept{}}
+	return &MemoryStore{kept: map[match.ID]match.Kept{}, guests: map[match.ID][]Guest{}}
 }
 
 func (s *MemoryStore) Kept(context.Context) ([]match.Kept, error) {
@@ -35,6 +36,12 @@ func (s *MemoryStore) Kept(context.Context) ([]match.Kept, error) {
 	all := slices.Collect(maps.Values(s.kept))
 	slices.SortFunc(all, func(a, b match.Kept) int { return bytes.Compare(a.ID[:], b.ID[:]) })
 	return all, nil
+}
+
+func (s *MemoryStore) Guests(context.Context) (map[match.ID][]Guest, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return maps.Clone(s.guests), nil
 }
 
 func (s *MemoryStore) Keep(_ context.Context, batch Batch) error {
@@ -67,6 +74,12 @@ func (s *MemoryStore) Keep(_ context.Context, batch Batch) error {
 	}
 	for _, id := range batch.Gone {
 		delete(s.kept, id)
+	}
+	maps.Copy(s.guests, batch.Guests)
+	for room := range s.guests {
+		if !slices.ContainsFunc(slices.Collect(maps.Values(s.kept)), func(k match.Kept) bool { return k.Room == room }) {
+			delete(s.guests, room)
+		}
 	}
 	return nil
 }

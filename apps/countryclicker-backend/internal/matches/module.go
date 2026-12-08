@@ -31,15 +31,51 @@ import (
 
 const moduleName = "matches"
 
+var (
+	// ErrNoRoom is a room the server does not hold.
+	ErrNoRoom = errors.New("no such room")
+	// ErrNotMember is a guest with no seat in the room, or one kicked from it.
+	ErrNotMember = errors.New("the guest has no seat in the room")
+)
+
+// Members tells the other modules who is in a room. Ready once the module is built.
+type Members struct {
+	rooms *rooms.Rooms
+}
+
+// MemberOf is the match the guest is in, in room: the room's match, or the result it shows, with how many guests it
+// has. A guest kicked from the room is no member.
+func (m *Members) MemberOf(room uuid.UUID, guest string) (uuid.UUID, int, error) {
+	if m.rooms == nil {
+		return uuid.UUID{}, 0, errors.New("the matches module is not built")
+	}
+	id, humans, err := m.rooms.Member(match.ID(room), guest)
+	switch {
+	case errors.Is(err, rooms.ErrNoRoom):
+		return uuid.UUID{}, 0, fmt.Errorf("%w: %w", ErrNoRoom, err)
+	case errors.Is(err, rooms.ErrKicked), errors.Is(err, match.ErrNotSeated):
+		return uuid.UUID{}, 0, fmt.Errorf("%w: %w", ErrNotMember, err)
+	case err != nil:
+		return uuid.UUID{}, 0, err //nolint:wrapcheck // the rooms name why.
+	}
+	return uuid.UUID(id), humans, nil
+}
+
 type Module struct {
 	config  Config
 	callers *guests.Callers
 	renames *guests.Renames
 	steps   *funnel.Steps
+	members *Members
 }
 
 func New(config Config, callers *guests.Callers, renames *guests.Renames, steps *funnel.Steps) *Module {
-	return &Module{config: config, callers: callers, renames: renames, steps: steps}
+	return &Module{config: config, callers: callers, renames: renames, steps: steps, members: &Members{}}
+}
+
+// Members is how the other modules read who is in a room.
+func (m *Module) Members() *Members {
+	return m.members
 }
 
 func (m *Module) Bootstrap() cpbootstrap.Module {
@@ -81,6 +117,7 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to resume the rooms: %w", err)
 	}
 	m.renames.Listen(func(id guests.GuestID, name string) { all.Rename(id.String(), name) })
+	m.members.rooms = all
 	// Not a closer: closers run before the runner's last keep.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, all.Runner(props.Logger)))
 

@@ -7,12 +7,16 @@ on:
       - 'apps/countryclicker-backend/**'
       - 'countryclicker/**'
       - 'deploy/**'
+      # ClickPlanet's banned chat phrases, which make check-phrases compares the copy with.
+      - 'apps/backend/internal/chat/internal/messages/banned.go'
       - '.github/workflows/check-countryclicker-backend.yml'
   pull_request:
     paths:
       - 'apps/countryclicker-backend/**'
       - 'countryclicker/**'
       - 'deploy/**'
+      # ClickPlanet's banned chat phrases, which make check-phrases compares the copy with.
+      - 'apps/backend/internal/chat/internal/messages/banned.go'
       - '.github/workflows/check-countryclicker-backend.yml'
   workflow_dispatch:
 
@@ -42,6 +46,8 @@ jobs:
       - run: make deadcode
 
       - run: make check-map
+
+      - run: make check-phrases
 
       # A pull request's HEAD is its merge commit: HEAD^1 is main as it is now. On main, the deploy checks instead.
       - run: make check-migrations BASE=${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
