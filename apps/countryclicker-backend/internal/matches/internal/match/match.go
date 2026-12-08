@@ -3,8 +3,10 @@
 package match
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"slices"
 	"time"
@@ -559,10 +561,19 @@ func (m *Match) start(now time.Time, random *rand.Rand, filled []int) {
 	m.endsAt = now.Add(m.rules.Length)
 }
 
-// pickNations gives the nations no human plays a real flag each: a capital apart from every other's, and not touching one.
+// pickNations gives the nations no human plays a real flag each: a capital apart from every other's, and not touching
+// one, near the humans' capitals. The flags within the rules' near of a human nation's capital are drawn first, at
+// random; when they run out, the nearest of the rest follow.
 func (m *Match) pickNations(random *rand.Rand) {
+	humans := slices.Clone(m.nations)
 	flags := m.ground.Flags()
 	random.Shuffle(len(flags), func(i, j int) { flags[i], flags[j] = flags[j], flags[i] })
+	// Every flag within near ranks the same, so the shuffle draws among them.
+	rank := make(map[ground.Flag]float64, len(flags))
+	for _, flag := range flags {
+		rank[flag] = max(m.awayFrom(humans, flag), float64(m.rules.NearKm))
+	}
+	slices.SortStableFunc(flags, func(a, b ground.Flag) int { return cmp.Compare(rank[a], rank[b]) })
 	for _, flag := range flags {
 		if len(m.nations) == m.rules.Nations() {
 			return
@@ -573,6 +584,24 @@ func (m *Match) pickNations(random *rand.Rand) {
 		}
 		m.nations = append(m.nations, Nation{Index: len(m.nations), Flag: flag, Capital: capital})
 	}
+}
+
+// awayFrom is how far flag's capital is from the nearest of the nations' capitals, in km: 0 when there is none.
+func (m *Match) awayFrom(nations []Nation, flag ground.Flag) float64 {
+	if len(nations) == 0 {
+		return 0
+	}
+	capital, _ := m.ground.Capital(flag)
+	nearest := math.Inf(1)
+	for _, nation := range nations {
+		nearest = min(nearest, m.ground.Apart(nation.Capital, capital))
+	}
+	return nearest
+}
+
+// Near is whether flag's capital is within the rules' near of one of the room's nations'.
+func (m *Match) Near(flag ground.Flag) bool {
+	return m.awayFrom(m.nations, flag) <= float64(m.rules.NearKm)
 }
 
 func (m *Match) crowds(flag ground.Flag, capital ground.Tile) bool {

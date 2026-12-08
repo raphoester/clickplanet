@@ -11,14 +11,15 @@ time zone (moment-timezone), else `fr`. Only flags in the board's capitals file 
 ## Play
 
 The big Play button calls `MatchService.Play({flag})`, then `ListenForEvents` on the match it answers. The server picks
-the room: one counting down with a seat for the flag, the most guests first, else a new one. Play never asks to change
+the room: one counting down with a seat for the flag, near the flag first, then the most guests, else a new one. Play never asks to change
 flag.
 
 ## The list of rooms
 
-Under Play, home shows every room still to play (`ListRooms`, read every 3 s while home shows): the flags in it with
-their guests, the seats taken, the match length, the countdown, Waiting when its owner stopped it, or Playing. A playing room cannot be joined. A tap on a room counting down
-joins it with the flag (`JoinRoom`).
+Under Play, home shows every room still to play under "Open rooms" (`ListRooms`, read every 3 s while home shows): one
+button a room, with the flags in it and their guests, the seats taken ("2/12"), the match length, the countdown and
+Join, Waiting when its owner stopped it, or Playing. A playing room cannot be joined. A tap on a room counting down joins
+it with the flag (`JoinRoom`).
 
 ## The room link
 
@@ -28,14 +29,17 @@ from the address. `src/domain/rooms.ts` reads and writes the link.
 
 A join answers one of: a seat (the room), the flag full there, the match started ("This match has started"), or the
 room gone ("This room is gone"). When the flag is full, the page listens to the room with no seat and shows its seats
-with "France is full here. Pick another flag." and the flag list. A pick calls `JoinRoom` again; Back goes home.
+with "France is full here. Pick another flag." and the flag list. A pick calls `JoinRoom` again; Back goes home. A
+guest who picked no other flag when the countdown ends is left out of the match (`leftOut` in `src/domain/match.ts`):
+the page goes home with "This match has started", as for a link to a match that plays.
 
 The stream sends the match's state first, then each tile taken, then the end. `src/backends/backends.ts` turns each
 event into a `MatchUpdate`; `src/domain/match.ts` applies it. A take whose version the match already counts changes
 nothing, so a reopened stream that sends the state again does no harm.
 
 The stream is ClickPlanet's `openStream`: it reopens after 500 ms, doubling up to 30 s, and stops on `NotFound` or
-`Unauthenticated`.
+`Unauthenticated`. A drop it reopens, as during a server restart, is a console warning, not an error; so is a failed read
+of the list of rooms, read again 3 s later.
 
 ## A server restart
 
@@ -46,19 +50,21 @@ left. It never opens a new room on a reload.
 
 ## The room
 
-While the phase is countdown: the time left to `countdown_ends_at`, and the seats, filled or empty, with each guest's
-flag. Bots are seats with `bot` set, named like "Bot 3". The state comes again at each join, leave and flag change.
+While the phase is countdown: "Starting in 0:24" (the time left to `countdown_ends_at`), then the seats by nation, one
+row a nation with its flag, then a row for each nation still free (`seatGroups` in `src/domain/rooms.ts`); every seat
+is the same height. Bots are seats with `bot` set, named like "Bot 3". The state comes again at each join, leave and
+flag change.
 
 Your name shows in a field, prefilled with your seat's (the generated "Guest 4821" until you pick one). Save calls
 `GuestService.SetName`; the room sends its state again with the new name. `src/domain/names.ts` is ClickPlanet's
 username check, copied, so the page refuses at once what the server would (the server also refuses its banned names):
-a refused name shows "Pick another name". The page keeps the name in `localStorage` (`countryclicker-name`,
+a refused name shows "Pick another name" under the field. Enter and Save do the same. The page keeps the name in `localStorage` (`countryclicker-name`,
 `src/backends/names.ts`) and sends it again when the guest is new.
 
 Change flag opens the flag list (`src/app/components/FlagList.tsx`, a copy of ClickPlanet's `SelectWithSearch`): a flag
-with no seat is marked Full and cannot be picked (`hasSeat`: its nation holds `seats_per_nation`, or the room has all its
+with no seat is marked Full, listed after the open ones, and cannot be picked (`hasSeat`: its nation holds `seats_per_nation`, or the room has all its
 nations). The server also refuses a new nation whose capital touches another's; the page then shows "Japan is full
-here". A pick calls `ChangeFlag`. The flag cannot change once the match plays. The flag picked is the one Play again uses.
+here" under the seats. A pick calls `ChangeFlag`. The flag cannot change once the match plays. The flag picked is the one Play again uses.
 
 ## The owner's controls
 
@@ -76,11 +82,15 @@ Everyone in the lobby sees the settings under the countdown: "10 min · 12 seats
 
 ## The match
 
-While the phase is playing: the time left to `ends_at`, and the nations with their live tile counts, most first. Your
-nation is marked in gold. `you` is unset for a caller with no seat; then no nation is yours.
+While the phase is playing: the time left to `ends_at`, rounded down (a 45 s match starts at 0:45), and the nations
+with their live tile counts, most first, in one row even on a 390 px phone. Your nation is marked in gold, and a gold ring
+circles your capital on the globe ([globe.md](globe.md)). The camera turns to your capital in the room and again at the
+start. `you` is unset for a caller with no seat; then no nation is yours.
 
 A click on a tile calls `Click`. The page paints nothing until the stream sends the take. A refused click shows a short
-note: `ResourceExhausted` is too fast, `FailedPrecondition` is out of reach, anything else is a miss.
+note under the scores: `ResourceExhausted` is too fast, a `ReachRefusal` is out of reach, a `HeldRefusal` (the tile is
+already yours) shows nothing, anything else is a miss. The page logs no refusal; the browser itself still logs the
+answer's HTTP status (400, 429), as on ClickPlanet.
 
 A capital's shields show on it; a click on an enemy capital with shields removes one. The bomb's slot, ClickPlanet's,
 sits at the bottom with its count: a bomb comes every 2 minutes of match time, one held at most. A press on the slot
@@ -91,7 +101,7 @@ clicks, no slot. The result follows at once when one nation is left.
 ## The result
 
 On `MatchEnded`: the winner ("Last nation standing" under it when the match ended so), the ranking with each nation's flag and tiles, your line (tiles taken, your rank in your
-nation, your rank in the match), and every seat by tiles taken, bots marked "bot". The result carries its own names and
+nation, your rank in the match), and every seat by tiles taken, yours first and marked, bots marked "bot". The result carries its own names and
 flags: the room's state may already be its next match. It shows only for a guest who had a seat in that match
 (`showsResult` in `src/domain/match.ts`), and the globe keeps the ended match's map behind it.
 
@@ -99,8 +109,15 @@ Two buttons:
 
 - **Rematch** calls `MatchService.Rematch` on the room. The first press opens the room's next match, same room and link,
   for your flag; its 20 s countdown starts then. Once you sit in it, the lobby takes the place of the result. Who has
-  not pressed yet sees the countdown and how many are in on the button. Once the rematch plays, the button goes.
+  not pressed yet sees the countdown and how many are in on the button. Once the rematch plays, the button goes. The
+  button waits while its call is on its way: a second press sends nothing.
 - **Play again** starts over at Play.
 
 A reload on the result reads it again: `GetCurrentMatch` answers the room whose result you had a seat in, and the
 stream sends the result after the room's state.
+
+## The notes
+
+A short note shows for 1.5 s beside the control that caused it: under Play on home ("This match has started", "This room
+is gone"), under the seats for a flag change, under Copy link, under the name field, under the result's buttons for
+Rematch, under the scores for a click.

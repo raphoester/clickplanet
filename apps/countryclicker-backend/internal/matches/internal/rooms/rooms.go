@@ -233,8 +233,8 @@ func (rm *room) resume(m *match.Match) error {
 	return nil
 }
 
-// Play seats the player in a room for flag: the room counting down with a free seat for flag and the most guests,
-// else a new room. A guest who waits or plays in a room already gets that room back.
+// Play seats the player in a room for flag: the room counting down with a free seat for flag, near flag first, then
+// with the most guests, else a new room. A guest who waits or plays in a room already gets that room back.
 func (r *Rooms) Play(player match.Player, flag ground.Flag, in rules.Rules) (match.ID, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -271,27 +271,45 @@ func (r *Rooms) liveLocked() int {
 }
 
 // playTargetLocked is the room Play sends a newcomer for flag to: one whose countdown runs and is not stopped, that has
-// a seat for flag and that never kicked the guest, the one with the most guests first, then the one that starts first.
+// a seat for flag and that never kicked the guest, one whose nations are near flag first, then the one with the most
+// guests, then the one that starts first.
 func (r *Rooms) playTargetLocked(flag ground.Flag, guest string) *room {
 	var (
-		best       *room
-		bestHumans int
-		bestStarts time.Time
+		best     *room
+		bestRank target
 	)
 	for _, candidate := range r.rooms {
 		candidate.mu.Lock()
 		fits := !candidate.closed && !candidate.kicked(guest) && !candidate.match.Stopped() && candidate.match.Fits(flag)
+		rank := target{near: fits && candidate.match.Near(flag)}
 		summary := candidate.match.Summary()
 		candidate.mu.Unlock()
 		if !fits {
 			continue
 		}
-		if best == nil || summary.Humans > bestHumans ||
-			(summary.Humans == bestHumans && summary.CountdownEnds.Before(bestStarts)) {
-			best, bestHumans, bestStarts = candidate, summary.Humans, summary.CountdownEnds
+		rank.humans, rank.starts = summary.Humans, summary.CountdownEnds
+		if best == nil || rank.beats(bestRank) {
+			best, bestRank = candidate, rank
 		}
 	}
 	return best
+}
+
+// target is how Play ranks a room for a newcomer.
+type target struct {
+	near   bool
+	humans int
+	starts time.Time
+}
+
+func (t target) beats(other target) bool {
+	if t.near != other.near {
+		return t.near
+	}
+	if t.humans != other.humans {
+		return t.humans > other.humans
+	}
+	return t.starts.Before(other.starts)
 }
 
 // Join seats the player in the room id, from the list or a link, while it counts down. A guest who plays a match
@@ -884,14 +902,15 @@ func (rm *room) move(now time.Time, milestones Milestones) {
 
 // started tells the start: the result a rematch followed goes.
 func (rm *room) started(now time.Time, milestones Milestones) {
+	before := rm.last
 	if rm.last != nil {
 		rm.forget(rm.last.ID())
 		rm.last = nil
 	}
 	snapshot := rm.tellState().Snapshot
 	rm.reached(snapshot, milestones, MatchStarted, now)
-	if rm.match.IsRematch() {
-		rm.reached(snapshot, milestones, RematchStarted, now)
+	if rm.match.IsRematch() && before != nil {
+		rm.rematchStarted(snapshot, before, milestones, now)
 	}
 }
 
@@ -904,6 +923,16 @@ func (rm *room) finish(now time.Time, milestones Milestones) {
 	rm.reached(snapshot, milestones, MatchFinished, now)
 	if result.Reason == match.LastStanding {
 		rm.reached(snapshot, milestones, EndedLastStanding, now)
+	}
+}
+
+// rematchStarted tells the start of a rematch for the guests who had a seat in the room's match before it: one who came
+// by Play, the list or the link plays a first match there.
+func (rm *room) rematchStarted(snapshot match.Snapshot, before *match.Match, milestones Milestones, at time.Time) {
+	for _, seat := range snapshot.Seats {
+		if !seat.Bot && before.SeatOf(seat.Guest) >= 0 {
+			milestones.Reached(seat.Guest, RematchStarted, snapshot.ID, rm.match.Humans(), at)
+		}
 	}
 }
 

@@ -42,19 +42,9 @@ export const LANES = {
  * Each board's lanes: earth-1's, with an end moved where a coarser lattice puts the other shore nearer.
  * @type {Record<string, typeof LANES>}
  */
-// earth-1's lanes that cannot be laid on small: the straits narrower than its 190 km cell, whose two ends snap to one
-// tile (the stepping stones cross them), and Hawaii, which the lattice misses.
-const NOT_ON_SMALL = [
-    "Florida Straits: Key West – Cuba",
-    "Gibraltar: Spain – Morocco",
-    "Sicily – Tunisia",
-    "Bab-el-Mandeb: Yemen – Djibouti",
-    "North Pacific: Japan – Hawaii",
-    "North Pacific: Hawaii – California",
-]
-
 export const LANES_BY_BOARD = {
-    "small": Object.fromEntries(Object.entries(LANES).filter(([name]) => !NOT_ON_SMALL.includes(name))),
+    // Every one of earth-1's lanes: at 100 km each end of each strait snaps to a tile of its own, and Hawaii has ground.
+    "d100": LANES,
 }
 
 /** @param {string} board @returns {typeof LANES} */

@@ -4,6 +4,7 @@ import type {BoardAsset} from "../../domain/board.ts"
 import {ClickOrDrag} from "../../domain/clickOrDrag.ts"
 import {HoldToDrop} from "../../domain/holdToDrop.ts"
 import {createAimRing} from "./aimRing.ts"
+import {createBorderLines, loadBorderLines} from "./borderLines.ts"
 import {loadPointGeometryData} from "./points.ts"
 import {addEarth, setupScene} from "./scene.ts"
 import {innerSphere} from "./sphere.ts"
@@ -32,6 +33,8 @@ export type Globe = {
     arm(radius: number | undefined): void
     // Each bomb dropped, on the tile it was held on, by its wire id.
     onBombDropped(callback: (tile: number) => void): () => void
+    // A gold ring around your capital, by its wire id; none for 0.
+    yours(capital: number): void
     // Turns the camera to face the tile, by its wire id.
     lookAt(tile: number, zoom?: number): void
     // Each tile clicked, by its wire id; the sea and a drag are no click.
@@ -39,11 +42,14 @@ export type Globe = {
     dispose(): void
 }
 
-// The globe a match draws: ClickPlanet's scene, earth, territory layer and pick, under an orbit camera.
+// The globe a match draws: ClickPlanet's scene, earth, territory layer, border lines and pick, under an orbit camera.
 export async function createGlobe(container: HTMLElement, board: BoardAsset, signal?: AbortSignal): Promise<Globe> {
-    const [geometry, terrain] = await Promise.all([
+    const borderLinesUrl = board.urls.borderLines
+    if (borderLinesUrl === undefined) throw new Error(`board ${board.name} has no border lines: run \`npm run borderLines -- ${board.name}\``)
+    const [geometry, terrain, outline] = await Promise.all([
         loadPointGeometryData(board, signal),
         loadTerrain(board.urls.terrain, board.lattice.cols, signal),
+        loadBorderLines(borderLinesUrl, signal),
     ])
     signal?.throwIfAborted()
 
@@ -52,6 +58,9 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     addEarth(scene, sphere)
     const territory = new TerritoryLayer(sphere, geometry.cells, terrain, geometry.positions, board.spacing)
     scene.add(territory.mesh)
+    const borders = createBorderLines(outline)
+    scene.add(borders.object)
+    const drawingBuffer = new THREE.Vector2()
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enablePan = false
@@ -150,6 +159,9 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         if (drop !== undefined) dropped.forEach((callback) => callback(drop))
         controls.rotateSpeed = turnSpeed()
         controls.update()
+        renderer.getDrawingBufferSize(drawingBuffer)
+        const cssHeight = drawingBuffer.y / renderer.getPixelRatio()
+        borders.update(drawingBuffer.x, drawingBuffer.y, renderer.getPixelRatio(), board.spacing * camera.zoom * cssHeight / (2 * cameraSize))
         renderer.render(scene, camera)
     })
 
@@ -168,6 +180,7 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             dropped.add(callback)
             return () => dropped.delete(callback)
         },
+        yours: (capital) => territory.yours(capital),
         lookAt(tile, zoom = camera.zoom) {
             const at = (tile - 1) * 3
             if (at < 0 || at + 2 >= geometry.positions.length) return

@@ -1,15 +1,17 @@
 import {Code, ConnectError} from "@connectrpc/connect"
-import {describe, expect, it} from "vitest"
+import {describe, expect, it, vi} from "vitest"
 import {Timestamp} from "@bufbuild/protobuf"
 import {
     BombDropped,
     BombsGranted,
     BotDifficulty,
     EndReason,
+    HeldRefusal,
     MatchEnded,
     MatchEvent,
     MatchState,
     Phase,
+    ReachRefusal,
     Room,
     RoomSettings,
     SeatResult,
@@ -18,7 +20,7 @@ import {
     TileShields,
 } from "../gen/grpc/matches/v1/matches_pb.ts"
 import {ChatMessage} from "../gen/grpc/chat/v1/chat_pb.ts"
-import {chatFailureOf, chatMessageOf, listingOf, refusalOf, resultOf, seatingOf, updateOf, wireSettingsOf} from "./backends.ts"
+import {chatFailureOf, chatMessageOf, listingOf, once, refusalOf, resultOf, seatingOf, updateOf, wireSettingsOf} from "./backends.ts"
 
 describe("chatFailureOf", () => {
     it("names a message too fast, a bad text, no seat in the room, or else failed", () => {
@@ -39,10 +41,33 @@ describe("chatMessageOf", () => {
 })
 
 describe("refusalOf", () => {
-    it("names a click too fast, out of reach, or else missed", () => {
+    it("names a click too fast, out of reach, on a tile already yours, or else missed", () => {
         expect(refusalOf(new ConnectError("slow down", Code.ResourceExhausted))).toBe("fast")
-        expect(refusalOf(new ConnectError("not next to yours", Code.FailedPrecondition))).toBe("reach")
+        expect(refusalOf(new ConnectError("far", Code.FailedPrecondition, undefined, [new ReachRefusal()]))).toBe("reach")
+        expect(refusalOf(new ConnectError("yours", Code.FailedPrecondition, undefined, [new HeldRefusal()]))).toBe("held")
+        expect(refusalOf(new ConnectError("not playing", Code.FailedPrecondition))).toBe("other")
         expect(refusalOf(new ConnectError("gone", Code.Unavailable))).toBe("other")
+    })
+})
+
+describe("once", () => {
+    it("makes the call once however many ask, as StrictMode's second effect does", async () => {
+        const call = vi.fn(() => Promise.resolve("guest"))
+        const guest = once(call)
+
+        const [first, second] = await Promise.all([guest(), guest()])
+
+        expect([first, second, await guest()]).toEqual(["guest", "guest", "guest"])
+        expect(call).toHaveBeenCalledOnce()
+    })
+
+    it("makes the call again after it failed", async () => {
+        const call = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce("guest")
+        const guest = once(call)
+
+        await expect(guest()).rejects.toThrow("down")
+
+        expect(await guest()).toBe("guest")
     })
 })
 
@@ -75,7 +100,7 @@ describe("listingOf", () => {
 describe("the owner's settings", () => {
     it("reads the offer and the room's settings from a state", () => {
         const state = new MatchState({
-            matchId: "m", board: "small", phase: Phase.COUNTDOWN, owner: true, stopped: true, matchLength: {seconds: 180n},
+            matchId: "m", board: "d100", phase: Phase.COUNTDOWN, owner: true, stopped: true, matchLength: {seconds: 180n},
             botDifficulty: BotDifficulty.HARD, seatCount: 6, seatsPerNation: 2,
             offer: new SettingsOffer({
                 matchLengths: [{seconds: 180n}, {seconds: 600n}],
@@ -100,7 +125,7 @@ describe("the owner's settings", () => {
 
 describe("updateOf", () => {
     it("reads a state, with no seat for a caller who has none", () => {
-        const state = new MatchState({matchId: "m", board: "small", phase: Phase.PLAYING, owners: new Uint8Array([0, 1]), version: 7n})
+        const state = new MatchState({matchId: "m", board: "d100", phase: Phase.PLAYING, owners: new Uint8Array([0, 1]), version: 7n})
         const update = updateOf(new MatchEvent({event: {case: "state", value: state}}))
         expect(update?.kind).toBe("state")
         if (update?.kind !== "state") return

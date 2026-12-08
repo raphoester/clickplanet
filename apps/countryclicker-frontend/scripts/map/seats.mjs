@@ -80,8 +80,8 @@ export const SEATS = {
  * @type {Record<string, typeof SEATS>}
  */
 export const SEATS_BY_BOARD = {
-    // None: a country the 190 km lattice misses has no ground on Country Clicker's board, and no flag in play.
-    "small": {},
+    // None: a country the 100 km lattice misses has no ground on Country Clicker's board, and no flag in play.
+    "d100": {},
 }
 
 /** @param {string} board @returns {typeof SEATS} */

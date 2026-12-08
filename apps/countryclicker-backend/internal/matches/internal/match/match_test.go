@@ -18,9 +18,9 @@ import (
 
 var start = time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 
-func smallGround(t *testing.T) *ground.Ground {
+func boardGround(t *testing.T) *ground.Ground {
 	t.Helper()
-	board, err := cpboards.Named(cpboards.Files(), "small")
+	board, err := cpboards.Named(cpboards.Files(), "d100")
 	require.NoError(t, err)
 	g, err := ground.Load(board)
 	require.NoError(t, err)
@@ -41,6 +41,7 @@ func defaultRules() rules.Rules {
 		BombEvery:        2 * time.Minute,
 		BombRings:        3,
 		BombsHeld:        1,
+		NearKm:           1500,
 	}
 }
 
@@ -63,7 +64,7 @@ func started(t *testing.T, g *ground.Ground) (*match.Match, *rand.Rand) {
 }
 
 func TestARoomWaitsForItsCountdown(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 
 	moment := m.Tick(start.Add(59*time.Second), seeded())
 
@@ -76,7 +77,7 @@ func TestARoomWaitsForItsCountdown(t *testing.T) {
 }
 
 func TestBotsFillEverySeatOnceTheCountdownEnds(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m, _ := started(t, g)
 
 	snapshot := m.Snapshot()
@@ -102,7 +103,7 @@ func TestBotsFillEverySeatOnceTheCountdownEnds(t *testing.T) {
 }
 
 func TestAClickTakesATileNextToTheNationsLand(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m, _ := started(t, g)
 	paris, _ := g.Capital("fr")
 	next := g.Touching(paris)[0]
@@ -114,7 +115,7 @@ func TestAClickTakesATileNextToTheNationsLand(t *testing.T) {
 }
 
 func TestAClickFarFromTheNationsLandIsRefused(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m, _ := started(t, g)
 	far, _ := g.Capital("au")
 
@@ -124,7 +125,7 @@ func TestAClickFarFromTheNationsLandIsRefused(t *testing.T) {
 }
 
 func TestAClickOnTheNationsOwnTileIsRefused(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m, _ := started(t, g)
 	paris, _ := g.Capital("fr")
 
@@ -134,7 +135,7 @@ func TestAClickOnTheNationsOwnTileIsRefused(t *testing.T) {
 }
 
 func TestAClickBeforeTheMatchStartsIsRefused(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := newMatch(t, g)
 	paris, _ := g.Capital("fr")
 
@@ -144,7 +145,7 @@ func TestAClickBeforeTheMatchStartsIsRefused(t *testing.T) {
 }
 
 func TestAClickByAGuestWithNoSeatIsRefused(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m, _ := started(t, g)
 	paris, _ := g.Capital("fr")
 
@@ -154,7 +155,7 @@ func TestAClickByAGuestWithNoSeatIsRefused(t *testing.T) {
 }
 
 func TestClicksPastTheCapAreRefused(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m, _ := started(t, g)
 	at := start.Add(time.Minute + time.Second)
 
@@ -172,7 +173,7 @@ func TestClicksPastTheCapAreRefused(t *testing.T) {
 }
 
 func TestTheBotsGrowTheirLand(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m, random := started(t, g)
 
 	takes := 0
@@ -187,7 +188,7 @@ func TestTheBotsGrowTheirLand(t *testing.T) {
 }
 
 func TestTheNationWithTheMostTilesWins(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m, random := started(t, g)
 	at := start.Add(time.Minute)
 	for range 200 {
@@ -208,7 +209,7 @@ func TestTheNationWithTheMostTilesWins(t *testing.T) {
 }
 
 func TestAFlagWithNoGroundOnTheBoardOpensNoRoom(t *testing.T) {
-	_, err := match.New(match.ID(uuid.New()), smallGround(t), defaultRules(), host, "va", start)
+	_, err := match.New(match.ID(uuid.New()), boardGround(t), defaultRules(), host, "va", start)
 
 	require.ErrorIs(t, err, match.ErrNoGround)
 }
@@ -229,4 +230,43 @@ func reachable(g *ground.Ground, owners []match.Owner, owner match.Owner) ground
 		}
 	}
 	return 0
+}
+
+func TestTheBotsNationsAreNearTheHumansCapitals(t *testing.T) {
+	g := boardGround(t)
+	paris, _ := g.Capital("fr")
+	for seed := range uint64(20) {
+		m := newMatch(t, g)
+
+		m.Tick(start.Add(time.Minute), rand.New(rand.NewPCG(seed, seed))) //nolint:gosec // bots, not secrets.
+
+		for _, nation := range m.Snapshot().Nations[1:] {
+			assert.LessOrEqual(t, g.Apart(paris, nation.Capital), 1500.0, "seed %d: %s", seed, nation.Flag)
+		}
+	}
+}
+
+func TestAHumanFarFromEveryoneGetsTheNearestNations(t *testing.T) {
+	g := boardGround(t)
+	r := defaultRules()
+	r.NearKm = 1
+	m, err := match.New(match.ID(uuid.New()), g, r, host, "nz", start)
+	require.NoError(t, err)
+	wellington, _ := g.Capital("nz")
+	canberra, _ := g.Capital("au")
+
+	m.Tick(start.Add(time.Minute), seeded())
+
+	nations := m.Snapshot().Nations
+	require.Len(t, nations, 4)
+	for _, nation := range nations[1:] {
+		assert.LessOrEqual(t, g.Apart(wellington, nation.Capital), g.Apart(wellington, canberra)+1500, "%s", nation.Flag)
+	}
+}
+
+func TestNearIsWithinTheRulesOfARoomsNation(t *testing.T) {
+	m := newMatch(t, boardGround(t))
+
+	assert.True(t, m.Near("de"))
+	assert.False(t, m.Near("jp"))
 }

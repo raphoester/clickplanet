@@ -12,7 +12,8 @@ writes a row.
 
 Nobody joins a match once it plays, so `humans` is the same in every step of a match. A rematch plays in the same
 room under its own match id, so each match of a room counts its own steps. A `rematch` step is the owner's "starts a
-second match" press; `rematch_started` says the lobby it opened did play. The steps kept before rooms were
+second match" press; `rematch_started` says the lobby it opened did play, and is kept only for the guests who had a seat
+in the room's match before it: a guest who came to the lobby by Play, the list or a link plays a first match there. The steps kept before rooms were
 shared have 1.
 
 A guest is a token in the page's localStorage: a new browser or a cleared storage is a new guest. Each step is kept once
@@ -25,7 +26,7 @@ A session is a guest's arrivals and beats with no gap of 5 minutes or more. Its 
 
 Per day and per host and source of the newcomers' first arrival: how many came, the share who made 10 clicks in a
 match, the share who finished their first match, the share whose first match was shared with other guests, the share who pressed Rematch on a match they finished, the
-share who played a rematch, the median length of their first session (in seconds), and the share who came back the
+share who played a rematch after a press on Rematch, the median length of their first session (in seconds), and the share who came back the
 next day. Paste it into psql on the box
 (`docker compose exec postgres psql -U clickplanet -d countryclicker`).
 
@@ -81,7 +82,10 @@ SELECT n.day,
            SELECT 1 FROM funnel.steps s WHERE s.guest = n.guest AND s.step = 'rematch'
        ))::int), 3) AS pressed_rematch,
        round(avg((EXISTS (
-           SELECT 1 FROM funnel.steps s WHERE s.guest = n.guest AND s.step = 'rematch_started'
+           SELECT 1 FROM funnel.steps s
+           WHERE s.guest = n.guest AND s.step = 'rematch_started' AND EXISTS (
+               SELECT 1 FROM funnel.steps p WHERE p.guest = s.guest AND p.step = 'rematch' AND p.at <= s.at
+           )
        ))::int), 3) AS played_rematch,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY fs.seconds) AS median_first_session_s,
        round(avg((EXISTS (
