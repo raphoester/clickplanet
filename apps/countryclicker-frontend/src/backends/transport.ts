@@ -115,7 +115,8 @@ export function openStream<T>(
                 onStopped?.()
                 return
             }
-            console.error(`${what} stream failed`, e)
+            // A drop reopens on its own, as during a server restart: a warning, not an error.
+            console.warn(`${what} stream dropped, reopening`, e)
         } finally {
             // connect-es drops return() from a stream's iterator: leaving the loop leaves the fetch open.
             attempt.abort()

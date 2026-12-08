@@ -2,9 +2,10 @@ import {describe, expect, it} from "vitest"
 import {clockOf, secondsLeft} from "./clock.ts"
 
 describe("secondsLeft", () => {
-    it("counts whole seconds up to the end", () => {
+    it("counts whole seconds up to the end, rounded down", () => {
         expect(secondsLeft(new Date(60_000), 0)).toBe(60)
-        expect(secondsLeft(new Date(60_000), 59_100)).toBe(1)
+        expect(secondsLeft(new Date(45_400), 0)).toBe(45)
+        expect(secondsLeft(new Date(60_000), 59_100)).toBe(0)
     })
 
     it("stops at 0", () => {

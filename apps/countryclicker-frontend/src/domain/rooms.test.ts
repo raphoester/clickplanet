@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 import type {Match} from "./match.ts"
-import {hasSeat, roomLink, roomOf, withoutRoom, yourFlag} from "./rooms.ts"
+import {hasSeat, roomLink, roomOf, seatGroups, withoutRoom, yourFlag} from "./rooms.ts"
 
 function lobby(you?: number): Match {
     return {
@@ -51,5 +51,17 @@ describe("the room link", () => {
 
     it("is dropped from the address once read", () => {
         expect(withoutRoom(new URL("https://countryclicker.com/?f=fr&r=abc"))).toBe("/?f=fr")
+    })
+})
+
+describe("seatGroups", () => {
+    it("groups the seats by nation, then the nations still free", () => {
+        const groups = seatGroups({...lobby(0), seatCount: 6})
+
+        expect(groups.map((group) => [group.flag, group.seats.map((seat) => seat?.name)])).toEqual([
+            ["fr", ["Guest 1", "Guest 2"]],
+            ["jp", ["Guest 3", undefined]],
+            [undefined, [undefined, undefined]],
+        ])
     })
 })

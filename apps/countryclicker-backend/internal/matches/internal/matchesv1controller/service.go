@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	matchesv1 "github.com/raphoester/countryclicker-backend/generated/proto/matches/v1"
@@ -254,24 +255,32 @@ func (s Service) player(ctx context.Context, header http.Header) (match.Player, 
 
 func refusal(err error) error {
 	for _, known := range []struct {
-		err  error
-		code connect.Code
+		err    error
+		code   connect.Code
+		detail proto.Message
 	}{
-		{rooms.ErrNoRoom, connect.CodeNotFound},
-		{rooms.ErrFull, connect.CodeResourceExhausted},
-		{match.ErrTooFast, connect.CodeResourceExhausted},
-		{match.ErrNoGround, connect.CodeInvalidArgument},
-		{match.ErrOffBoard, connect.CodeInvalidArgument},
-		{match.ErrFlagFull, connect.CodeResourceExhausted},
-		{match.ErrStarted, connect.CodeFailedPrecondition},
-		{match.ErrNotSeated, connect.CodePermissionDenied},
-		{match.ErrNotEnded, connect.CodeFailedPrecondition},
-		{match.ErrNotPlaying, connect.CodeFailedPrecondition},
-		{match.ErrHeld, connect.CodeFailedPrecondition},
-		{match.ErrOutOfReach, connect.CodeFailedPrecondition},
+		{rooms.ErrNoRoom, connect.CodeNotFound, nil},
+		{rooms.ErrFull, connect.CodeResourceExhausted, nil},
+		{match.ErrTooFast, connect.CodeResourceExhausted, nil},
+		{match.ErrNoGround, connect.CodeInvalidArgument, nil},
+		{match.ErrOffBoard, connect.CodeInvalidArgument, nil},
+		{match.ErrFlagFull, connect.CodeResourceExhausted, nil},
+		{match.ErrStarted, connect.CodeFailedPrecondition, nil},
+		{match.ErrNotSeated, connect.CodePermissionDenied, nil},
+		{match.ErrNotEnded, connect.CodeFailedPrecondition, nil},
+		{match.ErrNotPlaying, connect.CodeFailedPrecondition, nil},
+		{match.ErrHeld, connect.CodeFailedPrecondition, &matchesv1.HeldRefusal{}},
+		{match.ErrOutOfReach, connect.CodeFailedPrecondition, &matchesv1.ReachRefusal{}},
 	} {
 		if errors.Is(err, known.err) {
-			return connect.NewError(known.code, err)
+			refused := connect.NewError(known.code, err)
+			if known.detail == nil {
+				return refused
+			}
+			if detail, detailErr := connect.NewErrorDetail(known.detail); detailErr == nil {
+				refused.AddDetail(detail)
+			}
+			return refused
 		}
 	}
 	return err

@@ -7,7 +7,15 @@ import type {RoomListing} from "../domain/rooms.ts"
 import {FunnelService} from "../gen/grpc/funnel/v1/funnel_connect.ts"
 import {GuestService} from "../gen/grpc/guests/v1/guests_connect.ts"
 import {MatchService} from "../gen/grpc/matches/v1/matches_connect.ts"
-import {type MatchEvent, type MatchState, type MatchEnded, Phase as WirePhase, type Room} from "../gen/grpc/matches/v1/matches_pb.ts"
+import {
+    HeldRefusal,
+    type MatchEvent,
+    type MatchState,
+    type MatchEnded,
+    Phase as WirePhase,
+    ReachRefusal,
+    type Room,
+} from "../gen/grpc/matches/v1/matches_pb.ts"
 import {Restarts, restartInterceptor} from "./restarts.ts"
 import {localNameStore, type NameStore} from "./names.ts"
 import {localTokenStore, sessionInterceptor, type TokenStore} from "./session.ts"
@@ -20,8 +28,8 @@ export type MatchUpdate =
     | {kind: "take", take: Take}
     | {kind: "ended", result: Result}
 
-// Why a click was refused, in the page's words: too fast, or a tile out of reach.
-export type Refusal = "fast" | "reach" | "other"
+// Why a click was refused, in the page's words: too fast, a tile out of reach, a tile already yours, or else.
+export type Refusal = "fast" | "reach" | "held" | "other"
 
 // How a join or a flag change went: a seat, no seat left for the flag, a match that plays already, or no such room.
 export type Seating = {kind: "seated", id: string} | {kind: "full"} | {kind: "started"} | {kind: "gone"}
@@ -30,9 +38,10 @@ export type Seating = {kind: "seated", id: string} | {kind: "full"} | {kind: "st
 export type Naming = {kind: "named", name: string} | {kind: "refused"}
 
 export type Backends = {
-    // The guest, named as this browser last picked.
+    // The guest, named as this browser last picked: made once per page, however many times it is asked.
     ensureGuest(): Promise<Guest>
     setName(name: string): Promise<Naming>
+    // Told once per page, however many times it is called.
     arrive(arrival: Arrival): Promise<void>
     beat(): Promise<void>
     play(flag: string): Promise<string>
@@ -89,17 +98,21 @@ export function connectBackends(
         }
     }
 
+    const ensureGuest = once(async (): Promise<Guest> => {
+        const guest = await readGuest()
+        const kept = names.read()
+        if (kept === undefined || kept === guest.name) return guest
+        const naming = await setName(kept).catch(() => ({kind: "refused"} as const))
+        return naming.kind === "named" ? {...guest, name: naming.name} : guest
+    })
+    let arrived: Promise<void> | undefined
+
     return {
-        async ensureGuest() {
-            const guest = await readGuest()
-            const kept = names.read()
-            if (kept === undefined || kept === guest.name) return guest
-            const naming = await setName(kept).catch(() => ({kind: "refused"} as const))
-            return naming.kind === "named" ? {...guest, name: naming.name} : guest
-        },
+        ensureGuest,
         setName,
-        async arrive(arrival) {
-            await funnel.arrive({arrival})
+        arrive(arrival) {
+            arrived ??= funnel.arrive({arrival}).then(() => undefined)
+            return arrived
         },
         async beat() {
             await funnel.beat({})
@@ -163,10 +176,24 @@ export function connectBackends(
 }
 
 export function refusalOf(e: unknown): Refusal {
-    const code = ConnectError.from(e).code
-    if (code === Code.ResourceExhausted) return "fast"
-    if (code === Code.FailedPrecondition) return "reach"
+    const refused = ConnectError.from(e)
+    if (refused.code === Code.ResourceExhausted) return "fast"
+    if (refused.findDetails(HeldRefusal).length > 0) return "held"
+    if (refused.findDetails(ReachRefusal).length > 0) return "reach"
     return "other"
+}
+
+// The call made at most once: a second ask while it runs, or after it answered, gets the same answer. A call that
+// failed is made again on the next ask. ClickPlanet's session mint, kept pending the same way.
+export function once<T>(call: () => Promise<T>): () => Promise<T> {
+    let pending: Promise<T> | undefined
+    return () => {
+        pending ??= call().catch((e: unknown) => {
+            pending = undefined
+            throw e
+        })
+        return pending
+    }
 }
 
 // A refused join or flag change, in the page's words. Anything but these three is an error.

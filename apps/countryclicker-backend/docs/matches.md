@@ -40,12 +40,13 @@ touching one: the bots' rule. Otherwise the flag has no seat in that room. Only 
 |---|---|
 | the caller has no seat in the match | `PermissionDenied` |
 | the match does not play (countdown or ended) | `FailedPrecondition` |
-| the tile is already the nation's | `FailedPrecondition` |
-| the tile is not next to the nation's land, nor across a bridge from it | `FailedPrecondition` |
+| the tile is already the nation's | `FailedPrecondition` with a `HeldRefusal` |
+| the tile is not next to the nation's land, nor across a bridge from it | `FailedPrecondition` with a `ReachRefusal` |
 | past the cap (4 a second, 8 at once, per guest) | `ResourceExhausted` |
 | no such tile | `InvalidArgument` |
 | no such match | `NotFound` |
 
+The details are ClickPlanet's `ReachRefusal`, copied: the page tells the three `FailedPrecondition` apart by them.
 A neutral or an enemy tile takes one click. Bridges are ClickPlanet's reach, copied: a bridge's ends touch.
 
 ## Bots
