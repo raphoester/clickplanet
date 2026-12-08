@@ -20,7 +20,7 @@ type Config struct {
 	// Who plays: a guest, named by the token its page keeps.
 	Guests guests.Config
 
-	// The game: rooms, bots, clicks and results, in memory.
+	// The game: rooms, bots, clicks and results, kept in postgres so a deploy pauses them.
 	Matches matches.Config
 
 	// The funnel's records: arrivals, heartbeats and the steps of a match.

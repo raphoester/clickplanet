@@ -81,11 +81,11 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return fmt.Errorf("failed to migrate the %s schema: %w", m.config.Database.Schema, err)
 	}
-	props.Closers.Add("funnel postgres", db.Close)
 
 	store := postgres_visit_store.New(db)
 	steps := visit.NewSteps(store, props.Logger)
-	props.Runners.Add(steps)
+	// Not a closer: closers run before the steps' last flush.
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, steps))
 	m.steps.steps = steps
 
 	service := funnelv1controller.Service{Callers: guestIDs{callers: m.callers}, Store: store, Now: time.Now}

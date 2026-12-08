@@ -41,6 +41,21 @@ export function App({backends}: {backends: Backends}) {
     const now = useNow(screen.kind === "match")
 
     useEffect(() => {
+        if (guest === undefined) return
+        let cancelled = false
+        guest
+            .then(() => backends.currentMatch())
+            .then((id) => {
+                if (cancelled || id === undefined) return
+                setScreen((before) => before.kind === "home" ? {kind: "match", id} : before)
+            })
+            .catch((e: unknown) => console.error("the current match was not read", e))
+        return () => {
+            cancelled = true
+        }
+    }, [backends, guest])
+
+    useEffect(() => {
         if (globe === undefined || capitals === undefined || flag === undefined || screen.kind !== "home") return
         const capital = capitalOf(capitals, flag)
         if (capital !== undefined) globe.lookAt(capital, HOME_ZOOM)

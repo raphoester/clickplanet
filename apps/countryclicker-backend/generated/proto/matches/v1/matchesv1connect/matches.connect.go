@@ -35,6 +35,9 @@ const (
 const (
 	// MatchServicePlayProcedure is the fully-qualified name of the MatchService's Play RPC.
 	MatchServicePlayProcedure = "/matches.v1.MatchService/Play"
+	// MatchServiceGetCurrentMatchProcedure is the fully-qualified name of the MatchService's
+	// GetCurrentMatch RPC.
+	MatchServiceGetCurrentMatchProcedure = "/matches.v1.MatchService/GetCurrentMatch"
 	// MatchServiceClickProcedure is the fully-qualified name of the MatchService's Click RPC.
 	MatchServiceClickProcedure = "/matches.v1.MatchService/Click"
 	// MatchServiceListenForEventsProcedure is the fully-qualified name of the MatchService's
@@ -46,6 +49,8 @@ const (
 type MatchServiceClient interface {
 	// A new room for the caller, playing for flag. The countdown starts now, and never resets.
 	Play(context.Context, *connect.Request[v1.PlayRequest]) (*connect.Response[v1.PlayResponse], error)
+	// The room the caller waits or plays in, if any: a page that reloads picks its match up again.
+	GetCurrentMatch(context.Context, *connect.Request[v1.GetCurrentMatchRequest]) (*connect.Response[v1.GetCurrentMatchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
 	// The match, live: its state at once, then each change.
@@ -69,6 +74,12 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(matchServiceMethods.ByName("Play")),
 			connect.WithClientOptions(opts...),
 		),
+		getCurrentMatch: connect.NewClient[v1.GetCurrentMatchRequest, v1.GetCurrentMatchResponse](
+			httpClient,
+			baseURL+MatchServiceGetCurrentMatchProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("GetCurrentMatch")),
+			connect.WithClientOptions(opts...),
+		),
 		click: connect.NewClient[v1.ClickRequest, v1.ClickResponse](
 			httpClient,
 			baseURL+MatchServiceClickProcedure,
@@ -87,6 +98,7 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 // matchServiceClient implements MatchServiceClient.
 type matchServiceClient struct {
 	play            *connect.Client[v1.PlayRequest, v1.PlayResponse]
+	getCurrentMatch *connect.Client[v1.GetCurrentMatchRequest, v1.GetCurrentMatchResponse]
 	click           *connect.Client[v1.ClickRequest, v1.ClickResponse]
 	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.MatchEvent]
 }
@@ -94,6 +106,11 @@ type matchServiceClient struct {
 // Play calls matches.v1.MatchService.Play.
 func (c *matchServiceClient) Play(ctx context.Context, req *connect.Request[v1.PlayRequest]) (*connect.Response[v1.PlayResponse], error) {
 	return c.play.CallUnary(ctx, req)
+}
+
+// GetCurrentMatch calls matches.v1.MatchService.GetCurrentMatch.
+func (c *matchServiceClient) GetCurrentMatch(ctx context.Context, req *connect.Request[v1.GetCurrentMatchRequest]) (*connect.Response[v1.GetCurrentMatchResponse], error) {
+	return c.getCurrentMatch.CallUnary(ctx, req)
 }
 
 // Click calls matches.v1.MatchService.Click.
@@ -110,6 +127,8 @@ func (c *matchServiceClient) ListenForEvents(ctx context.Context, req *connect.R
 type MatchServiceHandler interface {
 	// A new room for the caller, playing for flag. The countdown starts now, and never resets.
 	Play(context.Context, *connect.Request[v1.PlayRequest]) (*connect.Response[v1.PlayResponse], error)
+	// The room the caller waits or plays in, if any: a page that reloads picks its match up again.
+	GetCurrentMatch(context.Context, *connect.Request[v1.GetCurrentMatchRequest]) (*connect.Response[v1.GetCurrentMatchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
 	// The match, live: its state at once, then each change.
@@ -129,6 +148,12 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(matchServiceMethods.ByName("Play")),
 		connect.WithHandlerOptions(opts...),
 	)
+	matchServiceGetCurrentMatchHandler := connect.NewUnaryHandler(
+		MatchServiceGetCurrentMatchProcedure,
+		svc.GetCurrentMatch,
+		connect.WithSchema(matchServiceMethods.ByName("GetCurrentMatch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	matchServiceClickHandler := connect.NewUnaryHandler(
 		MatchServiceClickProcedure,
 		svc.Click,
@@ -145,6 +170,8 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		switch r.URL.Path {
 		case MatchServicePlayProcedure:
 			matchServicePlayHandler.ServeHTTP(w, r)
+		case MatchServiceGetCurrentMatchProcedure:
+			matchServiceGetCurrentMatchHandler.ServeHTTP(w, r)
 		case MatchServiceClickProcedure:
 			matchServiceClickHandler.ServeHTTP(w, r)
 		case MatchServiceListenForEventsProcedure:
@@ -160,6 +187,10 @@ type UnimplementedMatchServiceHandler struct{}
 
 func (UnimplementedMatchServiceHandler) Play(context.Context, *connect.Request[v1.PlayRequest]) (*connect.Response[v1.PlayResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.Play is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) GetCurrentMatch(context.Context, *connect.Request[v1.GetCurrentMatchRequest]) (*connect.Response[v1.GetCurrentMatchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.GetCurrentMatch is not implemented"))
 }
 
 func (UnimplementedMatchServiceHandler) Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error) {

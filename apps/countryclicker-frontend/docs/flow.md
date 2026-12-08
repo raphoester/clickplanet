@@ -18,6 +18,13 @@ nothing, so a reopened stream that sends the state again does no harm.
 The stream is ClickPlanet's `openStream`: it reopens after 500 ms, doubling up to 30 s, and stops on `NotFound` or
 `Unauthenticated`.
 
+## A server restart
+
+A deploy pauses the match on the server. The stream reopens until the server is back, its first answer carries the new
+boot id and the page reloads ([guest-and-funnel.md](guest-and-funnel.md)). Once it has its guest, the page calls
+`GetCurrentMatch`: when the guest waits or plays in a room, the page goes straight to that match, with the time it had
+left. It never opens a new room on a reload.
+
 ## The room
 
 While the phase is countdown: the time left to `countdown_ends_at`, and the seats, filled or empty. Bots are seats

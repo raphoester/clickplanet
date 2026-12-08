@@ -74,6 +74,7 @@ type Seat struct {
 	Guest string
 	bot   *bot
 	cap   bucket
+	takes int
 }
 
 func (s Seat) Bot() bool {
@@ -132,6 +133,8 @@ type Take struct {
 	Owner   Owner
 	Seat    int
 	Version uint64
+	// The seat's takes in the match, this one counted.
+	Count int
 }
 
 // Moment is what a tick did: the takes of the bots, and whether the match started or ended.
@@ -239,7 +242,8 @@ func (m *Match) take(seat int, tile ground.Tile) (Take, error) {
 	m.owners[tile-1] = owner
 	m.holders[tile-1] = uint8(seat + 1)
 	m.version++
-	return Take{Tile: tile, Owner: owner, Seat: seat, Version: m.version}, nil
+	m.seats[seat].takes++
+	return Take{Tile: tile, Owner: owner, Seat: seat, Version: m.version, Count: m.seats[seat].takes}, nil
 }
 
 // reaches is whether the nation's land touches tile, or a bridge from its land ends there.

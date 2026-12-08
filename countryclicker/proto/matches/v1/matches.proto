@@ -9,6 +9,8 @@ import "google/protobuf/timestamp.proto";
 service MatchService {
   // A new room for the caller, playing for flag. The countdown starts now, and never resets.
   rpc Play(PlayRequest) returns (PlayResponse);
+  // The room the caller waits or plays in, if any: a page that reloads picks its match up again.
+  rpc GetCurrentMatch(GetCurrentMatchRequest) returns (GetCurrentMatchResponse);
   // A take of tile for the caller's nation: next to its land or across a bridge from it.
   rpc Click(ClickRequest) returns (ClickResponse);
   // The match, live: its state at once, then each change.
@@ -22,6 +24,13 @@ message PlayRequest {
 
 message PlayResponse {
   string match_id = 1;
+}
+
+message GetCurrentMatchRequest {}
+
+message GetCurrentMatchResponse {
+  // None when the caller waits or plays in no room.
+  optional string match_id = 1;
 }
 
 message ClickRequest {

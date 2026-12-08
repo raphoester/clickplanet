@@ -56,6 +56,21 @@ func (s Service) Play(
 	return connect.NewResponse(&matchesv1.PlayResponse{MatchId: id.String()}), nil
 }
 
+func (s Service) GetCurrentMatch(
+	ctx context.Context,
+	req *connect.Request[matchesv1.GetCurrentMatchRequest],
+) (*connect.Response[matchesv1.GetCurrentMatchResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	response := &matchesv1.GetCurrentMatchResponse{}
+	if id, ok := s.Rooms.Joined(player.Guest); ok {
+		response.MatchId = new(id.String())
+	}
+	return connect.NewResponse(response), nil
+}
+
 func (s Service) Click(
 	ctx context.Context,
 	req *connect.Request[matchesv1.ClickRequest],
