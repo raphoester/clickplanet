@@ -13,7 +13,7 @@ import (
 func defaults() rules.Rules {
 	return rules.Rules{
 		Seats: 12, SeatsPerNation: 3, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal,
+		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal, NearKm: 1500,
 	}
 }
 

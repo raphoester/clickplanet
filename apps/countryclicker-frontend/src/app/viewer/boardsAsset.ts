@@ -2,11 +2,11 @@
 import type {BoardAsset} from "../../domain/board.ts"
 
 export const BOARDS: Readonly<Record<string, BoardAsset>> = {
-    "small": {
-        "name": "small",
+    "d100": {
+        "name": "d100",
         "body": "earth",
         "lattice": {
-            "cols": 40,
+            "cols": 77,
             "warp": {
                 "a": -0.08982266,
                 "b": -0.13216128,
@@ -52,23 +52,26 @@ export const BOARDS: Readonly<Record<string, BoardAsset>> = {
             ],
             "order": "canonical"
         },
-        "tiles": 4641,
-        "spacing": 0.030231349300912775,
-        "positionsHash": 1114934272,
+        "tiles": 17122,
+        "spacing": 0.01569561630980357,
+        "positionsHash": 302530393,
         "files": {
-            "runs": "runs-037bd485.bin",
-            "borders": "borders-2c729939.bin",
-            "capitals": "capitals-b50d7298.json",
-            "bridges": "bridges-da82516a.json",
-            "terrain": "terrain-9c89adb0.bin"
+            "runs": "runs-54e82503.bin",
+            "borders": "borders-8db98d85.bin",
+            "capitals": "capitals-439c515f.json",
+            "bridges": "bridges-848a0667.json",
+            "terrain": "terrain-6206505d.bin"
         },
-        "page": {},
+        "page": {
+            "borderLines": "borderLines-47e5f15a.bin"
+        },
         "urls": {
-            "runs": "/static/boards/small/runs-037bd485.bin",
-            "borders": "/static/boards/small/borders-2c729939.bin",
-            "capitals": "/static/boards/small/capitals-b50d7298.json",
-            "bridges": "/static/boards/small/bridges-da82516a.json",
-            "terrain": "/static/boards/small/terrain-9c89adb0.bin"
+            "runs": "/static/boards/d100/runs-54e82503.bin",
+            "borders": "/static/boards/d100/borders-8db98d85.bin",
+            "capitals": "/static/boards/d100/capitals-439c515f.json",
+            "bridges": "/static/boards/d100/bridges-848a0667.json",
+            "terrain": "/static/boards/d100/terrain-6206505d.bin",
+            "borderLines": "/static/boards/d100/borderLines-47e5f15a.bin"
         }
     }
 }

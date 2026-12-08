@@ -13,7 +13,7 @@ import {syncBoards, writeBoardFile, writeManifest} from "./writeBoard.ts"
 // The satellite photo the game showed until Nov 2026, its coastline already cut to earth-1's tiles. Read here, never served.
 const PHOTO = fileURLToPath(new URL("./map/earth.jpg", import.meta.url))
 
-// `npm run terrain -- small`; small when no board is named.
+// `npm run terrain -- d100`; d100 when no board is named.
 const board = readBoard(boardDir(boardAsked(process.argv.slice(2)).name))
 const {data, info} = await sharp(PHOTO).raw().toBuffer({resolveWithObject: true})
 const lattice = tileLattice(board)

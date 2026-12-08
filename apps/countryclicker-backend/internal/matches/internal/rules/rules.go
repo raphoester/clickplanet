@@ -1,5 +1,5 @@
 // Package rules is the knobs a new room reads: how many seats, how many a nation, how long the countdown and the match,
-// the cap on a guest's clicks, and how hard the bots play.
+// the cap on a guest's clicks, how hard the bots play, and how far is near.
 package rules
 
 import (
@@ -27,6 +27,8 @@ type Rules struct {
 	ClicksPerSec     float64
 	ClickBurst       int
 	Bots             Difficulty
+	// How far apart two capitals may be and still be near: the bots' nations and Play's rooms are near the guests'.
+	NearKm int
 }
 
 // Nations is how many nations a match plays.
@@ -44,6 +46,9 @@ func (r Rules) Validate() error {
 	}
 	if r.ClicksPerSec <= 0 || r.ClickBurst <= 0 {
 		errs = append(errs, fmt.Errorf("a click cap of %v a second, %d at once", r.ClicksPerSec, r.ClickBurst))
+	}
+	if r.NearKm <= 0 {
+		errs = append(errs, fmt.Errorf("near is %d km", r.NearKm))
 	}
 	if _, err := r.Bots.Interval(); err != nil {
 		errs = append(errs, err)

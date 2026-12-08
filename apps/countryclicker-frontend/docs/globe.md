@@ -1,7 +1,7 @@
 # The globe
 
-`src/app/viewer/globe.ts` makes the globe: ClickPlanet's scene, earth, atmosphere and territory layer, under an
-orthographic camera with orbit controls.
+`src/app/viewer/globe.ts` makes the globe: ClickPlanet's scene, earth, atmosphere, territory layer and border lines,
+under an orthographic camera with orbit controls.
 
 ## Copied from `apps/frontend/src/app/viewer`
 
@@ -15,8 +15,8 @@ Trimmed: `scene.ts` (no graphics setting, no stars), `atlas.ts` (one fixed atlas
 
 ## Cut
 
-Provinces, footprints, fortify, shields, bonuses, effects, the province lines, the border lines, the zoom levels, the
-graphics settings, the frame loop and the bridge arcs.
+Provinces, footprints, fortify, shields, bonuses, effects, the province lines, the zoom levels, the graphics settings,
+the frame loop and the bridge arcs. Of the border lines, everything but one pass (below).
 
 ## How a tile is drawn
 
@@ -29,6 +29,25 @@ page sets it from the room on, and drops it on the result.
 
 `TerritoryLayer.paintAll` takes the owners, one byte per tile, 0 neutral, else the nation's index plus one.
 `paint` changes one tile. `nations` takes the nations in index order, at most 16.
+
+## The border lines
+
+A dark line runs on the cell edges between two countries' ground and between land and sea, over the terrain and the
+flags: ClickPlanet's [countries' outlines](../../frontend/docs/country-outlines.md), copied and cut to its over pass.
+
+- **Copied**: the tracer (`scripts/generateBorderLines.mjs`, without the province lines), the file
+  (`src/domain/borderLinesFile.ts`, version 3, with its test), `outlineSegments`, and the over pass's shaders
+  (`shaders/borderLine`): each cell edge a quad laid out in screen pixels, black at 70% ink, so it darkens the flag
+  under it, and dropped past the limb. The line is the boundary of the tiles, not Natural Earth's border: it runs
+  between two cells, never across one.
+- **Its width follows the zoom** (`widthOf` in `borderLines.ts`): a tenth of a tile's width on screen, at least
+  `WIDTH` (1.3 CSS px, ClickPlanet's) and at most `MOST_WIDTH` (3.5 px). At the landing view a tile is about 10 px wide
+  and the line 1.3 px; pushed in, it grows so a border stands out from the ground's darker cell edges.
+- **Left out**: the under pass (there are no discs here: the territory layer fills every cell), the coarse sets drawn
+  from orbit (at 100 km a cell edge is 3 px or more at the smallest zoom, so no corner needs dropping), the cull by
+  chunks (10,622 pieces, one draw; the vertex shader drops the far side), the worker (the file is 67 KB and decodes in
+  a few ms), the highlight, the mission outline, the province lines and the handover with the tiles.
+- **On `d100`**: 10,622 pieces, 3,802 between two countries and 6,820 on a coast, in 683 runs.
 
 ## The camera
 

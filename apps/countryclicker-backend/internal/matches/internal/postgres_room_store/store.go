@@ -46,16 +46,17 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 			{
 				"the rooms", `
 				INSERT INTO rooms (id, room, board, phase, time_left, version, seats, seats_per_nation, match_length,
-				                   countdown, rematch_countdown, clicks_per_second, click_burst, bot_difficulty, kept_at)
+				                   countdown, rematch_countdown, clicks_per_second, click_burst, bot_difficulty, near_km,
+				                   kept_at)
 				SELECT id, room, board, phase::room_phase, make_interval(secs => time_left), version, seats,
 				       seats_per_nation, make_interval(secs => match_length), make_interval(secs => countdown),
 				       make_interval(secs => rematch_countdown), clicks_per_second, click_burst,
-				       bot_difficulty::bot_difficulty, now()
+				       bot_difficulty::bot_difficulty, near_km, now()
 				FROM unnest($1::uuid[], $2::text[], $3::text[], $4::float8[], $5::bigint[], $6::integer[],
 				            $7::integer[], $8::float8[], $9::float8[], $10::real[], $11::integer[], $12::text[],
-				            $13::uuid[], $14::float8[])
+				            $13::uuid[], $14::float8[], $15::integer[])
 				     AS r(id, board, phase, time_left, version, seats, seats_per_nation, match_length, countdown,
-				          clicks_per_second, click_burst, bot_difficulty, room, rematch_countdown)
+				          clicks_per_second, click_burst, bot_difficulty, room, rematch_countdown, near_km)
 				ON CONFLICT (id) DO UPDATE SET phase = excluded.phase, time_left = excluded.time_left,
 				    version = excluded.version, kept_at = excluded.kept_at`,
 				[]any{
@@ -63,6 +64,7 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 					pq.Array(c.rooms.version), pq.Array(c.rooms.seats), pq.Array(c.rooms.perNation),
 					pq.Array(c.rooms.length), pq.Array(c.rooms.countdown), pq.Array(c.rooms.clicksPerSec),
 					pq.Array(c.rooms.burst), pq.Array(c.rooms.bots), pq.Array(c.rooms.room), pq.Array(c.rooms.rematch),
+					pq.Array(c.rooms.near),
 				},
 			},
 			{
@@ -126,7 +128,7 @@ type columns struct {
 		id, room, board, phase, bots                   []string
 		left, length, countdown, rematch, clicksPerSec []float64
 		version                                        []int64
-		seats, perNation, burst                        []int64
+		seats, perNation, burst, near                  []int64
 	}
 	nations struct {
 		room, flag      []string
@@ -172,6 +174,7 @@ func (c *columns) add(kept match.Kept) error {
 	r.clicksPerSec = append(r.clicksPerSec, kept.Rules.ClicksPerSec)
 	r.burst = append(r.burst, int64(kept.Rules.ClickBurst))
 	r.bots = append(r.bots, string(kept.Rules.Bots))
+	r.near = append(r.near, int64(kept.Rules.NearKm))
 	for _, nation := range kept.Nations {
 		c.nations.room = append(c.nations.room, id)
 		c.nations.nation = append(c.nations.nation, int64(nation.Index))
@@ -237,7 +240,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 	err := s.each(ctx, "rooms", `
 		SELECT id, room, board, phase, extract(epoch FROM time_left), version, seats, seats_per_nation,
 		       extract(epoch FROM match_length), extract(epoch FROM countdown), extract(epoch FROM rematch_countdown),
-		       clicks_per_second, click_burst, bot_difficulty
+		       clicks_per_second, click_burst, bot_difficulty, near_km
 		FROM rooms ORDER BY kept_at, id`,
 		func(rows *sql.Rows) error {
 			var (
@@ -248,7 +251,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 			)
 			if err := rows.Scan(&id, &room, &k.Board, &phase, &left, &k.Version, &k.Rules.Seats,
 				&k.Rules.SeatsPerNation, &length, &countdown, &rematch, &k.Rules.ClicksPerSec, &k.Rules.ClickBurst,
-				&bots); err != nil {
+				&bots, &k.Rules.NearKm); err != nil {
 				return err //nolint:wrapcheck // each wraps it.
 			}
 			p, err := phaseNamed(phase)

@@ -21,8 +21,8 @@ const STATIC = fileURLToPath(new URL("../../static/", import.meta.url))
 
 const COLS = 13
 
-// A warped and rotated lattice as the small board's, at a few cols: the cells the shader finds must be its own.
-const NEW = BOARDS["small"].lattice
+// A warped and rotated lattice as the d100 board's, at a few cols: the cells the shader finds must be its own.
+const NEW = BOARDS["d100"].lattice
 const warpedAt = (cols: number): Lattice => ({...NEW, cols})
 
 function pointOf(positions: Float32Array, point: number): [number, number, number] {

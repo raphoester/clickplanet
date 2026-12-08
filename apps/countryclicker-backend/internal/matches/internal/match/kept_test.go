@@ -11,7 +11,7 @@ import (
 )
 
 func TestAKeptMatchRestoresAsItWasWithItsClockPaused(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m, random := started(t, g)
 	paris, _ := g.Capital("fr")
 	_, err := m.Click(host.Guest, g.Touching(paris)[0], start.Add(time.Minute+time.Second))
@@ -37,7 +37,7 @@ func TestAKeptMatchRestoresAsItWasWithItsClockPaused(t *testing.T) {
 }
 
 func TestARoomCountingDownRestoresWithTheCountdownLeft(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	kept := newMatch(t, g).Kept(start.Add(15 * time.Second))
 	later := start.Add(time.Hour)
 
@@ -51,7 +51,7 @@ func TestARoomCountingDownRestoresWithTheCountdownLeft(t *testing.T) {
 }
 
 func TestAKeptMatchOfAnotherBoardDoesNotRestore(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	kept := newMatch(t, g).Kept(start)
 	kept.Board = "huge"
 

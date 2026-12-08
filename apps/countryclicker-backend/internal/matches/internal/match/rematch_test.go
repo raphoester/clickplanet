@@ -29,7 +29,7 @@ func ended(t *testing.T, g *ground.Ground) *match.Match {
 }
 
 func TestTheNextMatchPlaysInTheSameRoomOnAFreshMap(t *testing.T) {
-	m := ended(t, smallGround(t))
+	m := ended(t, boardGround(t))
 
 	next, err := m.Next(match.ID(uuid.New()), host, end)
 
@@ -49,7 +49,7 @@ func TestTheNextMatchPlaysInTheSameRoomOnAFreshMap(t *testing.T) {
 }
 
 func TestOnlyASeatOfAMatchThatEndedOpensItsNext(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	playing, _ := started(t, g)
 	_, err := playing.Next(match.ID(uuid.New()), host, end)
 	require.ErrorIs(t, err, match.ErrNotEnded)
@@ -59,7 +59,7 @@ func TestOnlyASeatOfAMatchThatEndedOpensItsNext(t *testing.T) {
 }
 
 func TestARenameReachesASeatOnlyWhileTheRoomCountsDown(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := newMatch(t, g)
 
 	assert.True(t, m.Rename(host.Guest, "Ada"))
@@ -73,7 +73,7 @@ func TestARenameReachesASeatOnlyWhileTheRoomCountsDown(t *testing.T) {
 }
 
 func TestTheResultRanksEverySeatByTheTilesItTookInItsNationAndTheMatch(t *testing.T) {
-	result := ended(t, smallGround(t)).Result()
+	result := ended(t, boardGround(t)).Result()
 
 	require.Len(t, result.Seats, 12)
 	assert.True(t, slices.IsSortedFunc(result.Seats, func(a, b match.SeatResult) int { return b.Taken - a.Taken }))
@@ -91,7 +91,7 @@ func TestTheResultRanksEverySeatByTheTilesItTookInItsNationAndTheMatch(t *testin
 }
 
 func TestAnEndedMatchRestoresWithItsResult(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := ended(t, g)
 	kept := m.Kept(end)
 	assert.Zero(t, kept.Left)

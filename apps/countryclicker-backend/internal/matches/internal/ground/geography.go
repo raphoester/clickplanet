@@ -126,6 +126,12 @@ func (g *Geography) Stats() GeographyStats {
 	return g.stats
 }
 
+// Position is the tile's point on the unit sphere.
+func (g *Geography) Position(id uint32) Vec3 {
+	at := (id - 1) * 3
+	return Vec3{X: float64(g.positions[at]), Y: float64(g.positions[at+1]), Z: float64(g.positions[at+2])}
+}
+
 // The slice aliases the map's own table: never write to it.
 func (g *Geography) Neighbours(id uint32) []uint32 {
 	if id == 0 || id > g.stats.Tiles {
