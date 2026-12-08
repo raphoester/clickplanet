@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/clips"
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/clips"
 )
 
 const usage = `usage:

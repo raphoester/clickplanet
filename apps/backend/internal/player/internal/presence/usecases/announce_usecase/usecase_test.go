@@ -1,6 +1,7 @@
 package announce_usecase_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -24,10 +25,24 @@ var (
 	guest = players.AccountID{15: 2}
 )
 
+type fakeLastSeen struct {
+	seen map[players.AccountID]time.Time
+	err  error
+}
+
+func (f *fakeLastSeen) Seen(_ context.Context, account players.AccountID, at time.Time) error {
+	if f.err != nil {
+		return f.err
+	}
+	f.seen[account] = at
+	return nil
+}
+
 type fixture struct {
-	store   *inmemory_player_store.Store
-	visits  *inmemory_visit_storage.Storage
-	useCase *announce_usecase.UseCase
+	store    *inmemory_player_store.Store
+	visits   *inmemory_visit_storage.Storage
+	lastSeen *fakeLastSeen
+	useCase  *announce_usecase.UseCase
 }
 
 func setup(t *testing.T) fixture {
@@ -38,11 +53,13 @@ func setup(t *testing.T) fixture {
 	require.NoError(t, store.SaveProfile(t.Context(), players.NewProfile(ada, "Ada_L", now)))
 	visits := inmemory_visit_storage.New(clock)
 	introducer := introduce_player_usecase.New(store, players.NewGuestCodes(store, &players.SequentialCodes{}))
+	lastSeen := &fakeLastSeen{seen: map[players.AccountID]time.Time{}}
 
 	return fixture{
-		store:   store,
-		visits:  visits,
-		useCase: announce_usecase.New(introducer, visits, cpflags.Codes{}, clock, "pepper"),
+		store:    store,
+		visits:   visits,
+		lastSeen: lastSeen,
+		useCase:  announce_usecase.New(introducer, visits, lastSeen, cpflags.Codes{}, clock, "pepper"),
 	}
 }
 
@@ -98,4 +115,30 @@ func TestAStoreFailureIsAnErrorAndNotRecorded(t *testing.T) {
 	require.Error(t, err)
 	assert.NotErrorIs(t, err, presence.ErrUnknownCountry)
 	assert.Empty(t, f.visits.Visits())
+}
+
+func TestAPlayerWithAUsernameIsSeenAtTheAnnounce(t *testing.T) {
+	f := setup(t)
+
+	require.NoError(t, f.useCase.Execute(t.Context(), announce_usecase.In{Account: ada, Country: "fr", IP: "1.2.3.4"}))
+
+	assert.Equal(t, map[players.AccountID]time.Time{ada: now}, f.lastSeen.seen)
+}
+
+func TestAGuestIsNotKeptAsSeen(t *testing.T) {
+	f := setup(t)
+
+	require.NoError(t, f.useCase.Execute(t.Context(), announce_usecase.In{Account: guest, Country: "de", IP: "1.2.3.4"}))
+
+	assert.Empty(t, f.lastSeen.seen, "no card of a guest shows it")
+}
+
+func TestAFailureToKeepTheSeenTimeIsAnErrorButTheRosterHasTheVisit(t *testing.T) {
+	f := setup(t)
+	f.lastSeen.err = errors.New("postgres is down")
+
+	err := f.useCase.Execute(t.Context(), announce_usecase.In{Account: ada, Country: "fr", IP: "1.2.3.4"})
+
+	require.Error(t, err)
+	assert.Len(t, f.visits.Visits(), 1)
 }

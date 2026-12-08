@@ -1,6 +1,6 @@
 import {ConnectError, Code} from "@connectrpc/connect"
 import {useCallback, useState} from "react"
-import {AntibotAdmin, BonusesAdmin, BoxesAdmin, QuizzesAdmin, GamemasterAdmin, PlanetAdmin} from "../clients.ts"
+import {AntibotAdmin, BonusesAdmin, BoxesAdmin, MissionsAdmin, QuizzesAdmin, GamemasterAdmin, PlanetAdmin} from "../clients.ts"
 import {ConfirmAction} from "../components/ConfirmAction.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {zoneOf} from "../components/time.ts"
@@ -27,19 +27,20 @@ const refusal = (err: unknown) => {
 // Editing: a season that has not ended, or undefined for a new one.
 type Editing = {row: Row | undefined}
 
-export function SeasonsPanel({gamemaster, planet, antibot, boxes, bonuses, quizzes}: {
+export function SeasonsPanel({gamemaster, planet, antibot, boxes, bonuses, quizzes, missions}: {
     gamemaster: GamemasterAdmin, planet: PlanetAdmin, antibot: AntibotAdmin, boxes: BoxesAdmin, bonuses: BonusesAdmin,
-    quizzes: QuizzesAdmin,
+    quizzes: QuizzesAdmin, missions: MissionsAdmin,
 }) {
     const read = useCallback(async (signal: AbortSignal): Promise<Read> => {
-        const [seasons, planetRules, antibotRules, boxRules, bonusRules, quizRules] = await Promise.all([
+        const [seasons, planetRules, antibotRules, boxRules, bonusRules, quizRules, missionRules] = await Promise.all([
             gamemaster.getSeasons({}, {signal}), planet.getRules({}, {signal}), antibot.getRules({}, {signal}),
-            boxes.getRules({}, {signal}), bonuses.getRules({}, {signal}), quizzes.getRules({}, {signal}),
+            boxes.getRules({}, {signal}), bonuses.getRules({}, {signal}), quizzes.getRules({}, {signal}), missions.getRules({}, {signal}),
         ])
         return {
             seasons, planet: planetRules, antibot: antibotRules, boxes: boxRules, bonuses: bonusRules, quizzes: quizRules,
+            missions: missionRules,
         }
-    }, [gamemaster, planet, antibot, boxes, bonuses, quizzes])
+    }, [gamemaster, planet, antibot, boxes, bonuses, quizzes, missions])
     const [state, again] = useCall(read)
     const [editing, setEditing] = useState<Editing | undefined>(undefined)
 
@@ -170,7 +171,7 @@ function SeasonForm({gamemaster, row, rows, sets, cutoff, onCancel, onDone}: {
                 finale={draft.finale}
                 sets={sets}
                 window={finaleWindowOf(draft, row, rows)}
-                disabled={ending}
+                started={ending}
                 onChange={finale => change({finale})}
             />
             {flawsOf(draft, row, rows, cutoff, now).map(flaw => <p key={flaw} className="action-refused" role="alert">{flaw}</p>)}
@@ -192,8 +193,9 @@ function SeasonForm({gamemaster, row, rows, sets, cutoff, onCancel, onDone}: {
     )
 }
 
-function FinaleFields({finale, sets, window, disabled, onChange}: {
-    finale: FinaleDraft, sets: string[], window: {startsAt: Date, endsAt: Date} | undefined, disabled: boolean,
+// Once the final battle started, its times and its description still change: the server keeps its length and its set.
+function FinaleFields({finale, sets, window, started, onChange}: {
+    finale: FinaleDraft, sets: string[], window: {startsAt: Date, endsAt: Date} | undefined, started: boolean,
     onChange: (finale: FinaleDraft) => void,
 }) {
     const change = (part: Partial<FinaleDraft>) => onChange({...finale, ...part})
@@ -203,30 +205,30 @@ function FinaleFields({finale, sets, window, disabled, onChange}: {
             <fieldset className="fields" aria-label="Final battle">
                 <label className="field">
                     <span className="muted">Ends with a final battle</span>
-                    <input type="checkbox" checked={finale.on} disabled={disabled} onChange={e => change({on: e.target.checked})}/>
+                    <input type="checkbox" checked={finale.on} disabled={started} onChange={e => change({on: e.target.checked})}/>
                 </label>
                 {finale.on && (
                     <>
                         <label className="field">
                             <span className="muted">Final battle, hours</span>
-                            <input type="number" inputMode="decimal" min={0} value={finale.hours} disabled={disabled}
+                            <input type="number" inputMode="decimal" min={0} value={finale.hours} disabled={started}
                                 onChange={e => change({hours: e.target.value})}/>
                         </label>
                         <label className="field">
                             <span className="muted">Rule set</span>
-                            <select value={finale.ruleSet} disabled={disabled} onChange={e => change({ruleSet: e.target.value})}>
+                            <select value={finale.ruleSet} disabled={started} onChange={e => change({ruleSet: e.target.value})}>
                                 {finale.ruleSet === "" && <option value="">Pick a set</option>}
                                 {options.map(set => <option key={set} value={set}>{set}</option>)}
                             </select>
                         </label>
                         <label className="field">
                             <span className="muted">Times</span>
-                            <input type="number" inputMode="numeric" min={1} max={10} step={1} value={finale.times} disabled={disabled}
+                            <input type="number" inputMode="numeric" min={1} max={10} step={1} value={finale.times}
                                 onChange={e => change({times: e.target.value})}/>
                         </label>
                         <label className="field">
                             <span className="muted">Description</span>
-                            <textarea maxLength={300} value={finale.description} disabled={disabled}
+                            <textarea maxLength={300} value={finale.description}
                                 onChange={e => change({description: e.target.value})}/>
                         </label>
                     </>

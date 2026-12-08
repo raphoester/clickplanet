@@ -1,0 +1,126 @@
+syntax = "proto3";
+
+package promo.v1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+// A marketing mail's scenario, as promo keeps it and the operator edits it whole: an audience, which is code, and an
+// ordered list of steps, each a wait and then a mail, with no branches. What no scenario changes is code too: the
+// opt-out, a bounced address, an account asked deleted, and one marketing mail a day per account.
+message Scenario {
+  // What the sequences and the mails name it by: 1 to 40 lowercase letters, digits and dashes.
+  string name = 1;
+  // Who may be in it now, and what each mail is about: one of the audiences the code knows, "flag-waiting" (an account
+  // with a flag approved in the last 30 days, not paid for, whose name no other flag holds; its items are those
+  // flags).
+  string audience = 2;
+  // Off, nobody enters and every sequence holds where it is.
+  bool on = 3;
+  // An account whose sequence ended enters again when the audience names an item that joined after the end, once its
+  // last mail of this scenario is at least this old.
+  google.protobuf.Duration reenter_after = 4;
+  // 1 to 10, in order.
+  repeated ScenarioStep steps = 5;
+}
+
+message ScenarioStep {
+  // The first step's from the moment the sequence starts (its oldest item's), each other's from the mail before it,
+  // or from its skip. A step more than a day overdue is skipped, never sent late.
+  google.protobuf.Duration wait = 1;
+  // While a sale runs, a step not sent yet goes in the sale's last 24 hours whatever its wait: earlier when it would
+  // fall after the sale, later when it would fall before its last day.
+  bool last_call = 2;
+  // Its words by the page's language tag ("en", "fr", "pt-BR"): "en" is required. An account whose language has no
+  // words reads "en".
+  map<string, MailWords> words = 3;
+}
+
+// A step's mail in one language, in its four versions: one item or several, and either while a sale runs.
+message MailWords {
+  MailVersion one = 1;
+  MailVersion several = 2;
+  MailVersion sale_one = 3;
+  MailVersion sale_several = 4;
+}
+
+// What one version of a mail says. Placeholders are filled at each send: {flags.count} (how many items) in every
+// version, {flag} (the one item's name) in one and sale_one alone, {sale.percent} and {sale.endsIn} ("2 days", "5
+// hours") in the sale versions alone, and {flags.more} (the items past the five a mail lists) in more alone. A
+// placeholder the version cannot fill, or a brace that opens none, is refused at the save.
+message MailVersion {
+  // 1 to 120 characters.
+  string subject = 1;
+  // Over the items, in gold: 1 to 120 characters.
+  string headline = 2;
+  // Under the headline: 1 to 400 characters.
+  string line = 3;
+  // The red button, under the one item or on each row of several: 1 to 30 characters.
+  string button = 4;
+  // Small, under the items: at most 300 characters, none for none.
+  string fine = 5;
+  // In several and sale_several alone, where it is required: the link to the items past the five the mail lists,
+  // "and {flags.more} more". At most 60 characters.
+  string more = 6;
+}
+
+enum MailVersionKind {
+  MAIL_VERSION_KIND_UNSPECIFIED = 0;
+  MAIL_VERSION_KIND_ONE = 1;
+  MAIL_VERSION_KIND_SEVERAL = 2;
+  MAIL_VERSION_KIND_SALE_ONE = 3;
+  MAIL_VERSION_KIND_SALE_SEVERAL = 4;
+}
+
+// A marketing mail promo kept before it sent it: none is sent twice, and a crash between the two loses it.
+message Mailing {
+  // The m of its links, clickplanet.lol/play?submission=<id>&m=<mail id>.
+  string id = 1;
+  string account_id = 2;
+  string scenario = 3;
+  // 1 for the first.
+  uint32 step = 4;
+  MailVersionKind version = 5;
+  // The language tag its words were in.
+  string language = 6;
+  // What it was about, as the audience named them when it went.
+  repeated MailItem items = 7;
+  google.protobuf.Timestamp kept_at = 8;
+  MailOutcome outcome = 9;
+  // The first click on one of its links, unset until one.
+  optional google.protobuf.Timestamp clicked_at = 10;
+  // The Stripe pages opened in the visits its links started (the shop's checkouts of source "mail:<id>").
+  uint32 checkouts_opened = 11;
+  // Of them, the ones paid: a refund later still counts.
+  uint32 paid = 12;
+}
+
+message MailItem {
+  // A flag-waiting item's is its submission's.
+  string id = 1;
+  string name = 2;
+}
+
+enum MailOutcome {
+  MAIL_OUTCOME_UNSPECIFIED = 0;
+  // Kept, and no answer from the send was kept: a crash between the two, or a send still running. Never sent again.
+  MAIL_OUTCOME_KEPT = 1;
+  // Cloudflare took it.
+  MAIL_OUTCOME_SENT = 2;
+  // Cloudflare refused it, or could not be reached. Never sent again: it may have gone.
+  MAIL_OUTCOME_FAILED = 3;
+  // Cloudflare answered the address as a permanent bounce: it gets no marketing mail again.
+  MAIL_OUTCOME_BOUNCED = 4;
+}
+
+// A step that goes once it is due and the round finds it so: the cap, the opt-out, the audience and the address are
+// checked then.
+message DueMail {
+  string account_id = 1;
+  string scenario = 2;
+  // 1 for the first.
+  uint32 step = 3;
+  google.protobuf.Timestamp due_at = 4;
+  // A running sale's last day moved it.
+  bool last_call = 5;
+}

@@ -1,6 +1,6 @@
 import {ReactNode, useId} from "react"
 import {PlayerTitle} from "../../backends/progression.ts"
-import {BANDS, enamelOf, METALS, metalOf, ribbonOf, seasonOf} from "./titleArt.ts"
+import {BANDS, enamelOf, METALS, metalOf, ribbonOf, SeasonKind, seasonKindOf, seasonOf} from "./titleArt.ts"
 import {t} from "../../i18n/page.ts"
 
 const INK = "var(--ink)"
@@ -37,6 +37,12 @@ const COMPASS = "M30 50 A20 20 0 1 0 70 50 A20 20 0 1 0 30 50"
 const GLOBE = "M31 50 A19 19 0 1 0 69 50 A19 19 0 1 0 31 50 Z"
 const MAP = "M29 37 L42 32 L58 38 L71 33 V63 L58 68 L42 62 L29 67 Z"
 const SCOPE = "M31 50 A19 19 0 1 0 69 50 A19 19 0 1 0 31 50"
+const FISH = "M26 50 C32 38 50 35 62 45 L76 36 V64 L62 55 C50 65 32 62 26 50 Z"
+const FISH_SKULL = "M24 50 C27 41 33 38 40 39 V61 C33 62 27 59 24 50 Z"
+const FISH_TAIL = "M62 50 L76 39 V61 Z"
+const RICE = "M30 54 H70 Q74 54 74 58 V64 Q74 68 70 68 H30 Q26 68 26 64 V58 Q26 54 30 54 Z"
+const SLICE = "M24 52 C24 40 36 34 50 34 C64 34 76 40 76 52 C76 56 72 57 66 56 H34 C28 57 24 56 24 52 Z"
+const NORI = "M45 33 H55 V69 H45 Z"
 const PUMPKIN = "M50 41 C40 37 28 44 28 56 C28 68 39 73 50 71 C61 73 72 68 72 56 C72 44 60 37 50 41 Z"
 const PUMPKIN_FACE = "M38 55 L45 55 L41.5 48 Z M55 55 L62 55 L58.5 48 Z M37 60 L43 64.5 L47 61.5 L50 66 L53 61.5 L57 64.5 L63 60 Q50 72 37 60 Z"
 // Above the disc, in the room only a season medal's smaller disc leaves.
@@ -144,38 +150,45 @@ function Letters({text, color, x = 50, y = 63, size = 32}: {text: string, color:
                  style={{...LETTERING, fill: color}}>{text}</text>
 }
 
-function icon(title: PlayerTitle, accent: string, cream: string): ReactNode {
-    switch (title.id) {
-        case "og":
-            return <Letters text="OG" color={accent}/>
-        case "season_0_gold":
+function seasonIcon(kind: SeasonKind, accent: string, cream: string): ReactNode {
+    switch (kind) {
+        case "gold":
             return <>
                 <Shape d={CROWN} color={accent}/>
                 {CROWN_JEWELS.map(([x, y]) => <circle key={x} cx={x} cy={y} r="3.2" style={{fill: cream, stroke: INK}} strokeWidth="2.5"/>)}
                 <Trophy place="1" accent={accent} cream={cream}/>
             </>
-        case "season_0_silver":
+        case "silver":
             return <Trophy place="2" accent={accent} cream={cream}/>
-        case "season_0_bronze":
+        case "bronze":
             return <Trophy place="3" accent={accent} cream={cream}/>
-        case "season_0_top_1":
+        case "top_1":
             return <StarPlayer place="1" accent={accent}/>
-        case "season_0_top_2":
+        case "top_2":
             return <StarPlayer place="2" accent={accent}/>
-        case "season_0_top_3":
+        case "top_3":
             return <StarPlayer place="3" accent={accent}/>
-        case "season_0_battle_top_1":
+        case "battle_top_1":
             return <Letters text="#1" color={accent} y={62} size={34}/>
-        case "season_0_battle_top_2":
+        case "battle_top_2":
             return <Letters text="#2" color={accent} y={62} size={34}/>
-        case "season_0_battle_top_3":
+        case "battle_top_3":
             return <Letters text="#3" color={accent} y={62} size={34}/>
-        case "season_0_veteran":
+        case "veteran":
             return <>
                 <Line d="M38 62 L67 33 M62 62 L33 33" color={cream} width={4.5}/>
                 <Line d="M31 69 L38 62 M69 69 L62 62 M33 57 L43 67 M67 57 L57 67" color={accent} width={4}/>
                 <Shape d={STAR} color={accent} width={1.6} transform="translate(50 47) scale(1.7) translate(-50 -43)"/>
             </>
+    }
+}
+
+function icon(title: PlayerTitle, accent: string, cream: string): ReactNode {
+    const kind = seasonKindOf(title)
+    if (kind) return seasonIcon(kind, accent, cream)
+    switch (title.id) {
+        case "og":
+            return <Letters text="OG" color={accent}/>
         case "halloween_2026":
             return <>
                 <Shape d="M48 42 L47 32 Q51 28 56 31 L53 42 Z" color={STEM} width={2.5}/>
@@ -360,6 +373,33 @@ function icon(title: PlayerTitle, accent: string, cream: string): ReactNode {
                 <circle cx="50" cy="50" r="29" style={{stroke: cream}} strokeWidth="3" strokeDasharray="5 6" fill="none"/>
                 <Target accent={accent} cream={cream} r={21}/>
                 <Shape d={STAR} color={accent} width={2.5} transform="translate(0 8)"/>
+            </>
+        case "fisherman":
+            return <>
+                <Shape d={FISH} color={accent}/>
+                <circle cx="35" cy="47" r="3" style={{fill: INK}}/>
+                <Line d="M31 28 V40 C31 46 23 46 23 41" color={cream} width={3}/>
+            </>
+        case "fish_killer":
+            return <>
+                <Shape d={FISH} color={accent}/>
+                <Line d="M32 44 L38 50 M38 44 L32 50" color={cream} width={2.5}/>
+            </>
+        case "fish_terminator":
+            return <>
+                <Line d="M40 50 H64" color={cream} width={3.5}/>
+                <Line d="M46 41 V59 M52 42 V58 M58 44 V56" color={cream} width={3}/>
+                <Shape d={FISH_SKULL} color={accent}/>
+                <circle cx="32" cy="48" r="3.2" style={{fill: INK}}/>
+                <Shape d={FISH_TAIL} color={accent}/>
+            </>
+        case "sushi_boss":
+            return <>
+                <Shape d={RICE} color={cream}/>
+                <Shape d={SLICE} color={accent}/>
+                <path d="M33 41 Q37 47 36 54 M64 39 Q67 46 66 54" style={{stroke: cream}} strokeWidth="2.5"
+                      strokeLinecap="round" fill="none"/>
+                <Shape d={NORI} color={INK}/>
             </>
         default:
             return <Letters text={title.name.slice(0, 1)} color={accent}/>

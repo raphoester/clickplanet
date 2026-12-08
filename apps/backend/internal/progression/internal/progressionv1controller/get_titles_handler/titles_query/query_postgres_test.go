@@ -74,7 +74,7 @@ func (s *testSuite) TestTheDashboardMeasuresTheStreakAsOfToday() {
 	dashboard := s.dashboard(clock)
 	s.Equal("settler", dashboard.GetWorn().GetId())
 	s.Equal(map[string]uint64{
-		"conquest": 2, "devotion": 2, "chatter": 0, "defense": 0, "bombs": 0, "loot": 0, "quiz": 0, "missions": 0,
+		"conquest": 2, "devotion": 2, "chatter": 0, "defense": 0, "bombs": 0, "loot": 0, "quiz": 0, "missions": 0, "fish": 0,
 	}, progress(dashboard), "the streak on its second day")
 
 	clock.Advance(72 * time.Hour)
@@ -91,7 +91,7 @@ func (s *testSuite) TestTheChatterTrackCountsTheMessagesSent() {
 
 func (s *testSuite) TestTheBonusTracksCountWhatTheStatsKept() {
 	for _, change := range []func(stats.Stats) stats.Stats{
-		stats.BombAt(0), stats.BonusAt(monday), stats.BonusAt(monday.Add(time.Second)), stats.RightAnswerAt(monday),
+		stats.BombAt(0, 14_300_000_000), stats.BonusAt(monday), stats.BonusAt(monday.Add(time.Second)), stats.RightAnswerAt(monday),
 		stats.FortifyAt(1, 137), stats.MissionsPaid(6),
 	} {
 		s.Require().NoError(s.stats.Record(s.T().Context(), ada, change))
@@ -103,6 +103,7 @@ func (s *testSuite) TestTheBonusTracksCountWhatTheStatsKept() {
 	s.Equal(uint64(2), by["loot"])
 	s.Equal(uint64(1), by["quiz"])
 	s.Equal(uint64(6), by["missions"])
+	s.Equal(uint64(14_300_000_000), by["fish"])
 }
 
 func (s *testSuite) TestAnAccountWithNoStatsStartsEveryTrackAtZero() {
@@ -111,7 +112,7 @@ func (s *testSuite) TestAnAccountWithNoStatsStartsEveryTrackAtZero() {
 	s.Nil(dashboard.GetWorn())
 	s.Empty(dashboard.GetWearable())
 	s.Equal(map[string]uint64{
-		"conquest": 0, "devotion": 0, "chatter": 0, "defense": 0, "bombs": 0, "loot": 0, "quiz": 0, "missions": 0,
+		"conquest": 0, "devotion": 0, "chatter": 0, "defense": 0, "bombs": 0, "loot": 0, "quiz": 0, "missions": 0, "fish": 0,
 	}, progress(dashboard))
 }
 
@@ -144,7 +145,7 @@ func (s *testSuite) TestEachStepSaysItsThresholdAndWhetherItIsEarned() {
 }
 
 func (s *testSuite) TestTheBombsTracksFirstStepIsEarnedOnceBomberIsHeld() {
-	s.Require().NoError(s.stats.Record(s.T().Context(), ada, stats.BombAt(0)))
+	s.Require().NoError(s.stats.Record(s.T().Context(), ada, stats.BombAt(0, 0)))
 	s.Require().NoError(s.titles.Grant(s.T().Context(), titles.Holdings{ada: {"bomber"}}, monday))
 
 	tracks := s.dashboard(cptime.NewFixedClock(monday)).GetTracks()

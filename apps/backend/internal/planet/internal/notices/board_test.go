@@ -179,3 +179,33 @@ func TestATrapSprungReachesEveryStreamAndTheTakersOwnHearItIsTheirs(t *testing.T
 		assert.Equal(t, each.want, *got, name)
 	}
 }
+
+func TestAMoveOfferReachesEveryStreamOfTheAccountOfferedAndNoOther(t *testing.T) {
+	board := notices.New()
+	mine, elsewhere := attend(t, board, ada), attend(t, board, ada)
+	other, nobody := attend(t, board, grace), attend(t, board, charges.NoHolder)
+
+	board.PublishMoveOffer(ada, notices.MoveOffer{})
+
+	for _, events := range []<-chan notices.Event{mine, elsewhere} {
+		offer := (<-events).MoveOffer
+		require.NotNil(t, offer)
+		assert.Equal(t, notices.MoveOffer{}, *offer, "answered: every page closes it")
+	}
+	assert.Empty(t, other)
+	assert.Empty(t, nobody)
+}
+
+func TestTheArenaFinishedReachesEveryStream(t *testing.T) {
+	board := notices.New()
+	french, german, none := attendFor(t, board, ada, "fr"), attendFor(t, board, grace, "de"), attend(t, board, charges.NoHolder)
+	finished := notices.ArenaFinished{Arena: "battle", At: time.Date(2026, 12, 7, 21, 0, 0, 0, time.UTC)}
+
+	board.PublishArenaFinished(finished)
+
+	for _, events := range []<-chan notices.Event{french, german, none} {
+		told := (<-events).Finished
+		require.NotNil(t, told)
+		assert.Equal(t, finished, *told)
+	}
+}

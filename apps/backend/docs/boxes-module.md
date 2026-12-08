@@ -23,8 +23,8 @@ planet's language alone**, and nothing it speaks to hears it back: `cmd/api/modu
 
 Its postgres schema is `boxes`: `boxes.rule_sets`, `boxes.rule_set_choice` and `boxes.outbox`. Nothing of a box in flight
 is written there. Its config is the `boxes:` block: `database`, `redis`, and `offers.forgetAfter` (5 min) and
-`offers.sweepInterval` (1 s), which were the bonuses module's. Production gives it one postgres connection, which
-progression gave up (4 to 3), so `max_connections` stays 42.
+`offers.sweepInterval` (1 s), which were the bonuses module's. Production gives it one postgres connection of its own
+(progression lent it one from 2026-11-15 to 2026-12-02, when `max_connections` went to 100).
 
 ## The wire (`proto/boxes/v1/`)
 
@@ -40,7 +40,7 @@ progression gave up (4 to 3), so `max_connections` stays 42.
 - **Events** (`events.proto`): `BoxClaimed`, with `bonuses.v1.BonusClaimed`'s two fields and numbers, so a payload the
   bonuses module told reads as the new type, plus `token` (it names the catch) and `welcome` (a newcomer's early box);
   and the box facts `BoxCaught`, `BoxLapsed`, `ForeignBoxClaimed`, with `bonuses.v1`'s fields and numbers.
-- **`InternalService`**: `PlayRuleSet`, `GetRuleSetNames`, `GetRuleSet`, for the gamemaster and promo.
+- **`InternalService`**: `PlayRuleSet` (`default` for a set kept none of, said in `played`: see [A set a module lacks](gamemaster.md#a-set-a-module-lacks)), `GetRuleSetNames`, `GetRuleSet`, for the gamemaster and promo.
 - **`AdminService`**: `GetRules` and `SaveRuleSet`, which the backoffice's Box & quiz rules page and Claude call
   (`boxes_get_rules`, `boxes_save_rule_set`; [Claude as a connector](connector.md)).
 

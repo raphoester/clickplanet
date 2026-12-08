@@ -19,4 +19,4 @@
 | `matches.maxRooms` | the most matches held at once (default 200). Past it, Play answers `ResourceExhausted`. |
 
 Each module's pool is `maxOpenConns: 2`. Both games share one postgres: `deploy/vps/docker-compose.yaml` sets
-`max_connections=50`, and `cmd/api/deploy_test.go` fails when both games' pools plus 10 for psql pass it.
+`max_connections=100`, and `cmd/api/deploy_test.go` fails when both games' pools plus 10 for psql pass it.

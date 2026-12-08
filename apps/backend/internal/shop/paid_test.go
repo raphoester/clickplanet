@@ -47,6 +47,11 @@ const (
 	submission = "00000000-0000-0000-0000-000000000001"
 )
 
+// One postgres for the package's tests, a database each.
+var server cppgtest.Server
+
+func TestMain(m *testing.M) { server.Run(m) }
+
 // told keeps what the flags module is told, as its command handlers would.
 type told struct {
 	mu    sync.Mutex
@@ -111,7 +116,7 @@ func post(t *testing.T, endpoint http.Handler, payload []byte, signature string)
 // Stripe's signed events reach the flags module as commands, through the shop's outbox: a week paid, a renewal told
 // twice, a refund, and a forged event refused.
 func TestStripesEventsReachTheFlagsModuleAsCommandsOnce(t *testing.T) {
-	db := cppgtest.StartServer(t).OpenSchema(t, "shop", migrations.FS)
+	db := server.OpenNewSchema(t, "shop", migrations.FS)
 	redis := cpredistest.StartServer(t).Config()
 	logger := slog.New(slog.DiscardHandler)
 	streams := cpredis.New(redis, prometheus.NewRegistry())
@@ -198,7 +203,7 @@ func (r *refunds) all() ([]payments.IntentID, []renewals.SubscriptionID) {
 }
 
 func TestAFlagRejectedAfterItsPaymentIsRefundedAndItsRenewalCancelled(t *testing.T) {
-	db := cppgtest.StartServer(t).OpenSchema(t, "shop", migrations.FS)
+	db := server.OpenNewSchema(t, "shop", migrations.FS)
 	redis := cpredistest.StartServer(t).Config()
 	streams := cpredis.New(redis, prometheus.NewRegistry())
 	require.NoError(t, streams.ConnectCtx(t.Context()))

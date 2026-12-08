@@ -176,6 +176,36 @@ export class ReplayBackend implements OwnershipsGetter, UpdatesListener, BonusLi
         })
     }
 
+    // The same replay with no effect on screen: a bomb's crater and an enclosure's tiles change hands as clicks do, and a
+    // spread shows only the tiles it took, which come as clicks already.
+    plain(): ReplayBackend {
+        const owners = new Map(this.opening)
+        const steps = this.steps.flatMap(({at, event}): Step[] => {
+            const moved = (tile: number, owner: string | undefined): Step[] => {
+                const previous = owners.get(tile)
+                if (previous === owner) return []
+                if (owner === undefined) owners.delete(tile)
+                else owners.set(tile, owner)
+                const update = new TileUpdate({tileId: tile, countryId: owner ?? "", previousCountryId: previous ?? ""})
+                return [{at, event: new PlanetEvent({event: {case: "tileUpdate", value: update}})}]
+            }
+            const update = updateOf(event)
+            if (update) {
+                if (update.newCountry === undefined) owners.delete(update.tile)
+                else owners.set(update.tile, update.newCountry)
+                return [{at, event}]
+            }
+            const enclosure = enclosureOf(event)
+            return [
+                ...(bombOf(event)?.cleared ?? []).flatMap((tile) => moved(tile, undefined)),
+                ...(enclosure ? takenOf(enclosure) : []).flatMap((tile) => moved(tile, enclosure!.countryId)),
+            ]
+        })
+        return new ReplayBackend({
+            since: this.since, until: this.until, opening: this.opening, shields: this.openingShields, steps, grounds: this.grounds,
+        })
+    }
+
     changes(): TileChange[] {
         const owners = new Map(this.opening)
         const changes: TileChange[] = []

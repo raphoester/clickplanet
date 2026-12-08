@@ -100,6 +100,13 @@ export function lockedAt(kind: ChargeKind, gates: Gates, level: number): number 
     return at > level ? at : undefined
 }
 
+// The level a kind opens at, by the ladder alone, while the player is below it: what the coins' shop sells by, the gates
+// on or off. A kind the ladder names no level for is open.
+export function ladderLockedAt(kind: ChargeKind, {level, unlocks}: Ladder): number | undefined {
+    const at = unlocks[kind]
+    return at !== undefined && at > level ? at : undefined
+}
+
 // The order given while no open kind is told: the ladder alone would put the gated kinds first.
 export function inUnlockOrder(kinds: readonly ChargeKind[], gates: Gates): ChargeKind[] {
     if (gates.open.length === 0) return [...kinds]
@@ -148,7 +155,7 @@ export function sameSwitches(a: Switches, b: Switches): boolean {
 }
 
 export type BonusNotice =
-    "shieldFull" | "shieldCapital" | "shieldTaken" | "shieldNotYours" | "nothingEnclosed" | "virusNoEnemy" | "mineTaken" | "mineNotYours"
+    "shieldFull" | "shieldCapital" | "shieldTaken" | "shieldNotYours" | "nothingEnclosed" | "virusRefused" | "mineTaken" | "mineNotYours"
     | "rallyOn" | "trapTaken" | "trapNotYours"
 
 export type BonusNoticeEvent = {
@@ -160,7 +167,7 @@ export function slotOf(notice: BonusNotice): ChargeKind {
     switch (notice) {
         case "nothingEnclosed":
             return "encloseClicks"
-        case "virusNoEnemy":
+        case "virusRefused":
             return "virus"
         case "mineTaken":
         case "mineNotYours":
@@ -224,4 +231,9 @@ export type BonusRules = {
     // How many traps a hand holds, and the clicks a trap takes from the bank of the player whose take sprang it.
     traps: number
     trapClicks: number
+    // A bomb at sea splashes and raises no wave.
+    wavesOff: boolean
+    // How far a wave's water fills the sea from the point, in radians, and the tiles inland it goes near the point.
+    waveReach: number
+    waveDepth: number
 }

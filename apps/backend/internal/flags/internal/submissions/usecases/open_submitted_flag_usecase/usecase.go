@@ -60,7 +60,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (catalog.Snapshot, error) 
 		if err := u.store.Save(ctx, opened); err != nil {
 			return fmt.Errorf("failed to keep the submission opened: %w", err)
 		}
-		if err := u.outbox.Record(ctx, flag.Facts()...); err != nil {
+		if err := u.outbox.Record(ctx, append(flag.Facts(), flag.Handover(catalog.Flag{})...)...); err != nil {
 			return fmt.Errorf("failed to record that the flag was opened: %w", err)
 		}
 		return nil

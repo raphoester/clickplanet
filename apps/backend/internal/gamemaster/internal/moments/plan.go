@@ -302,6 +302,17 @@ func (p Plan) ResetAt(at time.Time) (season.Window, bool) {
 	return running, true
 }
 
+// Sealed is each season before a season whose map planet reset: no revert reaches it.
+func (p Plan) Sealed() []season.Window {
+	var sealed []season.Window
+	for _, book := range p.books {
+		if p.known.reset.Contains(BookOf(book.Window.Number + 1)) {
+			sealed = append(sealed, book.Window)
+		}
+	}
+	return sealed
+}
+
 // BookAt is the book of the season that runs at a time.
 func (p Plan) BookAt(at time.Time) (Book, bool) {
 	for _, book := range p.books {

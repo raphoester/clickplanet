@@ -28,6 +28,7 @@ const RULES = {
     reach: false, knockOut: false, capitalShieldsFixed: false, bombsOff: false, enclosuresOff: false, spreadOff: false, ralliesOff: false, virusInfections: 128,
     gatesOn: false, openKinds: [], refills: 1, bombs: 1, viruses: 1, mines: 3, mineRings: 2,
     rallies: 3, rallyRadius: 0.072, rallyLastsMs: 180_000, rallyCost: 0.5, traps: 3, trapClicks: 10,
+    wavesOff: false, waveReach: 0.064, waveDepth: 4,
 }
 
 type Held = {
@@ -111,19 +112,19 @@ describe("Inventory", () => {
         fireEvent.click(slot(/^Virus/))
 
         expect(toggleVirus).toHaveBeenCalledOnce()
-        expect(bubble()).toBe("Tap an enemy tile: the virus takes it, then spreads into their land on its own, up to 128 tiles")
+        expect(bubble()).toBe("Tap a tile that isn't yours: the virus takes it, then spreads around on its own, up to 128 tiles")
     })
 
     it("says what a virus does on a hover, with its size once the rules are read", () => {
         const charges = {...NO_CHARGES, viruses: 1}
         render(inventory({charges, rules: {...RULES, virusInfections: 0}}))
         fireEvent.pointerEnter(slot(/^Virus/), {pointerType: "mouse"})
-        expect(bubble()).toBe("Aim the virus at an enemy tile: it takes it, then spreads into their land on its own")
+        expect(bubble()).toBe("Aim the virus at a tile that isn't yours: it takes it, then spreads around on its own")
         cleanup()
 
         render(inventory({charges}))
         fireEvent.pointerEnter(slot(/^Virus/), {pointerType: "mouse"})
-        expect(bubble()).toBe("Aim the virus at an enemy tile: it takes it, then spreads into their land on its own, up to 128 tiles")
+        expect(bubble()).toBe("Aim the virus at a tile that isn't yours: it takes it, then spreads around on its own, up to 128 tiles")
     })
 
     it("says the virus is aimed, and how to put it away", () => {
@@ -133,13 +134,13 @@ describe("Inventory", () => {
         expect(slot(/^Virus/).getAttribute("aria-pressed")).toBe("true")
     })
 
-    it("says a virus takes only an enemy tile with no shield, over its slot", () => {
+    it("says a virus takes no tile of its flag and no shielded tile, over its slot", () => {
         const charges = {...NO_CHARGES, viruses: 1}
         const {rerender} = render(inventory({charges}))
 
-        rerender(inventory({charges, notice: {notice: "virusNoEnemy", seq: 1}}))
+        rerender(inventory({charges, notice: {notice: "virusRefused", seq: 1}}))
 
-        expect(bubble()).toBe("A virus takes only an enemy tile with no shield")
+        expect(bubble()).toBe("A virus can't take your own tile or a shielded one")
     })
 
     it("counts the mines held, aims them and says how", () => {

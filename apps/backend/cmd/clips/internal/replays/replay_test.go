@@ -1,0 +1,28 @@
+package replays_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/replays"
+)
+
+var now = time.Date(2026, 10, 12, 12, 17, 0, 0, time.UTC)
+
+func TestAReplayEndsWhenItIsAskedTo(t *testing.T) {
+	until := time.Date(2026, 10, 11, 0, 0, 0, 0, time.UTC)
+
+	window, err := replays.Request{Span: 90 * time.Minute, Until: until}.Window(now)
+
+	require.NoError(t, err)
+	assert.Equal(t, replays.Window{Since: time.Date(2026, 10, 10, 22, 30, 0, 0, time.UTC), Until: until}, window)
+}
+
+func TestASeasonThatStartsAfterTheEndAskedForIsRefused(t *testing.T) {
+	_, err := replays.Turn{SeasonSince: now}.SeasonUntil(now)
+
+	require.ErrorIs(t, err, replays.ErrInvalidRequest)
+}

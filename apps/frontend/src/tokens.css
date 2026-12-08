@@ -1,3 +1,29 @@
+/* Luckiest Guy draws Latin alone, and Rubik not Vietnamese: a language in another script draws the game's words in a
+   heavy face of its own, loaded for that language alone (i18n/displayFace.ts). */
+:root:lang(ru), :root:lang(bg) {
+    --font-display: "Nunito", "Rubik", system-ui, sans-serif;
+}
+
+:root:lang(vi), :root:lang(hi) {
+    --font-display: "Baloo 2", system-ui, sans-serif;
+}
+
+:root:lang(vi) {
+    --font-text: system-ui, sans-serif;
+}
+
+:root:lang(ar) {
+    --font-display: "Baloo Bhaijaan 2", "Rubik", system-ui, sans-serif;
+}
+
+:root:lang(ja) {
+    --font-display: "M PLUS Rounded 1c", system-ui, sans-serif;
+}
+
+:root:lang(zh) {
+    --font-display: "Noto Sans SC", system-ui, sans-serif;
+}
+
 :root {
     --font-display: "Luckiest Guy", "Rubik", system-ui, sans-serif;
     --font-text: "Rubik", system-ui, sans-serif;
@@ -40,10 +66,14 @@
     --xp-ink: #04303E;
     --gain: #3BD16F;
     --gain-ink: #0B3D25;
+    --online: #4BE38A;
     --loss: #FF6B5B;
     --loss-ink: #4A0E07;
     --mission: #C8574C;
     --streak: #FFB13F;
+    --freeze: #8FE3FF;
+    --freeze-light: #E4F9FF;
+    --freeze-shade: #4FB4E0;
     --cream: #FFF7E6;
 
     --bronze: #D9884F;
@@ -81,6 +111,8 @@
     --quiz-enamel: #0E3320;
     --missions: #9BC53D;
     --missions-enamel: #262B12;
+    --fish: #FF9A85;
+    --fish-enamel: #0D3352;
     --og: #9C7BFF;
     --og-enamel: #2A1458;
     --season: #C81E3A;

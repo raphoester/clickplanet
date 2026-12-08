@@ -3,8 +3,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {AccountBackend, Provider} from "../../backends/account.ts"
-import {FlagSubmitter} from "../../backends/flags.ts"
-import {Shop} from "../../backends/shop.ts"
+import {AppealRefusedError, FlagSubmitter} from "../../backends/flags.ts"
+import {Shop, ShopRefusedError} from "../../backends/shop.ts"
 import {NameColor, PlayerBackend} from "../../backends/player.ts"
 import {ProgressionBackend} from "../../backends/progression.ts"
 import {Submission} from "../../domain/flagSubmissions.ts"
@@ -41,14 +41,15 @@ async function accountOf(linked: Provider[]) {
         profile: vi.fn(async () => ({accountId: "account-1", name: "Nova", color: NameColor.UNSPECIFIED})),
         setName: vi.fn(async (name: string) => ({accountId: "account-1", name})),
         setColor: vi.fn(async (color: NameColor) => color),
+        setLanguage: vi.fn(async () => undefined),
     } satisfies PlayerBackend
     const progression = {
         titles: vi.fn(async () => ({wearable: [], tracks: []})),
-        fronts: vi.fn(async () => ({playsFor: [], playsAgainst: []})),
+        takesByCountry: vi.fn(async () => ({playsFor: [], playsAgainst: []})),
         wearTitle: vi.fn(async () => undefined),
     } satisfies ProgressionBackend
     const store = new AccountStore(backend, player, progression, {token: vi.fn(), held: vi.fn(), identity: vi.fn(), heldIdentity: vi.fn(), invalidate: vi.fn()},
-        {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn()})
+        {navigate: vi.fn(), remember: vi.fn(), claimFlag: vi.fn(), language: {language: "en", picked: false}, optOutOfEmails: vi.fn(async () => {})})
     await store.load()
     return store
 }
@@ -56,10 +57,13 @@ async function accountOf(linked: Provider[]) {
 // The globe is in no test: its shot never comes.
 const NEVER_SHOT: FlagShooter = () => new Promise(() => {})
 
-const submitter = (): FlagSubmitter => ({uploadPicture: vi.fn(), submitFlag: vi.fn(), mySubmissions: vi.fn(async () => [])})
+const submitter = (changes: Partial<FlagSubmitter> = {}): FlagSubmitter => ({
+    uploadPicture: vi.fn(), submitFlag: vi.fn(), myFlags: vi.fn(async () => ({submissions: [], held: [], credits: []})),
+    appealSubmission: vi.fn(), setAnthem: vi.fn(), useCredit: vi.fn(), ...changes,
+})
 
 const shop = (changes: Partial<Shop> = {}): Shop => ({
-    plans: vi.fn(async () => []),
+    catalog: vi.fn(async () => ({plans: []})),
     checkout: vi.fn(async () => "https://checkout.stripe.com/c/pay/cs_1"),
     myRenewals: vi.fn(async () => []),
     stopRenewal: vi.fn(),
@@ -78,8 +82,8 @@ const PICTURE = {url: "https://media.clickplanet.lol/flags/pictures/ab.png", wid
 const png = () => new File(["png"], "bavaria.png", {type: "image/png"})
 
 // The store as a read answered it.
-function read(submissions: Submission[]) {
-    useFlagSubmissions.setState({submissions, read: true})
+function read(submissions: Submission[], held: {code: string}[] = []) {
+    useFlagSubmissions.setState({submissions, held, read: true})
 }
 
 beforeEach(() => {
@@ -118,10 +122,28 @@ describe("FlagSubmissionEntry", () => {
         view.unmount()
     })
 
+    it("offers the claim of a flag whose time ended that the picker's search finds", () => {
+        useFlagSubmissions.setState({who: "player"})
+        read([])
+        useFlags.setState({catalog: FlagCatalog.BUILT_IN.withFlags([
+            {code: FLAG, name: "Bavaria", closed: true, sold: {picture: PICTURE, endsAt: 1, closedAt: 1}},
+            {code: "r-0a1b2c3d4e", name: "Bavarian Forest", closed: true, sold: {picture: PICTURE, endsAt: 1, closedAt: 1, removed: true}},
+        ])})
+        render(<FlagSubmissionEntry search="bava" unmatched/>)
+        expect(screen.getByRole("button").textContent).toBe("Bavaria is free. Claim it.")
+        cleanup()
+        render(<FlagSubmissionEntry search="bava"/>)
+
+        expect(screen.getByRole("button").textContent).toBe("Bavaria is free. Claim it.")
+        fireEvent.click(screen.getByRole("button"))
+        expect(useFlagForm.getState()).toMatchObject({shown: true, step: {kind: "flag", flag: FLAG, fromHub: false}})
+        useFlags.setState({catalog: FlagCatalog.BUILT_IN})
+    })
+
     it("names the flag as the picker's search typed it", () => {
         useFlagSubmissions.setState({who: "player"})
         read([])
-        render(<FlagSubmissionEntry typed=" Bavaria"/>)
+        render(<FlagSubmissionEntry search=" Bavaria" unmatched/>)
 
         expect(screen.getByRole("button").textContent).toBe("Put “Bavaria” on the map")
         fireEvent.click(screen.getByRole("button"))
@@ -157,16 +179,70 @@ describe("FlagSubmissionPlace", () => {
         }
     })
 
-    it("opens a door on the paywall of the flag on its way, sent or approved", async () => {
+    it("opens the picker's doors on a new flag, beside the ones that wait, replacing none", async () => {
         const account = await accountOf(["google"])
         for (const sent of [submission(), submission({state: "approved"}), submission({paid: true})]) {
-            read([sent, submission({id: "s-0", state: "opened", flag: FLAG})])
+            read([sent])
             useFlagForm.getState().open("Swabia")
-            const view = place(account)
-            expect(screen.getByRole("dialog", {name: "Your flag"})).not.toBeNull()
-            expect(document.querySelector(".flag-card-name")?.textContent).toBe("Bavaria")
-            view.unmount()
+            const again = place(account)
+            expect(screen.getByRole("dialog", {name: "Add your region's flag"})).not.toBeNull()
+            expect(useFlagForm.getState().draft).toEqual({name: "Swabia"})
+            again.unmount()
         }
+    })
+
+    it("opens the shop's door on the account's flags, or on a new flag when it has none", async () => {
+        const account = await accountOf(["google"])
+        read([])
+        useFlagForm.getState().openShop()
+        const view = place(account)
+        expect(screen.getByRole("dialog", {name: "Add your region's flag"})).not.toBeNull()
+        view.unmount()
+
+        read([submission({state: "approved"})])
+        useShop.setState({plans: PLANS})
+        useFlagForm.getState().openShop()
+        place(account)
+        const user = userEvent.setup()
+        expect(screen.getByRole("dialog", {name: "Your flags"})).not.toBeNull()
+        expect(screen.getByText("Bavaria")).not.toBeNull()
+
+        await user.click(screen.getByRole("button", {name: "Add a new flag"}))
+        expect(screen.getByRole("dialog", {name: "Add your region's flag"})).not.toBeNull()
+        expect(screen.queryByText(/This replaces/)).toBeNull()
+    })
+
+    it("opens a mail's flag on its pay page once the submissions are read, and the account's flags for another", async () => {
+        const account = await accountOf(["google"])
+        useShop.setState({plans: PLANS})
+        useFlagSubmissions.setState({submissions: [], read: false})
+        useFlagForm.getState().openMail({kind: "submission", id: "s-2"})
+        const view = place(account)
+        expect(screen.getByRole("status").textContent).toBe("Loading…")
+
+        act(() => read([submission({id: "s-2", name: "Kurdistan", state: "approved"}), submission({state: "approved"})]))
+        expect(screen.getByRole("dialog", {name: "Your flag"})).not.toBeNull()
+        expect(screen.getByText("Kurdistan")).not.toBeNull()
+        expect(screen.queryByText("Bavaria")).toBeNull()
+        view.unmount()
+
+        useFlagForm.getState().openMail({kind: "submission", id: "s-9"})
+        const another = place(account)
+        expect(screen.getByRole("dialog", {name: "Your flags"}), "a flag this account did not send: its own").not.toBeNull()
+        another.unmount()
+
+        useFlagForm.getState().openMail({kind: "flags"})
+        place(account)
+        expect(screen.getByRole("dialog", {name: "Your flags"})).not.toBeNull()
+    })
+
+    it("shows a guest the sign-in buttons before a mail's flag", async () => {
+        const account = await accountOf([])
+        useFlagForm.getState().openMail({kind: "submission", id: "s-2"})
+        place(account)
+
+        expect(screen.getByText("Sign in to add your flag.")).not.toBeNull()
+        expect(screen.getByRole("button", {name: /Google/})).not.toBeNull()
     })
 
     it("waits for the account's submissions before it opens a door's step", async () => {
@@ -205,13 +281,13 @@ describe("FlagSubmissionPlace", () => {
 describe("the paywall", () => {
     const typed = {name: "Bavaria", file: png(), pinned: {pin: PIN, place: "Upper Bavaria"}}
 
-    async function paywall(sent: Submission, sells: Shop = shop(), toCheckout = vi.fn()) {
+    async function paywall(sent: Submission, sells: Shop = shop(), toCheckout = vi.fn(), sends: FlagSubmitter = submitter()) {
         const account = await accountOf(["google"])
         read([sent])
         useShop.setState({plans: PLANS})
         useFlagForm.setState({draft: typed})
         useFlagForm.getState().showPaywall(sent, typed)
-        return render(<FlagSubmissionPlace account={account} submitter={submitter()} shooter={NEVER_SHOT} shop={sells} toCheckout={toCheckout}/>)
+        return render(<FlagSubmissionPlace account={account} submitter={sends} shooter={NEVER_SHOT} shop={sells} toCheckout={toCheckout}/>)
     }
 
     it("shows the flag made, the plans once, and pays before the verdict", async () => {
@@ -265,8 +341,7 @@ describe("the paywall", () => {
         expect(screen.getByText("Rejected")).not.toBeNull()
         expect(screen.getByRole("status").textContent).toBe("It is not the flag of a place.")
         expect(screen.getByText("A club's crest.")).not.toBeNull()
-        expect(screen.getByRole("link", {name: "Think we got it wrong? Ask a person to look again."}).getAttribute("href"))
-            .toBe("mailto:support@clickplanet.lol?subject=Look%20again%20at%20my%20flag%20Bavaria")
+        expect(screen.queryByRole("button", {name: "Ask a person to look again"}), "the operator's: final").toBeNull()
         expect(screen.queryByRole("radio")).toBeNull()
         expect(screen.queryByRole("button", {name: /^Pay/})).toBeNull()
 
@@ -276,10 +351,37 @@ describe("the paywall", () => {
         expect(useFlagForm.getState().draft).toEqual(typed)
     })
 
+    it("asks a person to look again at the judge's rejection, once, and the flag waits for the team", async () => {
+        const rejected = submission({state: "rejected", rejection: {reason: "not-a-place", note: "A cartoon."}, rejectedByJudge: true})
+        const appealSubmission = vi.fn(async () => submission({appealed: true, decidedAt: 2}))
+        await paywall(rejected, shop(), vi.fn(), submitter({appealSubmission}))
+
+        await userEvent.setup().click(screen.getByRole("button", {name: "Ask a person to look again"}))
+
+        expect(appealSubmission).toHaveBeenCalledWith("s-1")
+        expect(screen.getByRole("status").textContent).toBe("A person is looking at it again.")
+        expect(screen.queryByRole("button", {name: "Ask a person to look again"})).toBeNull()
+        expect(screen.queryByRole("radio"), "paid once approved").toBeNull()
+        expect(screen.queryByRole("button", {name: "Back"}), "not changed while a person looks").toBeNull()
+    })
+
+    it("says why a person can't look again", async () => {
+        const rejected = submission({state: "rejected", rejection: {reason: "exists", note: ""}, rejectedByJudge: true})
+        const appealSubmission = vi.fn(async () => {
+            throw new AppealRefusedError("refused")
+        })
+        await paywall(rejected, shop(), vi.fn(), submitter({appealSubmission}))
+
+        await userEvent.setup().click(screen.getByRole("button", {name: "Ask a person to look again"}))
+
+        expect(screen.getByRole("alert").textContent).toBe("A person can't look at this flag again.")
+        expect(screen.getByRole("button", {name: "Ask a person to look again"})).not.toBeNull()
+    })
+
     it("fixes a rejection found by a door from what was sent, the picture picked again", async () => {
         const account = await accountOf(["google"])
         read([submission({state: "approved"})])
-        useFlagForm.getState().open()
+        useFlagForm.getState().showPaywall(submission({state: "approved"}))
         render(<FlagSubmissionPlace account={account} submitter={submitter()} shooter={NEVER_SHOT} shop={shop()} toCheckout={vi.fn()}/>)
 
         act(() => read([submission({state: "rejected", rejection: {reason: "other", note: ""}})]))
@@ -314,6 +416,77 @@ describe("the paywall", () => {
         act(() => read([submission({state: "approved"})]))
         expect(screen.getByRole("status").textContent).toBe("Approved! It opens soon.")
         expect(document.querySelector(".modal-footer")).toBeNull()
+    })
+
+    it("sells nothing for a flag whose name another flag took, and sends it under another name as a new flag", async () => {
+        const sells = shop()
+        await paywall(submission(), sells)
+        const user = userEvent.setup()
+
+        act(() => read([submission({state: "approved", picture: PICTURE, nameTaken: true})]))
+
+        expect(screen.getByRole("status").textContent).toBe("Another flag took this name.")
+        expect(screen.queryByRole("radio")).toBeNull()
+        expect(screen.queryByRole("button", {name: /^Pay/})).toBeNull()
+        expect(document.querySelector(".modal-footer")?.textContent).toBe("Send it under another name")
+
+        await user.click(screen.getByRole("button", {name: "Send it under another name"}))
+
+        expect(screen.getByRole("dialog", {name: "Add your region's flag"}), "approved: a new flag, beside it").not.toBeNull()
+        expect(useFlagForm.getState().draft).toEqual({...typed, taken: "Bavaria"})
+        expect(screen.getByRole("status").textContent).toBe("Another flag took this name. Give yours another one.")
+        expect(screen.getByRole("button", {name: "Next"})).toHaveProperty("disabled", true)
+        expect(screen.queryByText("Pick your flag's picture again: the game keeps no copy of it."), "the picture typed").toBeNull()
+
+        await user.clear(screen.getByLabelText("Name"))
+        await user.type(screen.getByLabelText("Name"), "bavaria")
+        expect(screen.getByRole("button", {name: "Next"}), "whatever its case").toHaveProperty("disabled", true)
+        await user.type(screen.getByLabelText("Name"), " 1806")
+
+        expect(screen.queryByText("Another flag took this name. Give yours another one.")).toBeNull()
+        expect(screen.getByRole("button", {name: "Next"})).toHaveProperty("disabled", false)
+        expect(sells.checkout).not.toHaveBeenCalled()
+    })
+
+    it("sends a flag that waits whose name another flag took again as a change of it, the picture picked again", async () => {
+        const account = await accountOf(["google"])
+        const taken = submission({nameTaken: true})
+        read([taken])
+        useShop.setState({plans: PLANS})
+        useFlagForm.getState().showPaywall(taken)
+        render(<FlagSubmissionPlace account={account} submitter={submitter()} shooter={NEVER_SHOT} shop={shop()} toCheckout={vi.fn()}/>)
+
+        expect(screen.getByRole("status").textContent).toBe("Another flag took this name.")
+        expect(screen.queryByRole("radio")).toBeNull()
+        expect(screen.queryByRole("button", {name: "Back"}), "one way out").toBeNull()
+
+        await userEvent.setup().click(screen.getByRole("button", {name: "Send it under another name"}))
+
+        expect(screen.getByRole("dialog", {name: "Change your flag"})).not.toBeNull()
+        expect(useFlagForm.getState().draft).toEqual({name: "Bavaria", pinned: {pin: PIN}, taken: "Bavaria", replaces: "s-1"})
+        expect(screen.getByText("Pick your flag's picture again: the game keeps no copy of it.")).not.toBeNull()
+    })
+
+    it("reads the flag again when the shop refuses its checkout, and says another flag took its name", async () => {
+        const approved = submission({state: "approved", picture: PICTURE})
+        // Another player's Bavaria opens while the paywall shows.
+        let nameTaken = false
+        const sends = submitter({myFlags: vi.fn(async () => ({submissions: [{...approved, nameTaken}], held: [], credits: []}))})
+        const checkout = vi.fn(async () => {
+            nameTaken = true
+            throw new ShopRefusedError("unavailable")
+        })
+        useFlagSubmissions.getState().serve(sends)
+        await paywall(approved, shop({checkout}), vi.fn(), sends)
+        const user = userEvent.setup()
+
+        await user.click(screen.getByRole("checkbox"))
+        await user.click(screen.getByRole("button", {name: "Pay €60"}))
+
+        expect(checkout).toHaveBeenCalledOnce()
+        await vi.waitFor(() => expect(screen.getByRole("status").textContent).toBe("Another flag took this name."))
+        expect(screen.queryByRole("button", {name: /^Pay/})).toBeNull()
+        expect(screen.queryByRole("alert"), "no refusal left on a plan that is gone").toBeNull()
     })
 
     it("shows the flag as sent while no read lists it yet", async () => {

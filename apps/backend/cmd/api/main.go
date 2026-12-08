@@ -8,12 +8,15 @@ import (
 	"os"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/announcements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses"
 	"github.com/raphoester/clickplanet.lol-backend/internal/boxes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clips"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp"
@@ -41,20 +44,25 @@ type Config struct {
 	// The catalog of flags: the ones the game ships with, and the ones opened since.
 	Flags flags.Config
 	// Time for a regional flag, paid on Stripe's page. Off with no Stripe key.
-	Shop        shop.Config
-	AntiBot     antibot.Config
-	Chat        chat.Config
-	Player      player.Config
-	Progression progression.Config
-	Scoring     scoring.Config
-	Gamemaster  gamemaster.Config
-	Missions    missions.Config
+	Shop    shop.Config
+	AntiBot antibot.Config
+	Chat    chat.Config
+	// The game's lines in the chat: a bomb, a podium, a flag's mission done.
+	Announcements announcements.Config
+	Player        player.Config
+	Progression   progression.Config
+	Scoring       scoring.Config
+	Gamemaster    gamemaster.Config
+	Missions      missions.Config
+	FlagMissions  flagmissions.Config
 	// The boxes each caller is offered.
 	Boxes boxes.Config
 	// What a box, a right answer and a sign-in grant.
 	Bonuses bonuses.Config
 	// The quizzes, the bank and how hard each question is.
 	Quizzes quizzes.Config
+	// The coins each account earns by playing, and what the game pays in them.
+	Coins   coins.Config
 	Support support.Config
 	MCP     mcp.Config
 	// Who each clip names and who keeps out, the names a post may show, and the operator's videos.
@@ -110,13 +118,16 @@ func describeModules(config Config) []cpbootstrap.Module {
 		boxes.NewModule(config.Boxes),
 		bonuses.NewModule(config.Bonuses),
 		quizzes.NewModule(config.Quizzes),
+		coins.NewModule(config.Coins),
 		antibot.NewModule(config.AntiBot),
 		chat.NewModule(config.Chat),
+		announcements.NewModule(config.Announcements),
 		player.NewModule(config.Player),
 		progression.NewModule(config.Progression),
 		scoring.NewModule(config.Scoring),
 		gamemaster.NewModule(config.Gamemaster),
 		missions.NewModule(config.Missions),
+		flagmissions.NewModule(config.FlagMissions),
 		support.NewModule(config.Support),
 		clips.NewModule(config.Clips),
 		alerts.NewModule(config.Alerts),
@@ -142,6 +153,7 @@ func (c Config) Validate() error {
 		c.Planet.Validate(),
 		c.AntiBot.Validate(),
 		c.Chat.Validate(),
+		c.Announcements.Validate(),
 		c.Auth.Validate(),
 		c.Flags.Validate(),
 		c.Shop.Validate(),
@@ -150,9 +162,11 @@ func (c Config) Validate() error {
 		c.Scoring.Validate(),
 		c.Gamemaster.Validate(),
 		c.Missions.Validate(),
+		c.FlagMissions.Validate(),
 		c.Boxes.Validate(),
 		c.Bonuses.Validate(),
 		c.Quizzes.Validate(),
+		c.Coins.Validate(),
 		c.Support.Validate(),
 		c.Clips.Validate(),
 		c.Alerts.Validate(),

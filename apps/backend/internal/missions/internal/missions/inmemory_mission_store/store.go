@@ -7,146 +7,141 @@ import (
 	"context"
 	"slices"
 	"sync"
+	"time"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 )
 
-type dayKey struct {
-	day     string
-	account missions.AccountID
+type account struct {
+	missions []missions.DrawnSnapshot
+	counted  missions.Counted
 }
 
 type Store struct {
-	mu     sync.Mutex
-	briefs map[dayKey][]missions.MissionSnapshot
-	sheets map[dayKey]missions.SheetSnapshot
+	mu       sync.Mutex
+	accounts map[missions.AccountID]*account
 }
 
 var _ missions.Store = (*Store)(nil)
 
 func New() *Store {
-	return &Store{briefs: map[dayKey][]missions.MissionSnapshot{}, sheets: map[dayKey]missions.SheetSnapshot{}}
+	return &Store{accounts: map[missions.AccountID]*account{}}
 }
 
-func (s *Store) Brief(_ context.Context, day days.Day, account missions.AccountID) (missions.Brief, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	kept, ok := s.briefs[dayKey{day: day.String(), account: account}]
-	if !ok {
-		return missions.Brief{}, missions.ErrNoBrief
+func (s *Store) kept(id missions.AccountID) *account {
+	if s.accounts[id] == nil {
+		s.accounts[id] = &account{}
 	}
-	return missions.BriefOf(kept) //nolint:wrapcheck // the domain named it.
+	return s.accounts[id]
 }
 
-func (s *Store) KeepBrief(
-	_ context.Context, day days.Day, account missions.AccountID, brief missions.Brief,
-) (missions.Brief, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	key := dayKey{day: day.String(), account: account}
-	if _, ok := s.briefs[key]; !ok {
-		s.briefs[key] = brief.Snapshot()
+func (s *Store) slate(id missions.AccountID, since time.Time) (missions.Slate, error) {
+	kept := s.kept(id)
+	snapshot := missions.SlateSnapshot{Counted: kept.counted}
+	for _, each := range kept.missions {
+		snapshot.Last = max(snapshot.Last, each.Number)
+		if !each.DrawnAt.Before(since) {
+			snapshot.Missions = append(snapshot.Missions, each)
+		}
 	}
-	return missions.BriefOf(s.briefs[key]) //nolint:wrapcheck // the domain named it.
+	return missions.SlateOf(snapshot) //nolint:wrapcheck // the domain named it.
 }
 
-func (s *Store) Sheet(_ context.Context, day days.Day, account missions.AccountID) (missions.Sheet, error) {
+func (s *Store) Slate(_ context.Context, id missions.AccountID, since time.Time) (missions.Slate, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return missions.SheetOf(s.sheets[dayKey{day: day.String(), account: account}]), nil
+	return s.slate(id, since)
 }
 
-func (s *Store) ChangeSheet(
-	_ context.Context, day days.Day, account missions.AccountID, change func(missions.Sheet) missions.Sheet,
-) error {
+func (s *Store) Keep(_ context.Context, id missions.AccountID, drawn missions.DrawnSnapshot) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	key := dayKey{day: day.String(), account: account}
-	s.sheets[key] = change(missions.SheetOf(s.sheets[key])).Snapshot()
+	kept := s.kept(id)
+	if slices.ContainsFunc(kept.missions, func(each missions.DrawnSnapshot) bool { return each.Number == drawn.Number }) {
+		return nil
+	}
+	kept.missions = append(kept.missions, drawn)
+	slices.SortFunc(kept.missions, func(a, b missions.DrawnSnapshot) int { return a.Number - b.Number })
 	return nil
 }
 
-func (s *Store) PaidInAll(_ context.Context, account missions.AccountID) (uint64, error) {
+func (s *Store) ChangeSlate(_ context.Context, id missions.AccountID, since time.Time, change func(missions.Slate) missions.Slate) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	current, err := s.slate(id, since)
+	if err != nil {
+		return err
+	}
+	after := change(current).Snapshot()
+	kept := s.kept(id)
+	kept.counted = after.Counted
+	for _, changed := range after.Missions {
+		for n, each := range kept.missions {
+			if each.Number == changed.Number {
+				kept.missions[n] = changed
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Store) PaidInAll(_ context.Context, id missions.AccountID) (uint64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	var paid uint64
-	for key, sheet := range s.sheets {
-		if key.account == account && sheet.Paid != nil {
-			paid += uint64(sheet.Paid.Len())
+	for _, each := range s.kept(id).missions {
+		if each.Paid {
+			paid++
 		}
 	}
 	return paid, nil
 }
 
-func (s *Store) DoneBy(_ context.Context, account missions.AccountID) (missions.Done, error) {
+func (s *Store) DoneBy(_ context.Context, id missions.AccountID) (missions.Done, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return s.doneBy(account)
+	return s.doneBy(id), nil
+}
+
+func (s *Store) doneBy(id missions.AccountID) missions.Done {
+	done := missions.NothingDone()
+	for _, each := range s.kept(id).missions {
+		if !each.DoneAt.IsZero() {
+			done = done.With(each.Mission)
+		}
+	}
+	return done
 }
 
 func (s *Store) DoneAfter(_ context.Context, after missions.AccountID, limit int) ([]missions.AccountDone, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	var accounts []missions.AccountID
-	for key := range s.sheets {
-		if bytes.Compare(key.account[:], after[:]) > 0 && !slices.Contains(accounts, key.account) {
-			accounts = append(accounts, key.account)
+	var page []missions.AccountDone
+	for id := range s.accounts {
+		if bytes.Compare(id[:], after[:]) <= 0 {
+			continue
+		}
+		if done := s.doneBy(id); done.InAll > 0 {
+			page = append(page, missions.AccountDone{Account: id, Done: done})
 		}
 	}
-	slices.SortFunc(accounts, func(a, b missions.AccountID) int { return bytes.Compare(a[:], b[:]) })
-
-	page := make([]missions.AccountDone, 0, limit)
-	for _, account := range accounts {
-		if len(page) == limit {
-			break
-		}
-		done, err := s.doneBy(account)
-		if err != nil {
-			return nil, err
-		}
-		if done.InAll > 0 {
-			page = append(page, missions.AccountDone{Account: account, Done: done})
-		}
+	slices.SortFunc(page, func(a, b missions.AccountDone) int { return bytes.Compare(a.Account[:], b.Account[:]) })
+	if len(page) > limit {
+		page = page[:limit]
 	}
 	return page, nil
 }
 
-func (s *Store) doneBy(account missions.AccountID) (missions.Done, error) {
-	done := missions.NothingDone()
-	for key, sheet := range s.sheets {
-		if key.account != account {
-			continue
-		}
-		brief, err := missions.BriefOf(s.briefs[key])
-		if err != nil {
-			return missions.Done{}, err //nolint:wrapcheck // the domain named it.
-		}
-		done = done.WithDay(brief, missions.SheetOf(sheet))
-	}
-	return done, nil
-}
-
-func (s *Store) DeleteAccount(_ context.Context, account missions.AccountID) error {
+func (s *Store) DeleteAccount(_ context.Context, id missions.AccountID) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	for key := range s.sheets {
-		if key.account == account {
-			delete(s.sheets, key)
-		}
-	}
-	for key := range s.briefs {
-		if key.account == account {
-			delete(s.briefs, key)
-		}
-	}
+	delete(s.accounts, id)
 	return nil
 }

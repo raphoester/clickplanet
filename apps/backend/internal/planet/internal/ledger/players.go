@@ -43,6 +43,10 @@ type hold struct {
 func (t *Tally) See(event Event) {
 	player := -1
 	event.Replay(func(taking Taking) {
+		if taking.Moved {
+			t.repaint(taking)
+			return
+		}
 		if !t.counts(taking) {
 			delete(t.tiles, taking.Tile)
 			return
@@ -82,6 +86,16 @@ func (t *Tally) See(event Event) {
 	if player >= 0 {
 		t.players[player].Takes++
 	}
+}
+
+// A tile moved stays the tile of the player whose take holds it, under its new flag: no take counted.
+func (t *Tally) repaint(taking Taking) {
+	paint, ok := t.tiles[taking.Tile]
+	if !ok {
+		return
+	}
+	paint.country = taking.Country
+	t.tiles[taking.Tile] = paint
 }
 
 func (t *Tally) Players(owners Owners) []Player {

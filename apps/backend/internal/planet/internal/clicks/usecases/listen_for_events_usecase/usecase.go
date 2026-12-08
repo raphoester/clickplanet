@@ -56,6 +56,8 @@ type Event struct {
 	TrapLaid *notices.TrapLaid
 	Sprung   *notices.TrapSprung
 	Rally    *notices.RallyCalled
+	Offer    *notices.MoveOffer
+	Finished *notices.ArenaFinished
 }
 
 // Notices is planet's own news for the caller: every spread, what a grant added to its account's hand, and the mines its
@@ -176,7 +178,7 @@ func (u *UseCase) Execute(ctx context.Context, sink Sink) error {
 		case notice := <-news:
 			if err := sink.Send(Event{
 				Spread: notice.Spread, Granted: notice.Granted, MineLaid: notice.MineLaid, Rally: notice.Rally,
-				TrapLaid: notice.TrapLaid, Sprung: notice.TrapSprung,
+				TrapLaid: notice.TrapLaid, Sprung: notice.TrapSprung, Offer: notice.MoveOffer, Finished: notice.Finished,
 			}); err != nil {
 				return err
 			}

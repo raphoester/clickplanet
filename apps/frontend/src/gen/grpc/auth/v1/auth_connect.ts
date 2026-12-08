@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CompleteEmailSignInRequest, CompleteEmailSignInResponse, CompleteSignInRequest, CompleteSignInResponse, CreateSessionRequest, CreateSessionResponse, DeleteAccountRequest, DeleteAccountResponse, GetMeRequest, GetMeResponse, GetSignInOptionsRequest, GetSignInOptionsResponse, ResumeSessionRequest, ResumeSessionResponse, SignOutEverywhereRequest, SignOutEverywhereResponse, SignOutRequest, SignOutResponse, StartEmailSignInRequest, StartEmailSignInResponse, StartSignInRequest, StartSignInResponse } from "./auth_pb.js";
+import { AnswerPushRequest, AnswerPushResponse, AskPushRequest, AskPushResponse, CompleteEmailSignInRequest, CompleteEmailSignInResponse, CompleteSignInRequest, CompleteSignInResponse, CreateSessionRequest, CreateSessionResponse, DeleteAccountRequest, DeleteAccountResponse, GetMeRequest, GetMeResponse, GetSignInOptionsRequest, GetSignInOptionsResponse, ResumeSessionRequest, ResumeSessionResponse, SignOutEverywhereRequest, SignOutEverywhereResponse, SignOutRequest, SignOutResponse, StartEmailSignInRequest, StartEmailSignInResponse, StartSignInRequest, StartSignInResponse } from "./auth_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -116,6 +116,31 @@ export const AuthService = {
       name: "DeleteAccount",
       I: DeleteAccountRequest,
       O: DeleteAccountResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Whether the page may ask the caller if it wants alerts on its phone, and the ask kept as shown when it may: an
+     * account made on an earlier UTC day, never answered, shown at most twice and never twice on one UTC day. Nothing is
+     * sent to anybody yet: the answers say whether to build the alerts. Unauthenticated with no session.
+     *
+     * @generated from rpc auth.v1.AuthService.AskPush
+     */
+    askPush: {
+      name: "AskPush",
+      I: AskPushRequest,
+      O: AskPushResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller's yes or no to the ask it was shown. FailedPrecondition for an account never shown it, or one that
+     * answered already. Unauthenticated with no session.
+     *
+     * @generated from rpc auth.v1.AuthService.AnswerPush
+     */
+    answerPush: {
+      name: "AnswerPush",
+      I: AnswerPushRequest,
+      O: AnswerPushResponse,
       kind: MethodKind.Unary,
     },
   }

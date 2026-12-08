@@ -11,6 +11,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/drop_bomb_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/fish"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 )
 
@@ -29,6 +30,8 @@ func (s *stubMap) Within(centre clicks.Vec3, radius float64) []uint32 {
 	s.centre, s.radius = centre, radius
 	return []uint32{9, 10, 11}
 }
+
+func (s *stubMap) Sea(clicks.Vec3, uint32, float64) clicks.Sea { return clicks.Sea{} }
 
 type stubClearer struct{ cleared []clicks.Blast }
 
@@ -49,12 +52,17 @@ var inForce = func() func() charges.Rules {
 	return func() charges.Rules { return rules }
 }()
 
-var rules = charges.NewBombing(inForce, clicks.Spacing(0.005))
+var rules = charges.NewBombing(inForce, clicks.Spacing(0.005), fish.Even(1))
+
+type block struct{ err error }
+
+func (b *block) Refusal(context.Context, clicks.Payer) error { return b.err }
 
 type parts struct {
 	bombs   *charges.MemoryStore
 	geo     *stubMap
 	clearer *stubClearer
+	block   *block
 }
 
 func setup(held int, arc float64) (*drop_bomb_usecase.UseCase, parts) {
@@ -62,11 +70,12 @@ func setup(held int, arc float64) (*drop_bomb_usecase.UseCase, parts) {
 		bombs:   charges.NewMemoryStore(),
 		geo:     &stubMap{nearest: 10, arc: arc},
 		clearer: &stubClearer{},
+		block:   &block{},
 	}
 
 	p.bombs.Keep(bomber, charges.Held{Bombs: held})
 
-	return drop_bomb_usecase.New(charges.NewCharges(p.bombs, inForce), p.geo, p.clearer, countries{}, rules), p
+	return drop_bomb_usecase.New(charges.NewCharges(p.bombs, inForce), p.geo, p.clearer, countries{}, rules, p.block), p
 }
 
 const bomber charges.Holder = "a-guest"
@@ -165,11 +174,23 @@ func TestWhileBombsAreOffADropIsRefusedAndTheBombStaysHeld(t *testing.T) {
 	bombs.Keep(bomber, charges.Held{Bombs: 1})
 	clearer := &stubClearer{}
 	useCase := drop_bomb_usecase.New(charges.NewCharges(bombs, offRules), &stubMap{nearest: 10, arc: 0.001}, clearer,
-		countries{}, charges.NewBombing(offRules, clicks.Spacing(0.005)))
+		countries{}, charges.NewBombing(offRules, clicks.Spacing(0.005), fish.Even(1)), &block{})
 
 	_, err := useCase.Execute(dropping(t), drop_bomb_usecase.In{Target: clicks.Vec3{X: 2}, CountryID: "xx"})
 
 	require.ErrorIs(t, err, charges.ErrBombsOff, "refused before anything else, a malformed drop too")
 	assert.Equal(t, charges.Held{Bombs: 1}, bombs.Kept(bomber), "the bomb stays held")
 	assert.Empty(t, clearer.cleared)
+}
+
+func TestADropOfAnAccountWhoseOfferWaitsIsRefusedAndKeepsItsBomb(t *testing.T) {
+	useCase, p := setup(1, 0.001)
+	waits := errors.New("an offer waits")
+	p.block.err = waits
+
+	_, err := useCase.Execute(dropping(t), drop_bomb_usecase.In{Target: clicks.Vec3{X: 1}, CountryID: "fr"})
+
+	require.ErrorIs(t, err, waits)
+	assert.Equal(t, charges.Held{Bombs: 1}, p.bombs.Kept(bomber))
+	assert.Empty(t, p.clearer.cleared)
 }

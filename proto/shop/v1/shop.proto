@@ -15,7 +15,8 @@ service ShopService {
   // ended (a claim): the page goes to its url, and Stripe sends the buyer back to the game. For a signed-in account
   // alone. PermissionDenied for a guest, for another account's submission, or for an open flag another account holds;
   // NotFound for none; FailedPrecondition while the shop is off, for a submission rejected or paid already, a removed
-  // flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, or without starts_now.
+  // flag, or one whose renewal runs, whoever bought it; InvalidArgument for no plan, no target, without starts_now, or
+  // for a source of another shape.
   rpc CreateCheckout(CreateCheckoutRequest) returns (CreateCheckoutResponse);
 
   // The caller's plans that renew, each until the end of its period paid. None for a guest.
@@ -41,6 +42,17 @@ message ListPlansRequest {}
 message ListPlansResponse {
   // The week, the month and the year, in that order.
   repeated PlanPrice plans = 1;
+  // While a sale runs, by the server's clock: what it takes off every plan. None outside it, or while the shop is off.
+  optional Sale sale = 2;
+}
+
+// A sale over every plan: it takes percent_off off each plan's first payment, the week's one payment, and the first
+// month or year of a plan that renews, which then renews at its full price.
+message Sale {
+  // 50 is half.
+  uint32 percent_off = 1;
+  // The sale's end, excluded: a checkout made from then on pays the full price.
+  google.protobuf.Timestamp ends_at = 2;
 }
 
 message PlanPrice {
@@ -62,6 +74,10 @@ message CreateCheckoutRequest {
   }
   // The buyer asked for the flag to start at once, and knows that the right to cancel ends when it starts.
   bool starts_now = 4;
+  // Where the buyer came from, as the page tags it (a marketing mail's visit sends "mail:<mail id>"): 1 to 64 letters,
+  // digits, ':' and '-', empty for none. The shop keeps it on the checkout and in Stripe's metadata, counts the pages
+  // opened and paid per source for the module that asks (InternalService/GetSourceFunnel), and never reads one.
+  string source = 5;
 }
 
 message CreateCheckoutResponse {

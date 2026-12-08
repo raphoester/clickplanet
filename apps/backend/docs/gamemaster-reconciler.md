@@ -32,6 +32,7 @@ reset after it.
 | a scoring book | open while its season runs, closed once it ended | `closed_books`, `missed_books` | `scoring.v1.InternalService/OpenBook` until answered, `CloseBook` until answered |
 | a scoring round | open while it runs (judged, the map back, an arena battle's arena opened), scored once it ended | `scored_rounds`, `missed_rounds` | `OpenRound` until answered, `CloseRound` until answered |
 | a planet arena | open while its arena battle runs and scoring answered the round before it; closed once scoring answered the battle's round | `opened_arenas`, `closed_arenas` | `planet.v1.InternalService/OpenArena` until answered, `CloseArena` until answered |
+| an arena's end | the battle's end, the sooner of its entry's and its season's, while the arena is open | `opened_arenas.ends_at`, kept at the open and at each move | `planet.v1.InternalService/MoveArenaEnd` until answered, once per end |
 | a map reset | done once a season after season 0 runs, scoring answered the book before it and no arena waits | `reset_seasons` | `planet.v1.InternalService/ResetMap` until answered |
 
 **Answered**: a round scored or missed, a book closed or missed, an arena closed (`Plan.settled`, `Known`). An arena
@@ -47,7 +48,7 @@ opened is not an answer to a close: it is what an arena battle's round waits for
 - **A refusal for good** (`FailedPrecondition`, `InvalidArgument`, read by `moments/rpcrefusal`) is a definite answer:
   kept in memory, logged at Error, and the call is not made again in this process; the calls after it go on. A refused
   open holds nothing back: its round is missed at its end. Planet refuses an arena past its end, closed already, or
-  beside another; scoring refuses an open of a book not open, or of a round or book it answered missed. A close or a reset
+  beside another, and an arena's end moved later, or the end of one never opened or closed; scoring refuses an open of a book not open, or of a round or book it answered missed. A close or a reset
   is refused only for a bad id or time.
 - **A rule set is called until every module plays it** (planet, the antibot and, since 2026-11-11, the offers). A set a module keeps none of is refused (`FailedPrecondition`),
   and called again each minute with the turn's decision time: it plays once the operator makes the set, with no new
@@ -98,7 +99,7 @@ for a call with no answer. A call is a loopback HTTP request on the internal lis
 `play_scoring_usecase`'s tests pin a close called again each minute until scoring answers it, with the book held back,
 an answer that cannot be kept called again, a refusal for good not called again, the moments told once, and an arena
 battle judged in its last second that scoring answers missed; `play_arenas_usecase`'s each answer kept, a call planet did
-not answer made again a minute later, and a refused open; `play_resets_usecase`'s a season with no break reset once the
+not answer made again a minute later, a refused open, and an arena's end moved once per end and kept; `play_resets_usecase`'s a season with no break reset once the
 book before it is closed or missed, the reset kept for the next boot, and a refusal; `play_schedule_usecase`'s a turn
 played once, a set refused that plays once it is made, and a call made again with the turn's decision time.
 `arenanight` plays an arena battle with planet slower than the call (cut, then answered a minute later), with boots in

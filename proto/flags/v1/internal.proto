@@ -2,7 +2,9 @@ syntax = "proto3";
 
 package flags.v1;
 
+import "flags/v1/credits.proto";
 import "flags/v1/time.proto";
+import "google/protobuf/timestamp.proto";
 
 service InternalService {
   // Whether an account may buy time for this submission or flag now. A submission: its founder alone, while it waits
@@ -14,6 +16,49 @@ service InternalService {
   rpc GetPayable(GetPayableRequest) returns (GetPayableResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Every submission approved at approved_after or later and not opened, with no time paid, whose name no other flag
+  // holds now: each one its founder could pay for today. The newest approval first. A submission that waits on a
+  // person, or was rejected, is never one.
+  rpc ListUnpaidSubmissions(ListUnpaidSubmissionsRequest) returns (ListUnpaidSubmissionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Gives an account a credit of flag time it holds until it uses it on a flag (FlagService/UseCredit). credit_id
+  // names it, chosen by the caller: told twice, it is given once. AlreadyExists for an id given another account, period
+  // or source; InvalidArgument for an id, an account, a period or a source that does not read.
+  rpc GrantCredit(GrantCreditRequest) returns (GrantCreditResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message GrantCreditRequest {
+  // 1 to 255 characters, no space, such as coins:<purchase id>.
+  string credit_id = 1;
+  string account_id = 2;
+  TimePeriod period = 3;
+  CreditSource source = 4;
+}
+
+message GrantCreditResponse {}
+
+message ListUnpaidSubmissionsRequest {
+  google.protobuf.Timestamp approved_after = 1;
+}
+
+message ListUnpaidSubmissionsResponse {
+  repeated UnpaidSubmission submissions = 1;
+}
+
+message UnpaidSubmission {
+  string id = 1;
+  // Its founder, the one account that may pay for it.
+  string account_id = 2;
+  // As the judge or the operator approved it.
+  string name = 3;
+  // Its picture, public since its approval: a PNG on the media domain.
+  string picture_url = 4;
+  google.protobuf.Timestamp approved_at = 5;
 }
 
 message GetPayableRequest {

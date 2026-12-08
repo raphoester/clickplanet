@@ -57,11 +57,22 @@ func TestARefusedEditKeepsTheSeason(t *testing.T) {
 	assert.Equal(t, []season.Snapshot{zero}, calendar.TakeSnapshot())
 }
 
-func TestAFinaleOfASetAModuleLacksIsRefused(t *testing.T) {
+func TestAFinaleOfASetOneModuleKeepsIsKept(t *testing.T) {
 	seasons := inmemory_season_store.New()
 	require.NoError(t, seasons.Save(t.Context(), zero.Restore()))
 
 	err := editing(seasons, inmemory_entry_store.New(), now).Execute(t.Context(), 0, season.Draft{Length: zero.Length, Finale: rush})
+
+	require.NoError(t, err, "planet keeps rush; the antibot plays its default")
+}
+
+func TestAFinaleOfASetNoModuleKeepsIsRefused(t *testing.T) {
+	seasons := inmemory_season_store.New()
+	require.NoError(t, seasons.Save(t.Context(), zero.Restore()))
+	storm := rush
+	storm.Set = "storm"
+
+	err := editing(seasons, inmemory_entry_store.New(), now).Execute(t.Context(), 0, season.Draft{Length: zero.Length, Finale: storm})
 
 	require.ErrorIs(t, err, schedule.ErrUnknownSet)
 	require.ErrorContains(t, err, "the antibot")

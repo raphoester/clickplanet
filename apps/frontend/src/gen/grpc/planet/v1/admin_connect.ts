@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { FindPlayersRequest, FindPlayersResponse, GetReplayRequest, GetReplayResponse, GetRulesRequest, GetRulesResponse, GrantChargesRequest, GrantChargesResponse, ReleaseAllegianceRequest, ReleaseAllegianceResponse, RevertPlayerRequest, RevertPlayerResponse, SaveRuleSetRequest, SaveRuleSetResponse, SwitchBoardRequest, SwitchBoardResponse, TopPlayersRequest, TopPlayersResponse } from "./admin_pb.js";
+import { ArchiveLedgerRequest, ArchiveLedgerResponse, FindPlayersRequest, FindPlayersResponse, GetReplayRequest, GetReplayResponse, GetRulesRequest, GetRulesResponse, GrantChargesRequest, GrantChargesResponse, ReleaseAllegianceRequest, ReleaseAllegianceResponse, RevertPlayerRequest, RevertPlayerResponse, SaveRuleSetRequest, SaveRuleSetResponse, SwitchBoardRequest, SwitchBoardResponse, TopPlayersRequest, TopPlayersResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 import { GetLedgerRequest, GetLedgerResponse } from "./ledger_pb.js";
 import { GetTerritoriesRequest, GetTerritoriesResponse } from "./internal_pb.js";
@@ -158,6 +158,22 @@ export const AdminService = {
       name: "SwitchBoard",
       I: SwitchBoardRequest,
       O: SwitchBoardResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Moves the ledger's rows before a map reset to R2, a gzipped file of JSON lines at a time, each file's rows then
+     * deleted from postgres. It answers at once: the server does it in the background, a file a few seconds, and goes on
+     * after a restart. No revert reaches a row before the last reset, so none of them changes again. Call it only once
+     * the gamemaster kept the replay and the totals of every season before that reset: neither is built again from
+     * rows that left. A history or totals asked from before the reset are refused from then on. Run it with dry_run
+     * first: it answers the same counts and changes nothing.
+     *
+     * @generated from rpc planet.v1.AdminService.ArchiveLedger
+     */
+    archiveLedger: {
+      name: "ArchiveLedger",
+      I: ArchiveLedgerRequest,
+      O: ArchiveLedgerResponse,
       kind: MethodKind.Unary,
     },
   }

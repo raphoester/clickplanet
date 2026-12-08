@@ -48,6 +48,10 @@ import {
     MineRefusedError,
     TrapRefusedError,
     Trapper,
+    MoveOffer,
+    MoveOfferSource,
+    ArenaFinishSource,
+    MoveOfferWaitsError,
 } from "./backend.ts";
 import {ALL_OFF, BonusReward, BonusRules, Charges, NO_CHARGES, Switches} from "../domain/bonus.ts";
 import type {Board} from "../domain/board.ts";
@@ -59,7 +63,7 @@ import {Allegiance, lockOf} from "../domain/allegiance.ts";
 import {ClickBudget, ClickBudgetSource, ClickPrice, now as budgetNow, SharedBy} from "./clickBudget.ts";
 import {v4 as UUIDv4} from 'uuid';
 import {Countries} from "../domain/countries.ts";
-import {nearestTile, tilesWithin} from "../domain/blast.ts";
+import {nearestTile, tilesWithin, WAVE_SPEED} from "../domain/blast.ts";
 import {clickCostOf, Rallies, Rally} from "../domain/rallies.ts";
 import {FakeFortresses} from "./fakeFortresses.ts";
 import {Landmasses} from "../domain/landmasses.ts";
@@ -99,6 +103,19 @@ const RALLY_RADIUS = 18 * 0.004
 const RALLY_LASTS_MS = 180_000
 const RALLY_COST = 0.5
 const SHIELDS = 30
+
+// Where a hand holds each kind, and how many it holds at most.
+const HANDS: Record<BonusReward["kind"], [keyof Charges, number]> = {
+    refill: ["refills", REFILLS],
+    bomb: ["bombs", BOMBS],
+    spreadClicks: ["spreadClicksLeft", SPREAD_CLICKS],
+    encloseClicks: ["enclosures", ENCLOSURES],
+    shields: ["shields", SHIELDS],
+    virus: ["viruses", VIRUSES],
+    mine: ["mines", MINES],
+    rally: ["rallies", RALLIES],
+    trap: ["traps", TRAPS],
+}
 const SHIELDS_MIN_PER_BOX = 5
 const SHIELDS_PER_BOX = 20
 const TILE_SHIELDS = 10
@@ -118,7 +135,12 @@ const SEA_REACH = 0.004
 // A ring of earth-1's tiles is 0.004 wide on the globe of radius 1.
 const SPREAD_RING = 0.004
 
-type Lengths = {bombRadius: number, seaReach: number, spreadRing: number, rallyRadius: number}
+// As the server's charges.bomb.tsunami: 16 rings, 4 tiles deep, 2 bombs' work.
+const WAVE_RINGS = 16
+const WAVE_DEPTH = 4
+const WAVE_CAP = 116
+
+type Lengths = {bombRadius: number, seaReach: number, spreadRing: number, rallyRadius: number, waveReach: number}
 
 function lengthsOf(scale: BoardScale): Lengths {
     return {
@@ -126,6 +148,7 @@ function lengthsOf(scale: BoardScale): Lengths {
         seaReach: scaledLength(SEA_REACH, scale),
         spreadRing: scaledLength(SPREAD_RING, scale),
         rallyRadius: scaledLength(RALLY_RADIUS, scale),
+        waveReach: scaledLength(WAVE_RINGS * SPREAD_RING, scale),
     }
 }
 
@@ -149,7 +172,7 @@ const VIRUS_EVERY_MS = 4_000
 const VIRUS_INFECTIONS = 32
 const LINKED_MULTIPLIER = 2
 
-const rulesOf = ({bombRadius, rallyRadius}: Lengths): BonusRules => ({
+const rulesOf = ({bombRadius, rallyRadius, waveReach}: Lengths): BonusRules => ({
     blastRadius: bombRadius,
     enclosureMaxTiles: ENCLOSE_MAX_TILES,
     spreadClicks: SPREAD_CLICKS,
@@ -181,6 +204,9 @@ const rulesOf = ({bombRadius, rallyRadius}: Lengths): BonusRules => ({
     rallyCost: RALLY_COST,
     traps: TRAPS,
     trapClicks: TRAP_CLICKS,
+    wavesOff: false,
+    waveReach,
+    waveDepth: WAVE_DEPTH,
 })
 
 export type FakeBackendOptions = {
@@ -194,7 +220,7 @@ export type FakeBackendOptions = {
     landmasses: () => Promise<{landmasses: Cut, provinces: Cut}>
 }
 
-export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListener, ClickBudgetSource, BonusListener, BoxCatcher, QuizMaster, Bomber, Refiller, Shielder, Infector, Miner, Trapper, Rallier, AllegianceSource, ChargesRefresher, GrantRulesRefresher, TileHolders, LandmassReader, ProvinceReader {
+export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListener, ClickBudgetSource, BonusListener, BoxCatcher, QuizMaster, Bomber, Refiller, Shielder, Infector, Miner, Trapper, Rallier, AllegianceSource, MoveOfferSource, ArenaFinishSource, ChargesRefresher, GrantRulesRefresher, TileHolders, LandmassReader, ProvinceReader {
     private tileBindings: Map<number, string> = new Map()
     private holders: Map<number, TileHolder> = new Map()
     private readonly fortifications = new Map<number, ProvinceFortification>()
@@ -229,6 +255,10 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     private charges: Charges = NO_CHARGES
     private allegiance: Allegiance | undefined
     private readonly allegianceCallbacks = new Map<string, (allegiance: Allegiance | undefined) => void>()
+    private moveOffer: MoveOffer | undefined
+    private readonly moveOfferCallbacks = new Map<string, (offer: MoveOffer | undefined) => void>()
+    private readonly finishCallbacks = new Map<string, (arenaId: string) => void>()
+    private readonly moveCallbacks = new Map<string, (moved: {countryId: string, tiles: number}) => void>()
     private positions: Promise<Float32Array> | undefined
     private readonly tilePositions: (() => Promise<Float32Array>) | undefined
 
@@ -245,6 +275,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     private tempo = 1
     private sharedWith: SharedBy | undefined
     private frozen = false
+    private finished = false
     private fast = false
     private flagsLocked = false
     // The flags closed, as the fake flags module says: none plays, but a lock of the rules keeps the one held playable.
@@ -347,6 +378,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     public async clickTile(tileId: number, countryId: string, switches: Switches = ALL_OFF) {
         if (switches.spread && switches.enclose) throw new Error("spread and enclose switched on together")
         this.refuseBanned()
+        this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
         this.play(countryId)
 
@@ -456,6 +488,15 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.applyClick(tile, countryId)
         spread.forEach(id => this.applyClick(id, countryId, false))
         this.bonusCallbacks.forEach(handlers => handlers.onSpread({countryId, tile, spread}))
+    }
+
+    // quantity charges of a kind, as a purchase's grant: capped at the hand's size. Answers how many were kept.
+    public grantCharges(kind: BonusReward["kind"], quantity: number): number {
+        const [field, size] = HANDS[kind]
+        const held = this.charges[field]
+        const kept = Math.max(0, Math.min(held + quantity, size) - held)
+        this.hold({...this.charges, [field]: held + kept})
+        return kept
     }
 
     public grantBonus(kind: Exclude<BonusReward["kind"], "bomb">): ClaimedBonus {
@@ -595,6 +636,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     public async layMine(tileId: number, countryId: string): Promise<void> {
         this.refuseBanned()
+        this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
         this.play(countryId)
         if (this.charges.mines === 0) throw new BonusLostError()
@@ -608,6 +650,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     public async layTrap(tileId: number, countryId: string): Promise<void> {
         this.refuseBanned()
+        this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
         this.play(countryId)
         if (this.charges.traps === 0) throw new BonusLostError()
@@ -640,6 +683,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     // One on at a time: the fake's player is the only caller it knows.
     public async callRally(point: GlobePoint, countryId: string): Promise<Rally> {
         this.refuseBanned()
+        this.refuseWhileOffered()
         if (this.frozen) throw new FrozenError()
         this.play(countryId)
         if (this.rules.ralliesOff) throw new Error("rallies are off: the rally stays held")
@@ -754,6 +798,70 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         if (this.bannedUntil !== undefined && Date.now() < this.bannedUntil) throw new BannedError(this.bannedUntil)
     }
 
+    // As a payment that opened a flag: every play of the page's account is refused until it answers.
+    public offerMove(countryId: string, tiles = this.tilesHeld().length): MoveOffer {
+        this.tellMoveOffer({countryId, tiles})
+        return {countryId, tiles}
+    }
+
+    private refuseWhileOffered(): void {
+        if (this.moveOffer) throw new MoveOfferWaitsError(this.moveOffer.countryId)
+    }
+
+    private tilesHeld(): number[] {
+        return [...this.holders]
+            .filter(([tile, holder]) => holder.accountId === FAKE_YOU && this.tileBindings.get(tile) === holder.countryCode)
+            .map(([tile]) => tile)
+    }
+
+    private tellMoveOffer(offer: MoveOffer | undefined): void {
+        this.moveOffer = offer
+        this.moveOfferCallbacks.forEach(callback => callback(offer))
+    }
+
+    public listenForMoveOffer(callback: (offer: MoveOffer | undefined) => void): () => void {
+        const id = UUIDv4()
+        this.moveOfferCallbacks.set(id, callback)
+        callback(this.moveOffer)
+        return () => this.moveOfferCallbacks.delete(id)
+    }
+
+    // What the chat's line tells: the page's player moved its tiles.
+    public listenForMoves(callback: (moved: {countryId: string, tiles: number}) => void): () => void {
+        const id = UUIDv4()
+        this.moveCallbacks.set(id, callback)
+        return () => this.moveCallbacks.delete(id)
+    }
+
+    // Each tile goes to the flag with its shields, as plain updates with no take.
+    public async moveTiles(countryId: string): Promise<void> {
+        if (this.moveOffer?.countryId !== countryId) {
+            this.tellMoveOffer(undefined)
+            return
+        }
+        const moved = this.tilesHeld()
+        for (const tile of moved) {
+            const prev = this.tileBindings.get(tile)
+            this.tileBindings.set(tile, countryId)
+            this.holders.set(tile, {accountId: FAKE_YOU, countryCode: countryId, takenAt: Date.now()})
+            this.tally?.moved(tile, prev, countryId)
+            const version = this.write()
+            this.updateListeners.forEach(l => l({
+                tile, previousCountry: prev, newCountry: countryId, clicked: false, shields: this.shields.get(tile) ?? 0, version,
+            }))
+        }
+        this.holdAllegiance(this.heldAs(countryId))
+        this.tellMoveOffer(undefined)
+        this.moveCallbacks.forEach(callback => callback({countryId, tiles: moved.length}))
+    }
+
+    // The flag stays, and its next change has no wait.
+    public async keepTiles(countryId: string): Promise<void> {
+        const answered = this.moveOffer?.countryId === countryId
+        this.tellMoveOffer(undefined)
+        if (answered && this.allegiance) this.holdAllegiance(this.heldAs(this.allegiance.countryId))
+    }
+
     public closeShapes(close: boolean): void {
         this.shapesClose = close
     }
@@ -809,6 +917,25 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     public freeze(frozen: boolean): void {
         this.frozen = frozen
         this.reportBudget()
+    }
+
+    // The arena finished: the map takes no play until it closes, and every page hears it once.
+    public finishArena(arenaId: string): void {
+        this.finished = true
+        this.freeze(true)
+        this.finishCallbacks.forEach((callback) => callback(arenaId))
+    }
+
+    public closeArena(): void {
+        if (!this.finished) return
+        this.finished = false
+        this.freeze(false)
+    }
+
+    public listenForArenaFinishes(callback: (arenaId: string) => void): () => void {
+        const id = UUIDv4()
+        this.finishCallbacks.set(id, callback)
+        return () => this.finishCallbacks.delete(id)
     }
 
     public fastStart(on: boolean): void {
@@ -942,14 +1069,15 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     public async useVirus(tileId: number, countryId: string): Promise<void> {
         this.refuseBanned()
+        this.refuseWhileOffered()
         this.play(countryId)
         if (this.charges.viruses === 0) throw new BonusLostError()
         const owner = this.tileBindings.get(tileId)
-        if (owner === undefined || owner === countryId || this.shields.has(tileId)) throw new VirusRefusedError()
+        if (owner === countryId || this.shields.has(tileId)) throw new VirusRefusedError()
 
         this.hold({...this.charges, viruses: this.charges.viruses - 1})
         const virus = UUIDv4()
-        this.viruses.set(virus, {flag: countryId, victim: owner, infected: [], infections: 0})
+        this.viruses.set(virus, {flag: countryId, victim: owner ?? "", infected: [], infections: 0})
         this.infect(virus, [tileId])
         const timer = setInterval(() => {
             if (!this.viruses.has(virus)) {
@@ -969,11 +1097,9 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         const targets: number[] = []
         for (const from of virus.infected) {
             if (virus.infections + targets.length >= VIRUS_INFECTIONS) break
-            const enemies = tilesWithin(positions, from, this.lengths.spreadRing * 1.3).filter((tile) => {
-                const owner = this.tileBindings.get(tile)
-                return owner !== undefined && owner !== virus.flag && !targets.includes(tile)
-            })
-            if (enemies.length > 0) targets.push(enemies[Math.floor(Math.random() * enemies.length)])
+            const others = tilesWithin(positions, from, this.lengths.spreadRing * 1.3)
+                .filter((tile) => this.tileBindings.get(tile) !== virus.flag && !targets.includes(tile))
+            if (others.length > 0) targets.push(others[Math.floor(Math.random() * others.length)])
         }
         this.infect(id, targets)
     }
@@ -1011,6 +1137,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     public async placeShield(tileId: number, countryId: string): Promise<void> {
         this.refuseBanned()
+        this.refuseWhileOffered()
         this.play(countryId)
         if (this.charges.shields === 0) throw new BonusLostError()
         if (!this.botShield(tileId, countryId)) throw new ShieldRefusedError()
@@ -1165,6 +1292,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
     public async dropBomb(target: GlobePoint, countryId: string): Promise<void> {
         this.refuseBanned()
+        this.refuseWhileOffered()
         if (this.charges.bombs === 0) throw new BonusLostError()
 
         this.hold({...this.charges, bombs: this.charges.bombs - 1})
@@ -1184,15 +1312,23 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
         const {tile, arc, point} = nearestTile(positions, target)
         const onLand = tile !== undefined && arc <= this.lengths.seaReach
+        const waves = !onLand && arc < this.lengths.waveReach
+            ? fakeWave(positions, point, this.lengths, (id) => this.tileBindings.has(id) ? this.shields.get(id) ?? 0 : 0)
+            : []
+        const hits = onLand
+            ? tilesWithin(positions, tile, this.lengths.bombRadius).map((id) => ({tile: id, afterMs: 0, struck: 1}))
+            : waves
 
         const cleared: number[] = []
         const struck: {tile: number, shields: number}[] = []
-        for (const id of onLand ? tilesWithin(positions, tile, this.lengths.bombRadius) : []) {
+        for (const hit of hits) {
+            const id = hit.tile
             this.mines.delete(id)
             this.traps.delete(id)
             const owner = this.tileBindings.get(id)
             if (owner === undefined) continue
-            const left = this.strike(id)
+            let left: number | undefined
+            for (let strikes = 0; strikes < hit.struck; strikes++) left = this.strike(id) ?? left
             if (left !== undefined) {
                 struck.push({tile: id, shields: left})
                 continue
@@ -1211,6 +1347,11 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             cleared,
             struck,
             version: this.write(),
+            ...(waves.length > 0 && {wave: {
+                reach: this.lengths.waveReach,
+                depth: WAVE_DEPTH,
+                tiles: waves.map(({tile: id, afterMs}) => ({tile: id, afterMs})),
+            }}),
         }
         this.flushUpdates()
         this.bombCallbacks.forEach((callback) => callback(drop))
@@ -1366,4 +1507,43 @@ function rewardOfKind({bombRadius}: Lengths, kind: BonusReward["kind"], amount =
         case "trap":
             return {kind, traps: amount}
     }
+}
+
+// The fake has no lattice: along each bearing from the point, the nearest tile is the coast, and the tiles behind it flood.
+function fakeWave(
+    positions: Float32Array, point: GlobePoint, {spreadRing: spacing, waveReach: reach}: Lengths, shieldsOn: (tile: number) => number,
+): {tile: number, afterMs: number, struck: number}[] {
+    const bearings = 72
+    const {x, y, z} = point
+    const across = Math.hypot(z, x) || 1
+    const east = [-z / across, 0, x / across]
+    const north = [y * east[2], z * east[0] - x * east[2], -y * east[0]]
+    const coast = new Array<number>(bearings).fill(Infinity)
+    const near: {tile: number, arc: number, bearing: number}[] = []
+    for (let i = 0; i < positions.length / 3; i++) {
+        const px = positions[i * 3], py = positions[i * 3 + 1], pz = positions[i * 3 + 2]
+        const length = Math.hypot(px, py, pz) || 1
+        const arc = Math.acos(Math.min((px * x + py * y + pz * z) / length, 1))
+        if (arc >= reach) continue
+        const toEast = px * east[0] + pz * east[2], toNorth = px * north[0] + py * north[1] + pz * north[2]
+        const bearing = Math.floor((Math.atan2(toNorth, toEast) / (2 * Math.PI) + 0.5) * bearings) % bearings
+        coast[bearing] = Math.min(coast[bearing], arc)
+        near.push({tile: i + 1, arc, bearing})
+    }
+
+    const hits = near.flatMap(({tile, arc, bearing}) => {
+        const shore = coast[bearing]
+        const power = Math.ceil(WAVE_DEPTH * (1 - shore / reach))
+        const inland = Math.round((arc - shore) / spacing)
+        if (inland >= power) return []
+        const afterMs = (shore / spacing / WAVE_SPEED + inland * 0.22) * 1000
+        return [{tile, afterMs, struck: Math.min(shieldsOn(tile), power - inland)}]
+    }).sort((a, b) => a.afterMs - b.afterMs)
+
+    let work = 0
+    return hits.filter((hit) => {
+        if (work >= WAVE_CAP) return false
+        work += Math.max(hit.struck, 1)
+        return true
+    })
 }

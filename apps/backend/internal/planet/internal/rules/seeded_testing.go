@@ -29,9 +29,12 @@ func Seeded() cprules.Snapshot[*planetv1.Rules] {
 				{Share: 0.1, Slowdown: 1.5}, {Share: 0.2, Slowdown: 2.5}, {Share: 0.3, Slowdown: 4},
 			}},
 			Charges: &planetv1.ChargeRules{
-				Refill:  &planetv1.RefillRules{Held: n(1)},
-				Spread:  &planetv1.SpreadRules{Clicks: n(8), Rings: n(1), Unlimited: on(false), Off: on(false)},
-				Bomb:    &planetv1.BombRules{Rings: f(4), Off: on(false), Held: n(1)},
+				Refill: &planetv1.RefillRules{Held: n(1)},
+				Spread: &planetv1.SpreadRules{Clicks: n(8), Rings: n(1), Unlimited: on(false), Off: on(false)},
+				Bomb: &planetv1.BombRules{
+					Rings: f(4), Off: on(false), Held: n(1),
+					Tsunami: &planetv1.TsunamiRules{Rings: f(16), Depth: n(4), Bombs: f(2), Off: on(true)},
+				},
 				Enclose: &planetv1.EncloseRules{MaxTiles: n(25), Held: n(3), Unlimited: on(false), Off: on(false)},
 				Shield:  &planetv1.ShieldRules{Held: n(30), PerTile: n(10)},
 				Virus:   &planetv1.VirusRules{Infections: n(32), Every: d(20 * time.Second), Held: n(1)},
@@ -41,10 +44,12 @@ func Seeded() cprules.Snapshot[*planetv1.Rules] {
 			},
 			Frozen:           on(false),
 			AllegianceLocked: on(false),
-			Arena:            &planetv1.ArenaRules{On: on(false), Freeze: d(8 * time.Second)},
-			Seed:             &planetv1.Seed{Pattern: &planetv1.Seed_Capitals{Capitals: &planetv1.CapitalSeed{Shields: n(100)}}},
-			Reach:            on(false),
-			Capitals:         &planetv1.CapitalRules{KnockOut: on(false), FixedShields: on(false), CutOff: on(false)},
+			Arena: &planetv1.ArenaRules{
+				On: on(false), Freeze: d(8 * time.Second), EndsWhen: planetv1.ArenaEnd_ARENA_END_TIME.Enum(),
+			},
+			Seed:     &planetv1.Seed{Pattern: &planetv1.Seed_Capitals{Capitals: &planetv1.CapitalSeed{Shields: n(100)}}},
+			Reach:    on(false),
+			Capitals: &planetv1.CapitalRules{KnockOut: on(false), FixedShields: on(false), CutOff: on(false)},
 		},
 	}
 }

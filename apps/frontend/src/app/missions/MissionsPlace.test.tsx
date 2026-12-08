@@ -3,9 +3,10 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {cleanup, fireEvent, render, screen} from "@testing-library/react"
 import MissionsPlace, {MissionsPlaceProps} from "./MissionsPlace.tsx"
 import {useLevel} from "../level/levelStore.ts"
+import {useCoins} from "../coins/coinsStore.ts"
 import {MissionsState, NO_MISSIONS, useMissions} from "./missionsStore.ts"
 import {useSeenMissions} from "./seenMissionsStore.ts"
-import {DayMissions, Mission} from "../../backends/missions.ts"
+import {MissionSlate, Mission} from "../../backends/missions.ts"
 
 const now = Date.UTC(2026, 9, 26, 12, 0)
 
@@ -19,9 +20,9 @@ const mission = (overrides: Partial<Mission>): Mission => ({
 
 const doneBank: Partial<Mission> = {order: {kind: "takeFor", country: "fr", goal: 60, taken: 60}, done: true}
 
-const day = (...missions: Mission[]): {kind: "ready", day: DayMissions} => ({
+const day = (...missions: Mission[]): {kind: "ready", day: MissionSlate} => ({
     kind: "ready",
-    day: {endsAt: Date.UTC(2026, 9, 26, 21, 0), missions},
+    day: {paused: false, missions},
 })
 
 function place(state: MissionsState, props: MissionsPlaceProps = {}) {
@@ -35,11 +36,12 @@ afterEach(() => {
     useSeenMissions.setState({seen: {}})
     useMissions.setState(NO_MISSIONS)
     useLevel.getState().forget()
+    useCoins.getState().forget()
     vi.useRealTimers()
 })
 
 describe("MissionsPlace", () => {
-    it("lists each mission with its country, how far it went and when the day ends", () => {
+    it("lists each mission with its country and how far it went", () => {
         vi.useFakeTimers({now})
         render(place(day(
             mission({id: "bank", order: {kind: "takeFor", country: "fr", goal: 60, taken: 37}}),
@@ -47,12 +49,25 @@ describe("MissionsPlace", () => {
             mission({id: "ground", order: {kind: "takeIn", country: "br", goal: 200, taken: 0}}),
         )))
 
-        expect(screen.getByText("Ends in 9h 00m")).toBeDefined()
+        expect(screen.queryByText(/Next mission in/)).toBeNull()
         expect(screen.getByText(/Take 60 tiles for/).textContent).toContain("France")
         expect(screen.getByText(/Take 40 tiles from/).textContent).toContain("Algeria")
         expect(screen.getByText(/Take 200 tiles in/).textContent).toContain("Brazil")
         expect(screen.getByText("37/60")).toBeDefined()
         expect(screen.queryByRole("button")).toBeNull()
+    })
+
+    it("says when the next mission comes once the player finished its most", () => {
+        vi.useFakeTimers({now})
+        render(place({kind: "ready", day: {paused: false, nextAt: now + 3 * 3600_000 + 20 * 60_000, missions: [mission(doneBank)]}}))
+
+        expect(screen.getByText("Next mission in 3h 20m")).toBeDefined()
+    })
+
+    it("says the missions are paused while the rules play none", () => {
+        render(place({kind: "ready", day: {paused: true, missions: [mission({})]}}))
+
+        expect(screen.getByText("Paused")).toBeDefined()
     })
 
     it("shows the XP each mission pays, its goal times its kind's rate", () => {
@@ -66,6 +81,24 @@ describe("MissionsPlace", () => {
         expect(screen.getByText("+60 XP")).toBeDefined()
         expect(screen.getByText("+120 XP")).toBeDefined()
         expect(screen.getAllByText(/XP/)).toHaveLength(2)
+    })
+
+    it("shows the coins each mission pays beside its XP, and none for a kind that pays XP alone", () => {
+        useCoins.setState({rates: {takeFrom: {coins: 1, per: 5}, takeIn: {coins: 0, per: 1}}})
+        render(place(day(
+            mission({id: "rival", order: {kind: "takeFrom", country: "dz", goal: 80, taken: 0}}),
+            mission({id: "ground", order: {kind: "takeIn", country: "br", goal: 200, taken: 0}}),
+            mission({id: "boxes", order: {kind: "catchBoxes", goal: 4, reached: 0}}),
+        )))
+
+        expect(screen.getByRole("img", {name: "16 coins"}).textContent).toBe("+16")
+        expect(screen.getAllByRole("img", {name: /coin/})).toHaveLength(1)
+    })
+
+    it("shows no coins while the rates are not read, as for a guest", () => {
+        render(place(day(mission({id: "rival", order: {kind: "takeFrom", country: "dz", goal: 80, taken: 0}}))))
+
+        expect(screen.queryByRole("img", {name: /coin/})).toBeNull()
     })
 
     it("shows the flag's mission above the player's, with the points it gives the flag", () => {

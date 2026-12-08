@@ -5,7 +5,83 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
-import { Player } from "./player_pb.js";
+import { Language, Player } from "./player_pb.js";
+
+/**
+ * @generated from message player.v1.GetLeavingRequest
+ */
+export class GetLeavingRequest extends Message<GetLeavingRequest> {
+  /**
+   * @generated from field: repeated string account_ids = 1;
+   */
+  accountIds: string[] = [];
+
+  constructor(data?: PartialMessage<GetLeavingRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.GetLeavingRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLeavingRequest {
+    return new GetLeavingRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLeavingRequest {
+    return new GetLeavingRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLeavingRequest {
+    return new GetLeavingRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLeavingRequest | PlainMessage<GetLeavingRequest> | undefined, b: GetLeavingRequest | PlainMessage<GetLeavingRequest> | undefined): boolean {
+    return proto3.util.equals(GetLeavingRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message player.v1.GetLeavingResponse
+ */
+export class GetLeavingResponse extends Message<GetLeavingResponse> {
+  /**
+   * The leaving ones among the accounts asked, once each, in no order.
+   *
+   * @generated from field: repeated string account_ids = 1;
+   */
+  accountIds: string[] = [];
+
+  constructor(data?: PartialMessage<GetLeavingResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.GetLeavingResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLeavingResponse {
+    return new GetLeavingResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLeavingResponse {
+    return new GetLeavingResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLeavingResponse {
+    return new GetLeavingResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLeavingResponse | PlainMessage<GetLeavingResponse> | undefined, b: GetLeavingResponse | PlainMessage<GetLeavingResponse> | undefined): boolean {
+    return proto3.util.equals(GetLeavingResponse, a, b);
+  }
+}
 
 /**
  * @generated from message player.v1.IntroducePlayerRequest
@@ -351,6 +427,123 @@ export class GetEmailResponse extends Message<GetEmailResponse> {
 
   static equals(a: GetEmailResponse | PlainMessage<GetEmailResponse> | undefined, b: GetEmailResponse | PlainMessage<GetEmailResponse> | undefined): boolean {
     return proto3.util.equals(GetEmailResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message player.v1.GetLanguagesRequest
+ */
+export class GetLanguagesRequest extends Message<GetLanguagesRequest> {
+  /**
+   * @generated from field: repeated string account_ids = 1;
+   */
+  accountIds: string[] = [];
+
+  constructor(data?: PartialMessage<GetLanguagesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.GetLanguagesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLanguagesRequest {
+    return new GetLanguagesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLanguagesRequest {
+    return new GetLanguagesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLanguagesRequest {
+    return new GetLanguagesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLanguagesRequest | PlainMessage<GetLanguagesRequest> | undefined, b: GetLanguagesRequest | PlainMessage<GetLanguagesRequest> | undefined): boolean {
+    return proto3.util.equals(GetLanguagesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message player.v1.GetLanguagesResponse
+ */
+export class GetLanguagesResponse extends Message<GetLanguagesResponse> {
+  /**
+   * @generated from field: repeated player.v1.AccountLanguage languages = 1;
+   */
+  languages: AccountLanguage[] = [];
+
+  constructor(data?: PartialMessage<GetLanguagesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.GetLanguagesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "languages", kind: "message", T: AccountLanguage, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLanguagesResponse {
+    return new GetLanguagesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLanguagesResponse {
+    return new GetLanguagesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLanguagesResponse {
+    return new GetLanguagesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLanguagesResponse | PlainMessage<GetLanguagesResponse> | undefined, b: GetLanguagesResponse | PlainMessage<GetLanguagesResponse> | undefined): boolean {
+    return proto3.util.equals(GetLanguagesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message player.v1.AccountLanguage
+ */
+export class AccountLanguage extends Message<AccountLanguage> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: player.v1.Language language = 2;
+   */
+  language?: Language;
+
+  constructor(data?: PartialMessage<AccountLanguage>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.AccountLanguage";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "language", kind: "message", T: Language },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AccountLanguage {
+    return new AccountLanguage().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AccountLanguage {
+    return new AccountLanguage().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AccountLanguage {
+    return new AccountLanguage().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AccountLanguage | PlainMessage<AccountLanguage> | undefined, b: AccountLanguage | PlainMessage<AccountLanguage> | undefined): boolean {
+    return proto3.util.equals(AccountLanguage, a, b);
   }
 }
 

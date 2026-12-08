@@ -13,6 +13,7 @@ import (
 	playerv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/departures"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/departures/postgres_departure_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/last_seen"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/pastnames"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/pastnames/postgres_past_name_store"
@@ -248,4 +249,31 @@ func (s *testSuite) TestAnotherPlayersPastNamesAreNotShown() {
 
 	s.Empty(s.shownPastNames(ada))
 	s.assertPastNames([]*playerv1.PastName{pastName("Bob", monday.Add(time.Hour))}, s.shownPastNames(bob))
+}
+
+func (s *testSuite) TestAPlayerNoPageAnnouncedHasNoLastSeen() {
+	answer, err := s.query().Player(s.T().Context(), ada)
+
+	s.Require().NoError(err)
+	s.Nil(answer.LastSeenAtUnixMs)
+}
+
+func (s *testSuite) TestAPlayerIsLastSeenWhenItsPageLastAnnouncedIt() {
+	s.Require().NoError(last_seen.NewPostgresProjection(s.db).Seen(s.T().Context(), ada, monday))
+
+	answer, err := s.query().Player(s.T().Context(), ada)
+
+	s.Require().NoError(err)
+	s.Equal(monday.UnixMilli(), answer.GetLastSeenAtUnixMs())
+}
+
+func (s *testSuite) TestAGuestShowsNoLastSeen() {
+	guest := players.AccountID{15: 3}
+	s.Require().NoError(s.players.SaveGuestCode(s.T().Context(), guest, "a1b2c3"))
+	s.Require().NoError(last_seen.NewPostgresProjection(s.db).Seen(s.T().Context(), guest, monday))
+
+	answer, err := s.query().Player(s.T().Context(), guest)
+
+	s.Require().NoError(err)
+	s.Nil(answer.LastSeenAtUnixMs)
 }

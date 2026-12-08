@@ -6,29 +6,34 @@ import (
 	"connectrpc.com/connect"
 
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cprules"
 )
 
-type Query interface {
-	Rules(ctx context.Context) (*missionsv1.GetRulesResponse, error)
+type Sets interface {
+	Sets(ctx context.Context) ([]*missionsv1.RuleSet, error)
 }
 
-func New(query Query) GetRulesHandler {
-	return GetRulesHandler{query: query}
+type Playing interface {
+	Name() cprules.SetName
+}
+
+func New(sets Sets, playing Playing) GetRulesHandler {
+	return GetRulesHandler{sets: sets, playing: playing}
 }
 
 type GetRulesHandler struct {
-	query Query
+	sets    Sets
+	playing Playing
 }
 
 func (h GetRulesHandler) GetRules(
 	ctx context.Context,
 	_ *connect.Request[missionsv1.GetRulesRequest],
 ) (*connect.Response[missionsv1.GetRulesResponse], error) {
-	answer, err := h.query.Rules(ctx)
+	sets, err := h.sets.Sets(ctx)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // the error net answers it.
+		return nil, err //nolint:wrapcheck // the query says what failed.
 	}
-	res := connect.NewResponse(answer)
-	res.Header().Set("Cache-Control", "no-store")
-	return res, nil
+
+	return connect.NewResponse(&missionsv1.GetRulesResponse{Sets: sets, Playing: string(h.playing.Name())}), nil
 }

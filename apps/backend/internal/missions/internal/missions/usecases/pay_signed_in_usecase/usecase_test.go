@@ -8,8 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days/inmemory_day_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/usecases/pay_signed_in_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
@@ -17,32 +15,23 @@ import (
 )
 
 type recordingPayroll struct {
-	days []days.Day
+	at   []time.Time
 	open bool
 }
 
-func (p *recordingPayroll) Pay(ctx context.Context, day days.Day, _ missions.AccountID) error {
-	p.days = append(p.days, day)
+func (p *recordingPayroll) Pay(ctx context.Context, _ missions.AccountID, at time.Time) error {
+	p.at = append(p.at, at)
 	p.open = (&cpatomic.FakeOutbox{}).Record(ctx) == nil
 	return nil
 }
 
-func TestASignInPaysTheDaysMissionsInATransaction(t *testing.T) {
-	now := time.Date(2026, 10, 26, 22, 0, 0, 0, time.UTC)
+func TestASignInPaysTheMissionsDoneInATransaction(t *testing.T) {
+	now := time.Date(2026, 12, 2, 22, 0, 0, 0, time.UTC)
 	payroll := &recordingPayroll{}
 
-	require.NoError(t, pay_signed_in_usecase.New(inmemory_day_store.New(days.TestingDayAt(now)), cptime.NewFixedClock(now), cpatomic.FakeTransactioner{}, payroll).
+	require.NoError(t, pay_signed_in_usecase.New(cptime.NewFixedClock(now), cpatomic.FakeTransactioner{}, payroll).
 		Execute(t.Context(), missions.AccountID{15: 1}))
 
-	assert.Equal(t, []days.Day{days.TestingDayAt(now)}, payroll.days, "the day the gamemaster told")
+	assert.Equal(t, []time.Time{now}, payroll.at)
 	assert.True(t, payroll.open)
-}
-
-func TestASignInWhenNoDayRunsPaysNothing(t *testing.T) {
-	payroll := &recordingPayroll{}
-
-	require.NoError(t, pay_signed_in_usecase.New(inmemory_day_store.New(), cptime.NewFixedClock(time.Now()), cpatomic.FakeTransactioner{}, payroll).
-		Execute(t.Context(), missions.AccountID{15: 1}))
-
-	assert.Empty(t, payroll.days)
 }

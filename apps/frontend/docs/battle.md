@@ -162,6 +162,10 @@ On a phone the chip opens `BattleSheet` or `SeasonSheet`, which read the same st
 - The chip's name holds the clock in full, and the visible clock is hidden from a
   screen reader, as the season chip's is.
 
+**The board's battle columns** are Taken, the tiles each country's players took since the battle began, and the
+battle's points, placed on the tiles held and those takes as scoring places them: see [Season
+standings](season-standings.md).
+
 **The chip of the season's finale says "Final Battle"**: its name ("Final Battle ends in …"), its label, the
 compact tag ("Final") and the sheet's clock, from the turn's `endsSeason`.
 
@@ -193,6 +197,25 @@ battle ended while the page was open. **When the battle has a round, its results
 follow as the debrief** (below): until the gamemaster's last debrief names that round
 (`briefAwaited`, a `BattleEnded` or a `SeasonEnded` whose finale it is), the line adds
 "The results are coming" and stays, with no timer. Then it goes, as the debrief comes.
+
+**An arena that finishes says it at once** (`arena.endsWhen`, the backend's [Arena
+battles](../../backend/docs/arenas.md#an-arena-that-finishes-before-its-end-arenaendswhen), built 2026-12-07). Planet
+tells every page's stream `arena_finished` with the arena's id, which is its battle's round. `PlanetBackend` hands it on
+(`ArenaFinishSource.listenForArenaFinishes`), `useArenaFinishes` keeps it in the schedule's store (`finished`), and
+`useBattleOver` shows the line when it names the battle on screen (its `roundId`), about 30 s before the turn ends:
+the gamemaster moves the battle's end to the finish + 30 s. A finish of another arena shows nothing. The line shows
+once per battle (its key): the turn that ends after it shows it again no more.
+
+- **The map is frozen from the finish**: planet refuses every play, and `GetBudget` does not say so (its `frozen` is
+  the rules'). So `PlanetBackend` reports the budget frozen from the finish until the stream opens on another epoch,
+  which the arena's close starts (a reconnect on the same map keeps it). The mood is `frozen`, the dock says "The map
+  is frozen", and the globe sends no click (see [A frozen map](backends.md#a-frozen-map)).
+- **The chip follows the moved end**: each turn the stream sends replaces the battle, so "Battle ends in" counts the
+  last 30 s.
+- **A page opened after the finish hears no `arena_finished`**: it sees the battle with its moved end, and the line
+  when the turn ends, as for any battle. Its map is not shown frozen (no read says so); a click is refused with
+  `FrozenError`, which shakes the meter, as in an end freeze.
+- Then the usual flow: the turn ends, the debrief plays, and a page on the arena's board reloads at the close.
 
 ## The debrief
 
@@ -235,12 +258,13 @@ screen and the rays in `--war`.
 **One full-screen moment at a time, in the order they arrive.** `domain/announcements.ts`
 and the store `useAnnouncements` (`app/announcements/announcementsStore.ts`, see [Stores](stores.md)) keep the
 queue: a title unlocked, a battle's start, a battle's teaser, a day closed (the cutoff's reveal), a battle's
-three debrief screens, the season's results, a clip that names the player (see
+three debrief screens, the season's results, the streak gone up (see [The streak moment](streak-moment.md)), a clip
+that names the player (see
 [In a clip](clip-appearances.md)), the flag's mission done (see [Missions](missions.md)), the world grew (see [The board
-the page draws](board-reload.md#the-world-grew)), an ask (see [Nudges](nudges.md)).
+the page draws](board-reload.md#the-world-grew)), the shop's sale or an ask (see [Nudges](nudges.md)).
 `app/announcements/Moments.tsx` runs the hooks that say what is due (`useRoundReveal`, `useBattleReveal`,
 `useClipNotice`) and announces each; `PlayScreen` announces the title and the flag's mission. The nudges (the teaser,
-`useBattleTeaser`, and the asks, `useAsk`) go in only when the queue is empty (see [Nudges](nudges.md)).
+`useBattleTeaser`, the sale, `useSaleNudge`, and the asks, `useAsk`) go in only when the queue is empty (see [Nudges](nudges.md)).
 `Moments` shows the head of the queue once the map is loaded, tells the hook it came from when the player closes
 it, and the next starts. An
 announcement is queued once, by its key. So a round that closes while the player
@@ -248,14 +272,22 @@ reads a battle's screens waits its turn, the season's results wait for the debri
 queued before them, and nothing is drawn over anything. The one fact queued later than it arrives is a battle's start,
 held for the day it ended (above).
 
+**A moment from the account's or the flag's stream closes in every tab.** A title unlocked, a level up, the streak
+gone up and the flag's mission done reach every open tab of the page at once (`closesInEveryTab` in `domain/announcements.ts`). When the
+player closes one, `useMomentsAcrossTabs` (which `Moments` runs) says its key on a `BroadcastChannel`
+(`MOMENTS_CHANNEL`), and each other tab withdraws it from its queue, shown or waiting (`closeElsewhere`, `withdrawn`),
+and drops it if it comes later, for the life of the page. Before 2026-12-01 the player closed the same title on
+each tab. The other moments keep their own rules below, so two tabs open at once can still each show one.
+
 The round's "once per browser" and the battle's keep their own rule (`useRoundReveal`,
 `useBattleReveal`): the queue only orders what is due.
 
 ## In fake mode
 
-`startBattle(minutes = 120, description, times = 3)`, `startFinale(description, times = 3)` and `endBattle()` on the console
+`startBattle(minutes = 120, description, times = 3)`, `startFinale(description, times = 3)`, `finishBattle()` (the
+arena finished: the line, the map frozen, the end moved to 30 s from now) and `endBattle()` on the console
 (see [Commands](commands.md)): the mood, the halo, the chip and the
-board's battle column follow at once, and the day that runs ends a second later, so its reveal plays, then the moment. `endBattle()` leaves the battle's round
+board's battle columns follow at once (the fake's round sends each flag's takes so far), and the day that runs ends a second later, so its reveal plays, then the moment. `endBattle()` leaves the battle's round
 undebriefed, so "The results are coming" stays; `closeBattle()` scores it and the fake
 gamemaster debriefs it, so the debrief plays; `closeFinale()` debriefs it as the Final
 Battle, then the season, and the season's results follow. `scheduleFinale(inMinutes, minutes)` plans one: under

@@ -49,7 +49,7 @@ func names(t *testing.T, db cppg.Conn) []string {
 }
 
 func TestABackgroundKeptAgainTakesItsNewName(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "promo", migrations.FS)
+	db := server.OpenNewSchema(t, "promo", migrations.FS)
 	store := postgres_background_store.New(db)
 
 	kept(t, store, war, "War")
@@ -59,7 +59,7 @@ func TestABackgroundKeptAgainTakesItsNewName(t *testing.T) {
 }
 
 func TestABackgroundRemovedIsGone(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "promo", migrations.FS)
+	db := server.OpenNewSchema(t, "promo", migrations.FS)
 	store := postgres_background_store.New(db)
 	kept(t, store, war, "The war")
 
@@ -70,7 +70,7 @@ func TestABackgroundRemovedIsGone(t *testing.T) {
 }
 
 func TestABackgroundACardShowsStaysAndTheSetsAreNamed(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "promo", migrations.FS)
+	db := server.OpenNewSchema(t, "promo", migrations.FS)
 	store := postgres_background_store.New(db)
 	kept(t, store, war, "The war")
 	for _, set := range []cards.SetName{"urf", "rush"} {

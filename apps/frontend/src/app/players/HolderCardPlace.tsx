@@ -1,7 +1,7 @@
 import {useEffect} from "react"
 import {TileHolder, TileHolders} from "../../backends/backend.ts"
 import {PlayerInfoBackend, PlayerLine} from "../../backends/player.ts"
-import {DayMissions} from "../../backends/missions.ts"
+import {MissionSlate} from "../../backends/missions.ts"
 import {CountryTiles} from "../../backends/progression.ts"
 import {holderShown, Peek} from "../../domain/tilePeek.ts"
 import HolderCard from "./HolderCard.tsx"
@@ -14,7 +14,7 @@ export type HolderCardPlaceProps = {
     players: PlayerInfoBackend
     pointing?: {peek: Peek, id: number}
     accountId?: string
-    missions?: DayMissions
+    missions?: MissionSlate
 }
 
 // Asks who holds the tile pointed at, keeps the answer in the store, and shows it.

@@ -44,6 +44,9 @@ it:
   for an account changed meanwhile (`generation`).
 - **The streak**: the profile's and the Progress tab's own stats (`OwnStats`, `GetProgress` on the own account), with
   `useOwnStreak`.
+- **The day's first take** (`xp_gained` with a `daysPlayed` gain, see [The level](level.md)) moved the streak, by how
+  much the page cannot tell, so `PlayScreen` expires its own badge and reads it again at once: the [streak
+  moment](streak-moment.md) reads it.
 - **A title earned** (`titleEarned` on progression's stream, see [Titles](titles.md)) may change the title worn
   (`wearing.WornOf` on the server: a higher rank on the worn track replaces it), which the page cannot tell, so
   `PlayScreen` expires its own badge and reads it again at once.

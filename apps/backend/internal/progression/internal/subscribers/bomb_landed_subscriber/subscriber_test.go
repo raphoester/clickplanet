@@ -40,6 +40,18 @@ func TestABombCountsOnTheStatsOfTheAccountThatDroppedIt(t *testing.T) {
 	assert.Equal(t, uint64(1), statsOf(t, store).BombsDropped)
 }
 
+func TestABombAtSeaAddsTheFishItFriedAndABombOnLandNone(t *testing.T) {
+	handler, store := subscriber()
+	fish := uint64(14_300_000_000)
+
+	require.NoError(t, handler.Handle(t.Context(), &planetv1.BombLanded{AccountId: account, Country: "fr", Position: 1, Fish: &fish}))
+	require.NoError(t, handler.Handle(t.Context(), &planetv1.BombLanded{AccountId: account, Country: "fr", Position: 1, Fish: &fish}))
+	require.NoError(t, handler.Handle(t.Context(), &planetv1.BombLanded{AccountId: account, Country: "fr", Position: 2, TileId: 42}))
+
+	assert.Equal(t, uint64(2), statsOf(t, store).BombsDropped)
+	assert.Equal(t, fish, statsOf(t, store).FishFried, "a bomb told twice fries its fish once")
+}
+
 func TestABombNoAccountDroppedCountsForNobody(t *testing.T) {
 	handler, store := subscriber()
 

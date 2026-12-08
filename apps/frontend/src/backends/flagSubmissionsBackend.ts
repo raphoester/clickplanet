@@ -1,13 +1,23 @@
 import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {FlagService} from "../gen/grpc/flags/v1/flags_connect.ts"
+import {Credit as CreditPb} from "../gen/grpc/flags/v1/credits_pb.ts"
+import {TimePeriod} from "../gen/grpc/flags/v1/time_pb.ts"
 import {
     RejectionReason as RejectionReasonPb,
     Submission as SubmissionPb,
     SubmissionState as SubmissionStatePb,
 } from "../gen/grpc/flags/v1/flags_pb.ts"
-import {RejectionReason, Submission, SubmissionState} from "../domain/flagSubmissions.ts"
-import {FlagSubmitter, SubmissionRefusal, SubmissionRefusedError, SubmittedFlag} from "./flags.ts"
-import {pictureOf, pinOf} from "./flagsBackend.ts"
+import {HeldCredit, MyFlags, NO_FLAGS, RejectionReason, Submission, SubmissionState} from "../domain/flagSubmissions.ts"
+import {CheckoutTarget, Plan} from "../domain/shop.ts"
+import {
+    AppealRefusedError,
+    CreditRefusedError,
+    FlagSubmitter,
+    SubmissionRefusal,
+    SubmissionRefusedError,
+    SubmittedFlag,
+} from "./flags.ts"
+import {anthemMessageOf, anthemPart, pictureOf, pinOf} from "./flagsBackend.ts"
 import {putFile, PutFile} from "./putFile.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {UploadOptions} from "./support.ts"
@@ -30,11 +40,23 @@ const REASONS: Record<RejectionReasonPb, RejectionReason> = {
     [RejectionReasonPb.OTHER]: "other",
 }
 
+const PERIODS: Record<TimePeriod, Plan | undefined> = {
+    [TimePeriod.UNSPECIFIED]: undefined,
+    [TimePeriod.WEEK]: "week",
+    [TimePeriod.MONTH]: "month",
+    [TimePeriod.YEAR]: "year",
+}
+
+// A period this build does not know is dropped.
+function creditOf(credit: CreditPb): HeldCredit | undefined {
+    const period = PERIODS[credit.period]
+    return period === undefined ? undefined : {id: credit.id, period}
+}
+
 // A state this build does not know is dropped: a new enum value must not break an old tab.
-export function submissionOf(submission: SubmissionPb, closeNotes: ReadonlyMap<string, string> = new Map()): Submission | undefined {
+export function submissionOf(submission: SubmissionPb): Submission | undefined {
     const state = STATES[submission.state]
     if (state === undefined) return undefined
-    const closeNote = state === "opened" ? closeNotes.get(submission.flag) : undefined
     return {
         id: submission.id,
         name: submission.name,
@@ -47,8 +69,11 @@ export function submissionOf(submission: SubmissionPb, closeNotes: ReadonlyMap<s
             ? {rejection: {reason: REASONS[submission.rejection.reason] ?? "other", note: submission.rejection.note}}
             : {},
         ...submission.picture && submission.picture.url !== "" ? {picture: pictureOf(submission.picture)} : {},
-        ...closeNote !== undefined ? {closeNote} : {},
         paid: submission.paid,
+        ...submission.rejectedByJudge ? {rejectedByJudge: true} : {},
+        ...submission.appeal ? {appealed: true} : {},
+        ...submission.nameTaken ? {nameTaken: true} : {},
+        ...anthemPart(submission.anthem),
     }
 }
 
@@ -70,24 +95,73 @@ export class ConnectFlagSubmissions implements FlagSubmitter {
     }
 
     // Not retried: a call that landed and lost its answer would wait twice, and the second would be refused.
-    public async submitFlag({name, uploadId, pin, replaces}: SubmittedFlag): Promise<Submission> {
+    public async submitFlag({name, uploadId, pin, replaces, anthem}: SubmittedFlag): Promise<Submission> {
         const res = await this.send(replaces !== undefined, (headers) =>
-            this.client.submitFlag({name, uploadId, pin, replaces: replaces ?? ""}, {headers}))
+            this.client.submitFlag({name, uploadId, pin, replaces: replaces ?? "", anthem: anthemMessageOf(anthem)},
+                {headers}))
         const submission = res.submission && submissionOf(res.submission)
         if (!submission) throw new Error("the flags module answered no submission it can read")
         return submission
     }
 
-    public async mySubmissions(): Promise<Submission[]> {
+    // Not retried: a call that landed and lost its answer would be refused the second time.
+    public async appealSubmission(id: string): Promise<Submission> {
+        try {
+            const res = await this.authenticated((headers) => this.client.appealSubmission({submissionId: id}, {headers}))
+            const submission = res.submission && submissionOf(res.submission)
+            if (!submission) throw new Error("the flags module answered no submission it can read")
+            return submission
+        } catch (e) {
+            if (!(e instanceof ConnectError)) throw e
+            if ([Code.FailedPrecondition, Code.NotFound, Code.PermissionDenied].includes(e.code)) {
+                throw new AppealRefusedError("refused", {cause: e})
+            }
+            throw e
+        }
+    }
+
+    // Retried: the same anthem set twice is set once. The flags' stream tells the page the flag with it.
+    public async setAnthem(flag: string, anthem: string | undefined): Promise<void> {
+        await this.send(false, (headers) => retrying(
+            () => this.client.setAnthem({flag, anthem: anthemMessageOf(anthem)}, {headers}), "SetAnthem"))
+    }
+
+    // Not retried: a call that landed and lost its answer would be refused the second time, its credit used.
+    public async useCredit(credit: string, target: CheckoutTarget): Promise<void> {
+        try {
+            await this.authenticated((headers) => this.client.useCredit({
+                creditId: credit,
+                target: {target: target.kind === "flag"
+                    ? {case: "flag", value: target.flag}
+                    : {case: "submissionId", value: target.id}},
+            }, {headers}))
+        } catch (e) {
+            if (!(e instanceof ConnectError)) throw e
+            if ([Code.FailedPrecondition, Code.NotFound, Code.PermissionDenied].includes(e.code)) {
+                throw new CreditRefusedError({cause: e})
+            }
+            throw e
+        }
+    }
+
+    // A removal's note goes on the flag held it is for.
+    public async myFlags(): Promise<MyFlags> {
         const token = await this.session.identity()
-        if (!token) return []
+        if (!token) return NO_FLAGS
         const headers = new Headers({[SESSION_HEADER]: token})
         try {
             const res = await retrying(() => this.client.listMySubmissions({}, {headers}), "ListMySubmissions")
-            const closeNotes = new Map(res.closures.map(({flag, note}) => [flag, note]))
-            return res.submissions.flatMap((submission) => submissionOf(submission, closeNotes) ?? [])
+            const notes = new Map(res.closures.map(({flag, note}) => [flag, note]))
+            return {
+                submissions: res.submissions.flatMap((submission) => submissionOf(submission) ?? []),
+                held: res.held.map((code) => {
+                    const removalNote = notes.get(code)
+                    return removalNote === undefined ? {code} : {code, removalNote}
+                }),
+                credits: res.credits.flatMap((credit) => creditOf(credit) ?? []),
+            }
         } catch (e) {
-            if (e instanceof ConnectError && [Code.Unimplemented, Code.Unauthenticated].includes(e.code)) return []
+            if (e instanceof ConnectError && [Code.Unimplemented, Code.Unauthenticated].includes(e.code)) return NO_FLAGS
             throw e
         }
     }
@@ -128,7 +202,6 @@ export class ConnectFlagSubmissions implements FlagSubmitter {
 const REFUSALS: Partial<Record<Code, SubmissionRefusal>> = {
     [Code.Unauthenticated]: "no-session",
     [Code.PermissionDenied]: "guest",
-    [Code.AlreadyExists]: "waiting",
     [Code.InvalidArgument]: "invalid",
     [Code.FailedPrecondition]: "off",
     [Code.ResourceExhausted]: "too-many",

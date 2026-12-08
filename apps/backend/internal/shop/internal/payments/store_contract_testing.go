@@ -87,6 +87,22 @@ func (s *StoreContractSuite) TestAFlagsPaymentKeepsItsFlag() {
 	s.Equal(payment.TakeSnapshot(), kept.TakeSnapshot())
 }
 
+func (s *StoreContractSuite) TestAPaymentKeepsTheSourceOfTheCheckoutItPaidThroughItsTakeBack() {
+	payment, _, err := Pay(Charged{
+		ID: "cs_1", Order: TestOrder(buyer, plans.Week, paidAt), Intent: "pi_1", Amount: 400, Currency: "eur",
+		At: paidAt, Source: "mail:e1856fcf-a624-4763-b17c-ee36620bafc7",
+	})
+	s.Require().NoError(err)
+	s.Require().NoError(s.store.Save(s.T().Context(), payment))
+	taken, _, _ := payment.TakenBack(paidAt.Add(time.Hour))
+	s.Require().NoError(s.store.Save(s.T().Context(), taken))
+
+	kept, err := s.store.Payment(s.T().Context(), "cs_1")
+	s.Require().NoError(err)
+	s.Equal(taken.TakeSnapshot(), kept.TakeSnapshot())
+	s.Equal(orders.Source("mail:e1856fcf-a624-4763-b17c-ee36620bafc7"), kept.TakeSnapshot().Source)
+}
+
 func (s *StoreContractSuite) TestThePaymentsForATargetAreFoundTheFirstPaidFirst() {
 	later := s.paid("in_2", "pi_2")
 	first, _, err := Pay(Charged{

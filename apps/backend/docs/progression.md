@@ -2,7 +2,7 @@
 
 **How far an account went: the tiles it took, the countries it took them for and from, its daily streak, what it did
 with the bonuses, the titles it earned on each track, the title it wears, the season finales it fought, the badges
-the page draws beside its name, and its level, which the page does not draw yet ([Levels](levels.md)).** It makes no account and names nobody: [Player](player.md) says who an account is,
+the page draws beside its name, its streak freezes, and its level, which the page does not draw yet ([Levels](levels.md)).** It makes no account and names nobody: [Player](player.md) says who an account is,
 and tells progression when one becomes a player, leaves, comes back or is forgotten. Always on. Schema `progression`.
 It was part of `player` until 2026-11-04.
 
@@ -12,8 +12,9 @@ internal/progression/internal/
                                     tells it
     rpc_player_accounts/            the same of one account or a page, from player.v1.InternalService/GetAccounts (2s timeout)
   stats/                            Stats (StatsSnapshot), Streak, Day (DayOf, DayFrom), Counted, TakeMark, and the rules on them (TakeAt,
-                                    MessageAt, BombAt, FortifyAt, BonusAt, RightAnswerAt, MissionsPaid, PlayDays, ForgivenDay); the Store
-                                    port and its contract suite
+                                    MessageAt, BombAt, FortifyAt, BonusAt, RightAnswerAt, MissionsPaid, PlayDays, ForgivenDay); the
+                                    freezes (freeze.go: FreezeRules and its Part, FreezeGrant, FreezeGrantID, FreezesGranted,
+                                    Today, Stats.AsOf); the Store port and its contract suite
     postgres_stats_store/           the Store over progression.stats, under an advisory lock per account
     inmemory_stats_store/           the same port in maps, behind the testing tag
     usecases/record_stats_usecase/  — one change to an account's stats, then progression.v1.StatsChanged
@@ -24,8 +25,11 @@ internal/progression/internal/
       backfill_days_played_usecase/audit_backfill_days_played/  logs every backfill at Warn
     usecases/forgive_missed_day_usecase/  — one missed day counted on an account's streak; AdminService/ForgiveMissedDay
       forgive_missed_day_usecase/audit_forgive_missed_day/  logs every call at Warn, a refusal too
-  titles/                           Title (one type per title), Rank, Track (Conquest, Devotion, Chatter, Defense, Bombs, Loot, Quiz, Missions),
+    usecases/grant_freezes_usecase/  — streak freezes given to one account by a grant id; AdminService/GrantFreezes
+      grant_freezes_usecase/audit_grant_freezes/  logs every call at Warn, a refusal too
+  titles/                           Title (one type per title), Rank, Track (Conquest, Devotion, Chatter, Defense, Bombs, Loot, Quiz, Missions, Fish),
                                     Place, Standing, Catalog (NewCatalog), Career (CareerOf), Careers (Of, PageOf),
+                                    SeasonTitles (any season's ten, in season.go),
                                     Holdings, Reconciliation, Book (Shown, Unheld, Grant); the Store port and its contract suite
     postgres_title_store/           the Store over progression.titles
     inmemory_title_store/           the same port in maps, behind the testing tag
@@ -34,6 +38,17 @@ internal/progression/internal/
       award_titles_usecase/notifying_award_titles/  publishes what was granted to the feed
     usecases/reconcile_titles_usecase/  — every account the titles the rules give it, no more; progression.v1.AdminService/ReconcileTitles
       reconcile_titles_usecase/audit_reconcile_titles/  logs every reconciliation at Warn
+    usecases/grant_season_top_usecase/  — a season's Top 1, 2 or 3 to one player, told to its streams; AdminService/GrantSeasonTop
+      grant_season_top_usecase/audit_grant_season_top/  logs every call at Warn, a refusal too
+  takes_by_country/                 a read projection, no domain: Take, Forgotten, Takes, Bound, Ledger, planet's messages
+                                    decoded, and PostgresProjection (Count, TakeOff, Fill, UnfilledBounds, Forget) over
+                                    progression.takes_by_country and its three bookkeeping tables, under an advisory lock
+                                    per account
+    rpc_planet_account_takes/       a page of accounts' takes before their bounds, from planet.v1.InternalService/GetAccountTakes (1 min)
+    usecases/forget_takes_by_country_usecase/
+    usecases/backfill_takes_by_country_usecase/  — every account's takes before the first one counted, from planet's
+                                    ledger, once; progression.v1.AdminService/BackfillTakesByCountry
+      backfill_takes_by_country_usecase/audit_backfill_takes_by_country/  logs every backfill at Warn
   levels/                           XP, Level, Record, Source (one type per XP source), MissionKind, MissionRate (one type per
                                     kind) and its exact Rate, Curve, Standing, Scale, Reconciliation; the Store port and its
                                     contract suite (docs/levels.md)
@@ -68,26 +83,27 @@ internal/progression/internal/
     usecases/decide_departure_usecase/  forget_departure_usecase/
   usecases/listen_for_events_usecase/  — the caller's titles and levels, as it gets them: both feeds, one stream
   progressionv1controller/          ProgressionService and AdminService (bags), the session interceptor, the stream's session reader
-    get_titles_handler/  wear_title_handler/  get_fronts_handler/  get_badges_handler/
+    get_titles_handler/  wear_title_handler/  get_takes_by_country_handler/  get_badges_handler/
     get_progress_handler/  get_level_handler/  listen_for_events_handler/
     reconcile_titles_handler/  admin_get_progress_handler/  backfill_days_played_handler/  forgive_missed_day_handler/
-    reconcile_levels_handler/       AdminService's own
+    reconcile_levels_handler/  grant_season_top_handler/  backfill_takes_by_country_handler/  grant_freezes_handler/
+    get_rules_handler/  save_rule_set_handler/   AdminService's own
+      get_rules_handler/rule_sets_query/   PostgresQuery: every rule set as kept
       admin_get_progress_handler/admin_progress_query/   PostgresQuery: what progression keeps of one account, a guest's too
     get_titles_handler/titles_query/  get_badges_handler/badges_query/
     get_progress_handler/progress_query/  get_level_handler/level_query/
+    get_takes_by_country_handler/takes_by_country_query/
                                     PostgresQuery: the response straight from SQL
     inprocess_title_catalog/        the Titles port of three queries: shown, worn and each track, from titles.Catalog
     inprocess_level_scale/          the level's port, from levels.Scale: each source's XP for the operator's GetProgress,
                                     the level kept on its bar and the missions' rates for the public reads
-    rpc_planet_fronts/              the countries played for and against, from planet.v1.InternalService/GetTakesByCountry:
-                                    GetFronts' port, AdminService/GetProgress' too, and GetProgress' through caching_fronts/
-      caching_fronts/               one answer per account for 30s
-    progressionread/                what the queries share and that knows only the wire: StreakNow, Career, Record and
-                                    RecordColumns
+    progressionread/                what the queries share and that knows only the wire: StreakNow, FreezesNow, FrozenNow,
+                                    Career, Record and RecordColumns
     caller/                         the account on the context, or Unauthenticated
     progressionmessage/             Title and Titles as progression.v1 messages, for the commands and the adapters
   subscribers/                      the edge for events, as the controller is for the wire
-    tiles_taken_subscriber/  message_sent_subscriber/  bomb_landed_subscriber/  fortified_subscriber/  bonus_claimed_subscriber/
+    tiles_taken_subscriber/  tiles_taken_by_country_subscriber/  takes_forgotten_subscriber/
+    message_sent_subscriber/  bomb_landed_subscriber/  fortified_subscriber/  bonus_claimed_subscriber/
     quiz_answered_subscriber/  missions_paid_subscriber/  missions_done_subscriber/  stats_changed_subscriber/
     season_ended_subscriber/
     player_created_subscriber/  player_leaving_subscriber/  player_returned_subscriber/  player_forgotten_subscriber/
@@ -99,20 +115,20 @@ internal/progression/internal/
 
 **`player` held identity and progress together, and the two point opposite ways.** Progress hears the whole game:
 planet's takes, bombs, fortifies, boxes and quizzes, chat's messages, missions' payments, the gamemaster's season ends,
-scoring's finales and planet's ledger for the fronts. Identity is heard by the whole game: the chat, scoring, support,
+scoring's finales and planet's reverts. Identity is heard by the whole game: the chat, scoring, support,
 the clips and the page ask player who a player is, and planet hears player make one. Together they made three cycles,
 each through a part that is progression's now:
 
-- **player ⇄ planet**: player asked planet for the fronts and heard its takes; planet heard `player.v1.PlayerCreated`
+- **player ⇄ planet**: player asked planet for the countries a player took tiles for and from, and heard its takes; planet heard `player.v1.PlayerCreated`
   (the offers hear it since 2026-11-11, see [The offers](bonuses.md)).
 - **player ⇄ scoring**: player asked scoring for a finale's table and fighters; scoring asks player who has a username.
 - **player ⇄ chat**: player heard `chat.v1.MessageSent`; the chat asks player who posts.
 
 **Split, identity is upstream of everything** (player hears auth alone), and progression is downstream: it speaks the
-languages of bonuses, chat, gamemaster, missions, planet, player and scoring, and nothing but the browser and the operator speaks
-its own. `cmd/api/modules_test.go` pins it: a module depends on another when its code imports the other's proto
-package (it calls it, hears its events or sends it commands), `TestTheModulesDependOnEachOtherWithNoCycle`,
-`TestNothingButTheBrowserAndTheOperatorTalksToProgression`, and `TestProgressionKnowsPlayerAndNotAuth`.
+languages of bonuses, chat, gamemaster, missions, planet, player and scoring; the coins speak its own, to sell streak
+freezes. `cmd/api/modules_test.go` pins it: a module depends on another when its code imports the other's proto
+package (it calls it, hears its events or sends it commands), `TestTheModulesDependOnEachOtherWithNoCycle` and
+`TestProgressionKnowsPlayerAndNotAuth`.
 
 **Progression knows player, never auth: auth is player's detail.** It hears an account's sign-in, its deletion asked,
 its return and its end in player's words (`PlayerCreated`, `PlayerLeaving`, `PlayerReturned`, `PlayerForgotten`), and
@@ -124,7 +140,7 @@ key, so progression's code never names auth.
 
 `progression.v1.ProgressionService` is public; Caddy routes `/progression.v1.ProgressionService/*`.
 
-- **The caller is the account in the token.** `GetTitles`, `GetFronts` and `GetLevel` sit behind
+- **The caller is the account in the token.** `GetTitles`, `GetTakesByCountry` and `GetLevel` sit behind
   `NewSessionInterceptor` (`cpconnect.NewSessionInterceptor`, always enforcing) as `Identified`: they read only the
   caller's own, so the identity token resumed from the cookie is enough. `WearTitle` is `Attested`: it changes what
   the other players see, so it takes the click token. No token, a bad one, or one with no account is
@@ -134,7 +150,8 @@ key, so progression's code never names auth.
   it can wear) and each track's steps and progress, with its stats as of today.
 - **`WearTitle(title_id)`** (`wear_title_usecase`) answers the title now worn, which the page draws beside its own
   name at once. A title the caller does not show is `InvalidArgument` (`wearing.ErrNotWearable`).
-- **`GetFronts`** is the caller's every country, for and against, uncached (see [The fronts](#the-fronts)).
+- **`GetTakesByCountry`** is the caller's every country, for and against, from the projection (see [Takes by
+  country](#takes-by-country)).
 - **`GetLevel`** is the caller's level kept, on its bar, and what each kind of mission pays: see [Levels](levels.md#the-public-reads).
 - **`GetBadges(account_ids)`** and **`GetProgress(account_id)`** are what anybody may read of a player: see [The
   badges](#the-badges) and [The public card](#the-public-card).
@@ -146,16 +163,20 @@ key, so progression's code never names auth.
 - **`ReconcileTitles`** (see [The reconciliation](#the-reconciliation)). It moved from `player.v1.AdminService` with no
   change of behaviour.
 - **`BackfillDaysPlayed(dry_run)`** (see [The days played](#the-days-played)).
+- **`BackfillTakesByCountry(dry_run)`** (see [The backfill](#the-backfill-of-the-takes-by-country)).
 - **`ForgiveMissedDay(account_id, day, dry_run)`** (see [A forgiven day](#a-forgiven-day)).
+- **`GrantFreezes(account_id, freezes, grant_id, dry_run)`**, **`GetRules`** and **`SaveRuleSet`** (see [Streak
+  freezes](#streak-freezes)).
+- **`GrantSeasonTop(season, place, account_id, dry_run)`** (see [Season titles](season-titles.md#the-seasons-best-players)).
 - **`ReconcileLevels(dry_run)`** (see [Levels](levels.md#the-reconciliation)).
 - **`GetProgress(account_id)`** (`admin_get_progress_handler`, `admin_progress_query`) is what progression keeps of
   one account, a guest's too: the stats as kept (a guest's streak too, which the game never shows), `messages_sent`,
-  `days_played`, the level kept (`level`, 0 for none), the XP its stats give by source (`xp`, a guest's too), the
+  `days_played`, the freezes held and the days frozen as of today (`stats.freezes_held`, `stats.frozen_days`), the level kept (`level`, 0 for none), the XP its stats give by source (`xp`, a guest's too), the
   missions done by kind (`missions_by_kind`),
-  the titles shown and the one worn, and **every** country it plays for and against, uncached (`rpc_planet_fronts`,
-  not `caching_fronts`): the public card's cut to three is for the public wire. **It is zeros for an account it keeps
-  nothing about, never `NotFound`**: whether the account is one is player's to say (`player.v1.AdminService/GetPlayer`).
-  An id that is not an account is `InvalidArgument`; a failure to ask planet is the error net's `internal`.
+  the titles shown and the one worn, and **every** country it plays for and against (`takes_by_country_query`): the public
+  card's cut to three is for the public wire. **It is zeros for an account it keeps nothing about, never
+  `NotFound`**: whether the account is one is player's to say (`player.v1.AdminService/GetPlayer`). An id that is not
+  an account is `InvalidArgument`.
   `no-store`. The back office asks both and composes the player's page (see the back office's
   [Player page](../../backoffice/docs/player-page.md)).
 
@@ -180,7 +201,7 @@ reads player's tables (but once, at its first migration, below).
   it hears first. A decision with no time is refused (`ErrNoTime`), so a broken event is buried rather than read as the
   oldest one. `GetBadges` and `GetProgress` leave a leaving account out, exactly as a deleted one: the page shows a
   player nobody can name as deleted. Nothing is deleted, so a return shows it again as it was. `GetTitles`
-  and `GetFronts` (the caller's own) and the operator's `GetProgress` still read it.
+  and `GetTakesByCountry` (the caller's own) and the operator's `GetProgress` still read it.
 
 ## The stats
 
@@ -189,10 +210,12 @@ reads player's tables (but once, at its first migration, below).
   (`cpredis.SubscribeBatch`) and records each account's takes of it in one write (`stats.Changes`), so an enclose of a
   continent is one write, not 51,000. A strike on a shield takes no tile and is never
   published. **The streak day is UTC**: a take on the day after `streak_last_day` extends the streak, a take on the
-  same day changes nothing, a gap starts it again at 1, and a late event older than the last day counts a tile and
-  leaves the streak alone (`Stats.WithTake`). The reads take it as of today: a streak whose last day is before
-  yesterday reads 0, and `streak_best` keeps it. The rule is
-  `progressionread.StreakNow`, the same `CASE` in each query's SQL; the queries' tests pin it across UTC midnight.
+  same day changes nothing, a gap the freezes held cover runs it through the days missed, and a longer one starts it
+  again at 1, and a late event older than the last day counts a tile and leaves the streak alone (`Stats.WithTake`, see
+  [Streak freezes](#streak-freezes)). The reads take it as of today: a streak whose last day is before yesterday reads
+  0 unless the freezes held cover the days missed, and `streak_best` keeps it. The rule is `Stats.AsOf`, and
+  `progressionread.StreakNow` the same `CASE` in each query's SQL; `progressionread_test.go` pins the two together
+  across UTC midnight.
 - **The days played are the UTC days with at least one take**, the streak's days whether or not they follow each
   other (`progression.stats.days_played`, migration `20261115185223_days_played`): see [The days played](#the-days-played).
 - **Messages sent come from `chat.v1.MessageSent`** (`player-stats-messages`), one event per message kept
@@ -214,6 +237,13 @@ reads player's tables (but once, at its first migration, below).
   no account counts for nobody. None is a take, so none touches the streak, and none is on the wire as a stat: each is
   a track's progress. Counting started with that migration. Bombs and fortifies before it were brought in once from
   planet's ledger, on 2026-10-25, by an operator call since removed; boxes and quizzes before it are nowhere.
+- **The fish fried come with the bomb**: `fish_fried` (migration `20261201120420_fish_fried`) adds each bomb's
+  `BombLanded.fish` (absent, for a bomb on land, adds 0) in the same rule as the bomb (`Stats.WithBomb(position, fish)`),
+  under the bomb's mark, so a bomb told twice fries its fish once. It is the exact sum, never rounded: a `bigint` is 8
+  bytes whatever it holds, its top (9.2 × 10¹⁸) is about 7,000 times every fish in the sea, and a total kept to 3 digits
+  would stop growing (at 12.3 trillion a 14-billion bomb rounds away). It is the `Fish` track's progress, not a stat on
+  the wire. Counting started with that migration, with no backfill: the bombs between #1030's deploy (the first
+  `BombLanded.fish`) and this one fried fish nobody counts.
 - **The missions done come from missions' events**: `missions_done` (player's migration `20261028180000_missions_done`)
   from `missions.v1.MissionsPaid` (`player-stats-missions`, `Stats.WithMissionsPaid`). The event says how many
   missions the account was paid in all, and the stats keep the highest number heard: an event told twice or late
@@ -228,7 +258,7 @@ reads player's tables (but once, at its first migration, below).
   have counted every fact in the streams again (see [Telling other modules what
   happened](composite-layer.md#telling-other-modules-what-happened)).
 - **One way to change the stats.** Each subscriber turns its event into a rule on `Stats` (`stats.TakeAt(position,
-  index, at)`, `stats.MessageAt(at)`, `stats.BombAt(position)`, …) and hands it to `record_stats_usecase`, which calls
+  index, at)`, `stats.MessageAt(at)`, `stats.BombAt(position, fish)`, …) and hands it to `record_stats_usecase`, which calls
   `Store.Record(account, change)` and then publishes `progression.v1.StatsChanged`. `Stats` is built from a
   `StatsSnapshot` (`Restore`) and saved from one (`TakeSnapshot`).
 - **An event may come twice; it counts once.** The stats row keeps a mark per kind of fact (`stats.Counted`): the
@@ -257,14 +287,18 @@ come (XP slice 1), and nothing shows it to a player yet: only the operator's `Ge
   day after a gap. A take on the same day adds nothing, and so does a late take older than the last day, as for the
   streak. A take counted already (its mark) adds nothing either, so a redelivery counts no day twice. No other fact
   adds a day.
+- **The coins ask the count** (since 2026-12-03: they sell flag time from a number of days played, see the coins'
+  [Flag time for coins](coins.md#flag-time-for-coins)): `progression.v1.InternalService/GetDaysPlayed{account_id}` →
+  `{days_played}`, 0 for an account progression never saw (`internal_get_days_played_handler`, `days_played_query`).
 - **The days before the column are counted once, by hand: `progression.v1.AdminService/BackfillDaysPlayed(dry_run)`**
   (`backfill_days_played_usecase`, `audit_backfill_days_played` logs each call at Warn). It pages `progression.stats`
   (500 accounts, account order), asks planet the UTC days each account of the page took a tile on
   (`planet.v1.InternalService/GetPlayDays`, `rpc_planet_play_days`: the postgres ledger keeps every event since
   2026-09-16 with its account; the memory's 72h would not do), and applies `stats.PlayDays(days)` to each account
   through `Store.Record`, under the stats' lock: the days played become the days of the ledger up to the streak's last
-  day, that day always counted, and never less than the best streak less the days forgiven nor than what is counted
-  already. **A forgiven day is never counted**, even as the streak's last day (see [A forgiven day](#a-forgiven-day)).
+  day, that day always counted, and never less than the best streak less the days forgiven and frozen nor than what is
+  counted already. **A forgiven day is never counted**, even as the streak's last day (see [A forgiven day](#a-forgiven-day)),
+  nor a frozen one.
   - **Only the days up to the last day, read under the lock**, so a day the live count counted is not counted twice;
     **the last day always**, so a take flushed between planet's read and the lock is not lost.
   - **The best streak less the days forgiven is a floor**: the stats count from 2026-09-17, and the ledger holds no
@@ -299,13 +333,63 @@ each one; nothing calls it alone.
   days forgiven (`progression.stats.forgiven_days`, `date[]`, migration `20261117103436_forgiven_days`) only so the
   backfill never counts one as played: the ledger has no take on it, but the streak and the best streak hold it.
 - **Refused**, with the rule's sentence: an account with no stats (`NotFound`), today or a later day
-  (`InvalidArgument`), a day forgiven already (`AlreadyExists`), a day played, a day that joins nothing to the streak
+  (`InvalidArgument`), a day forgiven or frozen already (`AlreadyExists`), a day played, a day that joins nothing to the streak
   (more than one day after the last day, or apart from its run), and an account that never took a tile
   (`FailedPrecondition`).
 - **Through `record_stats_usecase`**, so `StatsChanged` fires and the titles, the level and the badges follow. The rule
   is asked again under the stats' lock (`stats.ForgivenDay`), where a refusal leaves the stats as they are.
 - **The answer is the stats before and after** (`Stats`: the streak, its last day, the best streak, as kept) and every
   day forgiven. `dry_run` answers the same and writes nothing. No table of its own: the log line is the record.
+
+## Streak freezes
+
+**An account holds streak freezes, and a freeze is used on its own when the account misses a UTC day**: the player
+has no choice. They are progression's, beside the streak: the count is a column of the stats row (`freezes_held`,
+migration `20261201183141_streak_freezes`), so a take reads and uses them under the stats' lock.
+
+- **The rule is `Stats.AsOf(day)`**, the streak as of a UTC day (`stats.Today`): the days missed are the days between
+  the streak's last day and that day. While the freezes held cover them all, the streak lives through them, each one
+  counts on it as a day of the streak, and as many freezes are used. A gap longer than the freezes held breaks the
+  streak and uses none: the freezes stay for the next streak.
+- **The write is the first take after the gap** (`Stats.WithTake`, through the same rule): it uses one freeze per day
+  missed, keeps each one in `frozen_days` (`date[]`), and the streak runs through them to the take, as through a
+  forgiven day; the best streak rises with it. A freeze used is not given back.
+- **The reads apply it as of today, before that take**: `progressionread.StreakNow`, `FreezesNow` and `FrozenNow`, so a
+  player who comes back after a covered gap sees its streak alive, the freezes left and the days frozen. The page shows
+  "Streak saved!" from them (the frontend's [streak moment](../../frontend/docs/streak-moment.md)). They are on `Stats`
+  (`freezes_held`, `frozen_days`: the days frozen on the streak as of today, the days missed since its last day too), in
+  the public card's `GetProgress` and the operator's. The badges' and the tracks' streak read the same rule.
+- **A frozen day is no take**: the days played, the tiles and the XP stay. The days played backfill takes the frozen
+  days off its floor, and a frozen day is never forgiven (`ErrDayFrozen`).
+- **No event of its own**: the take that uses them publishes `StatsChanged`, as any take, and nothing else hears a
+  freeze used. The page reads it.
+- **A grant gives freezes once by its id**: `Stats.WithFreezesGranted(grant, rules)`. A `FreezeGrantID` is its source's
+  name, then the caller's id (`operator:gift-1`), so no two sources' ids meet. The ids granted are kept in the stats row
+  (`freeze_grants`, `text[]`), so a grant told twice gives nothing the second time (`ErrGrantedAlready`). **A grant
+  past the rules' freezes held is refused whole** (`ErrFreezesFull`), so a sale never pays for a freeze it would not
+  keep. A grant of none is refused (`ErrNoFreezes`).
+- **The operator's grant: `progression.v1.AdminService/GrantFreezes(account_id, freezes, grant_id, dry_run)`**
+  (`grant_freezes_usecase`, `audit_grant_freezes` logs each call at Warn, a refusal too; the connector's tool is
+  `progression_grant_freezes`), source `operator`, to test the freezes and give them before anything sells them.
+  Through `record_stats_usecase`, so `StatsChanged` fires; the rule is asked again under the lock (`FreezesGranted`),
+  and the stats read back say whether the grant is held. Refused: an account with no stats (`NotFound`), no freezes or
+  a bad grant id (`InvalidArgument`), a grant id granted already (`AlreadyExists`), a grant past the cap
+  (`FailedPrecondition`). The answer is the freezes held before and after; `dry_run` writes nothing.
+- **The coins' shop sells them** (since 2026-12-02): `progression.v1.InternalService/GrantFreezes(grant_id, account_id,
+  freezes)` → `{kept}` (`internal_grant_freezes_handler`, the same `grant_freezes_usecase`), source `coins`, the
+  purchase's id as the grant id. It answers all the freezes kept, or none past the cap (no error: the coins pay it
+  back), and a grant given before as given, so a call made again answers the same. An account with no stats is
+  `FailedPrecondition`. A sale in euros later is source `euros`: each is a `FreezeSource` and the same grant.
+
+### Progression's rule set
+
+**The most freezes an account may hold is `streak.freezesHeld`, in progression's rule sets** (`progression.rule_sets`,
+`progression.v1.Rules` as protojson, the `cprules` machinery of the boxes and the quizzes: see [Rules](rules.md)).
+Migration `20261201183141_streak_freezes` seeds `default` with **2**. Its part is `stats.Part`
+(`stats.FreezeRules`, at most 30). The operator reads them with `AdminService/GetRules` and changes one with
+`SaveRuleSet` (`progression_get_rules`, `progression_save_rule_set`); a save of `default` plays at once.
+**Progression plays `default`**: the schedule names none of its sets (no `PlayRuleSet`), since a cap held over days is
+no battle's knob. A lower cap takes no freeze held back; it refuses grants until the account holds fewer.
 
 ## Titles
 
@@ -336,20 +420,26 @@ each one; nothing calls it alone.
   `Captain` (10, 100, 500 and 2,500 boxes caught). `Quiz` is `Student`, `Expert`, `Professor` and `Genius` (10, 50, 250
   and 1,000 right answers; a guess is right one time in three, so a wrong answer counts nothing). `Missions` is
   `Rookie`, `Agent`, `Operative` and `Spymaster` (1, 25, 100 and 500 missions done; spy words, so no rank sounds like
-  another track's). `OG` stands alone: an account made before 2026-11-01 UTC (a zero date is not). So do `Season 0
-  Gold`, `Silver`, `Bronze`, `Battle Top 1`, `Battle Top 2`, `Battle Top 3` and `Veteran`, for the fighters of season
-  0's Final Battle, and `Season 0 Top 1`, `Top 2` and `Top 3`, given once to its best three players (see [Season
-  titles](season-titles.md)), and `Halloween 2026`: a tile taken on 2026-10-31 UTC, read as a streak that covers that
-  day (`Streak.Covers`), so the take itself grants it, live. It is a **keepsake** (`titles.Keepsake`): a title for a
-  moment that has passed, which the career stops showing once the streak breaks, so the reconciliation never revokes
-  it. `titles.NewCatalog()` is the standalone titles and the tracks, in the order they are shown. **A new rank is a
+  another track's). `Fish` is `Fisherman`, `Fish Killer`, `Fish Terminator` and `Sushi Boss` (1 billion, 100 billion, 1
+  trillion and 10 trillion fish fried by the account's bombs at sea; a joke track, so a "Fish" ladder that grows more
+  violent and a funny top, the owner's names of 2026-12-01). Its feat says the number in words ("Fried 1 billion fish",
+  `inWords`), where the other tracks write the digits. `OG` stands alone: an account made before 2026-11-01 UTC (a zero date is not). So does `Halloween
+  2026`: a tile taken on 2026-10-31 UTC, read as a streak that covers that day (`Streak.Covers`), so the take itself
+  grants it, live. It is a **keepsake** (`titles.Keepsake`): a title for a moment that has passed, which the career
+  stops showing once the streak breaks, so the reconciliation never revokes it. So do **each season's ten titles**
+  (`titles.SeasonTitles(season)`, for any season: `Season N Gold`, `Silver`, `Bronze`, `Battle Top 1` to `3` and
+  `Veteran` for the fighters of its Final Battle, `Season N Top 1` to `3`, keepsakes given by hand to its best three
+  players; see [Season titles](season-titles.md)). No list holds them all: the catalog reads a career's seasons from
+  its fights (`Fights.Seasons`) and a held id's season from the id (`season_<n>_…`). `titles.NewCatalog()` is the
+  standalone titles, then each season's, the first season first, then the tracks, in the order they are shown
+  (`TitlesOf(seasons)` lists them for the seasons named). **A new rank is a
   type added to its track**, a new track a type listed in the catalog: no migration, no proto change. `Conquest`'s
   names are army words, and a rank past `Warmaster` keeps to them (`Grand Warmaster`, then `Supreme Warmaster`);
   `Chatter`'s are social words; each track's names fit what it counts, and are words a player who learned English from
   games knows. The client draws a medal per id and the initial for an id it does not know, so a new title shows before
   the client has its art.
-- **Only the highest rank of each track is shown.** `Catalog.Shown(held)` is the standalone titles held, then the
-  highest rank held of each track, each as a `Standing`: the title and its `Place` (track, rank number, how many
+- **Only the highest rank of each track is shown.** `Catalog.Shown(held)` is the standalone titles held, then each
+  season's titles held, then the highest rank held of each track, each as a `Standing`: the title and its `Place` (track, rank number, how many
   ranks). A lower rank stays held, so a stricter rule or a reconciliation never has to give one back.
 - **Titles are kept** in `progression.titles` (`account_id`, `title`, `earned_at`), one row per title held.
   `titles.Book` (the store and the catalog) is what the use cases call: `Unheld` is what the career earns and the
@@ -451,43 +541,86 @@ undo what the page learns of its own badges. `get_badges_handler`, `badges_query
 
 **`GetProgress(account_id)` is how far a player went, on its public card**, beside player's `GetPlayer`, which says who
 it is (see [Player](player.md)): its stats as of today, the titles shown and the one worn, the top 3 countries of
-each front through `caching_fronts`, and the level kept, unset for none (see [Levels](levels.md#the-public-reads)). The page asks both, side by side (see the frontend's [Who is
+each front, and the level kept, unset for none (see [Levels](levels.md#the-public-reads)). The page asks both, side by side (see the frontend's [Who is
 playing](../../frontend/docs/who-is-playing.md)). `get_progress_handler`, `progress_query`.
 
 - **It needs no token** (the session interceptor does not list it), is `NO_SIDE_EFFECTS`, and answers
   `public, max-age=10`, as `GetPlayer`.
 - **`NotFound`** (`progress_query.ErrNotShown`) for an account the other players do not see: one with no nameplate (a
   guest, one never named, an unknown or deleted one) or one leaving. An id that is not an account, an empty one
-  included, is `InvalidArgument`. **A failure to ask planet is a real error**, the error net's `internal`.
+  included, is `InvalidArgument`.
 - **It never answers the account id**: the caller holds it.
 
-## The fronts
+## Takes by country
 
-**The countries a player plays for and against are read from the ledger, not kept here.** The postgres ledger
-(`planet.ledger_events`) keeps every take since 2026-09-16 with its account, its flag and the flag that held the tile:
-after 72h only the address is blanked, and a deleted account is blanked off its takes. So progression keeps no copy:
-it asks `planet.v1.InternalService/GetTakesByCountry` over the internal listener (`rpc_planet_fronts`, 5s timeout),
-and planet answers from one SQL statement (`takes_query`). Both lists (`plays_for`, `plays_against`, each
-`{country_id, tiles}`) come most tiles first, then by country, and a tile nobody held is against nobody.
+**The countries a player plays for and against are a read projection progression keeps from planet's facts**
+(`takes_by_country/`, built 2026-11-30). It is no domain concept: no rule reads it, only the reads below. So it has no
+domain package, no store port and no in-memory copy: the subscribers call `PostgresProjection`, which applies each fact
+in SQL, and the queries read its table. Until then the caller's `GetFronts` asked planet `GetTakesByCountry`, which read
+every event of the account at each call with no cache (chosen on 2026-10-08 over a table, since the ledger held the
+facts); it timed out in the outage of 2026-11-29, and the seasons that end may leave the ledger. The call is
+`GetTakesByCountry` since (the old name said where a fight happens, not what the rows hold).
 
-- **`GetProgress`, which anybody may call, answers the top 3 of each**, through `caching_fronts`: one answer per
-  account for 30s (`frontsKeptFor`), at most 4,096 accounts, an expired one making room. The rest is not on the public
-  wire at all, so the cut is not one a page can undo.
-- **`GetFronts` is the caller's every country**, uncached, behind the session interceptor as `Identified`: a read, so
-  the identity token resumed from the cookie is enough. The client already asks at most every 10s while it clicks.
-- **A failure to ask planet is a real error**, the error net's `internal`.
-- **It costs one grouped read of the account's events**, through `ledger_events_account_kind`
-  (`account, kind, country, previous`). The takes are read from the index alone, and only a spread's or an enclose's
-  row is read from the table, for its payload; `takes_query/plan_test.go` pins it. Key columns and not `INCLUDE`, so
-  the index deduplicates: 9.5 MB for 1.5M rows, against 63 MB with `INCLUDE`. A player with a million takes still
-  makes that heavy, which is what the cache is for on the public card. If it ever is too slow, a projection fed by
-  `TilesTaken` is the way back.
+- **`progression.takes_by_country`: per account and country, `taken_for`** (the tiles it took playing for that flag)
+  **and `taken_against`** (the tiles it took from that flag). A tile nobody held, or one its flag held already, is taken
+  from nobody.
+- **Fed by `planet.v1.TilesTaken`** (`progression-takes-by-country`, `tiles_taken_by_country_subscriber`, a batch at
+  once, each account's takes in one write): a click's take, and each tile a spread, an enclose, a virus or a mine took,
+  as the stats count them.
+- **A revert takes its takes off**: planet tells each event a revert forgot as `planet.v1.TakesForgotten` (see [A
+  revert erases the takes it forgot](revert-erasure.md#told-to-the-other-modules)), and
+  `progression-takes-by-country-reverts` (`takes_forgotten_subscriber`) takes its tiles off. A revert by account
+  forgets every take of the account, so its countries go to nothing.
+- **A deleted account**: `progression-takes-by-country-forgotten` deletes its rows (see [An account
+  forgotten](#an-account-forgotten)).
+- **Every change is a sum applied once by the identity of its fact, so the facts may come twice, late or in any
+  order** ([the listeners' first rule](composite-layer.md#every-listener-takes-a-fact-twice-late-or-out-of-order)).
+  No mark past the last fact counted, unlike the stats': a fact below one would be lost. Each write runs under an
+  advisory lock per account.
+  - **A take counts once by its ledger position and its first tile's index**: the insert into
+    `takes_by_country_takes` that does nothing on a conflict answers the new ones, and only those are added.
+  - **A forgotten event comes off once by its position** (kept in `takes_by_country_forgotten` for good). One told
+    before its takes comes off at once, below zero, and the takes bring the count back when they come: the reads show
+    only what is above zero.
+  - **A take's id is kept for two days of the account's play** (48 hours, twice the longest the bus is to try a fact,
+    see [How long a fact is tried](composite-layer.md#how-long-a-fact-is-tried)): a take more than 48 hours before the
+    account's newest is not counted, and the ids before that leave `takes_by_country_takes`. A take from before it was
+    counted already, or buried by the bus. So the table holds two days of takes per account, not its history.
+- **The reads are one indexed read of `takes_by_country`** (`takes_by_country_query`): `GetTakesByCountry` (the
+  caller's, `Identified`), the public card's top 3 (`GetProgress`) and the operator's every country
+  (`AdminService/GetProgress`), most tiles first, then by country. No cache.
 - **They are the total since the ledger has accounts, never a season's.** Decided on 2026-10-08, in season 0, when the
   two are the same. The card says which flags a player's tiles went to, so the flag beside its name on the Players
-  board makes sense. **The per-season split is the same query bounded by the season's start and end**: `scoring`
-  holds the calendar, so it would pass the interval. Until then, from season 1 the top flag on the card can differ
-  from the flag on the board. Neither list adds up to `tiles_taken`, which counts from 2026-09-17 and only what the
-  event bus delivered.
+  board makes sense. No season's split is kept.
+  Neither list adds up to `tiles_taken`, which counts from 2026-09-17 and never takes a reverted take back.
+- **What it cannot see**: a `TilesTaken` the bus buried never counts, and its event's `TakesForgotten` takes it off
+  anyway; a take more than 48 hours late is not counted.
+
+### The backfill of the takes by country
+
+**The takes before the first one `progression-takes-by-country` counted come from planet's ledger, once:
+`progression.v1.AdminService/BackfillTakesByCountry(dry_run)`** (`backfill_takes_by_country_usecase`,
+`audit_backfill_takes_by_country` logs each call at Warn; the connector's tool is
+`progression_backfill_takes_by_country`).
+
+- **It pages `progression.stats`** (500 accounts, account order), reads each account's bound in
+  `takes_by_country_bounds` (`UnfilledBounds`), and asks planet the takes of each account not filled yet
+  (`planet.v1.InternalService/GetAccountTakes`, `rpc_planet_account_takes`): below the first position counted live
+  (`heard_from`), or up to the ledger's end for an account with none. Planet answers every take below the bound, a
+  forgotten one too, by flag and by the flag it was taken from; each forgotten event below the bound, as
+  `TakesForgotten` tells it; and the ledger's end.
+- **Under the account's lock** (`Fill`): every take is added, then each forgotten event comes off once (one a revert
+  told before is off already), and the account keeps the bound (`ledger_below`): a take below it that comes later is
+  the ledger's. So the reverts before `TakesForgotten`, which no fact told, come off too.
+- **An account that took a tile below its bound while planet read is skipped** (`takes_by_country.ErrHeardBelow`): the
+  take came between the read and the lock, so the ledger counted it too. The next run fills it below its new first
+  take.
+- **A second run changes nothing**: a filled account is left as it is. The answer is `{accounts, filled, skipped}`.
+  `dry_run` counts the accounts it would fill, asks planet nothing and writes nothing.
+- **Run it once after the deploy, off-peak** (not 18:00 to 22:00 UTC), then again while it answers `skipped`: each
+  page is one scan of its accounts' ledger rows, found through `ledger_events_account_kind` and each row read from the
+  table for its position.
+- **An account whose takes are all from 2026-09-16** has no stats row and is not read.
 
 ## An account forgotten
 
@@ -495,8 +628,9 @@ and planet answers from one SQL statement (`takes_query`). Both lists (`plays_fo
 its own forget use case: `progression-stats-forgotten` (`forget_stats_usecase`), `progression-titles-forgotten`
 (`forget_titles_usecase`), `progression-wearing-forgotten` (`forget_worn_title_usecase`),
 `progression-finales-forgotten` (`forget_fights_usecase`), `progression-nameplates-forgotten`
-(`forget_nameplate_usecase`), `progression-departures-forgotten` (`forget_departure_usecase`) and
-`progression-levels-forgotten` (`forget_level_usecase`). Each deletes what is
+(`forget_nameplate_usecase`), `progression-departures-forgotten` (`forget_departure_usecase`),
+`progression-levels-forgotten` (`forget_level_usecase`) and `progression-takes-by-country-forgotten`
+(`forget_takes_by_country_usecase`). Each deletes what is
 left, which is nothing the second time. Player tells it for every account auth deleted, even one player kept nothing
 about, since progression may keep its stats (a guest's takes). A fact that arrives after, from a token minted before
 the delete, makes a new stats row; the token lives an hour at most. A grant that lands after the forget, from a take
@@ -512,6 +646,8 @@ happened](composite-layer.md#telling-other-modules-what-happened)):
 | group | hears | does |
 |---|---|---|
 | `player-stats` | `planet.v1.TilesTaken` | counts the takes, a batch at once |
+| `progression-takes-by-country` | `planet.v1.TilesTaken` | counts each account's takes by country, a batch at once ([Takes by country](#takes-by-country)) |
+| `progression-takes-by-country-reverts` | `planet.v1.TakesForgotten` | takes a reverted event's takes off, a batch at once |
 | `player-stats-messages` | `chat.v1.MessageSent` | counts the message |
 | `player-stats-bombs`, `player-stats-fortifies`, `player-stats-bonuses`, `player-stats-quizzes` | `planet.v1.BombLanded`, `Fortified`, `boxes.v1.BoxClaimed` (`bonuses.v1.BonusClaimed` until 2026-11-15, read first), `quizzes.v1.QuizAnswered` (`bonuses.v1`'s until 2026-11-13, read first) | counts the bomb, the tiles fortified, the box, the right answer |
 | `player-stats-missions` | `missions.v1.MissionsPaid` | keeps the missions paid in all |
@@ -521,7 +657,7 @@ happened](composite-layer.md#telling-other-modules-what-happened)):
 | `player-finale-fights` | `gamemaster.v1.SeasonEnded` | records the finale's fights, then awards each fighter ([Season titles](season-titles.md)) |
 | `progression-nameplates` | `player.v1.PlayerCreated` | keeps a nameplate |
 | `progression-departures-leaving`, `progression-departures-returns` | `player.v1.PlayerLeaving`, `PlayerReturned` | keeps the latest decision |
-| `progression-*-forgotten` (seven) | `player.v1.PlayerForgotten` | forgets what it keeps |
+| `progression-*-forgotten` (eight) | `player.v1.PlayerForgotten` | forgets what it keeps |
 
 **Each event's write has a 5s timeout** (`subscribers.Timeout`; a season's end, a minute), so a stuck database cannot
 hold a subscriber. **Errors are real errors**: absence is `ErrNoStats`, which the use cases answer as nothing to

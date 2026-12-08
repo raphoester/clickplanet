@@ -56,7 +56,9 @@ func (r *Rewind) Record(entry Entry) error {
 		}
 		if during {
 			r.steps[frame][taking.Tile] = Owner{Country: taking.Country, At: entry.At}
-			r.hits[taking.Tile]++
+			if !taking.Moved {
+				r.hits[taking.Tile]++
+			}
 		}
 	})
 	if during {

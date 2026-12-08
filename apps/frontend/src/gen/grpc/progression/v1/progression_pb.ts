@@ -101,6 +101,21 @@ export class Stats extends Message<Stats> {
    */
   streakLastDay = "";
 
+  /**
+   * The streak freezes held as of today: the ones that keep the streak through the days missed since its last day are
+   * used already.
+   *
+   * @generated from field: uint32 freezes_held = 5;
+   */
+  freezesHeld = 0;
+
+  /**
+   * The days a freeze kept on the streak as of today, as YYYY-MM-DD, in order: the days missed since its last day too.
+   *
+   * @generated from field: repeated string frozen_days = 6;
+   */
+  frozenDays: string[] = [];
+
   constructor(data?: PartialMessage<Stats>) {
     super();
     proto3.util.initPartial(data, this);
@@ -113,6 +128,8 @@ export class Stats extends Message<Stats> {
     { no: 2, name: "streak_current", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "streak_best", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "streak_last_day", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "freezes_held", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "frozen_days", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Stats {
@@ -176,40 +193,40 @@ export class CountryTiles extends Message<CountryTiles> {
 }
 
 /**
- * @generated from message progression.v1.GetFrontsRequest
+ * @generated from message progression.v1.GetTakesByCountryRequest
  */
-export class GetFrontsRequest extends Message<GetFrontsRequest> {
-  constructor(data?: PartialMessage<GetFrontsRequest>) {
+export class GetTakesByCountryRequest extends Message<GetTakesByCountryRequest> {
+  constructor(data?: PartialMessage<GetTakesByCountryRequest>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "progression.v1.GetFrontsRequest";
+  static readonly typeName = "progression.v1.GetTakesByCountryRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetFrontsRequest {
-    return new GetFrontsRequest().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetTakesByCountryRequest {
+    return new GetTakesByCountryRequest().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetFrontsRequest {
-    return new GetFrontsRequest().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetTakesByCountryRequest {
+    return new GetTakesByCountryRequest().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetFrontsRequest {
-    return new GetFrontsRequest().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetTakesByCountryRequest {
+    return new GetTakesByCountryRequest().fromJsonString(jsonString, options);
   }
 
-  static equals(a: GetFrontsRequest | PlainMessage<GetFrontsRequest> | undefined, b: GetFrontsRequest | PlainMessage<GetFrontsRequest> | undefined): boolean {
-    return proto3.util.equals(GetFrontsRequest, a, b);
+  static equals(a: GetTakesByCountryRequest | PlainMessage<GetTakesByCountryRequest> | undefined, b: GetTakesByCountryRequest | PlainMessage<GetTakesByCountryRequest> | undefined): boolean {
+    return proto3.util.equals(GetTakesByCountryRequest, a, b);
   }
 }
 
 /**
- * @generated from message progression.v1.GetFrontsResponse
+ * @generated from message progression.v1.GetTakesByCountryResponse
  */
-export class GetFrontsResponse extends Message<GetFrontsResponse> {
+export class GetTakesByCountryResponse extends Message<GetTakesByCountryResponse> {
   /**
    * @generated from field: repeated progression.v1.CountryTiles plays_for = 1;
    */
@@ -220,32 +237,32 @@ export class GetFrontsResponse extends Message<GetFrontsResponse> {
    */
   playsAgainst: CountryTiles[] = [];
 
-  constructor(data?: PartialMessage<GetFrontsResponse>) {
+  constructor(data?: PartialMessage<GetTakesByCountryResponse>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "progression.v1.GetFrontsResponse";
+  static readonly typeName = "progression.v1.GetTakesByCountryResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "plays_for", kind: "message", T: CountryTiles, repeated: true },
     { no: 2, name: "plays_against", kind: "message", T: CountryTiles, repeated: true },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetFrontsResponse {
-    return new GetFrontsResponse().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetTakesByCountryResponse {
+    return new GetTakesByCountryResponse().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetFrontsResponse {
-    return new GetFrontsResponse().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetTakesByCountryResponse {
+    return new GetTakesByCountryResponse().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetFrontsResponse {
-    return new GetFrontsResponse().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetTakesByCountryResponse {
+    return new GetTakesByCountryResponse().fromJsonString(jsonString, options);
   }
 
-  static equals(a: GetFrontsResponse | PlainMessage<GetFrontsResponse> | undefined, b: GetFrontsResponse | PlainMessage<GetFrontsResponse> | undefined): boolean {
-    return proto3.util.equals(GetFrontsResponse, a, b);
+  static equals(a: GetTakesByCountryResponse | PlainMessage<GetTakesByCountryResponse> | undefined, b: GetTakesByCountryResponse | PlainMessage<GetTakesByCountryResponse> | undefined): boolean {
+    return proto3.util.equals(GetTakesByCountryResponse, a, b);
   }
 }
 

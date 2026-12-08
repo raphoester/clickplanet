@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateSubmissionUploadRequest, CreateSubmissionUploadResponse, FlagEvent, ListenForEventsRequest, ListFlagsRequest, ListFlagsResponse, ListMySubmissionsRequest, ListMySubmissionsResponse, SubmitFlagRequest, SubmitFlagResponse } from "./flags_pb.js";
+import { AppealSubmissionRequest, AppealSubmissionResponse, CreateSubmissionUploadRequest, CreateSubmissionUploadResponse, FlagEvent, ListenForEventsRequest, ListFlagsRequest, ListFlagsResponse, ListMySubmissionsRequest, ListMySubmissionsResponse, SetAnthemRequest, SetAnthemResponse, SubmitFlagRequest, SubmitFlagResponse, UseCreditRequest, UseCreditResponse } from "./flags_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -53,13 +53,12 @@ export const FlagService = {
     },
     /**
      * Submits a flag for the operator's review: a place's name, the picture uploaded with CreateSubmissionUpload, and a
-     * pin on the globe. With replaces, the account's submission that waits: the new one takes its place, and the one it
-     * replaces is deleted with its picture, never reviewed. Once the operator decided a submission, or once its time is
-     * paid, nothing changes it.
+     * pin on the globe, beside any others of the account's that wait. With replaces, one of the account's submissions
+     * that waits: the new one takes its place, and the one it replaces is deleted with its picture, never reviewed. Once
+     * the operator decided a submission, or once its time is paid, nothing changes it.
      * The picture is drawn again (as AdminService/OpenFlag draws it) and kept private until its approval.
-     * PermissionDenied for a guest; AlreadyExists while another of the account's submissions waits; FailedPrecondition
-     * for replaces that no longer waits or is paid for, or while the flags' pictures are off; InvalidArgument for a name, a pin or a
-     * picture.
+     * PermissionDenied for a guest; FailedPrecondition for replaces that no longer waits or is paid for, or while the
+     * flags' pictures are off; InvalidArgument for a name, a pin or a picture.
      *
      * @generated from rpc flags.v1.FlagService.SubmitFlag
      */
@@ -79,6 +78,52 @@ export const FlagService = {
       name: "ListMySubmissions",
       I: ListMySubmissionsRequest,
       O: ListMySubmissionsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Asks a person to look again at a rejection the judge made, once per submission, for its founder alone: the
+     * submission waits again for the operator, unpaid and never judged again. The operator's verdict on it is final.
+     * PermissionDenied for a guest or another account's submission; FailedPrecondition for one not rejected, rejected
+     * by the operator, asked about already, or whose picture was deleted (30 days after the rejection); NotFound for an
+     * unknown one.
+     *
+     * @generated from rpc flags.v1.FlagService.AppealSubmission
+     */
+    appealSubmission: {
+      name: "AppealSubmission",
+      I: AppealSubmissionRequest,
+      O: AppealSubmissionResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Sets the anthem of a flag the caller holds, open or closed, or takes it off with no anthem: the game plays it as a
+     * country's when the flag leads. Every page hears the flag again on its stream. PermissionDenied for a guest or a
+     * flag another account holds (or none, opened by hand); FailedPrecondition for a removed flag; InvalidArgument for an
+     * anthem that is no recording of the game's library; NotFound for an unknown flag.
+     *
+     * @generated from rpc flags.v1.FlagService.SetAnthem
+     */
+    setAnthem: {
+      name: "SetAnthem",
+      I: SetAnthemRequest,
+      O: SetAnthemResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Uses one of the caller's held credits on a flag or a submission it may pay for, as a payment would: an approved
+     * submission of its own opens its flag for the credit's time, held by it; the flag it holds ends that much later; a
+     * flag whose time ended opens again from now, and the caller holds it. A submission that waits for its review is
+     * never paid with a credit. PermissionDenied for a guest, another account's submission, or an open flag another
+     * account holds (or none, opened by hand); FailedPrecondition for a credit used already, a submission that waits,
+     * was rejected or is paid for, a name another flag took, or a removed flag; NotFound for an unknown credit (another
+     * account's too), submission or flag.
+     *
+     * @generated from rpc flags.v1.FlagService.UseCredit
+     */
+    useCredit: {
+      name: "UseCredit",
+      I: UseCreditRequest,
+      O: UseCreditResponse,
       kind: MethodKind.Unary,
     },
   }

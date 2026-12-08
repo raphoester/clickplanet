@@ -225,7 +225,7 @@ describe("SeasonChip", () => {
             expect(screen.getByText("A bonus box every minute.")).toBeDefined()
             expect(screen.getByText("2 hours of war")).toBeDefined()
             expect(screen.getByText("Points ×3")).toBeDefined()
-            expect(screen.getByText("The countries that gain the most ground during it score the points of 3 days.")).toBeDefined()
+            expect(screen.getByText("The countries that hold the most ground and take the most tiles during it score the points of 3 days.")).toBeDefined()
             expect(screen.getByText("The last word")).toBeDefined()
             expect(screen.queryByText("Next battle")).toBeNull()
         })

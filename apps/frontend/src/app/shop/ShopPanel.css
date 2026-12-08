@@ -1,0 +1,542 @@
+/* One size whatever the tab: as tall as the screen lets it, up to 720px, the tab scrolling inside. A window that
+   follows its tab jumps at each switch. */
+.modal-content.shop-panel {
+    max-width: 560px;
+    height: min(720px, 100%);
+    text-align: start;
+}
+
+.shop-panel-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.shop-panel-balance {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    font-size: var(--text-m);
+}
+
+.shop-panel-balance .coin-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Two toy tabs on a sunk rail: the one open stands raised on its drop, the other sits flat in the well. */
+.shop-panel-tabs {
+    display: flex;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-1);
+    background: var(--panel-sunk);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-m);
+}
+
+.shop-panel-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 6px var(--space-3) 4px;
+    color: var(--text-muted);
+    background: none;
+    border: var(--outline-thin) solid transparent;
+    border-radius: var(--radius-s);
+    font-family: var(--font-display);
+    font-size: var(--display-s);
+    line-height: 1.1;
+    cursor: pointer;
+    transition: transform 120ms, background 120ms;
+}
+
+.shop-panel-tab:hover {
+    color: var(--text-soft);
+}
+
+.shop-panel-tab[aria-selected="true"] {
+    color: var(--text);
+    background: var(--panel-raised);
+    border-color: var(--ink);
+    box-shadow: var(--drop-xs);
+    text-shadow: var(--text-drop);
+    transform: translateY(-1px);
+}
+
+.shop-panel-tab-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shop-panel-tab-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    margin-top: -3px;
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-xs);
+}
+
+.shop-panel-tab-icon--bonuses {
+    background: var(--bomb);
+}
+
+.shop-panel-tab-icon--bonuses .bonus-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.shop-panel-tab-icon--flag {
+    color: var(--gold-ink);
+    background: var(--gold);
+}
+
+.shop-panel-tab[aria-selected="false"] .shop-panel-tab-icon {
+    filter: saturate(0.4) brightness(0.8);
+}
+
+.shop-panel-tab-badge {
+    position: absolute;
+    top: -8px;
+    inset-inline-end: -6px;
+    min-width: 18px;
+    padding: 1px 4px 0;
+    color: var(--gold-ink);
+    background: var(--gold);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--drop-xs);
+    font-family: var(--font-text);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-align: center;
+    text-shadow: none;
+}
+
+.shop-panel-body {
+    animation: shop-panel-in 200ms ease-out;
+}
+
+@keyframes shop-panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+.shop-panel-loading {
+    margin: 0;
+    color: var(--text-soft);
+}
+
+/* The items: shelves of toy boxes, three across. The streak freezes under their own title. */
+.shop-panel-shelf + .shop-panel-shelf {
+    margin-top: var(--space-4);
+}
+
+.shop-panel .shop-panel-shelf-title {
+    margin: 0 0 var(--space-2);
+}
+
+.shop-panel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shop-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-3) var(--space-2);
+    background: color-mix(in srgb, var(--bonus-box) 14%, var(--panel-raised));
+    text-align: center;
+}
+
+.shop-card-art {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 64px;
+    height: 64px;
+    background: var(--bonus-box);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: var(--drop-s), inset 0 -5px 0 color-mix(in srgb, var(--ink) 25%, transparent),
+        inset 0 3px 0 color-mix(in srgb, var(--cream) 45%, transparent);
+    transition: transform 120ms;
+}
+
+.shop-card:hover .shop-card-art {
+    transform: translateY(-2px) rotate(-3deg);
+}
+
+.shop-card-art .bonus-icon {
+    width: 44px;
+    height: 44px;
+}
+
+/* A streak freeze's ice cube stands in its own box, in the freeze's light ice. */
+.shop-card--freeze {
+    --bonus-box: var(--freeze-light);
+}
+
+.shop-card-art .freeze-icon {
+    width: 46px;
+    height: 46px;
+}
+
+.shop-card-quantity {
+    position: absolute;
+    bottom: -9px;
+    inset-inline-end: -12px;
+    padding: 2px 6px 0;
+    color: var(--ink);
+    background: var(--cream);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--drop-xs);
+    font-family: var(--font-display);
+    font-size: var(--text-s);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.shop-card-name {
+    max-width: 100%;
+    overflow: hidden;
+    padding-top: var(--space-1);
+    font-weight: 700;
+    color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shop-card-buy {
+    min-width: 76px;
+    justify-content: center;
+    margin-top: auto;
+}
+
+.shop-card-buy .coin-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.shop-card-lock {
+    gap: 2px;
+    min-width: 76px;
+    margin-top: auto;
+}
+
+.shop-card-lock svg {
+    margin-top: -2px;
+}
+
+.shop-card--locked {
+    background: var(--panel-sunk);
+}
+
+.shop-card--locked .shop-card-art {
+    filter: saturate(0.3) brightness(0.6);
+}
+
+.shop-card--locked .shop-card-name {
+    color: var(--text-faint);
+}
+
+.shop-card--bought .shop-card-art {
+    animation: shop-card-bought 400ms ease-out;
+}
+
+@keyframes shop-card-bought {
+    40% {
+        transform: translateY(-6px) scale(1.08);
+    }
+}
+
+.shop-panel-refusal {
+    margin: 0;
+    font-size: var(--text-s);
+    font-weight: 700;
+    color: var(--action-light);
+}
+
+/* Flag time: the time held as gold stubs, the gate while days are missing, then the tickets. */
+.shop-panel-flag-time {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.shop-panel-held {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.shop-panel-stub {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    color: var(--gold-ink);
+    background: var(--gold);
+    border: var(--outline-thin) dashed var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: var(--drop-s), inset 0 -3px 0 var(--gold-shade);
+}
+
+.shop-panel-stub-flag {
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.shop-panel-stub-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+}
+
+.shop-panel-gate {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    background: var(--panel-sunk);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-m);
+}
+
+.shop-panel-gate-lock {
+    display: inline-flex;
+    grid-row: span 2;
+    color: var(--text-soft);
+}
+
+.shop-panel-gate-line {
+    grid-column: 2 / -1;
+    font-weight: 700;
+    color: var(--text-soft);
+}
+
+.shop-panel-gate-bar {
+    height: 10px;
+    overflow: hidden;
+    background: var(--panel);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-pill);
+}
+
+.shop-panel-gate-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--gold);
+    box-shadow: inset 0 -2px 0 var(--gold-shade);
+}
+
+.shop-panel-gate-count {
+    font-weight: 700;
+    font-size: var(--text-s);
+    color: var(--text-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+/* A row per length: its flag, its name over its price by the day, then its buttons, each priced, euros last. */
+.shop-panel-tickets {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shop-ticket {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--panel-raised);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: var(--drop-s);
+}
+
+.shop-ticket--best {
+    background: color-mix(in srgb, var(--gold) 12%, var(--panel-raised));
+    box-shadow: var(--drop-s), inset 0 0 0 3px var(--gold);
+}
+
+.shop-ticket-flag {
+    grid-row: span 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    color: var(--gold-ink);
+    background: var(--gold);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: 50%;
+    box-shadow: var(--drop-xs), inset 0 -3px 0 var(--gold-shade);
+}
+
+.shop-ticket-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    align-self: end;
+    font-family: var(--font-display);
+    font-size: var(--display-s);
+    line-height: 1.1;
+    color: var(--text);
+    text-shadow: var(--text-drop);
+}
+
+.shop-ticket-best {
+    padding: 2px var(--space-2) 1px;
+    font-size: var(--text-xs);
+    color: var(--gold-ink);
+    background: var(--gold);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-pill);
+    text-shadow: none;
+    white-space: nowrap;
+}
+
+.shop-ticket-daily {
+    grid-column: 2;
+    align-self: start;
+    font-size: var(--text-xs);
+    color: var(--text-soft);
+    white-space: nowrap;
+}
+
+.shop-ticket-daily .coin-icon {
+    width: 10px;
+    height: 10px;
+    vertical-align: -1px;
+}
+
+.shop-ticket-daily .coin-amount {
+    gap: 2px;
+}
+
+.shop-ticket-buttons {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    display: flex;
+    gap: var(--space-2);
+}
+
+.shop-ticket-coins .coin-icon {
+    width: 0.8em;
+    height: 0.8em;
+}
+
+.shop-ticket-euros {
+    min-width: 64px;
+    justify-content: center;
+}
+
+.shop-ticket .shop-panel-refusal {
+    grid-column: 2 / -1;
+    margin-top: var(--space-1);
+}
+
+.shop-ticket-money .shop-currency {
+    margin-inline-end: 1px;
+}
+
+.shop-ticket--locked .shop-ticket-flag {
+    filter: saturate(0.3) brightness(0.7);
+}
+
+@media (max-width: 768px), (max-height: 600px) {
+    .modal-content.shop-panel {
+        padding: var(--space-4);
+    }
+
+    .shop-panel-head {
+        gap: var(--space-2);
+    }
+
+    .shop-panel-tab {
+        padding-inline: var(--space-2);
+        font-size: var(--text-m);
+    }
+
+    .shop-panel-tab-icon {
+        display: none;
+    }
+
+    .shop-panel-stub-name {
+        font-size: var(--text-s);
+    }
+
+    .shop-panel-balance {
+        font-size: var(--text-s);
+    }
+
+    .shop-panel-grid {
+        gap: var(--space-2);
+    }
+
+    .shop-card {
+        padding: var(--space-3) var(--space-1) var(--space-2);
+    }
+
+    .shop-card-art {
+        width: 52px;
+        height: 52px;
+    }
+
+    .shop-card-art .bonus-icon,
+    .shop-card-art .freeze-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .shop-card-name {
+        font-size: var(--text-s);
+    }
+
+    .shop-card-buy,
+    .shop-card-lock {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shop-panel-body,
+    .shop-card--bought .shop-card-art {
+        animation: none;
+    }
+
+    .shop-card:hover .shop-card-art,
+    .shop-panel-tab[aria-selected="true"] {
+        transform: none;
+    }
+}

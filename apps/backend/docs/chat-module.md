@@ -44,18 +44,14 @@ internal/chat/internal/
     inmemory_reaction_storage/          Storage in a slice — behind the testing tag, tests only
     usecases/react_usecase/             puts a reaction on or off, publishes the tally — Messages, Board, Publisher
       muting_react/                     refuses a muted caller before anything else — Mutes
-  announcements/                        Announcement (its Room, WithRoom, In), AnnouncementID, Kind (Kinds, Known:
-                                        announce_usecase refuses any other), Bomb, Fortify, Muted, Round, Champion
-                                        and FlagMission: each builds its Announcement, named after the fact it tells;
-                                        RoundID and BookID, scoring's ids; FlagMissionID, missions'; the Storage port
-                                        and the suite; FakeResults behind the testing tag
+  announcements/                        Announcement (its Room, WithRoom, In), AnnouncementID (AnnouncementIDOf), Kind
+                                        (Kinds, Known: announce_usecase refuses any other), PayloadOf, Muted, named
+                                        after the mute it tells; the Storage port and the suite. The game's lines are
+                                        the announcements module's (see announcements.md)
     postgres_announcement_store/        Storage, over chat.announcements
     inmemory_announcement_storage/      Storage in a slice — behind the testing tag, tests only
     usecases/announce_usecase/          keeps an announcement once, publishes it the first time — Appender, Publisher
     usecases/announce_mute_usecase/     names a muted account, announces it as a Muted — Authors, Announcer
-    usecases/announce_round_usecase/    reads a round's results by id, announces its podium — Results, Announcer
-    usecases/announce_champion_usecase/ reads a closed book's table by id, announces its champion — Results, Announcer
-    rpc_scoring_results/                Results, from scoring.v1.InternalService/GetRound and GetTable
   seen/                                 Until (the rule on a mark's time), ErrNoTime, the Storage port: writes only
     postgres_seen_store/                Storage, over chat.seen; what it keeps is tested through history_query
     inmemory_seen_storage/              Storage in a map, and Kept for a test — behind the testing tag, tests only
@@ -115,10 +111,11 @@ internal/chat/internal/
     inprocess_feed/                     the fanout to every open stream, in this process
     usecases/listen_for_events_usecase/ one client's feed of one room, heartbeat   — UpdatesSubscriber, Rooms
     usecases/leave_room_usecase/        ends an account's streams of the room it left — Publisher
-  chatv1controller/                     ChatService and AdminService (bags), the interceptors
+  chatv1controller/                     ChatService, AdminService and InternalService (bags), the interceptors
     send_message_handler/  get_history_handler/  listen_for_events_handler/  react_handler/  mark_seen_handler/
     mute_handler/  unmute_handler/  get_mute_handler/  remove_message_handler/  get_message_handler/
     list_messages_handler/  list_moderation_handler/  set_raid_mode_handler/  get_raid_mode_handler/
+    post_announcement_handler/          another module's line: checks it, and hands it to announce_usecase
     get_mute_handler/mute_query/        PostgresQuery: the mute that holds an account now, by itself or its network
     list_moderation_handler/moderation_query/  PostgresQuery: the moderation history, newest first, one account's or
                                         everybody's, since a time
@@ -135,14 +132,7 @@ internal/chat/internal/
     chatmute/                           Refusal: a mute as PermissionDenied with a MuteRefusal detail
     chatoperator/                       Of: who calls an admin service, off the context the admin gate filled
   subscribers/                          Timeout
-    bomb_landed_subscriber/             planet.v1.BombLanded → announce_usecase, as a Bomb
-    fortified_subscriber/               planet.v1.Fortified → announce_usecase, as a Fortify of 50 tiles or more
     account_muted_subscriber/           chat.v1.AccountMuted → announce_mute_usecase
-    day_ended_subscriber/               gamemaster.v1.DayEnded → announce_round_usecase, as a DayOf
-    battle_ended_subscriber/            gamemaster.v1.BattleEnded → announce_round_usecase, as a BattleOf
-    season_ended_subscriber/            gamemaster.v1.SeasonEnded → announce_champion_usecase
-    flag_mission_done_subscriber/       missions.v1.FlagMissionDone → announce_usecase, as a FlagMission, in the
-                                        flag's room and the world
     player_forgotten_subscriber/        player.v1.PlayerForgotten → forget_seen_usecase, and forget_moderation_usecase
     allegiance_pledged_subscriber/      planet.v1.AllegiancePledged → leave_room_usecase, for the flag left
     player_reported_subscriber/         support.v1.PlayerReported → judge_report_usecase

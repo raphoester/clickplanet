@@ -1,4 +1,4 @@
-import {DayMissions} from "../../backends/missions.ts"
+import {MissionSlate} from "../../backends/missions.ts"
 import {missionsOnTile} from "../../domain/missionTargets.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
 import PointerCard from "../components/PointerCard.tsx"
@@ -15,7 +15,7 @@ const MESSAGES: Record<HolderError["error"], Key> = {
 
 export type HolderErrorCardProps = {
     holder: HolderError
-    missions?: DayMissions
+    missions?: MissionSlate
     onHold: (held: boolean) => void
     onClose: () => void
 }

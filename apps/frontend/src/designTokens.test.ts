@@ -16,7 +16,7 @@ const FONT_NAME = /Luckiest|Rubik|Oswald|Segoe|Tahoma|Helvetica|Verdana|Inter\b/
 
 const BRANDS = new Set(["app/account/ProviderButton.tsx"])
 const FONT_FACES = new Set(["app/titleFont.ts"])
-const DOM_IN_VIEWER = new Set(["app/viewer/bonusPointer.ts", "app/viewer/questionMark.ts", "app/viewer/blastMark.ts"])
+const DOM_IN_VIEWER = new Set(["app/viewer/bonusPointer.ts", "app/viewer/questionMark.ts", "app/viewer/blastMark.ts", "app/viewer/clickJuice.ts"])
 
 type Declaration = {property: string, value: string}
 

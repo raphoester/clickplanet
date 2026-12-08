@@ -7,6 +7,7 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
 import { CountryTiles, Stats } from "./progression_pb.js";
 import { Title } from "./title_pb.js";
+import { Rules } from "./rules_pb.js";
 
 /**
  * @generated from message progression.v1.ReconcileTitlesRequest
@@ -165,6 +166,100 @@ export class BackfillDaysPlayedResponse extends Message<BackfillDaysPlayedRespon
 
   static equals(a: BackfillDaysPlayedResponse | PlainMessage<BackfillDaysPlayedResponse> | undefined, b: BackfillDaysPlayedResponse | PlainMessage<BackfillDaysPlayedResponse> | undefined): boolean {
     return proto3.util.equals(BackfillDaysPlayedResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.BackfillTakesByCountryRequest
+ */
+export class BackfillTakesByCountryRequest extends Message<BackfillTakesByCountryRequest> {
+  /**
+   * Counts the accounts it would fill, reads no ledger and writes nothing.
+   *
+   * @generated from field: bool dry_run = 1;
+   */
+  dryRun = false;
+
+  constructor(data?: PartialMessage<BackfillTakesByCountryRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.BackfillTakesByCountryRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillTakesByCountryRequest {
+    return new BackfillTakesByCountryRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillTakesByCountryRequest {
+    return new BackfillTakesByCountryRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillTakesByCountryRequest {
+    return new BackfillTakesByCountryRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BackfillTakesByCountryRequest | PlainMessage<BackfillTakesByCountryRequest> | undefined, b: BackfillTakesByCountryRequest | PlainMessage<BackfillTakesByCountryRequest> | undefined): boolean {
+    return proto3.util.equals(BackfillTakesByCountryRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.BackfillTakesByCountryResponse
+ */
+export class BackfillTakesByCountryResponse extends Message<BackfillTakesByCountryResponse> {
+  /**
+   * The accounts with stats, every one read.
+   *
+   * @generated from field: uint32 accounts = 1;
+   */
+  accounts = 0;
+
+  /**
+   * The accounts whose takes the ledger filled, or would.
+   *
+   * @generated from field: uint32 filled = 2;
+   */
+  filled = 0;
+
+  /**
+   * The accounts that took a tile below their bound while their page was read: run it again.
+   *
+   * @generated from field: uint32 skipped = 3;
+   */
+  skipped = 0;
+
+  constructor(data?: PartialMessage<BackfillTakesByCountryResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.BackfillTakesByCountryResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "accounts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "filled", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "skipped", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillTakesByCountryResponse {
+    return new BackfillTakesByCountryResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillTakesByCountryResponse {
+    return new BackfillTakesByCountryResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillTakesByCountryResponse {
+    return new BackfillTakesByCountryResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BackfillTakesByCountryResponse | PlainMessage<BackfillTakesByCountryResponse> | undefined, b: BackfillTakesByCountryResponse | PlainMessage<BackfillTakesByCountryResponse> | undefined): boolean {
+    return proto3.util.equals(BackfillTakesByCountryResponse, a, b);
   }
 }
 
@@ -359,6 +454,114 @@ export class ForgiveMissedDayResponse extends Message<ForgiveMissedDayResponse> 
 
   static equals(a: ForgiveMissedDayResponse | PlainMessage<ForgiveMissedDayResponse> | undefined, b: ForgiveMissedDayResponse | PlainMessage<ForgiveMissedDayResponse> | undefined): boolean {
     return proto3.util.equals(ForgiveMissedDayResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.GrantSeasonTopRequest
+ */
+export class GrantSeasonTopRequest extends Message<GrantSeasonTopRequest> {
+  /**
+   * The season's number: 0 for season 0.
+   *
+   * @generated from field: uint32 season = 1;
+   */
+  season = 0;
+
+  /**
+   * The account's place on the season's board: 1, 2 or 3.
+   *
+   * @generated from field: uint32 place = 2;
+   */
+  place = 0;
+
+  /**
+   * @generated from field: string account_id = 3;
+   */
+  accountId = "";
+
+  /**
+   * Answers what would change, and writes nothing.
+   *
+   * @generated from field: bool dry_run = 4;
+   */
+  dryRun = false;
+
+  constructor(data?: PartialMessage<GrantSeasonTopRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.GrantSeasonTopRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "season", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "place", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantSeasonTopRequest {
+    return new GrantSeasonTopRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantSeasonTopRequest {
+    return new GrantSeasonTopRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantSeasonTopRequest {
+    return new GrantSeasonTopRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantSeasonTopRequest | PlainMessage<GrantSeasonTopRequest> | undefined, b: GrantSeasonTopRequest | PlainMessage<GrantSeasonTopRequest> | undefined): boolean {
+    return proto3.util.equals(GrantSeasonTopRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.GrantSeasonTopResponse
+ */
+export class GrantSeasonTopResponse extends Message<GrantSeasonTopResponse> {
+  /**
+   * The title, as the player's card shows it.
+   *
+   * @generated from field: progression.v1.Title title = 1;
+   */
+  title?: Title;
+
+  /**
+   * Whether the call gave it, or would: false when the account held it already.
+   *
+   * @generated from field: bool granted = 2;
+   */
+  granted = false;
+
+  constructor(data?: PartialMessage<GrantSeasonTopResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.GrantSeasonTopResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "title", kind: "message", T: Title },
+    { no: 2, name: "granted", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantSeasonTopResponse {
+    return new GrantSeasonTopResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantSeasonTopResponse {
+    return new GrantSeasonTopResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantSeasonTopResponse {
+    return new GrantSeasonTopResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantSeasonTopResponse | PlainMessage<GrantSeasonTopResponse> | undefined, b: GrantSeasonTopResponse | PlainMessage<GrantSeasonTopResponse> | undefined): boolean {
+    return proto3.util.equals(GrantSeasonTopResponse, a, b);
   }
 }
 
@@ -631,6 +834,303 @@ export class MissionTally extends Message<MissionTally> {
 
   static equals(a: MissionTally | PlainMessage<MissionTally> | undefined, b: MissionTally | PlainMessage<MissionTally> | undefined): boolean {
     return proto3.util.equals(MissionTally, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.GrantFreezesRequest
+ */
+export class GrantFreezesRequest extends Message<GrantFreezesRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * How many freezes to give: at least one.
+   *
+   * @generated from field: uint32 freezes = 2;
+   */
+  freezes = 0;
+
+  /**
+   * The caller's id for this grant, 1 to 64 characters: a grant told twice gives its freezes once.
+   *
+   * @generated from field: string grant_id = 3;
+   */
+  grantId = "";
+
+  /**
+   * Answers what would change, and writes nothing.
+   *
+   * @generated from field: bool dry_run = 4;
+   */
+  dryRun = false;
+
+  constructor(data?: PartialMessage<GrantFreezesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.GrantFreezesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "freezes", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "grant_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantFreezesRequest {
+    return new GrantFreezesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantFreezesRequest {
+    return new GrantFreezesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantFreezesRequest {
+    return new GrantFreezesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantFreezesRequest | PlainMessage<GrantFreezesRequest> | undefined, b: GrantFreezesRequest | PlainMessage<GrantFreezesRequest> | undefined): boolean {
+    return proto3.util.equals(GrantFreezesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.GrantFreezesResponse
+ */
+export class GrantFreezesResponse extends Message<GrantFreezesResponse> {
+  /**
+   * The freezes held as kept before the call.
+   *
+   * @generated from field: uint32 held_before = 1;
+   */
+  heldBefore = 0;
+
+  /**
+   * The freezes held as kept after it, or as they would be after a dry run.
+   *
+   * @generated from field: uint32 held_after = 2;
+   */
+  heldAfter = 0;
+
+  constructor(data?: PartialMessage<GrantFreezesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.GrantFreezesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "held_before", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "held_after", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantFreezesResponse {
+    return new GrantFreezesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantFreezesResponse {
+    return new GrantFreezesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantFreezesResponse {
+    return new GrantFreezesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantFreezesResponse | PlainMessage<GrantFreezesResponse> | undefined, b: GrantFreezesResponse | PlainMessage<GrantFreezesResponse> | undefined): boolean {
+    return proto3.util.equals(GrantFreezesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.GetRulesRequest
+ */
+export class GetRulesRequest extends Message<GetRulesRequest> {
+  constructor(data?: PartialMessage<GetRulesRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.GetRulesRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRulesRequest {
+    return new GetRulesRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRulesRequest {
+    return new GetRulesRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRulesRequest {
+    return new GetRulesRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetRulesRequest | PlainMessage<GetRulesRequest> | undefined, b: GetRulesRequest | PlainMessage<GetRulesRequest> | undefined): boolean {
+    return proto3.util.equals(GetRulesRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.GetRulesResponse
+ */
+export class GetRulesResponse extends Message<GetRulesResponse> {
+  /**
+   * Every set postgres keeps, "default" first, as kept: one that cannot play too, so it can be mended.
+   *
+   * @generated from field: repeated progression.v1.RuleSet sets = 1;
+   */
+  sets: RuleSet[] = [];
+
+  /**
+   * The set progression plays now: "default".
+   *
+   * @generated from field: string playing = 2;
+   */
+  playing = "";
+
+  constructor(data?: PartialMessage<GetRulesResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.GetRulesResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "sets", kind: "message", T: RuleSet, repeated: true },
+    { no: 2, name: "playing", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRulesResponse {
+    return new GetRulesResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRulesResponse {
+    return new GetRulesResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRulesResponse {
+    return new GetRulesResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetRulesResponse | PlainMessage<GetRulesResponse> | undefined, b: GetRulesResponse | PlainMessage<GetRulesResponse> | undefined): boolean {
+    return proto3.util.equals(GetRulesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.RuleSet
+ */
+export class RuleSet extends Message<RuleSet> {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name = "";
+
+  /**
+   * @generated from field: progression.v1.Rules rules = 2;
+   */
+  rules?: Rules;
+
+  constructor(data?: PartialMessage<RuleSet>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.RuleSet";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "rules", kind: "message", T: Rules },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RuleSet {
+    return new RuleSet().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RuleSet {
+    return new RuleSet().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RuleSet {
+    return new RuleSet().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RuleSet | PlainMessage<RuleSet> | undefined, b: RuleSet | PlainMessage<RuleSet> | undefined): boolean {
+    return proto3.util.equals(RuleSet, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.SaveRuleSetRequest
+ */
+export class SaveRuleSetRequest extends Message<SaveRuleSetRequest> {
+  /**
+   * @generated from field: progression.v1.RuleSet set = 1;
+   */
+  set?: RuleSet;
+
+  constructor(data?: PartialMessage<SaveRuleSetRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.SaveRuleSetRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "set", kind: "message", T: RuleSet },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveRuleSetRequest {
+    return new SaveRuleSetRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveRuleSetRequest {
+    return new SaveRuleSetRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveRuleSetRequest {
+    return new SaveRuleSetRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SaveRuleSetRequest | PlainMessage<SaveRuleSetRequest> | undefined, b: SaveRuleSetRequest | PlainMessage<SaveRuleSetRequest> | undefined): boolean {
+    return proto3.util.equals(SaveRuleSetRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.SaveRuleSetResponse
+ */
+export class SaveRuleSetResponse extends Message<SaveRuleSetResponse> {
+  constructor(data?: PartialMessage<SaveRuleSetResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.SaveRuleSetResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveRuleSetResponse {
+    return new SaveRuleSetResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveRuleSetResponse {
+    return new SaveRuleSetResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveRuleSetResponse {
+    return new SaveRuleSetResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SaveRuleSetResponse | PlainMessage<SaveRuleSetResponse> | undefined, b: SaveRuleSetResponse | PlainMessage<SaveRuleSetResponse> | undefined): boolean {
+    return proto3.util.equals(SaveRuleSetResponse, a, b);
   }
 }
 

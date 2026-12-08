@@ -35,20 +35,20 @@ type commanded struct {
 	err     error
 }
 
-func (c *commanded) Play(_ context.Context, turn schedule.Turn, decidedAt time.Time) error {
+func (c *commanded) Play(_ context.Context, turn schedule.Turn, decidedAt time.Time) (schedule.Defaults, error) {
 	if c.err != nil {
-		return c.err
+		return nil, c.err
 	}
 	c.sent = append(c.sent, command{set: turn.TakeSnapshot().Set, decidedAt: decidedAt})
-	return nil
+	return nil, nil
 }
 
-func (c *commanded) PlayAntibot(_ context.Context, turn schedule.Turn, decidedAt time.Time) error {
+func (c *commanded) PlayAntibot(_ context.Context, turn schedule.Turn, decidedAt time.Time) (schedule.Defaults, error) {
 	if c.err != nil {
-		return c.err
+		return nil, c.err
 	}
 	c.antibot = append(c.antibot, command{set: turn.TakeSnapshot().Set, decidedAt: decidedAt})
-	return nil
+	return nil, nil
 }
 
 // battles answers whether a battle's set waits.
@@ -165,17 +165,19 @@ type refusing struct {
 	decidedAt time.Time
 }
 
-func (r *refusing) PlayAntibot(context.Context, schedule.Turn, time.Time) error { return nil }
+func (r *refusing) PlayAntibot(context.Context, schedule.Turn, time.Time) (schedule.Defaults, error) {
+	return nil, nil
+}
 
-func (r *refusing) Play(_ context.Context, turn schedule.Turn, decidedAt time.Time) error {
+func (r *refusing) Play(_ context.Context, turn schedule.Turn, decidedAt time.Time) (schedule.Defaults, error) {
 	set := turn.TakeSnapshot().Set
 	if !r.keeps.Contains(set) {
-		return errUnknownSet
+		return nil, errUnknownSet
 	}
 	if decidedAt.After(r.decidedAt) {
 		r.playing, r.decidedAt = set, decidedAt
 	}
-	return nil
+	return nil, nil
 }
 
 func TestEachChangeOfTurnIsSentOnceAtItsTime(t *testing.T) {

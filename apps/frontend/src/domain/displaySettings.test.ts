@@ -3,15 +3,17 @@ import {DEFAULT_DISPLAY_SETTINGS, parseDisplaySettings} from "./displaySettings.
 
 describe("parseDisplaySettings", () => {
     it("starts with each holder's flag and the sharp globe", () => {
-        expect(parseDisplaySettings(null)).toEqual({mapView: "split", rendering: "sharp"})
-        expect(DEFAULT_DISPLAY_SETTINGS).toEqual({mapView: "split", rendering: "sharp"})
+        expect(parseDisplaySettings(null)).toEqual({mapView: "split", rendering: "sharp", clickEffects: true})
+        expect(DEFAULT_DISPLAY_SETTINGS).toEqual({mapView: "split", rendering: "sharp", clickEffects: true})
     })
 
     it("reads back what was saved", () => {
         for (const mapView of ["big", "split", "tiles"]) {
             for (const rendering of ["sharp", "soft"]) {
-                const saved = {mapView, rendering}
-                expect(parseDisplaySettings(JSON.stringify(saved))).toEqual(saved)
+                for (const clickEffects of [true, false]) {
+                    const saved = {mapView, rendering, clickEffects}
+                    expect(parseDisplaySettings(JSON.stringify(saved))).toEqual(saved)
+                }
             }
         }
     })
@@ -19,7 +21,7 @@ describe("parseDisplaySettings", () => {
     it("drops the Map setting saved before the zoom chose the provinces, and keeps the rest", () => {
         for (const divisions of ["countries", "provinces"]) {
             expect(parseDisplaySettings(JSON.stringify({mapView: "big", divisions, rendering: "soft"})))
-                .toEqual({mapView: "big", rendering: "soft"})
+                .toEqual({mapView: "big", rendering: "soft", clickEffects: true})
         }
     })
 
@@ -30,7 +32,7 @@ describe("parseDisplaySettings", () => {
 
     it("gives the plain globe saved while HD was off by default the sharp globe, and keeps the map view", () => {
         expect(parseDisplaySettings(JSON.stringify({mapView: "tiles", rendering: "plain"})))
-            .toEqual({mapView: "tiles", rendering: "sharp"})
+            .toEqual({mapView: "tiles", rendering: "sharp", clickEffects: true})
     })
 
     it("falls back to the default for anything it cannot read", () => {
@@ -40,9 +42,9 @@ describe("parseDisplaySettings", () => {
     })
 
     it("keeps each setting it can read, and defaults the other", () => {
-        expect(parseDisplaySettings(JSON.stringify({mapView: "tiles", rendering: "blurry"})))
-            .toEqual({mapView: "tiles", rendering: "sharp"})
-        expect(parseDisplaySettings(JSON.stringify({rendering: "soft"})))
-            .toEqual({mapView: "split", rendering: "soft"})
+        expect(parseDisplaySettings(JSON.stringify({mapView: "tiles", rendering: "blurry", clickEffects: "yes"})))
+            .toEqual({mapView: "tiles", rendering: "sharp", clickEffects: true})
+        expect(parseDisplaySettings(JSON.stringify({rendering: "soft", clickEffects: false})))
+            .toEqual({mapView: "split", rendering: "soft", clickEffects: false})
     })
 })

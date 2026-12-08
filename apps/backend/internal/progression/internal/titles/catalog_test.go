@@ -37,6 +37,8 @@ func answers(n uint64) titles.Career { return careerOf(stats.StatsSnapshot{Right
 
 func missions(n uint64) titles.Career { return careerOf(stats.StatsSnapshot{MissionsDone: n}) }
 
+func fish(n uint64) titles.Career { return careerOf(stats.StatsSnapshot{FishFried: n}) }
+
 func TestEachTitleIsEarnedAtItsThresholdAndNotBefore(t *testing.T) {
 	for _, c := range []struct {
 		title         titles.Title
@@ -74,6 +76,10 @@ func TestEachTitleIsEarnedAtItsThresholdAndNotBefore(t *testing.T) {
 		{titles.Agent{}, missions(24), missions(25)},
 		{titles.Operative{}, missions(99), missions(100)},
 		{titles.Spymaster{}, missions(499), missions(500)},
+		{titles.Fisherman{}, fish(999_999_999), fish(1_000_000_000)},
+		{titles.FishKiller{}, fish(99_999_999_999), fish(100_000_000_000)},
+		{titles.FishTerminator{}, fish(999_999_999_999), fish(1_000_000_000_000)},
+		{titles.SushiBoss{}, fish(9_999_999_999_999), fish(10_000_000_000_000)},
 	} {
 		assert.False(t, c.title.EarnedBy(c.before), "%s at %+v", c.title.ID(), c.before)
 		assert.True(t, c.title.EarnedBy(c.after), "%s at %+v", c.title.ID(), c.after)
@@ -101,7 +107,7 @@ func fought(t *testing.T, season finales.Season, rank uint32) titles.Career {
 	return titles.CareerOf(stats.Stats{}, member, finales.Fights{fight})
 }
 
-func TestEachSeasonZeroTitleGoesToWhoFoughtItsFinaleForAFlagThatPlacedSo(t *testing.T) {
+func TestEachSeasonsTitlesGoToWhoFoughtItsFinaleForAFlagThatPlacedSo(t *testing.T) {
 	for _, c := range []struct {
 		career titles.Career
 		earned titles.IDs
@@ -111,22 +117,16 @@ func TestEachSeasonZeroTitleGoesToWhoFoughtItsFinaleForAFlagThatPlacedSo(t *test
 		{fought(t, 0, 3), titles.IDs{"season_0_bronze", "season_0_veteran"}},
 		{fought(t, 0, 4), titles.IDs{"season_0_veteran"}},
 		{fought(t, 0, 0), titles.IDs{"season_0_veteran"}},
-		{fought(t, 1, 1), nil},
+		{fought(t, 1, 1), titles.IDs{"season_1_gold", "season_1_veteran"}},
+		{fought(t, 1, 3), titles.IDs{"season_1_bronze", "season_1_veteran"}},
+		{fought(t, 12, 2), titles.IDs{"season_12_silver", "season_12_veteran"}},
 		{careerOf(stats.StatsSnapshot{}), nil},
 	} {
-		var earned titles.IDs
-		for _, title := range []titles.Title{
-			titles.Season0Gold{}, titles.Season0Silver{}, titles.Season0Bronze{}, titles.Season0Veteran{},
-		} {
-			if title.EarnedBy(c.career) {
-				earned = append(earned, title.ID())
-			}
-		}
-		assert.Equal(t, c.earned, earned, "%+v", c.career)
+		assert.Equal(t, c.earned, titles.NewCatalog().EarnedBy(c.career), "%+v", c.career)
 	}
 }
 
-func TestEachSeasonZeroBattleTopTitleGoesToWhoTookThatManyTilesInItsFinale(t *testing.T) {
+func TestEachSeasonsBattleTopTitleGoesToWhoTookThatManyTilesInItsFinale(t *testing.T) {
 	ranked := func(season finales.Season, tilesRank uint32) titles.Career {
 		fight, err := finales.FightSnapshot{Season: season, Country: "fr", Rank: 7, TilesRank: tilesRank}.Restore()
 		require.NoError(t, err)
@@ -137,29 +137,65 @@ func TestEachSeasonZeroBattleTopTitleGoesToWhoTookThatManyTilesInItsFinale(t *te
 		career titles.Career
 		earned titles.IDs
 	}{
-		{ranked(0, 1), titles.IDs{"season_0_battle_top_1"}},
-		{ranked(0, 2), titles.IDs{"season_0_battle_top_2"}},
-		{ranked(0, 3), titles.IDs{"season_0_battle_top_3"}},
-		{ranked(0, 4), nil},
-		{ranked(0, 0), nil},
-		{ranked(1, 1), nil},
+		{ranked(0, 1), titles.IDs{"season_0_battle_top_1", "season_0_veteran"}},
+		{ranked(0, 2), titles.IDs{"season_0_battle_top_2", "season_0_veteran"}},
+		{ranked(0, 3), titles.IDs{"season_0_battle_top_3", "season_0_veteran"}},
+		{ranked(0, 4), titles.IDs{"season_0_veteran"}},
+		{ranked(0, 0), titles.IDs{"season_0_veteran"}},
+		{ranked(1, 1), titles.IDs{"season_1_battle_top_1", "season_1_veteran"}},
+		{ranked(2, 3), titles.IDs{"season_2_battle_top_3", "season_2_veteran"}},
 	} {
-		var earned titles.IDs
-		for _, title := range []titles.Title{titles.Season0BattleTop1{}, titles.Season0BattleTop2{}, titles.Season0BattleTop3{}} {
-			if title.EarnedBy(c.career) {
-				earned = append(earned, title.ID())
-			}
-		}
-		assert.Equal(t, c.earned, earned, "%+v", c.career)
+		assert.Equal(t, c.earned, titles.NewCatalog().EarnedBy(c.career), "%+v", c.career)
 	}
 }
 
-func TestTheSeasonZeroTopsAreGivenOnceAndNoCareerEarnsOrLosesThem(t *testing.T) {
-	best := careerOf(stats.StatsSnapshot{TilesTaken: 1_000_000, StreakBest: 100})
+func TestAFighterOfTwoFinalesHoldsEachSeasonsTitlesTheFirstSeasonFirst(t *testing.T) {
+	snapshots := []finales.FightSnapshot{
+		{Season: 1, Country: "fr", Rank: 2, TilesRank: 1},
+		{Season: 0, Country: "de", Rank: 3, TilesRank: 9},
+	}
+	fights := make(finales.Fights, 0, len(snapshots))
+	for _, snapshot := range snapshots {
+		fight, err := snapshot.Restore()
+		require.NoError(t, err)
+		fights = append(fights, fight)
+	}
+	career := titles.CareerOf(stats.Stats{}, member, fights)
 
-	for _, title := range []titles.Title{titles.Season0Top1{}, titles.Season0Top2{}, titles.Season0Top3{}} {
-		assert.False(t, title.EarnedBy(best), title.ID())
-		assert.Implements(t, (*titles.Keepsake)(nil), title, title.ID())
+	assert.Equal(t, titles.IDs{
+		"season_0_bronze", "season_0_veteran", "season_1_silver", "season_1_battle_top_1", "season_1_veteran",
+	}, titles.NewCatalog().EarnedBy(career))
+}
+
+func TestTheSeasonsTopsAreGivenByHandAndNoCareerEarnsOrLosesThem(t *testing.T) {
+	best := careerOf(stats.StatsSnapshot{TilesTaken: 1_000_000, StreakBest: 100})
+	catalog := titles.NewCatalog()
+
+	for _, id := range []titles.ID{"season_0_top_1", "season_0_top_2", "season_0_top_3", "season_1_top_1", "season_7_top_3"} {
+		standing, ok := catalog.StandingOf(id)
+		require.True(t, ok, id)
+		assert.False(t, standing.Title().EarnedBy(best), id)
+		assert.Implements(t, (*titles.Keepsake)(nil), standing.Title(), id)
+	}
+}
+
+func TestOnlyASeasonTitleTheCatalogWouldGiveIsOne(t *testing.T) {
+	catalog := titles.NewCatalog()
+	for _, id := range []titles.ID{
+		"season_1_gold", "season_1_silver", "season_1_bronze", "season_1_top_1", "season_1_top_2", "season_1_top_3",
+		"season_1_battle_top_1", "season_1_battle_top_2", "season_1_battle_top_3", "season_1_veteran",
+		"season_4294967295_veteran",
+	} {
+		standing, ok := catalog.StandingOf(id)
+		require.True(t, ok, id)
+		assert.Equal(t, id, standing.Title().ID())
+	}
+	for _, id := range []titles.ID{
+		"season_01_gold", "season_1_top_4", "season_1_battle_top_0", "season_1_platinum", "season_-1_gold",
+		"season__gold", "season_4294967296_veteran", "season_1_gold_", "xseason_1_gold",
+	} {
+		_, ok := catalog.StandingOf(id)
+		assert.False(t, ok, id)
 	}
 }
 
@@ -187,6 +223,7 @@ func TestEachTrackClimbsItsRanksByItsOwnMeasure(t *testing.T) {
 		titles.Loot{},
 		titles.Quiz{},
 		titles.Missions{},
+		titles.Fish{},
 	} {
 		var previous uint64
 		for _, rank := range track.Ranks() {
@@ -194,7 +231,7 @@ func TestEachTrackClimbsItsRanksByItsOwnMeasure(t *testing.T) {
 			n := rank.Threshold()
 			reached := stats.StatsSnapshot{
 				TilesTaken: n, StreakBest: uint32(n), MessagesSent: n,
-				BombsDropped: n, TilesFortified: n, BonusesClaimed: n, RightAnswers: n, MissionsDone: n,
+				BombsDropped: n, TilesFortified: n, BonusesClaimed: n, RightAnswers: n, MissionsDone: n, FishFried: n,
 			}.Restore()
 			assert.True(t, rank.EarnedBy(titles.CareerOf(reached, accounts.Account{}, nil)),
 				"%s: %s is earned at its threshold", track.ID(), rank.ID())
@@ -205,6 +242,7 @@ func TestEachTrackClimbsItsRanksByItsOwnMeasure(t *testing.T) {
 	career := titles.CareerOf(stats.StatsSnapshot{
 		TilesTaken: 14_468, Streak: stats.StreakOf(4, stats.Day{}), StreakBest: 7, MessagesSent: 312,
 		TilesFortified: 2_046, BombsDropped: 9, BonusesClaimed: 61, RightAnswers: 23, MissionsDone: 17,
+		FishFried: 127_400_000_000,
 	}.Restore(), accounts.Account{}, nil)
 	assert.Equal(t, uint64(14_468), titles.Conquest{}.Progress(career))
 	assert.Equal(t, uint64(4), titles.Devotion{}.Progress(career), "the streak a player is on now, not its best")
@@ -214,13 +252,14 @@ func TestEachTrackClimbsItsRanksByItsOwnMeasure(t *testing.T) {
 	assert.Equal(t, uint64(61), titles.Loot{}.Progress(career))
 	assert.Equal(t, uint64(23), titles.Quiz{}.Progress(career))
 	assert.Equal(t, uint64(17), titles.Missions{}.Progress(career))
+	assert.Equal(t, uint64(127_400_000_000), titles.Fish{}.Progress(career))
 }
 
 func TestEveryTitleHasItsOwnIDTheStoreTakesAndAName(t *testing.T) {
 	pattern := regexp.MustCompile(`^[a-z0-9_]+$`)
 	seen := cpcolls.NewSet[titles.ID]()
 
-	for _, title := range titles.NewCatalog().Titles() {
+	for _, title := range titles.NewCatalog().TitlesOf([]finales.Season{0, 1, 12}) {
 		assert.Regexp(t, pattern, string(title.ID()))
 		assert.NotEmpty(t, title.Name(), title.ID())
 		assert.False(t, seen.Contains(title.ID()), "%s is listed twice", title.ID())
@@ -242,6 +281,10 @@ func TestEachTitleSaysHowItWasEarned(t *testing.T) {
 		"season_0_battle_top_2": "Took the 2nd most tiles in the Final Battle",
 		"season_0_battle_top_3": "Took the 3rd most tiles in the Final Battle",
 		"season_0_veteran":      "Fought the Final Battle",
+		"season_1_gold":         "Fought the Final Battle for the flag in 1st place",
+		"season_1_top_2":        "Ranked 2nd of all players in Season 1",
+		"season_1_battle_top_3": "Took the 3rd most tiles in the Final Battle",
+		"season_1_veteran":      "Fought the Final Battle",
 		"halloween_2026":        "Played on Halloween 2026",
 		"warmaster":             "Took 1,000,000 tiles",
 		"loyal":                 "Played 7 days in a row",
@@ -253,13 +296,17 @@ func TestEachTitleSaysHowItWasEarned(t *testing.T) {
 		"student":               "Answered 10 quizzes right",
 		"rookie":                "Completed 1 mission",
 		"agent":                 "Completed 25 missions",
+		"fisherman":             "Fried 1 billion fish",
+		"fish_killer":           "Fried 100 billion fish",
+		"fish_terminator":       "Fried 1 trillion fish",
+		"sushi_boss":            "Fried 10 trillion fish",
 	} {
 		standing, ok := catalog.StandingOf(id)
 		require.True(t, ok, id)
 		assert.Equal(t, feat, standing.Feat(), id)
 	}
 
-	for _, title := range catalog.Titles() {
+	for _, title := range catalog.TitlesOf([]finales.Season{0, 1}) {
 		standing, _ := catalog.StandingOf(title.ID())
 		assert.NotEmpty(t, standing.Feat(), title.ID())
 	}

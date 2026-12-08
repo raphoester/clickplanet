@@ -18,6 +18,8 @@ import (
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/boxes/v1"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/clips/v1"
+	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/coins/v1"
+	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/flagmissions/v1"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
@@ -47,8 +49,8 @@ func TestEveryAdminMethodIsATool(t *testing.T) {
 
 	assert.Equal(t, "/antibot.v1.AdminService/BanPlayer", names["antibot_ban_player"])
 	assert.Equal(t, "/chat.v1.AdminService/RemoveMessage", names["chat_remove_message"])
-	assert.Equal(t, "/missions.v1.AdminService/ListFlagDays", names["missions_list_flag_days"])
-	assert.Equal(t, "/missions.v1.AdminService/SaveRules", names["missions_save_rules"])
+	assert.Equal(t, "/flagmissions.v1.AdminService/ListFlagDays", names["flagmissions_list_flag_days"])
+	assert.Equal(t, "/flagmissions.v1.AdminService/SaveRules", names["flagmissions_save_rules"])
 	assert.Equal(t, "/missions.v1.AdminService/RetellMissionsDone", names["missions_retell_missions_done"])
 	assert.Equal(t, "/player.v1.AdminService/SearchPlayersByEmail", names["player_search_players_by_email"])
 	assert.Equal(t, "/progression.v1.AdminService/ReconcileTitles", names["progression_reconcile_titles"])
@@ -67,7 +69,7 @@ func TestEveryAdminMethodIsATool(t *testing.T) {
 			auth = append(auth, name)
 		}
 	}
-	assert.Equal(t, []string{"auth_count_arrivals"}, auth, "an app never signs in or lets an app in: it reads what the gate lets a token read")
+	assert.ElementsMatch(t, []string{"auth_count_arrivals", "auth_count_push_asks"}, auth, "an app never signs in or lets an app in: it reads what the gate lets a token read")
 }
 
 func TestTheEmbeddedSetIsTheOneTheServerIsBuiltFrom(t *testing.T) {
@@ -81,7 +83,7 @@ func TestTheEmbeddedSetIsTheOneTheServerIsBuiltFrom(t *testing.T) {
 
 	offered := 0
 	for _, pkg := range []string{
-		"alerts.v1", "antibot.v1", "auth.v1", "bonuses.v1", "boxes.v1", "chat.v1", "clips.v1", "flags.v1", "gamemaster.v1", "missions.v1",
+		"alerts.v1", "antibot.v1", "auth.v1", "bonuses.v1", "boxes.v1", "chat.v1", "clips.v1", "coins.v1", "flagmissions.v1", "flags.v1", "gamemaster.v1", "missions.v1",
 		"planet.v1",
 		"player.v1", "progression.v1", "promo.v1", "publishing.v1", "quizzes.v1", "support.v1", "vandalsquad.v1",
 	} {
@@ -105,6 +107,7 @@ func TestAReadIsAMethodMarkedNoSideEffects(t *testing.T) {
 		"planet_top_players": true, "antibot_inspect_player": true, "support_list_notes": true, "chat_get_message": true,
 		"antibot_ban_player": false, "chat_mute": false, "planet_revert_player": false,
 		"chat_get_raid_mode": true, "chat_set_raid_mode": false, "auth_count_arrivals": true,
+		"auth_count_push_asks": true,
 	} {
 		tool, err := c.Tool(name)
 		require.NoError(t, err, name)

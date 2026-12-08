@@ -81,4 +81,12 @@ describe("FakePresenceBackend", () => {
 
         expect(xpGained).not.toHaveBeenCalled()
     })
+
+    it("keeps a purchase's freezes all or none, up to the cap of 2", async () => {
+        const fake = new FakePresenceBackend()
+
+        expect(fake.grantFreezes(1)).toBe(1)
+        expect(fake.grantFreezes(1)).toBe(0)
+        expect((await fake.progress(FAKE_YOU))?.freezesHeld).toBe(2)
+    })
 })

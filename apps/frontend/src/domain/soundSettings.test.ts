@@ -96,6 +96,30 @@ describe("isAudible", () => {
 
         expect(isAudible(quizOff, "bonusSpawn")).toBe(true)
     })
+
+    it("lets the bomb switch cover the mine and the trap", () => {
+        const bombOff = {...DEFAULT_SOUND_SETTINGS, sounds: {...DEFAULT_SOUND_SETTINGS.sounds, bomb: false}}
+        for (const name of ["bomb", "mine", "trap"] as const) {
+            expect(isAudible(DEFAULT_SOUND_SETTINGS, name)).toBe(true)
+            expect(isAudible(bombOff, name)).toBe(false)
+        }
+    })
+})
+
+describe("the buttons and menus switch", () => {
+    it("covers the hover, the press and the panel", () => {
+        const off = {...DEFAULT_SOUND_SETTINGS, sounds: {...DEFAULT_SOUND_SETTINGS.sounds, press: false}}
+        for (const name of ["press", "hover", "panel"] as const) {
+            expect(isAudible(DEFAULT_SOUND_SETTINGS, name)).toBe(true)
+            expect(isAudible(off, name)).toBe(false)
+        }
+        expect(isAudible(off, "click")).toBe(true)
+    })
+
+    it("starts on for settings saved before it", () => {
+        const parsed = parseSoundSettings(JSON.stringify({enabled: true, sounds: {click: true, chat: false}}))
+        expect(parsed.sounds.press).toBe(true)
+    })
 })
 
 describe("the switches and the sounds", () => {

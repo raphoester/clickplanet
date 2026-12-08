@@ -102,6 +102,6 @@ func (r *recordedEvents) Replay(func(clicks.Stage, ledger.Event)) ledger.Positio
 // During runs a write on the world's map, on earth-1.
 func (r *recordedEvents) During(write func(on clicks.Stage)) { write(clicks.WorldStage) }
 
-func (r *recordedEvents) Forget(ledger.Caller, ledger.Position) {}
+func (r *recordedEvents) Forget(ledger.Caller, ledger.Span) {}
 
 func (r *recordedEvents) ForgetBefore(time.Time) {}

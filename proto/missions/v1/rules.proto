@@ -2,21 +2,14 @@ syntax = "proto3";
 
 package missions.v1;
 
-// The numbers missions draws with: one document, kept in postgres as protojson, edited by the operator.
+// Whether a player's missions run, and how many it may finish. "default" holds every value; another set holds the
+// values it changes, and plays default's for every value it leaves unset. Postgres keeps it as protojson
+// (missions.rule_sets.rules). The gamemaster plays a set by name, as it plays planet's: a battle's set turns them off.
 message Rules {
-  FlagMissionRules flag_missions = 1;
-}
-
-// A flag's mission of the day. Its goal is goal_percent of all its players did the day before, tiles taken and shields
-// broken, at least least_goal, rounded down to 10. It is worth most_points to a flag with no season points,
-// fewest_points to the season's leader, and in proportion to the leader's points between.
-message FlagMissionRules {
-  // 1 to 100.
-  uint32 goal_percent = 1;
-  // 10 or more.
-  uint32 least_goal = 2;
-  // The points for the season's leader: 1 or more.
-  uint32 fewest_points = 3;
-  // The points for a flag with no season points: fewest_points to 100.
-  uint32 most_points = 4;
+  // No fact counts and no mission is drawn; the missions open stay, and their progress.
+  optional bool off = 1;
+  // The most missions an account finishes in any 24 hours: 1 to 50.
+  optional uint32 max_done_per_day = 2;
+  // How many missions an account has open at once: 1 to 9.
+  optional uint32 open = 3;
 }

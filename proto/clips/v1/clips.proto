@@ -166,6 +166,22 @@ message Front {
   uint32 spreads = 9;
   uint32 enclosures = 10;
   double score = 11;
+  // Its stretches in time where one flag did most of the taking in one country, 4 at most, in time: what a war report in
+  // phases tells, a phase at a time (docs/video-lab.md).
+  repeated FrontPhase phases = 12;
+}
+
+message FrontPhase {
+  google.protobuf.Timestamp since = 1;
+  google.protobuf.Timestamp until = 2;
+  // The flag that took the most in it, what it took from another flag, from whom, and on whose ground.
+  string leader = 3;
+  uint32 took = 4;
+  map<string, uint32> took_from = 5;
+  map<string, uint32> countries = 6;
+  // What the leader lost in it, and the other flags that took there.
+  uint32 lost = 7;
+  map<string, uint32> others_took = 8;
 }
 
 message FrontCountry {
@@ -348,6 +364,9 @@ message Pick {
 message Script {
   string title = 1;
   repeated string lines = 2;
+  // A war report in phases': the phase of its front each line tells, from 1, one a line, in order. Empty for one told
+  // whole.
+  repeated uint32 phases = 3;
 }
 
 // An entry of a carousel's list, and the words under its name; the number beside them is the generator's.
@@ -413,7 +432,7 @@ message Narration {
   double seconds = 4;
 }
 
-// Photos on TikTok, their slideshow on YouTube (docs/video-lab.md, "Photos, not a video").
+// Photos on TikTok, and their slideshow as the post's video, on YouTube too until 2026-12-01 (docs/video-lab.md).
 message Carousel {
   // fight-the-most, far-from-home or biggest-empires.
   string list = 1;

@@ -40,7 +40,7 @@ describe("createSoundPlayer", () => {
 
         player.unlock()
         player.play("click")
-        expect(synths.click).toHaveBeenCalledWith(expect.anything(), 3, {volume: 1, onWater: false})
+        expect(synths.click).toHaveBeenCalledWith(expect.anything(), 3, {volume: 1, onWater: false, pitch: 1})
     })
 
     it("plays nothing the settings have switched off", () => {
@@ -49,7 +49,14 @@ describe("createSoundPlayer", () => {
         player.play("chat")
         player.play("bomb", {volume: 0.5, onWater: true})
         expect(synths.chat).not.toHaveBeenCalled()
-        expect(synths.bomb).toHaveBeenCalledWith(expect.anything(), 3, {volume: 0.5, onWater: true})
+        expect(synths.bomb).toHaveBeenCalledWith(expect.anything(), 3, {volume: 0.5, onWater: true, pitch: 1})
+    })
+
+    it("hands the synth the pitch it is asked for", () => {
+        const {player, synths} = setup()
+        player.unlock()
+        player.play("click", {pitch: 1.5})
+        expect(synths.click).toHaveBeenCalledWith(expect.anything(), 3, {volume: 1, onWater: false, pitch: 1.5})
     })
 
     it("plays nothing in a hidden tab", () => {

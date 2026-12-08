@@ -81,6 +81,9 @@ browser says its first page was.
   auth's admin service a token makes (see [Claude as a connector](connector.md)). It is `NO_SIDE_EFFECTS`. Its postgres
   suite pins the UTC days, the window, an anonymized arrival and a source this build does not know.
 
+**The push ask** keeps its steps beside the arrivals, in `auth.push_asks`, and counts them with `CountPushAsks`: see
+[The push ask](../../../docs/push-ask.md).
+
 By hand, new accounts per day (UTC) by source, and how many took a tile again the next day. `back_next_day` is empty until
 that next day is over. An anonymized arrival never counts as back: the ledger lost its account too. Run on the
 box with `docker exec -i cp-postgres psql -U clickplanet -d clickplanet`:

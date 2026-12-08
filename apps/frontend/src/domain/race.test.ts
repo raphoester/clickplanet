@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import {Race, Round, RoundStanding, Score} from "../backends/standings.ts"
 import {Countries} from "./countries.ts"
 import {LeaderboardEntry} from "./leaderboard.ts"
-import {countryLines, raceOf, scoringNow, shownOrder} from "./race.ts"
+import {CountryLine, countryLines, raceOf, scoringNow, shownOrder} from "./race.ts"
 
 const today = (rank: number, countryCode: string, points: number): RoundStanding => ({rank, countryCode, share: 0.1, points})
 const score = (rank: number, countryCode: string, points: number, roundsWon = 0): Score => ({rank, countryCode, points, roundsWon})
@@ -11,6 +11,14 @@ const open = (roundId: string, standings: RoundStanding[], times = 1): Round =>
 const race = (number: number, standings: RoundStanding[], scores: Score[]): Race =>
     ({today: open(`season-0/day-${number}`, standings), scores})
 const held = (code: string, tiles: number): LeaderboardEntry => ({country: Countries.get(code)!, tiles})
+const tiles = (countryCode: string, count: number) => ({countryCode, tiles: count})
+// Scoring's keys for a place: the sum of the two ranks, then the rank on the round's own figure.
+const keysOf = (line: CountryLine): [number, number] => {
+    const ranks = line.ranks!
+    const own = "gain" in ranks ? ranks.gain : ranks.taken
+    return [ranks.tiles + own, own]
+}
+const bySum = (lines: CountryLine[]) => [...lines].sort((a, b) => keysOf(a)[0] - keysOf(b)[0] || keysOf(a)[1] - keysOf(b)[1])
 const shown = (lines: ReturnType<typeof countryLines>) =>
     lines.map((line) => `${line.country.code} ${line.tiles} ${line.points}+${line.today}`)
 
@@ -29,10 +37,19 @@ describe("shownOrder", () => {
         expect(shownOrder(undefined, "gain")).toBe("tiles")
     })
 
-    it("is the points for the gain and for today while no round runs", () => {
+    it("is the points for the gain, the takes and today while no round runs", () => {
         expect(shownOrder({scores: []}, "gain")).toBe("points")
+        expect(shownOrder({scores: []}, "taken")).toBe("points")
         expect(shownOrder({scores: []}, "today")).toBe("points")
         expect(shownOrder(RACE, "today")).toBe("today")
+    })
+
+    it("is the round's own column: a battle's takes for the gain, a day's gain for the takes", () => {
+        const battle: Race = {...RACE, battle: open("entry-1", [], 3)}
+
+        expect(shownOrder(battle, "gain")).toBe("taken")
+        expect(shownOrder(battle, "taken")).toBe("taken")
+        expect(shownOrder(RACE, "taken")).toBe("gain")
     })
 })
 
@@ -118,13 +135,11 @@ describe("countryLines", () => {
 
     it("orders by the day's places, which the sum of the two ranks makes, the gain's rank breaking a tie", () => {
         const lines = countryLines(day11Map, day11, "today")
-        const bySum = [...lines].sort((a, b) =>
-            a.ranks!.tiles + a.ranks!.gain - (b.ranks!.tiles + b.ranks!.gain) || a.ranks!.gain - b.ranks!.gain)
 
         expect(lines.slice(0, 10).map((line) => `${line.country.code} +${line.today}`)).toEqual([
             "bg +25", "pw +18", "br +15", "ro +12", "at +10", "is +8", "pl +6", "hu +4", "id +2", "in +1",
         ])
-        expect(bySum.slice(0, 10).map((line) => line.country.code)).toEqual(DAY_11_PLACES)
+        expect(bySum(lines).slice(0, 10).map((line) => line.country.code)).toEqual(DAY_11_PLACES)
     })
 
     it("lists the countries the round did not place after the others, by their tiles", () => {
@@ -133,6 +148,48 @@ describe("countryLines", () => {
 
     it("has no ranks while no round runs", () => {
         expect(countryLines(MAP, {scores: []}, "points").map((line) => line.ranks)).toEqual([undefined, undefined, undefined, undefined])
+    })
+
+    // A battle at ×3: Germany lost 3,000 tiles since it began and still comes 2nd, on the most tiles held and the 2nd
+    // most taken. Italy was knocked out after it fought; Bulgaria held its ground and never fought.
+    const BATTLE_MAP = [held("de", 9_000), held("fr", 7_000), held("es", 3_000), held("bg", 500)]
+    const BATTLE_PLACES = ["fr", "de", "es", "it"]
+    const battle: Race = {
+        scores: [],
+        today: open("season-1/day-20", [today(1, "bg", 25)]),
+        battle: {
+            ...open("entry-7", BATTLE_PLACES.map((code, i) => today(i + 1, code, [75, 54, 45, 36][i])), 3),
+            takes: [tiles("fr", 4_000), tiles("de", 3_000), tiles("es", 2_000), tiles("it", 800)],
+            start: [tiles("de", 12_000), tiles("fr", 5_000), tiles("es", 1_000), tiles("it", 2_000), tiles("bg", 500)],
+        },
+    }
+
+    it("shows the tiles each country took in the running battle, and no gain", () => {
+        const lines = countryLines(BATTLE_MAP, battle, "taken")
+
+        expect(lines.map((line) => `${line.country.code} ${line.taken}`)).toEqual(["fr 4000", "de 3000", "es 2000", "it 800", "bg 0"])
+        expect(lines.map((line) => line.gain)).toEqual([undefined, undefined, undefined, undefined, undefined])
+    })
+
+    it("shows no takes while a day runs", () => {
+        expect(countryLines(MAP, RACE, "points").map((line) => line.taken)).toEqual([undefined, undefined, undefined, undefined, undefined])
+    })
+
+    it("ranks the countries that took tiles in a battle on their tiles and their takes, one knocked out too", () => {
+        const ranks = new Map(countryLines(BATTLE_MAP, battle, "today").map((line) => [line.country.code, line.ranks]))
+
+        expect(ranks.get("de")).toEqual({tiles: 1, taken: 2})
+        expect(ranks.get("fr")).toEqual({tiles: 2, taken: 1})
+        expect(ranks.get("es")).toEqual({tiles: 3, taken: 3})
+        expect(ranks.get("it")).toEqual({tiles: 4, taken: 4})
+        expect(ranks.get("bg")).toBeUndefined()
+    })
+
+    it("orders a battle by its places, which the sum of the two ranks makes, the takes' rank breaking a tie", () => {
+        const lines = countryLines(BATTLE_MAP, battle, "today")
+
+        expect(lines.map((line) => `${line.country.code} +${line.today}`)).toEqual(["fr +75", "de +54", "es +45", "it +36", "bg +0"])
+        expect(bySum(lines.filter((line) => line.ranks)).map((line) => line.country.code)).toEqual(BATTLE_PLACES)
     })
 })
 

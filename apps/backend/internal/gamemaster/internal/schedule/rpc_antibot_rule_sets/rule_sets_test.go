@@ -60,8 +60,8 @@ func TestASetTheAntibotDoesNotKeepIsUnknownToTheAntibot(t *testing.T) {
 	assert.Equal(t, `the antibot keeps no rule set of this name: "rush"`, err.Error())
 }
 
-func TestAnAntibotThatIsOffLacksNoSet(t *testing.T) {
-	require.NoError(t, ruleSets(t, http.NewServeMux()).Keeps(t.Context(), "rush"))
+func TestAnAntibotThatIsOffKeepsNoSet(t *testing.T) {
+	require.ErrorIs(t, ruleSets(t, http.NewServeMux()).Keeps(t.Context(), "rush"), schedule.ErrNoSets)
 }
 
 func TestAnAntibotThatFailsIsAnError(t *testing.T) {

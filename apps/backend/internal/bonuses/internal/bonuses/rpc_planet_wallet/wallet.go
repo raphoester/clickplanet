@@ -38,7 +38,8 @@ type Wallet struct {
 }
 
 // Pay grants a caller with no account nothing, as planet's wallet holds nothing for one. It answers how many of the kind
-// planet kept: fewer than the amount for a full stack, none for a kind planet's rules turn off or a grant paid before.
+// planet kept: fewer than the amount for a full stack, none for a kind planet's rules turn off, and for a grant paid
+// before what it kept then.
 func (w Wallet) Pay(ctx context.Context, payment bonuses.Payment) (int, error) {
 	if payment.Account == bonuses.NoAccount {
 		return 0, nil

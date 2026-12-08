@@ -11,18 +11,27 @@ import (
 
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/get_rules_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/rules"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cprules"
 )
 
-type stubQuery struct{ answer *missionsv1.GetRulesResponse }
+type stubSets struct {
+	sets []*missionsv1.RuleSet
+	err  error
+}
 
-func (s stubQuery) Rules(context.Context) (*missionsv1.GetRulesResponse, error) { return s.answer, nil }
+func (s stubSets) Sets(context.Context) ([]*missionsv1.RuleSet, error) { return s.sets, s.err }
 
-func TestTheOperatorReadsTheRulesUnstored(t *testing.T) {
-	answer := &missionsv1.GetRulesResponse{Rules: &missionsv1.Rules{FlagMissions: &missionsv1.FlagMissionRules{GoalPercent: 30}}}
+type playing cprules.SetName
 
-	res, err := get_rules_handler.New(stubQuery{answer: answer}).GetRules(t.Context(), connect.NewRequest(&missionsv1.GetRulesRequest{}))
+func (p playing) Name() cprules.SetName { return cprules.SetName(p) }
 
+func TestTheRulesAreEverySetKeptAndTheOnePlaying(t *testing.T) {
+	sets := []*missionsv1.RuleSet{{Name: "default", Rules: rules.Seeded().Rules}, {Name: "rush"}}
+
+	res, err := get_rules_handler.New(stubSets{sets: sets}, playing("default")).
+		GetRules(t.Context(), connect.NewRequest(&missionsv1.GetRulesRequest{}))
 	require.NoError(t, err)
-	assert.True(t, proto.Equal(answer, res.Msg))
-	assert.Equal(t, "no-store", res.Header().Get("Cache-Control"))
+
+	assert.True(t, proto.Equal(&missionsv1.GetRulesResponse{Sets: sets, Playing: "default"}, res.Msg), "%v", res.Msg)
 }

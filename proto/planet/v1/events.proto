@@ -31,6 +31,28 @@ message TakenTile {
   GlobePoint point = 5;
 }
 
+// The takes of one ledger event that a revert forgot (AdminService/RevertPlayer): every reader of the ledger reads them as
+// if they were never made. Told once the flush forgets the event, once per event; an event forgotten before planet
+// told this fact is never told.
+message TakesForgotten {
+  string account_id = 1;
+  uint64 position = 2;
+  google.protobuf.Timestamp taken_at = 3;
+  FlagTakes taken = 4;
+}
+
+// The tiles a flag took, by the flag each wore before.
+message FlagTakes {
+  string country = 1;
+  repeated PreviousTiles from = 2;
+}
+
+message PreviousTiles {
+  // Empty for a tile nobody held.
+  string previous = 1;
+  uint32 tiles = 2;
+}
+
 message BombLanded {
   string country = 1;
   uint32 tile_id = 2;
@@ -40,6 +62,17 @@ message BombLanded {
   string account_id = 6;
   uint64 position = 7;
   uint32 landmass_id = 8;
+  // A wave's: the grounds its water reached, by the tiles it reached on each, most first. None for a bomb on land or a
+  // splash.
+  repeated GroundHit grounds = 9;
+  // A bomb at sea's: the fish in the sea it filled. None for a bomb on land.
+  optional uint64 fish = 10;
+}
+
+message GroundHit {
+  // The country whose ground the tiles are.
+  string ground = 1;
+  uint32 tiles = 2;
 }
 
 // A flag knocked out of an arena: another flag's take felled its capital, and every other tile it held went blank.
@@ -85,6 +118,17 @@ message BoardSwitched {
   uint32 to_tiles = 5;
   google.protobuf.Timestamp switched_at = 6;
   uint64 position = 7;
+}
+
+// A player moved every tile it held to the flag it paid for (ClickService/MoveTiles): the account still holds them, with
+// their shields. No take: no tile of it is in a TilesTaken.
+message TilesMoved {
+  string account_id = 1;
+  // The flag they wear now.
+  string country = 2;
+  uint32 tiles = 3;
+  google.protobuf.Timestamp moved_at = 4;
+  uint64 position = 5;
 }
 
 // A shield a player placed, with the tile's shields after it.

@@ -50,14 +50,16 @@ type planetAndAntibot struct {
 	played []played
 }
 
-func (p *planetAndAntibot) PlayAntibot(context.Context, schedule.Turn, time.Time) error { return nil }
+func (p *planetAndAntibot) PlayAntibot(context.Context, schedule.Turn, time.Time) (schedule.Defaults, error) {
+	return nil, nil
+}
 
-func (p *planetAndAntibot) Play(_ context.Context, turn schedule.Turn, decidedAt time.Time) error {
+func (p *planetAndAntibot) Play(_ context.Context, turn schedule.Turn, decidedAt time.Time) (schedule.Defaults, error) {
 	if len(p.played) > 0 && !decidedAt.After(p.played[len(p.played)-1].at) {
-		return nil
+		return nil, nil
 	}
 	p.played = append(p.played, played{set: turn.TakeSnapshot().Set, at: decidedAt})
-	return nil
+	return nil, nil
 }
 
 // scoring scores each round and closes each book as it is called, and answers at once.

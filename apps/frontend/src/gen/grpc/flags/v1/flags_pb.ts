@@ -5,6 +5,8 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+import { Credit } from "./credits_pb.js";
+import { TimeTarget } from "./time_pb.js";
 
 /**
  * @generated from enum flags.v1.SubmissionState
@@ -58,21 +60,22 @@ export enum RejectionReason {
   UNSPECIFIED = 0,
 
   /**
-   * Not the flag a place is known by: a cause, a party, a brand, a person, a meme or a photo.
+   * The name is not a state or a political body, real, historical, fictional or invented: a joke, a meme, a person, a
+   * club, a company or a slogan.
    *
    * @generated from enum value: REJECTION_REASON_NOT_A_PLACE = 1;
    */
   NOT_A_PLACE = 1,
 
   /**
-   * The place has a flag in the game already.
+   * The place or the name has a flag in the game already, or the picture is a flag of the game under another name.
    *
    * @generated from enum value: REJECTION_REASON_EXISTS = 2;
    */
   EXISTS = 2,
 
   /**
-   * Unreadable at the size of a tile.
+   * It does not look like a flag: a photo, a screenshot, a meme, a picture of text, blurred, or unreadable on a tile.
    *
    * @generated from enum value: REJECTION_REASON_UNREADABLE = 3;
    */
@@ -387,6 +390,13 @@ export class Sold extends Message<Sold> {
    */
   removed = false;
 
+  /**
+   * The music the game plays when the flag leads the board, as a country's anthem; unset for none.
+   *
+   * @generated from field: flags.v1.Anthem anthem = 6;
+   */
+  anthem?: Anthem;
+
   constructor(data?: PartialMessage<Sold>) {
     super();
     proto3.util.initPartial(data, this);
@@ -400,6 +410,7 @@ export class Sold extends Message<Sold> {
     { no: 3, name: "closed_at", kind: "message", T: Timestamp },
     { no: 4, name: "pin", kind: "message", T: Pin },
     { no: 5, name: "removed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "anthem", kind: "message", T: Anthem },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Sold {
@@ -416,6 +427,54 @@ export class Sold extends Message<Sold> {
 
   static equals(a: Sold | PlainMessage<Sold> | undefined, b: Sold | PlainMessage<Sold> | undefined): boolean {
     return proto3.util.equals(Sold, a, b);
+  }
+}
+
+/**
+ * A sold flag's anthem, which its player chose: never a file a player sent, whose rights nobody could check.
+ *
+ * @generated from message flags.v1.Anthem
+ */
+export class Anthem extends Message<Anthem> {
+  /**
+   * @generated from oneof flags.v1.Anthem.source
+   */
+  source: {
+    /**
+     * A recording of the game's library: the one it plays for this flag the game ships with ("de", Germany's "Das Lied
+     * der Deutschen", Haydn's "Gott erhalte Franz den Kaiser"). Public domain: the US Navy Band's.
+     *
+     * @generated from field: string library_code = 1;
+     */
+    value: string;
+    case: "libraryCode";
+  } | { case: undefined; value?: undefined } = { case: undefined };
+
+  constructor(data?: PartialMessage<Anthem>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.Anthem";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "library_code", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "source" },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Anthem {
+    return new Anthem().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Anthem {
+    return new Anthem().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Anthem {
+    return new Anthem().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Anthem | PlainMessage<Anthem> | undefined, b: Anthem | PlainMessage<Anthem> | undefined): boolean {
+    return proto3.util.equals(Anthem, a, b);
   }
 }
 
@@ -589,6 +648,13 @@ export class SubmitFlagRequest extends Message<SubmitFlagRequest> {
    */
   replaces = "";
 
+  /**
+   * Optional: the flag's anthem, which its flag takes when it opens. Unset for none.
+   *
+   * @generated from field: flags.v1.Anthem anthem = 6;
+   */
+  anthem?: Anthem;
+
   constructor(data?: PartialMessage<SubmitFlagRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -601,6 +667,7 @@ export class SubmitFlagRequest extends Message<SubmitFlagRequest> {
     { no: 2, name: "upload_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "pin", kind: "message", T: Pin },
     { no: 5, name: "replaces", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "anthem", kind: "message", T: Anthem },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SubmitFlagRequest {
@@ -712,6 +779,13 @@ export class ListMySubmissionsResponse extends Message<ListMySubmissionsResponse
    */
   held: string[] = [];
 
+  /**
+   * The caller's credits still held, the first granted first.
+   *
+   * @generated from field: repeated flags.v1.Credit credits = 4;
+   */
+  credits: Credit[] = [];
+
   constructor(data?: PartialMessage<ListMySubmissionsResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -723,6 +797,7 @@ export class ListMySubmissionsResponse extends Message<ListMySubmissionsResponse
     { no: 1, name: "submissions", kind: "message", T: Submission, repeated: true },
     { no: 2, name: "closures", kind: "message", T: Closure, repeated: true },
     { no: 3, name: "held", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 4, name: "credits", kind: "message", T: Credit, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListMySubmissionsResponse {
@@ -854,6 +929,38 @@ export class Submission extends Message<Submission> {
    */
   paid = false;
 
+  /**
+   * Only for a rejected one: the judge, a Claude model, rejected it, not a person. Its player may ask a person to look
+   * again, once (AppealSubmission).
+   *
+   * @generated from field: bool rejected_by_judge = 12;
+   */
+  rejectedByJudge = false;
+
+  /**
+   * Its player asked a person to look again at the judge's rejection; unset for none. A submission a person looks at
+   * again is not changed.
+   *
+   * @generated from field: flags.v1.Appeal appeal = 13;
+   */
+  appeal?: Appeal;
+
+  /**
+   * The anthem its flag takes when it opens; unset for none. Once open, the flag's own (Sold.anthem) plays.
+   *
+   * @generated from field: flags.v1.Anthem anthem = 14;
+   */
+  anthem?: Anthem;
+
+  /**
+   * Only for one that waits or is approved: another flag holds its name now, so it can never open and no time is sold
+   * for it (InternalService/GetPayable). The first to pay takes a name; an approval reserves none. Its player sends the
+   * flag again under another name, a new submission.
+   *
+   * @generated from field: bool name_taken = 15;
+   */
+  nameTaken = false;
+
   constructor(data?: PartialMessage<Submission>) {
     super();
     proto3.util.initPartial(data, this);
@@ -872,6 +979,10 @@ export class Submission extends Message<Submission> {
     { no: 9, name: "rejection", kind: "message", T: Rejection },
     { no: 10, name: "picture", kind: "message", T: Picture },
     { no: 11, name: "paid", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "rejected_by_judge", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 13, name: "appeal", kind: "message", T: Appeal },
+    { no: 14, name: "anthem", kind: "message", T: Anthem },
+    { no: 15, name: "name_taken", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Submission {
@@ -888,6 +999,213 @@ export class Submission extends Message<Submission> {
 
   static equals(a: Submission | PlainMessage<Submission> | undefined, b: Submission | PlainMessage<Submission> | undefined): boolean {
     return proto3.util.equals(Submission, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.SetAnthemRequest
+ */
+export class SetAnthemRequest extends Message<SetAnthemRequest> {
+  /**
+   * The code of a flag the caller holds.
+   *
+   * @generated from field: string flag = 1;
+   */
+  flag = "";
+
+  /**
+   * Unset takes the anthem off.
+   *
+   * @generated from field: flags.v1.Anthem anthem = 2;
+   */
+  anthem?: Anthem;
+
+  constructor(data?: PartialMessage<SetAnthemRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.SetAnthemRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "anthem", kind: "message", T: Anthem },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SetAnthemRequest {
+    return new SetAnthemRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SetAnthemRequest {
+    return new SetAnthemRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SetAnthemRequest {
+    return new SetAnthemRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SetAnthemRequest | PlainMessage<SetAnthemRequest> | undefined, b: SetAnthemRequest | PlainMessage<SetAnthemRequest> | undefined): boolean {
+    return proto3.util.equals(SetAnthemRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.SetAnthemResponse
+ */
+export class SetAnthemResponse extends Message<SetAnthemResponse> {
+  constructor(data?: PartialMessage<SetAnthemResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.SetAnthemResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SetAnthemResponse {
+    return new SetAnthemResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SetAnthemResponse {
+    return new SetAnthemResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SetAnthemResponse {
+    return new SetAnthemResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SetAnthemResponse | PlainMessage<SetAnthemResponse> | undefined, b: SetAnthemResponse | PlainMessage<SetAnthemResponse> | undefined): boolean {
+    return proto3.util.equals(SetAnthemResponse, a, b);
+  }
+}
+
+/**
+ * A player's ask that a person look again at the judge's rejection of its submission.
+ *
+ * @generated from message flags.v1.Appeal
+ */
+export class Appeal extends Message<Appeal> {
+  /**
+   * @generated from field: google.protobuf.Timestamp asked_at = 1;
+   */
+  askedAt?: Timestamp;
+
+  /**
+   * The judge's rejection it asks about.
+   *
+   * @generated from field: flags.v1.Rejection rejection = 2;
+   */
+  rejection?: Rejection;
+
+  /**
+   * The operator's verdict on the submission; unset while it waits.
+   *
+   * @generated from field: google.protobuf.Timestamp answered_at = 3;
+   */
+  answeredAt?: Timestamp;
+
+  constructor(data?: PartialMessage<Appeal>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.Appeal";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "asked_at", kind: "message", T: Timestamp },
+    { no: 2, name: "rejection", kind: "message", T: Rejection },
+    { no: 3, name: "answered_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Appeal {
+    return new Appeal().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Appeal {
+    return new Appeal().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Appeal {
+    return new Appeal().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Appeal | PlainMessage<Appeal> | undefined, b: Appeal | PlainMessage<Appeal> | undefined): boolean {
+    return proto3.util.equals(Appeal, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.AppealSubmissionRequest
+ */
+export class AppealSubmissionRequest extends Message<AppealSubmissionRequest> {
+  /**
+   * @generated from field: string submission_id = 1;
+   */
+  submissionId = "";
+
+  constructor(data?: PartialMessage<AppealSubmissionRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.AppealSubmissionRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AppealSubmissionRequest {
+    return new AppealSubmissionRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AppealSubmissionRequest {
+    return new AppealSubmissionRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AppealSubmissionRequest {
+    return new AppealSubmissionRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AppealSubmissionRequest | PlainMessage<AppealSubmissionRequest> | undefined, b: AppealSubmissionRequest | PlainMessage<AppealSubmissionRequest> | undefined): boolean {
+    return proto3.util.equals(AppealSubmissionRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.AppealSubmissionResponse
+ */
+export class AppealSubmissionResponse extends Message<AppealSubmissionResponse> {
+  /**
+   * @generated from field: flags.v1.Submission submission = 1;
+   */
+  submission?: Submission;
+
+  constructor(data?: PartialMessage<AppealSubmissionResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.AppealSubmissionResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "submission", kind: "message", T: Submission },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AppealSubmissionResponse {
+    return new AppealSubmissionResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AppealSubmissionResponse {
+    return new AppealSubmissionResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AppealSubmissionResponse {
+    return new AppealSubmissionResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AppealSubmissionResponse | PlainMessage<AppealSubmissionResponse> | undefined, b: AppealSubmissionResponse | PlainMessage<AppealSubmissionResponse> | undefined): boolean {
+    return proto3.util.equals(AppealSubmissionResponse, a, b);
   }
 }
 
@@ -1010,6 +1328,80 @@ export class Picture extends Message<Picture> {
 
   static equals(a: Picture | PlainMessage<Picture> | undefined, b: Picture | PlainMessage<Picture> | undefined): boolean {
     return proto3.util.equals(Picture, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.UseCreditRequest
+ */
+export class UseCreditRequest extends Message<UseCreditRequest> {
+  /**
+   * @generated from field: string credit_id = 1;
+   */
+  creditId = "";
+
+  /**
+   * @generated from field: flags.v1.TimeTarget target = 2;
+   */
+  target?: TimeTarget;
+
+  constructor(data?: PartialMessage<UseCreditRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.UseCreditRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "credit_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "target", kind: "message", T: TimeTarget },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseCreditRequest {
+    return new UseCreditRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseCreditRequest | PlainMessage<UseCreditRequest> | undefined, b: UseCreditRequest | PlainMessage<UseCreditRequest> | undefined): boolean {
+    return proto3.util.equals(UseCreditRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.UseCreditResponse
+ */
+export class UseCreditResponse extends Message<UseCreditResponse> {
+  constructor(data?: PartialMessage<UseCreditResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.UseCreditResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseCreditResponse {
+    return new UseCreditResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseCreditResponse | PlainMessage<UseCreditResponse> | undefined, b: UseCreditResponse | PlainMessage<UseCreditResponse> | undefined): boolean {
+    return proto3.util.equals(UseCreditResponse, a, b);
   }
 }
 

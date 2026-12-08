@@ -106,7 +106,7 @@ func mapOf(owners ...string) clicks.DenseBatch {
 }
 
 func (s *testSuite) SetupSuite() {
-	s.db = server.CreateDatabase(s.T()).OpenSchema(s.T(), "planet", migrations.FS)
+	s.db = server.OpenNewSchema(s.T(), "planet", migrations.FS)
 	s.store = postgres_ledger_store.New(s.db)
 }
 
@@ -137,7 +137,7 @@ func (s *testSuite) moveHead(head ledger.Position) {
 	s.Require().NoError(err)
 }
 
-func (s *testSuite) record(forgotten map[ledger.Caller]ledger.Position, events ...ledger.Event) {
+func (s *testSuite) record(forgotten map[ledger.Caller]ledger.Span, events ...ledger.Event) {
 	stored := make([]inmemory_ledger_storage.Stored, 0, len(events))
 	for i, event := range events {
 		entry, err := event.Entry()
@@ -177,7 +177,7 @@ func take(account string, tile uint32, previous, country string, at time.Time) l
 func (s *testSuite) TestTheLastDayIsRewoundFromTheMapNow() {
 	ctx := s.T().Context()
 	s.tiles.now = mapOf("de", "fr", "", "jp", "cz")
-	s.record(map[ledger.Caller]ledger.Position{{Account: eve}: 6},
+	s.record(map[ledger.Caller]ledger.Span{{Account: eve}: {Before: 6}},
 		take(ada, 1, "fr", "de", since.Add(10*time.Minute)),
 		ledger.Spreading{Tile: 1, Scope: "203.0.113.7", Account: ada, Country: "de", At: since.Add(10 * time.Minute), Impacts: []clicks.Impact{
 			{Tile: 2, Owner: "it", Outcome: clicks.Taken},
@@ -218,7 +218,7 @@ func (s *testSuite) TestTheLastDayIsRewoundFromTheMapNow() {
 func (s *testSuite) TestARevertedDrawingPaintedOverOpensOnWhatWasBeneathIt() {
 	ctx := s.T().Context()
 	s.tiles.now = mapOf("ie", "fr")
-	s.record(map[ledger.Caller]ledger.Position{{Account: eve}: 3},
+	s.record(map[ledger.Caller]ledger.Span{{Account: eve}: {Before: 3}},
 		take(eve, 1, "ie", "cn", since.Add(-time.Hour)),
 		take(eve, 2, "ie", "cn", since.Add(-time.Hour)),
 		take(ada, 1, "cn", "ie", since.Add(10*time.Minute)),
@@ -241,7 +241,7 @@ func (s *testSuite) TestARevertedDrawingPaintedOverOpensOnWhatWasBeneathIt() {
 func (s *testSuite) TestADrawingForgottenBeforeTheHeadAndPaintedOverInTheDayOpensOnWhatWasBeneathIt() {
 	ctx := s.T().Context()
 	s.tiles.now = mapOf("ie", "fr")
-	s.record(map[ledger.Caller]ledger.Position{{Account: eve}: 3},
+	s.record(map[ledger.Caller]ledger.Span{{Account: eve}: {Before: 3}},
 		take(eve, 1, "ie", "cn", since.Add(-80*time.Hour)),
 		take(eve, 2, "ie", "cn", since.Add(-80*time.Hour)),
 		take(ada, 1, "cn", "ie", since.Add(10*time.Minute)),
@@ -265,7 +265,7 @@ func (s *testSuite) TestADrawingForgottenBeforeTheHeadAndPaintedOverInTheDayOpen
 func (s *testSuite) TestARevertReadsWhatItForgotBeforeTheHeadAgain() {
 	ctx := s.T().Context()
 	s.tiles.now = mapOf("fr")
-	s.record(map[ledger.Caller]ledger.Position{},
+	s.record(map[ledger.Caller]ledger.Span{},
 		take(eve, 1, "ie", "cn", since.Add(-80*time.Hour)),
 		take(bob, 1, "cn", "fr", since.Add(10*time.Minute)),
 	)
@@ -278,7 +278,7 @@ func (s *testSuite) TestARevertReadsWhatItForgotBeforeTheHeadAgain() {
 	s.Require().NoError(s.store.Save(ctx, inmemory_ledger_storage.Changes{
 		From:    3,
 		Entries: slices.Values([]inmemory_ledger_storage.Stored{}),
-		Marks:   inmemory_ledger_storage.Marks{Head: 2, Forgotten: map[ledger.Caller]ledger.Position{{Account: eve}: 3}},
+		Marks:   inmemory_ledger_storage.Marks{Head: 2, Forgotten: map[ledger.Caller]ledger.Span{{Account: eve}: {Before: 3}}},
 	}))
 	erased, _, err := query.RecentHistory(ctx)
 	s.Require().NoError(err)
@@ -296,7 +296,7 @@ func (s *testSuite) TestARevertReadsWhatItForgotBeforeTheHeadAgain() {
 func (s *testSuite) TestARevertBuildsTheStepsHistoryAgain() {
 	ctx := s.T().Context()
 	s.tiles.now = mapOf("cn")
-	s.record(map[ledger.Caller]ledger.Position{}, take(eve, 1, "ie", "cn", since.Add(50*time.Minute)))
+	s.record(map[ledger.Caller]ledger.Span{}, take(eve, 1, "ie", "cn", since.Add(50*time.Minute)))
 	query := s.query()
 	drawn, _, err := query.RecentHistory(ctx)
 	s.Require().NoError(err)
@@ -306,7 +306,7 @@ func (s *testSuite) TestARevertBuildsTheStepsHistoryAgain() {
 	s.Require().NoError(s.store.Save(ctx, inmemory_ledger_storage.Changes{
 		From:    2,
 		Entries: slices.Values([]inmemory_ledger_storage.Stored{}),
-		Marks:   inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Position{{Account: eve}: 2}},
+		Marks:   inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Span{{Account: eve}: {Before: 2}}},
 	}))
 	erased, _, err := query.RecentHistory(ctx)
 	s.Require().NoError(err)
@@ -363,7 +363,7 @@ func (s *testSuite) TestTheHistoryIsBuiltOncePerStepForEveryCaller() {
 func (s *testSuite) TestAResetInTheDayStartsTheHistoryAtTheFirstStepAfterIt() {
 	ctx := s.T().Context()
 	s.tiles.now = mapOf("de")
-	s.record(map[ledger.Caller]ledger.Position{},
+	s.record(map[ledger.Caller]ledger.Span{},
 		take(ada, 1, "", "fr", until.Add(-80*time.Minute)),
 		take(ada, 1, "fr", "de", until.Add(-20*time.Minute)),
 	)
@@ -400,7 +400,7 @@ func (s *testSuite) TestWhileAnArenaPlaysTheWorldsMapKeptIsRewoundAndTheArenasTa
 	ctx := s.T().Context()
 	s.tiles.now, s.tiles.kept = mapOf("br"), mapOf("de")
 	s.tiles.playing = clicks.MapID("battle").On(clicks.TestBoard)
-	s.record(map[ledger.Caller]ledger.Position{},
+	s.record(map[ledger.Caller]ledger.Span{},
 		take(ada, 1, "fr", "de", until.Add(-time.Hour)),
 		ledger.Staged{On: s.tiles.playing, Event: take(bob, 1, "", "br", until.Add(-10*time.Minute))},
 	)
@@ -424,7 +424,7 @@ func (s *testSuite) TestASwitchOfTheWorldsBoardInTheDayStartsTheHistoryAtTheFirs
 	earth2 := clicks.World.On(eras.Earth2.ID)
 	s.Require().NoError(postgres_era_store.New(s.db).Start(ctx, earth2, switched))
 	s.tiles.now = mapOf("de", "", "it")
-	s.record(map[ledger.Caller]ledger.Position{},
+	s.record(map[ledger.Caller]ledger.Span{},
 		take(ada, 1, "", "jp", until.Add(-2*time.Hour)),
 		ledger.Staged{On: earth2, Event: take(ada, 1, "fr", "pl", until.Add(-65*time.Minute))},
 		ledger.Staged{On: earth2, Event: take(ada, 1, "pl", "de", until.Add(-20*time.Minute))},

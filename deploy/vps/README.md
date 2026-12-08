@@ -536,6 +536,20 @@ secret or id refuses the boot, so set the secret (step 1) before you merge.
    `Missing Permissions` (50013) means a permission from step 2 is missing, a role the bot must give is above the
    bot's own role, or the member the bot must rename is the server's owner or above the bot.
 
+#### The staff's channel for the flags that wait on you
+
+The bot posts to a private channel each flag that waits on a person: a player's "Ask a person to look again", and a
+paid flag the judge was unsure of. Each post links to the submission on the backoffice. The bot cannot make the
+channel (it has no **Manage Channels**), so you do it once:
+
+1. In the server, **+** next to a category > **Create Channel** > **Text**, a name such as `flag-reviews`, turn
+   **Private Channel** on, **Next**, and add nobody but yourself > **Create Channel**.
+2. Right-click the new channel > **Edit Channel** > **Permissions** > **Add members or roles**, pick the
+   application's role (or the bot itself), and turn **View Channel** and **Send Messages** on for it.
+3. Right-click the channel > **Copy Channel ID**, and put it in `deploy/vps/backend.yaml`:
+   `alerts.discord.staffChannelId: "<the id>"`. Merge to main: the deploy restarts the backend. Empty, nobody is told,
+   and the warnings wait in Redis until a channel is named.
+
 #### The players who signed in with Discord before the alerts
 
 Their sign-in never asked to join the server, so they have no role and get no pings. Once the backend runs with the
@@ -1835,15 +1849,15 @@ To check it: `curl -sI https://media.clickplanet.lol/promo/does-not-exist` answe
 - **The zone's Bot Fight Mode applies to that domain too**: it answers 403 to a headless Chrome on a GitHub runner, so
   the teasers job's renderer drops "Headless" from its user agent (the frontend's
   [Battle teasers, as posts](../../apps/frontend/docs/teasers.md)).
-- **The promo module added a pool of 2 connections**: postgres runs with `max_connections=42` since, 10 above the sum of
-  the pools (`docker-compose.yaml`; `cmd/api` tests it). A deploy that changes it recreates the postgres container, a
-  few seconds without the database. Since 2026-11-11 promo holds 1 and the bonuses module the other (its rule sets
-  alone), since 2026-11-12 support holds 1 and the vandal squad the other (its graffiti alone), since 2026-11-13
-  the alerts module holds 1 and the quizzes module the other (its rule sets and the answers counted), and since
-  2026-11-15 progression holds 3 and the boxes module the fourth (its rule sets and each box caught), and since
-  2026-11-23 player holds 3 and the flags module the fourth (the flags opened since the game shipped), and since
-  2026-11-24 the antibot holds 1 and the shop the other (each payment and renewal, section 17), so `max_connections`
-  stayed 42.
+- **The pools and `max_connections`**: postgres runs with `max_connections=100`, postgres's own default, since
+  2026-12-02 (`docker-compose.yaml`). The sum of the pools in `backend.yaml` stays 10 under it, for psql sessions
+  (`cmd/api` tests it). **A new module adds its own pool, and never takes a connection from another module's.** From
+  2026-11-11 to 2026-12-02 it was 42, and each new module took one from an older one to keep the sum under it: promo
+  gave one to the bonuses module, support one to the vandal squad, the alerts one to the quizzes, progression one to
+  the boxes, player one to the flags module, the antibot one to the shop, and missions one to the flag missions. Each
+  has its own back since: promo, support, the alerts, the antibot and missions 2, player and progression 4, and the
+  flag missions 1 of their own. The coins module came after, with 1 of its own (2026-12-02). **A deploy that changes `max_connections` recreates the postgres container**: a few
+  seconds with no database, so every module's writes fail and are tried again. Send it at a quiet time.
 
 ## 14. Answering notes by email
 
@@ -1879,7 +1893,9 @@ parts on Cloudflare, two secrets, the operator's mailbox, and one order.
 
 5. **Email Routing on `clickplanet.lol`** (Compute, Email Service, Email Routing): **Subaddressing** on in Settings, so
    `support+<note id>@` reaches the rule of `support@`, and a rule **`support@clickplanet.lol` → Send to a Worker →
-   `clickplanet-mailroom`**. An address with no rule is refused at once, and the sender does not try again.
+   `clickplanet-mailroom`**. An address with no rule is refused at once, and the sender does not try again. A second
+   rule, **`news@clickplanet.lol` → the same Worker**, takes mail sent to the marketing mails' sender (see
+   [Marketing emails](../../docs/emails.md#the-mail)), which the backend answers as a stray.
 
 **The order**: the frontend that asks a guest for an address (it shipped first), then the secrets (2, 3), the Worker
 (4), the backend and the rule (5). A reply that comes before the backend can take it is tried again by the sending
@@ -1992,7 +2008,12 @@ The steps below are in Stripe's Dashboard, live mode. Nothing in the repo writes
    paid and rejected shows the refund (`a rejected flag refunded`, then `time paid for taken back`). While the shop
    sells, the backoffice lists a waiting flag only once it is paid for.
 
-9. **The judge** (on since 2026-11-26, the owner's call): `flags.judge` in `backend.yaml` (it reads the
+9. **A sale** (Black Friday 2026, `BLACKFRIDAY2026`): a coupon made in Stripe (Product catalog, Coupons), percent off,
+   duration **once**, redeemable until the sale's end, limited to the three flag products, in test and live mode; then
+   `shop.stripe.sale` in `backend.yaml` (the coupon, the same percent off, `from`, `until`). The sale starts and ends by
+   the server's clock, with no deploy (see the backend's [The shop](../../apps/backend/docs/shop.md#a-sale)).
+
+10. **The judge** (on since 2026-11-26, the owner's call): `flags.judge` in `backend.yaml` (it reads the
    `ANTHROPIC_API_KEY` secret the other judges use). A Claude model approves or rejects the clear flags within
    seconds of their sending, often before their buyer leaves Stripe's page, and leaves the rest in the backoffice's
    list with a Claude line. journald shows `flags sent judged`.
@@ -2010,9 +2031,6 @@ A second game on this box: `apps/countryclicker-backend` as the container `cc-ba
 `.github/workflows/deploy-countryclicker-backend.yml` does what `deploy-backend.yml` does for ClickPlanet: build the
 image to GHCR, render the env files (`.env.countryclicker` beside `.env`), create the database when it is missing,
 validate and reload Caddy, and roll only `cc-backend`. It never restarts postgres or ClickPlanet.
-
-`max_connections` went from 42 to 50 for its pools. The next ClickPlanet deploy recreates `cp-postgres` with it: a few
-seconds of ClickPlanet without its database.
 
 ### The operator's steps
 

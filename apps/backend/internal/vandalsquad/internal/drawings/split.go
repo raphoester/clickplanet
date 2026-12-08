@@ -63,3 +63,20 @@ func Visible(flag string, around []string) bool {
 	}
 	return float64(same) <= maxSameAround*float64(len(around))
 }
+
+// The flag most of the land around a drawing wears, its own left out; "" for nobody's.
+func GroundOf(flag string, around []string) string {
+	counts := map[string]int{}
+	for _, other := range around {
+		if other != flag {
+			counts[other]++
+		}
+	}
+	ground, most := "", 0
+	for other, n := range counts {
+		if n > most || (n == most && other < ground) {
+			ground, most = other, n
+		}
+	}
+	return ground
+}

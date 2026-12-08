@@ -3,10 +3,10 @@
 **A read endpoint does not go through the write model.** Domain types are built for the rules a write checks, and
 a read that reuses them forces public fields onto them for its own sake. So a read is a query of its own. Chat
 (`GetHistory`, `GetMessage`, `ListMessages`, `ListModeration`), player (`GetProfile`, `GetPlayer`, `GetPlayers`, `GetNameplates`, `AdminService/GetRoster`, `ListRenames`, `AdminService/SearchPlayersByEmail`), progression
-(`GetTitles`, `GetBadges`, `GetProgress`, `GetLevel`, `AdminService/GetProgress`), planet
-(`GetTakesByCountry`, `GetPlayDays`, `GetLedgerTotals`, `GetMapHistory`, `GetRecentMapHistory`, `GetTerritories`, `GetLedger`, `GetTileHolder`, `GetLandmass`, `GetProvince`, `GetHoldings`, `GetTiles`), vandalsquad (`AdminService/ListGraffiti`),
-gamemaster (`GetSeasonTotals`, `GetSeasonReplay`), missions (`AdminService/ListFlagDays`,
-`AdminService/GetMissionTotals`, `AdminService/GetRules`), quizzes (`AdminService/ListQuizQuestions`, of memory), auth
+(`GetTitles`, `GetTakesByCountry`, `GetBadges`, `GetProgress`, `GetLevel`, `AdminService/GetProgress`), planet
+(`GetAccountTakes`, `GetPlayDays`, `GetLedgerTotals`, `GetMapHistory`, `GetRecentMapHistory`, `GetTerritories`, `GetLedger`, `GetTileHolder`, `GetLossRecap`, `GetLandmass`, `GetProvince`, `GetHoldings`, `GetTiles`), vandalsquad (`AdminService/ListGraffiti`),
+gamemaster (`GetSeasonTotals`, `GetSeasonReplay`), missions (`AdminService/GetMissionTotals`), flag missions
+(`AdminService/ListFlagDays`, `AdminService/GetRules`), quizzes (`AdminService/ListQuizQuestions`, of memory), auth
 (`GetMe`, `GetAccount`, `GetAccounts`, `SearchEmails`, `AdminService/CountArrivals`), scoring (`GetBoard`, `GetMyTally`, `GetRound`, `GetScores`, `GetBookHistory` and the live stream), support (`ListNotes`, `ListReports`) and clips (`GetAppearances`, `ListNameVerdicts`, `GetShownNames`) follow this so far. **A command may
 still answer a small struct** (`SetName`, `WearTitle`, `React`, `IntroducePlayer`, which draws a guest code,
 `signin.Admission`); the rule is for what only reads. Auth's `GetSignInOptions` and `GetVerifyingKey` already read
@@ -38,7 +38,7 @@ through ports of plain values (`Names()`, `PublicKey()`) and stay as they are.
 - **Independent parts run at once** (`errgroup`): the messages, the announcements and the seen mark.
 - **The handler only maps**: the caller off the context, the query, the header. It declares the query as its port.
   What several queries share and that knows only the wire is in `playerv1controller/playerread` (`KeptColor`) and
-  `progressionv1controller/progressionread` (`StreakNow`, `Career`); `playermessage` and `progressionmessage` encode
+  `progressionv1controller/progressionread` (`StreakNow`, `FreezesNow`, `FrozenNow`, `Career`); `playermessage` and `progressionmessage` encode
   domain values, so only the commands and the adapters use them.
 - **It reads the write side's tables**, so its tests seed through the real stores (`postgres_message_store`,
   `postgres_reaction_store`, `postgres_announcement_store`) and assert the proto it answers. A store's own contract

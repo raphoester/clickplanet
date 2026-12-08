@@ -233,6 +233,155 @@ export class TakenTile extends Message<TakenTile> {
 }
 
 /**
+ * The takes of one ledger event that a revert forgot (AdminService/RevertPlayer): every reader of the ledger reads them as
+ * if they were never made. Told once the flush forgets the event, once per event; an event forgotten before planet
+ * told this fact is never told.
+ *
+ * @generated from message planet.v1.TakesForgotten
+ */
+export class TakesForgotten extends Message<TakesForgotten> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: uint64 position = 2;
+   */
+  position = protoInt64.zero;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp taken_at = 3;
+   */
+  takenAt?: Timestamp;
+
+  /**
+   * @generated from field: planet.v1.FlagTakes taken = 4;
+   */
+  taken?: FlagTakes;
+
+  constructor(data?: PartialMessage<TakesForgotten>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.TakesForgotten";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "position", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 3, name: "taken_at", kind: "message", T: Timestamp },
+    { no: 4, name: "taken", kind: "message", T: FlagTakes },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TakesForgotten {
+    return new TakesForgotten().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TakesForgotten {
+    return new TakesForgotten().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TakesForgotten {
+    return new TakesForgotten().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TakesForgotten | PlainMessage<TakesForgotten> | undefined, b: TakesForgotten | PlainMessage<TakesForgotten> | undefined): boolean {
+    return proto3.util.equals(TakesForgotten, a, b);
+  }
+}
+
+/**
+ * The tiles a flag took, by the flag each wore before.
+ *
+ * @generated from message planet.v1.FlagTakes
+ */
+export class FlagTakes extends Message<FlagTakes> {
+  /**
+   * @generated from field: string country = 1;
+   */
+  country = "";
+
+  /**
+   * @generated from field: repeated planet.v1.PreviousTiles from = 2;
+   */
+  from: PreviousTiles[] = [];
+
+  constructor(data?: PartialMessage<FlagTakes>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.FlagTakes";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "country", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "from", kind: "message", T: PreviousTiles, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagTakes {
+    return new FlagTakes().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagTakes {
+    return new FlagTakes().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagTakes {
+    return new FlagTakes().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagTakes | PlainMessage<FlagTakes> | undefined, b: FlagTakes | PlainMessage<FlagTakes> | undefined): boolean {
+    return proto3.util.equals(FlagTakes, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.PreviousTiles
+ */
+export class PreviousTiles extends Message<PreviousTiles> {
+  /**
+   * Empty for a tile nobody held.
+   *
+   * @generated from field: string previous = 1;
+   */
+  previous = "";
+
+  /**
+   * @generated from field: uint32 tiles = 2;
+   */
+  tiles = 0;
+
+  constructor(data?: PartialMessage<PreviousTiles>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.PreviousTiles";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "previous", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PreviousTiles {
+    return new PreviousTiles().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PreviousTiles {
+    return new PreviousTiles().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PreviousTiles {
+    return new PreviousTiles().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PreviousTiles | PlainMessage<PreviousTiles> | undefined, b: PreviousTiles | PlainMessage<PreviousTiles> | undefined): boolean {
+    return proto3.util.equals(PreviousTiles, a, b);
+  }
+}
+
+/**
  * @generated from message planet.v1.BombLanded
  */
 export class BombLanded extends Message<BombLanded> {
@@ -276,6 +425,21 @@ export class BombLanded extends Message<BombLanded> {
    */
   landmassId = 0;
 
+  /**
+   * A wave's: the grounds its water reached, by the tiles it reached on each, most first. None for a bomb on land or a
+   * splash.
+   *
+   * @generated from field: repeated planet.v1.GroundHit grounds = 9;
+   */
+  grounds: GroundHit[] = [];
+
+  /**
+   * A bomb at sea's: the fish in the sea it filled. None for a bomb on land.
+   *
+   * @generated from field: optional uint64 fish = 10;
+   */
+  fish?: bigint;
+
   constructor(data?: PartialMessage<BombLanded>) {
     super();
     proto3.util.initPartial(data, this);
@@ -292,6 +456,8 @@ export class BombLanded extends Message<BombLanded> {
     { no: 6, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "position", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 8, name: "landmass_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "grounds", kind: "message", T: GroundHit, repeated: true },
+    { no: 10, name: "fish", kind: "scalar", T: 4 /* ScalarType.UINT64 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BombLanded {
@@ -308,6 +474,51 @@ export class BombLanded extends Message<BombLanded> {
 
   static equals(a: BombLanded | PlainMessage<BombLanded> | undefined, b: BombLanded | PlainMessage<BombLanded> | undefined): boolean {
     return proto3.util.equals(BombLanded, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GroundHit
+ */
+export class GroundHit extends Message<GroundHit> {
+  /**
+   * The country whose ground the tiles are.
+   *
+   * @generated from field: string ground = 1;
+   */
+  ground = "";
+
+  /**
+   * @generated from field: uint32 tiles = 2;
+   */
+  tiles = 0;
+
+  constructor(data?: PartialMessage<GroundHit>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GroundHit";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "ground", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GroundHit {
+    return new GroundHit().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GroundHit {
+    return new GroundHit().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GroundHit {
+    return new GroundHit().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GroundHit | PlainMessage<GroundHit> | undefined, b: GroundHit | PlainMessage<GroundHit> | undefined): boolean {
+    return proto3.util.equals(GroundHit, a, b);
   }
 }
 
@@ -563,6 +774,72 @@ export class BoardSwitched extends Message<BoardSwitched> {
 
   static equals(a: BoardSwitched | PlainMessage<BoardSwitched> | undefined, b: BoardSwitched | PlainMessage<BoardSwitched> | undefined): boolean {
     return proto3.util.equals(BoardSwitched, a, b);
+  }
+}
+
+/**
+ * A player moved every tile it held to the flag it paid for (ClickService/MoveTiles): the account still holds them, with
+ * their shields. No take: no tile of it is in a TilesTaken.
+ *
+ * @generated from message planet.v1.TilesMoved
+ */
+export class TilesMoved extends Message<TilesMoved> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * The flag they wear now.
+   *
+   * @generated from field: string country = 2;
+   */
+  country = "";
+
+  /**
+   * @generated from field: uint32 tiles = 3;
+   */
+  tiles = 0;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp moved_at = 4;
+   */
+  movedAt?: Timestamp;
+
+  /**
+   * @generated from field: uint64 position = 5;
+   */
+  position = protoInt64.zero;
+
+  constructor(data?: PartialMessage<TilesMoved>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.TilesMoved";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "country", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "moved_at", kind: "message", T: Timestamp },
+    { no: 5, name: "position", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TilesMoved {
+    return new TilesMoved().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TilesMoved {
+    return new TilesMoved().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TilesMoved {
+    return new TilesMoved().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TilesMoved | PlainMessage<TilesMoved> | undefined, b: TilesMoved | PlainMessage<TilesMoved> | undefined): boolean {
+    return proto3.util.equals(TilesMoved, a, b);
   }
 }
 

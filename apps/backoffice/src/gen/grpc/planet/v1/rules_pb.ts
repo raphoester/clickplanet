@@ -8,6 +8,36 @@ import { Duration, Message, proto3 } from "@bufbuild/protobuf";
 import { TollStep } from "./planet_pb.js";
 
 /**
+ * @generated from enum planet.v1.ArenaEnd
+ */
+export enum ArenaEnd {
+  /**
+   * @generated from enum value: ARENA_END_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The arena plays to the battle's end.
+   *
+   * @generated from enum value: ARENA_END_TIME = 1;
+   */
+  TIME = 1,
+
+  /**
+   * The arena finishes once one flag or none still stands, after a knock-out: needs on and capitals.knock_out.
+   *
+   * @generated from enum value: ARENA_END_LAST_FLAG_STANDING = 2;
+   */
+  LAST_FLAG_STANDING = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(ArenaEnd)
+proto3.util.setEnumType(ArenaEnd, "planet.v1.ArenaEnd", [
+  { no: 0, name: "ARENA_END_UNSPECIFIED" },
+  { no: 1, name: "ARENA_END_TIME" },
+  { no: 2, name: "ARENA_END_LAST_FLAG_STANDING" },
+]);
+
+/**
  * Every value a player feels. "default" holds every value; another set holds the values it changes, and plays default's
  * for every value it leaves unset. Postgres keeps it as protojson (planet.rule_sets.rules).
  *
@@ -132,6 +162,13 @@ export class ArenaRules extends Message<ArenaRules> {
    */
   board?: string;
 
+  /**
+   * When the arena's game is over before the battle's end. Default holds time.
+   *
+   * @generated from field: optional planet.v1.ArenaEnd ends_when = 5;
+   */
+  endsWhen?: ArenaEnd;
+
   constructor(data?: PartialMessage<ArenaRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -143,6 +180,7 @@ export class ArenaRules extends Message<ArenaRules> {
     { no: 1, name: "on", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 2, name: "freeze", kind: "message", T: Duration },
     { no: 4, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 5, name: "ends_when", kind: "enum", T: proto3.getEnumType(ArenaEnd), opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ArenaRules {
@@ -657,6 +695,13 @@ export class BombRules extends Message<BombRules> {
    */
   held?: number;
 
+  /**
+   * What a bomb at sea does: the wave it raises.
+   *
+   * @generated from field: planet.v1.TsunamiRules tsunami = 4;
+   */
+  tsunami?: TsunamiRules;
+
   constructor(data?: PartialMessage<BombRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -668,6 +713,7 @@ export class BombRules extends Message<BombRules> {
     { no: 1, name: "rings", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
     { no: 2, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 3, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 4, name: "tsunami", kind: "message", T: TsunamiRules },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BombRules {
@@ -684,6 +730,73 @@ export class BombRules extends Message<BombRules> {
 
   static equals(a: BombRules | PlainMessage<BombRules> | undefined, b: BombRules | PlainMessage<BombRules> | undefined): boolean {
     return proto3.util.equals(BombRules, a, b);
+  }
+}
+
+/**
+ * A bomb at sea raises a wave: its water fills the sea joined to the point within `rings`, and floods the coasts it
+ * touches, `depth` tiles inland near the point and one less each quarter of the reach. A shield it meets is struck and
+ * takes one of its power. It does `bombs` bombs' work at most: each tile flooded and each shield struck is one.
+ *
+ * @generated from message planet.v1.TsunamiRules
+ */
+export class TsunamiRules extends Message<TsunamiRules> {
+  /**
+   * The wave's reach, in tile spacings. 1 to 40.
+   *
+   * @generated from field: optional double rings = 1;
+   */
+  rings?: number;
+
+  /**
+   * How many tiles inland the water goes near the point. 1 to 10.
+   *
+   * @generated from field: optional uint32 depth = 2;
+   */
+  depth?: number;
+
+  /**
+   * The most work a wave does, in bombs dropped on land at `bomb.rings`. More than 0, 10 at most.
+   *
+   * @generated from field: optional double bombs = 3;
+   */
+  bombs?: number;
+
+  /**
+   * No wave: a bomb at sea splashes and clears nothing.
+   *
+   * @generated from field: optional bool off = 4;
+   */
+  off?: boolean;
+
+  constructor(data?: PartialMessage<TsunamiRules>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.TsunamiRules";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "rings", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 2, name: "depth", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 3, name: "bombs", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 4, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TsunamiRules {
+    return new TsunamiRules().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TsunamiRules {
+    return new TsunamiRules().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TsunamiRules {
+    return new TsunamiRules().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TsunamiRules | PlainMessage<TsunamiRules> | undefined, b: TsunamiRules | PlainMessage<TsunamiRules> | undefined): boolean {
+    return proto3.util.equals(TsunamiRules, a, b);
   }
 }
 

@@ -2,8 +2,7 @@ import {describe, expect, it} from "vitest"
 import type {SoldFlag} from "./flags.ts"
 import type {Submission} from "./flagSubmissions.ts"
 import {
-    awaitsPayment, bestValueOf, canAddTime, COMEBACK_MS, flagRenewal, flagTimeOf, payable, pickedOf, PlanPrice,
-    Renewal, savingOf, perDayOf,
+    awaitsPayment, bestValueOf, flagRenewal, flagTimeOf, onlyPayTarget, payable, pickedOf, PlanPrice, Renewal, salePriceOf, saleRuns, savingOf, perDayOf,
 } from "./shop.ts"
 
 const PLANS: PlanPrice[] = [
@@ -31,15 +30,40 @@ describe("payable", () => {
         expect(payable(submission({state: "waiting"}))).toBe(true)
         expect(payable(submission())).toBe(true)
         expect(payable(submission({state: "waiting", paid: true}))).toBe(false)
+        expect(payable(submission({state: "waiting", appealed: true})), "paid once a person approves it").toBe(false)
+        expect(payable(submission({state: "approved", appealed: true}))).toBe(true)
         expect(payable(submission({paid: true}))).toBe(false)
         expect(payable(submission({state: "opened", flag: "r-k3p9x2ma0b"}))).toBe(false)
         expect(payable(submission({state: "rejected"}))).toBe(false)
+    })
+
+    it("is never a flag whose name another flag took: it could never open", () => {
+        expect(payable(submission({nameTaken: true}))).toBe(false)
+        expect(payable(submission({state: "waiting", nameTaken: true}))).toBe(false)
+        expect(awaitsPayment([submission({nameTaken: true})])).toBe(false)
     })
 
     it("tells whether any submission still waits for its payment", () => {
         expect(awaitsPayment([submission({state: "opened"}), submission({id: "s-2", state: "rejected"})])).toBe(false)
         expect(awaitsPayment([submission({id: "s-2", state: "waiting", paid: true})])).toBe(false)
         expect(awaitsPayment([submission({id: "s-2", state: "waiting"})])).toBe(true)
+    })
+})
+
+describe("onlyPayTarget", () => {
+    it("is the account's one flag to pay for: a new flag not paid yet, or a flag it holds", () => {
+        const bavaria = submission()
+        expect(onlyPayTarget([bavaria, submission({id: "s-2", state: "rejected"})], [])).toEqual({kind: "submission", submission: bavaria})
+        expect(onlyPayTarget([submission({state: "opened"})], [{code: "r-k3p9x2ma0b"}])).toEqual({kind: "flag", flag: "r-k3p9x2ma0b"})
+    })
+
+    it("is none with several, and none with none: the player picks, or makes a flag", () => {
+        expect(onlyPayTarget([submission()], [{code: "r-k3p9x2ma0b"}])).toBeUndefined()
+        expect(onlyPayTarget([], [])).toBeUndefined()
+    })
+
+    it("leaves out a flag removed: no time is sold for it", () => {
+        expect(onlyPayTarget([], [{code: "r-k3p9x2ma0b", removalNote: "A club's crest."}])).toBeUndefined()
     })
 })
 
@@ -55,23 +79,15 @@ describe("flagRenewal", () => {
     })
 })
 
-describe("canAddTime", () => {
-    it("takes an open flag, or one closed less than 30 days ago", () => {
-        expect(canAddTime(sold(), false, NOW)).toBe(true)
-        expect(canAddTime(sold({closedAt: NOW - COMEBACK_MS + 1}), true, NOW)).toBe(true)
-        expect(canAddTime(sold({closedAt: NOW - COMEBACK_MS}), true, NOW)).toBe(false)
-        expect(canAddTime(sold(), true, NOW)).toBe(false)
-        expect(canAddTime(undefined, false, NOW)).toBe(false)
-    })
-})
-
 describe("flagTimeOf", () => {
-    it("says a renewal first, then the time more can be added to", () => {
-        expect(flagTimeOf(sold(), false, renewal(), NOW)).toEqual({kind: "renews", renewal: renewal()})
-        expect(flagTimeOf(sold(), false, renewal({state: "stopping"}), NOW)).toEqual({kind: "stopping", renewal: renewal({state: "stopping"})})
-        expect(flagTimeOf(sold(), false, undefined, NOW)).toEqual({kind: "open", endsAt: NOW + 5})
-        expect(flagTimeOf(sold({closedAt: NOW - 1}), true, undefined, NOW)).toEqual({kind: "closed", closedAt: NOW - 1})
-        expect(flagTimeOf(sold({closedAt: NOW - COMEBACK_MS}), true, undefined, NOW)).toEqual({kind: "none"})
+    it("says a removal first, then a renewal, then the time more can be added to, however long ago it closed", () => {
+        expect(flagTimeOf(sold(), false, renewal())).toEqual({kind: "renews", renewal: renewal()})
+        expect(flagTimeOf(sold(), false, renewal({state: "stopping"}))).toEqual({kind: "stopping", renewal: renewal({state: "stopping"})})
+        expect(flagTimeOf(sold(), false, undefined)).toEqual({kind: "open", endsAt: NOW + 5})
+        expect(flagTimeOf(sold({closedAt: NOW - 1}), true, undefined)).toEqual({kind: "closed", closedAt: NOW - 1})
+        expect(flagTimeOf(sold({closedAt: 1}), true, undefined)).toEqual({kind: "closed", closedAt: 1})
+        expect(flagTimeOf(sold({closedAt: NOW - 1, removed: true}), true, renewal())).toEqual({kind: "removed", removedAt: NOW - 1})
+        expect(flagTimeOf(undefined, false, undefined)).toEqual({kind: "none"})
     })
 })
 
@@ -97,5 +113,25 @@ describe("the plans side by side", () => {
         expect(pickedOf(PLANS, "week")).toBe(WEEK)
         expect(pickedOf([WEEK, MONTH], "year")).toBe(MONTH)
         expect(pickedOf([], "week")).toBeUndefined()
+    })
+})
+
+describe("the sale", () => {
+    const sale = {percentOff: 50, endsAt: NOW + 1000}
+
+    it("takes its cut off each plan's price, whole for half of 400, 1000 and 6000", () => {
+        expect(PLANS.map((price) => salePriceOf(price, sale))).toEqual([
+            {...WEEK, amount: 200},
+            {...MONTH, amount: 500},
+            {...YEAR, amount: 3000},
+        ])
+        expect(salePriceOf({...WEEK, amount: 999}, {percentOff: 30, endsAt: NOW}).amount).toBe(699)
+    })
+
+    it("runs until its end, its end excluded", () => {
+        expect(saleRuns(sale, NOW)).toBe(true)
+        expect(saleRuns(sale, sale.endsAt - 1)).toBe(true)
+        expect(saleRuns(sale, sale.endsAt)).toBe(false)
+        expect(saleRuns(undefined, NOW)).toBe(false)
     })
 })

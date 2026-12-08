@@ -17,7 +17,7 @@ const clicker: TileClicker = {clickTile: async () => {}}
 
 describe("FakeMissionsBackend", () => {
     it("puts every mission one tile from done, and the next take finishes and pays them all", async () => {
-        const fake = new FakeMissionsBackend(pledged("fr"), () => Date.UTC(2026, 9, 26, 12, 0))
+        const fake = new FakeMissionsBackend(pledged("fr"))
         const clicking = fake.counting(clicker)
 
         fake.prime()
@@ -32,13 +32,13 @@ describe("FakeMissionsBackend", () => {
     })
 
     it("has a rate for every kind of mission it draws, which the fake level read answers", async () => {
-        const fake = new FakeMissionsBackend(pledged("fr"), () => Date.UTC(2026, 9, 26, 12, 0))
+        const fake = new FakeMissionsBackend(pledged("fr"))
 
         for (const mission of (await fake.missions()).missions) expect(FAKE_MISSION_RATES[mission.order.kind]).toBeDefined()
     })
 
     it("tells its flag's mission done once, as the server tells the chat", async () => {
-        const fake = new FakeMissionsBackend(pledged("fr"), () => Date.UTC(2026, 9, 26, 12, 0))
+        const fake = new FakeMissionsBackend(pledged("fr"))
         const clicking = fake.counting(clicker)
         const onDone = vi.fn()
         fake.listenForFlagMissionsDone(onDone)
@@ -55,7 +55,7 @@ describe("FakeMissionsBackend", () => {
     })
 
     it("hands its followers the day at once, then again after each take, paid or not", async () => {
-        const fake = new FakeMissionsBackend(pledged("fr"), () => Date.UTC(2026, 9, 26, 12, 0))
+        const fake = new FakeMissionsBackend(pledged("fr"))
         const clicking = fake.counting(clicker)
         const onDay = vi.fn()
 

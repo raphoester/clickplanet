@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/clips"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/display"
-	"github.com/raphoester/clickplanet.lol-backend/internal/clips"
 )
 
 func summaryOf(t *testing.T, editorial clips.Editorial) string {

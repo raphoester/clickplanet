@@ -118,9 +118,11 @@ func (*GetProfileRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetProfileResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Profile       *Profile               `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	Color         NameColor              `protobuf:"varint,2,opt,name=color,proto3,enum=player.v1.NameColor" json:"color,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Profile *Profile               `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	Color   NameColor              `protobuf:"varint,2,opt,name=color,proto3,enum=player.v1.NameColor" json:"color,omitempty"`
+	// Unset: the account keeps none.
+	Language      *Language `protobuf:"bytes,3,opt,name=language,proto3" json:"language,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -167,6 +169,13 @@ func (x *GetProfileResponse) GetColor() NameColor {
 		return x.Color
 	}
 	return NameColor_NAME_COLOR_UNSPECIFIED
+}
+
+func (x *GetProfileResponse) GetLanguage() *Language {
+	if x != nil {
+		return x.Language
+	}
+	return nil
 }
 
 type SetNameRequest struct {
@@ -389,6 +398,150 @@ func (x *SetColorResponse) GetColor() NameColor {
 	return NameColor_NAME_COLOR_UNSPECIFIED
 }
 
+// The language an account reads the game in.
+type Language struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One of the page's 19: en, fr, de, tr, pt-BR, pl, id, es, cs, ru, bg, sv, hu, ar, hi, vi, ms, zh-Hans, ja.
+	Tag string `protobuf:"bytes,1,opt,name=tag,proto3" json:"tag,omitempty"`
+	// The player picked it in the settings; false: the page took the browser's.
+	Picked        bool `protobuf:"varint,2,opt,name=picked,proto3" json:"picked,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Language) Reset() {
+	*x = Language{}
+	mi := &file_player_v1_player_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Language) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Language) ProtoMessage() {}
+
+func (x *Language) ProtoReflect() protoreflect.Message {
+	mi := &file_player_v1_player_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Language.ProtoReflect.Descriptor instead.
+func (*Language) Descriptor() ([]byte, []int) {
+	return file_player_v1_player_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *Language) GetTag() string {
+	if x != nil {
+		return x.Tag
+	}
+	return ""
+}
+
+func (x *Language) GetPicked() bool {
+	if x != nil {
+		return x.Picked
+	}
+	return false
+}
+
+type SetLanguageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Language      *Language              `protobuf:"bytes,1,opt,name=language,proto3" json:"language,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetLanguageRequest) Reset() {
+	*x = SetLanguageRequest{}
+	mi := &file_player_v1_player_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetLanguageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetLanguageRequest) ProtoMessage() {}
+
+func (x *SetLanguageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_player_v1_player_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetLanguageRequest.ProtoReflect.Descriptor instead.
+func (*SetLanguageRequest) Descriptor() ([]byte, []int) {
+	return file_player_v1_player_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *SetLanguageRequest) GetLanguage() *Language {
+	if x != nil {
+		return x.Language
+	}
+	return nil
+}
+
+type SetLanguageResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What the account keeps now.
+	Language      *Language `protobuf:"bytes,1,opt,name=language,proto3" json:"language,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetLanguageResponse) Reset() {
+	*x = SetLanguageResponse{}
+	mi := &file_player_v1_player_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetLanguageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetLanguageResponse) ProtoMessage() {}
+
+func (x *SetLanguageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_player_v1_player_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetLanguageResponse.ProtoReflect.Descriptor instead.
+func (*SetLanguageResponse) Descriptor() ([]byte, []int) {
+	return file_player_v1_player_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SetLanguageResponse) GetLanguage() *Language {
+	if x != nil {
+		return x.Language
+	}
+	return nil
+}
+
 type AnnounceRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CountryId     string                 `protobuf:"bytes,1,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
@@ -398,7 +551,7 @@ type AnnounceRequest struct {
 
 func (x *AnnounceRequest) Reset() {
 	*x = AnnounceRequest{}
-	mi := &file_player_v1_player_proto_msgTypes[8]
+	mi := &file_player_v1_player_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -410,7 +563,7 @@ func (x *AnnounceRequest) String() string {
 func (*AnnounceRequest) ProtoMessage() {}
 
 func (x *AnnounceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[8]
+	mi := &file_player_v1_player_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -423,7 +576,7 @@ func (x *AnnounceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnnounceRequest.ProtoReflect.Descriptor instead.
 func (*AnnounceRequest) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{8}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *AnnounceRequest) GetCountryId() string {
@@ -441,7 +594,7 @@ type AnnounceResponse struct {
 
 func (x *AnnounceResponse) Reset() {
 	*x = AnnounceResponse{}
-	mi := &file_player_v1_player_proto_msgTypes[9]
+	mi := &file_player_v1_player_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -453,7 +606,7 @@ func (x *AnnounceResponse) String() string {
 func (*AnnounceResponse) ProtoMessage() {}
 
 func (x *AnnounceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[9]
+	mi := &file_player_v1_player_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -466,7 +619,7 @@ func (x *AnnounceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnnounceResponse.ProtoReflect.Descriptor instead.
 func (*AnnounceResponse) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{9}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{12}
 }
 
 type LeaveRequest struct {
@@ -477,7 +630,7 @@ type LeaveRequest struct {
 
 func (x *LeaveRequest) Reset() {
 	*x = LeaveRequest{}
-	mi := &file_player_v1_player_proto_msgTypes[10]
+	mi := &file_player_v1_player_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -489,7 +642,7 @@ func (x *LeaveRequest) String() string {
 func (*LeaveRequest) ProtoMessage() {}
 
 func (x *LeaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[10]
+	mi := &file_player_v1_player_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -502,7 +655,7 @@ func (x *LeaveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveRequest.ProtoReflect.Descriptor instead.
 func (*LeaveRequest) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{10}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{13}
 }
 
 type LeaveResponse struct {
@@ -513,7 +666,7 @@ type LeaveResponse struct {
 
 func (x *LeaveResponse) Reset() {
 	*x = LeaveResponse{}
-	mi := &file_player_v1_player_proto_msgTypes[11]
+	mi := &file_player_v1_player_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -525,7 +678,7 @@ func (x *LeaveResponse) String() string {
 func (*LeaveResponse) ProtoMessage() {}
 
 func (x *LeaveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[11]
+	mi := &file_player_v1_player_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -538,7 +691,7 @@ func (x *LeaveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveResponse.ProtoReflect.Descriptor instead.
 func (*LeaveResponse) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{11}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{14}
 }
 
 type GetRosterRequest struct {
@@ -549,7 +702,7 @@ type GetRosterRequest struct {
 
 func (x *GetRosterRequest) Reset() {
 	*x = GetRosterRequest{}
-	mi := &file_player_v1_player_proto_msgTypes[12]
+	mi := &file_player_v1_player_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -561,7 +714,7 @@ func (x *GetRosterRequest) String() string {
 func (*GetRosterRequest) ProtoMessage() {}
 
 func (x *GetRosterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[12]
+	mi := &file_player_v1_player_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -574,7 +727,7 @@ func (x *GetRosterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRosterRequest.ProtoReflect.Descriptor instead.
 func (*GetRosterRequest) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{12}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{15}
 }
 
 type GetRosterResponse struct {
@@ -586,7 +739,7 @@ type GetRosterResponse struct {
 
 func (x *GetRosterResponse) Reset() {
 	*x = GetRosterResponse{}
-	mi := &file_player_v1_player_proto_msgTypes[13]
+	mi := &file_player_v1_player_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -598,7 +751,7 @@ func (x *GetRosterResponse) String() string {
 func (*GetRosterResponse) ProtoMessage() {}
 
 func (x *GetRosterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[13]
+	mi := &file_player_v1_player_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -611,7 +764,7 @@ func (x *GetRosterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRosterResponse.ProtoReflect.Descriptor instead.
 func (*GetRosterResponse) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{13}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetRosterResponse) GetEntries() []*RosterEntry {
@@ -636,7 +789,7 @@ type RosterEntry struct {
 
 func (x *RosterEntry) Reset() {
 	*x = RosterEntry{}
-	mi := &file_player_v1_player_proto_msgTypes[14]
+	mi := &file_player_v1_player_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -648,7 +801,7 @@ func (x *RosterEntry) String() string {
 func (*RosterEntry) ProtoMessage() {}
 
 func (x *RosterEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[14]
+	mi := &file_player_v1_player_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -661,7 +814,7 @@ func (x *RosterEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RosterEntry.ProtoReflect.Descriptor instead.
 func (*RosterEntry) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{14}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RosterEntry) GetName() string {
@@ -721,7 +874,7 @@ type ListenForEventsRequest struct {
 
 func (x *ListenForEventsRequest) Reset() {
 	*x = ListenForEventsRequest{}
-	mi := &file_player_v1_player_proto_msgTypes[15]
+	mi := &file_player_v1_player_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -733,7 +886,7 @@ func (x *ListenForEventsRequest) String() string {
 func (*ListenForEventsRequest) ProtoMessage() {}
 
 func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[15]
+	mi := &file_player_v1_player_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -746,7 +899,7 @@ func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListenForEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListenForEventsRequest) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{15}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{18}
 }
 
 type PlayerEvent struct {
@@ -764,7 +917,7 @@ type PlayerEvent struct {
 
 func (x *PlayerEvent) Reset() {
 	*x = PlayerEvent{}
-	mi := &file_player_v1_player_proto_msgTypes[16]
+	mi := &file_player_v1_player_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -776,7 +929,7 @@ func (x *PlayerEvent) String() string {
 func (*PlayerEvent) ProtoMessage() {}
 
 func (x *PlayerEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[16]
+	mi := &file_player_v1_player_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -789,7 +942,7 @@ func (x *PlayerEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerEvent.ProtoReflect.Descriptor instead.
 func (*PlayerEvent) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{16}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *PlayerEvent) GetEvent() isPlayerEvent_Event {
@@ -872,7 +1025,7 @@ type Roster struct {
 
 func (x *Roster) Reset() {
 	*x = Roster{}
-	mi := &file_player_v1_player_proto_msgTypes[17]
+	mi := &file_player_v1_player_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -884,7 +1037,7 @@ func (x *Roster) String() string {
 func (*Roster) ProtoMessage() {}
 
 func (x *Roster) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[17]
+	mi := &file_player_v1_player_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -897,7 +1050,7 @@ func (x *Roster) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Roster.ProtoReflect.Descriptor instead.
 func (*Roster) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{17}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Roster) GetEntries() []*RosterEntry {
@@ -916,7 +1069,7 @@ type PlayerLeft struct {
 
 func (x *PlayerLeft) Reset() {
 	*x = PlayerLeft{}
-	mi := &file_player_v1_player_proto_msgTypes[18]
+	mi := &file_player_v1_player_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -928,7 +1081,7 @@ func (x *PlayerLeft) String() string {
 func (*PlayerLeft) ProtoMessage() {}
 
 func (x *PlayerLeft) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[18]
+	mi := &file_player_v1_player_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -941,7 +1094,7 @@ func (x *PlayerLeft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerLeft.ProtoReflect.Descriptor instead.
 func (*PlayerLeft) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{18}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *PlayerLeft) GetKey() string {
@@ -959,7 +1112,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_player_v1_player_proto_msgTypes[19]
+	mi := &file_player_v1_player_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -971,7 +1124,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[19]
+	mi := &file_player_v1_player_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -984,7 +1137,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{19}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{22}
 }
 
 type GetPlayerRequest struct {
@@ -996,7 +1149,7 @@ type GetPlayerRequest struct {
 
 func (x *GetPlayerRequest) Reset() {
 	*x = GetPlayerRequest{}
-	mi := &file_player_v1_player_proto_msgTypes[20]
+	mi := &file_player_v1_player_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1008,7 +1161,7 @@ func (x *GetPlayerRequest) String() string {
 func (*GetPlayerRequest) ProtoMessage() {}
 
 func (x *GetPlayerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[20]
+	mi := &file_player_v1_player_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1021,7 +1174,7 @@ func (x *GetPlayerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlayerRequest.ProtoReflect.Descriptor instead.
 func (*GetPlayerRequest) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{20}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetPlayerRequest) GetAccountId() string {
@@ -1036,14 +1189,17 @@ type GetPlayerResponse struct {
 	Player *Player                `protobuf:"bytes,1,opt,name=player,proto3" json:"player,omitempty"`
 	// The last usernames its player chose to leave, newest first, at most 5, each once and never the name it holds now.
 	// Kept since 2026-11-17; a name an operator replaced is not one. Empty for a guest.
-	PastNames     []*PastName `protobuf:"bytes,2,rep,name=past_names,json=pastNames,proto3" json:"past_names,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	PastNames []*PastName `protobuf:"bytes,2,rep,name=past_names,json=pastNames,proto3" json:"past_names,omitempty"`
+	// When a page of the account last announced it or left, to the minute while it plays. Unset for a guest, and for an
+	// account no page announced since 2026-12-01.
+	LastSeenAtUnixMs *int64 `protobuf:"varint,3,opt,name=last_seen_at_unix_ms,json=lastSeenAtUnixMs,proto3,oneof" json:"last_seen_at_unix_ms,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *GetPlayerResponse) Reset() {
 	*x = GetPlayerResponse{}
-	mi := &file_player_v1_player_proto_msgTypes[21]
+	mi := &file_player_v1_player_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1055,7 +1211,7 @@ func (x *GetPlayerResponse) String() string {
 func (*GetPlayerResponse) ProtoMessage() {}
 
 func (x *GetPlayerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[21]
+	mi := &file_player_v1_player_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1068,7 +1224,7 @@ func (x *GetPlayerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlayerResponse.ProtoReflect.Descriptor instead.
 func (*GetPlayerResponse) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{21}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *GetPlayerResponse) GetPlayer() *Player {
@@ -1085,6 +1241,13 @@ func (x *GetPlayerResponse) GetPastNames() []*PastName {
 	return nil
 }
 
+func (x *GetPlayerResponse) GetLastSeenAtUnixMs() int64 {
+	if x != nil && x.LastSeenAtUnixMs != nil {
+		return *x.LastSeenAtUnixMs
+	}
+	return 0
+}
+
 // A username a player held, and when it chose another.
 type PastName struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1096,7 +1259,7 @@ type PastName struct {
 
 func (x *PastName) Reset() {
 	*x = PastName{}
-	mi := &file_player_v1_player_proto_msgTypes[22]
+	mi := &file_player_v1_player_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1108,7 +1271,7 @@ func (x *PastName) String() string {
 func (*PastName) ProtoMessage() {}
 
 func (x *PastName) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[22]
+	mi := &file_player_v1_player_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1121,7 +1284,7 @@ func (x *PastName) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PastName.ProtoReflect.Descriptor instead.
 func (*PastName) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{22}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *PastName) GetName() string {
@@ -1155,7 +1318,7 @@ type Player struct {
 
 func (x *Player) Reset() {
 	*x = Player{}
-	mi := &file_player_v1_player_proto_msgTypes[23]
+	mi := &file_player_v1_player_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1167,7 +1330,7 @@ func (x *Player) String() string {
 func (*Player) ProtoMessage() {}
 
 func (x *Player) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[23]
+	mi := &file_player_v1_player_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1180,7 +1343,7 @@ func (x *Player) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Player.ProtoReflect.Descriptor instead.
 func (*Player) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{23}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Player) GetName() string {
@@ -1234,7 +1397,7 @@ type GetPlayerByNameRequest struct {
 
 func (x *GetPlayerByNameRequest) Reset() {
 	*x = GetPlayerByNameRequest{}
-	mi := &file_player_v1_player_proto_msgTypes[24]
+	mi := &file_player_v1_player_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1246,7 +1409,7 @@ func (x *GetPlayerByNameRequest) String() string {
 func (*GetPlayerByNameRequest) ProtoMessage() {}
 
 func (x *GetPlayerByNameRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[24]
+	mi := &file_player_v1_player_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1259,7 +1422,7 @@ func (x *GetPlayerByNameRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlayerByNameRequest.ProtoReflect.Descriptor instead.
 func (*GetPlayerByNameRequest) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{24}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetPlayerByNameRequest) GetName() string {
@@ -1279,7 +1442,7 @@ type GetPlayerByNameResponse struct {
 
 func (x *GetPlayerByNameResponse) Reset() {
 	*x = GetPlayerByNameResponse{}
-	mi := &file_player_v1_player_proto_msgTypes[25]
+	mi := &file_player_v1_player_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1291,7 +1454,7 @@ func (x *GetPlayerByNameResponse) String() string {
 func (*GetPlayerByNameResponse) ProtoMessage() {}
 
 func (x *GetPlayerByNameResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[25]
+	mi := &file_player_v1_player_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1304,7 +1467,7 @@ func (x *GetPlayerByNameResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlayerByNameResponse.ProtoReflect.Descriptor instead.
 func (*GetPlayerByNameResponse) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{25}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetPlayerByNameResponse) GetPlayer() *Player {
@@ -1323,7 +1486,7 @@ type GetNameplatesRequest struct {
 
 func (x *GetNameplatesRequest) Reset() {
 	*x = GetNameplatesRequest{}
-	mi := &file_player_v1_player_proto_msgTypes[26]
+	mi := &file_player_v1_player_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1335,7 +1498,7 @@ func (x *GetNameplatesRequest) String() string {
 func (*GetNameplatesRequest) ProtoMessage() {}
 
 func (x *GetNameplatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[26]
+	mi := &file_player_v1_player_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1348,7 +1511,7 @@ func (x *GetNameplatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetNameplatesRequest.ProtoReflect.Descriptor instead.
 func (*GetNameplatesRequest) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{26}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetNameplatesRequest) GetAccountIds() []string {
@@ -1369,7 +1532,7 @@ type GetNameplatesResponse struct {
 
 func (x *GetNameplatesResponse) Reset() {
 	*x = GetNameplatesResponse{}
-	mi := &file_player_v1_player_proto_msgTypes[27]
+	mi := &file_player_v1_player_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1381,7 +1544,7 @@ func (x *GetNameplatesResponse) String() string {
 func (*GetNameplatesResponse) ProtoMessage() {}
 
 func (x *GetNameplatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[27]
+	mi := &file_player_v1_player_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1394,7 +1557,7 @@ func (x *GetNameplatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetNameplatesResponse.ProtoReflect.Descriptor instead.
 func (*GetNameplatesResponse) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{27}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GetNameplatesResponse) GetNameplates() []*Nameplate {
@@ -1419,7 +1582,7 @@ type Nameplate struct {
 
 func (x *Nameplate) Reset() {
 	*x = Nameplate{}
-	mi := &file_player_v1_player_proto_msgTypes[28]
+	mi := &file_player_v1_player_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1431,7 +1594,7 @@ func (x *Nameplate) String() string {
 func (*Nameplate) ProtoMessage() {}
 
 func (x *Nameplate) ProtoReflect() protoreflect.Message {
-	mi := &file_player_v1_player_proto_msgTypes[28]
+	mi := &file_player_v1_player_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1444,7 +1607,7 @@ func (x *Nameplate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Nameplate.ProtoReflect.Descriptor instead.
 func (*Nameplate) Descriptor() ([]byte, []int) {
-	return file_player_v1_player_proto_rawDescGZIP(), []int{28}
+	return file_player_v1_player_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *Nameplate) GetAccountId() string {
@@ -1492,10 +1655,11 @@ const file_player_v1_player_proto_rawDesc = "" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12/\n" +
 	"\x14renamable_at_unix_ms\x18\x03 \x01(\x03R\x11renamableAtUnixMs\"\x13\n" +
-	"\x11GetProfileRequest\"n\n" +
+	"\x11GetProfileRequest\"\x9f\x01\n" +
 	"\x12GetProfileResponse\x12,\n" +
 	"\aprofile\x18\x01 \x01(\v2\x12.player.v1.ProfileR\aprofile\x12*\n" +
-	"\x05color\x18\x02 \x01(\x0e2\x14.player.v1.NameColorR\x05color\"$\n" +
+	"\x05color\x18\x02 \x01(\x0e2\x14.player.v1.NameColorR\x05color\x12/\n" +
+	"\blanguage\x18\x03 \x01(\v2\x13.player.v1.LanguageR\blanguage\"$\n" +
 	"\x0eSetNameRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"?\n" +
 	"\x0fSetNameResponse\x12,\n" +
@@ -1505,7 +1669,14 @@ const file_player_v1_player_proto_rawDesc = "" +
 	"\x0fSetColorRequest\x12*\n" +
 	"\x05color\x18\x01 \x01(\x0e2\x14.player.v1.NameColorR\x05color\">\n" +
 	"\x10SetColorResponse\x12*\n" +
-	"\x05color\x18\x01 \x01(\x0e2\x14.player.v1.NameColorR\x05color\"B\n" +
+	"\x05color\x18\x01 \x01(\x0e2\x14.player.v1.NameColorR\x05color\"4\n" +
+	"\bLanguage\x12\x10\n" +
+	"\x03tag\x18\x01 \x01(\tR\x03tag\x12\x16\n" +
+	"\x06picked\x18\x02 \x01(\bR\x06picked\"E\n" +
+	"\x12SetLanguageRequest\x12/\n" +
+	"\blanguage\x18\x01 \x01(\v2\x13.player.v1.LanguageR\blanguage\"F\n" +
+	"\x13SetLanguageResponse\x12/\n" +
+	"\blanguage\x18\x01 \x01(\v2\x13.player.v1.LanguageR\blanguage\"B\n" +
 	"\x0fAnnounceRequest\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryIdJ\x04\b\x02\x10\x03R\n" +
@@ -1544,11 +1715,13 @@ const file_player_v1_player_proto_rawDesc = "" +
 	"\tHeartbeat\"=\n" +
 	"\x10GetPlayerRequest\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x02 \x01(\tR\taccountIdJ\x04\b\x01\x10\x02R\x04name\"r\n" +
+	"account_id\x18\x02 \x01(\tR\taccountIdJ\x04\b\x01\x10\x02R\x04name\"\xc0\x01\n" +
 	"\x11GetPlayerResponse\x12)\n" +
 	"\x06player\x18\x01 \x01(\v2\x11.player.v1.PlayerR\x06player\x122\n" +
 	"\n" +
-	"past_names\x18\x02 \x03(\v2\x13.player.v1.PastNameR\tpastNames\"E\n" +
+	"past_names\x18\x02 \x03(\v2\x13.player.v1.PastNameR\tpastNames\x123\n" +
+	"\x14last_seen_at_unix_ms\x18\x03 \x01(\x03H\x00R\x10lastSeenAtUnixMs\x88\x01\x01B\x17\n" +
+	"\x15_last_seen_at_unix_ms\"E\n" +
 	"\bPastName\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12%\n" +
 	"\x0fleft_at_unix_ms\x18\x02 \x01(\x03R\fleftAtUnixMs\"\x93\x02\n" +
@@ -1580,12 +1753,13 @@ const file_player_v1_player_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12*\n" +
 	"\x05color\x18\x03 \x01(\x0e2\x14.player.v1.NameColorR\x05color\x12\x14\n" +
 	"\x05admin\x18\x04 \x01(\bR\x05admin\x12\x14\n" +
-	"\x05guest\x18\x05 \x01(\bR\x05guest2\xb7\x05\n" +
+	"\x05guest\x18\x05 \x01(\bR\x05guest2\x85\x06\n" +
 	"\rPlayerService\x12I\n" +
 	"\n" +
 	"GetProfile\x12\x1c.player.v1.GetProfileRequest\x1a\x1d.player.v1.GetProfileResponse\x12@\n" +
 	"\aSetName\x12\x19.player.v1.SetNameRequest\x1a\x1a.player.v1.SetNameResponse\x12C\n" +
-	"\bSetColor\x12\x1a.player.v1.SetColorRequest\x1a\x1b.player.v1.SetColorResponse\x12C\n" +
+	"\bSetColor\x12\x1a.player.v1.SetColorRequest\x1a\x1b.player.v1.SetColorResponse\x12L\n" +
+	"\vSetLanguage\x12\x1d.player.v1.SetLanguageRequest\x1a\x1e.player.v1.SetLanguageResponse\x12C\n" +
 	"\bAnnounce\x12\x1a.player.v1.AnnounceRequest\x1a\x1b.player.v1.AnnounceResponse\x12:\n" +
 	"\x05Leave\x12\x17.player.v1.LeaveRequest\x1a\x18.player.v1.LeaveResponse\x12N\n" +
 	"\x0fListenForEvents\x12!.player.v1.ListenForEventsRequest\x1a\x16.player.v1.PlayerEvent0\x01\x12K\n" +
@@ -1607,7 +1781,7 @@ func file_player_v1_player_proto_rawDescGZIP() []byte {
 	return file_player_v1_player_proto_rawDescData
 }
 
-var file_player_v1_player_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_player_v1_player_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_player_v1_player_proto_goTypes = []any{
 	(*Profile)(nil),                 // 0: player.v1.Profile
 	(*GetProfileRequest)(nil),       // 1: player.v1.GetProfileRequest
@@ -1617,71 +1791,79 @@ var file_player_v1_player_proto_goTypes = []any{
 	(*RenameRefusal)(nil),           // 5: player.v1.RenameRefusal
 	(*SetColorRequest)(nil),         // 6: player.v1.SetColorRequest
 	(*SetColorResponse)(nil),        // 7: player.v1.SetColorResponse
-	(*AnnounceRequest)(nil),         // 8: player.v1.AnnounceRequest
-	(*AnnounceResponse)(nil),        // 9: player.v1.AnnounceResponse
-	(*LeaveRequest)(nil),            // 10: player.v1.LeaveRequest
-	(*LeaveResponse)(nil),           // 11: player.v1.LeaveResponse
-	(*GetRosterRequest)(nil),        // 12: player.v1.GetRosterRequest
-	(*GetRosterResponse)(nil),       // 13: player.v1.GetRosterResponse
-	(*RosterEntry)(nil),             // 14: player.v1.RosterEntry
-	(*ListenForEventsRequest)(nil),  // 15: player.v1.ListenForEventsRequest
-	(*PlayerEvent)(nil),             // 16: player.v1.PlayerEvent
-	(*Roster)(nil),                  // 17: player.v1.Roster
-	(*PlayerLeft)(nil),              // 18: player.v1.PlayerLeft
-	(*Heartbeat)(nil),               // 19: player.v1.Heartbeat
-	(*GetPlayerRequest)(nil),        // 20: player.v1.GetPlayerRequest
-	(*GetPlayerResponse)(nil),       // 21: player.v1.GetPlayerResponse
-	(*PastName)(nil),                // 22: player.v1.PastName
-	(*Player)(nil),                  // 23: player.v1.Player
-	(*GetPlayerByNameRequest)(nil),  // 24: player.v1.GetPlayerByNameRequest
-	(*GetPlayerByNameResponse)(nil), // 25: player.v1.GetPlayerByNameResponse
-	(*GetNameplatesRequest)(nil),    // 26: player.v1.GetNameplatesRequest
-	(*GetNameplatesResponse)(nil),   // 27: player.v1.GetNameplatesResponse
-	(*Nameplate)(nil),               // 28: player.v1.Nameplate
-	(NameColor)(0),                  // 29: player.v1.NameColor
+	(*Language)(nil),                // 8: player.v1.Language
+	(*SetLanguageRequest)(nil),      // 9: player.v1.SetLanguageRequest
+	(*SetLanguageResponse)(nil),     // 10: player.v1.SetLanguageResponse
+	(*AnnounceRequest)(nil),         // 11: player.v1.AnnounceRequest
+	(*AnnounceResponse)(nil),        // 12: player.v1.AnnounceResponse
+	(*LeaveRequest)(nil),            // 13: player.v1.LeaveRequest
+	(*LeaveResponse)(nil),           // 14: player.v1.LeaveResponse
+	(*GetRosterRequest)(nil),        // 15: player.v1.GetRosterRequest
+	(*GetRosterResponse)(nil),       // 16: player.v1.GetRosterResponse
+	(*RosterEntry)(nil),             // 17: player.v1.RosterEntry
+	(*ListenForEventsRequest)(nil),  // 18: player.v1.ListenForEventsRequest
+	(*PlayerEvent)(nil),             // 19: player.v1.PlayerEvent
+	(*Roster)(nil),                  // 20: player.v1.Roster
+	(*PlayerLeft)(nil),              // 21: player.v1.PlayerLeft
+	(*Heartbeat)(nil),               // 22: player.v1.Heartbeat
+	(*GetPlayerRequest)(nil),        // 23: player.v1.GetPlayerRequest
+	(*GetPlayerResponse)(nil),       // 24: player.v1.GetPlayerResponse
+	(*PastName)(nil),                // 25: player.v1.PastName
+	(*Player)(nil),                  // 26: player.v1.Player
+	(*GetPlayerByNameRequest)(nil),  // 27: player.v1.GetPlayerByNameRequest
+	(*GetPlayerByNameResponse)(nil), // 28: player.v1.GetPlayerByNameResponse
+	(*GetNameplatesRequest)(nil),    // 29: player.v1.GetNameplatesRequest
+	(*GetNameplatesResponse)(nil),   // 30: player.v1.GetNameplatesResponse
+	(*Nameplate)(nil),               // 31: player.v1.Nameplate
+	(NameColor)(0),                  // 32: player.v1.NameColor
 }
 var file_player_v1_player_proto_depIdxs = []int32{
 	0,  // 0: player.v1.GetProfileResponse.profile:type_name -> player.v1.Profile
-	29, // 1: player.v1.GetProfileResponse.color:type_name -> player.v1.NameColor
-	0,  // 2: player.v1.SetNameResponse.profile:type_name -> player.v1.Profile
-	29, // 3: player.v1.SetColorRequest.color:type_name -> player.v1.NameColor
-	29, // 4: player.v1.SetColorResponse.color:type_name -> player.v1.NameColor
-	14, // 5: player.v1.GetRosterResponse.entries:type_name -> player.v1.RosterEntry
-	29, // 6: player.v1.RosterEntry.color:type_name -> player.v1.NameColor
-	17, // 7: player.v1.PlayerEvent.roster:type_name -> player.v1.Roster
-	14, // 8: player.v1.PlayerEvent.entry:type_name -> player.v1.RosterEntry
-	18, // 9: player.v1.PlayerEvent.left:type_name -> player.v1.PlayerLeft
-	19, // 10: player.v1.PlayerEvent.heartbeat:type_name -> player.v1.Heartbeat
-	14, // 11: player.v1.Roster.entries:type_name -> player.v1.RosterEntry
-	23, // 12: player.v1.GetPlayerResponse.player:type_name -> player.v1.Player
-	22, // 13: player.v1.GetPlayerResponse.past_names:type_name -> player.v1.PastName
-	29, // 14: player.v1.Player.color:type_name -> player.v1.NameColor
-	23, // 15: player.v1.GetPlayerByNameResponse.player:type_name -> player.v1.Player
-	28, // 16: player.v1.GetNameplatesResponse.nameplates:type_name -> player.v1.Nameplate
-	29, // 17: player.v1.Nameplate.color:type_name -> player.v1.NameColor
-	1,  // 18: player.v1.PlayerService.GetProfile:input_type -> player.v1.GetProfileRequest
-	3,  // 19: player.v1.PlayerService.SetName:input_type -> player.v1.SetNameRequest
-	6,  // 20: player.v1.PlayerService.SetColor:input_type -> player.v1.SetColorRequest
-	8,  // 21: player.v1.PlayerService.Announce:input_type -> player.v1.AnnounceRequest
-	10, // 22: player.v1.PlayerService.Leave:input_type -> player.v1.LeaveRequest
-	15, // 23: player.v1.PlayerService.ListenForEvents:input_type -> player.v1.ListenForEventsRequest
-	20, // 24: player.v1.PlayerService.GetPlayer:input_type -> player.v1.GetPlayerRequest
-	26, // 25: player.v1.PlayerService.GetNameplates:input_type -> player.v1.GetNameplatesRequest
-	24, // 26: player.v1.PlayerService.GetPlayerByName:input_type -> player.v1.GetPlayerByNameRequest
-	2,  // 27: player.v1.PlayerService.GetProfile:output_type -> player.v1.GetProfileResponse
-	4,  // 28: player.v1.PlayerService.SetName:output_type -> player.v1.SetNameResponse
-	7,  // 29: player.v1.PlayerService.SetColor:output_type -> player.v1.SetColorResponse
-	9,  // 30: player.v1.PlayerService.Announce:output_type -> player.v1.AnnounceResponse
-	11, // 31: player.v1.PlayerService.Leave:output_type -> player.v1.LeaveResponse
-	16, // 32: player.v1.PlayerService.ListenForEvents:output_type -> player.v1.PlayerEvent
-	21, // 33: player.v1.PlayerService.GetPlayer:output_type -> player.v1.GetPlayerResponse
-	27, // 34: player.v1.PlayerService.GetNameplates:output_type -> player.v1.GetNameplatesResponse
-	25, // 35: player.v1.PlayerService.GetPlayerByName:output_type -> player.v1.GetPlayerByNameResponse
-	27, // [27:36] is the sub-list for method output_type
-	18, // [18:27] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	32, // 1: player.v1.GetProfileResponse.color:type_name -> player.v1.NameColor
+	8,  // 2: player.v1.GetProfileResponse.language:type_name -> player.v1.Language
+	0,  // 3: player.v1.SetNameResponse.profile:type_name -> player.v1.Profile
+	32, // 4: player.v1.SetColorRequest.color:type_name -> player.v1.NameColor
+	32, // 5: player.v1.SetColorResponse.color:type_name -> player.v1.NameColor
+	8,  // 6: player.v1.SetLanguageRequest.language:type_name -> player.v1.Language
+	8,  // 7: player.v1.SetLanguageResponse.language:type_name -> player.v1.Language
+	17, // 8: player.v1.GetRosterResponse.entries:type_name -> player.v1.RosterEntry
+	32, // 9: player.v1.RosterEntry.color:type_name -> player.v1.NameColor
+	20, // 10: player.v1.PlayerEvent.roster:type_name -> player.v1.Roster
+	17, // 11: player.v1.PlayerEvent.entry:type_name -> player.v1.RosterEntry
+	21, // 12: player.v1.PlayerEvent.left:type_name -> player.v1.PlayerLeft
+	22, // 13: player.v1.PlayerEvent.heartbeat:type_name -> player.v1.Heartbeat
+	17, // 14: player.v1.Roster.entries:type_name -> player.v1.RosterEntry
+	26, // 15: player.v1.GetPlayerResponse.player:type_name -> player.v1.Player
+	25, // 16: player.v1.GetPlayerResponse.past_names:type_name -> player.v1.PastName
+	32, // 17: player.v1.Player.color:type_name -> player.v1.NameColor
+	26, // 18: player.v1.GetPlayerByNameResponse.player:type_name -> player.v1.Player
+	31, // 19: player.v1.GetNameplatesResponse.nameplates:type_name -> player.v1.Nameplate
+	32, // 20: player.v1.Nameplate.color:type_name -> player.v1.NameColor
+	1,  // 21: player.v1.PlayerService.GetProfile:input_type -> player.v1.GetProfileRequest
+	3,  // 22: player.v1.PlayerService.SetName:input_type -> player.v1.SetNameRequest
+	6,  // 23: player.v1.PlayerService.SetColor:input_type -> player.v1.SetColorRequest
+	9,  // 24: player.v1.PlayerService.SetLanguage:input_type -> player.v1.SetLanguageRequest
+	11, // 25: player.v1.PlayerService.Announce:input_type -> player.v1.AnnounceRequest
+	13, // 26: player.v1.PlayerService.Leave:input_type -> player.v1.LeaveRequest
+	18, // 27: player.v1.PlayerService.ListenForEvents:input_type -> player.v1.ListenForEventsRequest
+	23, // 28: player.v1.PlayerService.GetPlayer:input_type -> player.v1.GetPlayerRequest
+	29, // 29: player.v1.PlayerService.GetNameplates:input_type -> player.v1.GetNameplatesRequest
+	27, // 30: player.v1.PlayerService.GetPlayerByName:input_type -> player.v1.GetPlayerByNameRequest
+	2,  // 31: player.v1.PlayerService.GetProfile:output_type -> player.v1.GetProfileResponse
+	4,  // 32: player.v1.PlayerService.SetName:output_type -> player.v1.SetNameResponse
+	7,  // 33: player.v1.PlayerService.SetColor:output_type -> player.v1.SetColorResponse
+	10, // 34: player.v1.PlayerService.SetLanguage:output_type -> player.v1.SetLanguageResponse
+	12, // 35: player.v1.PlayerService.Announce:output_type -> player.v1.AnnounceResponse
+	14, // 36: player.v1.PlayerService.Leave:output_type -> player.v1.LeaveResponse
+	19, // 37: player.v1.PlayerService.ListenForEvents:output_type -> player.v1.PlayerEvent
+	24, // 38: player.v1.PlayerService.GetPlayer:output_type -> player.v1.GetPlayerResponse
+	30, // 39: player.v1.PlayerService.GetNameplates:output_type -> player.v1.GetNameplatesResponse
+	28, // 40: player.v1.PlayerService.GetPlayerByName:output_type -> player.v1.GetPlayerByNameResponse
+	31, // [31:41] is the sub-list for method output_type
+	21, // [21:31] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_player_v1_player_proto_init() }
@@ -1690,19 +1872,20 @@ func file_player_v1_player_proto_init() {
 		return
 	}
 	file_player_v1_color_proto_init()
-	file_player_v1_player_proto_msgTypes[16].OneofWrappers = []any{
+	file_player_v1_player_proto_msgTypes[19].OneofWrappers = []any{
 		(*PlayerEvent_Roster)(nil),
 		(*PlayerEvent_Entry)(nil),
 		(*PlayerEvent_Left)(nil),
 		(*PlayerEvent_Heartbeat)(nil),
 	}
+	file_player_v1_player_proto_msgTypes[24].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_player_v1_player_proto_rawDesc), len(file_player_v1_player_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   29,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -25,7 +25,7 @@ type PostgresQuery struct {
 
 func (q *PostgresQuery) Graffiti(ctx context.Context) (*vandalsquadv1.ListGraffitiResponse, error) {
 	rows, err := q.db.On(ctx).QueryContext(ctx, `
-		SELECT board, account, flag, kind, tiles, flagged_at, seen_at, link
+		SELECT board, account, flag, kind, word, confidence, tiles, flagged_at, seen_at, link
 		FROM graffiti
 		ORDER BY flagged_at DESC, id
 		LIMIT $1
@@ -40,10 +40,14 @@ func (q *PostgresQuery) Graffiti(ctx context.Context) (*vandalsquadv1.ListGraffi
 		var (
 			account                 uuid.NullUUID
 			board, flag, kind, link string
+			word                    string
+			confidence              float64
 			tiles                   pq.Int64Array
 			flagged, lastSeen       time.Time
 		)
-		if err := rows.Scan(&board, &account, &flag, &kind, &tiles, &flagged, &lastSeen, &link); err != nil {
+		if err := rows.Scan(
+			&board, &account, &flag, &kind, &word, &confidence, &tiles, &flagged, &lastSeen, &link,
+		); err != nil {
 			return nil, fmt.Errorf("failed to read a graffiti: %w", err)
 		}
 		listedKind, err := kindOf(kind)
@@ -56,6 +60,9 @@ func (q *PostgresQuery) Graffiti(ctx context.Context) (*vandalsquadv1.ListGraffi
 		}
 		if account.Valid {
 			listed.AccountId = account.UUID.String()
+		}
+		if listedKind == vandalsquadv1.GraffitiKind_GRAFFITI_KIND_TEXT {
+			listed.Reading = &vandalsquadv1.TextReading{Word: word, Confidence: confidence}
 		}
 		for i, tile := range tiles {
 			listed.TileIds[i] = uint32(tile) //nolint:gosec // the map's ids, a few hundred thousand.
@@ -72,6 +79,8 @@ func kindOf(kind string) (vandalsquadv1.GraffitiKind, error) {
 	switch kind {
 	case "swastika":
 		return vandalsquadv1.GraffitiKind_GRAFFITI_KIND_SWASTIKA, nil
+	case "text":
+		return vandalsquadv1.GraffitiKind_GRAFFITI_KIND_TEXT, nil
 	default:
 		return vandalsquadv1.GraffitiKind_GRAFFITI_KIND_UNSPECIFIED, fmt.Errorf("postgres keeps a graffiti of kind %q", kind)
 	}

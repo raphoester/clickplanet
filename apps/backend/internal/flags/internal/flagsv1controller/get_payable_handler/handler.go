@@ -42,7 +42,7 @@ func (h GetPayableHandler) GetPayable(
 	case errors.Is(err, submissions.ErrNotYours), errors.Is(err, catalog.ErrHeld):
 		return nil, connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, submissions.ErrNotPayable), errors.Is(err, submissions.ErrPaidAlready),
-		errors.Is(err, catalog.ErrRemoved):
+		errors.Is(err, catalog.ErrRemoved), errors.Is(err, catalog.ErrNameTaken):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
 	case err != nil:
 		return nil, err //nolint:wrapcheck // the error net answers it.

@@ -39,8 +39,15 @@ export type Profile = {
     renamableAt?: number
 }
 
+// The language an account reads the game in, as the server keeps it: picked in the settings, or the browser's.
+export type KeptLanguage = {
+    language: string
+    picked: boolean
+}
+
 export type ColoredProfile = Profile & {
     color: NameColor
+    language?: KeptLanguage
 }
 
 export interface PlayerBackend {
@@ -49,6 +56,8 @@ export interface PlayerBackend {
     setName(name: string): Promise<Profile>
 
     setColor(color: NameColor): Promise<NameColor>
+
+    setLanguage(told: KeptLanguage): Promise<void>
 }
 
 export type PlayerFailure =
@@ -126,6 +135,8 @@ export type Player = {
     color: NameColor
     // The last names its player left, newest first: never the name it holds now, and none for a guest.
     pastNames: PastName[]
+    // When a page of it last announced it or left, to the minute. None for a guest, nor for a player not seen since 2026-12-01.
+    lastSeenAt?: number
 }
 
 export interface PlayerReader {

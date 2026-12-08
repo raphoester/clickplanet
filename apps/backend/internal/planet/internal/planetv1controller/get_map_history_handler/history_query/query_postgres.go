@@ -15,7 +15,7 @@ import (
 // World reads the world's ledger from the blank map before a time, each era on its board.
 type World interface {
 	Plan(ctx context.Context, since, until time.Time) (world_replay.Plan, error)
-	Replay(ctx context.Context, plan world_replay.Plan, until time.Time, replayed ledger.Replayed) (ledger.Position, error)
+	Replay(ctx context.Context, plan world_replay.Plan, until time.Time, replayed ledger.Replayed) (ledger.Span, error)
 }
 
 func NewPostgresQuery(world World) *PostgresQuery {

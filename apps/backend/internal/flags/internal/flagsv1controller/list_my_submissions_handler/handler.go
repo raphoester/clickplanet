@@ -15,12 +15,17 @@ type Query interface {
 	Mine(ctx context.Context, account catalog.AccountID) (*flagsv1.ListMySubmissionsResponse, error)
 }
 
-func New(query Query) ListMySubmissionsHandler {
-	return ListMySubmissionsHandler{query: query}
+type Credits interface {
+	Held(ctx context.Context, account catalog.AccountID) ([]*flagsv1.Credit, error)
+}
+
+func New(query Query, credits Credits) ListMySubmissionsHandler {
+	return ListMySubmissionsHandler{query: query, credits: credits}
 }
 
 type ListMySubmissionsHandler struct {
-	query Query
+	query   Query
+	credits Credits
 }
 
 func (h ListMySubmissionsHandler) ListMySubmissions(
@@ -33,6 +38,9 @@ func (h ListMySubmissionsHandler) ListMySubmissions(
 	}
 	mine, err := h.query.Mine(ctx, account)
 	if err != nil {
+		return nil, err //nolint:wrapcheck // the error net answers it.
+	}
+	if mine.Credits, err = h.credits.Held(ctx, account); err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers it.
 	}
 	return connect.NewResponse(mine), nil

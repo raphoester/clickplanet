@@ -5,12 +5,16 @@ import {Race} from "../backends/standings.ts"
 import Leaderboard from "./Leaderboard.tsx"
 import {GUIDE_MS, TAP_HINT_MS} from "./boardFigures.ts"
 import {useBoardGuide} from "./boardGuideStore.ts"
+import {useStanding} from "./knockout/standingStore.ts"
 import {useRace} from "./standings/raceStore.ts"
 import {COMPACT} from "./compact.ts"
 import {Countries} from "../domain/countries.ts"
 import {TileDelta, TileDeltas} from "../domain/tileDeltas.ts"
 
 const TILES_FIGURE = "Tiles this country holds now, and its share of the map"
+const TAKEN_FIGURE = "Tiles this country's players took since the battle began. Its rank here counts as much as its rank on Tiles"
+const BATTLE_FIGURE = "What this country scores if the battle ends now. Only countries that took tiles score. Its rank on Tiles plus its rank on Taken: the smallest sum is 1st, and a tie goes to more tiles taken. A day's points, times the number shown"
+const KNOCK_OUT_FIGURE = "What this country scores if the battle ends now. Only countries that took tiles score. The flags still in come first: their rank on Tiles plus their rank on Taken. Then the flags knocked out, the last one out first. A day's points, times the number shown"
 
 const entry = (code: string, tiles: number) => ({country: Countries.get(code)!, tiles})
 
@@ -32,6 +36,7 @@ afterEach(() => {
     cleanup()
     localStorage.clear()
     useRace.setState({race: undefined, heard: undefined})
+    useStanding.setState({standing: undefined})
     vi.useRealTimers()
 })
 
@@ -273,19 +278,34 @@ describe("Leaderboard with the season's race", () => {
         ])
     })
 
-    it("heads the round in progress as the battle's, at its times, while a battle's round runs", () => {
-        const battle: Race = {...RACE, battle: {...RACE.today!, roundId: "entry-1", times: 3, standings: [
-            {rank: 1, countryCode: "de", share: 0.5, points: 75},
-            {rank: 2, countryCode: "fr", share: 0.3, points: 54},
-        ]}}
-        useRace.setState({race: battle})
+    const BATTLE: Race = {...RACE, battle: {...RACE.today!, roundId: "entry-1", times: 3, standings: [
+        {rank: 1, countryCode: "de", share: 0.5, points: 75},
+        {rank: 2, countryCode: "fr", share: 0.3, points: 54},
+    ], takes: [{countryCode: "de", tiles: 60}, {countryCode: "fr", tiles: 30}]}}
+
+    it("heads the round in progress as the battle's, at its times, with the tiles each country took in it", () => {
+        useRace.setState({race: BATTLE})
         render(<Leaderboard tilesCount={1000} data={MAP}/>)
 
-        headers("#", "Country", "Tiles", "Gained", "Points", "Battle ×3")
+        headers("#", "Country", "Tiles", "Taken", "Points", "Battle ×3")
         expect(screen.queryByRole("columnheader", {name: "Today"})).toBeNull()
+        expect(screen.queryByRole("columnheader", {name: "Gained"})).toBeNull()
         expect(within(leader()!).getByText(/^43/).textContent).toBe("43+54 this battle")
-        expect(within(leader()!).getByRole("button", {name: "-10 this battle"})).toBeDefined()
-        expect(cells()[0]).toEqual(["2", "Germany", "500 50%", "+100", "0", "+75 this battle"])
+        expect(within(leader()!).getByRole("button", {name: "30 taken this battle"})).toBeDefined()
+        expect(cells()).toEqual([
+            ["2", "Germany", "500 50%", "60", "0", "+75 this battle"],
+            ["3", "Spain", "100 10%", "0", "0", ""],
+        ])
+    })
+
+    it("says what the battle's figures mean: the tiles taken, and the points on the tiles and the takes", () => {
+        useRace.setState({race: BATTLE})
+        render(<Leaderboard tilesCount={1000} data={MAP}/>)
+
+        // The column's head and the leader frame's takes.
+        expect(screen.getAllByText(TAKEN_FIGURE)).toHaveLength(2)
+        expect(screen.getByText(BATTLE_FIGURE)).toBeDefined()
+        expect(screen.queryByText(KNOCK_OUT_FIGURE)).toBeNull()
     })
 
     it("shows what each country gained since the day began, its tiles now less those it held then", () => {
@@ -330,9 +350,21 @@ describe("Leaderboard with the season's race", () => {
         expect(screen.queryByRole("status")).toBeNull()
     })
 
-    const sortable = () => ["#", "Country", "Tiles", "Gained", "Points", "Today", "Battle ×3"].flatMap((name) => {
+    const sortable = () => ["#", "Country", "Tiles", "Gained", "Taken", "Points", "Today", "Battle ×3"].flatMap((name) => {
         const head = screen.queryByRole("columnheader", {name})
         return head?.querySelector(".leaderboard-sort") ? [[name, head.getAttribute("aria-sort")]] : []
+    })
+
+    it("sorts a battle by the tiles taken from its own head", () => {
+        useRace.setState({race: BATTLE})
+        const onOrder = vi.fn()
+        render(<Leaderboard tilesCount={1000} data={MAP} order="gain" onOrder={onOrder}/>)
+
+        expect(sortable()).toEqual([["Tiles", null], ["Taken", "descending"], ["Points", null], ["Battle ×3", null]])
+        expect(leader()!.getAttribute("aria-label")).toBe("First: Germany")
+
+        fireEvent.click(screen.getByRole("button", {name: "Taken"}))
+        expect(onOrder).toHaveBeenCalledWith("taken")
     })
 
     it("sorts by the head picked among the tiles, the gain, the points and today's, and says which", () => {
@@ -375,20 +407,35 @@ describe("Leaderboard with the season's race", () => {
         expect(screen.queryAllByText(/on tiles|on gained/)).toEqual([])
     })
 
-    it("ranks by the battle's places when ordered by today while a battle runs, with no ranks: it places the gain alone", () => {
-        useRace.setState({race: {...RACE, battle: {...DAY.today!, roundId: "entry-1", times: 3, standings: [
-            {rank: 1, countryCode: "es", share: 0.1, points: 75},
-            {rank: 2, countryCode: "de", share: 0.5, points: 54},
-        ]}}})
+    // Germany 1st on tiles + 2nd on taken, Spain 3rd + 1st, France 2nd + 3rd.
+    const FIGHT: Race = {...RACE, battle: {...RACE.today!, roundId: "entry-1", times: 3, standings: [
+        {rank: 1, countryCode: "de", share: 0.5, points: 75},
+        {rank: 2, countryCode: "es", share: 0.1, points: 54},
+        {rank: 3, countryCode: "fr", share: 0.3, points: 45},
+    ], takes: [{countryCode: "es", tiles: 80}, {countryCode: "de", tiles: 50}, {countryCode: "fr", tiles: 10}]}}
+
+    it("ranks by the battle's places when ordered by it, with each country's rank under its tiles and its takes", () => {
+        useRace.setState({race: FIGHT})
         render(<Leaderboard tilesCount={1000} data={MAP} order="today" onOrder={vi.fn()}/>)
 
         expect(sortable()).toContainEqual(["Battle ×3", "descending"])
-        expect(leader()!.getAttribute("aria-label")).toBe("First: Spain")
-        expect(leader()!.querySelector(".leader-frame-ranks")).toBeNull()
+        expect(leader()!.getAttribute("aria-label")).toBe("First: Germany")
+        expect(leader()!.querySelector(".leader-frame-ranks")!.textContent).toBe("1st on tiles + 2nd on taken")
         expect(cells()).toEqual([
-            ["2", "Germany", "500 50%", "+100", "0", "+54 this battle"],
-            ["3", "France", "300 30%", "-10", "43", ""],
+            ["2", "Spain", "100 10%3rd on tiles", "801st on taken", "0", "+54 this battle"],
+            ["3", "France", "300 30%2nd on tiles", "103rd on taken", "43", "+45 this battle"],
         ])
+    })
+
+    it("shows no ranks in a knock-out battle, which places the flags still in first, and says so", () => {
+        useRace.setState({race: FIGHT})
+        useStanding.setState({standing: {capitals: new Set(["de", "es", "fr"]), out: new Set()}})
+        render(<Leaderboard tilesCount={1000} data={MAP} order="today" onOrder={vi.fn()}/>)
+
+        expect(leader()!.querySelector(".leader-frame-ranks")).toBeNull()
+        expect(screen.queryAllByText(/on tiles|on taken/)).toEqual([])
+        expect(screen.getByText(KNOCK_OUT_FIGURE)).toBeDefined()
+        expect(screen.queryByText(BATTLE_FIGURE)).toBeNull()
     })
 
     it("offers no gain to sort by while no round runs", () => {

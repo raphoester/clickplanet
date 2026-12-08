@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetPayableRequest, GetPayableResponse } from "./internal_pb.js";
+import { GetPayableRequest, GetPayableResponse, GrantCreditRequest, GrantCreditResponse, ListUnpaidSubmissionsRequest, ListUnpaidSubmissionsResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -28,6 +28,34 @@ export const InternalService = {
       O: GetPayableResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Every submission approved at approved_after or later and not opened, with no time paid, whose name no other flag
+     * holds now: each one its founder could pay for today. The newest approval first. A submission that waits on a
+     * person, or was rejected, is never one.
+     *
+     * @generated from rpc flags.v1.InternalService.ListUnpaidSubmissions
+     */
+    listUnpaidSubmissions: {
+      name: "ListUnpaidSubmissions",
+      I: ListUnpaidSubmissionsRequest,
+      O: ListUnpaidSubmissionsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Gives an account a credit of flag time it holds until it uses it on a flag (FlagService/UseCredit). credit_id
+     * names it, chosen by the caller: told twice, it is given once. AlreadyExists for an id given another account, period
+     * or source; InvalidArgument for an id, an account, a period or a source that does not read.
+     *
+     * @generated from rpc flags.v1.InternalService.GrantCredit
+     */
+    grantCredit: {
+      name: "GrantCredit",
+      I: GrantCreditRequest,
+      O: GrantCreditResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
     },
   }
 } as const;

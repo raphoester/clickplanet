@@ -14,22 +14,27 @@ message ListenForEventsRequest {}
 
 message MissionEvent {
   oneof event {
-    // The caller's day as GetMissions answers it: once as the stream opens, then after each fact of its own, once a second at most.
-    GetMissionsResponse day = 1;
+    // The caller's missions as GetMissions answers them: once as the stream opens, then after each fact of its own,
+    // once a second at most.
+    GetMissionsResponse missions = 1;
     Heartbeat heartbeat = 2;
   }
 }
 
 message Heartbeat {}
 
-// The caller's own missions of the day, drawn at its first read or take for the flag it played then.
+// The caller's own missions, one after another: the ones it finished in the last 24 hours, then the ones open, in the
+// order they were drawn, each for the flag it played then. A mission finished brings the next at once, until the
+// account finished max_done_per_day of the rule set in force in the last 24 hours.
 message GetMissionsResponse {
-  reserved 1, 2;
-  reserved "country_id", "enlisted";
-  int64 ends_at_unix_ms = 3;
+  reserved 1, 2, 3, 5;
+  reserved "country_id", "enlisted", "ends_at_unix_ms", "flag_mission";
   repeated Mission missions = 4;
-  // The day's mission of the flag the caller plays now, the same for each of its players. Unset with no flag.
-  FlagMission flag_mission = 5;
+  // The rule set in force plays no missions, as a battle may: a fact counts nothing and none is drawn.
+  bool paused = 6;
+  // Set once the account finished as many missions as the rule set allows in 24 hours: when the oldest of them is 24
+  // hours old, and the next mission comes.
+  optional int64 next_at_unix_ms = 7;
 }
 
 // What every mission has. What it asks is its kind's own message: a client skips a kind it does not know.
@@ -37,8 +42,10 @@ message Mission {
   string id = 1;
   MissionReward reward = 2;
   bool done = 3;
-  // A done mission is paid at once, or a guest's when it signs in that day.
+  // A done mission is paid at once, or a guest's when it signs in within two days.
   bool paid = 4;
+  // An open mission lapses 24 hours after it was drawn, and another takes its place. Unset once done.
+  optional int64 lapses_at_unix_ms = 5;
 
   oneof kind {
     TakeFor take_for = 10;
@@ -112,25 +119,6 @@ message ShieldTiles {
 message FortifyTiles {
   uint32 goal = 1;
   uint32 fortified = 2;
-}
-
-// Done once for the whole flag, it gives the flag `points` in the season. A client skips a kind it does not know.
-message FlagMission {
-  string id = 1;
-  uint32 points = 2;
-  bool done = 3;
-
-  oneof kind {
-    TakeIn take_in = 10;
-    BreakShields break_shields = 11;
-  }
-}
-
-// Break goal shields of country_id.
-message BreakShields {
-  string country_id = 1;
-  uint32 goal = 2;
-  uint32 broken = 3;
 }
 
 // A client skips a mission whose reward it does not know.

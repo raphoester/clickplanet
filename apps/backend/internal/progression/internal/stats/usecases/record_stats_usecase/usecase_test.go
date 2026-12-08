@@ -27,11 +27,11 @@ func TestEachChangeIsRecordedAndSaysTheStatsChanged(t *testing.T) {
 	useCase := record_stats_usecase.New(store, events)
 
 	require.NoError(t, useCase.Execute(t.Context(), record_stats_usecase.In{Account: ada, Change: stats.TakeAt(0, 0, at)}))
-	require.NoError(t, useCase.Execute(t.Context(), record_stats_usecase.In{Account: ada, Change: stats.BombAt(1)}))
+	require.NoError(t, useCase.Execute(t.Context(), record_stats_usecase.In{Account: ada, Change: stats.BombAt(1, 0)}))
 
 	counted, err := store.Stats(t.Context(), ada)
 	require.NoError(t, err)
-	assert.Equal(t, stats.NewStats(ada).WithTake(0, 0, at).WithBomb(1), counted)
+	assert.Equal(t, stats.NewStats(ada).WithTake(0, 0, at).WithBomb(1, 0), counted)
 	require.Len(t, events.Published(), 2)
 	assert.True(t, proto.Equal(&progressionv1.StatsChanged{AccountId: ada.String()}, events.Published()[1]))
 }

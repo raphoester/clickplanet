@@ -17,13 +17,8 @@ import (
 
 var protoPackage = regexp.MustCompile(`/generated/proto/([a-z]+)/v1(?:/|$)`)
 
-// cpflags hears the flags module's facts for the module that keeps a catalog.
-var sharedPackage = regexp.MustCompile(`/internal/shared/(cpflags)$`)
-
-var sharedOwners = map[string]string{"cpflags": "flags"}
-
 // A module depends on another when its code speaks the other's proto package: it calls it, hears its events or sends
-// it commands, itself or through a shared package. The deprecated mint's package is auth's.
+// it commands. The deprecated mint's package is auth's.
 func moduleEdges(t *testing.T) map[string][]string {
 	t.Helper()
 
@@ -48,14 +43,11 @@ func moduleEdges(t *testing.T) map[string][]string {
 			}
 			for _, imported := range file.Imports {
 				importPath := strings.Trim(imported.Path.Value, `"`)
-				var owner string
-				if match := protoPackage.FindStringSubmatch(importPath); match != nil {
-					owner = match[1]
-				} else if match := sharedPackage.FindStringSubmatch(importPath); match != nil {
-					owner = sharedOwners[match[1]]
-				} else {
+				match := protoPackage.FindStringSubmatch(importPath)
+				if match == nil {
 					continue
 				}
+				owner := match[1]
 				if alias, ok := owners[owner]; ok {
 					owner = alias
 				}
@@ -98,12 +90,6 @@ func TestTheModulesDependOnEachOtherWithNoCycle(t *testing.T) {
 	}
 	for module := range edges {
 		visit(module)
-	}
-}
-
-func TestNothingButTheBrowserAndTheOperatorTalksToProgression(t *testing.T) {
-	for module, upstream := range moduleEdges(t) {
-		assert.NotContains(t, upstream, "progression", "%s speaks progression's language", module)
 	}
 }
 
@@ -188,23 +174,116 @@ func TestTheModulesThatPlayHearOrReadTheQuizzesSpeakTheirLanguage(t *testing.T) 
 }
 
 // The shop is downstream of the flags: it asks the flags module whether time may be bought, and tells it each
-// payment's time as a command in the flags' words. No module hears or asks the shop.
-func TestTheShopSpeaksTheFlagsLanguageAloneAndNoModuleSpeaksTheShops(t *testing.T) {
+// payment's time as a command in the flags' words. Promo alone asks the shop, the sale a mail shows: the shop never
+// learns what a mail is.
+func TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops(t *testing.T) {
 	edges := moduleEdges(t)
 
 	assert.ElementsMatch(t, []string{"flags"}, edges["shop"])
 	for module, upstream := range edges {
+		if module == "promo" {
+			assert.Contains(t, upstream, "shop", module)
+			continue
+		}
 		assert.NotContains(t, upstream, "shop", module)
 	}
 }
 
-// The flags module hears no module and calls none: planet keeps a catalog fed by its facts, and the others read the
-// flags the game ships with and the shape of a code opened since (cpflags).
-func TestTheFlagsSpeakNoModulesLanguageAndTheModulesThatCheckAFlagSpeakTheirs(t *testing.T) {
+// The flags module hears no module and calls none. The flags the game ships with and the shape of a code are the
+// platform's (cpflags), not the flags module's language: chat, scoring and player read them and speak no flags.
+func TestTheFlagsSpeakNoModulesLanguageAndTheShippedFlagsAreNotTheirs(t *testing.T) {
 	edges := moduleEdges(t)
 
 	assert.Empty(t, edges["flags"])
-	for _, module := range []string{"planet", "chat", "scoring", "player", "alerts"} {
-		assert.Contains(t, edges[module], "flags", module)
+	var speakers []string
+	for module, upstream := range edges {
+		if slices.Contains(upstream, "flags") {
+			speakers = append(speakers, module)
+		}
+	}
+	assert.ElementsMatch(t, []string{"alerts", "coins", "planet", "promo", "shop"}, speakers)
+}
+
+// Promo sends every marketing mail, so nothing may depend on it: it hears player's departures and asks player an
+// account's address, language and departure, flags the flags that wait, the shop its sale, and the others what a
+// teaser shows. No module hears or asks promo.
+func TestPromoHearsPlayerAndNoModuleSpeaksPromosLanguage(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{
+		"planet", "bonuses", "boxes", "quizzes", "gamemaster", "scoring", "publishing", "player", "flags", "shop",
+	}, edges["promo"])
+	for module, upstream := range edges {
+		assert.NotContains(t, upstream, "promo", module)
+	}
+}
+
+// The chat knows no game: the announcements module hears the game's facts and asks the chat, in the chat's words, to
+// show each line. So the chat speaks no gamemaster, missions, flag missions or scoring, and no module speaks the
+// announcements'.
+func TestTheChatSpeaksNoGameAndNoModuleSpeaksTheAnnouncements(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{"planet", "player", "support"}, edges["chat"])
+	for _, game := range []string{"gamemaster", "missions", "flagmissions", "scoring"} {
+		assert.NotContains(t, edges["chat"], game, "the chat speaks %s's language", game)
+	}
+	assert.ElementsMatch(t, []string{"chat", "gamemaster", "flagmissions", "planet", "player", "scoring"}, edges["announcements"])
+	for module, upstream := range edges {
+		assert.NotContains(t, upstream, "announcements", module)
+	}
+}
+
+func TestTheClipsSpeakPlanetsPlayersAndPublishingsLanguageAlone(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{"planet", "player", "publishing"}, edges["clips"])
+	for module, upstream := range edges {
+		assert.NotContains(t, upstream, "clips", module)
+	}
+}
+
+// The flag missions hear the gamemaster's days and planet's takes and strikes, ask planet the map and scoring the
+// season's table, and grant points in scoring's words. They never hear a player's missions: the two change for
+// different reasons. The announcements alone hear them, each mission done.
+func TestTheFlagMissionsSpeakTheGamemastersPlanetsAndScoringsLanguageAlone(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{"gamemaster", "planet", "scoring"}, edges["flagmissions"])
+	for module, upstream := range edges {
+		if module == "announcements" {
+			assert.Contains(t, upstream, "flagmissions", module)
+			continue
+		}
+		assert.NotContains(t, upstream, "flagmissions", module)
+	}
+	assert.NotContains(t, edges["missions"], "scoring", "a player's missions grant no season points")
+}
+
+// A player's missions come one after another, with no day since 2026-12-02: they hear planet's, the boxes' and the
+// quizzes' facts and player's accounts, and speak no gamemaster and no scoring. The gamemaster plays their rule sets
+// by name, so it is downstream of them, and so is a module that pays for a mission done and keeps sets the gamemaster
+// plays.
+func TestTheMissionsSpeakNoGamemasterAndTheGamemasterPlaysTheirSets(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{"boxes", "planet", "player", "quizzes"}, edges["missions"])
+	assert.NotContains(t, edges["missions"], "gamemaster", "a player's missions know no day")
+	assert.NotContains(t, edges["missions"], "scoring", "a player's missions grant no season points")
+	assert.Contains(t, edges["gamemaster"], "missions", "the gamemaster plays the missions' rule sets")
+}
+
+// The coins hear the missions done and the players forgotten, ask the bonuses what a buyer unlocked and progression the
+// days an account played, and hand what they sell to the module that keeps it: charges to planet's wallet, streak
+// freezes to progression, flag time to the flags module's credits. Their rates and offers are one document, not sets
+// the gamemaster plays: progression hears the gamemaster, so gamemaster → coins → progression → gamemaster would be a
+// cycle. No module hears or asks the coins.
+func TestTheCoinsSpeakMissionsPlayersPlanetsTheBonusesProgressionsAndTheFlagsLanguageAloneAndNoModuleSpeaksTheirs(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.ElementsMatch(t, []string{"bonuses", "flags", "missions", "planet", "player", "progression"}, edges["coins"])
+	assert.NotContains(t, edges["gamemaster"], "coins", "the gamemaster plays no coin rules")
+	for module, upstream := range edges {
+		assert.NotContains(t, upstream, "coins", module)
 	}
 }

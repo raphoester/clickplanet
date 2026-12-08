@@ -15,7 +15,7 @@ type MemoryPersistence struct {
 	mu        sync.Mutex
 	events    map[ledger.Position]Stored
 	head      ledger.Position
-	forgotten map[ledger.Caller]ledger.Position
+	forgotten map[ledger.Caller]ledger.Span
 	saves     int
 	failing   error
 }
@@ -23,7 +23,7 @@ type MemoryPersistence struct {
 func NewMemoryPersistence() *MemoryPersistence {
 	return &MemoryPersistence{
 		events:    map[ledger.Position]Stored{},
-		forgotten: map[ledger.Caller]ledger.Position{},
+		forgotten: map[ledger.Caller]ledger.Span{},
 	}
 }
 
@@ -65,7 +65,7 @@ func (m *MemoryPersistence) Save(_ context.Context, changes Changes) error {
 	}
 
 	m.head = changes.Marks.Head
-	maps.DeleteFunc(m.forgotten, func(_ ledger.Caller, before ledger.Position) bool { return before <= m.head })
+	maps.DeleteFunc(m.forgotten, func(_ ledger.Caller, read ledger.Span) bool { return read.Before <= m.head })
 	maps.Copy(m.forgotten, changes.Marks.Forgotten)
 	return nil
 }

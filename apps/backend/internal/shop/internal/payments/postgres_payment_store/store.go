@@ -25,7 +25,7 @@ type Store struct {
 var _ payments.Store = (*Store)(nil)
 
 const columns = `id, account_id, plan::text, target_kind::text, target, agreed_at, intent, amount, currency,
-	state::text, paid_at, decided_at`
+	state::text, paid_at, decided_at, COALESCE(source, '')`
 
 func (s *Store) Payment(ctx context.Context, id payments.PaymentID) (payments.Payment, error) {
 	return s.one(ctx, `SELECT `+columns+` FROM payments WHERE id = $1 FOR UPDATE`, id.String())
@@ -67,10 +67,10 @@ func (s *Store) one(ctx context.Context, query string, arg string) (payments.Pay
 
 func paymentOf(scan func(dest ...any) error) (payments.Payment, error) {
 	var kept payments.Snapshot
-	var id, plan, kind, target, intent, state string
+	var id, plan, kind, target, intent, state, source string
 	var account uuid.UUID
 	err := scan(&id, &account, &plan, &kind, &target,
-		&kept.Order.AgreedAt, &intent, &kept.Amount, &kept.Currency, &state, &kept.PaidAt, &kept.DecidedAt)
+		&kept.Order.AgreedAt, &intent, &kept.Amount, &kept.Currency, &state, &kept.PaidAt, &kept.DecidedAt, &source)
 	if err != nil {
 		return payments.Payment{}, fmt.Errorf("failed to read a payment: %w", err)
 	}
@@ -79,7 +79,7 @@ func paymentOf(scan func(dest ...any) error) (payments.Payment, error) {
 		return payments.Payment{}, fmt.Errorf("the payment %s: %w", id, err)
 	}
 	kept.ID, kept.Order.Buyer, kept.Order.Plan = payments.PaymentID(id), orders.AccountID(account), plans.Plan(plan)
-	kept.Intent, kept.State = payments.IntentID(intent), payments.State(state)
+	kept.Intent, kept.State, kept.Source = payments.IntentID(intent), payments.State(state), orders.Source(source)
 	kept.Order.AgreedAt, kept.PaidAt, kept.DecidedAt = kept.Order.AgreedAt.UTC(), kept.PaidAt.UTC(), kept.DecidedAt.UTC()
 	payment, err := kept.Restore()
 	if err != nil {
@@ -93,12 +93,12 @@ func (s *Store) Save(ctx context.Context, payment payments.Payment) error {
 	kind, target := kept.Order.Target.Kept()
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
 		INSERT INTO payments (id, account_id, plan, target_kind, target, agreed_at, intent, amount, currency, state,
-			paid_at, decided_at)
-		VALUES ($1, $2, $3::plan, $4::target_kind, $5, $6, $7, $8, $9, $10::payment_state, $11, $12)
+			paid_at, decided_at, source)
+		VALUES ($1, $2, $3::plan, $4::target_kind, $5, $6, $7, $8, $9, $10::payment_state, $11, $12, NULLIF($13, ''))
 		ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, decided_at = EXCLUDED.decided_at
 	`, kept.ID.String(), uuid.UUID(kept.Order.Buyer), string(kept.Order.Plan), string(kind), target,
 		kept.Order.AgreedAt.UTC(), kept.Intent.String(), kept.Amount, kept.Currency, string(kept.State),
-		kept.PaidAt.UTC(), kept.DecidedAt.UTC()); err != nil {
+		kept.PaidAt.UTC(), kept.DecidedAt.UTC(), kept.Source.String()); err != nil {
 		return fmt.Errorf("failed to keep the payment %s: %w", kept.ID, err)
 	}
 	return nil

@@ -229,7 +229,10 @@ jobs:
           flaglist=$([ -f flag-list.json ] && echo "--flag-list flag-list.json" || true)
           said=$(ls voice/clip-"$PICK"-*.wav 2> /dev/null | head -n 1)
           voice=$([ -n "$said" ] && echo "--voice $said" || true)
-          npm run clip -- --replay replay.json $race $season $cast $history $flaglist $voice --pick "$PICK" --story "$STORY" --recorders 1
+          # A war report in phases: the phase each line of its voice tells.
+          told=$(jq -r '.script.phases // [] | map(tostring) | join(",")' <<< "$STORY")
+          phases=$([ -n "$said" ] && [ -n "$told" ] && echo "--phases $told" || true)
+          npm run clip -- --replay replay.json $race $season $cast $history $flaglist $voice $phases --pick "$PICK" --story "$STORY" --recorders 1
 
       - uses: actions/upload-artifact@v6
         with:

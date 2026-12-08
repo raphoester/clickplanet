@@ -1,6 +1,6 @@
 # Pages and routes
 
-Five pages and four plain ones, built by Vite as a multi-page app (`build.rollupOptions.input` in
+Five pages, four plain ones and the emails' page, built by Vite as a multi-page app (`build.rollupOptions.input` in
 `vite.config.ts`):
 
 | Path | File | What |
@@ -12,6 +12,8 @@ Five pages and four plain ones, built by Vite as a multi-page app (`build.rollup
 | `/video` | `video.html` | The page that draws a player's video, in a hidden frame of the game (see [Player videos](player-videos.md)). The `pageRoutes` plugin serves it at that path in `npm run dev`. |
 | `/privacy`, `/terms` | `privacy.html`, `terms.html` | Plain pages, no bundle. |
 | `/sale`, `/refunds` | `sale.html`, `refunds.html` | The terms of sale and the refunds of a regional flag's time (see [The shop](shop.md)): plain pages, as `terms.html`. |
+| `/play?submission=<id>&m=<mail id>`, `/play?flags=mine&m=<mail id>` | `play.html` | A marketing mail's links: the game opens that flag's pay page, or the account's flags, and tells promo the first click (see [Flag submissions](flag-submissions.md#a-mails-link)). |
+| `/emails?k=<key>` | `emails.html` | The page a marketing mail's Unsubscribe link opens: a plain page with a small module, as the home page's countdown (below). The `pageRoutes` plugin serves it at that path in `npm run dev`. |
 | `/t`, `/y`, `/r`, `/v` | `index.html` | A tracked address: its first script opens the game with the letter as the source (see [Arrivals](arrivals.md)). |
 | `/<flag>`, `/<flag>/<name>` | `index.html` | A player's old address: its first script opens the game on the flag. |
 | anything else | `index.html` | `not_found_handling` fallback. |
@@ -75,6 +77,24 @@ land on the home page and lose the code. The `gameRoutes` plugin in
 in `npm run dev` rewrites both paths to `play.html`. The registered redirect URI
 is unchanged. Paths under `/play/` have no file and get the home page: the game
 has no routes of its own.
+
+**`/emails?k=<key>` is the page every marketing mail's Unsubscribe links to** (the backend's
+[Promo](../../backend/docs/promo.md#the-key-and-the-page-a-mail-links-to)). Plain HTML in the home page's look, English
+as the other plain pages are, and one module, `src/emails.ts` (`app/emails/emailsPage.ts`):
+
+- **One button, Stop marketing emails**, which calls `promo.v1.EmailService/StopEmails(key)`. Then "Done." and **Turn
+  them back on** (`ResumeEmails(key)`), which comes back to the first button under "They are back on.". No token: the
+  key is the proof, and the page needs no session.
+- **A button, never a stop on load**: mail scanners open the links before people do.
+- **A key it does not know reads a plain line**: at once with no `k` or one that is not a key's shape (32 lowercase
+  hex characters, `EMAIL_KEY`), with no call; once pressed for a key the server answers `NotFound`. A press that fails
+  says so and leaves the button, to press again.
+- **Its address holds an account's key**, so it is kept out of search engines (`<meta name="robots" content="noindex">`
+  and `X-Robots-Tag: noindex` in `public/_headers`), sends no referrer (the meta and `Referrer-Policy`), loads no
+  analytics beacon (`webAnalytics.test.ts`), is `no-store`, and is in no sitemap.
+- **With `VITE_FAKE_BACKEND=1`** it talks to `FakeEmailsBackend`, which knows every key of the key's shape:
+  `http://localhost:5173/emails?k=0123456789abcdef0123456789abcdef`.
+- `emailsPage.test.ts` runs the module on `emails.html`.
 
 **The bundle is named `play-*.js`** now, not `index-*.js`, and it is linked from
 `/play`, not from `/`. The home page links `home-*.js` (`src/home.ts`), which

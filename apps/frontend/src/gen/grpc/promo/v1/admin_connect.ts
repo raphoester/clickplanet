@@ -3,12 +3,12 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateBackgroundUploadRequest, CreateBackgroundUploadResponse, GetCardsRequest, GetCardsResponse, KeepBackgroundRequest, KeepBackgroundResponse, ListBackgroundsRequest, ListBackgroundsResponse, ListDueTeasersRequest, ListDueTeasersResponse, ListTeasersRequest, ListTeasersResponse, PostTeaserRequest, PostTeaserResponse, RemoveBackgroundRequest, RemoveBackgroundResponse, SaveCardsRequest, SaveCardsResponse } from "./admin_pb.js";
+import { CreateBackgroundUploadRequest, CreateBackgroundUploadResponse, GetCardsRequest, GetCardsResponse, KeepBackgroundRequest, KeepBackgroundResponse, ListBackgroundsRequest, ListBackgroundsResponse, ListDueMailsRequest, ListDueMailsResponse, ListDueTeasersRequest, ListDueTeasersResponse, ListMailingsRequest, ListMailingsResponse, ListScenariosRequest, ListScenariosResponse, ListTeasersRequest, ListTeasersResponse, PostTeaserRequest, PostTeaserResponse, PreviewMailRequest, PreviewMailResponse, RemoveBackgroundRequest, RemoveBackgroundResponse, SaveCardsRequest, SaveCardsResponse, SaveScenarioRequest, SaveScenarioResponse, SendTestMailRequest, SendTestMailResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
  * The operator's teaser cards: a library of backgrounds, and each rule set's cards, written with placeholders that the
- * set's values fill.
+ * set's values fill. And the marketing mails' scenarios, and the mails they sent.
  *
  * @generated from service promo.v1.AdminService
  */
@@ -132,6 +132,88 @@ export const AdminService = {
       I: PostTeaserRequest,
       O: PostTeaserResponse,
       kind: MethodKind.Unary,
+    },
+    /**
+     * Every scenario of the marketing mails, as kept and as the round reads it every 10 minutes: its audience, on or off,
+     * its re-entry, and its steps with their waits and their words in each language.
+     *
+     * @generated from rpc promo.v1.AdminService.ListScenarios
+     */
+    listScenarios: {
+      name: "ListScenarios",
+      I: ListScenariosRequest,
+      O: ListScenariosResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Saves a scenario whole: a new one, or the one of its name replaced. Each running sequence reads the edit at its
+     * next step, and one that waits on a step the edit removed ends. With dry_run, nothing is saved: the answer says what
+     * would change and every refusal. Without, InvalidArgument names every refusal and nothing is saved. Run it with
+     * dry_run first: the mails send themselves, to real players, at the next round.
+     *
+     * @generated from rpc promo.v1.AdminService.SaveScenario
+     */
+    saveScenario: {
+      name: "SaveScenario",
+      I: SaveScenarioRequest,
+      O: SaveScenarioResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * A step's mail in one version and language as it would go now: its subject, its HTML and its text, filled with the
+     * items the audience names for account_id, or with sample items for none, and the running sale, or a sample one for a
+     * sale version while none runs. Nothing is sent or counted; the account's Unsubscribe key is drawn if it has none.
+     * NotFound for no such scenario or step; FailedPrecondition for an account the audience names no item for.
+     *
+     * @generated from rpc promo.v1.AdminService.PreviewMail
+     */
+    previewMail: {
+      name: "PreviewMail",
+      I: PreviewMailRequest,
+      O: PreviewMailResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Sends a step's mail in one version and language to the calling operator's own address, with sample items: never
+     * counted, capped or kept. NotFound for no such scenario or step; FailedPrecondition for an operator whose account
+     * holds no address, or a call on the console listener, which has no operator.
+     *
+     * @generated from rpc promo.v1.AdminService.SendTestMail
+     */
+    sendTestMail: {
+      name: "SendTestMail",
+      I: SendTestMailRequest,
+      O: SendTestMailResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Every marketing mail kept since a moment, the newest first, 500 at most: its player, its scenario's step, its
+     * version and language, what it was about, what came of the send, its first click, and from the shop the Stripe
+     * pages opened in the visits its links started and the ones paid: sent → clicked → page opened → paid.
+     *
+     * @generated from rpc promo.v1.AdminService.ListMailings
+     */
+    listMailings: {
+      name: "ListMailings",
+      I: ListMailingsRequest,
+      O: ListMailingsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The steps of the running sequences due within a window from now, the most overdue first, the due ones too, by the
+     * scenarios and the sale as they are now. The round checks the cap, the opt-out, the audience and the address only
+     * when each one is due. InvalidArgument for a window of nothing, or of more than 30 days.
+     *
+     * @generated from rpc promo.v1.AdminService.ListDueMails
+     */
+    listDueMails: {
+      name: "ListDueMails",
+      I: ListDueMailsRequest,
+      O: ListDueMailsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
     },
   }
 } as const;

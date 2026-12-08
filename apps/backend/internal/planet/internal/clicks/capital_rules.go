@@ -74,3 +74,14 @@ func (p CapitalPlay) Stranded(flag string, lost []uint32, links Links, holds fun
 	}
 	return cut, nil
 }
+
+// Standing is the flags still in the game on the board in play, given which are out, and how many are out.
+func (p CapitalPlay) Standing(out func(flag string) bool, knocked int) Standing {
+	standing := Standing{Out: knocked}
+	for _, capital := range p.capitals().All() {
+		if !out(capital.Country) {
+			standing.Flags++
+		}
+	}
+	return standing
+}

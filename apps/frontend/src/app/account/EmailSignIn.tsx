@@ -12,11 +12,13 @@ export type EmailSignInProps = {
     state: Ready
     store: AccountStore
     intent: Intent
+    // The marketing box beside a sign-in, as it is when the code is sent. A link shows none.
+    marketing?: boolean
 }
 
-export default function EmailSignIn({state, store, intent}: EmailSignInProps) {
+export default function EmailSignIn({state, store, intent, marketing = true}: EmailSignInProps) {
     return state.code
-        ? <CodeForm state={state} store={store} code={state.code}/>
+        ? <CodeForm state={state} store={store} code={state.code} marketing={marketing}/>
         : <AddressForm state={state} store={store} intent={intent}/>
 }
 
@@ -53,7 +55,7 @@ function AddressForm({state, store, intent}: EmailSignInProps) {
     </form>
 }
 
-function CodeForm({state, store, code}: {state: Ready, store: AccountStore, code: PendingCode}) {
+function CodeForm({state, store, code, marketing}: {state: Ready, store: AccountStore, code: PendingCode, marketing: boolean}) {
     const [draft, setDraft] = useState("")
     const inputId = useId()
     const digits = draft.replace(/\D/g, "")
@@ -62,7 +64,7 @@ function CodeForm({state, store, code}: {state: Ready, store: AccountStore, code
 
     const submit = (event: FormEvent) => {
         event.preventDefault()
-        if (canCheck) void store.checkCode(digits)
+        if (canCheck) void store.checkCode(digits, marketing)
     }
 
     return <form className="account-name account-email" onSubmit={submit} aria-busy={state.busy === "checkCode"}>

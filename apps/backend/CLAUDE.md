@@ -9,9 +9,10 @@ and says what is in it. Read the doc before you change its area.
 ## Working on it
 
 - [Commands](docs/commands.md) — `make test` (Docker for the postgres and Redis tests), `-race`, `make deadcode`,
-  `make lint`, `make tidy`, `make check-format`, `go run ./cmd/api`, `make proto`, the vendoring targets (`quiz`, `flags`,
-  `map`, `moderation`, `vpn-lists`, `disposable-domains`, `historic-scripts`, `zernio`), `make dBuild`,
-  `cmd/clips`, `cmd/teasers` and `cmd/translations`.
+  `make lint`, `make tidy`, `make check-format`, `go run ./cmd/api`, `make proto`, `make context-map`, the vendoring targets (`quiz`, `flags`,
+  `map`, `moderation`, `vpn-lists`, `disposable-domains`, `historic-scripts`, `fish`, `zernio`), `make letters`
+  (`cmd/letters`, the vandal squad's letter network), `make dBuild`, `cmd/clips`, `cmd/teasers`, `cmd/translations` and
+  `cmd/letterhead` (a mail of each shape, written or sent to look at).
 - [Configuration](docs/configuration.md) — `cpconfigs` loads YAML and environment with koanf; the full schema.
 - [Testing](docs/testing.md) — testify; which suites need Docker (postgres, S3, Redis); `e2e/` holds smoke tests
   only, rules go in lower tests; the `testing` tag.
@@ -24,13 +25,20 @@ and says what is in it. Read the doc before you change its area.
 
 ## How the code is shaped
 
-- [Twenty bounded contexts, one process](docs/bounded-contexts.md) — flags, shop, planet, boxes, bonuses, quizzes, chat, auth, player,
-  progression, scoring, support, missions, antibot, gamemaster, alerts, clips, promo, publishing and vandalsquad. A module publishes its root package and hides the rest; the
+- [Twenty-three bounded contexts, one process](docs/bounded-contexts.md) — flags, shop, planet, boxes, bonuses, quizzes, coins, chat,
+  announcements, auth, player, progression, scoring, support, missions, flag missions, antibot, gamemaster, alerts, clips, promo, publishing and vandalsquad. A module publishes its root package and hides the rest; the
   modules depend on each other with no cycle, and only player and alerts speak auth's language.
+- [The context map](docs/context-map.md) — `cmd/contextmap` reads the arrows between the modules from the code
+  (calls, events heard, commands, and `speaks` for any other use); `make context-map` and the full map
+  ([picture](docs/context-map.svg), [every arrow](docs/context-map-arrows.md)); each PR's comment with its local map;
+  the `## Context map` section a PR that changes an arrow writes.
 - [The composite layer](docs/composite-layer.md) — each context wires itself in its `module.go`; how a module
-  calls another one, how it tells the others what happened and asks one to change something: Redis Streams, an event
-  moved to another package (`SubscribeMoved`), the idempotent receivers, the outboxes, the commands, and the
-  gamemaster's calls that answer at once.
+  calls another one, how it tells the others what happened and asks one to change something: Redis Streams; every
+  listener takes a fact twice, late or out of order (the first rule, and the ones that break it); how long a fact is
+  tried (up to 24 hours per subscription, not built yet); an event
+  moved to another package (`SubscribeMoved`), the idempotent receivers, the outboxes; a change asked of another module
+  is an RPC in its words, made by the caller's subscriber to its own fact and acked once answered, with an idempotency
+  key (the commands on Redis are from before that rule); the gamemaster's calls that answer at once.
 - [Inside the planet module](docs/planet-module.md) — one directory per concept, no `domain` or `adapters` layer;
   use cases.
 - [Inside the chat module](docs/chat-module.md) — the same shape, for chat's ten concepts.
@@ -61,7 +69,10 @@ and says what is in it. Read the doc before you change its area.
   the order that waits on answers kept (day K scored, the arena opened, the battle's set played after, the map back),
   the `OpenArena` and `CloseArena` calls whose swap the caller cannot cut, the
   freeze, the gaps; the ledger's readers (replays, map history, clips, the holder card) skip it by the map each event
-  names, so the world's map before and after joins up.
+  names, so the world's map before and after joins up; an arena that finishes before its end (`arena.endsWhen`, the
+  last flag standing): kept once, frozen, `ArenaFinished` through planet's outbox and on the stream; the arena's end
+  that follows the battle's (`MoveArenaEnd`, sent by the reconciler, freezing at once within the freeze), and the PRs
+  in order (PRs 1 to 3 built 2026-12-07, 4 and 5 designed).
 - [The reach](docs/reach.md) — a knob: a take only next to the flag's land or across a bridge from it, on any map; why
   bridges and not the waters.
 - [The capitals' rules](docs/capitals.md) — three knobs: no shield on a capital, the knock-out (a capital taken clears
@@ -104,6 +115,9 @@ and says what is in it. Read the doc before you change its area.
   province, the switch from landmasses (2026-11-18), the wire, the ledger's old and new `fortify`.
 - [Who holds the tiles](docs/tile-holders.md) — each tile keeps the account whose take holds it; `GetLandmass`
   reads a landmass's holders, `GetProvince` a province's last fortify.
+- [What a flag lost while its player was away](docs/loss-recap.md) — `GetLossRecap`: the tiles the flag held at the page's
+  last visit that another flag holds now, by flag, the 3 largest each with the middle of its largest group; 72 hours at
+  most, nothing across a reset, a switch of board or an arena, a floor; read from the ledger, 2 reads at once; its cost.
 - [The map's last 24 hours](docs/recent-map-history.md) — `GetRecentMapHistory`, public: a frame each half hour, rewound
   from the map in memory over the ledger's rows from its head and the erasure kept of the rows before it, built once per
   step; what cannot be rewound; its size; why it names no account.
@@ -112,17 +126,24 @@ and says what is in it. Read the doc before you change its area.
   to it is none; the revert gives back every take of the season on the live map too, on every board (`ledger.Undoing`
   over `world_replay`), and the shields the caller struck; why the history and the live map differed before; the
   erasure before the ledger's head that both rewinds start from (`world_replay.Erasures`); `GetLedger` leaves them out;
-  each cache built again after a revert (`forgetting`, `GetMapHistory`'s `kept`); production's rows put right; what is
-  left.
+  each cache built again after a revert (`forgetting`); a revert forgets the current season's events alone; each event
+  forgotten told to the other modules (`TakesForgotten`, through `ledger_forgotten_untold`); production's rows put
+  right; what is left.
+- [The move offer](docs/move-offer.md) — a payment that opens or claims a flag for a new holder (flags' `FlagHeld`)
+  offers it once to move every tile it holds there, shields kept; every map write refused until it answers (the
+  `MoveOffer` detail), none during a battle or for no tile; `MoveTiles` paced as the revert, one `move` ledger event
+  that is no take, `TilesMoved` and the chat's line; `KeepTiles` frees its flag; every tab told on the stream.
 - [Charges](docs/charges.md) — every bonus is a charge, kept until the player uses it; every kind a count, stacked to
   its `charges.*.held` (refills, bombs and viruses too since 2026-11-16), none kept of a kind the rules turn off.
 - [Bonus boxes](docs/bonus-boxes.md) — the box each caller is offered on a schedule of its own (the boxes module's),
   the kinds it grants (drawn by the bonuses module at the catch), `ClaimBox`, `box_offered` and the hourly cap.
 - [Spread](docs/spread.md), [Bomb](docs/bomb.md), [Enclose](docs/enclose.md), [Refill](docs/refill.md) — what
-  each charge does to a click or to the bucket.
-- [Virus](docs/virus.md) — a charge that takes an enemy tile and spreads every 20 s into that flag's land, 32 infections
-  at most; dormant (weighed 0); map state flushed with the tiles; one `virus_spread` a tick; ledger kind `virus`, whose
-  takes reach `TilesTaken`.
+  each charge does to a click or to the bucket; a bomb at sea raises a wave that floods the coasts in its reach, shields
+  its dams (dormant: `charges.bomb.tsunami.off`); the blast fries the fish of the sea in its circle, counted from
+  FishMIP's biomass (`make fish`, `BombLanded.fish`).
+- [Virus](docs/virus.md) — a charge that takes a blank or enemy tile and spreads every 20 s into the blank and enemy
+  tiles next to it, 32 infections at most; dormant (weighed 0); map state flushed with the tiles; one `virus_spread` a
+  tick; ledger kind `virus`, whose takes reach `TilesTaken`.
 - [Mine](docs/mine.md) — a charge laid on a flag's own tile that only its players see; any enemy take sets it off and
   its 2-ring blast takes the tiles for the flag, every mine reached going off too; a bomb clears it; dormant (weighed 0),
   level 13; map state flushed with the tiles; one `mines_exploded`, `mine_laid` to the flag's streams alone; ledger kind
@@ -195,33 +216,48 @@ and says what is in it. Read the doc before you change its area.
   lock keeping it playable; the pictures drawn again, public on media.clickplanet.lol; its own stream to the page;
   Brittany, then England, Scotland and Wales, moved from the build to the sold flags under their codes (`xb`,
   `gb-eng`, `gb-sct`, `gb-wls`), and the production steps of each move; each sold flag's pin (a point, never a tile),
-  told to planet (`FlagOpened.pin`); a signed-in player's submission (one waiting at a time, its picture held in
+  told to planet (`FlagOpened.pin`); a signed-in player's submission (several waiting side by side, its picture held in
   private, changed while it waits by one that replaces it, never once decided), the operator's approval (public) or
   rejection with a reason (the picture
-  deleted 30 days later), and the opening of an approved one by hand; the paid time: `GetPayable`, the shop's
+  deleted 30 days later), and the opening of an approved one by hand; the paid time: `GetPayable` (never for a
+  submission whose name another flag took: an approval reserves no name, `name_taken` on `ListMySubmissions`), the flags
+  that wait (`ListUnpaidSubmissions`, for promo's mails), the shop's
   `GrantTime` (the first payment opens the flag, each one adds its week, month or year, once per payment) and
   `TakeBackTime` (a refund ends the flag that much sooner); the holder, whoever pays for it, and the claim of a flag
   whose time ended by any player, forever; the judge, a Claude model that approves or rejects the clear
-  flags as they are sent, the rest left to the operator.
+  flags as they are sent, the rest left to the operator; a player's appeal of the judge's rejection, once, back to the
+  operator unpaid, or the operator's own reopen of it (`ReopenSubmission`), and `ReviewAsked` for each flag that waits
+  on a person; a sold flag's anthem, a recording of the game's library by code, chosen at the submission or by the
+  holder (`SetAnthem`), told as `AnthemChanged`; flag time held (credits: a week, a month or a year, given by
+  `GrantCredit` with a `source`, spent by its player on a flag as a payment, `UseCredit`, never on one that waits).
 - [The shop](docs/shop.md) — a player pays on Stripe's own page (Managed Payments, Stripe the seller): a week paid
-  once, a month or a year that renews; off with no Stripe key; the Checkout Session, Stripe's signed events at
+  once, a month or a year that renews; off with no Stripe key; a sale (a coupon off every plan's first payment between
+  two moments, Black Friday 2026); the Checkout Session, Stripe's signed events at
   `/stripe/webhook` acted on once each, what each event does and what Stripe's pages leave open (refunds, disputes),
   stopping a renewal; no claim while a renewal runs, a refused payment's renewal cancelled; downstream of the flags,
-  which it asks and commands in their words.
+  which it asks and commands in their words; `InternalService/GetSale`, which promo alone asks; a checkout's opaque
+  `source`, kept on the page, in Stripe's metadata and on the payment of the page, and `GetSourceFunnel`, the pages
+  opened and paid per source, each payment once whatever order Stripe tells it in.
 - [Chat](docs/chat.md) — messages, the banned phrases refused at send however they are spelled, each flag's room
   beside the world chat, GIFs, announcements, mutes, removals, the moderation history (every mute, unmute and removal
   with its reason and who made it, kept 90 days), raid mode (no guest posts), the Claude Haiku judge of reports (the
   steps applied in code, one judgement per report and per message, an hourly cap), replies, reactions, and what each
   account saw; why each context keeps its own history.
+- [The announcements](docs/announcements.md) — the game's lines in the chat (a bomb, a podium, a flag's mission done):
+  a module that hears the game's facts and asks the chat to show each line (`chat.v1.InternalService/PostAnnouncement`),
+  under the fact's id; why a module of its own, its groups that kept the chat's names, and the deploy that moved them.
 - [Player](docs/player.md) — who an account is: names (a slur or a Nazi reference refused however it is spelled) and
   guest codes, the names a player left (the last 5 on its card, since 2026-11-17), colors, the nameplates the page draws every name
-  from (`GetNameplates`), the player that holds a name (`GetPlayerByName`, for a player's address), who is playing now, and an account
+  from (`GetNameplates`), the player that holds a name (`GetPlayerByName`, for a player's address), who is playing now and when a player was last seen, the
+  language a signed-in account reads (`SetLanguage`, `GetLanguages`: a pick over the browser's), and an account
   asked deleted, hidden from the other players until it is purged or comes back; what it tells the other modules of
   an account (`PlayerCreated`, `PlayerNamed`, `PlayerSignedIn`, `PlayerLeaving`, `PlayerReturned`, `PlayerForgotten`,
   `GetAccounts`), so no game module but alerts hears or asks auth; the deploy that moved them to it.
-- [Progression](docs/progression.md) — how far an account went: stats, streaks (a missed day the operator forgives),
-  titles and their tracks, the title worn, the fronts, the badges, the title-earned stream and the reconciliation; why it left `player`, and its tables
-  moved from schema `player`.
+- [Progression](docs/progression.md) — how far an account went: stats, streaks (a missed day the operator forgives, the
+  streak freezes an account holds, used on their own on a missed day, capped by progression's rule set, granted by id),
+  titles and their tracks, the title worn, the takes by country (a read projection of planet's takes and reverts, each
+  fact applied once in any order, no domain, and its backfill), the badges, the title-earned stream and the reconciliation; why it left `player`,
+  and its tables moved from schema `player`.
 - [Levels](docs/levels.md) — a level per linked account, from XP computed from the stats row and never stored: one type
   per XP source and per mission kind's rate, the curve 14 × (L − 1)³ with no top, no XP and no level for a guest; the
   level kept, raised on each fact and told to the caller's own stream with the XP each fact gave by source (`xp_gained`,
@@ -230,33 +266,60 @@ and says what is in it. Read the doc before you change its area.
   mission kind's exact rate, what each other source pays and the ladder, the card's level), the level-up bonus,
   `ReconcileLevels` (raise-only), the
   operator's read, what ships together at the reveal, the steps after the deploy.
-- [Season titles](docs/season-titles.md) — Season 0 Gold, Silver, Bronze, Battle Top 1-3 and Veteran: who fought the
-  Final Battle, where its flag placed and who took the most tiles there, read from scoring when the gamemaster tells
-  `SeasonEnded`; Season 0 Top 1-3, its best players, given once by hand.
+- [Season titles](docs/season-titles.md) — each season's Gold, Silver, Bronze, Battle Top 1-3 and Veteran: who fought
+  its Final Battle, where its flag placed and who took the most tiles there, read from scoring when the gamemaster tells
+  `SeasonEnded`; its Top 1-3, its best players, given by hand with `GrantSeasonTop`; one type per kind for every season
+  (`SeasonTitles`), the season read from the id; season 1, which ended with none.
 - [Scoring](docs/scoring.md) — a points accountant: books, rounds and grants by the ids it is given, opened and closed
   by the gamemaster's calls (a round or book never opened answered missed, and kept so no open lands after), each round placed by its ranking: a battle on the countries that fought, by the tiles held and the tiles taken, a knock-out battle on the flags still standing first, then the last out first, a day on that rank plus its rank on the tiles held; no season, day, battle or clock; who a
   board may rank, kept from player's events.
 - [The gamemaster](docs/gamemaster.md) — every moment of the game: the rule schedule that calls planet, the antibot,
-  the boxes, the bonuses and the quizzes, the seasons, days and battles it opens and closes in scoring's books, the map swaps on a runner of their own, each season's finale (the Final
-  Battle), the events in the game's words (each season, day and battle as it starts), and how to freeze the map over
-  the break between two seasons.
+  the boxes, the bonuses, the quizzes and the missions (a module that keeps none of a set plays its own default, and
+  says so), the seasons, days and battles it opens and closes in scoring's books, the map swaps on a runner of their own, each season's finale (the Final
+  Battle), the events in the game's words (each season, day and battle as it starts), each ended season's replay (a
+  snapshot built once on R2 after the next reset, streamed as it comes by a handler that speaks Connect itself), and
+  how to freeze the map over the break between two seasons; an arena that finishes early (the arena's end moved to the
+  battle's, and `ArenaFinished` heard: the battle ends 30 s after, both built).
 - [The gamemaster as a reconciler](docs/gamemaster-reconciler.md) — each second, what the game wants against what the
   modules answered: each change an RPC called until it answers, kept right after the call, no call before the ones ahead
   of it answered, a refusal for good, a call cut by its timeout, the reset after the book before it, the boot, the cost.
-- [Missions](docs/missions.md) — four or five missions a day per player, in the days the gamemaster tells
-  (`DayStarted`), counted from planet's, the boxes' and the quizzes' facts (takes, boxes, right answers, bombs, shields, fortifies), paid once done
-  in XP, which progression counts, and no charge (the reveal set); one flag mission a day per flag, worth season points (`GrantPoints` to
-  scoring), the fewer the more the flag won in the season (scoring's `GetTable`, the draw waiting for the rounds before
-  the day to be scored), and told done to the chat (`FlagMissionDone`), which announces it in the world and the flag's room; why
-  progress is not read from the ledger; the flag mission's numbers, one document the operator edits (`GetRules`,
-  `SaveRules`); the operator's reads of what was given and done (`ListFlagDays`, `GetMissionTotals`); `MissionsDone`,
-  every account's missions done by kind, a guest's too, with no reward in it, and `RetellMissionsDone`.
+- [Missions](docs/missions.md) — a player's missions one after another (since 2026-12-02: no day): up to 3 open, the
+  next drawn as one is done or lapses after 24 hours, at most 5 finished in any 24 hours, counted from planet's, the
+  boxes' and the quizzes' facts (takes, boxes, right answers, bombs, shields, fortifies), paid once done in XP, which
+  progression counts, and in coins, which the coins module pays, and no charge; the missions' rule sets (`off`,
+  `maxDonePerDay`, `open`), which the gamemaster plays, so a battle can pause them; why progress is not read from the
+  ledger; the operator's read by UTC day (`GetMissionTotals`); `MissionsDone`, every account's missions done by kind,
+  and `RetellMissionsDone`; the deploy that took the days away.
+- [Flag missions](docs/flagmissions.md) — one mission a day per flag, worth season points (`GrantPoints` to scoring),
+  the fewer the more the flag won in the season (scoring's `GetTable`, the draw waiting for the rounds before the day
+  to be scored), told done to the announcements (`FlagMissionDone`); its own read and stream (`GetFlagMission`); its
+  numbers, one document the operator edits (`GetRules`, `SaveRules`); `ListFlagDays`; why it left the missions module
+  on 2026-12-02, and the move with nothing lost.
+- [Coins](docs/coins.md) — a soft currency earned by playing, never bought: each `MissionsDone` pays the goals past the
+  ones paid at today's rate (never totals × rate), one ledger entry named by the totals; the rates, one document by
+  kind (0 is XP alone, not played by the gamemaster: a cycle); back-pay at the first event; guests; `GetBalance`, no
+  stream; the shop (V2): offers of charges and streak freezes in the same document, only the kinds the buyer unlocked
+  (asked of the bonuses), the starting prices from days of play per euro, `Buy` (debit and fact in one transaction,
+  the item's keeper, planet or progression, called from its own subscriber, what it did not keep paid back); flag time
+  for coins (V5: the sale in the same document, the days-played gate asked of progression, `BuyFlagTime`, the flags
+  module's `GrantCredit`); the operator's ledger, purchases, grants and takes; the plan V3 to V5.
 - [Promo](docs/promo.md) — a battle's teaser: each rule set's cards, kept under its name, over backgrounds the operator
   uploads to the bucket and Cloudflare serves publicly; words with `{path}` placeholders filled from the values the set
   plays and the battle's points at each read (`GetTeaser`); the set and times from the gamemaster (`GetBattle`), the
   values from planet, the boxes, the bonuses and the quizzes (`GetRuleSet`), the points from scoring (`GetRankPoints`); the battles to come with their cards
   (`ListTeasers`, from the gamemaster's `GetTimeline`); each battle's teaser posted on TikTok and YouTube through
-  publishing (`ListDueTeasers`, `PostTeaser`).
+  publishing (`ListDueTeasers`, `PostTeaser`); the marketing emails' consent: each signed-in account's no (`optouts`, no
+  row means in), the Unsubscribe link's key (`keys`), `EmailService` (`GetEmails`, `SetEmails`, `StopEmails`,
+  `ResumeEmails`), the one-click `POST /promo/unsubscribe` on the public listener, player's departures heard.
+- [The marketing mails](docs/promo-mails.md) — promo's engine and its first scenario, a flag waiting (2026-12-01, live
+  at once): audiences in code (`flag-waiting`, flags' `ListUnpaidSubmissions`), scenarios as data (on or off,
+  `reenterAfter`, steps with a wait, `lastCall` and four versions per language, placeholders checked at the save), a
+  sequence per account and run, the round every 10 minutes (`promo-mails`: the starts, the checks, the overdue skip, the
+  cap of one a day, the version and language, kept then sent), mailings, bounces (`cpmail.ErrBounced`), the accounts
+  leaving asked of player, the mail on the letterhead's card from news@ with its headers, the operator's calls
+  (`ListScenarios`, `SaveScenario` with its dry run, `PreviewMail`, `SendTestMail`, `ListMailings`, `ListDueMails`),
+  `MailClicked`, `promo.emails`; each mail's funnel (sent → clicked → page opened → paid), the shop's count of the
+  `mail:<id>` source asked at each `ListMailings`.
 - [Publishing](docs/publishing.md) — the game's posts on its own TikTok and YouTube through Zernio: the calendar every
   job keeps (an hour apart, 3 a trailing day on TikTok from 14:00 to 20:00 UTC, 12 on YouTube from 07:00 to 23:00), a
   post scheduled ahead held as a reservation, the upload link that keeps every video off the server, `PlanPost` (with
@@ -270,14 +333,19 @@ and says what is in it. Read the doc before you change its area.
   the operator writes to a player first, one per flag submission, and its replies; each report told to the chat's
   judge (`PlayerReported`) and closed by its command (`DecideReport`).
 - [Discord pings](docs/alerts.md) — a Discord sign-in joins the game's server, with its flag's role and its username
-  as its nickname; the role follows the flag pledged, in a color of its own, and the nickname the username; the pings
-  when its flag is attacked, with a link that opens the globe on the attack, and `@everyone` when a battle or a season
-  starts; the operator's unlink; `LinkMembers`, which links the players in the server no sign-in linked and names
-  every member; off by default.
-- [The vandal squad](docs/vandalsquad.md) — what players paint on the map: each player's takes of the last hour, read
-  in planet's ledger once a minute, the tiles it still holds split into drawings, each read as a swastika by rules taken
-  from real ones (and the samples they are tested on), only one that shows on another flag's ground flagged, at Warn
-  and in `ListGraffiti`, kept in postgres; no revert, ban or push yet.
+  as its nickname; the role follows the flag pledged, in a color of its own, and the nickname the username; a sold
+  flag's role under the name the alerts heard (`sold_flags`), renamed with it; the pings when its flag is attacked, with
+  a link that opens the globe on the attack, and `@everyone` when a battle or a season starts; the operator's unlink;
+  `LinkMembers`, which links the players in the server no sign-in linked, moves every linked one to its flag's role and
+  names every member; the staff's private channel, told of each flag that waits on a person; off by default.
+- [The vandal squad](docs/vandalsquad.md) — what players paint on the map: each flag's takes of the last hour, read
+  in planet's ledger once a minute, the tiles its players still hold split into drawings, each read as a swastika by rules taken
+  from real ones (and the samples they are tested on), and joined into writings, each read letter by letter as odds of
+  every letter by a small network (`letters`, taught by `make letters` on fonts and on letters players painted) and
+  held against the banned words with look-alikes, letters touching and blobs, measured on the season's real writings;
+  only one that shows on another flag's ground flagged, at Warn and in `ListGraffiti`, kept in postgres, one per place,
+  under the player whose takes of the last 6 hours painted it first, not who painted it over; no revert, ban or push
+  yet.
 - [Clip videos](docs/clip-videos.md) — the videos the operator posts by hand: uploaded and downloaded on the backoffice,
   the files in the bucket under `clips/videos/`, a row each in `clips.videos`.
 - [The players a clip names](docs/clip-appearances.md) — a run's cast, numbers and names and never an account; who
@@ -292,6 +360,10 @@ and says what is in it. Read the doc before you change its area.
 - [Operator tools (`AdminService`)](docs/admin.md) — the console and admin listeners; `GrantCharges`,
   `ReleaseAllegiance`, `GetReplay`, `GetLedger`, `SwitchBoard`, manual bans and warnings, a player's Discord link,
   linking the Discord members.
+- [The ledger's archive](docs/ledger-archive.md) — `ArchiveLedger`: the rows before a map reset moved to R2 as gzipped
+  JSON lines and deleted from postgres, in the background, once the head passed the reset and the gamemaster kept the
+  seasons' replays and totals; what each reader does after it, the guard on older windows, the files' accounts, a file
+  read back.
 - [Claude as a connector](docs/connector.md) — every admin method is a tool Claude calls over MCP, read from the
   admin protos (a method's comment is its description); what is hidden; auth's OAuth 2.1 server and the tokens; the
   bearer path through the gate.
@@ -305,6 +377,7 @@ and says what is in it. Read the doc before you change its area.
 - [The clips job](docs/clips-job.md) — `cmd/clips`: every 2 hours, picks the best clips and posts them through the
   publishing module, over ssh; the model editor, the lab (an experiment's brief at one pick a run, by a coin, its
   post marked; `CLIPS_LAB`), the carousel (an experiment drawn as photos: the three lists, its check, its words, its
-  photos as TikTok's media), the war report (an experiment a voice tells: Sonnet's script in `choose`, the episodes
-  from the posts' records, its check, the control's pick when it has none), `clips bench` (the war report's scripts
+  photos as TikTok's media, on TikTok alone since 2026-12-01 and the control's pick where TikTok will not post it), the war report (an experiment a voice tells: Sonnet's script in `choose`, the episodes
+  from the posts' records, its check, the control's pick when it has none), the war report in phases (each front's
+  phases in the findings, a line per phase, `--phases` in the render job), `clips bench` (the war report's scripts
   in each tone and model, posted nowhere), the stats and the experiments it ran.

@@ -162,6 +162,13 @@ chat:
     burst: 10
   blockedIPs: []
 
+# The game's lines in the chat: it hears the bombs, the podiums, the flags' missions and the rest, and asks the chat
+# to show each (chat.v1.InternalService/PostAnnouncement). See apps/backend/docs/announcements.md.
+announcements:
+  redis:
+    address: localhost:6379
+    password: ""
+
 auth:
   enabled: false
   # The admin page, with auth on: its origin (e.g. http://localhost:5174), its own Google client and callback.
@@ -284,6 +291,7 @@ scoring:
 
 gamemaster:
   dailyCutoff: 21h
+  arenaFinishGrace: 30s
   database:
     host: localhost
     port: "5432"
@@ -358,6 +366,23 @@ quizzes:
     # How often the quizzes look for whom a quiz is due.
     sweepInterval: 1s
 
+# The coins each account earns by playing. What the game pays in them is the rule sets postgres keeps
+# (coins.rule_sets), edited on the backoffice.
+coins:
+  database:
+    host: localhost
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: coins
+    pool:
+      maxOpenConns: 2
+  redis:
+    address: localhost:6379
+    password: ""
+
 missions:
   database:
     host: localhost
@@ -369,6 +394,22 @@ missions:
     schema: missions
     pool:
       maxOpenConns: 2
+  redis:
+    address: localhost:6379
+    password: ""
+
+# Each flag's mission of the day, worth season points.
+flagMissions:
+  database:
+    host: localhost
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: flagmissions
+    pool:
+      maxOpenConns: 1
   redis:
     address: localhost:6379
     password: ""
@@ -476,16 +517,21 @@ alerts:
     address: localhost:6379
     password: ""
   gameUrl: https://clickplanet.lol/play
+  # Where a warning to the staff links to the flag.
+  backofficeUrl: https://backoffice.clickplanet.lol
   # The bot of auth.discord's application.
   discord:
     botToken: ""
     guildId: ""
     alertsChannelId: ""
     battlesChannelId: ""
+    # The staff's private channel, told of each flag that waits on a person. Empty, nobody is told.
+    staffChannelId: ""
 
-# The squad that flags the swastikas players paint on the map: every minute it reads in planet's ledger what each player
-# painted in the last hour, keeps what it flagged in postgres, and lists it (vandalsquad.v1.AdminService/ListGraffiti).
-# It reverts and bans nobody.
+# The squad that flags the swastikas and the banned words players paint on the map: every minute it reads in planet's
+# ledger what each flag's players painted in the last hour, names each new graffiti after the player whose takes of
+# the last lookBack painted it first, keeps what it flagged in postgres, and lists it
+# (vandalsquad.v1.AdminService/ListGraffiti). It reverts and bans nobody. bannedWords adds to writings.DefaultWords.
 vandalSquad:
   enabled: false
   database:
@@ -503,7 +549,9 @@ vandalSquad:
     password: ""
   gameUrl: https://clickplanet.lol/play
   window: 1h
+  lookBack: 6h
   interval: 1m
+  bannedWords: []
 
 # Who each clip names: `clips fetch` makes a run's cast, `clips schedule` keeps who each post names.
 clips:
@@ -554,6 +602,8 @@ promo:
     schema: promo
     pool:
       maxOpenConns: 2
+  redis:
+    address: localhost:6379
   backgrounds:
     enabled: false
     maxBytes: 2097152
@@ -565,6 +615,18 @@ promo:
       name: clickplanet-media
       accessKeyId: ""
       secretAccessKey: ""
+  # The marketing mails: a round every interval sends the scenarios' due steps. delivery log writes each mail to the
+  # log; cloudflare sends it, as support.email does.
+  emails:
+    delivery: log
+    from: news@clickplanet.lol
+    fromName: ClickPlanet
+    replyTo: support@clickplanet.lol
+    oneClickURL: https://api.clickplanet.lol/promo/unsubscribe
+    interval: 10m
+    cloudflare:
+      accountId: ""
+      apiToken: ""
 
 # The game's posts on its own TikTok and YouTube, through Zernio: how many each platform takes in a day, when each post
 # goes out, and the posts already there, and a snapshot a day of their numbers. The clips job asks it on the console

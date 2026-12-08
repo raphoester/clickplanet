@@ -41,6 +41,8 @@ func (h ForgiveMissedDayHandler) ForgiveMissedDay(
 		return nil, connect.NewError(connect.CodeInvalidArgument, stats.ErrNotPast)
 	case errors.Is(err, stats.ErrDayForgiven):
 		return nil, connect.NewError(connect.CodeAlreadyExists, stats.ErrDayForgiven)
+	case errors.Is(err, stats.ErrDayFrozen):
+		return nil, connect.NewError(connect.CodeAlreadyExists, stats.ErrDayFrozen)
 	case errors.Is(err, stats.ErrDayPlayed):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, stats.ErrDayPlayed)
 	case errors.Is(err, stats.ErrJoinsNothing):

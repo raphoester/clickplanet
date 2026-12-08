@@ -99,6 +99,11 @@ type Stats struct {
 	StreakCurrent uint32                 `protobuf:"varint,2,opt,name=streak_current,json=streakCurrent,proto3" json:"streak_current,omitempty"`
 	StreakBest    uint32                 `protobuf:"varint,3,opt,name=streak_best,json=streakBest,proto3" json:"streak_best,omitempty"`
 	StreakLastDay string                 `protobuf:"bytes,4,opt,name=streak_last_day,json=streakLastDay,proto3" json:"streak_last_day,omitempty"`
+	// The streak freezes held as of today: the ones that keep the streak through the days missed since its last day are
+	// used already.
+	FreezesHeld uint32 `protobuf:"varint,5,opt,name=freezes_held,json=freezesHeld,proto3" json:"freezes_held,omitempty"`
+	// The days a freeze kept on the streak as of today, as YYYY-MM-DD, in order: the days missed since its last day too.
+	FrozenDays    []string `protobuf:"bytes,6,rep,name=frozen_days,json=frozenDays,proto3" json:"frozen_days,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -161,6 +166,20 @@ func (x *Stats) GetStreakLastDay() string {
 	return ""
 }
 
+func (x *Stats) GetFreezesHeld() uint32 {
+	if x != nil {
+		return x.FreezesHeld
+	}
+	return 0
+}
+
+func (x *Stats) GetFrozenDays() []string {
+	if x != nil {
+		return x.FrozenDays
+	}
+	return nil
+}
+
 type CountryTiles struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CountryId     string                 `protobuf:"bytes,1,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
@@ -213,26 +232,26 @@ func (x *CountryTiles) GetTiles() uint64 {
 	return 0
 }
 
-type GetFrontsRequest struct {
+type GetTakesByCountryRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetFrontsRequest) Reset() {
-	*x = GetFrontsRequest{}
+func (x *GetTakesByCountryRequest) Reset() {
+	*x = GetTakesByCountryRequest{}
 	mi := &file_progression_v1_progression_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetFrontsRequest) String() string {
+func (x *GetTakesByCountryRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetFrontsRequest) ProtoMessage() {}
+func (*GetTakesByCountryRequest) ProtoMessage() {}
 
-func (x *GetFrontsRequest) ProtoReflect() protoreflect.Message {
+func (x *GetTakesByCountryRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_progression_v1_progression_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -244,12 +263,12 @@ func (x *GetFrontsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetFrontsRequest.ProtoReflect.Descriptor instead.
-func (*GetFrontsRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetTakesByCountryRequest.ProtoReflect.Descriptor instead.
+func (*GetTakesByCountryRequest) Descriptor() ([]byte, []int) {
 	return file_progression_v1_progression_proto_rawDescGZIP(), []int{2}
 }
 
-type GetFrontsResponse struct {
+type GetTakesByCountryResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PlaysFor      []*CountryTiles        `protobuf:"bytes,1,rep,name=plays_for,json=playsFor,proto3" json:"plays_for,omitempty"`
 	PlaysAgainst  []*CountryTiles        `protobuf:"bytes,2,rep,name=plays_against,json=playsAgainst,proto3" json:"plays_against,omitempty"`
@@ -257,20 +276,20 @@ type GetFrontsResponse struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetFrontsResponse) Reset() {
-	*x = GetFrontsResponse{}
+func (x *GetTakesByCountryResponse) Reset() {
+	*x = GetTakesByCountryResponse{}
 	mi := &file_progression_v1_progression_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetFrontsResponse) String() string {
+func (x *GetTakesByCountryResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetFrontsResponse) ProtoMessage() {}
+func (*GetTakesByCountryResponse) ProtoMessage() {}
 
-func (x *GetFrontsResponse) ProtoReflect() protoreflect.Message {
+func (x *GetTakesByCountryResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_progression_v1_progression_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -282,19 +301,19 @@ func (x *GetFrontsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetFrontsResponse.ProtoReflect.Descriptor instead.
-func (*GetFrontsResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetTakesByCountryResponse.ProtoReflect.Descriptor instead.
+func (*GetTakesByCountryResponse) Descriptor() ([]byte, []int) {
 	return file_progression_v1_progression_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *GetFrontsResponse) GetPlaysFor() []*CountryTiles {
+func (x *GetTakesByCountryResponse) GetPlaysFor() []*CountryTiles {
 	if x != nil {
 		return x.PlaysFor
 	}
 	return nil
 }
 
-func (x *GetFrontsResponse) GetPlaysAgainst() []*CountryTiles {
+func (x *GetTakesByCountryResponse) GetPlaysAgainst() []*CountryTiles {
 	if x != nil {
 		return x.PlaysAgainst
 	}
@@ -1629,20 +1648,23 @@ var File_progression_v1_progression_proto protoreflect.FileDescriptor
 
 const file_progression_v1_progression_proto_rawDesc = "" +
 	"\n" +
-	" progression/v1/progression.proto\x12\x0eprogression.v1\x1a\x16missions/v1/kind.proto\x1a\x16planet/v1/planet.proto\x1a\x1aprogression/v1/title.proto\"\x98\x01\n" +
+	" progression/v1/progression.proto\x12\x0eprogression.v1\x1a\x16missions/v1/kind.proto\x1a\x16planet/v1/planet.proto\x1a\x1aprogression/v1/title.proto\"\xdc\x01\n" +
 	"\x05Stats\x12\x1f\n" +
 	"\vtiles_taken\x18\x01 \x01(\x04R\n" +
 	"tilesTaken\x12%\n" +
 	"\x0estreak_current\x18\x02 \x01(\rR\rstreakCurrent\x12\x1f\n" +
 	"\vstreak_best\x18\x03 \x01(\rR\n" +
 	"streakBest\x12&\n" +
-	"\x0fstreak_last_day\x18\x04 \x01(\tR\rstreakLastDay\"C\n" +
+	"\x0fstreak_last_day\x18\x04 \x01(\tR\rstreakLastDay\x12!\n" +
+	"\ffreezes_held\x18\x05 \x01(\rR\vfreezesHeld\x12\x1f\n" +
+	"\vfrozen_days\x18\x06 \x03(\tR\n" +
+	"frozenDays\"C\n" +
 	"\fCountryTiles\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12\x14\n" +
-	"\x05tiles\x18\x02 \x01(\x04R\x05tiles\"\x12\n" +
-	"\x10GetFrontsRequest\"\x91\x01\n" +
-	"\x11GetFrontsResponse\x129\n" +
+	"\x05tiles\x18\x02 \x01(\x04R\x05tiles\"\x1a\n" +
+	"\x18GetTakesByCountryRequest\"\x99\x01\n" +
+	"\x19GetTakesByCountryResponse\x129\n" +
 	"\tplays_for\x18\x01 \x03(\v2\x1c.progression.v1.CountryTilesR\bplaysFor\x12A\n" +
 	"\rplays_against\x18\x02 \x03(\v2\x1c.progression.v1.CountryTilesR\fplaysAgainst\"\x12\n" +
 	"\x10GetTitlesRequest\"\xa0\x01\n" +
@@ -1733,11 +1755,11 @@ const file_progression_v1_progression_proto_rawDesc = "" +
 	"\x17XP_SOURCE_BOMBS_DROPPED\x10\x04\x12\x1a\n" +
 	"\x16XP_SOURCE_BOXES_CAUGHT\x10\x05\x12\x1b\n" +
 	"\x17XP_SOURCE_RIGHT_ANSWERS\x10\x06\x12\x1d\n" +
-	"\x19XP_SOURCE_TILES_FORTIFIED\x10\a2\xf1\x04\n" +
+	"\x19XP_SOURCE_TILES_FORTIFIED\x10\a2\x89\x05\n" +
 	"\x12ProgressionService\x12P\n" +
 	"\tGetTitles\x12 .progression.v1.GetTitlesRequest\x1a!.progression.v1.GetTitlesResponse\x12P\n" +
-	"\tWearTitle\x12 .progression.v1.WearTitleRequest\x1a!.progression.v1.WearTitleResponse\x12P\n" +
-	"\tGetFronts\x12 .progression.v1.GetFrontsRequest\x1a!.progression.v1.GetFrontsResponse\x12U\n" +
+	"\tWearTitle\x12 .progression.v1.WearTitleRequest\x1a!.progression.v1.WearTitleResponse\x12h\n" +
+	"\x11GetTakesByCountry\x12(.progression.v1.GetTakesByCountryRequest\x1a).progression.v1.GetTakesByCountryResponse\x12U\n" +
 	"\tGetBadges\x12 .progression.v1.GetBadgesRequest\x1a!.progression.v1.GetBadgesResponse\"\x03\x90\x02\x01\x12[\n" +
 	"\vGetProgress\x12\".progression.v1.GetProgressRequest\x1a#.progression.v1.GetProgressResponse\"\x03\x90\x02\x01\x12R\n" +
 	"\bGetLevel\x12\x1f.progression.v1.GetLevelRequest\x1a .progression.v1.GetLevelResponse\"\x03\x90\x02\x01\x12]\n" +
@@ -1759,42 +1781,42 @@ func file_progression_v1_progression_proto_rawDescGZIP() []byte {
 var file_progression_v1_progression_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_progression_v1_progression_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_progression_v1_progression_proto_goTypes = []any{
-	(XpSource)(0),                  // 0: progression.v1.XpSource
-	(*Stats)(nil),                  // 1: progression.v1.Stats
-	(*CountryTiles)(nil),           // 2: progression.v1.CountryTiles
-	(*GetFrontsRequest)(nil),       // 3: progression.v1.GetFrontsRequest
-	(*GetFrontsResponse)(nil),      // 4: progression.v1.GetFrontsResponse
-	(*GetTitlesRequest)(nil),       // 5: progression.v1.GetTitlesRequest
-	(*GetTitlesResponse)(nil),      // 6: progression.v1.GetTitlesResponse
-	(*Track)(nil),                  // 7: progression.v1.Track
-	(*Step)(nil),                   // 8: progression.v1.Step
-	(*WearTitleRequest)(nil),       // 9: progression.v1.WearTitleRequest
-	(*WearTitleResponse)(nil),      // 10: progression.v1.WearTitleResponse
-	(*GetBadgesRequest)(nil),       // 11: progression.v1.GetBadgesRequest
-	(*GetBadgesResponse)(nil),      // 12: progression.v1.GetBadgesResponse
-	(*Badge)(nil),                  // 13: progression.v1.Badge
-	(*GetProgressRequest)(nil),     // 14: progression.v1.GetProgressRequest
-	(*GetProgressResponse)(nil),    // 15: progression.v1.GetProgressResponse
-	(*Progress)(nil),               // 16: progression.v1.Progress
-	(*Level)(nil),                  // 17: progression.v1.Level
-	(*GetLevelRequest)(nil),        // 18: progression.v1.GetLevelRequest
-	(*GetLevelResponse)(nil),       // 19: progression.v1.GetLevelResponse
-	(*Unlock)(nil),                 // 20: progression.v1.Unlock
-	(*XpRate)(nil),                 // 21: progression.v1.XpRate
-	(*MissionRate)(nil),            // 22: progression.v1.MissionRate
-	(*ListenForEventsRequest)(nil), // 23: progression.v1.ListenForEventsRequest
-	(*ProgressionEvent)(nil),       // 24: progression.v1.ProgressionEvent
-	(*XpGained)(nil),               // 25: progression.v1.XpGained
-	(*XpGain)(nil),                 // 26: progression.v1.XpGain
-	(*Heartbeat)(nil),              // 27: progression.v1.Heartbeat
-	(*TitleEarned)(nil),            // 28: progression.v1.TitleEarned
-	(*Title)(nil),                  // 29: progression.v1.Title
-	(v1.BonusKind)(0),              // 30: planet.v1.BonusKind
-	(v11.MissionKind)(0),           // 31: missions.v1.MissionKind
+	(XpSource)(0),                     // 0: progression.v1.XpSource
+	(*Stats)(nil),                     // 1: progression.v1.Stats
+	(*CountryTiles)(nil),              // 2: progression.v1.CountryTiles
+	(*GetTakesByCountryRequest)(nil),  // 3: progression.v1.GetTakesByCountryRequest
+	(*GetTakesByCountryResponse)(nil), // 4: progression.v1.GetTakesByCountryResponse
+	(*GetTitlesRequest)(nil),          // 5: progression.v1.GetTitlesRequest
+	(*GetTitlesResponse)(nil),         // 6: progression.v1.GetTitlesResponse
+	(*Track)(nil),                     // 7: progression.v1.Track
+	(*Step)(nil),                      // 8: progression.v1.Step
+	(*WearTitleRequest)(nil),          // 9: progression.v1.WearTitleRequest
+	(*WearTitleResponse)(nil),         // 10: progression.v1.WearTitleResponse
+	(*GetBadgesRequest)(nil),          // 11: progression.v1.GetBadgesRequest
+	(*GetBadgesResponse)(nil),         // 12: progression.v1.GetBadgesResponse
+	(*Badge)(nil),                     // 13: progression.v1.Badge
+	(*GetProgressRequest)(nil),        // 14: progression.v1.GetProgressRequest
+	(*GetProgressResponse)(nil),       // 15: progression.v1.GetProgressResponse
+	(*Progress)(nil),                  // 16: progression.v1.Progress
+	(*Level)(nil),                     // 17: progression.v1.Level
+	(*GetLevelRequest)(nil),           // 18: progression.v1.GetLevelRequest
+	(*GetLevelResponse)(nil),          // 19: progression.v1.GetLevelResponse
+	(*Unlock)(nil),                    // 20: progression.v1.Unlock
+	(*XpRate)(nil),                    // 21: progression.v1.XpRate
+	(*MissionRate)(nil),               // 22: progression.v1.MissionRate
+	(*ListenForEventsRequest)(nil),    // 23: progression.v1.ListenForEventsRequest
+	(*ProgressionEvent)(nil),          // 24: progression.v1.ProgressionEvent
+	(*XpGained)(nil),                  // 25: progression.v1.XpGained
+	(*XpGain)(nil),                    // 26: progression.v1.XpGain
+	(*Heartbeat)(nil),                 // 27: progression.v1.Heartbeat
+	(*TitleEarned)(nil),               // 28: progression.v1.TitleEarned
+	(*Title)(nil),                     // 29: progression.v1.Title
+	(v1.BonusKind)(0),                 // 30: planet.v1.BonusKind
+	(v11.MissionKind)(0),              // 31: missions.v1.MissionKind
 }
 var file_progression_v1_progression_proto_depIdxs = []int32{
-	2,  // 0: progression.v1.GetFrontsResponse.plays_for:type_name -> progression.v1.CountryTiles
-	2,  // 1: progression.v1.GetFrontsResponse.plays_against:type_name -> progression.v1.CountryTiles
+	2,  // 0: progression.v1.GetTakesByCountryResponse.plays_for:type_name -> progression.v1.CountryTiles
+	2,  // 1: progression.v1.GetTakesByCountryResponse.plays_against:type_name -> progression.v1.CountryTiles
 	29, // 2: progression.v1.GetTitlesResponse.worn:type_name -> progression.v1.Title
 	29, // 3: progression.v1.GetTitlesResponse.wearable:type_name -> progression.v1.Title
 	7,  // 4: progression.v1.GetTitlesResponse.tracks:type_name -> progression.v1.Track
@@ -1827,14 +1849,14 @@ var file_progression_v1_progression_proto_depIdxs = []int32{
 	29, // 31: progression.v1.TitleEarned.title:type_name -> progression.v1.Title
 	5,  // 32: progression.v1.ProgressionService.GetTitles:input_type -> progression.v1.GetTitlesRequest
 	9,  // 33: progression.v1.ProgressionService.WearTitle:input_type -> progression.v1.WearTitleRequest
-	3,  // 34: progression.v1.ProgressionService.GetFronts:input_type -> progression.v1.GetFrontsRequest
+	3,  // 34: progression.v1.ProgressionService.GetTakesByCountry:input_type -> progression.v1.GetTakesByCountryRequest
 	11, // 35: progression.v1.ProgressionService.GetBadges:input_type -> progression.v1.GetBadgesRequest
 	14, // 36: progression.v1.ProgressionService.GetProgress:input_type -> progression.v1.GetProgressRequest
 	18, // 37: progression.v1.ProgressionService.GetLevel:input_type -> progression.v1.GetLevelRequest
 	23, // 38: progression.v1.ProgressionService.ListenForEvents:input_type -> progression.v1.ListenForEventsRequest
 	6,  // 39: progression.v1.ProgressionService.GetTitles:output_type -> progression.v1.GetTitlesResponse
 	10, // 40: progression.v1.ProgressionService.WearTitle:output_type -> progression.v1.WearTitleResponse
-	4,  // 41: progression.v1.ProgressionService.GetFronts:output_type -> progression.v1.GetFrontsResponse
+	4,  // 41: progression.v1.ProgressionService.GetTakesByCountry:output_type -> progression.v1.GetTakesByCountryResponse
 	12, // 42: progression.v1.ProgressionService.GetBadges:output_type -> progression.v1.GetBadgesResponse
 	15, // 43: progression.v1.ProgressionService.GetProgress:output_type -> progression.v1.GetProgressResponse
 	19, // 44: progression.v1.ProgressionService.GetLevel:output_type -> progression.v1.GetLevelResponse

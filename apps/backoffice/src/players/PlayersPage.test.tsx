@@ -438,6 +438,22 @@ describe("one player", () => {
         ])
     })
 
+    it("shows an account's coins, its purchases and what each kept", async () => {
+        const admin = new FakeAdmin()
+        render(<Page admin={admin} first={account}/>)
+
+        tool("Coins")
+
+        expect(await screen.findByText("80 coins")).toBeTruthy()
+        const [purchase] = within(screen.getByRole("list", {name: "Purchases"})).getAllByRole("listitem")
+        expect(purchase.textContent).toContain("2 × Mine for 100 coins · Kept 1, 50 coins back")
+        const entries = within(screen.getByRole("list", {name: "Ledger"})).getAllByRole("listitem")
+        expect(entries.map(entry => entry.textContent?.split(" · ").slice(1).join(" · "))).toEqual([
+            "+50 · Refund", "-100 · Purchase", "+130 · Missions",
+        ])
+        expect(admin.askedFor("getCoins")).toEqual([{accountId: ACCOUNT, limit: 50}])
+    })
+
     it("grants the charges picked, and says what fit", async () => {
         const admin = new FakeAdmin()
         render(<Page admin={admin} first={account}/>)

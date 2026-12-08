@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package flags.v1;
+
+import "flags/v1/time.proto";
+import "google/protobuf/timestamp.proto";
+
+// Flag time an account holds, to use later on a flag it may pay for: once used, its time goes to that flag as a
+// payment's would.
+message Credit {
+  string id = 1;
+  TimePeriod period = 2;
+  CreditSource source = 3;
+  google.protobuf.Timestamp granted_at = 4;
+  // Unset while it is held.
+  google.protobuf.Timestamp used_at = 5;
+  // The flag its time went to; empty while it is held.
+  string flag = 6;
+}
+
+// What gave a credit.
+enum CreditSource {
+  CREDIT_SOURCE_UNSPECIFIED = 0;
+  // Bought with coins, which the account earned by playing.
+  CREDIT_SOURCE_COINS = 1;
+  // Granted by the operator.
+  CREDIT_SOURCE_OPERATOR = 2;
+}

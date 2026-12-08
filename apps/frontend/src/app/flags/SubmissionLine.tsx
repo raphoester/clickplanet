@@ -29,10 +29,13 @@ export default function SubmissionLine({shown, selling}: SubmissionLineProps) {
     const sold = catalog.soldOf(shown.flag)
     switch (shown.state) {
         case "waiting":
+            if (shown.appealed) return t("flagSubmission.status.appealed")
             if (shown.paid) return t("flagSubmission.status.paid")
+            if (shown.nameTaken) return t("flagSubmission.status.nameTaken")
             return selling ? t("flagSubmission.status.checkAfterPay") : t("flagSubmission.status.waiting", {date: dateOf(shown.submittedAt)})
         case "approved":
             if (shown.paid) return t("flagSubmission.status.opening")
+            if (shown.nameTaken) return t("flagSubmission.status.nameTaken")
             return selling ? t("flagSubmission.status.pay") : t("flagSubmission.status.approved")
         case "rejected":
             return t(REASONS[shown.rejection?.reason ?? "other"])

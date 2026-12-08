@@ -1,4 +1,4 @@
-import {DayMissions} from "../../backends/missions.ts"
+import {MissionSlate} from "../../backends/missions.ts"
 import {PlayerLine} from "../../backends/player.ts"
 import {missionsOnTerritory} from "../../domain/missionTargets.ts"
 import {freeTilesOf, sharePercent} from "../../domain/territory.ts"
@@ -27,7 +27,7 @@ export type TerritoryCardProps = {
     shown: TerritoryShown
     flag: string
     players?: TerritoryPlayers
-    missions?: DayMissions
+    missions?: MissionSlate
     now?: number
     onHold: (held: boolean) => void
     onClose: () => void

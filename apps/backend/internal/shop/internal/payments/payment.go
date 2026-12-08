@@ -89,6 +89,7 @@ type Payment struct {
 	paidAt   time.Time
 	// When it took its state.
 	decidedAt time.Time
+	source    orders.Source
 }
 
 // Charged is what Stripe tells of a payment: its order, its intent, and how much it took.
@@ -99,13 +100,16 @@ type Charged struct {
 	Amount   int64
 	Currency string
 	At       time.Time
+	// The source of the checkout this payment paid: a week's page, or a month's or a year's first invoice. None for a
+	// renewal, which pays for no page opened, and for a page opened with none.
+	Source orders.Source
 }
 
 // Pay keeps a payment, and asks the flags module for the time it bought.
 func Pay(charged Charged) (Payment, *flagsv1.GrantTime, error) {
 	payment, err := Snapshot{
 		ID: charged.ID, Order: charged.Order, Intent: charged.Intent, Amount: charged.Amount, Currency: charged.Currency,
-		State: Paid, PaidAt: charged.At, DecidedAt: charged.At,
+		State: Paid, PaidAt: charged.At, DecidedAt: charged.At, Source: charged.Source,
 	}.Restore()
 	if err != nil {
 		return Payment{}, nil, err
@@ -153,7 +157,7 @@ func (p Payment) Refundable() (IntentID, bool) {
 func (p Payment) TakeSnapshot() Snapshot {
 	return Snapshot{
 		ID: p.id, Order: p.order, Intent: p.intent, Amount: p.amount, Currency: p.currency, State: p.state,
-		PaidAt: p.paidAt, DecidedAt: p.decidedAt,
+		PaidAt: p.paidAt, DecidedAt: p.decidedAt, Source: p.source,
 	}
 }
 
@@ -167,6 +171,8 @@ type Snapshot struct {
 	State     State
 	PaidAt    time.Time
 	DecidedAt time.Time
+	// The source of the checkout it paid: none for a renewal.
+	Source orders.Source
 }
 
 func (s Snapshot) Restore() (Payment, error) {
@@ -182,6 +188,9 @@ func (s Snapshot) Restore() (Payment, error) {
 	if _, err := orders.ParseTarget(s.Order.Target.Submission(), s.Order.Target.Flag()); err != nil {
 		return Payment{}, fmt.Errorf("the payment %s: %w", s.ID, err)
 	}
+	if _, err := orders.ParseSource(s.Source.String()); err != nil {
+		return Payment{}, fmt.Errorf("the payment %s: %w", s.ID, err)
+	}
 	switch s.State {
 	case Paid, TakenBack:
 	default:
@@ -189,6 +198,6 @@ func (s Snapshot) Restore() (Payment, error) {
 	}
 	return Payment{
 		id: s.ID, order: s.Order, intent: s.Intent, amount: s.Amount, currency: s.Currency, state: s.State,
-		paidAt: s.PaidAt, decidedAt: s.DecidedAt,
+		paidAt: s.PaidAt, decidedAt: s.DecidedAt, source: s.Source,
 	}, nil
 }

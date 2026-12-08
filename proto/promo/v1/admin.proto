@@ -4,10 +4,11 @@ package promo.v1;
 
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
+import "promo/v1/mails.proto";
 import "promo/v1/promo.proto";
 
 // The operator's teaser cards: a library of backgrounds, and each rule set's cards, written with placeholders that the
-// set's values fill.
+// set's values fill. And the marketing mails' scenarios, and the mails they sent.
 service AdminService {
   // A link the page sends one background to, straight to the bucket. It is in the library once KeepBackground names it.
   // InvalidArgument for a file that is no JPEG, PNG or WebP, or past the size; FailedPrecondition while backgrounds are
@@ -50,6 +51,38 @@ service AdminService {
   // no longer due; busy, the posting service asked to be tried later, so call again then; or failed, refused for good.
   // InvalidArgument for no battle, no video, or not one photo a card; FailedPrecondition while publishing is off.
   rpc PostTeaser(PostTeaserRequest) returns (PostTeaserResponse);
+
+  // Every scenario of the marketing mails, as kept and as the round reads it every 10 minutes: its audience, on or off,
+  // its re-entry, and its steps with their waits and their words in each language.
+  rpc ListScenarios(ListScenariosRequest) returns (ListScenariosResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Saves a scenario whole: a new one, or the one of its name replaced. Each running sequence reads the edit at its
+  // next step, and one that waits on a step the edit removed ends. With dry_run, nothing is saved: the answer says what
+  // would change and every refusal. Without, InvalidArgument names every refusal and nothing is saved. Run it with
+  // dry_run first: the mails send themselves, to real players, at the next round.
+  rpc SaveScenario(SaveScenarioRequest) returns (SaveScenarioResponse);
+  // A step's mail in one version and language as it would go now: its subject, its HTML and its text, filled with the
+  // items the audience names for account_id, or with sample items for none, and the running sale, or a sample one for a
+  // sale version while none runs. Nothing is sent or counted; the account's Unsubscribe key is drawn if it has none.
+  // NotFound for no such scenario or step; FailedPrecondition for an account the audience names no item for.
+  rpc PreviewMail(PreviewMailRequest) returns (PreviewMailResponse);
+  // Sends a step's mail in one version and language to the calling operator's own address, with sample items: never
+  // counted, capped or kept. NotFound for no such scenario or step; FailedPrecondition for an operator whose account
+  // holds no address, or a call on the console listener, which has no operator.
+  rpc SendTestMail(SendTestMailRequest) returns (SendTestMailResponse);
+  // Every marketing mail kept since a moment, the newest first, 500 at most: its player, its scenario's step, its
+  // version and language, what it was about, what came of the send, its first click, and from the shop the Stripe
+  // pages opened in the visits its links started and the ones paid: sent → clicked → page opened → paid.
+  rpc ListMailings(ListMailingsRequest) returns (ListMailingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The steps of the running sequences due within a window from now, the most overdue first, the due ones too, by the
+  // scenarios and the sale as they are now. The round checks the cap, the opt-out, the audience and the address only
+  // when each one is due. InvalidArgument for a window of nothing, or of more than 30 days.
+  rpc ListDueMails(ListDueMailsRequest) returns (ListDueMailsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message CreateBackgroundUploadRequest {
@@ -227,4 +260,79 @@ message TeaserBusy {
   string reason = 1;
   // Absent when the service did not say.
   google.protobuf.Duration retry_after = 2;
+}
+
+message ListScenariosRequest {}
+
+message ListScenariosResponse {
+  // By name.
+  repeated Scenario scenarios = 1;
+  // The audiences a scenario may name.
+  repeated string audiences = 2;
+}
+
+message SaveScenarioRequest {
+  Scenario scenario = 1;
+  bool dry_run = 2;
+}
+
+message SaveScenarioResponse {
+  // What the save changes, one line each: none for a scenario saved as it was.
+  repeated string changes = 1;
+  // Every reason the rules refuse it: a dry run alone answers them, a save is InvalidArgument.
+  repeated string refusals = 2;
+  // The running sequences that read the edit at their next step.
+  uint32 running = 3;
+  // Of those, the ones waiting on a step the edit removes, which end.
+  uint32 ending = 4;
+}
+
+message PreviewMailRequest {
+  string scenario = 1;
+  // 1 for the first.
+  uint32 step = 2;
+  MailVersionKind version = 3;
+  // A language tag of the step's words; empty for "en". A tag it has no words in reads "en", as a player's would.
+  string language = 4;
+  // A player the audience names: its items now. Empty for sample items.
+  string account_id = 5;
+}
+
+message PreviewMailResponse {
+  string subject = 1;
+  string html = 2;
+  string text = 3;
+  // The language the words were read in.
+  string language = 4;
+}
+
+message SendTestMailRequest {
+  string scenario = 1;
+  // 1 for the first.
+  uint32 step = 2;
+  MailVersionKind version = 3;
+  // As PreviewMail's.
+  string language = 4;
+}
+
+message SendTestMailResponse {
+  // The address it went to: the operator's own.
+  string to = 1;
+  string subject = 2;
+}
+
+message ListMailingsRequest {
+  google.protobuf.Timestamp since = 1;
+}
+
+message ListMailingsResponse {
+  repeated Mailing mailings = 1;
+}
+
+message ListDueMailsRequest {
+  google.protobuf.Duration within = 1;
+}
+
+message ListDueMailsResponse {
+  repeated DueMail due = 1;
 }

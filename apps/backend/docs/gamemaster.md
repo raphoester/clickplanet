@@ -4,9 +4,11 @@
 Planet keeps its game rules in its sets (see [Rules](rules.md)), the antibot its bounds in its own (see [The antibot's
 rules](antibot-rules.md)), the boxes when a box comes in theirs (see [The boxes](boxes-module.md#its-rule-sets),
 2026-11-15), the bonuses module what a box or a right answer grants in its own (see [The bonuses](bonuses.md#its-rule-sets),
-2026-11-11), and the quizzes when a quiz comes in theirs (see [The quizzes](quizzes-module.md#its-rule-sets), 2026-11-13).
-The gamemaster module never holds a rule: it picks which set each module plays, by name, so a set of planet, one of the
-antibot, one of the boxes, one of the bonuses and one of the quizzes play as one. No module picks the set it plays: the gamemaster's schedule does,
+2026-11-11), the quizzes when a quiz comes in theirs (see [The quizzes](quizzes-module.md#its-rule-sets), 2026-11-13),
+and the missions whether a player's missions run and how many in theirs (see [Missions](missions.md#the-rules),
+2026-12-02). The gamemaster module never holds a rule: it picks which set each module plays, by name, so a set of
+planet, one of the antibot, one of the boxes, one of the bonuses, one of the quizzes and one of the missions play as
+one. No module picks the set it plays: the gamemaster's schedule does,
 and no operator call changes it at once (the user's rule, 2026-10-26: "there needs to be a schedule of overrides with
 a hierarchy … they have to use schedules and priority orders, always").
 
@@ -45,7 +47,9 @@ internal/gamemaster/
       rpc_bonuses_rule_sets/        Keeper, from bonuses.v1.InternalService/GetRuleSetNames
       rpc_boxes_rule_sets/          Keeper, from boxes.v1.InternalService/GetRuleSetNames
       rpc_quizzes_rule_sets/        Keeper, from quizzes.v1.InternalService/GetRuleSetNames
-      rpc_rule_set_plays/           planet.v1, antibot.v1, boxes.v1, bonuses.v1 and quizzes.v1 InternalService/PlayRuleSet
+      rpc_missions_rule_sets/       Keeper, from missions.v1.InternalService/GetRuleSetNames
+      rpc_rule_set_plays/           planet.v1, antibot.v1, boxes.v1, bonuses.v1, quizzes.v1 and missions.v1
+                                    InternalService/PlayRuleSet
       usecases/add_entry_usecase/     audit_add_entry/
       usecases/edit_entry_usecase/    audit_edit_entry/
       usecases/delete_entry_usecase/  audit_delete_entry/
@@ -159,9 +163,11 @@ even when it plays the set already playing, so it is called again.
 - **An operator adds an entry, or edits or deletes one that has not started** (`Entry.Changeable`). A start must be
   after now, an end after the start, the name a set's, and the description short enough (`Draft.check`, every reason
   at once, each reason found by `errors.Is`).
-- **A running entry changes only by ending sooner** (`Entry.Edited`, the owner, 2026-11-14): `EditEntry` with every
-  value the same but an end after now and before the one kept (`ErrInvalidEntry` otherwise; any other change is
-  `ErrStarted`). Never later: the battle's arena and the day after it were planned on its end. A battle ended early
+- **A running entry changes only by ending sooner, or by its points and its words** (`Entry.Edited`, the owner,
+  2026-11-14 and 2026-11-28): `EditEntry` with every value the same but an end after now and before the one kept
+  (`ErrInvalidEntry` otherwise), or with every value the same but its times or its description (`rescored`, checked as
+  any battle's: `ErrInvalidEntry`); any other change is `ErrStarted`. New times reach the battle's round in scoring
+  until it is scored (see [Calling scoring](#calling-scoring)). Never later: the battle's arena and the day after it were planned on its end. A battle ended early
   is exempt from the cutoff rule once it started (`Plan.Clashes`), and the day it ran in gives the rest of itself to the
   day after (`endedEarly`, which counts only a battle that started, see [A battle and the
   days](#a-battle-and-the-days)). Otherwise, to fix a running entry, the operator adds an entry at a higher priority.
@@ -172,34 +178,50 @@ even when it plays the set already playing, so it is called again.
 - **A battle fits between the season's days** (`Plan.Clashes`, `FailedPrecondition`; see [A battle and the
   days](#a-battle-and-the-days)): a new or edited entry is judged in the plan with it (`Planner.With`), in place of the
   one kept. A plain entry is never judged, and may overlap anything.
-- **A new or edited entry must name a set planet, the antibot, the boxes, the bonuses and the quizzes all keep**
-  (`schedule.Playable`): the module asks
-  each, in its own words, which sets it keeps (`GetRuleSetNames` on its internal service), and the refusal names each
-  module that lacks it (`planet keeps no rule set of this name: "rush"`). **An antibot that is off** serves no route
-  (`Unimplemented`): it judges with no set, so it lacks none. Scoring keeps no sets: a battle's times are the entry's.
+- **A new or edited entry must name a set one module keeps at least** (`schedule.Playable`): the module asks each, in
+  its own words, which sets it keeps (`GetRuleSetNames` on its internal service). A set one module keeps saves, and
+  each module that keeps none of it plays its own `default` (see [A set a module lacks](#a-set-a-module-lacks)). A
+  name no module keeps is a typo: the refusal names each module (`planet keeps no rule set of this name: "rusj"`).
+  **An antibot that is off** serves no route (`Unimplemented`): it keeps no set, and is left out of the refusal
+  (`schedule.ErrNoSets`). Scoring keeps no sets: a battle's times are the entry's. Until 2026-12-02 every module had to
+  keep the set.
 - Each change is logged at Warn by its audit decorator (`admin schedule entry added`, `edited`, `deleted`, or
   `refused`, with the set, the kind, the description, the times and the priority).
 
-## A set a module lacks once the entry runs
+## A set a module lacks
 
-An entry is checked when it is saved. If a module lacks its set when it starts (a set kept that no longer restores, or
-the antibot turned on after the entry was saved), it is loud, not silent:
+**A module asked to play a set it keeps none of plays its own `default`**, keeps the choice as the schedule made it,
+and answers the call as played, with `played: "default"` (the owner, 2026-12-02). One rule for every module, in
+`cprules.PlayUseCase`: so a set made for one module's battle (planet's arena, say) needs no copy in the five others.
 
-- **The module refuses the call** (`FailedPrecondition`) and plays on with its set; its log and the gamemaster's say so
-  at Error (`failed to play the rules`, `failed to play the schedule`).
-- **The backoffice warns** on each entry that has not ended and names a set a module lacks ("No set rush in planet,
-  the antibot, the boxes, the bonuses or the quizzes."), from each module's `GetRules`, and says when a module does not play what the schedule plays.
-- **The fix is the set**: mend or make it. The schedule calls the turn again each minute while a module refuses it (see
-  [Calling the turn](#calling-the-turn)), so the module plays it within a minute, with no new entry. Until 2026-11-10 the
-  turn was sent only at a change, and the fix was an entry at a higher priority.
+- **The gamemaster hears it**: `rpc_rule_set_plays` reads each answer's `played`, and `log_rule_set_plays` says at Warn
+  which modules play their default for the schedule's set (`modules play their default for the schedule's set`,
+  `set`, `modules`).
+- **The choice is kept as asked**: a set of that name made later plays at the module's next replay (a save of any of
+  its sets), or at the next call of the schedule.
+- **A set kept that cannot play is still refused** (`FailedPrecondition`): a broken set is a mistake to mend, not a
+  name to fall back from. The module plays on with its set, its log and the gamemaster's say so at Error, and the
+  schedule calls again each minute while it refuses (see [Calling the turn](#calling-the-turn)).
+- **At boot, a kept choice whose set is gone plays `default` too** (deleted by hand since): the schedule's next call
+  says what plays, and `default` is the set the module plays whenever none is chosen, so nothing new is trusted. A
+  kept set that cannot play, or a `default` that cannot, still refuses the boot.
+- **The backoffice says it, as no warning**: each entry that has not ended names the modules that will play their
+  default for it ("missions: default"), from each module's `GetRules`; a set no module keeps (an entry saved before the
+  rule) is the one warning left. Its "X does not play Y" counts a module that plays its default for a set it keeps none
+  of as playing it.
+- **The risk the owner took** (2026-12-02): a battle set made only in planet runs with the missions on, since the
+  missions' `default` is on; the same holds for every module's `default` (the boxes come, the quizzes come). A battle
+  that wants the missions off needs a set of its name in the missions with `off` set, made before it starts.
+- Until 2026-12-02 the module refused a set it kept none of (`FailedPrecondition`) and played on with the set before,
+  and the backoffice warned on each entry whose set a module lacked.
 
 ## Calling the turn
 
 **`play_schedule_usecase` runs every second** (`gamemaster-schedule`): it reads the entries that end after now
 (`Store.Unended`) and takes the turn at now. **It calls the turn when it changes, and once at each boot**, when it
 remembers none: a module may have kept a stale set. **It calls until every module plays it**: a call with no answer, or a
-set refused, is made again a minute later with the same `decided_at` (see [The gamemaster as a
-reconciler](gamemaster-reconciler.md)), so a module that refused its set plays it once the set is made. Once all
+set refused (one that cannot play), is made again a minute later with the same `decided_at` (see [The gamemaster as a
+reconciler](gamemaster-reconciler.md)), so a module that refused its set plays it once the set is mended. Once all
 answered, the turn is not called again. `log_play_schedule` logs each turn a module played at Warn (`the schedule
 plays`, `set`, `entry`).
 
@@ -213,25 +235,28 @@ See [Arena battles](arenas.md#the-order).
 it in memory; a crash is followed by the boot's call. The clock decides, so no transaction holds the call.
 
 **`rpc_rule_set_plays` calls each module, in its words** (`Play`, the antibot, then planet, then the boxes, the bonuses
-module and the quizzes, or `PlayAntibot` alone while planet's set waits): `planet.v1.InternalService/PlayRuleSet{rule_set,
-decided_at}`, `antibot.v1`'s, `boxes.v1`'s (2026-11-15), `bonuses.v1`'s (2026-11-11) and `quizzes.v1`'s (2026-11-13): a
+module, the quizzes and the missions, or `PlayAntibot` alone while planet's set waits): `planet.v1.InternalService/PlayRuleSet{rule_set,
+decided_at}`, `antibot.v1`'s, `boxes.v1`'s (2026-11-15), `bonuses.v1`'s (2026-11-11), `quizzes.v1`'s (2026-11-13) and
+`missions.v1`'s (2026-12-02): a
 minute at most for the antibot's, since it restates its bans under a new set, and a minute for the others together. `decided_at` is the runner's now when the turn changed, or at the boot, and stays the same when
 the turn is called again. Scoring plays no rule set: a battle reaches it as a round (see [Calling
 scoring](#calling-scoring)).
 
 ## Playing it
 
-Planet, the antibot and the offers do the same thing, each with its own `cprules.PlayUseCase` (see [Shared](shared.md)):
+Planet, the antibot, the boxes, the bonuses, the quizzes and the missions do the same thing, each with its own
+`cprules.PlayUseCase` (see [Shared](shared.md)):
 
 - **The latest decision wins** (`cprules.Choice.Overrules`): a call decided at or before the one kept changes nothing, so
   a call made again, or an older one, is harmless, and answered as played.
 - **A newer one reads its set, keeps the choice, and enforces it** in the atomic pointer (`cprules.InForce`). The choice
   is kept in each module's `rule_set_choice` (one row), in the module's own schema.
-- **At boot each module plays the choice it kept**, and `default` until it was told one. A kept choice whose set is
-  missing or cannot play refuses the boot, as a broken `default` does.
-- **A set the module does not keep, or one that cannot play, is refused** (`FailedPrecondition`, from
-  `play_rule_set_handler` on its internal service): the rules in force stay, the choice is not kept, the log says so,
-  and the schedule calls it again within a minute.
+- **At boot each module plays the choice it kept**, and `default` until it was told one. A kept choice whose set is gone
+  plays `default`; one whose set cannot play refuses the boot, as a broken `default` does.
+- **A set the module does not keep plays `default`**, the choice kept and the call answered with `played: "default"`
+  (see [A set a module lacks](#a-set-a-module-lacks)). **A set kept that cannot play is refused** (`FailedPrecondition`,
+  from `play_rule_set_handler` on its internal service): the rules in force stay, the choice is not kept, the log says
+  so, and the schedule calls it again within a minute.
 - **A choice that cannot be kept** (postgres down) fails the call (`Internal`), and the schedule calls again a minute
   later.
 - The antibot also tells planet every running ban again under each set it takes (`bans.Book.Restate`). A failed
@@ -301,8 +326,10 @@ times. Now the fact "ends season S" is the season's own.
   finale. `postgres_season_store` saves both in one statement.
 - **Its rules** (every reason found by `errors.Is`): a length above none and at most the season's, a set's name, a
   description of at most 300 characters and times 1 to 10 (`ErrInvalidSeason`); **once it started, the season's end
-  and the finale stay** (`ErrFinaleStarted`, `FailedPrecondition`); a finale that is added, changed or moved starts
-  after now; **its set is one planet, the antibot, the boxes, the bonuses and the quizzes keep** (`schedule.Playable`, `FailedPrecondition`); **it fits
+  and the finale's length and set stay** (`ErrFinaleStarted`, `FailedPrecondition`), **and its times and description
+  still change until the season ends** (`Finale.sameBattle`; the owner, 2026-11-28, after season 1's finale went to
+  ×10 an hour before it and its players asked for ×3 back once it ran): its round in scoring takes the new times (see
+  [Calling scoring](#calling-scoring)); a finale that is added, changed otherwise or moved starts after now; **its set is one planet, the antibot, the boxes, the bonuses, the quizzes and the missions keep** (`schedule.Playable`, `FailedPrecondition`); **it fits
   between the days like any battle** (see [A battle and the days](#a-battle-and-the-days)): it starts at the season's
   last cutoff, or the season ends at a cutoff, and no battle overlaps it. It is judged on the season's add and edit with
   every battle that has not ended, and on every battle added or edited.
@@ -333,7 +360,8 @@ and two are never scored at once. Before, a battle ran inside a day and both sco
   18:00 and itself at 21:00; a battle 21:00 to 23:00 scores day K at 21:00, itself at 23:00, and day K+1 runs from
   23:00 to the next 21:00. So something is scored at every cutoff. `today` is unset while a battle runs, and the
   `DayStarted`, the `DayEnded`, the debrief and `GetSeasons` tell the day as it is cut: a battle added or moved during
-  a day moves its end, which `DayStarted` tells again. Missions count nothing while a battle runs: no day, no missions.
+  a day moves its end, which `DayStarted` tells again. A flag's mission counts nothing while a battle runs: no day, no
+  flag mission. A player's missions know no day: the battle's set says whether they run (see [Missions](missions.md)).
 - **`Plan.Clashes(now)`** judges every battle that has not ended, the finale included, and names each one that breaks
   a rule (every reason found by `errors.Is`, `FailedPrecondition`):
   - it starts or ends at the daily cutoff (`ErrOffCutoff`): a battle across a cutoff would score nothing at it;
@@ -346,8 +374,8 @@ and two are never scored at once. Before, a battle ran inside a day and both sco
   changes](#only-an-entry-to-come-changes)) starts and ends inside one day: that day ends as it starts, as before, and
   **the day after starts as it ends**, before its cutoff (`endedEarly`). Capital Siege from 19:00 to 21:00, ended at
   20:10: day K scored at 19:00, the battle at 20:10, its arena closed, and day K+1 opened and told from 20:10 to the next
-  21:00 (pinned second by second in `arenanight`). The arena's end freeze is not moved, since planet was told the old
-  end: see [Arena battles](arenas.md#known-gaps).
+  21:00 (pinned second by second in `arenanight`). The arena's end moves with it (`MoveArenaEnd`, since 2026-12-07), so
+  its end freeze starts 8 s before the new end: see [An arena that finishes early](#an-arena-that-finishes-early).
 - **The plan tells one ended early by its start: a battle inside a day that started by now** (`moments.NewPlan` takes
   now; the `Planner` reads it from its clock, `turn_query` and `seasons_query` from theirs). An end moves sooner only
   while the battle runs, so under the rule no other battle that started lies inside a day, and whether its round opened
@@ -358,6 +386,34 @@ and two are never scored at once. Before, a battle ran inside a day and both sco
   at its start before it ran.
 - **An entry changes only before it starts, but for an earlier end**, so every day edge it moves is still to come:
   scoring hears a day's end only in its `CloseRound`.
+
+## An arena that finishes early
+
+**Designed 2026-12-07, PRs 2 and 3 of [An arena that finishes before its end](arenas.md#the-prs-in-order); both built
+2026-12-07.** Planet decides that an arena's game is over and tells `planet.v1.ArenaFinished{arena_id, finished_at}` (PR 1,
+built). The gamemaster learns no reason and no knock-out: it ends the battle.
+
+- **PR 2, the arena's end follows the battle's (built)**: each pass, `play_arenas_usecase` sends planet the battle's
+  real end, the sooner of the entry's end and the season's end, when it differs from the end planet answered it keeps
+  (`planet.v1.InternalService/MoveArenaEnd{arena_id, ends_at}`, the end kept in `opened_arenas.ends_at`). Planet takes
+  only a sooner end; one within the freeze or past freezes the map at once. It is the one path of every early end: an
+  operator's `EditEntry`, a season end moved, and a finish. **No `frozen` entry is needed around an early end any more**
+  (see [Arena battles](arenas.md#gamemaster-the-arena-battles-internalgamemasterinternalarenas)).
+- **PR 3, the finish ends the battle (built)**: the gamemaster's first subscription, to `ArenaFinished`
+  (`arena_finished_subscriber`, group `gamemaster-arena-finishes`), handed to `end_finished_battle_usecase`. It moves
+  the running battle's entry end to `finished_at` + `gamemaster.arenaFinishGrace` (30 s unset), by the same rule as
+  `EditEntry`'s early end (`Entry.Finished` over `endedSooner`):
+  - it ignores an arena that is not the battle running now (one closed already: a finish and a close can meet), a
+    finale's, and no battle at all;
+  - it only ever moves the end sooner: an entry that ends by then already, a finish heard twice, or one the operator
+    ended first, is left as it is;
+  - a finish heard after its grace passed ends the battle now, the earliest end the schedule allows. An early end at
+    now is allowed to `EditEntry` too since 2026-12-07 (before, only after now).
+  After that, all plays as an end moved by `EditEntry`: the reconciler's `MoveArenaEnd`, `BattleEnded`, scoring,
+  `CloseArena`, and the day after from the battle's end (`endedEarly`, see [A battle and the days](#a-battle-and-the-days)).
+  `arenanight` pins both shapes: a battle 20:00 to the 21:00 cutoff finished at 20:30, and one from the cutoff 21:00 to
+  22:00 finished at 21:30; each closes 30 s later and day K+1 opens at its end, with no gap and no overlap, and
+  `Clashes` accepts the moved end. The finale has no entry to move: a finale arena that finishes runs to its end, frozen.
 
 ## The ids
 
@@ -420,7 +476,9 @@ action and ids) in memory, and each close's answer in postgres.
   ranking after a boot or an edit of the set. A battle judged before keeps `false`. `rpc_scoring_books` says it in
   scoring's words, `scoring.v1.Ranking`, and an open with no ranking it knows is an error that calls nothing.
 - **An open is only called while what it opens has not ended**: a round that already ended is never opened, since
-  scoring would score it from today's map. **A close is due for every ended round and book scoring has not answered**:
+  scoring would score it from today's map. **An open's times are part of its call** (`moments.Key`): a battle or a
+  finale whose times change while it runs is opened again with the new ones, and scoring's round, kept, takes them
+  until it is scored. A boot opens each running round with the times it plays, which changes nothing in scoring. **A close is due for every ended round and book scoring has not answered**:
   scored or missed for a round, closed or missed for a book, and every round of an answered book (`Plan.settled`). So a
   boot after downtime closes what ended meanwhile, and no longer every round since season 0.
 - **In order**: by time, and at one instant OpenBook, CloseRound, OpenRound, then CloseBook. A call scoring did not
@@ -459,14 +517,14 @@ table and, **only when it is new** (or a day whose end moved), records its event
   its `entry_id` is empty. A battle that starts in a break is no round, and is not told.
 
 **A day that starts after an arena battle is told once the map from before the arena battle is back** (`Plan.DayAt` waits as
-the opens do; see [Arena battles](arenas.md)), so missions draws on the world's map played again.
+the opens do; see [Arena battles](arenas.md)), so the flag missions draw on the world's map played again.
 
 **Level-triggered**: a boot tells what runs if it was never told, late (so the first boot with `told_seasons` tells the
 season that runs then); **never what ended**: a season, a day or a battle that started and ended while the server was
 down is not told. No day runs between two seasons, nor from a season's last cutoff to its end, nor while a battle runs,
 so no day is told then. `log_tell_starts` logs each one told at Info (`season told` with its `book`, `day told` and
 `battle told` with their `round`; each with `starts_at` and `ends_at`), and a failure at Error (`failed to tell what
-starts`). Missions hears `DayStarted` (see [Missions](missions.md)). Migration `20261102120000_told_battles_and_seasons`
+starts`). The flag missions hear `DayStarted` (see [Flag missions](flagmissions.md)); the missions did until 2026-12-02. Migration `20261102120000_told_battles_and_seasons`
 adds the two tables and the outbox's `gamemaster.v1.BattleStarted` and `gamemaster.v1.SeasonStarted`.
 
 ## What scoring's answers tell
@@ -548,18 +606,61 @@ an answer read within five seconds of a change may still say the turn before it.
 **`GetSeasonTotals(season)` is what the players did on the map during a season that ended**, for the Hall of Fame's
 numbers: planet's `LedgerTotals` (takes, strikes, spreads, encloses, bombs, shields, fortifies, accounts) over the
 season's window, asked through `planet.v1.InternalService/GetLedgerTotals` (`season_totals_query`). NotFound for a
-season that has not ended (`season.ErrNotEnded`), so the public can name no other window. Planet scans the window in
-seconds: the query asks once per season and process (`singleflight`, a caller that leaves does not stop it, 2 minutes at
-most) and keeps the answer, since an ended season no longer changes; the cache interceptor lets a browser keep it a day.
+season that has not ended (`season.ErrNotEnded`), so the public can name no other window. **A sealed season's
+totals are the ones kept in `gamemaster.season_totals`**: the `gamemaster-totals` runner (`keep_totals_usecase`,
+`log_keep_totals`, at boot and every 10 minutes) asks planet once for each sealed season with none kept, oldest first,
+and keeps the answer as protojson (`totals ->> 'takes'` in psql; the first kept stays). Sealed is the same rule as the
+replays': the next season's map was reset (`moments.Plan.Sealed`). So the season's rows can then leave planet's ledger
+([The ledger's archive](ledger-archive.md)). An ended season not kept yet, the break before the next reset among them,
+is still asked of planet: it reads the window alone, between its positions on the primary key
+(`postgres_ledger_positions`, see [Inside the planet module](planet-module.md)), once per season and process
+(`singleflight`, a caller that leaves does not stop it, 2 minutes at most). The cache interceptor lets a browser keep
+the answer a day.
 
 **`GetSeasonReplay(season, finale)` is the map during a season that ended, or during its finale**, for the client's
-season map: planet's `MapHistory` through `planet.v1.InternalService/GetMapHistory` (`season_replay_query`), every 30
-minutes over the season, every 10 seconds from the finale's start (`Window.FinaleStartsAt`) to the season's end.
-NotFound for a season that has not ended, or a finale it did not have (`ErrNoFinale`). Planet replays its whole ledger
-for it, 10 minutes at most, so the query keeps it per season and part. **It asks planet again at each read** with what
-the reverts had forgotten when it was built (`kept_forgetting`), and planet answers `kept`, at once, until a revert
-forgets more: a revert of an account changes an ended season's map too (see [A revert erases the takes it
-forgot](revert-erasure.md)). The cache interceptor lets a browser keep it half an hour.
+season map: every 30 minutes over the season, every 10 seconds from the finale's start (`Window.FinaleStartsAt`) to the
+season's end. It is read from a snapshot built once ([below](#an-ended-seasons-replay)).
+
+## An ended season's replay
+
+**An ended season never changes, so its replay is built once** (the owner, 2026-11-30): a revert stops at the current
+season (see [Operator tools](admin.md#manual-bans-findplayers-topplayers-banplayer-unbanplayer-revertplayer-inspectplayer)),
+and each part of an ended season (the season, and its finale if it had one) is a snapshot on R2 that
+`GetSeasonReplay` streams.
+
+- **A season is sealed once planet reset the map of the season after it** (`moments.Plan.Sealed`, from
+  `reset_seasons`): until then the last reset is the ended season's, and a revert still reaches it. A part with no
+  snapshot is NotFound, as a season that has not ended and a finale it did not have: the page shows no replay. Season 1
+  ended 2026-11-28 21:00 and season 2's reset came at 21:15, so a replay waits for the break and its build.
+- **Each part is built once, one at a time, outside any request** (`build_replays_usecase`, its runner
+  `gamemaster-replays`, at boot and every 10 minutes): each part of a sealed season with no snapshot, oldest first, the
+  season then its finale (`replays.DueOf`). It asks planet's `InternalService/GetMapHistory` (`rpc_planet_histories`),
+  which reads its whole ledger for one caller at a time, 10 minutes at most from its turn, with an hour per part; writes
+  the answer to R2 (`s3_replay_bucket`, under `gamemaster/season-replays/`, with the shared `cps3`); and keeps its key
+  in `gamemaster.season_replays` (season, part, key), once: the first kept stays. A part that fails waits for the next
+  run, and the parts after it too. `log_build_replays` logs each part built at Warn, a failure at Error.
+- **The snapshot's format is the backend's alone**: `GetSeasonReplayResponse` as protobuf, gzipped. The bucket's
+  prefix is private (`media.clickplanet.lol` does not serve it), so the client reads the wire's contract and nothing
+  else. If the proto changes one day, the backend rewrites its snapshots.
+- **It is copied to the caller as it comes, never decoded nor held whole** (`get_season_replay_handler`): the handler
+  reads the key (`season_replay_query`), opens the object (`cps3.Bucket.Open`) and copies it through. A caller that
+  takes gzip (every browser) gets the bytes as they are, `Content-Encoding: gzip`, with their length; any other gets
+  them gunzipped as they come. `Cache-Control: public, max-age=86400, s-maxage=86400` and `Vary: Accept-Encoding`: a
+  browser keeps it a day.
+- **It speaks Connect's unary protocol itself**, because a Connect handler marshals its whole answer in memory, then
+  compresses it into another buffer, for each request: a season's replay is tens of MB. So the handler reads the
+  request (a GET as the page sends it, `encoding=proto`, base64 or not, or a POST of `application/proto`, uncompressed;
+  JSON is refused, `InvalidArgument`) and writes each error with connect's `ErrorWriter`.
+  `gamemasterv1controller.NewGamemasterServiceHandler` routes its path to it and the rest of the service to the
+  generated handler. No interceptor runs on it, so it is outside the error net: it logs what is not the caller's
+  fault as the net does (`rpc failed`) and answers `internal error`. The wire, `GetSeasonReplayRequest` and
+  `GetSeasonReplayResponse`, did not change.
+- **Off** (`gamemaster.replays.enabled` false), nothing is built and every replay is NotFound.
+
+**Until 2026-11-30 the gamemaster asked planet for a part at its first read after each boot and after each revert,
+and kept it in memory** (`season_replay_query`, `GetMapHistory`'s `kept_forgetting` and `kept`). On 2026-11-29 four
+parts were built at once and the box ran out of memory for 20 minutes (see [A revert erases the takes it
+forgot](revert-erasure.md#the-caches)).
 
 ## Tests
 
@@ -576,6 +677,19 @@ plain entry under the finale, a battle that ended) and each clash; `moments.Stor
 kept once, each season and battle told once, a day told again when its end moves) runs on both stores. The entry and
 season use cases' tests pin a battle over the finale refused, a moved battle judged in place of the one kept, and a
 finale at no cutoff refused.
+
+The replays: `moments`' plan test pins a season sealed once the map after it is reset; `replays`' test each part of a
+sealed season due once, oldest first, and none for a finale a season did not have; `build_replays_usecase`'s each part
+built once, one after the other, none before the reset, and a part planet did not answer built at the next run;
+`season_replay_query`'s postgres and bucket suite a part kept read back as `GetSeasonReplayResponse`, the first kept
+staying; `get_season_replay_handler`'s the real Connect client by GET (as the page asks) and by POST, a caller that
+takes no gzip, a part not built (NotFound), a failure that names no cause and a JSON request refused; and
+`gamemasterv1controller`'s that the service routes `GetSeasonReplay` to it and the rest to Connect.
+
+The totals: `keep_totals_usecase`'s each sealed season's totals kept once, oldest first, none before the next reset, and
+a season planet did not answer asked at the next run; `postgres_totals_store`'s each season kept once, the first
+staying, readable in psql; `season_totals_query`'s a sealed season answered from the table without asking planet, and
+an ended one not kept asked of planet once.
 
 **`finalnight`'s test is the safety net for Sat 31 Oct**: season 0 as the migrations seed it, from the start of day 24
 to after 23:00, second by second through `play_schedule_usecase`, `play_plan_usecase`, `play_maps_usecase` and a fake

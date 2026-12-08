@@ -195,6 +195,35 @@ sign-in buttons (`SignInButtons`, which `SignInPitchModal` uses too).
 **A guest's flag tab in the chat is locked** and its "Sign in to join" opens
 `SignInPitchModal`, whose perks name the team chat (see [Rooms](chat.md#rooms)).
 
+### The marketing emails
+
+**Every signed-in player gets the marketing emails until they say no**, and the "no" is the promo module's, not the
+account's (the backend's [Promo](../../backend/docs/promo.md#the-marketing-emails-consent)). Nothing is sent yet: the
+mails come with the backend's next slice (the root's [Marketing emails](../../../docs/emails.md)).
+
+- **A ticked box beside every sign-in button: "Yes, I want to receive marketing updates"** (`MarketingBox`), in
+  `SignInButtons` (the nudge, the pitch, a guest's flag submission) and in a guest's `AccountSettings` (the phone's
+  You and the desktop's guest profile). It is the surface's own React state, ticked on every render of it. A link
+  (`AccountStore.link`, the profile's chips) and Discord's join (`connectDiscord`) show none: the account is in already,
+  or the box is not beside them, and they write nothing.
+- **Unticked, the page says no once the sign-in lands**: the store calls `optOutOfEmails` (the page's
+  `SetEmails(false)`), only when the sign-in leaves the page on a signed-in account. **After Google or Discord**, the
+  choice goes with the provider across the redirect: `AccountStore.signIn(provider, emails)` hands it to `remember`, and
+  `rememberSignIn` keeps it in the tab's session storage (`clickplanet-sign-in-emails: "off"`, removed when ticked); at
+  `/auth/callback`, `SignInGate` hands `rememberedSignIn()` to `completeSignIn`, and "Try again" leaves with the same
+  choice. **After the emailed code**, `EmailSignIn` hands the box as it is when the code is sent to `checkCode(code,
+  emails)`: the player may change it after asking for the code. A wrong code says nothing.
+- **A ticked box writes nothing**, so a returning player who once said no stays at no. A no that fails is logged
+  (`ConnectEmailsBackend` sends it again when the call was missed, a set being the same twice); the sign-in has landed
+  whatever it answers, and the switch says it again.
+- **In You, a switch: Marketing emails** (`EmailsSwitch`), beside the clips' switch, in `AccountSettings` and
+  `ProfileAccount`, **only for a signed-in account that holds an address** (`GetMe`'s `has_email`): nothing is written
+  to another. It reads `GetEmails` and sets `SetEmails(on)` with the identity token, shows the choice at once, and on a
+  refusal shows the one kept and says it failed, as the clips' switch does.
+- `backends/emails.ts` is the contract (`MarketingEmailsBackend`, and the `/emails` page's `EmailKeyBackend`),
+  `emailsBackend.ts` the Connect one, and `fakeEmailsBackend.ts` the fake (`VITE_FAKE_BACKEND`), which the switch and
+  `optOutOfEmails` share there: on until told no.
+
 ### The refill a first sign-in earns
 
 **The server grants a guest's first sign-in one refill, and the game spends it
@@ -230,7 +259,7 @@ and its next sign-in brings it back as `"restored"`.
 sign-in there. `signIn("Nova")` on the console links it as a finished sign-in would (`completeSignIn`, with the
 name as the code), and from a guest the fake grants the refill a second later: your profile, the username, the color and the clips
 switch, and Sign out in the panel undoes it. The signed-in player has a made-up career (`FakePresenceBackend`'s
-`ownDashboard` and `ownFronts`, handed to `FakeAccountBackend`): its stats, titles, tracks and fronts, so the profile
+`ownDashboard` and `ownTakesByCountry`, handed to `FakeAccountBackend`): its stats, titles, tracks and countries, so the profile
 is not empty. To try the flow locally, run the backend with `auth.enabled`,
 `auth.turnstile.enabled: false`, `auth.signIn.enabled` and any Google
 `clientId`, and the dev server with Turnstile's always-passing test sitekey:

@@ -43,7 +43,7 @@ const (
 var at = time.Date(2026, 10, 8, 12, 0, 0, 0, time.UTC)
 
 func (s *testSuite) SetupSuite() {
-	s.db = server.CreateDatabase(s.T()).OpenSchema(s.T(), "planet", migrations.FS)
+	s.db = server.OpenNewSchema(s.T(), "planet", migrations.FS)
 	s.store = postgres_ledger_store.New(s.db)
 }
 
@@ -120,6 +120,8 @@ func everyKind() []ledger.Event {
 		ledger.Taking{Tile: 14, Scope: "198.51.100.4", Country: "fr", Previous: "de", At: at},
 		// A switch of board shows nothing: no tile changed by a player.
 		ledger.Switching{From: "earth-1", To: "earth-2", FromTiles: 260503, ToTiles: 1004682, At: at},
+		// A move shows nothing: no take, and each reader of the ledger counts takes.
+		ledger.Moving{Account: ada, Country: "xb", At: at, Moved: []clicks.Recolored{{Tile: 1, Previous: "fr"}}},
 	}
 }
 
@@ -173,6 +175,9 @@ func (s *testSuite) TestTheQueryAnswersWhatEventShowShowsForEveryKind() {
 		entry, err := event.Entry()
 		s.Require().NoError(err)
 		kinds = append(kinds, entry.Kind)
+		if entry.Kind == "move" {
+			continue
+		}
 		by := "scope:" + entry.Scope
 		if entry.Account != "" {
 			by = "account:" + entry.Account
@@ -248,7 +253,7 @@ func (s *testSuite) TestARevertedPlayersChangesAreNotRead() {
 	s.Require().NoError(s.store.Save(s.T().Context(), inmemory_ledger_storage.Changes{
 		From:    2,
 		Entries: slices.Values([]inmemory_ledger_storage.Stored{}),
-		Marks:   inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Position{{Account: ada}: 2}},
+		Marks:   inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Span{{Account: ada}: {Before: 2}}},
 	}))
 
 	changes := s.ledger(at, at.Add(time.Minute))

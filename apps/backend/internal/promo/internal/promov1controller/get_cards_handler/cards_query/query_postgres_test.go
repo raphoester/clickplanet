@@ -53,7 +53,7 @@ func (scoring) Battle(_ context.Context, times uint32) (placeholders.Battle, err
 }
 
 func TestEverySetPlanetKeepsIsListedWithItsCardsAsWrittenAndAsRead(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "promo", migrations.FS)
+	db := server.OpenNewSchema(t, "promo", migrations.FS)
 	background, err := backgrounds.Keep(backgrounds.File{ID: war, MediaType: "image/png", Size: 1}, "The war", time.Now(),
 		backgrounds.Rules{MaxBytes: 2 << 20})
 	require.NoError(t, err)
@@ -102,7 +102,7 @@ func TestEverySetPlanetKeepsIsListedWithItsCardsAsWrittenAndAsRead(t *testing.T)
 }
 
 func TestASetWhoseValuesPlanetWillNotTellSaysWhy(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "promo", migrations.FS)
+	db := server.OpenNewSchema(t, "promo", migrations.FS)
 	background, err := backgrounds.Keep(backgrounds.File{ID: war, MediaType: "image/png", Size: 1}, "The war", time.Now(),
 		backgrounds.Rules{MaxBytes: 2 << 20})
 	require.NoError(t, err)

@@ -62,23 +62,29 @@ With no book there are no boards. `app/standings/` draws it.
   moves. It pops again on each new move and fades `DELTA_HOLD_MS` after the last one (see
   [Sampling the leaderboard](leaderboard-sampling.md)). Until 2026-11-10 it was a "+3" after the count: with
   the share there it sat between the share and Gained, read as a change of either, and a row has no room for
-  a third number. How much moved shows in Gained, which moves by the same tiles. **While a round runs, a
+  a third number. How much moved shows in Gained, which moves by the same tiles. **While a day's round runs, a
   Gained column follows the tiles**:
   the tiles the country holds now less what it held when the round opened (`Round.start`,
   `countryLines`' `gain`), signed, green up and red down (`--gain`, `--loss`), with its
-  own hint (`gained`, `gainedBattle`). A battle ranks that gain alone; a day ranks it and
+  own hint (`gained`). A day ranks it and
   the tiles held, one rank each, added (since 2026-11-10; see the backend's
   [Scoring](../../backend/docs/scoring.md#the-rules)), so the numbers beside the points
   are the ones that earn them; they move with the tiles, live, while the points follow
   the round's read every 10s. The owner asked for it on 2026-11-06: the points alone
-  did not say why a smaller flag won the day. **Today is its own column so the points line up**:
+  did not say why a smaller flag won the day. **While a battle's round runs, the column is Taken**
+  (`countryLines`' `taken`, from `Round.takes`, read every 10s): the tiles the country's players took since the battle
+  began, a plain count, with its own hint (`taken`), and no gain. A battle places only the countries that took tiles,
+  on the sum of their ranks on the tiles they hold and on those takes (scoring's `FightersRanking`, since 2026-11-12),
+  so a country that lost ground can still score high. Until 2026-11-30 the column showed the gain and its hint said
+  the 10 that gained the most score: on the Final Battle of 2026-11-28 the chat asked why a flag 3,000 tiles down
+  scored 45 points. **Today is its own column so the points line up**:
   as a badge beside the points it pushed only the rows that had one. **While a
   battle's round is open** (`race.battle`, `scoringNow`), the column is
   the battle's: crossed swords and its times ("×3", in `--war`) for "Today", its own
-  hint (`battle`), and its points, already ×times, read "this battle" to a screen
-  reader. The leader
-  frame shows the points where it showed the share, and its gain ("+120 today", "-10
-  this battle") before its tiles and their share, so the tiles' delta badge floats into the room after them. On a narrow
+  hint (`battle`, or `battleKnockOut` while the knock-out plays), and its points, already ×times, read "this battle"
+  to a screen reader. The leader
+  frame shows the points where it showed the share, and its gain ("+120 today") or its takes ("830 taken this
+  battle") before its tiles and their share, so the tiles' delta badge floats into the room after them. On a narrow
   phone the two wrap onto two lines rather than run into the points.
 - **Each number says what it means** (`Hint` in `Leaderboard`, the texts in
   `boardFigures.ts`), as a bonus does: the column heads and the leader frame's
@@ -97,7 +103,7 @@ With no book there are no boards. `app/standings/` draws it.
   left a name a few letters below 1500px, or only its flag at 1280px and under; the owner asked for it wider on
   2026-11-11. What sits at the top centres in the room right of it (see [The screen](screen.md)). On a phone the
   sheet is the screen's width; a long country name ends in "…" before a column moves.
-- **The column heads sort the countries**: Tiles, Gained, Points and Today (`Leaderboard`'s
+- **The column heads sort the countries**: Tiles, Gained (Taken in a battle), Points and Today (`Leaderboard`'s
   `onOrder`, `aria-sort` on the head sorted by). Each has a small arrow before its word
   (`.leaderboard-sort`), faint, and in `--text` on the head sorted by; before the word
   so the word stays over its column's right-aligned numbers. Points first. A tap on a
@@ -106,21 +112,28 @@ With no book there are no boards. `app/standings/` draws it.
   2026-11-06: once a round scored the gain, a third order was one pill too many.
   Points ranks by the points of the days closed, then by tiles (`domain/race.ts`,
   `countryLines`), and lists a country with points that holds no ground; Gained ranks
-  the same countries by the tiles gained since the round opened, then by tiles. Today ranks them by their place in
+  the same countries by the tiles gained since the round opened, then by tiles, and Taken by the tiles taken in the
+  battle. One head sits in the same place for both, so the order picked on one holds on the other (`shownOrder` reads
+  `gain` as `taken` in a battle, and `taken` as `gain` in a day). Today ranks them by their place in
   the round that scores now, at its last read (`place`, the standing's rank), then by tiles; a country it did not
   place comes after. **Ordered by Today, a day shows why**: under each Tiles and Gained number sits its rank among
   the countries that hold ground (`ranks`, `RankNote`, "7th"), which the page counts from the live numbers as scoring
   does (ties share a rank: 1, 1, 3), and the leader frame says it in words ("7th on tiles + 3rd on gained"). The owner
   asked on 2026-11-11: Bulgaria, 7th on tiles and 3rd on gained, won a day over Brazil, 1st on tiles and 11th on
   gained, and the board gave no rank to add. The ranks move with the tiles, the order and the points with the read
-  every 10s, so for a few seconds two close countries' ranks may not add up to their order. A battle places the gain
-  alone, so its order shows no ranks: Gained is the same order. **Today's
+  every 10s, so for a few seconds two close countries' ranks may not add up to their order. **A battle shows why the
+  same way**, under Tiles and Taken: the ranks among the countries that took tiles in it, one knocked out with no tile
+  left too (`fightersRanks`), and "1st on tiles + 2nd on taken" in the leader frame. **A knock-out battle shows no
+  ranks**: it places the flags still in first, then the ones out, the last out first, by a time the page does not
+  have. The page knows it plays from the knock-out rule in force (`useStanding`, see [The capitals](capitals.md)),
+  which is the battle's set; the gamemaster reads the same knob from that set as the battle starts, so only an edit of
+  the set during the battle could part them. **Today's
   points do not move the Points order**: when a day was won on its average, ranked
   by them, two countries at 0 points swapped against their tiles, which read as a bug
   (2026-10-08). Tiles is the map's order. The choice is kept per browser: the store
   `useCountryOrder` (`countryOrderStore.ts`), in the `clickplanet-country-order` key, which
   `PlayScreen` reads; before 2026-11-07 a reload put it back to Points. With no round
-  open, Gained and Today fall back to Points; with no race, no head sorts and the board is
+  open, Gained, Taken and Today fall back to Points; with no race, no head sorts and the board is
   the order of Tiles (`shownOrder`). **The rank and the anthem follow the order picked**: the rank
   beside "playing for" and on the phone's status bar is the country's place in
   that order (`rankShown` in `Menu`, `rankOf` over `countryLines` in `PlayScreen`),

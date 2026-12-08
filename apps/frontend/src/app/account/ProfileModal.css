@@ -1,5 +1,5 @@
 /* A signed-in player's own card takes most of the screen: the hero across the top, the medals, tracks and
-   fronts on the left, the account in a narrow column on the right. A guest's is the sign-in, at a modal's width. */
+   countries on the left, the account in a narrow column on the right. A guest's is the sign-in, at a modal's width. */
 .modal-content.profile-modal {
     width: calc(100vw - 64px);
     max-width: 1200px;
@@ -18,7 +18,7 @@
 }
 
 .profile {
-    text-align: left;
+    text-align: start;
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
@@ -147,9 +147,9 @@
 }
 
 .profile-section-title,
-.profile-front-title {
+.profile-list-title {
     margin: 0;
-    text-align: left;
+    text-align: start;
     padding-top: 3px;
     font-family: var(--font-display);
     font-weight: normal;
@@ -159,7 +159,7 @@
     text-shadow: var(--text-drop);
 }
 
-.profile-front-title {
+.profile-list-title {
     flex: 1;
     font-size: var(--display-m);
 }
@@ -230,7 +230,7 @@
     padding: var(--space-2) var(--space-3);
     color: var(--text);
     font: inherit;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
 }
 
@@ -373,21 +373,21 @@
     transform: rotate(180deg);
 }
 
-.profile-fronts {
+.profile-takes-by-country {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: var(--space-3);
 }
 
-.profile-front {
+.profile-countries {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
 }
 
-.profile-front .profile-more {
+.profile-countries .profile-more {
     align-self: flex-start;
 }
 

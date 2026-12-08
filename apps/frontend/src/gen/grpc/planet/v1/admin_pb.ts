@@ -4,10 +4,112 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Duration, Message, proto3, Timestamp } from "@bufbuild/protobuf";
+import { Duration, Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 import { ChargesHeld, GetMapResponse, PlanetEvent } from "./planet_pb.js";
 import { BoardEra } from "./history_pb.js";
 import { Rules } from "./rules_pb.js";
+
+/**
+ * @generated from message planet.v1.ArchiveLedgerRequest
+ */
+export class ArchiveLedgerRequest extends Message<ArchiveLedgerRequest> {
+  /**
+   * The reset as the gamemaster named it: "season-2" moves every row from before season 2's map.
+   *
+   * @generated from field: string reset_id = 1;
+   */
+  resetId = "";
+
+  /**
+   * Counts what would move, and changes nothing.
+   *
+   * @generated from field: bool dry_run = 2;
+   */
+  dryRun = false;
+
+  constructor(data?: PartialMessage<ArchiveLedgerRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ArchiveLedgerRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "reset_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ArchiveLedgerRequest {
+    return new ArchiveLedgerRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ArchiveLedgerRequest {
+    return new ArchiveLedgerRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ArchiveLedgerRequest {
+    return new ArchiveLedgerRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ArchiveLedgerRequest | PlainMessage<ArchiveLedgerRequest> | undefined, b: ArchiveLedgerRequest | PlainMessage<ArchiveLedgerRequest> | undefined): boolean {
+    return proto3.util.equals(ArchiveLedgerRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.ArchiveLedgerResponse
+ */
+export class ArchiveLedgerResponse extends Message<ArchiveLedgerResponse> {
+  /**
+   * The first position the reset's map kept: every row before it moves.
+   *
+   * @generated from field: uint64 before = 1;
+   */
+  before = protoInt64.zero;
+
+  /**
+   * The rows before it still in postgres.
+   *
+   * @generated from field: uint64 left = 2;
+   */
+  left = protoInt64.zero;
+
+  /**
+   * The rows before it in R2's files already.
+   *
+   * @generated from field: uint64 archived = 3;
+   */
+  archived = protoInt64.zero;
+
+  constructor(data?: PartialMessage<ArchiveLedgerResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ArchiveLedgerResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "before", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 2, name: "left", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 3, name: "archived", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ArchiveLedgerResponse {
+    return new ArchiveLedgerResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ArchiveLedgerResponse {
+    return new ArchiveLedgerResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ArchiveLedgerResponse {
+    return new ArchiveLedgerResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ArchiveLedgerResponse | PlainMessage<ArchiveLedgerResponse> | undefined, b: ArchiveLedgerResponse | PlainMessage<ArchiveLedgerResponse> | undefined): boolean {
+    return proto3.util.equals(ArchiveLedgerResponse, a, b);
+  }
+}
 
 /**
  * @generated from message planet.v1.SwitchBoardRequest

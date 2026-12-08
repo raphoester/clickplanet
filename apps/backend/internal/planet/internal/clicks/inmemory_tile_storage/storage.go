@@ -44,6 +44,7 @@ func New(
 		placements:    placements,
 		stage:         clicks.Stage{Map: clicks.World},
 		fuse:          make(chan struct{}, 1),
+		knocked:       make(chan struct{}, 1),
 		version:       clicks.MapVersion{Epoch: uint32(clock.Now().Unix())}, //nolint:gosec // seconds fit a uint32 until 2106.
 		feed:          newFeed(config.SubscriberBuffer, logger),
 	}
@@ -97,6 +98,8 @@ type Storage struct {
 
 	// A value once a take set a mine off, until the explosion runs.
 	fuse chan struct{}
+	// A value once a take knocked a flag out, until the arena's umpire reads it.
+	knocked chan struct{}
 }
 
 var _ clicks.TileStorage = (*Storage)(nil)
@@ -178,25 +181,29 @@ func (s *Storage) Clear(_ context.Context, blast clicks.Blast) (clicks.Blast, er
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	for _, tile := range blast.Cleared {
-		if tile > s.board.last() {
-			return clicks.Blast{}, fmt.Errorf("tile %d out of range (max %d)", tile, s.board.last())
-		}
+	hits, err := s.hitsLocked(blast)
+	if err != nil {
+		return clicks.Blast{}, err
 	}
 
-	cleared := make([]uint32, 0, len(blast.Cleared))
-	owners := make([]string, 0, len(blast.Cleared))
+	cleared := make([]uint32, 0, len(hits))
+	owners := make([]string, 0, len(hits))
 	var struck []uint32
 	var left []int
 	var struckOwners []string
 
-	for _, tile := range blast.Cleared {
+	for _, hit := range hits {
+		tile := hit.Tile
 		s.mines.take(tile)
 		s.traps.take(tile)
-		if s.board.shieldsOn(tile) > 0 {
+		if hit.Struck > 0 {
 			struck = append(struck, tile)
 			struckOwners = append(struckOwners, s.board.ownerOf(tile))
-			left = append(left, s.board.strike(tile))
+			kept := 0
+			for range hit.Struck {
+				kept = s.board.strike(tile)
+			}
+			left = append(left, kept)
 			continue
 		}
 		if owner := s.board.ownerOf(tile); owner != "" {
@@ -211,9 +218,35 @@ func (s *Storage) Clear(_ context.Context, blast clicks.Blast) (clicks.Blast, er
 	blast.Struck = struck
 	blast.Left = left
 	blast.StruckOwners = struckOwners
+	if blast.Wave != nil {
+		flood := *blast.Wave
+		flood.Coast, flood.Hits = nil, hits
+		blast.Wave = &flood
+	}
 	s.publishLocked(clicks.Change{Blast: &blast})
 
 	return blast, nil
+}
+
+// A bomb strikes one shield of a shielded tile; a wave's water reads the shields as it goes.
+func (s *Storage) hitsLocked(blast clicks.Blast) ([]clicks.WaveHit, error) {
+	if blast.Wave == nil {
+		hits := make([]clicks.WaveHit, len(blast.Cleared))
+		for i, tile := range blast.Cleared {
+			if tile > s.board.last() {
+				return nil, fmt.Errorf("tile %d out of range (max %d)", tile, s.board.last())
+			}
+			hits[i] = clicks.WaveHit{Tile: tile, Struck: min(s.board.shieldsOn(tile), 1)}
+		}
+		return hits, nil
+	}
+
+	for _, landfall := range blast.Wave.Coast {
+		if landfall.Tile > s.board.last() {
+			return nil, fmt.Errorf("tile %d out of range (max %d)", landfall.Tile, s.board.last())
+		}
+	}
+	return blast.Wave.Flood(s.played, s.board.shieldsOn), nil
 }
 
 func (s *Storage) Share(country string) float64 {

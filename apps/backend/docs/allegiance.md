@@ -31,6 +31,9 @@ player could paint for one country and defend another click to click. **Only
   released each player by hand. While the knock-out does not play every flag stands, so nothing changes there.
   `PlayError` is not touched: with the reach, a flag with no land reaches nothing already (without it, see
   [Arena battles](arenas.md#known-gaps)).
+- **A player who moves its tiles to the flag it paid for plays for it at once, starting no wait**
+  (`Allegiance.Moved`, `Book.Move`, told as a pledge), past the lock and the hour; one that keeps them is released as
+  `ReleaseAllegiance` does. See [The move offer](move-offer.md).
 - **`allegiances.Book.Pledge(ctx, payer, flag)`** applies `Pledged` at the clock's
   time, in the store's `Change`: one transaction under `pg_advisory_xact_lock` on the
   account, so two tabs pledging two flags at once cannot both change it. A caller with

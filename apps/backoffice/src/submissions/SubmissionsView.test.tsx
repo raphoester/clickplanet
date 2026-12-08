@@ -5,10 +5,11 @@ import {useState} from "react"
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {Timestamp} from "@bufbuild/protobuf"
 import {timeOf} from "../components/time.ts"
-import {ACCOUNT, AT, FakeAdmin, soldFlag} from "../fakeAdmin.ts"
+import {ACCOUNT, AT, FakeAdmin, keptSubmission, soldFlag} from "../fakeAdmin.ts"
 import {learnFlags} from "../flags.ts"
 import {placeWords} from "../flags/pin.ts"
-import {Flag, RejectionReason, SubmissionState} from "../gen/grpc/flags/v1/flags_pb.ts"
+import {Judgement, JudgementVerdict} from "../gen/grpc/flags/v1/admin_pb.ts"
+import {Appeal, Flag, Rejection, RejectionReason, SubmissionState} from "../gen/grpc/flags/v1/flags_pb.ts"
 import {Letter, LetterMail, NoteReply} from "../gen/grpc/support/v1/admin_pb.ts"
 import {patch} from "../graffiti/testPlaces.ts"
 import {placeAt, regionOf, roundedOf} from "./mapView.ts"
@@ -364,6 +365,90 @@ describe("the submissions inbox", () => {
         expect(open.getByText("Has a flag already")).toBeTruthy()
         expect(open.getByText("Rejected", {selector: ".badge"})).toBeTruthy()
         expect(screen.queryByRole("region", {name: "Verdict"})).toBeNull()
+    })
+
+    it("marks a flag its player appealed, and shows Claude's rejection it asks about", async () => {
+        const admin = new FakeAdmin()
+        admin.flags.submissions = [...admin.flags.submissions, keptSubmission("sub-smurfs", "Smurfland", CATALONIA, {
+            judgement: new Judgement({verdict: JudgementVerdict.REJECT, why: "a cartoon's village"}),
+            appeal: new Appeal({
+                askedAt: minute(-10), rejection: new Rejection({reason: RejectionReason.NOT_A_PLACE, note: "A cartoon."}),
+            }),
+        })]
+        render(<Inbox admin={admin} first="sub-smurfs"/>)
+
+        const open = await detail()
+        expect(list().getByRole("button", {name: /Smurfland/}).textContent).toContain("Appeal")
+        expect(open.getByText(/a cartoon's village/)).toBeTruthy()
+        expect(open.getByText(/of Claude's rejection: Not a place's name/)).toBeTruthy()
+        expect(open.getByText("A cartoon.")).toBeTruthy()
+        expect(await screen.findByRole("region", {name: "Verdict"})).toBeTruthy()
+    })
+
+    it("reopens Claude's rejection, asked first: it waits again for the verdict, its appeal shown", async () => {
+        const admin = new FakeAdmin()
+        admin.flags.submissions = [...admin.flags.submissions, keptSubmission("sub-greece", "Greater Greece", CATALONIA, {
+            state: SubmissionState.REJECTED, decidedAt: minute(-60), accountId: "account-greece",
+            rejection: new Rejection({reason: RejectionReason.EXISTS, note: "Greece is in the game."}),
+            judgement: new Judgement({verdict: JudgementVerdict.REJECT, why: "Greece's flag under another name"}),
+        })]
+        render(<Inbox admin={admin} first="sub-greece"/>)
+
+        const panel = within(await screen.findByRole("region", {name: "Look again"}))
+        expect(screen.queryByRole("region", {name: "Verdict"})).toBeNull()
+        fireEvent.click(panel.getByRole("button", {name: "Reopen"}))
+        expect(panel.getByRole("group", {name: "Reopen"}).textContent).toContain("Reopen Greater Greece?")
+        expect(admin.askedFor("reopenSubmission")).toEqual([])
+        fireEvent.click(panel.getByRole("button", {name: "Yes, reopen"}))
+
+        expect(await screen.findByRole("region", {name: "Verdict"})).toBeTruthy()
+        expect(admin.askedFor("reopenSubmission")).toEqual([{submissionId: "sub-greece"}])
+        expect(opened()).toBe("sub-greece")
+        expect(screen.getByRole("status").textContent).toContain("Reopened. It waits for your verdict.")
+        const open = await detail()
+        expect(open.getByText("Waiting", {selector: ".badge"})).toBeTruthy()
+        expect(open.getByText(/of Claude's rejection: Has a flag already/)).toBeTruthy()
+        expect(screen.queryByRole("region", {name: "Look again"})).toBeNull()
+        expect(list().getByRole("button", {name: /Greater Greece/}).textContent).toContain("Appeal")
+    })
+
+    it("reopens Claude's rejection while another of its founder's flags waits", async () => {
+        const admin = new FakeAdmin()
+        admin.flags.submissions = [...admin.flags.submissions, keptSubmission("sub-greece", "Greater Greece", CATALONIA, {
+            state: SubmissionState.REJECTED, rejection: new Rejection({reason: RejectionReason.EXISTS}),
+            judgement: new Judgement({verdict: JudgementVerdict.REJECT, why: "Greece's flag under another name"}),
+        })]
+        render(<Inbox admin={admin} first="sub-greece"/>)
+
+        const panel = within(await screen.findByRole("region", {name: "Look again"}))
+        fireEvent.click(panel.getByRole("button", {name: "Reopen"}))
+        fireEvent.click(panel.getByRole("button", {name: "Yes, reopen"}))
+
+        expect(await screen.findByRole("region", {name: "Verdict"})).toBeTruthy()
+        expect(list().getByRole("button", {name: /Catalonia/}), "its founder's other flag still waits").toBeTruthy()
+    })
+
+    it("quotes the server's refusal of a reopen", async () => {
+        const admin = new FakeAdmin()
+        admin.flags.submissions = [...admin.flags.submissions, keptSubmission("sub-greece", "Greater Greece", CATALONIA, {
+            state: SubmissionState.REJECTED, rejection: new Rejection({reason: RejectionReason.EXISTS}),
+            judgement: new Judgement({verdict: JudgementVerdict.REJECT, why: "Greece's flag under another name"}),
+        })]
+        admin.refuse("reopenSubmission", Code.FailedPrecondition)
+        render(<Inbox admin={admin} first="sub-greece"/>)
+
+        const panel = within(await screen.findByRole("region", {name: "Look again"}))
+        fireEvent.click(panel.getByRole("button", {name: "Reopen"}))
+        fireEvent.click(panel.getByRole("button", {name: "Yes, reopen"}))
+
+        expect((await panel.findByRole("alert")).textContent).toBe("The server refused it: refused")
+    })
+
+    it("offers no reopen of the operator's own rejection", async () => {
+        render(<Inbox admin={new FakeAdmin()} first="sub-brittany"/>)
+
+        await detail()
+        expect(screen.queryByRole("region", {name: "Look again"})).toBeNull()
     })
 
     it("lists the flags of the same name, the game's own among them", async () => {

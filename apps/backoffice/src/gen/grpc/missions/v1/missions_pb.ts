@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { Message, proto3 } from "@bufbuild/protobuf";
 
 /**
  * @generated from message missions.v1.GetMissionsRequest
@@ -77,12 +77,13 @@ export class MissionEvent extends Message<MissionEvent> {
    */
   event: {
     /**
-     * The caller's day as GetMissions answers it: once as the stream opens, then after each fact of its own, once a second at most.
+     * The caller's missions as GetMissions answers them: once as the stream opens, then after each fact of its own,
+     * once a second at most.
      *
-     * @generated from field: missions.v1.GetMissionsResponse day = 1;
+     * @generated from field: missions.v1.GetMissionsResponse missions = 1;
      */
     value: GetMissionsResponse;
-    case: "day";
+    case: "missions";
   } | {
     /**
      * @generated from field: missions.v1.Heartbeat heartbeat = 2;
@@ -99,7 +100,7 @@ export class MissionEvent extends Message<MissionEvent> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "missions.v1.MissionEvent";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "day", kind: "message", T: GetMissionsResponse, oneof: "event" },
+    { no: 1, name: "missions", kind: "message", T: GetMissionsResponse, oneof: "event" },
     { no: 2, name: "heartbeat", kind: "message", T: Heartbeat, oneof: "event" },
   ]);
 
@@ -152,27 +153,32 @@ export class Heartbeat extends Message<Heartbeat> {
 }
 
 /**
- * The caller's own missions of the day, drawn at its first read or take for the flag it played then.
+ * The caller's own missions, one after another: the ones it finished in the last 24 hours, then the ones open, in the
+ * order they were drawn, each for the flag it played then. A mission finished brings the next at once, until the
+ * account finished max_done_per_day of the rule set in force in the last 24 hours.
  *
  * @generated from message missions.v1.GetMissionsResponse
  */
 export class GetMissionsResponse extends Message<GetMissionsResponse> {
-  /**
-   * @generated from field: int64 ends_at_unix_ms = 3;
-   */
-  endsAtUnixMs = protoInt64.zero;
-
   /**
    * @generated from field: repeated missions.v1.Mission missions = 4;
    */
   missions: Mission[] = [];
 
   /**
-   * The day's mission of the flag the caller plays now, the same for each of its players. Unset with no flag.
+   * The rule set in force plays no missions, as a battle may: a fact counts nothing and none is drawn.
    *
-   * @generated from field: missions.v1.FlagMission flag_mission = 5;
+   * @generated from field: bool paused = 6;
    */
-  flagMission?: FlagMission;
+  paused = false;
+
+  /**
+   * Set once the account finished as many missions as the rule set allows in 24 hours: when the oldest of them is 24
+   * hours old, and the next mission comes.
+   *
+   * @generated from field: optional int64 next_at_unix_ms = 7;
+   */
+  nextAtUnixMs?: bigint;
 
   constructor(data?: PartialMessage<GetMissionsResponse>) {
     super();
@@ -182,9 +188,9 @@ export class GetMissionsResponse extends Message<GetMissionsResponse> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "missions.v1.GetMissionsResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 3, name: "ends_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 4, name: "missions", kind: "message", T: Mission, repeated: true },
-    { no: 5, name: "flag_mission", kind: "message", T: FlagMission },
+    { no: 6, name: "paused", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "next_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMissionsResponse {
@@ -226,11 +232,18 @@ export class Mission extends Message<Mission> {
   done = false;
 
   /**
-   * A done mission is paid at once, or a guest's when it signs in that day.
+   * A done mission is paid at once, or a guest's when it signs in within two days.
    *
    * @generated from field: bool paid = 4;
    */
   paid = false;
+
+  /**
+   * An open mission lapses 24 hours after it was drawn, and another takes its place. Unset once done.
+   *
+   * @generated from field: optional int64 lapses_at_unix_ms = 5;
+   */
+  lapsesAtUnixMs?: bigint;
 
   /**
    * @generated from oneof missions.v1.Mission.kind
@@ -303,6 +316,7 @@ export class Mission extends Message<Mission> {
     { no: 2, name: "reward", kind: "message", T: MissionReward },
     { no: 3, name: "done", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 4, name: "paid", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "lapses_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
     { no: 10, name: "take_for", kind: "message", T: TakeFor, oneof: "kind" },
     { no: 11, name: "take_from", kind: "message", T: TakeFrom, oneof: "kind" },
     { no: 12, name: "take_in", kind: "message", T: TakeIn, oneof: "kind" },
@@ -775,127 +789,6 @@ export class FortifyTiles extends Message<FortifyTiles> {
 
   static equals(a: FortifyTiles | PlainMessage<FortifyTiles> | undefined, b: FortifyTiles | PlainMessage<FortifyTiles> | undefined): boolean {
     return proto3.util.equals(FortifyTiles, a, b);
-  }
-}
-
-/**
- * Done once for the whole flag, it gives the flag `points` in the season. A client skips a kind it does not know.
- *
- * @generated from message missions.v1.FlagMission
- */
-export class FlagMission extends Message<FlagMission> {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id = "";
-
-  /**
-   * @generated from field: uint32 points = 2;
-   */
-  points = 0;
-
-  /**
-   * @generated from field: bool done = 3;
-   */
-  done = false;
-
-  /**
-   * @generated from oneof missions.v1.FlagMission.kind
-   */
-  kind: {
-    /**
-     * @generated from field: missions.v1.TakeIn take_in = 10;
-     */
-    value: TakeIn;
-    case: "takeIn";
-  } | {
-    /**
-     * @generated from field: missions.v1.BreakShields break_shields = 11;
-     */
-    value: BreakShields;
-    case: "breakShields";
-  } | { case: undefined; value?: undefined } = { case: undefined };
-
-  constructor(data?: PartialMessage<FlagMission>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "missions.v1.FlagMission";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "points", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 3, name: "done", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
-    { no: 10, name: "take_in", kind: "message", T: TakeIn, oneof: "kind" },
-    { no: 11, name: "break_shields", kind: "message", T: BreakShields, oneof: "kind" },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagMission {
-    return new FlagMission().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagMission {
-    return new FlagMission().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagMission {
-    return new FlagMission().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: FlagMission | PlainMessage<FlagMission> | undefined, b: FlagMission | PlainMessage<FlagMission> | undefined): boolean {
-    return proto3.util.equals(FlagMission, a, b);
-  }
-}
-
-/**
- * Break goal shields of country_id.
- *
- * @generated from message missions.v1.BreakShields
- */
-export class BreakShields extends Message<BreakShields> {
-  /**
-   * @generated from field: string country_id = 1;
-   */
-  countryId = "";
-
-  /**
-   * @generated from field: uint32 goal = 2;
-   */
-  goal = 0;
-
-  /**
-   * @generated from field: uint32 broken = 3;
-   */
-  broken = 0;
-
-  constructor(data?: PartialMessage<BreakShields>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "missions.v1.BreakShields";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "goal", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 3, name: "broken", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BreakShields {
-    return new BreakShields().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BreakShields {
-    return new BreakShields().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BreakShields {
-    return new BreakShields().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: BreakShields | PlainMessage<BreakShields> | undefined, b: BreakShields | PlainMessage<BreakShields> | undefined): boolean {
-    return proto3.util.equals(BreakShields, a, b);
   }
 }
 

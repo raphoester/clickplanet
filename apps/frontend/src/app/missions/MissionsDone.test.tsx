@@ -5,6 +5,7 @@ import MissionsDone from "./MissionsDone.tsx"
 import {Mission, MissionRates} from "../../backends/missions.ts"
 import {AWARD_MS} from "../bonus/BonusAward.tsx"
 import {useLevel} from "../level/levelStore.ts"
+import {useCoins} from "../coins/coinsStore.ts"
 import {NO_MISSIONS, useMissions} from "./missionsStore.ts"
 
 const rates: MissionRates = {takeFor: {xp: 1, per: 1}, takeIn: {xp: 1, per: 1}}
@@ -33,6 +34,7 @@ afterEach(() => {
     cleanup()
     useMissions.setState(NO_MISSIONS)
     useLevel.getState().forget()
+    useCoins.getState().forget()
     vi.useRealTimers()
 })
 
@@ -52,6 +54,14 @@ describe("MissionsDone", () => {
         expect(screen.getByText("2 missions done")).toBeDefined()
         expect(screen.getByText(/Take 200 tiles in/).textContent).toContain("Brazil")
         expect(screen.getByText("+200 XP")).toBeDefined()
+    })
+
+    it("names the coins it paid beside its XP", () => {
+        useCoins.setState({rates: {takeFor: {coins: 1, per: 10}}})
+        render(paid(bank))
+
+        expect(screen.getByText("+60 XP")).toBeDefined()
+        expect(screen.getByRole("img", {name: "6 coins"}).textContent).toBe("+6")
     })
 
     it("names the mission done with no XP while the rates are not read", () => {

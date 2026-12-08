@@ -62,6 +62,7 @@ const float EDGE_FULL = 18.0;
 
 #include ../flagFrame.glsl;
 #include ../tileEffects.glsl;
+#include ../seaWave.glsl;
 #include ../effectColours.glsl;
 
 varying vec3 vWorld;
@@ -277,7 +278,7 @@ void main() {
     if (kind >= LAND_KINDS) {
         // The open sea is the earth's own sphere, with its glint.
         if (kind == OPEN_SEA) discard;
-        gl_FragColor = vec4(terrainColours[kind], 1.0);
+        gl_FragColor = vec4(washed(terrainColours[kind], ground), 1.0);
         return;
     }
 

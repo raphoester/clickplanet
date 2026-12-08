@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpboards"
 )
 
@@ -64,31 +63,50 @@ const (
 	// planet's charges.shield.perTile: a full tile.
 	wallShields = 10
 
-	fewestMissions = 4
-	mostMissions   = 5
+	// Of three missions drawn, two take tiles, as a day of four or five had three that did.
+	takesOutOf  = 3
+	takesWeight = 2
 )
 
-func Draw(day days.Day, account AccountID, flag string, world World) Brief {
+// Draw is the account's mission of this number, for the flag it plays: a mission of a kind none open is, its goal
+// drawn from its span, seeded by the account and the number, so the same draw names it the same.
+func Draw(account AccountID, number int, flag string, world World, open []Kind) Mission {
 	seed := fnv.New64a()
-	_, _ = seed.Write([]byte(day.String() + "/" + account.String()))
+	_, _ = seed.Write(fmt.Appendf(nil, "%s/%d", account, number))
 	d := draw{flag: flag, random: rand.New(rand.NewPCG(seed.Sum64(), 0))} //nolint:gosec // a draw every player can see, not a secret.
 
 	grounds := world.GroundsOf(flag)
-	orders := d.takes(d.ranked(world.RivalsOf(flag)), grounds)
-	count := fewestMissions + d.random.IntN(mostMissions-fewestMissions+1)
-	orders = append(orders, d.feats(grounds, raidsOf(flag, world), count-len(orders))...)
-
-	missions := make([]Mission, 0, len(orders))
-	for n, order := range orders {
-		missions = append(missions, Mission{id: drawnID(day, account, n+1), order: order})
-	}
-	return Brief{missions: missions}
+	takes := d.takes(d.ranked(world.RivalsOf(flag)), grounds)
+	feats := d.feats(grounds, raidsOf(flag, world))
+	return Mission{id: drawnID(account, number), order: d.pick(apart(takes, open), apart(feats, open), takes)}
 }
 
 var drawnSpace = uuid.MustParse("4d697373-696f-4e73-8000-6d697373696f")
 
-func drawnID(day days.Day, account AccountID, n int) MissionID {
-	return MissionID(uuid.NewSHA1(drawnSpace, fmt.Appendf(nil, "%s/%s/%d", day, account, n)))
+func drawnID(account AccountID, number int) MissionID {
+	return MissionID(uuid.NewSHA1(drawnSpace, fmt.Appendf(nil, "%s/%d", account, number)))
+}
+
+// The orders of a kind none open is.
+func apart(orders []Order, open []Kind) []Order {
+	var kept []Order
+	for _, order := range orders {
+		if !slices.Contains(open, order.kind()) {
+			kept = append(kept, order)
+		}
+	}
+	return kept
+}
+
+// A take two times in three, a feat the third, each drawn evenly; with every kind open already, any take.
+func (d draw) pick(takes, feats, anyTake []Order) Order {
+	switch {
+	case len(takes) > 0 && (len(feats) == 0 || d.random.IntN(takesOutOf) < takesWeight):
+		return takes[d.random.IntN(len(takes))]
+	case len(feats) > 0:
+		return feats[d.random.IntN(len(feats))]
+	}
+	return anyTake[d.random.IntN(len(anyTake))]
 }
 
 // The flags holding rivalAtLeast tiles but the flag, the biggest first.
@@ -196,7 +214,7 @@ func (d draw) ranked(rivals []Holding) []string {
 	return ranked
 }
 
-// The bank, a rival and a ground.
+// The bank, a rival and a ground: each with no rival or no ground is more tiles for the flag.
 func (d draw) takes(rivals []string, grounds []Ground) []Order {
 	orders := []Order{TakeFor{Flag: d.flag, Goal: d.goal(bankGoal)}}
 	if len(rivals) == 0 {
@@ -210,8 +228,8 @@ func (d draw) takes(rivals []string, grounds []Ground) []Order {
 	return append(orders, TakeIn{Ground: grounds[d.random.IntN(len(grounds))].Country, Goal: d.goal(groundGoal)})
 }
 
-// Then what the day gives of the other kinds, each once at most, drawn evenly.
-func (d draw) feats(grounds []Ground, raids []raid, count int) []Order {
+// The other kinds the map allows, each once.
+func (d draw) feats(grounds []Ground, raids []raid) []Order {
 	feats := []Order{
 		CatchBoxes{Goal: d.goal(boxGoal)},
 		AnswerQuizzes{Goal: d.goal(answerGoal)},
@@ -225,6 +243,5 @@ func (d draw) feats(grounds []Ground, raids []raid, count int) []Order {
 		drawn := raids[d.random.IntN(len(raids))]
 		feats = append(feats, TakeFromIn{Flag: drawn.flag, Ground: drawn.ground, Goal: d.goal(raidGoal)})
 	}
-	d.random.Shuffle(len(feats), func(i, j int) { feats[i], feats[j] = feats[j], feats[i] })
-	return feats[:count]
+	return feats
 }

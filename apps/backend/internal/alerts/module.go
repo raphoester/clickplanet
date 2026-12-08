@@ -39,10 +39,16 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/links/usecases/name_member_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/links/usecases/unlink_player_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/migrations"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/nations"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/nations/postgres_sold_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/nations/usecases/name_flag_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/pings"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/pings/postgres_ping_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/pings/usecases/announce_start_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/pings/usecases/hear_take_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/reviews"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/reviews/postgres_review_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/reviews/usecases/post_review_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/roles"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/roles/postgres_role_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/roles/tidy_roles_runner"
@@ -50,9 +56,11 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/subscribers/battle_started_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/subscribers/board_switched_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/subscribers/discord_join_granted_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/subscribers/flag_named_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/subscribers/nickname_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/subscribers/player_forgotten_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/subscribers/review_asked_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/subscribers/season_started_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/subscribers/tiles_taken_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
@@ -86,7 +94,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	planet := planetv1connect.NewInternalServiceClient(internal, baseURL)
 	player := playerv1connect.NewInternalServiceClient(internal, baseURL)
 	auth := authv1connect.NewInternalServiceClient(internal, baseURL)
-	allegiances := rpc_planet_allegiance.New(planet)
 
 	db := cppg.New(config.Database)
 	if err := db.ConnectCtx(ctx); err != nil {
@@ -107,24 +114,41 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		_ = db.Close()
 	}
 
+	// The sold flags heard, read once here: every role, grant and ping asks it, the takes of each batch too.
+	nationsCatalog, err := nations.Load(ctx, postgres_sold_store.New(db))
+	if err != nil {
+		closeStores()
+		return fmt.Errorf("failed to load the sold flags the alerts heard: %w", err)
+	}
+	allegiances := rpc_planet_allegiance.New(planet, nationsCatalog)
+
 	server := rest_discord.New(config.Discord.app(), rest_discord.Production, &http.Client{Timeout: discordTimeout})
 	linkStore := postgres_link_store.New(db)
 	pingStore := postgres_ping_store.New(db)
-	book := roles.NewBook(postgres_role_store.New(db), server)
-	herald := pings.NewHerald(book, server, config.Discord.channels(), config.GameURL)
+	book := roles.NewBook(postgres_role_store.New(db), server, nationsCatalog)
+	herald := pings.NewHerald(book, nationsCatalog, server, config.Discord.channels(), config.GameURL)
+	nameFlag := name_flag_usecase.New(nationsCatalog, book)
 	announce := announce_start_usecase.New(clock, pingStore, herald, db)
 	namer := links.NewNamer(linkStore, rpc_player_names.New(player), server)
 	nameMember := name_member_usecase.New(namer)
+	followFlag := follow_flag_usecase.New(linkStore, book, server)
 
-	var subscriptions []cpbootstrap.Runner
-	for _, subscribe := range []func() (cpbootstrap.Runner, error){
+	subscribes := []func() (cpbootstrap.Runner, error){
 		func() (cpbootstrap.Runner, error) {
-			return cpredis.SubscribeBatch(ctx, streams, "alerts-attacks", log_subscriber.NewBatch(tiles_taken_subscriber.New(
+			return cpredis.SubscribeBatch(ctx, streams, "alerts-attacks", log_subscriber.NewBatch(tiles_taken_subscriber.New(nationsCatalog,
 				hear_take_usecase.New(pings.NewWatch(), clock, pingStore, herald, db)), props.Logger))
 		},
 		func() (cpbootstrap.Runner, error) {
-			return cpredis.Subscribe(ctx, streams, "alerts-allegiances", log_subscriber.New(allegiance_pledged_subscriber.New(
-				follow_flag_usecase.New(linkStore, book, server)), props.Logger))
+			return cpredis.Subscribe(ctx, streams, "alerts-allegiances", log_subscriber.New(allegiance_pledged_subscriber.New(nationsCatalog,
+				followFlag), props.Logger))
+		},
+		func() (cpbootstrap.Runner, error) {
+			return cpredis.Subscribe(ctx, streams, "alerts-flags-opened", log_subscriber.New(
+				flag_named_subscriber.NewOpened(nameFlag), props.Logger))
+		},
+		func() (cpbootstrap.Runner, error) {
+			return cpredis.Subscribe(ctx, streams, "alerts-flags-renamed", log_subscriber.New(
+				flag_named_subscriber.NewRenamed(nameFlag), props.Logger))
 		},
 		func() (cpbootstrap.Runner, error) {
 			return cpredis.Subscribe(ctx, streams, "alerts-battles", log_subscriber.New(battle_started_subscriber.New(
@@ -161,7 +185,20 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			return cpredis.Subscribe(ctx, streams, "alerts-names-returns", log_subscriber.New(
 				nickname_subscriber.New[*playerv1.PlayerReturned](nameMember, props.Logger), props.Logger))
 		},
-	} {
+	}
+	// The staff's warnings of the flags that wait on a person, while a channel is named for them. With none, the events
+	// wait in their stream, and a channel named later is told what it still holds.
+	if staff := config.Discord.StaffChannelID; staff != "" {
+		desk := reviews.NewDesk(server, discord.ChannelID(staff), config.BackofficeURL)
+		post := post_review_usecase.New(clock, postgres_review_store.New(db), desk, db)
+		subscribes = append(subscribes, func() (cpbootstrap.Runner, error) {
+			return cpredis.Subscribe(ctx, streams, "alerts-reviews", log_subscriber.New(review_asked_subscriber.New(post),
+				props.Logger))
+		})
+	}
+
+	var subscriptions []cpbootstrap.Runner
+	for _, subscribe := range subscribes {
 		subscription, err := subscribe()
 		if err != nil {
 			closeStores()
@@ -189,7 +226,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		GetPlayerLinkHandler: get_player_link_handler.New(player_link_query.NewPostgresQuery(db)),
 		UnlinkPlayerHandler:  unlink_player_handler.New(unlink_player_usecase.New(linkStore, book, server)),
 		LinkMembersHandler: link_members_handler.New(log_link_members.New(link_members_usecase.New(
-			clock, linkStore, rpc_auth_discord_accounts.New(auth), server, allegiances, book, namer), props.Logger)),
+			clock, linkStore, rpc_auth_discord_accounts.New(auth), server, allegiances, book, followFlag, namer), props.Logger)),
 	}
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return alertsv1connect.NewAdminServiceHandler(adminService, options...)
@@ -198,7 +235,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	props.Logger.Info("alerts built",
-		slog.String("schema", config.Database.Schema), slog.String("guild", config.Discord.GuildID))
+		slog.String("schema", config.Database.Schema), slog.String("guild", config.Discord.GuildID),
+		slog.Bool("staff", config.Discord.StaffChannelID != ""))
 
 	return nil
 }
@@ -214,6 +252,8 @@ type Config struct {
 	Discord DiscordConfig
 	// The page each ping links to.
 	GameURL string
+	// The operator's backoffice, where a warning to the staff links to the flag.
+	BackofficeURL string
 }
 
 // The bot of the game's Discord application, the one players sign in with, in the game's server.
@@ -223,6 +263,8 @@ type DiscordConfig struct {
 	GuildID          string
 	AlertsChannelID  string
 	BattlesChannelID string
+	// The staff's private channel, told of each flag that waits on a person. Empty, nobody is told.
+	StaffChannelID string
 }
 
 func (c DiscordConfig) app() rest_discord.App {
@@ -237,11 +279,17 @@ func (c DiscordConfig) serverURL() string {
 	return "https://discord.com/channels/" + c.GuildID + "/" + c.AlertsChannelID
 }
 
-const defaultGameURL = "https://clickplanet.lol/play"
+const (
+	defaultGameURL       = "https://clickplanet.lol/play"
+	defaultBackofficeURL = "https://backoffice.clickplanet.lol"
+)
 
 func (c Config) withDefaults() Config {
 	if c.GameURL == "" {
 		c.GameURL = defaultGameURL
+	}
+	if c.BackofficeURL == "" {
+		c.BackofficeURL = defaultBackofficeURL
 	}
 	return c
 }
@@ -267,8 +315,16 @@ func (c Config) Validate() error {
 			errs = append(errs, fmt.Errorf("alerts.discord.%s: %w", name, err))
 		}
 	}
+	if staff := c.Discord.StaffChannelID; staff != "" {
+		if err := discord.ValidID(staff); err != nil {
+			errs = append(errs, fmt.Errorf("alerts.discord.staffChannelId: %w", err))
+		}
+	}
 	if page := c.withDefaults().GameURL; !isHTTPSPage(page) {
 		errs = append(errs, fmt.Errorf("alerts.gameUrl is %q, and must be an https page", page))
+	}
+	if page := c.withDefaults().BackofficeURL; !isHTTPSPage(page) {
+		errs = append(errs, fmt.Errorf("alerts.backofficeUrl is %q, and must be an https page", page))
 	}
 	return errors.Join(errs...)
 }

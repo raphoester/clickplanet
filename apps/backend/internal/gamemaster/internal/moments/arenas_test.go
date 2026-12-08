@@ -71,7 +71,9 @@ func TestAnArenaBattlesRoundOpensFromNothingOnceItsArenaOpenedAndItsArenaOpensNo
 	open := moments.Command{Action: moments.OpenRound, Book: "season-0", Round: first, Times: 2, At: firstStarts, FromNothing: true, Ranking: moments.RankedByFighters}
 
 	waiting := backToBack(moments.NewKnown(scored, moments.ArenasKept{Judged: judged}))
-	opened := backToBack(moments.NewKnown(scored, moments.ArenasKept{Judged: judged, Opened: []moments.RoundID{first}}))
+	opened := backToBack(moments.NewKnown(scored, moments.ArenasKept{
+		Judged: judged, Opened: []moments.RoundID{first}, Ends: []moments.ArenaEnd{{Arena: first, EndsAt: secondStarts}},
+	}))
 
 	assert.NotContains(t, waiting.DueAt(now), open, "the round waits for the blank map")
 	assert.Contains(t, opened.DueAt(now), open)
@@ -194,4 +196,74 @@ func TestATurnOfNoBattleOfThePlanWaitsForNothing(t *testing.T) {
 	assert.False(t, plan.SetWaits(schedule.TurnSnapshot{Set: "default", Kind: schedule.Plain}, now))
 	assert.False(t, plan.SetWaits(schedule.TurnSnapshot{Set: "rush", Kind: schedule.Battle}, now), "an entry the plan has no battle of")
 	assert.False(t, backToBack(moments.Known{}).SetWaits(firstTurn, now), "a plan that knows no arena battles")
+}
+
+// An arena opened for the first battle, 18:00 to 21:00, whose end planet keeps at endsAt.
+func openedFirst(endsAt time.Time) moments.Known {
+	return moments.NewKnown(moments.Kept{Scored: []moments.RoundID{"season-0/day-23"}}, moments.ArenasKept{
+		Judged: []moments.Judgement{{Round: first, Mode: moments.Arena}}, Opened: []moments.RoundID{first},
+		Ends: []moments.ArenaEnd{{Arena: first, EndsAt: endsAt}},
+	})
+}
+
+func TestAnArenaWhoseEndPlanetKeepsIsItsBattlesGetsNoMove(t *testing.T) {
+	assert.Empty(t, backToBack(openedFirst(secondStarts)).ArenasDueAt(firstStarts.Add(time.Hour)))
+}
+
+func TestAnArenaBattleEndedSoonerMovesItsArenasEnd(t *testing.T) {
+	sooner := firstStarts.Add(70 * time.Minute)
+	plan := moments.NewPlan(calendar(season.Finale{}), cutoff, firstStarts.Add(time.Hour), nil,
+		battle(early, firstStarts, sooner), battle(late, secondStarts, secondEnds)).With(openedFirst(secondStarts))
+
+	assert.Equal(t, []moments.ArenaCommand{
+		{Action: moments.MoveArenaEnd, Arena: first, At: sooner, EndsAt: sooner},
+	}, plan.ArenasDueAt(firstStarts.Add(time.Hour)))
+}
+
+func TestASeasonEndMovedIntoAnArenaBattleMovesItsArenasEnd(t *testing.T) {
+	seasonCut := firstStarts.Add(90 * time.Minute)
+	cut := season.NewCalendar(season.Snapshot{Number: 0, Length: seasonCut.Sub(season.Origin)}.Restore())
+	plan := moments.NewPlan(cut, cutoff, firstStarts.Add(time.Hour), nil,
+		battle(early, firstStarts, secondStarts)).With(openedFirst(secondStarts))
+
+	assert.Equal(t, []moments.ArenaCommand{
+		{Action: moments.MoveArenaEnd, Arena: first, At: seasonCut, EndsAt: seasonCut},
+	}, plan.ArenasDueAt(firstStarts.Add(time.Hour)))
+}
+
+func TestAMoveGoesBeforeTheCloseOfAnArenaBattleThatEndedAlready(t *testing.T) {
+	sooner := firstStarts.Add(70 * time.Minute)
+	known := moments.NewKnown(moments.Kept{Scored: []moments.RoundID{"season-0/day-23", first}}, moments.ArenasKept{
+		Judged: []moments.Judgement{{Round: first, Mode: moments.Arena}}, Opened: []moments.RoundID{first},
+		Ends: []moments.ArenaEnd{{Arena: first, EndsAt: secondStarts}},
+	})
+	plan := moments.NewPlan(calendar(season.Finale{}), cutoff, sooner, nil,
+		battle(early, firstStarts, sooner), battle(late, secondStarts, secondEnds)).With(known)
+
+	assert.Equal(t, []moments.ArenaCommand{
+		{Action: moments.MoveArenaEnd, Arena: first, At: sooner, EndsAt: sooner},
+		{Action: moments.CloseArena, Arena: first, At: sooner, EndsAt: sooner},
+	}, plan.ArenasDueAt(sooner.Add(2*time.Second)))
+}
+
+func TestAnArenaOpenedBeforeItsEndWasKeptIsToldItOnce(t *testing.T) {
+	known := moments.NewKnown(moments.Kept{Scored: []moments.RoundID{"season-0/day-23"}}, moments.ArenasKept{
+		Judged: []moments.Judgement{{Round: first, Mode: moments.Arena}}, Opened: []moments.RoundID{first},
+	})
+
+	assert.Equal(t, []moments.ArenaCommand{
+		{Action: moments.MoveArenaEnd, Arena: first, At: secondStarts, EndsAt: secondStarts},
+	}, backToBack(known).ArenasDueAt(firstStarts.Add(time.Hour)), "planet answers the same end as no change")
+}
+
+func TestAClosedArenaGetsNoMove(t *testing.T) {
+	sooner := firstStarts.Add(70 * time.Minute)
+	known := moments.NewKnown(moments.Kept{Scored: []moments.RoundID{"season-0/day-23", first}}, moments.ArenasKept{
+		Judged: []moments.Judgement{{Round: first, Mode: moments.Arena}}, Opened: []moments.RoundID{first},
+		Closed: []moments.RoundID{first}, Ends: []moments.ArenaEnd{{Arena: first, EndsAt: secondStarts}},
+	})
+	plan := moments.NewPlan(calendar(season.Finale{}), cutoff, sooner, nil,
+		battle(early, firstStarts, sooner)).With(known)
+
+	assert.Empty(t, plan.ArenasDueAt(sooner.Add(time.Minute)))
 }

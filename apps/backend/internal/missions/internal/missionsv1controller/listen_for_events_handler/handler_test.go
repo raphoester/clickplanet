@@ -13,12 +13,10 @@ import (
 
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1/missionsv1connect"
-	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/usecases/get_missions_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missions/usecases/listen_for_events_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions/internal/missionsv1controller/listen_for_events_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 )
 
@@ -34,7 +32,7 @@ type stubUseCase struct {
 
 func (s stubUseCase) Execute(_ context.Context, account missions.AccountID, sink listen_for_events_usecase.Sink) error {
 	s.asked <- account
-	if err := sink.SendDay(s.day); err != nil {
+	if err := sink.SendMissions(s.day); err != nil {
 		return err //nolint:wrapcheck // the stream's own error.
 	}
 	return sink.SendHeartbeat() //nolint:wrapcheck // the stream's own error.
@@ -43,16 +41,13 @@ func (s stubUseCase) Execute(_ context.Context, account missions.AccountID, sink
 func paidDay(t *testing.T) get_missions_usecase.Out {
 	t.Helper()
 
-	brief, err := missions.BriefOf([]missions.MissionSnapshot{
-		{ID: bank, Order: missions.TakeFor{Flag: "fr", Goal: 60}},
-	})
+	noon := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	slate, err := missions.SlateOf(missions.SlateSnapshot{Last: 1, Missions: []missions.DrawnSnapshot{{
+		Mission: missions.MissionSnapshot{ID: bank, Order: missions.TakeFor{Flag: "fr", Goal: 60}}, Number: 1,
+		DrawnAt: noon.Add(-time.Hour), Progress: 60, DoneAt: noon, Paid: true,
+	}}})
 	require.NoError(t, err)
-	return get_missions_usecase.Out{
-		Day: days.TestingDayAt(time.Date(2026, 10, 26, 12, 0, 0, 0, time.UTC)), Brief: brief,
-		Sheet: missions.SheetOf(missions.SheetSnapshot{
-			Progress: map[missions.MissionID]uint32{bank: 60}, Paid: cpcolls.NewSet(bank),
-		}),
-	}
+	return get_missions_usecase.Out{At: noon, Slate: slate, Rules: missions.Rules{MaxDonePerDay: 5, Open: 3}}
 }
 
 func listen(t *testing.T, useCase stubUseCase, signedIn bool) *connect.ServerStreamForClient[missionsv1.MissionEvent] {
@@ -80,17 +75,16 @@ func listen(t *testing.T, useCase stubUseCase, signedIn bool) *connect.ServerStr
 	return stream
 }
 
-func TestAStreamWithAnAccountGetsItsDayAsGetMissionsAnswersIt(t *testing.T) {
+func TestAStreamWithAnAccountGetsItsMissionsAsGetMissionsAnswersIt(t *testing.T) {
 	useCase := stubUseCase{day: paidDay(t), asked: make(chan missions.AccountID, 1)}
 	stream := listen(t, useCase, true)
 
 	require.True(t, stream.Receive(), stream.Err())
-	day := stream.Msg().GetDay()
-	require.NotNil(t, day, "the day comes first: %v", stream.Msg())
+	day := stream.Msg().GetMissions()
+	require.NotNil(t, day, "the missions come first: %v", stream.Msg())
 	require.Len(t, day.GetMissions(), 1)
 	assert.Equal(t, bank.String(), day.GetMissions()[0].GetId())
 	assert.True(t, day.GetMissions()[0].GetPaid())
-	assert.Equal(t, time.Date(2026, 10, 26, 21, 0, 0, 0, time.UTC).UnixMilli(), day.GetEndsAtUnixMs())
 
 	require.True(t, stream.Receive(), stream.Err())
 	assert.NotNil(t, stream.Msg().GetHeartbeat())

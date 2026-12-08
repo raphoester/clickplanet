@@ -31,11 +31,11 @@ func TestRunSuite(t *testing.T) {
 	suite.Run(t, new(testSuite))
 }
 
-type fakeFronts struct {
-	answer *progressionv1.GetFrontsResponse
+type fakeTakesByCountry struct {
+	answer *progressionv1.GetTakesByCountryResponse
 }
 
-func (f *fakeFronts) Fronts(context.Context, accounts.AccountID) (*progressionv1.GetFrontsResponse, error) {
+func (f *fakeTakesByCountry) TakesByCountry(context.Context, accounts.AccountID) (*progressionv1.GetTakesByCountryResponse, error) {
 	return f.answer, nil
 }
 
@@ -47,7 +47,7 @@ type testSuite struct {
 	titles *postgres_title_store.Store
 	worn   *postgres_worn_title_store.Store
 	levels *postgres_level_store.Store
-	fronts *fakeFronts
+	taken  *fakeTakesByCountry
 }
 
 var (
@@ -65,12 +65,12 @@ func (s *testSuite) SetupSuite() {
 
 func (s *testSuite) SetupTest() {
 	s.Require().NoError(s.db.Purge(s.T().Context()))
-	s.fronts = &fakeFronts{answer: &progressionv1.GetFrontsResponse{}}
+	s.taken = &fakeTakesByCountry{answer: &progressionv1.GetTakesByCountryResponse{}}
 }
 
 func (s *testSuite) query() *admin_progress_query.PostgresQuery {
 	return admin_progress_query.NewPostgresQuery(s.db, inprocess_title_catalog.New(titles.NewCatalog()),
-		inprocess_level_scale.New(levels.Scale{}), s.fronts, cptime.NewFixedClock(monday))
+		inprocess_level_scale.New(levels.Scale{}), s.taken, cptime.NewFixedClock(monday))
 }
 
 func (s *testSuite) progress(account accounts.AccountID) *progressionv1.AdminGetProgressResponse {
@@ -119,7 +119,7 @@ func (s *testSuite) TestTheDaysPlayedAreTheOnesKept() {
 func (s *testSuite) TestTheLevelKeptTheXPTheStatsGiveAndTheMissionsByKindAreRead() {
 	ctx := s.T().Context()
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.TakeAt(0, 0, monday)))
-	s.Require().NoError(s.stats.Record(ctx, ada, stats.BombAt(1)))
+	s.Require().NoError(s.stats.Record(ctx, ada, stats.BombAt(1, 0)))
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.FortifyAt(2, 50)))
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.BonusAt(monday)))
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.RightAnswerAt(monday)))
@@ -162,7 +162,7 @@ func (s *testSuite) TestEveryCountryThePlayerPlaysForAndAgainstIsRead() {
 		}
 		return tiles
 	}
-	s.fronts.answer = &progressionv1.GetFrontsResponse{PlaysFor: countries("fr", "be"), PlaysAgainst: countries("de", "es", "it", "pt")}
+	s.taken.answer = &progressionv1.GetTakesByCountryResponse{PlaysFor: countries("fr", "be"), PlaysAgainst: countries("de", "es", "it", "pt")}
 
 	progress := s.progress(ada)
 

@@ -53,10 +53,14 @@ the audio hardware awake, and the browser's audio thread with it, sound or not.
 
 Where each one fires: the click and the refusal in `globe.ts`'s click handler
 (`reportClickFailure` returns whether the server refused — a transport fault is
-not a "nope"); the box appearing and being caught at the same places the box
+not a "nope"), the click's pitch a semitone higher for each take of a streak, up to 12, and back down when it breaks
+(`pitch`, see [The click's juice](click-juice.md)), and a crack when the click breaks a tile's last shield (`shatter`, under
+the click's switch); the box appearing and being caught at the same places the box
 itself does; the bomb when its broadcast arrives, with the boom scheduled
 `IMPACT_DELAY` later so it lands with the tiles, quieter for someone else's,
-and a splash instead of a blast when the drop has no tile under it (the ocean);
+and a splash instead of a blast when the drop has no tile under it (the ocean); a wave's
+rumble and wash instead of either when the drop raised a wave, and a clang when its water strikes shields
+(`wave` and `clang`, under the bomb's switch);
 your own spread click and closed shape when their broadcast comes
 back, so each lands with its effect on screen. **Only the player who made one
 hears it.** An enclosure carries `yours`; a spread says nothing of
@@ -66,8 +70,33 @@ ours. They have no switch of their own: `switchOf` puts them under the tile
 click's; a trap sprung (`trap`, a metal snap: a hard click of bright noise, the
 jaws' few inharmonic partials and a low thump) on every page that sees it, full
 for a trap of the page's flag or the page's own take and softer for the others,
-under the bomb's switch (see [Trap](trap.md));
-the chat in `ChatPanel` for a message that is not yours. **Your own message is
+under the bomb's switch (see [Trap](trap.md)); a mine gone off (`mine`: the click of
+its pressure plate and one short, dry thump `MINE_FUSE` (50 ms) later, under half a
+second, with no fall, so it lands with the blast drawn) on every page that
+sees it, full for a mine of the page's flag and softer for the others, under the
+bomb's switch too (see [Mine](mine.md));
+the chat in `ChatPanel` for a message that is not yours.
+
+**The interface's sounds** are under one switch, "Buttons and menus" (`press`, which covers `hover` and `panel`), on
+by default; each is quiet and short, well under the tile click, which stays the loudest sound heard often. **No
+component plays them**: `interfaceSounds.ts`'s `listenForInterfaceSounds`, which `useSound` starts after its unlock
+listener, listens once on the window.
+
+- **The press** (`press`, a soft wooden thock, 60 ms) on a primary `pointerdown` on a button: `.button` (with
+  `.button-mini`), `.icon-button`, `.menu-tile`, the desktop rail's `.menu-rail-item` and the phone's `.tab-bar-tab`.
+  A disabled button (`:disabled` or `aria-disabled="true"`) is silent; the globe's canvas is no button, its click has its
+  own sound. The first tap of a page makes the context before the press asks for it, so the press is heard.
+- **The hover** (`hover`, a tiny high tick, 20 ms) when a mouse enters one of those buttons, only where
+  `(hover: hover) and (pointer: fine)` matches: never on a touch or a pen. Its moves inside the button tick nothing.
+  Before the first gesture there is no context and it is silent, by design. A tick wakes a suspended context, as any
+  sound does.
+- **The panel** (`panel`, two rising notes a fifth apart, 150 ms) when a panel opens: `usePanelSound` sends a window
+  event as `Modal`, `Sheet` and `MenuPanel` mount and as the desktop menu's panel unfolds. A panel opened by a press
+  plays both.
+
+Their `MIN_GAP_MS` (40, 45 and 120 ms) keep a fast sweep over a menu from being a buzz, and StrictMode's second mount
+from playing the panel twice. To hear them: turn "Buttons and menus" on in Settings (it previews the press), move a
+mouse over the rail, open the shop or a sheet. **Your own message is
 filtered on your account as well as on `mine`**: its broadcast can arrive before
 the send answer that fills `mine` in. A guest's account is only known once a
 message of its own came back, so its first can still ping.
@@ -86,7 +115,9 @@ with the anthem's title (`TITLES` in the script, written by hand: Wikidata's
 labels mix titles with "National Anthem of X"). It needs ffmpeg.
 Territories share their country's file (`SHARES` in the script), and so does Cyprus,
 whose anthem is Greece's and which the band never recorded; a country with
-no recording shows the player with its play button off.
+no recording shows the player with its play button off. **A sold flag plays the recording its holder chose**
+(`FlagCatalog.recordingOf`, `Sold.anthem`, a code of this library), under its own name in the frame; one with none
+leads in silence, as a country with no recording. See [A sold flag's anthem](../../../docs/flag-anthems.md).
 
 - `domain/anthemLeader.ts` — `followLeader`: a new leader must hold first place
   for `HOLD_MS` (15s) before the music follows it. The first leader plays at once,

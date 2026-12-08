@@ -82,7 +82,8 @@ name for it: `missions.v1.MissionKind` without its prefix, in lower case, as mis
 | `BombIn`        | `bomb_in`        | 150                     |
 
 The rates are first guesses, sized so a mission pays about the XP of the play it asks for. Once the reveal ships, it
-is all a mission pays: missions grants no charge (see [Missions pay XP](missions.md#missions-pay-xp)).
+is all a mission pays in XP: missions grants no charge (see [Missions pay XP](missions.md#missions-pay-xp)). The coins a
+kind pays are the coins module's, from the same `MissionsDone` (see [Coins](coins.md#what-a-mission-pays)).
 
 **A rate is exact**: `Rate{XP, Per}`, XP for every `Per` units of the goal, floored, so `take_from` is 3 for 2.
 `GetLevel` sends each rate in that form, never as a float, so the page's goal × rate is the server's integer math

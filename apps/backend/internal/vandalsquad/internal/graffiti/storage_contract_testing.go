@@ -90,6 +90,14 @@ func (s *StorageContractSuite) TestASavedGraffitiIsKeptAsItWas() {
 	s.same([]Snapshot{first, second}, s.Kept(s.storage))
 }
 
+func (s *StorageContractSuite) TestATextIsKeptWithItsReading() {
+	text := s.graffiti("text", contractAna, contractStart)
+	text.Kind, text.Reading = Text, Reading{Word: "sieg heil", Confidence: 0.3125}
+	s.Require().NoError(s.storage.Save(s.T().Context(), s.restored(text)))
+
+	s.same([]Snapshot{text}, s.Kept(s.storage))
+}
+
 func (s *StorageContractSuite) TestAGraffitiSavedAgainReplacesItself() {
 	first := s.saved("first", contractAna, contractStart)
 	again := first
@@ -136,4 +144,18 @@ func (s *StorageContractSuite) TestNobodyPaintedWhatWasAnonymized() {
 
 	s.Empty(s.snapshots(s.storage.PaintedBy(s.T().Context(), contractAna)))
 	s.Empty(s.snapshots(s.storage.PaintedBy(s.T().Context(), cpsession.NoAccount)))
+}
+
+func (s *StorageContractSuite) TestTheGraffitiOnSomeTilesAreTheOnesOfTheirBoardThatShareOneFirstFlaggedFirst() {
+	later := s.saved("later", contractBob, contractStart.Add(time.Hour))
+	elsewhere := s.graffiti("elsewhere", contractAna, contractStart)
+	elsewhere.Tiles = []drawings.TileID{7, 8}
+	s.Require().NoError(s.storage.Save(s.T().Context(), s.restored(elsewhere)))
+	otherBoard := s.graffiti("other board", contractAna, contractStart)
+	otherBoard.Board = "earth-2"
+	s.Require().NoError(s.storage.Save(s.T().Context(), s.restored(otherBoard)))
+	earlier := s.saved("earlier", contractAna, contractStart)
+
+	s.same([]Snapshot{earlier, later}, s.snapshots(s.storage.On(s.T().Context(), "earth-1", []drawings.TileID{9, 2})))
+	s.Empty(s.snapshots(s.storage.On(s.T().Context(), "earth-1", []drawings.TileID{4})))
 }

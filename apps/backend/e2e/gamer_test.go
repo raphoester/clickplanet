@@ -116,6 +116,21 @@ func (p *gamer) signIn(subject string) *authv1.CompleteSignInResponse {
 func (p *gamer) signInAs(subject string, intent authv1.SignInIntent) *authv1.CompleteSignInResponse {
 	p.t.Helper()
 
+	return p.signInWith(auth.ClaimOf(subject, "", false), subject, intent)
+}
+
+// linkMailbox links the account to Google with a verified address, which player passes on to a module that writes
+// to it.
+func (p *gamer) linkMailbox(subject, email string) {
+	p.t.Helper()
+
+	completed := p.signInWith(auth.ClaimOf(subject, email, true), subject, authv1.SignInIntent_SIGN_IN_INTENT_LINK)
+	require.Equal(p.t, authv1.SignInOutcome_SIGN_IN_OUTCOME_LINKED, completed.GetOutcome())
+}
+
+func (p *gamer) signInWith(claim auth.Claim, subject string, intent authv1.SignInIntent) *authv1.CompleteSignInResponse {
+	p.t.Helper()
+
 	start := connect.NewRequest(&authv1.StartSignInRequest{Provider: authv1.Provider_PROVIDER_GOOGLE, Intent: intent})
 	p.send(start.Header())
 	started, err := p.auth().StartSignIn(p.t.Context(), start)
@@ -125,7 +140,7 @@ func (p *gamer) signInAs(subject string, intent authv1.SignInIntent) *authv1.Com
 	authorization, err := url.Parse(started.Msg.GetAuthorizationUrl())
 	require.NoError(p.t, err)
 
-	p.stack.fakes.Google.Grant(subject, auth.ClaimOf(subject, "", false))
+	p.stack.fakes.Google.Grant(subject, claim)
 	complete := connect.NewRequest(&authv1.CompleteSignInRequest{Code: subject, State: authorization.Query().Get("state")})
 	p.send(complete.Header())
 	complete.Header().Set("Cookie", p.cookie+"; "+flow.Name+"="+flow.Value)
@@ -327,6 +342,41 @@ func (p *gamer) missions() []*missionsv1.Mission {
 	res, err := p.missionDesk().GetMissions(p.t.Context(), req)
 	require.NoError(p.t, err)
 	return res.Msg.GetMissions()
+}
+
+// The first mission open that takes tiles for a flag: with every kind open, there is one.
+func (p *gamer) bank() *missionsv1.Mission {
+	p.t.Helper()
+
+	for _, mission := range p.missions() {
+		if mission.GetTakeFor() != nil && !mission.GetDone() {
+			return mission
+		}
+	}
+	require.Fail(p.t, "no mission takes tiles for the flag")
+	return nil
+}
+
+func (p *gamer) mission(id string) *missionsv1.Mission {
+	p.t.Helper()
+
+	for _, mission := range p.missions() {
+		if mission.GetId() == id {
+			return mission
+		}
+	}
+	return &missionsv1.Mission{}
+}
+
+// The most tiles any mission open has counted for the flag.
+func (p *gamer) takenForTheFlag() uint32 {
+	p.t.Helper()
+
+	var taken uint32
+	for _, mission := range p.missions() {
+		taken = max(taken, mission.GetTakeFor().GetTaken())
+	}
+	return taken
 }
 
 func (p *gamer) myTally() *scoringv1.GetMyTallyResponse {

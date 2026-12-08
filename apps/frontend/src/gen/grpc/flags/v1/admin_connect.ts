@@ -5,7 +5,7 @@
 
 import { ListFlagsRequest, ListFlagsResponse } from "./flags_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
-import { AddTimeRequest, AddTimeResponse, ApproveSubmissionRequest, ApproveSubmissionResponse, CloseFlagRequest, CloseFlagResponse, CreateFlagUploadRequest, CreateFlagUploadResponse, ListSubmissionsRequest, ListSubmissionsResponse, OpenFlagRequest, OpenFlagResponse, OpenSubmittedFlagRequest, OpenSubmittedFlagResponse, RejectSubmissionRequest, RejectSubmissionResponse, RenameFlagRequest, RenameFlagResponse } from "./admin_pb.js";
+import { AddTimeRequest, AddTimeResponse, AdminGrantCreditRequest, AdminGrantCreditResponse, ApproveSubmissionRequest, ApproveSubmissionResponse, CloseFlagRequest, CloseFlagResponse, CreateFlagUploadRequest, CreateFlagUploadResponse, ListCreditsRequest, ListCreditsResponse, ListSubmissionsRequest, ListSubmissionsResponse, OpenFlagRequest, OpenFlagResponse, OpenSubmittedFlagRequest, OpenSubmittedFlagResponse, RejectSubmissionRequest, RejectSubmissionResponse, RenameFlagRequest, RenameFlagResponse, ReopenSubmissionRequest, ReopenSubmissionResponse } from "./admin_pb.js";
 
 /**
  * No authentication of its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
@@ -100,8 +100,9 @@ export const AdminService = {
     },
     /**
      * Every submission waiting, the oldest first, then the 500 decided last, the latest first: what each player
-     * submitted, its picture as the server drew it, the verdict, and what the judge ruled. While the shop sells, a
-     * submission waits for review only once its time is paid.
+     * submitted, its picture as the server drew it, the verdict, what the judge ruled, and its player's appeal. While the
+     * shop sells, a submission waits for review only once its time is paid, or once its player asked a person to look
+     * again.
      *
      * @generated from rpc flags.v1.AdminService.ListSubmissions
      */
@@ -140,6 +141,23 @@ export const AdminService = {
       kind: MethodKind.Unary,
     },
     /**
+     * Reopens a submission the judge rejected, for the operator to decide: it waits again, as if its player had asked a
+     * person to look again. Its appeal is kept, so it shows even unpaid, is never judged again, and its player cannot
+     * ask again; ApproveSubmission or RejectSubmission then decides it. Nobody is told: its player sees it waiting. What
+     * was paid was refunded at the rejection, so an approval waits to be paid for again. NotFound for an unknown
+     * submission; FailedPrecondition for one not rejected, one the judge did not reject (the operator's own rejection, or
+     * one the judge was unsure of), one a person looked at already, or one whose picture was deleted (30 days after the
+     * rejection).
+     *
+     * @generated from rpc flags.v1.AdminService.ReopenSubmission
+     */
+    reopenSubmission: {
+      name: "ReopenSubmission",
+      I: ReopenSubmissionRequest,
+      O: ReopenSubmissionResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
      * Opens the flag of an approved submission for every player, until its end, at the submission's pin: a flag sold
      * by hand until payments exist. FailedPrecondition for a submission not approved, opened already, or a name another
      * flag took since; InvalidArgument for an end gone by. A closed flag is never deleted: open one only when the owner says so.
@@ -151,6 +169,31 @@ export const AdminService = {
       I: OpenSubmittedFlagRequest,
       O: OpenSubmittedFlagResponse,
       kind: MethodKind.Unary,
+    },
+    /**
+     * Gives a player a credit of flag time, a week, a month or a year, which it holds and uses later on a flag it may
+     * pay for, from the game's page: its own approved flag opens, the flag it holds ends later, or a flag whose time
+     * ended becomes its own. A guest cannot use one. InvalidArgument for no account or no period.
+     *
+     * @generated from rpc flags.v1.AdminService.GrantCredit
+     */
+    grantCredit: {
+      name: "GrantCredit",
+      I: AdminGrantCreditRequest,
+      O: AdminGrantCreditResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * A player's credits, held and used, the latest granted first.
+     *
+     * @generated from rpc flags.v1.AdminService.ListCredits
+     */
+    listCredits: {
+      name: "ListCredits",
+      I: ListCreditsRequest,
+      O: ListCreditsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
     },
   }
 } as const;
