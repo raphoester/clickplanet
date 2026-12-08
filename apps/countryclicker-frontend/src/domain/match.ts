@@ -5,8 +5,21 @@ export type Phase = "countdown" | "playing" | "ended"
 // A nation wiped out held no tile: its seats play no more.
 export type Nation = {index: number, flag: string, capital: number, tiles: number, out: boolean}
 
+// The four charges a box holds: ClickPlanet's spread, enclose, virus and bomb.
+export type ChargeKind = "spread" | "enclose" | "virus" | "bomb"
+
+export const CHARGE_KINDS: readonly ChargeKind[] = ["spread", "enclose", "virus", "bomb"]
+
+// What a seat holds of each charge.
+export type Charges = Record<ChargeKind, number>
+
+export const NO_CHARGES: Charges = {spread: 0, enclose: 0, virus: 0, bomb: 0}
+
+// The match's loot rules the page needs: a bomb's range and rings, the most of each charge a seat holds.
+export type LootRules = {bombRange: number, bombRings: number, held: Charges}
+
 // `guest` is the guest's id, what a kick names; empty for a bot.
-export type Seat = {index: number, name: string, nation: number, bot: boolean, bombs: number, guest: string}
+export type Seat = {index: number, name: string, nation: number, bot: boolean, charges: Charges, guest: string}
 
 export type Standing = {nation: number, tiles: number, flag: string}
 
@@ -52,10 +65,13 @@ export type Match = {
     owners: Uint8Array
     // Each tile with shields on it, by wire id: only a capital its nation still holds has some.
     shields: ReadonlyMap<number, number>
-    // When every seat of a nation still standing gets its next bomb; unset when the match ends first.
-    nextBombAt?: Date
     // The arc a bomb clears around the tile it hits, in radians.
     bombRadius: number
+    loot: LootRules
+    // The tiles a box lies on, by wire id.
+    boxes: ReadonlySet<number>
+    // The tiles a live virus infects, by wire id.
+    infected: ReadonlySet<number>
     version: number
     // You own the room: its first arrival still in it. The owner kicks.
     owner: boolean
@@ -78,8 +94,21 @@ export type Blast = {
     bombs: number
 }
 
-// Each seat's bombs after a grant, by seat index, and when the next one comes.
-export type Grant = {bombs: number[], nextBombAt?: Date}
+// What a charge took at one version: a spread's ring, an enclosure's pockets, or a virus's use or tick. A virus's
+// `infected` is every tile it infects now; `ended`, it left the map and its tiles are cured.
+export type Claim = {
+    kind: ChargeKind
+    seat: number
+    tile: number
+    version: number
+    takes: Take[]
+    infected: number[]
+    ended: boolean
+    charges: Charges
+}
+
+// A box a take opened: what the seat kept of it, and what it holds now. A full stack keeps 0.
+export type Loot = {tile: number, seat: number, kind: ChargeKind, gained: number, charges: Charges}
 
 // The match after a take. A change the match already counts, by its version, changes nothing: a reopened stream sends
 // the state again.
@@ -93,7 +122,8 @@ export function withTake(match: Match, take: Take): Match {
     move(owners, tiles, take.tile, take.owner)
     const shields = new Map(match.shields)
     setShields(shields, take.tile, take.shields)
-    return {...match, owners, nations: counted(match, tiles), shields, version: take.version}
+    const infected = match.owners[index] === take.owner ? match.infected : cured(match.infected, [take.tile])
+    return {...match, owners, nations: counted(match, tiles), shields, infected, version: take.version}
 }
 
 // The match after a bomb: its blank and its strikes, at one version.
@@ -107,13 +137,63 @@ export function withBlast(match: Match, blast: Blast): Match {
         shields.delete(tile)
     }
     for (const {tile, shields: left} of blast.struck) setShields(shields, tile, left)
-    const seats = match.seats.map((seat) => seat.index === blast.seat ? {...seat, bombs: blast.bombs} : seat)
-    return {...match, owners, nations: counted(match, tiles), shields, seats, version: blast.version}
+    return {
+        ...match, owners, nations: counted(match, tiles), shields, seats: bombed(match, blast.seat, blast.bombs),
+        infected: cured(match.infected, blast.cleared), version: blast.version,
+    }
 }
 
-export function withGrant(match: Match, grant: Grant): Match {
-    const seats = match.seats.map((seat) => ({...seat, bombs: grant.bombs[seat.index] ?? seat.bombs}))
-    return {...match, seats, nextBombAt: grant.nextBombAt}
+// The match after a charge's claim: every take in it at one version, and the virus's tiles.
+export function withClaim(match: Match, claim: Claim): Match {
+    if (claim.version <= match.version) return match
+    const owners = match.owners.slice()
+    const tiles = new Map<number, number>()
+    const shields = new Map(match.shields)
+    const changed: number[] = []
+    for (const take of claim.takes) {
+        if (take.tile < 1 || take.tile > owners.length) continue
+        if (owners[take.tile - 1] !== take.owner) changed.push(take.tile)
+        move(owners, tiles, take.tile, take.owner)
+        setShields(shields, take.tile, take.shields)
+    }
+    let infected = cured(match.infected, changed)
+    if (claim.kind === "virus") {
+        const next = new Set(infected)
+        for (const tile of claim.infected) next.add(tile)
+        if (claim.ended) for (const tile of claim.infected) next.delete(tile)
+        infected = next
+    }
+    return {
+        ...match, owners, nations: counted(match, tiles), shields, seats: charged(match, claim.seat, claim.charges),
+        infected, version: claim.version,
+    }
+}
+
+// The match after a box opened: it leaves the map, and the seat holds what it kept.
+export function withLoot(match: Match, loot: Loot): Match {
+    const boxes = new Set(match.boxes)
+    boxes.delete(loot.tile)
+    return {...match, boxes, seats: charged(match, loot.seat, loot.charges)}
+}
+
+export function withDropped(match: Match, tiles: readonly number[]): Match {
+    return {...match, boxes: new Set([...match.boxes, ...tiles])}
+}
+
+function bombed(match: Match, seat: number, bombs: number): Seat[] {
+    return match.seats.map((each) => each.index === seat ? {...each, charges: {...each.charges, bomb: bombs}} : each)
+}
+
+function charged(match: Match, seat: number, charges: Charges): Seat[] {
+    return match.seats.map((each) => each.index === seat ? {...each, charges} : each)
+}
+
+// A tile that changed owner is cured.
+function cured(infected: ReadonlySet<number>, tiles: readonly number[]): ReadonlySet<number> {
+    if (!tiles.some((tile) => infected.has(tile))) return infected
+    const next = new Set(infected)
+    for (const tile of tiles) next.delete(tile)
+    return next
 }
 
 // move gives tile to owner, and counts the change in each nation's tiles.
@@ -145,8 +225,8 @@ export function youAreOut(match: Match): boolean {
     return yourNation(match)?.out === true
 }
 
-export function yourBombs(match: Match): number {
-    return match.seats.find((seat) => seat.index === match.you)?.bombs ?? 0
+export function yourCharges(match: Match): Charges {
+    return match.seats.find((seat) => seat.index === match.you)?.charges ?? NO_CHARGES
 }
 
 // Most tiles first; among equals, the nation seated first.

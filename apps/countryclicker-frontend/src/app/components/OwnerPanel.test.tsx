@@ -1,21 +1,22 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {cleanup, fireEvent, render, screen} from "@testing-library/react"
-import type {Match} from "../../domain/match.ts"
+import {type Match, NO_CHARGES} from "../../domain/match.ts"
 import {OwnerPanel} from "./OwnerPanel.tsx"
 
 afterEach(cleanup)
 
 const match: Match = {
-    id: "m", board: "small", phase: "countdown", nations: [{index: 0, flag: "fr", capital: 1, tiles: 0, out: false}],
-    seats: [{index: 0, name: "Guest 1", nation: 0, bot: false, bombs: 0, guest: "g1"}],
+    id: "m", board: "d100", phase: "countdown", nations: [{index: 0, flag: "fr", capital: 1, tiles: 0, out: false}],
+    seats: [{index: 0, name: "Guest 1", nation: 0, bot: false, charges: NO_CHARGES, guest: "g1"}],
     seatCount: 12, seatsPerNation: 3, lengthMs: 600_000, bots: "normal", size: "medium", stopped: false,
     offer: {
         lengthsMs: [180_000, 600_000],
         plans: [{seatCount: 4, seatsPerNation: 1}, {seatCount: 4, seatsPerNation: 2}, {seatCount: 12, seatsPerNation: 3}],
         difficulties: ["easy", "normal", "hard"], sizes: ["tiny", "small", "medium", "big", "huge"],
     },
-    owners: new Uint8Array(), shields: new Map(), bombRadius: 0, version: 0, owner: true, kicked: false,
+    owners: new Uint8Array(), shields: new Map(), bombRadius: 0,
+    loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES}, boxes: new Set(), infected: new Set(), version: 0, owner: true, kicked: false,
 }
 
 function renderPanel(over: Partial<Match> = {}) {

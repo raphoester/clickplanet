@@ -50,6 +50,8 @@ const (
 	MatchServiceClickProcedure = "/matches.v1.MatchService/Click"
 	// MatchServiceDropBombProcedure is the fully-qualified name of the MatchService's DropBomb RPC.
 	MatchServiceDropBombProcedure = "/matches.v1.MatchService/DropBomb"
+	// MatchServiceUseVirusProcedure is the fully-qualified name of the MatchService's UseVirus RPC.
+	MatchServiceUseVirusProcedure = "/matches.v1.MatchService/UseVirus"
 	// MatchServiceKickPlayerProcedure is the fully-qualified name of the MatchService's KickPlayer RPC.
 	MatchServiceKickPlayerProcedure = "/matches.v1.MatchService/KickPlayer"
 	// MatchServiceStopCountdownProcedure is the fully-qualified name of the MatchService's
@@ -88,11 +90,18 @@ type MatchServiceClient interface {
 	// a caller with no seat in the match that ended is PermissionDenied.
 	Rematch(context.Context, *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
-	// the click strikes one and the tile keeps its flag. A seat of a nation wiped out is FailedPrecondition.
+	// the click strikes one and the tile keeps its flag. A box on the tile is looted. With spread or enclose on, and one
+	// held, the click spends it once accepted. A seat of a nation wiped out is FailedPrecondition; spread and enclose
+	// both on is InvalidArgument.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
-	// The caller's bomb on tile, anywhere on the board: every held tile within bomb_radius goes neutral, whoever's it was,
-	// but a shielded one, which loses one shield. No bomb held, or a seat of a nation wiped out, is FailedPrecondition.
+	// The caller's bomb on tile, within loot.bomb_range steps of its nation's land: every held tile of the blast goes
+	// neutral, whoever's it was, but a shielded one, which loses one shield. A tile further is FailedPrecondition with a
+	// RangeRefusal; no bomb held, or a seat of a nation wiped out, FailedPrecondition.
 	DropBomb(context.Context, *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error)
+	// The caller's virus on tile: a blank or enemy tile with no shield, next to its nation's land. It takes the tile, then
+	// spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
+	// reach, with a ReachRefusal; no virus held, FailedPrecondition.
+	UseVirus(context.Context, *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error)
 	// The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
 	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
 	// the room, or the caller itself, is InvalidArgument.
@@ -170,6 +179,12 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(matchServiceMethods.ByName("DropBomb")),
 			connect.WithClientOptions(opts...),
 		),
+		useVirus: connect.NewClient[v1.UseVirusRequest, v1.UseVirusResponse](
+			httpClient,
+			baseURL+MatchServiceUseVirusProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("UseVirus")),
+			connect.WithClientOptions(opts...),
+		),
 		kickPlayer: connect.NewClient[v1.KickPlayerRequest, v1.KickPlayerResponse](
 			httpClient,
 			baseURL+MatchServiceKickPlayerProcedure,
@@ -219,6 +234,7 @@ type matchServiceClient struct {
 	rematch          *connect.Client[v1.RematchRequest, v1.RematchResponse]
 	click            *connect.Client[v1.ClickRequest, v1.ClickResponse]
 	dropBomb         *connect.Client[v1.DropBombRequest, v1.DropBombResponse]
+	useVirus         *connect.Client[v1.UseVirusRequest, v1.UseVirusResponse]
 	kickPlayer       *connect.Client[v1.KickPlayerRequest, v1.KickPlayerResponse]
 	stopCountdown    *connect.Client[v1.StopCountdownRequest, v1.StopCountdownResponse]
 	restartCountdown *connect.Client[v1.RestartCountdownRequest, v1.RestartCountdownResponse]
@@ -265,6 +281,11 @@ func (c *matchServiceClient) Click(ctx context.Context, req *connect.Request[v1.
 // DropBomb calls matches.v1.MatchService.DropBomb.
 func (c *matchServiceClient) DropBomb(ctx context.Context, req *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error) {
 	return c.dropBomb.CallUnary(ctx, req)
+}
+
+// UseVirus calls matches.v1.MatchService.UseVirus.
+func (c *matchServiceClient) UseVirus(ctx context.Context, req *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error) {
+	return c.useVirus.CallUnary(ctx, req)
 }
 
 // KickPlayer calls matches.v1.MatchService.KickPlayer.
@@ -317,11 +338,18 @@ type MatchServiceHandler interface {
 	// a caller with no seat in the match that ended is PermissionDenied.
 	Rematch(context.Context, *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
-	// the click strikes one and the tile keeps its flag. A seat of a nation wiped out is FailedPrecondition.
+	// the click strikes one and the tile keeps its flag. A box on the tile is looted. With spread or enclose on, and one
+	// held, the click spends it once accepted. A seat of a nation wiped out is FailedPrecondition; spread and enclose
+	// both on is InvalidArgument.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
-	// The caller's bomb on tile, anywhere on the board: every held tile within bomb_radius goes neutral, whoever's it was,
-	// but a shielded one, which loses one shield. No bomb held, or a seat of a nation wiped out, is FailedPrecondition.
+	// The caller's bomb on tile, within loot.bomb_range steps of its nation's land: every held tile of the blast goes
+	// neutral, whoever's it was, but a shielded one, which loses one shield. A tile further is FailedPrecondition with a
+	// RangeRefusal; no bomb held, or a seat of a nation wiped out, FailedPrecondition.
 	DropBomb(context.Context, *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error)
+	// The caller's virus on tile: a blank or enemy tile with no shield, next to its nation's land. It takes the tile, then
+	// spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
+	// reach, with a ReachRefusal; no virus held, FailedPrecondition.
+	UseVirus(context.Context, *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error)
 	// The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
 	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
 	// the room, or the caller itself, is InvalidArgument.
@@ -395,6 +423,12 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(matchServiceMethods.ByName("DropBomb")),
 		connect.WithHandlerOptions(opts...),
 	)
+	matchServiceUseVirusHandler := connect.NewUnaryHandler(
+		MatchServiceUseVirusProcedure,
+		svc.UseVirus,
+		connect.WithSchema(matchServiceMethods.ByName("UseVirus")),
+		connect.WithHandlerOptions(opts...),
+	)
 	matchServiceKickPlayerHandler := connect.NewUnaryHandler(
 		MatchServiceKickPlayerProcedure,
 		svc.KickPlayer,
@@ -449,6 +483,8 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 			matchServiceClickHandler.ServeHTTP(w, r)
 		case MatchServiceDropBombProcedure:
 			matchServiceDropBombHandler.ServeHTTP(w, r)
+		case MatchServiceUseVirusProcedure:
+			matchServiceUseVirusHandler.ServeHTTP(w, r)
 		case MatchServiceKickPlayerProcedure:
 			matchServiceKickPlayerHandler.ServeHTTP(w, r)
 		case MatchServiceStopCountdownProcedure:
@@ -500,6 +536,10 @@ func (UnimplementedMatchServiceHandler) Click(context.Context, *connect.Request[
 
 func (UnimplementedMatchServiceHandler) DropBomb(context.Context, *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.DropBomb is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) UseVirus(context.Context, *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.UseVirus is not implemented"))
 }
 
 func (UnimplementedMatchServiceHandler) KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error) {

@@ -27,7 +27,7 @@ func TestTheMigrationSetsTheSliceDefaults(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, rules.Rules{
 		Seats: 12, SeatsPerNation: 3, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal, NearKm: 1500, BombEvery: 2 * time.Minute, BombsHeld: 1,
+		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal, NearKm: 1500, Loot: rules.TheLoot(),
 		Size: rules.Medium,
 	}, r)
 }

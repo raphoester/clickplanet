@@ -42,6 +42,10 @@ const (
 	RestartedCountdown = Step(visit.RestartedCountdown)
 	StartedNow         = Step(visit.StartedNow)
 	ChangedSettings    = Step(visit.ChangedSettings)
+	BoxLooted          = Step(visit.BoxLooted)
+	SpreadUsed         = Step(visit.SpreadUsed)
+	EncloseUsed        = Step(visit.EncloseUsed)
+	VirusUsed          = Step(visit.VirusUsed)
 )
 
 // Steps is how the matches report a guest's step. Ready once the module is built: a step before that is dropped.

@@ -45,7 +45,7 @@ func sized(size rules.Size) rules.Settings {
 	return settings
 }
 
-func TestTheOwnersMapSizePlaysItsBoardWithItsShieldsAndRingsAndTheRematchKeepsIt(t *testing.T) {
+func TestTheOwnersMapSizePlaysItsBoardWithItsShieldsAndTheRematchKeepsIt(t *testing.T) {
 	grounds := everyBoard(t)
 	heard := &milestones{}
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
@@ -63,7 +63,7 @@ func TestTheOwnersMapSizePlaysItsBoardWithItsShieldsAndRingsAndTheRematchKeepsIt
 	assert.Len(t, lobby.Owners, int(tiny.Tiles()))
 	paris, _ := tiny.Capital("fr")
 	assert.Equal(t, paris, lobby.Nations[0].Capital, "the nation sits on the tiny board's capital")
-	assert.InDelta(t, tiny.Radius(tiny.BombRings()), lobby.BombRadius, 1e-9)
+	assert.InDelta(t, tiny.Radius(twelveSeats.Loot.BombRings), lobby.BombRadius, 1e-9, "a blast's rings are the same on every board")
 
 	require.NoError(t, r.StartNow(id, guest(1).Guest, 11))
 	playing := stateOf(t, r, id)

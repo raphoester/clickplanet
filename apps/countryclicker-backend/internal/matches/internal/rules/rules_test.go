@@ -13,8 +13,8 @@ import (
 func defaults() rules.Rules {
 	return rules.Rules{
 		Seats: 12, SeatsPerNation: 3, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal, NearKm: 1500, CapitalShields: 10, BombEvery: 2 * time.Minute,
-		BombRings: 3, BombsHeld: 1, Size: rules.Medium,
+		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal, NearKm: 1500, CapitalShields: 10, Loot: rules.TheLoot(),
+		Size: rules.Medium,
 	}
 }
 
@@ -45,17 +45,26 @@ func TestAHarderBotClicksMoreOftenAttacksMoreAndAimsBetter(t *testing.T) {
 	require.NoError(t, err)
 	assert.Less(t, hard.Interval, easy.Interval)
 	assert.Less(t, hard.NeutralShare, easy.NeutralShare)
-	assert.Greater(t, hard.BombAim, easy.BombAim)
+	assert.Greater(t, hard.Aim, easy.Aim)
+	assert.Greater(t, hard.LootShare, easy.LootShare)
 }
 
-func TestBombsAndShieldsOutOfRangeAreRefused(t *testing.T) {
+func TestLootAndShieldsOutOfRangeAreRefused(t *testing.T) {
 	for _, broken := range []func(r *rules.Rules){
 		func(r *rules.Rules) { r.CapitalShields = -1 },
 		func(r *rules.Rules) { r.CapitalShields = rules.MaxShields + 1 },
-		func(r *rules.Rules) { r.BombEvery = 0 },
-		func(r *rules.Rules) { r.BombRings = -1 },
+		func(r *rules.Rules) { r.Loot.BoxEvery = 0 },
+		func(r *rules.Rules) { r.Loot.FrontShare = 1.5 },
+		func(r *rules.Rules) { r.Loot.Weights = rules.Weights{} },
+		func(r *rules.Rules) { r.Loot.Weights.Virus = -1 },
+		func(r *rules.Rules) { r.Loot.SpreadRings = rules.MostRings + 1 },
+		func(r *rules.Rules) { r.Loot.EncloseMaxTiles = 0 },
+		func(r *rules.Rules) { r.Loot.VirusEvery = 0 },
+		func(r *rules.Rules) { r.Loot.VirusInfections = 0 },
+		func(r *rules.Rules) { r.Loot.BombRange = 0 },
+		func(r *rules.Rules) { r.Loot.BombRings = 0 },
+		func(r *rules.Rules) { r.Loot.BombsHeld = -1 },
 		func(r *rules.Rules) { r.Size = "giant" },
-		func(r *rules.Rules) { r.BombsHeld = -1 },
 	} {
 		r := defaults()
 		broken(&r)
@@ -63,9 +72,9 @@ func TestBombsAndShieldsOutOfRangeAreRefused(t *testing.T) {
 	}
 }
 
-func TestNoBombHeldPlaysNoBombs(t *testing.T) {
+func TestNoBoxPlaysNoLoot(t *testing.T) {
 	r := defaults()
-	r.BombsHeld = 0
+	r.Loot.BoxesMax, r.Loot.Weights = 0, rules.Weights{}
 	require.NoError(t, r.Validate())
 }
 

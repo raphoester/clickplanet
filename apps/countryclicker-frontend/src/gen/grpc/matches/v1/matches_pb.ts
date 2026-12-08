@@ -119,6 +119,44 @@ proto3.util.setEnumType(Phase, "matches.v1.Phase", [
 ]);
 
 /**
+ * @generated from enum matches.v1.ChargeKind
+ */
+export enum ChargeKind {
+  /**
+   * @generated from enum value: CHARGE_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CHARGE_KIND_SPREAD = 1;
+   */
+  SPREAD = 1,
+
+  /**
+   * @generated from enum value: CHARGE_KIND_ENCLOSE = 2;
+   */
+  ENCLOSE = 2,
+
+  /**
+   * @generated from enum value: CHARGE_KIND_VIRUS = 3;
+   */
+  VIRUS = 3,
+
+  /**
+   * @generated from enum value: CHARGE_KIND_BOMB = 4;
+   */
+  BOMB = 4,
+}
+// Retrieve enum metadata with: proto3.getEnumType(ChargeKind)
+proto3.util.setEnumType(ChargeKind, "matches.v1.ChargeKind", [
+  { no: 0, name: "CHARGE_KIND_UNSPECIFIED" },
+  { no: 1, name: "CHARGE_KIND_SPREAD" },
+  { no: 2, name: "CHARGE_KIND_ENCLOSE" },
+  { no: 3, name: "CHARGE_KIND_VIRUS" },
+  { no: 4, name: "CHARGE_KIND_BOMB" },
+]);
+
+/**
  * @generated from enum matches.v1.EndReason
  */
 export enum EndReason {
@@ -754,6 +792,18 @@ export class ClickRequest extends Message<ClickRequest> {
    */
   tile = 0;
 
+  /**
+   * The charge the player switched on for this click: one at a time.
+   *
+   * @generated from field: bool spread = 3;
+   */
+  spread = false;
+
+  /**
+   * @generated from field: bool enclose = 4;
+   */
+  enclose = false;
+
   constructor(data?: PartialMessage<ClickRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -764,6 +814,8 @@ export class ClickRequest extends Message<ClickRequest> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "spread", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "enclose", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ClickRequest {
@@ -895,6 +947,80 @@ export class DropBombResponse extends Message<DropBombResponse> {
 
   static equals(a: DropBombResponse | PlainMessage<DropBombResponse> | undefined, b: DropBombResponse | PlainMessage<DropBombResponse> | undefined): boolean {
     return proto3.util.equals(DropBombResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message matches.v1.UseVirusRequest
+ */
+export class UseVirusRequest extends Message<UseVirusRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  /**
+   * @generated from field: uint32 tile = 2;
+   */
+  tile = 0;
+
+  constructor(data?: PartialMessage<UseVirusRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.UseVirusRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseVirusRequest {
+    return new UseVirusRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseVirusRequest {
+    return new UseVirusRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseVirusRequest {
+    return new UseVirusRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseVirusRequest | PlainMessage<UseVirusRequest> | undefined, b: UseVirusRequest | PlainMessage<UseVirusRequest> | undefined): boolean {
+    return proto3.util.equals(UseVirusRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message matches.v1.UseVirusResponse
+ */
+export class UseVirusResponse extends Message<UseVirusResponse> {
+  constructor(data?: PartialMessage<UseVirusResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.UseVirusResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseVirusResponse {
+    return new UseVirusResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseVirusResponse {
+    return new UseVirusResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseVirusResponse {
+    return new UseVirusResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseVirusResponse | PlainMessage<UseVirusResponse> | undefined, b: UseVirusResponse | PlainMessage<UseVirusResponse> | undefined): boolean {
+    return proto3.util.equals(UseVirusResponse, a, b);
   }
 }
 
@@ -1489,6 +1615,73 @@ export class HeldRefusal extends Message<HeldRefusal> {
 }
 
 /**
+ * The detail of the FailedPrecondition that DropBomb answers for a tile further than loot.bomb_range steps from the
+ * caller's nation's land.
+ *
+ * @generated from message matches.v1.RangeRefusal
+ */
+export class RangeRefusal extends Message<RangeRefusal> {
+  constructor(data?: PartialMessage<RangeRefusal>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.RangeRefusal";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RangeRefusal {
+    return new RangeRefusal().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RangeRefusal {
+    return new RangeRefusal().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RangeRefusal {
+    return new RangeRefusal().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RangeRefusal | PlainMessage<RangeRefusal> | undefined, b: RangeRefusal | PlainMessage<RangeRefusal> | undefined): boolean {
+    return proto3.util.equals(RangeRefusal, a, b);
+  }
+}
+
+/**
+ * The detail of the FailedPrecondition that UseVirus answers for a tile of the caller's nation, or with a shield.
+ *
+ * @generated from message matches.v1.VirusRefusal
+ */
+export class VirusRefusal extends Message<VirusRefusal> {
+  constructor(data?: PartialMessage<VirusRefusal>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.VirusRefusal";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VirusRefusal {
+    return new VirusRefusal().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VirusRefusal {
+    return new VirusRefusal().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VirusRefusal {
+    return new VirusRefusal().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VirusRefusal | PlainMessage<VirusRefusal> | undefined, b: VirusRefusal | PlainMessage<VirusRefusal> | undefined): boolean {
+    return proto3.util.equals(VirusRefusal, a, b);
+  }
+}
+
+/**
  * @generated from message matches.v1.ListenForEventsRequest
  */
 export class ListenForEventsRequest extends Message<ListenForEventsRequest> {
@@ -1564,10 +1757,22 @@ export class MatchEvent extends Message<MatchEvent> {
     case: "bombDropped";
   } | {
     /**
-     * @generated from field: matches.v1.BombsGranted bombs_granted = 6;
+     * @generated from field: matches.v1.TilesClaimed tiles_claimed = 7;
      */
-    value: BombsGranted;
-    case: "bombsGranted";
+    value: TilesClaimed;
+    case: "tilesClaimed";
+  } | {
+    /**
+     * @generated from field: matches.v1.BoxLooted box_looted = 8;
+     */
+    value: BoxLooted;
+    case: "boxLooted";
+  } | {
+    /**
+     * @generated from field: matches.v1.BoxesDropped boxes_dropped = 9;
+     */
+    value: BoxesDropped;
+    case: "boxesDropped";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<MatchEvent>) {
@@ -1583,7 +1788,9 @@ export class MatchEvent extends Message<MatchEvent> {
     { no: 3, name: "tile_taken", kind: "message", T: TileTaken, oneof: "event" },
     { no: 4, name: "ended", kind: "message", T: MatchEnded, oneof: "event" },
     { no: 5, name: "bomb_dropped", kind: "message", T: BombDropped, oneof: "event" },
-    { no: 6, name: "bombs_granted", kind: "message", T: BombsGranted, oneof: "event" },
+    { no: 7, name: "tiles_claimed", kind: "message", T: TilesClaimed, oneof: "event" },
+    { no: 8, name: "box_looted", kind: "message", T: BoxLooted, oneof: "event" },
+    { no: 9, name: "boxes_dropped", kind: "message", T: BoxesDropped, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchEvent {
@@ -1728,14 +1935,7 @@ export class MatchState extends Message<MatchState> {
   shields: TileShields[] = [];
 
   /**
-   * When every seat of a nation still standing gets its next bomb: none when the match ends first.
-   *
-   * @generated from field: google.protobuf.Timestamp next_bomb_at = 14;
-   */
-  nextBombAt?: Timestamp;
-
-  /**
-   * The arc a bomb clears around the tile it hits, in radians on the unit sphere: the aiming ring.
+   * The arc the page draws a blast's aim in, in radians on the unit sphere: the aiming ring.
    *
    * @generated from field: double bomb_radius = 15;
    */
@@ -1786,6 +1986,25 @@ export class MatchState extends Message<MatchState> {
    */
   mapSize = MapSize.UNSPECIFIED;
 
+  /**
+   * Every tile with a box on it.
+   *
+   * @generated from field: repeated uint32 boxes = 23;
+   */
+  boxes: number[] = [];
+
+  /**
+   * Every tile a live virus infects.
+   *
+   * @generated from field: repeated uint32 infected = 24;
+   */
+  infected: number[] = [];
+
+  /**
+   * @generated from field: matches.v1.LootRules loot = 25;
+   */
+  loot?: LootRules;
+
   constructor(data?: PartialMessage<MatchState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1807,7 +2026,6 @@ export class MatchState extends Message<MatchState> {
     { no: 11, name: "seat_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 12, name: "seats_per_nation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 13, name: "shields", kind: "message", T: TileShields, repeated: true },
-    { no: 14, name: "next_bomb_at", kind: "message", T: Timestamp },
     { no: 15, name: "bomb_radius", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 16, name: "owner", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 17, name: "kicked", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
@@ -1816,6 +2034,9 @@ export class MatchState extends Message<MatchState> {
     { no: 20, name: "stopped", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 21, name: "offer", kind: "message", T: SettingsOffer },
     { no: 22, name: "map_size", kind: "enum", T: proto3.getEnumType(MapSize) },
+    { no: 23, name: "boxes", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 24, name: "infected", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 25, name: "loot", kind: "message", T: LootRules },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchState {
@@ -1832,6 +2053,327 @@ export class MatchState extends Message<MatchState> {
 
   static equals(a: MatchState | PlainMessage<MatchState> | undefined, b: MatchState | PlainMessage<MatchState> | undefined): boolean {
     return proto3.util.equals(MatchState, a, b);
+  }
+}
+
+/**
+ * How big each charge is, in tiles and lattice steps.
+ *
+ * @generated from message matches.v1.LootRules
+ */
+export class LootRules extends Message<LootRules> {
+  /**
+   * A bomb lands within bomb_range steps of the bomber's land, and clears bomb_rings rings around it.
+   *
+   * @generated from field: uint32 bomb_range = 1;
+   */
+  bombRange = 0;
+
+  /**
+   * @generated from field: uint32 bomb_rings = 2;
+   */
+  bombRings = 0;
+
+  /**
+   * @generated from field: uint32 spread_rings = 3;
+   */
+  spreadRings = 0;
+
+  /**
+   * @generated from field: uint32 enclose_max_tiles = 4;
+   */
+  encloseMaxTiles = 0;
+
+  /**
+   * @generated from field: google.protobuf.Duration virus_every = 5;
+   */
+  virusEvery?: Duration;
+
+  /**
+   * What a seat holds at most of each.
+   *
+   * @generated from field: matches.v1.Charges held = 6;
+   */
+  held?: Charges;
+
+  constructor(data?: PartialMessage<LootRules>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.LootRules";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "bomb_range", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "bomb_rings", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "spread_rings", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "enclose_max_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "virus_every", kind: "message", T: Duration },
+    { no: 6, name: "held", kind: "message", T: Charges },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LootRules {
+    return new LootRules().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LootRules {
+    return new LootRules().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LootRules {
+    return new LootRules().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LootRules | PlainMessage<LootRules> | undefined, b: LootRules | PlainMessage<LootRules> | undefined): boolean {
+    return proto3.util.equals(LootRules, a, b);
+  }
+}
+
+/**
+ * What a seat holds of each charge.
+ *
+ * @generated from message matches.v1.Charges
+ */
+export class Charges extends Message<Charges> {
+  /**
+   * @generated from field: uint32 bombs = 1;
+   */
+  bombs = 0;
+
+  /**
+   * @generated from field: uint32 spread_clicks = 2;
+   */
+  spreadClicks = 0;
+
+  /**
+   * @generated from field: uint32 enclosures = 3;
+   */
+  enclosures = 0;
+
+  /**
+   * @generated from field: uint32 viruses = 4;
+   */
+  viruses = 0;
+
+  constructor(data?: PartialMessage<Charges>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.Charges";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "bombs", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "spread_clicks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "enclosures", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "viruses", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Charges {
+    return new Charges().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Charges {
+    return new Charges().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Charges {
+    return new Charges().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Charges | PlainMessage<Charges> | undefined, b: Charges | PlainMessage<Charges> | undefined): boolean {
+    return proto3.util.equals(Charges, a, b);
+  }
+}
+
+/**
+ * What a charge took at one version: a spread's disc, an enclosure's pockets, or a virus's use or tick.
+ *
+ * @generated from message matches.v1.TilesClaimed
+ */
+export class TilesClaimed extends Message<TilesClaimed> {
+  /**
+   * @generated from field: matches.v1.ChargeKind kind = 1;
+   */
+  kind = ChargeKind.UNSPECIFIED;
+
+  /**
+   * @generated from field: uint32 seat = 2;
+   */
+  seat = 0;
+
+  /**
+   * The tile clicked, or the tile the virus was used on.
+   *
+   * @generated from field: uint32 tile = 3;
+   */
+  tile = 0;
+
+  /**
+   * @generated from field: uint64 version = 4;
+   */
+  version = protoInt64.zero;
+
+  /**
+   * Each tile taken, or struck and kept by its owner.
+   *
+   * @generated from field: repeated matches.v1.TileTaken tiles = 5;
+   */
+  tiles: TileTaken[] = [];
+
+  /**
+   * A virus's: every tile it infects now, and whether it ended, those tiles cured.
+   *
+   * @generated from field: repeated uint32 infected = 6;
+   */
+  infected: number[] = [];
+
+  /**
+   * @generated from field: bool ended = 7;
+   */
+  ended = false;
+
+  /**
+   * What the seat holds after it.
+   *
+   * @generated from field: matches.v1.Charges charges = 8;
+   */
+  charges?: Charges;
+
+  constructor(data?: PartialMessage<TilesClaimed>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.TilesClaimed";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "kind", kind: "enum", T: proto3.getEnumType(ChargeKind) },
+    { no: 2, name: "seat", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 5, name: "tiles", kind: "message", T: TileTaken, repeated: true },
+    { no: 6, name: "infected", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 7, name: "ended", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "charges", kind: "message", T: Charges },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TilesClaimed {
+    return new TilesClaimed().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TilesClaimed {
+    return new TilesClaimed().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TilesClaimed {
+    return new TilesClaimed().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TilesClaimed | PlainMessage<TilesClaimed> | undefined, b: TilesClaimed | PlainMessage<TilesClaimed> | undefined): boolean {
+    return proto3.util.equals(TilesClaimed, a, b);
+  }
+}
+
+/**
+ * A box a take opened: its kind, drawn as it opened, and how many the seat kept (0 into a full stack).
+ *
+ * @generated from message matches.v1.BoxLooted
+ */
+export class BoxLooted extends Message<BoxLooted> {
+  /**
+   * @generated from field: uint32 tile = 1;
+   */
+  tile = 0;
+
+  /**
+   * @generated from field: uint32 seat = 2;
+   */
+  seat = 0;
+
+  /**
+   * @generated from field: matches.v1.ChargeKind kind = 3;
+   */
+  kind = ChargeKind.UNSPECIFIED;
+
+  /**
+   * @generated from field: uint32 gained = 4;
+   */
+  gained = 0;
+
+  /**
+   * @generated from field: matches.v1.Charges charges = 5;
+   */
+  charges?: Charges;
+
+  constructor(data?: PartialMessage<BoxLooted>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.BoxLooted";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "seat", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "kind", kind: "enum", T: proto3.getEnumType(ChargeKind) },
+    { no: 4, name: "gained", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "charges", kind: "message", T: Charges },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BoxLooted {
+    return new BoxLooted().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BoxLooted {
+    return new BoxLooted().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BoxLooted {
+    return new BoxLooted().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BoxLooted | PlainMessage<BoxLooted> | undefined, b: BoxLooted | PlainMessage<BoxLooted> | undefined): boolean {
+    return proto3.util.equals(BoxLooted, a, b);
+  }
+}
+
+/**
+ * The boxes a moment dropped on the map.
+ *
+ * @generated from message matches.v1.BoxesDropped
+ */
+export class BoxesDropped extends Message<BoxesDropped> {
+  /**
+   * @generated from field: repeated uint32 tiles = 1;
+   */
+  tiles: number[] = [];
+
+  constructor(data?: PartialMessage<BoxesDropped>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.BoxesDropped";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BoxesDropped {
+    return new BoxesDropped().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BoxesDropped {
+    return new BoxesDropped().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BoxesDropped {
+    return new BoxesDropped().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BoxesDropped | PlainMessage<BoxesDropped> | undefined, b: BoxesDropped | PlainMessage<BoxesDropped> | undefined): boolean {
+    return proto3.util.equals(BoxesDropped, a, b);
   }
 }
 
@@ -1968,18 +2510,18 @@ export class Seat extends Message<Seat> {
   bot = false;
 
   /**
-   * The bombs it holds.
-   *
-   * @generated from field: uint32 bombs = 5;
-   */
-  bombs = 0;
-
-  /**
    * The guest's id: empty for a bot.
    *
    * @generated from field: string guest = 6;
    */
   guest = "";
+
+  /**
+   * What it holds of each charge.
+   *
+   * @generated from field: matches.v1.Charges charges = 7;
+   */
+  charges?: Charges;
 
   constructor(data?: PartialMessage<Seat>) {
     super();
@@ -1993,8 +2535,8 @@ export class Seat extends Message<Seat> {
     { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "nation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "bot", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
-    { no: 5, name: "bombs", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 6, name: "guest", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "charges", kind: "message", T: Charges },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Seat {
@@ -2155,55 +2697,6 @@ export class BombDropped extends Message<BombDropped> {
 
   static equals(a: BombDropped | PlainMessage<BombDropped> | undefined, b: BombDropped | PlainMessage<BombDropped> | undefined): boolean {
     return proto3.util.equals(BombDropped, a, b);
-  }
-}
-
-/**
- * A bomb for every seat of a nation still standing, up to what a seat holds.
- *
- * @generated from message matches.v1.BombsGranted
- */
-export class BombsGranted extends Message<BombsGranted> {
-  /**
-   * Each seat's bombs after it, by seat index.
-   *
-   * @generated from field: repeated uint32 bombs = 1;
-   */
-  bombs: number[] = [];
-
-  /**
-   * When the next comes: none when the match ends first.
-   *
-   * @generated from field: google.protobuf.Timestamp next_bomb_at = 2;
-   */
-  nextBombAt?: Timestamp;
-
-  constructor(data?: PartialMessage<BombsGranted>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "matches.v1.BombsGranted";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "bombs", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
-    { no: 2, name: "next_bomb_at", kind: "message", T: Timestamp },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BombsGranted {
-    return new BombsGranted().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BombsGranted {
-    return new BombsGranted().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BombsGranted {
-    return new BombsGranted().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: BombsGranted | PlainMessage<BombsGranted> | undefined, b: BombsGranted | PlainMessage<BombsGranted> | undefined): boolean {
-    return proto3.util.equals(BombsGranted, a, b);
   }
 }
 

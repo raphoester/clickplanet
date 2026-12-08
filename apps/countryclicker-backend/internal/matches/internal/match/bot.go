@@ -2,6 +2,7 @@ package match
 
 import (
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
@@ -9,7 +10,8 @@ import (
 )
 
 // A bot clicks at a human's pace, about once each interval, and grows its nation's land: a neutral tile next to it at
-// its difficulty's share, an enemy's otherwise. Holding a bomb, its turn drops it instead, on enemy land.
+// its difficulty's share, an enemy's otherwise, a box in reach at its loot share. It uses every charge it loots: a bomb
+// or a virus on its turn when it finds a target, an enclosure on a click that closes a pocket, spread on every click.
 type bot struct {
 	interval time.Duration
 	next     time.Time
@@ -39,28 +41,112 @@ func (m *Match) playBots(now time.Time, random *rand.Rand) []Change {
 			continue
 		}
 		b.next = now.Add(b.wait(random))
-		if m.seats[i].bombs > 0 {
-			if tile, ok := m.botBomb(m.seats[i].Nation, random); ok {
-				blast := m.drop(i, tile)
-				changes = append(changes, Change{Blast: &blast})
-				continue
-			}
-		}
-		tile, ok := m.botTarget(m.seats[i].Nation, random)
-		if !ok {
-			continue
-		}
-		take, err := m.take(i, tile)
-		if err != nil {
-			continue
-		}
-		changes = append(changes, Change{Take: &take})
+		changes = append(changes, m.botTurn(i, now, random)...)
 	}
 	return changes
 }
 
-func (m *Match) botTarget(nation int, random *rand.Rand) (ground.Tile, bool) {
+func (m *Match) botTurn(seat int, now time.Time, random *rand.Rand) []Change {
+	nation, held := m.seats[seat].Nation, m.seats[seat].charges
+	if held.Bombs > 0 {
+		if tile, ok := m.botBomb(nation, random); ok {
+			blast := m.blast(seat, tile)
+			return []Change{{Blast: &blast}}
+		}
+	}
 	neutral, enemy := m.frontier(m.nations[nation].Owner())
+	if held.Viruses > 0 {
+		if tile, ok := m.botVirus(nation, append(slices.Clone(neutral), enemy...), random); ok {
+			claim := m.infect(seat, tile, now)
+			return append([]Change{{Claim: claim}}, m.looted(seat, claim.Takes, random)...)
+		}
+	}
+	tile, ok := m.botLoot(neutral, enemy, random)
+	if !ok {
+		tile, ok = m.botTarget(neutral, enemy, random)
+	}
+	if !ok {
+		return nil
+	}
+	use := Use{Spread: held.Spreads > 0}
+	if held.Enclosures > 0 {
+		if closing, closes := m.botEnclose(nation, append(slices.Clone(neutral), enemy...), random); closes {
+			tile, use = closing, Use{Enclose: true}
+		}
+	}
+	changes, err := m.click(seat, tile, use, random)
+	if err != nil {
+		return nil
+	}
+	return changes
+}
+
+// botLoot is a box in the bot's reach, at its loot share.
+func (m *Match) botLoot(neutral, enemy []ground.Tile, random *rand.Rand) (ground.Tile, bool) {
+	if random.Float64() >= m.botPlay.LootShare {
+		return 0, false
+	}
+	var boxed []ground.Tile
+	for _, tile := range append(slices.Clone(neutral), enemy...) {
+		if m.boxes[tile-1] {
+			boxed = append(boxed, tile)
+		}
+	}
+	if len(boxed) == 0 {
+		return 0, false
+	}
+	return boxed[random.IntN(len(boxed))], true
+}
+
+// botVirus is where a bot holding a virus uses it: of Aim tiles in reach with no shield, the one with the most ground
+// around it that is not its nation's.
+func (m *Match) botVirus(nation int, reach []ground.Tile, random *rand.Rand) (ground.Tile, bool) {
+	own := m.nations[nation].Owner()
+	best, bestScore := ground.Tile(0), 0
+	for range m.botPlay.Aim {
+		if len(reach) == 0 {
+			break
+		}
+		candidate := reach[random.IntN(len(reach))]
+		if m.shields[candidate-1] > 0 {
+			continue
+		}
+		score := 0
+		for _, neighbour := range m.ground.Neighbours(candidate) {
+			if m.owners[neighbour-1] != own {
+				score++
+			}
+		}
+		if score > bestScore {
+			best, bestScore = candidate, score
+		}
+	}
+	return best, bestScore > 0
+}
+
+// botEnclose is a tile in reach whose take would close a pocket: the bot weighs Aim of them.
+func (m *Match) botEnclose(nation int, reach []ground.Tile, random *rand.Rand) (ground.Tile, bool) {
+	own := m.nations[nation].Owner()
+	for range m.botPlay.Aim {
+		if len(reach) == 0 {
+			break
+		}
+		candidate := reach[random.IntN(len(reach))]
+		if m.shields[candidate-1] > 0 {
+			continue
+		}
+		before := m.owners[candidate-1]
+		m.owners[candidate-1] = own
+		closes := len(m.pocketsClosedBy(candidate, own, m.rules.Loot.EncloseMaxTiles)) > 0
+		m.owners[candidate-1] = before
+		if closes {
+			return candidate, true
+		}
+	}
+	return 0, false
+}
+
+func (m *Match) botTarget(neutral, enemy []ground.Tile, random *rand.Rand) (ground.Tile, bool) {
 	if len(neutral) > 0 && (len(enemy) == 0 || random.Float64() < m.botPlay.NeutralShare) {
 		return neutral[random.IntN(len(neutral))], true
 	}

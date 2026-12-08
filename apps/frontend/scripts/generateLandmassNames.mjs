@@ -6,7 +6,11 @@ import {lonLatOf} from "./map/lattice.mjs"
 import {naturalEarth, NATURAL_EARTH_TAG} from "./map/naturalEarth.mjs"
 import {evidenceOf} from "./map/names/evidence.mjs"
 import {namesOf, overriddenOf} from "./map/names/naming.mjs"
+import {medianSpacingOf} from "./map/spacing.mjs"
+import {tileLattice} from "./map/tileLattice.mjs"
 import {boardsAsked, writeBoardsTable, writePageFile} from "./writeBoard.ts"
+
+const EARTH_KM = 6371
 
 const LAYERS = [
     "ne_50m_admin_0_countries",
@@ -20,6 +24,7 @@ const LAYERS = [
 
 const layers = {}
 for (const name of LAYERS) layers[name] = await naturalEarth(name)
+const {islands} = JSON.parse(fs.readFileSync(fileURLToPath(new URL("./map/names/islands.json", import.meta.url)), "utf8"))
 const countryNames = JSON.parse(fs.readFileSync(path.join(staticDir, "countries", "countries.json"), "utf8"))
 
 // `npm run landmassNames -- earth-1` names one board's landmasses, and with no name every board's in /map.
@@ -38,7 +43,10 @@ function nameLandmasses(name) {
     const lat = new Float64Array(board.count)
     for (let t = 0; t < board.count; t++) [lon[t], lat[t]] = lonLatOf(board.positions, t)
 
-    const evidence = evidenceOf({count: board.count, lon, lat, codes: borders.codes, landmass: borders.landmass}, layers)
+    const spacing = medianSpacingOf(board.positions, tileLattice(board))
+    const tileKm2 = Math.sqrt(3) / 2 * (spacing * EARTH_KM) ** 2
+    const map = {count: board.count, lon, lat, codes: borders.codes, landmass: borders.landmass, spacing: spacing * 180 / Math.PI, tileKm2}
+    const evidence = evidenceOf(map, layers, islands)
     const named = overriddenOf(namesOf(evidence, countryNames), overridesOf(name), (landmass) => borders.codes[landmass])
 
     const lines = [...named]

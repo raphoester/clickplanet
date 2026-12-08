@@ -1,5 +1,5 @@
 // Package rules is the knobs a new room reads: how many seats, how many a nation, how long the countdown and the match,
-// the cap on a guest's clicks, how hard the bots play, how far is near, the bombs, and the size of its map.
+// the cap on a guest's clicks, how hard the bots play, how far is near, the loot, and the size of its map.
 package rules
 
 import (
@@ -30,16 +30,43 @@ type Rules struct {
 	Bots             Difficulty
 	// How far apart two capitals may be and still be near: the bots' nations and Play's rooms are near the guests'.
 	NearKm int
-	// Every seat of a nation still standing gets a bomb each time this much of the match has played.
-	BombEvery time.Duration
-	// The bombs a seat holds at most: a grant past it keeps none. 0 plays no bombs.
-	BombsHeld int
+	// Loot is the boxes and charges: every count in tiles or lattice steps, the same on every board.
+	Loot Loot
 	// The room's map.
 	Size Size
-	// The two knobs that count tiles, set from the board of the room's map size, never from the table: the shields
-	// each capital starts with, and a bomb's circle in tile spacings (ClickPlanet's charges.bomb.rings).
+	// The shields each capital starts with, set from the board of the room's map size, never from the table:
+	// ClickPlanet's Capital Siege seed, scaled to the board.
 	CapitalShields int
-	BombRings      float64
+}
+
+// Loot is the boxes on the map and the four charges they hold: every count is in tiles, or lattice steps, never km.
+type Loot struct {
+	// A box drops on the map each time this much of the match has played, while fewer than BoxesMax lie on it.
+	BoxEvery time.Duration
+	BoxesMax int
+	// The share of the boxes dropped near a front, where two nations meet, while there is one.
+	FrontShare float64
+	// A box's content is drawn at the loot, a kind's chance its weight over the sum: ClickPlanet's weights.
+	Weights Weights
+	// A spread click takes the tiles SpreadRings steps around the one clicked. A box holds 1 to SpreadPerBox clicks.
+	SpreadHeld, SpreadPerBox, SpreadRings int
+	// An enclose fills each pocket it closes of EncloseMaxTiles tiles at most. A box holds 1 to EnclosePerBox.
+	EncloseHeld, EnclosePerBox, EncloseMaxTiles int
+	// A virus infects one tile next to each it holds every VirusEvery, VirusInfections at most, the first counted.
+	VirusHeld       int
+	VirusEvery      time.Duration
+	VirusInfections int
+	// A bomb lands within BombRange steps of the bomber's land, and clears BombRings rings around it.
+	BombsHeld, BombRange, BombRings int
+}
+
+// Weights is each kind's weight in a box.
+type Weights struct {
+	Spread, Enclose, Virus, Bomb int
+}
+
+func (w Weights) Sum() int {
+	return w.Spread + w.Enclose + w.Virus + w.Bomb
 }
 
 // MaxShields is what a tile's count holds.
@@ -51,9 +78,9 @@ func (r Rules) OnSize(size Size) Rules {
 	return r
 }
 
-// OnBoard is the rules with the knobs the board gives.
-func (r Rules) OnBoard(capitalShields int, bombRings float64) Rules {
-	r.CapitalShields, r.BombRings = capitalShields, bombRings
+// OnBoard is the rules with the shields the board gives each capital.
+func (r Rules) OnBoard(capitalShields int) Rules {
+	r.CapitalShields = capitalShields
 	return r
 }
 
@@ -136,18 +163,46 @@ func (r Rules) Validate() error {
 	if _, err := r.Bots.Play(); err != nil {
 		errs = append(errs, err)
 	}
-	if r.BombEvery <= 0 || r.BombsHeld < 0 {
-		errs = append(errs, fmt.Errorf("a bomb every %s, %d held", r.BombEvery, r.BombsHeld))
+	if r.CapitalShields < 0 || r.CapitalShields > MaxShields {
+		errs = append(errs, fmt.Errorf("%d shields on a capital, not 0 to %d", r.CapitalShields, MaxShields))
 	}
-	if r.CapitalShields < 0 || r.CapitalShields > MaxShields || r.BombRings < 0 {
-		errs = append(errs, fmt.Errorf("%d shields on a capital, not 0 to %d, or %v rings", r.CapitalShields, MaxShields,
-			r.BombRings))
+	if err := r.Loot.Validate(); err != nil {
+		errs = append(errs, err)
 	}
 	if _, err := r.Size.Board(); err != nil {
 		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
 }
+
+func (l Loot) Validate() error {
+	var errs []error
+	if l.BoxEvery <= 0 || l.BoxesMax < 0 || l.FrontShare < 0 || l.FrontShare > 1 {
+		errs = append(errs, fmt.Errorf("a box every %s, %d at most, %v near a front", l.BoxEvery, l.BoxesMax, l.FrontShare))
+	}
+	w := l.Weights
+	if w.Spread < 0 || w.Enclose < 0 || w.Virus < 0 || w.Bomb < 0 || (l.BoxesMax > 0 && w.Sum() == 0) {
+		errs = append(errs, fmt.Errorf("box weights %+v", w))
+	}
+	if l.SpreadHeld < 0 || l.SpreadPerBox < 1 || l.SpreadRings < 1 || l.SpreadRings > MostRings {
+		errs = append(errs, fmt.Errorf("spreads of %d rings, %d held, %d a box", l.SpreadRings, l.SpreadHeld, l.SpreadPerBox))
+	}
+	if l.EncloseHeld < 0 || l.EnclosePerBox < 1 || l.EncloseMaxTiles < 1 {
+		errs = append(errs, fmt.Errorf("enclosures of %d tiles, %d held, %d a box", l.EncloseMaxTiles, l.EncloseHeld,
+			l.EnclosePerBox))
+	}
+	if l.VirusHeld < 0 || l.VirusEvery <= 0 || l.VirusInfections < 1 {
+		errs = append(errs, fmt.Errorf("viruses every %s, %d infections, %d held", l.VirusEvery, l.VirusInfections,
+			l.VirusHeld))
+	}
+	if l.BombsHeld < 0 || l.BombRange < 1 || l.BombRings < 1 || l.BombRings > MostRings {
+		errs = append(errs, fmt.Errorf("bombs of %d rings within %d steps, %d held", l.BombRings, l.BombRange, l.BombsHeld))
+	}
+	return errors.Join(errs...)
+}
+
+// MostRings is the widest spread or blast: ClickPlanet's charges.MostSpreadRings.
+const MostRings = 3
 
 // Rematch is the rules of a room's next match: the same, with the rematch's countdown.
 func (r Rules) Rematch() Rules {
@@ -161,18 +216,21 @@ type BotPlay struct {
 	Interval time.Duration
 	// The share of its clicks that go to neutral ground while there is some in reach: the rest attack enemy land.
 	NeutralShare float64
-	// How many enemy tiles it weighs before it drops a bomb: it drops on the one whose blast hurts its enemies most.
-	BombAim int
+	// How many targets it weighs before it uses a charge: the bomb whose blast hurts its enemies most, the virus with
+	// the most ground around it, the click that closes a pocket.
+	Aim int
+	// The share of its turns it goes for a box in reach, when there is one.
+	LootShare float64
 }
 
 func (d Difficulty) Play() (BotPlay, error) {
 	switch d {
 	case Easy:
-		return BotPlay{Interval: 1600 * time.Millisecond, NeutralShare: 0.9, BombAim: 1}, nil
+		return BotPlay{Interval: 1600 * time.Millisecond, NeutralShare: 0.9, Aim: 1, LootShare: 0.3}, nil
 	case Normal:
-		return BotPlay{Interval: time.Second, NeutralShare: 0.8, BombAim: 4}, nil
+		return BotPlay{Interval: time.Second, NeutralShare: 0.8, Aim: 4, LootShare: 0.6}, nil
 	case Hard:
-		return BotPlay{Interval: 600 * time.Millisecond, NeutralShare: 0.6, BombAim: 12}, nil
+		return BotPlay{Interval: 600 * time.Millisecond, NeutralShare: 0.6, Aim: 12, LootShare: 0.9}, nil
 	}
 	return BotPlay{}, fmt.Errorf("no bot difficulty %q", d)
 }

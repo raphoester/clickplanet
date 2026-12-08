@@ -3,19 +3,21 @@ import * as THREE from "three"
 import ringVertex from "./shaders/ring/vertex.glsl"
 import ringFragment from "./shaders/ring/fragment.glsl"
 
-// ClickPlanet's aiming ring (blasts.ts): a flat quad laid on the globe with a per-pixel ring shader, red, its edge
-// filling in clockwise while the press is held.
+// ClickPlanet's aiming ring (blasts.ts): a flat quad laid on the globe with a per-pixel ring shader, its edge filling in
+// clockwise while the press is held. Gold where the bomb may fall, red where it is out of range.
 const RING_MARGIN = 1.5
 
 const Z_AXIS = new THREE.Vector3(0, 0, 1)
 
 const TARGET_RED = new THREE.Color(1, 0.18, 0.1)
+const IN_RANGE = new THREE.Color(1, 0.86, 0.35)
 
 export type AimRing = {
     readonly mesh: THREE.Mesh
     // Shows the ring on centre, a point on the sphere, with radius of arc; hides it with none.
     setAim(centre: THREE.Vector3 | undefined, radius: number): void
     setCharge(progress: number): void
+    setInRange(inRange: boolean): void
     update(seconds: number): void
     dispose(): void
 }
@@ -48,6 +50,9 @@ export function createAimRing(): AimRing {
             mesh.position.copy(normal).multiplyScalar(1.003)
             mesh.quaternion.setFromUnitVectors(Z_AXIS, normal)
             mesh.scale.setScalar(radius * RING_MARGIN)
+        },
+        setInRange(inRange) {
+            material.uniforms.colour.value.copy(inRange ? IN_RANGE : TARGET_RED)
         },
         setCharge(progress) {
             material.uniforms.progress.value = progress

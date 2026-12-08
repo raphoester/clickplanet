@@ -48,29 +48,61 @@ func TestAFlagWithNoGroundHasNoCapital(t *testing.T) {
 	assert.False(t, ok)
 }
 
-func TestABombOfSixRingsClearsAboutAHundredAndThirtyTilesInland(t *testing.T) {
-	board, err := cpboards.Named(cpboards.Files(), "d100")
-	require.NoError(t, err)
-	g, err := ground.Load(board)
-	require.NoError(t, err)
+func TestADiscOfTwoRingsHoldsEighteenTilesInland(t *testing.T) {
+	g := d100(t)
 	kyiv, _ := g.Capital("ua")
 
-	blast := g.Blast(kyiv, g.Radius(6))
+	disc := g.Disc(kyiv, 2)
 
-	assert.Contains(t, blast, kyiv)
-	for _, neighbour := range g.Touching(kyiv) {
-		assert.Contains(t, blast, neighbour)
-	}
-	assert.InDelta(t, 131, len(blast), 25, "π × 6² × 2/√3 tiles, give or take the coast")
+	assert.Len(t, disc, 18, "19 tiles with the centre")
+	assert.NotContains(t, disc, kyiv)
+	assert.ElementsMatch(t, g.Neighbours(kyiv), disc[:6], "the nearest ring first")
+	assert.Len(t, g.Disc(kyiv, 1), 6)
 }
 
-func TestABlastOffTheBoardClearsNothing(t *testing.T) {
+func TestNearWalksTheStepsOfATakeBridgesIncluded(t *testing.T) {
+	g := d100(t)
+	kyiv, _ := g.Capital("ua")
+	far := g.Disc(kyiv, 5)[len(g.Disc(kyiv, 4))]
+
+	assert.True(t, g.Near(kyiv, 0, func(tile ground.Tile) bool { return tile == kyiv }))
+	assert.True(t, g.Near(kyiv, 5, func(tile ground.Tile) bool { return tile == far }))
+	assert.False(t, g.Near(kyiv, 4, func(tile ground.Tile) bool { return tile == far }))
+}
+
+func TestSpreadCountsTheStepsFromTheNearestTile(t *testing.T) {
+	g := d100(t)
+	kyiv, _ := g.Capital("ua")
+
+	away := g.Spread([]ground.Tile{kyiv}, 2)
+
+	assert.Equal(t, 0, away[kyiv-1])
+	for _, tile := range g.Disc(kyiv, 1) {
+		assert.Equal(t, 1, away[tile-1])
+	}
+	reached := 0
+	for _, steps := range away {
+		if steps >= 0 {
+			reached++
+		}
+	}
+	assert.Equal(t, 19, reached)
+}
+
+func TestAnInlandTileIsNotOnTheEdge(t *testing.T) {
+	g := d100(t)
+	kyiv, _ := g.Capital("ua")
+
+	assert.False(t, g.OnEdge(kyiv))
+}
+
+func d100(t *testing.T) *ground.Ground {
+	t.Helper()
 	board, err := cpboards.Named(cpboards.Files(), "d100")
 	require.NoError(t, err)
 	g, err := ground.Load(board)
 	require.NoError(t, err)
-
-	assert.Empty(t, g.Blast(0, g.Radius(6)))
+	return g
 }
 
 func TestTwoCapitalsAreTheirGreatCircleApart(t *testing.T) {
@@ -85,17 +117,16 @@ func TestTwoCapitalsAreTheirGreatCircleApart(t *testing.T) {
 	assert.InDelta(t, 0, g.Apart(paris, paris), 1e-9)
 }
 
-func TestTheKnobsThatCountTilesScaleWithTheBoard(t *testing.T) {
+func TestACapitalsShieldsScaleWithTheBoard(t *testing.T) {
 	for _, board := range []struct {
 		name    string
 		shields int
-		rings   float64
 	}{
-		{name: "d150", shields: 14, rings: 4},
-		{name: "d120", shields: 22, rings: 5},
-		{name: "d100", shields: 32, rings: 6},
-		{name: "d90", shields: 40, rings: 7},
-		{name: "d79", shields: 50, rings: 8},
+		{name: "d150", shields: 14},
+		{name: "d120", shields: 22},
+		{name: "d100", shields: 32},
+		{name: "d90", shields: 40},
+		{name: "d79", shields: 50},
 	} {
 		manifest, err := cpboards.Named(cpboards.Files(), board.name)
 		require.NoError(t, err)
@@ -103,7 +134,5 @@ func TestTheKnobsThatCountTilesScaleWithTheBoard(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, board.shields, g.CapitalShields(), "%s: 50 shields on 27,259 tiles, scaled", board.name)
-		assert.InDelta(t, board.rings, g.BombRings(), 0, "%s: about 600 km of ground", board.name)
-		assert.InDelta(t, 600, g.Radius(g.BombRings())*ground.EarthKm, 80, "%s: a blast's radius in km", board.name)
 	}
 }

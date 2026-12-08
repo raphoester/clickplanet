@@ -216,3 +216,42 @@ func TestAStreamOpenedWithATokenKnowsItsAccount(t *testing.T) {
 	require.Empty(t, listen(""))
 	require.Empty(t, listen("forged"))
 }
+
+func TestTheMoveOfferKnowsItsSignedInCaller(t *testing.T) {
+	verifier := &fakeVerifier{named: map[string]cpsession.AccountID{"identity-token": {15: 2}}}
+	interceptor := NewSessionReaderInterceptor(linkedVerifier{verifier}, nil)
+
+	for _, procedure := range []string{
+		planetv1connect.ClickServiceGetMoveOfferProcedure,
+		planetv1connect.ClickServiceMoveTilesProcedure,
+		planetv1connect.ClickServiceKeepTilesProcedure,
+	} {
+		var account string
+		var linked bool
+		next := connect.UnaryFunc(func(ctx context.Context, _ connect.AnyRequest) (connect.AnyResponse, error) {
+			account, linked = cpctx.GetAccount(ctx), cpctx.GetLinked(ctx)
+			return connect.NewResponse(&planetv1.MoveTilesResponse{}), nil
+		})
+		header := http.Header{}
+		header.Set(cpconnect.SessionHeader, "identity-token")
+
+		_, err := interceptor.WrapUnary(next)(t.Context(), fakeRequest{spec: connect.Spec{Procedure: procedure}, header: header})
+
+		require.NoError(t, err, procedure)
+		require.Equal(t, cpsession.AccountID{15: 2}.String(), account, procedure)
+		require.True(t, linked, procedure)
+	}
+}
+
+type linkedVerifier struct {
+	inner *fakeVerifier
+}
+
+func (v linkedVerifier) Verify(ctx context.Context, token string, ip string, at time.Time) (*cpsession.Claims, error) {
+	claims, err := v.inner.Verify(ctx, token, ip, at)
+	if err != nil {
+		return nil, err
+	}
+	claims.Linked = true
+	return claims, nil
+}

@@ -16,8 +16,8 @@ the aim of ClickPlanet's `blasts.ts`, alone.
 
 ## Cut
 
-Provinces, footprints, fortify, the shields of tiles that are not capitals, bonuses other than the bomb, effects (a
-blast's fall, flash, debris and shock: its tiles go neutral as the stream tells it), the crown, the province lines, the
+Provinces, footprints, fortify, the shields of tiles that are not capitals, the bonuses' effects (a blast's fall,
+flash, debris and shock, a spread's or a virus's animation: the tiles change as the stream tells it), the crown, the province lines, the
 zoom levels, the graphics settings, the frame loop and the bridge arcs. Of the border lines, everything but one pass
 (below).
 
@@ -39,10 +39,23 @@ cell (ClickPlanet draws it in its display layer). `shields` takes each nation's 
 
 ## The bomb's aim
 
-`arm(radius)` arms the globe with the blast's radius in arc (`bomb_radius` on the state); `arm(undefined)` puts it
-away. Armed, the canvas has `globe-armed` (a crosshair), a click takes no tile, and the aim ring follows the tile under
-the pointer. A hold of 0.7 s on a tile, moving less than 6 px, fills the ring and drops the bomb there
-(`onBombDropped`), as on ClickPlanet.
+`arm(aim)` arms the globe with the blast's radius in arc (`bomb_radius` on the state), the bomb's range in steps
+(`loot.bomb_range`), your nation and the owners; `arm(undefined)` puts it away. Armed, the canvas has `globe-armed` (a
+crosshair), a click takes no tile, and the aim ring follows the tile under the pointer: gold when the tile is within
+range of your land, red (ClickPlanet's target red) when not, as the server counts it. A hold of 0.7 s on a tile, moving
+less than 6 px, fills the ring and drops the bomb there (`onBombDropped`), as on ClickPlanet; the release after it is
+no click.
+
+The range walks the page's tile graph (`src/domain/tileGraph.ts`): the lattice's neighbours of each tile's points,
+joined into tiles, plus the board's bridges, the same touches as the backend's `ground.Touching` (96,308 on `d100`,
+checked by its test). The lattice worker sends each tile's points for it.
+
+## Boxes and infected tiles
+
+`marks(boxes, infected)` draws the boxes on the map (a gold box, 2.4 tiles wide) and the infected tiles (a purple dot,
+1.3 tiles wide), as `THREE.Points` over canvas textures (`tileMarks.ts`), sized to the zoom each frame. They are this
+game's: ClickPlanet has no boxes on tiles.
+
 ## The border lines
 
 A dark line runs on the cell edges between two countries' ground and between land and sea, over the terrain and the

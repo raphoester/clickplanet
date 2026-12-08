@@ -27,10 +27,12 @@ type Snapshot struct {
 	Owners  []Owner
 	// Every tile with shields on it, with its count.
 	Shields []Strike
-	// When the next bomb is granted: zero when none comes before the end.
-	NextBomb time.Time
-	// The arc a bomb clears, in radians.
+	// Every tile with a box on it, and every tile a live virus infects.
+	Boxes    []ground.Tile
+	Infected []ground.Tile
+	// The arc the page draws a blast's aim in, in radians.
 	BombRadius float64
+	Loot       rules.Loot
 	Version    uint64
 }
 
@@ -47,8 +49,8 @@ type SeatView struct {
 	Nation int
 	Bot    bool
 	Guest  string
-	// The bombs it holds.
-	Bombs int
+	// The charges it holds.
+	Charges Charges
 }
 
 func (m *Match) ID() ID {
@@ -77,7 +79,8 @@ func (m *Match) Snapshot() Snapshot {
 	seats := make([]SeatView, len(m.seats))
 	for i, seat := range m.seats {
 		seats[i] = SeatView{
-			Index: seat.Index, Name: seat.Name, Nation: seat.Nation, Bot: seat.Bot(), Guest: seat.Guest, Bombs: seat.bombs,
+			Index: seat.Index, Name: seat.Name, Nation: seat.Nation, Bot: seat.Bot(), Guest: seat.Guest,
+			Charges: seat.charges,
 		}
 	}
 	var shields []Strike
@@ -86,7 +89,12 @@ func (m *Match) Snapshot() Snapshot {
 			shields = append(shields, Strike{Tile: ground.Tile(i + 1), Shields: int(count)})
 		}
 	}
-	next, _ := m.NextBomb()
+	var boxes []ground.Tile
+	for i, box := range m.boxes {
+		if box {
+			boxes = append(boxes, ground.Tile(i+1))
+		}
+	}
 	return Snapshot{
 		ID:            m.id,
 		Room:          m.room,
@@ -100,8 +108,10 @@ func (m *Match) Snapshot() Snapshot {
 		Stopped:       m.Stopped(),
 		Owners:        slices.Clone(m.owners),
 		Shields:       shields,
-		NextBomb:      next,
-		BombRadius:    m.bombRadius,
+		Boxes:         boxes,
+		Infected:      m.Infected(),
+		BombRadius:    m.BombRadius(),
+		Loot:          m.rules.Loot,
 		Version:       m.version,
 	}
 }

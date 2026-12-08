@@ -10,6 +10,8 @@ import {addEarth, setupScene} from "./scene.ts"
 import {innerSphere} from "./sphere.ts"
 import {loadTerrain} from "./terrain.ts"
 import {type NationPaint, TerritoryLayer} from "./territoryLayer.ts"
+import {type Bridge, near, tileGraph} from "../../domain/tileGraph.ts"
+import {createTileMarks} from "./tileMarks.ts"
 import {TilePicker} from "./tilePicker.ts"
 import {layoutViewport} from "./viewport.ts"
 
@@ -29,8 +31,10 @@ export type Globe = {
     nations(nations: readonly NationPaint[]): void
     // Each nation's capital's shields, by nation index.
     shields(counts: readonly number[]): void
-    // Aims a bomb that clears radius of arc, or puts it away with none: while aimed, a click claims no tile.
-    arm(radius: number | undefined): void
+    // Aims a bomb, or puts it away with none: while aimed, a click claims no tile.
+    arm(aim: BombAim | undefined): void
+    // The boxes on the map and the tiles a virus infects, by wire id.
+    marks(boxes: ReadonlySet<number>, infected: ReadonlySet<number>): void
     // Each bomb dropped, on the tile it was held on, by its wire id.
     onBombDropped(callback: (tile: number) => void): () => void
     // A gold ring around your capital, by its wire id; none for 0.
@@ -42,14 +46,18 @@ export type Globe = {
     dispose(): void
 }
 
+// A bomb's aim: the arc it clears, and where it may fall: within range steps of the tiles owner holds in owners.
+export type BombAim = {radius: number, range: number, owner: number, owners: Uint8Array}
+
 // The globe a match draws: ClickPlanet's scene, earth, territory layer, border lines and pick, under an orbit camera.
 export async function createGlobe(container: HTMLElement, board: BoardAsset, signal?: AbortSignal): Promise<Globe> {
     const borderLinesUrl = board.urls.borderLines
     if (borderLinesUrl === undefined) throw new Error(`board ${board.name} has no border lines: run \`npm run borderLines -- ${board.name}\``)
-    const [geometry, terrain, outline] = await Promise.all([
+    const [geometry, terrain, outline, bridges] = await Promise.all([
         loadPointGeometryData(board, signal),
         loadTerrain(board.urls.terrain, board.lattice.cols, signal),
         loadBorderLines(borderLinesUrl, signal),
+        loadBridges(board.urls.bridges, signal),
     ])
     signal?.throwIfAborted()
 
@@ -60,6 +68,9 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     scene.add(territory.mesh)
     const borders = createBorderLines(outline)
     scene.add(borders.object)
+    const tileMarks = createTileMarks(geometry.positions)
+    scene.add(tileMarks.object)
+    const graph = tileGraph(board.lattice, geometry.points, bridges)
     const drawingBuffer = new THREE.Vector2()
 
     const controls = new OrbitControls(camera, renderer.domElement)
@@ -76,7 +87,9 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     const aim = createAimRing()
     scene.add(aim.mesh)
     const hold = new HoldToDrop<number>(HOLD_TO_DROP)
-    let armed: number | undefined
+    let armed: BombAim | undefined
+    // The press that dropped a bomb: its release is no click, though the bomb is put away by then.
+    let dropping: number | undefined
     const clock = new THREE.Clock()
 
     const tileUnder = (event: PointerEvent): number | undefined => {
@@ -92,7 +105,10 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     const aimAt = (event: PointerEvent) => {
         if (armed === undefined) return
         const tile = tileUnder(event)
-        if (tile !== undefined) aim.setAim(positionOf(tile), armed)
+        if (tile === undefined) return
+        const {radius, range, owner, owners} = armed
+        aim.setAim(positionOf(tile), radius)
+        aim.setInRange(near(graph, tile, range, (other) => owners[other - 1] === owner))
     }
 
     let flight: {to: THREE.Vector3, zoom: number} | undefined
@@ -128,6 +144,10 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     const onUp = (event: PointerEvent) => {
         press.end(event)
         hold.end(event.pointerId)
+        if (dropping === event.pointerId) {
+            dropping = undefined
+            return
+        }
         if (armed !== undefined) return
         const spot = press.spotOf(event)
         if (spot === undefined) return
@@ -153,15 +173,21 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             if (camera.position.clone().normalize().distanceTo(flight.to) < 1e-3 && Math.abs(flight.zoom - camera.zoom) < 1e-3) flight = undefined
         }
         const seconds = clock.getElapsedTime()
+        const pointer = hold.pointer
         const {progress, drop} = hold.tick(seconds)
         aim.setCharge(progress)
         aim.update(seconds)
-        if (drop !== undefined) dropped.forEach((callback) => callback(drop))
+        if (drop !== undefined) {
+            dropping = pointer
+            dropped.forEach((callback) => callback(drop))
+        }
         controls.rotateSpeed = turnSpeed()
         controls.update()
         renderer.getDrawingBufferSize(drawingBuffer)
         const cssHeight = drawingBuffer.y / renderer.getPixelRatio()
-        borders.update(drawingBuffer.x, drawingBuffer.y, renderer.getPixelRatio(), board.spacing * camera.zoom * cssHeight / (2 * cameraSize))
+        const tilePx = board.spacing * camera.zoom * cssHeight / (2 * cameraSize)
+        borders.update(drawingBuffer.x, drawingBuffer.y, renderer.getPixelRatio(), tilePx)
+        tileMarks.resize(tilePx)
         renderer.render(scene, camera)
     })
 
@@ -170,12 +196,18 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         paint: (tile, owner) => territory.paint(tile, owner),
         nations: (nations) => territory.nations(nations),
         shields: (counts) => territory.shields(counts),
-        arm(radius) {
-            armed = radius
-            hold.cancel()
-            renderer.domElement.classList.toggle("globe-armed", radius !== undefined)
-            if (radius === undefined) aim.setAim(undefined, 0)
+        arm(bombAim) {
+            const wasArmed = armed !== undefined
+            armed = bombAim
+            renderer.domElement.classList.toggle("globe-armed", bombAim !== undefined)
+            if (bombAim === undefined) {
+                hold.cancel()
+                aim.setAim(undefined, 0)
+            } else if (!wasArmed) {
+                hold.cancel()
+            }
         },
+        marks: (boxes, infected) => tileMarks.show(boxes, infected),
         onBombDropped(callback) {
             dropped.add(callback)
             return () => dropped.delete(callback)
@@ -198,7 +230,15 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             renderer.domElement.removeEventListener("pointerup", onUp)
             controls.dispose()
             aim.dispose()
+            tileMarks.dispose()
             cleanup()
         },
     }
+}
+
+async function loadBridges(url: string, signal?: AbortSignal): Promise<Bridge[]> {
+    const response = await fetch(url, {signal})
+    if (!response.ok) throw new Error(`Failed to fetch ${url}: ${response.status} ${response.statusText}`)
+    const file = await response.json() as {bridges?: Bridge[]}
+    return file.bridges ?? []
 }

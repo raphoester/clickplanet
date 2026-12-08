@@ -10,6 +10,7 @@ import (
 
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
 )
 
 var rival = match.Player{Guest: "guest-2", Name: "Guest 1234"}
@@ -20,6 +21,12 @@ func war(t *testing.T, g *ground.Ground, nations, shields int, guests ...match.P
 	t.Helper()
 	r := defaultRules()
 	r.Seats, r.SeatsPerNation, r.CapitalShields = nations, 1, shields
+	return warOf(t, g, r, guests...)
+}
+
+// warOf is a war on rules of one seat a nation.
+func warOf(t *testing.T, g *ground.Ground, r rules.Rules, guests ...match.Player) *match.Match {
+	t.Helper()
 	m, err := match.New(match.ID(uuid.New()), g, r, host, "fr", start)
 	require.NoError(t, err)
 	flags := []ground.Flag{"de", "es"}
@@ -41,7 +48,7 @@ func march(t *testing.T, g *ground.Ground, m *match.Match, target ground.Tile, a
 			return at
 		}
 		at = at.Add(300 * time.Millisecond)
-		_, err := m.Click(host.Guest, path[0], at)
+		_, err := click(m, host.Guest, path[0], at)
 		require.NoError(t, err)
 	}
 	t.Fatalf("no way to tile %d in 500 clicks", target)
@@ -98,11 +105,11 @@ func TestAClickOnAShieldedCapitalStrikesAShieldAndTheLastClickTakesIt(t *testing
 	enemy := m.Snapshot().Nations[1]
 	at := march(t, g, m, enemy.Capital, start.Add(time.Minute))
 
-	first, err := m.Click(host.Guest, enemy.Capital, at.Add(time.Second))
+	first, err := click(m, host.Guest, enemy.Capital, at.Add(time.Second))
 	require.NoError(t, err)
-	second, err := m.Click(host.Guest, enemy.Capital, at.Add(2*time.Second))
+	second, err := click(m, host.Guest, enemy.Capital, at.Add(2*time.Second))
 	require.NoError(t, err)
-	third, err := m.Click(host.Guest, enemy.Capital, at.Add(3*time.Second))
+	third, err := click(m, host.Guest, enemy.Capital, at.Add(3*time.Second))
 	require.NoError(t, err)
 
 	assert.True(t, first.Struck)
@@ -125,7 +132,7 @@ func TestTheLastNationStandingWinsAtOnce(t *testing.T) {
 	enemy := m.Snapshot().Nations[1]
 	at := march(t, g, m, enemy.Capital, start.Add(time.Minute))
 
-	take, err := m.Click(host.Guest, enemy.Capital, at.Add(time.Second))
+	take, err := click(m, host.Guest, enemy.Capital, at.Add(time.Second))
 
 	require.NoError(t, err)
 	assert.True(t, take.Ended)
@@ -133,7 +140,7 @@ func TestTheLastNationStandingWinsAtOnce(t *testing.T) {
 	result := m.Result()
 	assert.Equal(t, match.LastStanding, result.Reason)
 	assert.Equal(t, 0, result.Winner)
-	_, err = m.Click(host.Guest, g.Touching(enemy.Capital)[0], at.Add(2*time.Second))
+	_, err = click(m, host.Guest, g.Touching(enemy.Capital)[0], at.Add(2*time.Second))
 	require.ErrorIs(t, err, match.ErrNotPlaying)
 }
 
@@ -152,59 +159,33 @@ func TestASeatOfANationWipedOutCanNeitherClickNorBomb(t *testing.T) {
 	m := war(t, g, 3, 0, rival)
 	germany := m.Snapshot().Nations[1]
 	require.Equal(t, ground.Flag("de"), germany.Flag)
+	m.Give(1, match.Charges{Bombs: 1})
 	at := march(t, g, m, germany.Capital, start.Add(time.Minute))
-	_, err := m.Click(host.Guest, germany.Capital, at.Add(time.Second))
+	_, err := click(m, host.Guest, germany.Capital, at.Add(time.Second))
 	require.NoError(t, err)
-	m.Tick(start.Add(3*time.Minute), seeded())
 
-	_, err = m.Click(rival.Guest, g.Touching(germany.Capital)[0], start.Add(3*time.Minute))
+	_, err = click(m, rival.Guest, g.Touching(germany.Capital)[0], at.Add(2*time.Second))
 	require.ErrorIs(t, err, match.ErrOut)
 	_, err = m.Drop(rival.Guest, germany.Capital)
 	require.ErrorIs(t, err, match.ErrOut)
-	assert.Equal(t, 0, m.Snapshot().Seats[1].Bombs, "an out seat is granted no bomb")
 	assert.Equal(t, match.Playing, m.Phase())
 }
 
-func TestEverySeatGetsABombEachTwoMinutesUpToWhatItHolds(t *testing.T) {
+func TestABombBlanksEveryHeldTileInItsTwoRingsButStrikesAShieldedOne(t *testing.T) {
 	g := boardGround(t)
-	m := war(t, g, 2, 10)
-
-	assert.False(t, m.Tick(start.Add(2*time.Minute+59*time.Second), seeded()).Granted)
-	moment := m.Tick(start.Add(3*time.Minute), seeded())
-
-	assert.True(t, moment.Granted)
-	grant := m.Granted()
-	assert.Equal(t, []int{1, 1}, grant.Bombs)
-	assert.Equal(t, start.Add(5*time.Minute), grant.Next)
-	m.Tick(start.Add(5*time.Minute), seeded())
-	assert.Equal(t, 1, m.Snapshot().Seats[0].Bombs, "a seat holds one at most")
-	m.Tick(start.Add(9*time.Minute), seeded())
-	_, next := m.NextBomb()
-	assert.False(t, next, "the grant at 10 minutes would come at the end")
-}
-
-func TestABombBlanksEveryHeldTileInItsCircleButStrikesAShieldedOne(t *testing.T) {
-	g := boardGround(t)
-	m := war(t, g, 2, 3, rival)
+	m := war(t, g, 2, 3)
 	paris, _ := g.Capital("fr")
-	at := start.Add(time.Minute)
-	for _, next := range g.Touching(paris) {
-		at = at.Add(300 * time.Millisecond)
-		_, err := m.Click(host.Guest, next, at)
-		require.NoError(t, err)
-	}
-	m.Tick(start.Add(3*time.Minute), seeded())
-	tilesBefore := m.Snapshot().Nations[0].Tiles
+	m.Hold(0, g.Disc(paris, 3)...)
+	m.Give(0, match.Charges{Bombs: 1})
 
 	blast, err := m.Drop(host.Guest, paris)
 
 	require.NoError(t, err)
 	assert.Equal(t, []match.Strike{{Tile: paris, Shields: 2}}, blast.Struck)
-	assert.Len(t, blast.Cleared, tilesBefore-1, "every tile but the shielded capital")
-	assert.Equal(t, 0, blast.Bombs)
+	assert.ElementsMatch(t, g.Disc(paris, 2), blast.Cleared, "the 18 tiles of its two rings, the capital kept")
+	assert.Equal(t, 0, blast.Charges.Bombs)
 	assert.Empty(t, blast.Out)
 	snapshot := m.Snapshot()
-	assert.Equal(t, 1, snapshot.Nations[0].Tiles)
 	for _, tile := range blast.Cleared {
 		assert.Equal(t, match.Owner(0), snapshot.Owners[tile-1])
 	}
@@ -212,7 +193,7 @@ func TestABombBlanksEveryHeldTileInItsCircleButStrikesAShieldedOne(t *testing.T)
 	require.ErrorIs(t, err, match.ErrNoBomb)
 }
 
-func TestABombBeforeTheFirstGrantIsRefused(t *testing.T) {
+func TestNoBombIsHeldBeforeABoxGivesOne(t *testing.T) {
 	g := boardGround(t)
 	m := war(t, g, 2, 10)
 	paris, _ := g.Capital("fr")
@@ -220,28 +201,45 @@ func TestABombBeforeTheFirstGrantIsRefused(t *testing.T) {
 	_, err := m.Drop(host.Guest, paris)
 
 	require.ErrorIs(t, err, match.ErrNoBomb)
+	assert.Equal(t, match.Charges{}, m.Snapshot().Seats[0].Charges)
 }
 
-func TestNoBombHeldPlaysNoBombs(t *testing.T) {
+func TestABombFurtherThanItsRangeFromTheNationsLandIsRefused(t *testing.T) {
 	g := boardGround(t)
-	r := defaultRules()
-	r.BombsHeld = 0
-	m, err := match.New(match.ID(uuid.New()), g, r, host, "fr", start)
-	require.NoError(t, err)
-	m.Tick(start.Add(time.Minute), seeded())
-	m.Tick(start.Add(4*time.Minute), seeded())
+	m := war(t, g, 2, 10)
+	paris, _ := g.Capital("fr")
+	m.Give(0, match.Charges{Bombs: 1})
+	steps := g.Spread([]ground.Tile{paris}, 6)
+	var far, edge ground.Tile
+	for i, away := range steps {
+		switch away {
+		case 6:
+			far = ground.Tile(i + 1)
+		case 5:
+			edge = ground.Tile(i + 1)
+		}
+	}
+	require.NotZero(t, far)
+	require.NotZero(t, edge)
 
-	assert.Equal(t, 0, m.Snapshot().Seats[0].Bombs)
-	_, next := m.NextBomb()
-	assert.False(t, next)
+	_, err := m.Drop(host.Guest, far)
+	require.ErrorIs(t, err, match.ErrFar)
+	assert.Equal(t, 1, m.Snapshot().Seats[0].Charges.Bombs, "a refused bomb is kept")
+	_, err = m.Drop(host.Guest, edge)
+	require.NoError(t, err)
 }
 
-func TestTheBotsDropTheirBombsOnEnemyLand(t *testing.T) {
+func TestTheBotsDropTheBombsTheyHoldOnEnemyLand(t *testing.T) {
 	g := boardGround(t)
 	m, random := started(t, g)
+	for seat, view := range m.Snapshot().Seats {
+		if view.Bot {
+			m.Give(seat, match.Charges{Bombs: 1})
+		}
+	}
 
 	blasts := 0
-	for second := range 200 {
+	for second := range 120 {
 		for _, change := range m.Tick(start.Add(time.Minute+time.Duration(second)*time.Second), random).Changes {
 			if change.Blast == nil {
 				continue
@@ -249,34 +247,33 @@ func TestTheBotsDropTheirBombsOnEnemyLand(t *testing.T) {
 			blasts++
 			bomber := m.Snapshot().Seats[change.Blast.Seat]
 			assert.True(t, bomber.Bot)
-			assert.NotEmpty(t, change.Blast.Cleared, "a bot drops where it clears land")
+			assert.NotEmpty(t, append(change.Blast.Cleared, strikes(change.Blast.Struck)...), "a bot drops where it hurts")
 		}
 	}
 
-	assert.Equal(t, 11, blasts, "each of the 11 bots drops the bomb of the grant at 2 minutes")
+	assert.Positive(t, blasts)
 }
 
-func TestAKeptWarRestoresItsShieldsBombsBlanksAndTheNationsOut(t *testing.T) {
+func TestAKeptWarRestoresItsShieldsChargesBlanksAndTheNationsOut(t *testing.T) {
 	g := boardGround(t)
 	m := war(t, g, 3, 1, rival, match.Player{Guest: "guest-3", Name: "Guest 5555"})
 	germany := m.Snapshot().Nations[1]
 	at := march(t, g, m, germany.Capital, start.Add(time.Minute))
-	for click := range 2 {
-		_, err := m.Click(host.Guest, germany.Capital, at.Add(time.Duration(click+1)*time.Second))
+	for n := range 2 {
+		_, err := click(m, host.Guest, germany.Capital, at.Add(time.Duration(n+1)*time.Second))
 		require.NoError(t, err)
 	}
-	require.True(t, m.Tick(start.Add(3*time.Minute), seeded()).Granted)
+	m.Give(0, match.Charges{Bombs: 1, Spreads: 2})
 	paris, _ := g.Capital("fr")
 	blast, err := m.Drop(host.Guest, g.Touching(paris)[0])
 	require.NoError(t, err)
 	require.Contains(t, blast.Struck, match.Strike{Tile: paris, Shields: 0})
 	require.Equal(t, match.Playing, m.Phase())
-	now := start.Add(3*time.Minute + time.Second)
+	now := at.Add(3 * time.Second)
 	kept := m.Kept(now)
 	kept.Cleared = blast.Cleared
 
-	later := now.Add(time.Hour)
-	restored, err := kept.Restore(g, later)
+	restored, err := kept.Restore(g, now.Add(time.Hour))
 
 	require.NoError(t, err)
 	before, after := m.Snapshot(), restored.Snapshot()
@@ -284,7 +281,13 @@ func TestAKeptWarRestoresItsShieldsBombsBlanksAndTheNationsOut(t *testing.T) {
 	assert.Equal(t, before.Shields, after.Shields)
 	assert.Equal(t, before.Nations, after.Nations)
 	assert.Equal(t, before.Seats, after.Seats)
-	assert.Equal(t, later.Add(before.NextBomb.Sub(now)), after.NextBomb, "the bombs' clock paused with the match's")
-	assert.False(t, restored.Tick(later.Add(time.Minute+58*time.Second), seeded()).Granted)
-	assert.True(t, restored.Tick(later.Add(time.Minute+59*time.Second), seeded()).Granted)
+	assert.Equal(t, match.Charges{Spreads: 2}, after.Seats[0].Charges)
+}
+
+func strikes(struck []match.Strike) []ground.Tile {
+	tiles := make([]ground.Tile, 0, len(struck))
+	for _, strike := range struck {
+		tiles = append(tiles, strike.Tile)
+	}
+	return tiles
 }
