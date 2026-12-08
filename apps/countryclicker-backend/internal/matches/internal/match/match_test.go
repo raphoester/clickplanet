@@ -40,6 +40,7 @@ func defaultRules() rules.Rules {
 		CapitalShields:   10,
 		NearKm:           1500,
 		Size:             rules.Medium,
+		KnockOut:         rules.Blank,
 		Loot:             rules.TheLoot(),
 	}
 }

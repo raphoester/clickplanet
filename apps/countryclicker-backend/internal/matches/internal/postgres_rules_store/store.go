@@ -23,17 +23,17 @@ func (s Store) InForce(ctx context.Context) (rules.Rules, error) {
 	var (
 		r                          rules.Rules
 		length, countdown, rematch float64
-		bots                       string
+		bots, knockOut             string
 	)
 	loot := LootColumns()
 	err := s.db.On(ctx).QueryRowContext(ctx, `
 		SELECT seats, seats_per_nation, extract(epoch FROM match_length), extract(epoch FROM countdown),
 		       extract(epoch FROM rematch_countdown), clicks_per_second, click_burst, bot_difficulty, near_km,
-		       `+loot.Select+`
+		       knock_out, `+loot.Select+`
 		FROM rules WHERE name = 'default'`,
 	).Scan(append([]any{
 		&r.Seats, &r.SeatsPerNation, &length, &countdown, &rematch, &r.ClicksPerSec, &r.ClickBurst,
-		&bots, &r.NearKm,
+		&bots, &r.NearKm, &knockOut,
 	}, loot.Into(&r.Loot)...)...)
 	if err != nil {
 		return rules.Rules{}, fmt.Errorf("failed to read the rules in force: %w", err)
@@ -43,6 +43,7 @@ func (s Store) InForce(ctx context.Context) (rules.Rules, error) {
 	r.Countdown = time.Duration(countdown * float64(time.Second))
 	r.RematchCountdown = time.Duration(rematch * float64(time.Second))
 	r.Bots = rules.Difficulty(bots)
+	r.KnockOut = rules.KnockOut(knockOut)
 	r.Size = rules.DefaultSize
 	if err := r.Validate(); err != nil {
 		return rules.Rules{}, fmt.Errorf("the rules in force are not playable: %w", err)

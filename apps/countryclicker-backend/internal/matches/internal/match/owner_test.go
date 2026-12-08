@@ -79,7 +79,7 @@ func TestStartNowRefusesMoreBotsThanFreeSeats(t *testing.T) {
 func TestConfigureGivesTheNextMatchItsSettings(t *testing.T) {
 	g := boardGround(t)
 	m := newMatch(t, g)
-	settings := rules.Settings{Length: 3 * time.Minute, Seats: 6, SeatsPerNation: 2, Bots: rules.Easy, Size: rules.Medium}
+	settings := rules.Settings{Length: 3 * time.Minute, Seats: 6, SeatsPerNation: 2, Bots: rules.Easy, Size: rules.Medium, KnockOut: rules.Blank}
 
 	require.NoError(t, m.Configure(defaultRules().With(settings), g))
 	moment := m.Tick(start.Add(time.Minute), seeded())
@@ -98,13 +98,13 @@ func TestConfigureNeverDropsASeatedGuest(t *testing.T) {
 	require.NoError(t, m.Join(match.Player{Guest: "guest-2", Name: "Guest 2"}, "fr", start))
 	require.NoError(t, m.Join(match.Player{Guest: "guest-3", Name: "Guest 3"}, "jp", start))
 
-	oneEach := defaultRules().With(rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 1, Bots: rules.Normal, Size: rules.Medium})
+	oneEach := defaultRules().With(rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 1, Bots: rules.Normal, Size: rules.Medium, KnockOut: rules.Blank})
 	require.ErrorIs(t, m.Configure(oneEach, g), match.ErrUnseated, "two guests play for fr")
 
 	m2 := newMatch(t, g)
 	require.NoError(t, m2.Join(match.Player{Guest: "guest-2", Name: "Guest 2"}, "jp", start))
 	require.NoError(t, m2.Join(match.Player{Guest: "guest-3", Name: "Guest 3"}, "br", start))
-	twoNations := defaultRules().With(rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 2, Bots: rules.Normal, Size: rules.Medium})
+	twoNations := defaultRules().With(rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 2, Bots: rules.Normal, Size: rules.Medium, KnockOut: rules.Blank})
 	require.ErrorIs(t, m2.Configure(twoNations, g), match.ErrUnseated, "three nations are seated")
 
 	assert.Equal(t, defaultRules().Settings(), m.Snapshot().Settings, "a refused change leaves the rules")
@@ -115,7 +115,7 @@ func TestARestoredRoomKeepsItsStoppedCountdownAndSettings(t *testing.T) {
 	m := newMatch(t, g)
 	require.NoError(t, m.Configure(defaultRules().With(rules.Settings{
 		Length: 5 * time.Minute, Seats: 8, SeatsPerNation: 2, Bots: rules.Hard,
-		Size: rules.Medium,
+		Size: rules.Medium, KnockOut: rules.Blank,
 	}), g))
 	require.NoError(t, m.Stop())
 
