@@ -80,6 +80,9 @@ The room's owner sees one more button in the lobby, Room. It opens the owner's p
 
 Everyone in the lobby sees the settings under the countdown: "10 min · 12 seats · normal bots".
 
+On a phone (under 760 px) the panel and the open chat would cover each other: opening Room folds the chat, and
+unfolding the chat closes Room.
+
 ## The match
 
 While the phase is playing: the time left to `ends_at`, rounded down (a 45 s match starts at 0:45), and the nations
