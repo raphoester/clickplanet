@@ -13,7 +13,7 @@ import {
     withLoot,
     withTake,
     yourCharges,
-    yoursFirst,
+    nationsOf,
     yourNation,
     youAreOut,
     yourResult,
@@ -226,10 +226,29 @@ describe("leftOut", () => {
     })
 })
 
-describe("yoursFirst", () => {
-    it("puts your seat first, then the others by tiles taken", () => {
-        expect(yoursFirst(result(0)).map((seat) => seat.seat)).toEqual([0, 1])
-        expect(yoursFirst(result()).map((seat) => seat.seat)).toEqual([1, 0])
+describe("nationsOf", () => {
+    it("lists the nations at their places, each with its players and their takes added up", () => {
+        const ended: Result = {
+            ...result(),
+            ranking: [{nation: 1, tiles: 7, flag: "jp"}, {nation: 0, tiles: 0, flag: "fr"}],
+            seats: [
+                {seat: 2, name: "Bot 2", nation: 1, bot: true, taken: 9, nationRank: 1, matchRank: 1},
+                {seat: 1, name: "Bot 1", nation: 1, bot: true, taken: 5, nationRank: 2, matchRank: 2},
+                {seat: 0, name: "Guest 4821", nation: 0, bot: false, taken: 2, nationRank: 1, matchRank: 3},
+            ],
+        }
+
+        expect(nationsOf(ended).map(({place, flag, tiles, taken, seats}) => ({place, flag, tiles, taken, seats: seats.map((seat) => seat.seat)})))
+            .toEqual([
+                {place: 1, flag: "jp", tiles: 7, taken: 14, seats: [2, 1]},
+                {place: 2, flag: "fr", tiles: 0, taken: 2, seats: [0]},
+            ])
+    })
+
+    it("lists a nation whose seats took nothing with no players' takes", () => {
+        const ended: Result = {...result(), ranking: [...result().ranking, {nation: 2, tiles: 0, flag: "de"}]}
+
+        expect(nationsOf(ended)[2]).toMatchObject({place: 3, taken: 0, seats: []})
     })
 })
 

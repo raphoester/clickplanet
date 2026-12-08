@@ -139,10 +139,23 @@ virus is "No virus".
 
 ## The result
 
-On `MatchEnded`: the winner ("Last nation standing" under it when the match ended so), the ranking with each nation's flag and tiles, your line (tiles taken, your rank in your
-nation, your rank in the match), and every seat by tiles taken, yours first and marked, bots marked "bot". The result carries its own names and
-flags: the room's state may already be its next match. It shows only for a guest who had a seat in that match
-(`showsResult` in `src/domain/match.ts`), and the globe keeps the ended match's map behind it.
+On `MatchEnded`, one card, in ClickPlanet's pieces:
+
+- **The winner**: its flag and name in gold, on one baseline (the flag as tall as the capitals, `Flag` with
+  `height="cap"`), over ClickPlanet's gold rays, still. The name's size fits the card's width. "Last nation standing"
+  under it when the match ended so.
+- **Your box** (ClickPlanet's leader frame: a red ring, gold when your nation won): your rank in the match ("11th",
+  "of 12"), your takes, and your nation's place with its flag.
+- **The nations at their places**, ClickPlanet's coins for the first three, each with its players under it, most takes
+  first, bots marked "bot", your line red (`nationsOf` in `src/domain/match.ts`). Two columns, as ClickPlanet's board
+  in a battle: **Tiles**, what the nation held at the end, and **Taken**, each player's takes, and the nation's, its
+  players' added up. A tile taken back and forth counts once in Tiles and at each take in Taken, so a nation's Taken
+  is bigger than its Tiles. A nation with no tile left is grey.
+
+The card is 600 px wide at most and its list scrolls. On a phone it leaves the chat's folded bar free under it; from
+760 to 1320 px it keeps clear of the open chat on its left. The result carries its own names and flags: the room's
+state may already be its next match. It shows only for a guest who had a seat in that match (`showsResult` in
+`src/domain/match.ts`), and the globe keeps the ended match's map behind it.
 
 Two buttons:
 

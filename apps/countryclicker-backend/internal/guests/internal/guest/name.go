@@ -28,13 +28,13 @@ var (
 	ErrBannedName = errors.New("a banned name")
 )
 
-// ClickPlanet's usernames, copied (apps/backend, players.NameOf). The names refused however they are spelled: a slur
-// or a Nazi reference, anywhere in the name, since a name is one word: "xXHitlerXx" and "H1tl3r88" are refused.
+// ClickPlanet's usernames, copied (apps/backend, players.NameOf), and "nigga", which no audit renames here. The names
+// refused however they are spelled: a slur or a Nazi reference, anywhere in the name, since a name is one word.
 // Political names stay. A name alone is listed: a name has no conversation to stand in. Nothing that is a plain word
 // inside other words ("nazi" is in "Nazir"), nor a number alone ("88").
 var DefaultBannedNames = []string{
 	"hitler", "sieg heil", "seig heil", "white power", "gas the jews", "1488",
-	"nigger",
+	"nigger", "nigga",
 	"卐", "ϟϟ",
 }
 
