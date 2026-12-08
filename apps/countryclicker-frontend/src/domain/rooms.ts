@@ -54,21 +54,22 @@ export function yourFlag(match: Match): string | undefined {
     return seat === undefined ? undefined : match.nations.find((nation) => nation.index === seat.nation)?.flag
 }
 
-// A nation's seats in the room: its flag, unset for a nation nobody picked yet, and its seats, unset where empty.
-export type SeatGroup = {flag?: string, seats: (Seat | undefined)[]}
+// The room's players, by nation in the order the nations were seated.
+export function players(match: Match): Seat[] {
+    return [...match.seats].sort((a, b) => a.nation - b.nation || a.index - b.index)
+}
 
-// The room's seats by nation, in the order the nations were seated, then the nations still free.
-export function seatGroups(match: Match): SeatGroup[] {
-    const per = match.seatsPerNation
-    if (per <= 0) return []
-    const groups: SeatGroup[] = [...match.nations]
+// A nation in play in the room: its flag, its seats taken, and whether it has a seat for you.
+export type NationPick = {flag: string, seated: number, open: boolean}
+
+// The nations in play in the room, in the order they were seated.
+export function nationPicks(match: Match): NationPick[] {
+    return [...match.nations]
         .sort((a, b) => a.index - b.index)
-        .map((nation) => {
-            const seated = match.seats.filter((seat) => seat.nation === nation.index)
-            return {flag: nation.flag, seats: Array.from({length: Math.max(per, seated.length)}, (_, i) => seated[i])}
-        })
-        .filter((group) => group.seats.some((seat) => seat !== undefined))
-    const free = Math.max(0, Math.floor(match.seatCount / per) - groups.length)
-    for (let i = 0; i < free; i++) groups.push({seats: Array.from({length: per}, () => undefined)})
-    return groups
+        .map((nation) => ({
+            flag: nation.flag,
+            seated: match.seats.filter((seat) => seat.nation === nation.index).length,
+            open: hasSeat(match, nation.flag),
+        }))
+        .filter((pick) => pick.seated > 0)
 }

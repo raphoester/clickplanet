@@ -173,7 +173,8 @@ A room's owner is its first arrival still in it, passing to the next oldest gues
 guests in their order of arrival (a seat taken by `Play`, `JoinRoom` or `Rematch`); a guest is in the room while it has
 a seat in its match or in the result it shows. A guest who left goes from the list, and comes back last.
 
-- `MatchState.owner` tells the caller it owns the room; `Seat.guest` names each guest's seat (empty for a bot).
+- `MatchState.owner` tells the caller it owns the room; `Seat.guest` names each guest's seat (empty for a bot);
+  `Seat.owner` marks the owner's seat for every listener, for the room's crown.
 - `KickPlayer{match_id, guest}`: the owner takes a guest out of the room for good. In a lobby its seat goes; in a match
   that plays its seat stays, idle: its clicks and bombs are refused (`PermissionDenied`) and its bots never take over;
   a result keeps its line. A caller who is not the owner is `PermissionDenied`; the owner itself, or a guest with no

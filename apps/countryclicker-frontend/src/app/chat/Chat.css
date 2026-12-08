@@ -244,6 +244,21 @@
     font-size: var(--text-s);
 }
 
+@media (min-width: 760px) {
+    .chat-lobby {
+        width: var(--lobby-side);
+    }
+
+    .chat-lobby.chat-open {
+        top: calc(var(--space-4) + var(--lobby-link) + var(--space-3));
+        max-height: none;
+    }
+
+    .chat-lobby .chat-log {
+        max-height: none;
+    }
+}
+
 @media (max-width: 759px) {
     .chat {
         left: var(--space-2);

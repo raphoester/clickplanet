@@ -9,8 +9,9 @@ Country Clicker backend only. ClickPlanet does not change for it.
   them with the backend's copy.
 - [The globe](docs/globe.md) — what was copied from ClickPlanet's viewer, what was cut, how a nation's land wears
   its flag, the border lines over it, a capital's shields, the bomb's aim and range ring, the boxes and infected tiles.
-- [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room, its name field and its flag
-  change, the owner's Room panel (timer, start now with bots, settings, the map size and the reload onto its board), the
+- [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room (link and chat, nations, the
+  players with the crown and the bot seats, the settings), its name field and its flag change, the owner's controls
+  (timer, start now with bots, settings, the phone's Room button, the map size and the reload onto its board), the
   match with its shields, loot, four charge slots and wiped-out nations, the result (the winner, your box, the nations
   with their players, Tiles and Taken), Rematch and Play again, the stream and its reconnect, the match or result
   picked up again after a server restart.

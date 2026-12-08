@@ -2,13 +2,13 @@
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {cleanup, fireEvent, render, screen} from "@testing-library/react"
 import {type Match, NO_CHARGES} from "../../domain/match.ts"
-import {OwnerPanel} from "./OwnerPanel.tsx"
+import {RoomSettings, StartNow} from "./RoomSettings.tsx"
 
 afterEach(cleanup)
 
 const match: Match = {
     id: "m", board: "d100", phase: "countdown", nations: [{index: 0, flag: "fr", capital: 1, tiles: 0, out: false}],
-    seats: [{index: 0, name: "Guest 1", nation: 0, bot: false, charges: NO_CHARGES, guest: "g1"}],
+    seats: [{index: 0, name: "Guest 1", nation: 0, bot: false, charges: NO_CHARGES, guest: "g1", owner: true}],
     seatCount: 12, seatsPerNation: 3, lengthMs: 600_000, bots: "normal", size: "medium", stopped: false,
     offer: {
         lengthsMs: [180_000, 600_000],
@@ -19,33 +19,26 @@ const match: Match = {
     loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES}, boxes: new Set(), infected: new Set(), version: 0, owner: true, kicked: false,
 }
 
-function renderPanel(over: Partial<Match> = {}) {
-    const handlers = {onStop: vi.fn(), onRestart: vi.fn(), onStartNow: vi.fn(), onChange: vi.fn()}
-    render(<OwnerPanel match={{...match, ...over}} {...handlers}/>)
+function renderSettings(over: Partial<Match> = {}) {
+    const handlers = {onStop: vi.fn(), onRestart: vi.fn(), onChange: vi.fn()}
+    render(<RoomSettings match={{...match, ...over}} {...handlers}/>)
     return handlers
 }
 
-describe("OwnerPanel", () => {
+describe("RoomSettings", () => {
     it("stops a running timer, and starts a stopped one", () => {
-        const running = renderPanel()
+        const running = renderSettings()
         fireEvent.click(screen.getByText("Stop timer"))
         expect(running.onStop).toHaveBeenCalled()
         cleanup()
 
-        const stopped = renderPanel({stopped: true})
+        const stopped = renderSettings({stopped: true})
         fireEvent.click(screen.getByText("Start timer"))
         expect(stopped.onRestart).toHaveBeenCalled()
     })
 
-    it("starts now with the bots picked, every free seat at first", () => {
-        const handlers = renderPanel()
-        fireEvent.click(screen.getByLabelText("Fewer bots"))
-        fireEvent.click(screen.getByText("Start now"))
-        expect(handlers.onStartNow).toHaveBeenCalledWith(10)
-    })
-
     it("sends a new seat count with a seats a nation it allows", () => {
-        const handlers = renderPanel()
+        const handlers = renderSettings()
         fireEvent.change(screen.getByLabelText("Seats"), {target: {value: "4"}})
         expect(handlers.onChange).toHaveBeenCalledWith({
             lengthMs: 600_000, seatCount: 4, seatsPerNation: 2, bots: "normal", size: "medium",
@@ -53,8 +46,27 @@ describe("OwnerPanel", () => {
     })
 
     it("sends the map size picked", () => {
-        const handlers = renderPanel()
+        const handlers = renderSettings()
         fireEvent.change(screen.getByLabelText("Map"), {target: {value: "tiny"}})
         expect(handlers.onChange).toHaveBeenCalledWith({lengthMs: 600_000, seatCount: 12, seatsPerNation: 3, bots: "normal", size: "tiny"})
+    })
+
+    it("shows the settings with no control to a guest who does not own the room", () => {
+        renderSettings({owner: false, offer: undefined})
+
+        expect(screen.getByText("Medium")).toBeDefined()
+        expect(screen.getByText("10 min")).toBeDefined()
+        expect(screen.queryByRole("combobox")).toBeNull()
+        expect(screen.queryByText("Stop timer")).toBeNull()
+    })
+})
+
+describe("StartNow", () => {
+    it("starts with the bots picked, every free seat at first", () => {
+        const onStartNow = vi.fn()
+        render(<StartNow match={match} onStartNow={onStartNow}/>)
+        fireEvent.click(screen.getByLabelText("Fewer bots"))
+        fireEvent.click(screen.getByText("Start now"))
+        expect(onStartNow).toHaveBeenCalledWith(10)
     })
 })
