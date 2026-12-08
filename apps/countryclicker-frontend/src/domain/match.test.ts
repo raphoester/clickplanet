@@ -20,7 +20,7 @@ function match(): Match {
         board: "small",
         phase: "playing",
         nations: [{index: 0, flag: "fr", capital: 1, tiles: 1, out: false}, {index: 1, flag: "jp", capital: 4, tiles: 1, out: false}],
-        seats: [{index: 0, name: "Guest 4821", nation: 0, bot: false, bombs: 0}, {index: 1, name: "Bot", nation: 1, bot: true, bombs: 0}],
+        seats: [{index: 0, name: "Guest 4821", nation: 0, bot: false, bombs: 0, guest: "guest-4821"}, {index: 1, name: "Bot", nation: 1, bot: true, bombs: 0, guest: ""}],
         seatCount: 2,
         seatsPerNation: 1,
         you: 0,
@@ -28,6 +28,8 @@ function match(): Match {
         shields: new Map([[1, 10], [4, 2]]),
         bombRadius: 0.1,
         version: 2,
+        owner: false,
+        kicked: false,
     }
 }
 

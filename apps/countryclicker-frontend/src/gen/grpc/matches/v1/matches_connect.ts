@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ChangeFlagRequest, ChangeFlagResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse, RematchRequest, RematchResponse } from "./matches_pb.js";
+import { ChangeFlagRequest, ChangeFlagResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, KickPlayerRequest, KickPlayerResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlayRequest, PlayResponse, RematchRequest, RematchResponse } from "./matches_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -108,6 +108,19 @@ export const MatchService = {
       name: "DropBomb",
       I: DropBombRequest,
       O: DropBombResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
+     * seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
+     * the room, or the caller itself, is InvalidArgument.
+     *
+     * @generated from rpc matches.v1.MatchService.KickPlayer
+     */
+    kickPlayer: {
+      name: "KickPlayer",
+      I: KickPlayerRequest,
+      O: KickPlayerResponse,
       kind: MethodKind.Unary,
     },
     /**

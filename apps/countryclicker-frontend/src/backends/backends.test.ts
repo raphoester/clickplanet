@@ -14,7 +14,26 @@ import {
     Standing,
     TileShields,
 } from "../gen/grpc/matches/v1/matches_pb.ts"
-import {listingOf, refusalOf, resultOf, seatingOf, updateOf} from "./backends.ts"
+import {ChatMessage} from "../gen/grpc/chat/v1/chat_pb.ts"
+import {chatFailureOf, chatMessageOf, listingOf, refusalOf, resultOf, seatingOf, updateOf} from "./backends.ts"
+
+describe("chatFailureOf", () => {
+    it("names a message too fast, a bad text, no seat in the room, or else failed", () => {
+        expect(chatFailureOf(new ConnectError("slow", Code.ResourceExhausted))).toBe("rate-limited")
+        expect(chatFailureOf(new ConnectError("invalid chat message", Code.InvalidArgument))).toBe("rejected")
+        expect(chatFailureOf(new ConnectError("kicked", Code.PermissionDenied))).toBe("not-seated")
+        expect(chatFailureOf(new ConnectError("down", Code.Unavailable))).toBe("failed")
+    })
+})
+
+describe("chatMessageOf", () => {
+    it("reads a message with its sender's guest id", () => {
+        const sentAt = new Date("2026-12-08T12:00:00Z")
+        expect(chatMessageOf(new ChatMessage({
+            id: "m1", sentAt: Timestamp.fromDate(sentAt), guest: "g1", name: "Ada", text: "gg", mine: true,
+        }))).toEqual({id: "m1", sentAt: sentAt.getTime(), guest: "g1", name: "Ada", text: "gg", mine: true})
+    })
+})
 
 describe("refusalOf", () => {
     it("names a click too fast, out of reach, or else missed", () => {

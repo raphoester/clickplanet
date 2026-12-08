@@ -9,9 +9,9 @@ function lobby(you?: number): Match {
         phase: "countdown",
         nations: [{index: 0, flag: "fr", capital: 1, tiles: 0, out: false}, {index: 1, flag: "jp", capital: 4, tiles: 0, out: false}],
         seats: [
-            {index: 0, name: "Guest 1", nation: 0, bot: false, bombs: 0},
-            {index: 1, name: "Guest 2", nation: 0, bot: false, bombs: 0},
-            {index: 2, name: "Guest 3", nation: 1, bot: false, bombs: 0},
+            {index: 0, name: "Guest 1", nation: 0, bot: false, bombs: 0, guest: "guest-1"},
+            {index: 1, name: "Guest 2", nation: 0, bot: false, bombs: 0, guest: "guest-2"},
+            {index: 2, name: "Guest 3", nation: 1, bot: false, bombs: 0, guest: "guest-3"},
         ],
         seatCount: 4,
         seatsPerNation: 2,
@@ -20,6 +20,8 @@ function lobby(you?: number): Match {
         shields: new Map(),
         bombRadius: 0,
         version: 0,
+        owner: false,
+        kicked: false,
     }
 }
 

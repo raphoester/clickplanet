@@ -22,6 +22,7 @@ import {
 } from "../domain/match.ts"
 import {isValidName, MAX_INPUT_LENGTH, nameOf} from "../domain/names.ts"
 import {hasSeat, roomLink, roomOf, type RoomListing, withoutRoom, yourFlag} from "../domain/rooms.ts"
+import {Chat} from "./chat/Chat.tsx"
 import {writeToClipboard} from "./clipboard.ts"
 import {BombSlot} from "./components/BombSlot.tsx"
 import "./components/BombSlot.css"
@@ -254,6 +255,23 @@ export function App({backends}: {backends: Backends}) {
         }
     }, [backends])
 
+    const kick = useCallback(async (id: string, kicked: string) => {
+        try {
+            await backends.kick(id, kicked)
+        } catch (e) {
+            console.error("the guest was not kicked", e)
+            setNote("The kick did not go through")
+        }
+    }, [backends])
+
+    // Kicked from the room: home, and never back to it.
+    const kicked = match?.kicked === true
+    useEffect(() => {
+        if (!kicked) return
+        setNote("You were removed from this room")
+        setScreen({kind: "home"})
+    }, [kicked])
+
     const copyLink = useCallback(async (id: string) => {
         const copied = await writeToClipboard(roomLink(new URL(window.location.href), id))
         setNote(copied ? "Link copied" : "The link was not copied")
@@ -295,6 +313,7 @@ export function App({backends}: {backends: Backends}) {
                     onCopyLink={() => void copyLink(match.id)}
                     onRename={(typed) => void rename(typed)}
                     onLeave={() => setScreen({kind: "home"})}
+                    onKick={(guestId) => void kick(match.id, guestId)}
                 />
             )}
             {screen.kind === "match" && match !== undefined && match.phase === "playing" && !resulting && (
@@ -307,6 +326,16 @@ export function App({backends}: {backends: Backends}) {
                     now={now}
                     onRematch={() => match !== undefined && void rematch(match.id)}
                     onPlay={() => void play()}
+                />
+            )}
+            {screen.kind === "match" && match !== undefined && !match.kicked && (
+                <Chat
+                    backends={backends}
+                    matchId={match.id}
+                    canPost={match.you !== undefined || (resulting && result?.you !== undefined)}
+                    name={nameIn(match, resulting ? result : undefined)}
+                    owner={match.owner}
+                    onKick={(guestId) => void kick(match.id, guestId)}
                 />
             )}
             {note !== undefined && <div className="note panel">{note}</div>}
@@ -456,9 +485,11 @@ type RoomProps = {
     onCopyLink: () => void
     onRename: (name: string) => void
     onLeave: () => void
+    // The owner's kick of a guest's seat.
+    onKick: (guest: string) => void
 }
 
-function Room({match, now, flags, wanted, onPick, onCopyLink, onRename, onLeave}: RoomProps) {
+function Room({match, now, flags, wanted, onPick, onCopyLink, onRename, onLeave, onKick}: RoomProps) {
     const unseated = match.you === undefined
     const [picking, setPicking] = useState(false)
     const full = useMemo(
@@ -481,9 +512,11 @@ function Room({match, now, flags, wanted, onPick, onCopyLink, onRename, onLeave}
                     {slots.map((seat, i) => {
                         if (seat === undefined) return <div key={i} className="seat seat-empty panel-box">…</div>
                         const nation = nationOf(match, seat.nation)
+                        const kickable = match.owner && !seat.bot && seat.index !== match.you
                         return (
                             <div key={i} className={`seat panel-box${seat.index === match.you ? " nation-yours" : ""}`}>
                                 {nation !== undefined && <Flag code={nation.flag} height={14}/>} {seat.name}
+                                {kickable && <KickSeat name={seat.name} onKick={() => onKick(seat.guest)}/>}
                             </div>
                         )
                     })}
@@ -544,6 +577,31 @@ function Hud({match, now, armed, onToggleBomb}: HudProps) {
             )}
         </>
     )
+}
+
+// The owner's kick of a seat in the lobby, asked twice.
+function KickSeat({name, onKick}: {name: string, onKick: () => void}) {
+    const [asking, setAsking] = useState(false)
+    if (!asking) {
+        return (
+            <button type="button" className="seat-kick" aria-label={`Kick ${name} from the room`} onClick={() => setAsking(true)}>
+                ×
+            </button>
+        )
+    }
+    return (
+        <span className="seat-kick-ask">
+            <button type="button" className="seat-kick seat-kick-yes" aria-label={`Yes, kick ${name}`} onClick={onKick}>Kick</button>
+            <button type="button" className="seat-kick" aria-label="Keep them" onClick={() => setAsking(false)}>Keep</button>
+        </span>
+    )
+}
+
+// Your name in the room: your seat's in its match, else your line's in the result it shows.
+function nameIn(match: Match, result: Result | undefined): string | undefined {
+    const seated = match.seats.find((seat) => seat.index === match.you)?.name
+    if (seated !== undefined) return seated
+    return result?.seats.find((seat) => seat.seat === result.you)?.name
 }
 
 // The guest's name, prefilled with the one its seat shows. Saved on Enter or with the button.
