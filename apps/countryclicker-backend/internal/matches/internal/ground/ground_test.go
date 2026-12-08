@@ -38,14 +38,28 @@ func TestEveryTileTouchesTheTilesThatTouchIt(t *testing.T) {
 	}
 }
 
+func TestEveryBoardSeatsTheCountriesItsLatticeMisses(t *testing.T) {
+	for _, name := range []string{"d150", "d120", "d100", "d90", "d79"} {
+		board, err := cpboards.Named(cpboards.Files(), name)
+		require.NoError(t, err)
+		g, err := ground.Load(board)
+		require.NoError(t, err)
+
+		for _, flag := range []ground.Flag{"va", "mc", "sm", "li", "gi", "mv", "tv", "sg", "mt", "bb"} {
+			_, ok := g.Capital(flag)
+			assert.True(t, ok, "%s has no capital on %s", flag, name)
+		}
+	}
+}
+
 func TestAFlagWithNoGroundHasNoCapital(t *testing.T) {
-	board, err := cpboards.Named(cpboards.Files(), "d100")
+	board, err := cpboards.Named(cpboards.Files(), "d150")
 	require.NoError(t, err)
 	g, err := ground.Load(board)
 	require.NoError(t, err)
 
-	_, ok := g.Capital("va")
-	assert.False(t, ok)
+	_, ok := g.Capital("nc")
+	assert.False(t, ok, "New Caledonia is no flag of Country Clicker's, and d150 misses it")
 }
 
 func TestADiscOfTwoRingsHoldsEighteenTilesInland(t *testing.T) {

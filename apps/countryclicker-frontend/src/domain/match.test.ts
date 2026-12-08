@@ -10,6 +10,7 @@ import {
     withBlast,
     withClaim,
     withDropped,
+    withKnockOut,
     withLoot,
     withTake,
     yourCharges,
@@ -95,6 +96,24 @@ describe("withBlast", () => {
     it("skips a blast it already counts", () => {
         const before = match()
         expect(withBlast(before, {tile: 1, seat: 0, version: 2, cleared: [1], struck: [], bombs: 0})).toBe(before)
+    })
+})
+
+describe("withKnockOut", () => {
+    it("hands the land to the taker and puts the nation out", () => {
+        const taken = withTake({...match(), shields: new Map()}, {tile: 4, owner: 1, version: 3, shields: 0})
+        const before = {...taken, owners: Uint8Array.from([1, 2, 2, 1]), nations: [{...taken.nations[0], tiles: 2}, {...taken.nations[1], tiles: 2, out: false}], infected: new Set([3])}
+        const after = withKnockOut(before, {nation: 1, by: 0, seat: 0, tile: 4, version: 4, taken: [2, 3]})
+        expect([...after.owners]).toEqual([1, 1, 1, 1])
+        expect(after.nations.map((n) => n.tiles)).toEqual([4, 0])
+        expect(after.nations[1].out).toBe(true)
+        expect(after.infected.has(3)).toBe(false)
+        expect(after.version).toBe(4)
+    })
+
+    it("skips a knock-out it already counts", () => {
+        const before = match()
+        expect(withKnockOut(before, {nation: 1, by: 0, seat: 0, tile: 4, version: 2, taken: []})).toBe(before)
     })
 })
 

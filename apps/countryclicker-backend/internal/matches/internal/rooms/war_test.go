@@ -94,6 +94,48 @@ func TestTheLastNationStandingEndsTheMatchAtOnce(t *testing.T) {
 	assert.NotContains(t, steps.seen, reached{guest: host.Guest, milestone: rooms.KnockedOut})
 }
 
+func TestAKnockOutIsToldWholeAfterItsTakeAndItsLandIsKept(t *testing.T) {
+	r, store, g, c := keeping(t)
+	id := duel(t, r, c)
+	subscription, err := r.Listen(id)
+	require.NoError(t, err)
+	defer subscription.Close()
+	berlin, _ := g.Capital("de")
+	for _, next := range g.Touching(berlin) {
+		c.pass(300 * time.Millisecond)
+		require.NoError(t, r.Click(id, rival.Guest, next, match.Use{}))
+	}
+
+	for range 500 {
+		path := way(g, stateOf(t, r, id).Owners, 1, berlin)
+		require.NotEmpty(t, path)
+		c.pass(300 * time.Millisecond)
+		require.NoError(t, r.Click(id, host.Guest, path[0], match.Use{}))
+		if stateOf(t, r, id).Phase == match.Ended {
+			break
+		}
+	}
+
+	events := drain(subscription.Events)
+	at := slices.IndexFunc(events, func(event rooms.Event) bool { return event.KnockOut != nil })
+	require.Positive(t, at)
+	knockOut := events[at].KnockOut
+	require.NotNil(t, events[at-1].Take)
+	assert.Equal(t, berlin, events[at-1].Take.Tile)
+	assert.Equal(t, events[at-1].Take.Version+1, knockOut.Version)
+	assert.Equal(t, 1, knockOut.Nation)
+	assert.Equal(t, 0, knockOut.By)
+	assert.NotEmpty(t, knockOut.Taken)
+	require.NotNil(t, events[len(events)-1].End)
+	before := stateOf(t, r, id)
+	for _, tile := range knockOut.Taken {
+		assert.Equal(t, match.Owner(1), before.Owners[tile-1])
+	}
+	require.NoError(t, r.Keep(t.Context()))
+	c.pass(time.Minute)
+	assert.Equal(t, before.Owners, stateOf(t, resumed(t, store, g, c), id).Owners)
+}
+
 func TestAGuestsFirstBombIsAStep(t *testing.T) {
 	steps := &milestones{}
 	_, g, c := setup(t, 10)

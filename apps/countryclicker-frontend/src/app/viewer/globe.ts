@@ -129,12 +129,14 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     window.addEventListener("resize", resize)
 
     const press = new ClickOrDrag(CLICK_TOLERANCE)
+    // ClickPlanet's drop: only the primary press, held still on a tile, drops; never a tap.
     const onDown = (event: PointerEvent) => {
         press.begin(event)
-        if (armed === undefined) return
-        aimAt(event)
+        if (armed === undefined || !event.isTrusted || !event.isPrimary || event.button !== 0) return
         const tile = tileUnder(event)
-        if (tile !== undefined) hold.begin(event.pointerId, event.clientX, event.clientY, clock.getElapsedTime(), tile)
+        if (tile === undefined) return
+        hold.begin(event.pointerId, event.clientX, event.clientY, clock.getElapsedTime(), tile)
+        aimAt(event)
     }
     const onMove = (event: PointerEvent) => {
         press.move(event)
@@ -156,9 +158,15 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         const tile = picker.pick(camera, (spot.clientX - bounds.left) * scale, (spot.clientY - bounds.top) * scale)
         if (tile !== undefined) clicked.forEach((callback) => callback(tile))
     }
+    // iOS takes a finger for its own gesture with a pointercancel and no pointerup.
+    const onCancel = (event: PointerEvent) => {
+        hold.end(event.pointerId)
+        if (dropping === event.pointerId) dropping = undefined
+    }
     renderer.domElement.addEventListener("pointerdown", onDown)
     renderer.domElement.addEventListener("pointermove", onMove)
     renderer.domElement.addEventListener("pointerup", onUp)
+    renderer.domElement.addEventListener("pointercancel", onCancel)
 
     // Slower turns zoomed in, so a drag moves the ground about as far as the finger.
     const turnSpeed = () => 0.6 / Math.sqrt(camera.zoom)
@@ -228,6 +236,7 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             renderer.domElement.removeEventListener("pointerdown", onDown)
             renderer.domElement.removeEventListener("pointermove", onMove)
             renderer.domElement.removeEventListener("pointerup", onUp)
+            renderer.domElement.removeEventListener("pointercancel", onCancel)
             controls.dispose()
             aim.dispose()
             tileMarks.dispose()

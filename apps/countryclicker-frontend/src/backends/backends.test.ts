@@ -10,6 +10,7 @@ import {
     MapSize,
     EndReason,
     HeldRefusal,
+    KnockedOut,
     MatchEnded,
     MatchEvent,
     MatchState,
@@ -175,6 +176,13 @@ describe("updateOf", () => {
             },
         }))
         expect(update).toEqual({kind: "blast", blast: {tile: 7, seat: 2, version: 12, cleared: [6, 8], struck: [{tile: 9, shields: 4}], bombs: 0}})
+    })
+
+    it("reads a knock-out whole", () => {
+        const update = updateOf(new MatchEvent({
+            event: {case: "knockedOut", value: new KnockedOut({nation: 1, by: 0, seat: 2, tile: 7, version: 13n, taken: [6, 8]})},
+        }))
+        expect(update).toEqual({kind: "knockOut", knockOut: {nation: 1, by: 0, seat: 2, tile: 7, version: 13, taken: [6, 8]}})
     })
 
     it("reads a charge's claim whole", () => {
