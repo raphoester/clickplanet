@@ -83,7 +83,8 @@ ClickPlanet's shields, copied, on a match's clock.
 
 - **Shields.** Each capital starts with `capital_shields` (32). A click on an enemy tile with shields removes one and
   keeps the flag: `TileTaken` tells the same owner and the shields left. With none left, the next click takes it. Any
-  change of owner zeroes a tile's shields (ClickPlanet's rule). Only capitals get shields.
+  change of owner zeroes a tile's shields (ClickPlanet's rule), a knock-out's and a cut-off's included. A seat also places
+  shields from its loot on any tile of its nation ([shield](#loot)); a placed shield is struck the same way.
 - **The knock-out.** A take of a nation's capital by another nation knocks it out at once (ClickPlanet's
   [knock-out](../../backend/docs/capitals.md#the-knock-out-capitalsknockout)). Every other tile of its land goes
   **blank** (ClickPlanet's rule, and the default), or **to the taker's nation**, held by the seat that took the capital,
@@ -120,7 +121,7 @@ ClickPlanet's shields, copied, on a match's clock.
 
 ## Loot
 
-ClickPlanet's four charges (spread, enclose, virus, bomb), won from boxes on the map. The knobs are in
+ClickPlanet's five charges (spread, enclose, virus, bomb, shield), won from boxes on the map. The knobs are in
 [rules](rules.md#loot); every distance is in tiles or lattice steps, never km.
 
 - **Boxes.** Each `box_every` (5 s) of match time a box drops while fewer than `boxes_max` (8) lie on the map. At the
@@ -131,8 +132,9 @@ ClickPlanet's four charges (spread, enclose, virus, bomb), won from boxes on the
   may lie on a nation's land: a click of that nation's seat on it opens it and takes nothing, spends no charge and
   counts no version (the page sends a tap on a box as a click on its tile; until 2026-12-08 such a click was refused as
   held, and the box waited for an enemy). The bots never click their own land, so they leave those boxes to the guests.
-  A box opened holds a kind drawn by the weights `box_spread` 3, `box_enclose` 2, `box_virus` 1 and `box_bomb` 1, and 1
-  to `spread_per_box` (4) spread clicks, 1 to `enclose_per_box` (3) enclosures, or 1 virus or bomb. A stack keeps at
+  A box opened holds a kind drawn by the weights `box_spread` 3, `box_enclose` 2, `box_virus` 1, `box_bomb` 1 and
+  `box_shield` 3, and 1 to `spread_per_box` (4) spread clicks, 1 to `enclose_per_box` (3) enclosures, 1 to
+  `shield_per_box` (5) shields, or 1 virus or bomb. A stack keeps at
   most its `_held` knob; a full stack keeps 0 and the loot is told all the same (ClickPlanet's). A strike on a shield
   opens nothing. The stream tells `BoxLooted` (tile, seat, kind, gained, the seat's charges). Charges belong to the seat
   for one match.
@@ -152,6 +154,11 @@ ClickPlanet's four charges (spread, enclose, virus, bomb), won from boxes on the
   take walks (bridges included). Every held tile on the disc of `bomb_rings` (2) rings around it, 19 tiles inland, goes
   neutral, whoever's it was, the bomber's own included; a shielded one loses one shield instead. A bomb takes no tile
   and is not under the click cap. `bombs_held` (1) is its stack.
+- **Shield.** `PlaceShield{match_id, tile}` on a tile the nation holds with fewer than `shield_per_tile` (5) shields:
+  ClickPlanet's `PlaceShield`, one shield at a time. It puts one there and spends one, and is not under the click cap.
+  A click on it strikes one as on a capital, a bomb takes one off instead of clearing it, and any change of owner (a
+  take, a knock-out's handover) takes them all. A capital starts above the cap (32 on `d100`) and takes none until
+  clicks bring it under. `shield_held` (15) is its stack.
 - **Refusals.** A charge is refused like a click (no seat, not playing, nation out, off the board), plus:
 
 | Refusal | Code |
@@ -159,11 +166,18 @@ ClickPlanet's four charges (spread, enclose, virus, bomb), won from boxes on the
 | no bomb, or no virus, held | `FailedPrecondition` |
 | a bomb farther than `bomb_range` from the nation's land | `FailedPrecondition` with a `RangeRefusal` |
 | a virus on a tile the nation holds, with a shield, or out of reach | `FailedPrecondition` with a `VirusRefusal` |
+| a shield on a tile of another nation or of none | `FailedPrecondition` |
+| a shield on a tile with `shield_per_tile` shields or more | `FailedPrecondition` |
+| no shield held | `NotFound` |
+
+  The shield's are ClickPlanet's codes, in its order: the tile, then the stack.
 
 - **The stream.** A spread, an enclosure, a virus's use and each virus tick tell `TilesClaimed` (the kind, seat, tile,
   the tiles taken with their shields, the tiles infected, whether the virus ended, the seat's charges, the land cut off,
-  one version). `BombDropped` tells the tiles cleared and struck, the land cut off and the bomber's charges. The state carries `boxes`, `infected`,
-  each seat's `charges` and the match's `loot` rules (range, rings, sizes) for the page's aim.
+  one version). `BombDropped` tells the tiles cleared and struck, the land cut off and the bomber's charges.
+  `ShieldPlaced` tells every listener the tile, the seat, the version, the tile's shields after it and the seat's
+  charges. The state carries `boxes`, `infected`, `shields` (every tile with some, a capital's or placed), each seat's
+  `charges` and the match's `loot` rules (range, rings, sizes, `shield_per_tile`) for the page's aim.
 
 ## Bots
 
@@ -178,6 +192,9 @@ number of targets (`Aim`: easy 1, normal 4, hard 12):
 - a virus, on its turn: of `Aim` tiles in reach with no shield, the one with the most ground around it not its nation's;
 - an enclosure, on a click that closes a pocket (of `Aim` tiles weighed);
 - spread, on every click while it holds one.
+
+A bot keeps the shields it loots and places none yet: the engine has its placement (`shieldable`, then `shield`, as a
+bomb's `blast`), for the bots' next strategy.
 
 Their seats say `bot`.
 
@@ -314,10 +331,11 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 | Table (schema `matches`) | One row per | Holds |
 |---|---|---|
 | `rooms` | match | its `room` (the room's first match's id), board, phase (`countdown`, `playing` or `ended`), `time_left`, version, the rules in force for the match, `kept_at`. A room has one row, or two while a rematch lobby follows its result |
-| `nations` | nation | its flag, capital and its capital's `shields`. A room counting down writes its nations and players whole at each keep: seats come and go there |
-| `players` | human seat | name, nation, guest, takes, `clicks` (what the cap still allows), its charges: `bombs`, `spread_clicks`, `enclosures`, `viruses` |
+| `nations` | nation | its flag and capital. A room counting down writes its nations and players whole at each keep: seats come and go there |
+| `players` | human seat | name, nation, guest, takes, `clicks` (what the cap still allows), its charges: `bombs`, `spread_clicks`, `enclosures`, `viruses`, `shields` |
 | `bots` | bot seat | name, nation, takes, `wait` (to its next click), its charges as a player's |
 | `room_loot` | match | the loot rules in force for the match |
+| `shields` | tile with shields | its tile and count, a capital's or placed, written whole at each keep (until `20261218100000_shields`, a capital's were a column of `nations`) |
 | `boxes` | box on the map | its tile, written whole at each keep |
 | `viruses` | live virus | its seat, the tiles it infects, the infections made, `wait` (to its next spread), written whole at each keep |
 | `tiles` | tile a take holds or a bomb, a cut-off or a knock-out cleared | the seat, NULL for a tile left neutral. A keep writes only the tiles changed since the last one; a failed keep's are written by the next. A capital no take has changed has no row. |
@@ -325,7 +343,7 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 - **The clock pauses.** A room keeps the time it had left (`time_left`, a bot's `wait`), not a deadline. At boot,
   every kept room resumes with that time from the moment the server is back: the time the server was down is not
   played. Same for a countdown, for the next box (counted from the time played) and for each virus's `wait`.
-- **The war is resumed**: the capitals' shields, the boxes, each seat's charges, the viruses, the tiles cleared, the
+- **The war is resumed**: every tile's shields, the boxes, each seat's charges, the viruses, the tiles cleared, the
   nations out (recomputed from the tiles: a nation knocked out holds none) and the end's reason. A room kept before the
   knock-out may hold a nation whose capital another holds: the next change of its match knocks it out. A room kept
   before `20261217100000_knock_out` plays `blank`; one kept before the cut-off may hold land cut off, which goes blank at

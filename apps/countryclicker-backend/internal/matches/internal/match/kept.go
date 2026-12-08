@@ -29,12 +29,14 @@ type Kept struct {
 	Reason  EndReason
 	Left    time.Duration
 	Version uint64
-	Nations []KeptNation
+	Nations []Nation
 	Players []KeptPlayer
 	Bots    []KeptBot
 	Holds   []Hold
 	// The tiles a take held once, and a bomb blanked: a capital among them is neutral now.
 	Cleared []ground.Tile
+	// Every tile with shields on it, a capital's or placed, and how many.
+	Shields []Strike
 	// The tiles with a box on them.
 	Boxes []ground.Tile
 	// The live viruses, oldest first.
@@ -47,12 +49,6 @@ type KeptVirus struct {
 	Tiles      []ground.Tile
 	Infections int
 	Wait       time.Duration
-}
-
-type KeptNation struct {
-	Nation
-	// The shields its capital holds.
-	Shields int
 }
 
 type KeptPlayer struct {
@@ -95,9 +91,7 @@ func (m *Match) Kept(now time.Time) Kept {
 		Left:    max(0, m.clock().Sub(now)),
 		Version: m.version,
 	}
-	for _, nation := range m.nations {
-		kept.Nations = append(kept.Nations, KeptNation{Nation: nation, Shields: int(m.shields[nation.Capital-1])})
-	}
+	kept.Nations = slices.Clone(m.nations)
 	for _, seat := range m.seats {
 		if seat.bot != nil {
 			kept.Bots = append(kept.Bots, KeptBot{
@@ -114,6 +108,9 @@ func (m *Match) Kept(now time.Time) Kept {
 	for i, holder := range m.holders {
 		if holder != 0 {
 			kept.Holds = append(kept.Holds, Hold{Tile: ground.Tile(i + 1), Seat: int(holder) - 1})
+		}
+		if m.shields[i] > 0 {
+			kept.Shields = append(kept.Shields, Strike{Tile: ground.Tile(i + 1), Shields: int(m.shields[i])})
 		}
 		if m.boxes[i] {
 			kept.Boxes = append(kept.Boxes, ground.Tile(i+1))
@@ -199,7 +196,7 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 		}
 		m.owners[tile-1], m.holders[tile-1] = 0, 0
 	}
-	if err := m.restoreShields(k.Nations); err != nil {
+	if err := m.restoreShields(k.Shields); err != nil {
 		return nil, err
 	}
 	if err := m.restoreLoot(k, now); err != nil {
@@ -235,9 +232,9 @@ func (m *Match) restoreLoot(k Kept, now time.Time) error {
 	return nil
 }
 
-// restoreShields puts back the shields on each capital its nation still holds, and counts each nation's tiles: a
-// nation that holds none is out.
-func (m *Match) restoreShields(nations []KeptNation) error {
+// restoreShields counts each nation's tiles, a nation that holds none is out, and puts back the shields on each tile a
+// nation holds.
+func (m *Match) restoreShields(shields []Strike) error {
 	if m.phase == Countdown {
 		return nil
 	}
@@ -247,20 +244,20 @@ func (m *Match) restoreShields(nations []KeptNation) error {
 			m.tiles[owner-1]++
 		}
 	}
-	for i, nation := range nations {
+	for i := range m.nations {
 		m.out[i] = m.tiles[i] == 0
-		if nation.Shields == 0 {
-			continue
+	}
+	for _, shielded := range shields {
+		if !m.ground.Valid(shielded.Tile) || m.owners[shielded.Tile-1] == 0 || shielded.Shields < 1 ||
+			shielded.Shields > rules.MaxShields {
+			return fmt.Errorf("%w: %d shields on tile %d", ErrNotRestorable, shielded.Shields, shielded.Tile)
 		}
-		if nation.Shields < 0 || nation.Shields > rules.MaxShields || m.owners[nation.Capital-1] != nation.Owner() {
-			return fmt.Errorf("%w: %d shields on the capital of nation %d", ErrNotRestorable, nation.Shields, i)
-		}
-		m.shields[nation.Capital-1] = uint8(nation.Shields)
+		m.shields[shielded.Tile-1] = uint8(shielded.Shields)
 	}
 	return nil
 }
 
-func (m *Match) restoreNations(nations []KeptNation) error {
+func (m *Match) restoreNations(nations []Nation) error {
 	want := m.rules.Nations()
 	if len(nations) < 1 || len(nations) > want {
 		return fmt.Errorf("%w: %d nations in a match of %d", ErrNotRestorable, len(nations), want)
@@ -270,7 +267,7 @@ func (m *Match) restoreNations(nations []KeptNation) error {
 		if nation.Index != i || !ok || capital != nation.Capital {
 			return fmt.Errorf("%w: nation %d, %s, at %d", ErrNotRestorable, nation.Index, nation.Flag, nation.Capital)
 		}
-		m.nations = append(m.nations, nation.Nation)
+		m.nations = append(m.nations, nation)
 		if m.phase != Countdown {
 			m.owners[nation.Capital-1] = nation.Owner()
 		}

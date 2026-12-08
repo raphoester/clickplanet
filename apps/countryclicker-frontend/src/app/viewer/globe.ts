@@ -80,6 +80,8 @@ export type Globe = {
     // Another seat's take of a tile as the stream tells it, before the globe is painted with it: a hit when the tile
     // keeps its owner, and the clicker's name over the tile a while.
     played(tile: number, owner: number, by: Clicker | undefined): void
+    // A shield placed on a tile, yours as you tap or another seat's as the stream tells it: ClickPlanet's steel glint.
+    shielded(tile: number): void
     // Turns the camera to face the tile, by its wire id.
     lookAt(tile: number, zoom?: number): void
     // Each tile clicked, by its wire id; the sea and a drag are no click. A tap near a box claims the box's tile.
@@ -529,6 +531,10 @@ export async function createGlobe(
             if (owners[tile - 1] === owner) glints.playHit(tile, camera)
             else glints.playClick(tile, camera)
             if (by !== undefined) plates.show(tile, by, clock.getElapsedTime())
+        },
+        shielded(tile) {
+            if (tile < 1 || tile > field.size) return
+            glints.playShielded(tile, camera)
         },
         lookAt(tile, zoom = camera.zoom) {
             const at = (tile - 1) * 3

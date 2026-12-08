@@ -28,3 +28,16 @@ func TestEveryListenerSeesWhichSeatOwnsTheRoom(t *testing.T) {
 	assert.False(t, seats[2].GetOwner())
 	assert.False(t, stateEvent(state, "g1").GetState().GetOwner(), "the caller is not the owner")
 }
+
+func TestAPlacementIsToldWithTheTilesShieldsAndTheSeatsCharges(t *testing.T) {
+	placed := placedEvent(match.Placement{
+		Tile: 42, Seat: 1, Version: 7, Shields: 3, Charges: match.Charges{Shields: 4, Bombs: 1},
+	}).GetShieldPlaced()
+
+	assert.Equal(t, uint32(42), placed.GetTile())
+	assert.Equal(t, uint32(1), placed.GetSeat())
+	assert.Equal(t, uint64(7), placed.GetVersion())
+	assert.Equal(t, uint32(3), placed.GetShields())
+	assert.Equal(t, uint32(4), placed.GetCharges().GetShields())
+	assert.Equal(t, uint32(1), placed.GetCharges().GetBombs())
+}

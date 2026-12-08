@@ -36,3 +36,11 @@ func TestAClickRefusalSaysWhetherTheTileIsHeldOrOutOfReach(t *testing.T) {
 	assert.IsType(t, &matchesv1.ReachRefusal{}, far[0])
 	assert.Empty(t, late)
 }
+
+func TestAShieldRefusalHasClickPlanetsCodes(t *testing.T) {
+	assert.Empty(t, detailsOf(t, refusal(match.ErrNotYourTile)))
+	assert.Empty(t, detailsOf(t, refusal(match.ErrTileFull)))
+	var none *connect.Error
+	require.ErrorAs(t, refusal(match.ErrNoShield), &none)
+	assert.Equal(t, connect.CodeNotFound, none.Code())
+}

@@ -1,6 +1,6 @@
 // Package match is one match: its room's countdown, its nations and seats, its small map in memory, the takes, the
-// capitals' shields, the land cut off from its capital, the boxes and the charges they hold, the viruses, the bots, the
-// nations knocked out or wiped out and the result.
+// shields, the land cut off from its capital, the boxes and the charges they hold, the viruses, the bots, the nations
+// knocked out or wiped out and the result.
 // Nothing here locks: a room holds the match under its lock.
 package match
 
@@ -124,7 +124,7 @@ type Match struct {
 	owners []Owner
 	// Each tile's seat whose take holds it, plus one: 0 for none.
 	holders []uint8
-	// Each tile's shields: only a capital its nation still holds has some.
+	// Each tile's shields: a capital's from the start, and the ones its nation placed since.
 	shields []uint8
 	// Each nation's tiles, and whether it is out: a nation left with none is out for the rest of the match.
 	tiles []int
@@ -405,14 +405,15 @@ type KnockOut struct {
 	Cut []ground.Tile
 }
 
-// Change is one write to the match, in the order the match made it: a take, a claim of a charge, a blast, a box looted
-// or the boxes dropped.
+// Change is one write to the match, in the order the match made it: a take, a claim of a charge, a blast, a box looted,
+// the boxes dropped or a shield placed.
 type Change struct {
-	Take    *Take
-	Claim   *Claim
-	Blast   *Blast
-	Loot    *Loot
-	Dropped *Dropped
+	Take      *Take
+	Claim     *Claim
+	Blast     *Blast
+	Loot      *Loot
+	Dropped   *Dropped
+	Placement *Placement
 }
 
 // Moment is what a tick did: the boxes dropped, the viruses' spreads, the bots' takes, charges and blasts, and whether
@@ -753,7 +754,8 @@ func (m *Match) take(seat int, tile ground.Tile) (Take, error) {
 }
 
 // hit is ClickPlanet's claim of one tile for the seat's nation, at the match's version: a click on an enemy tile with
-// shields strikes one and the tile keeps its flag; with none, or on neutral ground, the tile is taken, with no shield.
+// shields, a capital's or placed, strikes one and the tile keeps its flag; with none, or on neutral ground, the tile is
+// taken, with no shield.
 func (m *Match) hit(seat int, tile ground.Tile) Take {
 	owner := m.nations[m.seats[seat].Nation].Owner()
 	before := m.owners[tile-1]

@@ -1,4 +1,4 @@
-/* ClickPlanet's inventory slots and charge icons (apps/frontend: Inventory.css, BonusAward.css), the four charges'. */
+/* ClickPlanet's inventory slots and charge icons (apps/frontend: Inventory.css, BonusAward.css), the five charges'. */
 .inventory-slot--spread {
     --bonus-accent: var(--spread-light);
     --bonus-box: var(--spread);
@@ -7,6 +7,11 @@
 .inventory-slot--enclose {
     --bonus-accent: var(--enclose-light);
     --bonus-box: var(--enclose);
+}
+
+.inventory-slot--shield {
+    --bonus-accent: var(--shield-light);
+    --bonus-box: var(--shield);
 }
 
 .inventory-slot--virus {

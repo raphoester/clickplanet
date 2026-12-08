@@ -5,6 +5,7 @@ import {
     ordinal,
     type Result,
     ranking,
+    shieldTapOf,
     showsResult,
     strikes,
     NO_CHARGES,
@@ -13,6 +14,7 @@ import {
     withDropped,
     withKnockOut,
     withLoot,
+    withPlacement,
     withTake,
     yourCharges,
     nationsOf,
@@ -37,7 +39,7 @@ function match(): Match {
         owners: Uint8Array.from([1, 0, 0, 2]),
         shields: new Map([[1, 10], [4, 2]]),
         bombRadius: 0.1,
-        loot: {bombRange: 5, bombRings: 2, held: {spread: 8, enclose: 3, virus: 1, bomb: 1}},
+        loot: {bombRange: 5, bombRings: 2, held: {spread: 8, enclose: 3, shield: 15, virus: 1, bomb: 1}, shieldPerTile: 5},
         boxes: new Set([2]),
         infected: new Set(),
         version: 2,
@@ -228,6 +230,43 @@ describe("withLoot", () => {
         const after = withLoot(match(), {tile: 2, seat: 0, kind: "bomb", gained: 1, charges: {...NO_CHARGES, bomb: 1}})
         expect(after.boxes.has(2)).toBe(false)
         expect(yourCharges(after).bomb).toBe(1)
+    })
+})
+
+describe("withPlacement", () => {
+    it("sets the tile's shields and the placer's charges", () => {
+        const charges = {...NO_CHARGES, shield: 2}
+        const after = withPlacement(match(), {tile: 1, seat: 0, version: 3, shields: 11, charges})
+        expect(after.shields.get(1)).toBe(11)
+        expect(after.seats[0].charges).toEqual(charges)
+        expect(after.version).toBe(3)
+    })
+
+    it("changes nothing for a placement the match already counts", () => {
+        const before = match()
+        expect(withPlacement(before, {tile: 1, seat: 0, version: 2, shields: 11, charges: NO_CHARGES})).toBe(before)
+    })
+})
+
+describe("shieldTapOf", () => {
+    const mine = (): Match => ({...match(), owners: Uint8Array.from([1, 1, 1, 2]), shields: new Map([[1, 10], [3, 4], [4, 2]])})
+
+    it("places a shield on your own tile below the cap", () => {
+        expect(shieldTapOf(mine(), 3)).toBe("place")
+    })
+
+    it("places nothing on your tile at the cap, nor on your capital above it", () => {
+        expect(shieldTapOf({...mine(), shields: new Map([[3, 5]])}, 3)).toBe("full")
+        expect(shieldTapOf(mine(), 1)).toBe("full")
+    })
+
+    it("opens a box on your land", () => {
+        expect(shieldTapOf(mine(), 2)).toBe("open")
+    })
+
+    it("clicks a tile that is not yours", () => {
+        expect(shieldTapOf(match(), 3)).toBe("click")
+        expect(shieldTapOf(match(), 4)).toBe("click")
     })
 })
 
