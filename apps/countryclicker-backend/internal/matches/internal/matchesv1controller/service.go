@@ -1,0 +1,267 @@
+package matchesv1controller
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"time"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	matchesv1 "github.com/raphoester/countryclicker-backend/generated/proto/matches/v1"
+	"github.com/raphoester/countryclicker-backend/generated/proto/matches/v1/matchesv1connect"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
+)
+
+// Well under Cloudflare's ~125s idle cut on a silent stream.
+const DefaultHeartbeat = 30 * time.Second
+
+// ErrUnknownCaller is the callers' answer to a call whose token names no guest.
+var ErrUnknownCaller = errors.New("the call's token names no guest")
+
+type Callers interface {
+	PlayerOf(ctx context.Context, header http.Header) (match.Player, error)
+}
+
+type Service struct {
+	Callers   Callers
+	Rules     rules.Store
+	Rooms     *rooms.Rooms
+	Heartbeat time.Duration
+}
+
+var _ matchesv1connect.MatchServiceHandler = Service{}
+
+func (s Service) Play(
+	ctx context.Context,
+	req *connect.Request[matchesv1.PlayRequest],
+) (*connect.Response[matchesv1.PlayResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	inForce, err := s.Rules.InForce(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the rules: %w", err)
+	}
+	id, err := s.Rooms.Open(player, ground.Flag(req.Msg.GetFlag()), inForce)
+	if err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.PlayResponse{MatchId: id.String()}), nil
+}
+
+func (s Service) Click(
+	ctx context.Context,
+	req *connect.Request[matchesv1.ClickRequest],
+) (*connect.Response[matchesv1.ClickResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if _, err := s.Rooms.Click(id, player.Guest, ground.Tile(req.Msg.GetTile())); err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.ClickResponse{}), nil
+}
+
+func (s Service) ListenForEvents(
+	ctx context.Context,
+	req *connect.Request[matchesv1.ListenForEventsRequest],
+	stream *connect.ServerStream[matchesv1.MatchEvent],
+) error {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	subscription, err := s.Rooms.Listen(id)
+	if err != nil {
+		return refusal(err)
+	}
+	defer subscription.Close()
+
+	if err := stream.Send(stateEvent(subscription.State, player.Guest)); err != nil {
+		return err //nolint:wrapcheck // the stream is gone.
+	}
+	seat := seatOf(subscription.State, player.Guest)
+	if subscription.Ended != nil {
+		if err := stream.Send(endedEvent(*subscription.Ended, seat)); err != nil {
+			return err //nolint:wrapcheck // the stream is gone.
+		}
+	}
+
+	heartbeat := s.Heartbeat
+	if heartbeat <= 0 {
+		heartbeat = DefaultHeartbeat
+	}
+	ticker := time.NewTicker(heartbeat)
+	defer ticker.Stop()
+	version := subscription.State.Version
+
+	for {
+		var event *matchesv1.MatchEvent
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+			event = &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_Heartbeat{
+				Heartbeat: &matchesv1.Heartbeat{Version: version},
+			}}
+		case change, open := <-subscription.Events:
+			if !open {
+				return nil
+			}
+			switch {
+			case change.State != nil:
+				seat = seatOf(*change.State, player.Guest)
+				version = change.State.Version
+				event = stateEvent(*change.State, player.Guest)
+			case change.Take != nil:
+				version = change.Take.Version
+				event = takenEvent(*change.Take)
+			case change.End != nil:
+				event = endedEvent(*change.End, seat)
+			}
+		}
+		if err := stream.Send(event); err != nil {
+			return err //nolint:wrapcheck // the stream is gone.
+		}
+	}
+}
+
+func (s Service) player(ctx context.Context, header http.Header) (match.Player, error) {
+	player, err := s.Callers.PlayerOf(ctx, header)
+	if errors.Is(err, ErrUnknownCaller) {
+		return match.Player{}, connect.NewError(connect.CodeUnauthenticated, err)
+	}
+	if err != nil {
+		return match.Player{}, fmt.Errorf("failed to read the caller: %w", err)
+	}
+	return player, nil
+}
+
+func refusal(err error) error {
+	for _, known := range []struct {
+		err  error
+		code connect.Code
+	}{
+		{rooms.ErrNoRoom, connect.CodeNotFound},
+		{rooms.ErrFull, connect.CodeResourceExhausted},
+		{match.ErrTooFast, connect.CodeResourceExhausted},
+		{match.ErrNoGround, connect.CodeInvalidArgument},
+		{match.ErrOffBoard, connect.CodeInvalidArgument},
+		{match.ErrNotSeated, connect.CodePermissionDenied},
+		{match.ErrNotPlaying, connect.CodeFailedPrecondition},
+		{match.ErrHeld, connect.CodeFailedPrecondition},
+		{match.ErrOutOfReach, connect.CodeFailedPrecondition},
+	} {
+		if errors.Is(err, known.err) {
+			return connect.NewError(known.code, err)
+		}
+	}
+	return err
+}
+
+// seatOf is the guest's seat in the snapshot: -1 for none.
+func seatOf(snapshot match.Snapshot, guest string) int {
+	for _, seat := range snapshot.Seats {
+		if seat.Guest != "" && seat.Guest == guest {
+			return seat.Index
+		}
+	}
+	return -1
+}
+
+func stateEvent(snapshot match.Snapshot, guest string) *matchesv1.MatchEvent {
+	nations := make([]*matchesv1.Nation, len(snapshot.Nations))
+	for i, nation := range snapshot.Nations {
+		nations[i] = &matchesv1.Nation{
+			Index:   uint32(nation.Index), //nolint:gosec // a match has a handful of nations.
+			Flag:    string(nation.Flag),
+			Capital: uint32(nation.Capital),
+			Tiles:   uint32(nation.Tiles), //nolint:gosec // a board has fewer tiles than uint32 holds.
+		}
+	}
+	seats := make([]*matchesv1.Seat, len(snapshot.Seats))
+	for i, seat := range snapshot.Seats {
+		seats[i] = &matchesv1.Seat{
+			Index:  uint32(seat.Index), //nolint:gosec // a match has a handful of seats.
+			Name:   seat.Name,
+			Nation: uint32(seat.Nation), //nolint:gosec // a match has a handful of nations.
+			Bot:    seat.Bot,
+		}
+	}
+	owners := make([]byte, len(snapshot.Owners))
+	for i, owner := range snapshot.Owners {
+		owners[i] = byte(owner)
+	}
+	state := &matchesv1.MatchState{
+		MatchId:         snapshot.ID.String(),
+		Board:           snapshot.Board,
+		Phase:           phaseOf(snapshot.Phase),
+		CountdownEndsAt: timestamppb.New(snapshot.CountdownEnds),
+		EndsAt:          timestamppb.New(snapshot.EndsAt),
+		Nations:         nations,
+		Seats:           seats,
+		Owners:          owners,
+		Version:         snapshot.Version,
+		SeatCount:       uint32(snapshot.SeatCount), //nolint:gosec // a match has a handful of seats.
+	}
+	if seat := seatOf(snapshot, guest); seat >= 0 {
+		you := uint32(seat) //nolint:gosec // a seat index is small and not negative here.
+		state.You = &you
+	}
+	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_State{State: state}}
+}
+
+func phaseOf(phase match.Phase) matchesv1.Phase {
+	switch phase {
+	case match.Countdown:
+		return matchesv1.Phase_PHASE_COUNTDOWN
+	case match.Playing:
+		return matchesv1.Phase_PHASE_PLAYING
+	case match.Ended:
+		return matchesv1.Phase_PHASE_ENDED
+	}
+	return matchesv1.Phase_PHASE_UNSPECIFIED
+}
+
+func takenEvent(take match.Take) *matchesv1.MatchEvent {
+	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_TileTaken{TileTaken: &matchesv1.TileTaken{
+		Tile:    uint32(take.Tile),
+		Owner:   uint32(take.Owner),
+		Seat:    uint32(take.Seat), //nolint:gosec // a match has a handful of seats.
+		Version: take.Version,
+	}}}
+}
+
+func endedEvent(ending rooms.Ending, seat int) *matchesv1.MatchEvent {
+	ranking := make([]*matchesv1.Standing, len(ending.Result.Ranking))
+	for i, standing := range ending.Result.Ranking {
+		ranking[i] = &matchesv1.Standing{
+			Nation: uint32(standing.Index), //nolint:gosec // a match has a handful of nations.
+			Tiles:  uint32(standing.Tiles), //nolint:gosec // a board has fewer tiles than uint32 holds.
+		}
+	}
+	ended := &matchesv1.MatchEnded{
+		Winner:  uint32(ending.Result.Winner), //nolint:gosec // a match has a handful of nations.
+		Ranking: ranking,
+	}
+	if seat >= 0 && seat < len(ending.Tiles) {
+		ended.YourTiles = uint32(ending.Tiles[seat]) //nolint:gosec // a board has fewer tiles than uint32 holds.
+	}
+	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_Ended{Ended: ended}}
+}

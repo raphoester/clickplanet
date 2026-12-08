@@ -1,0 +1,43 @@
+package postgres_rules_store
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cppg"
+)
+
+type Store struct {
+	db cppg.Conn
+}
+
+var _ rules.Store = Store{}
+
+func New(db cppg.Conn) Store {
+	return Store{db: db}
+}
+
+func (s Store) InForce(ctx context.Context) (rules.Rules, error) {
+	var (
+		r                 rules.Rules
+		length, countdown float64
+		bots              string
+	)
+	err := s.db.On(ctx).QueryRowContext(ctx, `
+		SELECT seats, seats_per_nation, extract(epoch FROM match_length), extract(epoch FROM countdown),
+		       clicks_per_second, click_burst, bot_difficulty
+		FROM rules WHERE name = 'default'`,
+	).Scan(&r.Seats, &r.SeatsPerNation, &length, &countdown, &r.ClicksPerSec, &r.ClickBurst, &bots)
+	if err != nil {
+		return rules.Rules{}, fmt.Errorf("failed to read the rules in force: %w", err)
+	}
+	r.Length = time.Duration(length * float64(time.Second))
+	r.Countdown = time.Duration(countdown * float64(time.Second))
+	r.Bots = rules.Difficulty(bots)
+	if err := r.Validate(); err != nil {
+		return rules.Rules{}, fmt.Errorf("the rules in force are not playable: %w", err)
+	}
+	return r, nil
+}

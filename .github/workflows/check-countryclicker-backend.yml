@@ -1,0 +1,66 @@
+name: check countryclicker backend
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'apps/countryclicker-backend/**'
+      - 'countryclicker/**'
+      - 'deploy/**'
+      - '.github/workflows/check-countryclicker-backend.yml'
+  pull_request:
+    paths:
+      - 'apps/countryclicker-backend/**'
+      - 'countryclicker/**'
+      - 'deploy/**'
+      - '.github/workflows/check-countryclicker-backend.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: apps/countryclicker-backend
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/countryclicker-backend/go.mod
+          cache-dependency-path: apps/countryclicker-backend/go.sum
+
+      - run: go build ./...
+
+      - run: go vet -tags testing ./...
+
+      - run: make test
+
+      - run: make deadcode
+
+      - run: make check-map
+
+      # A pull request's HEAD is its merge commit: HEAD^1 is main as it is now. On main, the deploy checks instead.
+      - run: make check-migrations BASE=${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/countryclicker-backend/go.mod
+          cache-dependency-path: apps/countryclicker-backend/go.sum
+
+      # version must match GOLANGCI_LINT_VERSION in apps/countryclicker-backend/Makefile.
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.13.1
+          working-directory: apps/countryclicker-backend
+
+      - run: make check-format
+        working-directory: apps/countryclicker-backend

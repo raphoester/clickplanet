@@ -1,0 +1,16 @@
+# CLAUDE.md
+
+Country Clicker's API, in Go: guests, and short matches in memory. A copy of ClickPlanet's backend layout
+(`apps/backend`), trimmed to what this game needs; it imports nothing from it. This file is only an index (see the root
+[Docs rule](../../CLAUDE.md#docs-rule)): each line names a doc in [`docs/`](docs).
+
+- [Commands](docs/commands.md) — `make test` (Docker for postgres), `make lint`, `make deadcode`, `make check-format`,
+  `make proto`, `make map`, `make check-map`, `make dBuild`, `go run ./cmd/api`.
+- [Configuration](docs/configuration.md) — the YAML (`deploy/vps/countryclicker.yaml`, `deploy/countryclicker.yaml`),
+  `env://` secrets, the four allowed origins, the pools and the connection budget shared with ClickPlanet.
+- [Guests](docs/guests.md) — no sign-in: a token in the page's localStorage, sent as `X-Session-Token`, a generated
+  name; how the other modules read the caller.
+- [Matches](docs/matches.md) — the room, its 60 s countdown, the bots, the click rules, the cap, the end, the stream;
+  in memory, so a deploy ends the matches playing.
+- [Rules](docs/rules.md) — the knobs a new room reads, one row in `matches.rules`, edited by hand in SQL.
+- [Deploy](docs/deploy.md) — a second container on ClickPlanet's box, its workflow, its database, its Caddy site.
