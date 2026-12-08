@@ -53,9 +53,26 @@ checked by its test). The lattice worker sends each tile's points for it.
 
 ## Boxes and infected tiles
 
-`marks(boxes, infected)` draws the boxes on the map (a gold box, 2.4 tiles wide) and the infected tiles (a purple dot,
-1.3 tiles wide), as `THREE.Points` over canvas textures (`tileMarks.ts`), sized to the zoom each frame. They are this
-game's: ClickPlanet has no boxes on tiles.
+`marks(boxes, infected)` draws the boxes on the map (`tileBoxes.ts`) and the infected tiles (a purple dot, 1.3 tiles
+wide, a `THREE.Points` over a canvas texture, `tileMarks.ts`).
+
+**A box is ClickPlanet's bonus box** (`apps/frontend/src/app/viewer/bonusBox.ts`), set on its tile: the cube with its
+six faces (blue, green, two gold, two red, each with ClickPlanet's question mark and rivets, drawn on a 128 px canvas),
+the halo that cycles gold, red, blue and green (ClickPlanet's `shaders/atmosphere`, copied), the tumble, and the burst
+when the box leaves the map (scale 2.2, faded in 0.45 s). ClickPlanet flies its box round the globe and addresses it to
+one player; here a box lies on a tile and the nation that takes the tile opens it, so the orbit, the flight's fade and
+the offer are left out. `questionMark.ts` is ClickPlanet's, without the SVG the pointer drew.
+
+- **Its size** (`boxTiles`): 0.7 of a tile, so it fits its tile; never under 14 CSS px, so it stays seen and tapped
+  zoomed out; never over 44 px, as ClickPlanet caps its box on screen. A box on a phone at the match's zoom is 14 to
+  17 px, by the map size; until 2026-12-08 it was a flat 64 px picture 2.4 tiles wide, blurred and laid over the next tiles.
+- **Drawn over the ground with no depth test**, the halo first and the cube over it, centred on its tile, and hidden
+  behind the globe by `isBehindGlobe` (ClickPlanet's): a cube on the surface would sink half into the ground.
+- **A tap on a box takes its tile** (`tileAt`): a press within the box (half its diagonal) or, by a finger, within
+  22 px of it (a 44 px target) clicks the box's tile, the nearest box first; else the tile under the press. The server
+  opens the box with the take, or with no take on your own land
+  ([matches](../../countryclicker-backend/docs/matches.md#loot)). A box never lies on or next to a capital, so it never
+  hides a capital's shields.
 
 ## The border lines
 

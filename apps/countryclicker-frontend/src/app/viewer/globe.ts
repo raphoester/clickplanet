@@ -11,6 +11,7 @@ import {innerSphere} from "./sphere.ts"
 import {loadTerrain} from "./terrain.ts"
 import {type NationPaint, TerritoryLayer} from "./territoryLayer.ts"
 import {type Bridge, near, tileGraph} from "../../domain/tileGraph.ts"
+import {createTileBoxes} from "./tileBoxes.ts"
 import {createTileMarks} from "./tileMarks.ts"
 import {TilePicker} from "./tilePicker.ts"
 import {layoutViewport} from "./viewport.ts"
@@ -70,6 +71,8 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
     scene.add(borders.object)
     const tileMarks = createTileMarks(geometry.positions)
     scene.add(tileMarks.object)
+    const tileBoxes = createTileBoxes(geometry.positions, board.spacing)
+    scene.add(tileBoxes.object)
     const graph = tileGraph(board.lattice, geometry.points, bridges)
     const drawingBuffer = new THREE.Vector2()
 
@@ -155,7 +158,10 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         if (spot === undefined) return
         const bounds = renderer.domElement.getBoundingClientRect()
         const scale = renderer.domElement.width / bounds.width
-        const tile = picker.pick(camera, (spot.clientX - bounds.left) * scale, (spot.clientY - bounds.top) * scale)
+        const x = spot.clientX - bounds.left
+        const y = spot.clientY - bounds.top
+        const tile = tileBoxes.tileAt(camera, x, y, bounds.width, bounds.height, event.pointerType === "touch")
+            ?? picker.pick(camera, x * scale, y * scale)
         if (tile !== undefined) clicked.forEach((callback) => callback(tile))
     }
     // iOS takes a finger for its own gesture with a pointercancel and no pointerup.
@@ -196,6 +202,7 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
         const tilePx = board.spacing * camera.zoom * cssHeight / (2 * cameraSize)
         borders.update(drawingBuffer.x, drawingBuffer.y, renderer.getPixelRatio(), tilePx)
         tileMarks.resize(tilePx)
+        tileBoxes.update(seconds, camera, tilePx)
         renderer.render(scene, camera)
     })
 
@@ -215,7 +222,10 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
                 hold.cancel()
             }
         },
-        marks: (boxes, infected) => tileMarks.show(boxes, infected),
+        marks(boxes, infected) {
+            tileBoxes.show(boxes)
+            tileMarks.show(infected)
+        },
         onBombDropped(callback) {
             dropped.add(callback)
             return () => dropped.delete(callback)
@@ -240,6 +250,7 @@ export async function createGlobe(container: HTMLElement, board: BoardAsset, sig
             controls.dispose()
             aim.dispose()
             tileMarks.dispose()
+            tileBoxes.dispose()
             cleanup()
         },
     }
