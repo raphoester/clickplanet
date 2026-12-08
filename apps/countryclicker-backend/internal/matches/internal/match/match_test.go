@@ -38,11 +38,18 @@ func defaultRules() rules.Rules {
 		ClickBurst:       8,
 		Bots:             rules.Normal,
 		CapitalShields:   10,
-		BombEvery:        2 * time.Minute,
-		BombRings:        3,
-		BombsHeld:        1,
 		NearKm:           1500,
+		Loot:             rules.TheLoot(),
 	}
+}
+
+// click is a plain click of the guest's: its take.
+func click(m *match.Match, guest string, tile ground.Tile, at time.Time) (match.Take, error) {
+	changes, err := m.Click(guest, tile, match.Use{}, at, seeded())
+	if err != nil {
+		return match.Take{}, err
+	}
+	return *changes[0].Take, nil
 }
 
 var host = match.Player{Guest: "guest-1", Name: "Guest 4821"}
@@ -108,7 +115,7 @@ func TestAClickTakesATileNextToTheNationsLand(t *testing.T) {
 	paris, _ := g.Capital("fr")
 	next := g.Touching(paris)[0]
 
-	take, err := m.Click(host.Guest, next, start.Add(time.Minute+time.Second))
+	take, err := click(m, host.Guest, next, start.Add(time.Minute+time.Second))
 
 	require.NoError(t, err)
 	assert.Equal(t, match.Take{Tile: next, Owner: 1, Seat: 0, Version: 1, Count: 1}, take)
@@ -119,7 +126,7 @@ func TestAClickFarFromTheNationsLandIsRefused(t *testing.T) {
 	m, _ := started(t, g)
 	far, _ := g.Capital("au")
 
-	_, err := m.Click(host.Guest, far, start.Add(time.Minute+time.Second))
+	_, err := click(m, host.Guest, far, start.Add(time.Minute+time.Second))
 
 	require.ErrorIs(t, err, match.ErrOutOfReach)
 }
@@ -129,7 +136,7 @@ func TestAClickOnTheNationsOwnTileIsRefused(t *testing.T) {
 	m, _ := started(t, g)
 	paris, _ := g.Capital("fr")
 
-	_, err := m.Click(host.Guest, paris, start.Add(time.Minute+time.Second))
+	_, err := click(m, host.Guest, paris, start.Add(time.Minute+time.Second))
 
 	require.ErrorIs(t, err, match.ErrHeld)
 }
@@ -139,7 +146,7 @@ func TestAClickBeforeTheMatchStartsIsRefused(t *testing.T) {
 	m := newMatch(t, g)
 	paris, _ := g.Capital("fr")
 
-	_, err := m.Click(host.Guest, g.Touching(paris)[0], start.Add(time.Second))
+	_, err := click(m, host.Guest, g.Touching(paris)[0], start.Add(time.Second))
 
 	require.ErrorIs(t, err, match.ErrNotPlaying)
 }
@@ -149,7 +156,7 @@ func TestAClickByAGuestWithNoSeatIsRefused(t *testing.T) {
 	m, _ := started(t, g)
 	paris, _ := g.Capital("fr")
 
-	_, err := m.Click("someone-else", g.Touching(paris)[0], start.Add(time.Minute+time.Second))
+	_, err := click(m, "someone-else", g.Touching(paris)[0], start.Add(time.Minute+time.Second))
 
 	require.ErrorIs(t, err, match.ErrNotSeated)
 }
@@ -163,7 +170,7 @@ func TestClicksPastTheCapAreRefused(t *testing.T) {
 	for range 20 {
 		frontier := m.Snapshot()
 		tile := reachable(g, frontier.Owners, 1)
-		if _, err := m.Click(host.Guest, tile, at); err != nil {
+		if _, err := click(m, host.Guest, tile, at); err != nil {
 			require.ErrorIs(t, err, match.ErrTooFast)
 			refused++
 		}
@@ -195,7 +202,7 @@ func TestTheNationWithTheMostTilesWins(t *testing.T) {
 		at = at.Add(300 * time.Millisecond)
 		m.Tick(at, random)
 		tile := reachable(g, m.Snapshot().Owners, 1)
-		_, _ = m.Click(host.Guest, tile, at)
+		_, _ = click(m, host.Guest, tile, at)
 	}
 
 	moment := m.Tick(start.Add(11*time.Minute), random)

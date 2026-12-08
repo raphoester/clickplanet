@@ -36,8 +36,8 @@ func playing() match.Kept {
 		Board: "d100",
 		Rules: rules.Rules{
 			Seats: 4, SeatsPerNation: 2, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-			ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10, BombEvery: 2 * time.Minute,
-			BombRings: 3, BombsHeld: 1,
+			ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
+			Loot: rules.TheLoot(),
 		},
 		Phase:   match.Playing,
 		Left:    7*time.Minute + 1500*time.Millisecond,
@@ -47,14 +47,20 @@ func playing() match.Kept {
 			{Nation: match.Nation{Index: 1, Flag: "de", Capital: 77}, Shields: 10},
 		},
 		Players: []match.KeptPlayer{{
-			Seat: 0, Name: "Guest 4821", Nation: 0, Guest: uuid.NewString(), Takes: 2, Clicks: 6.5, Bombs: 1,
+			Seat: 0, Name: "Guest 4821", Nation: 0, Guest: uuid.NewString(), Takes: 2, Clicks: 6.5,
+			Charges: match.Charges{Spreads: 3, Enclosures: 1, Viruses: 1, Bombs: 1},
 		}},
 		Bots: []match.KeptBot{
-			{Seat: 1, Name: "Bot 1", Nation: 0, Takes: 0, Wait: 250 * time.Millisecond, Bombs: 1},
+			{Seat: 1, Name: "Bot 1", Nation: 0, Takes: 0, Wait: 250 * time.Millisecond, Charges: match.Charges{Bombs: 1}},
 			{Seat: 2, Name: "Bot 2", Nation: 1, Takes: 1, Wait: time.Second},
 			{Seat: 3, Name: "Bot 3", Nation: 1, Takes: 0, Wait: 0},
 		},
 		Holds: []match.Hold{{Tile: 30, Seat: 0}, {Tile: 32, Seat: 0}, {Tile: 78, Seat: 2}},
+		Boxes: []ground.Tile{40, 90},
+		Viruses: []match.KeptVirus{
+			{Seat: 0, Tiles: []ground.Tile{30, 32}, Infections: 3, Wait: 4 * time.Second},
+			{Seat: 2, Tiles: []ground.Tile{78}, Infections: 1, Wait: 9 * time.Second},
+		},
 	}
 }
 

@@ -95,3 +95,25 @@ func (s *MemoryStore) Heal() {
 	defer s.mu.Unlock()
 	s.down = false
 }
+
+// Give hands the seat of the room's match charges, as if it looted them.
+func (r *Rooms) Give(id match.ID, seat int, charges match.Charges) {
+	found, err := r.room(id)
+	if err != nil {
+		panic(err)
+	}
+	found.mu.Lock()
+	defer found.mu.Unlock()
+	found.match.Give(seat, charges)
+}
+
+// PutBox lays a box on tile of the room's match.
+func (r *Rooms) PutBox(id match.ID, tile ground.Tile) {
+	found, err := r.room(id)
+	if err != nil {
+		panic(err)
+	}
+	found.mu.Lock()
+	defer found.mu.Unlock()
+	found.match.PutBox(tile)
+}

@@ -1,6 +1,7 @@
 package rooms_test
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -18,7 +19,7 @@ var rival = match.Player{Guest: "guest-2", Name: "Guest 2000"}
 func duel(t *testing.T, r *rooms.Rooms, c *clock, shields int) match.ID {
 	t.Helper()
 	in := shortRules
-	in.Seats, in.SeatsPerNation, in.Length, in.BombEvery, in.CapitalShields = 2, 1, 10*time.Minute, 30*time.Second, shields
+	in.Seats, in.SeatsPerNation, in.Length, in.CapitalShields = 2, 1, 10*time.Minute, shields
 	id, err := r.Play(host, "fr", in)
 	require.NoError(t, err)
 	_, err = r.Join(id, rival, "de")
@@ -38,25 +39,15 @@ func TestABombIsToldWholeAndItsBlankIsKept(t *testing.T) {
 	paris, _ := g.Capital("fr")
 	for _, next := range g.Touching(paris)[:3] {
 		c.pass(300 * time.Millisecond)
-		_, err := r.Click(id, host.Guest, next)
-		require.NoError(t, err)
+		require.NoError(t, r.Click(id, host.Guest, next, match.Use{}))
 	}
-	c.pass(30 * time.Second)
-	r.Tick()
+	r.Give(id, 0, match.Charges{Bombs: 1})
 
 	blast, err := r.Drop(id, host.Guest, g.Touching(paris)[0])
 
 	require.NoError(t, err)
 	events := drain(subscription.Events)
 	assert.Contains(t, events, rooms.Event{Blast: &blast})
-	var grant *match.Grant
-	for _, event := range events {
-		if event.Grant != nil {
-			grant = event.Grant
-		}
-	}
-	require.NotNil(t, grant, "the grant at 30 s is told")
-	assert.Equal(t, []int{1, 1}, grant.Bombs)
 	assert.Len(t, blast.Cleared, 3)
 	assert.Contains(t, blast.Struck, match.Strike{Tile: paris, Shields: 9})
 
@@ -83,8 +74,7 @@ func TestTheLastNationStandingEndsTheMatchAtOnce(t *testing.T) {
 		path := way(g, stateOf(t, r, id).Owners, 1, berlin)
 		require.NotEmpty(t, path)
 		c.pass(300 * time.Millisecond)
-		_, err := r.Click(id, host.Guest, path[0])
-		require.NoError(t, err)
+		require.NoError(t, r.Click(id, host.Guest, path[0], match.Use{}))
 		if len(path) == 1 {
 			break
 		}
@@ -108,16 +98,58 @@ func TestAGuestsFirstBombIsAStep(t *testing.T) {
 	_, g, c := setup(t, 10)
 	r := rooms.New(g, 10, c.now, steps, rooms.NewMemoryStore())
 	id := duel(t, r, c, 10)
-	c.pass(30 * time.Second)
-	r.Tick()
-	berlin, _ := g.Capital("de")
+	r.Give(id, 0, match.Charges{Bombs: 1})
+	paris, _ := g.Capital("fr")
 
-	_, err := r.Drop(id, host.Guest, berlin)
+	_, err := r.Drop(id, host.Guest, g.Touching(paris)[0])
 
 	require.NoError(t, err)
 	assert.Contains(t, steps.seen, reached{guest: host.Guest, milestone: rooms.BombDropped})
-	_, err = r.Drop(id, host.Guest, berlin)
+	_, err = r.Drop(id, host.Guest, paris)
 	require.ErrorIs(t, err, match.ErrNoBomb)
+}
+
+func TestTheLootAndEachChargeAreToldAndAreSteps(t *testing.T) {
+	steps := &milestones{}
+	_, g, c := setup(t, 10)
+	r := rooms.New(g, 10, c.now, steps, rooms.NewMemoryStore())
+	id := duel(t, r, c, 10)
+	subscription, err := r.Listen(id)
+	require.NoError(t, err)
+	defer subscription.Close()
+	paris, _ := g.Capital("fr")
+	near := g.Touching(paris)
+	r.PutBox(id, near[0])
+	r.Give(id, 0, match.Charges{Spreads: 1, Viruses: 1})
+
+	require.NoError(t, r.Click(id, host.Guest, near[0], match.Use{Spread: true}))
+	c.pass(time.Second)
+	var free ground.Tile
+	for _, tile := range g.Disc(paris, 3)[6:] {
+		if stateOf(t, r, id).Owners[tile-1] == 0 && slices.ContainsFunc(g.Touching(tile), func(next ground.Tile) bool {
+			return stateOf(t, r, id).Owners[next-1] == 1
+		}) {
+			free = tile
+			break
+		}
+	}
+	require.NotZero(t, free)
+	require.NoError(t, r.UseVirus(id, host.Guest, free))
+
+	var loot, claims int
+	for _, event := range drain(subscription.Events) {
+		if event.Loot != nil {
+			loot++
+		}
+		if event.Claim != nil {
+			claims++
+		}
+	}
+	assert.Equal(t, 1, loot)
+	assert.Equal(t, 2, claims)
+	for _, step := range []rooms.Milestone{rooms.BoxLooted, rooms.SpreadUsed, rooms.VirusUsed} {
+		assert.Contains(t, steps.seen, reached{guest: host.Guest, milestone: step})
+	}
 }
 
 // way is the tiles from owner's land to target, target last, its first one next to the land.

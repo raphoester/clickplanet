@@ -70,6 +70,12 @@ const (
 	StartedNow Step = "started_now"
 	// The room's owner changed the settings of its next match.
 	ChangedSettings Step = "changed_settings"
+	// The guest's first box looted in the match.
+	BoxLooted Step = "box_looted"
+	// The guest's first spread, enclosure and virus in the match; a bomb is bomb_dropped.
+	SpreadUsed  Step = "spread_used"
+	EncloseUsed Step = "enclose_used"
+	VirusUsed   Step = "virus_used"
 )
 
 // Reached is a guest's step in one match.

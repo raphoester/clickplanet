@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
@@ -33,6 +34,18 @@ type Kept struct {
 	Holds   []Hold
 	// The tiles a take held once, and a bomb blanked: a capital among them is neutral now.
 	Cleared []ground.Tile
+	// The tiles with a box on them.
+	Boxes []ground.Tile
+	// The live viruses, oldest first.
+	Viruses []KeptVirus
+}
+
+// KeptVirus is a live virus: the time to its next spread is kept, so it pauses with the match's clock.
+type KeptVirus struct {
+	Seat       int
+	Tiles      []ground.Tile
+	Infections int
+	Wait       time.Duration
 }
 
 type KeptNation struct {
@@ -48,8 +61,8 @@ type KeptPlayer struct {
 	Guest  string
 	Takes  int
 	// What the click cap still allows at once.
-	Clicks float64
-	Bombs  int
+	Clicks  float64
+	Charges Charges
 }
 
 type KeptBot struct {
@@ -58,8 +71,8 @@ type KeptBot struct {
 	Nation int
 	Takes  int
 	// Until its next click.
-	Wait  time.Duration
-	Bombs int
+	Wait    time.Duration
+	Charges Charges
 }
 
 // Hold is a tile a seat's take holds.
@@ -88,19 +101,27 @@ func (m *Match) Kept(now time.Time) Kept {
 		if seat.bot != nil {
 			kept.Bots = append(kept.Bots, KeptBot{
 				Seat: seat.Index, Name: seat.Name, Nation: seat.Nation, Takes: seat.takes, Wait: max(0, seat.bot.next.Sub(now)),
-				Bombs: seat.bombs,
+				Charges: seat.charges,
 			})
 			continue
 		}
 		kept.Players = append(kept.Players, KeptPlayer{
 			Seat: seat.Index, Name: seat.Name, Nation: seat.Nation, Guest: seat.Guest, Takes: seat.takes,
-			Clicks: seat.cap.allowed(now), Bombs: seat.bombs,
+			Clicks: seat.cap.allowed(now), Charges: seat.charges,
 		})
 	}
 	for i, holder := range m.holders {
 		if holder != 0 {
 			kept.Holds = append(kept.Holds, Hold{Tile: ground.Tile(i + 1), Seat: int(holder) - 1})
 		}
+		if m.boxes[i] {
+			kept.Boxes = append(kept.Boxes, ground.Tile(i+1))
+		}
+	}
+	for _, v := range m.viruses {
+		kept.Viruses = append(kept.Viruses, KeptVirus{
+			Seat: v.seat, Tiles: slices.Clone(v.tiles), Infections: v.infections, Wait: max(0, v.next.Sub(now)),
+		})
 	}
 	return kept
 }
@@ -125,19 +146,20 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 		return nil, fmt.Errorf("%w: %w", ErrNotRestorable, err)
 	}
 	m := &Match{
-		id:         k.ID,
-		room:       k.Room,
-		ground:     g,
-		rules:      k.Rules,
-		phase:      k.Phase,
-		stopped:    k.Stopped,
-		reason:     k.Reason,
-		botPlay:    play,
-		bombRadius: g.Radius(k.Rules.BombRings),
-		version:    k.Version,
-		owners:     make([]Owner, g.Tiles()),
-		holders:    make([]uint8, g.Tiles()),
-		shields:    make([]uint8, g.Tiles()),
+		id:        k.ID,
+		room:      k.Room,
+		ground:    g,
+		rules:     k.Rules,
+		phase:     k.Phase,
+		stopped:   k.Stopped,
+		reason:    k.Reason,
+		botPlay:   play,
+		version:   k.Version,
+		owners:    make([]Owner, g.Tiles()),
+		holders:   make([]uint8, g.Tiles()),
+		shields:   make([]uint8, g.Tiles()),
+		boxes:     make([]bool, g.Tiles()),
+		infection: map[ground.Tile]*virus{},
 	}
 	switch k.Phase {
 	case Countdown:
@@ -146,7 +168,7 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 	case Playing:
 		m.countdownEnds = now
 		m.endsAt = now.Add(k.Left)
-		m.grants = m.grantsAt(k.Left)
+		m.drops = m.dropsAt(k.Left)
 	case Ended:
 		m.countdownEnds, m.endsAt = now, now
 	default:
@@ -174,7 +196,37 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 	if err := m.restoreShields(k.Nations); err != nil {
 		return nil, err
 	}
+	if err := m.restoreLoot(k, now); err != nil {
+		return nil, err
+	}
 	return m, nil
+}
+
+// restoreLoot puts back the boxes, and each live virus on the tiles of its nation it still infects, its next spread
+// as far off as it was.
+func (m *Match) restoreLoot(k Kept, now time.Time) error {
+	for _, tile := range k.Boxes {
+		if !m.ground.Valid(tile) {
+			return fmt.Errorf("%w: a box on tile %d, off the board", ErrNotRestorable, tile)
+		}
+		m.boxes[tile-1] = true
+	}
+	for _, kept := range k.Viruses {
+		if kept.Seat < 0 || kept.Seat >= len(m.seats) || kept.Infections < 1 {
+			return fmt.Errorf("%w: a virus of seat %d", ErrNotRestorable, kept.Seat)
+		}
+		owner := m.nations[m.seats[kept.Seat].Nation].Owner()
+		v := &virus{seat: kept.Seat, infections: kept.Infections, next: now.Add(kept.Wait)}
+		for _, tile := range kept.Tiles {
+			if !m.ground.Valid(tile) || m.owners[tile-1] != owner || m.infection[tile] != nil {
+				return fmt.Errorf("%w: a virus of seat %d on tile %d", ErrNotRestorable, kept.Seat, tile)
+			}
+			v.tiles = append(v.tiles, tile)
+			m.infection[tile] = v
+		}
+		m.viruses = append(m.viruses, v)
+	}
+	return nil
 }
 
 // restoreShields puts back the shields on each capital its nation still holds, and counts each nation's tiles: a
@@ -227,7 +279,7 @@ func (m *Match) restoreSeats(k Kept, now time.Time) error {
 	seats := make([]*Seat, len(k.Players)+len(k.Bots))
 	place := func(seat Seat) error {
 		if seat.Index < 0 || seat.Index >= len(seats) || seats[seat.Index] != nil || seat.Nation < 0 ||
-			seat.Nation >= len(m.nations) || seat.bombs < 0 || seat.bombs > m.rules.BombsHeld {
+			seat.Nation >= len(m.nations) || !seat.charges.within(m.rules.Loot) {
 			return fmt.Errorf("%w: seat %d of nation %d", ErrNotRestorable, seat.Index, seat.Nation)
 		}
 		seats[seat.Index] = &seat
@@ -238,14 +290,14 @@ func (m *Match) restoreSeats(k Kept, now time.Time) error {
 		c.tokens = math.Min(c.burst, player.Clicks)
 		if err := place(Seat{
 			Index: player.Seat, Name: player.Name, Nation: player.Nation, Guest: player.Guest, cap: c, takes: player.Takes,
-			bombs: player.Bombs,
+			charges: player.Charges,
 		}); err != nil {
 			return err
 		}
 	}
 	for _, b := range k.Bots {
 		if err := place(Seat{
-			Index: b.Seat, Name: b.Name, Nation: b.Nation, takes: b.Takes, bombs: b.Bombs,
+			Index: b.Seat, Name: b.Name, Nation: b.Nation, takes: b.Takes, charges: b.Charges,
 			bot: &bot{interval: m.botPlay.Interval, next: now.Add(b.Wait)},
 		}); err != nil {
 			return err

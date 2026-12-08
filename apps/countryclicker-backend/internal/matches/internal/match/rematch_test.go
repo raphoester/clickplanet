@@ -22,7 +22,7 @@ func ended(t *testing.T, g *ground.Ground) *match.Match {
 	for range 100 {
 		at = at.Add(300 * time.Millisecond)
 		m.Tick(at, random)
-		_, _ = m.Click(host.Guest, reachable(g, m.Snapshot().Owners, 1), at)
+		_, _ = click(m, host.Guest, reachable(g, m.Snapshot().Owners, 1), at)
 	}
 	require.True(t, m.Tick(end, random).Ended)
 	return m

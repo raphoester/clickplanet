@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	matchesv1 "github.com/raphoester/countryclicker-backend/generated/proto/matches/v1"
@@ -174,10 +174,29 @@ func (s Service) Click(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	if _, err := s.Rooms.Click(id, player.Guest, ground.Tile(req.Msg.GetTile())); err != nil {
+	use := match.Use{Spread: req.Msg.GetSpread(), Enclose: req.Msg.GetEnclose()}
+	if err := s.Rooms.Click(id, player.Guest, ground.Tile(req.Msg.GetTile()), use); err != nil {
 		return nil, refusal(err)
 	}
 	return connect.NewResponse(&matchesv1.ClickResponse{}), nil
+}
+
+func (s Service) UseVirus(
+	ctx context.Context,
+	req *connect.Request[matchesv1.UseVirusRequest],
+) (*connect.Response[matchesv1.UseVirusResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if err := s.Rooms.UseVirus(id, player.Guest, ground.Tile(req.Msg.GetTile())); err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.UseVirusResponse{}), nil
 }
 
 func (s Service) DropBomb(
@@ -197,7 +216,7 @@ func (s Service) DropBomb(
 		return nil, refusal(err)
 	}
 	return connect.NewResponse(&matchesv1.DropBombResponse{
-		Bombs: uint32(blast.Bombs), //nolint:gosec // a seat holds a handful.
+		Bombs: uint32(blast.Charges.Bombs), //nolint:gosec // a seat holds a handful.
 	}), nil
 }
 
@@ -360,8 +379,13 @@ func (s Service) ListenForEvents(
 			case change.Blast != nil:
 				version = change.Blast.Version
 				event = blastEvent(*change.Blast)
-			case change.Grant != nil:
-				event = grantEvent(*change.Grant)
+			case change.Claim != nil:
+				version = change.Claim.Version
+				event = claimEvent(*change.Claim)
+			case change.Loot != nil:
+				event = lootEvent(*change.Loot)
+			case change.Dropped != nil:
+				event = droppedEvent(*change.Dropped)
 			case change.End != nil:
 				event = endedEvent(*change.End, player.Guest)
 			}
@@ -410,6 +434,10 @@ func refusal(err error) error {
 		{match.ErrOutOfReach, connect.CodeFailedPrecondition, &matchesv1.ReachRefusal{}},
 		{match.ErrOut, connect.CodeFailedPrecondition, nil},
 		{match.ErrNoBomb, connect.CodeFailedPrecondition, nil},
+		{match.ErrNoVirus, connect.CodeFailedPrecondition, nil},
+		{match.ErrFar, connect.CodeFailedPrecondition, &matchesv1.RangeRefusal{}},
+		{match.ErrInfect, connect.CodeFailedPrecondition, &matchesv1.VirusRefusal{}},
+		{match.ErrTogether, connect.CodeInvalidArgument, nil},
 	} {
 		if errors.Is(err, known.err) {
 			refused := connect.NewError(known.code, err)
@@ -450,12 +478,12 @@ func stateEvent(room rooms.State, guest string) *matchesv1.MatchEvent {
 	seats := make([]*matchesv1.Seat, len(snapshot.Seats))
 	for i, seat := range snapshot.Seats {
 		seats[i] = &matchesv1.Seat{
-			Index:  uint32(seat.Index), //nolint:gosec // a match has a handful of seats.
-			Name:   seat.Name,
-			Nation: uint32(seat.Nation), //nolint:gosec // a match has a handful of nations.
-			Bot:    seat.Bot,
-			Bombs:  uint32(seat.Bombs), //nolint:gosec // a seat holds a handful.
-			Guest:  seat.Guest,
+			Index:   uint32(seat.Index), //nolint:gosec // a match has a handful of seats.
+			Name:    seat.Name,
+			Nation:  uint32(seat.Nation), //nolint:gosec // a match has a handful of nations.
+			Bot:     seat.Bot,
+			Guest:   seat.Guest,
+			Charges: chargesOf(seat.Charges),
 		}
 	}
 	owners := make([]byte, len(snapshot.Owners))
@@ -479,14 +507,14 @@ func stateEvent(room rooms.State, guest string) *matchesv1.MatchEvent {
 		Stopped:         snapshot.Stopped,
 		Shields:         shieldsOf(snapshot.Shields),
 		BombRadius:      snapshot.BombRadius,
+		Boxes:           tilesOf(snapshot.Boxes),
+		Infected:        tilesOf(snapshot.Infected),
+		Loot:            lootRulesOf(snapshot.Loot),
 		Owner:           room.Owner != "" && room.Owner == guest,
 		Kicked:          slices.Contains(room.Kicked, guest),
 	}
 	if state.Owner && snapshot.Phase == match.Countdown {
 		state.Offer = offerOf(rules.TheOffer())
-	}
-	if !snapshot.NextBomb.IsZero() {
-		state.NextBombAt = timestamppb.New(snapshot.NextBomb)
 	}
 	if seat := seatOf(snapshot, guest); seat >= 0 {
 		you := uint32(seat) //nolint:gosec // a seat index is small and not negative here.
@@ -539,19 +567,85 @@ func blastEvent(blast match.Blast) *matchesv1.MatchEvent {
 		Version: blast.Version,
 		Cleared: cleared,
 		Struck:  shieldsOf(blast.Struck),
-		Bombs:   uint32(blast.Bombs), //nolint:gosec // a seat holds a handful.
+		Bombs:   uint32(blast.Charges.Bombs), //nolint:gosec // a seat holds a handful.
 	}}}
 }
 
-func grantEvent(grant match.Grant) *matchesv1.MatchEvent {
-	granted := &matchesv1.BombsGranted{Bombs: make([]uint32, len(grant.Bombs))}
-	for i, bombs := range grant.Bombs {
-		granted.Bombs[i] = uint32(bombs) //nolint:gosec // a seat holds a handful.
+func claimEvent(claim match.Claim) *matchesv1.MatchEvent {
+	tiles := make([]*matchesv1.TileTaken, len(claim.Takes))
+	for i, take := range claim.Takes {
+		tiles[i] = takenEvent(take).GetTileTaken()
 	}
-	if !grant.Next.IsZero() {
-		granted.NextBombAt = timestamppb.New(grant.Next)
+	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_TilesClaimed{TilesClaimed: &matchesv1.TilesClaimed{
+		Kind:     kindOf(claim.Kind),
+		Seat:     uint32(claim.Seat), //nolint:gosec // a match has a handful of seats.
+		Tile:     uint32(claim.Tile),
+		Version:  claim.Version,
+		Tiles:    tiles,
+		Infected: tilesOf(claim.Infected),
+		Ended:    claim.Ended,
+		Charges:  chargesOf(claim.Charges),
+	}}}
+}
+
+func lootEvent(loot match.Loot) *matchesv1.MatchEvent {
+	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_BoxLooted{BoxLooted: &matchesv1.BoxLooted{
+		Tile:    uint32(loot.Tile),
+		Seat:    uint32(loot.Seat), //nolint:gosec // a match has a handful of seats.
+		Kind:    kindOf(loot.Kind),
+		Gained:  uint32(loot.Gained), //nolint:gosec // a box holds a handful.
+		Charges: chargesOf(loot.Charges),
+	}}}
+}
+
+func droppedEvent(dropped match.Dropped) *matchesv1.MatchEvent {
+	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_BoxesDropped{BoxesDropped: &matchesv1.BoxesDropped{
+		Tiles: tilesOf(dropped.Tiles),
+	}}}
+}
+
+func kindOf(kind match.Kind) matchesv1.ChargeKind {
+	switch kind {
+	case match.Spread:
+		return matchesv1.ChargeKind_CHARGE_KIND_SPREAD
+	case match.Enclose:
+		return matchesv1.ChargeKind_CHARGE_KIND_ENCLOSE
+	case match.Virus:
+		return matchesv1.ChargeKind_CHARGE_KIND_VIRUS
+	case match.Bomb:
+		return matchesv1.ChargeKind_CHARGE_KIND_BOMB
 	}
-	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_BombsGranted{BombsGranted: granted}}
+	return matchesv1.ChargeKind_CHARGE_KIND_UNSPECIFIED
+}
+
+func chargesOf(charges match.Charges) *matchesv1.Charges {
+	return &matchesv1.Charges{
+		Bombs:        uint32(charges.Bombs),      //nolint:gosec // a seat holds a handful.
+		SpreadClicks: uint32(charges.Spreads),    //nolint:gosec // a seat holds a handful.
+		Enclosures:   uint32(charges.Enclosures), //nolint:gosec // a seat holds a handful.
+		Viruses:      uint32(charges.Viruses),    //nolint:gosec // a seat holds a handful.
+	}
+}
+
+func lootRulesOf(loot rules.Loot) *matchesv1.LootRules {
+	return &matchesv1.LootRules{
+		BombRange:       uint32(loot.BombRange),       //nolint:gosec // the rules keep it small.
+		BombRings:       uint32(loot.BombRings),       //nolint:gosec // the rules keep it small.
+		SpreadRings:     uint32(loot.SpreadRings),     //nolint:gosec // the rules keep it small.
+		EncloseMaxTiles: uint32(loot.EncloseMaxTiles), //nolint:gosec // the rules keep it small.
+		VirusEvery:      durationpb.New(loot.VirusEvery),
+		Held: chargesOf(match.Charges{
+			Bombs: loot.BombsHeld, Spreads: loot.SpreadHeld, Enclosures: loot.EncloseHeld, Viruses: loot.VirusHeld,
+		}),
+	}
+}
+
+func tilesOf(tiles []ground.Tile) []uint32 {
+	ids := make([]uint32, len(tiles))
+	for i, tile := range tiles {
+		ids[i] = uint32(tile)
+	}
+	return ids
 }
 
 func reasonOf(reason match.EndReason) matchesv1.EndReason {

@@ -14,7 +14,7 @@ func TestAKeptMatchRestoresAsItWasWithItsClockPaused(t *testing.T) {
 	g := boardGround(t)
 	m, random := started(t, g)
 	paris, _ := g.Capital("fr")
-	_, err := m.Click(host.Guest, g.Touching(paris)[0], start.Add(time.Minute+time.Second))
+	_, err := click(m, host.Guest, g.Touching(paris)[0], start.Add(time.Minute+time.Second))
 	require.NoError(t, err)
 	at := start.Add(time.Minute + 30*time.Second)
 	m.Tick(at, random)
