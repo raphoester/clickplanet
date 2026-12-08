@@ -53,16 +53,17 @@ type State struct {
 	Kicked []string
 }
 
-// Event is one change a listener hears: the whole state, a take, a charge's claim, a bomb that went off, a box looted,
-// the boxes dropped, or the end.
+// Event is one change a listener hears: the whole state, a take, a charge's claim, a bomb that went off, a nation
+// knocked out, a box looted, the boxes dropped, or the end.
 type Event struct {
-	State   *State
-	Take    *match.Take
-	Claim   *match.Claim
-	Blast   *match.Blast
-	Loot    *match.Loot
-	Dropped *match.Dropped
-	End     *match.Result
+	State    *State
+	Take     *match.Take
+	Claim    *match.Claim
+	Blast    *match.Blast
+	KnockOut *match.KnockOut
+	Loot     *match.Loot
+	Dropped  *match.Dropped
+	End      *match.Result
 }
 
 // Milestone is a step a guest reaches in a match, for the funnel.
@@ -678,6 +679,7 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 				unsaved.Add(change.Take.Tile)
 				rm.clicked(*change.Take, now, milestones)
 			}
+			rm.knockedOut(change.Take.KnockOuts, unsaved)
 			fall = joinFall(fall, change.Take.Fall)
 		case change.Claim != nil:
 			rm.tell(Event{Claim: change.Claim})
@@ -687,6 +689,7 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 				}
 			}
 			rm.used(change.Claim.Seat, change.Claim.Kind, now, milestones)
+			rm.knockedOut(change.Claim.KnockOuts, unsaved)
 			fall = joinFall(fall, change.Claim.Fall)
 		case change.Blast != nil:
 			rm.tell(Event{Blast: change.Blast})
@@ -694,6 +697,7 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 				unsaved.Add(tile)
 			}
 			rm.used(change.Blast.Seat, match.Bomb, now, milestones)
+			rm.knockedOut(change.Blast.KnockOuts, unsaved)
 			fall = joinFall(fall, change.Blast.Fall)
 		case change.Loot != nil:
 			rm.tell(Event{Loot: change.Loot})
@@ -703,6 +707,15 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 		}
 	}
 	rm.fell(fall, now, milestones)
+}
+
+func (rm *room) knockedOut(knockOuts []match.KnockOut, unsaved *cpcolls.Set[ground.Tile]) {
+	for _, knockOut := range knockOuts {
+		rm.tell(Event{KnockOut: &knockOut})
+		for _, tile := range knockOut.Taken {
+			unsaved.Add(tile)
+		}
+	}
 }
 
 func joinFall(a, b match.Fall) match.Fall {

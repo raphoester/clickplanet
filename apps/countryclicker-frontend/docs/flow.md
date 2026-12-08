@@ -104,9 +104,11 @@ note under the scores: `ResourceExhausted` is too fast, a `ReachRefusal` is out 
 already yours) shows nothing, anything else is a miss. The page logs no refusal; the browser itself still logs the
 answer's HTTP status (400, 429), as on ClickPlanet.
 
-A capital's shields show on it; a click on an enemy capital with shields removes one. A nation with no tile left is
-out: greyed in the list, and for its players "Your nation is out", no clicks, no slots. The result follows at once when
-one nation is left.
+A capital's shields show on it; a click on an enemy capital with shields removes one. A take of a nation's capital
+knocks it out: the stream sends one `KnockedOut` after the take (`withKnockOut` in `src/domain/match.ts`), every other
+tile of its land turns the taker's colour, and the note under the scores says ClickPlanet's chat line, "Germany knocked
+out France". A nation with no tile left is out: greyed in the list, and for its players "Your nation is out", no
+clicks, no slots; they still watch and chat. The result follows at once when one nation is left.
 
 ### Loot
 

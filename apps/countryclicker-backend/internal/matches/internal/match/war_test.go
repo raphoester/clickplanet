@@ -1,6 +1,7 @@
 package match_test
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -142,6 +143,107 @@ func TestTheLastNationStandingWinsAtOnce(t *testing.T) {
 	assert.Equal(t, 0, result.Winner)
 	_, err = click(m, host.Guest, g.Touching(enemy.Capital)[0], at.Add(2*time.Second))
 	require.ErrorIs(t, err, match.ErrNotPlaying)
+}
+
+func TestATakenCapitalKnocksItsNationOutAndHandsItsLandToTheTaker(t *testing.T) {
+	g := boardGround(t)
+	m := war(t, g, 3, 0, rival)
+	germany := m.Snapshot().Nations[1]
+	at := march(t, g, m, germany.Capital, start.Add(time.Minute))
+	land := unheld(m, g.Disc(germany.Capital, 2))
+	m.Hold(1, land...)
+
+	take, err := click(m, host.Guest, germany.Capital, at.Add(time.Second))
+
+	require.NoError(t, err)
+	require.Len(t, take.KnockOuts, 1)
+	knockOut := take.KnockOuts[0]
+	assert.Equal(t, 1, knockOut.Nation)
+	assert.Equal(t, 0, knockOut.By)
+	assert.Equal(t, 0, knockOut.Seat)
+	assert.Equal(t, germany.Capital, knockOut.Capital)
+	assert.Equal(t, take.Version+1, knockOut.Version)
+	assert.ElementsMatch(t, land, knockOut.Taken)
+	assert.Equal(t, []int{1}, take.Out)
+	assert.False(t, take.Ended, "a third nation stands")
+	snapshot := m.Snapshot()
+	assert.Equal(t, knockOut.Version, snapshot.Version)
+	for _, tile := range land {
+		assert.Equal(t, match.Owner(1), snapshot.Owners[tile-1])
+	}
+	assert.True(t, snapshot.Nations[1].Out)
+	assert.Zero(t, snapshot.Nations[1].Tiles)
+	kept := m.Kept(at)
+	assert.Equal(t, take.Count, kept.Players[0].Takes, "the land handed over counts as no take")
+	for _, hold := range kept.Holds {
+		if slices.Contains(land, hold.Tile) {
+			assert.Equal(t, 0, hold.Seat, "the seat that took the capital holds it")
+		}
+	}
+	_, err = click(m, rival.Guest, g.Touching(germany.Capital)[0], at.Add(2*time.Second))
+	require.ErrorIs(t, err, match.ErrOut)
+}
+
+func TestACapitalABombBlankedFallsToTheNextTakeOfAnotherNation(t *testing.T) {
+	g := boardGround(t)
+	m, germany, at := bombedCapital(t, g)
+	beside := g.Touching(germany.Capital)[0]
+	m.Hold(0, beside)
+
+	take, err := click(m, host.Guest, germany.Capital, at.Add(time.Second))
+
+	require.NoError(t, err)
+	require.Len(t, take.KnockOuts, 1)
+	assert.Equal(t, 1, take.KnockOuts[0].Nation)
+	assert.NotEmpty(t, take.KnockOuts[0].Taken)
+	assert.True(t, m.Snapshot().Nations[1].Out)
+}
+
+func TestANationTakesBackTheCapitalABombBlanked(t *testing.T) {
+	g := boardGround(t)
+	m, germany, at := bombedCapital(t, g)
+	m.Hold(1, g.Touching(germany.Capital)[0])
+
+	take, err := click(m, rival.Guest, germany.Capital, at.Add(time.Second))
+
+	require.NoError(t, err)
+	assert.Empty(t, take.KnockOuts)
+	assert.False(t, m.Snapshot().Nations[1].Out)
+}
+
+// bombedCapital is a war of three in which the host's bomb blanked Germany's capital, Germany holding land further.
+func bombedCapital(t *testing.T, g *ground.Ground) (*match.Match, match.NationCount, time.Time) {
+	t.Helper()
+	m := war(t, g, 3, 0, rival)
+	germany := m.Snapshot().Nations[1]
+	at := march(t, g, m, germany.Capital, start.Add(time.Minute))
+	near := g.Disc(germany.Capital, 2)
+	var far []ground.Tile
+	for _, tile := range unheld(m, g.Disc(germany.Capital, 4)) {
+		if !slices.Contains(near, tile) {
+			far = append(far, tile)
+		}
+	}
+	m.Hold(1, far...)
+	m.Give(0, match.Charges{Bombs: 1})
+	blast, err := m.Drop(host.Guest, germany.Capital)
+	require.NoError(t, err)
+	require.Contains(t, blast.Cleared, germany.Capital)
+	require.Empty(t, blast.KnockOuts, "a bomb knocks out no nation")
+	require.False(t, m.Snapshot().Nations[1].Out)
+	return m, germany, at
+}
+
+// unheld is the tiles no nation holds.
+func unheld(m *match.Match, tiles []ground.Tile) []ground.Tile {
+	owners := m.Snapshot().Owners
+	var blank []ground.Tile
+	for _, tile := range tiles {
+		if owners[tile-1] == 0 {
+			blank = append(blank, tile)
+		}
+	}
+	return blank
 }
 
 func TestAMatchThatRunsItsTimeEndsByTime(t *testing.T) {

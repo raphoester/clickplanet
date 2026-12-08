@@ -7,9 +7,11 @@ import {arrivalOf} from "../domain/landing.ts"
 import {
     type ChargeKind,
     flagOf,
+    type KnockOut,
     leftOut,
     type Loot,
     type Match,
+    type Nation,
     ordinal,
     ranking,
     type Result,
@@ -18,6 +20,7 @@ import {
     withBlast,
     withClaim,
     withDropped,
+    withKnockOut,
     withLoot,
     withTake,
     youAreOut,
@@ -76,6 +79,14 @@ function lootNote(loot: Loot): string {
     return loot.gained === 0 ? `${name} full` : `+${loot.gained} ${name}`
 }
 
+// ClickPlanet's chat line for a knock-out.
+function knockOutNote(nations: readonly Nation[], knockOut: KnockOut): string | undefined {
+    const by = nations.find((nation) => nation.index === knockOut.by)
+    const lost = nations.find((nation) => nation.index === knockOut.nation)
+    if (by === undefined || lost === undefined) return undefined
+    return `${countryName(by.flag)} knocked out ${countryName(lost.flag)}`
+}
+
 function bombNote(bombing: Bombing): string | undefined {
     if (bombing.kind === "dropped") return undefined
     return bombing.far ? BOMB_REFUSALS.far : BOMB_REFUSALS.other
@@ -110,6 +121,7 @@ export function App({backends}: {backends: Backends}) {
     // The result of the room's match that ended, and that match's last state, painted while the result shows.
     const [result, setResult] = useState<Result>()
     const [looted, setLooted] = useState<Loot>()
+    const [knockedOut, setKnockedOut] = useState<KnockOut>()
     const [final, setFinal] = useState<Match>()
     const [note, setNote] = useState<Note>()
     // The room whose Room panel the owner opened.
@@ -233,6 +245,10 @@ export function App({backends}: {backends: Backends}) {
                 case "claim":
                     setMatch((before) => before === undefined ? before : withClaim(before, update.claim))
                     return
+                case "knockOut":
+                    setMatch((before) => before === undefined ? before : withKnockOut(before, update.knockOut))
+                    setKnockedOut(update.knockOut)
+                    return
                 case "loot":
                     setMatch((before) => before === undefined ? before : withLoot(before, update.loot))
                     setLooted(update.loot)
@@ -258,6 +274,14 @@ export function App({backends}: {backends: Backends}) {
         if (looted === undefined || looted.seat !== you) return
         setNote({text: lootNote(looted), at: "click"})
     }, [looted, you])
+
+    const nations = useRef(match?.nations)
+    nations.current = match?.nations
+    useEffect(() => {
+        if (knockedOut === undefined) return
+        const text = knockOutNote(nations.current ?? [], knockedOut)
+        if (text !== undefined) setNote({text, at: "click"})
+    }, [knockedOut])
 
     const playing = match !== undefined && match.phase === "playing" && !youAreOut(match) ? match.id : undefined
 

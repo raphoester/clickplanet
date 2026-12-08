@@ -27,12 +27,12 @@ service MatchService {
   rpc Rematch(RematchRequest) returns (RematchResponse);
   // A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
   // the click strikes one and the tile keeps its flag. A box on the tile is looted. With spread or enclose on, and one
-  // held, the click spends it once accepted. A seat of a nation wiped out is FailedPrecondition; spread and enclose
-  // both on is InvalidArgument.
+  // held, the click spends it once accepted. A seat of a nation out, wiped out or knocked out, is FailedPrecondition;
+  // spread and enclose both on is InvalidArgument.
   rpc Click(ClickRequest) returns (ClickResponse);
   // The caller's bomb on tile, within loot.bomb_range steps of its nation's land: every held tile of the blast goes
   // neutral, whoever's it was, but a shielded one, which loses one shield. A tile further is FailedPrecondition with a
-  // RangeRefusal; no bomb held, or a seat of a nation wiped out, FailedPrecondition.
+  // RangeRefusal; no bomb held, or a seat of a nation out, FailedPrecondition.
   rpc DropBomb(DropBombRequest) returns (DropBombResponse);
   // The caller's virus on tile: a blank or enemy tile with no shield, next to its nation's land. It takes the tile, then
   // spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
@@ -257,6 +257,7 @@ message MatchEvent {
     TilesClaimed tiles_claimed = 7;
     BoxLooted box_looted = 8;
     BoxesDropped boxes_dropped = 9;
+    KnockedOut knocked_out = 10;
   }
   // BombsGranted: bombs come from boxes now.
   reserved 6;
@@ -431,17 +432,31 @@ message BombDropped {
   uint32 bombs = 6;
 }
 
+// The one event of a knock-out, after the change that took the capital: every other tile of the nation is the taker's,
+// held by the seat that took the capital, with no shield.
+message KnockedOut {
+  // The nation out of the match.
+  uint32 nation = 1;
+  // The nation that took the capital.
+  uint32 by = 2;
+  uint32 seat = 3;
+  // The capital.
+  uint32 tile = 4;
+  uint64 version = 5;
+  repeated uint32 taken = 6;
+}
+
 enum EndReason {
   END_REASON_UNSPECIFIED = 0;
   // The time ran out: the nation with the most tiles wins.
   END_REASON_TIME_UP = 1;
-  // One nation stood alone, the others wiped out.
+  // One nation stood alone, the others wiped out or knocked out.
   END_REASON_LAST_STANDING = 2;
 }
 
 // How a match ended, whole: a room's next match may already count down when it is read.
 message MatchEnded {
-  // The nation with the most tiles: the one left standing, when the others were wiped out.
+  // The nation with the most tiles: the one left standing, when the others are out.
   uint32 winner = 1;
   // Every nation, most tiles first.
   repeated Standing ranking = 2;

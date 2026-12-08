@@ -91,12 +91,12 @@ type MatchServiceClient interface {
 	Rematch(context.Context, *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
 	// the click strikes one and the tile keeps its flag. A box on the tile is looted. With spread or enclose on, and one
-	// held, the click spends it once accepted. A seat of a nation wiped out is FailedPrecondition; spread and enclose
-	// both on is InvalidArgument.
+	// held, the click spends it once accepted. A seat of a nation out, wiped out or knocked out, is FailedPrecondition;
+	// spread and enclose both on is InvalidArgument.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
 	// The caller's bomb on tile, within loot.bomb_range steps of its nation's land: every held tile of the blast goes
 	// neutral, whoever's it was, but a shielded one, which loses one shield. A tile further is FailedPrecondition with a
-	// RangeRefusal; no bomb held, or a seat of a nation wiped out, FailedPrecondition.
+	// RangeRefusal; no bomb held, or a seat of a nation out, FailedPrecondition.
 	DropBomb(context.Context, *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error)
 	// The caller's virus on tile: a blank or enemy tile with no shield, next to its nation's land. It takes the tile, then
 	// spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
@@ -339,12 +339,12 @@ type MatchServiceHandler interface {
 	Rematch(context.Context, *connect.Request[v1.RematchRequest]) (*connect.Response[v1.RematchResponse], error)
 	// A take of tile for the caller's nation: next to its land or across a bridge from it. On an enemy tile with shields,
 	// the click strikes one and the tile keeps its flag. A box on the tile is looted. With spread or enclose on, and one
-	// held, the click spends it once accepted. A seat of a nation wiped out is FailedPrecondition; spread and enclose
-	// both on is InvalidArgument.
+	// held, the click spends it once accepted. A seat of a nation out, wiped out or knocked out, is FailedPrecondition;
+	// spread and enclose both on is InvalidArgument.
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
 	// The caller's bomb on tile, within loot.bomb_range steps of its nation's land: every held tile of the blast goes
 	// neutral, whoever's it was, but a shielded one, which loses one shield. A tile further is FailedPrecondition with a
-	// RangeRefusal; no bomb held, or a seat of a nation wiped out, FailedPrecondition.
+	// RangeRefusal; no bomb held, or a seat of a nation out, FailedPrecondition.
 	DropBomb(context.Context, *connect.Request[v1.DropBombRequest]) (*connect.Response[v1.DropBombResponse], error)
 	// The caller's virus on tile: a blank or enemy tile with no shield, next to its nation's land. It takes the tile, then
 	// spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of

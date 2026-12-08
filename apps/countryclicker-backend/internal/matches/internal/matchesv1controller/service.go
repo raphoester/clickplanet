@@ -388,6 +388,9 @@ func (s Service) ListenForEvents(
 			case change.Claim != nil:
 				version = change.Claim.Version
 				event = claimEvent(*change.Claim)
+			case change.KnockOut != nil:
+				version = change.KnockOut.Version
+				event = knockedOutEvent(*change.KnockOut)
 			case change.Loot != nil:
 				event = lootEvent(*change.Loot)
 			case change.Dropped != nil:
@@ -593,6 +596,17 @@ func claimEvent(claim match.Claim) *matchesv1.MatchEvent {
 		Infected: tilesOf(claim.Infected),
 		Ended:    claim.Ended,
 		Charges:  chargesOf(claim.Charges),
+	}}}
+}
+
+func knockedOutEvent(knockOut match.KnockOut) *matchesv1.MatchEvent {
+	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_KnockedOut{KnockedOut: &matchesv1.KnockedOut{
+		Nation:  uint32(knockOut.Nation), //nolint:gosec // a match has a handful of nations.
+		By:      uint32(knockOut.By),     //nolint:gosec // a match has a handful of nations.
+		Seat:    uint32(knockOut.Seat),   //nolint:gosec // a match has a handful of seats.
+		Tile:    uint32(knockOut.Capital),
+		Version: knockOut.Version,
+		Taken:   tilesOf(knockOut.Taken),
 	}}}
 }
 

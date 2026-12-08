@@ -78,8 +78,17 @@ ClickPlanet's shields, copied, on a match's clock.
 - **Shields.** Each capital starts with `capital_shields` (32). A click on an enemy tile with shields removes one and
   keeps the flag: `TileTaken` tells the same owner and the shields left. With none left, the next click takes it. Any
   change of owner zeroes a tile's shields (ClickPlanet's rule). Only capitals get shields.
-- **Out.** A nation with no tile left is out, at once, by a click, a charge or a bomb. Its players keep their tiles taken
-  and their place in the result, stay on the page, and are refused clicks and charges. Its bots stop.
+- **The knock-out.** A take of a nation's capital by another nation knocks it out at once (ClickPlanet's
+  [knock-out](../../backend/docs/capitals.md#the-knock-out-capitalsknockout)). **Every other tile of its land goes to
+  the taker's nation**, held by the seat that took the capital, with no shield (ClickPlanet blanks them; the owner chose
+  the taker for Country Clicker, 2026-12-08). The rule reads the capital's nation, not the tile's last owner: a capital
+  a bomb left blank knocks its nation out at the next take of another nation, and its own nation may take it back. A
+  bomb never knocks out. A charge asks once its whole claim is written. The stream tells one `KnockedOut` (the nation, the
+  taker's nation and seat, the capital, the tiles handed over) at its own version, after the change that took the
+  capital. Its tiles count as no take in the result.
+- **Out.** A nation with no tile left is out, at once: knocked out, or wiped out by a click, a charge or a bomb. Its
+  players keep their tiles taken and their place in the result, stay on the page to watch and chat, and are refused
+  clicks and charges. Its bots stop.
 - **Last standing.** When one nation is left (or none, from a bomb), the match ends at once.
 
 ## Loot
@@ -255,7 +264,8 @@ plays keeps the name it started with.
 ## The stream
 
 `ListenForEvents{match_id}` sends the whole `MatchState` of the room's match first, then its result if the room has one,
-then each `TileTaken`, a new `MatchState` when the phase or the seats change, `MatchEnded` at the end, and a `Heartbeat`
+then each `TileTaken`, `TilesClaimed`, `BombDropped` and `KnockedOut`, a new `MatchState` when the phase or the seats
+change, `MatchEnded` at the end, and a `Heartbeat`
 every `streamHeartbeat`. `you` is the caller's seat, unset for a caller with no seat. `match_id` on the wire is always
 the room's. A listener 512 events behind is dropped; its page reconnects and reads the state again.
 
@@ -280,8 +290,9 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 - **The clock pauses.** A room keeps the time it had left (`time_left`, a bot's `wait`), not a deadline. At boot,
   every kept room resumes with that time from the moment the server is back: the time the server was down is not
   played. Same for a countdown, for the next box (counted from the time played) and for each virus's `wait`.
-- **The war is resumed**: the capitals' shields, the boxes, each seat's charges, the viruses, the tiles cleared, the nations out (recomputed from
-  the tiles) and the end's reason.
+- **The war is resumed**: the capitals' shields, the boxes, each seat's charges, the viruses, the tiles cleared, the
+  nations out (recomputed from the tiles: a nation knocked out holds none) and the end's reason. A room kept before the
+  knock-out may hold a nation whose capital another holds: the next change of its match knocks it out.
 - **A result is resumed**, and its rematch lobby with it: a page that reloads reads them again. Its idle two minutes
   count from the boot. A room that closes (its last guest left before its match, or nobody read its result), a result
   a rematch's start ended, and a lobby its last guest left have their rows deleted by the next keep, in the same

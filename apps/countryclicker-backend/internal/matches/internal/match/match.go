@@ -377,8 +377,19 @@ type Take struct {
 // Fall is what a change did to the nations: the ones it left with no tile, out for the rest of the match, and whether
 // only one stands, which ends the match at once.
 type Fall struct {
-	Out   []int
-	Ended bool
+	KnockOuts []KnockOut
+	Out       []int
+	Ended     bool
+}
+
+// KnockOut is a nation whose capital another took: its land is the taker's, held by the seat that took the capital.
+type KnockOut struct {
+	Nation  int
+	By      int
+	Seat    int
+	Capital ground.Tile
+	Version uint64
+	Taken   []ground.Tile
 }
 
 // Change is one write to the match, in the order the match made it: a take, a claim of a charge, a blast, a box looted
@@ -759,9 +770,15 @@ func (m *Match) set(tile ground.Tile, owner Owner, holder int) {
 	m.shields[tile-1] = 0
 }
 
-// fall puts out every nation left with no tile, and ends the match when one nation stands alone, or none.
+// fall puts out every nation left with no tile, its capital's knocked out first, and ends the match when one nation
+// stands alone, or none.
 func (m *Match) fall() Fall {
 	var fall Fall
+	for _, nation := range m.nations {
+		if m.fallen(nation) {
+			fall.KnockOuts = append(fall.KnockOuts, m.knockOut(nation))
+		}
+	}
 	standing := 0
 	for nation, tiles := range m.tiles {
 		if tiles == 0 && !m.out[nation] {
@@ -777,6 +794,26 @@ func (m *Match) fall() Fall {
 		fall.Ended = true
 	}
 	return fall
+}
+
+// A capital a bomb left blank falls to the next take of another nation.
+func (m *Match) fallen(nation Nation) bool {
+	holder := m.owners[nation.Capital-1]
+	return !m.out[nation.Index] && holder != 0 && holder != nation.Owner()
+}
+
+func (m *Match) knockOut(nation Nation) KnockOut {
+	by, seat := m.owners[nation.Capital-1], int(m.holders[nation.Capital-1])-1
+	m.version++
+	knockOut := KnockOut{Nation: nation.Index, By: int(by) - 1, Seat: seat, Capital: nation.Capital, Version: m.version}
+	for i, owner := range m.owners {
+		if owner == nation.Owner() {
+			tile := ground.Tile(i + 1)
+			m.set(tile, by, seat+1)
+			knockOut.Taken = append(knockOut.Taken, tile)
+		}
+	}
+	return knockOut
 }
 
 // Out is whether the nation holds no tile: out for the rest of the match.
