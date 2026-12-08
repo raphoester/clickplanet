@@ -32,10 +32,10 @@ func playing() match.Kept {
 	return match.Kept{
 		ID:    id,
 		Room:  id,
-		Board: "small",
+		Board: "d100",
 		Rules: rules.Rules{
 			Seats: 4, SeatsPerNation: 2, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-			ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard,
+			ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500,
 		},
 		Phase:   match.Playing,
 		Left:    7*time.Minute + 1500*time.Millisecond,
@@ -58,7 +58,7 @@ func TestAKeptRoomReadsBackAsItWasKept(t *testing.T) {
 	kept := playing()
 	id := match.ID(uuid.New())
 	waiting := match.Kept{
-		ID: id, Room: id, Board: "small", Rules: kept.Rules, Phase: match.Countdown, Left: 42 * time.Second,
+		ID: id, Room: id, Board: "d100", Rules: kept.Rules, Phase: match.Countdown, Left: 42 * time.Second,
 		Nations: []match.Nation{{Index: 0, Flag: "it", Capital: 12}},
 		Players: []match.KeptPlayer{{Seat: 0, Name: "Guest 1", Nation: 0, Guest: uuid.NewString(), Clicks: 8}},
 	}
@@ -96,7 +96,7 @@ func TestAResultAndTheRematchLobbyThatFollowsItReadBackInOneRoom(t *testing.T) {
 	ended := playing()
 	ended.Phase, ended.Left = match.Ended, 0
 	lobby := match.Kept{
-		ID: match.ID(uuid.New()), Room: ended.Room, Board: "small", Rules: ended.Rules, Phase: match.Countdown,
+		ID: match.ID(uuid.New()), Room: ended.Room, Board: "d100", Rules: ended.Rules, Phase: match.Countdown,
 		Left:    12 * time.Second,
 		Nations: []match.Nation{{Index: 0, Flag: "fr", Capital: 31}},
 		Players: []match.KeptPlayer{{Seat: 0, Name: "Ada", Nation: 0, Guest: ended.Players[0].Guest, Clicks: 8}},
@@ -127,7 +127,7 @@ func TestALobbysSeatsAreKeptAsTheyAreNow(t *testing.T) {
 	first, second := uuid.NewString(), uuid.NewString()
 	id := match.ID(uuid.New())
 	lobby := match.Kept{
-		ID: id, Room: id, Board: "small", Rules: playing().Rules, Phase: match.Countdown, Left: 42 * time.Second,
+		ID: id, Room: id, Board: "d100", Rules: playing().Rules, Phase: match.Countdown, Left: 42 * time.Second,
 		Nations: []match.Nation{{Index: 0, Flag: "it", Capital: 12}, {Index: 1, Flag: "jp", Capital: 90}},
 		Players: []match.KeptPlayer{
 			{Seat: 0, Name: "Guest 1", Nation: 0, Guest: first, Clicks: 8},

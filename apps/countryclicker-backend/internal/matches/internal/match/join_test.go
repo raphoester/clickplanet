@@ -16,7 +16,7 @@ var (
 )
 
 func TestAGuestJoinsItsFlagsNationOrANewOne(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 
 	require.NoError(t, m.Join(second, "fr", start.Add(time.Second)))
 	require.NoError(t, m.Join(third, "jp", start.Add(2*time.Second)))
@@ -29,7 +29,7 @@ func TestAGuestJoinsItsFlagsNationOrANewOne(t *testing.T) {
 }
 
 func TestAFullNationTakesNoMoreGuests(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 	require.NoError(t, m.Join(second, "fr", start))
 	require.NoError(t, m.Join(third, "fr", start))
 
@@ -41,13 +41,13 @@ func TestAFullNationTakesNoMoreGuests(t *testing.T) {
 }
 
 func TestAGuestSeatedAlreadyDoesNotJoinAgain(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 
 	require.ErrorIs(t, m.Join(host, "jp", start), match.ErrSeated)
 }
 
 func TestALeavingGuestTakesItsNationWhenItWasTheLast(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 	require.NoError(t, m.Join(second, "jp", start))
 	require.NoError(t, m.Join(third, "br", start))
 
@@ -60,7 +60,7 @@ func TestALeavingGuestTakesItsNationWhenItWasTheLast(t *testing.T) {
 }
 
 func TestAFlagChangeMovesTheSeat(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 	require.NoError(t, m.Join(second, "jp", start))
 
 	require.NoError(t, m.ChangeFlag(host.Guest, "jp", start))
@@ -71,7 +71,7 @@ func TestAFlagChangeMovesTheSeat(t *testing.T) {
 }
 
 func TestARefusedFlagChangeLeavesTheSeatWhereItWas(t *testing.T) {
-	m := newMatch(t, smallGround(t))
+	m := newMatch(t, boardGround(t))
 	require.NoError(t, m.Join(second, "jp", start))
 	require.NoError(t, m.Join(third, "jp", start))
 	require.NoError(t, m.Join(match.Player{Guest: "guest-4", Name: "Guest 4"}, "jp", start))
@@ -83,14 +83,14 @@ func TestARefusedFlagChangeLeavesTheSeatWhereItWas(t *testing.T) {
 }
 
 func TestNobodyJoinsOnceTheMatchStarted(t *testing.T) {
-	m, _ := started(t, smallGround(t))
+	m, _ := started(t, boardGround(t))
 
 	require.ErrorIs(t, m.Join(second, "fr", start.Add(2*time.Minute)), match.ErrStarted)
 	require.ErrorIs(t, m.ChangeFlag(host.Guest, "jp", start.Add(2*time.Minute)), match.ErrStarted)
 }
 
 func TestTheGuestsNationsPlayAndTheBotsFillTheRest(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := newMatch(t, g)
 	require.NoError(t, m.Join(second, "jp", start))
 
@@ -105,7 +105,7 @@ func TestTheGuestsNationsPlayAndTheBotsFillTheRest(t *testing.T) {
 }
 
 func TestALobbyOfSeveralGuestsRestores(t *testing.T) {
-	g := smallGround(t)
+	g := boardGround(t)
 	m := newMatch(t, g)
 	require.NoError(t, m.Join(second, "jp", start))
 	require.NoError(t, m.Join(third, "jp", start))

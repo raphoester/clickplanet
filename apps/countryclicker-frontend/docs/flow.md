@@ -11,7 +11,7 @@ time zone (moment-timezone), else `fr`. Only flags in the board's capitals file 
 ## Play
 
 The big Play button calls `MatchService.Play({flag})`, then `ListenForEvents` on the match it answers. The server picks
-the room: one counting down with a seat for the flag, the most guests first, else a new one. Play never asks to change
+the room: one counting down with a seat for the flag, near the flag first, then the most guests, else a new one. Play never asks to change
 flag.
 
 ## The list of rooms

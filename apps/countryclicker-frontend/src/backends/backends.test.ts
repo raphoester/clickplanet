@@ -40,7 +40,7 @@ describe("listingOf", () => {
 
 describe("updateOf", () => {
     it("reads a state, with no seat for a caller who has none", () => {
-        const state = new MatchState({matchId: "m", board: "small", phase: Phase.PLAYING, owners: new Uint8Array([0, 1]), version: 7n})
+        const state = new MatchState({matchId: "m", board: "d100", phase: Phase.PLAYING, owners: new Uint8Array([0, 1]), version: 7n})
         const update = updateOf(new MatchEvent({event: {case: "state", value: state}}))
         expect(update?.kind).toBe("state")
         if (update?.kind !== "state") return

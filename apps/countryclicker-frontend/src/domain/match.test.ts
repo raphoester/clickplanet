@@ -4,7 +4,7 @@ import {type Match, ordinal, type Result, ranking, showsResult, withTake, yourNa
 function match(): Match {
     return {
         id: "m",
-        board: "small",
+        board: "d100",
         phase: "playing",
         nations: [{index: 0, flag: "fr", capital: 1, tiles: 1}, {index: 1, flag: "jp", capital: 4, tiles: 1}],
         seats: [{index: 0, name: "Guest 4821", nation: 0, bot: false}, {index: 1, name: "Bot", nation: 1, bot: true}],

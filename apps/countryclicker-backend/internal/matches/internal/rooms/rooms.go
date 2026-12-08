@@ -175,8 +175,8 @@ func (rm *room) resume(m *match.Match) error {
 	return nil
 }
 
-// Play seats the player in a room for flag: the room counting down with a free seat for flag and the most guests,
-// else a new room. A guest who waits or plays in a room already gets that room back.
+// Play seats the player in a room for flag: the room counting down with a free seat for flag, near flag first, then
+// with the most guests, else a new room. A guest who waits or plays in a room already gets that room back.
 func (r *Rooms) Play(player match.Player, flag ground.Flag, in rules.Rules) (match.ID, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -212,27 +212,44 @@ func (r *Rooms) liveLocked() int {
 }
 
 // playTargetLocked is the room Play sends a newcomer for flag to: one whose countdown runs and that has a seat for flag,
-// the one with the most guests first, then the one that starts first.
+// one whose nations are near flag first, then the one with the most guests, then the one that starts first.
 func (r *Rooms) playTargetLocked(flag ground.Flag) *room {
 	var (
-		best       *room
-		bestHumans int
-		bestStarts time.Time
+		best     *room
+		bestRank target
 	)
 	for _, candidate := range r.rooms {
 		candidate.mu.Lock()
 		fits := !candidate.closed && candidate.match.Fits(flag)
+		rank := target{near: fits && candidate.match.Near(flag)}
 		summary := candidate.match.Summary()
 		candidate.mu.Unlock()
 		if !fits {
 			continue
 		}
-		if best == nil || summary.Humans > bestHumans ||
-			(summary.Humans == bestHumans && summary.CountdownEnds.Before(bestStarts)) {
-			best, bestHumans, bestStarts = candidate, summary.Humans, summary.CountdownEnds
+		rank.humans, rank.starts = summary.Humans, summary.CountdownEnds
+		if best == nil || rank.beats(bestRank) {
+			best, bestRank = candidate, rank
 		}
 	}
 	return best
+}
+
+// target is how Play ranks a room for a newcomer.
+type target struct {
+	near   bool
+	humans int
+	starts time.Time
+}
+
+func (t target) beats(other target) bool {
+	if t.near != other.near {
+		return t.near
+	}
+	if t.humans != other.humans {
+		return t.humans > other.humans
+	}
+	return t.starts.Before(other.starts)
 }
 
 // Join seats the player in the room id, from the list or a link, while it counts down. A guest who plays a match

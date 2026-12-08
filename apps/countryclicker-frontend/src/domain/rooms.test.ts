@@ -5,7 +5,7 @@ import {hasSeat, roomLink, roomOf, withoutRoom, yourFlag} from "./rooms.ts"
 function lobby(you?: number): Match {
     return {
         id: "m",
-        board: "small",
+        board: "d100",
         phase: "countdown",
         nations: [{index: 0, flag: "fr", capital: 1, tiles: 0}, {index: 1, flag: "jp", capital: 4, tiles: 0}],
         seats: [

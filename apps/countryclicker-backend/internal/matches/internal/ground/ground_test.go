@@ -10,8 +10,8 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpboards"
 )
 
-func TestTheSmallBoardRebuildsItsTilesAndItsCapitals(t *testing.T) {
-	board, err := cpboards.Named(cpboards.Files(), "small")
+func TestTheBoardRebuildsItsTilesAndItsCapitals(t *testing.T) {
+	board, err := cpboards.Named(cpboards.Files(), "d100")
 	require.NoError(t, err)
 
 	g, err := ground.Load(board)
@@ -19,14 +19,14 @@ func TestTheSmallBoardRebuildsItsTilesAndItsCapitals(t *testing.T) {
 
 	assert.Equal(t, board.Manifest.Tiles, g.Tiles())
 	paris, ok := g.Capital("fr")
-	require.True(t, ok, "France has no capital on small")
+	require.True(t, ok, "France has no capital on d100")
 	assert.True(t, g.Valid(paris))
 	assert.NotEmpty(t, g.Touching(paris))
 	assert.Greater(t, len(g.Flags()), 100)
 }
 
 func TestEveryTileTouchesTheTilesThatTouchIt(t *testing.T) {
-	board, err := cpboards.Named(cpboards.Files(), "small")
+	board, err := cpboards.Named(cpboards.Files(), "d100")
 	require.NoError(t, err)
 	g, err := ground.Load(board)
 	require.NoError(t, err)
@@ -39,11 +39,23 @@ func TestEveryTileTouchesTheTilesThatTouchIt(t *testing.T) {
 }
 
 func TestAFlagWithNoGroundHasNoCapital(t *testing.T) {
-	board, err := cpboards.Named(cpboards.Files(), "small")
+	board, err := cpboards.Named(cpboards.Files(), "d100")
 	require.NoError(t, err)
 	g, err := ground.Load(board)
 	require.NoError(t, err)
 
 	_, ok := g.Capital("va")
 	assert.False(t, ok)
+}
+
+func TestTwoCapitalsAreTheirGreatCircleApart(t *testing.T) {
+	board, err := cpboards.Named(cpboards.Files(), "d100")
+	require.NoError(t, err)
+	g, err := ground.Load(board)
+	require.NoError(t, err)
+	paris, _ := g.Capital("fr")
+	berlin, _ := g.Capital("de")
+
+	assert.InDelta(t, 880, g.Apart(paris, berlin), 100)
+	assert.InDelta(t, 0, g.Apart(paris, paris), 1e-9)
 }

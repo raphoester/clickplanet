@@ -1,13 +1,15 @@
 # Matches
 
-A match is four nations of three seats on the board `small`, for ten minutes (the numbers are [rules](rules.md)).
+A match is four nations of three seats on the board `d100`, for ten minutes (the numbers are [rules](rules.md)). The
+nations of a room are near each other, so they meet in the first minutes ([near](#near)).
 
 ## The room
 
 Every room is public: several guests share one, and bots fill the seats left.
 
-- `Play{flag}` seats the caller, playing for `flag`, in a room whose countdown runs and that has a seat for `flag`: the
-  one with the most guests, then the one that starts first. With none, it opens a new room. It never asks the caller to
+- `Play{flag}` seats the caller, playing for `flag`, in a room whose countdown runs and that has a seat for `flag`: a
+  room near `flag` first ([near](#near)), then the one with the most guests, then the one that starts first. A far room
+  still beats a new one. With none, it opens a new room. It never asks the caller to
   change flag. A guest whose room still waits or plays gets that room back. A flag with no capital on the board is
   `InvalidArgument`. Only `Play` routes: the rooms whose countdown is stopped (slice 7) are to be reached from the list
   or a link alone, by one more test in `playTargetLocked`.
@@ -27,10 +29,26 @@ seat. A flag with no nation yet gets one while the room has fewer than 4, when i
 touching one: the bots' rule. Otherwise the flag has no seat in that room. Only the flags in play get a capital.
 
 - The countdown starts with the room's first guest and never resets when others join. At its end, the other nations
-  are drawn from the board's flags under the same rule, and bots ("Bot 5") fill every empty seat. When guests hold
+  are drawn from the board's flags under the same rule, near the guests' nations ([near](#near)), and bots ("Bot 5")
+  fill every empty seat. When guests hold
   every seat, the match starts at once.
 - While the room counts down, each join, leave and flag change sends the whole `MatchState` again.
 - Each nation starts on its capital. All other land is neutral.
+
+## Near
+
+Two capitals are near when the great circle between them is `near_km` or less (1,500 km, [rules](rules.md)). A flag is
+near a room when its capital is near one of the room's nations' capitals.
+
+- **The bots' nations**: at the start, the flags near one of the guests' nations are drawn first, at random; when they
+  run out (an island, a far country), the nearest of the rest follow, nearest first. The flags already in play, the
+  flags with no capital on the board, and a capital that is another nation's or touches one are skipped, as before.
+  From France: Germany, Belgium, Spain, Italy, Hungary… From New Zealand, with none near: Australia and the islands
+  nearest.
+- **Play** sends a newcomer to a room near its flag before a room with more guests (above).
+
+`ground.Apart` measures the arc between two tiles on the board's own positions. A room keeps the `near_km` it opened
+with.
 
 ## Clicks
 
@@ -115,9 +133,15 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
   a rematch's start ended, and a lobby its last guest left have their rows deleted by the next keep, in the same
   transaction as the other rows (the funnel's steps are in their own schema and stay). A closed room goes from memory
   only once its rows are gone.
-- **The boot refuses a room that does not restore**: a board, a rule set or a seat that does not fit. A board change
-  needs the kept rooms emptied by hand (`DELETE FROM matches.rooms`).
+- **The boot refuses a room that does not restore**: a board, a rule set or a seat that does not fit.
 - **The page** reloads on the new boot id ([reload on restart](../../../docs/reload-on-restart.md)), calls
   `GetCurrentMatch` and listens to its match again.
+
+## A new board
+
+A new board renumbers every tile, so the rooms kept on the old one do not restore. The migration that brings the new
+board deletes them all (`DELETE FROM rooms`, its rows of nations, players, bots and tiles with it): the deploy ends the
+matches in play, their results and their lobbies, without a result. The pages reload on the new boot id, find no match
+(`GetCurrentMatch`), and go home. `20261212100000_board_d100` did it for `small` to `d100`. The funnel's steps stay.
 
 At most 200 rooms × 12 seats: a keep is seven statements in one transaction, whatever the count.

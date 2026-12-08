@@ -16,7 +16,7 @@
 | `guests.database` | the `guests` schema of the database `countryclicker`. |
 | `matches.database` | the `matches` schema of the same database. |
 | `funnel.database` | the `funnel` schema of the same database. |
-| `matches.board` | the board every match plays. Default `small`, the only one. |
+| `matches.board` | the board every match plays. Default `d100`, the only one. |
 | `matches.maxRooms` | the most matches held at once (default 200). Past it, Play answers `ResourceExhausted`. |
 
 Each module's pool is `maxOpenConns: 2`. Both games share one postgres: `deploy/vps/docker-compose.yaml` sets
