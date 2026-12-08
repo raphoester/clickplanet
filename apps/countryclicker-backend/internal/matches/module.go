@@ -1,5 +1,5 @@
 // Package matches is the game: rooms that wait 60 seconds, bots that fill them, ten minutes of clicks on the small
-// board, and the result. The matches live in the process's memory: a deploy ends the ones playing.
+// board, and the result. The matches play in memory, kept in postgres every few seconds: a deploy pauses them.
 package matches
 
 import (
@@ -20,6 +20,7 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/matchesv1controller"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/migrations"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/postgres_room_store"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/postgres_rules_store"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpboards"
@@ -65,15 +66,20 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 		_ = db.Close()
 		return fmt.Errorf("failed to migrate the %s schema: %w", m.config.Database.Schema, err)
 	}
-	props.Closers.Add("matches postgres", db.Close)
 
 	store := postgres_rules_store.New(db)
 	if _, err := store.InForce(ctx); err != nil {
+		_ = db.Close()
 		return fmt.Errorf("failed to read the rules: %w", err)
 	}
 
-	all := rooms.New(g, m.config.maxRooms(), time.Now, milestones{steps: m.steps})
-	props.Runners.Add(all.Runner())
+	all := rooms.New(g, m.config.maxRooms(), time.Now, milestones{steps: m.steps}, postgres_room_store.New(db))
+	if err := all.Load(ctx); err != nil {
+		_ = db.Close()
+		return fmt.Errorf("failed to resume the rooms: %w", err)
+	}
+	// Not a closer: closers run before the runner's last keep.
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, all.Runner(props.Logger)))
 
 	service := matchesv1controller.Service{
 		Callers:   players{callers: m.callers},
@@ -84,6 +90,7 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return matchesv1connect.NewMatchServiceHandler(service, options...)
 	}); err != nil {
+		_ = db.Close()
 		return fmt.Errorf("failed to mount matches.v1.MatchService: %w", err)
 	}
 

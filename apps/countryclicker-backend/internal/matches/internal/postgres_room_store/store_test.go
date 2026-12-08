@@ -1,0 +1,101 @@
+package postgres_room_store_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/migrations"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/postgres_room_store"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cppg/cppgtest"
+)
+
+var server = &cppgtest.Server{}
+
+func TestMain(m *testing.M) {
+	server.Run(m)
+}
+
+func store(t *testing.T) postgres_room_store.Store {
+	t.Helper()
+	return postgres_room_store.New(server.CreateDatabase(t).OpenSchema(t, "matches", migrations.FS))
+}
+
+func playing() match.Kept {
+	return match.Kept{
+		ID:    match.ID(uuid.New()),
+		Board: "small",
+		Rules: rules.Rules{
+			Seats: 4, SeatsPerNation: 2, Length: 10 * time.Minute, Countdown: time.Minute,
+			ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard,
+		},
+		Phase:   match.Playing,
+		Left:    7*time.Minute + 1500*time.Millisecond,
+		Version: 3,
+		Nations: []match.Nation{{Index: 0, Flag: "fr", Capital: 31}, {Index: 1, Flag: "de", Capital: 77}},
+		Players: []match.KeptPlayer{{
+			Seat: 0, Name: "Guest 4821", Nation: 0, Guest: uuid.NewString(), Takes: 2, Clicks: 6.5,
+		}},
+		Bots: []match.KeptBot{
+			{Seat: 1, Name: "Bot 1", Nation: 0, Takes: 0, Wait: 250 * time.Millisecond},
+			{Seat: 2, Name: "Bot 2", Nation: 1, Takes: 1, Wait: time.Second},
+			{Seat: 3, Name: "Bot 3", Nation: 1, Takes: 0, Wait: 0},
+		},
+		Holds: []match.Hold{{Tile: 30, Seat: 0}, {Tile: 32, Seat: 0}, {Tile: 78, Seat: 2}},
+	}
+}
+
+func TestAKeptRoomReadsBackAsItWasKept(t *testing.T) {
+	s := store(t)
+	kept := playing()
+	waiting := match.Kept{
+		ID: match.ID(uuid.New()), Board: "small", Rules: kept.Rules, Phase: match.Countdown, Left: 42 * time.Second,
+		Nations: []match.Nation{{Index: 0, Flag: "it", Capital: 12}},
+		Players: []match.KeptPlayer{{Seat: 0, Name: "Guest 1", Nation: 0, Guest: uuid.NewString(), Clicks: 8}},
+	}
+
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{kept, waiting}}))
+	read, err := s.Kept(t.Context())
+
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []match.Kept{kept, waiting}, read)
+}
+
+func TestAKeepAddsItsTilesToTheOnesBefore(t *testing.T) {
+	s := store(t)
+	kept := playing()
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{kept}}))
+
+	next := kept
+	next.Left = time.Minute
+	next.Version = 5
+	next.Players = []match.KeptPlayer{{
+		Seat: 0, Name: "Guest 4821", Nation: 0, Guest: kept.Players[0].Guest, Takes: 3, Clicks: 2,
+	}}
+	next.Holds = []match.Hold{{Tile: 32, Seat: 2}, {Tile: 33, Seat: 0}}
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{next}}))
+	read, err := s.Kept(t.Context())
+
+	require.NoError(t, err)
+	want := next
+	want.Holds = []match.Hold{{Tile: 30, Seat: 0}, {Tile: 32, Seat: 2}, {Tile: 33, Seat: 0}, {Tile: 78, Seat: 2}}
+	assert.Equal(t, []match.Kept{want}, read)
+}
+
+func TestAnEndedRoomIsNoLongerKept(t *testing.T) {
+	s := store(t)
+	ended, still := playing(), playing()
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Kept: []match.Kept{ended, still}}))
+
+	require.NoError(t, s.Keep(t.Context(), rooms.Batch{Ended: []match.ID{ended.ID}}))
+	read, err := s.Kept(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, []match.Kept{still}, read)
+}

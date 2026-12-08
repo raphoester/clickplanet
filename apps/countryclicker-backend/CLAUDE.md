@@ -1,8 +1,8 @@
 # CLAUDE.md
 
-Country Clicker's API, in Go: guests, and short matches in memory. A copy of ClickPlanet's backend layout
-(`apps/backend`), trimmed to what this game needs; it imports nothing from it. This file is only an index (see the root
-[Docs rule](../../CLAUDE.md#docs-rule)): each line names a doc in [`docs/`](docs).
+Country Clicker's API, in Go: guests, and short matches played in memory and kept in postgres. A copy of ClickPlanet's
+backend layout (`apps/backend`), trimmed to what this game needs; it imports nothing from it. This file is only an index
+(see the root [Docs rule](../../CLAUDE.md#docs-rule)): each line names a doc in [`docs/`](docs).
 
 - [Commands](docs/commands.md) — `make test` (Docker for postgres), `make lint`, `make deadcode`, `make check-format`,
   `make proto`, `make map`, `make check-map`, `make dBuild`, `go run ./cmd/api`.
@@ -11,7 +11,7 @@ Country Clicker's API, in Go: guests, and short matches in memory. A copy of Cli
 - [Guests](docs/guests.md) — no sign-in: a token in the page's localStorage, sent as `X-Session-Token`, a generated
   name; how the other modules read the caller.
 - [Matches](docs/matches.md) — the room, its 60 s countdown, the bots, the click rules, the cap, the end, the stream;
-  in memory, so a deploy ends the matches playing.
+  played in memory, kept in postgres every 2 s and at a stop, so a deploy pauses a match and the next boot resumes it.
 - [Funnel](docs/funnel.md) — the arrivals, the heartbeats and the steps of a match, in the schema `funnel`; the saved
   daily read per host and source (newcomers, 10 clicks, first match finished, median session, next-day return).
 - [Rules](docs/rules.md) — the knobs a new room reads, one row in `matches.rules`, edited by hand in SQL.

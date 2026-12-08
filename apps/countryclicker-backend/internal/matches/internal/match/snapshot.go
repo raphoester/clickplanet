@@ -116,11 +116,15 @@ func newBucket(r rules.Rules, now time.Time) bucket {
 }
 
 func (b *bucket) take(now time.Time) bool {
-	b.tokens = math.Min(b.burst, b.tokens+now.Sub(b.at).Seconds()*b.rate)
+	b.tokens = b.allowed(now)
 	b.at = now
 	if b.tokens < 1 {
 		return false
 	}
 	b.tokens--
 	return true
+}
+
+func (b bucket) allowed(now time.Time) float64 {
+	return math.Min(b.burst, b.tokens+now.Sub(b.at).Seconds()*b.rate)
 }

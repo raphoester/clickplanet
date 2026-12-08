@@ -1,0 +1,358 @@
+package postgres_room_store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/lib/pq"
+
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cppg"
+)
+
+type Store struct {
+	db cppg.Conn
+}
+
+var _ rooms.Store = Store{}
+
+func New(db cppg.Conn) Store {
+	return Store{db: db}
+}
+
+func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
+	var c columns
+	for _, kept := range batch.Kept {
+		if err := c.add(kept); err != nil {
+			return err
+		}
+	}
+	ended := make([]string, len(batch.Ended))
+	for i, id := range batch.Ended {
+		ended[i] = id.String()
+	}
+	return s.db.InTx(ctx, func(ctx context.Context) error { //nolint:wrapcheck // each statement names its error.
+		for _, statement := range []struct {
+			what  string
+			query string
+			args  []any
+		}{
+			{
+				"the rooms", `
+				INSERT INTO rooms (id, board, phase, time_left, version, seats, seats_per_nation, match_length, countdown,
+				                   clicks_per_second, click_burst, bot_difficulty, kept_at)
+				SELECT id, board, phase::room_phase, make_interval(secs => time_left), version, seats, seats_per_nation,
+				       make_interval(secs => match_length), make_interval(secs => countdown), clicks_per_second,
+				       click_burst, bot_difficulty::bot_difficulty, now()
+				FROM unnest($1::uuid[], $2::text[], $3::text[], $4::float8[], $5::bigint[], $6::integer[],
+				            $7::integer[], $8::float8[], $9::float8[], $10::real[], $11::integer[], $12::text[])
+				     AS r(id, board, phase, time_left, version, seats, seats_per_nation, match_length, countdown,
+				          clicks_per_second, click_burst, bot_difficulty)
+				ON CONFLICT (id) DO UPDATE SET phase = excluded.phase, time_left = excluded.time_left,
+				    version = excluded.version, kept_at = excluded.kept_at`,
+				[]any{
+					pq.Array(c.rooms.id), pq.Array(c.rooms.board), pq.Array(c.rooms.phase), pq.Array(c.rooms.left),
+					pq.Array(c.rooms.version), pq.Array(c.rooms.seats), pq.Array(c.rooms.perNation),
+					pq.Array(c.rooms.length), pq.Array(c.rooms.countdown), pq.Array(c.rooms.clicksPerSec),
+					pq.Array(c.rooms.burst), pq.Array(c.rooms.bots),
+				},
+			},
+			{
+				"the nations", `
+				INSERT INTO nations (room, nation, flag, capital)
+				SELECT * FROM unnest($1::uuid[], $2::smallint[], $3::text[], $4::integer[])
+				ON CONFLICT (room, nation) DO NOTHING`,
+				[]any{pq.Array(c.nations.room), pq.Array(c.nations.nation), pq.Array(c.nations.flag), pq.Array(c.nations.capital)},
+			},
+			{
+				"the players", `
+				INSERT INTO players (room, seat, name, nation, guest, takes, clicks)
+				SELECT * FROM unnest($1::uuid[], $2::smallint[], $3::text[], $4::smallint[], $5::uuid[], $6::integer[],
+				                     $7::real[])
+				ON CONFLICT (room, seat) DO UPDATE SET takes = excluded.takes, clicks = excluded.clicks`,
+				[]any{
+					pq.Array(c.players.room), pq.Array(c.players.seat), pq.Array(c.players.name),
+					pq.Array(c.players.nation), pq.Array(c.players.guest), pq.Array(c.players.takes),
+					pq.Array(c.players.clicks),
+				},
+			},
+			{
+				"the bots", `
+				INSERT INTO bots (room, seat, name, nation, takes, wait)
+				SELECT room, seat, name, nation, takes, make_interval(secs => wait)
+				FROM unnest($1::uuid[], $2::smallint[], $3::text[], $4::smallint[], $5::integer[], $6::float8[])
+				     AS b(room, seat, name, nation, takes, wait)
+				ON CONFLICT (room, seat) DO UPDATE SET takes = excluded.takes, wait = excluded.wait`,
+				[]any{
+					pq.Array(c.bots.room), pq.Array(c.bots.seat), pq.Array(c.bots.name), pq.Array(c.bots.nation),
+					pq.Array(c.bots.takes), pq.Array(c.bots.wait),
+				},
+			},
+			{
+				"the tiles", `
+				INSERT INTO tiles (room, tile, seat)
+				SELECT * FROM unnest($1::uuid[], $2::integer[], $3::smallint[])
+				ON CONFLICT (room, tile) DO UPDATE SET seat = excluded.seat`,
+				[]any{pq.Array(c.tiles.room), pq.Array(c.tiles.tile), pq.Array(c.tiles.seat)},
+			},
+			{"the ended rooms", `DELETE FROM rooms WHERE id = ANY($1::uuid[])`, []any{pq.Array(ended)}},
+		} {
+			if _, err := s.db.On(ctx).ExecContext(ctx, statement.query, statement.args...); err != nil {
+				return fmt.Errorf("failed to keep %s: %w", statement.what, err)
+			}
+		}
+		return nil
+	})
+}
+
+type columns struct {
+	rooms struct {
+		id, board, phase, bots                []string
+		left, length, countdown, clicksPerSec []float64
+		version                               []int64
+		seats, perNation, burst               []int64
+	}
+	nations struct {
+		room, flag      []string
+		nation, capital []int64
+	}
+	players struct {
+		room, name, guest   []string
+		seat, nation, takes []int64
+		clicks              []float64
+	}
+	bots struct {
+		room, name          []string
+		seat, nation, takes []int64
+		wait                []float64
+	}
+	tiles struct {
+		room       []string
+		tile, seat []int64
+	}
+}
+
+func (c *columns) add(kept match.Kept) error {
+	phase, err := phaseOf(kept.Phase)
+	if err != nil {
+		return err
+	}
+	id := kept.ID.String()
+	r := &c.rooms
+	r.id = append(r.id, id)
+	r.board = append(r.board, kept.Board)
+	r.phase = append(r.phase, phase)
+	r.left = append(r.left, kept.Left.Seconds())
+	r.version = append(r.version, int64(kept.Version)) //nolint:gosec // a match has far fewer takes.
+	r.seats = append(r.seats, int64(kept.Rules.Seats))
+	r.perNation = append(r.perNation, int64(kept.Rules.SeatsPerNation))
+	r.length = append(r.length, kept.Rules.Length.Seconds())
+	r.countdown = append(r.countdown, kept.Rules.Countdown.Seconds())
+	r.clicksPerSec = append(r.clicksPerSec, kept.Rules.ClicksPerSec)
+	r.burst = append(r.burst, int64(kept.Rules.ClickBurst))
+	r.bots = append(r.bots, string(kept.Rules.Bots))
+	for _, nation := range kept.Nations {
+		c.nations.room = append(c.nations.room, id)
+		c.nations.nation = append(c.nations.nation, int64(nation.Index))
+		c.nations.flag = append(c.nations.flag, string(nation.Flag))
+		c.nations.capital = append(c.nations.capital, int64(nation.Capital))
+	}
+	for _, player := range kept.Players {
+		p := &c.players
+		p.room = append(p.room, id)
+		p.seat = append(p.seat, int64(player.Seat))
+		p.name = append(p.name, player.Name)
+		p.nation = append(p.nation, int64(player.Nation))
+		p.guest = append(p.guest, player.Guest)
+		p.takes = append(p.takes, int64(player.Takes))
+		p.clicks = append(p.clicks, player.Clicks)
+	}
+	for _, bot := range kept.Bots {
+		b := &c.bots
+		b.room = append(b.room, id)
+		b.seat = append(b.seat, int64(bot.Seat))
+		b.name = append(b.name, bot.Name)
+		b.nation = append(b.nation, int64(bot.Nation))
+		b.takes = append(b.takes, int64(bot.Takes))
+		b.wait = append(b.wait, bot.Wait.Seconds())
+	}
+	for _, hold := range kept.Holds {
+		c.tiles.room = append(c.tiles.room, id)
+		c.tiles.tile = append(c.tiles.tile, int64(hold.Tile))
+		c.tiles.seat = append(c.tiles.seat, int64(hold.Seat))
+	}
+	return nil
+}
+
+func phaseOf(phase match.Phase) (string, error) {
+	switch phase {
+	case match.Countdown:
+		return "countdown", nil
+	case match.Playing:
+		return "playing", nil
+	case match.Ended:
+	}
+	return "", fmt.Errorf("a match in phase %d is not kept", phase)
+}
+
+func phaseNamed(name string) (match.Phase, error) {
+	switch name {
+	case "countdown":
+		return match.Countdown, nil
+	case "playing":
+		return match.Playing, nil
+	}
+	return 0, fmt.Errorf("no phase %q", name)
+}
+
+func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
+	var (
+		all  []match.Kept
+		byID = map[uuid.UUID]int{}
+	)
+	err := s.each(ctx, "rooms", `
+		SELECT id, board, phase, extract(epoch FROM time_left), version, seats, seats_per_nation,
+		       extract(epoch FROM match_length), extract(epoch FROM countdown), clicks_per_second, click_burst,
+		       bot_difficulty
+		FROM rooms ORDER BY kept_at, id`,
+		func(rows *sql.Rows) error {
+			var (
+				id                      uuid.UUID
+				k                       match.Kept
+				phase, bots             string
+				left, length, countdown float64
+			)
+			if err := rows.Scan(&id, &k.Board, &phase, &left, &k.Version, &k.Rules.Seats, &k.Rules.SeatsPerNation,
+				&length, &countdown, &k.Rules.ClicksPerSec, &k.Rules.ClickBurst, &bots); err != nil {
+				return err //nolint:wrapcheck // each wraps it.
+			}
+			p, err := phaseNamed(phase)
+			if err != nil {
+				return err
+			}
+			k.ID, k.Phase, k.Left = match.ID(id), p, seconds(left)
+			k.Rules.Length, k.Rules.Countdown, k.Rules.Bots = seconds(length), seconds(countdown), rules.Difficulty(bots)
+			byID[id] = len(all)
+			all = append(all, k)
+			return nil
+		})
+	if err != nil {
+		return nil, err
+	}
+
+	of := func(id uuid.UUID) (*match.Kept, error) {
+		i, ok := byID[id]
+		if !ok {
+			return nil, fmt.Errorf("a row of the room %s, which is not kept", id)
+		}
+		return &all[i], nil
+	}
+	for _, read := range []struct {
+		what, query string
+		scan        func(rows *sql.Rows) error
+	}{
+		{"nations", `SELECT room, nation, flag, capital FROM nations ORDER BY room, nation`, func(rows *sql.Rows) error {
+			var (
+				id     uuid.UUID
+				nation match.Nation
+			)
+			if err := rows.Scan(&id, &nation.Index, &nation.Flag, &nation.Capital); err != nil {
+				return err //nolint:wrapcheck // each wraps it.
+			}
+			k, err := of(id)
+			if err != nil {
+				return err
+			}
+			k.Nations = append(k.Nations, nation)
+			return nil
+		}},
+		{
+			"players", `SELECT room, seat, name, nation, guest, takes, clicks FROM players ORDER BY room, seat`,
+			func(rows *sql.Rows) error {
+				var (
+					id     uuid.UUID
+					player match.KeptPlayer
+				)
+				if err := rows.Scan(&id, &player.Seat, &player.Name, &player.Nation, &player.Guest, &player.Takes,
+					&player.Clicks); err != nil {
+					return err //nolint:wrapcheck // each wraps it.
+				}
+				k, err := of(id)
+				if err != nil {
+					return err
+				}
+				k.Players = append(k.Players, player)
+				return nil
+			},
+		},
+		{
+			"bots", `SELECT room, seat, name, nation, takes, extract(epoch FROM wait) FROM bots ORDER BY room, seat`,
+			func(rows *sql.Rows) error {
+				var (
+					id   uuid.UUID
+					bot  match.KeptBot
+					wait float64
+				)
+				if err := rows.Scan(&id, &bot.Seat, &bot.Name, &bot.Nation, &bot.Takes, &wait); err != nil {
+					return err //nolint:wrapcheck // each wraps it.
+				}
+				k, err := of(id)
+				if err != nil {
+					return err
+				}
+				bot.Wait = seconds(wait)
+				k.Bots = append(k.Bots, bot)
+				return nil
+			},
+		},
+		{"tiles", `SELECT room, tile, seat FROM tiles ORDER BY room, tile`, func(rows *sql.Rows) error {
+			var (
+				id   uuid.UUID
+				hold match.Hold
+				tile int64
+			)
+			if err := rows.Scan(&id, &tile, &hold.Seat); err != nil {
+				return err //nolint:wrapcheck // each wraps it.
+			}
+			k, err := of(id)
+			if err != nil {
+				return err
+			}
+			hold.Tile = ground.Tile(tile) //nolint:gosec // a board has fewer tiles than uint32 holds.
+			k.Holds = append(k.Holds, hold)
+			return nil
+		}},
+	} {
+		if err := s.each(ctx, read.what, read.query, read.scan); err != nil {
+			return nil, err
+		}
+	}
+	return all, nil
+}
+
+func (s Store) each(ctx context.Context, what, query string, scan func(rows *sql.Rows) error) error {
+	rows, err := s.db.On(ctx).QueryContext(ctx, query)
+	if err != nil {
+		return fmt.Errorf("failed to read the kept %s: %w", what, err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		if err := scan(rows); err != nil {
+			return fmt.Errorf("failed to read the kept %s: %w", what, err)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("failed to read the kept %s: %w", what, err)
+	}
+	return nil
+}
+
+func seconds(s float64) time.Duration {
+	return time.Duration(s * float64(time.Second))
+}

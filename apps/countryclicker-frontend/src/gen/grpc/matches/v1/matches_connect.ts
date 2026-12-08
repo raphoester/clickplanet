@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ClickRequest, ClickResponse, ListenForEventsRequest, MatchEvent, PlayRequest, PlayResponse } from "./matches_pb.js";
+import { ClickRequest, ClickResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, ListenForEventsRequest, MatchEvent, PlayRequest, PlayResponse } from "./matches_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -24,6 +24,17 @@ export const MatchService = {
       name: "Play",
       I: PlayRequest,
       O: PlayResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The room the caller waits or plays in, if any: a page that reloads picks its match up again.
+     *
+     * @generated from rpc matches.v1.MatchService.GetCurrentMatch
+     */
+    getCurrentMatch: {
+      name: "GetCurrentMatch",
+      I: GetCurrentMatchRequest,
+      O: GetCurrentMatchResponse,
       kind: MethodKind.Unary,
     },
     /**

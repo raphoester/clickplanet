@@ -40,7 +40,7 @@ func setup(t *testing.T, maxRooms int) (*rooms.Rooms, *ground.Ground, *clock) {
 	g, err := ground.Load(board)
 	require.NoError(t, err)
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
-	return rooms.New(g, maxRooms, c.now, &milestones{}), g, c
+	return rooms.New(g, maxRooms, c.now, &milestones{}, rooms.NewMemoryStore()), g, c
 }
 
 type reached struct {
@@ -147,6 +147,7 @@ func TestAnEndedRoomGoesAfterAWhile(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, late.Ended)
 	assert.Equal(t, match.Ended, late.State.Phase)
+	require.NoError(t, r.Keep(t.Context()))
 
 	c.pass(2 * time.Minute)
 	r.Tick()
@@ -164,7 +165,7 @@ func TestAGuestsStepsAreHeardOnceEach(t *testing.T) {
 	require.NoError(t, err)
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
 	heard := &milestones{}
-	r := rooms.New(g, 10, c.now, heard)
+	r := rooms.New(g, 10, c.now, heard, rooms.NewMemoryStore())
 	id, err := r.Open(host, "fr", shortRules)
 	require.NoError(t, err)
 	c.pass(10 * time.Second)

@@ -105,7 +105,7 @@ func TestAClickTakesATileNextToTheNationsLand(t *testing.T) {
 	take, err := m.Click(host.Guest, next, start.Add(time.Minute+time.Second))
 
 	require.NoError(t, err)
-	assert.Equal(t, match.Take{Tile: next, Owner: 1, Seat: 0, Version: 1}, take)
+	assert.Equal(t, match.Take{Tile: next, Owner: 1, Seat: 0, Version: 1, Count: 1}, take)
 	assert.Equal(t, 1, m.TilesOf(0))
 }
 

@@ -25,6 +25,7 @@ export type Backends = {
     arrive(arrival: Arrival): Promise<void>
     beat(): Promise<void>
     play(flag: string): Promise<string>
+    currentMatch(): Promise<string | undefined>
     click(matchId: string, tile: number): Promise<Refusal | undefined>
     listen(matchId: string, onUpdate: (update: MatchUpdate) => void): () => void
 }
@@ -63,6 +64,10 @@ export function connectBackends(baseUrl: string = API_BASE_URL, tokens: TokenSto
         },
         async play(flag) {
             const {matchId} = await matches.play({flag})
+            return matchId
+        },
+        async currentMatch() {
+            const {matchId} = await matches.getCurrentMatch({})
             return matchId
         },
         async click(matchId, tile) {

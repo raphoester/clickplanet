@@ -117,6 +117,76 @@ export class PlayResponse extends Message<PlayResponse> {
 }
 
 /**
+ * @generated from message matches.v1.GetCurrentMatchRequest
+ */
+export class GetCurrentMatchRequest extends Message<GetCurrentMatchRequest> {
+  constructor(data?: PartialMessage<GetCurrentMatchRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.GetCurrentMatchRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCurrentMatchRequest {
+    return new GetCurrentMatchRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetCurrentMatchRequest {
+    return new GetCurrentMatchRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetCurrentMatchRequest {
+    return new GetCurrentMatchRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetCurrentMatchRequest | PlainMessage<GetCurrentMatchRequest> | undefined, b: GetCurrentMatchRequest | PlainMessage<GetCurrentMatchRequest> | undefined): boolean {
+    return proto3.util.equals(GetCurrentMatchRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message matches.v1.GetCurrentMatchResponse
+ */
+export class GetCurrentMatchResponse extends Message<GetCurrentMatchResponse> {
+  /**
+   * None when the caller waits or plays in no room.
+   *
+   * @generated from field: optional string match_id = 1;
+   */
+  matchId?: string;
+
+  constructor(data?: PartialMessage<GetCurrentMatchResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.GetCurrentMatchResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCurrentMatchResponse {
+    return new GetCurrentMatchResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetCurrentMatchResponse {
+    return new GetCurrentMatchResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetCurrentMatchResponse {
+    return new GetCurrentMatchResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetCurrentMatchResponse | PlainMessage<GetCurrentMatchResponse> | undefined, b: GetCurrentMatchResponse | PlainMessage<GetCurrentMatchResponse> | undefined): boolean {
+    return proto3.util.equals(GetCurrentMatchResponse, a, b);
+  }
+}
+
+/**
  * @generated from message matches.v1.ClickRequest
  */
 export class ClickRequest extends Message<ClickRequest> {

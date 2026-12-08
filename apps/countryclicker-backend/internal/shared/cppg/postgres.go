@@ -6,13 +6,18 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/url"
 	"regexp"
+	"strings"
+	"sync"
 
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 	"github.com/lib/pq"
+
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpbootstrap"
 )
 
 type Querier interface {
@@ -224,4 +229,34 @@ func (p *Postgres) Migrate(ctx context.Context, migrations fs.FS) error {
 	}
 
 	return nil
+}
+
+func CloseAfter(db *Postgres, logger *slog.Logger, runners ...cpbootstrap.Runner) cpbootstrap.Runner {
+	return closeAfter{runners: runners, db: db, logger: logger}
+}
+
+type closeAfter struct {
+	runners []cpbootstrap.Runner
+	db      *Postgres
+	logger  *slog.Logger
+}
+
+func (c closeAfter) Name() string {
+	names := make([]string, len(c.runners))
+	for i, runner := range c.runners {
+		names[i] = runner.Name()
+	}
+	return strings.Join(names, "+")
+}
+
+func (c closeAfter) Run(ctx context.Context) {
+	var wg sync.WaitGroup
+	for _, runner := range c.runners {
+		wg.Go(func() { runner.Run(ctx) })
+	}
+	wg.Wait()
+
+	if err := c.db.Close(); err != nil {
+		c.logger.Error("failed to close a postgres pool", slog.String("runner", c.Name()), slog.Any("error", err))
+	}
 }
