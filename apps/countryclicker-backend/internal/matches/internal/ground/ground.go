@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"sync"
 
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpboards"
 )
@@ -25,6 +26,10 @@ type Ground struct {
 	capitals map[Flag]Tile
 	// The mean arc between touching tiles, measured at load.
 	spacing float64
+	// Each tile's lattice neighbours, its touching tiles, and its disc of keptRings, packed by tile-1.
+	neighbours, touching, discs table
+	walksMu                     sync.Mutex
+	walks                       map[Tile][]uint16
 }
 
 // Radius is the arc of rings around a tile, and half a spacing more: the page draws a blast of rings in it.
@@ -53,12 +58,7 @@ func (g *Ground) Tiles() uint32 {
 
 // Touching is every tile a take from tile can reach: its neighbours, and the other end of each bridge it ends.
 func (g *Ground) Touching(tile Tile) []Tile {
-	neighbours := g.geography.Neighbours(uint32(tile))
-	touching := make([]Tile, 0, len(neighbours)+len(g.bridges[tile-1]))
-	for _, neighbour := range neighbours {
-		touching = append(touching, Tile(neighbour))
-	}
-	return append(touching, g.bridges[tile-1]...)
+	return g.touching.of(tile)
 }
 
 // EarthKm is the Earth's mean radius.
@@ -111,9 +111,16 @@ func Load(board cpboards.Board) (*Ground, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Ground{
+	g := &Ground{
 		name: board.Manifest.Name, geography: geography, bridges: bridges, capitals: capitals, spacing: geography.Spacing(),
-	}, nil
+		walks: map[Tile][]uint16{},
+	}
+	g.neighbours = tableOf(g.Tiles(), func(tile Tile) []Tile { return asTiles(geography.Neighbours(uint32(tile))) })
+	g.touching = tableOf(g.Tiles(), func(tile Tile) []Tile {
+		return append(asTiles(geography.Neighbours(uint32(tile))), bridges[tile-1]...)
+	})
+	g.discs = tableOf(g.Tiles(), func(tile Tile) []Tile { return g.walkDisc(tile, keptRings) })
+	return g, nil
 }
 
 func loadBridges(board cpboards.Board) ([][]Tile, error) {

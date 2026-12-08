@@ -38,15 +38,12 @@ func TestAnUnknownDifficultyIsRefused(t *testing.T) {
 	require.Error(t, r.Validate())
 }
 
-func TestAHarderBotClicksMoreOftenAttacksMoreAndAimsBetter(t *testing.T) {
+func TestAHarderBotClicksMoreOften(t *testing.T) {
 	easy, err := rules.Easy.Play()
 	require.NoError(t, err)
 	hard, err := rules.Hard.Play()
 	require.NoError(t, err)
 	assert.Less(t, hard.Interval, easy.Interval)
-	assert.Less(t, hard.NeutralShare, easy.NeutralShare)
-	assert.Greater(t, hard.Aim, easy.Aim)
-	assert.Greater(t, hard.LootShare, easy.LootShare)
 }
 
 func TestLootAndShieldsOutOfRangeAreRefused(t *testing.T) {

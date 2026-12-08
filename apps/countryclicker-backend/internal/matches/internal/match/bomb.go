@@ -1,8 +1,6 @@
 package match
 
 import (
-	"math/rand/v2"
-
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
 )
 
@@ -86,49 +84,4 @@ func (m *Match) blastOf(tile ground.Tile) []ground.Tile {
 // BombRadius is the arc the page draws a blast's aim in.
 func (m *Match) BombRadius() float64 {
 	return m.ground.Radius(m.rules.Loot.BombRings)
-}
-
-// botBomb is where a bot holding a bomb drops it: of Aim enemy tiles in range drawn at random, the one whose blast takes
-// the most from its enemies, its own losses counted twice. None when no blast would hurt its enemies more than itself.
-func (m *Match) botBomb(nation int, random *rand.Rand) (ground.Tile, bool) {
-	own := m.nations[nation].Owner()
-	away := m.ground.Spread(m.landOf(own), m.rules.Loot.BombRange)
-	var enemy []ground.Tile
-	for i, owner := range m.owners {
-		if owner != 0 && owner != own && away[i] >= 0 {
-			enemy = append(enemy, ground.Tile(i+1))
-		}
-	}
-	if len(enemy) == 0 {
-		return 0, false
-	}
-	best, bestScore := ground.Tile(0), 0
-	for range m.botPlay.Aim {
-		candidate := enemy[random.IntN(len(enemy))]
-		score := 0
-		for _, hit := range m.blastOf(candidate) {
-			switch m.owners[hit-1] {
-			case 0:
-			case own:
-				score -= 2
-			default:
-				score++
-			}
-		}
-		if score > bestScore {
-			best, bestScore = candidate, score
-		}
-	}
-	return best, bestScore > 0
-}
-
-// landOf is every tile the owner holds.
-func (m *Match) landOf(owner Owner) []ground.Tile {
-	var land []ground.Tile
-	for i, held := range m.owners {
-		if held == owner {
-			land = append(land, ground.Tile(i+1))
-		}
-	}
-	return land
 }

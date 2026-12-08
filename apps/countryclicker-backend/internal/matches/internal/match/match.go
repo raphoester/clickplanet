@@ -110,7 +110,9 @@ type Match struct {
 	// The owner holds the countdown.
 	stopped bool
 	// How the bots play, from the rules' difficulty.
-	botPlay rules.BotPlay
+	botPlay botPlay
+	// Each nation's target, the rival whose capital its bots go for: -1 for none.
+	aims []int
 	// How many box drops the match has played.
 	drops  int
 	reason EndReason
@@ -166,9 +168,9 @@ func (m *Match) Next(id ID, host Player, now time.Time) (*Match, error) {
 }
 
 func open(id, room ID, g *ground.Ground, r rules.Rules, host Player, flag ground.Flag, now time.Time) (*Match, error) {
-	play, err := r.Bots.Play()
+	play, err := botPlayOf(r.Bots)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // the rules name the difficulty.
+		return nil, err
 	}
 	if err := plays(r, g); err != nil {
 		return nil, err
@@ -541,9 +543,9 @@ func (m *Match) Configure(r rules.Rules, g *ground.Ground) error {
 	if err := plays(r, g); err != nil {
 		return err
 	}
-	play, err := r.Bots.Play()
+	play, err := botPlayOf(r.Bots)
 	if err != nil {
-		return err //nolint:wrapcheck // the rules name the difficulty.
+		return err
 	}
 	if len(m.nations) > r.Nations() {
 		return fmt.Errorf("%w: %d nations seated, %d in the rules", ErrUnseated, len(m.nations), r.Nations())
@@ -598,7 +600,7 @@ func (m *Match) start(now time.Time, random *rand.Rand, filled []int) {
 				Index:  index,
 				Name:   fmt.Sprintf("Bot %d", index),
 				Nation: nation,
-				bot:    newBot(m.botPlay, now, random),
+				bot:    m.botPlay.bot(now, random),
 			})
 		}
 	}
