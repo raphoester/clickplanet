@@ -93,7 +93,7 @@ import {chargeKindOf, rewardOf} from "./bonusKind.ts";
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect";
 import {createConnectTransport} from "@connectrpc/connect-web";
 import {v4 as generateUUID} from 'uuid';
-import {Config, NO_TIMEOUT, openStream, retrying, retryingAtOnce} from "./transport.ts";
+import {Config, NO_TIMEOUT, openStream, retrying, retryingAtOnce} from "@clickplanet/net/transport.ts";
 import {NoSession, SESSION_HEADER, SessionProvider, SessionUnavailableError} from "./session.ts";
 import type {BoardChanges} from "./boards.ts";
 

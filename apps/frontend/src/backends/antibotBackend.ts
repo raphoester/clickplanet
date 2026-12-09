@@ -3,7 +3,7 @@ import {createConnectTransport} from "@connectrpc/connect-web"
 import {AntibotService} from "../gen/grpc/antibot/v1/antibot_connect.ts"
 import {NoticeAcknowledger, WarningAcknowledger, WarningsListener} from "./antibot.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, NO_TIMEOUT, openStream, retryingAtOnce} from "./transport.ts"
+import {Config, NO_TIMEOUT, openStream, retryingAtOnce} from "@clickplanet/net/transport.ts"
 
 export function newAntibotServiceClient(config: Config): PromiseClient<typeof AntibotService> {
     return createPromiseClient(AntibotService, createConnectTransport({

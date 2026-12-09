@@ -2,7 +2,7 @@ import {createPromiseClient, PromiseClient} from "@connectrpc/connect"
 import {createConnectTransport} from "@connectrpc/connect-web"
 import {AuthService} from "../gen/grpc/auth/v1/auth_connect.ts"
 import {SessionProvider, SessionUnavailableError} from "./session.ts"
-import {Config} from "./transport.ts"
+import {Config} from "@clickplanet/net/transport.ts"
 import {Landing} from "../domain/landing.ts"
 
 export function newAuthServiceClient(config: Config): PromiseClient<typeof AuthService> {

@@ -8,7 +8,7 @@ import {BoxCatcher, BoxOffer, GrantSource, SessionSource} from "./backend.ts"
 import {now as budgetNow} from "./clickBudget.ts"
 import {asBonusError} from "./planetBackend.ts"
 import {NoSession, SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, NO_TIMEOUT, openStream} from "./transport.ts"
+import {Config, NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts"
 
 // A box's reward is a grant planet tells a moment after the catch; past this, none comes.
 export const BOX_REWARD_WAIT_MS = 2500

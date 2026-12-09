@@ -53,7 +53,8 @@ sign-in earns a refill (`GetGrantRules`). `boxesBackend.ts` is the boxes': `Boxe
 against `boxes.v1.BoxService` (see [The boxes stream](#the-boxes-stream)). `quizzesBackend.ts` is the quizzes':
 `QuizzesBackend` implements `QuizMaster` against `quizzes.v1.QuizService` (see [The quizzes stream](#the-quizzes-stream)).
 
-`transport.ts` holds what both contexts need and neither owns: `retrying`,
+`transport.ts`, in the shared package `packages/net` since 2026-12-09 ([Shared packages](../../../docs/packages.md):
+Country Clicker's page runs the same code), holds what both contexts need and neither owns: `retrying`,
 `retryingAtOnce`, `NO_TIMEOUT`, and `openStream`, which follows a
 server-streaming RPC and reopens it with a capped exponential backoff. It is generic over the message type and
 knows nothing about what it carries, so each context keeps its own mapping —
@@ -159,7 +160,7 @@ server cannot be reached or does not answer in time, and never a retry of an
 answer the server chose to send. **A failed fetch is `unknown`, not
 `unavailable`**: connect-web wraps the fetch's `TypeError` as the cause, and
 that is how "cannot be reached" is told from an `unknown` the server sent.
-The rule is `outcomeOf`'s miss, in `connection.ts`: the one the connection
+The rule is `outcomeOf`'s miss, in `packages/net`'s `connection.ts`: the one the connection
 card counts by (see [Connection health](#connection-health)).
 Until this was known, no dropped connection was ever retried. **It is built for a phone on a train**: the
 second attempt goes at once (a dead pooled connection), then it waits 1s, 2s,
@@ -397,7 +398,7 @@ See [The list of flags](flag-catalog.md).
 ## Connection health
 
 **Every call is the probe, so there is no ping.** `connectionInterceptor`
-(`connection.ts`) sits on every Connect transport (`Config.interceptors`, set in
+(`connection.ts` in `packages/net`) sits on every Connect transport (`Config.interceptors`, set in
 `main.tsx`) and tells one `ConnectionHealth` how each call went. A health RPC
 would only say whether the health RPC gets through.
 
@@ -410,7 +411,8 @@ would only say whether the health RPC gets through.
 - `DOWN_AFTER_MISSES` (2) in a row is down, and the first answer is up again. The
   browser's `offline` is down at once (`followBrowser`); `online` waits for an
   answer, which `openStream`'s wake brings at once.
-- **`PlayScreen` shows `ConnectionLost` in the Moments zone while it is down.** Clicks
+- **`PlayScreen` shows `ConnectionLost` (the card of `packages/ui`, with the page's translated line) in the Moments
+  zone while it is down.** Clicks
   still go out and roll back: they are how it finds the way back. A deploy's
   restart reads as down too, which is what it is from here.
 - The fakes have no transport. In fake mode `connection` is on `window`:

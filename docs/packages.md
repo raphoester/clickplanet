@@ -1,8 +1,8 @@
 # Shared packages
 
-Two packages at the repo's top level hold the frontend code that the games share. Only the frontend is shared: each
-backend keeps its own copy (the owner's decision of 2026-12-08). The apps that use them: `apps/frontend` uses both,
-`apps/countryclicker-frontend` uses `packages/globe` only (its look keeps its own tokens).
+Three packages at the repo's top level hold the frontend code that the games share. Only the frontend is shared: each
+backend keeps its own copy (the owner's decision of 2026-12-08). The apps that use them: `apps/frontend` and
+`apps/countryclicker-frontend` use the three (Country Clicker's look keeps its own tokens).
 
 ## What is in them
 
@@ -52,7 +52,13 @@ with no name beside it goes in a `<span role="img" aria-label="…">`. It cuts t
 (`@flag-atlas/atlas.json`, `@flag-atlas/atlasAsset.ts`), or draws the `picture` handed in. ClickPlanet's
 `app/components/CountryFlag.tsx` wraps it with its sold flags' pictures (`flagsStore`); Country Clicker uses it as it
 is, everywhere it draws a flag in the page. Its tests are in ClickPlanet's `src/ui/CountryFlag.test.tsx`.
-Country Clicker links `packages/ui` for the meter, the flag and the chat: its tokens and base CSS are still its own copies.
+**The connection card and two hooks** are in it since 2026-12-09, when Country Clicker took ClickPlanet's network
+layer: `ConnectionLost.tsx` with its CSS (the card shown while the server cannot be reached; the app hands it its
+words, ClickPlanet's translated line or Country Clicker's English one; its place reads ClickPlanet's `--top-centre`,
+the middle of the page without it), `useConnection.ts` (the health of `packages/net` as React state) and
+`usePageVisible.ts` (whether the tab shows).
+Country Clicker links `packages/ui` for the meter, the flag, the connection card, the two hooks and the chat: its tokens and
+base CSS are still its own copies.
 
 **The chat** is in it since 2026-12-09 (`src/chat/`): ClickPlanet's log and composer, cut loose from its stores. They
 take the messages, the words, each author's name and look, and the actions as props, so neither knows a backend, a
@@ -76,6 +82,28 @@ announcements, GIFs and catalogue; Country Clicker's `Chat.tsx` is the whole she
 Clicker's copy lacks: its `Chat.css` sets them on `.chat` and `.chat-toast`. The tests that render (testing-library)
 stay in the apps; the pure ones are in the package.
 
+**`packages/net`, `@clickplanet/net`: the network layer over Connect**, moved out of ClickPlanet's
+`src/backends` on 2026-12-09. Country Clicker's page ran copies of two of these files, and had none of the rest: a
+room that closed while a phone had the page away left it on a dead match ([its flow](../apps/countryclicker-frontend/docs/flow.md#back-from-the-background)).
+
+- `transport.ts`: `openStream` (a server stream that reopens after a drop with a capped backoff, after a minute of
+  silence, and when the page wakes: `visibilitychange`, `pageshow`, `online`, `resume`; `onResumed` after a gap,
+  `stopsOn` and `onStopped` for a refusal a reconnect would only meet again), `retrying` and `retryingAtOnce`,
+  `NO_TIMEOUT`, `Config`. See ClickPlanet's [Backends](../apps/frontend/docs/backends.md).
+- `connection.ts`: `ConnectionHealth`, its interceptor and `followBrowser`
+  ([Connection health](../apps/frontend/docs/backends.md#connection-health)).
+- `restarts.ts`: the reload on a new boot id ([A server restart reloads the page](reload-on-restart.md)).
+- `diag.ts`: the `?diag` report ([`?diag`](../apps/frontend/docs/diag.md)), imported first in each `main.tsx`.
+- **Written for Country Clicker, off on ClickPlanet**: `openStream`'s `silenceLimitMs` (a stream that has spoken is
+  dead after this long a silence, a few of its server's heartbeats; the minute without it), its `reopenOnWake` (every wake reopens the stream
+  unless it spoke in the last second: a match's stream sends the whole state first, and a match cannot wait the
+  minute of silence to learn that a phone cut its socket), and `renewal.ts` (`renewalInterceptor`: a unary call
+  refused `Unauthenticated` renews the session once and is sent once more, as ClickPlanet's click does by hand in
+  `planetBackend.ts`; ClickPlanet keeps its own).
+- **What stays in the app**: the API's address (`src/backends/apiAddress.ts`, read from the app's env), the clients,
+  and what each stream's messages mean. A test that needs an app's generated clients stays in the app
+  (`apps/frontend/src/net/transport.test.ts`).
+
 ## How an app uses them
 
 - **A `file:` dependency** in the app's `package.json`: `"@clickplanet/globe": "file:../../packages/globe"`. npm links
@@ -84,8 +112,9 @@ stay in the apps; the pure ones are in the package.
 - **An import names a file**: `@clickplanet/globe/tileField.ts`, `@clickplanet/ui/base.css` (`"exports": {"./*":
   "./src/*"}`). The packages ship their source, and the app's Vite and TypeScript compile it.
 - **One three, one React.** A package names them in `peerDependencies` only and has no `node_modules`. The app's
-  `vite.config.ts` sets `resolve.dedupe: ["three", "react", "react-dom"]`, so a package's import resolves from the
-  app. The bundle holds one three.
+  `vite.config.ts` sets `resolve.dedupe: ["three", "react", "react-dom", "@connectrpc/connect",
+  "@bufbuild/protobuf"]`, so a package's import resolves from the app. The bundle holds one three, and one Connect:
+  `packages/net` tells a `ConnectError` by `instanceof`.
 - **The app's flag atlas**: the globe reads it as `@flag-atlas/atlas.json`, `@flag-atlas/flagFit.json` and
   `@flag-atlas/atlasAsset.ts`. Each app maps these names to its own files, in `resolve.alias` (`vite.config.ts`) and
   in `paths` (`tsconfig.app.json`).
@@ -97,8 +126,8 @@ stay in the apps; the pure ones are in the package.
 - **ESLint**: `npm run lint` names each package's `node_modules/@clickplanet/<name>/src` that the app uses, because
   it does not follow the link by itself, and `eslint.config.js` un-ignores `node_modules/@clickplanet/`.
 - **Vitest**: `test.include` adds `node_modules/@clickplanet/*/src/**/*.test.ts(x)`. A test of a package's file that
-  reads the app's files (a board, the atlas) or uses the app's test libraries stays in the app, in `src/globe/` or
-  `src/ui/`.
+  reads the app's files (a board, the atlas) or uses the app's test libraries stays in the app, in `src/globe/`,
+  `src/ui/` or `src/net/`.
 - **The design tokens' test** (`designTokens.test.ts`) and the endless animations' test read the packages' files too.
 - **CI**: the app's check workflow runs on a change to a package it uses (`packages/**` for ClickPlanet's page,
   `packages/**` for Country Clicker's too, since it uses both). **Workers Builds** watches the paths set in the Cloudflare dashboard:

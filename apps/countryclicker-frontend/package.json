@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build && npm run copy:static",
     "test": "vitest run",
-    "lint": "eslint . node_modules/@clickplanet/globe/src node_modules/@clickplanet/ui/src",
+    "lint": "eslint . node_modules/@clickplanet/net/src node_modules/@clickplanet/globe/src node_modules/@clickplanet/ui/src",
     "preview": "vite preview",
     "proto": "npx buf generate",
     "map": "vite-node scripts/syncBoards.ts",
@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@bufbuild/protobuf": "^1.10.0",
+    "@clickplanet/net": "file:../../packages/net",
     "@clickplanet/globe": "file:../../packages/globe",
     "@clickplanet/ui": "file:../../packages/ui",
     "@connectrpc/connect": "^1.7.0",

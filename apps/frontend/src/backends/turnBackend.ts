@@ -17,7 +17,7 @@ import {MapHistory as MapHistoryMessage, WholeMap} from "../gen/grpc/planet/v1/h
 import {MapFrame, MapHistory} from "../domain/mapHistory.ts"
 import {Era, FIRST_ERA} from "../domain/eras.ts"
 import {Day, NO_SEASONS, Season, Seasons, SeasonTotals} from "./season.ts"
-import {Config, NO_TIMEOUT, openStream, pageWakeups, Wakeups} from "./transport.ts"
+import {Config, NO_TIMEOUT, openStream, pageWakeups, Wakeups} from "@clickplanet/net/transport.ts"
 import {BattleEnded, BattleToCome, Debrief, PLAIN_TURN, Turn, TurnBackend, TurnKind, TurnListener} from "./turn.ts"
 
 export function newGamemasterServiceClient(config: Config): PromiseClient<typeof GamemasterService> {
