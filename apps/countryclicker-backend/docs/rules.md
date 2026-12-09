@@ -11,7 +11,7 @@ A new room reads the rules in force: one row, `default`, in `matches.rules`. Its
 | `rematch_countdown` | 20 seconds | from a rematch's first press to its start |
 | `clicks_per_second` | 4 | a guest's cap |
 | `click_burst` | 8 | clicks a guest may make at once |
-| `bot_difficulty` | normal | `easy` (1.6 s a click), `normal` (1 s), `hard` (0.6 s); also the share of neutral takes and how many targets a bot weighs for a charge, and its share of boxes taken ([matches](matches.md#bots)) |
+| `bot_difficulty` | normal | `easy` (1.6 s a click), `normal` (1 s), `hard` (0.6 s); also the plan a bot scores its moves by ([matches](matches.md#bots)) |
 | `near_km` | 1500 | how far apart two capitals may be and still be near: the bots' nations, and the rooms Play prefers ([matches](matches.md#near)) |
 | `knock_out` | blank | where a knocked-out nation's land goes: `blank` (ClickPlanet's rule) or `taker`, the nation that took its capital ([matches](matches.md#war)) |
 

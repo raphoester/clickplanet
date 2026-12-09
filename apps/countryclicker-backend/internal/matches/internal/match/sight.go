@@ -2,6 +2,7 @@ package match
 
 import (
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpcolls"
 )
 
 // A bot sees the boxes this many steps from a tile in its reach.
@@ -21,10 +22,12 @@ type sight struct {
 	target int
 	// The fewest steps from a tile in reach to the target's capital.
 	front uint16
-	// The enemy tiles that touch its capital.
+	// How many enemy tiles touch its capital.
 	threats int
 	// By tile-1, the steps from the nearest box, one more: 0 for a tile further than lootSight steps from every box.
 	boxes []uint8
+	// Each nation whose joints the turn read, on the first rule that asked.
+	read []bool
 }
 
 // rival is a nation still in, as another sees it.
@@ -47,17 +50,16 @@ func (m *Match) sightOf(nation int, a aim) *sight {
 		m: m, nation: n, own: n.Owner(), home: m.ground.StepsFrom(n.Capital), target: -1,
 		boxes: make([]uint8, len(m.owners)),
 	}
-	neutral, enemy := m.frontier(s.own)
-	s.reach = append(neutral, enemy...)
+	reach, enemy := m.frontier(s.own)
+	reach = append(reach, enemy...)
+	s.reach = reach
 	m.joints.Clear(m.ground.Tiles())
-	m.joints.Read(m.ground, n.Capital, s.owned)
+	s.read = make([]bool, len(m.nations))
 	for _, other := range m.nations {
 		if other.Index == nation || m.out[other.Index] {
 			continue
 		}
 		s.rivals = append(s.rivals, s.rivalOf(other))
-		owner := other.Owner()
-		m.joints.Read(m.ground, other.Capital, func(tile ground.Tile) bool { return m.owners[tile-1] == owner })
 	}
 	s.target = a.pick(m, nation, s.rivals)
 	if s.target >= 0 {
@@ -79,13 +81,13 @@ func (s *sight) rivalOf(other Nation) rival {
 	for _, tile := range s.reach {
 		r.steps = min(r.steps, int(r.walk[tile-1])+1)
 	}
-	pressing := map[Owner]bool{}
+	pressing := cpcolls.NewSet[Owner]()
 	for _, tile := range s.m.ground.Disc(other.Capital, 2) {
 		if owner := s.m.owners[tile-1]; owner != 0 && owner != other.Owner() && owner != s.own {
-			pressing[owner] = true
+			pressing.Add(owner)
 		}
 	}
-	r.pressure = len(pressing)
+	r.pressure = pressing.Len()
 	return r
 }
 
@@ -128,9 +130,28 @@ func (s *sight) rivalAt(tile ground.Tile) (rival, bool) {
 	return rival{}, false
 }
 
-// owned is whether the nation holds tile.
-func (s *sight) owned(tile ground.Tile) bool {
-	return s.m.owners[tile-1] == s.own
+// cut is how much of its land the loss of tile cuts off its nation's capital: 0 for a tile of no flag.
+func (s *sight) cut(tile ground.Tile) int {
+	owner := s.m.owners[tile-1]
+	if owner == 0 {
+		return 0
+	}
+	if nation := s.m.nations[owner-1]; !s.read[nation.Index] {
+		s.read[nation.Index] = true
+		s.m.joints.Read(s.m.ground, nation.Capital, func(other ground.Tile) bool { return s.m.owners[other-1] == owner })
+	}
+	return s.m.joints.Cut(tile)
+}
+
+// clicksFor is how many clicks take tile: one, and one more for each shield on it.
+func (s *sight) clicksFor(tile ground.Tile) int {
+	return int(s.m.shields[tile-1]) + 1
+}
+
+// of is whether the rival holds a tile.
+func (s *sight) of(r rival) func(ground.Tile) bool {
+	owner := s.m.nations[r.nation].Owner()
+	return func(tile ground.Tile) bool { return s.m.owners[tile-1] == owner }
 }
 
 // enemy is whether another nation holds tile.

@@ -6,7 +6,7 @@ import (
 )
 
 // A bot clicks at its difficulty's pace, about once each interval. On its turn its mind picks one move: a click, a
-// click that spends a spread or an enclosure, a virus or a bomb.
+// click that spends a spread or an enclosure, a virus, a bomb or a shield.
 type bot struct {
 	interval time.Duration
 	next     time.Time
@@ -52,6 +52,12 @@ func (m *Match) play(seat int, mv move, now time.Time, random *rand.Rand) []Chan
 	case virusMove:
 		claim := m.infect(seat, mv.tile, now)
 		return append([]Change{{Claim: claim}}, m.looted(seat, claim.Takes, random)...)
+	case shieldMove:
+		if m.shieldable(seat, mv.tile) != nil {
+			return nil
+		}
+		placement := m.shield(seat, mv.tile)
+		return []Change{{Placement: &placement}}
 	case clickMove, spreadMove, encloseMove:
 	}
 	changes, err := m.click(seat, mv.tile, Use{Spread: mv.kind == spreadMove, Enclose: mv.kind == encloseMove}, random)

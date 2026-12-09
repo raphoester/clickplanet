@@ -1,6 +1,7 @@
 package match_test
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"sync"
 	"testing"
@@ -18,10 +19,10 @@ import (
 var arenaFlags = []ground.Flag{"fr", "de", "pl", "br", "us", "ng", "in", "cn", "eg", "ar"}
 
 type tally struct {
-	neutral, enemy, strikes, boxes, wasted, spreads, enclosures, viruses, bombs, knockOuts int
-	played                                                                                 time.Duration
-	looted                                                                                 map[match.Kind]int
-	ends                                                                                   map[match.EndReason]int
+	neutral, enemy, strikes, boxes, wasted, spreads, enclosures, viruses, bombs, shields, knockOuts, cut int
+	played                                                                                               time.Duration
+	looted                                                                                               map[match.Kind]int
+	ends                                                                                                 map[match.EndReason]int
 }
 
 func (t *tally) take(owners []match.Owner, take match.Take) {
@@ -37,10 +38,17 @@ func (t *tally) take(owners []match.Owner, take match.Take) {
 }
 
 func (t *tally) fall(owners []match.Owner, fall match.Fall) {
+	t.cut += len(fall.Cut)
+	for _, tile := range fall.Cut {
+		owners[tile-1] = 0
+	}
 	for _, knockOut := range fall.KnockOuts {
 		t.knockOuts++
 		for _, tile := range knockOut.Taken {
 			owners[tile-1] = match.Owner(knockOut.By + 1)
+		}
+		for _, tile := range append(knockOut.Cleared, knockOut.Cut...) {
+			owners[tile-1] = 0
 		}
 	}
 }
@@ -68,6 +76,8 @@ func (t *tally) add(owners []match.Owner, change match.Change) {
 			owners[tile-1] = 0
 		}
 		t.fall(owners, change.Blast.Fall)
+	case change.Placement != nil:
+		t.shields++
 	case change.Loot != nil:
 		t.boxes++
 		t.looted[change.Loot.Kind] += change.Loot.Gained
@@ -87,7 +97,7 @@ func playArena(g *ground.Ground, r rules.Rules, flag ground.Flag, seed uint64, m
 	random := rand.New(rand.NewPCG(seed, seed+1)) //nolint:gosec // bots, not secrets.
 	m, err := match.Arena(match.ID(uuid.New()), g, r, flag, start, random)
 	if err != nil {
-		return match.Result{}, all, err
+		return match.Result{}, all, fmt.Errorf("an arena of %s: %w", flag, err)
 	}
 	for nation := range m.Snapshot().Nations {
 		m.Coach(nation, minds(nation), pace)
@@ -123,7 +133,9 @@ func (t *tally) merge(other tally) {
 	t.enclosures += other.enclosures
 	t.viruses += other.viruses
 	t.bombs += other.bombs
+	t.shields += other.shields
 	t.knockOuts += other.knockOuts
+	t.cut += other.cut
 	t.played += other.played
 	for kind, n := range other.looted {
 		t.looted[kind] += n
@@ -169,7 +181,7 @@ func TestTheBotsLootAndUseEveryCharge(t *testing.T) {
 		if name == "normal" {
 			for kind, used := range map[string]int{
 				"boxes": all.boxes, "spreads": all.spreads, "enclosures": all.enclosures, "viruses": all.viruses, "bombs": all.bombs,
-				"knock-outs": all.knockOuts,
+				"shields": all.shields, "knock-outs": all.knockOuts,
 			} {
 				assert.Positive(t, used, kind)
 			}

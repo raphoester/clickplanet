@@ -13,7 +13,7 @@ import (
 // tail grows land a tile at a time from its last tile, each new tile touching no other tile of it.
 func tail(t *testing.T, g *ground.Ground, land []ground.Tile, from ground.Tile, tiles int) []ground.Tile {
 	t.Helper()
-	var grown []ground.Tile
+	grown := make([]ground.Tile, 0, tiles)
 	for range tiles {
 		next := ground.Tile(0)
 		for _, other := range g.Touching(from) {

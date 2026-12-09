@@ -14,10 +14,11 @@ const (
 	encloseMove
 	virusMove
 	bombMove
+	shieldMove
 )
 
 // move is one a bot may make, with what it would do: the tiles it would take, the shields it would strike, the tiles
-// a blast would leave blank, and the ground a virus would find around it.
+// a blast would leave blank, and the ground a virus would find around it. A shield placed does none of it.
 type move struct {
 	kind    moveKind
 	tile    ground.Tile
@@ -30,7 +31,7 @@ type move struct {
 
 // clicked is whether the move takes or strikes its tile as a click does.
 func (mv *move) clicked() bool {
-	return mv.kind != bombMove
+	return mv.kind != bombMove && mv.kind != shieldMove
 }
 
 func (mv *move) reset(kind moveKind, tile ground.Tile) {
@@ -59,6 +60,9 @@ func (s *sight) moves(held Charges, try func(*move)) {
 	}
 	if held.Bombs > 0 {
 		s.bombs(&mv, try)
+	}
+	if held.Shields > 0 {
+		s.shields(&mv, try)
 	}
 }
 
@@ -206,4 +210,19 @@ func (s *sight) hurt(mv *move, hit ground.Tile) int {
 		return -2
 	}
 	return 1
+}
+
+// shields hands try a shield on the capital, and on every tile of the land an enemy touches: only where the tile has
+// room for one more.
+func (s *sight) shields(mv *move, try func(*move)) {
+	for i, owner := range s.m.owners {
+		tile := ground.Tile(i + 1)
+		if owner != s.own || int(s.m.shields[i]) >= s.m.rules.Loot.ShieldPerTile {
+			continue
+		}
+		if tile == s.nation.Capital || s.around(tile, s.enemy) > 0 {
+			mv.reset(shieldMove, tile)
+			try(mv)
+		}
+	}
 }

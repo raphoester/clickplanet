@@ -49,17 +49,30 @@ func planOf(d rules.Difficulty) (*plan, error) {
 	switch d {
 	case rules.Easy:
 		return &plan{rules: []rule{
-			gain{}, spend{}, defence{radius: 1, weight: 10}, compact{weight: 2}, loot{box: 40},
+			gain{}, spend{}, defence{radius: 1, weight: 10}, ward{capital: 100}, compact{weight: 2}, loot{box: 40},
 		}}, nil
 	case rules.Normal:
 		return &plan{rules: []rule{
-			gain{}, spend{spread: 15, enclose: 10, bomb: 30}, defence{radius: 3, weight: 5}, siege{weight: 3},
-			capture{value: 200}, compact{weight: 4}, loot{box: 40, reach: 3},
+			gain{},
+			spend{spread: 15, enclose: 10, bomb: 30},
+			defence{radius: 3, weight: 5},
+			siege{weight: 3},
+			capture{value: 200},
+			ward{capital: 300, joint: 5},
+			compact{weight: 4},
+			loot{box: 40, reach: 3},
 		}}, nil
 	case rules.Hard:
 		return &plan{aim: aim{pressure: 2, stick: 5}, rules: []rule{
-			gain{}, spend{spread: 20, enclose: 10, bomb: 50}, defence{radius: 1, weight: 5, lift: 40}, siege{weight: 8},
-			capture{value: 500}, sever{weight: 20}, compact{weight: 1}, loot{box: 40, reach: 4},
+			gain{},
+			spend{spread: 20, enclose: 10, bomb: 50},
+			defence{radius: 1, weight: 5, lift: 40},
+			siege{weight: 8},
+			capture{value: 500},
+			sever{weight: 20},
+			ward{capital: 500, joint: 5, front: 40},
+			compact{weight: 1},
+			loot{box: 40, reach: 4},
 		}}, nil
 	}
 	return nil, fmt.Errorf("no plan for bot difficulty %q", d)
@@ -91,8 +104,8 @@ func (p *plan) move(m *Match, seat int, random *rand.Rand) (move, bool) {
 	return best, ties > 0
 }
 
-// gain is what a move takes: a tile of no flag, an enemy's a little more; what a blast leaves blank, its own land
-// counted twice against it; and the ground a virus finds.
+// gain is what a move takes: a tile of no flag, an enemy's a little more, a shield struck its share of the take; what
+// a blast leaves blank, its own land counted twice against it; and the ground a virus finds.
 type gain struct{}
 
 func (gain) worth(s *sight, mv *move) int {
@@ -101,6 +114,11 @@ func (gain) worth(s *sight, mv *move) int {
 		worth += 10
 		if s.enemy(tile) {
 			worth += 2
+		}
+	}
+	for _, tile := range mv.strikes {
+		if s.enemy(tile) {
+			worth += 12 / s.clicksFor(tile)
 		}
 	}
 	for _, tile := range mv.cleared {
@@ -115,7 +133,7 @@ func (gain) worth(s *sight, mv *move) int {
 
 // spend is what each charge costs to use: a move that spends one must gain more than its price.
 type spend struct {
-	spread, enclose, virus, bomb int
+	spread, enclose, virus, bomb, shield int
 }
 
 func (c spend) worth(_ *sight, mv *move) int {
@@ -130,13 +148,15 @@ func (c spend) worth(_ *sight, mv *move) int {
 		return -c.virus
 	case bombMove:
 		return -c.bomb
+	case shieldMove:
+		return -c.shield
 	}
 	return 0
 }
 
 // defence holds the ground around the capital: an enemy tile within radius steps of it, taken back or blasted, worth
-// twice as much a step nearer, and more the fewer shields the capital has left; a tile of no flag there that an enemy
-// touches, half, taken before the enemy does.
+// twice as much a step nearer, and more the fewer shields the capital has left, a shield struck on it its share; a tile
+// of no flag there that an enemy touches, half, taken before the enemy does.
 type defence struct {
 	radius, weight int
 	// What a move that takes back every enemy tile touching the capital is worth more: no enemy can strike it then.
@@ -167,6 +187,11 @@ func (d defence) worth(s *sight, mv *move) int {
 	for _, tile := range mv.cleared {
 		if s.enemy(tile) {
 			worth += near(tile)
+		}
+	}
+	for _, tile := range mv.strikes {
+		if s.enemy(tile) {
+			worth += near(tile) / s.clicksFor(tile)
 		}
 	}
 	if d.lift > 0 && lifted > 0 && lifted == s.threats {
@@ -227,22 +252,22 @@ func (c capture) knockOut(_ *sight, r rival, land rules.KnockOut) int {
 	return c.value
 }
 
-// sever cuts enemy land off its capital: the most a tile the move takes or blasts would cut, each tile weight. A
-// rival's capital is capture's.
+// sever cuts enemy land off its capital: the most a tile the move takes or blasts would cut, each tile weight, a
+// shield struck on it its share. A rival's capital is capture's.
 type sever struct {
 	weight int
 }
 
 func (c sever) worth(s *sight, mv *move) int {
 	most := 0
-	for _, tiles := range [][]ground.Tile{mv.takes, mv.cleared} {
+	for _, tiles := range [][]ground.Tile{mv.takes, mv.cleared, mv.strikes} {
 		for _, tile := range tiles {
 			if _, capital := s.rivalAt(tile); s.enemy(tile) && !capital {
-				most = max(most, s.m.joints.Cut(tile))
+				most = max(most, c.weight*s.cut(tile)/s.clicksFor(tile))
 			}
 		}
 	}
-	return c.weight * most
+	return most
 }
 
 // compact grows the land in one piece: a tile touching more of it.
@@ -273,4 +298,28 @@ func (l loot) worth(s *sight, mv *move) int {
 		worth += l.box * (l.reach + 1 - steps) / (l.reach + 2)
 	}
 	return worth
+}
+
+// ward puts the shields where a loss hurts most: the capital first, once enemies brought it under ShieldPerTile and
+// while one touches it; then a joint of the land an enemy touches, each tile it would cut joint; then a tile facing
+// the target's land, front. A tile is worth less the more shields it has.
+type ward struct {
+	capital, joint, front int
+}
+
+func (w ward) worth(s *sight, mv *move) int {
+	if mv.kind != shieldMove {
+		return 0
+	}
+	if mv.tile == s.nation.Capital {
+		if s.threats == 0 {
+			return 0
+		}
+		return w.capital / s.clicksFor(mv.tile)
+	}
+	worth := w.joint * s.cut(mv.tile)
+	if s.target >= 0 && s.around(mv.tile, s.of(s.rivals[s.target])) > 0 {
+		worth += w.front
+	}
+	return worth / s.clicksFor(mv.tile)
 }
