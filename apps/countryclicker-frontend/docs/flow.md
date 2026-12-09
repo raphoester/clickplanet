@@ -8,6 +8,11 @@ phases.
 `src/domain/flagChoice.ts`. The flag is `?f=` when the board has a capital for it, else the country of the browser's
 time zone (moment-timezone), else `fr`. Only flags in the board's capitals file can be played.
 
+**Every flag in the page is ClickPlanet's `CountryFlag`**, from `packages/ui` ([shared packages](../../../docs/packages.md)):
+the home's nation, the rooms' list, the room's nations, players and flag list, the match's nations, the result's title,
+box and rows. It sits on the text's baseline, so its row is `align-items: baseline` (or the flag is inline), never
+centred. A flag with no name beside it is in a `<span role="img" aria-label>`. Do not write another flag component.
+
 ## Play
 
 The big Play button calls `MatchService.Play({flag})`, then `ListenForEvents` on the match it answers. The server picks

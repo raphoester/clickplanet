@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Country Clicker's page: one React page over a Three.js globe. The globe is ClickPlanet's, from the shared package
-`packages/globe`, and the clicks' meter is its own too, from `packages/ui`; the rest is made from copies of
+`packages/globe`, and the clicks' meter and the flag beside text (`CountryFlag`) are its own too, from `packages/ui`; the rest is made from copies of
 `apps/frontend`. It talks to the Country Clicker backend only.
 
 - [Commands](docs/commands.md) — dev, build, test, lint, the bindings, the deploy; `./node_modules/.bin/tsc -b`.

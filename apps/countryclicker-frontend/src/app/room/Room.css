@@ -138,6 +138,18 @@
     justify-content: center;
     flex: none;
     width: 24px;
+    font-size: 22px;
+    line-height: 0;
+}
+
+.player-icon .country-flag,
+.pick-flag .country-flag {
+    margin: 0;
+}
+
+.pick-flag {
+    font-size: 36px;
+    line-height: 0;
 }
 
 .player-name {

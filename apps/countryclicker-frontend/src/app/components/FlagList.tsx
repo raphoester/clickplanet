@@ -1,5 +1,5 @@
 import {type KeyboardEvent, useEffect, useRef, useState} from "react"
-import {Flag} from "../Flag.tsx"
+import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
 import {matchesSearch, type Value, visibleOptions} from "./visibleOptions.ts"
 import "./FlagList.css"
 
@@ -113,7 +113,7 @@ export function FlagList(props: FlagListProps) {
                     aria-disabled={props.full.has(v.code) || undefined}
                     data-active={v.code === activeOption?.code}
                     onClick={() => choose(v)}>
-                    <Flag code={v.code} height={16}/>
+                    <CountryFlag code={v.code}/>
                     <span className="input-select-name">{v.name}</span>
                     {props.full.has(v.code) && <span className="input-select-full">Full</span>}
                 </div>

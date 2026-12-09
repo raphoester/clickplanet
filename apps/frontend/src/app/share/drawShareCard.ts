@@ -12,7 +12,7 @@ import {
     ShareStats,
 } from "../../domain/shareCard.ts";
 import {translator} from "../../i18n/page.ts";
-import {TITLE_CAP_HEIGHT} from "../titleFont.ts";
+import {TITLE_CAP_HEIGHT} from "@clickplanet/ui/titleFont.ts";
 import {statsLine} from "./shareLines.ts";
 
 const LOGO_URL = "/static/logo.svg"
