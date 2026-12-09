@@ -85,7 +85,9 @@ JSON, encrypted for the browser (RFC 8291), sent with VAPID (RFC 8292), TTL 600 
   in it, and sends to the browsers after it commits, **outside the transaction**.
 - **With browsers, a post Discord refused keeps the row** and the alerts go out; the refusal is the batch's error
   after. With no browser, it is as before: a refused post keeps no row, and a flag with no role keeps none.
-- **16 pushes at once** (`errgroup.SetLimit`), each with a send id of its own, 5 s each and 15 s in all.
+- **16 pushes at once** (`errgroup.SetLimit`), each with a send id of its own, 5 s each and 15 s in all. The
+  sends and the browsers forgotten are written after, on a context of their own (5 s): pushes that used up the 15 s
+  still keep what they did.
 - **A 404 or a 410 forgets the browser**: the push service no longer knows it. Any other failure (a 4xx refusal, a 429,
   a 5xx, a timeout) is logged and not tried again: the attack is old news by then. The log is the pusher's decorator
   (`log_pusher`), which names the account and the device, never the endpoint: an error names its host alone.
@@ -97,7 +99,8 @@ JSON, encrypted for the browser (RFC 8291), sent with VAPID (RFC 8292), TTL 600 
 
 `alerts.push.vapidPrivateKey`, `env://PUSH_VAPID_PRIVATE_KEY`: base64url, 32 bytes on P-256. The public key is derived
 from it, so the one secret is the whole pair. `alerts.push.subject` is who the push services may write to,
-`https://clickplanet.lol` by default. The operator's step (generate it with `npx web-push generate-vapid-keys`, store
+`https://clickplanet.lol` by default, or a `mailto:` address (the pusher hands it to webpush-go without
+  `mailto:`, which the library adds back: given with it, the token said `mailto:mailto:` and Apple refused it). The operator's step (generate it with `npx web-push generate-vapid-keys`, store
 it with `gh secret set`, turn it on) is in `deploy/vps/README.md`, "Web push". No key is in the repository. A new key
 unsubscribes every browser: each subscribed with the old public key.
 
@@ -110,7 +113,7 @@ unsubscribes every browser: each subscribed with the old public key.
 
 ## What PR 2 and PR 3 add
 
-- **PR 2, the page** (`apps/frontend`): ask `GetPushOffer`; show the card (`AskPush`, `AnswerPush`) only while push is
+- **PR 2, the page** (`apps/frontend`): ask `GetPushOffer`; show the card (`AskPush` with `prompts`, `AnswerPush`) only while push is
   offered; after a yes, the browser's prompt, told to `AnswerPermission`; `pushManager.subscribe` with the public key and
   `SubscribePush`; a service worker that writes the alert in the player's language from the payload, and on a tap
   opens `/play` at the view and tells `OpenPushAlert`; `UnsubscribePush` when the player turns it off. iPhone needs the

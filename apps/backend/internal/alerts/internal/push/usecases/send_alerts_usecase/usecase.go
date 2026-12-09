@@ -32,6 +32,8 @@ const workers = 16
 
 const timeout = 15 * time.Second
 
+const writeTimeout = 5 * time.Second
+
 func New(clock cptime.Clock, store Store, pusher Pusher, ids IDs) *UseCase {
 	return &UseCase{clock: clock, store: store, pusher: pusher, ids: ids}
 }
@@ -52,7 +54,7 @@ type outcome struct {
 // Each browser of the attacked flag is sent the attack once, with a send id of its own. A browser the push service
 // forgot (404, 410) is forgotten; any other failure is not tried again: the attack is old news by then.
 func (u *UseCase) Execute(ctx context.Context, ping pings.PingID, attack pings.Attack, to push.Subscriptions) error {
-	ctx, cancel := context.WithTimeout(ctx, timeout)
+	pushing, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	now := u.clock.Now()
@@ -69,7 +71,7 @@ func (u *UseCase) Execute(ctx context.Context, ping pings.PingID, attack pings.A
 			return err //nolint:wrapcheck // the alert named it.
 		}
 		group.Go(func() error {
-			err := u.pusher.Push(ctx, subscription, payload)
+			err := u.pusher.Push(pushing, subscription, payload)
 			switch {
 			case errors.Is(err, push.ErrGone):
 				outcomes[i].gone = true
@@ -99,6 +101,9 @@ func (u *UseCase) Execute(ctx context.Context, ping pings.PingID, attack pings.A
 			gone = append(gone, to[i].TakeSnapshot().ID)
 		}
 	}
+	// The pushes may have used up their time: what they did is kept all the same.
+	ctx, cancelWrites := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
+	defer cancelWrites()
 	var errs []error
 	if err := u.store.SaveSends(ctx, sent...); err != nil {
 		errs = append(errs, fmt.Errorf("failed to keep the sends: %w", err))

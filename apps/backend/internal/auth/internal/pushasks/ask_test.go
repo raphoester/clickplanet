@@ -31,7 +31,7 @@ func step(id byte, step pushasks.Step, at time.Time) pushasks.Snapshot {
 }
 
 func TestAnAccountNeverAskedIsShownTheCard(t *testing.T) {
-	shown, err := pushasks.Asked{}.Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceIPhone, day)
+	shown, err := pushasks.Asked{}.Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceIPhone, true, day)
 
 	require.NoError(t, err)
 	assert.Equal(t, pushasks.Snapshot{
@@ -42,20 +42,20 @@ func TestAnAccountNeverAskedIsShownTheCard(t *testing.T) {
 func TestACardClosedWithNoAnswerComesBackOnceOnALaterDay(t *testing.T) {
 	once := asked(t, step(1, pushasks.StepShown, day))
 
-	_, err := once.Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, day.Add(13*time.Hour+59*time.Minute))
+	_, err := once.Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, true, day.Add(13*time.Hour+59*time.Minute))
 	require.ErrorIs(t, err, pushasks.ErrNotAskable, "the same UTC day")
 
-	again, err := once.Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, day.Add(14*time.Hour))
+	again, err := once.Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, true, day.Add(14*time.Hour))
 	require.NoError(t, err)
 
 	once = append(once, again)
-	_, err = once.Shown(pushasks.AskID{15: 10}, ada, pushasks.DeviceAndroid, day.Add(72*time.Hour))
+	_, err = once.Shown(pushasks.AskID{15: 10}, ada, pushasks.DeviceAndroid, true, day.Add(72*time.Hour))
 	require.ErrorIs(t, err, pushasks.ErrNotAskable)
 }
 
 func TestAnAccountThatSaidNoIsNeverAskedAgain(t *testing.T) {
 	_, err := asked(t, step(1, pushasks.StepShown, day), step(2, pushasks.StepNo, day)).
-		Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, day.Add(72*time.Hour))
+		Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, true, day.Add(72*time.Hour))
 
 	require.ErrorIs(t, err, pushasks.ErrNotAskable)
 }
@@ -69,20 +69,23 @@ func reasked(id byte, at time.Time, kind pushasks.Step) pushasks.Snapshot {
 func TestAYesNoBrowserAnsweredIsAskedOnceMoreOnALaterDay(t *testing.T) {
 	fakeDoor := asked(t, step(1, pushasks.StepShown, day), step(2, pushasks.StepYes, day))
 
-	_, err := fakeDoor.Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, day.Add(time.Hour))
+	_, err := fakeDoor.Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, true, day.Add(time.Hour))
 	require.ErrorIs(t, err, pushasks.ErrNotAskable, "the same UTC day as the yes")
 
-	again, err := fakeDoor.Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, day.Add(24*time.Hour))
+	again, err := fakeDoor.Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, true, day.Add(24*time.Hour))
 	require.NoError(t, err)
 	assert.Equal(t, reasked(9, day.Add(24*time.Hour), pushasks.StepShown), again.TakeSnapshot())
 
-	_, err = append(fakeDoor, again).Shown(pushasks.AskID{15: 10}, ada, pushasks.DeviceAndroid, day.Add(72*time.Hour))
+	_, err = fakeDoor.Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, false, day.Add(24*time.Hour))
+	require.ErrorIs(t, err, pushasks.ErrNotAskable, "a page that asks no browser")
+
+	_, err = append(fakeDoor, again).Shown(pushasks.AskID{15: 10}, ada, pushasks.DeviceAndroid, true, day.Add(72*time.Hour))
 	require.ErrorIs(t, err, pushasks.ErrNotAskable, "a single time, answered or not")
 }
 
 func TestAYesTheBrowserAnsweredIsNotAskedAgain(t *testing.T) {
 	_, err := asked(t, step(1, pushasks.StepShown, day), step(2, pushasks.StepYes, day), step(3, pushasks.StepDenied, day)).
-		Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, day.Add(72*time.Hour))
+		Shown(pushasks.AskID{15: 9}, ada, pushasks.DeviceAndroid, true, day.Add(72*time.Hour))
 
 	require.ErrorIs(t, err, pushasks.ErrNotAskable)
 }
@@ -149,10 +152,10 @@ func TestOnlyACardShownAndNotAnsweredTakesAnAnswer(t *testing.T) {
 }
 
 func TestAStepNamesAnAccountAKnownStepAndDevice(t *testing.T) {
-	_, err := pushasks.Asked{}.Shown(pushasks.AskID{15: 9}, pushasks.AccountID{}, pushasks.DeviceAndroid, day)
+	_, err := pushasks.Asked{}.Shown(pushasks.AskID{15: 9}, pushasks.AccountID{}, pushasks.DeviceAndroid, true, day)
 	require.ErrorIs(t, err, pushasks.ErrInvalidAsk)
 
-	_, err = pushasks.Asked{}.Shown(pushasks.AskID{15: 9}, ada, "ipad", day)
+	_, err = pushasks.Asked{}.Shown(pushasks.AskID{15: 9}, ada, "ipad", true, day)
 	require.ErrorIs(t, err, pushasks.ErrInvalidAsk)
 
 	_, err = pushasks.Snapshot{ID: pushasks.AskID{15: 9}, Step: "maybe", Device: pushasks.DeviceOther, At: day}.Restore()

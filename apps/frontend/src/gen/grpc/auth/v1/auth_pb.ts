@@ -1212,6 +1212,14 @@ export class AskPushRequest extends Message<AskPushRequest> {
    */
   device = Device.UNSPECIFIED;
 
+  /**
+   * The page asks the browser's own prompt after a yes. Only such a page shows an account that said yes the card once
+   * more: the fake door's page, which asks no browser, never does.
+   *
+   * @generated from field: bool prompts = 2;
+   */
+  prompts = false;
+
   constructor(data?: PartialMessage<AskPushRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1221,6 +1229,7 @@ export class AskPushRequest extends Message<AskPushRequest> {
   static readonly typeName = "auth.v1.AskPushRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "device", kind: "enum", T: proto3.getEnumType(Device) },
+    { no: 2, name: "prompts", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AskPushRequest {

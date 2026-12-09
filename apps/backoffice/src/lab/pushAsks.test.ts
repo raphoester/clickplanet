@@ -20,6 +20,16 @@ describe("pushAskRowsOf", () => {
             {device: "All", shown: 15, yes: 3, no: 4},
         ])
         expect(yesShareOf(rows[0])).toBe(0.3)
+    })
+
+    it("leaves the re-ask out of the fake door's numbers", () => {
+        const rows = pushAskRowsOf([
+            new PushAskCount({step: PushAskStep.SHOWN, device: Device.ANDROID, accounts: 10}),
+            new PushAskCount({step: PushAskStep.SHOWN, device: Device.ANDROID, accounts: 4, reask: true}),
+            new PushAskCount({step: PushAskStep.YES, device: Device.ANDROID, accounts: 3, reask: true}),
+        ])
+
+        expect(rows[0]).toEqual({device: "Android", shown: 10, yes: 0, no: 0})
         expect(yesShareOf(rows[1])).toBeUndefined()
     })
 })

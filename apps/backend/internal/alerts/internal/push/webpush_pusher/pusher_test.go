@@ -4,9 +4,11 @@ import (
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -86,6 +88,34 @@ func TestAnAlertIsSentWithItsTTLAndUrgency(t *testing.T) {
 	assert.Equal(t, "high", got.Header.Get("Urgency"))
 	assert.Equal(t, "aes128gcm", got.Header.Get("Content-Encoding"))
 	assert.Contains(t, got.Header.Get("Authorization"), "k="+keys.Public)
+}
+
+func TestAMailtoSubjectIsSignedOnce(t *testing.T) {
+	var got *http.Request
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer server.Close()
+	subscription, err := push.Subscribe(push.SubscriptionID{15: 1}, push.AccountID{15: 1}, push.Browser{
+		Endpoint: "https://web.push.apple.com/a", Keys: browserKeys(t), Device: push.DeviceIPhone, Language: "en",
+	}, "ie", time.Now())
+	require.NoError(t, err)
+
+	err = webpush_pusher.New(generated(t), "mailto:ops@clickplanet.lol", &http.Client{Transport: toServer{server}}).
+		Push(t.Context(), subscription, []byte(`{"kind":"attack"}`))
+
+	require.NoError(t, err)
+	token := strings.TrimPrefix(strings.Split(got.Header.Get("Authorization"), ",")[0], "vapid t=")
+	parts := strings.Split(token, ".")
+	require.Len(t, parts, 3)
+	claims, err := base64.RawURLEncoding.DecodeString(parts[1])
+	require.NoError(t, err)
+	var signed struct {
+		Sub string `json:"sub"`
+	}
+	require.NoError(t, json.Unmarshal(claims, &signed))
+	assert.Equal(t, "mailto:ops@clickplanet.lol", signed.Sub)
 }
 
 func TestAnAnswerSaysWhatToDo(t *testing.T) {

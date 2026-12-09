@@ -59,6 +59,9 @@ not arrivals: they have a table of their own beside them.
   its last step, answered or not. Its steps (`shown`, `yes` or `no`, then `granted` or `denied`) are kept with
   `reask` true, so the fake door's numbers stay as they were and the re-ask counts apart. A no, or a yes the browser
   answered, is never asked again.
+- **Only a page that asks the browser re-asks** (`AskPushRequest.prompts`): the fake door's page sends no `prompts`,
+  so while it is live a yes is never shown the card again, and the single re-ask waits for the page that can turn
+  push on. Before, the fake door's page spent it on a card with no prompt.
 - **The page asks only while push is offered** (`alerts.v1.AlertsService/GetPushOffer`): auth knows nothing of the
   alerts' switch.
 - **An account deleted keeps its steps, with no account** (`anonymize_push_asks_usecase`, consumer group
@@ -70,8 +73,8 @@ not arrivals: they have a table of their own beside them.
   window, the re-ask's apart (`PushAskCount.reask`). An account shown on two devices counts on each; an anonymized step
   counts as one account.
 - **Old tabs and the new steps**: no page decodes `PushAskStep` but the backoffice's Lab, through this count, and
-  `pushAskRowsOf` sums only the steps it knows: an old Lab ignores `granted` and `denied`, and adds the re-ask's
-  `shown`, `yes` and `no` to the first ask's until PR 3 splits them. No loop (see the frontend's old-tab rule).
+  `pushAskRowsOf` sums only the steps it knows and the first ask's rows: the Lab ignores `granted` and `denied` and
+  leaves the re-ask out until PR 3 shows them. No loop (see the frontend's old-tab rule).
 - **The backoffice's Lab**, "Push ask": a row per device and all, shown, yes, no and yes / shown, from the day picked
   (see the backoffice's [The Lab](../apps/backoffice/docs/lab.md)).
 - **Claude** calls it as `auth_count_push_asks`.
