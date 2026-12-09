@@ -85,7 +85,7 @@ import {
     Rally as RallyMessage,
     MoveOffer as MoveOfferMessage,
 } from "../gen/grpc/planet/v1/planet_pb.ts";
-import {ClickBudget, ClickBudgetSource, ClickPrice, now as budgetNow, SharedBy} from "./clickBudget.ts";
+import {ClickBudget, ClickBudgetSource, ClickPrice, now as budgetNow, SharedBy, withInFlight} from "./clickBudget.ts";
 import {Rallies, Rally, WHOLE_CLICK} from "../domain/rallies.ts";
 import {ClickService} from "../gen/grpc/planet/v1/planet_connect.ts";
 import {BonusService} from "../gen/grpc/bonuses/v1/bonuses_connect.ts";
@@ -339,7 +339,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     private reportedBudget(): ClickBudget | undefined {
         const anchor = this.budgetAnchor
         if (!anchor) return undefined
-        return {...anchor, tokens: anchor.tokens - this.inFlight, frozen: anchor.frozen || this.arenaFinished()}
+        return {...withInFlight(anchor, this.inFlight), frozen: anchor.frozen || this.arenaFinished()}
     }
 
     private arenaFinished(): boolean {

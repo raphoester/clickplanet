@@ -1,5 +1,5 @@
 import {DrawnArrow} from "../domain/clip/phased.ts"
-import {arrowColoursOf} from "../domain/clip/flagColors.ts"
+import {arrowColoursOf} from "@clickplanet/globe/domain/flagColors.ts"
 import {flagPictureColours} from "../app/flags/flagPicture.ts"
 
 const SVG = "http://www.w3.org/2000/svg"

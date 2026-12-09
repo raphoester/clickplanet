@@ -9,6 +9,7 @@ import (
 
 	matchesv1 "github.com/raphoester/countryclicker-backend/generated/proto/matches/v1"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
 )
 
@@ -36,6 +37,21 @@ func TestAClickRefusalSaysWhetherTheTileIsHeldOrOutOfReach(t *testing.T) {
 	require.Len(t, far, 1)
 	assert.IsType(t, &matchesv1.ReachRefusal{}, far[0])
 	assert.Empty(t, late)
+}
+
+func TestAFullRoomIsToldApartFromARateLimit(t *testing.T) {
+	for _, full := range []error{rooms.ErrFull, match.ErrFlagFull} {
+		var refused *connect.Error
+		require.ErrorAs(t, refusal(full), &refused)
+		assert.Equal(t, connect.CodeResourceExhausted, refused.Code())
+		require.Len(t, refused.Details(), 1)
+		detail, err := refused.Details()[0].Value()
+		require.NoError(t, err)
+		assert.IsType(t, &matchesv1.FullRefusal{}, detail)
+	}
+
+	limited := connect.NewError(connect.CodeResourceExhausted, ErrTooManyRoomCalls)
+	assert.Empty(t, limited.Details())
 }
 
 func TestAShieldRefusalHasClickPlanetsCodes(t *testing.T) {

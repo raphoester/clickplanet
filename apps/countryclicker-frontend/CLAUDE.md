@@ -16,12 +16,13 @@ chat's log and composer, the picker, the dialog, the tabs, the choices and the n
   debris, the ring, the sound, the tiles cleared when it lands, the shake, the warm-up at load), ClickPlanet's spread
   and enclosure for every seat's (the sparks and green rings, the gold wall, fill and rings, the wall read off the
   map, each tile changed as the animation reaches it, your own's sound), ClickPlanet's goo for every seat's virus, ClickPlanet's boxes on
-  tiles and the tap on one, ClickPlanet's loop that draws a frame only when one is needed, its click and its pixel
-  ratio, the reset when the stream opens again, and the line when the globe did not load.
+  tiles and the tap on one, ClickPlanet's loop that draws a frame only when one is needed, its click painted at once and undone on a refusal
+  (the claim, the juice, the streak, the buzz, the sounds) and its pixel ratio, the reset when the stream opens again, and the line when the globe did not load.
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room (link and chat, nations, the
   players with the crown and the bot seats, the settings), its name field and its flag change, the owner's controls
   (timer, start now with bots, settings with the knock-out, the phone's Players and Settings tabs, the map size and the
-  reload onto its board), Leave and the reload that stays home, the match with its shields, the clicks you hold in ClickPlanet's meter, loot, six charge slots
+  reload onto its board), Leave and the reload that stays home, the match with its shields, the click painted before the server answers and what the page reads first, the
+  refusals told apart (no click left, the rate limit, a full flag), the clicks you hold in ClickPlanet's meter less those in flight, loot, six charge slots
   (the refill that fills the meter, the shield placed on your tiles), the land cut off going blank and the nations knocked out or wiped out, Home from
   a nation that is out and from the result (it leaves the room), the result (the "wins" title, your box, the nations
   with their players, Tiles and Taken), Rematch and Play again, the stream and its reconnect, the page back from the background (the match as it is now, its

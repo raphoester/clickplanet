@@ -1,29 +1,13 @@
-import {blastRig, bomb, detune, enclose, fall, filteredNoise, reverb, spread, Synth, tone} from "@clickplanet/globe/synths.ts";
+import {blastRig, bomb, bonusCaught, click, detune, enclose, fall, filteredNoise, refused, reverb, shatter, spread, Synth, tone} from "@clickplanet/globe/synths.ts";
 import {SoundName} from "../../domain/soundSettings.ts";
 import {TITLE_REVEAL} from "../../domain/titleReveal.ts";
 
 export type {Synth, SynthOptions} from "@clickplanet/globe/synths.ts";
 
-// Detuned less in a streak, so each take is heard a step above the last.
-const click: Synth = (ctx, at, {volume, pitch: rise}) => {
-    const pitch = rise * detune(rise > 1 ? 0.01 : 0.08)
-    tone(ctx, at, volume, {type: "sine", from: 720 * pitch, to: 260 * pitch, start: 0, length: 0.07, gain: 0.25})
-}
-
-const refused: Synth = (ctx, at, {volume}) => {
-    tone(ctx, at, volume, {type: "triangle", from: 240, to: 220, start: 0, length: 0.09, gain: 0.35})
-    tone(ctx, at, volume, {type: "triangle", from: 170, to: 150, start: 0.1, length: 0.16, gain: 0.35})
-}
-
 const bonusSpawn: Synth = (ctx, at, {volume}) => {
     ;[1047, 1319, 1568, 2093].forEach((from, i) => {
         tone(ctx, at, volume, {type: "sine", from, start: i * 0.06, length: 0.22, gain: 0.14})
     })
-}
-
-const bonusCaught: Synth = (ctx, at, {volume}) => {
-    tone(ctx, at, volume, {type: "square", from: 988, start: 0, length: 0.08, gain: 0.07})
-    tone(ctx, at, volume, {type: "square", from: 1319, start: 0.08, length: 0.45, gain: 0.07})
 }
 
 // After the fall, the water rising: a low rumble, then the wash rolling in over two seconds.
@@ -153,16 +137,6 @@ const trap: Synth = (ctx, at, {volume}) => {
         tone(ctx, at, volume, {type: "triangle", from: from * pitch, start: 0.002, length: 0.22 - i * 0.03, gain: 0.07})
     })
     tone(ctx, at, volume, {type: "sine", from: 140, to: 60, start: 0, length: 0.09, gain: 0.4})
-}
-
-// The last shield of a tile breaking: a dry crack of bright noise and a few high steel partials that drop as they ring,
-// under a quarter of a second.
-const shatter: Synth = (ctx, at, {volume}) => {
-    const pitch = detune(0.05)
-    filteredNoise(ctx, at, ctx.destination, {start: 0, length: 0.06, gain: 0.45 * volume, attack: 0.001, filter: "highpass", from: 2500})
-    ;[2210, 3170, 4430].forEach((from, i) => {
-        tone(ctx, at, volume, {type: "triangle", from: from * pitch, to: from * pitch * 0.85, start: 0.004 + i * 0.012, length: 0.2 - i * 0.04, gain: 0.06})
-    })
 }
 
 // The interface's sounds sit well under the tile click, the loudest sound a player hears often.
