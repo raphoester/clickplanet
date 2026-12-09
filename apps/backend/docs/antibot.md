@@ -426,6 +426,11 @@ actually seen in production answers at ~1s, sailed past `maxMedian` and never
 flagged — while holding a spread of 138ms across twenty reactions. Under one
 boolean rule that bot was invisible. It is `Suspect` now.
 
+- **Production's `maxSpread` is 200ms since 2026-12-09**, down from 300ms. On 2026-12-09 a player defending 8 tiles
+  of one flag by hand read 21 reactions, median 803ms, spread 299.95ms: `reflex` read `Suspect`, `defender` read
+  0.62 of 50 clicks, and the two made a ban. A tile war on a few tiles holds a human's spread near 300ms. 200ms
+  still holds the 138ms bot. It was the only `reflex` reading in a ban since 2026-11-01.
+
 **Speed on one tile is not the signal, and speed on many tiles is (`roam`).** The
 band missed the Bulgaria recapture bot of 2026-09-14 from the other side: 62
 retakes on 61 different tiles, median ~280ms, but a p90-p10 of ~750ms, because its

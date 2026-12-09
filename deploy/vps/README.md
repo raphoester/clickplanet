@@ -797,6 +797,8 @@ Every retaker suspicion arrived as `certain`, `certain` bans without a second
 watchdog, and `jury.minSuspects` was never consulted. The four lines it produced
 were humans in a tile war, at spreads of 689–879ms. Now `maxSpread: 300ms` /
 `maxMedian: 250ms`, which sits between those humans and the 138ms bot above.
+`maxSpread` is 200ms since 2026-12-09: a hand defending 8 tiles read 299.95ms (see the
+backend's antibot doc).
 
 **`metronome.maxSpread` stays at 400ms on purpose.** The caller read 248ms, but
 a player spam-clicking into the 1 click/s throttle has its surviving clicks
