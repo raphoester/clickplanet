@@ -29,7 +29,8 @@ export const ChatService = {
       kind: MethodKind.Unary,
     },
     /**
-     * The room's newest messages, oldest first.
+     * The room's newest messages, oldest first, without the ones the operator removed. Faster than the limit is
+     * ResourceExhausted.
      *
      * @generated from rpc chat.v1.ChatService.GetHistory
      */
@@ -40,7 +41,8 @@ export const ChatService = {
       kind: MethodKind.Unary,
     },
     /**
-     * The room's messages, live: each one as it is sent. The page reads the history again each time it opens it.
+     * The room's messages, live: each one as it is sent, and the id of each one the operator removes. The page reads the
+     * history again each time it opens it.
      *
      * @generated from rpc chat.v1.ChatService.ListenForMessages
      */
@@ -51,7 +53,8 @@ export const ChatService = {
       kind: MethodKind.ServerStreaming,
     },
     /**
-     * The caller reports a message of a room it has a seat in, for the operator to read. Twice is once.
+     * The caller reports a message of a room it has a seat in, for the operator to read. Twice is once. Faster than the
+     * limit is ResourceExhausted.
      *
      * @generated from rpc chat.v1.ChatService.ReportMessage
      */

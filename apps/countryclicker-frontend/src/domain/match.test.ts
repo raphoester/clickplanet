@@ -16,6 +16,7 @@ import {
     withKnockOut,
     withLoot,
     withPlacement,
+    withRefill,
     withTake,
     yourCharges,
     nationsOf,
@@ -40,7 +41,7 @@ function match(): Match {
         owners: Uint8Array.from([1, 0, 0, 2]),
         shields: new Map([[1, 10], [4, 2]]),
         bombRadius: 0.1,
-        loot: {bombRange: 5, bombRings: 2, held: {spread: 8, enclose: 3, shield: 15, virus: 1, bomb: 1}, shieldPerTile: 5},
+        loot: {bombRange: 5, bombRings: 2, held: {refill: 1, spread: 8, enclose: 3, shield: 15, virus: 1, bomb: 1}, shieldPerTile: 5},
         boxes: new Set([2]),
         infected: new Set(),
         version: 2,
@@ -231,6 +232,16 @@ describe("withLoot", () => {
         const after = withLoot(match(), {tile: 2, seat: 0, kind: "bomb", gained: 1, charges: {...NO_CHARGES, bomb: 1}})
         expect(after.boxes.has(2)).toBe(false)
         expect(yourCharges(after).bomb).toBe(1)
+    })
+})
+
+describe("withRefill", () => {
+    it("sets the seat's charges and changes nothing else", () => {
+        const before = {...match(), seats: match().seats.map((seat) => seat.index === 0 ? {...seat, charges: {...NO_CHARGES, refill: 1, bomb: 1}} : seat)}
+        const after = withRefill(before, {seat: 0, charges: {...NO_CHARGES, bomb: 1}})
+        expect(yourCharges(after)).toEqual({...NO_CHARGES, bomb: 1})
+        expect(after.version).toBe(before.version)
+        expect(after.owners).toBe(before.owners)
     })
 })
 

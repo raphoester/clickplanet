@@ -205,6 +205,8 @@ func (m milestones) Reached(guest string, milestone rooms.Milestone, id match.ID
 		m.steps.Reached(guest, funnel.VirusUsed, uuid.UUID(id), humans, at)
 	case rooms.ShieldPlaced:
 		m.steps.Reached(guest, funnel.ShieldPlaced, uuid.UUID(id), humans, at)
+	case rooms.RefillUsed:
+		m.steps.Reached(guest, funnel.RefillUsed, uuid.UUID(id), humans, at)
 	}
 }
 

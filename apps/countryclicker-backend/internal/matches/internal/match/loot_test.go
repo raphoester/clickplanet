@@ -20,7 +20,7 @@ func full() match.Charges {
 	loot := rules.TheLoot()
 	return match.Charges{
 		Spreads: loot.SpreadHeld, Enclosures: loot.EncloseHeld, Viruses: loot.VirusHeld, Bombs: loot.BombsHeld,
-		Shields: loot.ShieldHeld,
+		Shields: loot.ShieldHeld, Refills: loot.RefillHeld,
 	}
 }
 

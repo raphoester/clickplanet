@@ -18,8 +18,8 @@ Country Clicker's page: one React page over a Three.js globe. The globe is Click
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room (link and chat, nations, the
   players with the crown and the bot seats, the settings), its name field and its flag change, the owner's controls
   (timer, start now with bots, settings with the knock-out, the phone's Players and Settings tabs, the map size and the
-  reload onto its board), Leave and the reload that stays home, the match with its shields, the clicks you hold in ClickPlanet's meter, loot, five charge slots
-  (the shield placed on your tiles), the land cut off going blank and the nations knocked out or wiped out, Home from
+  reload onto its board), Leave and the reload that stays home, the match with its shields, the clicks you hold in ClickPlanet's meter, loot, six charge slots
+  (the refill that fills the meter, the shield placed on your tiles), the land cut off going blank and the nations knocked out or wiped out, Home from
   a nation that is out and from the result (it leaves the room), the result (the "wins" title, your box, the nations
   with their players, Tiles and Taken), Rematch and Play again, the stream and its reconnect, the match or result
   picked up again after a server restart.
@@ -27,3 +27,6 @@ Country Clicker's page: one React page over a Three.js globe. The globe is Click
   the history read again after a reconnect, Report, the owner's Kick, the kicked guest sent home.
 - [The guest and the funnel](docs/guest-and-funnel.md) — the guest token and name in `localStorage`, the arrival, the beats,
   the reload on a server restart.
+- [The page's shell](docs/shell.md) — `index.html` and `public/`, copied from ClickPlanet's: the reload when an
+  `/assets/` file of an older build fails (an inline copy, not shared), the link's card with no picture yet, robots and
+  the sitemap, and what is not copied.

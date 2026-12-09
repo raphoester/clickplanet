@@ -24,6 +24,7 @@ import {
     Seat,
     SeatResult,
     SettingsOffer,
+    RefillUsed,
     ShieldPlaced,
     Standing,
     TileShields,
@@ -44,6 +45,7 @@ import {
     refusalOf,
     resultOf,
     seatingOf,
+    refillingOf,
     shieldingOf,
     updateOf,
     wireSettingsOf,
@@ -82,6 +84,14 @@ describe("shieldingOf", () => {
         expect(shieldingOf(new ConnectError("not yours", Code.FailedPrecondition))).toEqual({kind: "refused"})
         expect(shieldingOf(new ConnectError("none held", Code.NotFound))).toEqual({kind: "refused"})
         expect(() => shieldingOf(new ConnectError("down", Code.Unavailable))).toThrow()
+    })
+})
+
+describe("refillingOf", () => {
+    it("is refused with the clicks full or no refill held, and throws on anything else", () => {
+        expect(refillingOf(new ConnectError("full", Code.FailedPrecondition))).toEqual({kind: "refused"})
+        expect(refillingOf(new ConnectError("none held", Code.NotFound))).toEqual({kind: "refused"})
+        expect(() => refillingOf(new ConnectError("down", Code.Unavailable))).toThrow()
     })
 })
 
@@ -274,7 +284,7 @@ describe("updateOf", () => {
             kind: "claim",
             claim: {
                 kind: "virus", seat: 1, tile: 5, version: 14, takes: [{tile: 5, owner: 2, seat: 1, version: 14, shields: 0, cut: []}],
-                infected: [5], ended: false, charges: {spread: 4, enclose: 0, shield: 0, virus: 0, bomb: 1}, cut: [7],
+                infected: [5], ended: false, charges: {refill: 0, spread: 4, enclose: 0, shield: 0, virus: 0, bomb: 1}, cut: [7],
             },
         })
     })
@@ -283,7 +293,7 @@ describe("updateOf", () => {
         const looted = updateOf(new MatchEvent({
             event: {case: "boxLooted", value: new BoxLooted({tile: 3, seat: 0, kind: ChargeKind.ENCLOSE, gained: 2, charges: new Charges({enclosures: 2})})},
         }))
-        expect(looted).toEqual({kind: "loot", loot: {tile: 3, seat: 0, kind: "enclose", gained: 2, charges: {spread: 0, enclose: 2, shield: 0, virus: 0, bomb: 0}}})
+        expect(looted).toEqual({kind: "loot", loot: {tile: 3, seat: 0, kind: "enclose", gained: 2, charges: {refill: 0, spread: 0, enclose: 2, shield: 0, virus: 0, bomb: 0}}})
         expect(updateOf(new MatchEvent({event: {case: "boxesDropped", value: {tiles: [4, 9]}}}))).toEqual({kind: "dropped", tiles: [4, 9]})
     })
 
@@ -291,14 +301,28 @@ describe("updateOf", () => {
         const looted = updateOf(new MatchEvent({
             event: {case: "boxLooted", value: new BoxLooted({tile: 3, seat: 0, kind: ChargeKind.SHIELD, gained: 4, charges: new Charges({shields: 4})})},
         }))
-        expect(looted).toEqual({kind: "loot", loot: {tile: 3, seat: 0, kind: "shield", gained: 4, charges: {spread: 0, enclose: 0, shield: 4, virus: 0, bomb: 0}}})
+        expect(looted).toEqual({kind: "loot", loot: {tile: 3, seat: 0, kind: "shield", gained: 4, charges: {refill: 0, spread: 0, enclose: 0, shield: 4, virus: 0, bomb: 0}}})
         const placed = updateOf(new MatchEvent({
             event: {case: "shieldPlaced", value: new ShieldPlaced({tile: 7, seat: 1, version: 21n, shields: 2, charges: new Charges({shields: 3})})},
         }))
         expect(placed).toEqual({
             kind: "placement",
-            placement: {tile: 7, seat: 1, version: 21, shields: 2, charges: {spread: 0, enclose: 0, shield: 3, virus: 0, bomb: 0}},
+            placement: {tile: 7, seat: 1, version: 21, shields: 2, charges: {refill: 0, spread: 0, enclose: 0, shield: 3, virus: 0, bomb: 0}},
         })
+    })
+
+    it("reads a refill used and a refill looted", () => {
+        const used = updateOf(new MatchEvent({
+            event: {case: "refillUsed", value: new RefillUsed({seat: 2, charges: new Charges({refills: 1, bombs: 1})})},
+        }))
+        expect(used).toEqual({
+            kind: "refill",
+            refill: {seat: 2, charges: {refill: 1, spread: 0, enclose: 0, shield: 0, virus: 0, bomb: 1}},
+        })
+        const looted = updateOf(new MatchEvent({
+            event: {case: "boxLooted", value: {tile: 3, seat: 0, kind: ChargeKind.REFILL, gained: 1, charges: new Charges({refills: 1})}},
+        }))
+        expect(looted).toEqual({kind: "loot", loot: {tile: 3, seat: 0, kind: "refill", gained: 1, charges: {refill: 1, spread: 0, enclose: 0, shield: 0, virus: 0, bomb: 0}}})
     })
 
     it("skips a heartbeat", () => {

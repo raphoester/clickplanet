@@ -39,6 +39,18 @@ func (s Store) Beat(ctx context.Context, guest uuid.UUID, at time.Time) error {
 	return nil
 }
 
+func (s Store) DeleteBeatsBefore(ctx context.Context, cutoff time.Time) (int64, error) {
+	result, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM beats WHERE at < $1`, cutoff)
+	if err != nil {
+		return 0, fmt.Errorf("failed to delete the beats before %s: %w", cutoff, err)
+	}
+	deleted, err := result.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("failed to count the beats deleted: %w", err)
+	}
+	return deleted, nil
+}
+
 func (s Store) Reach(ctx context.Context, steps []visit.Reached) error {
 	return s.db.InTx(ctx, func(ctx context.Context) error { //nolint:wrapcheck // the step's error names it.
 		for _, step := range steps {

@@ -15,7 +15,8 @@ backend layout (`apps/backend`), trimmed to what this game needs; it imports not
   nations near each other and drawn so no guest starts between its enemies, the click rules, the click quota (ClickPlanet's limiter copied: a stock a seat, a refill a nation, a dearer click on
   enemy land, the values measured), the war (capital shields, the knock-out that blanks the land or
   hands it to the taker, the cut-off that blanks land cut from its capital and its cost, wiped out, last standing), the
-  loot (boxes near the fronts, spread, enclose, virus, the bomb's range and disc, shields placed on the nation's tiles),
+  loot (boxes near the fronts, spread, enclose, virus, the bomb's range and disc, shields placed on the nation's tiles, the refill that fills a seat's stock and its
+  weight measured),
   the bots' plans (each move scored by rules, by difficulty, and how each saves its clicks), the end and its personal ranks, the rematch in the same
   room, the owner, the leave and the kick, the owner's controls (stop the countdown, start now with bots, the settings
   offered, the knock-out among them), the result's lifetime, the stream; played in memory, kept in postgres every 2 s

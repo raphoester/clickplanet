@@ -169,11 +169,16 @@ the server would refuse it.
 ### Loot
 
 Boxes lie on the map as ClickPlanet's bonus boxes ([globe.md](globe.md#boxes)); a take of a box's tile loots it, and the note under the scores says what it gave
-("+4 Spread", or "Spread full" for a full stack). ClickPlanet's inventory, cut to five slots in its order (spread,
+("+4 Spread", or "Spread full" for a full stack). ClickPlanet's inventory, six slots in its order (refill, spread,
 enclose, shield, virus, bomb, `src/app/components/Inventory.tsx`), shows each count: at the bottom centre on desktop, over the clicks' dock, a column on the right
-under the scores on a phone (under 760 px), so the chat at the bottom never covers it. A press on a slot picks the
+under the scores on a phone (under 760 px), so the chat at the bottom never covers it (at 390 x 664 the six slots end at 496 px and the clicks' dock starts at
+605 px). A press on a slot picks the
 charge (a second press or Escape puts it away); the phase leaving `playing` drops the pick.
 
+- **Refill**: ClickPlanet's blue slot and battery icon, first in the row. It is no pick: one press calls `UseRefill`,
+  and the meter jumps to full from the answer's `ClickBudget` (`spendRefill` in `App.tsx`). With the stock full the
+  page sends nothing and says ClickPlanet's line, "Your clicks are already full". A refusal says nothing, as on
+  ClickPlanet. ClickPlanet plays no sound for a refill, so none here.
 - **Spread** and **enclose**: the next clicks call `Click` with `spread` or `enclose` while the slot is picked. Each
   plays ClickPlanet's animation on the globe, for every seat, and its sound for you
   ([globe.md](globe.md#a-spread-and-an-enclosure)).
@@ -191,9 +196,9 @@ charge (a second press or Escape puts it away); the phase leaving `playing` drop
   a tile calls `DropBomb`, never a tap, as on ClickPlanet. The press that arms it says ClickPlanet's line for it, "Hold
   your finger still on the planet to drop it", under the scores; ClickPlanet says it for a player's first 3 bombs only.
 
-The stream's `TilesClaimed`, `BoxLooted`, `BoxesDropped`, `BombDropped` and `ShieldPlaced` change the map, the boxes,
+The stream's `TilesClaimed`, `BoxLooted`, `BoxesDropped`, `BombDropped`, `ShieldPlaced` and `RefillUsed` change the map, the boxes,
 the infected tiles, the shields and the seats' charges (`withClaim`, `withLoot`, `withDropped`, `withBlast`,
-`withPlacement` in `src/domain/match.ts`); another seat's placement glints steel. Every seat's `BombDropped` goes off
+`withPlacement`, `withRefill` in `src/domain/match.ts`); another seat's placement glints steel. Every seat's `BombDropped` goes off
 on the globe as ClickPlanet's bomb, with its sound, and its tiles clear when it lands
 ([globe.md](globe.md#a-bomb-going-off)). Every seat's spread or enclosure in a `TilesClaimed` plays ClickPlanet's
 animation, and its tiles change as it reaches them ([globe.md](globe.md#a-spread-and-an-enclosure)). A refusal is a note:

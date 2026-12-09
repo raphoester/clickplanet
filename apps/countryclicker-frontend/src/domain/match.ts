@@ -6,15 +6,15 @@ export type Phase = "countdown" | "playing" | "ended"
 // A nation out holds no tile, wiped out or knocked out: its seats play no more.
 export type Nation = {index: number, flag: string, capital: number, tiles: number, out: boolean}
 
-// The five charges a box holds: ClickPlanet's spread, enclose, shield, virus and bomb, in its inventory's order.
-export type ChargeKind = "spread" | "enclose" | "shield" | "virus" | "bomb"
+// The six charges a box holds: ClickPlanet's refill, spread, enclose, shield, virus and bomb, in its inventory's order.
+export type ChargeKind = "refill" | "spread" | "enclose" | "shield" | "virus" | "bomb"
 
-export const CHARGE_KINDS: readonly ChargeKind[] = ["spread", "enclose", "shield", "virus", "bomb"]
+export const CHARGE_KINDS: readonly ChargeKind[] = ["refill", "spread", "enclose", "shield", "virus", "bomb"]
 
 // What a seat holds of each charge.
 export type Charges = Record<ChargeKind, number>
 
-export const NO_CHARGES: Charges = {spread: 0, enclose: 0, shield: 0, virus: 0, bomb: 0}
+export const NO_CHARGES: Charges = {refill: 0, spread: 0, enclose: 0, shield: 0, virus: 0, bomb: 0}
 
 // The match's loot rules the page needs: a bomb's range and rings, the most of each charge a seat holds, and the most
 // shields a placement leaves on a tile.
@@ -213,6 +213,13 @@ export function withClaim(match: Match, claim: Claim): Match {
         ...match, owners, nations: counted(match, tiles), shields, seats: charged(match, claim.seat, claim.charges),
         infected, version: claim.version,
     }
+}
+
+// A refill a seat used, ClickPlanet's: its clicks are full, and what it holds now. It changes no tile.
+export type Refill = {seat: number, charges: Charges}
+
+export function withRefill(match: Match, refill: Refill): Match {
+    return {...match, seats: charged(match, refill.seat, refill.charges)}
 }
 
 // The match after a box opened: it leaves the map, and the seat holds what it kept.

@@ -34,6 +34,8 @@ var (
 	ErrNotMember = errors.New("the guest has no seat in the room")
 
 	ErrTooManyMessages = errors.New("too many messages")
+	ErrTooManyReports  = errors.New("too many reports")
+	ErrTooManyReads    = errors.New("too many reads of the history")
 )
 
 type Caller struct {
@@ -69,9 +71,16 @@ type Service struct {
 
 var _ chatv1connect.ChatServiceHandler = Service{}
 
-// NewRateLimitInterceptor throttles SendMessage alone: the history is one read as a page opens.
 func NewRateLimitInterceptor(limiter cpconnect.Limiter) connect.Interceptor {
 	return cpconnect.NewRateLimitInterceptor(limiter, ErrTooManyMessages, chatv1connect.ChatServiceSendMessageProcedure)
+}
+
+func NewReportRateLimitInterceptor(limiter cpconnect.Limiter) connect.Interceptor {
+	return cpconnect.NewRateLimitInterceptor(limiter, ErrTooManyReports, chatv1connect.ChatServiceReportMessageProcedure)
+}
+
+func NewHistoryRateLimitInterceptor(limiter cpconnect.Limiter) connect.Interceptor {
+	return cpconnect.NewRateLimitInterceptor(limiter, ErrTooManyReads, chatv1connect.ChatServiceGetHistoryProcedure)
 }
 
 func (s Service) SendMessage(
@@ -104,7 +113,7 @@ func (s Service) SendMessage(
 	}); err != nil {
 		return nil, err //nolint:wrapcheck // the store names it.
 	}
-	s.Feed.Publish(snapshot)
+	s.Feed.Publish(feed.MessageSent(snapshot))
 	s.Steps.Sent(caller.Guest, match, humans, now)
 	return connect.NewResponse(&chatv1.SendMessageResponse{Message: messageOf(snapshot, caller.Guest)}), nil
 }
@@ -145,7 +154,7 @@ func (s Service) ListenForMessages(
 	if err != nil {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	messages, stop := s.Feed.Listen(room)
+	updates, stop := s.Feed.Listen(room)
 	defer stop()
 
 	heartbeat := s.Heartbeat
@@ -165,11 +174,11 @@ func (s Service) ListenForMessages(
 			return nil
 		case <-ticker.C:
 			event = &chatv1.ChatEvent{Event: &chatv1.ChatEvent_Heartbeat{Heartbeat: &chatv1.Heartbeat{}}}
-		case m, open := <-messages:
+		case update, open := <-updates:
 			if !open {
 				return nil
 			}
-			event = &chatv1.ChatEvent{Event: &chatv1.ChatEvent_Message{Message: messageOf(m, caller.Guest)}}
+			event = eventOf(update, caller.Guest)
 		}
 		if err := stream.Send(event); err != nil {
 			return err //nolint:wrapcheck // the stream is gone.
@@ -189,7 +198,7 @@ func (s Service) ReportMessage(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	err = s.Store.Report(ctx, message.Report{Message: id, Reporter: caller.Guest, At: s.Now()})
+	_, err = s.Store.Report(ctx, message.Report{Message: id, Reporter: caller.Guest, At: s.Now()})
 	if errors.Is(err, message.ErrNotKept) {
 		return nil, connect.NewError(connect.CodeNotFound, err)
 	}
@@ -218,6 +227,16 @@ func refusal(err error) error {
 		return connect.NewError(connect.CodePermissionDenied, err)
 	}
 	return err
+}
+
+func eventOf(update feed.Update, caller message.Guest) *chatv1.ChatEvent {
+	if removed, ok := update.Removed(); ok {
+		return &chatv1.ChatEvent{Event: &chatv1.ChatEvent_MessageRemoved{
+			MessageRemoved: &chatv1.MessageRemoved{MessageId: removed.String()},
+		}}
+	}
+	m, _ := update.Message()
+	return &chatv1.ChatEvent{Event: &chatv1.ChatEvent_Message{Message: messageOf(m, caller)}}
 }
 
 func messageOf(m message.Snapshot, caller message.Guest) *chatv1.ChatMessage {

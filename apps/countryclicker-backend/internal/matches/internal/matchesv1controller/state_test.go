@@ -6,8 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	matchesv1 "github.com/raphoester/countryclicker-backend/generated/proto/matches/v1"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
 )
 
@@ -41,6 +43,22 @@ func TestAPlacementIsToldWithTheTilesShieldsAndTheSeatsCharges(t *testing.T) {
 	assert.Equal(t, uint32(3), placed.GetShields())
 	assert.Equal(t, uint32(4), placed.GetCharges().GetShields())
 	assert.Equal(t, uint32(1), placed.GetCharges().GetBombs())
+}
+
+func TestARefillIsToldWithTheSeatsCharges(t *testing.T) {
+	used := refilledEvent(match.Refilling{Seat: 2, Charges: match.Charges{Refills: 1, Shields: 3}}).GetRefillUsed()
+
+	assert.Equal(t, uint32(2), used.GetSeat())
+	assert.Equal(t, uint32(1), used.GetCharges().GetRefills())
+	assert.Equal(t, uint32(3), used.GetCharges().GetShields())
+}
+
+func TestALootedRefillIsToldAsARefill(t *testing.T) {
+	looted := lootEvent(match.Loot{Seat: 1, Tile: 9, Kind: match.Refill, Gained: 1, Charges: match.Charges{Refills: 1}})
+
+	assert.Equal(t, matchesv1.ChargeKind_CHARGE_KIND_REFILL, looted.GetBoxLooted().GetKind())
+	assert.Equal(t, uint32(1), looted.GetBoxLooted().GetCharges().GetRefills())
+	assert.Equal(t, uint32(1), lootRulesOf(rules.TheLoot()).GetHeld().GetRefills())
 }
 
 func TestAStateTellsTheCallersBudgetWhileTheMatchPlays(t *testing.T) {
