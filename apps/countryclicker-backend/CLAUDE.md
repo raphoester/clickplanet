@@ -12,7 +12,7 @@ backend layout (`apps/backend`), trimmed to what this game needs; it imports not
   name, `SetName` with ClickPlanet's username rules; how the other modules read the caller and hear a new name.
 - [Matches](docs/matches.md) — the public rooms guests share on the board `d100`, the five map sizes and their boards
   (capital shields from the tile count), Play's routing, the list and the links, the 60 s countdown, the bots, a room's
-  nations near each other, the click rules, the cap, the war (capital shields, the knock-out that blanks the land or
+  nations near each other and drawn so no guest starts between its enemies, the click rules, the cap, the war (capital shields, the knock-out that blanks the land or
   hands it to the taker, the cut-off that blanks land cut from its capital and its cost, wiped out, last standing), the
   loot (boxes near the fronts, spread, enclose, virus, the bomb's range and disc, shields placed on the nation's tiles),
   the bots' plans (each move scored by rules, by difficulty), the end and its personal ranks, the rematch in the same
