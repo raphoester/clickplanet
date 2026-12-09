@@ -239,6 +239,25 @@ func (s Service) DropBomb(
 	}), nil
 }
 
+func (s Service) PlaceShield(
+	ctx context.Context,
+	req *connect.Request[matchesv1.PlaceShieldRequest],
+) (*connect.Response[matchesv1.PlaceShieldResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	placement, err := s.Rooms.PlaceShield(id, player.Guest, ground.Tile(req.Msg.GetTile()))
+	if err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.PlaceShieldResponse{Charges: chargesOf(placement.Charges)}), nil
+}
+
 func (s Service) KickPlayer(
 	ctx context.Context,
 	req *connect.Request[matchesv1.KickPlayerRequest],
@@ -418,6 +437,9 @@ func (s Service) ListenForEvents(
 				event = lootEvent(*change.Loot)
 			case change.Dropped != nil:
 				event = droppedEvent(*change.Dropped)
+			case change.Placement != nil:
+				version = change.Placement.Version
+				event = placedEvent(*change.Placement)
 			case change.End != nil:
 				event = endedEvent(*change.End, player.Guest)
 			}
@@ -471,6 +493,9 @@ func refusal(err error) error {
 		{match.ErrFar, connect.CodeFailedPrecondition, &matchesv1.RangeRefusal{}},
 		{match.ErrInfect, connect.CodeFailedPrecondition, &matchesv1.VirusRefusal{}},
 		{match.ErrTogether, connect.CodeInvalidArgument, nil},
+		{match.ErrNotYourTile, connect.CodeFailedPrecondition, nil},
+		{match.ErrTileFull, connect.CodeFailedPrecondition, nil},
+		{match.ErrNoShield, connect.CodeNotFound, nil},
 	} {
 		if errors.Is(err, known.err) {
 			refused := connect.NewError(known.code, err)
@@ -657,6 +682,16 @@ func droppedEvent(dropped match.Dropped) *matchesv1.MatchEvent {
 	}}}
 }
 
+func placedEvent(placement match.Placement) *matchesv1.MatchEvent {
+	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_ShieldPlaced{ShieldPlaced: &matchesv1.ShieldPlaced{
+		Tile:    uint32(placement.Tile),
+		Seat:    uint32(placement.Seat), //nolint:gosec // a match has a handful of seats.
+		Version: placement.Version,
+		Shields: uint32(placement.Shields), //nolint:gosec // a tile holds 255 at most.
+		Charges: chargesOf(placement.Charges),
+	}}}
+}
+
 func kindOf(kind match.Kind) matchesv1.ChargeKind {
 	switch kind {
 	case match.Spread:
@@ -667,6 +702,8 @@ func kindOf(kind match.Kind) matchesv1.ChargeKind {
 		return matchesv1.ChargeKind_CHARGE_KIND_VIRUS
 	case match.Bomb:
 		return matchesv1.ChargeKind_CHARGE_KIND_BOMB
+	case match.Shield:
+		return matchesv1.ChargeKind_CHARGE_KIND_SHIELD
 	}
 	return matchesv1.ChargeKind_CHARGE_KIND_UNSPECIFIED
 }
@@ -677,6 +714,7 @@ func chargesOf(charges match.Charges) *matchesv1.Charges {
 		SpreadClicks: uint32(charges.Spreads),    //nolint:gosec // a seat holds a handful.
 		Enclosures:   uint32(charges.Enclosures), //nolint:gosec // a seat holds a handful.
 		Viruses:      uint32(charges.Viruses),    //nolint:gosec // a seat holds a handful.
+		Shields:      uint32(charges.Shields),    //nolint:gosec // a seat holds a handful.
 	}
 }
 
@@ -689,7 +727,9 @@ func lootRulesOf(loot rules.Loot) *matchesv1.LootRules {
 		VirusEvery:      durationpb.New(loot.VirusEvery),
 		Held: chargesOf(match.Charges{
 			Bombs: loot.BombsHeld, Spreads: loot.SpreadHeld, Enclosures: loot.EncloseHeld, Viruses: loot.VirusHeld,
+			Shields: loot.ShieldHeld,
 		}),
+		ShieldPerTile: uint32(loot.ShieldPerTile), //nolint:gosec // the rules keep it to 255.
 	}
 }
 

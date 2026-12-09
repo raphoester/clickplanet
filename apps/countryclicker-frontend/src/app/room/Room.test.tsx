@@ -26,7 +26,7 @@ const match: Match = {
     ],
     seatCount: 6, seatsPerNation: 2, lengthMs: 600_000, bots: "normal", size: "medium", knockOut: "blank", stopped: true,
     owners: new Uint8Array(), shields: new Map(), bombRadius: 0,
-    loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES}, boxes: new Set(), infected: new Set(), version: 0,
+    loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES, shieldPerTile: 5}, boxes: new Set(), infected: new Set(), version: 0,
     owner: false, kicked: false, you: 2,
 }
 

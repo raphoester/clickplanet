@@ -228,3 +228,40 @@ func way(g *ground.Ground, owners []match.Owner, owner match.Owner, target groun
 	}
 	return nil
 }
+
+func TestAShieldPlacedIsToldToEveryListenerIsAStepAndIsKept(t *testing.T) {
+	steps := &milestones{}
+	_, g, c := setup(t, 10)
+	store := rooms.NewMemoryStore()
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, store)
+	id := duel(t, r, c)
+	paris, _ := g.Capital("fr")
+	tile := g.Touching(paris)[0]
+	require.NoError(t, r.Click(id, host.Guest, tile, match.Use{}))
+	r.Give(id, 0, match.Charges{Shields: 2})
+	mine, err := r.Listen(id)
+	require.NoError(t, err)
+	defer mine.Close()
+	theirs, err := r.Listen(id)
+	require.NoError(t, err)
+	defer theirs.Close()
+
+	placement, err := r.PlaceShield(id, host.Guest, tile)
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, placement.Shields)
+	assert.Equal(t, match.Charges{Shields: 1}, placement.Charges)
+	assert.Equal(t, []rooms.Event{{Placement: &placement}}, drain(mine.Events))
+	assert.Equal(t, []rooms.Event{{Placement: &placement}}, drain(theirs.Events))
+	assert.Contains(t, steps.seen, reached{guest: host.Guest, milestone: rooms.ShieldPlaced})
+	_, err = r.PlaceShield(id, rival.Guest, tile)
+	require.ErrorIs(t, err, match.ErrNotYourTile)
+
+	before := stateOf(t, r, id)
+	assert.Contains(t, before.Shields, match.Strike{Tile: tile, Shields: 1})
+	require.NoError(t, r.Keep(t.Context()))
+	c.pass(time.Hour)
+	after := stateOf(t, resumed(t, store, g, c), id)
+	assert.Equal(t, before.Shields, after.Shields)
+	assert.Equal(t, before.Seats, after.Seats)
+}
