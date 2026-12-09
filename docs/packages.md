@@ -14,19 +14,23 @@ shaders), the painted flags (`flagAtlas.ts`, `flagSlots.ts`, `borderField.ts`, `
 blasts, the spread click's sparks and rings and the closed shape's wall, fill and rings (`spreadEffect.ts`,
 `enclosureEffect.ts`, `shaders/enclosureMark`, `shaders/enclosureWave`), the sounds of the bomb, the spread and the
 enclosure and the sound player (`synths.ts`, `soundPlayer.ts`, plain Web Audio), the bonus box, the
-fortify waves, the frame loop and the pixel ratio. Its `domain/` holds the board's geometry
+fortify waves, the frame loop with the rule that says when it draws (`frameLoop.ts`, `frameRules.ts`), the pixel
+ratio (`sharpness.ts`), the virus's goo (`virusSlime.ts`, `shaders/virusSlime`), the blast's shake and the volume of
+another player's bomb (`blastShake.ts`), and the fix for a finger iOS never ended (`strayFingers.ts`). Its `domain/` holds the board's geometry
 (`board.ts`, `lattice.ts`, `latticeCells.ts`, `tileChunks.ts`, `terrain.ts`, `provinces.ts`, `landmasses.ts`, the
-outline files, `boardScale.ts`) and the few types those files share.
+outline files, `boardScale.ts`), the two press rules (`clickOrDrag.ts`, `holdToDrop.ts`) and the few types those
+files share.
 
 - **What stays in the app**: `globe.ts` (`createGlobe`, which puts the parts together for one game), `useGlobe.ts`,
   the boards (`boards.ts`, `boardsAsset.ts`), `atlasAsset.ts`, and the game's own DOM effects (the click's juice, the
-  rally marks, the trap's jaws, the virus goo, …).
+  rally marks, the trap's jaws, …).
 - **The display and territory shaders still hold ClickPlanet's marks** (mines, traps, the virus, missions, the front,
   fortify): they draw none of them on a tile the app does not mark.
 - **Country Clicker's additions**, each off on ClickPlanet: Country Clicker's capital wears a gold ring on its tile
   (`setOutlineMarks`, the tiles' eighth mark) and, zoomed out, a gold band in its cell (`outlinedCell`, `NO_CELL` by
   default); `createBridgeArcs` takes the lift, ClickPlanet's arch (`ARCHED`, the default) or none (`ON_THE_SEA`);
-  `bonusBox.ts` exports its faces, halo, spin and burst, so Country Clicker's box on a tile wears ClickPlanet's look.
+  `bonusBox.ts` exports its faces, halo, spin and burst, so Country Clicker's box on a tile wears ClickPlanet's look;
+  the blasts' aim ring takes `setInRange` (gold where the bomb may fall), for a game whose bomb has a range.
 - **The sound**: `synths.ts` holds the sounds both games play (`bomb`, `spread`, `enclose`) and the pieces ClickPlanet's other sounds are built of
   (`tone`, `filteredNoise`, `reverb`, `blastRig`, `fall`, `detune`); its other sounds stay in its `src/app/sound/synths.ts`.
   `soundPlayer.ts` is ClickPlanet's player with the sounds and their gaps handed in: ClickPlanet hands it its 21

@@ -25,9 +25,14 @@ const FINGER_PX = 22
 
 export type TileBoxes = {
     readonly object: THREE.Object3D
+    // The boxes on the map: one that left it bursts, or goes at once where no burst can be watched (a hidden tab, or
+    // the first tiles after `renew`).
     show(tiles: ReadonlySet<number>): void
-    // tilePx: a tile's spacing, in CSS pixels.
-    update(seconds: number, camera: THREE.OrthographicCamera, tilePx: number): void
+    // The stream opened again after a gap: the tiles shown next are the map as it is, and every box not on them goes
+    // with no burst. A pile of them bursting together read as boxes nobody had taken.
+    renew(): void
+    // tilePx: a tile's spacing, in CSS pixels. True while a box turns on the camera's side of the globe.
+    update(seconds: number, camera: THREE.OrthographicCamera, tilePx: number): boolean
     // x, y, width and height in CSS pixels of the canvas.
     tileAt(camera: THREE.OrthographicCamera, x: number, y: number, width: number, height: number, finger: boolean): number | undefined
     dispose(): void
@@ -44,7 +49,7 @@ type Box = {
 }
 
 // ClickPlanet's bonus box (the shared bonusBox.ts), on a tile: its cube and halo, its spin and its burst when taken.
-export function createTileBoxes(positions: Float32Array, spacing: number): TileBoxes {
+export function createTileBoxes(positions: Float32Array, spacing: number, isHidden: () => boolean = () => document.hidden): TileBoxes {
     const textures = new Map<BoxColour, THREE.CanvasTexture>()
     const textureFor = (colour: BoxColour) => {
         let texture = textures.get(colour)
@@ -64,6 +69,7 @@ export function createTileBoxes(positions: Float32Array, spacing: number): TileB
     const toCamera = new THREE.Vector3()
     const onScreen = new THREE.Vector3()
     let tilePx = 1
+    let renewing = false
 
     const place = (tile: number): Box | undefined => {
         const from = (tile - 1) * 3
@@ -112,8 +118,12 @@ export function createTileBoxes(positions: Float32Array, spacing: number): TileB
         object: group,
 
         show(on) {
+            // A hidden tab draws no frames: a burst would wait for the page to come back, with every other one.
+            const unseen = renewing || isHidden()
+            renewing = false
             for (const [tile, one] of boxes) {
                 if (on.has(tile) && one.taken) remove(tile, one)
+                else if (!on.has(tile) && unseen) remove(tile, one)
                 else if (!on.has(tile)) one.taken = true
             }
             for (const tile of on) {
@@ -123,14 +133,23 @@ export function createTileBoxes(positions: Float32Array, spacing: number): TileB
             }
         },
 
+        renew() {
+            renewing = true
+            for (const [tile, one] of boxes) {
+                if (one.taken) remove(tile, one)
+            }
+        },
+
         update(seconds, camera, px) {
             tilePx = px
             const scale = boxTiles(tilePx) * spacing
             camera.getWorldDirection(toCamera).negate()
             haloColourAt(seconds, halo)
+            let turning = false
             for (const [tile, one] of boxes) {
                 one.bornAt ??= seconds
                 one.group.visible = !isBehindGlobe(one.group.position, toCamera)
+                turning ||= one.group.visible
                 const age = seconds - one.bornAt
                 one.box.rotation.set(age * SPIN_PER_SECOND, age * SPIN_PER_SECOND * 0.7, 0)
                 if (!one.taken) {
@@ -147,6 +166,7 @@ export function createTileBoxes(positions: Float32Array, spacing: number): TileB
                 for (const material of one.faces) material.opacity = pop.opacity
                 one.glow.uniforms.intensity.value = GLOW_INTENSITY * BURST_GLOW * pop.opacity
             }
+            return turning
         },
 
         tileAt(camera, x, y, width, height, finger) {

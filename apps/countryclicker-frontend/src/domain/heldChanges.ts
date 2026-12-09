@@ -40,6 +40,11 @@ export class HeldChanges {
         }
     }
 
+    // Every tile let go, with no animation left to wait for: the truth read next is the map as it is.
+    clear(): void {
+        this.changes = []
+    }
+
     looks(): Map<number, TileLook> {
         const looks = new Map<number, TileLook>()
         for (const change of this.changes) {

@@ -14,8 +14,9 @@ composer are its own too, from `packages/ui`, and so is the network layer, from 
   another), the bomb's aim and range ring, ClickPlanet's bomb going off for every seat's bomb (the fall, the flash, the
   debris, the ring, the sound, the tiles cleared when it lands, the shake, the warm-up at load), ClickPlanet's spread
   and enclosure for every seat's (the sparks and green rings, the gold wall, fill and rings, the wall read off the
-  map, each tile changed as the animation reaches it, your own's sound; the virus's goo is not there), ClickPlanet's boxes on
-  tiles and the tap on one.
+  map, each tile changed as the animation reaches it, your own's sound), ClickPlanet's goo for every seat's virus, ClickPlanet's boxes on
+  tiles and the tap on one, ClickPlanet's loop that draws a frame only when one is needed, its click and its pixel
+  ratio, the reset when the stream opens again, and the line when the globe did not load.
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room (link and chat, nations, the
   players with the crown and the bot seats, the settings), its name field and its flag change, the owner's controls
   (timer, start now with bots, settings with the knock-out, the phone's Players and Settings tabs, the map size and the

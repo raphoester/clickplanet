@@ -14,8 +14,8 @@ export type Clicker = {seat: number, name: string, bot: boolean}
 
 export type SeatPlates = {
     show(tile: number, clicker: Clicker, seconds: number): void
-    // width and height: the canvas's, in CSS pixels.
-    update(seconds: number, camera: THREE.OrthographicCamera, width: number, height: number): void
+    // width and height: the canvas's, in CSS pixels. True while a plate is up: it fades by the clock.
+    update(seconds: number, camera: THREE.OrthographicCamera, width: number, height: number): boolean
     dispose(): void
 }
 
@@ -107,6 +107,7 @@ export function createSeatPlates(container: HTMLElement, positions: Float32Array
                 plate.element.style.opacity = shown[i] ? String(opacity) : "0"
                 if (shown[i]) plate.element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`
             })
+            return plates.size > 0
         },
 
         dispose() {
