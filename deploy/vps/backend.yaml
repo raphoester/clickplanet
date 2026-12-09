@@ -570,12 +570,12 @@ alerts:
     # The staff's private channel, told of each flag that waits on a person (an appeal, or a paid flag the judge left
     # unsure). The owner made it (the bot may not); empty, nobody is told.
     staffChannelId: "1575835114892431450"
-  # The attack alerts sent to the browsers that subscribed, beside the Discord pings (docs/web-push.md). Off until the
-  # VAPID key is a GitHub secret: to turn it on, set PUSH_VAPID_PRIVATE_KEY (deploy/vps/README.md, "Web push"), then
-  # set enabled: true and add vapidPrivateKey: env://PUSH_VAPID_PRIVATE_KEY here. An env:// that names no secret
-  # refuses the boot.
+  # The attack alerts sent to the browsers that subscribed, beside the Discord pings (docs/web-push.md). The VAPID key
+  # is the Actions secret PUSH_VAPID_PRIVATE_KEY (deploy/vps/README.md, "Web push"); a new key unsubscribes every
+  # browser. An env:// that names no secret refuses the boot.
   push:
-    enabled: false
+    enabled: true
+    vapidPrivateKey: env://PUSH_VAPID_PRIVATE_KEY
 
 # The squad that flags the swastikas players paint on the map, at Warn in the log and in
 # vandalsquad.v1.AdminService/ListGraffiti. It reverts and bans nobody. See apps/backend/docs/vandalsquad.md.
