@@ -1,10 +1,13 @@
 import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
+import {HomeIcon} from "@clickplanet/ui/icons.tsx"
+import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
+import type {Value} from "@clickplanet/ui/visibleOptions.ts"
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react"
 import {ClickMeter} from "@clickplanet/ui/ClickMeter.tsx"
 import {canClick, type ClickStock, now as clock, tokensAt} from "@clickplanet/ui/clickBudget.ts"
 import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft} from "../domain/clock.ts"
-import {countryName, fullCountryName} from "../domain/countries.ts"
+import {fullCountryName} from "../domain/countries.ts"
 import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.ts"
 import {arrivalOf} from "../domain/landing.ts"
 import {
@@ -40,13 +43,12 @@ import {Chat} from "./chat/Chat.tsx"
 import {writeToClipboard} from "./clipboard.ts"
 import {Inventory} from "./components/Inventory.tsx"
 import "./components/Inventory.css"
-import type {Value} from "./components/visibleOptions.ts"
 import {NoteLine} from "./NoteLine.tsx"
-import {HomeIcon} from "./components/icons.tsx"
 import {ResultCard} from "./result/ResultCard.tsx"
 import {Room} from "./room/Room.tsx"
 import {useGlobe} from "./useGlobe.ts"
 import {useSound} from "./useSound.ts"
+import {useWide} from "./useWide.ts"
 import {boardNamed, boardOf} from "./viewer/boards.ts"
 import {BoardChanges} from "../backends/boards.ts"
 import {capitalOf, type Capitals, loadCapitals} from "./viewer/capitals.ts"
@@ -458,7 +460,7 @@ export function App({backends}: {backends: Backends}) {
         try {
             const seating = await backends.changeFlag(id, chosen)
             if (seating.kind === "seated") setPicked(chosen)
-            if (seating.kind === "full") setNote({text: `${countryName(chosen)} is full here`, at: "flag"})
+            if (seating.kind === "full") setNote({text: `${fullCountryName(chosen)} is full here`, at: "flag"})
         } catch (e) {
             console.error("the flag did not change", e)
         }
@@ -727,7 +729,7 @@ function useNow(ticking: boolean): number {
 
 function valuesOf(capitals: Capitals): Value[] {
     return [...new Set(capitals.values())]
-        .map((code) => ({code, name: countryName(code)}))
+        .map((code) => ({code, name: fullCountryName(code)}))
         .sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -769,23 +771,24 @@ type HomeProps = {
 }
 
 function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
+    const playButton = useRef<HTMLButtonElement>(null)
     return (
         <div className="overlay">
             <h1 className="home-title display">Country Clicker</h1>
             {flag !== undefined && (
                 <div className="home-flag">
                     <CountryFlag code={flag}/>
-                    {countryName(flag)}
+                    {fullCountryName(flag)}
                 </div>
             )}
-            <button className="button button-action button-play" disabled={joining || flag === undefined} onClick={onPlay}>
+            <button className="button button-action button-play" ref={playButton} disabled={joining || flag === undefined} onClick={onPlay}>
                 Play
             </button>
-            <NoteLine text={note}/>
+            <NoteLine text={note} anchor={playButton}/>
             {rooms.length > 0 && (
                 <div className="rooms panel">
                     <h2 className="rooms-title">Open rooms</h2>
-                    {rooms.map((room) => {
+                    <ScrollArea className="rooms-list">{rooms.map((room) => {
                         const open = room.phase === "countdown"
                         return (
                             <button
@@ -797,7 +800,7 @@ function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
                                 <span className="room-flags">
                                     {room.nations.map((nation) => (
                                         <span key={nation.flag} className="room-flag">
-                                            <span role="img" aria-label={countryName(nation.flag)}><CountryFlag code={nation.flag}/></span>{nation.humans}
+                                            <span role="img" aria-label={fullCountryName(nation.flag)}><CountryFlag code={nation.flag}/></span>{nation.humans}
                                         </span>
                                     ))}
                                 </span>
@@ -807,7 +810,7 @@ function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
                                 {open && !room.stopped && <span className="room-join">Join</span>}
                             </button>
                         )
-                    })}
+                    })}</ScrollArea>
                 </div>
             )}
         </div>
@@ -841,6 +844,10 @@ function clicksLine(count: ReactNode): ReactNode {
 function Hud({match, budget, refusals, now, note, armed, onToggle, onHome}: HudProps) {
     const yours = yourNation(match)
     const out = youAreOut(match)
+    // What a click says shows over the charges, or over the clicks on a phone, where the charges are a column.
+    const wide = useWide()
+    const slots = useRef<HTMLDivElement>(null)
+    const dock = useRef<HTMLDivElement>(null)
     return (
         <>
             <div className="hud">
@@ -851,22 +858,22 @@ function Hud({match, budget, refusals, now, note, armed, onToggle, onHome}: HudP
                             key={nation.index}
                             className={`nation panel-box${nation.index === yours?.index ? " nation-yours" : ""}${nation.out ? " nation-out" : ""}`}
                         >
-                            <span role="img" aria-label={countryName(nation.flag)}><CountryFlag code={nation.flag}/></span>
+                            <span role="img" aria-label={fullCountryName(nation.flag)}><CountryFlag code={nation.flag}/></span>
                             {nation.tiles}
                         </div>
                     ))}
                 </div>
                 {out && <div className="hud-out panel">Your nation is out</div>}
-                <NoteLine text={note}/>
             </div>
+            <NoteLine text={note} anchor={wide ? slots : dock}/>
             {out && (
                 <button type="button" className="icon-button hud-home" aria-label="Home" onClick={onHome}>
                     <HomeIcon size={20}/>
                 </button>
             )}
-            {!out && <Inventory charges={yourCharges(match)} armed={armed} onToggle={onToggle}/>}
+            {!out && <Inventory charges={yourCharges(match)} armed={armed} onToggle={onToggle} bar={slots}/>}
             {!out && budget !== undefined && (
-                <div className="click-dock panel">
+                <div className="click-dock panel" ref={dock}>
                     <ClickMeter budget={budget} refusals={refusals} label="Your clicks" number={clicksText} line={clicksLine}/>
                 </div>
             )}

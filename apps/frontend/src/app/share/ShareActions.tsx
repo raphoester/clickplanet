@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {CopyIcon, DownloadIcon, ShareIcon} from "../components/icons.tsx";
+import {CopyIcon, DownloadIcon, ShareIcon} from "@clickplanet/ui/icons.tsx";
 import {deliveriesOffered, deliverShare, ShareDelivery, ShareOutcome} from "./deliverShare.ts";
 import {DeliveryState, useDelivery} from "./useDelivery.ts";
 import {t} from "../../i18n/page.ts";

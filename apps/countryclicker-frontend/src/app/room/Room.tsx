@@ -1,15 +1,19 @@
-import {useMemo, useState} from "react"
+import {type RefObject, useId, useMemo, useRef, useState} from "react"
 import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
+import HoldButton from "@clickplanet/ui/HoldButton.tsx"
+import {BotIcon, CopyIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
+import Modal from "@clickplanet/ui/Modal.tsx"
+import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
+import SelectWithSearch from "@clickplanet/ui/SelectWithSearch.tsx"
+import Tabs, {TabPanel} from "@clickplanet/ui/Tabs.tsx"
+import type {Value} from "@clickplanet/ui/visibleOptions.ts"
 import {clockOf, secondsLeft} from "../../domain/clock.ts"
-import {countryName} from "../../domain/countries.ts"
+import {fullCountryName} from "../../domain/countries.ts"
 import type {Match, Seat} from "../../domain/match.ts"
 import {isValidName, MAX_INPUT_LENGTH, nameOf} from "../../domain/names.ts"
 import {freeSeats, type Settings} from "../../domain/roomSettings.ts"
 import {hasSeat, nationPicks, players, roomLink, yourFlag} from "../../domain/rooms.ts"
-import {FlagList} from "../components/FlagList.tsx"
-import {BotIcon, CopyIcon, CrownIcon} from "../components/icons.tsx"
 import {RoomSettings, StartNow} from "../components/RoomSettings.tsx"
-import type {Value} from "../components/visibleOptions.ts"
 import {NoteLine} from "../NoteLine.tsx"
 import {useWide} from "../useWide.ts"
 import "./Room.css"
@@ -48,6 +52,10 @@ export type RoomProps = {
 export function Room(props: RoomProps) {
     const {match, now} = props
     const wide = useWide()
+    const tabsId = useId()
+    const choice = useRef<HTMLDivElement>(null)
+    const copy = useRef<HTMLButtonElement>(null)
+    const leaving = useRef<HTMLButtonElement>(null)
     const [picking, setPicking] = useState(false)
     const unseated = match.you === undefined
     const listing = unseated || picking
@@ -63,108 +71,89 @@ export function Room(props: RoomProps) {
     const choosing = (
         <>
             {unseated && props.wanted !== undefined && (
-                <div className="room-line">{countryName(props.wanted)} is full here. Pick another flag.</div>
+                <div className="room-line">{fullCountryName(props.wanted)} is full here. Pick another flag.</div>
             )}
-            <NationPick match={match} onPick={pick}/>
-            {listing && <FlagChoice match={match} flags={props.flags} wanted={props.wanted} onPick={pick}/>}
-            <NoteLine text={props.flagNote}/>
+            <div className="lobby-choice" ref={choice}>
+                <NationPick match={match} onPick={pick}/>
+                {listing && <FlagChoice match={match} flags={props.flags} wanted={props.wanted} onPick={pick}/>}
+            </div>
+            <NoteLine text={props.flagNote} anchor={choice}/>
         </>
     )
     const flagButton = !unseated && (
         <button className="button" onClick={() => setPicking((before) => !before)}>Change flag</button>
     )
-    const leaveButton = <button className="button" onClick={props.onLeave}>Leave</button>
+    const leaveButton = <button className="button" ref={leaving} onClick={props.onLeave}>Leave</button>
     const roster = <Players match={match} onKick={props.onKick} onRename={props.onRename}/>
     const settings = (
-        <RoomSettings match={match} onStop={props.onStop} onRestart={props.onRestart} onChange={props.onChangeSettings}/>
+        <RoomSettings
+            match={match}
+            note={props.roomNote}
+            onStop={props.onStop}
+            onRestart={props.onRestart}
+            onChange={props.onChangeSettings}
+        />
     )
+    const start = <StartNow match={match} note={props.startNote} onStartNow={props.onStartNow}/>
     const hosts = match.owner && match.offer !== undefined
 
     if (wide) {
         return (
             <div className="lobby lobby-wide">
-                <RoomLink match={match} note={props.linkNote} onCopy={props.onCopyLink}/>
+                <RoomLink match={match} note={props.linkNote} copy={copy} onCopy={props.onCopyLink}/>
                 {count}
                 <div className="lobby-pick panel">
                     {choosing}
                     <div className="room-actions">
                         {flagButton}
-                        {hosts && <StartNow match={match} onStartNow={props.onStartNow}/>}
+                        {hosts && start}
                         {leaveButton}
                     </div>
-                    <NoteLine text={props.startNote}/>
-                    <NoteLine text={props.leaveNote}/>
+                    <NoteLine text={props.leaveNote} anchor={leaving}/>
                 </div>
                 <div className="lobby-right">
-                    <div className="lobby-players panel">{roster}</div>
-                    <div className="lobby-settings panel">
-                        {settings}
-                        <NoteLine text={props.roomNote}/>
-                    </div>
+                    <div className="lobby-players panel"><ScrollArea className="lobby-scroll">{roster}</ScrollArea></div>
+                    <div className="lobby-settings panel"><ScrollArea className="lobby-scroll">{settings}</ScrollArea></div>
                 </div>
             </div>
         )
     }
 
     const hosting = hosts && props.hosting
+    const phonePlayers = <>{choosing}{!listing && roster}</>
     return (
         <div className="lobby lobby-phone">
             {count}
             <div className="lobby-sheet panel">
-                {hosts && <RoomTabs settings={hosting} onSettings={props.onHost}/>}
-                {hosting
-                    ? (
-                        <>
-                            {settings}
-                            <NoteLine text={props.roomNote}/>
-                            <StartNow match={match} onStartNow={props.onStartNow}/>
-                            <NoteLine text={props.startNote}/>
-                        </>
-                    )
-                    : (
-                        <>
-                            {choosing}
-                            {!listing && roster}
-                        </>
-                    )}
+                {hosts && (
+                    <Tabs
+                        label="Room"
+                        id={tabsId}
+                        tabs={ROOM_TABS}
+                        picked={hosting ? "settings" : "players"}
+                        onPick={(tab) => props.onHost(tab === "settings")}
+                    />
+                )}
+                {hosts
+                    ? <TabPanel id={tabsId} picked={hosting ? "settings" : "players"} className="lobby-tab">{hosting ? <>{settings}{start}</> : phonePlayers}</TabPanel>
+                    : phonePlayers}
                 <div className="room-actions">
                     {!hosting && flagButton}
-                    <button className="button" onClick={props.onCopyLink}>Copy link</button>
+                    <button className="button" ref={copy} onClick={props.onCopyLink}>Copy link</button>
                     {leaveButton}
                 </div>
-                <NoteLine text={props.linkNote}/>
-                <NoteLine text={props.leaveNote}/>
+                <NoteLine text={props.linkNote} anchor={copy}/>
+                <NoteLine text={props.leaveNote} anchor={leaving}/>
             </div>
         </div>
     )
 }
 
-function RoomTabs({settings, onSettings}: {settings: boolean, onSettings: (shown: boolean) => void}) {
-    return (
-        <div className="room-tabs" role="tablist" aria-label="Room">
-            <button
-                type="button"
-                role="tab"
-                aria-selected={!settings}
-                className={settings ? "room-tab" : "room-tab room-tab--on"}
-                onClick={() => onSettings(false)}
-            >
-                Players
-            </button>
-            <button
-                type="button"
-                role="tab"
-                aria-selected={settings}
-                className={settings ? "room-tab room-tab--on" : "room-tab"}
-                onClick={() => onSettings(true)}
-            >
-                Settings
-            </button>
-        </div>
-    )
-}
+const ROOM_TABS = [{value: "players", label: "Players"}, {value: "settings", label: "Settings"}] as const
 
-function RoomLink({match, note, onCopy}: {match: Match, note?: string, onCopy: () => void}) {
+type RoomLinkProps = {match: Match, note?: string, copy: RefObject<HTMLButtonElement>, onCopy: () => void}
+
+function RoomLink({match, note, copy, onCopy}: RoomLinkProps) {
     const link = roomLink(new URL(window.location.href), match.id)
     return (
         <div className="lobby-link panel">
@@ -175,10 +164,10 @@ function RoomLink({match, note, onCopy}: {match: Match, note?: string, onCopy: (
                 aria-label="Room link"
                 onFocus={(event) => event.currentTarget.select()}
             />
-            <button className="button lobby-link-copy" onClick={onCopy}>
+            <button className="button lobby-link-copy" ref={copy} onClick={onCopy}>
                 <CopyIcon size={16}/>Copy
             </button>
-            <NoteLine text={note}/>
+            <NoteLine text={note} anchor={copy}/>
         </div>
     )
 }
@@ -197,7 +186,7 @@ function NationPick({match, onPick}: {match: Match, onPick: (flag: string) => vo
                         key={pick.flag}
                         type="button"
                         className={`pick panel-box${mine ? " nation-yours" : ""}`}
-                        aria-label={countryName(pick.flag)}
+                        aria-label={fullCountryName(pick.flag)}
                         aria-pressed={mine}
                         disabled={!mine && !pick.open}
                         onClick={() => {
@@ -213,6 +202,8 @@ function NationPick({match, onPick}: {match: Match, onPick: (flag: string) => vo
     )
 }
 
+const PICKER_LABELS = {search: "Search a country", country: "Country"}
+
 type FlagChoiceProps = {match: Match, flags: Value[], wanted?: string, onPick: (flag: string) => void}
 
 function FlagChoice({match, flags, wanted, onPick}: FlagChoiceProps) {
@@ -222,12 +213,17 @@ function FlagChoice({match, flags, wanted, onPick}: FlagChoiceProps) {
     )
     const mine = match.you === undefined ? wanted : yourFlag(match)
     return (
-        <FlagList
-            values={flags}
-            selected={flags.find((value) => value.code === mine)}
-            full={full}
-            onChange={(value) => onPick(value.code)}
-        />
+        <div className="flag-choice">
+            <SelectWithSearch
+                values={flags}
+                selected={flags.find((value) => value.code === mine)}
+                disabled={full}
+                note={(value) => full.has(value.code) && "Full"}
+                labels={PICKER_LABELS}
+                locale="en"
+                onChange={(value) => onPick(value.code)}
+            />
+        </div>
     )
 }
 
@@ -264,7 +260,7 @@ function PlayerRow({match, seat, onKick}: {match: Match, seat: Seat, onKick: (gu
         <li className={`player panel-box${yours ? " nation-yours" : ""}`}>
             {flag === undefined
                 ? <span className="player-icon"/>
-                : <span className="player-icon" role="img" aria-label={countryName(flag)} title={countryName(flag)}><CountryFlag code={flag}/></span>}
+                : <span className="player-icon" role="img" aria-label={fullCountryName(flag)} title={fullCountryName(flag)}><CountryFlag code={flag}/></span>}
             <span className="player-name">{seat.name}</span>
             {seat.owner && <span className="player-crown" role="img" aria-label="Owner" title="Owner"><CrownIcon size={15}/></span>}
             {seat.bot && <span className="player-bot"><BotIcon size={15}/>bot</span>}
@@ -273,21 +269,30 @@ function PlayerRow({match, seat, onKick}: {match: Match, seat: Seat, onKick: (gu
     )
 }
 
-// The owner's kick of a seat in the lobby, asked twice.
+export const KICK_HOLD_MS = 1_000
+
+// The owner's kick of a seat in the lobby: ClickPlanet's window with its button to hold, so a slip kicks nobody.
 function KickSeat({name, onKick}: {name: string, onKick: () => void}) {
     const [asking, setAsking] = useState(false)
-    if (!asking) {
-        return (
+    return (
+        <>
             <button type="button" className="seat-kick" aria-label={`Kick ${name} from the room`} onClick={() => setAsking(true)}>
                 ×
             </button>
-        )
-    }
-    return (
-        <span className="seat-kick-ask">
-            <button type="button" className="seat-kick seat-kick-yes" aria-label={`Yes, kick ${name}`} onClick={onKick}>Kick</button>
-            <button type="button" className="seat-kick" aria-label="Keep them" onClick={() => setAsking(false)}>Keep</button>
-        </span>
+            {asking && (
+                <Modal
+                    title={`Kick ${name}?`}
+                    closeLabel="Keep them"
+                    onClose={() => setAsking(false)}
+                    footer={<HoldButton label="Hold to kick" holdMs={KICK_HOLD_MS} onHeld={() => {
+                        setAsking(false)
+                        onKick()
+                    }}/>}
+                >
+                    <p>They leave the room and cannot come back to it.</p>
+                </Modal>
+            )}
+        </>
     )
 }
 
@@ -296,6 +301,7 @@ function KickSeat({name, onKick}: {name: string, onKick: () => void}) {
 function NameField({current, onSave}: {current: string, onSave: (name: string) => Promise<boolean>}) {
     const [draft, setDraft] = useState(current)
     const [refused, setRefused] = useState(false)
+    const field = useRef<HTMLInputElement>(null)
     const name = nameOf(draft)
     const changed = name !== current && name !== ""
     return (
@@ -314,6 +320,7 @@ function NameField({current, onSave}: {current: string, onSave: (name: string) =
             <div className="name-row">
                 <input
                     className="field name-field"
+                    ref={field}
                     value={draft}
                     aria-label="Your name"
                     autoComplete="off"
@@ -327,7 +334,7 @@ function NameField({current, onSave}: {current: string, onSave: (name: string) =
                 />
                 <button type="submit" className="button" disabled={!changed}>Save</button>
             </div>
-            <NoteLine text={refused ? "Pick another name" : undefined}/>
+            <NoteLine text={refused ? "Pick another name" : undefined} anchor={field}/>
         </form>
     )
 }

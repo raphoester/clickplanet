@@ -6,7 +6,7 @@ import AdminCrown from "../components/AdminCrown.tsx";
 import CountryFlag from "../components/CountryFlag.tsx";
 import Streak from "../badges/Streak.tsx";
 import WornTitle from "../badges/WornTitle.tsx";
-import {ChevronIcon, ReplyIcon, ReportIcon} from "../components/icons.tsx";
+import {ChevronIcon, ReplyIcon, ReportIcon} from "@clickplanet/ui/icons.tsx";
 import {ChatLogEntry, interleave, newestAt, startsGroup} from "../../domain/chatLog.ts";
 import {fitted} from "../../domain/gifs.ts";
 import {messageParts} from "../../domain/chatLinks.ts";

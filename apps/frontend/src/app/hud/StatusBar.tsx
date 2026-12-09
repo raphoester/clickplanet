@@ -1,7 +1,7 @@
 import {ReactNode, useState} from "react"
 import CountryFlag from "../components/CountryFlag.tsx"
 import HomeLogo from "../components/HomeLogo.tsx"
-import {ShopIcon} from "../components/icons.tsx"
+import {ShopIcon} from "@clickplanet/ui/icons.tsx"
 import {useEdge} from "../components/useEdge.ts"
 import {useCountry} from "../countryStore.ts"
 import SaleTag from "../shop/SaleTag.tsx"

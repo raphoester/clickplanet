@@ -300,3 +300,20 @@ export function PictureIcon({size = 18}: IconProps) {
         <circle cx="15.5" cy="9.5" r="1.3"/>
     </svg>
 }
+
+export function HomeIcon({size = 14}: IconProps) {
+    return <svg {...base(size)}>
+        <path d="M3.5 11 12 3.5l8.5 7.5"/>
+        <path d="M6 9.5V20h12V9.5"/>
+        <path d="M10 20v-5.5h4V20"/>
+    </svg>
+}
+
+export function BotIcon({size = 14}: IconProps) {
+    return <svg {...base(size)} strokeWidth={2.2}>
+        <rect x="4" y="8" width="16" height="12" rx="3.5"/>
+        <path d="M12 8V4.5M2 13v3M22 13v3"/>
+        <circle cx="12" cy="3.5" r="1" fill="currentColor"/>
+        <path d="M9 13.5v1M15 13.5v1"/>
+    </svg>
+}

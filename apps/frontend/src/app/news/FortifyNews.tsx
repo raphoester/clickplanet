@@ -1,7 +1,7 @@
 import {useEffect, useRef} from 'react'
 import {Fortified} from '../../domain/fortify.ts'
 import CountryFlag from '../components/CountryFlag.tsx'
-import BonusIcon from '../components/BonusIcon.tsx'
+import BonusIcon from '@clickplanet/ui/BonusIcon.tsx'
 import {t, translator} from '../../i18n/page.ts'
 import {rich} from '../../i18n/rich.tsx'
 import './BombNews.css'

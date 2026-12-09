@@ -2,7 +2,7 @@ import {useEffect, useId, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {Reaction, ReactionCount} from "../../backends/chat.ts";
 import {whoReacted} from "../../domain/reactions.ts";
-import {AddReactionIcon} from "../components/icons.tsx";
+import {AddReactionIcon} from "@clickplanet/ui/icons.tsx";
 import {truncate} from "../truncate.ts";
 import {REACTION_IMAGES} from "./reactionsAsset.ts";
 import {reactionLabelOf} from "./reactionLabel.ts";

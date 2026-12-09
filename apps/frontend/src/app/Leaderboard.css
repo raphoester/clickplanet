@@ -203,14 +203,6 @@
     vertical-align: middle;
 }
 
-.leaderboard-rank {
-    font-family: var(--font-text);
-    font-weight: 600;
-    font-size: var(--text-s);
-    color: var(--text-muted);
-    text-shadow: none;
-}
-
 .leaderboard-entry-player td {
     background: var(--action);
 }

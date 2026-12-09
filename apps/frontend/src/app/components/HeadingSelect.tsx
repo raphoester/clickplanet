@@ -1,5 +1,5 @@
 import {KeyboardEvent, ReactNode, useEffect, useId, useLayoutEffect, useRef, useState} from "react"
-import {ChevronIcon} from "./icons.tsx"
+import {ChevronIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../i18n/page.ts"
 import "./HeadingSelect.css"
 

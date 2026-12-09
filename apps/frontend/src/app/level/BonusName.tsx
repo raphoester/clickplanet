@@ -1,5 +1,5 @@
 import {ChargeKind} from "../../domain/bonus.ts"
-import BonusIcon from "../components/BonusIcon.tsx"
+import BonusIcon from "@clickplanet/ui/BonusIcon.tsx"
 import {kindName} from "../bonus/kindName.ts"
 import "./Level.css"
 

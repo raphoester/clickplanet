@@ -1,6 +1,6 @@
 import "./Chat.css"
 import {type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState} from "react"
-import {ChevronIcon} from "../components/icons.tsx"
+import {ChevronIcon} from "@clickplanet/ui/icons.tsx"
 import type {Backends, ChatSendFailure} from "../../backends/backends.ts"
 import {type ChatMessage, countRunes, MAX_TEXT_LENGTH, startsGroup, withMessages} from "../../domain/chatLog.ts"
 

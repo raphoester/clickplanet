@@ -1,5 +1,5 @@
 import {ChatQuote} from "../../backends/chat.ts";
-import {ReplyIcon} from "../components/icons.tsx";
+import {ReplyIcon} from "@clickplanet/ui/icons.tsx";
 import {truncate} from "../truncate.ts";
 import {nameOf} from "../nameplates/nameplate.ts";
 import {useNameplate} from "../nameplates/nameplatesStore.ts";
