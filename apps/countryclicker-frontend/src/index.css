@@ -15,8 +15,9 @@ body {
     user-select: none;
 }
 
+/* Not fixed: a fixed root would be a stacking context, and the chat could not stand over the result's scrim. */
 #root {
-    position: fixed;
+    position: absolute;
     inset: 0;
 }
 
