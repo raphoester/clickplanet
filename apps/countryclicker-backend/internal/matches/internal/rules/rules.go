@@ -1,5 +1,6 @@
 // Package rules is the knobs a new room reads: how many seats, how many a nation, how long the countdown and the match,
-// the cap on a guest's clicks, how hard the bots play, how far is near, the loot, and the size of its map.
+// the cap on a guest's clicks, how hard the bots play, how far is near, the loot, the size of its map, and what a
+// knock-out does with the land.
 package rules
 
 import (
@@ -34,12 +35,14 @@ type Rules struct {
 	Loot Loot
 	// The room's map.
 	Size Size
+	// What a knock-out does with the land of the nation it puts out.
+	KnockOut KnockOut
 	// The shields each capital starts with, set from the board of the room's map size, never from the table:
 	// ClickPlanet's Capital Siege seed, scaled to the board.
 	CapitalShields int
 }
 
-// Loot is the boxes on the map and the four charges they hold: every count is in tiles, or lattice steps, never km.
+// Loot is the boxes on the map and the five charges they hold: every count is in tiles, or lattice steps, never km.
 type Loot struct {
 	// A box drops on the map each time this much of the match has played, while fewer than BoxesMax lie on it.
 	BoxEvery time.Duration
@@ -58,15 +61,36 @@ type Loot struct {
 	VirusInfections int
 	// A bomb lands within BombRange steps of the bomber's land, and clears BombRings rings around it.
 	BombsHeld, BombRange, BombRings int
+	// A shield goes on a tile of the placer's nation, up to ShieldPerTile on it. A box holds 1 to ShieldPerBox.
+	ShieldHeld, ShieldPerBox, ShieldPerTile int
 }
 
 // Weights is each kind's weight in a box.
 type Weights struct {
-	Spread, Enclose, Virus, Bomb int
+	Spread, Enclose, Virus, Bomb, Shield int
 }
 
 func (w Weights) Sum() int {
-	return w.Spread + w.Enclose + w.Virus + w.Bomb
+	return w.Spread + w.Enclose + w.Virus + w.Bomb + w.Shield
+}
+
+// KnockOut is what a take of a nation's capital does with the rest of its land.
+type KnockOut string
+
+const (
+	// Every tile but the capital goes blank: ClickPlanet's rule.
+	Blank KnockOut = "blank"
+	// Every tile goes to the taker's nation, held by the seat that took the capital.
+	ToTaker KnockOut = "taker"
+)
+
+var ErrNoKnockOut = errors.New("no such knock-out")
+
+func (k KnockOut) Validate() error {
+	if k != Blank && k != ToTaker {
+		return fmt.Errorf("%w: %q", ErrNoKnockOut, k)
+	}
+	return nil
 }
 
 // MaxShields is what a tile's count holds.
@@ -172,6 +196,9 @@ func (r Rules) Validate() error {
 	if _, err := r.Size.Board(); err != nil {
 		errs = append(errs, err)
 	}
+	if err := r.KnockOut.Validate(); err != nil {
+		errs = append(errs, err)
+	}
 	return errors.Join(errs...)
 }
 
@@ -181,7 +208,7 @@ func (l Loot) Validate() error {
 		errs = append(errs, fmt.Errorf("a box every %s, %d at most, %v near a front", l.BoxEvery, l.BoxesMax, l.FrontShare))
 	}
 	w := l.Weights
-	if w.Spread < 0 || w.Enclose < 0 || w.Virus < 0 || w.Bomb < 0 || (l.BoxesMax > 0 && w.Sum() == 0) {
+	if w.Spread < 0 || w.Enclose < 0 || w.Virus < 0 || w.Bomb < 0 || w.Shield < 0 || (l.BoxesMax > 0 && w.Sum() == 0) {
 		errs = append(errs, fmt.Errorf("box weights %+v", w))
 	}
 	if l.SpreadHeld < 0 || l.SpreadPerBox < 1 || l.SpreadRings < 1 || l.SpreadRings > MostRings {
@@ -198,6 +225,10 @@ func (l Loot) Validate() error {
 	if l.BombsHeld < 0 || l.BombRange < 1 || l.BombRings < 1 || l.BombRings > MostRings {
 		errs = append(errs, fmt.Errorf("bombs of %d rings within %d steps, %d held", l.BombRings, l.BombRange, l.BombsHeld))
 	}
+	if l.ShieldHeld < 0 || l.ShieldPerBox < 1 || l.ShieldPerTile < 1 || l.ShieldPerTile > MaxShields {
+		errs = append(errs, fmt.Errorf("shields of %d a tile, %d held, %d a box", l.ShieldPerTile, l.ShieldHeld,
+			l.ShieldPerBox))
+	}
 	return errors.Join(errs...)
 }
 
@@ -210,27 +241,20 @@ func (r Rules) Rematch() Rules {
 	return r
 }
 
-// BotPlay is how a bot of a difficulty plays.
+// BotPlay is how a bot of a difficulty plays, as the rules set it: its pace. How it picks a move is the match's.
 type BotPlay struct {
-	// How long it waits between two clicks, on average: a human's pace.
+	// How long it waits between two moves, on average: a human's pace.
 	Interval time.Duration
-	// The share of its clicks that go to neutral ground while there is some in reach: the rest attack enemy land.
-	NeutralShare float64
-	// How many targets it weighs before it uses a charge: the bomb whose blast hurts its enemies most, the virus with
-	// the most ground around it, the click that closes a pocket.
-	Aim int
-	// The share of its turns it goes for a box in reach, when there is one.
-	LootShare float64
 }
 
 func (d Difficulty) Play() (BotPlay, error) {
 	switch d {
 	case Easy:
-		return BotPlay{Interval: 1600 * time.Millisecond, NeutralShare: 0.9, Aim: 1, LootShare: 0.3}, nil
+		return BotPlay{Interval: 1600 * time.Millisecond}, nil
 	case Normal:
-		return BotPlay{Interval: time.Second, NeutralShare: 0.8, Aim: 4, LootShare: 0.6}, nil
+		return BotPlay{Interval: time.Second}, nil
 	case Hard:
-		return BotPlay{Interval: 600 * time.Millisecond, NeutralShare: 0.6, Aim: 12, LootShare: 0.9}, nil
+		return BotPlay{Interval: 600 * time.Millisecond}, nil
 	}
 	return BotPlay{}, fmt.Errorf("no bot difficulty %q", d)
 }
@@ -242,15 +266,20 @@ type Settings struct {
 	SeatsPerNation int
 	Bots           Difficulty
 	Size           Size
+	KnockOut       KnockOut
 }
 
 func (r Rules) Settings() Settings {
-	return Settings{Length: r.Length, Seats: r.Seats, SeatsPerNation: r.SeatsPerNation, Bots: r.Bots, Size: r.Size}
+	return Settings{
+		Length: r.Length, Seats: r.Seats, SeatsPerNation: r.SeatsPerNation, Bots: r.Bots, Size: r.Size,
+		KnockOut: r.KnockOut,
+	}
 }
 
 // With is the rules with the owner's settings.
 func (r Rules) With(s Settings) Rules {
 	r.Length, r.Seats, r.SeatsPerNation, r.Bots, r.Size = s.Length, s.Seats, s.SeatsPerNation, s.Bots, s.Size
+	r.KnockOut = s.KnockOut
 	return r
 }
 
@@ -262,7 +291,8 @@ type Offer struct {
 	Plans        []SeatPlan
 	Difficulties []Difficulty
 	// Smallest first.
-	Sizes []Size
+	Sizes     []Size
+	KnockOuts []KnockOut
 }
 
 // SeatPlan is a room's seats and how many a nation has.
@@ -290,6 +320,7 @@ func TheOffer() Offer {
 		},
 		Difficulties: []Difficulty{Easy, Normal, Hard},
 		Sizes:        Sizes(),
+		KnockOuts:    []KnockOut{Blank, ToTaker},
 	}
 }
 
@@ -297,9 +328,10 @@ func TheOffer() Offer {
 func (o Offer) Allows(s Settings) error {
 	plan := SeatPlan{Seats: s.Seats, SeatsPerNation: s.SeatsPerNation}
 	if !slices.Contains(o.Lengths, s.Length) || !slices.Contains(o.Plans, plan) ||
-		!slices.Contains(o.Difficulties, s.Bots) || !slices.Contains(o.Sizes, s.Size) {
-		return fmt.Errorf("%w: %s, %d seats, %d a nation, %s bots, a %s map", ErrNotOffered, s.Length, s.Seats,
-			s.SeatsPerNation, s.Bots, s.Size)
+		!slices.Contains(o.Difficulties, s.Bots) || !slices.Contains(o.Sizes, s.Size) ||
+		!slices.Contains(o.KnockOuts, s.KnockOut) {
+		return fmt.Errorf("%w: %s, %d seats, %d a nation, %s bots, a %s map, a knock-out %s", ErrNotOffered, s.Length,
+			s.Seats, s.SeatsPerNation, s.Bots, s.Size, s.KnockOut)
 	}
 	return nil
 }

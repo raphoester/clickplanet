@@ -1,6 +1,6 @@
 // Package match is one match: its room's countdown, its nations and seats, its small map in memory, the takes, the
-// capitals' shields, the boxes and the charges they hold, the viruses, the bots, the nations knocked out or wiped out
-// and the result.
+// shields, the land cut off from its capital, the boxes and the charges they hold, the viruses, the bots, the nations
+// knocked out or wiped out and the result.
 // Nothing here locks: a room holds the match under its lock.
 package match
 
@@ -110,7 +110,11 @@ type Match struct {
 	// The owner holds the countdown.
 	stopped bool
 	// How the bots play, from the rules' difficulty.
-	botPlay rules.BotPlay
+	botPlay botPlay
+	// Each nation's target, the rival whose capital its bots go for: -1 for none. And the joints of the lands, read on
+	// a bot's turn.
+	aims   []int
+	joints ground.Joints
 	// How many box drops the match has played.
 	drops  int
 	reason EndReason
@@ -124,7 +128,7 @@ type Match struct {
 	owners []Owner
 	// Each tile's seat whose take holds it, plus one: 0 for none.
 	holders []uint8
-	// Each tile's shields: only a capital its nation still holds has some.
+	// Each tile's shields: a capital's from the start, and the ones its nation placed since.
 	shields []uint8
 	// Each nation's tiles, and whether it is out: a nation left with none is out for the rest of the match.
 	tiles []int
@@ -135,6 +139,9 @@ type Match struct {
 	viruses   []*virus
 	infection map[ground.Tile]*virus
 	version   uint64
+	// The tiles the change being made took from a nation, for the cut that ends it; and the cut's walk.
+	lost []loss
+	walk ground.Walk
 }
 
 // EndReason is why a match ended.
@@ -166,9 +173,9 @@ func (m *Match) Next(id ID, host Player, now time.Time) (*Match, error) {
 }
 
 func open(id, room ID, g *ground.Ground, r rules.Rules, host Player, flag ground.Flag, now time.Time) (*Match, error) {
-	play, err := r.Bots.Play()
+	play, err := botPlayOf(r.Bots)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // the rules name the difficulty.
+		return nil, err
 	}
 	if err := plays(r, g); err != nil {
 		return nil, err
@@ -375,32 +382,42 @@ type Take struct {
 	Fall
 }
 
-// Fall is what a change did to the nations: the ones it left with no tile, out for the rest of the match, and whether
-// only one stands, which ends the match at once.
+// Fall is what a change did to the nations: the land it cut off from their capitals, blank at the change's version,
+// the nations it knocked out, the ones it left with no tile, out for the rest of the match, and whether only one
+// stands, which ends the match at once.
 type Fall struct {
+	Cut       []ground.Tile
 	KnockOuts []KnockOut
 	Out       []int
 	Ended     bool
 }
 
-// KnockOut is a nation whose capital another took: its land is the taker's, held by the seat that took the capital.
+// KnockOut is a nation whose capital another took: its land goes blank, or to the taker's nation, held by the seat
+// that took the capital, as the rules say.
 type KnockOut struct {
 	Nation  int
 	By      int
 	Seat    int
 	Capital ground.Tile
 	Version uint64
-	Taken   []ground.Tile
+	// What became of the land: blank, or the taker's.
+	Land rules.KnockOut
+	// The tiles handed to the taker, or blanked.
+	Taken, Cleared []ground.Tile
+	// The taker's land the hand-over cut from its capital, blank too: none, as the land handed over links through the
+	// capital taken.
+	Cut []ground.Tile
 }
 
-// Change is one write to the match, in the order the match made it: a take, a claim of a charge, a blast, a box looted
-// or the boxes dropped.
+// Change is one write to the match, in the order the match made it: a take, a claim of a charge, a blast, a box looted,
+// the boxes dropped or a shield placed.
 type Change struct {
-	Take    *Take
-	Claim   *Claim
-	Blast   *Blast
-	Loot    *Loot
-	Dropped *Dropped
+	Take      *Take
+	Claim     *Claim
+	Blast     *Blast
+	Loot      *Loot
+	Dropped   *Dropped
+	Placement *Placement
 }
 
 // Moment is what a tick did: the boxes dropped, the viruses' spreads, the bots' takes, charges and blasts, and whether
@@ -541,9 +558,9 @@ func (m *Match) Configure(r rules.Rules, g *ground.Ground) error {
 	if err := plays(r, g); err != nil {
 		return err
 	}
-	play, err := r.Bots.Play()
+	play, err := botPlayOf(r.Bots)
 	if err != nil {
-		return err //nolint:wrapcheck // the rules name the difficulty.
+		return err
 	}
 	if len(m.nations) > r.Nations() {
 		return fmt.Errorf("%w: %d nations seated, %d in the rules", ErrUnseated, len(m.nations), r.Nations())
@@ -598,7 +615,7 @@ func (m *Match) start(now time.Time, random *rand.Rand, filled []int) {
 				Index:  index,
 				Name:   fmt.Sprintf("Bot %d", index),
 				Nation: nation,
-				bot:    newBot(m.botPlay, now, random),
+				bot:    m.botPlay.bot(now, random),
 			})
 		}
 	}
@@ -614,8 +631,9 @@ func (m *Match) start(now time.Time, random *rand.Rand, filled []int) {
 }
 
 // pickNations gives the nations no human plays a real flag each: a capital apart from every other's, and not touching
-// one, near the humans' capitals. The flags within the rules' near of a human nation's capital are drawn first, at
-// random; when they run out, the nearest of the rest follow.
+// one, near the humans' capitals. Each is the flag that leaves the humans' nations the fewest fronts, the most
+// surrounded of them first. Among the flags that leave as few, the ones within the rules' near of a human nation's
+// capital are drawn first, at random; when they run out, the nearest of the rest follow.
 func (m *Match) pickNations(random *rand.Rand) {
 	humans := slices.Clone(m.nations)
 	flags := m.ground.Flags()
@@ -626,16 +644,37 @@ func (m *Match) pickNations(random *rand.Rand) {
 		rank[flag] = max(m.awayFrom(humans, flag), float64(m.rules.NearKm))
 	}
 	slices.SortStableFunc(flags, func(a, b ground.Flag) int { return cmp.Compare(rank[a], rank[b]) })
-	for _, flag := range flags {
-		if len(m.nations) == m.rules.Nations() {
+	for len(m.nations) < m.rules.Nations() {
+		nation, ok := m.fairest(flags, len(humans))
+		if !ok {
 			return
 		}
+		m.nations = append(m.nations, nation)
+	}
+}
+
+// fairest is the nation to add for the first of the flags that leaves the room's first humans nations the fewest
+// fronts.
+func (m *Match) fairest(flags []ground.Flag, humans int) (Nation, bool) {
+	capitals := make([]ground.Tile, len(m.nations)+1)
+	for i, nation := range m.nations {
+		capitals[i] = nation.Capital
+	}
+	var best Nation
+	var fewest []int
+	for _, flag := range flags {
 		capital, _ := m.ground.Capital(flag)
 		if m.crowds(flag, capital) {
 			continue
 		}
-		m.nations = append(m.nations, Nation{Index: len(m.nations), Flag: flag, Capital: capital})
+		capitals[len(m.nations)] = capital
+		fronts := m.ground.Fronts(capitals)[:humans]
+		slices.SortFunc(fronts, func(a, b int) int { return cmp.Compare(b, a) })
+		if fewest == nil || slices.Compare(fronts, fewest) < 0 {
+			best, fewest = Nation{Index: len(m.nations), Flag: flag, Capital: capital}, fronts
+		}
 	}
+	return best, fewest != nil
 }
 
 // awayFrom is how far flag's capital is from the nearest of the nations' capitals, in km: 0 when there is none.
@@ -741,7 +780,8 @@ func (m *Match) take(seat int, tile ground.Tile) (Take, error) {
 }
 
 // hit is ClickPlanet's claim of one tile for the seat's nation, at the match's version: a click on an enemy tile with
-// shields strikes one and the tile keeps its flag; with none, or on neutral ground, the tile is taken, with no shield.
+// shields, a capital's or placed, strikes one and the tile keeps its flag; with none, or on neutral ground, the tile is
+// taken, with no shield.
 func (m *Match) hit(seat int, tile ground.Tile) Take {
 	owner := m.nations[m.seats[seat].Nation].Owner()
 	before := m.owners[tile-1]
@@ -757,7 +797,8 @@ func (m *Match) hit(seat int, tile ground.Tile) Take {
 	return Take{Tile: tile, Owner: owner, Seat: seat, Version: m.version, Count: m.seats[seat].takes}
 }
 
-// set gives tile to owner, held by holder: every change of owner takes its shields off and cures it.
+// set gives tile to owner, held by holder: every change of owner takes its shields off and cures it. A tile taken from
+// a nation is noted for the cut.
 func (m *Match) set(tile ground.Tile, owner Owner, holder int) {
 	if infected := m.infection[tile]; infected != nil {
 		infected.cure(tile)
@@ -765,6 +806,9 @@ func (m *Match) set(tile ground.Tile, owner Owner, holder int) {
 	}
 	if before := m.owners[tile-1]; before != 0 {
 		m.tiles[before-1]--
+		if before != owner {
+			m.lost = append(m.lost, loss{tile: tile, nation: int(before) - 1})
+		}
 	}
 	if owner != 0 {
 		m.tiles[owner-1]++
@@ -774,10 +818,10 @@ func (m *Match) set(tile ground.Tile, owner Owner, holder int) {
 	m.shields[tile-1] = 0
 }
 
-// fall puts out every nation left with no tile, its capital's knocked out first, and ends the match when one nation
-// stands alone, or none.
+// fall ends a change: it blanks the land the change cut off, knocks out each nation whose capital another took, puts
+// out every nation left with no tile, and ends the match when one nation stands alone, or none.
 func (m *Match) fall() Fall {
-	var fall Fall
+	fall := Fall{Cut: m.cutOff()}
 	for _, nation := range m.nations {
 		if m.fallen(nation) {
 			fall.KnockOuts = append(fall.KnockOuts, m.knockOut(nation))
@@ -806,23 +850,45 @@ func (m *Match) fallen(nation Nation) bool {
 	return !m.out[nation.Index] && holder != 0 && holder != nation.Owner()
 }
 
+// knockOut blanks the nation's land, or hands it to the taker of its capital, at a version of its own. The cut reads the
+// taker's land after a hand-over.
 func (m *Match) knockOut(nation Nation) KnockOut {
 	by, seat := m.owners[nation.Capital-1], int(m.holders[nation.Capital-1])-1
 	m.version++
-	knockOut := KnockOut{Nation: nation.Index, By: int(by) - 1, Seat: seat, Capital: nation.Capital, Version: m.version}
+	knockOut := KnockOut{
+		Nation: nation.Index, By: int(by) - 1, Seat: seat, Capital: nation.Capital, Version: m.version,
+		Land: m.rules.KnockOut,
+	}
+	var land []ground.Tile
 	for i, owner := range m.owners {
 		if owner == nation.Owner() {
-			tile := ground.Tile(i + 1)
-			m.set(tile, by, seat+1)
-			knockOut.Taken = append(knockOut.Taken, tile)
+			land = append(land, ground.Tile(i+1))
 		}
 	}
+	if knockOut.Land == rules.ToTaker {
+		for _, tile := range land {
+			m.set(tile, by, seat+1)
+		}
+		knockOut.Taken = land
+		knockOut.Cut = m.cutOff(knockOut.By)
+		return knockOut
+	}
+	for _, tile := range land {
+		m.set(tile, 0, 0)
+	}
+	knockOut.Cleared = land
+	knockOut.Cut = m.cutOff()
 	return knockOut
 }
 
 // Out is whether the nation holds no tile: out for the rest of the match.
 func (m *Match) Out(nation int) bool {
 	return m.phase != Countdown && m.out[nation]
+}
+
+func (m *Match) OutFor(guest string) bool {
+	seat := m.SeatOf(guest)
+	return seat >= 0 && m.Out(m.seats[seat].Nation)
 }
 
 // reaches is whether the nation's land touches tile, or a bridge from its land ends there.

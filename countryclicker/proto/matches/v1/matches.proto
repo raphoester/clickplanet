@@ -16,6 +16,11 @@ service MatchService {
   rpc JoinRoom(JoinRoomRequest) returns (JoinRoomResponse);
   // The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
   rpc ChangeFlag(ChangeFlagRequest) returns (ChangeFlagResponse);
+  // The caller leaves the room: the next oldest guest owns it, and GetCurrentMatch no longer answers it. In a room
+  // that waits its seat goes; in a match that plays, once its nation is out, and in a result, its seat and its line
+  // stay. A room its last guest leaves goes. A match that plays while the caller's nation lives is
+  // FailedPrecondition; a caller with no seat there is PermissionDenied.
+  rpc LeaveRoom(LeaveRoomRequest) returns (LeaveRoomResponse);
   // Every room still to play: the public list.
   rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
   // The room the caller waits or plays in, else the room whose result the caller had a seat in: a page that reloads
@@ -39,6 +44,11 @@ service MatchService {
   // spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
   // reach, with a ReachRefusal; no virus held, FailedPrecondition.
   rpc UseVirus(UseVirusRequest) returns (UseVirusResponse);
+  // The caller's shield on tile, a tile its nation holds with fewer than loot.shield_per_tile on it: ClickPlanet's
+  // PlaceShield. A click strikes it as it strikes a capital's, a bomb takes one off, and any change of owner takes them
+  // all. A tile of another nation or of none, or one at its cap, is FailedPrecondition; no shield held is NotFound; a
+  // seat of a nation out, FailedPrecondition.
+  rpc PlaceShield(PlaceShieldRequest) returns (PlaceShieldResponse);
   // The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
   // seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
   // the room, or the caller itself, is InvalidArgument.
@@ -83,6 +93,12 @@ message ChangeFlagRequest {
 }
 
 message ChangeFlagResponse {}
+
+message LeaveRoomRequest {
+  string match_id = 1;
+}
+
+message LeaveRoomResponse {}
 
 message ListRoomsRequest {}
 
@@ -157,6 +173,16 @@ message UseVirusRequest {
 
 message UseVirusResponse {}
 
+message PlaceShieldRequest {
+  string match_id = 1;
+  uint32 tile = 2;
+}
+
+message PlaceShieldResponse {
+  // What the caller holds after it.
+  Charges charges = 1;
+}
+
 message KickPlayerRequest {
   string match_id = 1;
   // The guest's id, as a seat or a chat message names it.
@@ -204,6 +230,7 @@ message RoomSettings {
   uint32 seats_per_nation = 3;
   BotDifficulty bot_difficulty = 4;
   MapSize map_size = 5;
+  KnockOut knock_out = 6;
 }
 
 // Every value the room's owner may pick.
@@ -213,6 +240,16 @@ message SettingsOffer {
   repeated BotDifficulty bot_difficulties = 3;
   // Smallest first.
   repeated MapSize map_sizes = 4;
+  repeated KnockOut knock_outs = 5;
+}
+
+// What a take of a nation's capital does with the rest of its land.
+enum KnockOut {
+  KNOCK_OUT_UNSPECIFIED = 0;
+  // Every tile but the capital goes blank: ClickPlanet's rule.
+  KNOCK_OUT_BLANK = 1;
+  // Every tile goes to the taker's nation.
+  KNOCK_OUT_TAKER = 2;
 }
 
 // A room's map: the same Earth, its tiles about 150 (tiny), 120, 100 (medium), 90 or 79 km (huge) apart.
@@ -259,6 +296,7 @@ message MatchEvent {
     BoxLooted box_looted = 8;
     BoxesDropped boxes_dropped = 9;
     KnockedOut knocked_out = 10;
+    ShieldPlaced shield_placed = 11;
   }
   // BombsGranted: bombs come from boxes now.
   reserved 6;
@@ -297,7 +335,7 @@ message MatchState {
   uint32 seat_count = 11;
   // A nation's seats: a flag whose nation holds as many has no seat left.
   uint32 seats_per_nation = 12;
-  // Every tile with shields on it: only a capital its nation still holds has some.
+  // Every tile with shields on it: a capital's, and the ones its nation placed.
   repeated TileShields shields = 13;
   // next_bomb_at: bombs come from boxes now.
   reserved 14;
@@ -320,6 +358,7 @@ message MatchState {
   // Every tile a live virus infects.
   repeated uint32 infected = 24;
   LootRules loot = 25;
+  KnockOut knock_out = 26;
 }
 
 // How big each charge is, in tiles and lattice steps.
@@ -332,6 +371,8 @@ message LootRules {
   google.protobuf.Duration virus_every = 5;
   // What a seat holds at most of each.
   Charges held = 6;
+  // The most shields a placement leaves on a tile: a tile with as many, or more, takes none.
+  uint32 shield_per_tile = 7;
 }
 
 // What a seat holds of each charge.
@@ -340,6 +381,7 @@ message Charges {
   uint32 spread_clicks = 2;
   uint32 enclosures = 3;
   uint32 viruses = 4;
+  uint32 shields = 5;
 }
 
 enum ChargeKind {
@@ -348,6 +390,7 @@ enum ChargeKind {
   CHARGE_KIND_ENCLOSE = 2;
   CHARGE_KIND_VIRUS = 3;
   CHARGE_KIND_BOMB = 4;
+  CHARGE_KIND_SHIELD = 5;
 }
 
 // What a charge took at one version: a spread's disc, an enclosure's pockets, or a virus's use or tick.
@@ -364,6 +407,8 @@ message TilesClaimed {
   bool ended = 7;
   // What the seat holds after it.
   Charges charges = 8;
+  // The land the claim cut off from its nations' capitals: blank now, at the claim's version.
+  repeated uint32 cut = 9;
 }
 
 // A box a take opened: its kind, drawn as it opened, and how many the seat kept (0 into a full stack).
@@ -372,6 +417,17 @@ message BoxLooted {
   uint32 seat = 2;
   ChargeKind kind = 3;
   uint32 gained = 4;
+  Charges charges = 5;
+}
+
+// A shield a seat put on a tile of its nation.
+message ShieldPlaced {
+  uint32 tile = 1;
+  uint32 seat = 2;
+  uint64 version = 3;
+  // The tile's shields after it.
+  uint32 shields = 4;
+  // What the seat holds after it.
   Charges charges = 5;
 }
 
@@ -419,6 +475,8 @@ message TileTaken {
   uint64 version = 4;
   // The tile's shields after the click: 0 on any change of owner.
   uint32 shields = 5;
+  // The land the click cut off from its nation's capital: blank now, at the click's version. Empty in a claim's tiles.
+  repeated uint32 cut = 6;
 }
 
 // A bomb that went off, whole, at one version.
@@ -433,10 +491,12 @@ message BombDropped {
   repeated TileShields struck = 5;
   // The bombs the seat holds after it.
   uint32 bombs = 6;
+  // The land the blast cut off from its nations' capitals, the bomber's own included: blank now, at the blast's version.
+  repeated uint32 cut = 7;
 }
 
-// The one event of a knock-out, after the change that took the capital: every other tile of the nation is the taker's,
-// held by the seat that took the capital, with no shield.
+// The one event of a knock-out, after the change that took the capital: every other tile of the nation goes blank, or
+// to the taker's nation, held by the seat that took the capital, with no shield, as the room's knock_out says.
 message KnockedOut {
   // The nation out of the match.
   uint32 nation = 1;
@@ -446,7 +506,14 @@ message KnockedOut {
   // The capital.
   uint32 tile = 4;
   uint64 version = 5;
+  // The tiles handed to the taker's nation.
   repeated uint32 taken = 6;
+  // What became of the land: blank, or the taker's.
+  KnockOut land = 7;
+  // The tiles blanked.
+  repeated uint32 cleared = 8;
+  // The taker's land the hand-over cut off from its capital: blank now.
+  repeated uint32 cut = 9;
 }
 
 enum EndReason {

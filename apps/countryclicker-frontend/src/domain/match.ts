@@ -1,22 +1,23 @@
-import type {Difficulty, MapSize, Offer} from "./roomSettings.ts"
+import type {Difficulty, KnockOutLand, MapSize, Offer} from "./roomSettings.ts"
 
 export type Phase = "countdown" | "playing" | "ended"
 
 // A nation out holds no tile, wiped out or knocked out: its seats play no more.
 export type Nation = {index: number, flag: string, capital: number, tiles: number, out: boolean}
 
-// The four charges a box holds: ClickPlanet's spread, enclose, virus and bomb.
-export type ChargeKind = "spread" | "enclose" | "virus" | "bomb"
+// The five charges a box holds: ClickPlanet's spread, enclose, shield, virus and bomb, in its inventory's order.
+export type ChargeKind = "spread" | "enclose" | "shield" | "virus" | "bomb"
 
-export const CHARGE_KINDS: readonly ChargeKind[] = ["spread", "enclose", "virus", "bomb"]
+export const CHARGE_KINDS: readonly ChargeKind[] = ["spread", "enclose", "shield", "virus", "bomb"]
 
 // What a seat holds of each charge.
 export type Charges = Record<ChargeKind, number>
 
-export const NO_CHARGES: Charges = {spread: 0, enclose: 0, virus: 0, bomb: 0}
+export const NO_CHARGES: Charges = {spread: 0, enclose: 0, shield: 0, virus: 0, bomb: 0}
 
-// The match's loot rules the page needs: a bomb's range and rings, the most of each charge a seat holds.
-export type LootRules = {bombRange: number, bombRings: number, held: Charges}
+// The match's loot rules the page needs: a bomb's range and rings, the most of each charge a seat holds, and the most
+// shields a placement leaves on a tile.
+export type LootRules = {bombRange: number, bombRings: number, held: Charges, shieldPerTile: number}
 
 // `guest` is the guest's id, what a kick names; empty for a bot. `owner`: the room's owner sits here.
 export type Seat = {index: number, name: string, nation: number, bot: boolean, charges: Charges, guest: string, owner: boolean}
@@ -55,6 +56,8 @@ export type Match = {
     bots: Difficulty
     // The size of the room's map: board names the board it is.
     size: MapSize
+    // Where a knocked-out nation's land goes.
+    knockOut: KnockOutLand
     // The owner holds the countdown: countdownEndsAt means nothing.
     stopped: boolean
     // What you may pick for the room's next match: only when you own the room, while it counts down.
@@ -63,7 +66,7 @@ export type Match = {
     you?: number
     // One byte per tile, in tile order: 0 neutral, else the nation's index plus one.
     owners: Uint8Array
-    // Each tile with shields on it, by wire id: only a capital its nation still holds has some.
+    // Each tile with shields on it, by wire id: a capital's, and the ones its nation placed.
     shields: ReadonlyMap<number, number>
     // The arc a bomb clears around the tile it hits, in radians.
     bombRadius: number
@@ -80,8 +83,8 @@ export type Match = {
 }
 
 // A click that hit a tile: it changed hands, or a shield took it and the tile kept its owner. `shields` is the tile's
-// count after it; `seat` clicked it.
-export type Take = {tile: number, owner: number, seat: number, version: number, shields: number}
+// count after it; `seat` clicked it. `cut`: the land it cut off from its nation's capital, blank now; empty in a claim.
+export type Take = {tile: number, owner: number, seat: number, version: number, shields: number, cut: number[]}
 
 // A bomb that went off, whole: the tiles it blanked, and the shielded ones it struck with the shields each kept.
 export type Blast = {
@@ -92,10 +95,22 @@ export type Blast = {
     struck: {tile: number, shields: number}[]
     // The bombs the seat holds after it.
     bombs: number
+    // The land it cut off from its nations' capitals, the bomber's own included: blank now.
+    cut: number[]
 }
 
-// A nation whose capital another took, whole: every other tile of its land is the taker's now, with no shield.
-export type KnockOut = {nation: number, by: number, seat: number, tile: number, version: number, taken: number[]}
+// A nation whose capital another took, whole: every other tile of its land went blank (`cleared`) or to the taker
+// (`taken`), with no shield. `cut`: the taker's land the hand-over cut off from its capital, blank now.
+export type KnockOut = {
+    nation: number
+    by: number
+    seat: number
+    tile: number
+    version: number
+    taken: number[]
+    cleared: number[]
+    cut: number[]
+}
 
 // What a charge took at one version: a spread's ring, an enclosure's pockets, or a virus's use or tick. A virus's
 // `infected` is every tile it infects now; `ended`, it left the map and its tiles are cured.
@@ -108,10 +123,15 @@ export type Claim = {
     infected: number[]
     ended: boolean
     charges: Charges
+    // The land it cut off from its nations' capitals: blank now.
+    cut: number[]
 }
 
 // A box a take opened: what the seat kept of it, and what it holds now. A full stack keeps 0.
 export type Loot = {tile: number, seat: number, kind: ChargeKind, gained: number, charges: Charges}
+
+// A shield a seat put on a tile of its nation: the tile's shields after it, and what the seat holds now.
+export type Placement = {tile: number, seat: number, version: number, shields: number, charges: Charges}
 
 // The match after a take. A change the match already counts, by its version, changes nothing: a reopened stream sends
 // the state again.
@@ -125,8 +145,9 @@ export function withTake(match: Match, take: Take): Match {
     move(owners, tiles, take.tile, take.owner)
     const shields = new Map(match.shields)
     setShields(shields, take.tile, take.shields)
-    const infected = match.owners[index] === take.owner ? match.infected : cured(match.infected, [take.tile])
-    return {...match, owners, nations: counted(match, tiles), shields, infected, version: take.version}
+    blank(owners, tiles, shields, take.cut)
+    const changed = match.owners[index] === take.owner ? take.cut : [take.tile, ...take.cut]
+    return {...match, owners, nations: counted(match, tiles), shields, infected: cured(match.infected, changed), version: take.version}
 }
 
 // The match after a bomb: its blank and its strikes, at one version.
@@ -135,18 +156,16 @@ export function withBlast(match: Match, blast: Blast): Match {
     const owners = match.owners.slice()
     const tiles = new Map<number, number>()
     const shields = new Map(match.shields)
-    for (const tile of blast.cleared) {
-        if (tile >= 1 && tile <= owners.length) move(owners, tiles, tile, 0)
-        shields.delete(tile)
-    }
+    blank(owners, tiles, shields, blast.cleared)
     for (const {tile, shields: left} of blast.struck) setShields(shields, tile, left)
+    blank(owners, tiles, shields, blast.cut)
     return {
         ...match, owners, nations: counted(match, tiles), shields, seats: bombed(match, blast.seat, blast.bombs),
-        infected: cured(match.infected, blast.cleared), version: blast.version,
+        infected: cured(match.infected, [...blast.cleared, ...blast.cut]), version: blast.version,
     }
 }
 
-// The match after a knock-out: the nation out, its land the taker's, at one version.
+// The match after a knock-out: the nation out, its land blank or the taker's, at one version.
 export function withKnockOut(match: Match, knockOut: KnockOut): Match {
     if (knockOut.version <= match.version) return match
     const owners = match.owners.slice()
@@ -156,8 +175,11 @@ export function withKnockOut(match: Match, knockOut: KnockOut): Match {
         if (tile >= 1 && tile <= owners.length) move(owners, tiles, tile, knockOut.by + 1)
         shields.delete(tile)
     }
+    blank(owners, tiles, shields, knockOut.cleared)
+    blank(owners, tiles, shields, knockOut.cut)
     const nations = counted(match, tiles).map((nation) => nation.index === knockOut.nation ? {...nation, out: true} : nation)
-    return {...match, owners, nations, shields, infected: cured(match.infected, knockOut.taken), version: knockOut.version}
+    const changed = [...knockOut.taken, ...knockOut.cleared, ...knockOut.cut]
+    return {...match, owners, nations, shields, infected: cured(match.infected, changed), version: knockOut.version}
 }
 
 // The match after a charge's claim: every take in it at one version, and the virus's tiles.
@@ -180,6 +202,8 @@ export function withClaim(match: Match, claim: Claim): Match {
         if (claim.ended) for (const tile of claim.infected) next.delete(tile)
         infected = next
     }
+    blank(owners, tiles, shields, claim.cut)
+    infected = cured(infected, claim.cut)
     return {
         ...match, owners, nations: counted(match, tiles), shields, seats: charged(match, claim.seat, claim.charges),
         infected, version: claim.version,
@@ -197,6 +221,14 @@ export function withDropped(match: Match, tiles: readonly number[]): Match {
     return {...match, boxes: new Set([...match.boxes, ...tiles])}
 }
 
+// The match after a shield placed: the tile's count, and the seat's charges, at one version.
+export function withPlacement(match: Match, placement: Placement): Match {
+    if (placement.version <= match.version) return match
+    const shields = new Map(match.shields)
+    setShields(shields, placement.tile, placement.shields)
+    return {...match, shields, seats: charged(match, placement.seat, placement.charges), version: placement.version}
+}
+
 function bombed(match: Match, seat: number, bombs: number): Seat[] {
     return match.seats.map((each) => each.index === seat ? {...each, charges: {...each.charges, bomb: bombs}} : each)
 }
@@ -211,6 +243,14 @@ function cured(infected: ReadonlySet<number>, tiles: readonly number[]): Readonl
     const next = new Set(infected)
     for (const tile of tiles) next.delete(tile)
     return next
+}
+
+// blank makes each tile neutral, with no shield.
+function blank(owners: Uint8Array, tiles: Map<number, number>, shields: Map<number, number>, blanked: readonly number[]) {
+    for (const tile of blanked) {
+        if (tile >= 1 && tile <= owners.length) move(owners, tiles, tile, 0)
+        shields.delete(tile)
+    }
 }
 
 // move gives tile to owner, and counts the change in each nation's tiles.
@@ -247,6 +287,17 @@ export function strikes(match: Match, tile: number): boolean {
     const owner = match.owners[tile - 1] ?? 0
     const yours = yourNation(match)
     return owner !== 0 && owner !== (yours === undefined ? 0 : yours.index + 1) && (match.shields.get(tile) ?? 0) > 0
+}
+
+// What a tap with shield on does, ClickPlanet's placementOf: a shield on your own tile below the cap, nothing on one at
+// it, a plain click on any other. A box on your land is opened, as with shield off.
+export type ShieldTap = "place" | "full" | "open" | "click"
+
+export function shieldTapOf(match: Match, tile: number): ShieldTap {
+    const yours = yourNation(match)
+    if (yours === undefined || match.owners[tile - 1] !== yours.index + 1) return "click"
+    if (match.boxes.has(tile)) return "open"
+    return (match.shields.get(tile) ?? 0) >= match.loot.shieldPerTile ? "full" : "place"
 }
 
 export function yourCharges(match: Match): Charges {

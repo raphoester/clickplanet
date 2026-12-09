@@ -42,3 +42,11 @@ export function ChevronIcon({size = 18}: IconProps) {
         <path d="M6 9.5 12 15.5 18 9.5"/>
     </svg>
 }
+
+export function HomeIcon({size = 14}: IconProps) {
+    return <svg {...base(size)}>
+        <path d="M3.5 11 12 3.5l8.5 7.5"/>
+        <path d="M6 9.5V20h12V9.5"/>
+        <path d="M10 20v-5.5h4V20"/>
+    </svg>
+}

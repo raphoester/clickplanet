@@ -2,12 +2,15 @@
 
 `src/app/sound/` holds it. **There is no audio file**: every sound is built
 from oscillators and noise with the Web Audio API at the moment it plays, in
-`synths.ts`. Tuning a sound is changing numbers there.
+`synths.ts`. Tuning a sound is changing numbers there. The bomb's sound and the pieces the others are built of (`tone`,
+`filteredNoise`, `reverb`, `blastRig`, `fall`) are in the shared package's `synths.ts`, since Country Clicker plays the
+bomb too ([shared packages](../../../docs/packages.md)).
 
 - `soundPlayer.ts` — `createSoundPlayer`: settings check, a per-sound
   `MIN_GAP_MS` (fast clicks and a busy chat would otherwise be one long buzz),
   nothing in a hidden tab. Its context, synths and clock are injectable, so it is
-  tested without audio.
+  tested without audio. It hands this page's synths and gaps to the shared package's player
+  (`@clickplanet/globe/soundPlayer.ts`).
 - `soundSettingsStore.ts` — the store `useSoundSettings` (see [Stores](stores.md)): the settings, in
   `clickplanet-sound-settings` (`domain/soundSettings.ts` parses them; a sound added later starts on).
   The switches and the anthem's controls read it and change it.

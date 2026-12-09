@@ -61,30 +61,31 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 				"the rooms", `
 				INSERT INTO rooms (id, room, board, phase, time_left, version, seats, seats_per_nation, match_length,
 				                   countdown, rematch_countdown, clicks_per_second, click_burst, bot_difficulty, near_km,
-				                   capital_shields, end_reason, stopped, kept_at)
+				                   capital_shields, end_reason, stopped, knock_out, kept_at)
 				SELECT id, room, board, phase::room_phase, make_interval(secs => time_left), version, seats,
 				       seats_per_nation, make_interval(secs => match_length), make_interval(secs => countdown),
 				       make_interval(secs => rematch_countdown), clicks_per_second, click_burst,
 				       bot_difficulty::bot_difficulty, near_km, capital_shields, nullif(end_reason, '')::end_reason,
-				       stopped, now()
+				       stopped, knock_out::knock_out, now()
 				FROM unnest($1::uuid[], $2::text[], $3::text[], $4::float8[], $5::bigint[], $6::integer[],
 				            $7::integer[], $8::float8[], $9::float8[], $10::real[], $11::integer[], $12::text[],
-				            $13::uuid[], $14::float8[], $15::integer[], $16::text[], $17::boolean[], $18::integer[])
+				            $13::uuid[], $14::float8[], $15::integer[], $16::text[], $17::boolean[], $18::integer[],
+				            $19::text[])
 				     AS r(id, board, phase, time_left, version, seats, seats_per_nation, match_length, countdown,
 				          clicks_per_second, click_burst, bot_difficulty, room, rematch_countdown, capital_shields,
-				          end_reason, stopped, near_km)
+				          end_reason, stopped, near_km, knock_out)
 				ON CONFLICT (id) DO UPDATE SET phase = excluded.phase, time_left = excluded.time_left,
 				    version = excluded.version, end_reason = excluded.end_reason, seats = excluded.seats,
 				    seats_per_nation = excluded.seats_per_nation, match_length = excluded.match_length,
 				    bot_difficulty = excluded.bot_difficulty, stopped = excluded.stopped, kept_at = excluded.kept_at,
-				    board = excluded.board, capital_shields = excluded.capital_shields`,
+				    board = excluded.board, capital_shields = excluded.capital_shields, knock_out = excluded.knock_out`,
 				[]any{
 					pq.Array(c.rooms.id), pq.Array(c.rooms.board), pq.Array(c.rooms.phase), pq.Array(c.rooms.left),
 					pq.Array(c.rooms.version), pq.Array(c.rooms.seats), pq.Array(c.rooms.perNation),
 					pq.Array(c.rooms.length), pq.Array(c.rooms.countdown), pq.Array(c.rooms.clicksPerSec),
 					pq.Array(c.rooms.burst), pq.Array(c.rooms.bots), pq.Array(c.rooms.room), pq.Array(c.rooms.rematch),
 					pq.Array(c.rooms.shields), pq.Array(c.rooms.reason), pq.Array(c.rooms.stopped),
-					pq.Array(c.rooms.near),
+					pq.Array(c.rooms.near), pq.Array(c.rooms.knockOut),
 				},
 			},
 			{
@@ -93,18 +94,20 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 				INSERT INTO room_loot (room, box_every, boxes_max, box_front_share, box_spread, box_enclose, box_virus,
 				                       box_bomb, spread_held, spread_per_box, spread_rings, enclose_held, enclose_per_box,
 				                       enclose_max_tiles, virus_held, virus_every, virus_infections, bombs_held,
-				                       bomb_range, bomb_rings)
+				                       bomb_range, bomb_rings, box_shield, shield_held, shield_per_box, shield_per_tile)
 				SELECT room, make_interval(secs => box_every), boxes_max, box_front_share, box_spread, box_enclose,
 				       box_virus, box_bomb, spread_held, spread_per_box, spread_rings, enclose_held, enclose_per_box,
 				       enclose_max_tiles, virus_held, make_interval(secs => virus_every), virus_infections, bombs_held,
-				       bomb_range, bomb_rings
+				       bomb_range, bomb_rings, box_shield, shield_held, shield_per_box, shield_per_tile
 				FROM unnest($1::uuid[], $2::float8[], $3::integer[], $4::real[], $5::integer[], $6::integer[],
 				            $7::integer[], $8::integer[], $9::integer[], $10::integer[], $11::integer[], $12::integer[],
 				            $13::integer[], $14::integer[], $15::integer[], $16::float8[], $17::integer[], $18::integer[],
-				            $19::integer[], $20::integer[])
+				            $19::integer[], $20::integer[], $21::integer[], $22::integer[], $23::integer[],
+				            $24::integer[])
 				     AS l(room, box_every, boxes_max, box_front_share, box_spread, box_enclose, box_virus, box_bomb,
 				          spread_held, spread_per_box, spread_rings, enclose_held, enclose_per_box, enclose_max_tiles,
-				          virus_held, virus_every, virus_infections, bombs_held, bomb_range, bomb_rings)
+				          virus_held, virus_every, virus_infections, bombs_held, bomb_range, bomb_rings, box_shield,
+				          shield_held, shield_per_box, shield_per_tile)
 				ON CONFLICT (room) DO NOTHING`,
 				c.args(),
 			},
@@ -117,45 +120,49 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 			},
 			{
 				"the nations", `
-				INSERT INTO nations (room, nation, flag, capital, shields)
-				SELECT * FROM unnest($1::uuid[], $2::smallint[], $3::text[], $4::integer[], $5::smallint[])
-				ON CONFLICT (room, nation) DO UPDATE SET shields = excluded.shields`,
+				INSERT INTO nations (room, nation, flag, capital)
+				SELECT * FROM unnest($1::uuid[], $2::smallint[], $3::text[], $4::integer[])
+				ON CONFLICT (room, nation) DO NOTHING`,
 				[]any{
 					pq.Array(c.nations.room), pq.Array(c.nations.nation), pq.Array(c.nations.flag),
-					pq.Array(c.nations.capital), pq.Array(c.nations.shields),
+					pq.Array(c.nations.capital),
 				},
 			},
 			{
 				"the players", `
 				INSERT INTO players (room, seat, name, nation, guest, takes, clicks, bombs, spread_clicks, enclosures,
-				                     viruses)
+				                     viruses, shields)
 				SELECT * FROM unnest($1::uuid[], $2::smallint[], $3::text[], $4::smallint[], $5::uuid[], $6::integer[],
-				                     $7::real[], $8::smallint[], $9::smallint[], $10::smallint[], $11::smallint[])
+				                     $7::real[], $8::smallint[], $9::smallint[], $10::smallint[], $11::smallint[],
+				                     $12::smallint[])
 				ON CONFLICT (room, seat) DO UPDATE SET takes = excluded.takes, clicks = excluded.clicks,
 				    bombs = excluded.bombs, spread_clicks = excluded.spread_clicks, enclosures = excluded.enclosures,
-				    viruses = excluded.viruses`,
+				    viruses = excluded.viruses, shields = excluded.shields`,
 				[]any{
 					pq.Array(c.players.room), pq.Array(c.players.seat), pq.Array(c.players.name),
 					pq.Array(c.players.nation), pq.Array(c.players.guest), pq.Array(c.players.takes),
 					pq.Array(c.players.clicks), pq.Array(c.players.held.bombs), pq.Array(c.players.held.spreads),
 					pq.Array(c.players.held.enclosures), pq.Array(c.players.held.viruses),
+					pq.Array(c.players.held.shields),
 				},
 			},
 			{
 				"the bots", `
-				INSERT INTO bots (room, seat, name, nation, takes, wait, bombs, spread_clicks, enclosures, viruses)
+				INSERT INTO bots (room, seat, name, nation, takes, wait, bombs, spread_clicks, enclosures, viruses,
+				                  shields)
 				SELECT room, seat, name, nation, takes, make_interval(secs => wait), bombs, spread_clicks, enclosures,
-				       viruses
+				       viruses, shields
 				FROM unnest($1::uuid[], $2::smallint[], $3::text[], $4::smallint[], $5::integer[], $6::float8[],
-				            $7::smallint[], $8::smallint[], $9::smallint[], $10::smallint[])
-				     AS b(room, seat, name, nation, takes, wait, bombs, spread_clicks, enclosures, viruses)
+				            $7::smallint[], $8::smallint[], $9::smallint[], $10::smallint[], $11::smallint[])
+				     AS b(room, seat, name, nation, takes, wait, bombs, spread_clicks, enclosures, viruses, shields)
 				ON CONFLICT (room, seat) DO UPDATE SET takes = excluded.takes, wait = excluded.wait,
 				    bombs = excluded.bombs, spread_clicks = excluded.spread_clicks, enclosures = excluded.enclosures,
-				    viruses = excluded.viruses`,
+				    viruses = excluded.viruses, shields = excluded.shields`,
 				[]any{
 					pq.Array(c.bots.room), pq.Array(c.bots.seat), pq.Array(c.bots.name), pq.Array(c.bots.nation),
 					pq.Array(c.bots.takes), pq.Array(c.bots.wait), pq.Array(c.bots.held.bombs),
 					pq.Array(c.bots.held.spreads), pq.Array(c.bots.held.enclosures), pq.Array(c.bots.held.viruses),
+					pq.Array(c.bots.held.shields),
 				},
 			},
 			{
@@ -166,11 +173,18 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 				[]any{pq.Array(c.tiles.room), pq.Array(c.tiles.tile), pq.Array(c.tiles.seat)},
 			},
 			{
-				// A match's boxes and viruses are written whole.
-				"the boxes and viruses before", `
-				WITH gone AS (DELETE FROM boxes WHERE room = ANY($1::uuid[]))
+				// A match's shields, boxes and viruses are written whole.
+				"the shields, boxes and viruses before", `
+				WITH shields AS (DELETE FROM shields WHERE room = ANY($1::uuid[])),
+				     boxes AS (DELETE FROM boxes WHERE room = ANY($1::uuid[]))
 				DELETE FROM viruses WHERE room = ANY($1::uuid[])`,
 				[]any{pq.Array(c.rooms.id)},
+			},
+			{
+				"the shields", `
+				INSERT INTO shields (room, tile, shields)
+				SELECT * FROM unnest($1::uuid[], $2::integer[], $3::smallint[])`,
+				[]any{pq.Array(c.shields.room), pq.Array(c.shields.tile), pq.Array(c.shields.shields)},
 			},
 			{
 				"the boxes", `INSERT INTO boxes (room, tile) SELECT * FROM unnest($1::uuid[], $2::integer[])`,
@@ -219,7 +233,7 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 type columns struct {
 	lobbies []string
 	rooms   struct {
-		id, room, board, phase, bots, reason           []string
+		id, room, board, phase, bots, reason, knockOut []string
 		left, length, countdown, rematch, clicksPerSec []float64
 		stopped                                        []bool
 		version                                        []int64
@@ -230,11 +244,11 @@ type columns struct {
 		boxEvery, virusEvery []float64
 		frontShare           []float32
 		// Each match's counts, column by column, in the table's order.
-		counts [16][]int64
+		counts [20][]int64
 	}
 	nations struct {
-		room, flag               []string
-		nation, capital, shields []int64
+		room, flag      []string
+		nation, capital []int64
 	}
 	players struct {
 		room, name, guest   []string
@@ -252,6 +266,10 @@ type columns struct {
 		room       []string
 		tile, seat []int64
 	}
+	shields struct {
+		room          []string
+		tile, shields []int64
+	}
 	boxes struct {
 		room []string
 		tile []int64
@@ -264,7 +282,7 @@ type columns struct {
 }
 
 type held struct {
-	bombs, spreads, enclosures, viruses []int64
+	bombs, spreads, enclosures, viruses, shields []int64
 }
 
 func (h *held) add(charges match.Charges) {
@@ -272,6 +290,7 @@ func (h *held) add(charges match.Charges) {
 	h.spreads = append(h.spreads, int64(charges.Spreads))
 	h.enclosures = append(h.enclosures, int64(charges.Enclosures))
 	h.viruses = append(h.viruses, int64(charges.Viruses))
+	h.shields = append(h.shields, int64(charges.Shields))
 }
 
 func (c *columns) add(kept match.Kept) error {
@@ -303,12 +322,12 @@ func (c *columns) add(kept match.Kept) error {
 	r.reason = append(r.reason, reasonOf(kept.Reason))
 	r.stopped = append(r.stopped, kept.Stopped)
 	r.near = append(r.near, int64(kept.Rules.NearKm))
+	r.knockOut = append(r.knockOut, string(kept.Rules.KnockOut))
 	for _, nation := range kept.Nations {
 		c.nations.room = append(c.nations.room, id)
 		c.nations.nation = append(c.nations.nation, int64(nation.Index))
 		c.nations.flag = append(c.nations.flag, string(nation.Flag))
 		c.nations.capital = append(c.nations.capital, int64(nation.Capital))
-		c.nations.shields = append(c.nations.shields, int64(nation.Shields))
 	}
 	for _, player := range kept.Players {
 		p := &c.players
@@ -341,6 +360,11 @@ func (c *columns) add(kept match.Kept) error {
 		c.tiles.tile = append(c.tiles.tile, int64(tile))
 		c.tiles.seat = append(c.tiles.seat, -1)
 	}
+	for _, shielded := range kept.Shields {
+		c.shields.room = append(c.shields.room, id)
+		c.shields.tile = append(c.shields.tile, int64(shielded.Tile))
+		c.shields.shields = append(c.shields.shields, int64(shielded.Shields))
+	}
 	for _, tile := range kept.Boxes {
 		c.boxes.room = append(c.boxes.room, id)
 		c.boxes.tile = append(c.boxes.tile, int64(tile))
@@ -371,7 +395,7 @@ func (c *columns) addLoot(id string, loot rules.Loot) {
 	for i, count := range []int{
 		loot.BoxesMax, w.Spread, w.Enclose, w.Virus, w.Bomb, loot.SpreadHeld, loot.SpreadPerBox, loot.SpreadRings,
 		loot.EncloseHeld, loot.EnclosePerBox, loot.EncloseMaxTiles, loot.VirusHeld, loot.VirusInfections,
-		loot.BombsHeld, loot.BombRange, loot.BombRings,
+		loot.BombsHeld, loot.BombRange, loot.BombRings, w.Shield, loot.ShieldHeld, loot.ShieldPerBox, loot.ShieldPerTile,
 	} {
 		l.counts[i] = append(l.counts[i], int64(count))
 	}
@@ -445,17 +469,18 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 	err := s.each(ctx, "rooms", `
 		SELECT rooms.id, rooms.room, board, phase, extract(epoch FROM time_left), version, seats, seats_per_nation,
 		       extract(epoch FROM match_length), extract(epoch FROM countdown), extract(epoch FROM rematch_countdown),
-		       clicks_per_second, click_burst, bot_difficulty, near_km, capital_shields, end_reason, stopped,
+		       clicks_per_second, click_burst, bot_difficulty, near_km, capital_shields, end_reason, stopped, knock_out,
 		       extract(epoch FROM l.box_every), l.boxes_max, l.box_front_share, l.box_spread, l.box_enclose,
 		       l.box_virus, l.box_bomb, l.spread_held, l.spread_per_box, l.spread_rings, l.enclose_held,
 		       l.enclose_per_box, l.enclose_max_tiles, l.virus_held, extract(epoch FROM l.virus_every),
-		       l.virus_infections, l.bombs_held, l.bomb_range, l.bomb_rings
+		       l.virus_infections, l.bombs_held, l.bomb_range, l.bomb_rings, l.box_shield, l.shield_held,
+		       l.shield_per_box, l.shield_per_tile
 		FROM rooms JOIN room_loot l ON l.room = rooms.id ORDER BY kept_at, rooms.id`,
 		func(rows *sql.Rows) error {
 			var (
 				id, room                         uuid.UUID
 				k                                match.Kept
-				phase, bots                      string
+				phase, bots, knockOut            string
 				left, length, countdown, rematch float64
 				boxEvery, virusEvery             float64
 				reason                           sql.NullString
@@ -463,10 +488,11 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 			l := &k.Rules.Loot
 			if err := rows.Scan(&id, &room, &k.Board, &phase, &left, &k.Version, &k.Rules.Seats,
 				&k.Rules.SeatsPerNation, &length, &countdown, &rematch, &k.Rules.ClicksPerSec, &k.Rules.ClickBurst,
-				&bots, &k.Rules.NearKm, &k.Rules.CapitalShields, &reason, &k.Stopped, &boxEvery, &l.BoxesMax,
+				&bots, &k.Rules.NearKm, &k.Rules.CapitalShields, &reason, &k.Stopped, &knockOut, &boxEvery, &l.BoxesMax,
 				&l.FrontShare, &l.Weights.Spread, &l.Weights.Enclose, &l.Weights.Virus, &l.Weights.Bomb, &l.SpreadHeld,
 				&l.SpreadPerBox, &l.SpreadRings, &l.EncloseHeld, &l.EnclosePerBox, &l.EncloseMaxTiles, &l.VirusHeld,
-				&virusEvery, &l.VirusInfections, &l.BombsHeld, &l.BombRange, &l.BombRings); err != nil {
+				&virusEvery, &l.VirusInfections, &l.BombsHeld, &l.BombRange, &l.BombRings, &l.Weights.Shield,
+				&l.ShieldHeld, &l.ShieldPerBox, &l.ShieldPerTile); err != nil {
 				return err //nolint:wrapcheck // each wraps it.
 			}
 			p, err := phaseNamed(phase)
@@ -476,6 +502,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 			k.ID, k.Room, k.Phase, k.Left = match.ID(id), match.ID(room), p, seconds(left)
 			k.Rules.Length, k.Rules.Countdown, k.Rules.Bots = seconds(length), seconds(countdown), rules.Difficulty(bots)
 			k.Rules.RematchCountdown, k.Reason = seconds(rematch), reasonNamed(reason)
+			k.Rules.KnockOut = rules.KnockOut(knockOut)
 			l.BoxEvery, l.VirusEvery = seconds(boxEvery), seconds(virusEvery)
 			byID[id] = len(all)
 			all = append(all, k)
@@ -496,12 +523,12 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 		what, query string
 		scan        func(rows *sql.Rows) error
 	}{
-		{"nations", `SELECT room, nation, flag, capital, shields FROM nations ORDER BY room, nation`, func(rows *sql.Rows) error {
+		{"nations", `SELECT room, nation, flag, capital FROM nations ORDER BY room, nation`, func(rows *sql.Rows) error {
 			var (
 				id     uuid.UUID
-				nation match.KeptNation
+				nation match.Nation
 			)
-			if err := rows.Scan(&id, &nation.Index, &nation.Flag, &nation.Capital, &nation.Shields); err != nil {
+			if err := rows.Scan(&id, &nation.Index, &nation.Flag, &nation.Capital); err != nil {
 				return err //nolint:wrapcheck // each wraps it.
 			}
 			k, err := of(id)
@@ -513,7 +540,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 		}},
 		{
 			"players", `
-			SELECT room, seat, name, nation, guest, takes, clicks, bombs, spread_clicks, enclosures, viruses
+			SELECT room, seat, name, nation, guest, takes, clicks, bombs, spread_clicks, enclosures, viruses, shields
 			FROM players ORDER BY room, seat`,
 			func(rows *sql.Rows) error {
 				var (
@@ -522,7 +549,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 				)
 				if err := rows.Scan(&id, &player.Seat, &player.Name, &player.Nation, &player.Guest, &player.Takes,
 					&player.Clicks, &player.Charges.Bombs, &player.Charges.Spreads, &player.Charges.Enclosures,
-					&player.Charges.Viruses); err != nil {
+					&player.Charges.Viruses, &player.Charges.Shields); err != nil {
 					return err //nolint:wrapcheck // each wraps it.
 				}
 				k, err := of(id)
@@ -535,7 +562,8 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 		},
 		{
 			"bots", `
-			SELECT room, seat, name, nation, takes, extract(epoch FROM wait), bombs, spread_clicks, enclosures, viruses
+			SELECT room, seat, name, nation, takes, extract(epoch FROM wait), bombs, spread_clicks, enclosures, viruses,
+			       shields
 			FROM bots ORDER BY room, seat`,
 			func(rows *sql.Rows) error {
 				var (
@@ -544,7 +572,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 					wait float64
 				)
 				if err := rows.Scan(&id, &bot.Seat, &bot.Name, &bot.Nation, &bot.Takes, &wait, &bot.Charges.Bombs,
-					&bot.Charges.Spreads, &bot.Charges.Enclosures, &bot.Charges.Viruses); err != nil {
+					&bot.Charges.Spreads, &bot.Charges.Enclosures, &bot.Charges.Viruses, &bot.Charges.Shields); err != nil {
 					return err //nolint:wrapcheck // each wraps it.
 				}
 				k, err := of(id)
@@ -575,6 +603,23 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 				return nil
 			}
 			k.Holds = append(k.Holds, match.Hold{Tile: at, Seat: int(seat.Int64)})
+			return nil
+		}},
+		{"shields", `SELECT room, tile, shields FROM shields ORDER BY room, tile`, func(rows *sql.Rows) error {
+			var (
+				id       uuid.UUID
+				tile     int64
+				shielded match.Strike
+			)
+			if err := rows.Scan(&id, &tile, &shielded.Shields); err != nil {
+				return err //nolint:wrapcheck // each wraps it.
+			}
+			k, err := of(id)
+			if err != nil {
+				return err
+			}
+			shielded.Tile = ground.Tile(tile) //nolint:gosec // a board has fewer tiles than uint32 holds.
+			k.Shields = append(k.Shields, shielded)
 			return nil
 		}},
 		{"boxes", `SELECT room, tile FROM boxes ORDER BY room, tile`, func(rows *sql.Rows) error {

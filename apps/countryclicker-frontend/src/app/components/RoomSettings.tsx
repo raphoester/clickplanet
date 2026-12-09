@@ -3,6 +3,8 @@ import type {Match} from "../../domain/match.ts"
 import {
     type Difficulty,
     freeSeats,
+    KNOCK_OUT_NAMES,
+    type KnockOutLand,
     MAP_SIZE_NAMES,
     type MapSize,
     minutesOf,
@@ -35,6 +37,7 @@ export function RoomSettings({match, onStop, onRestart, onChange}: RoomSettingsP
                 <Setting label="Per nation">{settings.seatsPerNation}</Setting>
                 <Setting label="Length">{minutesOf(settings.lengthMs)}</Setting>
                 <Setting label="Bots">{DIFFICULTY_NAMES[settings.bots]}</Setting>
+                <Setting label="Knock-out">{KNOCK_OUT_NAMES[settings.knockOut]}</Setting>
             </div>
         )
     }
@@ -62,6 +65,13 @@ export function RoomSettings({match, onStop, onRestart, onChange}: RoomSettingsP
             </Choice>
             <Choice label="Bots" value={settings.bots} onChange={(value) => onChange({...settings, bots: value as Difficulty})}>
                 {offer.difficulties.map((each) => <option key={each} value={each}>{DIFFICULTY_NAMES[each]}</option>)}
+            </Choice>
+            <Choice
+                label="Knock-out"
+                value={settings.knockOut}
+                onChange={(value) => onChange({...settings, knockOut: value as KnockOutLand})}
+            >
+                {offer.knockOuts.map((each) => <option key={each} value={each}>{KNOCK_OUT_NAMES[each]}</option>)}
             </Choice>
             {match.stopped
                 ? <button className="button settings-timer" onClick={onRestart}>Start timer</button>

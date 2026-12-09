@@ -1,15 +1,14 @@
 package ground
 
-import "github.com/raphoester/countryclicker-backend/internal/shared/cpcolls"
+import (
+	"slices"
+
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpcolls"
+)
 
 // Neighbours is every tile next to tile on the lattice: no bridge, so a walk on them never crosses the sea.
 func (g *Ground) Neighbours(tile Tile) []Tile {
-	ids := g.geography.Neighbours(uint32(tile))
-	tiles := make([]Tile, len(ids))
-	for i, id := range ids {
-		tiles[i] = Tile(id)
-	}
-	return tiles
+	return g.neighbours.of(tile)
 }
 
 // OnEdge is whether tile has fewer neighbours than a hexagon: a coast, a lake's shore or a lattice corner.
@@ -19,25 +18,40 @@ func (g *Ground) OnEdge(tile Tile) bool {
 
 // Disc is every tile within rings steps of the centre on the lattice, the centre left out, nearest ring first:
 // ClickPlanet's clicks.Disc. Rings 1, 2 and 3 hold 6, 18 and 36 tiles inland, fewer at a coast.
+// The list is the board's own for rings up to keptRings: never write to it.
 func (g *Ground) Disc(centre Tile, rings int) []Tile {
-	seen := cpcolls.NewSet(centre)
-	disc := make([]Tile, 0, 6*rings*(rings+1)/2)
-	ring := []Tile{centre}
+	switch {
+	case rings <= 0:
+		return nil
+	case rings == 1:
+		ring := len(g.Neighbours(centre))
+		return g.discs.of(centre)[:ring:ring]
+	case rings == keptRings:
+		return g.discs.of(centre)
+	}
+	return g.walkDisc(centre, rings)
+}
+
+// The discs the board keeps, in rings: a bomb's and a virus's, and a spread's, the first of them.
+const keptRings = 2
+
+func (g *Ground) walkDisc(centre Tile, rings int) []Tile {
+	all := make([]Tile, 1, 1+3*rings*(rings+1))
+	all[0] = centre
+	previous, ring := 0, 0
 	for range rings {
-		var next []Tile
-		for _, tile := range ring {
+		end := len(all)
+		for _, tile := range all[ring:end] {
 			for _, neighbour := range g.Neighbours(tile) {
-				if seen.Contains(neighbour) {
-					continue
+				// A tile next to a ring is in the ring before it, in it, or in the next: only those are looked through.
+				if !slices.Contains(all[previous:], neighbour) {
+					all = append(all, neighbour)
 				}
-				seen.Add(neighbour)
-				next = append(next, neighbour)
 			}
 		}
-		disc = append(disc, next...)
-		ring = next
+		previous, ring = ring, end
 	}
-	return disc
+	return all[1:]
 }
 
 // Near is whether a tile within steps of from, as a take walks (its neighbours and its bridges), passes the test:

@@ -1,22 +1,20 @@
-import {type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react"
+import {useCallback, useEffect, useMemo, useRef, useState} from "react"
 import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft} from "../domain/clock.ts"
 import {countryName, fullCountryName} from "../domain/countries.ts"
 import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.ts"
 import {arrivalOf} from "../domain/landing.ts"
 import {
+    type Blast,
     type ChargeKind,
-    flagOf,
     type KnockOut,
     leftOut,
     type Loot,
     type Match,
     type Nation,
-    ordinal,
     ranking,
-    nationsOf,
-    type NationResult,
     type Result,
+    shieldTapOf,
     showsResult,
     strikes,
     withBlast,
@@ -24,11 +22,11 @@ import {
     withDropped,
     withKnockOut,
     withLoot,
+    withPlacement,
     withTake,
     youAreOut,
     yourCharges,
     yourNation,
-    yourResult,
 } from "../domain/match.ts"
 import {MAP_SIZE_NAMES, minutesOf, type Settings} from "../domain/roomSettings.ts"
 import {roomLink, roomOf, type RoomListing, withoutRoom} from "../domain/rooms.ts"
@@ -39,8 +37,11 @@ import "./components/Inventory.css"
 import type {Value} from "./components/visibleOptions.ts"
 import {Flag} from "./Flag.tsx"
 import {NoteLine} from "./NoteLine.tsx"
+import {HomeIcon} from "./components/icons.tsx"
+import {ResultCard} from "./result/ResultCard.tsx"
 import {Room} from "./room/Room.tsx"
 import {useGlobe} from "./useGlobe.ts"
+import {useSound} from "./useSound.ts"
 import {boardNamed, boardOf} from "./viewer/boards.ts"
 import {BoardChanges} from "../backends/boards.ts"
 import {capitalOf, type Capitals, loadCapitals} from "./viewer/capitals.ts"
@@ -72,7 +73,15 @@ const VIRUS_REFUSALS: Record<Extract<Infecting, {kind: "refused"}>["refusal"], s
     other: "No virus",
 }
 
-const LOOT_NAMES: Record<ChargeKind, string> = {spread: "Spread", enclose: "Enclose", virus: "Virus", bomb: "Bomb"}
+// ClickPlanet's lines for the shield: as it is switched on, and after a tap with it on.
+const SHIELD_LEARN = "Tap one of your tiles to shield it"
+const SHIELD_NOTES = {
+    full: "That tile holds all the shields it can",
+    taken: "Tile taken. Tap it again to shield it",
+    notYours: "Shields go on your own tiles",
+} as const
+
+const LOOT_NAMES: Record<ChargeKind, string> = {spread: "Spread", enclose: "Enclose", shield: "Shield", virus: "Virus", bomb: "Bomb"}
 
 // What a box gave you, in a word: what it held, or that the stack was full.
 function lootNote(loot: Loot): string {
@@ -94,7 +103,7 @@ function bombNote(bombing: Bombing): string | undefined {
 }
 
 // A short note, shown beside the control that caused it.
-type Place = "home" | "flag" | "link" | "room" | "start" | "rematch" | "click"
+type Place = "home" | "flag" | "link" | "leave" | "room" | "start" | "rematch" | "click"
 type Note = {text: string, at: Place}
 
 type Screen = {kind: "home"} | {kind: "joining"} | {kind: "match", id: string}
@@ -106,7 +115,8 @@ export function App({backends}: {backends: Backends}) {
     )
     const board = boardOf(changes.board)
     const container = useRef<HTMLDivElement>(null)
-    const globe = useGlobe(container, board)
+    const playSound = useSound()
+    const globe = useGlobe(container, board, playSound)
     const guest = useGuest(backends)
     const capitals = useCapitals(board.urls.capitals, board.tiles)
     const [picked, setPicked] = useState<string>()
@@ -125,7 +135,7 @@ export function App({backends}: {backends: Backends}) {
     const [knockedOut, setKnockedOut] = useState<KnockOut>()
     const [final, setFinal] = useState<Match>()
     const [note, setNote] = useState<Note>()
-    // The room whose Room panel the owner opened.
+    // The room whose Settings tab the owner opened.
     const [hosting, setHosting] = useState<string>()
     const now = useNow(screen.kind === "match" || screen.kind === "home")
     const rooms = useRooms(backends, guest, screen.kind === "home")
@@ -193,8 +203,7 @@ export function App({backends}: {backends: Backends}) {
     useEffect(() => {
         if (globe === undefined || painted === undefined) return
         globe.nations(painted.nations)
-        globe.paintAll(painted.owners)
-        globe.shields(painted.shields)
+        globe.paint(painted.owners, painted.shields, painted.version)
     }, [globe, painted])
 
     const marked = painted?.phase === "playing" ? painted : undefined
@@ -229,6 +238,18 @@ export function App({backends}: {backends: Backends}) {
         const by = match.seats.find((each) => each.index === seat)
         globe.played(tile, owner, by === undefined ? undefined : {seat, name: by.name, bot: by.bot})
     }
+    // Another seat's shield: its steel glint. Your own glints as you tap.
+    const shieldedRef = useRef<(tile: number, seat: number) => void>(() => {})
+    shieldedRef.current = (tile, seat) => {
+        if (globe === undefined || match === undefined || seat === match.you) return
+        globe.shielded(tile)
+    }
+    // Every seat's bomb, as the stream tells it, before the globe is painted with it: your own shakes your screen.
+    const bombedRef = useRef<(blast: Blast) => void>(() => {})
+    bombedRef.current = (blast) => {
+        if (globe === undefined || match === undefined) return
+        globe.bomb(blast, match.bombRadius, blast.seat === match.you)
+    }
 
     useEffect(() => {
         if (matchId === undefined) return
@@ -249,6 +270,7 @@ export function App({backends}: {backends: Backends}) {
                     setMatch((before) => before === undefined ? before : withTake(before, update.take))
                     return
                 case "blast":
+                    bombedRef.current(update.blast)
                     setMatch((before) => before === undefined ? before : withBlast(before, update.blast))
                     return
                 case "claim": {
@@ -268,6 +290,10 @@ export function App({backends}: {backends: Backends}) {
                     return
                 case "dropped":
                     setMatch((before) => before === undefined ? before : withDropped(before, update.tiles))
+                    return
+                case "placement":
+                    shieldedRef.current(update.placement.tile, update.placement.seat)
+                    setMatch((before) => before === undefined ? before : withPlacement(before, update.placement))
                     return
                 case "ended":
                     setResult(update.result)
@@ -298,8 +324,8 @@ export function App({backends}: {backends: Backends}) {
 
     const playing = match !== undefined && match.phase === "playing" && !youAreOut(match) ? match.id : undefined
 
-    // ClickPlanet's charges, one at a time: spread and enclose stay on for each click while some are held; the virus goes
-    // on the next tile clicked; the bomb is aimed and dropped by a hold on a tile. Put away when none is left, when the
+    // ClickPlanet's charges, one at a time: spread, enclose and shield stay on for each click while some are held; the
+    // virus goes on the next tile clicked; the bomb is aimed and dropped by a hold on a tile. Put away when none is left, when the
     // nation is out or when the match stops.
     const [chosen, setChosen] = useState<ChargeKind>()
     const charges = match === undefined ? undefined : yourCharges(match)
@@ -325,12 +351,24 @@ export function App({backends}: {backends: Backends}) {
                     .catch((e: unknown) => console.error("the virus was not used", e))
                 return
             }
-            const use = using === "spread" || using === "enclose" ? using : undefined
             const now = matchRef.current
-            globe.playOwnClick(tile, now !== undefined && strikes(now, tile))
+            const tap = using === "shield" && now !== undefined ? shieldTapOf(now, tile) : undefined
+            if (tap === "full") {
+                setNote({text: SHIELD_NOTES.full, at: "click"})
+                return
+            }
+            if (tap === "place") {
+                globe.shielded(tile)
+                void backends.placeShield(playing, tile).catch((e: unknown) => console.error("the shield was not placed", e))
+                return
+            }
+            const use = using === "spread" || using === "enclose" ? using : undefined
+            const hit = now !== undefined && strikes(now, tile)
+            globe.playOwnClick(tile, hit)
             void backends.click(playing, tile, use).then((refusal) => {
                 const text = refusal === undefined ? undefined : REFUSALS[refusal]
                 if (text !== undefined) setNote({text, at: "click"})
+                if (refusal === undefined && tap === "click") setNote({text: hit ? SHIELD_NOTES.notYours : SHIELD_NOTES.taken, at: "click"})
             })
         })
     }, [globe, backends, playing])
@@ -397,6 +435,34 @@ export function App({backends}: {backends: Backends}) {
             setRematching(false)
         }
     }, [backends])
+
+    // Home only once the server freed the seat: a reload stays home.
+    const leave = useCallback(async (left: Match) => {
+        if (left.you !== undefined) {
+            try {
+                if ((await backends.leaveRoom(left.id)).kind === "started") return
+            } catch (e) {
+                console.error("the room was not left", e)
+                setNote({text: "That did not go through", at: "leave"})
+                return
+            }
+        }
+        setScreen({kind: "home"})
+    }, [backends])
+
+    // Home from a result, or from a match your nation is out of: the server takes you out of the room, so a reload stays
+    // home. Home shows even when the call fails.
+    const walkOut = useCallback(async (id: string) => {
+        try {
+            await backends.leaveRoom(id)
+        } catch (e) {
+            console.warn("the room was not left", e)
+        }
+    }, [backends])
+    const goHome = useCallback(async (id: string) => {
+        await walkOut(id)
+        setScreen({kind: "home"})
+    }, [walkOut])
 
     // Whether the name was taken.
     const rename = useCallback(async (typed: string): Promise<boolean> => {
@@ -489,13 +555,14 @@ export function App({backends}: {backends: Backends}) {
                     linkNote={noteAt(note, "link")}
                     roomNote={noteAt(note, "room")}
                     startNote={noteAt(note, "start")}
+                    leaveNote={noteAt(note, "leave")}
                     now={now}
                     flags={flags}
                     wanted={flag}
                     onPick={(chosen) => void (match.you === undefined ? join(match.id, chosen) : changeFlag(match.id, chosen))}
                     onCopyLink={() => void copyLink(match.id)}
                     onRename={rename}
-                    onLeave={() => setScreen({kind: "home"})}
+                    onLeave={() => void leave(match)}
                     onKick={(guestId) => void kick(match.id, guestId)}
                     onStop={() => void order("stop", () => backends.stopCountdown(match.id))}
                     onRestart={() => void order("restart", () => backends.restartCountdown(match.id))}
@@ -511,10 +578,12 @@ export function App({backends}: {backends: Backends}) {
                     now={now}
                     note={noteAt(note, "click")}
                     armed={armed}
+                    onHome={() => void goHome(match.id)}
                     onToggle={(kind) => {
                         const turnsOn = chosen !== kind
                         setChosen(turnsOn ? kind : undefined)
                         if (turnsOn && kind === "bomb") setNote({text: BOMB_LEARN, at: "click"})
+                        if (turnsOn && kind === "shield") setNote({text: SHIELD_LEARN, at: "click"})
                     }}
                 />
             )}
@@ -526,7 +595,8 @@ export function App({backends}: {backends: Backends}) {
                     next={match?.phase === "ended" ? undefined : match}
                     now={now}
                     onRematch={() => match !== undefined && void rematch(match.id)}
-                    onPlay={() => void play()}
+                    onPlay={() => void walkOut(screen.id).then(play)}
+                    onHome={() => void goHome(screen.id)}
                 />
             )}
             {screen.kind === "match" && match !== undefined && !match.kicked && (
@@ -700,9 +770,10 @@ type HudProps = {
     note?: string
     armed: ChargeKind | undefined
     onToggle: (kind: ChargeKind) => void
+    onHome: () => void
 }
 
-function Hud({match, now, note, armed, onToggle}: HudProps) {
+function Hud({match, now, note, armed, onToggle, onHome}: HudProps) {
     const yours = yourNation(match)
     const out = youAreOut(match)
     return (
@@ -723,6 +794,11 @@ function Hud({match, now, note, armed, onToggle}: HudProps) {
                 {out && <div className="hud-out panel">Your nation is out</div>}
                 <NoteLine text={note}/>
             </div>
+            {out && (
+                <button type="button" className="icon-button hud-home" aria-label="Home" onClick={onHome}>
+                    <HomeIcon size={20}/>
+                </button>
+            )}
             {!out && <Inventory charges={yourCharges(match)} armed={armed} onToggle={onToggle}/>}
         </>
     )
@@ -733,116 +809,4 @@ function nameIn(match: Match, result: Result | undefined): string | undefined {
     const seated = match.seats.find((seat) => seat.index === match.you)?.name
     if (seated !== undefined) return seated
     return result?.seats.find((seat) => seat.seat === result.you)?.name
-}
-
-type ResultCardProps = {
-    result: Result
-    note?: string
-    // A Rematch call is on its way.
-    rematching: boolean
-    // The room's next match, once someone pressed Rematch: its lobby, or its match playing.
-    next?: Match
-    now: number
-    onRematch: () => void
-    onPlay: () => void
-}
-
-function ResultCard({result, note, rematching, next, now, onRematch, onPlay}: ResultCardProps) {
-    const winner = flagOf(result, result.winner)
-    const nations = nationsOf(result)
-    const yours = yourResult(result)
-    const ownNation = yours === undefined ? undefined : nations.find((nation) => nation.nation === yours.nation)
-    const started = next !== undefined && next.phase !== "countdown"
-    return (
-        <div className="overlay result-overlay">
-            <div className="result panel">
-                {winner !== undefined && (
-                    <div className="result-hero">
-                        <div className="result-rays" aria-hidden="true"/>
-                        <h2 className="result-winner" style={{"--letters": countryName(winner).length} as CSSProperties}>
-                            <Flag code={winner} height="cap"/>
-                            <span className="result-winner-name">{countryName(winner)}</span>
-                        </h2>
-                        {result.reason === "lastStanding" && <div className="result-reason">Last nation standing</div>}
-                    </div>
-                )}
-                {yours !== undefined && ownNation !== undefined && (
-                    <div className={`result-you panel-box${ownNation.place === 1 ? " result-you-won" : ""}`}>
-                        <ResultStat label={`of ${result.seats.length}`}>{ordinal(yours.matchRank)}</ResultStat>
-                        <ResultStat label="taken">{yours.taken}</ResultStat>
-                        <ResultStat label={countryName(ownNation.flag)}>
-                            <Flag code={ownNation.flag} height="cap"/>{ordinal(ownNation.place)}
-                        </ResultStat>
-                    </div>
-                )}
-                <div className="result-scroll">
-                    <table className="result-table">
-                        <thead>
-                            <tr>
-                                <th className="result-place-cell"/>
-                                <th className="result-flag-cell"/>
-                                <th/>
-                                <th className="result-number">Tiles</th>
-                                <th className="result-number">Taken</th>
-                            </tr>
-                        </thead>
-                        {nations.map((nation) => <ResultNation key={nation.nation} nation={nation} you={result.you}/>)}
-                    </table>
-                </div>
-                <div className="room-actions">
-                    {!started && (
-                        <button className="button button-action" disabled={rematching} onClick={onRematch}>
-                            Rematch
-                            {next !== undefined && ` ${clockOf(secondsLeft(next.countdownEndsAt, now))} · ${humansOf(next)} in`}
-                        </button>
-                    )}
-                    <button className="button" onClick={onPlay}>Play again</button>
-                </div>
-                <NoteLine text={note}/>
-            </div>
-        </div>
-    )
-}
-
-function ResultStat({label, children}: {label: string, children: ReactNode}) {
-    return (
-        <div className="result-stat">
-            <span className="result-stat-value">{children}</span>
-            <span className="result-stat-label">{label}</span>
-        </div>
-    )
-}
-
-function ResultNation({nation, you}: {nation: NationResult, you?: number}) {
-    return (
-        <tbody className={nation.tiles === 0 ? "result-out" : undefined}>
-            <tr className="result-nation">
-                <td className="result-place-cell"><PlaceCoin place={nation.place}/></td>
-                <td className="result-flag-cell"><Flag code={nation.flag} height={18} width={28}/></td>
-                <td className="result-nation-name">{countryName(nation.flag)}</td>
-                <td className="result-number">{nation.tiles}</td>
-                <td className="result-number">{nation.taken}</td>
-            </tr>
-            {nation.seats.map((seat) => (
-                <tr key={seat.seat} className={seat.seat === you ? "result-player result-player-you" : "result-player"}>
-                    <td/>
-                    <td className="result-player-name" colSpan={2}>
-                        <span className="result-name">{seat.name}</span>
-                        {seat.bot && <span className="result-bot">bot</span>}
-                    </td>
-                    <td/>
-                    <td className="result-number">{seat.taken}</td>
-                </tr>
-            ))}
-        </tbody>
-    )
-}
-
-function PlaceCoin({place}: {place: number}) {
-    if (place <= 3) return <span className={`coin coin-${place}`}>{place}</span>
-    return <span className="result-place">{place}</span>
-}
-
-function humansOf(match: Match): number {
-    return match.seats.filter((seat) => !seat.bot).length
 }

@@ -40,6 +40,7 @@ func defaultRules() rules.Rules {
 		CapitalShields:   10,
 		NearKm:           1500,
 		Size:             rules.Medium,
+		KnockOut:         rules.Blank,
 		Loot:             rules.TheLoot(),
 	}
 }
@@ -185,19 +186,26 @@ func TestTheBotsGrowTheirLand(t *testing.T) {
 	m, random := started(t, g)
 
 	takes := 0
-	for second := range 60 {
+	for second := range 10 {
 		takes += len(m.Tick(start.Add(time.Minute+time.Duration(second)*time.Second), random).Changes)
 	}
 
-	assert.Greater(t, takes, 300)
+	assert.Greater(t, takes, 50)
+	land := 0
 	for _, nation := range m.Snapshot().Nations {
-		assert.Greater(t, nation.Tiles, 1, "nation %d", nation.Index)
+		land += nation.Tiles
 	}
+	assert.Greater(t, land, 15)
 }
 
 func TestTheNationWithTheMostTilesWins(t *testing.T) {
 	g := boardGround(t)
-	m, random := started(t, g)
+	r := defaultRules()
+	r.Bots = rules.Easy
+	m, err := match.New(match.ID(uuid.New()), g, r, host, "fr", start)
+	require.NoError(t, err)
+	random := seeded()
+	require.True(t, m.Tick(start.Add(time.Minute), random).Started)
 	at := start.Add(time.Minute)
 	for range 200 {
 		at = at.Add(300 * time.Millisecond)

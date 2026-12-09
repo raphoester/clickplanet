@@ -1,9 +1,10 @@
 import {type RefObject, useEffect, useState} from "react"
+import type {PlaySound} from "@clickplanet/globe/soundPlayer.ts"
 import type {BoardAsset} from "../domain/board.ts"
-import {createGlobe, type Globe} from "./viewer/globe.ts"
+import {type BombSound, createGlobe, type Globe} from "./viewer/globe.ts"
 
 // The globe drawn in the container, once its board's files have loaded.
-export function useGlobe(container: RefObject<HTMLElement>, board: BoardAsset): Globe | undefined {
+export function useGlobe(container: RefObject<HTMLElement>, board: BoardAsset, playSound: PlaySound<BombSound>): Globe | undefined {
     const [globe, setGlobe] = useState<Globe>()
 
     useEffect(() => {
@@ -11,7 +12,7 @@ export function useGlobe(container: RefObject<HTMLElement>, board: BoardAsset): 
         if (element === null) return
         const abort = new AbortController()
         let made: Globe | undefined
-        createGlobe(element, board, abort.signal)
+        createGlobe(element, board, playSound, abort.signal)
             .then((each) => {
                 made = each
                 setGlobe(each)
@@ -24,7 +25,7 @@ export function useGlobe(container: RefObject<HTMLElement>, board: BoardAsset): 
             made?.dispose()
             setGlobe(undefined)
         }
-    }, [container, board])
+    }, [container, board, playSound])
 
     return globe
 }

@@ -39,6 +39,8 @@ const (
 	MatchServiceJoinRoomProcedure = "/matches.v1.MatchService/JoinRoom"
 	// MatchServiceChangeFlagProcedure is the fully-qualified name of the MatchService's ChangeFlag RPC.
 	MatchServiceChangeFlagProcedure = "/matches.v1.MatchService/ChangeFlag"
+	// MatchServiceLeaveRoomProcedure is the fully-qualified name of the MatchService's LeaveRoom RPC.
+	MatchServiceLeaveRoomProcedure = "/matches.v1.MatchService/LeaveRoom"
 	// MatchServiceListRoomsProcedure is the fully-qualified name of the MatchService's ListRooms RPC.
 	MatchServiceListRoomsProcedure = "/matches.v1.MatchService/ListRooms"
 	// MatchServiceGetCurrentMatchProcedure is the fully-qualified name of the MatchService's
@@ -52,6 +54,9 @@ const (
 	MatchServiceDropBombProcedure = "/matches.v1.MatchService/DropBomb"
 	// MatchServiceUseVirusProcedure is the fully-qualified name of the MatchService's UseVirus RPC.
 	MatchServiceUseVirusProcedure = "/matches.v1.MatchService/UseVirus"
+	// MatchServicePlaceShieldProcedure is the fully-qualified name of the MatchService's PlaceShield
+	// RPC.
+	MatchServicePlaceShieldProcedure = "/matches.v1.MatchService/PlaceShield"
 	// MatchServiceKickPlayerProcedure is the fully-qualified name of the MatchService's KickPlayer RPC.
 	MatchServiceKickPlayerProcedure = "/matches.v1.MatchService/KickPlayer"
 	// MatchServiceStopCountdownProcedure is the fully-qualified name of the MatchService's
@@ -80,6 +85,11 @@ type MatchServiceClient interface {
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
 	// The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
 	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)
+	// The caller leaves the room: the next oldest guest owns it, and GetCurrentMatch no longer answers it. In a room
+	// that waits its seat goes; in a match that plays, once its nation is out, and in a result, its seat and its line
+	// stay. A room its last guest leaves goes. A match that plays while the caller's nation lives is
+	// FailedPrecondition; a caller with no seat there is PermissionDenied.
+	LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error)
 	// Every room still to play: the public list.
 	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
 	// The room the caller waits or plays in, else the room whose result the caller had a seat in: a page that reloads
@@ -103,6 +113,11 @@ type MatchServiceClient interface {
 	// spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
 	// reach, with a ReachRefusal; no virus held, FailedPrecondition.
 	UseVirus(context.Context, *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error)
+	// The caller's shield on tile, a tile its nation holds with fewer than loot.shield_per_tile on it: ClickPlanet's
+	// PlaceShield. A click strikes it as it strikes a capital's, a bomb takes one off, and any change of owner takes them
+	// all. A tile of another nation or of none, or one at its cap, is FailedPrecondition; no shield held is NotFound; a
+	// seat of a nation out, FailedPrecondition.
+	PlaceShield(context.Context, *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error)
 	// The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
 	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
 	// the room, or the caller itself, is InvalidArgument.
@@ -150,6 +165,12 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(matchServiceMethods.ByName("ChangeFlag")),
 			connect.WithClientOptions(opts...),
 		),
+		leaveRoom: connect.NewClient[v1.LeaveRoomRequest, v1.LeaveRoomResponse](
+			httpClient,
+			baseURL+MatchServiceLeaveRoomProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("LeaveRoom")),
+			connect.WithClientOptions(opts...),
+		),
 		listRooms: connect.NewClient[v1.ListRoomsRequest, v1.ListRoomsResponse](
 			httpClient,
 			baseURL+MatchServiceListRoomsProcedure,
@@ -184,6 +205,12 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+MatchServiceUseVirusProcedure,
 			connect.WithSchema(matchServiceMethods.ByName("UseVirus")),
+			connect.WithClientOptions(opts...),
+		),
+		placeShield: connect.NewClient[v1.PlaceShieldRequest, v1.PlaceShieldResponse](
+			httpClient,
+			baseURL+MatchServicePlaceShieldProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("PlaceShield")),
 			connect.WithClientOptions(opts...),
 		),
 		kickPlayer: connect.NewClient[v1.KickPlayerRequest, v1.KickPlayerResponse](
@@ -230,12 +257,14 @@ type matchServiceClient struct {
 	play             *connect.Client[v1.PlayRequest, v1.PlayResponse]
 	joinRoom         *connect.Client[v1.JoinRoomRequest, v1.JoinRoomResponse]
 	changeFlag       *connect.Client[v1.ChangeFlagRequest, v1.ChangeFlagResponse]
+	leaveRoom        *connect.Client[v1.LeaveRoomRequest, v1.LeaveRoomResponse]
 	listRooms        *connect.Client[v1.ListRoomsRequest, v1.ListRoomsResponse]
 	getCurrentMatch  *connect.Client[v1.GetCurrentMatchRequest, v1.GetCurrentMatchResponse]
 	rematch          *connect.Client[v1.RematchRequest, v1.RematchResponse]
 	click            *connect.Client[v1.ClickRequest, v1.ClickResponse]
 	dropBomb         *connect.Client[v1.DropBombRequest, v1.DropBombResponse]
 	useVirus         *connect.Client[v1.UseVirusRequest, v1.UseVirusResponse]
+	placeShield      *connect.Client[v1.PlaceShieldRequest, v1.PlaceShieldResponse]
 	kickPlayer       *connect.Client[v1.KickPlayerRequest, v1.KickPlayerResponse]
 	stopCountdown    *connect.Client[v1.StopCountdownRequest, v1.StopCountdownResponse]
 	restartCountdown *connect.Client[v1.RestartCountdownRequest, v1.RestartCountdownResponse]
@@ -257,6 +286,11 @@ func (c *matchServiceClient) JoinRoom(ctx context.Context, req *connect.Request[
 // ChangeFlag calls matches.v1.MatchService.ChangeFlag.
 func (c *matchServiceClient) ChangeFlag(ctx context.Context, req *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error) {
 	return c.changeFlag.CallUnary(ctx, req)
+}
+
+// LeaveRoom calls matches.v1.MatchService.LeaveRoom.
+func (c *matchServiceClient) LeaveRoom(ctx context.Context, req *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error) {
+	return c.leaveRoom.CallUnary(ctx, req)
 }
 
 // ListRooms calls matches.v1.MatchService.ListRooms.
@@ -287,6 +321,11 @@ func (c *matchServiceClient) DropBomb(ctx context.Context, req *connect.Request[
 // UseVirus calls matches.v1.MatchService.UseVirus.
 func (c *matchServiceClient) UseVirus(ctx context.Context, req *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error) {
 	return c.useVirus.CallUnary(ctx, req)
+}
+
+// PlaceShield calls matches.v1.MatchService.PlaceShield.
+func (c *matchServiceClient) PlaceShield(ctx context.Context, req *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error) {
+	return c.placeShield.CallUnary(ctx, req)
 }
 
 // KickPlayer calls matches.v1.MatchService.KickPlayer.
@@ -329,6 +368,11 @@ type MatchServiceHandler interface {
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
 	// The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
 	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)
+	// The caller leaves the room: the next oldest guest owns it, and GetCurrentMatch no longer answers it. In a room
+	// that waits its seat goes; in a match that plays, once its nation is out, and in a result, its seat and its line
+	// stay. A room its last guest leaves goes. A match that plays while the caller's nation lives is
+	// FailedPrecondition; a caller with no seat there is PermissionDenied.
+	LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error)
 	// Every room still to play: the public list.
 	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
 	// The room the caller waits or plays in, else the room whose result the caller had a seat in: a page that reloads
@@ -352,6 +396,11 @@ type MatchServiceHandler interface {
 	// spreads on its own. A tile of the caller's nation or with a shield is FailedPrecondition with a VirusRefusal; out of
 	// reach, with a ReachRefusal; no virus held, FailedPrecondition.
 	UseVirus(context.Context, *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error)
+	// The caller's shield on tile, a tile its nation holds with fewer than loot.shield_per_tile on it: ClickPlanet's
+	// PlaceShield. A click strikes it as it strikes a capital's, a bomb takes one off, and any change of owner takes them
+	// all. A tile of another nation or of none, or one at its cap, is FailedPrecondition; no shield held is NotFound; a
+	// seat of a nation out, FailedPrecondition.
+	PlaceShield(context.Context, *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error)
 	// The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
 	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
 	// the room, or the caller itself, is InvalidArgument.
@@ -395,6 +444,12 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(matchServiceMethods.ByName("ChangeFlag")),
 		connect.WithHandlerOptions(opts...),
 	)
+	matchServiceLeaveRoomHandler := connect.NewUnaryHandler(
+		MatchServiceLeaveRoomProcedure,
+		svc.LeaveRoom,
+		connect.WithSchema(matchServiceMethods.ByName("LeaveRoom")),
+		connect.WithHandlerOptions(opts...),
+	)
 	matchServiceListRoomsHandler := connect.NewUnaryHandler(
 		MatchServiceListRoomsProcedure,
 		svc.ListRooms,
@@ -429,6 +484,12 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		MatchServiceUseVirusProcedure,
 		svc.UseVirus,
 		connect.WithSchema(matchServiceMethods.ByName("UseVirus")),
+		connect.WithHandlerOptions(opts...),
+	)
+	matchServicePlaceShieldHandler := connect.NewUnaryHandler(
+		MatchServicePlaceShieldProcedure,
+		svc.PlaceShield,
+		connect.WithSchema(matchServiceMethods.ByName("PlaceShield")),
 		connect.WithHandlerOptions(opts...),
 	)
 	matchServiceKickPlayerHandler := connect.NewUnaryHandler(
@@ -475,6 +536,8 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 			matchServiceJoinRoomHandler.ServeHTTP(w, r)
 		case MatchServiceChangeFlagProcedure:
 			matchServiceChangeFlagHandler.ServeHTTP(w, r)
+		case MatchServiceLeaveRoomProcedure:
+			matchServiceLeaveRoomHandler.ServeHTTP(w, r)
 		case MatchServiceListRoomsProcedure:
 			matchServiceListRoomsHandler.ServeHTTP(w, r)
 		case MatchServiceGetCurrentMatchProcedure:
@@ -487,6 +550,8 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 			matchServiceDropBombHandler.ServeHTTP(w, r)
 		case MatchServiceUseVirusProcedure:
 			matchServiceUseVirusHandler.ServeHTTP(w, r)
+		case MatchServicePlaceShieldProcedure:
+			matchServicePlaceShieldHandler.ServeHTTP(w, r)
 		case MatchServiceKickPlayerProcedure:
 			matchServiceKickPlayerHandler.ServeHTTP(w, r)
 		case MatchServiceStopCountdownProcedure:
@@ -520,6 +585,10 @@ func (UnimplementedMatchServiceHandler) ChangeFlag(context.Context, *connect.Req
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.ChangeFlag is not implemented"))
 }
 
+func (UnimplementedMatchServiceHandler) LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.LeaveRoom is not implemented"))
+}
+
 func (UnimplementedMatchServiceHandler) ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.ListRooms is not implemented"))
 }
@@ -542,6 +611,10 @@ func (UnimplementedMatchServiceHandler) DropBomb(context.Context, *connect.Reque
 
 func (UnimplementedMatchServiceHandler) UseVirus(context.Context, *connect.Request[v1.UseVirusRequest]) (*connect.Response[v1.UseVirusResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.UseVirus is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) PlaceShield(context.Context, *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.PlaceShield is not implemented"))
 }
 
 func (UnimplementedMatchServiceHandler) KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error) {

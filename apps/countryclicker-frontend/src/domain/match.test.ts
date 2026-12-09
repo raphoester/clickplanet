@@ -5,6 +5,7 @@ import {
     ordinal,
     type Result,
     ranking,
+    shieldTapOf,
     showsResult,
     strikes,
     NO_CHARGES,
@@ -13,6 +14,7 @@ import {
     withDropped,
     withKnockOut,
     withLoot,
+    withPlacement,
     withTake,
     yourCharges,
     nationsOf,
@@ -31,13 +33,13 @@ function match(): Match {
         seatCount: 2,
         seatsPerNation: 1,
         lengthMs: 600_000,
-        bots: "normal", size: "medium",
+        bots: "normal", size: "medium", knockOut: "blank",
         stopped: false,
         you: 0,
         owners: Uint8Array.from([1, 0, 0, 2]),
         shields: new Map([[1, 10], [4, 2]]),
         bombRadius: 0.1,
-        loot: {bombRange: 5, bombRings: 2, held: {spread: 8, enclose: 3, virus: 1, bomb: 1}},
+        loot: {bombRange: 5, bombRings: 2, held: {spread: 8, enclose: 3, shield: 15, virus: 1, bomb: 1}, shieldPerTile: 5},
         boxes: new Set([2]),
         infected: new Set(),
         version: 2,
@@ -48,35 +50,51 @@ function match(): Match {
 
 describe("withTake", () => {
     it("paints a neutral tile and counts it", () => {
-        const after = withTake(match(), {tile: 2, owner: 1, seat: 0, version: 3, shields: 0})
+        const after = withTake(match(), {tile: 2, owner: 1, seat: 0, version: 3, shields: 0, cut: []})
         expect([...after.owners]).toEqual([1, 1, 0, 2])
         expect(after.nations.map((n) => n.tiles)).toEqual([2, 1])
         expect(after.version).toBe(3)
     })
 
     it("moves an enemy's tile from its count to the taker's", () => {
-        const after = withTake({...match(), shields: new Map([[1, 10]])}, {tile: 4, owner: 1, seat: 0, version: 3, shields: 0})
+        const after = withTake({...match(), shields: new Map([[1, 10]])}, {tile: 4, owner: 1, seat: 0, version: 3, shields: 0, cut: []})
         expect(after.nations.map((n) => n.tiles)).toEqual([2, 0])
     })
 
     it("strikes a shield and keeps the tile's owner when the take is its own owner", () => {
-        const after = withTake(match(), {tile: 4, owner: 2, seat: 0, version: 3, shields: 1})
+        const after = withTake(match(), {tile: 4, owner: 2, seat: 0, version: 3, shields: 1, cut: []})
         expect([...after.owners]).toEqual([1, 0, 0, 2])
         expect(after.nations.map((n) => n.tiles)).toEqual([1, 1])
         expect(after.shields.get(4)).toBe(1)
     })
 
     it("puts out a nation its last tile left", () => {
-        const after = withTake(match(), {tile: 4, owner: 1, seat: 0, version: 3, shields: 0})
+        const after = withTake(match(), {tile: 4, owner: 1, seat: 0, version: 3, shields: 0, cut: []})
         expect(after.nations[1].out).toBe(true)
         expect(after.shields.has(4)).toBe(false)
         expect(youAreOut({...after, you: 1})).toBe(true)
         expect(youAreOut(after)).toBe(false)
     })
 
+    it("blanks the land the take cut off, with its shields and its infection, and leaves its boxes", () => {
+        const before = {
+            ...match(), owners: Uint8Array.from([1, 2, 2, 2]), shields: new Map([[1, 10], [3, 2]]), boxes: new Set([4]),
+            infected: new Set([4]), nations: [{...match().nations[0], tiles: 1}, {...match().nations[1], tiles: 3}],
+        }
+
+        const after = withTake(before, {tile: 2, owner: 1, seat: 0, version: 3, shields: 0, cut: [3, 4]})
+
+        expect([...after.owners]).toEqual([1, 1, 0, 0])
+        expect(after.nations.map((n) => n.tiles)).toEqual([2, 0])
+        expect(after.shields.has(3)).toBe(false)
+        expect(after.infected.has(4)).toBe(false)
+        expect(after.boxes.has(4)).toBe(true)
+        expect(after.version).toBe(3)
+    })
+
     it("skips a take it already counts", () => {
         const before = match()
-        expect(withTake(before, {tile: 2, owner: 1, seat: 0, version: 2, shields: 0})).toBe(before)
+        expect(withTake(before, {tile: 2, owner: 1, seat: 0, version: 2, shields: 0, cut: []})).toBe(before)
     })
 })
 
@@ -85,7 +103,7 @@ describe("withBlast", () => {
         const before = {...match(), owners: Uint8Array.from([1, 1, 2, 2]), seats: match().seats.map((seat) => ({...seat, charges: {...NO_CHARGES, spread: 2, bomb: 1}}))}
         before.nations = [{...before.nations[0], tiles: 2}, {...before.nations[1], tiles: 2}]
 
-        const after = withBlast(before, {tile: 3, seat: 0, version: 3, cleared: [2, 3], struck: [{tile: 4, shields: 1}], bombs: 0})
+        const after = withBlast(before, {tile: 3, seat: 0, version: 3, cleared: [2, 3], struck: [{tile: 4, shields: 1}], bombs: 0, cut: []})
 
         expect([...after.owners]).toEqual([1, 0, 0, 2])
         expect(after.nations.map((n) => n.tiles)).toEqual([1, 1])
@@ -94,17 +112,35 @@ describe("withBlast", () => {
         expect(after.version).toBe(3)
     })
 
+    it("blanks the land the blast cut off, the bomber's own included", () => {
+        const before = {...match(), owners: Uint8Array.from([1, 1, 1, 2]), nations: [{...match().nations[0], tiles: 3}, match().nations[1]]}
+
+        const after = withBlast(before, {tile: 2, seat: 0, version: 3, cleared: [2], struck: [], bombs: 0, cut: [3]})
+
+        expect([...after.owners]).toEqual([1, 0, 0, 2])
+        expect(after.nations.map((n) => n.tiles)).toEqual([1, 1])
+    })
+
+    it("puts out a nation whose capital the blast blanked and its land cut off", () => {
+        const before = {...match(), owners: Uint8Array.from([1, 2, 2, 2]), nations: [match().nations[0], {...match().nations[1], tiles: 3}]}
+
+        const after = withBlast(before, {tile: 4, seat: 0, version: 3, cleared: [4], struck: [], bombs: 0, cut: [2, 3]})
+
+        expect([...after.owners]).toEqual([1, 0, 0, 0])
+        expect(after.nations[1].out).toBe(true)
+    })
+
     it("skips a blast it already counts", () => {
         const before = match()
-        expect(withBlast(before, {tile: 1, seat: 0, version: 2, cleared: [1], struck: [], bombs: 0})).toBe(before)
+        expect(withBlast(before, {tile: 1, seat: 0, version: 2, cleared: [1], struck: [], bombs: 0, cut: []})).toBe(before)
     })
 })
 
 describe("withKnockOut", () => {
     it("hands the land to the taker and puts the nation out", () => {
-        const taken = withTake({...match(), shields: new Map()}, {tile: 4, owner: 1, seat: 0, version: 3, shields: 0})
+        const taken = withTake({...match(), shields: new Map()}, {tile: 4, owner: 1, seat: 0, version: 3, shields: 0, cut: []})
         const before = {...taken, owners: Uint8Array.from([1, 2, 2, 1]), nations: [{...taken.nations[0], tiles: 2}, {...taken.nations[1], tiles: 2, out: false}], infected: new Set([3])}
-        const after = withKnockOut(before, {nation: 1, by: 0, seat: 0, tile: 4, version: 4, taken: [2, 3]})
+        const after = withKnockOut(before, {nation: 1, by: 0, seat: 0, tile: 4, version: 4, taken: [2, 3], cleared: [], cut: []})
         expect([...after.owners]).toEqual([1, 1, 1, 1])
         expect(after.nations.map((n) => n.tiles)).toEqual([4, 0])
         expect(after.nations[1].out).toBe(true)
@@ -112,9 +148,31 @@ describe("withKnockOut", () => {
         expect(after.version).toBe(4)
     })
 
+    it("blanks the land and puts the nation out", () => {
+        const before = {
+            ...match(), owners: Uint8Array.from([1, 2, 2, 1]), shields: new Map([[1, 10]]),
+            nations: [{...match().nations[0], tiles: 2}, {...match().nations[1], tiles: 2}],
+        }
+
+        const after = withKnockOut(before, {nation: 1, by: 0, seat: 0, tile: 4, version: 4, taken: [], cleared: [2, 3], cut: []})
+
+        expect([...after.owners]).toEqual([1, 0, 0, 1])
+        expect(after.nations.map((n) => n.tiles)).toEqual([2, 0])
+        expect(after.nations[1].out).toBe(true)
+    })
+
+    it("blanks the taker's land the hand-over cut off", () => {
+        const before = {...match(), owners: Uint8Array.from([1, 2, 2, 1]), nations: [{...match().nations[0], tiles: 2}, {...match().nations[1], tiles: 2}]}
+
+        const after = withKnockOut(before, {nation: 1, by: 0, seat: 0, tile: 4, version: 4, taken: [2, 3], cleared: [], cut: [3]})
+
+        expect([...after.owners]).toEqual([1, 1, 0, 1])
+        expect(after.nations.map((n) => n.tiles)).toEqual([3, 0])
+    })
+
     it("skips a knock-out it already counts", () => {
         const before = match()
-        expect(withKnockOut(before, {nation: 1, by: 0, seat: 0, tile: 4, version: 2, taken: []})).toBe(before)
+        expect(withKnockOut(before, {nation: 1, by: 0, seat: 0, tile: 4, version: 2, taken: [], cleared: [], cut: []})).toBe(before)
     })
 })
 
@@ -122,8 +180,8 @@ describe("withClaim", () => {
     it("takes every tile of a spread at its version and gives the seat what it holds", () => {
         const after = withClaim(match(), {
             kind: "spread", seat: 0, tile: 2, version: 3,
-            takes: [{tile: 2, owner: 1, seat: 0, version: 3, shields: 0}, {tile: 3, owner: 1, seat: 0, version: 3, shields: 0}, {tile: 4, owner: 2, seat: 0, version: 3, shields: 1}],
-            infected: [], ended: false, charges: {...NO_CHARGES, spread: 3},
+            takes: [{tile: 2, owner: 1, seat: 0, version: 3, shields: 0, cut: []}, {tile: 3, owner: 1, seat: 0, version: 3, shields: 0, cut: []}, {tile: 4, owner: 2, seat: 0, version: 3, shields: 1, cut: []}],
+            infected: [], ended: false, charges: {...NO_CHARGES, spread: 3}, cut: [],
         })
 
         expect([...after.owners]).toEqual([1, 1, 1, 2])
@@ -134,24 +192,36 @@ describe("withClaim", () => {
 
     it("marks a virus's tiles while it spreads, and cures them when it ends", () => {
         const spreading = withClaim(match(), {
-            kind: "virus", seat: 0, tile: 2, version: 3, takes: [{tile: 2, owner: 1, seat: 0, version: 3, shields: 0}],
-            infected: [2], ended: false, charges: NO_CHARGES,
+            kind: "virus", seat: 0, tile: 2, version: 3, takes: [{tile: 2, owner: 1, seat: 0, version: 3, shields: 0, cut: []}],
+            infected: [2], ended: false, charges: NO_CHARGES, cut: [],
         })
         expect([...spreading.infected]).toEqual([2])
 
-        const ended = withClaim(spreading, {kind: "virus", seat: 0, tile: 2, version: 4, takes: [], infected: [2], ended: true, charges: NO_CHARGES})
+        const ended = withClaim(spreading, {kind: "virus", seat: 0, tile: 2, version: 4, takes: [], infected: [2], ended: true, charges: NO_CHARGES, cut: []})
         expect(ended.infected.size).toBe(0)
+    })
+
+    it("blanks the land a claim cut off", () => {
+        const before = {...match(), owners: Uint8Array.from([1, 0, 2, 2]), nations: [match().nations[0], {...match().nations[1], tiles: 2}]}
+
+        const after = withClaim(before, {
+            kind: "spread", seat: 0, tile: 2, version: 3, takes: [{tile: 3, owner: 1, seat: 0, version: 3, shields: 0, cut: []}],
+            infected: [], ended: false, charges: NO_CHARGES, cut: [4],
+        })
+
+        expect([...after.owners]).toEqual([1, 0, 1, 0])
+        expect(after.nations.map((n) => n.tiles)).toEqual([2, 0])
     })
 
     it("cures an infected tile another take changes", () => {
         const infected = {...match(), owners: Uint8Array.from([1, 1, 0, 2]), infected: new Set([2])}
-        const after = withTake(infected, {tile: 2, owner: 2, seat: 0, version: 3, shields: 0})
+        const after = withTake(infected, {tile: 2, owner: 2, seat: 0, version: 3, shields: 0, cut: []})
         expect(after.infected.has(2)).toBe(false)
     })
 
     it("skips a claim it already counts", () => {
         const before = match()
-        expect(withClaim(before, {kind: "enclose", seat: 0, tile: 2, version: 2, takes: [], infected: [], ended: false, charges: NO_CHARGES})).toBe(before)
+        expect(withClaim(before, {kind: "enclose", seat: 0, tile: 2, version: 2, takes: [], infected: [], ended: false, charges: NO_CHARGES, cut: []})).toBe(before)
     })
 })
 
@@ -160,6 +230,43 @@ describe("withLoot", () => {
         const after = withLoot(match(), {tile: 2, seat: 0, kind: "bomb", gained: 1, charges: {...NO_CHARGES, bomb: 1}})
         expect(after.boxes.has(2)).toBe(false)
         expect(yourCharges(after).bomb).toBe(1)
+    })
+})
+
+describe("withPlacement", () => {
+    it("sets the tile's shields and the placer's charges", () => {
+        const charges = {...NO_CHARGES, shield: 2}
+        const after = withPlacement(match(), {tile: 1, seat: 0, version: 3, shields: 11, charges})
+        expect(after.shields.get(1)).toBe(11)
+        expect(after.seats[0].charges).toEqual(charges)
+        expect(after.version).toBe(3)
+    })
+
+    it("changes nothing for a placement the match already counts", () => {
+        const before = match()
+        expect(withPlacement(before, {tile: 1, seat: 0, version: 2, shields: 11, charges: NO_CHARGES})).toBe(before)
+    })
+})
+
+describe("shieldTapOf", () => {
+    const mine = (): Match => ({...match(), owners: Uint8Array.from([1, 1, 1, 2]), shields: new Map([[1, 10], [3, 4], [4, 2]])})
+
+    it("places a shield on your own tile below the cap", () => {
+        expect(shieldTapOf(mine(), 3)).toBe("place")
+    })
+
+    it("places nothing on your tile at the cap, nor on your capital above it", () => {
+        expect(shieldTapOf({...mine(), shields: new Map([[3, 5]])}, 3)).toBe("full")
+        expect(shieldTapOf(mine(), 1)).toBe("full")
+    })
+
+    it("opens a box on your land", () => {
+        expect(shieldTapOf(mine(), 2)).toBe("open")
+    })
+
+    it("clicks a tile that is not yours", () => {
+        expect(shieldTapOf(match(), 3)).toBe("click")
+        expect(shieldTapOf(match(), 4)).toBe("click")
     })
 })
 

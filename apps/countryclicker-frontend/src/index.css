@@ -182,6 +182,13 @@ body {
     font-size: var(--display-m);
 }
 
+/* Home for a nation that is out: the top left corner, beside the clock, clear of the nations under it. */
+.hud-home {
+    position: fixed;
+    top: calc(var(--space-4) + env(safe-area-inset-top));
+    left: calc(var(--space-4) + env(safe-area-inset-left));
+}
+
 /* The bomb's slot sits at the bottom, under the thumb, as ClickPlanet's inventory does. */
 .hud-slots {
     position: fixed;
@@ -446,6 +453,7 @@ body {
 }
 
 .result {
+    position: relative;
     container-type: inline-size;
     display: flex;
     flex-direction: column;
@@ -461,6 +469,40 @@ body {
     flex-shrink: 0;
 }
 
+/* ClickPlanet's icon button (packages/ui/src/base.css). */
+.icon-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    color: var(--text);
+    background: var(--panel-raised);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-m);
+    box-shadow: var(--drop-s);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+
+.icon-button:hover {
+    filter: brightness(1.15);
+}
+
+.icon-button:active {
+    transform: translateY(3px);
+    box-shadow: none;
+}
+
+.result-home {
+    position: absolute;
+    top: var(--space-3);
+    left: var(--space-3);
+    z-index: 1;
+}
+
 .result-hero {
     position: relative;
     display: flex;
@@ -468,7 +510,8 @@ body {
     align-items: center;
     gap: var(--space-2);
     margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0;
-    padding: var(--space-6) var(--space-5) var(--space-3);
+    /* The title starts under the Home button, so a wide one never runs into it. */
+    padding: calc(var(--space-3) + 40px + var(--space-2)) var(--space-5) var(--space-3);
     overflow: hidden;
 }
 
@@ -490,23 +533,26 @@ body {
     }
 }
 
-/* Each letter of Luckiest Guy is about 0.62em wide: the name fits the card's width on one line. */
+/* Each letter of Luckiest Guy is about 0.62em wide: the title fits the card's width on one line, and a long one, at the
+   smallest size, goes on two. */
 .result-winner {
     position: relative;
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 0.25em;
     max-width: 100%;
     margin: 0;
     padding-top: 0.08em;
     font-family: var(--font-display);
     font-weight: normal;
-    font-size: clamp(var(--display-l), calc(100cqi / (var(--letters) * 0.62 + 1.6)), var(--display-xxl));
-    line-height: 1;
+    font-size: clamp(var(--display-xl), calc(100cqi / (var(--letters) * 0.62 + 1.6)), var(--display-xxl));
+    line-height: 1.05;
     color: var(--gold);
+    text-align: center;
     text-shadow: var(--text-outline);
-    white-space: nowrap;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+}
+
+.result-winner .flag {
+    margin-right: 0.25em;
 }
 
 .result-winner .flag {
@@ -697,7 +743,7 @@ body {
 
     .result-hero {
         margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
-        padding: var(--space-5) var(--space-4) var(--space-2);
+        padding: calc(var(--space-3) + 40px + var(--space-1)) var(--space-4) var(--space-2);
     }
 
     .result-stat-value {

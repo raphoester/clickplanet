@@ -1,8 +1,9 @@
 package match
 
 import (
+	"slices"
+
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
-	"github.com/raphoester/countryclicker-backend/internal/shared/cpcolls"
 )
 
 // Claim is what a charge took at one version: a spread's disc, an enclosure's pockets, or a virus's use or tick. Each
@@ -66,39 +67,41 @@ func (m *Match) claimed(claim *Claim) *Claim {
 // passes it, or reaches the edge of the land (a coast, a lake), is open and takes nothing. The pockets come joined,
 // nearest the closing tile first.
 func (m *Match) pocketsClosedBy(closing ground.Tile, owner Owner, maxTiles int) []ground.Tile {
-	seen := cpcolls.NewSet[ground.Tile]()
+	var seen []ground.Tile
 	var pockets [][]ground.Tile
 	for _, start := range m.ground.Neighbours(closing) {
-		if seen.Contains(start) || m.owners[start-1] == owner {
+		if slices.Contains(seen, start) || m.owners[start-1] == owner {
 			continue
 		}
-		if pocket, closed := m.flood(start, owner, maxTiles, seen); closed {
-			pockets = append(pockets, pocket)
+		from := len(seen)
+		if m.flood(start, owner, maxTiles, &seen) {
+			pockets = append(pockets, seen[from:len(seen):len(seen)])
 		}
 	}
 	return joined(pockets)
 }
 
-func (m *Match) flood(start ground.Tile, owner Owner, maxTiles int, seen *cpcolls.Set[ground.Tile]) ([]ground.Tile, bool) {
-	inside := []ground.Tile{start}
-	seen.Add(start)
-	for index := 0; index < len(inside); index++ {
-		tile := inside[index]
+// flood adds to seen the tiles start reaches past owner's land and the tiles seen already, and is whether they are a
+// pocket: no edge, and maxTiles at most. A pocket is small, so seen is looked through rather than hashed.
+func (m *Match) flood(start ground.Tile, owner Owner, maxTiles int, seen *[]ground.Tile) bool {
+	from := len(*seen)
+	*seen = append(*seen, start)
+	for index := from; index < len(*seen); index++ {
+		tile := (*seen)[index]
 		if m.ground.OnEdge(tile) {
-			return nil, false
+			return false
 		}
 		for _, next := range m.ground.Neighbours(tile) {
-			if seen.Contains(next) || m.owners[next-1] == owner {
+			if slices.Contains(*seen, next) || m.owners[next-1] == owner {
 				continue
 			}
-			if len(inside) == maxTiles {
-				return nil, false
+			if len(*seen)-from == maxTiles {
+				return false
 			}
-			seen.Add(next)
-			inside = append(inside, next)
+			*seen = append(*seen, next)
 		}
 	}
-	return inside, true
+	return true
 }
 
 // joined is the pockets' insides side by side, so every pocket fills from the closing tile at once.

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -18,6 +19,7 @@ func full() match.Charges {
 	loot := rules.TheLoot()
 	return match.Charges{
 		Spreads: loot.SpreadHeld, Enclosures: loot.EncloseHeld, Viruses: loot.VirusHeld, Bombs: loot.BombsHeld,
+		Shields: loot.ShieldHeld,
 	}
 }
 
@@ -141,11 +143,16 @@ func TestBoxesDropEachBoxEveryUpToTheMostNearTheNationsAndNeverOnOrNextToACapita
 
 	assert.Empty(t, droppedOf(m.Tick(played.Add(4*time.Second), seeded()).Changes))
 	first := droppedOf(m.Tick(played.Add(5*time.Second), seeded()).Changes)
-	m.Tick(played.Add(2*time.Minute), seeded())
+	looted := 0
+	for _, change := range m.Tick(played.Add(2*time.Minute), seeded()).Changes {
+		if change.Loot != nil {
+			looted++
+		}
+	}
 
 	assert.Len(t, first, 1)
 	snapshot := m.Snapshot()
-	assert.Len(t, snapshot.Boxes, rules.TheLoot().BoxesMax)
+	assert.Len(t, snapshot.Boxes, rules.TheLoot().BoxesMax-looted)
 	var land []ground.Tile
 	for i, owner := range snapshot.Owners {
 		if owner != 0 {
@@ -175,18 +182,19 @@ func TestBoxesDropNearTheFrontAtTheFrontShare(t *testing.T) {
 	m := warOf(t, g, r)
 	germany := m.Snapshot().Nations[1]
 	m.Hold(0, g.Touching(germany.Capital)[0])
-
-	m.Tick(played.Add(30*time.Second), seeded())
-
-	snapshot := m.Snapshot()
+	before := m.Snapshot()
 	var meeting []ground.Tile
-	for i, owner := range snapshot.Owners {
+	for i, owner := range before.Owners {
 		for _, other := range g.Touching(ground.Tile(i + 1)) {
-			if owner != 0 && snapshot.Owners[other-1] != 0 && snapshot.Owners[other-1] != owner {
+			if owner != 0 && before.Owners[other-1] != 0 && before.Owners[other-1] != owner {
 				meeting = append(meeting, ground.Tile(i+1))
 			}
 		}
 	}
+
+	m.Tick(played.Add(30*time.Second), seeded())
+
+	snapshot := m.Snapshot()
 	require.NotEmpty(t, meeting)
 	steps := g.Spread(meeting, 2)
 	require.NotEmpty(t, snapshot.Boxes)
@@ -380,7 +388,12 @@ func TestAVirusOnItsOwnLandOrAShieldIsRefused(t *testing.T) {
 
 func TestTheBotsLootBoxesAndUseTheirCharges(t *testing.T) {
 	g := boardGround(t)
-	m, random := started(t, g)
+	r := defaultRules()
+	r.CapitalShields = g.CapitalShields()
+	m, err := match.New(match.ID(uuid.New()), g, r, host, "fr", start)
+	require.NoError(t, err)
+	random := seeded()
+	require.True(t, m.Tick(start.Add(time.Minute), random).Started)
 
 	looted, used := 0, map[match.Kind]int{}
 	for second := range 240 {
