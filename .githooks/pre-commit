@@ -7,6 +7,7 @@ _norm="$(dirname "$0")/_normalize-hooks-path.sh"
 cd "$(git rev-parse --show-toplevel)"
 
 STAGED_GO=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/backend/**/*.go' 'apps/backend/go.mod' 'apps/backend/go.sum' 'apps/backend/Makefile' 'apps/backend/.golangci.yaml' 'apps/backend/.golangci-lint-version' || true)
+STAGED_COUNTRYCLICKER_GO=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/countryclicker-backend/**/*.go' 'apps/countryclicker-backend/go.mod' 'apps/countryclicker-backend/go.sum' 'apps/countryclicker-backend/Makefile' 'apps/countryclicker-backend/.golangci.yaml' 'apps/countryclicker-backend/.golangci-lint-version' || true)
 STAGED_WEB=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/frontend/src/**' 'apps/frontend/*.json' 'packages/**' || true)
 STAGED_BACKOFFICE=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/backoffice/src/**' 'apps/backoffice/*.json' || true)
 STAGED_GLOBE=$(git diff --name-only --cached --diff-filter=ACM -- 'packages/**' || true)
@@ -15,6 +16,11 @@ if [ -n "$STAGED_GO" ]; then
     # Checks only: a hook that rewrites files leaves them behind when it fails.
     echo "pre-commit: format check + golangci-lint..."
     (cd apps/backend && make check-format && make lint-ci)
+fi
+
+if [ -n "$STAGED_COUNTRYCLICKER_GO" ]; then
+    echo "pre-commit: format check + golangci-lint (countryclicker backend)..."
+    (cd apps/countryclicker-backend && make check-format && make lint-ci)
 fi
 
 if [ -n "$STAGED_WEB" ]; then

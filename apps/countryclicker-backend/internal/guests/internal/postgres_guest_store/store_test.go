@@ -20,7 +20,7 @@ func TestMain(m *testing.M) {
 }
 
 func TestAGuestSavedIsReadBackByItsToken(t *testing.T) {
-	store := postgres_guest_store.New(server.CreateDatabase(t).OpenSchema(t, "guests", migrations.FS))
+	store := postgres_guest_store.New(server.OpenNewSchema(t, "guests", migrations.FS))
 	arrival, err := guest.NewArrival(time.Now().UTC().Truncate(time.Microsecond))
 	require.NoError(t, err)
 
@@ -34,7 +34,7 @@ func TestAGuestSavedIsReadBackByItsToken(t *testing.T) {
 }
 
 func TestATokenNoGuestHasIsUnknown(t *testing.T) {
-	store := postgres_guest_store.New(server.CreateDatabase(t).OpenSchema(t, "guests", migrations.FS))
+	store := postgres_guest_store.New(server.OpenNewSchema(t, "guests", migrations.FS))
 
 	_, err := store.ByToken(t.Context(), guest.Token("nobody"))
 
@@ -42,7 +42,7 @@ func TestATokenNoGuestHasIsUnknown(t *testing.T) {
 }
 
 func TestARenamedGuestIsReadBackUnderItsNewName(t *testing.T) {
-	store := postgres_guest_store.New(server.CreateDatabase(t).OpenSchema(t, "guests", migrations.FS))
+	store := postgres_guest_store.New(server.OpenNewSchema(t, "guests", migrations.FS))
 	arrival, err := guest.NewArrival(time.Now())
 	require.NoError(t, err)
 	require.NoError(t, store.Save(t.Context(), arrival.Guest, arrival.Token))
@@ -55,7 +55,7 @@ func TestARenamedGuestIsReadBackUnderItsNewName(t *testing.T) {
 }
 
 func TestRenamingAGuestNobodyIsIsUnknown(t *testing.T) {
-	store := postgres_guest_store.New(server.CreateDatabase(t).OpenSchema(t, "guests", migrations.FS))
+	store := postgres_guest_store.New(server.OpenNewSchema(t, "guests", migrations.FS))
 	arrival, err := guest.NewArrival(time.Now())
 	require.NoError(t, err)
 

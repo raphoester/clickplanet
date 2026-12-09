@@ -27,7 +27,7 @@ var at = time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 
 func open(t *testing.T) (postgres_visit_store.Store, cppg.Conn) {
 	t.Helper()
-	db := server.CreateDatabase(t).OpenSchema(t, "funnel", migrations.FS)
+	db := server.OpenNewSchema(t, "funnel", migrations.FS)
 	return postgres_visit_store.New(db), db
 }
 
