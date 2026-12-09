@@ -72,8 +72,16 @@ and told nobody).
 - **The room is gone** (`onStopped`): the page asks `GetCurrentMatch`. Another room the guest is in opens; with none,
   home shows with "This room is gone" (`afterGone` in `src/domain/resync.ts`). The boxes are drawn in a match only,
   so none stays on the home globe.
+- **An event missed** (`listenToMatch`): every event carries the room's count, `seq`. An event more than one past the
+  last heard, or a heartbeat ahead of it, means the page missed one: the stream opens again for the whole state, as
+  ClickPlanet reads its map again on a gap in its version. A reopened stream counts from its first event.
+- **The clock is the server's**: a state carries `time_left`, and the page sets the phase's end from it on its own
+  clock (`matchOf`), so a wrong clock on the device shows the right timer. Each heartbeat tells it again
+  (`withTimeLeft`). A server that tells no `time_left` leaves `ends_at`.
 - **The clock at 0:00 and no end told for 2 s** (`overdue`): the page opens the stream again, then every 15 s until
-  the end comes (the page's clock may run ahead of the server's).
+  the end comes.
+- **Not done**: a stream is still dead after ClickPlanet's 60 s of silence, not after 3 missed heartbeats: the
+  heartbeat is 30 s (`httpServer.streamHeartbeat`), and a limit under it would reopen a quiet room's stream for nothing.
 - **The camera**: a finger iOS took for its own gesture (the swipe home that puts the page away) never ends for the
   page, and the next drag then pinches the view out to the whole earth. ClickPlanet's `endStrayFingers` ends it
   ([the globe](globe.md#a-finger-ios-never-ended)).

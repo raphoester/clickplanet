@@ -54,6 +54,8 @@ export type MatchUpdate =
     | {kind: "placement", placement: Placement}
     | {kind: "refill", refill: Refill}
     | {kind: "ended", result: Result}
+    // The server's clock, on a heartbeat: how long the phase still runs.
+    | {kind: "clock", leftMs: number}
 
 // Why a click was refused, in the page's words: no click left, a tile out of reach, a tile already yours, or else.
 export type Refusal = "spent" | "reach" | "held" | "other"
@@ -139,28 +141,47 @@ export type MatchStreamEnds = {onResumed: () => void, onGone: () => void}
 
 // A match's events over ClickPlanet's stream. The server sends the match's state whole first each time it opens, so
 // the stream reopens on every wake of the page: a match cannot wait ClickPlanet's minute of silence to learn its
-// socket died while the page was put away.
+// socket died while the page was put away. Every event carries the room's count: one past the last heard, or a
+// heartbeat ahead of it, means the page missed an event, and the stream opens again for the whole state, as
+// ClickPlanet reads its map again on a gap in its version.
 export function listenToMatch(
     open: (signal: AbortSignal) => AsyncIterable<MatchEvent>,
     onUpdate: (update: MatchUpdate) => void,
     {onResumed, onGone}: MatchStreamEnds,
     wakeups?: Wakeups,
 ): () => void {
-    return openStream(
+    let heard: number | undefined
+    let stop = () => {}
+    const reopened = () => {
+        heard = undefined
+        onResumed()
+    }
+    const start = () => openStream(
         open,
         (event) => {
+            const seq = Number(event.seq)
+            if (heard !== undefined && seq > heard + (event.event.case === "heartbeat" ? 0 : 1)) {
+                console.warn(`[match] missed events: heard ${heard}, told ${seq}`)
+                stop()
+                reopened()
+                stop = start()
+                return
+            }
+            heard = Math.max(heard ?? 0, seq)
             const update = updateOf(event)
             if (update) onUpdate(update)
         },
         "match",
         {
-            onResumed,
+            onResumed: reopened,
             stopsOn: (e) => [Code.NotFound, Code.Unauthenticated].includes(ConnectError.from(e).code),
             onStopped: onGone,
             reopenOnWake: true,
             wakeups,
         },
     )
+    stop = start()
+    return () => stop()
 }
 
 // How an owner's order went: done, or refused because it would leave a guest without a seat, or the match with one
@@ -630,6 +651,10 @@ export function updateOf(event: MatchEvent): MatchUpdate | undefined {
         }
         case "ended":
             return {kind: "ended", result: resultOf(event.event.value)}
+        case "heartbeat": {
+            const {timeLeft} = event.event.value
+            return timeLeft === undefined ? undefined : {kind: "clock", leftMs: msOf(timeLeft)}
+        }
         default:
             return undefined
     }
@@ -679,13 +704,17 @@ const REASONS: Partial<Record<WireEndReason, EndReason>> = {
     [WireEndReason.LAST_STANDING]: "lastStanding",
 }
 
-export function matchOf(state: MatchState): Match {
+// The phase's end on this device's clock, from the server's time left: a wrong clock on the device shows the right
+// timer. A server that tells no time left leaves its own times.
+export function matchOf(state: MatchState, now: number = Date.now()): Match {
+    const phase = PHASES[state.phase] ?? "countdown"
+    const end = state.timeLeft === undefined ? undefined : new Date(now + msOf(state.timeLeft))
     return {
         id: state.matchId,
         board: state.board,
-        phase: PHASES[state.phase] ?? "countdown",
-        countdownEndsAt: state.countdownEndsAt?.toDate(),
-        endsAt: state.endsAt?.toDate(),
+        phase,
+        countdownEndsAt: phase === "countdown" && end !== undefined ? end : state.countdownEndsAt?.toDate(),
+        endsAt: phase === "playing" && end !== undefined ? end : state.endsAt?.toDate(),
         nations: state.nations.map(({index, flag, capital, tiles, out}) => ({index, flag, capital, tiles, out})),
         seats: state.seats.map(({index, name, nation, bot, charges, guest, owner}) =>
             ({index, name, nation, bot, charges: chargesOf(charges), guest, owner})),

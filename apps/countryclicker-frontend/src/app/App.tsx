@@ -5,7 +5,7 @@ import {useConnection} from "@clickplanet/ui/useConnection.ts"
 import {usePageVisible} from "@clickplanet/ui/usePageVisible.ts"
 import {canClick, type ClickStock, now as clock, tokensAt} from "@clickplanet/ui/clickBudget.ts"
 import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
-import {clockOf, secondsLeft} from "../domain/clock.ts"
+import {clockOf, secondsLeft, withTimeLeft} from "../domain/clock.ts"
 import {countryName, fullCountryName} from "../domain/countries.ts"
 import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.ts"
 import {arrivalOf} from "../domain/landing.ts"
@@ -347,6 +347,9 @@ export function App({backends}: {backends: Backends}) {
                     return
                 case "ended":
                     setResult(update.result)
+                    return
+                case "clock":
+                    setMatch((before) => before === undefined ? before : withTimeLeft(before, update.leftMs, Date.now()))
                     return
             }
         }, {onResumed: resumed, onGone: () => void gone(matchId)})

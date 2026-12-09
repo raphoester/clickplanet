@@ -1,8 +1,10 @@
 import {Code, ConnectError} from "@connectrpc/connect"
+import {Duration, Timestamp} from "@bufbuild/protobuf"
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {type Match, type Result, showsResult, withDropped, withLoot, withTake} from "../domain/match.ts"
 import {
     BoxesDropped,
+    Heartbeat,
     MatchEnded,
     MatchEvent,
     MatchState,
@@ -262,6 +264,102 @@ describe("a match's stream after the page was away", () => {
         expect(onGone).not.toHaveBeenCalled()
         expect([...shown.match()?.owners ?? []]).toEqual([2, 2])
         expect(shown.match()?.boxes.size).toBe(0)
+        stop()
+    })
+
+    const numbered = (event: MatchEvent, seq: bigint) => {
+        event.seq = seq
+        return event
+    }
+    const heartbeat = (seq: bigint, leftMs?: number) => new MatchEvent({
+        seq,
+        event: {case: "heartbeat", value: new Heartbeat(leftMs === undefined ? {} : {timeLeft: new Duration({seconds: BigInt(leftMs / 1000)})})},
+    })
+
+    it("opens the stream again when an event's count skips one", async () => {
+        const {server, shown, onResumed, stop} = playing()
+        server.latest().push(numbered(state(Phase.PLAYING, 4n, [1, 2, 0], []), 7n))
+        server.latest().push(numbered(taken(2, 1, 5n), 8n))
+        await settle()
+        expect(server.opened).toHaveLength(1)
+        const before = [...shown.match()?.owners ?? []]
+
+        server.latest().push(numbered(taken(1, 2, 7n), 10n))
+        await settle()
+        expect(server.opened).toHaveLength(2)
+        expect(server.opened[0].signal.aborted).toBe(true)
+        expect(onResumed).toHaveBeenCalledTimes(1)
+        expect([...shown.match()?.owners ?? []]).toEqual(before)
+
+        server.latest().push(numbered(state(Phase.PLAYING, 7n, [2, 2, 2], []), 10n))
+        await settle()
+        expect([...shown.match()?.owners ?? []]).toEqual([2, 2, 2])
+        server.latest().push(numbered(taken(1, 1, 8n), 11n))
+        await settle()
+        expect(server.opened).toHaveLength(2)
+        expect([...shown.match()?.owners ?? []]).toEqual([1, 2, 2])
+        stop()
+    })
+
+    it("opens the stream again when a heartbeat is ahead of what it heard", async () => {
+        const {server, stop} = playing()
+        server.latest().push(numbered(state(Phase.PLAYING, 4n, [1, 2], []), 7n))
+        server.latest().push(heartbeat(7n))
+        await settle()
+        expect(server.opened).toHaveLength(1)
+
+        server.latest().push(heartbeat(8n))
+        await settle()
+        expect(server.opened).toHaveLength(2)
+        stop()
+    })
+
+    it("takes the result that carries its opening state's count, and a server that counts nothing", async () => {
+        const {server, shown, stop} = playing()
+        server.latest().push(numbered(state(Phase.ENDED, 9n, [2, 2], []), 12n))
+        server.latest().push(numbered(ended(), 12n))
+        await settle()
+        expect(server.opened).toHaveLength(1)
+        expect(showsResult(shown.result(), shown.match())).toBe(true)
+        stop()
+
+        const old = playing()
+        old.server.latest().push(state(Phase.PLAYING, 4n, [1, 2], []))
+        old.server.latest().push(taken(0, 2, 5n))
+        old.server.latest().push(heartbeat(0n))
+        await settle()
+        expect(old.server.opened).toHaveLength(1)
+        old.stop()
+    })
+
+    it("counts from the new stream's first event after a reopen", async () => {
+        const {server, stop} = playing()
+        server.latest().push(numbered(state(Phase.PLAYING, 4n, [1, 2], []), 40n))
+        await settle()
+        server.latest().fail(new ConnectError("the server restarted", Code.Unavailable))
+        await vi.advanceTimersByTimeAsync(500)
+        server.latest().push(numbered(state(Phase.PLAYING, 4n, [1, 2], []), 0n))
+        server.latest().push(numbered(taken(0, 2, 5n), 1n))
+        await settle()
+        expect(server.opened).toHaveLength(2)
+        stop()
+    })
+
+    it("tells the server's time left on a heartbeat, and sets a state's end from it", async () => {
+        const updates: MatchUpdate[] = []
+        const server = fakeServer()
+        const stop = listenToMatch(server.open, (update) => updates.push(update), {onResumed: vi.fn(), onGone: vi.fn()}, fakeWakeups().wakeups)
+        const first = state(Phase.PLAYING, 4n, [1, 2], [])
+        if (first.event.case === "state") {
+            first.event.value.timeLeft = new Duration({seconds: 30n})
+            first.event.value.endsAt = Timestamp.fromDate(new Date(Date.now() + 3_600_000))
+        }
+        server.latest().push(first)
+        server.latest().push(heartbeat(0n, 25_000))
+        await settle()
+
+        expect(updates[0].kind === "state" && updates[0].match.endsAt?.getTime()).toBe(Date.now() + 30_000)
+        expect(updates[1]).toEqual({kind: "clock", leftMs: 25_000})
         stop()
     })
 })
