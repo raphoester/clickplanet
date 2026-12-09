@@ -91,10 +91,11 @@ import {clickCostOf, Rallies, WHOLE_CLICK} from "../../domain/rallies.ts";
 import {createRallyMarks, RallyCallers} from "./rallyMarks.ts";
 import {createRallyPops} from "./rallyPops.ts";
 import {createTrapSnaps} from "./trapSnaps.ts";
-import {createClickJuice} from "./clickJuice.ts";
-import {createClickBuzz, isTouch} from "./clickBuzz.ts";
+import {createClickJuice} from "@clickplanet/globe/clickJuice.ts";
+import {flagPictureColours} from "../flags/flagPicture.ts";
+import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts";
 import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
-import {streakPitch} from "../../domain/clickStreak.ts";
+import {streakPitch} from "@clickplanet/globe/domain/clickStreak.ts";
 import {InfectionChange, infectionMarksOf} from "../../domain/infections.ts";
 import {layingOf} from "../../domain/mines.ts";
 import {marksOf} from "../../domain/flagMarks.ts";
@@ -852,7 +853,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     })
     const rallyPops = createRallyPops(eventTarget)
     const trapSnaps = createTrapSnaps(eventTarget)
-    const juice = createClickJuice(eventTarget, prefersReducedMotion)
+    const juice = createClickJuice(eventTarget, {
+        reducedMotion: prefersReducedMotion,
+        colours: flagPictureColours,
+        number: (count) => translator().number(count),
+    })
     const buzz = createClickBuzz({isOn: () => useDisplaySettings.getState().clickEffects})
     const pointAt = (tile: number) => {
         const at = (tile - 1) * 3

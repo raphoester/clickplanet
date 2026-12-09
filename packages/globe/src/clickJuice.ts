@@ -1,8 +1,7 @@
 import * as THREE from "three"
-import {ClickStreak, shownStreak, STREAK_BREAK_MS, streakGrowth} from "../../domain/clickStreak.ts"
-import {flagPictureColours} from "../flags/flagPicture.ts"
-import {translator} from "../../i18n/page.ts"
-import {offScreen} from "./bonusPointer.ts"
+import {ClickStreak, shownStreak, STREAK_BREAK_MS, streakGrowth} from "./domain/clickStreak.ts"
+import type {Colour} from "./domain/flagColors.ts"
+import {offScreen} from "./offScreen.ts"
 import "./clickJuice.css"
 
 // More than this at once and the oldest goes first: a fast thumb makes no pile.
@@ -47,7 +46,16 @@ export type ClickJuice = {
     dispose(): void
 }
 
-export function createClickJuice(container: HTMLElement, reducedMotion: () => boolean, now = () => performance.now()): ClickJuice {
+// What the game hands in: its flags' colours (the most first, none when a flag cannot be read) and how it writes a
+// count.
+export type ClickJuiceOptions = {
+    reducedMotion: () => boolean
+    colours: (flag: string) => Promise<readonly Colour[]>
+    number: (count: number) => string
+    now?: () => number
+}
+
+export function createClickJuice(container: HTMLElement, {reducedMotion, colours: read, number, now = () => performance.now()}: ClickJuiceOptions): ClickJuice {
     const streak = new ClickStreak(now)
     const puffs: {element: HTMLElement, position: THREE.Vector3}[] = []
     const projected = new THREE.Vector3()
@@ -60,8 +68,8 @@ export function createClickJuice(container: HTMLElement, reducedMotion: () => bo
         const known = colours.get(flag)
         if (known) return known
         colours.set(flag, [])
-        flagPictureColours(flag).then((read) => {
-            colours.set(flag, read.slice(0, PUFF_COLOURS).map(({r, g, b}) => `rgb(${r.toFixed(0)} ${g.toFixed(0)} ${b.toFixed(0)})`))
+        void read(flag).then((found) => {
+            colours.set(flag, found.slice(0, PUFF_COLOURS).map(({r, g, b}) => `rgb(${r.toFixed(0)} ${g.toFixed(0)} ${b.toFixed(0)})`))
         })
         return []
     }
@@ -123,7 +131,7 @@ export function createClickJuice(container: HTMLElement, reducedMotion: () => bo
         counter.position.copy(position)
         place(outer, position, camera)
         outer.classList.remove("click-streak--gone")
-        shown.textContent = translator().number(count)
+        shown.textContent = number(count)
         const growth = streakGrowth(count)
         shown.style.transform = `scale(${growth})`
         if (!reducedMotion()) {

@@ -11,7 +11,8 @@ them in the page's language. See [Translation](i18n.md).
   the tile's, and a fortify waits for the read of a tile older than the stream.
   `tileRanges` cuts the map into the batches. `mapClock.ts` — `MapClock`, the
   server start the versions are counted in, and the stream's opening.
-- `tileOwnership.ts` — the flag on each tile, and **your own clicks, painted
+- `@clickplanet/globe/domain/tileOwnership.ts` (in the shared package since 2026-12-09, Country Clicker paints its
+  clicks with it) — the flag on each tile, and **your own clicks, painted
   before the server has agreed to them** — see [Rolling back a refused
   click](click-rollback.md). A read is what a rollback goes back to; the stream
   settles a click. It counts nothing.
@@ -60,7 +61,7 @@ them in the page's language. See [Translation](i18n.md).
   pixel is drawn: the `?f=<code>` link and the size the card comes out at. Its words (the text that rides with it,
   the line under the flag) are `app/share/shareLines.ts`'. See [Sharing the globe](sharing.md).
 - `shields.ts` — `TileShields`, how many shields stand on each tile, and
-  `outcomeOf` and `placementOf`, what this player's click does to a tile. See
+  `outcomeOf` (from `@clickplanet/globe/domain/clickOutcome.ts`) and `placementOf`, what this player's click does to a tile. See
   [Shields](shields.md).
 - `@clickplanet/globe/domain/clickOrDrag.ts` — `ClickOrDrag`, whether a press was a click or a drag of
   the globe. The browser sends `click` after a drag too, so turning the globe

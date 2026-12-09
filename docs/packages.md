@@ -16,14 +16,19 @@ blasts, the spread click's sparks and rings and the closed shape's wall, fill an
 enclosure and the sound player (`synths.ts`, `soundPlayer.ts`, plain Web Audio), the bonus box, the
 fortify waves, the frame loop with the rule that says when it draws (`frameLoop.ts`, `frameRules.ts`), the pixel
 ratio (`sharpness.ts`), the virus's goo (`virusSlime.ts`, `shaders/virusSlime`), the blast's shake and the volume of
-another player's bomb (`blastShake.ts`), and the fix for a finger iOS never ended (`strayFingers.ts`). Its `domain/` holds the board's geometry
+another player's bomb (`blastShake.ts`), the fix for a finger iOS never ended (`strayFingers.ts`), and, since
+2026-12-09, the click's juice (`clickJuice.ts` with `clickJuice.css`, `clickBuzz.ts`, `offScreen.ts`,
+`flagPictureColours.ts`). Its `domain/` holds the board's geometry
 (`board.ts`, `lattice.ts`, `latticeCells.ts`, `tileChunks.ts`, `terrain.ts`, `provinces.ts`, `landmasses.ts`, the
-outline files, `boardScale.ts`), the two press rules (`clickOrDrag.ts`, `holdToDrop.ts`) and the few types those
-files share.
+outline files, `boardScale.ts`), the two press rules (`clickOrDrag.ts`, `holdToDrop.ts`), a click painted before the server answers
+(`tileOwnership.ts`: the claim and its rollback; `clickOutcome.ts`: taken, shielded or unchanged; `clickStreak.ts`:
+the streak and its pitch; `flagColors.ts`: a flag's main colours) and the few types those files share.
 
 - **What stays in the app**: `globe.ts` (`createGlobe`, which puts the parts together for one game), `useGlobe.ts`,
-  the boards (`boards.ts`, `boardsAsset.ts`), `atlasAsset.ts`, and the game's own DOM effects (the click's juice, the
-  rally marks, the trap's jaws, …).
+  the boards (`boards.ts`, `boardsAsset.ts`), `atlasAsset.ts`, and the game's own DOM effects (the
+  rally marks, the trap's jaws, …). The click's juice is in the package: the app hands it what is its own, the flag's
+  colours (ClickPlanet reads a flag's picture, Country Clicker its region of the atlas), the number's format, and
+  whether motion is reduced. Its jsdom test stays in ClickPlanet (`src/globe/clickJuice.test.ts`).
 - **The display and territory shaders still hold ClickPlanet's marks** (mines, traps, the virus, missions, the front,
   fortify): they draw none of them on a tile the app does not mark.
 - **Country Clicker's additions**, each off on ClickPlanet: Country Clicker's capital wears a gold ring on its tile
@@ -31,10 +36,10 @@ files share.
   default); `createBridgeArcs` takes the lift, ClickPlanet's arch (`ARCHED`, the default) or none (`ON_THE_SEA`);
   `bonusBox.ts` exports its faces, halo, spin and burst, so Country Clicker's box on a tile wears ClickPlanet's look;
   the blasts' aim ring takes `setInRange` (gold where the bomb may fall), for a game whose bomb has a range.
-- **The sound**: `synths.ts` holds the sounds both games play (`bomb`, `spread`, `enclose`) and the pieces ClickPlanet's other sounds are built of
+- **The sound**: `synths.ts` holds the sounds both games play (`bomb`, `spread`, `enclose`, and the click's: `click`, `refused`, `shatter`, `bonusCaught`) and the pieces ClickPlanet's other sounds are built of
   (`tone`, `filteredNoise`, `reverb`, `blastRig`, `fall`, `detune`); its other sounds stay in its `src/app/sound/synths.ts`.
   `soundPlayer.ts` is ClickPlanet's player with the sounds and their gaps handed in: ClickPlanet hands it its 21
-  sounds and its settings, Country Clicker the bomb, the spread and the enclosure ([sound](../apps/frontend/docs/sound.md)).
+  sounds and its settings, Country Clicker the bomb, the spread, the enclosure and the click's four ([sound](../apps/frontend/docs/sound.md)).
 
 **`packages/ui`, `@clickplanet/ui`: the shared look.** `tokens.css` (every colour, font, size, radius, outline and
 shadow: see the page's [`DESIGN.md`](../apps/frontend/DESIGN.md)), `base.css` (the reset, the headings, the panel, the box in a panel, the
@@ -42,7 +47,8 @@ buttons, the icon button, the chips, the field, the rank's coin, `.menu-label`, 
 no game in them: `ScrollArea`, `HoldButton` and `Switch`.
 **The clicks' meter** is in it since 2026-12-09, when Country Clicker got ClickPlanet's click quota: `clickBudget.ts`
 (`ClickStock`, a bank as the server last told it, and its arithmetic on the page's clock: `tokensAt`, `canClick`,
-`refilling`, `nextClickProgress`, `secondsToOneMore`) and `ClickMeter.tsx` with `ClickMeter.css` (the count, a pip a
+`refilling`, `nextClickProgress`, `secondsToOneMore`, and `withInFlight`, the bank less the clicks sent and not yet
+answered) and `ClickMeter.tsx` with `ClickMeter.css` (the count, a pip a
 click up to 12 or a bar past it, the draw loop that runs only while the bank fills, the shake on a refused click, the
 flash on a drained bank). The app hands it the budget, the count of refusals, and its own words and number format.
 ClickPlanet's dock around it stays in its app (`ClickBudgetMeter.tsx`: the rally chip, the toll, the wait, the

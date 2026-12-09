@@ -17,7 +17,8 @@ export const MatchService = {
   methods: {
     /**
      * A seat for the caller, playing for flag: in the room counting down with a free seat for flag and the most guests,
-     * else in a new room, whose countdown starts now and never resets.
+     * else in a new room, whose countdown starts now and never resets. A server that holds as many matches as it can is
+     * ResourceExhausted with a FullRefusal.
      *
      * @generated from rpc matches.v1.MatchService.Play
      */
@@ -29,7 +30,7 @@ export const MatchService = {
     },
     /**
      * A seat for the caller in the room of the list or of a link, while it counts down. A flag with no seat left there is
-     * ResourceExhausted; a room whose match plays is FailedPrecondition.
+     * ResourceExhausted with a FullRefusal; a room whose match plays is FailedPrecondition.
      *
      * @generated from rpc matches.v1.MatchService.JoinRoom
      */

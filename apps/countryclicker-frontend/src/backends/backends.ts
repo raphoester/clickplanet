@@ -19,6 +19,7 @@ import {
     type Charges as WireCharges,
     MapSize as WireMapSize,
     EndReason as WireEndReason,
+    FullRefusal,
     HeldRefusal,
     KnockOut as WireKnockOut,
     type MatchEnded,
@@ -34,7 +35,7 @@ import {
     VirusRefusal,
 } from "../gen/grpc/matches/v1/matches_pb.ts"
 import {Restarts, restartInterceptor} from "@clickplanet/net/restarts.ts"
-import {ConnectionHealth, connectionInterceptor, type ConnectionSource, followBrowser} from "@clickplanet/net/connection.ts"
+import {ConnectionHealth, connectionInterceptor, type ConnectionSource, followBrowser, outcomeOf} from "@clickplanet/net/connection.ts"
 import {renewalInterceptor} from "@clickplanet/net/renewal.ts"
 import {NO_TIMEOUT, openStream, retrying, retryingAtOnce, type Wakeups} from "@clickplanet/net/transport.ts"
 import {localNameStore, type NameStore} from "./names.ts"
@@ -57,8 +58,9 @@ export type MatchUpdate =
     // The server's clock, on a heartbeat: how long the phase still runs.
     | {kind: "clock", leftMs: number}
 
-// Why a click was refused, in the page's words: no click left, a tile out of reach, a tile already yours, or else.
-export type Refusal = "spent" | "reach" | "held" | "other"
+// Why a click was refused, in the page's words: no click left, too many calls from this network, a tile out of reach,
+// a tile already yours, an answer that never came (the click may have landed: the stream says), or else.
+export type Refusal = "spent" | "limited" | "reach" | "held" | "lost" | "other"
 
 // How a click went: refused or not, and the clicks the seat holds after it when the server told them.
 export type Clicked = {refusal?: Refusal, budget?: ClickStock}
@@ -80,8 +82,9 @@ export type Refilling = {kind: "refilled", budget?: ClickStock} | {kind: "refuse
 // The charge a click spends: none, a spread click or an enclosure.
 export type ClickUse = "spread" | "enclose" | undefined
 
-// How a join or a flag change went: a seat, no seat left for the flag, a match that plays already, or no such room.
-export type Seating = {kind: "seated", id: string} | {kind: "full"} | {kind: "started"} | {kind: "gone"}
+// How a join or a flag change went: a seat, no seat left for the flag, a match that plays already, no such room, or too
+// many calls from this network.
+export type Seating = {kind: "seated", id: string} | {kind: "full"} | {kind: "started"} | {kind: "gone"} | {kind: "limited"}
 
 // How a leave went: out of the room, or refused because its match plays already.
 export type Leaving = {kind: "left"} | {kind: "started"}
@@ -349,7 +352,8 @@ export function connectBackends(
         },
         async placeShield(matchId, tile) {
             try {
-                await retryingAtOnce(() => matches.placeShield({matchId, tile}), `shield ${tile}`)
+                // Sent once, as ClickPlanet's: a second send after an answer lost could spend a second shield.
+                await matches.placeShield({matchId, tile})
                 return {kind: "placed"}
             } catch (e) {
                 return shieldingOf(e)
@@ -357,7 +361,8 @@ export function connectBackends(
         },
         async useRefill(matchId) {
             try {
-                const {budget} = await retryingAtOnce(() => matches.useRefill({matchId}), "refill")
+                // Sent once, as ClickPlanet's: a second send after an answer lost could spend a second refill.
+                const {budget} = await matches.useRefill({matchId})
                 return {kind: "refilled", budget: budgetOf(budget)}
             } catch (e) {
                 return refillingOf(e)
@@ -445,9 +450,12 @@ export function chatFailureOf(e: unknown): ChatSendFailure {
     }
 }
 
+// The server says ResourceExhausted for two things: a seat with no click left, which carries the seat's ClickBudget,
+// and a network over its rate limit, which carries nothing.
 export function refusalOf(e: unknown): Refusal {
+    if (outcomeOf(e) === "missed") return "lost"
     const refused = ConnectError.from(e)
-    if (refused.code === Code.ResourceExhausted) return "spent"
+    if (refused.code === Code.ResourceExhausted) return refused.findDetails(ClickBudget).length > 0 ? "spent" : "limited"
     if (refused.findDetails(HeldRefusal).length > 0) return "held"
     if (refused.findDetails(ReachRefusal).length > 0) return "reach"
     return "other"
@@ -505,11 +513,14 @@ export function once<T>(call: () => Promise<T>): () => Promise<T> {
     }
 }
 
-// A refused join or flag change, in the page's words. Anything but these three is an error.
+// A refused join or flag change, in the page's words. Anything but these is an error. The server says
+// ResourceExhausted for two things: no seat, which carries a FullRefusal, and a network over its rate limit, which
+// carries nothing.
 export function seatingOf(e: unknown): Seating {
-    switch (ConnectError.from(e).code) {
+    const refused = ConnectError.from(e)
+    switch (refused.code) {
         case Code.ResourceExhausted:
-            return {kind: "full"}
+            return refused.findDetails(FullRefusal).length > 0 ? {kind: "full"} : {kind: "limited"}
         case Code.FailedPrecondition:
             return {kind: "started"}
         case Code.NotFound:

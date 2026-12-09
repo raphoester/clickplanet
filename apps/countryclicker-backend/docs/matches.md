@@ -23,7 +23,8 @@ Every room is public: several guests share one, and bots fill the seats left.
   ([the owner's controls](#the-owners-controls)): such a room is reached from the list or a link alone
   (`playTargetLocked`).
 - `JoinRoom{match_id, flag}` seats the caller in that room, from the list or a link, while it counts down. A flag with
-  no seat left there is `ResourceExhausted`, a room whose match plays is `FailedPrecondition`: nobody joins mid-match.
+  no seat left there is `ResourceExhausted` with a `FullRefusal` (so the page tells it from a rate limit, which carries
+  no detail), a room whose match plays is `FailedPrecondition`: nobody joins mid-match.
   A caller who plays a match elsewhere gets that match's id back. One who waits in another room leaves it; a room its
   last guest leaves goes without playing.
 - `ChangeFlag{match_id, flag}` moves the caller's seat to `flag`'s nation while the room counts down, refused like
