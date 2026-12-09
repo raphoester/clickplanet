@@ -46,3 +46,8 @@ func (m *Match) Turn(mind Mind, seat int, random *rand.Rand) bool {
 	_, ok := mind.move(m, seat, random)
 	return ok
 }
+
+// Spend takes n clicks from the seat's stock.
+func (m *Match) Spend(seat int, n float64) {
+	m.clicks.TakeAll(n, m.seats[seat].payer)
+}

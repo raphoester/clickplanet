@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ChangeFlagRequest, ChangeFlagResponse, ChangeSettingsRequest, ChangeSettingsResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, KickPlayerRequest, KickPlayerResponse, LeaveRoomRequest, LeaveRoomResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlaceShieldRequest, PlaceShieldResponse, PlayRequest, PlayResponse, RematchRequest, RematchResponse, RestartCountdownRequest, RestartCountdownResponse, StartNowRequest, StartNowResponse, StopCountdownRequest, StopCountdownResponse, UseVirusRequest, UseVirusResponse } from "./matches_pb.js";
+import { ChangeFlagRequest, ChangeFlagResponse, ChangeSettingsRequest, ChangeSettingsResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetCurrentMatchRequest, GetCurrentMatchResponse, JoinRoomRequest, JoinRoomResponse, KickPlayerRequest, KickPlayerResponse, LeaveRoomRequest, LeaveRoomResponse, ListenForEventsRequest, ListRoomsRequest, ListRoomsResponse, MatchEvent, PlaceShieldRequest, PlaceShieldResponse, PlayRequest, PlayResponse, RematchRequest, RematchResponse, RestartCountdownRequest, RestartCountdownResponse, StartNowRequest, StartNowResponse, StopCountdownRequest, StopCountdownResponse, UseRefillRequest, UseRefillResponse, UseVirusRequest, UseVirusResponse } from "./matches_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -153,6 +153,19 @@ export const MatchService = {
       name: "PlaceShield",
       I: PlaceShieldRequest,
       O: PlaceShieldResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The caller's refill: ClickPlanet's UseRefill. It fills the clicks the caller's seat holds to its capacity and
+     * spends one refill. A seat whose clicks are full is FailedPrecondition and spends nothing; no refill held is
+     * NotFound; a seat of a nation out, FailedPrecondition.
+     *
+     * @generated from rpc matches.v1.MatchService.UseRefill
+     */
+    useRefill: {
+      name: "UseRefill",
+      I: UseRefillRequest,
+      O: UseRefillResponse,
       kind: MethodKind.Unary,
     },
     /**

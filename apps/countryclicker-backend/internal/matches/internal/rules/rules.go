@@ -46,7 +46,7 @@ type Rules struct {
 	CapitalShields int
 }
 
-// Loot is the boxes on the map and the five charges they hold: every count is in tiles, or lattice steps, never km.
+// Loot is the boxes on the map and the six charges they hold: every count is in tiles, or lattice steps, never km.
 type Loot struct {
 	// A box drops on the map each time this much of the match has played, while fewer than BoxesMax lie on it.
 	BoxEvery time.Duration
@@ -67,15 +67,17 @@ type Loot struct {
 	BombsHeld, BombRange, BombRings int
 	// A shield goes on a tile of the placer's nation, up to ShieldPerTile on it. A box holds 1 to ShieldPerBox.
 	ShieldHeld, ShieldPerBox, ShieldPerTile int
+	// A refill fills the clicks its seat holds to ClickBurst. A box holds one.
+	RefillHeld int
 }
 
 // Weights is each kind's weight in a box.
 type Weights struct {
-	Spread, Enclose, Virus, Bomb, Shield int
+	Spread, Enclose, Virus, Bomb, Shield, Refill int
 }
 
 func (w Weights) Sum() int {
-	return w.Spread + w.Enclose + w.Virus + w.Bomb + w.Shield
+	return w.Spread + w.Enclose + w.Virus + w.Bomb + w.Shield + w.Refill
 }
 
 // KnockOut is what a take of a nation's capital does with the rest of its land.
@@ -213,7 +215,8 @@ func (l Loot) Validate() error {
 		errs = append(errs, fmt.Errorf("a box every %s, %d at most, %v near a front", l.BoxEvery, l.BoxesMax, l.FrontShare))
 	}
 	w := l.Weights
-	if w.Spread < 0 || w.Enclose < 0 || w.Virus < 0 || w.Bomb < 0 || w.Shield < 0 || (l.BoxesMax > 0 && w.Sum() == 0) {
+	if w.Spread < 0 || w.Enclose < 0 || w.Virus < 0 || w.Bomb < 0 || w.Shield < 0 || w.Refill < 0 ||
+		(l.BoxesMax > 0 && w.Sum() == 0) {
 		errs = append(errs, fmt.Errorf("box weights %+v", w))
 	}
 	if l.SpreadHeld < 0 || l.SpreadPerBox < 1 || l.SpreadRings < 1 || l.SpreadRings > MostRings {
@@ -233,6 +236,9 @@ func (l Loot) Validate() error {
 	if l.ShieldHeld < 0 || l.ShieldPerBox < 1 || l.ShieldPerTile < 1 || l.ShieldPerTile > MaxShields {
 		errs = append(errs, fmt.Errorf("shields of %d a tile, %d held, %d a box", l.ShieldPerTile, l.ShieldHeld,
 			l.ShieldPerBox))
+	}
+	if l.RefillHeld < 0 {
+		errs = append(errs, fmt.Errorf("%d refills held", l.RefillHeld))
 	}
 	return errors.Join(errs...)
 }

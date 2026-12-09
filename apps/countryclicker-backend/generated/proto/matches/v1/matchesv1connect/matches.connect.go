@@ -57,6 +57,8 @@ const (
 	// MatchServicePlaceShieldProcedure is the fully-qualified name of the MatchService's PlaceShield
 	// RPC.
 	MatchServicePlaceShieldProcedure = "/matches.v1.MatchService/PlaceShield"
+	// MatchServiceUseRefillProcedure is the fully-qualified name of the MatchService's UseRefill RPC.
+	MatchServiceUseRefillProcedure = "/matches.v1.MatchService/UseRefill"
 	// MatchServiceKickPlayerProcedure is the fully-qualified name of the MatchService's KickPlayer RPC.
 	MatchServiceKickPlayerProcedure = "/matches.v1.MatchService/KickPlayer"
 	// MatchServiceStopCountdownProcedure is the fully-qualified name of the MatchService's
@@ -118,6 +120,10 @@ type MatchServiceClient interface {
 	// all. A tile of another nation or of none, or one at its cap, is FailedPrecondition; no shield held is NotFound; a
 	// seat of a nation out, FailedPrecondition.
 	PlaceShield(context.Context, *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error)
+	// The caller's refill: ClickPlanet's UseRefill. It fills the clicks the caller's seat holds to its capacity and
+	// spends one refill. A seat whose clicks are full is FailedPrecondition and spends nothing; no refill held is
+	// NotFound; a seat of a nation out, FailedPrecondition.
+	UseRefill(context.Context, *connect.Request[v1.UseRefillRequest]) (*connect.Response[v1.UseRefillResponse], error)
 	// The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
 	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
 	// the room, or the caller itself, is InvalidArgument.
@@ -213,6 +219,12 @@ func NewMatchServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(matchServiceMethods.ByName("PlaceShield")),
 			connect.WithClientOptions(opts...),
 		),
+		useRefill: connect.NewClient[v1.UseRefillRequest, v1.UseRefillResponse](
+			httpClient,
+			baseURL+MatchServiceUseRefillProcedure,
+			connect.WithSchema(matchServiceMethods.ByName("UseRefill")),
+			connect.WithClientOptions(opts...),
+		),
 		kickPlayer: connect.NewClient[v1.KickPlayerRequest, v1.KickPlayerResponse](
 			httpClient,
 			baseURL+MatchServiceKickPlayerProcedure,
@@ -265,6 +277,7 @@ type matchServiceClient struct {
 	dropBomb         *connect.Client[v1.DropBombRequest, v1.DropBombResponse]
 	useVirus         *connect.Client[v1.UseVirusRequest, v1.UseVirusResponse]
 	placeShield      *connect.Client[v1.PlaceShieldRequest, v1.PlaceShieldResponse]
+	useRefill        *connect.Client[v1.UseRefillRequest, v1.UseRefillResponse]
 	kickPlayer       *connect.Client[v1.KickPlayerRequest, v1.KickPlayerResponse]
 	stopCountdown    *connect.Client[v1.StopCountdownRequest, v1.StopCountdownResponse]
 	restartCountdown *connect.Client[v1.RestartCountdownRequest, v1.RestartCountdownResponse]
@@ -326,6 +339,11 @@ func (c *matchServiceClient) UseVirus(ctx context.Context, req *connect.Request[
 // PlaceShield calls matches.v1.MatchService.PlaceShield.
 func (c *matchServiceClient) PlaceShield(ctx context.Context, req *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error) {
 	return c.placeShield.CallUnary(ctx, req)
+}
+
+// UseRefill calls matches.v1.MatchService.UseRefill.
+func (c *matchServiceClient) UseRefill(ctx context.Context, req *connect.Request[v1.UseRefillRequest]) (*connect.Response[v1.UseRefillResponse], error) {
+	return c.useRefill.CallUnary(ctx, req)
 }
 
 // KickPlayer calls matches.v1.MatchService.KickPlayer.
@@ -401,6 +419,10 @@ type MatchServiceHandler interface {
 	// all. A tile of another nation or of none, or one at its cap, is FailedPrecondition; no shield held is NotFound; a
 	// seat of a nation out, FailedPrecondition.
 	PlaceShield(context.Context, *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error)
+	// The caller's refill: ClickPlanet's UseRefill. It fills the clicks the caller's seat holds to its capacity and
+	// spends one refill. A seat whose clicks are full is FailedPrecondition and spends nothing; no refill held is
+	// NotFound; a seat of a nation out, FailedPrecondition.
+	UseRefill(context.Context, *connect.Request[v1.UseRefillRequest]) (*connect.Response[v1.UseRefillResponse], error)
 	// The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
 	// seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
 	// the room, or the caller itself, is InvalidArgument.
@@ -492,6 +514,12 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(matchServiceMethods.ByName("PlaceShield")),
 		connect.WithHandlerOptions(opts...),
 	)
+	matchServiceUseRefillHandler := connect.NewUnaryHandler(
+		MatchServiceUseRefillProcedure,
+		svc.UseRefill,
+		connect.WithSchema(matchServiceMethods.ByName("UseRefill")),
+		connect.WithHandlerOptions(opts...),
+	)
 	matchServiceKickPlayerHandler := connect.NewUnaryHandler(
 		MatchServiceKickPlayerProcedure,
 		svc.KickPlayer,
@@ -552,6 +580,8 @@ func NewMatchServiceHandler(svc MatchServiceHandler, opts ...connect.HandlerOpti
 			matchServiceUseVirusHandler.ServeHTTP(w, r)
 		case MatchServicePlaceShieldProcedure:
 			matchServicePlaceShieldHandler.ServeHTTP(w, r)
+		case MatchServiceUseRefillProcedure:
+			matchServiceUseRefillHandler.ServeHTTP(w, r)
 		case MatchServiceKickPlayerProcedure:
 			matchServiceKickPlayerHandler.ServeHTTP(w, r)
 		case MatchServiceStopCountdownProcedure:
@@ -615,6 +645,10 @@ func (UnimplementedMatchServiceHandler) UseVirus(context.Context, *connect.Reque
 
 func (UnimplementedMatchServiceHandler) PlaceShield(context.Context, *connect.Request[v1.PlaceShieldRequest]) (*connect.Response[v1.PlaceShieldResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.PlaceShield is not implemented"))
+}
+
+func (UnimplementedMatchServiceHandler) UseRefill(context.Context, *connect.Request[v1.UseRefillRequest]) (*connect.Response[v1.UseRefillResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("matches.v1.MatchService.UseRefill is not implemented"))
 }
 
 func (UnimplementedMatchServiceHandler) KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error) {

@@ -47,6 +47,7 @@ const (
 	EncloseUsed        = Step(visit.EncloseUsed)
 	VirusUsed          = Step(visit.VirusUsed)
 	ShieldPlaced       = Step(visit.ShieldPlaced)
+	RefillUsed         = Step(visit.RefillUsed)
 )
 
 // Steps is how the matches report a guest's step. Ready once the module is built: a step before that is dropped.

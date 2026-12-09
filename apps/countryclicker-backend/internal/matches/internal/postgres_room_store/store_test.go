@@ -45,12 +45,12 @@ func playing() match.Kept {
 		Nations: []match.Nation{{Index: 0, Flag: "fr", Capital: 31}, {Index: 1, Flag: "de", Capital: 77}},
 		Players: []match.KeptPlayer{{
 			Seat: 0, Name: "Guest 4821", Nation: 0, Guest: uuid.NewString(), Takes: 2, Clicks: 6.5,
-			Charges: match.Charges{Spreads: 3, Enclosures: 1, Viruses: 1, Bombs: 1, Shields: 4},
+			Charges: match.Charges{Spreads: 3, Enclosures: 1, Viruses: 1, Bombs: 1, Shields: 4, Refills: 1},
 		}},
 		Bots: []match.KeptBot{
 			{
 				Seat: 1, Name: "Bot 1", Nation: 0, Takes: 0, Wait: 250 * time.Millisecond, Clicks: 7.25,
-				Charges: match.Charges{Bombs: 1, Shields: 2},
+				Charges: match.Charges{Bombs: 1, Shields: 2, Refills: 1},
 			},
 			{Seat: 2, Name: "Bot 2", Nation: 1, Takes: 1, Wait: time.Second},
 			{Seat: 3, Name: "Bot 3", Nation: 1, Takes: 0, Wait: 0},

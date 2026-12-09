@@ -265,3 +265,41 @@ func TestAShieldPlacedIsToldToEveryListenerIsAStepAndIsKept(t *testing.T) {
 	assert.Equal(t, before.Shields, after.Shields)
 	assert.Equal(t, before.Seats, after.Seats)
 }
+
+func TestARefillUsedIsToldToEveryListenerIsAStepAndIsKept(t *testing.T) {
+	steps := &milestones{}
+	_, g, c := setup(t, 10)
+	store := rooms.NewMemoryStore()
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, store)
+	id := duel(t, r, c)
+	paris, _ := g.Capital("fr")
+	require.NoError(t, click(r, id, host.Guest, g.Touching(paris)[0], match.Use{}))
+	r.Give(id, 0, match.Charges{Refills: 1})
+	mine, err := r.Listen(id)
+	require.NoError(t, err)
+	defer mine.Close()
+	theirs, err := r.Listen(id)
+	require.NoError(t, err)
+	defer theirs.Close()
+
+	refilling, err := r.UseRefill(id, host.Guest)
+
+	require.NoError(t, err)
+	assert.InDelta(t, float64(refilling.Budget.Capacity), refilling.Budget.Tokens, 1e-9)
+	assert.Equal(t, match.Charges{}, refilling.Charges)
+	assert.Equal(t, []rooms.Event{{Refill: &refilling}}, drain(mine.Events))
+	assert.Equal(t, []rooms.Event{{Refill: &refilling}}, drain(theirs.Events))
+	assert.Contains(t, steps.seen, reached{guest: host.Guest, milestone: rooms.RefillUsed})
+	_, err = r.UseRefill(id, host.Guest)
+	require.ErrorIs(t, err, match.ErrStockFull)
+	_, err = r.UseRefill(id, rival.Guest)
+	require.ErrorIs(t, err, match.ErrStockFull)
+
+	r.Give(id, 1, match.Charges{Refills: 1})
+	before := stateOf(t, r, id)
+	require.NoError(t, r.Keep(t.Context()))
+	c.pass(time.Hour)
+	after := stateOf(t, resumed(t, store, g, c), id)
+	assert.Equal(t, before.Seats, after.Seats)
+	assert.Equal(t, 1, after.Seats[1].Charges.Refills)
+}

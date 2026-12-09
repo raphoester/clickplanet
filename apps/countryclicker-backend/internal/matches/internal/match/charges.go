@@ -7,7 +7,7 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
 )
 
-// Kind is a charge a box holds: ClickPlanet's spread, enclose, virus, bomb and shield.
+// Kind is a charge a box holds: ClickPlanet's spread, enclose, virus, bomb, shield and refill.
 type Kind int
 
 const (
@@ -16,12 +16,13 @@ const (
 	Virus
 	Bomb
 	Shield
+	Refill
 )
 
 // Charges is what a seat holds of each kind: ClickPlanet's charges.Held, a count each. Nothing lapses, nothing is used on
 // its own.
 type Charges struct {
-	Spreads, Enclosures, Viruses, Bombs, Shields int
+	Spreads, Enclosures, Viruses, Bombs, Shields, Refills int
 }
 
 func (c Charges) Count(kind Kind) int {
@@ -36,6 +37,8 @@ func (c Charges) Count(kind Kind) int {
 		return c.Bombs
 	case Shield:
 		return c.Shields
+	case Refill:
+		return c.Refills
 	}
 	return 0
 }
@@ -52,12 +55,14 @@ func (c *Charges) add(kind Kind, n int) {
 		c.Bombs += n
 	case Shield:
 		c.Shields += n
+	case Refill:
+		c.Refills += n
 	}
 }
 
 // within is whether every count is 0 to its size.
 func (c Charges) within(loot rules.Loot) bool {
-	for _, kind := range []Kind{Spread, Enclose, Virus, Bomb, Shield} {
+	for _, kind := range []Kind{Spread, Enclose, Virus, Bomb, Shield, Refill} {
 		if c.Count(kind) < 0 || c.Count(kind) > sizeOf(loot, kind) {
 			return false
 		}
@@ -78,6 +83,8 @@ func sizeOf(loot rules.Loot, kind Kind) int {
 		return loot.BombsHeld
 	case Shield:
 		return loot.ShieldHeld
+	case Refill:
+		return loot.RefillHeld
 	}
 	return 0
 }
@@ -132,6 +139,7 @@ func (m *Match) content(random *rand.Rand) (Kind, int) {
 		{Enclose, w.Enclose, loot.EnclosePerBox},
 		{Virus, w.Virus, 1},
 		{Shield, w.Shield, loot.ShieldPerBox},
+		{Refill, w.Refill, 1},
 	} {
 		if pick < kind.weight {
 			return kind.kind, 1 + random.IntN(kind.most)

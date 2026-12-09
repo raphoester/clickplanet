@@ -71,6 +71,8 @@ func TestLootAndShieldsOutOfRangeAreRefused(t *testing.T) {
 		func(r *rules.Rules) { r.Loot.ShieldPerBox = 0 },
 		func(r *rules.Rules) { r.Loot.ShieldPerTile = 0 },
 		func(r *rules.Rules) { r.Loot.ShieldPerTile = rules.MaxShields + 1 },
+		func(r *rules.Rules) { r.Loot.Weights.Refill = -1 },
+		func(r *rules.Rules) { r.Loot.RefillHeld = -1 },
 		func(r *rules.Rules) { r.Size = "giant" },
 	} {
 		r := defaults()

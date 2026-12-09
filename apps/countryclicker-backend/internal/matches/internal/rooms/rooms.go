@@ -54,7 +54,7 @@ type State struct {
 }
 
 // Event is one change a listener hears: the whole state, a take, a charge's claim, a bomb that went off, a nation
-// knocked out, a box looted, the boxes dropped, a shield placed, or the end.
+// knocked out, a box looted, the boxes dropped, a shield placed, a refill used, or the end.
 type Event struct {
 	State     *State
 	Take      *match.Take
@@ -64,6 +64,7 @@ type Event struct {
 	Loot      *match.Loot
 	Dropped   *match.Dropped
 	Placement *match.Placement
+	Refill    *match.Refilling
 	End       *match.Result
 }
 
@@ -88,6 +89,7 @@ const (
 	EncloseUsed
 	VirusUsed
 	ShieldPlaced
+	RefillUsed
 	// The guest's nation is out: wiped out or knocked out.
 	KnockedOut
 	// The match ended at once, one nation standing alone: told to every guest in it, beside MatchFinished.
@@ -724,6 +726,20 @@ func (r *Rooms) PlaceShield(id match.ID, guest string, tile ground.Tile) (match.
 	return placement, err
 }
 
+// UseRefill is the guest's refill, told to the room's listeners.
+func (r *Rooms) UseRefill(id match.ID, guest string) (match.Refilling, error) {
+	var refilling match.Refilling
+	err := r.play(id, guest, func(found *room, now time.Time) ([]match.Change, error) {
+		var err error
+		refilling, err = found.match.UseRefill(guest, now)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // the match names why.
+		}
+		return []match.Change{{Refill: &refilling}}, nil
+	})
+	return refilling, err
+}
+
 // play runs one call of the guest's on the room's match, and tells what it changed.
 func (r *Rooms) play(id match.ID, guest string, call func(found *room, now time.Time) ([]match.Change, error)) error {
 	found, err := r.room(id)
@@ -785,6 +801,9 @@ func (rm *room) apply(changes []match.Change, now time.Time, milestones Mileston
 		case change.Placement != nil:
 			rm.tell(Event{Placement: change.Placement})
 			rm.used(change.Placement.Seat, match.Shield, now, milestones)
+		case change.Refill != nil:
+			rm.tell(Event{Refill: change.Refill})
+			rm.used(change.Refill.Seat, match.Refill, now, milestones)
 		}
 	}
 	rm.fell(fall, now, milestones)
@@ -823,7 +842,7 @@ func (rm *room) clicked(take match.Take, now time.Time, milestones Milestones) {
 func (rm *room) used(seat int, kind match.Kind, now time.Time, milestones Milestones) {
 	step := map[match.Kind]Milestone{
 		match.Spread: SpreadUsed, match.Enclose: EncloseUsed, match.Virus: VirusUsed, match.Bomb: BombDropped,
-		match.Shield: ShieldPlaced,
+		match.Shield: ShieldPlaced, match.Refill: RefillUsed,
 	}[kind]
 	rm.reachedBy(seat, step, now, milestones)
 }
