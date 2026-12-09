@@ -56,6 +56,7 @@ import {GetRulesResponse as QuizzesGetRulesResponse, RuleSet as QuizzesRuleSet} 
 import {Rules as QuizzesRules} from "../gen/grpc/quizzes/v1/rules_pb.ts"
 import {MuteKind} from "../gen/grpc/chat/v1/chat_pb.ts"
 import {
+    CountPushSendsRequest,
     GetPlayerLinkRequest,
     GetPlayerLinkResponse,
     LinkMembersRequest,
@@ -719,6 +720,7 @@ export class DemoAdmin extends FakeAdmin {
             this.unlinkedFromDiscord.clear()
             return this.answer("linkMembers", request, new LinkMembersResponse({linked, named: linked, outside: 9}))
         },
+        countPushSends: (request: PartialMessage<CountPushSendsRequest>) => this.alerts.countPushSends(request),
     }
 
     // promo.v1, as the server answers it: an image only, the file in the made-up bucket, and no background a card shows
