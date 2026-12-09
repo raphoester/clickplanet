@@ -50,11 +50,12 @@ Every room is public: several guests share one, and bots fill the seats left.
 
 The seats: 12, 3 per nation, so 4 nations ([rules](rules.md)). A guest sits in its flag's nation while it has a free
 seat. A flag with no nation yet gets one while the room has fewer than 4, when its capital is not another nation's nor
-touching one: the bots' rule. Otherwise the flag has no seat in that room. Only the flags in play get a capital.
+touching one; the draw keeps the bots' nations further ([capitals apart](#capitals-apart)). Otherwise the flag has no seat in that room. Only the flags in play get a capital.
 
 - The countdown starts with the room's first guest and never resets when others join. At its end, the other nations
-  are drawn from the board's flags under the same rule, near the guests' nations and around them, so no guest starts
-  between its enemies ([near](#near), [the fair draw](#the-fair-draw)), and bots ("Bot 5") fill every empty seat. When
+  are drawn from the board's flags, each capital 6 steps or more from every other, near the guests' nations and around
+  them, so no guest starts between its enemies ([near](#near), [capitals apart](#capitals-apart),
+  [the fair draw](#the-fair-draw)), and bots ("Bot 5") fill every empty seat. When
   guests hold every seat, the match starts at once.
 - While the room counts down, each join, leave and flag change sends the whole `MatchState` again.
 - Each nation starts on its capital. All other land is neutral.
@@ -66,14 +67,53 @@ near a room when its capital is near one of the room's nations' capitals.
 
 - **The bots' nations**: at the start, the flags near one of the guests' nations are drawn first, at random; when they
   run out (an island, a far country), the nearest of the rest follow, nearest first. The flags already in play, the
-  flags with no capital on the board, and a capital that is another nation's or touches one are skipped, as before.
-  [The fair draw](#the-fair-draw) comes before this order: it only chooses among the flags that are as fair.
-  From France: the United Kingdom, Denmark and Poland, or Germany, Norway and Liechtenstein, or Serbia, Czechia and
-  Luxembourg. From New Zealand, with none near: Norfolk Island, Tonga and Fiji.
+  flags with no capital on the board, and a capital too close to another nation's ([capitals apart](#capitals-apart))
+  are skipped. [The fair draw](#the-fair-draw) comes before this order: it only chooses among the flags that are as
+  fair. From France: Serbia, Czechia and Liechtenstein, or Germany, Norway and Liechtenstein, or Croatia, San Marino
+  and Poland. From New Zealand, with none near: Norfolk Island, Samoa and Papua New Guinea.
 - **Play** sends a newcomer to a room near its flag before a room with more guests (above).
 
-`ground.Apart` measures the arc between two tiles on the board's own positions. A room keeps the `near_km` it opened
-with.
+`ground.Apart` measures the arc between two tiles on the board's own positions. A room keeps the `near_km` and the
+`capitals_apart` it opened with.
+
+## Capitals apart
+
+The capital of a nation the draw adds is `capitals_apart` steps or more (6, [rules](rules.md)) from every other
+capital in the room, a guest's or a bot's. A step is a take's: a neighbour or a bridge's other end
+(`ground.StepsFrom`). Before, a capital had only not to touch another: 2 steps, one tile between.
+
+- **Why** (measured 2026-12-09, `d100`, 3 bot nations): an enemy touched the guest's capital within 10 s in 96% of
+  rooms with the nearest enemy capital at 2 or 3 steps, 26% at 7 to 10 steps, none at 16 or more. A guest who starts
+  there keeps 1 tile: every take is retaken at once.
+- **A filter before the ranking** (`spaced`, `crowds`): the flags too close are skipped, then
+  [the fair draw](#the-fair-draw) and [near](#near) choose among the rest as before. `crowds` is the one test, of the
+  draw at `capitals_apart` steps and of a guest's seat at 2.
+- **A guest is never refused**: a guest chose its flag, so its capital has only not to touch another's (2 steps), as
+  before, and two guests' capitals can be closer than 6. The draw then keeps each bot nation 6 steps from all of them.
+- **The match always starts**: when no flag of the board is that far from every capital, the draw looks again a step
+  nearer, down to 2. With 2 to 4 nations no board needs it: a far flag is always there.
+- **Measured** (`TestTheDrawKeepsCapitalsApart`: one guest on each flag, 3 seeds, 708 rooms on `d100` and 705 on
+  `d150`, the smallest board; before is `capitals_apart` 2). The draw filled every room.
+
+  | Board, nations | Guest's nearest enemy capital under 6 steps | 3 or less | 2 or less | Median | Some pair under 6 |
+  |---|---|---|---|---|---|
+  | `d100`, 2 | 25.6% → 0% | 17.8% → 0% | 10.6% → 0% | 11 → 13 steps | 25.6% → 0% |
+  | `d100`, 3 | 37.7% → 0% | 24.0% → 0% | 15.0% → 0% | 7 → 10 | 62.4% → 0% |
+  | `d100`, 4 | 45.6% → 0% | 28.8% → 0% | 17.5% → 0% | 6 → 10 | 77.1% → 0% |
+  | `d150`, 2 | 33.0% → 0% | 18.2% → 0% | 11.2% → 0% | 7 → 9 | 33.0% → 0% |
+  | `d150`, 3 | 52.6% → 0% | 29.1% → 0% | 16.2% → 0% | 5 → 8 | 85.1% → 0% |
+  | `d150`, 4 | 58.4% → 0% | 34.8% → 0% | 19.9% → 0% | 5 → 8 | 92.6% → 0% |
+
+- **What it costs: near.** The fair draw puts the bots' nations behind one another, and 6 steps between each makes
+  that line longer than `near_km`. On `d100` with 4 nations a bot's nation is out of near of the guest's in 66.9% of
+  rooms (37.0% before), the farthest at a median 1,787 km (1,431 km). The guest's nearest enemy is out of near in 14.0%
+  of rooms (3.8%): the flags whose near capitals are all under 6 steps, islands joined by bridges most of them, which
+  now get the nearest flag beyond. The same on `d150`: 89.1% (39.9%) and 15.7% (6.8%).
+- **Tried and dropped**: coming a step nearer whenever 6 steps sends the draw out of near left the guest's nearest
+  enemy under 6 steps in 25.7% of `d100`'s 4-nation rooms, 2 or less in 8.5%. Doing so only for the guests' first
+  near enemy left 10.2% and 4.7%, always the same flags.
+- **The seat of the flag** (`TestTheSeatOfTheFlagIsNotTheFirstOut`, 200 matches of bots): the first out in 25 and the
+  winner in 78 at 6 steps, 33 and 55 at 2.
 
 ## The fair draw
 
