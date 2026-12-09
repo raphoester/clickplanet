@@ -37,6 +37,7 @@ import "./components/Inventory.css"
 import type {Value} from "./components/visibleOptions.ts"
 import {Flag} from "./Flag.tsx"
 import {NoteLine} from "./NoteLine.tsx"
+import {HomeIcon} from "./components/icons.tsx"
 import {ResultCard} from "./result/ResultCard.tsx"
 import {Room} from "./room/Room.tsx"
 import {useGlobe} from "./useGlobe.ts"
@@ -449,6 +450,20 @@ export function App({backends}: {backends: Backends}) {
         setScreen({kind: "home"})
     }, [backends])
 
+    // Home from a result, or from a match your nation is out of: the server takes you out of the room, so a reload stays
+    // home. Home shows even when the call fails.
+    const walkOut = useCallback(async (id: string) => {
+        try {
+            await backends.leaveRoom(id)
+        } catch (e) {
+            console.warn("the room was not left", e)
+        }
+    }, [backends])
+    const goHome = useCallback(async (id: string) => {
+        await walkOut(id)
+        setScreen({kind: "home"})
+    }, [walkOut])
+
     // Whether the name was taken.
     const rename = useCallback(async (typed: string): Promise<boolean> => {
         try {
@@ -563,6 +578,7 @@ export function App({backends}: {backends: Backends}) {
                     now={now}
                     note={noteAt(note, "click")}
                     armed={armed}
+                    onHome={() => void goHome(match.id)}
                     onToggle={(kind) => {
                         const turnsOn = chosen !== kind
                         setChosen(turnsOn ? kind : undefined)
@@ -579,8 +595,8 @@ export function App({backends}: {backends: Backends}) {
                     next={match?.phase === "ended" ? undefined : match}
                     now={now}
                     onRematch={() => match !== undefined && void rematch(match.id)}
-                    onPlay={() => void play()}
-                    onHome={() => setScreen({kind: "home"})}
+                    onPlay={() => void walkOut(screen.id).then(play)}
+                    onHome={() => void goHome(screen.id)}
                 />
             )}
             {screen.kind === "match" && match !== undefined && !match.kicked && (
@@ -754,9 +770,10 @@ type HudProps = {
     note?: string
     armed: ChargeKind | undefined
     onToggle: (kind: ChargeKind) => void
+    onHome: () => void
 }
 
-function Hud({match, now, note, armed, onToggle}: HudProps) {
+function Hud({match, now, note, armed, onToggle, onHome}: HudProps) {
     const yours = yourNation(match)
     const out = youAreOut(match)
     return (
@@ -777,6 +794,11 @@ function Hud({match, now, note, armed, onToggle}: HudProps) {
                 {out && <div className="hud-out panel">Your nation is out</div>}
                 <NoteLine text={note}/>
             </div>
+            {out && (
+                <button type="button" className="icon-button hud-home" aria-label="Home" onClick={onHome}>
+                    <HomeIcon size={20}/>
+                </button>
+            )}
             {!out && <Inventory charges={yourCharges(match)} armed={armed} onToggle={onToggle}/>}
         </>
     )

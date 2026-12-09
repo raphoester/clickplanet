@@ -85,8 +85,9 @@ type MatchServiceClient interface {
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
 	// The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
 	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)
-	// The caller leaves the room it waits in: its seat goes, the next oldest guest owns the room, and GetCurrentMatch no
-	// longer answers it. A room its last guest leaves goes without playing. A room whose match plays is
+	// The caller leaves the room: the next oldest guest owns it, and GetCurrentMatch no longer answers it. In a room
+	// that waits its seat goes; in a match that plays, once its nation is out, and in a result, its seat and its line
+	// stay. A room its last guest leaves goes. A match that plays while the caller's nation lives is
 	// FailedPrecondition; a caller with no seat there is PermissionDenied.
 	LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error)
 	// Every room still to play: the public list.
@@ -367,8 +368,9 @@ type MatchServiceHandler interface {
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
 	// The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
 	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)
-	// The caller leaves the room it waits in: its seat goes, the next oldest guest owns the room, and GetCurrentMatch no
-	// longer answers it. A room its last guest leaves goes without playing. A room whose match plays is
+	// The caller leaves the room: the next oldest guest owns it, and GetCurrentMatch no longer answers it. In a room
+	// that waits its seat goes; in a match that plays, once its nation is out, and in a result, its seat and its line
+	// stay. A room its last guest leaves goes. A match that plays while the caller's nation lives is
 	// FailedPrecondition; a caller with no seat there is PermissionDenied.
 	LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error)
 	// Every room still to play: the public list.

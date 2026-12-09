@@ -886,6 +886,11 @@ func (m *Match) Out(nation int) bool {
 	return m.phase != Countdown && m.out[nation]
 }
 
+func (m *Match) OutFor(guest string) bool {
+	seat := m.SeatOf(guest)
+	return seat >= 0 && m.Out(m.seats[seat].Nation)
+}
+
 // reaches is whether the nation's land touches tile, or a bridge from its land ends there.
 func (m *Match) reaches(owner Owner, tile ground.Tile) bool {
 	for _, other := range m.ground.Touching(tile) {

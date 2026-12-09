@@ -557,7 +557,8 @@ func (rm *room) leaveLocked(guest string) error {
 	return nil
 }
 
-// Leave takes the guest out of the room it waits in, at its word, and out of every result it read: it goes home.
+// Leave takes the guest out of the room, at its word, and out of every result it read: it goes home. It leaves a room
+// that waits, a result, or a match that plays once its nation is out.
 func (r *Rooms) Leave(id match.ID, guest string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -586,8 +587,24 @@ func (rm *room) leaveAt(guest string) error {
 		return ErrNoRoom
 	case rm.kicked(guest):
 		return ErrKicked
+	case rm.match.Phase() == match.Countdown && rm.match.SeatOf(guest) >= 0:
+		return rm.leaveLocked(guest)
+	case !rm.present(guest):
+		return match.ErrNotSeated
+	case rm.match.Phase() == match.Playing && !rm.match.OutFor(guest):
+		return match.ErrStarted
 	}
-	return rm.leaveLocked(guest)
+	rm.walkOut(guest)
+	return nil
+}
+
+func (rm *room) walkOut(guest string) {
+	rm.depart(guest)
+	if rm.owner() == "" {
+		rm.closed = true
+		return
+	}
+	rm.tellState()
 }
 
 // forget drops a match the room no longer holds: the next keep deletes its rows.
@@ -639,7 +656,7 @@ func (r *Rooms) Current(guest string) (match.ID, bool) {
 func (r *Rooms) joinedLocked(guest string) (match.ID, bool) {
 	for id, existing := range r.rooms {
 		existing.mu.Lock()
-		live := existing.match.Phase() != match.Ended && existing.match.SeatOf(guest) >= 0 && !existing.kicked(guest)
+		live := existing.match.Phase() != match.Ended && existing.match.SeatOf(guest) >= 0 && existing.staying(guest)
 		existing.mu.Unlock()
 		if live {
 			return id, true

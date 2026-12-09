@@ -21,12 +21,21 @@ Every room is public: several guests share one, and bots fill the seats left.
   last guest leaves goes without playing.
 - `ChangeFlag{match_id, flag}` moves the caller's seat to `flag`'s nation while the room counts down, refused like
   `JoinRoom`. A refused change leaves the seat where it was.
-- `LeaveRoom{match_id}` takes the caller out of the room it waits in: the page's Leave. It is the leave of a join
-  elsewhere (`leaveLocked`): the seat goes, the crown passes ([the owner](#the-owner-and-the-kick)), a room its last
-  guest leaves goes without playing, a rematch lobby its last guest leaves goes and its result shows again, and the
-  room gets its state again. The caller also goes from the guests of every room whose result it read, so
-  `GetCurrentMatch` answers none of them. A room whose match plays or ended is `FailedPrecondition`; a caller with no
-  seat there, or kicked from it, is `PermissionDenied`, as for `Rematch`; no such room is `NotFound`.
+- `LeaveRoom{match_id}` takes the caller out of the room: the page's Leave and its Home. What it does follows the
+  room's match (`leaveAt`):
+  - **It waits**: the leave of a join elsewhere (`leaveLocked`). The seat goes, the crown passes
+    ([the owner](#the-owner-and-the-kick)), a room its last guest leaves goes without playing, a rematch lobby its
+    last guest leaves goes and its result shows again, and the room gets its state again.
+  - **It plays and the caller's nation is out** (`Match.OutFor`), or **it ended** (the result, a rematch lobby beside
+    it or not): the caller goes from the room's guests alone (`walkOut`). Its seat stays in the match, so the result
+    keeps its line and its score for the others; the crown passes and the room gets its state again. `Play`,
+    `JoinRoom` and `GetCurrentMatch` no longer answer that room for it, and it has no seat in a rematch it does not
+    press. A room left with no guest goes at once, its match unfinished: the bots play for nobody.
+  - **It plays and the caller's nation lives**: `FailedPrecondition`.
+
+  The caller also goes from the guests of every other room whose result it read, so `GetCurrentMatch` answers none of
+  them. A caller with no seat there, or kicked from it, is `PermissionDenied`, as for `Rematch`; no such room is
+  `NotFound`.
 - `ListRooms{}` is every room still to play: its phase, countdown (or `stopped`), seats, match length, and the guests
   of each nation. The rooms counting down come first, the most guests first.
 - `GetCurrentMatch{}` answers the id of the room the caller waits or plays in, else the room whose result it had a seat
@@ -296,14 +305,17 @@ A match of a room is the room's id (its first match's) plus its own id: the funn
 A result stays while a page listens to its room, and two minutes (`linger`) after the last one leaves: a page that
 reconnects finds it. While a rematch lobby counts down, the result stays beside it, sent after the lobby's state to
 every listener, until the lobby's match starts. A lobby its last guest leaves goes, and the room shows its result again.
+A result its last guest left by `LeaveRoom` goes at once.
 The cap on rooms (`max_rooms`) counts only the rooms waiting or playing.
 
 ## The owner and the kick
 
 A room's owner is its first arrival still in it, passing to the next oldest guest when it leaves. The room keeps its
 guests in their order of arrival (a seat taken by `Play`, `JoinRoom` or `Rematch`); a guest is in the room while it has
-a seat in its match or in the result it shows, until it leaves the room's lobby (by `LeaveRoom` or a join elsewhere),
-or calls `LeaveRoom` in another room. A guest who left goes from the list, and comes back last.
+a seat in its match or in the result it shows, until it leaves the room (by `LeaveRoom`, or from its lobby by a join
+elsewhere), or calls `LeaveRoom` in another room. A guest who left goes from the list, and comes back last. A guest
+who left a match that plays keeps its seat there, and is in the room no more: only a guest of the room counts as
+playing in it (`joinedLocked`).
 
 - `MatchState.owner` tells the caller it owns the room; `Seat.guest` names each guest's seat (empty for a bot);
   `Seat.owner` marks the owner's seat for every listener, for the room's crown.

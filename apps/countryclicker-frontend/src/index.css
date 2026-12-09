@@ -182,6 +182,13 @@ body {
     font-size: var(--display-m);
 }
 
+/* Home for a nation that is out: the top left corner, beside the clock, clear of the nations under it. */
+.hud-home {
+    position: fixed;
+    top: calc(var(--space-4) + env(safe-area-inset-top));
+    left: calc(var(--space-4) + env(safe-area-inset-left));
+}
+
 /* The bomb's slot sits at the bottom, under the thumb, as ClickPlanet's inventory does. */
 .hud-slots {
     position: fixed;
