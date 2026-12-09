@@ -1,0 +1,18 @@
+/* A player's tag over the tile it clicked last: the shared plate (@clickplanet/globe/clickPlates.css), with the title
+   worn before the name. The side follows the page's direction. */
+.click-plate.player-tag {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.click-plate.player-tag:empty {
+    display: none;
+}
+
+.player-tag-name {
+    min-width: 0;
+    overflow: hidden;
+    color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
+    text-overflow: ellipsis;
+}

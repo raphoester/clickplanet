@@ -102,6 +102,18 @@ func (s *TileStorageContractSuite) TestClickPublishesTheUpdateAsAClick() {
 	s.Equal(&TileUpdate{Tile: 10, Value: "fr", Previous: "us", Clicked: true}, s.next(ctx, listener).Update)
 }
 
+func (s *TileStorageContractSuite) TestAClickByAnAccountNamesItAndAPlainWriteNamesNobody() {
+	ana := uuid.MustParse("01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f")
+	listener, ctx := s.subscribe(2 * time.Second)
+	by := cpctx.AddAccountToContext(ctx, ana.String())
+
+	s.Require().NoError(s.click(by, 10, "fr"))
+	s.Require().NoError(s.set(by, 11, "fr"))
+
+	s.Equal(&TileUpdate{Tile: 10, Value: "fr", Clicked: true, By: cpsession.AccountID(ana)}, s.next(ctx, listener).Update)
+	s.Equal(&TileUpdate{Tile: 11, Value: "fr"}, s.next(ctx, listener).Update)
+}
+
 func (s *TileStorageContractSuite) TestClickOnATileAlreadyHeldPublishesNothing() {
 	s.Require().NoError(s.set(context.Background(), 10, "fr"))
 	listener, ctx := s.subscribe(200 * time.Millisecond)

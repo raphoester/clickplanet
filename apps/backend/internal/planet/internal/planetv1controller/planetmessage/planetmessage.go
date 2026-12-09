@@ -6,6 +6,7 @@ import (
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/rallies"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
 
 func Version(version clicks.MapVersion) *planetv1.MapVersion {
@@ -16,8 +17,14 @@ func Version(version clicks.MapVersion) *planetv1.MapVersion {
 }
 
 func TileUpdate(update clicks.TileUpdate, version clicks.MapVersion) *planetv1.PlanetEvent {
+	by := ""
+	if update.By != cpsession.NoAccount {
+		by = update.By.String()
+	}
+
 	return &planetv1.PlanetEvent{
 		Event: &planetv1.PlanetEvent_TileUpdate{TileUpdate: &planetv1.TileUpdate{
+			ByAccountId:       by,
 			TileId:            update.Tile,
 			CountryId:         update.Value,
 			PreviousCountryId: update.Previous,
@@ -45,6 +52,7 @@ func BombDropped(blast *clicks.Blast, version clicks.MapVersion) *planetv1.Plane
 				Version:        Version(version),
 				Struck:         struck,
 				Wave:           waveOf(blast.Wave),
+				ByAccountId:    blast.By,
 			},
 		},
 	}
@@ -211,6 +219,11 @@ func VirusSpread(infection *clicks.Infection, version clicks.MapVersion) *planet
 		struck[i] = &planetv1.TileShields{TileId: tile.Tile, Shields: uint32(tile.Shields)} //nolint:gosec // a byte in the tile storage.
 	}
 
+	by := ""
+	if infection.Used && infection.Virus.Account != cpsession.NoAccount {
+		by = infection.Virus.Account.String()
+	}
+
 	return &planetv1.PlanetEvent{
 		Event: &planetv1.PlanetEvent_VirusSpread{
 			VirusSpread: &planetv1.VirusSpread{
@@ -220,6 +233,7 @@ func VirusSpread(infection *clicks.Infection, version clicks.MapVersion) *planet
 				TakenTileIds:    infection.Taken,
 				Struck:          struck,
 				Ended:           infection.Virus.Ended,
+				ByAccountId:     by,
 				Version:         Version(version),
 			},
 		},

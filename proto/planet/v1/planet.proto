@@ -549,6 +549,10 @@ message VirusSpread {
   bool ended = 6;
 
   MapVersion version = 7;
+
+  // The account that used the virus: only on the event of its use, whose one taken tile is the tile it was used on.
+  // Empty on every tick after.
+  string by_account_id = 8;
 }
 
 // The one event of a knock-out, after the take that felled the capital: every other tile of the flag went blank, with
@@ -925,6 +929,9 @@ message BombDropped {
 
   // A bomb at sea that reached a coast: its water. Its cleared tiles and its struck come in the order it reached them.
   Wave wave = 9;
+
+  // The account that dropped it. Empty for a drop that names no account.
+  string by_account_id = 10;
 }
 
 message Wave {
@@ -1068,4 +1075,8 @@ message TileUpdate {
   uint32 shields = 5;
 
   MapVersion version = 6;
+
+  // The account whose click took the tile: only with clicked, and empty for a take that names no account. The page
+  // reads its name and the title it wears from player's GetNameplates and progression's GetBadges.
+  string by_account_id = 7;
 }

@@ -24,8 +24,9 @@ describe("the display settings", () => {
         settings.getState().setMapView("tiles")
         settings.getState().setRendering("soft")
         settings.getState().setClickEffects(false)
+        settings.getState().setPlayerTags(false)
 
         expect(JSON.parse(window.localStorage.getItem(DISPLAY_SETTINGS_STORAGE_KEY)!))
-            .toEqual({mapView: "tiles", rendering: "soft", clickEffects: false})
+            .toEqual({mapView: "tiles", rendering: "soft", clickEffects: false, playerTags: false})
     })
 })

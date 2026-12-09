@@ -9,7 +9,8 @@ backend keeps its own copy (the owner's decision of 2026-12-08). The apps that u
 **`packages/globe`, `@clickplanet/globe`: the generic parts of the globe.** The tiles (`tileField.ts` and the display
 shaders), the painted flags (`flagAtlas.ts`, `flagSlots.ts`, `borderField.ts`, `footprintField.ts`,
 `territoryLayer.ts`), the borders and the province lines (`borderLines.ts` and its worker), the bridges (`bridges.ts`,
-`bridgeArcs.ts`), the hover (`tilePicker.ts`), the click glints (`clickGlints.ts`), the zoom limits and the tile sizes
+`bridgeArcs.ts`), the hover (`tilePicker.ts`), the click glints (`clickGlints.ts`), the names shown where a player clicked (`clickPlates.ts`, `clickPlates.css`: a
+plate per key over its tile, none over another, its fade), the zoom limits and the tile sizes
 (`zoom.ts`, `pointSize.ts`), the scene, the earth, the air, the stars, the terrain, the capitals, the shield marks, the
 blasts, the spread click's sparks and rings and the closed shape's wall, fill and rings (`spreadEffect.ts`,
 `enclosureEffect.ts`, `shaders/enclosureMark`, `shaders/enclosureWave`), the sounds of the bomb, the spread and the
@@ -36,6 +37,10 @@ the streak and its pitch; `flagColors.ts`: a flag's main colours) and the few ty
   default); `createBridgeArcs` takes the lift, ClickPlanet's arch (`ARCHED`, the default) or none (`ON_THE_SEA`);
   `bonusBox.ts` exports its faces, halo, spin and burst, so Country Clicker's box on a tile wears ClickPlanet's look;
   the blasts' aim ring takes `setInRange` (gold where the bomb may fall), for a game whose bomb has a range.
+- **The click plates are one part for both games**: Country Clicker's `seatPlates.ts` fills a plate with a seat's name
+  (1.6 s, a fade of 0.6 s), ClickPlanet's `playerTags.ts` with a React `PlayerTag`, the title and the name (8 s, a fade
+  of 2 s; see [Player tags](../apps/frontend/docs/player-tags.md)). The package knows neither: the caller gives the
+  times and fills the element.
 - **The sound**: `synths.ts` holds the sounds both games play (`bomb`, `spread`, `enclose`, and the click's: `click`, `refused`, `shatter`, `bonusCaught`) and the pieces ClickPlanet's other sounds are built of
   (`tone`, `filteredNoise`, `reverb`, `blastRig`, `fall`, `detune`); its other sounds stay in its `src/app/sound/synths.ts`.
   `soundPlayer.ts` is ClickPlanet's player with the sounds and their gaps handed in: ClickPlanet hands it its 21

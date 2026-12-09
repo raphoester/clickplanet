@@ -147,10 +147,15 @@ func (s *Storage) writeLocked(tile clicks.Tile, clicked bool) (clicks.TileUpdate
 	}
 	s.putLocked(written.ID, state)
 
-	return clicks.TileUpdate{
+	update := clicks.TileUpdate{
 		Tile: written.ID, Value: written.Owner, Previous: s.board.nameOf(before.owner), Clicked: clicked && owner != before.owner,
 		Shields: written.Shields,
-	}, true, nil
+	}
+	if update.Clicked {
+		update.By = written.Holder
+	}
+
+	return update, true, nil
 }
 
 // An operator's write or a blast: the shields go home and no player's take holds the tile.

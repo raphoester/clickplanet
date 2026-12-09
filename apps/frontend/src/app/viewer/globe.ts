@@ -93,6 +93,7 @@ import {createRallyPops} from "./rallyPops.ts";
 import {createTrapSnaps} from "./trapSnaps.ts";
 import {createClickJuice} from "@clickplanet/globe/clickJuice.ts";
 import {flagPictureColours} from "../flags/flagPicture.ts";
+import {createPlayerTags, PlayerTagWriter} from "./playerTags.ts";
 import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts";
 import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
 import {streakPitch} from "@clickplanet/globe/domain/clickStreak.ts";
@@ -291,6 +292,8 @@ export type GlobeOptions = {
     onPinned?: (pinned: PinnedPlace) => void
     // Who called each rally: the name its flag on the globe carries.
     rallyCallers?: RallyCallers
+    // How a player's tag is drawn over the tile it clicked last. None draws no tag: a clip, a replay, the archive.
+    playerTags?: PlayerTagWriter
     shielder?: Shielder
     onNotice?: (notice: BonusNotice) => void
     onClickAccepted?: (click: AcceptedClick) => void
@@ -389,6 +392,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         onPinAimChange = () => {},
         onPinned = () => {},
         rallyCallers,
+        playerTags,
         shielder,
         onNotice = () => {},
         onClickAccepted = () => {},
@@ -858,6 +862,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         colours: flagPictureColours,
         number: (count) => translator().number(count),
     })
+    // A tag per player over the point it clicked last, each bonus one click at its origin. Only what a player did live:
+    // nothing is read at the load, and a write with no player (a revert, a reset, a move) names nobody.
+    const tags = playerTags && createPlayerTags(eventTarget, playerTags)
+    let tagsFading = false
     const buzz = createClickBuzz({isOn: () => useDisplaySettings.getState().clickEffects})
     const pointAt = (tile: number) => {
         const at = (tile - 1) * 3
@@ -1449,6 +1457,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                 infectNow(spread)
                 return
             }
+            if (spread.by !== undefined && spread.taken.length > 0) {
+                tags?.show(spread.by, pointAt(spread.taken[0]), performance.now() / 1000)
+            }
             slime.spread(spread, virusHolding(spread.virus))
             pendingInfections.push({at: performance.now() / 1000 + SLIME_IMPACT, spread})
             invalidate()
@@ -1582,6 +1593,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         blasts.start(centre, drop.radius, seconds, drop.tile === undefined, drop.wave?.reach)
 
         const own = ownDropAt !== undefined && drop.countryId === country.code && seconds - ownDropAt < OWN_DROP_WINDOW_SECONDS
+        if (!own && drop.by !== undefined) tags?.show(drop.by, drop.point, seconds)
         const volume = own ? 1 : DISTANT_BOMB_VOLUME
         if (document.hidden) {
             land(drop)
@@ -1711,6 +1723,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         wavePointer.update(blasts.newest(seconds, true), camera)
         if (rallyMarks.update(monotonicNow(), camera, canvasSize())) drawing = true
         juice.update(camera)
+        if (tags) {
+            const {width, height} = canvasSize()
+            tagsFading = tags.update(seconds, camera, width, height)
+        }
         if (flushClears(seconds)) drawing = true
 
         if (armed) {
@@ -2054,10 +2070,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         playShields(changes.shields)
 
         const seconds = performance.now() / 1000
-        for (const {tile, clicked, previousCountry, newCountry} of updates) {
+        for (const {tile, clicked, previousCountry, newCountry, by} of updates) {
             if (previousCountry === country.code && newCountry !== country.code) lost = tile
             if (!clicked || previousCountry === newCountry || ownClicks.has(tile, country.code, seconds)) continue
             plainClicks.playClick(tile, camera)
+            if (by !== undefined) tags?.show(by, pointAt(tile), seconds)
         }
     })
 
@@ -2412,7 +2429,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
         const frame = readDrawingBuffer(renderer)
         for (const request of takeCaptureRequests()) request.resolve(frame)
-    }, pulsing, driveGlints, () => sharpness.pause());
+    }, pulsing, driveGlints, () => sharpness.pause(), () => tagsFading);
 
     const globe: Globe = {
         tilesCount: field.size,
@@ -2569,6 +2586,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             rallyPops.dispose()
             trapSnaps.dispose()
             juice.dispose()
+            tags?.dispose()
             tapPointer?.dispose()
             blasts.dispose()
             field.dispose()
@@ -2629,6 +2647,8 @@ function startAnimation(
     pulsing: (camera: THREE.Camera) => boolean,
     driveGlints: (seconds: number) => Glints,
     rest: () => void,
+    // Something over the globe changes by the clock, as a tag that fades: the loop ticks on, and draws no frame for it.
+    clocked: () => boolean,
 ): {stop: () => void} {
     const starfield = createStarfield();
 
@@ -2713,7 +2733,8 @@ function startAnimation(
         const ambient = uniforms.pulseTime.value !== beatDrawn && pulsing(camera);
         const tick = {turned, changed, glints, ambient, attended, at: time, drawnAt, interactingUntil, sinceLastTick};
         if (!drawsFrame(tick)) {
-            const busy = ticksOn({...tick, flying: flown !== undefined, directed: director !== undefined});
+            // A tag that fades asks for the next tick, with no frame of the globe: its opacity is the DOM's.
+            const busy = ticksOn({...tick, flying: flown !== undefined, directed: director !== undefined}) || clocked();
             if (!busy) rest();
             return busy;
         }

@@ -176,7 +176,8 @@ asks for wakes the main thread, drawn or not, and the loop asked for every one o
 them to answer "nothing". `FrameLoop` (`frameLoop.ts`) asks for the next display
 frame only while a tick has work: it drew a frame, or the caps held one back
 (`ticksOn`: the camera turning, a glint playing, a pulse to beat, the globe
-handled, a flight, a director). After a tick with none, the next tick comes
+handled, a flight, a director), or a [player tag](player-tags.md) fades (`clocked`, for its 2 s; a whole tag asks
+for none). After a tick with none, the next tick comes
 `IDLE_TICK_MS` (200 ms) later, on a display frame again, so a hidden tab stays at
 rest. `invalidate()`, every input on the window, and OrbitControls' `start` and
 `change` wake it at once: a claim, a drag or a wheel is drawn on the next frame,

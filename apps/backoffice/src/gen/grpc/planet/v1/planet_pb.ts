@@ -2547,6 +2547,14 @@ export class VirusSpread extends Message<VirusSpread> {
    */
   version?: MapVersion;
 
+  /**
+   * The account that used the virus: only on the event of its use, whose one taken tile is the tile it was used on.
+   * Empty on every tick after.
+   *
+   * @generated from field: string by_account_id = 8;
+   */
+  byAccountId = "";
+
   constructor(data?: PartialMessage<VirusSpread>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2562,6 +2570,7 @@ export class VirusSpread extends Message<VirusSpread> {
     { no: 5, name: "struck", kind: "message", T: TileShields, repeated: true },
     { no: 6, name: "ended", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 7, name: "version", kind: "message", T: MapVersion },
+    { no: 8, name: "by_account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VirusSpread {
@@ -4409,6 +4418,13 @@ export class BombDropped extends Message<BombDropped> {
    */
   wave?: Wave;
 
+  /**
+   * The account that dropped it. Empty for a drop that names no account.
+   *
+   * @generated from field: string by_account_id = 10;
+   */
+  byAccountId = "";
+
   constructor(data?: PartialMessage<BombDropped>) {
     super();
     proto3.util.initPartial(data, this);
@@ -4425,6 +4441,7 @@ export class BombDropped extends Message<BombDropped> {
     { no: 7, name: "version", kind: "message", T: MapVersion },
     { no: 8, name: "struck", kind: "message", T: TileShields, repeated: true },
     { no: 9, name: "wave", kind: "message", T: Wave },
+    { no: 10, name: "by_account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BombDropped {
@@ -5379,6 +5396,14 @@ export class TileUpdate extends Message<TileUpdate> {
    */
   version?: MapVersion;
 
+  /**
+   * The account whose click took the tile: only with clicked, and empty for a take that names no account. The page
+   * reads its name and the title it wears from player's GetNameplates and progression's GetBadges.
+   *
+   * @generated from field: string by_account_id = 7;
+   */
+  byAccountId = "";
+
   constructor(data?: PartialMessage<TileUpdate>) {
     super();
     proto3.util.initPartial(data, this);
@@ -5393,6 +5418,7 @@ export class TileUpdate extends Message<TileUpdate> {
     { no: 4, name: "clicked", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "shields", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 6, name: "version", kind: "message", T: MapVersion },
+    { no: 7, name: "by_account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TileUpdate {

@@ -55,7 +55,7 @@ POST /planet.v1.ClickService/Click   [X-Session-Token: <the minted token>]
   → planet's refuse_caller_handler (commands:planet.v1.RefuseCaller): planet.refused_callers, read by refusal_click
 ```
 
-A claim's `Click` writes the tile as its `Set` does, and marks the update `clicked` when the owner changed: only the tile a click took carries it, and every client rings it. A strike, a spread's neighbours, an enclosure's inside and the moderation writes stay plain. A claim that changes nothing writes nothing and publishes nothing. Why the claim is one lock is in [A claim is one lock](tile-claim.md).
+A claim's `Click` writes the tile as its `Set` does, and marks the update `clicked` when the owner changed: only the tile a click took carries it, and every client rings it. The update names the account whose click it was (`By`, the tile's new holder; `by_account_id` on the wire, for the page's player tags), as a bomb names who dropped it and a virus's use who used it. A strike, a spread's neighbours, an enclosure's inside and the moderation writes stay plain. A claim that changes nothing writes nothing and publishes nothing. Why the claim is one lock is in [A claim is one lock](tile-claim.md).
 
 ```
 POST /chat.v1.ChatService/SendMessage   [X-Session-Token: required, naming an account]
