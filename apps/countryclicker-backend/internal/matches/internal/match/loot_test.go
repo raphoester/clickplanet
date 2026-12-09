@@ -1,6 +1,7 @@
 package match_test
 
 import (
+	"math/rand/v2"
 	"testing"
 	"time"
 
@@ -390,21 +391,24 @@ func TestTheBotsLootBoxesAndUseTheirCharges(t *testing.T) {
 	g := boardGround(t)
 	r := defaultRules()
 	r.CapitalShields = g.CapitalShields()
-	m, err := match.New(match.ID(uuid.New()), g, r, host, "fr", start)
-	require.NoError(t, err)
-	random := seeded()
-	require.True(t, m.Tick(start.Add(time.Minute), random).Started)
+	r.ClickBurst, r.ClicksPerSec = 45, 20
 
 	looted, used := 0, map[match.Kind]int{}
-	for second := range 240 {
-		for _, change := range m.Tick(start.Add(time.Minute+time.Duration(second)*time.Second), random).Changes {
-			switch {
-			case change.Loot != nil:
-				looted++
-			case change.Claim != nil:
-				used[change.Claim.Kind]++
-			case change.Blast != nil:
-				used[match.Bomb]++
+	for seed := range uint64(5) {
+		m, err := match.New(match.ID(uuid.New()), g, r, host, "fr", start)
+		require.NoError(t, err)
+		random := rand.New(rand.NewPCG(seed, seed+1)) //nolint:gosec // bots, not secrets.
+		require.True(t, m.Tick(start.Add(time.Minute), random).Started)
+		for turn := range 4 * 240 {
+			for _, change := range m.Tick(start.Add(time.Minute+time.Duration(turn)*rules.BotTurn), random).Changes {
+				switch {
+				case change.Loot != nil:
+					looted++
+				case change.Claim != nil:
+					used[change.Claim.Kind]++
+				case change.Blast != nil:
+					used[match.Bomb]++
+				}
 			}
 		}
 	}

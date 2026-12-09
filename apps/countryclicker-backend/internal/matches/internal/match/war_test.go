@@ -32,7 +32,7 @@ func warOf(t *testing.T, g *ground.Ground, r rules.Rules, guests ...match.Player
 	require.NoError(t, err)
 	flags := []ground.Flag{"de", "es"}
 	for i, guest := range guests {
-		require.NoError(t, m.Join(guest, flags[i], start))
+		require.NoError(t, m.Join(guest, flags[i]))
 	}
 	require.True(t, m.Tick(start.Add(time.Minute), seeded()).Started)
 	return m

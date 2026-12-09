@@ -11,6 +11,7 @@ const lootSight = 4
 // sight is what a nation's bots see of the map on a turn, read once for every rule that scores a move.
 type sight struct {
 	m      *Match
+	seat   int
 	nation Nation
 	own    Owner
 	// Every tile its land reaches that is not its own.
@@ -44,10 +45,11 @@ type rival struct {
 	pressure int
 }
 
-func (m *Match) sightOf(nation int, a aim) *sight {
+func (m *Match) sightOf(seat int, a aim) *sight {
+	nation := m.seats[seat].Nation
 	n := m.nations[nation]
 	s := &sight{
-		m: m, nation: n, own: n.Owner(), home: m.ground.StepsFrom(n.Capital), target: -1,
+		m: m, seat: seat, nation: n, own: n.Owner(), home: m.ground.StepsFrom(n.Capital), target: -1,
 		boxes: make([]uint8, len(m.owners)),
 	}
 	reach, enemy := m.frontier(s.own)
@@ -118,6 +120,26 @@ func (s *sight) seeBoxes() {
 func (s *sight) boxSteps(tile ground.Tile) (int, bool) {
 	steps := int(s.boxes[tile-1])
 	return steps - 1, steps > 0
+}
+
+// affords is whether the clicks the nation's bots hold pay for the target's capital: the takes to it and its shields,
+// each at the price of enemy land. A capital no full stock pays for is worth a push all the same: its shields stay
+// struck.
+func (s *sight) affords() bool {
+	if s.target < 0 {
+		return false
+	}
+	held, most := 0.0, 0.0
+	for i, seat := range s.m.seats {
+		if seat.bot != nil && seat.Nation == s.nation.Index {
+			stock := s.m.stock(i)
+			held += stock.Tokens
+			most += float64(stock.Capacity) - 1
+		}
+	}
+	target := s.rivals[s.target]
+	need := s.m.rules.EnemyClickCost * float64(target.steps+target.shields)
+	return held >= min(need, most)
 }
 
 // rivalAt is the rival whose capital tile is: none for another tile.

@@ -6,13 +6,13 @@ on:
     paths:
       - 'apps/countryclicker-frontend/**'
       - 'countryclicker/**'
-      - 'packages/globe/**'
+      - 'packages/**'
       - '.github/workflows/check-countryclicker-frontend.yml'
   pull_request:
     paths:
       - 'apps/countryclicker-frontend/**'
       - 'countryclicker/**'
-      - 'packages/globe/**'
+      - 'packages/**'
       - '.github/workflows/check-countryclicker-frontend.yml'
   workflow_dispatch:
 

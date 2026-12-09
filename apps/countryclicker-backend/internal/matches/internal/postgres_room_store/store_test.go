@@ -36,7 +36,7 @@ func playing() match.Kept {
 		Board: "d100",
 		Rules: rules.Rules{
 			Seats: 4, SeatsPerNation: 2, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-			ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
+			ClicksPerSec: 100, ClickBurst: 1000, EnemyClickCost: 1, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
 			Loot: rules.TheLoot(), KnockOut: rules.ToTaker,
 		},
 		Phase:   match.Playing,
@@ -49,7 +49,7 @@ func playing() match.Kept {
 		}},
 		Bots: []match.KeptBot{
 			{
-				Seat: 1, Name: "Bot 1", Nation: 0, Takes: 0, Wait: 250 * time.Millisecond,
+				Seat: 1, Name: "Bot 1", Nation: 0, Takes: 0, Wait: 250 * time.Millisecond, Clicks: 7.25,
 				Charges: match.Charges{Bombs: 1, Shields: 2},
 			},
 			{Seat: 2, Name: "Bot 2", Nation: 1, Takes: 1, Wait: time.Second},

@@ -7,10 +7,11 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpctx"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
 )
 
 type Limiter interface {
-	Take(key string) bool
+	Take(key string) (bool, cpratelimit.State)
 }
 
 // NewRateLimitInterceptor is ClickPlanet's: a call to one of the procedures spends a token of its caller's scope, and
@@ -22,7 +23,7 @@ func NewRateLimitInterceptor(limiter Limiter, refusal error, procedures ...strin
 				return next(ctx, req)
 			}
 
-			if !limiter.Take(cpctx.RateLimitKey(ctx)) {
+			if allowed, _ := limiter.Take(cpctx.RateLimitKey(ctx)); !allowed {
 				return nil, connect.NewError(connect.CodeResourceExhausted, refusal)
 			}
 

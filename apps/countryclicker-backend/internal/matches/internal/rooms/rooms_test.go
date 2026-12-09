@@ -69,7 +69,7 @@ func (m *milestones) Reached(guest string, milestone rooms.Milestone, _ match.ID
 var (
 	shortRules = rules.Rules{
 		Seats: 4, SeatsPerNation: 2, Length: time.Minute, Countdown: 10 * time.Second, RematchCountdown: 5 * time.Second,
-		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
+		ClicksPerSec: 100, ClickBurst: 1000, EnemyClickCost: 1, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
 		Loot: rules.TheLoot(), Size: rules.Medium, KnockOut: rules.Blank,
 	}
 	host = match.Player{Guest: "guest-1", Name: "Guest 1000"}
@@ -126,7 +126,7 @@ func TestAListenerHearsTheStartTheTakesAndTheEnd(t *testing.T) {
 	r.Tick()
 	paris, _ := g.Capital("fr")
 	tile := g.Touching(paris)[0]
-	require.NoError(t, r.Click(id, host.Guest, tile, match.Use{}))
+	require.NoError(t, click(r, id, host.Guest, tile, match.Use{}))
 
 	events := drain(subscription.Events)
 	require.NotEmpty(t, events)
@@ -233,7 +233,7 @@ func clickNext(r *rooms.Rooms, g *ground.Ground, id match.ID, owned []ground.Til
 			if slices.Contains(owned, next) {
 				continue
 			}
-			if err := r.Click(id, host.Guest, next, match.Use{}); err == nil {
+			if err := click(r, id, host.Guest, next, match.Use{}); err == nil {
 				return next
 			}
 		}

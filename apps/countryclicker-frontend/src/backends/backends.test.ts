@@ -18,6 +18,7 @@ import {
     Phase,
     RangeRefusal,
     ReachRefusal,
+    ClickBudget,
     Room,
     RoomSettings,
     Seat,
@@ -33,7 +34,9 @@ import {ChatMessage} from "../gen/grpc/chat/v1/chat_pb.ts"
 import {
     bombingOf,
     chatFailureOf,
+    budgetOf,
     chatMessageOf,
+    clickedOf,
     infectingOf,
     leavingOf,
     listingOf,
@@ -82,9 +85,27 @@ describe("shieldingOf", () => {
     })
 })
 
+describe("clickedOf", () => {
+    it("reads the budget a click with none left was refused with, on the page's clock", () => {
+        const told = new ClickBudget({tokens: 0.5, capacity: 45, refillPerSecond: 2})
+        const before = performance.now()
+
+        const clicked = clickedOf(new ConnectError("no clicks left", Code.ResourceExhausted, undefined, [told]))
+
+        expect(clicked.refusal).toBe("spent")
+        expect(clicked.budget).toMatchObject({tokens: 0.5, capacity: 45, perSecond: 2})
+        expect(clicked.budget?.readAt).toBeGreaterThanOrEqual(before)
+    })
+
+    it("holds no budget for another refusal", () => {
+        expect(clickedOf(new ConnectError("far", Code.FailedPrecondition, undefined, [new ReachRefusal()]))).toEqual({refusal: "reach", budget: undefined})
+        expect(budgetOf(undefined)).toBeUndefined()
+    })
+})
+
 describe("refusalOf", () => {
-    it("names a click too fast, out of reach, on a tile already yours, or else missed", () => {
-        expect(refusalOf(new ConnectError("slow down", Code.ResourceExhausted))).toBe("fast")
+    it("names a click with none left, out of reach, on a tile already yours, or else missed", () => {
+        expect(refusalOf(new ConnectError("no clicks left", Code.ResourceExhausted))).toBe("spent")
         expect(refusalOf(new ConnectError("far", Code.FailedPrecondition, undefined, [new ReachRefusal()]))).toBe("reach")
         expect(refusalOf(new ConnectError("yours", Code.FailedPrecondition, undefined, [new HeldRefusal()]))).toBe("held")
         expect(refusalOf(new ConnectError("not playing", Code.FailedPrecondition))).toBe("other")

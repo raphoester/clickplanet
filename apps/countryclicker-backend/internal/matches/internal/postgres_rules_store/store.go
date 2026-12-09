@@ -28,12 +28,12 @@ func (s Store) InForce(ctx context.Context) (rules.Rules, error) {
 	loot := LootColumns()
 	err := s.db.On(ctx).QueryRowContext(ctx, `
 		SELECT seats, seats_per_nation, extract(epoch FROM match_length), extract(epoch FROM countdown),
-		       extract(epoch FROM rematch_countdown), clicks_per_second, click_burst, bot_difficulty, near_km,
-		       knock_out, `+loot.Select+`
+		       extract(epoch FROM rematch_countdown), clicks_per_second, click_burst, enemy_click_cost,
+		       bot_difficulty, near_km, knock_out, `+loot.Select+`
 		FROM rules WHERE name = 'default'`,
 	).Scan(append([]any{
 		&r.Seats, &r.SeatsPerNation, &length, &countdown, &rematch, &r.ClicksPerSec, &r.ClickBurst,
-		&bots, &r.NearKm, &knockOut,
+		&r.EnemyClickCost, &bots, &r.NearKm, &knockOut,
 	}, loot.Into(&r.Loot)...)...)
 	if err != nil {
 		return rules.Rules{}, fmt.Errorf("failed to read the rules in force: %w", err)

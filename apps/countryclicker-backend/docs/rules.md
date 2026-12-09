@@ -9,9 +9,10 @@ A new room reads the rules in force: one row, `default`, in `matches.rules`. Its
 | `match_length` | 10 minutes | from the start to the end |
 | `countdown` | 60 seconds | from the room's opening to the start |
 | `rematch_countdown` | 20 seconds | from a rematch's first press to its start |
-| `clicks_per_second` | 4 | a guest's cap |
-| `click_burst` | 8 | clicks a guest may make at once |
-| `bot_difficulty` | normal | `easy` (1.6 s a click), `normal` (1 s), `hard` (0.6 s); also the plan a bot scores its moves by ([matches](matches.md#bots)) |
+| `clicks_per_second` | 2 | the clicks a nation refills a second, split evenly between its seats ([the click quota](matches.md#the-click-quota)) |
+| `click_burst` | 45 | the clicks a seat holds at most; a nation opens with one stock, split between its seats |
+| `enemy_click_cost` | 2 | the clicks a click on another nation's tile spends; one on any other tile |
+| `bot_difficulty` | normal | `easy`, `normal` or `hard`: the plan a bot scores its moves by, and how it saves its clicks ([matches](matches.md#bots)) |
 | `near_km` | 1500 | how far apart two capitals may be and still be near: the bots' nations, and the rooms Play prefers ([matches](matches.md#near)) |
 | `knock_out` | blank | where a knocked-out nation's land goes: `blank` (ClickPlanet's rule) or `taker`, the nation that took its capital ([matches](matches.md#war)) |
 
@@ -33,7 +34,7 @@ A capital's shields count tiles, so the board computes them, not the table ([map
 its own shields in its `rooms` row. The loot's knobs count tiles too, but stay in the table: the owner wants them the
 same on every board, so a bomb clears 19 tiles within 5 steps on a tiny map as on a huge one. A nation's land grows by
 about 3 tiles a second, so in the first minute it reaches about 750 km from its capital on `d100`: two nations 1,500 km apart
-meet in about a minute. The click cap and the countdowns are as they were.
+meet in about a minute (measured before the click quota; a nation of 3 now refills 2 clicks a second). The countdowns are as they were.
 
 ## Loot
 
@@ -68,14 +69,14 @@ A room keeps its loot rules in `matches.room_loot`, read as it opened.
 ### Why these shields
 
 ClickPlanet's shield is `charges.shield`: a stack of 30, 10 on a tile at most, 5 to 20 in a box, 4 of 15 in its box
-weights. Its numbers live on a world of days and a click every 5 s; a match here is ten minutes of 4 clicks a second.
+weights. Its numbers live on a world of days and a click every 5 s; a match here is ten minutes of 2 clicks a second for a nation.
 Each value keeps one of ClickPlanet's ratios:
 
 - **`box_shield` 3**, so 3 of 10 boxes: ClickPlanet's shield is 4 of 15 (27%) of its boxes, and 3 is the nearest
   whole weight beside the others (3, 2, 1, 1).
 - **`shield_per_tile` 5**: on Capital Siege a tile's cap is a fifth of a capital's shields (10 of 50). A fifth of
   `d100`'s 32 is 6.4; 5 stays under the capital of every board (14 on `d150`), so a capital always outweighs a placed
-  tile. A guest at 4 clicks a second breaks 5 shields in about 1.25 s, a normal bot in about 5 s: shields slow a front,
+  tile. 5 shields on another nation's tile cost 10 clicks, 5 seconds of a nation's refill: shields slow a front,
   never freeze it.
 - **`shield_held` 15**: three tiles at the cap, as ClickPlanet's 30 is three tiles at its 10.
 - **`shield_per_box` 5**: a box fills one tile at the cap at most, as the other boxes hold a handful (4 spreads, 3

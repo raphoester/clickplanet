@@ -1,4 +1,6 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from "react"
+import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react"
+import {ClickMeter} from "@clickplanet/ui/ClickMeter.tsx"
+import {canClick, type ClickStock, now as clock} from "@clickplanet/ui/clickBudget.ts"
 import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft} from "../domain/clock.ts"
 import {countryName, fullCountryName} from "../domain/countries.ts"
@@ -7,6 +9,7 @@ import {arrivalOf} from "../domain/landing.ts"
 import {
     type Blast,
     type ChargeKind,
+    clickCost,
     type KnockOut,
     leftOut,
     type Loot,
@@ -53,9 +56,9 @@ const HOME_ZOOM = 1.6
 const MATCH_ZOOM = 2.4
 const LIST_EVERY_MS = 3000
 
-// A click on a tile already yours says nothing.
+// A click on a tile already yours says nothing, and one with no click left shakes the meter, as ClickPlanet's.
 const REFUSALS: Record<Refusal, string | undefined> = {
-    fast: "Too fast",
+    spent: undefined,
     reach: "Out of reach",
     held: undefined,
     other: "Missed",
@@ -129,6 +132,9 @@ export function App({backends}: {backends: Backends}) {
 
     const [screen, setScreen] = useState<Screen>({kind: "home"})
     const [match, setMatch] = useState<Match>()
+    // The clicks your seat holds, as the server last told them, and how many of your clicks found none left.
+    const [budget, setBudget] = useState<ClickStock>()
+    const [refusals, setRefusals] = useState(0)
     // The result of the room's match that ended, and that match's last state, painted while the result shows.
     const [result, setResult] = useState<Result>()
     const [looted, setLooted] = useState<Loot>()
@@ -261,6 +267,7 @@ export function App({backends}: {backends: Backends}) {
                 case "state":
                     if (changes.named(update.match.board)) return
                     setMatch(update.match)
+                    setBudget(update.match.budget)
                     if (update.match.phase === "ended") setFinal(update.match)
                     // Seated in the room's next match: its lobby takes the place of the result.
                     else if (update.match.you !== undefined) setResult(undefined)
@@ -337,6 +344,8 @@ export function App({backends}: {backends: Backends}) {
     armedRef.current = armed
     const matchRef = useRef(match)
     matchRef.current = match
+    const budgetRef = useRef(budget)
+    budgetRef.current = budget
 
     useEffect(() => {
         if (globe === undefined || playing === undefined) return
@@ -363,9 +372,16 @@ export function App({backends}: {backends: Backends}) {
                 return
             }
             const use = using === "spread" || using === "enclose" ? using : undefined
+            // No click left for what this one costs: the meter shakes, and nothing is sent, as ClickPlanet's.
+            if (now !== undefined && !canClick(budgetRef.current, clock(), clickCost(now, tile))) {
+                setRefusals((count) => count + 1)
+                return
+            }
             const hit = now !== undefined && strikes(now, tile)
             globe.playOwnClick(tile, hit)
-            void backends.click(playing, tile, use).then((refusal) => {
+            void backends.click(playing, tile, use).then(({refusal, budget: left}) => {
+                if (left !== undefined) setBudget(left)
+                if (refusal === "spent") setRefusals((count) => count + 1)
                 const text = refusal === undefined ? undefined : REFUSALS[refusal]
                 if (text !== undefined) setNote({text, at: "click"})
                 if (refusal === undefined && tap === "click") setNote({text: hit ? SHIELD_NOTES.notYours : SHIELD_NOTES.taken, at: "click"})
@@ -575,6 +591,8 @@ export function App({backends}: {backends: Backends}) {
             {screen.kind === "match" && match !== undefined && match.phase === "playing" && !resulting && (
                 <Hud
                     match={match}
+                    budget={budget}
+                    refusals={refusals}
                     now={now}
                     note={noteAt(note, "click")}
                     armed={armed}
@@ -766,6 +784,8 @@ function roomTime(room: RoomListing, now: number): string {
 
 type HudProps = {
     match: Match
+    budget: ClickStock | undefined
+    refusals: number
     now: number
     note?: string
     armed: ChargeKind | undefined
@@ -773,7 +793,15 @@ type HudProps = {
     onHome: () => void
 }
 
-function Hud({match, now, note, armed, onToggle, onHome}: HudProps) {
+function clicksText(clicks: number): string {
+    return clicks.toFixed(1)
+}
+
+function clicksLine(count: ReactNode): ReactNode {
+    return <>{count}<span className="click-budget-unit">clicks</span></>
+}
+
+function Hud({match, budget, refusals, now, note, armed, onToggle, onHome}: HudProps) {
     const yours = yourNation(match)
     const out = youAreOut(match)
     return (
@@ -800,6 +828,11 @@ function Hud({match, now, note, armed, onToggle, onHome}: HudProps) {
                 </button>
             )}
             {!out && <Inventory charges={yourCharges(match)} armed={armed} onToggle={onToggle}/>}
+            {!out && budget !== undefined && (
+                <div className="click-dock panel">
+                    <ClickMeter budget={budget} refusals={refusals} label="Your clicks" number={clicksText} line={clicksLine}/>
+                </div>
+            )}
         </>
     )
 }

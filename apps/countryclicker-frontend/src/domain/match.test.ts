@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {
+    clickCost,
     leftOut,
     type Match,
     ordinal,
@@ -44,7 +45,7 @@ function match(): Match {
         infected: new Set(),
         version: 2,
         owner: false,
-        kicked: false,
+        kicked: false, enemyCost: 2,
     }
 }
 
@@ -394,5 +395,14 @@ describe("strikes", () => {
         expect(strikes(match(), 1)).toBe(false)
         expect(strikes({...match(), shields: new Map()}, 4)).toBe(false)
         expect(strikes(match(), 2)).toBe(false)
+    })
+})
+
+describe("clickCost", () => {
+    it("is one click on a tile of no flag or your own, and the enemy cost on another nation's", () => {
+        expect(clickCost(match(), 2)).toBe(1)
+        expect(clickCost(match(), 1)).toBe(1)
+        expect(clickCost(match(), 4)).toBe(2)
+        expect(clickCost({...match(), you: undefined}, 4)).toBe(1)
     })
 })

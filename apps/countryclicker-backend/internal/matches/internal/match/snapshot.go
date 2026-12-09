@@ -2,12 +2,12 @@ package match
 
 import (
 	"cmp"
-	"math"
 	"slices"
 	"time"
 
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
 )
 
 // Snapshot is the whole match, copied: a stream sends it as it opens, and again when the phase changes.
@@ -33,7 +33,9 @@ type Snapshot struct {
 	// The arc the page draws a blast's aim in, in radians.
 	BombRadius float64
 	Loot       rules.Loot
-	Version    uint64
+	// What a click on a tile of another nation spends.
+	EnemyCost float64
+	Version   uint64
 }
 
 type NationCount struct {
@@ -51,6 +53,8 @@ type SeatView struct {
 	Guest  string
 	// The charges it holds.
 	Charges Charges
+	// The clicks it holds, read at the match's last move: none while the match does not play.
+	Clicks cpratelimit.State
 }
 
 func (m *Match) ID() ID {
@@ -80,7 +84,7 @@ func (m *Match) Snapshot() Snapshot {
 	for i, seat := range m.seats {
 		seats[i] = SeatView{
 			Index: seat.Index, Name: seat.Name, Nation: seat.Nation, Bot: seat.Bot(), Guest: seat.Guest,
-			Charges: seat.charges,
+			Charges: seat.charges, Clicks: m.stock(i),
 		}
 	}
 	var shields []Strike
@@ -112,6 +116,7 @@ func (m *Match) Snapshot() Snapshot {
 		Infected:      m.Infected(),
 		BombRadius:    m.BombRadius(),
 		Loot:          m.rules.Loot,
+		EnemyCost:     m.rules.EnemyClickCost,
 		Version:       m.version,
 	}
 }
@@ -203,30 +208,4 @@ func (m *Match) Result() Result {
 		seats[i].MatchRank, seats[i].NationRank = i+1, inNation[seats[i].Nation]
 	}
 	return Result{Reason: m.reason, Winner: ranking[0].Index, Ranking: ranking, Seats: seats}
-}
-
-// bucket caps a guest's clicks: it refills at the rules' rate, up to their burst.
-type bucket struct {
-	rate   float64
-	burst  float64
-	tokens float64
-	at     time.Time
-}
-
-func newBucket(r rules.Rules, now time.Time) bucket {
-	return bucket{rate: r.ClicksPerSec, burst: float64(r.ClickBurst), tokens: float64(r.ClickBurst), at: now}
-}
-
-func (b *bucket) take(now time.Time) bool {
-	b.tokens = b.allowed(now)
-	b.at = now
-	if b.tokens < 1 {
-		return false
-	}
-	b.tokens--
-	return true
-}
-
-func (b bucket) allowed(now time.Time) float64 {
-	return math.Min(b.burst, b.tokens+now.Sub(b.at).Seconds()*b.rate)
 }

@@ -43,110 +43,6 @@
     min-width: 0;
 }
 
-.click-budget {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    --click-budget-tokens: 0;
-    --click-budget-ink: var(--gold);
-    transition: opacity 0.4s ease;
-}
-
-.click-budget-full {
-    opacity: 0.45;
-}
-
-.click-budget-low,
-.click-budget-empty {
-    --click-budget-ink: var(--loss);
-}
-
-.click-budget-count {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    flex-shrink: 0;
-    padding-top: 3px;
-    font-family: var(--font-display);
-    line-height: 1;
-    text-shadow: var(--text-drop);
-}
-
-.click-budget-number {
-    min-width: 1.1ch;
-    font-size: var(--display-l);
-    text-align: end;
-    font-variant-numeric: tabular-nums;
-    color: var(--click-budget-ink);
-}
-
-.click-budget-unit {
-    font-size: var(--display-s);
-    color: var(--text-soft);
-}
-
-.click-budget-pips {
-    display: flex;
-    flex: 1;
-    gap: 3px;
-    padding: 3px;
-}
-
-.click-budget-pips,
-.click-budget-bar {
-    background: var(--panel-sunk);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-s);
-}
-
-.click-budget-pip,
-.click-budget-bar {
-    position: relative;
-    overflow: hidden;
-}
-
-.click-budget-pip {
-    flex: 1 1 0;
-    min-width: 5px;
-    height: 12px;
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--text) 10%, transparent);
-}
-
-.click-budget-bar {
-    flex: 1;
-    min-width: 40px;
-    height: 16px;
-    border-radius: var(--radius-pill);
-}
-
-.click-budget-pip::after,
-.click-budget-bar::after {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    background: var(--click-budget-ink);
-}
-
-.click-budget-pip::after {
-    width: calc(clamp(0, var(--click-budget-tokens) - var(--click-budget-index), 1) * 100%);
-}
-
-.click-budget-bar::after {
-    width: calc(var(--click-budget-tokens) / var(--click-budget-capacity) * 100%);
-}
-
-.click-budget-bar::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    z-index: 1;
-    height: 3px;
-    width: calc(var(--click-budget-next, 0) * 100%);
-    background: var(--secondary);
-}
-
 .click-budget-line {
     display: flex;
     align-items: center;
@@ -331,33 +227,6 @@
         padding: var(--space-2) var(--space-3);
     }
 
-    .click-budget {
-        gap: var(--space-2);
-    }
-
-    .click-budget-number {
-        font-size: var(--display-m);
-    }
-
-    .click-budget-unit {
-        display: none;
-    }
-
-    .click-budget-pips {
-        gap: 2px;
-        padding: 2px;
-    }
-
-    .click-budget-pip {
-        min-width: 3px;
-        height: 8px;
-        border-radius: 2px;
-    }
-
-    .click-budget-bar {
-        height: 12px;
-    }
-
     .click-budget-tray {
         left: calc(-1 * var(--outline));
     }
@@ -413,50 +282,6 @@
     }
 }
 
-.click-budget-refused {
-    animation: click-budget-refused 0.45s ease-out;
-}
-
-/* A trap's debt: the count reads below zero in the trap's colour until the refill pays it back. */
-.click-budget-debt .click-budget-number {
-    color: var(--trap-light);
-}
-
-/* A trap took clicks from the bank: the meter flashes the trap's colour once. */
-.click-budget-drained {
-    animation: click-budget-drained 0.7s ease-out;
-}
-
-@keyframes click-budget-drained {
-    0% {
-        box-shadow: 0 0 0 3px var(--trap), 0 0 18px var(--trap);
-    }
-    100% {
-        box-shadow: 0 0 0 3px transparent, 0 0 18px transparent;
-    }
-}
-
-@keyframes click-budget-refused {
-    0% {
-        transform: translateX(0);
-    }
-    20% {
-        transform: translateX(-5px);
-    }
-    40% {
-        transform: translateX(4px);
-    }
-    60% {
-        transform: translateX(-2px);
-    }
-    80% {
-        transform: translateX(1px);
-    }
-    100% {
-        transform: translateX(0);
-    }
-}
-
 @keyframes click-budget-popover-in {
     from {
         opacity: 0;
@@ -464,18 +289,7 @@
     }
 }
 
-/* Not `animation: none`: the class only comes off on animationend. */
-@keyframes click-budget-refused-still {
-    from {
-        transform: none;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .click-budget-refused {
-        animation-name: click-budget-refused-still;
-    }
-
     .click-budget-popover,
     .click-budget-tray {
         animation: none;

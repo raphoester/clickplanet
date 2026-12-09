@@ -83,7 +83,7 @@ func TestAGuestKickedFromAMatchKeepsItsSeatButPlaysNoMore(t *testing.T) {
 	require.NoError(t, r.Kick(id, guest(1).Guest, guest(2).Guest))
 
 	tokyo, _ := g.Capital("jp")
-	err = r.Click(id, guest(2).Guest, g.Touching(tokyo)[0], match.Use{})
+	err = click(r, id, guest(2).Guest, g.Touching(tokyo)[0], match.Use{})
 	require.ErrorIs(t, err, rooms.ErrKicked)
 	_, ok := r.Current(guest(2).Guest)
 	assert.False(t, ok)

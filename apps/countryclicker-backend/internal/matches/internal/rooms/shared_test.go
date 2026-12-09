@@ -20,7 +20,7 @@ func guest(n int) match.Player {
 
 var twelveSeats = rules.Rules{
 	Seats: 12, SeatsPerNation: 3, Length: time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-	ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
+	ClicksPerSec: 100, ClickBurst: 1000, EnemyClickCost: 1, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
 	Loot: rules.TheLoot(), Size: rules.Medium, KnockOut: rules.Blank,
 }
 
@@ -258,4 +258,9 @@ func flagsOf(state match.Snapshot) []string {
 		flags[i] = string(nation.Flag)
 	}
 	return flags
+}
+
+func click(r *rooms.Rooms, id match.ID, guest string, tile ground.Tile, use match.Use) error {
+	_, err := r.Click(id, guest, tile, use)
+	return err
 }

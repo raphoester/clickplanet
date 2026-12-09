@@ -152,7 +152,7 @@ func knockedOut(t *testing.T, r *rooms.Rooms, g *ground.Ground, c *clock) match.
 		path := way(g, owners, 2, berlin)
 		require.NotEmpty(t, path)
 		c.pass(300 * time.Millisecond)
-		require.NoError(t, r.Click(id, guest(2).Guest, path[0], match.Use{}))
+		require.NoError(t, click(r, id, guest(2).Guest, path[0], match.Use{}))
 	}
 	require.Equal(t, match.Playing, stateOf(t, r, id).Phase)
 	return id

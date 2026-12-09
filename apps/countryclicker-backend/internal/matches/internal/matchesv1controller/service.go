@@ -194,10 +194,14 @@ func (s Service) Click(
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	use := match.Use{Spread: req.Msg.GetSpread(), Enclose: req.Msg.GetEnclose()}
-	if err := s.Rooms.Click(id, player.Guest, ground.Tile(req.Msg.GetTile()), use); err != nil {
+	budget, err := s.Rooms.Click(id, player.Guest, ground.Tile(req.Msg.GetTile()), use)
+	if errors.Is(err, match.ErrThrottled) {
+		return nil, throttled(err, budget)
+	}
+	if err != nil {
 		return nil, refusal(err)
 	}
-	return connect.NewResponse(&matchesv1.ClickResponse{}), nil
+	return connect.NewResponse(&matchesv1.ClickResponse{Budget: budgetOf(budget)}), nil
 }
 
 func (s Service) UseVirus(
@@ -461,6 +465,23 @@ func (s Service) player(ctx context.Context, header http.Header) (match.Player, 
 	return player, nil
 }
 
+func budgetOf(budget match.Budget) *matchesv1.ClickBudget {
+	return &matchesv1.ClickBudget{
+		Tokens:          budget.Tokens,
+		Capacity:        uint32(budget.Capacity), //nolint:gosec // the rules' stock, a small count.
+		RefillPerSecond: budget.PerSecond,
+		Spent:           budget.Spent,
+	}
+}
+
+func throttled(err error, budget match.Budget) error {
+	refused := connect.NewError(connect.CodeResourceExhausted, err)
+	if detail, detailErr := connect.NewErrorDetail(budgetOf(budget)); detailErr == nil {
+		refused.AddDetail(detail)
+	}
+	return refused
+}
+
 func refusal(err error) error {
 	for _, known := range []struct {
 		err    error
@@ -477,7 +498,7 @@ func refusal(err error) error {
 		{match.ErrBots, connect.CodeInvalidArgument, nil},
 		{match.ErrFewNations, connect.CodeFailedPrecondition, nil},
 		{match.ErrUnseated, connect.CodeFailedPrecondition, nil},
-		{match.ErrTooFast, connect.CodeResourceExhausted, nil},
+		{match.ErrThrottled, connect.CodeResourceExhausted, nil},
 		{match.ErrNoGround, connect.CodeInvalidArgument, nil},
 		{match.ErrOffBoard, connect.CodeInvalidArgument, nil},
 		{match.ErrFlagFull, connect.CodeResourceExhausted, nil},
@@ -571,6 +592,7 @@ func stateEvent(room rooms.State, guest string) *matchesv1.MatchEvent {
 		Boxes:           tilesOf(snapshot.Boxes),
 		Infected:        tilesOf(snapshot.Infected),
 		Loot:            lootRulesOf(snapshot.Loot),
+		EnemyClickCost:  snapshot.EnemyCost,
 		Owner:           room.Owner != "" && room.Owner == guest,
 		Kicked:          slices.Contains(room.Kicked, guest),
 	}
@@ -580,6 +602,9 @@ func stateEvent(room rooms.State, guest string) *matchesv1.MatchEvent {
 	if seat := seatOf(snapshot, guest); seat >= 0 {
 		you := uint32(seat) //nolint:gosec // a seat index is small and not negative here.
 		state.You = &you
+		if snapshot.Phase == match.Playing {
+			state.Budget = budgetOf(match.Budget{State: snapshot.Seats[seat].Clicks})
+		}
 	}
 	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_State{State: state}}
 }

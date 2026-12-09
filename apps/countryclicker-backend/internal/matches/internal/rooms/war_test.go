@@ -41,7 +41,7 @@ func TestABombIsToldWholeAndItsBlankIsKept(t *testing.T) {
 	paris, _ := g.Capital("fr")
 	for _, next := range g.Touching(paris)[:3] {
 		c.pass(300 * time.Millisecond)
-		require.NoError(t, r.Click(id, host.Guest, next, match.Use{}))
+		require.NoError(t, click(r, id, host.Guest, next, match.Use{}))
 	}
 	r.Give(id, 0, match.Charges{Bombs: 1})
 
@@ -76,7 +76,7 @@ func TestTheLastNationStandingEndsTheMatchAtOnce(t *testing.T) {
 		path := way(g, stateOf(t, r, id).Owners, 1, berlin)
 		require.NotEmpty(t, path)
 		c.pass(300 * time.Millisecond)
-		require.NoError(t, r.Click(id, host.Guest, path[0], match.Use{}))
+		require.NoError(t, click(r, id, host.Guest, path[0], match.Use{}))
 		if stateOf(t, r, id).Phase == match.Ended {
 			break
 		}
@@ -104,14 +104,14 @@ func TestAKnockOutIsToldWholeAfterItsTakeAndItsBlankLandIsKept(t *testing.T) {
 	berlin, _ := g.Capital("de")
 	for _, next := range g.Touching(berlin) {
 		c.pass(300 * time.Millisecond)
-		require.NoError(t, r.Click(id, rival.Guest, next, match.Use{}))
+		require.NoError(t, click(r, id, rival.Guest, next, match.Use{}))
 	}
 
 	for range 500 {
 		path := way(g, stateOf(t, r, id).Owners, 1, berlin)
 		require.NotEmpty(t, path)
 		c.pass(300 * time.Millisecond)
-		require.NoError(t, r.Click(id, host.Guest, path[0], match.Use{}))
+		require.NoError(t, click(r, id, host.Guest, path[0], match.Use{}))
 		if stateOf(t, r, id).Phase == match.Ended {
 			break
 		}
@@ -168,7 +168,7 @@ func TestTheLootAndEachChargeAreToldAndAreSteps(t *testing.T) {
 	r.PutBox(id, near[0])
 	r.Give(id, 0, match.Charges{Spreads: 1, Viruses: 1})
 
-	require.NoError(t, r.Click(id, host.Guest, near[0], match.Use{Spread: true}))
+	require.NoError(t, click(r, id, host.Guest, near[0], match.Use{Spread: true}))
 	c.pass(time.Second)
 	var free ground.Tile
 	for _, tile := range g.Disc(paris, 3)[6:] {
@@ -237,7 +237,7 @@ func TestAShieldPlacedIsToldToEveryListenerIsAStepAndIsKept(t *testing.T) {
 	id := duel(t, r, c)
 	paris, _ := g.Capital("fr")
 	tile := g.Touching(paris)[0]
-	require.NoError(t, r.Click(id, host.Guest, tile, match.Use{}))
+	require.NoError(t, click(r, id, host.Guest, tile, match.Use{}))
 	r.Give(id, 0, match.Charges{Shields: 2})
 	mine, err := r.Listen(id)
 	require.NoError(t, err)

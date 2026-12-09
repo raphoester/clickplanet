@@ -39,7 +39,7 @@ func TestStartNowWithNoBotNeedsTwoNations(t *testing.T) {
 	require.ErrorIs(t, m.StartNow(0, start, seeded()), match.ErrFewNations)
 	assert.Len(t, m.Snapshot().Nations, 1, "a refused start leaves the room as it was")
 
-	require.NoError(t, m.Join(match.Player{Guest: "guest-2", Name: "Guest 2"}, "jp", start))
+	require.NoError(t, m.Join(match.Player{Guest: "guest-2", Name: "Guest 2"}, "jp"))
 	require.NoError(t, m.StartNow(0, start, seeded()))
 
 	snapshot := m.Snapshot()
@@ -95,15 +95,15 @@ func TestConfigureGivesTheNextMatchItsSettings(t *testing.T) {
 func TestConfigureNeverDropsASeatedGuest(t *testing.T) {
 	g := boardGround(t)
 	m := newMatch(t, g)
-	require.NoError(t, m.Join(match.Player{Guest: "guest-2", Name: "Guest 2"}, "fr", start))
-	require.NoError(t, m.Join(match.Player{Guest: "guest-3", Name: "Guest 3"}, "jp", start))
+	require.NoError(t, m.Join(match.Player{Guest: "guest-2", Name: "Guest 2"}, "fr"))
+	require.NoError(t, m.Join(match.Player{Guest: "guest-3", Name: "Guest 3"}, "jp"))
 
 	oneEach := defaultRules().With(rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 1, Bots: rules.Normal, Size: rules.Medium, KnockOut: rules.Blank})
 	require.ErrorIs(t, m.Configure(oneEach, g), match.ErrUnseated, "two guests play for fr")
 
 	m2 := newMatch(t, g)
-	require.NoError(t, m2.Join(match.Player{Guest: "guest-2", Name: "Guest 2"}, "jp", start))
-	require.NoError(t, m2.Join(match.Player{Guest: "guest-3", Name: "Guest 3"}, "br", start))
+	require.NoError(t, m2.Join(match.Player{Guest: "guest-2", Name: "Guest 2"}, "jp"))
+	require.NoError(t, m2.Join(match.Player{Guest: "guest-3", Name: "Guest 3"}, "br"))
 	twoNations := defaultRules().With(rules.Settings{Length: 10 * time.Minute, Seats: 4, SeatsPerNation: 2, Bots: rules.Normal, Size: rules.Medium, KnockOut: rules.Blank})
 	require.ErrorIs(t, m2.Configure(twoNations, g), match.ErrUnseated, "three nations are seated")
 

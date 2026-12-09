@@ -34,6 +34,17 @@ func (mv *move) clicked() bool {
 	return mv.kind != bombMove && mv.kind != shieldMove
 }
 
+// cost is the clicks the move spends: a click's, with or without a spread or an enclosure, and none for a virus, a bomb
+// or a shield.
+func (s *sight) cost(mv *move) float64 {
+	switch mv.kind {
+	case clickMove, spreadMove, encloseMove:
+		return s.m.priceOf(s.seat, mv.tile)
+	case virusMove, bombMove, shieldMove:
+	}
+	return 0
+}
+
 func (mv *move) reset(kind moveKind, tile ground.Tile) {
 	mv.kind, mv.tile, mv.infects = kind, tile, 0
 	mv.takes, mv.strikes, mv.cleared = mv.takes[:0], mv.strikes[:0], mv.cleared[:0]

@@ -51,7 +51,7 @@ func startedFor(t *testing.T, g *ground.Ground, r rules.Rules, seed uint64, flag
 	require.NoError(t, err)
 	for i, flag := range flags[1:] {
 		guest := match.Player{Guest: "guest-" + string(flag), Name: "Guest " + string(flag)}
-		require.NoError(t, m.Join(guest, flag, start), "guest %d", i)
+		require.NoError(t, m.Join(guest, flag), "guest %d", i)
 	}
 	random := rand.New(rand.NewPCG(seed, seed+1)) //nolint:gosec // nations, not secrets.
 	require.True(t, m.Tick(start.Add(time.Minute), random).Started)

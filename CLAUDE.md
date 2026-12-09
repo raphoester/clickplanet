@@ -25,7 +25,7 @@ A monorepo with six independent apps: ClickPlanet's four, and Country Clicker's 
 Two packages hold the frontend code the apps share, each linked into an app as a `file:` dependency:
 
 - [`packages/globe/CLAUDE.md`](packages/globe/CLAUDE.md) — the globe renderer's generic parts (Three.js)
-- [`packages/ui/CLAUDE.md`](packages/ui/CLAUDE.md) — the design tokens, the base CSS and a few React parts
+- [`packages/ui/CLAUDE.md`](packages/ui/CLAUDE.md) — the design tokens, the base CSS, a few React parts and the clicks' meter
 
 Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file only covers what's shared.
 
