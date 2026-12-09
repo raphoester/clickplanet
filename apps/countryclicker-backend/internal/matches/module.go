@@ -21,12 +21,18 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/matchesv1controller"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/migrations"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/observer"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/postgres_room_store"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/postgres_rules_store"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms/log_keep"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms/log_rooms"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms/prom_keep"
+	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms/prom_rooms"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpboards"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpbootstrap"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpconnect"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cppg"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cptime"
@@ -110,15 +116,18 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to read the rules: %w", err)
 	}
 
-	all := rooms.New(grounds, m.config.maxRooms(), time.Now, milestones{steps: m.steps}, postgres_room_store.New(db))
+	kept := log_keep.New(prom_keep.New(postgres_room_store.New(db), props.Metrics), props.Logger)
+	all := rooms.New(grounds, m.config.maxRooms(), time.Now, milestones{steps: m.steps},
+		observer.New(props.Logger, props.Metrics), kept)
 	if err := all.Load(ctx, props.Logger); err != nil {
 		_ = db.Close()
 		return fmt.Errorf("failed to resume the rooms: %w", err)
 	}
 	m.renames.Listen(func(id guests.GuestID, name string) { all.Rename(id.String(), name) })
 	m.members.rooms = all
+	observer.CountRooms(all, props.Metrics)
 	// Not a closer: closers run before the runner's last keep.
-	props.Runners.Add(cppg.CloseAfter(db, props.Logger, all.Runner(props.Logger)))
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, all.Runner()))
 
 	roomLimiter := cpratelimit.New("room limiter", m.config.rateLimiter(), cptime.SystemClock{})
 	props.Runners.Add(roomLimiter)
@@ -128,13 +137,15 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	service := matchesv1controller.Service{
 		Callers:   players{callers: m.callers},
 		Rules:     store,
-		Rooms:     all,
+		Rooms:     log_rooms.New(prom_rooms.New(all, props.Metrics), props.Logger),
 		Heartbeat: props.Server.StreamHeartbeat,
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return matchesv1connect.NewMatchServiceHandler(service, options...)
-	}, matchesv1controller.NewRateLimitInterceptor(roomLimiter),
-		matchesv1controller.NewClickRateLimitInterceptor(clickLimiter)); err != nil {
+	},
+		matchesv1controller.NewRateLimitInterceptor(cpconnect.CountRefusals(roomLimiter, "rooms", props.Metrics)),
+		matchesv1controller.NewClickRateLimitInterceptor(cpconnect.CountRefusals(clickLimiter, "clicks", props.Metrics)),
+	); err != nil {
 		_ = db.Close()
 		return fmt.Errorf("failed to mount matches.v1.MatchService: %w", err)
 	}

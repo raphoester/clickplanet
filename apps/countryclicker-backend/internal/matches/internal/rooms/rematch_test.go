@@ -38,7 +38,7 @@ func flagsIn(snapshot match.Snapshot) []ground.Flag {
 func TestTheFirstRematchPressOpensALobbyInTheSameRoomWhoseCountdownNeverResets(t *testing.T) {
 	heard := &milestones{}
 	_, g, c := setup(t, 10)
-	r := rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.NewMemoryStore())
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.Observer{}, rooms.NewMemoryStore())
 	id := finished(t, r, c)
 	pressed := c.now()
 
@@ -82,7 +82,7 @@ func TestTheFirstRematchPressOpensALobbyInTheSameRoomWhoseCountdownNeverResets(t
 func TestARematchStartsOnlyForTheGuestsOfTheMatchBeforeIt(t *testing.T) {
 	heard := &milestones{}
 	_, g, c := setup(t, 10)
-	r := rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.NewMemoryStore())
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.Observer{}, rooms.NewMemoryStore())
 	id := finished(t, r, c)
 	_, err := r.Rematch(id, guest(1))
 	require.NoError(t, err)

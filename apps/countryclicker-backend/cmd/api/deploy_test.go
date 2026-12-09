@@ -81,6 +81,37 @@ func TestCaddyRoutesEveryPublicService(t *testing.T) {
 	}
 }
 
+func TestCaddyKeepsTheMetricsOffThePublicSite(t *testing.T) {
+	caddyfile, err := os.ReadFile("../../../../deploy/vps/caddy/Caddyfile")
+	require.NoError(t, err)
+	_, site, found := strings.Cut(string(caddyfile), "{$COUNTRYCLICKER_API_DOMAIN} {")
+	require.True(t, found, "the Caddyfile has no site for Country Clicker's API")
+
+	assert.NotContains(t, site, "metrics")
+	assert.Contains(t, site, "\thandle {\n\t\trespond \"not found\" 404\n\t}", "what the site does not list must answer 404")
+	for line := range strings.SplitSeq(site, "\n") {
+		if route, ok := strings.CutPrefix(strings.TrimSpace(line), "handle /"); ok {
+			assert.Regexp(t, `^[a-z]+\.v1\.[A-Za-z]+Service/\* \{$`, route, "a route wider than one service could reach /metrics")
+		}
+	}
+}
+
+func TestThePollerScrapesCountryClicker(t *testing.T) {
+	command := strings.Join(
+		loadYAML(t, "../../../../deploy/vps/docker-compose.yaml").Strings("services.metrics-poller.command"), "\n")
+
+	found := regexp.MustCompile(`scrape metrics-countryclicker http://countryclicker:8080/metrics '([^']+)'`).
+		FindStringSubmatch(command)
+	require.NotNil(t, found, "the poller has no scrape of countryclicker")
+	filter := regexp.MustCompile(found[1])
+	for _, series := range []string{
+		"rooms", "room_listeners", "room_listeners_cut_total", "rooms_keep_seconds_bucket", "rooms_opened_total",
+		"rooms_closed_total", "matches_started_total", "matches_ended_total", "clicks_total", "rate_limit_refusals_total",
+	} {
+		assert.Regexp(t, filter, series)
+	}
+}
+
 func maxConnections(t *testing.T, path string) int {
 	t.Helper()
 
