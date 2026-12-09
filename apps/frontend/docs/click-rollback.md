@@ -6,7 +6,8 @@ paint has to come back off, or a throttled player spends the rest of the session
 looking at tiles nobody gave them. The leaderboard never counts it: the counts
 are the server's.
 
-`TileOwnership.applyOptimistic` paints and hands back a **claim**; `rollback`
+`TileOwnership` (`@clickplanet/globe/domain/tileOwnership.ts`, shared with Country Clicker since 2026-12-09) holds the
+rule: `applyOptimistic` paints and hands back a **claim**; `rollback`
 takes that claim and returns the tile to what it would hold had the click never
 happened. `globe.ts` calls it from the same `catch` that raises the dialog, and
 feeds what comes back through `applyChanges` — the same path a batch or a live

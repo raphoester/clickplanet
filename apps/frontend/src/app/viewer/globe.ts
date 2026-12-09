@@ -91,11 +91,12 @@ import {clickCostOf, Rallies, WHOLE_CLICK} from "../../domain/rallies.ts";
 import {createRallyMarks, RallyCallers} from "./rallyMarks.ts";
 import {createRallyPops} from "./rallyPops.ts";
 import {createTrapSnaps} from "./trapSnaps.ts";
-import {createClickJuice} from "./clickJuice.ts";
+import {createClickJuice} from "@clickplanet/globe/clickJuice.ts";
+import {flagPictureColours} from "../flags/flagPicture.ts";
 import {createPlayerTags, PlayerTagWriter} from "./playerTags.ts";
-import {createClickBuzz, isTouch} from "./clickBuzz.ts";
+import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts";
 import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
-import {streakPitch} from "../../domain/clickStreak.ts";
+import {streakPitch} from "@clickplanet/globe/domain/clickStreak.ts";
 import {InfectionChange, infectionMarksOf} from "../../domain/infections.ts";
 import {layingOf} from "../../domain/mines.ts";
 import {marksOf} from "../../domain/flagMarks.ts";
@@ -856,7 +857,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     })
     const rallyPops = createRallyPops(eventTarget)
     const trapSnaps = createTrapSnaps(eventTarget)
-    const juice = createClickJuice(eventTarget, prefersReducedMotion)
+    const juice = createClickJuice(eventTarget, {
+        reducedMotion: prefersReducedMotion,
+        colours: flagPictureColours,
+        number: (count) => translator().number(count),
+    })
     // A tag per player over the point it clicked last, each bonus one click at its origin. Only what a player did live:
     // nothing is read at the load, and a write with no player (a revert, a reset, a move) names nobody.
     const tags = playerTags && createPlayerTags(eventTarget, playerTags)

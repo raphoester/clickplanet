@@ -34,7 +34,8 @@ type Rules struct {
 	EnemyClickCost float64
 	Bots           Difficulty
 	// How far apart two capitals may be and still be near: the bots' nations and Play's rooms are near the guests'.
-	NearKm int
+	NearKm        int
+	CapitalsApart int
 	// Loot is the boxes and charges: every count in tiles or lattice steps, the same on every board.
 	Loot Loot
 	// The room's map.
@@ -171,6 +172,8 @@ func SizeOf(board string) (Size, error) {
 	return "", fmt.Errorf("%w: no size plays the board %q", ErrNoSize, board)
 }
 
+const MinCapitalsApart = 2
+
 // Nations is how many nations a match plays.
 func (r Rules) Nations() int {
 	return r.Seats / r.SeatsPerNation
@@ -190,6 +193,9 @@ func (r Rules) Validate() error {
 	}
 	if r.NearKm <= 0 {
 		errs = append(errs, fmt.Errorf("near is %d km", r.NearKm))
+	}
+	if r.CapitalsApart < MinCapitalsApart {
+		errs = append(errs, fmt.Errorf("capitals %d steps apart, not %d or more", r.CapitalsApart, MinCapitalsApart))
 	}
 	if err := r.Bots.Validate(); err != nil {
 		errs = append(errs, err)

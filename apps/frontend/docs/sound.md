@@ -2,9 +2,10 @@
 
 `src/app/sound/` holds it. **There is no audio file**: every sound is built
 from oscillators and noise with the Web Audio API at the moment it plays, in
-`synths.ts`. Tuning a sound is changing numbers there. The bomb's sound, the spread click's, the closed shape's and the pieces the others are built of (`tone`,
+`synths.ts`. Tuning a sound is changing numbers there. The bomb's sound, the spread click's, the closed shape's, the click's four (`click`, `refused`, `shatter`,
+`bonusCaught`) and the pieces the others are built of (`tone`,
 `filteredNoise`, `reverb`, `blastRig`, `fall`, `detune`) are in the shared package's `synths.ts`, since Country Clicker plays
-those three too ([shared packages](../../../docs/packages.md)).
+those seven too ([shared packages](../../../docs/packages.md)).
 
 - `soundPlayer.ts` — `createSoundPlayer`: settings check, a per-sound
   `MIN_GAP_MS` (fast clicks and a busy chat would otherwise be one long buzz),

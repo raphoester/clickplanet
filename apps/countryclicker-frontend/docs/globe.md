@@ -14,8 +14,8 @@ boxes, the bomb's aim, the bomb going off, the spread and the enclosure, and the
   flag code on a tie. Each paint counts again, and only a landmass whose leader moved is drawn again.
 - **No provinces**: this game's boards have none. The landmasses stand in for them, so no province line is drawn.
 - **The hover**: the tile under the mouse lights up, picked once a frame. None while a bomb is armed.
-- **The click glints** (`createClickGlints`): your click plays at once (`playOwnClick`), a hit when it strikes another
-  nation's tile with shields (`strikes` in `match.ts`). Another seat's take plays as the stream tells it (`played`).
+- **The click glints** (`createClickGlints`): your click plays at once (`strike`), a hit when it strikes another
+  nation's tile with shields. Another seat's take plays as the stream tells it (`played`).
   A shield placed glints steel (`shielded`, ClickPlanet's `playShielded`): yours as you tap, another seat's as the
   stream tells it.
 - **The shields**: any tile with shields, a capital or a tile a seat shielded, wears ClickPlanet's badge with its count. The badge counts to 10, and grows by
@@ -45,6 +45,27 @@ Its tile wears ClickPlanet's gold (`--gold`) under the shield badge, so the coun
   the painted flags.
 
 `yours(capital)` sets both. The page sets it from the room on, and drops it on the result.
+
+## Your click, painted at once
+
+ClickPlanet's, moved to `packages/globe` and used by both games: nothing here is written again.
+
+- **The claim** (`TileOwnership` in the package's `domain/tileOwnership.ts`): `strike` paints your flag on the tile
+  (`applyOptimistic`) and gives the claim back, `rollback` undoes it unless the server spoke of the tile since. The
+  globe keeps two layers: `served`, what the server said, and `owners`, what shows, your clicks in flight included.
+  Each paint from the stream (`paint`) sets the tiles whose owner the server changed, and `told` names the tiles a
+  take or a claim spoke of with its version: once the truth reaches that version, the tile shows the server's owner,
+  whatever click is in flight on it. `toldAll`, on a state, does it for every click in flight.
+- **What the page reads first** (`read`): ClickPlanet's `outcomeOf` (`domain/clickOutcome.ts`: taken, shielded,
+  unchanged), and "far" for a tile that touches none of your flag's in what shows. A click on a shield paints nothing.
+- **The juice** (`createClickJuice`, `clickJuice.css`): the flag's colours puff off the tile and the streak counts by
+  the finger, in DOM over the canvas, with ClickPlanet's settings. The colours are read from the flag's region of the
+  atlas (`pictureColours` of the package, `FLAG_REGIONS`). A refusal breaks the streak (`refuse`). No setting turns it
+  off here: the page has none. Under `prefers-reduced-motion` it does nothing, as on ClickPlanet.
+- **The buzz** (`createClickBuzz`): 9 ms a take on a phone, the shatter's pattern on a last shield.
+- **The sounds** (`src/app/useSound.ts`, the package's `synths.ts`): ClickPlanet's `click`, a semitone higher each
+  take of a streak (`streakPitch` of `domain/clickStreak.ts`), `bonusCaught` in its place on a box, `shatter` on a
+  last shield, `refused` on a refusal. The gaps are ClickPlanet's: 35 ms, 0, 60 ms, 250 ms.
 
 ## The seats' names
 

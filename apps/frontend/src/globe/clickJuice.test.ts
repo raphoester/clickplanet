@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import * as THREE from "three"
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {STREAK_BREAK_MS} from "../../domain/clickStreak.ts"
-import {createClickJuice} from "./clickJuice.ts"
+import {STREAK_BREAK_MS} from "@clickplanet/globe/domain/clickStreak.ts"
+import {createClickJuice} from "@clickplanet/globe/clickJuice.ts"
 
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10)
 camera.position.set(0, 0, 5)
@@ -12,7 +12,7 @@ const tile = new THREE.Vector3(0, 0, 1)
 function setup(reducedMotion = false) {
     const container = document.createElement("div")
     const clock = {ms: 0}
-    const juice = createClickJuice(container, () => reducedMotion, () => clock.ms)
+    const juice = createClickJuice(container, {reducedMotion: () => reducedMotion, colours: async () => [], number: String, now: () => clock.ms})
     const streak = () => container.querySelector(".click-streak")
     return {container, clock, juice, streak}
 }

@@ -29,6 +29,14 @@ import {Sharpness} from "@clickplanet/globe/sharpness.ts"
 import {endStrayFingers} from "@clickplanet/globe/strayFingers.ts"
 import {blastUniforms} from "@clickplanet/globe/blasts.ts"
 import type {PlaySound} from "@clickplanet/globe/soundPlayer.ts"
+import {createClickJuice} from "@clickplanet/globe/clickJuice.ts"
+import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts"
+import {pictureColours} from "@clickplanet/globe/flagPictureColours.ts"
+import {streakPitch} from "@clickplanet/globe/domain/clickStreak.ts"
+import {type ClickOutcome, outcomeOf} from "@clickplanet/globe/domain/clickOutcome.ts"
+import {type OptimisticClaim, TileOwnership} from "@clickplanet/globe/domain/tileOwnership.ts"
+import atlasRegions from "@flag-atlas/atlas.json"
+import {ATLAS_URL} from "@flag-atlas/atlasAsset.ts"
 import {fortifyUniforms} from "@clickplanet/globe/fortifyWaves.ts"
 import {drawShieldMarks, shieldCellsOf} from "@clickplanet/globe/shieldMarks.ts"
 import {cellOf, latticeFaces} from "@clickplanet/globe/domain/latticeCells.ts"
@@ -51,8 +59,18 @@ export type {Clicker} from "./seatPlates.ts"
 export type {BombDropped} from "./bombs.ts"
 export type {TilesClaimed} from "./claims.ts"
 
-// The sounds the globe plays: ClickPlanet's bomb, spread click and closed shape.
-export type GlobeSound = BombSound | ClaimSound
+// The sounds the globe plays, ClickPlanet's: the bomb, the spread click, the closed shape, the tile click, the refused
+// click, a tile's last shield breaking and a box caught.
+export type GlobeSound = BombSound | ClaimSound | "click" | "refused" | "shatter" | "bonusCaught"
+
+export type {OptimisticClaim} from "@clickplanet/globe/domain/tileOwnership.ts"
+
+// What your click on a tile would do, as the page can tell before the server answers: nothing on your own tile
+// (`unchanged`), a hit on a shield (`shielded`), a take, or nothing the server would agree to on a tile that touches
+// none of your land (`far`).
+export type ClickReading = ClickOutcome | "far"
+
+const FLAG_REGIONS: Readonly<Record<string, {x: number, y: number, width: number, height: number} | undefined>> = atlasRegions
 
 const CAMERA_DISTANCE = 5
 // ClickPlanet's: how far a press may wander and stay a click.
@@ -89,8 +107,22 @@ export type Globe = {
     resumed(): void
     // Your capital's tile outlined in gold, by its wire id; none for 0.
     yours(capital: number): void
-    // Your click's glint, as you click: a hit on another nation's shielded tile, else a take.
-    playOwnClick(tile: number, hit: boolean): void
+    // What a click of owner on the tile would do, read off what the globe shows: the clicks still in flight count as
+    // land, so a row of fast taps reaches each next tile.
+    read(tile: number, owner: number): ClickReading
+    // Your click as you make it, ClickPlanet's: a take is painted before the server agrees, a hit on a shield paints
+    // nothing; then its glint, its puff and the streak, the click's sound at the streak's pitch (a box's catch when it
+    // opens one, a crack on a tile's last shield) and a phone's buzz. The claim to hand back if the click is refused.
+    strike(tile: number, owner: number, touch: boolean, box: boolean): OptimisticClaim | undefined
+    // The paint of a click the server did not agree to comes off, unless the server spoke of the tile since.
+    rollback(claim: OptimisticClaim | undefined): void
+    // A click refused, here or by the server: ClickPlanet's refused sound, and the streak broken.
+    refuse(): void
+    // The stream spoke of these tiles at this version, whether their owner changed or not: no click in flight covers
+    // them once the globe is painted at it.
+    told(tiles: readonly number[], version: number): void
+    // The stream sent the match whole: it wins over every click in flight.
+    toldAll(): void
     // Another seat's take of a tile as the stream tells it, before the globe is painted with it: a hit when the tile
     // keeps its owner, and the clicker's name over the tile a while.
     played(tile: number, owner: number, by: Clicker | undefined): void
@@ -98,8 +130,9 @@ export type Globe = {
     shielded(tile: number): void
     // Turns the camera to face the tile, by its wire id.
     lookAt(tile: number, zoom?: number): void
-    // Each tile clicked, by its wire id; the sea and a drag are no click. A tap near a box claims the box's tile.
-    onTileClicked(callback: (tile: number) => void): () => void
+    // Each tile clicked, by its wire id, and whether a finger did it; the sea and a drag are no click. A tap near a box
+    // claims the box's tile.
+    onTileClicked(callback: (tile: number, touch: boolean) => void): () => void
     dispose(): void
 }
 
@@ -233,6 +266,13 @@ export async function createGlobe(
     scene.add(bombs.object)
     addDisplayObjects(scene, field.displayPoints, graphics, sphere, uniforms)
     const plates = createSeatPlates(container, geometry.positions)
+    // ClickPlanet's juice and buzz, with its settings: this page has no switch for them.
+    const juice = createClickJuice(container, {
+        reducedMotion: prefersReducedMotion,
+        colours: (flag) => pictureColours(ATLAS_URL, FLAG_REGIONS[flag]),
+        number: String,
+    })
+    const buzz = createClickBuzz({isOn: () => true})
     const points = tilePointsOf(geometry.cells)
     const graph = tileGraph(board.lattice, points, bridges.all)
     // No bridge: an enclosure's wall stands on the land around it.
@@ -249,7 +289,13 @@ export async function createGlobe(
 
     // What the globe shows: each tile's owner, each nation's flag and each tile's shields, so a change paints only the
     // tiles it moves. The truth is the match's, which the tiles a bomb or a claim holds cover until its animation shows them.
-    let owners = new Uint8Array(field.size)
+    // `owners` is what shows, your clicks in flight included; `served` is the same without them, what the server said.
+    // ClickPlanet's TileOwnership holds the clicks in flight, each owner under its number as a word.
+    const owners = new Uint8Array(field.size)
+    let served = new Uint8Array(field.size)
+    const ownership = new TileOwnership(field.size)
+    const inFlight = new Set<OptimisticClaim>()
+    const spoken = new Map<number, number>()
     let flags: string[] = []
     let shown = new Map<number, number>()
     let infected = new Set<number>()
@@ -262,14 +308,29 @@ export async function createGlobe(
         territories.setRows(moved, (landmass) => leaders.leaderOf(landmass))
         arrangeSlots()
     }
+    const wordOf = (owner: number) => owner === 0 ? undefined : String(owner)
+    // ClickPlanet's applyChanges: what TileOwnership says changed is what the tiles repaint.
+    const applyChanges = (changes: readonly OwnerChange[]) => {
+        if (changes.length === 0) return
+        for (const {tile, country} of changes) owners[tile - 1] = country === undefined ? 0 : Number(country)
+        field.setOwners(changes.map(({tile}) => ({tile, country: flagOf(owners[tile - 1])})))
+        recount()
+        invalidate()
+    }
+    // The server's word on a tile wins over a click in flight: where it changed the owner, and where the stream spoke
+    // of the tile at a version the truth has reached (a hit on a shield leaves the owner as it was).
     const showOwners = (next: Uint8Array) => {
         const changes: OwnerChange[] = []
         for (let i = 0; i < field.size && i < next.length; i++) {
-            if (next[i] !== owners[i]) changes.push({tile: i + 1, country: flagOf(next[i])})
+            if (next[i] !== served[i]) ownership.set(i + 1, wordOf(next[i]), changes)
         }
-        owners = next
-        field.setOwners(changes)
-        recount()
+        for (const [tile, version] of spoken) {
+            if (version > truth.version) continue
+            spoken.delete(tile)
+            if (tile >= 1 && tile <= next.length) ownership.set(tile, wordOf(next[tile - 1]), changes)
+        }
+        served = next
+        applyChanges(changes)
     }
     const showShields = (next: ReadonlyMap<number, number>) => {
         const changes: ShieldChange[] = []
@@ -327,7 +388,7 @@ export async function createGlobe(
     camera.updateProjectionMatrix()
 
     const picker = new TilePicker(renderer.domElement, geometry.cells)
-    const clicked = new Set<(tile: number) => void>()
+    const clicked = new Set<(tile: number, touch: boolean) => void>()
     const dropped = new Set<(tile: number) => void>()
     const hold = new HoldToDrop<number>(HOLD_TO_DROP)
     let armed: BombAim | undefined
@@ -453,7 +514,7 @@ export async function createGlobe(
         const y = spot.clientY - bounds.top
         const tile = boxes.tileAt(camera, x, y, bounds.width, bounds.height, finger)
             ?? picker.pick(camera, x * (renderer.domElement.width / bounds.width), y * (renderer.domElement.height / bounds.height))
-        if (tile !== undefined) clicked.forEach((callback) => callback(tile))
+        if (tile !== undefined) clicked.forEach((callback) => callback(tile, isTouch(event)))
     }, listening)
 
     // Slower turns zoomed in, so a drag moves the ground about as far as the finger.
@@ -536,6 +597,7 @@ export async function createGlobe(
         const boxTurns = boxes.update(seconds, camera, tilePx)
         // A name fades by the clock: the loop ticks on for it, with no frame of the globe.
         const named = plates.update(seconds, camera, drawingBuffer.x / ratio, cssHeight)
+        juice.update(camera)
 
         // Undone after the render, or OrbitControls reads it back as the player turning.
         const shaking = bombs.shake(seconds, camera)
@@ -640,10 +702,54 @@ export async function createGlobe(
                 : NO_CELL
             invalidate()
         },
-        playOwnClick(tile, hit) {
-            if (hit) glints.playHit(tile, camera)
+        read(tile, owner) {
+            if (tile < 1 || tile > field.size) return "far"
+            const outcome = outcomeOf(wordOf(owners[tile - 1]), String(owner), shown.get(tile) ?? 0)
+            if (outcome === "unchanged") return outcome
+            for (let k = graph.at[tile - 1]; k < graph.at[tile]; k++) {
+                if (owners[graph.to[k] - 1] === owner) return outcome
+            }
+            return "far"
+        },
+        strike(tile, owner, touch, box) {
+            if (tile < 1 || tile > field.size) return undefined
+            const shields = shown.get(tile) ?? 0
+            const outcome = outcomeOf(wordOf(owners[tile - 1]), String(owner), shields)
+            const {changes, claim} = outcome === "shielded"
+                ? {changes: [], claim: undefined}
+                : ownership.applyOptimistic(tile, String(owner))
+            if (claim !== undefined) inFlight.add(claim)
+            applyChanges(changes)
+            const at = positionOf(tile)
+            const last = outcome === "shielded" && shields === 1
+            const streak = outcome === "unchanged" ? 1
+                : outcome === "shielded" ? juice.hit(at, camera, last)
+                : juice.take(at, camera, flagOf(owner) ?? "")
+            if (box) playSound("bonusCaught")
+            else playSound("click", {pitch: streakPitch(streak)})
+            if (last) playSound("shatter")
+            if (outcome !== "unchanged") buzz(last ? "shatter" : "tick", touch)
+            if (outcome === "shielded") glints.playHit(tile, camera)
             else glints.playOwnClick(tile, camera)
             invalidate()
+            return claim
+        },
+        rollback(claim) {
+            if (claim === undefined) return
+            inFlight.delete(claim)
+            applyChanges(ownership.rollback(claim))
+        },
+        refuse() {
+            playSound("refused")
+            juice.break()
+        },
+        told(tiles, version) {
+            for (const tile of tiles) spoken.set(tile, Math.max(version, spoken.get(tile) ?? 0))
+        },
+        toldAll() {
+            spoken.clear()
+            for (const {tile} of inFlight) spoken.set(tile, 0)
+            inFlight.clear()
         },
         played(tile, owner, by) {
             if (tile < 1 || tile > field.size) return
@@ -678,6 +784,7 @@ export async function createGlobe(
             arcs.dispose()
             glints.dispose()
             plates.dispose()
+            juice.dispose()
             field.dispose()
             atlas.dispose()
             territories.dispose()
