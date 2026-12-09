@@ -1,9 +1,7 @@
 import {describe, expect, it} from "vitest"
-import {ChatMessage} from "../backends/chat.ts"
 import {messageParts, textParts} from "./chatLinks.ts"
 
-const message = (text: string): ChatMessage =>
-    ({id: "1", sentAt: 0, authorAccountId: "account-ana", countryCode: "fr", text, reactions: [], reactionsVersion: 0})
+const message = (text: string) => ({text})
 
 describe("textParts", () => {
     it("leaves a text with no address as one part", () => {

@@ -1,15 +1,13 @@
-import {FormEvent, KeyboardEvent, useEffect, useLayoutEffect, useRef, useState} from "react";
-import {ChatMessage, countRunes, MAX_TEXT_LENGTH} from "../../backends/chat.ts";
+import {ChatMessage, MAX_TEXT_LENGTH} from "../../backends/chat.ts";
 import {GifChoice, GifQuery} from "../../backends/gifs.ts";
 import {quoteOf} from "../../domain/chatLog.ts";
 import {paintOf} from "../nameplates/nameplate.ts";
 import {useNameplate} from "../nameplates/nameplatesStore.ts";
 import {describeEnd} from "../endTime.ts";
-import {CloseIcon} from "../components/icons.tsx";
-import {useEscape} from "../components/useDialog.ts";
 import {quoteStyle} from "./authorStyle.ts";
 import GifPicker, {GifOffer} from "./GifPicker.tsx";
 import QuoteLine from "./QuoteLine.tsx";
+import SharedChatComposer from "@clickplanet/ui/chat/ChatComposer.tsx";
 import {ChatSendFailure} from "./useRoomLog.ts";
 import {t, translator} from "../../i18n/page.ts";
 import {Key} from "../../i18n/translator.ts";
@@ -26,8 +24,6 @@ export type ChatComposerProps = {
     onSendGif?: (choice: GifChoice, query: GifQuery) => Promise<boolean>
 }
 
-const COUNTER_SHOWS_FROM = MAX_TEXT_LENGTH - 40
-
 const FAILURES: Record<ChatSendFailure, Key> = {
     'rate-limited': "chat.failure.rateLimited",
     'blocked': "chat.failure.blocked",
@@ -39,113 +35,43 @@ const FAILURES: Record<ChatSendFailure, Key> = {
     'failed': "chat.failure.failed",
 }
 
+// The shared composer, with what only this game has: the account's name, the mute, the reply's nameplate, the GIFs.
 export default function ChatComposer(props: ChatComposerProps) {
-    const [text, setText] = useState("")
-    const [picking, setPicking] = useState(false)
-    const box = useRef<HTMLTextAreaElement>(null)
+    const {replyingTo, gifs} = props
+    const painted = paintOf(useNameplate(replyingTo?.authorAccountId ?? ""))
 
-    useLayoutEffect(() => {
-        const field = box.current
-        if (!field) return
-        field.style.height = "auto"
-        field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`
-    }, [text])
-
-    const {replyingTo} = props
-    useEffect(() => {
-        if (replyingTo !== undefined) box.current?.focus()
-    }, [replyingTo])
-
-    const submitMessage = async (event: FormEvent) => {
-        event.preventDefault()
-        const outgoing = text.trim()
-        if (outgoing === "" || countRunes(outgoing) > MAX_TEXT_LENGTH) return
-
-        setText("")
-        if (!await props.onSend(outgoing)) {
-            setText(current => current === "" ? outgoing : current)
-        }
-    }
-
-    // The server drops line breaks, so Enter always sends.
-    const sendOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-        if (event.key !== "Enter" || event.nativeEvent.isComposing) return
-        event.preventDefault()
-        event.currentTarget.form?.requestSubmit()
-    }
-
-    const length = countRunes(text.trim())
-
-    const pick = (choice: GifChoice, query: GifQuery) => {
-        setPicking(false)
-        void props.onSendGif?.(choice, query)
-    }
-
-    return <form className="chat-composer" onSubmit={submitMessage}>
-        {replyingTo && <Replying to={replyingTo} onCancel={() => props.onCancelReply?.()}/>}
-
-        {picking && props.gifs && <GifPicker offer={props.gifs} onPick={pick} onClose={() => setPicking(false)}/>}
-
-        <div className="chat-composer-row">
-            <textarea className="field chat-input"
-                      ref={box}
-                      rows={1}
-                      value={text}
-                      autoComplete="off"
-                      aria-label={t("chat.composer.message")}
-                      placeholder={t("chat.composer.placeholder")}
-                      enterKeyHint="send"
-                      onKeyDown={sendOnEnter}
-                      onChange={e => setText(e.target.value.replace(/[\r\n]+/g, " "))}/>
-            {props.gifs && <button type="button"
-                                   className="button button-mini button-secondary chat-gif"
-                                   aria-label={t("chat.gifs")}
-                                   aria-expanded={picking}
-                                   onClick={() => setPicking(open => !open)}>
-                {t("chat.gif")}
-            </button>}
-            <button type="submit"
-                    className="button button-mini button-action chat-send"
-                    disabled={length === 0 || length > MAX_TEXT_LENGTH}>
-                {t("common.send")}
-            </button>
-        </div>
-
-        <div className="chat-composer-foot">
-            {props.username !== undefined
-                ? <span className="menu-label chat-identity" title={t("chat.composer.renameHint")}>
-                    {t("chat.composer.as", {player: props.username})}
-                </span>
-                : <span className="menu-label chat-identity" title={t("chat.composer.pickNameHint")}>
-                    {props.guestName === undefined
-                        ? t("chat.composer.asGuest")
-                        : t("chat.composer.as", {player: props.guestName})}
-                </span>}
-            {length >= COUNTER_SHOWS_FROM &&
-                <span className={length > MAX_TEXT_LENGTH ? "menu-label chat-counter-over" : "menu-label"}>
-                    {translator().number(MAX_TEXT_LENGTH - length)}
-                </span>}
-        </div>
-
-        {props.failure && <p className="chat-notice" role="alert">{noticeOf(props.failure, props.mutedUntil)}</p>}
-    </form>
-}
-
-function Replying({to, onCancel}: {to: ChatMessage, onCancel: () => void}) {
-    useEscape(onCancel)
-    const quote = quoteOf(to)
-    const painted = paintOf(useNameplate(quote.authorAccountId))
-
-    return <div className="chat-replying" style={quoteStyle(painted)}>
-        <span className="chat-replying-quote"><QuoteLine quote={quote} lead="replyingTo"/></span>
-        <button type="button"
-                className="chat-replying-cancel"
-                aria-label={t("chat.composer.cancelReply")}
-                title={t("chat.composer.cancelReply")}
-                onClick={onCancel}>
-            <CloseIcon size={14}/>
-        </button>
-    </div>
+    return <SharedChatComposer
+        maxLength={MAX_TEXT_LENGTH}
+        words={{
+            message: t("chat.composer.message"),
+            placeholder: t("chat.composer.placeholder"),
+            send: t("common.send"),
+            cancelReply: t("chat.composer.cancelReply"),
+            gif: t("chat.gif"),
+            gifs: t("chat.gifs"),
+            left: (count) => translator().number(count),
+        }}
+        identity={props.username !== undefined
+            ? {text: t("chat.composer.as", {player: props.username}), hint: t("chat.composer.renameHint")}
+            : {
+                text: props.guestName === undefined ? t("chat.composer.asGuest") : t("chat.composer.as", {player: props.guestName}),
+                hint: t("chat.composer.pickNameHint"),
+            }}
+        notice={props.failure && noticeOf(props.failure, props.mutedUntil)}
+        replying={replyingTo && {
+            to: replyingTo,
+            quote: <QuoteLine quote={quoteOf(replyingTo)} lead="replyingTo"/>,
+            style: quoteStyle(painted),
+            onCancel: () => props.onCancelReply?.(),
+        }}
+        onSend={props.onSend}
+        gifPicker={gifs && ((close) =>
+            <GifPicker offer={gifs}
+                       onPick={(choice, query) => {
+                           close()
+                           void props.onSendGif?.(choice, query)
+                       }}
+                       onClose={close}/>)}/>
 }
 
 function noticeOf(failure: ChatSendFailure, mutedUntil: number | undefined): string {

@@ -125,8 +125,14 @@ export type Backends = {
     kick(matchId: string, guest: string): Promise<void>
     sendMessage(matchId: string, text: string): Promise<ChatSending>
     chatHistory(matchId: string): Promise<ChatMessage[]>
-    // The room's new messages; onResumed after a reconnect, when the history is to be read again.
-    listenChat(matchId: string, onMessage: (message: ChatMessage) => void, onResumed: () => void): () => void
+    // The room's new messages; onResumed after a reconnect, when the history is to be read again; onRemoved for a
+    // message the operator removed.
+    listenChat(
+        matchId: string,
+        onMessage: (message: ChatMessage) => void,
+        onResumed: () => void,
+        onRemoved?: (messageId: string) => void,
+    ): () => void
     reportMessage(messageId: string): Promise<void>
     // The room's owner holds its countdown, or runs it again whole.
     stopCountdown(matchId: string): Promise<void>
@@ -375,11 +381,12 @@ export function connectBackends(
             const {messages} = await retrying(() => chat.getHistory({matchId}), "GetHistory")
             return messages.map(chatMessageOf)
         },
-        listenChat(matchId, onMessage, onResumed) {
+        listenChat(matchId, onMessage, onResumed, onRemoved) {
             return openStream(
                 (signal) => chat.listenForMessages({matchId}, {signal, timeoutMs: NO_TIMEOUT}),
                 (event) => {
                     if (event.event.case === "message") onMessage(chatMessageOf(event.event.value))
+                    if (event.event.case === "messageRemoved") onRemoved?.(event.event.value.messageId)
                 },
                 "chat",
                 {onResumed, stopsOn: (e) => ConnectError.from(e).code === Code.Unauthenticated},

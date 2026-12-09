@@ -2,6 +2,9 @@ export type IconProps = {
     size?: number
 }
 
+// The chat's icons are the shared chat's.
+export {ChevronIcon, CloseIcon, ReplyIcon, ReportIcon} from "@clickplanet/ui/icons.tsx"
+
 const base = (size: number) => ({
     width: size,
     height: size,
@@ -13,12 +16,6 @@ const base = (size: number) => ({
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
 })
-
-export function ChevronIcon({size = 18}: IconProps) {
-    return <svg {...base(size)}>
-        <path d="M6 9.5 12 15.5 18 9.5"/>
-    </svg>
-}
 
 export function TrendIcon({size = 8, down}: IconProps & {down: boolean}) {
     return <svg width={size} height={size} viewBox="0 0 10 10" fill="currentColor" stroke="currentColor"
@@ -37,13 +34,6 @@ export function HideIcon({size = 20}: IconProps) {
     return <svg {...base(size)}>
         <path d="M11.5 6.5 6 12l5.5 5.5"/>
         <path d="M18 6.5 12.5 12l5.5 5.5"/>
-    </svg>
-}
-
-export function CloseIcon({size = 18}: IconProps) {
-    return <svg {...base(size)}>
-        <path d="M6 6 18 18"/>
-        <path d="M18 6 6 18"/>
     </svg>
 }
 
@@ -210,20 +200,6 @@ export function AddReactionIcon({size = 16}: IconProps) {
         <path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/>
         <path d="M9 9.8h.01M15 9.8h.01"/>
         <path d="M18.5 2.5v6M15.5 5.5h6"/>
-    </svg>
-}
-
-export function ReplyIcon({size = 16}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2.2}>
-        <path d="M9.5 6 4.5 11l5 5"/>
-        <path d="M4.5 11H13a6.5 6.5 0 0 1 6.5 6.5V19"/>
-    </svg>
-}
-
-export function ReportIcon({size = 16}: IconProps) {
-    return <svg {...base(size)} strokeWidth={2.2}>
-        <path d="M5.5 21V4"/>
-        <path d="M5.5 4.5c4.5-2.5 8.5 2.5 13 0v9c-4.5 2.5-8.5-2.5-13 0"/>
     </svg>
 }
 
