@@ -41,7 +41,16 @@ click up to 12 or a bar past it, the draw loop that runs only while the bank fil
 flash on a drained bank). The app hands it the budget, the count of refusals, and its own words and number format.
 ClickPlanet's dock around it stays in its app (`ClickBudgetMeter.tsx`: the rally chip, the toll, the wait, the
 sign-in offer, the popover, the frozen map, the tray), as does Country Clicker's (`.click-dock` in its `index.css`).
-Country Clicker links `packages/ui` for the meter alone: its tokens and base CSS are still its own copies.
+**The flag beside text** is in it since 2026-12-09 too: `CountryFlag.tsx` with `CountryFlag.css`, and `titleFont.ts`
+(`TITLE_CAP_HEIGHT`, the height of Luckiest Guy's capitals). The flag stands in a box 1em wide and as tall as the
+capitals, which sits on the text's baseline: put it inline in the line, or in a flex row with `align-items: baseline`,
+never centred on the box ([`DESIGN.md`](../apps/frontend/DESIGN.md)). Its size is the font size around it; a flag with
+no text beside it gets a wrapper with a `font-size` and `line-height: 0`. It is out of the accessibility tree: a flag
+with no name beside it goes in a `<span role="img" aria-label="…">`. It cuts the flag from the app's atlas
+(`@flag-atlas/atlas.json`, `@flag-atlas/atlasAsset.ts`), or draws the `picture` handed in. ClickPlanet's
+`app/components/CountryFlag.tsx` wraps it with its sold flags' pictures (`flagsStore`); Country Clicker uses it as it
+is, everywhere it draws a flag in the page. Its tests are in ClickPlanet's `src/ui/CountryFlag.test.tsx`.
+Country Clicker links `packages/ui` for the meter and the flag: its tokens and base CSS are still its own copies.
 
 ## How an app uses them
 

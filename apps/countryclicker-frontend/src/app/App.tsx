@@ -1,3 +1,4 @@
+import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react"
 import {ClickMeter} from "@clickplanet/ui/ClickMeter.tsx"
 import {canClick, type ClickStock, now as clock, tokensAt} from "@clickplanet/ui/clickBudget.ts"
@@ -39,7 +40,6 @@ import {writeToClipboard} from "./clipboard.ts"
 import {Inventory} from "./components/Inventory.tsx"
 import "./components/Inventory.css"
 import type {Value} from "./components/visibleOptions.ts"
-import {Flag} from "./Flag.tsx"
 import {NoteLine} from "./NoteLine.tsx"
 import {HomeIcon} from "./components/icons.tsx"
 import {ResultCard} from "./result/ResultCard.tsx"
@@ -763,7 +763,7 @@ function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
             <h1 className="home-title display">Country Clicker</h1>
             {flag !== undefined && (
                 <div className="home-flag">
-                    <Flag code={flag} height={28}/>
+                    <CountryFlag code={flag}/>
                     {countryName(flag)}
                 </div>
             )}
@@ -786,7 +786,7 @@ function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
                                 <span className="room-flags">
                                     {room.nations.map((nation) => (
                                         <span key={nation.flag} className="room-flag">
-                                            <Flag code={nation.flag} height={18}/>{nation.humans}
+                                            <span role="img" aria-label={countryName(nation.flag)}><CountryFlag code={nation.flag}/></span>{nation.humans}
                                         </span>
                                     ))}
                                 </span>
@@ -840,7 +840,7 @@ function Hud({match, budget, refusals, now, note, armed, onToggle, onHome}: HudP
                             key={nation.index}
                             className={`nation panel-box${nation.index === yours?.index ? " nation-yours" : ""}${nation.out ? " nation-out" : ""}`}
                         >
-                            <Flag code={nation.flag} height={16}/>
+                            <span role="img" aria-label={countryName(nation.flag)}><CountryFlag code={nation.flag}/></span>
                             {nation.tiles}
                         </div>
                     ))}

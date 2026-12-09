@@ -1,9 +1,9 @@
 import type {CSSProperties, ReactNode} from "react"
+import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
 import {clockOf, secondsLeft} from "../../domain/clock.ts"
 import {countryName, fullCountryName} from "../../domain/countries.ts"
 import {flagOf, type Match, type NationResult, nationsOf, ordinal, type Result, yourResult} from "../../domain/match.ts"
 import {HomeIcon} from "../components/icons.tsx"
-import {Flag} from "../Flag.tsx"
 import {NoteLine} from "../NoteLine.tsx"
 
 export type ResultCardProps = {
@@ -42,7 +42,7 @@ export function ResultCard({result, note, rematching, next, now, onRematch, onPl
                     <div className="result-hero">
                         <div className="result-rays" aria-hidden="true"/>
                         <h2 className="result-winner" style={{"--letters": title.length} as CSSProperties}>
-                            <Flag code={winner} height="cap"/>
+                            <CountryFlag code={winner}/>
                             <span className="result-winner-name">{title}</span>
                         </h2>
                         {result.reason === "lastStanding" && <div className="result-reason">Last nation standing</div>}
@@ -53,7 +53,7 @@ export function ResultCard({result, note, rematching, next, now, onRematch, onPl
                         <ResultStat label={`of ${result.seats.length}`}>{ordinal(yours.matchRank)}</ResultStat>
                         <ResultStat label="taken">{yours.taken}</ResultStat>
                         <ResultStat label={countryName(ownNation.flag)}>
-                            <Flag code={ownNation.flag} height="cap"/>{ordinal(ownNation.place)}
+                            <CountryFlag code={ownNation.flag}/>{ordinal(ownNation.place)}
                         </ResultStat>
                     </div>
                 )}
@@ -62,7 +62,6 @@ export function ResultCard({result, note, rematching, next, now, onRematch, onPl
                         <thead>
                             <tr>
                                 <th className="result-place-cell"/>
-                                <th className="result-flag-cell"/>
                                 <th/>
                                 <th className="result-number">Tiles</th>
                                 <th className="result-number">Taken</th>
@@ -100,15 +99,14 @@ function ResultNation({nation, you}: {nation: NationResult, you?: number}) {
         <tbody className={nation.tiles === 0 ? "result-out" : undefined}>
             <tr className="result-nation">
                 <td className="result-place-cell"><PlaceCoin place={nation.place}/></td>
-                <td className="result-flag-cell"><Flag code={nation.flag} height={18} width={28}/></td>
-                <td className="result-nation-name">{countryName(nation.flag)}</td>
+                <td className="result-nation-name"><CountryFlag code={nation.flag}/>{countryName(nation.flag)}</td>
                 <td className="result-number">{nation.tiles}</td>
                 <td className="result-number">{nation.taken}</td>
             </tr>
             {nation.seats.map((seat) => (
                 <tr key={seat.seat} className={seat.seat === you ? "result-player result-player-you" : "result-player"}>
                     <td/>
-                    <td className="result-player-name" colSpan={2}>
+                    <td className="result-player-name">
                         <span className="result-name">{seat.name}</span>
                         {seat.bot && <span className="result-bot">bot</span>}
                     </td>

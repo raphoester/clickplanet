@@ -84,15 +84,6 @@ body {
     box-shadow: var(--drop-l);
 }
 
-.flag {
-    display: inline-block;
-    flex: none;
-    background-repeat: no-repeat;
-    outline: var(--outline-thin) solid var(--ink);
-    border-radius: 2px;
-    vertical-align: middle;
-}
-
 .display {
     font-family: var(--font-display);
     text-shadow: var(--text-outline);
@@ -122,8 +113,7 @@ body {
 
 .home-flag {
     display: flex;
-    align-items: center;
-    gap: var(--space-2);
+    align-items: baseline;
     font-family: var(--font-display);
     font-size: var(--display-l);
     text-shadow: var(--text-outline);
@@ -158,8 +148,7 @@ body {
 
 .nation {
     display: flex;
-    align-items: center;
-    gap: var(--space-1);
+    align-items: baseline;
     padding: var(--space-1) var(--space-2) 2px;
     font-family: var(--font-display);
     font-size: var(--display-m);
@@ -371,8 +360,7 @@ body {
 
 .room-flag {
     display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
+    align-items: baseline;
 }
 
 .room-join {
@@ -590,11 +578,8 @@ body {
     overflow-wrap: break-word;
 }
 
-.result-winner .flag {
+.result-winner .country-flag {
     margin-right: 0.25em;
-}
-
-.result-winner .flag {
     filter: drop-shadow(0 3px 0 var(--ink));
 }
 
@@ -638,6 +623,10 @@ body {
     white-space: nowrap;
 }
 
+.result-stat-value .country-flag {
+    margin-right: 0;
+}
+
 .result-stat-label {
     max-width: 100%;
     overflow: hidden;
@@ -676,11 +665,6 @@ body {
 
 .result-table .result-place-cell {
     width: 32px;
-}
-
-.result-table .result-flag-cell {
-    width: 36px;
-    text-align: center;
 }
 
 .result-table .result-number {
@@ -769,7 +753,7 @@ body {
     color: var(--text-muted);
 }
 
-.result-out .flag {
+.result-out .country-flag {
     filter: grayscale(1);
     opacity: 0.6;
 }
@@ -791,10 +775,6 @@ body {
 
     .result-table .result-number {
         width: 52px;
-    }
-
-    .result-table .result-flag-cell {
-        width: 34px;
     }
 
     .result-table .result-place-cell {
