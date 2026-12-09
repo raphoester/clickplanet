@@ -3,6 +3,9 @@ type IconProps = {
     size?: number
 }
 
+// The chat's icons are the shared chat's (packages/ui).
+export {ChevronIcon} from "@clickplanet/ui/icons.tsx"
+
 const base = (size: number) => ({
     width: size,
     height: size,
@@ -34,12 +37,6 @@ export function BotIcon({size = 14}: IconProps) {
         <path d="M12 8V4.5M2 13v3M22 13v3"/>
         <circle cx="12" cy="3.5" r="1" fill="currentColor"/>
         <path d="M9 13.5v1M15 13.5v1"/>
-    </svg>
-}
-
-export function ChevronIcon({size = 18}: IconProps) {
-    return <svg {...base(size)}>
-        <path d="M6 9.5 12 15.5 18 9.5"/>
     </svg>
 }
 
