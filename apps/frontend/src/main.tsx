@@ -159,6 +159,13 @@ function webPushOf(backend: PushBackend, asks: PushAsks): WebPush {
         words: () => pushWordsOf(translator(), useFlags.getState().catalog.playableCodes()),
     })
     if (pushOpened !== undefined) push.opened(pushOpened).catch((e) => console.error("could not tell the alert was opened", e))
+    const retell = () => push.retell().catch((e: unknown) => console.error("could not give the worker its words", e))
+    afterFirstRead(() => {
+        void retell()
+        useFlags.subscribe((store, before) => {
+            if (store.catalog !== before.catalog) void retell()
+        })
+    })
     return push
 }
 

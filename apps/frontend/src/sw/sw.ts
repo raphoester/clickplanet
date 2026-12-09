@@ -31,6 +31,7 @@ declare const self: Worker
 declare const FAKE_PUSH: boolean
 
 const ICON = "/static/favicon.png"
+const GAME_NAME = "ClickPlanet"
 const GAME_PATH = "/play"
 
 // The page's words were never written, or the browser cleared them: English, with each flag's code as its name.
@@ -51,8 +52,21 @@ async function wordsOf(): Promise<PushWords> {
     }
 }
 
+// Words the page wrote that no longer read: English, then the game's name alone.
+async function textOf(alert: AttackAlert): Promise<{title: string, body: string}> {
+    try {
+        return alertText(alert, await wordsOf())
+    } catch {
+        try {
+            return alertText(alert, ENGLISH_WORDS)
+        } catch {
+            return {title: GAME_NAME, body: ""}
+        }
+    }
+}
+
 async function show(alert: AttackAlert): Promise<void> {
-    const {title, body} = alertText(alert, await wordsOf())
+    const {title, body} = await textOf(alert)
     await self.registration.showNotification(title, {
         body,
         icon: ICON,
@@ -66,15 +80,20 @@ async function show(alert: AttackAlert): Promise<void> {
 self.addEventListener("install", () => void self.skipWaiting())
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()))
 
+// A push that shows nothing makes the browser show its own line, and Safari drops the subscription after a few: a push
+// this worker cannot read (a kind a newer server sends, a payload that does not parse) shows the game's name.
+function showGame(): Promise<void> {
+    return self.registration.showNotification(GAME_NAME, {icon: ICON, tag: "game", data: {path: GAME_PATH}})
+}
+
 self.addEventListener("push", (event) => {
-    let payload: unknown
+    let alert: AttackAlert | undefined
     try {
-        payload = event.data?.json()
+        alert = attackAlertOf(event.data?.json())
     } catch {
-        return
+        alert = undefined
     }
-    const alert = attackAlertOf(payload)
-    if (alert) event.waitUntil(show(alert))
+    event.waitUntil(alert ? show(alert).catch(showGame) : showGame())
 })
 
 // A game tab open is focused and moved to the attack, which loads it there, as a new tab would.

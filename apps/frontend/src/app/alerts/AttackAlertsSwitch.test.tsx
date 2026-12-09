@@ -12,7 +12,7 @@ afterEach(() => {
 
 function shown(state: PushState) {
     usePush.getState().set(state)
-    const push = {turnOn: vi.fn(async () => "on"), turnOff: vi.fn(async () => {})}
+    const push = {turnOn: vi.fn(async () => "on"), turnOff: vi.fn(async () => {}), read: vi.fn(async () => "off")}
     render(<ul><AttackAlertsSwitch push={push as unknown as WebPush}/></ul>)
     return push
 }
@@ -43,6 +43,17 @@ describe("AttackAlertsSwitch", () => {
 
         expect(push.turnOff).toHaveBeenCalledTimes(1)
         await waitFor(() => expect(screen.getByRole("switch")).toHaveProperty("checked", false))
+    })
+
+    it("shows the browser's state when the server did not hear the off", async () => {
+        const push = shown("on")
+        push.turnOff.mockRejectedValueOnce(new Error("unavailable"))
+        vi.spyOn(console, "error").mockImplementation(() => {})
+
+        fireEvent.click(screen.getByRole("switch"))
+
+        await waitFor(() => expect(screen.getByRole("switch")).toHaveProperty("checked", false))
+        expect(push.read).toHaveBeenCalledTimes(1)
     })
 
     it("cannot be turned on while the browser blocks them", () => {
