@@ -1,5 +1,6 @@
 import "./Chat.css"
 import {type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState} from "react"
+import {ChevronIcon} from "../components/icons.tsx"
 import type {Backends, ChatSendFailure} from "../../backends/backends.ts"
 import {type ChatMessage, countRunes, MAX_TEXT_LENGTH, startsGroup, withMessages} from "../../domain/chatLog.ts"
 
@@ -115,6 +116,7 @@ export function Chat({backends, matchId, canPost, name, owner, onKick, lobby = f
             >
                 Chat
                 {unread > 0 && !open && <span className="chat-unread" aria-label={`${unread} new messages`}>{unread}</span>}
+                <span className="chat-chevron"><ChevronIcon/></span>
             </button>
             <div className="chat-body">
                 <ChatLog
@@ -250,6 +252,10 @@ function ChatComposer({name, failure, onSend}: ChatComposerProps) {
     useLayoutEffect(() => {
         const field = box.current
         if (!field) return
+        if (field.scrollHeight === 0) {
+            field.style.removeProperty("height")
+            return
+        }
         field.style.height = "auto"
         field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`
     }, [text])
