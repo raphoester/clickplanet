@@ -1,0 +1,3401 @@
+[
+ {
+  "t": 521,
+  "kind": "navigated",
+  "url": "http://localhost:5197/?f=fr"
+ },
+ {
+  "t": 1307,
+  "kind": "request",
+  "id": "77854.297",
+  "call": "GetCurrentMatch"
+ },
+ {
+  "t": 1915,
+  "kind": "answer",
+  "id": "77854.297",
+  "call": "GetCurrentMatch",
+  "status": 200
+ },
+ {
+  "t": 3027,
+  "kind": "request",
+  "id": "77854.298",
+  "call": "Play"
+ },
+ {
+  "t": 3660,
+  "kind": "answer",
+  "id": "77854.298",
+  "call": "Play",
+  "status": 200
+ },
+ {
+  "t": 3661,
+  "kind": "request",
+  "id": "77854.299",
+  "call": "ListenForEvents"
+ },
+ {
+  "t": 4262,
+  "kind": "answer",
+  "id": "77854.299",
+  "call": "ListenForEvents",
+  "status": 200
+ },
+ {
+  "t": 4896,
+  "kind": "request",
+  "id": "77854.303",
+  "call": "StopCountdown"
+ },
+ {
+  "t": 5506,
+  "kind": "answer",
+  "id": "77854.303",
+  "call": "StopCountdown",
+  "status": 200
+ },
+ {
+  "t": 5704,
+  "kind": "room",
+  "matchId": "236f0609-49d9-4908-9aa2-f508748ef037"
+ },
+ {
+  "t": 5709,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 12,
+  "Per nation": 3,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 8024,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 12,
+  "Per nation": 3,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 8914,
+  "kind": "tap",
+  "n": 1,
+  "row": "Per nation",
+  "option": "2",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "12",
+   "Per nation": "3",
+   "Length": "10 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 9636,
+  "kind": "request",
+  "id": "77854.304",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 9678,
+  "kind": "after",
+  "n": 1,
+  "row": "Per nation",
+  "option": "2",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "12",
+    "Per nation": "2",
+    "Length": "10 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 9763,
+  "kind": "tap",
+  "n": 2,
+  "row": "Seats",
+  "option": "6",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "12",
+   "Per nation": "2",
+   "Length": "10 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 9880,
+  "kind": "after",
+  "n": 2,
+  "row": "Seats",
+  "option": "6",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "6",
+    "Per nation": "2",
+    "Length": "10 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 9966,
+  "kind": "tap",
+  "n": 3,
+  "row": "Seats",
+  "option": "12",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "6",
+   "Per nation": "2",
+   "Length": "10 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 10079,
+  "kind": "after",
+  "n": 3,
+  "row": "Seats",
+  "option": "12",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "12",
+    "Per nation": "2",
+    "Length": "10 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 10089,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 12,
+  "Per nation": 2,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 10166,
+  "kind": "tap",
+  "n": 4,
+  "row": "Length",
+  "option": "3 min",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "12",
+   "Per nation": "2",
+   "Length": "10 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 10253,
+  "kind": "answer",
+  "id": "77854.304",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 10255,
+  "kind": "request",
+  "id": "77854.305",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 10280,
+  "kind": "after",
+  "n": 4,
+  "row": "Length",
+  "option": "3 min",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "12",
+    "Per nation": "2",
+    "Length": "3 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 10370,
+  "kind": "tap",
+  "n": 5,
+  "row": "Seats",
+  "option": "4",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "12",
+   "Per nation": "2",
+   "Length": "3 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 10407,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 12,
+  "Per nation": 2,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 10502,
+  "kind": "after",
+  "n": 5,
+  "row": "Seats",
+  "option": "4",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "4",
+    "Per nation": "2",
+    "Length": "3 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 10564,
+  "kind": "answer",
+  "id": "77854.305",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 10564,
+  "kind": "request",
+  "id": "77854.306",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 10589,
+  "kind": "tap",
+  "n": 6,
+  "row": "Per nation",
+  "option": "1",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "4",
+   "Per nation": "2",
+   "Length": "3 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 10715,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 4,
+  "Per nation": 2,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 10720,
+  "kind": "after",
+  "n": 6,
+  "row": "Per nation",
+  "option": "1",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "4",
+    "Per nation": "1",
+    "Length": "3 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 10806,
+  "kind": "tap",
+  "n": 7,
+  "row": "Per nation",
+  "option": "2",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "4",
+   "Per nation": "1",
+   "Length": "3 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 10886,
+  "kind": "answer",
+  "id": "77854.306",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 10903,
+  "kind": "request",
+  "id": "77854.307",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 10930,
+  "kind": "after",
+  "n": 7,
+  "row": "Per nation",
+  "option": "2",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "4",
+    "Per nation": "2",
+    "Length": "3 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 11017,
+  "kind": "tap",
+  "n": 8,
+  "row": "Per nation",
+  "option": "1",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "4",
+   "Per nation": "2",
+   "Length": "3 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 11055,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 4,
+  "Per nation": 2,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 11133,
+  "kind": "after",
+  "n": 8,
+  "row": "Per nation",
+  "option": "1",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "4",
+    "Per nation": "1",
+    "Length": "3 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 11207,
+  "kind": "answer",
+  "id": "77854.307",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 11210,
+  "kind": "request",
+  "id": "77854.308",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 11220,
+  "kind": "tap",
+  "n": 9,
+  "row": "Length",
+  "option": "15 min",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "4",
+   "Per nation": "1",
+   "Length": "3 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 11349,
+  "kind": "after",
+  "n": 9,
+  "row": "Length",
+  "option": "15 min",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "4",
+    "Per nation": "1",
+    "Length": "15 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 11360,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 4,
+  "Per nation": 1,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 11438,
+  "kind": "tap",
+  "n": 10,
+  "row": "Per nation",
+  "option": "2",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "4",
+   "Per nation": "1",
+   "Length": "15 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 11536,
+  "kind": "answer",
+  "id": "77854.308",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 11537,
+  "kind": "request",
+  "id": "77854.309",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 11562,
+  "kind": "after",
+  "n": 10,
+  "row": "Per nation",
+  "option": "2",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "4",
+    "Per nation": "2",
+    "Length": "15 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 11654,
+  "kind": "tap",
+  "n": 11,
+  "row": "Per nation",
+  "option": "1",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "4",
+   "Per nation": "2",
+   "Length": "15 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 11689,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 4,
+  "Per nation": 2,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 11782,
+  "kind": "after",
+  "n": 11,
+  "row": "Per nation",
+  "option": "1",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "4",
+    "Per nation": "1",
+    "Length": "15 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 11844,
+  "kind": "answer",
+  "id": "77854.309",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 11845,
+  "kind": "request",
+  "id": "77854.310",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 11874,
+  "kind": "tap",
+  "n": 12,
+  "row": "Seats",
+  "option": "16",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "4",
+   "Per nation": "1",
+   "Length": "15 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 11997,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 4,
+  "Per nation": 1,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 12005,
+  "kind": "after",
+  "n": 12,
+  "row": "Seats",
+  "option": "16",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [
+   "Per nation"
+  ],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "16",
+    "Per nation": "4",
+    "Length": "15 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank",
+    "perNationOptions": [
+     "4"
+    ]
+   }
+  }
+ },
+ {
+  "t": 12091,
+  "kind": "tap",
+  "n": 13,
+  "row": "Bots",
+  "option": "Easy",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "16",
+   "Per nation": "4",
+   "Length": "15 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 12187,
+  "kind": "answer",
+  "id": "77854.310",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 12188,
+  "kind": "request",
+  "id": "77854.311",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 12216,
+  "kind": "after",
+  "n": 13,
+  "row": "Bots",
+  "option": "Easy",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "16",
+    "Per nation": "4",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "Blank",
+    "perNationOptions": [
+     "4"
+    ]
+   }
+  }
+ },
+ {
+  "t": 12303,
+  "kind": "tap",
+  "n": 14,
+  "row": "Knock-out",
+  "option": "To taker",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "16",
+   "Per nation": "4",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 12339,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 16,
+  "Per nation": 4,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 12430,
+  "kind": "after",
+  "n": 14,
+  "row": "Knock-out",
+  "option": "To taker",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "16",
+    "Per nation": "4",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker",
+    "perNationOptions": [
+     "4"
+    ]
+   }
+  }
+ },
+ {
+  "t": 12494,
+  "kind": "answer",
+  "id": "77854.311",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 12496,
+  "kind": "request",
+  "id": "77854.312",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 12515,
+  "kind": "tap",
+  "n": 15,
+  "row": "Seats",
+  "option": "8",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "16",
+   "Per nation": "4",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 12631,
+  "kind": "after",
+  "n": 15,
+  "row": "Seats",
+  "option": "8",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [
+   "Per nation"
+  ],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 12647,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 16,
+  "Per nation": 4,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 12717,
+  "kind": "tap",
+  "n": 16,
+  "row": "Seats",
+  "option": "16",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 12803,
+  "kind": "answer",
+  "id": "77854.312",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 12804,
+  "kind": "request",
+  "id": "77854.313",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 12829,
+  "kind": "after",
+  "n": 16,
+  "row": "Seats",
+  "option": "16",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [
+   "Per nation"
+  ],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "16",
+    "Per nation": "4",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker",
+    "perNationOptions": [
+     "4"
+    ]
+   }
+  }
+ },
+ {
+  "t": 12917,
+  "kind": "tap",
+  "n": 17,
+  "row": "Seats",
+  "option": "4",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "16",
+   "Per nation": "4",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 12955,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 16,
+  "Per nation": 4,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 13030,
+  "kind": "after",
+  "n": 17,
+  "row": "Seats",
+  "option": "4",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [
+   "Per nation"
+  ],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "4",
+    "Per nation": "1",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 13106,
+  "kind": "answer",
+  "id": "77854.313",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 13107,
+  "kind": "request",
+  "id": "77854.314",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 13114,
+  "kind": "tap",
+  "n": 18,
+  "row": "Seats",
+  "option": "8",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "4",
+   "Per nation": "1",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 13230,
+  "kind": "after",
+  "n": 18,
+  "row": "Seats",
+  "option": "8",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [
+   "Per nation"
+  ],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 13258,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 4,
+  "Per nation": 1,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 13315,
+  "kind": "tap",
+  "n": 19,
+  "row": "Length",
+  "option": "3 min",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 13411,
+  "kind": "answer",
+  "id": "77854.314",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 13411,
+  "kind": "request",
+  "id": "77854.315",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 13430,
+  "kind": "after",
+  "n": 19,
+  "row": "Length",
+  "option": "3 min",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "3 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 13516,
+  "kind": "tap",
+  "n": 20,
+  "row": "Knock-out",
+  "option": "Blank",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "3 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 13563,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 8,
+  "Per nation": 2,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 13629,
+  "kind": "after",
+  "n": 20,
+  "row": "Knock-out",
+  "option": "Blank",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Medium",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "3 min",
+    "Bots": "Easy",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 13715,
+  "kind": "answer",
+  "id": "77854.315",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 13716,
+  "kind": "request",
+  "id": "77854.316",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 13717,
+  "kind": "tap",
+  "n": 21,
+  "row": "Map",
+  "option": "Small",
+  "h": 44,
+  "before": {
+   "Map": "Medium",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "3 min",
+   "Bots": "Easy",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 13869,
+  "kind": "stream",
+  "Map": "MAP_SIZE_MEDIUM",
+  "Seats": 8,
+  "Per nation": 2,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 14026,
+  "kind": "answer",
+  "id": "77854.316",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 14026,
+  "kind": "request",
+  "id": "77854.317",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 14176,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 8,
+  "Per nation": 2,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 14331,
+  "kind": "answer",
+  "id": "77854.317",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 14350,
+  "kind": "navigated",
+  "url": "http://localhost:5197/?f=fr"
+ },
+ {
+  "t": 15091,
+  "kind": "request",
+  "id": "77854.615",
+  "call": "GetCurrentMatch"
+ },
+ {
+  "t": 15399,
+  "kind": "answer",
+  "id": "77854.615",
+  "call": "GetCurrentMatch",
+  "status": 200
+ },
+ {
+  "t": 15400,
+  "kind": "request",
+  "id": "77854.616",
+  "call": "ListenForEvents"
+ },
+ {
+  "t": 15709,
+  "kind": "answer",
+  "id": "77854.616",
+  "call": "ListenForEvents",
+  "status": 200
+ },
+ {
+  "t": 15717,
+  "kind": "request",
+  "id": "77854.618",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 15865,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 8,
+  "Per nation": 2,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 16019,
+  "kind": "answer",
+  "id": "77854.618",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 17334,
+  "kind": "after",
+  "n": 21,
+  "row": "Map",
+  "option": "Small",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "3 min",
+    "Bots": "Easy",
+    "Knock-out": "Blank"
+   },
+   "back": {
+    "tab": "Settings",
+    "Map": "Small"
+   }
+  }
+ },
+ {
+  "t": 17337,
+  "kind": "tap",
+  "n": 22,
+  "row": "Seats",
+  "option": "6",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "3 min",
+   "Bots": "Easy",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 17444,
+  "kind": "request",
+  "id": "77854.621",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 17487,
+  "kind": "after",
+  "n": 22,
+  "row": "Seats",
+  "option": "6",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [
+   "Per nation"
+  ],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "6",
+    "Per nation": "1",
+    "Length": "3 min",
+    "Bots": "Easy",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 17571,
+  "kind": "tap",
+  "n": 23,
+  "row": "Bots",
+  "option": "Normal",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "6",
+   "Per nation": "1",
+   "Length": "3 min",
+   "Bots": "Easy",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 17592,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 6,
+  "Per nation": 1,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 17696,
+  "kind": "after",
+  "n": 23,
+  "row": "Bots",
+  "option": "Normal",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "6",
+    "Per nation": "1",
+    "Length": "3 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 17745,
+  "kind": "answer",
+  "id": "77854.621",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 17745,
+  "kind": "request",
+  "id": "77854.622",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 17781,
+  "kind": "tap",
+  "n": 24,
+  "row": "Knock-out",
+  "option": "To taker",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "6",
+   "Per nation": "1",
+   "Length": "3 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 17897,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 6,
+  "Per nation": 1,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 17899,
+  "kind": "after",
+  "n": 24,
+  "row": "Knock-out",
+  "option": "To taker",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "6",
+    "Per nation": "1",
+    "Length": "3 min",
+    "Bots": "Normal",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 17985,
+  "kind": "tap",
+  "n": 25,
+  "row": "Length",
+  "option": "5 min",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "6",
+   "Per nation": "1",
+   "Length": "3 min",
+   "Bots": "Normal",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 18070,
+  "kind": "answer",
+  "id": "77854.622",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 18087,
+  "kind": "request",
+  "id": "77854.623",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 18113,
+  "kind": "after",
+  "n": 25,
+  "row": "Length",
+  "option": "5 min",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "6",
+    "Per nation": "1",
+    "Length": "5 min",
+    "Bots": "Normal",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 18198,
+  "kind": "tap",
+  "n": 26,
+  "row": "Per nation",
+  "option": "3",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "6",
+   "Per nation": "1",
+   "Length": "5 min",
+   "Bots": "Normal",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 18238,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 6,
+  "Per nation": 1,
+  "Length": "300s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 18313,
+  "kind": "after",
+  "n": 26,
+  "row": "Per nation",
+  "option": "3",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "6",
+    "Per nation": "3",
+    "Length": "5 min",
+    "Bots": "Normal",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 18390,
+  "kind": "answer",
+  "id": "77854.623",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 18391,
+  "kind": "request",
+  "id": "77854.624",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 18397,
+  "kind": "tap",
+  "n": 27,
+  "row": "Bots",
+  "option": "Easy",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "6",
+   "Per nation": "3",
+   "Length": "5 min",
+   "Bots": "Normal",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 18512,
+  "kind": "after",
+  "n": 27,
+  "row": "Bots",
+  "option": "Easy",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "6",
+    "Per nation": "3",
+    "Length": "5 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 18541,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 6,
+  "Per nation": 3,
+  "Length": "300s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 18598,
+  "kind": "tap",
+  "n": 28,
+  "row": "Seats",
+  "option": "16",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "6",
+   "Per nation": "3",
+   "Length": "5 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 18694,
+  "kind": "answer",
+  "id": "77854.624",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 18694,
+  "kind": "request",
+  "id": "77854.625",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 18712,
+  "kind": "after",
+  "n": 28,
+  "row": "Seats",
+  "option": "16",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [
+   "Per nation"
+  ],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "16",
+    "Per nation": "4",
+    "Length": "5 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker",
+    "perNationOptions": [
+     "4"
+    ]
+   }
+  }
+ },
+ {
+  "t": 18798,
+  "kind": "tap",
+  "n": 29,
+  "row": "Bots",
+  "option": "Normal",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "16",
+   "Per nation": "4",
+   "Length": "5 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 18846,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 16,
+  "Per nation": 4,
+  "Length": "300s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 18911,
+  "kind": "after",
+  "n": 29,
+  "row": "Bots",
+  "option": "Normal",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "16",
+    "Per nation": "4",
+    "Length": "5 min",
+    "Bots": "Normal",
+    "Knock-out": "To taker",
+    "perNationOptions": [
+     "4"
+    ]
+   }
+  }
+ },
+ {
+  "t": 18999,
+  "kind": "answer",
+  "id": "77854.625",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 19001,
+  "kind": "request",
+  "id": "77854.626",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 19001,
+  "kind": "tap",
+  "n": 30,
+  "row": "Knock-out",
+  "option": "Blank",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "16",
+   "Per nation": "4",
+   "Length": "5 min",
+   "Bots": "Normal",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 19131,
+  "kind": "after",
+  "n": 30,
+  "row": "Knock-out",
+  "option": "Blank",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "16",
+    "Per nation": "4",
+    "Length": "5 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank",
+    "perNationOptions": [
+     "4"
+    ]
+   }
+  }
+ },
+ {
+  "t": 19152,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 16,
+  "Per nation": 4,
+  "Length": "300s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 19217,
+  "kind": "tap",
+  "n": 31,
+  "row": "Seats",
+  "option": "8",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "16",
+   "Per nation": "4",
+   "Length": "5 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 19303,
+  "kind": "answer",
+  "id": "77854.626",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 19304,
+  "kind": "request",
+  "id": "77854.627",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 19330,
+  "kind": "after",
+  "n": 31,
+  "row": "Seats",
+  "option": "8",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [
+   "Per nation"
+  ],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "5 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 19416,
+  "kind": "tap",
+  "n": 32,
+  "row": "Knock-out",
+  "option": "To taker",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "5 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 19456,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 8,
+  "Per nation": 2,
+  "Length": "300s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 19530,
+  "kind": "after",
+  "n": 32,
+  "row": "Knock-out",
+  "option": "To taker",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "5 min",
+    "Bots": "Normal",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 19614,
+  "kind": "answer",
+  "id": "77854.627",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 19615,
+  "kind": "request",
+  "id": "77854.628",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 19616,
+  "kind": "tap",
+  "n": 33,
+  "row": "Length",
+  "option": "15 min",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "5 min",
+   "Bots": "Normal",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 19731,
+  "kind": "after",
+  "n": 33,
+  "row": "Length",
+  "option": "15 min",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "15 min",
+    "Bots": "Normal",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 19764,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 8,
+  "Per nation": 2,
+  "Length": "300s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 19816,
+  "kind": "tap",
+  "n": 34,
+  "row": "Knock-out",
+  "option": "Blank",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "15 min",
+   "Bots": "Normal",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 19922,
+  "kind": "answer",
+  "id": "77854.628",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 19922,
+  "kind": "request",
+  "id": "77854.629",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 19932,
+  "kind": "after",
+  "n": 34,
+  "row": "Knock-out",
+  "option": "Blank",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "15 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 20019,
+  "kind": "tap",
+  "n": 35,
+  "row": "Bots",
+  "option": "Easy",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "15 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 20073,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 8,
+  "Per nation": 2,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 20150,
+  "kind": "after",
+  "n": 35,
+  "row": "Bots",
+  "option": "Easy",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 20231,
+  "kind": "answer",
+  "id": "77854.629",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 20232,
+  "kind": "request",
+  "id": "77854.630",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 20233,
+  "kind": "tap",
+  "n": 36,
+  "row": "Knock-out",
+  "option": "To taker",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 20346,
+  "kind": "after",
+  "n": 36,
+  "row": "Knock-out",
+  "option": "To taker",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 20382,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 8,
+  "Per nation": 2,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 20431,
+  "kind": "tap",
+  "n": 37,
+  "row": "Length",
+  "option": "3 min",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 20537,
+  "kind": "answer",
+  "id": "77854.630",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 20538,
+  "kind": "request",
+  "id": "77854.631",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 20546,
+  "kind": "after",
+  "n": 37,
+  "row": "Length",
+  "option": "3 min",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "3 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 20632,
+  "kind": "tap",
+  "n": 38,
+  "row": "Seats",
+  "option": "6",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "3 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 20688,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 8,
+  "Per nation": 2,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 20747,
+  "kind": "after",
+  "n": 38,
+  "row": "Seats",
+  "option": "6",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [
+   "Per nation"
+  ],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "6",
+    "Per nation": "3",
+    "Length": "3 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 20834,
+  "kind": "tap",
+  "n": 39,
+  "row": "Length",
+  "option": "15 min",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "6",
+   "Per nation": "3",
+   "Length": "3 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 20844,
+  "kind": "answer",
+  "id": "77854.631",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 20844,
+  "kind": "request",
+  "id": "77854.632",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 20966,
+  "kind": "after",
+  "n": 39,
+  "row": "Length",
+  "option": "15 min",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "6",
+    "Per nation": "3",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 20996,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 6,
+  "Per nation": 3,
+  "Length": "180s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 21054,
+  "kind": "tap",
+  "n": 40,
+  "row": "Knock-out",
+  "option": "Blank",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "6",
+   "Per nation": "3",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 21153,
+  "kind": "answer",
+  "id": "77854.632",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 21154,
+  "kind": "request",
+  "id": "77854.633",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 21189,
+  "kind": "after",
+  "n": 40,
+  "row": "Knock-out",
+  "option": "Blank",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Small",
+    "Seats": "6",
+    "Per nation": "3",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 21277,
+  "kind": "tap",
+  "n": 41,
+  "row": "Map",
+  "option": "Big",
+  "h": 44,
+  "before": {
+   "Map": "Small",
+   "Seats": "6",
+   "Per nation": "3",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 21305,
+  "kind": "stream",
+  "Map": "MAP_SIZE_SMALL",
+  "Seats": 6,
+  "Per nation": 3,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 21463,
+  "kind": "answer",
+  "id": "77854.633",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 21463,
+  "kind": "request",
+  "id": "77854.634",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 21613,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 6,
+  "Per nation": 3,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 21774,
+  "kind": "answer",
+  "id": "77854.634",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 21790,
+  "kind": "navigated",
+  "url": "http://localhost:5197/?f=fr"
+ },
+ {
+  "t": 22271,
+  "kind": "request",
+  "id": "77854.932",
+  "call": "GetCurrentMatch"
+ },
+ {
+  "t": 22572,
+  "kind": "answer",
+  "id": "77854.932",
+  "call": "GetCurrentMatch",
+  "status": 200
+ },
+ {
+  "t": 22574,
+  "kind": "request",
+  "id": "77854.933",
+  "call": "ListenForEvents"
+ },
+ {
+  "t": 22877,
+  "kind": "answer",
+  "id": "77854.933",
+  "call": "ListenForEvents",
+  "status": 200
+ },
+ {
+  "t": 22886,
+  "kind": "request",
+  "id": "77854.935",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 23031,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 6,
+  "Per nation": 3,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 23188,
+  "kind": "answer",
+  "id": "77854.935",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 24906,
+  "kind": "after",
+  "n": 41,
+  "row": "Map",
+  "option": "Big",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "6",
+    "Per nation": "3",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "Blank"
+   },
+   "back": {
+    "tab": "Settings",
+    "Map": "Big"
+   }
+  }
+ },
+ {
+  "t": 24909,
+  "kind": "tap",
+  "n": 42,
+  "row": "Length",
+  "option": "10 min",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "6",
+   "Per nation": "3",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 24988,
+  "kind": "request",
+  "id": "77854.938",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 25029,
+  "kind": "after",
+  "n": 42,
+  "row": "Length",
+  "option": "10 min",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "6",
+    "Per nation": "3",
+    "Length": "10 min",
+    "Bots": "Easy",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 25115,
+  "kind": "tap",
+  "n": 43,
+  "row": "Bots",
+  "option": "Normal",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "6",
+   "Per nation": "3",
+   "Length": "10 min",
+   "Bots": "Easy",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 25140,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 6,
+  "Per nation": 3,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 25229,
+  "kind": "after",
+  "n": 43,
+  "row": "Bots",
+  "option": "Normal",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "6",
+    "Per nation": "3",
+    "Length": "10 min",
+    "Bots": "Normal",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 25291,
+  "kind": "answer",
+  "id": "77854.938",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 25292,
+  "kind": "request",
+  "id": "77854.939",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 25317,
+  "kind": "tap",
+  "n": 44,
+  "row": "Bots",
+  "option": "Hard",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "6",
+   "Per nation": "3",
+   "Length": "10 min",
+   "Bots": "Normal",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 25432,
+  "kind": "after",
+  "n": 44,
+  "row": "Bots",
+  "option": "Hard",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "6",
+    "Per nation": "3",
+    "Length": "10 min",
+    "Bots": "Hard",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 25444,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 6,
+  "Per nation": 3,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_NORMAL",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 25521,
+  "kind": "tap",
+  "n": 45,
+  "row": "Seats",
+  "option": "4",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "6",
+   "Per nation": "3",
+   "Length": "10 min",
+   "Bots": "Hard",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 25619,
+  "kind": "answer",
+  "id": "77854.939",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 25620,
+  "kind": "request",
+  "id": "77854.940",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 25648,
+  "kind": "after",
+  "n": 45,
+  "row": "Seats",
+  "option": "4",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [
+   "Per nation"
+  ],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "2",
+    "Length": "10 min",
+    "Bots": "Hard",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 25738,
+  "kind": "tap",
+  "n": 46,
+  "row": "Knock-out",
+  "option": "To taker",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "2",
+   "Length": "10 min",
+   "Bots": "Hard",
+   "Knock-out": "Blank"
+  }
+ },
+ {
+  "t": 25773,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 4,
+  "Per nation": 2,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_HARD",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 25861,
+  "kind": "after",
+  "n": 46,
+  "row": "Knock-out",
+  "option": "To taker",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "2",
+    "Length": "10 min",
+    "Bots": "Hard",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 25923,
+  "kind": "answer",
+  "id": "77854.940",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 25924,
+  "kind": "request",
+  "id": "77854.941",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 25947,
+  "kind": "tap",
+  "n": 47,
+  "row": "Bots",
+  "option": "Easy",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "2",
+   "Length": "10 min",
+   "Bots": "Hard",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 26062,
+  "kind": "after",
+  "n": 47,
+  "row": "Bots",
+  "option": "Easy",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "2",
+    "Length": "10 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 26074,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 4,
+  "Per nation": 2,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_HARD",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 26149,
+  "kind": "tap",
+  "n": 48,
+  "row": "Bots",
+  "option": "Hard",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "2",
+   "Length": "10 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 26236,
+  "kind": "answer",
+  "id": "77854.941",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 26237,
+  "kind": "request",
+  "id": "77854.942",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 26262,
+  "kind": "after",
+  "n": 48,
+  "row": "Bots",
+  "option": "Hard",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "2",
+    "Length": "10 min",
+    "Bots": "Hard",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 26347,
+  "kind": "tap",
+  "n": 49,
+  "row": "Bots",
+  "option": "Easy",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "2",
+   "Length": "10 min",
+   "Bots": "Hard",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 26389,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 4,
+  "Per nation": 2,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_HARD",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 26463,
+  "kind": "after",
+  "n": 49,
+  "row": "Bots",
+  "option": "Easy",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "2",
+    "Length": "10 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 26546,
+  "kind": "answer",
+  "id": "77854.942",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 26546,
+  "kind": "request",
+  "id": "77854.943",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 26547,
+  "kind": "tap",
+  "n": 50,
+  "row": "Bots",
+  "option": "Hard",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "2",
+   "Length": "10 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 26669,
+  "kind": "after",
+  "n": 50,
+  "row": "Bots",
+  "option": "Hard",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "2",
+    "Length": "10 min",
+    "Bots": "Hard",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 26698,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 4,
+  "Per nation": 2,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 26753,
+  "kind": "tap",
+  "n": 51,
+  "row": "Bots",
+  "option": "Easy",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "2",
+   "Length": "10 min",
+   "Bots": "Hard",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 26853,
+  "kind": "answer",
+  "id": "77854.943",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 26854,
+  "kind": "request",
+  "id": "77854.944",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 26882,
+  "kind": "after",
+  "n": 51,
+  "row": "Bots",
+  "option": "Easy",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "2",
+    "Length": "10 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 26972,
+  "kind": "tap",
+  "n": 52,
+  "row": "Per nation",
+  "option": "1",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "2",
+   "Length": "10 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 27006,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 4,
+  "Per nation": 2,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 27100,
+  "kind": "after",
+  "n": 52,
+  "row": "Per nation",
+  "option": "1",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "1",
+    "Length": "10 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 27162,
+  "kind": "answer",
+  "id": "77854.944",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 27163,
+  "kind": "request",
+  "id": "77854.945",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 27190,
+  "kind": "tap",
+  "n": 53,
+  "row": "Length",
+  "option": "5 min",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "1",
+   "Length": "10 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 27311,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 4,
+  "Per nation": 1,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 27313,
+  "kind": "after",
+  "n": 53,
+  "row": "Length",
+  "option": "5 min",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "1",
+    "Length": "5 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 27405,
+  "kind": "tap",
+  "n": 54,
+  "row": "Bots",
+  "option": "Hard",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "1",
+   "Length": "5 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 27502,
+  "kind": "answer",
+  "id": "77854.945",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 27503,
+  "kind": "request",
+  "id": "77854.946",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 27533,
+  "kind": "after",
+  "n": 54,
+  "row": "Bots",
+  "option": "Hard",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "1",
+    "Length": "5 min",
+    "Bots": "Hard",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 27620,
+  "kind": "tap",
+  "n": 55,
+  "row": "Bots",
+  "option": "Easy",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "1",
+   "Length": "5 min",
+   "Bots": "Hard",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 27656,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 4,
+  "Per nation": 1,
+  "Length": "300s",
+  "Bots": "BOT_DIFFICULTY_HARD",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 27751,
+  "kind": "after",
+  "n": 55,
+  "row": "Bots",
+  "option": "Easy",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "1",
+    "Length": "5 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 27814,
+  "kind": "answer",
+  "id": "77854.946",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 27814,
+  "kind": "request",
+  "id": "77854.947",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 27836,
+  "kind": "tap",
+  "n": 56,
+  "row": "Length",
+  "option": "10 min",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "1",
+   "Length": "5 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 27985,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 4,
+  "Per nation": 1,
+  "Length": "300s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 27985,
+  "kind": "after",
+  "n": 56,
+  "row": "Length",
+  "option": "10 min",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "1",
+    "Length": "10 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 28054,
+  "kind": "tap",
+  "n": 57,
+  "row": "Length",
+  "option": "15 min",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "1",
+   "Length": "10 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 28142,
+  "kind": "answer",
+  "id": "77854.947",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 28142,
+  "kind": "request",
+  "id": "77854.948",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 28188,
+  "kind": "after",
+  "n": 57,
+  "row": "Length",
+  "option": "15 min",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "4",
+    "Per nation": "1",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 28272,
+  "kind": "tap",
+  "n": 58,
+  "row": "Seats",
+  "option": "8",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "4",
+   "Per nation": "1",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 28296,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 4,
+  "Per nation": 1,
+  "Length": "600s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 28399,
+  "kind": "after",
+  "n": 58,
+  "row": "Seats",
+  "option": "8",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [
+   "Per nation"
+  ],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "8",
+    "Per nation": "2",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 28451,
+  "kind": "answer",
+  "id": "77854.948",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 28452,
+  "kind": "request",
+  "id": "77854.949",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 28488,
+  "kind": "tap",
+  "n": 59,
+  "row": "Seats",
+  "option": "12",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "8",
+   "Per nation": "2",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 28604,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 8,
+  "Per nation": 2,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_TAKER"
+ },
+ {
+  "t": 28617,
+  "kind": "after",
+  "n": 59,
+  "row": "Seats",
+  "option": "12",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "12",
+    "Per nation": "2",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "To taker"
+   }
+  }
+ },
+ {
+  "t": 28704,
+  "kind": "tap",
+  "n": 60,
+  "row": "Knock-out",
+  "option": "Blank",
+  "h": 44,
+  "before": {
+   "Map": "Big",
+   "Seats": "12",
+   "Per nation": "2",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "To taker"
+  }
+ },
+ {
+  "t": 28805,
+  "kind": "answer",
+  "id": "77854.949",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 28807,
+  "kind": "request",
+  "id": "77854.950",
+  "call": "ChangeSettings"
+ },
+ {
+  "t": 28835,
+  "kind": "after",
+  "n": 60,
+  "row": "Knock-out",
+  "option": "Blank",
+  "shownAtOnce": true,
+  "kept": true,
+  "othersChanged": [],
+  "reads": {
+   "40": {
+    "Map": "Big",
+    "Seats": "12",
+    "Per nation": "2",
+    "Length": "15 min",
+    "Bots": "Easy",
+    "Knock-out": "Blank"
+   }
+  }
+ },
+ {
+  "t": 28959,
+  "kind": "stream",
+  "Map": "MAP_SIZE_BIG",
+  "Seats": 12,
+  "Per nation": 2,
+  "Length": "900s",
+  "Bots": "BOT_DIFFICULTY_EASY",
+  "Knock-out": "KNOCK_OUT_BLANK"
+ },
+ {
+  "t": 29117,
+  "kind": "answer",
+  "id": "77854.950",
+  "call": "ChangeSettings",
+  "status": 200
+ },
+ {
+  "t": 31419,
+  "kind": "record",
+  "states": 58,
+  "flickers": 0,
+  "shifts": 0
+ },
+ {
+  "t": 31422,
+  "kind": "final",
+  "owner": {
+   "Map": "Big",
+   "Seats": "12",
+   "Per nation": "2",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "Blank"
+  },
+  "served": {
+   "Map": "MAP_SIZE_BIG",
+   "Seats": 12,
+   "Per nation": 2,
+   "Length": "900s",
+   "Bots": "BOT_DIFFICULTY_EASY",
+   "Knock-out": "KNOCK_OUT_BLANK"
+  },
+  "want": {
+   "Per nation": "1",
+   "Seats": "12",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "Blank",
+   "Map": "Big"
+  },
+  "taps": 60,
+  "lost": 0,
+  "refused": 0,
+  "absent": 0,
+  "movedRows": 0,
+  "flickers": 0,
+  "shifts": 0
+ },
+ {
+  "t": 31537,
+  "kind": "guest",
+  "theirs": {
+   "Map": "Big",
+   "Seats": "12",
+   "Per nation": "2",
+   "Length": "15 min",
+   "Bots": "Easy",
+   "Knock-out": "Blank"
+  },
+  "equal": true
+ }
+]
