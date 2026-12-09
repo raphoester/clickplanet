@@ -36,7 +36,7 @@ one page. So each threshold is a function of a `BoardScale`, and each globe take
 | a tile's disc and spacing on screen | `@clickplanet/globe/pointSize.ts` `tilePointSize`, `tileSpacing`, and all that reads them: the handover to the painted flags, orbit, a territory flown to, the clips' and the video's dive | 1.5, 1.98 px at zoom 1 on 1,000 px | length |
 | the neighbours' reach | `domain/neighbours.ts` `Neighbours` | 0.0046 | length |
 | a mine's blast | `@clickplanet/globe/domain/blast.ts` `mineBlastRadius` | 0.004 a ring | length |
-| a spread onto nothing | `viewer/clickEffects.ts` | 0.004 | length |
+| a spread onto nothing | the package's `spreadEffect.ts` | 0.004 | length |
 | an infected tile drawn nearer | `@clickplanet/globe/pointSize.ts` `virusLiftOf`, the display vertex shader's `virusLift` | 0.012 | length |
 | a covered flag's least half-height | `pointSize.ts` `leastFlagRadiusOf`, the territory fragment shader's `leastFlagRadius` | 0.004 | length |
 | the fake's bomb, sea, spread ring and rally | `backends/fakeBackend.ts` `lengthsOf` | 0.032, 0.004, 0.004, 0.072 | length |

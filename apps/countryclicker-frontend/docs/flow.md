@@ -184,7 +184,9 @@ charge (a second press or Escape puts it away); the phase leaving `playing` drop
   and the meter jumps to full from the answer's `ClickBudget` (`spendRefill` in `App.tsx`). With the stock full the
   page sends nothing and says ClickPlanet's line, "Your clicks are already full". A refusal says nothing, as on
   ClickPlanet. ClickPlanet plays no sound for a refill, so none here.
-- **Spread** and **enclose**: the next clicks call `Click` with `spread` or `enclose` while the slot is picked.
+- **Spread** and **enclose**: the next clicks call `Click` with `spread` or `enclose` while the slot is picked. Each
+  plays ClickPlanet's animation on the globe, for every seat, and its sound for you
+  ([globe.md](globe.md#a-spread-and-an-enclosure)).
 - **Shield**: ClickPlanet's switch, its steel slot and shield icon. The press says ClickPlanet's line for it, "Tap one
   of your tiles to shield it", under the scores. While it is on and shields are held, a tap on your own tile with fewer
   than `loot.shield_per_tile` (5) glints steel at once (`shielded`, ClickPlanet's `playShielded`) and calls
@@ -192,8 +194,8 @@ charge (a second press or Escape puts it away); the phase leaving `playing` drop
   sends nothing and says "That tile holds all the shields it can". A tap on any other tile is a plain click; once
   accepted, the note says "Tile taken. Tap it again to shield it", or "Shields go on your own tiles" when it struck a
   shield. A tap on a box on your land opens it, as with the slot off (`shieldTapOf` in `src/domain/match.ts`).
-  ClickPlanet's "Full" chip on the slot is not copied: this game's slots carry no chip. The page has no sound, so
-  ClickPlanet's click on a placement is not either.
+  ClickPlanet's "Full" chip on the slot is not copied: this game's slots carry no chip. ClickPlanet's click sound on
+  a placement is not either: the page plays the bomb, the spread and the enclosure only.
 - **Virus**: the next click calls `UseVirus` on the tile, then the slot is put away. Infected tiles wear ClickPlanet's virus look.
 - **Bomb**: the globe is armed with the blast's radius and range (below, [the globe](globe.md#the-bombs-aim)); a hold on
   a tile calls `DropBomb`, never a tap, as on ClickPlanet. The press that arms it says ClickPlanet's line for it, "Hold
@@ -203,7 +205,8 @@ The stream's `TilesClaimed`, `BoxLooted`, `BoxesDropped`, `BombDropped`, `Shield
 the infected tiles, the shields and the seats' charges (`withClaim`, `withLoot`, `withDropped`, `withBlast`,
 `withPlacement`, `withRefill` in `src/domain/match.ts`); another seat's placement glints steel. Every seat's `BombDropped` goes off
 on the globe as ClickPlanet's bomb, with its sound, and its tiles clear when it lands
-([globe.md](globe.md#a-bomb-going-off)). A refusal is a note:
+([globe.md](globe.md#a-bomb-going-off)). Every seat's spread or enclosure in a `TilesClaimed` plays ClickPlanet's
+animation, and its tiles change as it reaches them ([globe.md](globe.md#a-spread-and-an-enclosure)). A refusal is a note:
 a `RangeRefusal` is "Too far from your land", no bomb is "No bomb", a `VirusRefusal` is "Pick enemy or blank land", no
 virus is "No virus".
 

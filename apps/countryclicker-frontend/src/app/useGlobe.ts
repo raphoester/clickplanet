@@ -1,10 +1,10 @@
 import {type RefObject, useEffect, useState} from "react"
 import type {PlaySound} from "@clickplanet/globe/soundPlayer.ts"
 import type {BoardAsset} from "../domain/board.ts"
-import {type BombSound, createGlobe, type Globe} from "./viewer/globe.ts"
+import {createGlobe, type Globe, type GlobeSound} from "./viewer/globe.ts"
 
 // The globe drawn in the container, once its board's files have loaded.
-export function useGlobe(container: RefObject<HTMLElement>, board: BoardAsset, playSound: PlaySound<BombSound>): Globe | undefined {
+export function useGlobe(container: RefObject<HTMLElement>, board: BoardAsset, playSound: PlaySound<GlobeSound>): Globe | undefined {
     const [globe, setGlobe] = useState<Globe>()
 
     useEffect(() => {

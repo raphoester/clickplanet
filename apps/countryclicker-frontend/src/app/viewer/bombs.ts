@@ -2,13 +2,15 @@ import * as THREE from "three"
 import {type BlastUniforms, createBlasts} from "@clickplanet/globe/blasts.ts"
 import {IMPACT_DELAY} from "@clickplanet/globe/domain/blast.ts"
 import type {PlaySound} from "@clickplanet/globe/soundPlayer.ts"
-import {type BombClear, HeldClears, type TileLook, type Truth} from "../../domain/heldClears.ts"
+import {HeldChanges, type TileLook, type Truth} from "../../domain/heldChanges.ts"
 
 // ClickPlanet's: another seat's bomb is heard this loud, your own at 1.
 const DISTANT_BOMB_VOLUME = 0.45
 const SHAKE_SECONDS = 0.5
 
-export type BombDropped = BombClear & {tile: number}
+// A bomb that went off on a tile, at its version: the tiles it blanked, and the shielded ones it struck with the
+// shields each kept.
+export type BombDropped = {tile: number, version: number, cleared: readonly number[], struck: readonly {tile: number, shields: number}[]}
 
 export type BombSound = "bomb"
 
@@ -35,7 +37,7 @@ export function createBombs(
     isHidden: () => boolean = () => document.hidden,
 ): Bombs {
     const blasts = createBlasts(uniforms, pixelsPerRadian, pixelRatio)
-    const held = new HeldClears()
+    const held = new HeldChanges()
     const shake = new THREE.Vector3()
     let shakeFrom: number | undefined
 
@@ -44,8 +46,12 @@ export function createBombs(
         drop(bomb, centre, radius, own, seconds, shown) {
             blasts.start(centre, radius, seconds)
             // A hidden tab draws no frames: there the clear is applied at once.
-            if (!isHidden()) held.hold(seconds + IMPACT_DELAY, bomb, shown)
-            if (own) shakeFrom = seconds + IMPACT_DELAY
+            const at = seconds + IMPACT_DELAY
+            if (!isHidden()) held.hold(bomb.version, [
+                ...bomb.cleared.map((tile) => ({tile, at, owner: 0, shields: 0})),
+                ...bomb.struck.map(({tile, shields}) => ({tile, at, shields})),
+            ], shown)
+            if (own) shakeFrom = at
             playSound("bomb", {volume: own ? 1 : DISTANT_BOMB_VOLUME})
         },
         see: (truth) => held.see(truth),
