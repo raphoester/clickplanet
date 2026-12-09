@@ -28,6 +28,8 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpboards"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cppg"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cptime"
 )
 
 const moduleName = "matches"
@@ -118,6 +120,11 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	// Not a closer: closers run before the runner's last keep.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, all.Runner(props.Logger)))
 
+	roomLimiter := cpratelimit.New("room limiter", m.config.rateLimiter(), cptime.SystemClock{})
+	props.Runners.Add(roomLimiter)
+	clickLimiter := cpratelimit.New("click limiter", m.config.clickLimiter(), cptime.SystemClock{})
+	props.Runners.Add(clickLimiter)
+
 	service := matchesv1controller.Service{
 		Callers:   players{callers: m.callers},
 		Rules:     store,
@@ -126,7 +133,8 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return matchesv1connect.NewMatchServiceHandler(service, options...)
-	}); err != nil {
+	}, matchesv1controller.NewRateLimitInterceptor(roomLimiter),
+		matchesv1controller.NewClickRateLimitInterceptor(clickLimiter)); err != nil {
 		_ = db.Close()
 		return fmt.Errorf("failed to mount matches.v1.MatchService: %w", err)
 	}
@@ -225,13 +233,45 @@ func (p players) PlayerOf(ctx context.Context, header http.Header) (match.Player
 	return match.Player{Guest: caller.ID.String(), Name: caller.Name}, nil
 }
 
-const defaultMaxRooms = 200
+const (
+	defaultMaxRooms = 200
+
+	defaultPerSecond      = 20
+	defaultBurst          = 100
+	defaultClickPerSecond = 100
+	defaultClickBurst     = 1000
+)
 
 type Config struct {
 	Database cppg.Config
 
 	// The most matches the process holds at once. Default: 200.
 	MaxRooms int
+
+	RateLimiter  cpratelimit.Config
+	ClickLimiter cpratelimit.Config
+}
+
+func (c Config) rateLimiter() cpratelimit.Config {
+	limiter := c.RateLimiter
+	if limiter.PerSecond <= 0 {
+		limiter.PerSecond = defaultPerSecond
+	}
+	if limiter.Burst <= 0 {
+		limiter.Burst = defaultBurst
+	}
+	return limiter
+}
+
+func (c Config) clickLimiter() cpratelimit.Config {
+	limiter := c.ClickLimiter
+	if limiter.PerSecond <= 0 {
+		limiter.PerSecond = defaultClickPerSecond
+	}
+	if limiter.Burst <= 0 {
+		limiter.Burst = defaultClickBurst
+	}
+	return limiter
 }
 
 func (c Config) maxRooms() int {
