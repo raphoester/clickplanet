@@ -337,7 +337,8 @@ and says what is in it. Read the doc before you change its area.
   flag's role under the name the alerts heard (`sold_flags`), renamed with it; the pings when its flag is attacked, with
   a link that opens the globe on the attack, and `@everyone` when a battle or a season starts; the operator's unlink;
   `LinkMembers`, which links the players in the server no sign-in linked, moves every linked one to its flag's role and
-  names every member; the staff's private channel, told of each flag that waits on a person; off by default.
+  names every member; the staff's private channel, told of each flag that waits on a person; off by default. The same
+  attack sent to the browsers subscribed to the flag (`push/`, `alerts.push.enabled`), see [Web push](../../docs/web-push.md).
 - [The vandal squad](docs/vandalsquad.md) — what players paint on the map: each flag's takes of the last hour, read
   in planet's ledger once a minute, the tiles its players still hold split into drawings, each read as a swastika by rules taken
   from real ones (and the samples they are tested on), and joined into writings, each read letter by letter as odds of

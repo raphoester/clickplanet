@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/nations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/pings"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
@@ -43,10 +45,10 @@ func (s *Store) AttackPingsOf(ctx context.Context, victim nations.Flag, since ti
 	return history, nil
 }
 
-func (s *Store) SaveAttackPing(ctx context.Context, victim nations.Flag, at time.Time) error {
+func (s *Store) SaveAttackPing(ctx context.Context, id pings.PingID, victim nations.Flag, at time.Time) error {
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
-		INSERT INTO attack_pings (flag, sent_at) VALUES ($1, $2) ON CONFLICT DO NOTHING
-	`, string(victim), at.UTC()); err != nil {
+		INSERT INTO attack_pings (id, flag, sent_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+	`, uuid.UUID(id), string(victim), at.UTC()); err != nil {
 		return fmt.Errorf("failed to keep a ping of %s: %w", victim, err)
 	}
 	return nil

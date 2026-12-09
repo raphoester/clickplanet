@@ -1725,6 +1725,94 @@ func (*AnswerPushResponse) Descriptor() ([]byte, []int) {
 	return file_auth_v1_auth_proto_rawDescGZIP(), []int{28}
 }
 
+type AnswerPermissionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Device        Device                 `protobuf:"varint,1,opt,name=device,proto3,enum=auth.v1.Device" json:"device,omitempty"`
+	Granted       bool                   `protobuf:"varint,2,opt,name=granted,proto3" json:"granted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerPermissionRequest) Reset() {
+	*x = AnswerPermissionRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerPermissionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerPermissionRequest) ProtoMessage() {}
+
+func (x *AnswerPermissionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerPermissionRequest.ProtoReflect.Descriptor instead.
+func (*AnswerPermissionRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *AnswerPermissionRequest) GetDevice() Device {
+	if x != nil {
+		return x.Device
+	}
+	return Device_DEVICE_UNSPECIFIED
+}
+
+func (x *AnswerPermissionRequest) GetGranted() bool {
+	if x != nil {
+		return x.Granted
+	}
+	return false
+}
+
+type AnswerPermissionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerPermissionResponse) Reset() {
+	*x = AnswerPermissionResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerPermissionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerPermissionResponse) ProtoMessage() {}
+
+func (x *AnswerPermissionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerPermissionResponse.ProtoReflect.Descriptor instead.
+func (*AnswerPermissionResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{30}
+}
+
 var File_auth_v1_auth_proto protoreflect.FileDescriptor
 
 const file_auth_v1_auth_proto_rawDesc = "" +
@@ -1799,7 +1887,11 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x11AnswerPushRequest\x12'\n" +
 	"\x06device\x18\x01 \x01(\x0e2\x0f.auth.v1.DeviceR\x06device\x12\x10\n" +
 	"\x03yes\x18\x02 \x01(\bR\x03yes\"\x14\n" +
-	"\x12AnswerPushResponse*~\n" +
+	"\x12AnswerPushResponse\"\\\n" +
+	"\x17AnswerPermissionRequest\x12'\n" +
+	"\x06device\x18\x01 \x01(\x0e2\x0f.auth.v1.DeviceR\x06device\x12\x18\n" +
+	"\agranted\x18\x02 \x01(\bR\agranted\"\x1a\n" +
+	"\x18AnswerPermissionResponse*~\n" +
 	"\bProvider\x12\x18\n" +
 	"\x14PROVIDER_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fPROVIDER_GOOGLE\x10\x01\x12\x14\n" +
@@ -1831,7 +1923,7 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x0eDEVICE_ANDROID\x10\x01\x12\x11\n" +
 	"\rDEVICE_IPHONE\x10\x02\x12\x12\n" +
 	"\x0eDEVICE_DESKTOP\x10\x03\x12\x10\n" +
-	"\fDEVICE_OTHER\x10\x042\x85\b\n" +
+	"\fDEVICE_OTHER\x10\x042\xde\b\n" +
 	"\vAuthService\x12N\n" +
 	"\rCreateSession\x12\x1d.auth.v1.CreateSessionRequest\x1a\x1e.auth.v1.CreateSessionResponse\x12N\n" +
 	"\rResumeSession\x12\x1d.auth.v1.ResumeSessionRequest\x1a\x1e.auth.v1.ResumeSessionResponse\x126\n" +
@@ -1846,7 +1938,8 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\rDeleteAccount\x12\x1d.auth.v1.DeleteAccountRequest\x1a\x1e.auth.v1.DeleteAccountResponse\x12<\n" +
 	"\aAskPush\x12\x17.auth.v1.AskPushRequest\x1a\x18.auth.v1.AskPushResponse\x12E\n" +
 	"\n" +
-	"AnswerPush\x12\x1a.auth.v1.AnswerPushRequest\x1a\x1b.auth.v1.AnswerPushResponseB\xa3\x01\n" +
+	"AnswerPush\x12\x1a.auth.v1.AnswerPushRequest\x1a\x1b.auth.v1.AnswerPushResponse\x12W\n" +
+	"\x10AnswerPermission\x12 .auth.v1.AnswerPermissionRequest\x1a!.auth.v1.AnswerPermissionResponseB\xa3\x01\n" +
 	"\vcom.auth.v1B\tAuthProtoP\x01ZLgithub.com/raphoester/clickplanet.lol-backend/generated/proto/auth/v1;authv1\xa2\x02\x03AXX\xaa\x02\aAuth.V1\xca\x02\aAuth\\V1\xe2\x02\x13Auth\\V1\\GPBMetadata\xea\x02\bAuth::V1b\x06proto3"
 
 var (
@@ -1862,7 +1955,7 @@ func file_auth_v1_auth_proto_rawDescGZIP() []byte {
 }
 
 var file_auth_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_auth_v1_auth_proto_goTypes = []any{
 	(Provider)(0),                       // 0: auth.v1.Provider
 	(AccountKind)(0),                    // 1: auth.v1.AccountKind
@@ -1900,6 +1993,8 @@ var file_auth_v1_auth_proto_goTypes = []any{
 	(*AskPushResponse)(nil),             // 33: auth.v1.AskPushResponse
 	(*AnswerPushRequest)(nil),           // 34: auth.v1.AnswerPushRequest
 	(*AnswerPushResponse)(nil),          // 35: auth.v1.AnswerPushResponse
+	(*AnswerPermissionRequest)(nil),     // 36: auth.v1.AnswerPermissionRequest
+	(*AnswerPermissionResponse)(nil),    // 37: auth.v1.AnswerPermissionResponse
 }
 var file_auth_v1_auth_proto_depIdxs = []int32{
 	8,  // 0: auth.v1.CreateSessionRequest.landing:type_name -> auth.v1.Landing
@@ -1917,37 +2012,40 @@ var file_auth_v1_auth_proto_depIdxs = []int32{
 	5,  // 12: auth.v1.EmailRefusal.reason:type_name -> auth.v1.EmailRefusalReason
 	6,  // 13: auth.v1.AskPushRequest.device:type_name -> auth.v1.Device
 	6,  // 14: auth.v1.AnswerPushRequest.device:type_name -> auth.v1.Device
-	7,  // 15: auth.v1.AuthService.CreateSession:input_type -> auth.v1.CreateSessionRequest
-	10, // 16: auth.v1.AuthService.ResumeSession:input_type -> auth.v1.ResumeSessionRequest
-	12, // 17: auth.v1.AuthService.GetMe:input_type -> auth.v1.GetMeRequest
-	14, // 18: auth.v1.AuthService.GetSignInOptions:input_type -> auth.v1.GetSignInOptionsRequest
-	16, // 19: auth.v1.AuthService.StartSignIn:input_type -> auth.v1.StartSignInRequest
-	18, // 20: auth.v1.AuthService.CompleteSignIn:input_type -> auth.v1.CompleteSignInRequest
-	21, // 21: auth.v1.AuthService.StartEmailSignIn:input_type -> auth.v1.StartEmailSignInRequest
-	23, // 22: auth.v1.AuthService.CompleteEmailSignIn:input_type -> auth.v1.CompleteEmailSignInRequest
-	26, // 23: auth.v1.AuthService.SignOut:input_type -> auth.v1.SignOutRequest
-	28, // 24: auth.v1.AuthService.SignOutEverywhere:input_type -> auth.v1.SignOutEverywhereRequest
-	30, // 25: auth.v1.AuthService.DeleteAccount:input_type -> auth.v1.DeleteAccountRequest
-	32, // 26: auth.v1.AuthService.AskPush:input_type -> auth.v1.AskPushRequest
-	34, // 27: auth.v1.AuthService.AnswerPush:input_type -> auth.v1.AnswerPushRequest
-	9,  // 28: auth.v1.AuthService.CreateSession:output_type -> auth.v1.CreateSessionResponse
-	11, // 29: auth.v1.AuthService.ResumeSession:output_type -> auth.v1.ResumeSessionResponse
-	13, // 30: auth.v1.AuthService.GetMe:output_type -> auth.v1.GetMeResponse
-	15, // 31: auth.v1.AuthService.GetSignInOptions:output_type -> auth.v1.GetSignInOptionsResponse
-	17, // 32: auth.v1.AuthService.StartSignIn:output_type -> auth.v1.StartSignInResponse
-	19, // 33: auth.v1.AuthService.CompleteSignIn:output_type -> auth.v1.CompleteSignInResponse
-	22, // 34: auth.v1.AuthService.StartEmailSignIn:output_type -> auth.v1.StartEmailSignInResponse
-	24, // 35: auth.v1.AuthService.CompleteEmailSignIn:output_type -> auth.v1.CompleteEmailSignInResponse
-	27, // 36: auth.v1.AuthService.SignOut:output_type -> auth.v1.SignOutResponse
-	29, // 37: auth.v1.AuthService.SignOutEverywhere:output_type -> auth.v1.SignOutEverywhereResponse
-	31, // 38: auth.v1.AuthService.DeleteAccount:output_type -> auth.v1.DeleteAccountResponse
-	33, // 39: auth.v1.AuthService.AskPush:output_type -> auth.v1.AskPushResponse
-	35, // 40: auth.v1.AuthService.AnswerPush:output_type -> auth.v1.AnswerPushResponse
-	28, // [28:41] is the sub-list for method output_type
-	15, // [15:28] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	6,  // 15: auth.v1.AnswerPermissionRequest.device:type_name -> auth.v1.Device
+	7,  // 16: auth.v1.AuthService.CreateSession:input_type -> auth.v1.CreateSessionRequest
+	10, // 17: auth.v1.AuthService.ResumeSession:input_type -> auth.v1.ResumeSessionRequest
+	12, // 18: auth.v1.AuthService.GetMe:input_type -> auth.v1.GetMeRequest
+	14, // 19: auth.v1.AuthService.GetSignInOptions:input_type -> auth.v1.GetSignInOptionsRequest
+	16, // 20: auth.v1.AuthService.StartSignIn:input_type -> auth.v1.StartSignInRequest
+	18, // 21: auth.v1.AuthService.CompleteSignIn:input_type -> auth.v1.CompleteSignInRequest
+	21, // 22: auth.v1.AuthService.StartEmailSignIn:input_type -> auth.v1.StartEmailSignInRequest
+	23, // 23: auth.v1.AuthService.CompleteEmailSignIn:input_type -> auth.v1.CompleteEmailSignInRequest
+	26, // 24: auth.v1.AuthService.SignOut:input_type -> auth.v1.SignOutRequest
+	28, // 25: auth.v1.AuthService.SignOutEverywhere:input_type -> auth.v1.SignOutEverywhereRequest
+	30, // 26: auth.v1.AuthService.DeleteAccount:input_type -> auth.v1.DeleteAccountRequest
+	32, // 27: auth.v1.AuthService.AskPush:input_type -> auth.v1.AskPushRequest
+	34, // 28: auth.v1.AuthService.AnswerPush:input_type -> auth.v1.AnswerPushRequest
+	36, // 29: auth.v1.AuthService.AnswerPermission:input_type -> auth.v1.AnswerPermissionRequest
+	9,  // 30: auth.v1.AuthService.CreateSession:output_type -> auth.v1.CreateSessionResponse
+	11, // 31: auth.v1.AuthService.ResumeSession:output_type -> auth.v1.ResumeSessionResponse
+	13, // 32: auth.v1.AuthService.GetMe:output_type -> auth.v1.GetMeResponse
+	15, // 33: auth.v1.AuthService.GetSignInOptions:output_type -> auth.v1.GetSignInOptionsResponse
+	17, // 34: auth.v1.AuthService.StartSignIn:output_type -> auth.v1.StartSignInResponse
+	19, // 35: auth.v1.AuthService.CompleteSignIn:output_type -> auth.v1.CompleteSignInResponse
+	22, // 36: auth.v1.AuthService.StartEmailSignIn:output_type -> auth.v1.StartEmailSignInResponse
+	24, // 37: auth.v1.AuthService.CompleteEmailSignIn:output_type -> auth.v1.CompleteEmailSignInResponse
+	27, // 38: auth.v1.AuthService.SignOut:output_type -> auth.v1.SignOutResponse
+	29, // 39: auth.v1.AuthService.SignOutEverywhere:output_type -> auth.v1.SignOutEverywhereResponse
+	31, // 40: auth.v1.AuthService.DeleteAccount:output_type -> auth.v1.DeleteAccountResponse
+	33, // 41: auth.v1.AuthService.AskPush:output_type -> auth.v1.AskPushResponse
+	35, // 42: auth.v1.AuthService.AnswerPush:output_type -> auth.v1.AnswerPushResponse
+	37, // 43: auth.v1.AuthService.AnswerPermission:output_type -> auth.v1.AnswerPermissionResponse
+	30, // [30:44] is the sub-list for method output_type
+	16, // [16:30] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_auth_v1_auth_proto_init() }
@@ -1962,7 +2060,7 @@ func file_auth_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_v1_auth_proto_rawDesc), len(file_auth_v1_auth_proto_rawDesc)),
 			NumEnums:      7,
-			NumMessages:   29,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

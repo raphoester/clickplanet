@@ -38,7 +38,7 @@ func (s *testSuite) SetupTest() {
 
 func (s *testSuite) kept() []pushasks.Snapshot {
 	rows, err := s.db.On(s.T().Context()).QueryContext(s.T().Context(),
-		`SELECT id, account_id, step, device, taken_at FROM push_asks ORDER BY taken_at, id`)
+		`SELECT id, account_id, step, device, reask, taken_at FROM push_asks ORDER BY taken_at, id`)
 	s.Require().NoError(err)
 	defer func() { _ = rows.Close() }()
 
@@ -49,12 +49,13 @@ func (s *testSuite) kept() []pushasks.Snapshot {
 			account uuid.NullUUID
 			step    string
 			device  string
+			reask   bool
 			at      time.Time
 		)
-		s.Require().NoError(rows.Scan(&id, &account, &step, &device, &at))
+		s.Require().NoError(rows.Scan(&id, &account, &step, &device, &reask, &at))
 		kept = append(kept, pushasks.Snapshot{
 			ID: pushasks.AskID(id), Account: pushasks.AccountID(account.UUID), Step: pushasks.Step(step),
-			Device: pushasks.Device(device), At: at,
+			Device: pushasks.Device(device), Reask: reask, At: at,
 		})
 	}
 	s.Require().NoError(rows.Err())

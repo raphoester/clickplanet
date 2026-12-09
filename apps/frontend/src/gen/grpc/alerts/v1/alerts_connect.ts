@@ -3,14 +3,15 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetDiscordLinkRequest, GetDiscordLinkResponse } from "./alerts_pb.js";
+import { GetDiscordLinkRequest, GetDiscordLinkResponse, GetPushOfferRequest, GetPushOfferResponse, OpenPushAlertRequest, OpenPushAlertResponse, SubscribePushRequest, SubscribePushResponse, UnsubscribePushRequest, UnsubscribePushResponse } from "./alerts_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
  * The game's Discord server. A player connected to it is pinged by its flag's role when its flag is attacked, and
  * everybody in the server is pinged when a battle or a season starts. There is no link of its own to start here: a
  * player connects Discord by signing in with it or linking it (auth.v1.AuthService/StartSignIn), and that one trip
- * joins the server too (InternalService/JoinServer).
+ * joins the server too (InternalService/JoinServer). The same attack is also sent to the browsers that subscribed to
+ * push alerts for the flag (SubscribePush), when the server offers them (GetPushOffer).
  *
  * @generated from service alerts.v1.AlertsService
  */
@@ -26,6 +27,54 @@ export const AlertsService = {
       O: GetDiscordLinkResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Whether this server sends attack alerts to the browser, and the key the browser subscribes with. Off, the other
+     * push calls change nothing that sends.
+     *
+     * @generated from rpc alerts.v1.AlertsService.GetPushOffer
+     */
+    getPushOffer: {
+      name: "GetPushOffer",
+      I: GetPushOfferRequest,
+      O: GetPushOfferResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Keeps the browser's push subscription for the caller's account: its flag's attacks are sent to it, as the Discord
+     * ping is. An endpoint kept already moves to this account and takes the new keys. FailedPrecondition when push is not
+     * offered.
+     *
+     * @generated from rpc alerts.v1.AlertsService.SubscribePush
+     */
+    subscribePush: {
+      name: "SubscribePush",
+      I: SubscribePushRequest,
+      O: SubscribePushResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Forgets the browser's push subscription, whatever account kept it.
+     *
+     * @generated from rpc alerts.v1.AlertsService.UnsubscribePush
+     */
+    unsubscribePush: {
+      name: "UnsubscribePush",
+      I: UnsubscribePushRequest,
+      O: UnsubscribePushResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The player tapped the alert of this send: kept once, the first tap.
+     *
+     * @generated from rpc alerts.v1.AlertsService.OpenPushAlert
+     */
+    openPushAlert: {
+      name: "OpenPushAlert",
+      I: OpenPushAlertRequest,
+      O: OpenPushAlertResponse,
+      kind: MethodKind.Unary,
     },
   }
 } as const;

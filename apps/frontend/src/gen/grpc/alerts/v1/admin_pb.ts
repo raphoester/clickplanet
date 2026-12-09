@@ -4,7 +4,8 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+import { PushDevice } from "./alerts_pb.js";
 
 /**
  * @generated from message alerts.v1.GetPlayerLinkRequest
@@ -308,6 +309,141 @@ export class LinkMembersResponse extends Message<LinkMembersResponse> {
 
   static equals(a: LinkMembersResponse | PlainMessage<LinkMembersResponse> | undefined, b: LinkMembersResponse | PlainMessage<LinkMembersResponse> | undefined): boolean {
     return proto3.util.equals(LinkMembersResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message alerts.v1.CountPushSendsRequest
+ */
+export class CountPushSendsRequest extends Message<CountPushSendsRequest> {
+  /**
+   * The sends in [since, until). Unset is from the first send kept, and until now.
+   *
+   * @generated from field: google.protobuf.Timestamp since = 1;
+   */
+  since?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp until = 2;
+   */
+  until?: Timestamp;
+
+  constructor(data?: PartialMessage<CountPushSendsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "alerts.v1.CountPushSendsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "since", kind: "message", T: Timestamp },
+    { no: 2, name: "until", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CountPushSendsRequest {
+    return new CountPushSendsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CountPushSendsRequest {
+    return new CountPushSendsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CountPushSendsRequest {
+    return new CountPushSendsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CountPushSendsRequest | PlainMessage<CountPushSendsRequest> | undefined, b: CountPushSendsRequest | PlainMessage<CountPushSendsRequest> | undefined): boolean {
+    return proto3.util.equals(CountPushSendsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message alerts.v1.CountPushSendsResponse
+ */
+export class CountPushSendsResponse extends Message<CountPushSendsResponse> {
+  /**
+   * @generated from field: repeated alerts.v1.PushSendCount counts = 1;
+   */
+  counts: PushSendCount[] = [];
+
+  constructor(data?: PartialMessage<CountPushSendsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "alerts.v1.CountPushSendsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "counts", kind: "message", T: PushSendCount, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CountPushSendsResponse {
+    return new CountPushSendsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CountPushSendsResponse {
+    return new CountPushSendsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CountPushSendsResponse {
+    return new CountPushSendsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CountPushSendsResponse | PlainMessage<CountPushSendsResponse> | undefined, b: CountPushSendsResponse | PlainMessage<CountPushSendsResponse> | undefined): boolean {
+    return proto3.util.equals(CountPushSendsResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message alerts.v1.PushSendCount
+ */
+export class PushSendCount extends Message<PushSendCount> {
+  /**
+   * @generated from field: alerts.v1.PushDevice device = 1;
+   */
+  device = PushDevice.UNSPECIFIED;
+
+  /**
+   * The alerts the push service took for that device.
+   *
+   * @generated from field: uint32 sent = 2;
+   */
+  sent = 0;
+
+  /**
+   * Of those, the ones a player tapped.
+   *
+   * @generated from field: uint32 opened = 3;
+   */
+  opened = 0;
+
+  constructor(data?: PartialMessage<PushSendCount>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "alerts.v1.PushSendCount";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "device", kind: "enum", T: proto3.getEnumType(PushDevice) },
+    { no: 2, name: "sent", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "opened", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PushSendCount {
+    return new PushSendCount().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PushSendCount {
+    return new PushSendCount().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PushSendCount {
+    return new PushSendCount().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PushSendCount | PlainMessage<PushSendCount> | undefined, b: PushSendCount | PlainMessage<PushSendCount> | undefined): boolean {
+    return proto3.util.equals(PushSendCount, a, b);
   }
 }
 

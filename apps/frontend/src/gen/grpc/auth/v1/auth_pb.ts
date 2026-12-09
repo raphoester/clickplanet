@@ -1351,3 +1351,77 @@ export class AnswerPushResponse extends Message<AnswerPushResponse> {
   }
 }
 
+/**
+ * @generated from message auth.v1.AnswerPermissionRequest
+ */
+export class AnswerPermissionRequest extends Message<AnswerPermissionRequest> {
+  /**
+   * @generated from field: auth.v1.Device device = 1;
+   */
+  device = Device.UNSPECIFIED;
+
+  /**
+   * @generated from field: bool granted = 2;
+   */
+  granted = false;
+
+  constructor(data?: PartialMessage<AnswerPermissionRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "auth.v1.AnswerPermissionRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "device", kind: "enum", T: proto3.getEnumType(Device) },
+    { no: 2, name: "granted", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AnswerPermissionRequest {
+    return new AnswerPermissionRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AnswerPermissionRequest {
+    return new AnswerPermissionRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AnswerPermissionRequest {
+    return new AnswerPermissionRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AnswerPermissionRequest | PlainMessage<AnswerPermissionRequest> | undefined, b: AnswerPermissionRequest | PlainMessage<AnswerPermissionRequest> | undefined): boolean {
+    return proto3.util.equals(AnswerPermissionRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message auth.v1.AnswerPermissionResponse
+ */
+export class AnswerPermissionResponse extends Message<AnswerPermissionResponse> {
+  constructor(data?: PartialMessage<AnswerPermissionResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "auth.v1.AnswerPermissionResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AnswerPermissionResponse {
+    return new AnswerPermissionResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AnswerPermissionResponse {
+    return new AnswerPermissionResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AnswerPermissionResponse {
+    return new AnswerPermissionResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AnswerPermissionResponse | PlainMessage<AnswerPermissionResponse> | undefined, b: AnswerPermissionResponse | PlainMessage<AnswerPermissionResponse> | undefined): boolean {
+    return proto3.util.equals(AnswerPermissionResponse, a, b);
+  }
+}
+

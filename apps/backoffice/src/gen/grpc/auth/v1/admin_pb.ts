@@ -86,6 +86,18 @@ export enum PushAskStep {
    * @generated from enum value: PUSH_ASK_STEP_NO = 3;
    */
   NO = 3,
+
+  /**
+   * The browser's prompt, shown after a yes: the player allowed the notifications, or blocked them.
+   *
+   * @generated from enum value: PUSH_ASK_STEP_GRANTED = 4;
+   */
+  GRANTED = 4,
+
+  /**
+   * @generated from enum value: PUSH_ASK_STEP_DENIED = 5;
+   */
+  DENIED = 5,
 }
 // Retrieve enum metadata with: proto3.getEnumType(PushAskStep)
 proto3.util.setEnumType(PushAskStep, "auth.v1.PushAskStep", [
@@ -93,6 +105,8 @@ proto3.util.setEnumType(PushAskStep, "auth.v1.PushAskStep", [
   { no: 1, name: "PUSH_ASK_STEP_SHOWN" },
   { no: 2, name: "PUSH_ASK_STEP_YES" },
   { no: 3, name: "PUSH_ASK_STEP_NO" },
+  { no: 4, name: "PUSH_ASK_STEP_GRANTED" },
+  { no: 5, name: "PUSH_ASK_STEP_DENIED" },
 ]);
 
 /**
@@ -780,6 +794,13 @@ export class PushAskCount extends Message<PushAskCount> {
    */
   accounts = 0;
 
+  /**
+   * The steps of the one ask again of an account that said yes to the fake door, counted apart.
+   *
+   * @generated from field: bool reask = 4;
+   */
+  reask = false;
+
   constructor(data?: PartialMessage<PushAskCount>) {
     super();
     proto3.util.initPartial(data, this);
@@ -791,6 +812,7 @@ export class PushAskCount extends Message<PushAskCount> {
     { no: 1, name: "step", kind: "enum", T: proto3.getEnumType(PushAskStep) },
     { no: 2, name: "device", kind: "enum", T: proto3.getEnumType(Device) },
     { no: 3, name: "accounts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "reask", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PushAskCount {

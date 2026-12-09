@@ -15,18 +15,24 @@ type UseCase interface {
 	Execute(ctx context.Context, in follow_flag_usecase.In) error
 }
 
+// follow_pledge_usecase: the account's browsers.
+type Browsers interface {
+	Execute(ctx context.Context, account links.AccountID, flag nations.Flag) error
+}
+
 // nations.Catalog.
 type Flags interface {
 	FlagOf(code string) (nations.Flag, bool)
 }
 
-func New(flags Flags, useCase UseCase) Subscriber {
-	return Subscriber{flags: flags, useCase: useCase}
+func New(flags Flags, useCase UseCase, browsers Browsers) Subscriber {
+	return Subscriber{flags: flags, useCase: useCase, browsers: browsers}
 }
 
 type Subscriber struct {
-	flags   Flags
-	useCase UseCase
+	flags    Flags
+	useCase  UseCase
+	browsers Browsers
 }
 
 var _ cpredis.Handler[*planetv1.AllegiancePledged] = Subscriber{}
@@ -36,11 +42,15 @@ func (s Subscriber) Handle(ctx context.Context, event *planetv1.AllegiancePledge
 	if err != nil {
 		return err //nolint:wrapcheck // the rule named it.
 	}
-	// A flag with no role takes the user's off: a sold one whose name the alerts never heard.
+	// A flag with no role takes the user's off, and its browsers': a sold one whose name the alerts never heard.
 	flag, _ := s.flags.FlagOf(event.GetCountry())
 
 	ctx, cancel := context.WithTimeout(ctx, subscribers.Timeout)
 	defer cancel()
 
+	// The browsers first: postgres alone, while the Discord role may wait on Discord. Both take a pledge twice.
+	if err := s.browsers.Execute(ctx, account, flag); err != nil {
+		return err //nolint:wrapcheck // the use case named it.
+	}
 	return s.useCase.Execute(ctx, follow_flag_usecase.In{Account: account, Flag: flag}) //nolint:wrapcheck // the use case named it.
 }

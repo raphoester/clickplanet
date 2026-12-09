@@ -70,10 +70,13 @@ func (s *StoreContractSuite) TestEveryStepAndDeviceIsKeptAsItWas() {
 	yes := Snapshot{ID: contractID("yes"), Account: contractAda, Step: StepYes, Device: DeviceIPhone, At: contractStart.Add(time.Second)}
 	no := Snapshot{ID: contractID("no"), Account: contractBob, Step: StepNo, Device: DeviceDesktop, At: contractStart.Add(2 * time.Second)}
 	other := Snapshot{ID: contractID("other"), Account: contractBob, Step: StepShown, Device: DeviceOther, At: contractStart.Add(3 * time.Second)}
+	reshown := Snapshot{ID: contractID("reshown"), Account: contractAda, Step: StepShown, Device: DeviceAndroid, Reask: true, At: contractStart.Add(4 * time.Second)}
+	granted := Snapshot{ID: contractID("granted"), Account: contractAda, Step: StepGranted, Device: DeviceAndroid, Reask: true, At: contractStart.Add(5 * time.Second)}
+	denied := Snapshot{ID: contractID("denied"), Account: contractBob, Step: StepDenied, Device: DeviceDesktop, At: contractStart.Add(6 * time.Second)}
 
-	s.save(shown, yes, no, other)
+	s.save(shown, yes, no, other, reshown, granted, denied)
 
-	s.same([]Snapshot{shown, yes, no, other}, s.Kept(s.store))
+	s.same([]Snapshot{shown, yes, no, other, reshown, granted, denied}, s.Kept(s.store))
 }
 
 func (s *StoreContractSuite) TestAStepSavedAgainReplacesItself() {

@@ -7,6 +7,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+
+	alertsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/alerts/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/count_push_sends_handler/push_sends_query"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/links"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/links/postgres_link_store"
@@ -15,6 +19,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/nations/postgres_sold_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/pings"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/pings/postgres_ping_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push/postgres_push_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/reviews"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/reviews/postgres_review_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/roles"
@@ -108,9 +114,9 @@ func TestTheStoresKeepWhatTheyAreGiven(t *testing.T) {
 
 	t.Run("the pings", func(t *testing.T) {
 		store := postgres_ping_store.New(db)
-		require.NoError(t, store.SaveAttackPing(t.Context(), "ie", now.Add(-25*time.Hour)))
-		require.NoError(t, store.SaveAttackPing(t.Context(), "ie", now.Add(-time.Hour)))
-		require.NoError(t, store.SaveAttackPing(t.Context(), "gb", now))
+		require.NoError(t, store.SaveAttackPing(t.Context(), pings.PingID{15: 1}, "ie", now.Add(-25*time.Hour)))
+		require.NoError(t, store.SaveAttackPing(t.Context(), pings.PingID{15: 2}, "ie", now.Add(-time.Hour)))
+		require.NoError(t, store.SaveAttackPing(t.Context(), pings.PingID{15: 3}, "gb", now))
 		history, err := store.AttackPingsOf(t.Context(), "ie", now.Add(-pings.Day))
 		require.NoError(t, err)
 		assert.Equal(t, pings.History{now.Add(-time.Hour)}, history)
@@ -167,5 +173,81 @@ func TestTheStoresKeepWhatTheyAreGiven(t *testing.T) {
 		told, err = store.Told(t.Context(), smurfs, reviews.Appeal)
 		require.NoError(t, err)
 		assert.False(t, told, "each cause is told once")
+	})
+
+	t.Run("the browsers subscribed, by endpoint, account and flag, and their sends", func(t *testing.T) {
+		store := postgres_push_store.New(db)
+		pingStore := postgres_ping_store.New(db)
+		_, err := store.SubscriptionOf(t.Context(), "https://fcm.googleapis.com/fcm/send/a")
+		require.ErrorIs(t, err, push.ErrNoSubscription)
+
+		browser := func(endpoint push.Endpoint, device push.Device) push.Browser {
+			return push.Browser{Endpoint: endpoint, Keys: push.TestKeys, Device: device, Language: "pt-BR"}
+		}
+		phone, err := push.Subscribe(push.SubscriptionID{15: 1}, first, browser("https://fcm.googleapis.com/fcm/send/a", push.DeviceAndroid), "ie", now)
+		require.NoError(t, err)
+		laptop, err := push.Subscribe(push.SubscriptionID{15: 2}, first, browser("https://web.push.apple.com/b", push.DeviceDesktop), "", now.Add(time.Second))
+		require.NoError(t, err)
+		require.NoError(t, store.SaveSubscriptions(t.Context(), phone, laptop))
+
+		byEndpoint, err := store.SubscriptionOf(t.Context(), "https://fcm.googleapis.com/fcm/send/a")
+		require.NoError(t, err)
+		assert.Equal(t, phone.TakeSnapshot(), byEndpoint.TakeSnapshot())
+		ofAccount, err := store.SubscriptionsOf(t.Context(), first)
+		require.NoError(t, err)
+		require.Len(t, ofAccount, 2)
+		assert.Equal(t, laptop.TakeSnapshot(), ofAccount[1].TakeSnapshot(), "with no flag")
+		ofFlag, err := store.SubscriptionsOfFlag(t.Context(), "ie")
+		require.NoError(t, err)
+		require.Len(t, ofFlag, 1)
+
+		moved, err := phone.Renewed(second, browser("https://fcm.googleapis.com/fcm/send/a", push.DeviceOther), "gb", now.Add(time.Minute))
+		require.NoError(t, err)
+		require.NoError(t, store.SaveSubscriptions(t.Context(), moved))
+		ofAccount, err = store.SubscriptionsOf(t.Context(), second)
+		require.NoError(t, err)
+		require.Len(t, ofAccount, 1)
+		assert.Equal(t, moved.TakeSnapshot(), ofAccount[0].TakeSnapshot(), "the endpoint moved to the other account")
+
+		require.NoError(t, pingStore.SaveAttackPing(t.Context(), pings.PingID{15: 9}, "gb", now.Add(time.Minute)))
+		sent, err := moved.Sent(push.SendID{15: 1}, pings.PingID{15: 9}, now)
+		require.NoError(t, err)
+		other, err := laptop.Sent(push.SendID{15: 2}, pings.PingID{15: 9}, now)
+		require.NoError(t, err)
+		require.NoError(t, store.SaveSends(t.Context(), sent, other))
+		require.True(t, sent.Open(now.Add(time.Minute)))
+		require.NoError(t, store.SaveSends(t.Context(), sent))
+		kept, err := store.SendOf(t.Context(), push.SendID{15: 1})
+		require.NoError(t, err)
+		assert.Equal(t, sent.TakeSnapshot(), kept.TakeSnapshot())
+
+		counted, err := push_sends_query.NewPostgresQuery(db).Counts(t.Context(), time.Time{}, time.Time{})
+		require.NoError(t, err)
+		assert.True(t, proto.Equal(&alertsv1.CountPushSendsResponse{Counts: []*alertsv1.PushSendCount{
+			{Device: alertsv1.PushDevice_PUSH_DEVICE_DESKTOP, Sent: 1},
+			{Device: alertsv1.PushDevice_PUSH_DEVICE_OTHER, Sent: 1, Opened: 1},
+		}}, counted), counted)
+		later, err := push_sends_query.NewPostgresQuery(db).Counts(t.Context(), now.Add(time.Second), time.Time{})
+		require.NoError(t, err)
+		assert.Empty(t, later.GetCounts(), "a send counts by the time it was sent")
+
+		ofSecond, err := store.SendsOf(t.Context(), second)
+		require.NoError(t, err)
+		require.Len(t, ofSecond, 1)
+		require.NoError(t, store.SaveSends(t.Context(), ofSecond[0].Anonymized()))
+		ofSecond, err = store.SendsOf(t.Context(), second)
+		require.NoError(t, err)
+		assert.Empty(t, ofSecond, "an anonymized send names nobody")
+		_, err = store.SendOf(t.Context(), push.SendID{15: 3})
+		require.ErrorIs(t, err, push.ErrNoSend)
+
+		require.NoError(t, store.ForgetSubscriptions(t.Context(), push.SubscriptionID{15: 2}))
+		require.NoError(t, store.ForgetSubscriptionsOf(t.Context(), second))
+		ofAccount, err = store.SubscriptionsOf(t.Context(), first)
+		require.NoError(t, err)
+		assert.Empty(t, ofAccount)
+		ofAccount, err = store.SubscriptionsOf(t.Context(), second)
+		require.NoError(t, err)
+		assert.Empty(t, ofAccount)
 	})
 }

@@ -77,8 +77,8 @@ type AdminServiceClient interface {
 	// made, guests included. A deleted account's arrival still counts, so a day's count never shrinks. A day and a source
 	// with no account are not listed. TikTok was counted apart from 2026-11-20; before, its arrivals are unknown.
 	CountArrivals(context.Context, *connect.Request[v1.CountArrivalsRequest]) (*connect.Response[v1.CountArrivalsResponse], error)
-	// How many accounts the page asked whether they want alerts on their phone, and how many said yes and no, by the
-	// device of each step, in a window. An account asked on two devices counts on each. A deleted account's steps still
+	// How many accounts the page asked whether they want alerts on their phone, how many said yes and no, and how many
+	// then allowed or blocked the browser's prompt, by the device of each step and apart for the re-ask, in a window. An account asked on two devices counts on each. A deleted account's steps still
 	// count. A step and a device with no account are not listed.
 	CountPushAsks(context.Context, *connect.Request[v1.CountPushAsksRequest]) (*connect.Response[v1.CountPushAsksResponse], error)
 }
@@ -220,8 +220,8 @@ type AdminServiceHandler interface {
 	// made, guests included. A deleted account's arrival still counts, so a day's count never shrinks. A day and a source
 	// with no account are not listed. TikTok was counted apart from 2026-11-20; before, its arrivals are unknown.
 	CountArrivals(context.Context, *connect.Request[v1.CountArrivalsRequest]) (*connect.Response[v1.CountArrivalsResponse], error)
-	// How many accounts the page asked whether they want alerts on their phone, and how many said yes and no, by the
-	// device of each step, in a window. An account asked on two devices counts on each. A deleted account's steps still
+	// How many accounts the page asked whether they want alerts on their phone, how many said yes and no, and how many
+	// then allowed or blocked the browser's prompt, by the device of each step and apart for the re-ask, in a window. An account asked on two devices counts on each. A deleted account's steps still
 	// count. A step and a device with no account are not listed.
 	CountPushAsks(context.Context, *connect.Request[v1.CountPushAsksRequest]) (*connect.Response[v1.CountPushAsksResponse], error)
 }

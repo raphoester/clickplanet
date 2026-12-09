@@ -48,3 +48,27 @@ func TestOnWithAPartMissingIsRefused(t *testing.T) {
 		})
 	}
 }
+
+// A key generated for this test alone: no server holds it.
+const testVAPIDKey = "zqwh3rAVhw20HDXG1ZDcHypaYhHJ6zuEA_yxf8aq6cg"
+
+func TestPushOnNeedsAVAPIDKeyAndASubject(t *testing.T) {
+	config := validConfig()
+	config.Push = alerts.PushConfig{Enabled: true, VAPIDPrivateKey: testVAPIDKey}
+	require.NoError(t, config.Validate(), "the subject defaults to the game's page")
+
+	config.Push.Subject = "mailto:alerts@example.com"
+	require.NoError(t, config.Validate())
+
+	for want, change := range map[string]func(*alerts.PushConfig){
+		"alerts.push.vapidPrivateKey": func(c *alerts.PushConfig) { c.VAPIDPrivateKey = "" },
+		"alerts.push.subject":         func(c *alerts.PushConfig) { c.Subject = "http://clickplanet.lol" },
+	} {
+		broken := config
+		change(&broken.Push)
+		assert.ErrorContains(t, broken.Validate(), want)
+	}
+
+	config.Push = alerts.PushConfig{}
+	assert.NoError(t, config.Validate(), "off, no key is read")
+}

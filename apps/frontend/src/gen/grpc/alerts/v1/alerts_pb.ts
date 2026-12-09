@@ -7,6 +7,48 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3 } from "@bufbuild/protobuf";
 
 /**
+ * What the browser says it runs on: the same four as auth.v1.Device.
+ *
+ * @generated from enum alerts.v1.PushDevice
+ */
+export enum PushDevice {
+  /**
+   * @generated from enum value: PUSH_DEVICE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PUSH_DEVICE_ANDROID = 1;
+   */
+  ANDROID = 1,
+
+  /**
+   * @generated from enum value: PUSH_DEVICE_IPHONE = 2;
+   */
+  IPHONE = 2,
+
+  /**
+   * @generated from enum value: PUSH_DEVICE_DESKTOP = 3;
+   */
+  DESKTOP = 3,
+
+  /**
+   * A tablet, or a phone that is neither.
+   *
+   * @generated from enum value: PUSH_DEVICE_OTHER = 4;
+   */
+  OTHER = 4,
+}
+// Retrieve enum metadata with: proto3.getEnumType(PushDevice)
+proto3.util.setEnumType(PushDevice, "alerts.v1.PushDevice", [
+  { no: 0, name: "PUSH_DEVICE_UNSPECIFIED" },
+  { no: 1, name: "PUSH_DEVICE_ANDROID" },
+  { no: 2, name: "PUSH_DEVICE_IPHONE" },
+  { no: 3, name: "PUSH_DEVICE_DESKTOP" },
+  { no: 4, name: "PUSH_DEVICE_OTHER" },
+]);
+
+/**
  * @generated from message alerts.v1.GetDiscordLinkRequest
  */
 export class GetDiscordLinkRequest extends Message<GetDiscordLinkRequest> {
@@ -89,6 +131,319 @@ export class GetDiscordLinkResponse extends Message<GetDiscordLinkResponse> {
 
   static equals(a: GetDiscordLinkResponse | PlainMessage<GetDiscordLinkResponse> | undefined, b: GetDiscordLinkResponse | PlainMessage<GetDiscordLinkResponse> | undefined): boolean {
     return proto3.util.equals(GetDiscordLinkResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message alerts.v1.GetPushOfferRequest
+ */
+export class GetPushOfferRequest extends Message<GetPushOfferRequest> {
+  constructor(data?: PartialMessage<GetPushOfferRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "alerts.v1.GetPushOfferRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetPushOfferRequest {
+    return new GetPushOfferRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetPushOfferRequest {
+    return new GetPushOfferRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetPushOfferRequest {
+    return new GetPushOfferRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetPushOfferRequest | PlainMessage<GetPushOfferRequest> | undefined, b: GetPushOfferRequest | PlainMessage<GetPushOfferRequest> | undefined): boolean {
+    return proto3.util.equals(GetPushOfferRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message alerts.v1.GetPushOfferResponse
+ */
+export class GetPushOfferResponse extends Message<GetPushOfferResponse> {
+  /**
+   * False: this server sends no push alert, and SubscribePush is refused.
+   *
+   * @generated from field: bool offered = 1;
+   */
+  offered = false;
+
+  /**
+   * The server's VAPID public key, base64url with no padding: the browser's applicationServerKey. Empty when not
+   * offered.
+   *
+   * @generated from field: string vapid_public_key = 2;
+   */
+  vapidPublicKey = "";
+
+  constructor(data?: PartialMessage<GetPushOfferResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "alerts.v1.GetPushOfferResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "offered", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "vapid_public_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetPushOfferResponse {
+    return new GetPushOfferResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetPushOfferResponse {
+    return new GetPushOfferResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetPushOfferResponse {
+    return new GetPushOfferResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetPushOfferResponse | PlainMessage<GetPushOfferResponse> | undefined, b: GetPushOfferResponse | PlainMessage<GetPushOfferResponse> | undefined): boolean {
+    return proto3.util.equals(GetPushOfferResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message alerts.v1.SubscribePushRequest
+ */
+export class SubscribePushRequest extends Message<SubscribePushRequest> {
+  /**
+   * The browser's PushSubscription, as its toJSON() gives it: the endpoint, and keys.p256dh and keys.auth, base64url.
+   *
+   * @generated from field: string endpoint = 1;
+   */
+  endpoint = "";
+
+  /**
+   * @generated from field: string p256dh = 2;
+   */
+  p256dh = "";
+
+  /**
+   * @generated from field: string auth = 3;
+   */
+  auth = "";
+
+  /**
+   * @generated from field: alerts.v1.PushDevice device = 4;
+   */
+  device = PushDevice.UNSPECIFIED;
+
+  /**
+   * The page's language, a BCP 47 tag such as "fr" or "pt-BR".
+   *
+   * @generated from field: string language = 5;
+   */
+  language = "";
+
+  constructor(data?: PartialMessage<SubscribePushRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "alerts.v1.SubscribePushRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "endpoint", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "p256dh", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "auth", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "device", kind: "enum", T: proto3.getEnumType(PushDevice) },
+    { no: 5, name: "language", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SubscribePushRequest {
+    return new SubscribePushRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SubscribePushRequest {
+    return new SubscribePushRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SubscribePushRequest {
+    return new SubscribePushRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SubscribePushRequest | PlainMessage<SubscribePushRequest> | undefined, b: SubscribePushRequest | PlainMessage<SubscribePushRequest> | undefined): boolean {
+    return proto3.util.equals(SubscribePushRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message alerts.v1.SubscribePushResponse
+ */
+export class SubscribePushResponse extends Message<SubscribePushResponse> {
+  constructor(data?: PartialMessage<SubscribePushResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "alerts.v1.SubscribePushResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SubscribePushResponse {
+    return new SubscribePushResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SubscribePushResponse {
+    return new SubscribePushResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SubscribePushResponse {
+    return new SubscribePushResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SubscribePushResponse | PlainMessage<SubscribePushResponse> | undefined, b: SubscribePushResponse | PlainMessage<SubscribePushResponse> | undefined): boolean {
+    return proto3.util.equals(SubscribePushResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message alerts.v1.UnsubscribePushRequest
+ */
+export class UnsubscribePushRequest extends Message<UnsubscribePushRequest> {
+  /**
+   * @generated from field: string endpoint = 1;
+   */
+  endpoint = "";
+
+  constructor(data?: PartialMessage<UnsubscribePushRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "alerts.v1.UnsubscribePushRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "endpoint", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UnsubscribePushRequest {
+    return new UnsubscribePushRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UnsubscribePushRequest {
+    return new UnsubscribePushRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UnsubscribePushRequest {
+    return new UnsubscribePushRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UnsubscribePushRequest | PlainMessage<UnsubscribePushRequest> | undefined, b: UnsubscribePushRequest | PlainMessage<UnsubscribePushRequest> | undefined): boolean {
+    return proto3.util.equals(UnsubscribePushRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message alerts.v1.UnsubscribePushResponse
+ */
+export class UnsubscribePushResponse extends Message<UnsubscribePushResponse> {
+  constructor(data?: PartialMessage<UnsubscribePushResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "alerts.v1.UnsubscribePushResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UnsubscribePushResponse {
+    return new UnsubscribePushResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UnsubscribePushResponse {
+    return new UnsubscribePushResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UnsubscribePushResponse {
+    return new UnsubscribePushResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UnsubscribePushResponse | PlainMessage<UnsubscribePushResponse> | undefined, b: UnsubscribePushResponse | PlainMessage<UnsubscribePushResponse> | undefined): boolean {
+    return proto3.util.equals(UnsubscribePushResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message alerts.v1.OpenPushAlertRequest
+ */
+export class OpenPushAlertRequest extends Message<OpenPushAlertRequest> {
+  /**
+   * The send id the alert's payload named.
+   *
+   * @generated from field: string send_id = 1;
+   */
+  sendId = "";
+
+  constructor(data?: PartialMessage<OpenPushAlertRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "alerts.v1.OpenPushAlertRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "send_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): OpenPushAlertRequest {
+    return new OpenPushAlertRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): OpenPushAlertRequest {
+    return new OpenPushAlertRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): OpenPushAlertRequest {
+    return new OpenPushAlertRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: OpenPushAlertRequest | PlainMessage<OpenPushAlertRequest> | undefined, b: OpenPushAlertRequest | PlainMessage<OpenPushAlertRequest> | undefined): boolean {
+    return proto3.util.equals(OpenPushAlertRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message alerts.v1.OpenPushAlertResponse
+ */
+export class OpenPushAlertResponse extends Message<OpenPushAlertResponse> {
+  constructor(data?: PartialMessage<OpenPushAlertResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "alerts.v1.OpenPushAlertResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): OpenPushAlertResponse {
+    return new OpenPushAlertResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): OpenPushAlertResponse {
+    return new OpenPushAlertResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): OpenPushAlertResponse {
+    return new OpenPushAlertResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: OpenPushAlertResponse | PlainMessage<OpenPushAlertResponse> | undefined, b: OpenPushAlertResponse | PlainMessage<OpenPushAlertResponse> | undefined): boolean {
+    return proto3.util.equals(OpenPushAlertResponse, a, b);
   }
 }
 

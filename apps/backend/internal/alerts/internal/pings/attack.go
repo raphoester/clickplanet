@@ -4,6 +4,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/nations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpboards"
 )
@@ -26,6 +28,9 @@ type Take struct {
 	// The scale of the board the tile is on: the zero Scale is earth-1's.
 	Scale cpboards.Scale
 }
+
+// One attack told, on every channel: its row in attack_pings, and the alerts sent to browsers for it.
+type PingID uuid.UUID
 
 type Attack struct {
 	Victim   nations.Flag

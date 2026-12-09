@@ -40,9 +40,14 @@ func (s *testSuite) SetupTest() {
 }
 
 func (s *testSuite) take(account byte, step pushasks.Step, device pushasks.Device, at time.Time) pushasks.Ask {
+	return s.takeIn(false, account, step, device, at)
+}
+
+func (s *testSuite) takeIn(reask bool, account byte, step pushasks.Step, device pushasks.Device, at time.Time) pushasks.Ask {
 	s.next++
 	ask, err := pushasks.Snapshot{
-		ID: pushasks.AskID{15: s.next}, Account: pushasks.AccountID{15: account}, Step: step, Device: device, At: at,
+		ID: pushasks.AskID{15: s.next}, Account: pushasks.AccountID{15: account}, Step: step, Device: device, Reask: reask,
+		At: at,
 	}.Restore()
 	s.Require().NoError(err)
 	s.Require().NoError(s.store.Save(s.T().Context(), ask))
@@ -76,6 +81,33 @@ func (s *testSuite) TestEachStepCountsItsAccountsByDevice() {
 		count(authv1.PushAskStep_PUSH_ASK_STEP_SHOWN, authv1.Device_DEVICE_DESKTOP, 1),
 		count(authv1.PushAskStep_PUSH_ASK_STEP_YES, authv1.Device_DEVICE_ANDROID, 1),
 		count(authv1.PushAskStep_PUSH_ASK_STEP_NO, authv1.Device_DEVICE_ANDROID, 1),
+	}}, counted), counted)
+}
+
+func (s *testSuite) TestTheBrowsersAnswersCountAndTheReaskApart() {
+	s.take(1, pushasks.StepShown, pushasks.DeviceAndroid, labDay)
+	s.take(1, pushasks.StepYes, pushasks.DeviceAndroid, labDay)
+	s.takeIn(true, 1, pushasks.StepShown, pushasks.DeviceAndroid, labDay.Add(24*time.Hour))
+	s.takeIn(true, 1, pushasks.StepYes, pushasks.DeviceAndroid, labDay.Add(24*time.Hour))
+	s.takeIn(true, 1, pushasks.StepGranted, pushasks.DeviceAndroid, labDay.Add(24*time.Hour))
+	s.take(2, pushasks.StepShown, pushasks.DeviceIPhone, labDay)
+	s.take(2, pushasks.StepYes, pushasks.DeviceIPhone, labDay)
+	s.take(2, pushasks.StepDenied, pushasks.DeviceIPhone, labDay)
+
+	counted := s.counts(time.Time{}, time.Time{})
+
+	reask := func(step authv1.PushAskStep) *authv1.PushAskCount {
+		return &authv1.PushAskCount{Step: step, Device: authv1.Device_DEVICE_ANDROID, Accounts: 1, Reask: true}
+	}
+	s.True(proto.Equal(&authv1.CountPushAsksResponse{Counts: []*authv1.PushAskCount{
+		count(authv1.PushAskStep_PUSH_ASK_STEP_SHOWN, authv1.Device_DEVICE_ANDROID, 1),
+		count(authv1.PushAskStep_PUSH_ASK_STEP_SHOWN, authv1.Device_DEVICE_IPHONE, 1),
+		count(authv1.PushAskStep_PUSH_ASK_STEP_YES, authv1.Device_DEVICE_ANDROID, 1),
+		count(authv1.PushAskStep_PUSH_ASK_STEP_YES, authv1.Device_DEVICE_IPHONE, 1),
+		count(authv1.PushAskStep_PUSH_ASK_STEP_DENIED, authv1.Device_DEVICE_IPHONE, 1),
+		reask(authv1.PushAskStep_PUSH_ASK_STEP_SHOWN),
+		reask(authv1.PushAskStep_PUSH_ASK_STEP_YES),
+		reask(authv1.PushAskStep_PUSH_ASK_STEP_GRANTED),
 	}}, counted), counted)
 }
 

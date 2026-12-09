@@ -21,6 +21,63 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// What the browser says it runs on: the same four as auth.v1.Device.
+type PushDevice int32
+
+const (
+	PushDevice_PUSH_DEVICE_UNSPECIFIED PushDevice = 0
+	PushDevice_PUSH_DEVICE_ANDROID     PushDevice = 1
+	PushDevice_PUSH_DEVICE_IPHONE      PushDevice = 2
+	PushDevice_PUSH_DEVICE_DESKTOP     PushDevice = 3
+	// A tablet, or a phone that is neither.
+	PushDevice_PUSH_DEVICE_OTHER PushDevice = 4
+)
+
+// Enum value maps for PushDevice.
+var (
+	PushDevice_name = map[int32]string{
+		0: "PUSH_DEVICE_UNSPECIFIED",
+		1: "PUSH_DEVICE_ANDROID",
+		2: "PUSH_DEVICE_IPHONE",
+		3: "PUSH_DEVICE_DESKTOP",
+		4: "PUSH_DEVICE_OTHER",
+	}
+	PushDevice_value = map[string]int32{
+		"PUSH_DEVICE_UNSPECIFIED": 0,
+		"PUSH_DEVICE_ANDROID":     1,
+		"PUSH_DEVICE_IPHONE":      2,
+		"PUSH_DEVICE_DESKTOP":     3,
+		"PUSH_DEVICE_OTHER":       4,
+	}
+)
+
+func (x PushDevice) Enum() *PushDevice {
+	p := new(PushDevice)
+	*p = x
+	return p
+}
+
+func (x PushDevice) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PushDevice) Descriptor() protoreflect.EnumDescriptor {
+	return file_alerts_v1_alerts_proto_enumTypes[0].Descriptor()
+}
+
+func (PushDevice) Type() protoreflect.EnumType {
+	return &file_alerts_v1_alerts_proto_enumTypes[0]
+}
+
+func (x PushDevice) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PushDevice.Descriptor instead.
+func (PushDevice) EnumDescriptor() ([]byte, []int) {
+	return file_alerts_v1_alerts_proto_rawDescGZIP(), []int{0}
+}
+
 type GetDiscordLinkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -120,6 +177,372 @@ func (x *GetDiscordLinkResponse) GetServerUrl() string {
 	return ""
 }
 
+type GetPushOfferRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPushOfferRequest) Reset() {
+	*x = GetPushOfferRequest{}
+	mi := &file_alerts_v1_alerts_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPushOfferRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPushOfferRequest) ProtoMessage() {}
+
+func (x *GetPushOfferRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_alerts_v1_alerts_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPushOfferRequest.ProtoReflect.Descriptor instead.
+func (*GetPushOfferRequest) Descriptor() ([]byte, []int) {
+	return file_alerts_v1_alerts_proto_rawDescGZIP(), []int{2}
+}
+
+type GetPushOfferResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// False: this server sends no push alert, and SubscribePush is refused.
+	Offered bool `protobuf:"varint,1,opt,name=offered,proto3" json:"offered,omitempty"`
+	// The server's VAPID public key, base64url with no padding: the browser's applicationServerKey. Empty when not
+	// offered.
+	VapidPublicKey string `protobuf:"bytes,2,opt,name=vapid_public_key,json=vapidPublicKey,proto3" json:"vapid_public_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetPushOfferResponse) Reset() {
+	*x = GetPushOfferResponse{}
+	mi := &file_alerts_v1_alerts_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPushOfferResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPushOfferResponse) ProtoMessage() {}
+
+func (x *GetPushOfferResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_alerts_v1_alerts_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPushOfferResponse.ProtoReflect.Descriptor instead.
+func (*GetPushOfferResponse) Descriptor() ([]byte, []int) {
+	return file_alerts_v1_alerts_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetPushOfferResponse) GetOffered() bool {
+	if x != nil {
+		return x.Offered
+	}
+	return false
+}
+
+func (x *GetPushOfferResponse) GetVapidPublicKey() string {
+	if x != nil {
+		return x.VapidPublicKey
+	}
+	return ""
+}
+
+type SubscribePushRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The browser's PushSubscription, as its toJSON() gives it: the endpoint, and keys.p256dh and keys.auth, base64url.
+	Endpoint string     `protobuf:"bytes,1,opt,name=endpoint,proto3" json:"endpoint,omitempty"`
+	P256Dh   string     `protobuf:"bytes,2,opt,name=p256dh,proto3" json:"p256dh,omitempty"`
+	Auth     string     `protobuf:"bytes,3,opt,name=auth,proto3" json:"auth,omitempty"`
+	Device   PushDevice `protobuf:"varint,4,opt,name=device,proto3,enum=alerts.v1.PushDevice" json:"device,omitempty"`
+	// The page's language, a BCP 47 tag such as "fr" or "pt-BR".
+	Language      string `protobuf:"bytes,5,opt,name=language,proto3" json:"language,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubscribePushRequest) Reset() {
+	*x = SubscribePushRequest{}
+	mi := &file_alerts_v1_alerts_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubscribePushRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubscribePushRequest) ProtoMessage() {}
+
+func (x *SubscribePushRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_alerts_v1_alerts_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubscribePushRequest.ProtoReflect.Descriptor instead.
+func (*SubscribePushRequest) Descriptor() ([]byte, []int) {
+	return file_alerts_v1_alerts_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SubscribePushRequest) GetEndpoint() string {
+	if x != nil {
+		return x.Endpoint
+	}
+	return ""
+}
+
+func (x *SubscribePushRequest) GetP256Dh() string {
+	if x != nil {
+		return x.P256Dh
+	}
+	return ""
+}
+
+func (x *SubscribePushRequest) GetAuth() string {
+	if x != nil {
+		return x.Auth
+	}
+	return ""
+}
+
+func (x *SubscribePushRequest) GetDevice() PushDevice {
+	if x != nil {
+		return x.Device
+	}
+	return PushDevice_PUSH_DEVICE_UNSPECIFIED
+}
+
+func (x *SubscribePushRequest) GetLanguage() string {
+	if x != nil {
+		return x.Language
+	}
+	return ""
+}
+
+type SubscribePushResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubscribePushResponse) Reset() {
+	*x = SubscribePushResponse{}
+	mi := &file_alerts_v1_alerts_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubscribePushResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubscribePushResponse) ProtoMessage() {}
+
+func (x *SubscribePushResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_alerts_v1_alerts_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubscribePushResponse.ProtoReflect.Descriptor instead.
+func (*SubscribePushResponse) Descriptor() ([]byte, []int) {
+	return file_alerts_v1_alerts_proto_rawDescGZIP(), []int{5}
+}
+
+type UnsubscribePushRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Endpoint      string                 `protobuf:"bytes,1,opt,name=endpoint,proto3" json:"endpoint,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnsubscribePushRequest) Reset() {
+	*x = UnsubscribePushRequest{}
+	mi := &file_alerts_v1_alerts_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnsubscribePushRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnsubscribePushRequest) ProtoMessage() {}
+
+func (x *UnsubscribePushRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_alerts_v1_alerts_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnsubscribePushRequest.ProtoReflect.Descriptor instead.
+func (*UnsubscribePushRequest) Descriptor() ([]byte, []int) {
+	return file_alerts_v1_alerts_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *UnsubscribePushRequest) GetEndpoint() string {
+	if x != nil {
+		return x.Endpoint
+	}
+	return ""
+}
+
+type UnsubscribePushResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnsubscribePushResponse) Reset() {
+	*x = UnsubscribePushResponse{}
+	mi := &file_alerts_v1_alerts_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnsubscribePushResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnsubscribePushResponse) ProtoMessage() {}
+
+func (x *UnsubscribePushResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_alerts_v1_alerts_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnsubscribePushResponse.ProtoReflect.Descriptor instead.
+func (*UnsubscribePushResponse) Descriptor() ([]byte, []int) {
+	return file_alerts_v1_alerts_proto_rawDescGZIP(), []int{7}
+}
+
+type OpenPushAlertRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The send id the alert's payload named.
+	SendId        string `protobuf:"bytes,1,opt,name=send_id,json=sendId,proto3" json:"send_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenPushAlertRequest) Reset() {
+	*x = OpenPushAlertRequest{}
+	mi := &file_alerts_v1_alerts_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenPushAlertRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenPushAlertRequest) ProtoMessage() {}
+
+func (x *OpenPushAlertRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_alerts_v1_alerts_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenPushAlertRequest.ProtoReflect.Descriptor instead.
+func (*OpenPushAlertRequest) Descriptor() ([]byte, []int) {
+	return file_alerts_v1_alerts_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *OpenPushAlertRequest) GetSendId() string {
+	if x != nil {
+		return x.SendId
+	}
+	return ""
+}
+
+type OpenPushAlertResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenPushAlertResponse) Reset() {
+	*x = OpenPushAlertResponse{}
+	mi := &file_alerts_v1_alerts_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenPushAlertResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenPushAlertResponse) ProtoMessage() {}
+
+func (x *OpenPushAlertResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_alerts_v1_alerts_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenPushAlertResponse.ProtoReflect.Descriptor instead.
+func (*OpenPushAlertResponse) Descriptor() ([]byte, []int) {
+	return file_alerts_v1_alerts_proto_rawDescGZIP(), []int{9}
+}
+
 var File_alerts_v1_alerts_proto protoreflect.FileDescriptor
 
 const file_alerts_v1_alerts_proto_rawDesc = "" +
@@ -130,9 +553,37 @@ const file_alerts_v1_alerts_proto_rawDesc = "" +
 	"\aoffered\x18\x01 \x01(\bR\aoffered\x12\x16\n" +
 	"\x06linked\x18\x02 \x01(\bR\x06linked\x12\x1d\n" +
 	"\n" +
-	"server_url\x18\x03 \x01(\tR\tserverUrl2k\n" +
+	"server_url\x18\x03 \x01(\tR\tserverUrl\"\x15\n" +
+	"\x13GetPushOfferRequest\"Z\n" +
+	"\x14GetPushOfferResponse\x12\x18\n" +
+	"\aoffered\x18\x01 \x01(\bR\aoffered\x12(\n" +
+	"\x10vapid_public_key\x18\x02 \x01(\tR\x0evapidPublicKey\"\xa9\x01\n" +
+	"\x14SubscribePushRequest\x12\x1a\n" +
+	"\bendpoint\x18\x01 \x01(\tR\bendpoint\x12\x16\n" +
+	"\x06p256dh\x18\x02 \x01(\tR\x06p256dh\x12\x12\n" +
+	"\x04auth\x18\x03 \x01(\tR\x04auth\x12-\n" +
+	"\x06device\x18\x04 \x01(\x0e2\x15.alerts.v1.PushDeviceR\x06device\x12\x1a\n" +
+	"\blanguage\x18\x05 \x01(\tR\blanguage\"\x17\n" +
+	"\x15SubscribePushResponse\"4\n" +
+	"\x16UnsubscribePushRequest\x12\x1a\n" +
+	"\bendpoint\x18\x01 \x01(\tR\bendpoint\"\x19\n" +
+	"\x17UnsubscribePushResponse\"/\n" +
+	"\x14OpenPushAlertRequest\x12\x17\n" +
+	"\asend_id\x18\x01 \x01(\tR\x06sendId\"\x17\n" +
+	"\x15OpenPushAlertResponse*\x8a\x01\n" +
+	"\n" +
+	"PushDevice\x12\x1b\n" +
+	"\x17PUSH_DEVICE_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13PUSH_DEVICE_ANDROID\x10\x01\x12\x16\n" +
+	"\x12PUSH_DEVICE_IPHONE\x10\x02\x12\x17\n" +
+	"\x13PUSH_DEVICE_DESKTOP\x10\x03\x12\x15\n" +
+	"\x11PUSH_DEVICE_OTHER\x10\x042\xc3\x03\n" +
 	"\rAlertsService\x12Z\n" +
-	"\x0eGetDiscordLink\x12 .alerts.v1.GetDiscordLinkRequest\x1a!.alerts.v1.GetDiscordLinkResponse\"\x03\x90\x02\x01B\xb3\x01\n" +
+	"\x0eGetDiscordLink\x12 .alerts.v1.GetDiscordLinkRequest\x1a!.alerts.v1.GetDiscordLinkResponse\"\x03\x90\x02\x01\x12T\n" +
+	"\fGetPushOffer\x12\x1e.alerts.v1.GetPushOfferRequest\x1a\x1f.alerts.v1.GetPushOfferResponse\"\x03\x90\x02\x01\x12R\n" +
+	"\rSubscribePush\x12\x1f.alerts.v1.SubscribePushRequest\x1a .alerts.v1.SubscribePushResponse\x12X\n" +
+	"\x0fUnsubscribePush\x12!.alerts.v1.UnsubscribePushRequest\x1a\".alerts.v1.UnsubscribePushResponse\x12R\n" +
+	"\rOpenPushAlert\x12\x1f.alerts.v1.OpenPushAlertRequest\x1a .alerts.v1.OpenPushAlertResponseB\xb3\x01\n" +
 	"\rcom.alerts.v1B\vAlertsProtoP\x01ZPgithub.com/raphoester/clickplanet.lol-backend/generated/proto/alerts/v1;alertsv1\xa2\x02\x03AXX\xaa\x02\tAlerts.V1\xca\x02\tAlerts\\V1\xe2\x02\x15Alerts\\V1\\GPBMetadata\xea\x02\n" +
 	"Alerts::V1b\x06proto3"
 
@@ -148,19 +599,38 @@ func file_alerts_v1_alerts_proto_rawDescGZIP() []byte {
 	return file_alerts_v1_alerts_proto_rawDescData
 }
 
-var file_alerts_v1_alerts_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_alerts_v1_alerts_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_alerts_v1_alerts_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_alerts_v1_alerts_proto_goTypes = []any{
-	(*GetDiscordLinkRequest)(nil),  // 0: alerts.v1.GetDiscordLinkRequest
-	(*GetDiscordLinkResponse)(nil), // 1: alerts.v1.GetDiscordLinkResponse
+	(PushDevice)(0),                 // 0: alerts.v1.PushDevice
+	(*GetDiscordLinkRequest)(nil),   // 1: alerts.v1.GetDiscordLinkRequest
+	(*GetDiscordLinkResponse)(nil),  // 2: alerts.v1.GetDiscordLinkResponse
+	(*GetPushOfferRequest)(nil),     // 3: alerts.v1.GetPushOfferRequest
+	(*GetPushOfferResponse)(nil),    // 4: alerts.v1.GetPushOfferResponse
+	(*SubscribePushRequest)(nil),    // 5: alerts.v1.SubscribePushRequest
+	(*SubscribePushResponse)(nil),   // 6: alerts.v1.SubscribePushResponse
+	(*UnsubscribePushRequest)(nil),  // 7: alerts.v1.UnsubscribePushRequest
+	(*UnsubscribePushResponse)(nil), // 8: alerts.v1.UnsubscribePushResponse
+	(*OpenPushAlertRequest)(nil),    // 9: alerts.v1.OpenPushAlertRequest
+	(*OpenPushAlertResponse)(nil),   // 10: alerts.v1.OpenPushAlertResponse
 }
 var file_alerts_v1_alerts_proto_depIdxs = []int32{
-	0, // 0: alerts.v1.AlertsService.GetDiscordLink:input_type -> alerts.v1.GetDiscordLinkRequest
-	1, // 1: alerts.v1.AlertsService.GetDiscordLink:output_type -> alerts.v1.GetDiscordLinkResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0,  // 0: alerts.v1.SubscribePushRequest.device:type_name -> alerts.v1.PushDevice
+	1,  // 1: alerts.v1.AlertsService.GetDiscordLink:input_type -> alerts.v1.GetDiscordLinkRequest
+	3,  // 2: alerts.v1.AlertsService.GetPushOffer:input_type -> alerts.v1.GetPushOfferRequest
+	5,  // 3: alerts.v1.AlertsService.SubscribePush:input_type -> alerts.v1.SubscribePushRequest
+	7,  // 4: alerts.v1.AlertsService.UnsubscribePush:input_type -> alerts.v1.UnsubscribePushRequest
+	9,  // 5: alerts.v1.AlertsService.OpenPushAlert:input_type -> alerts.v1.OpenPushAlertRequest
+	2,  // 6: alerts.v1.AlertsService.GetDiscordLink:output_type -> alerts.v1.GetDiscordLinkResponse
+	4,  // 7: alerts.v1.AlertsService.GetPushOffer:output_type -> alerts.v1.GetPushOfferResponse
+	6,  // 8: alerts.v1.AlertsService.SubscribePush:output_type -> alerts.v1.SubscribePushResponse
+	8,  // 9: alerts.v1.AlertsService.UnsubscribePush:output_type -> alerts.v1.UnsubscribePushResponse
+	10, // 10: alerts.v1.AlertsService.OpenPushAlert:output_type -> alerts.v1.OpenPushAlertResponse
+	6,  // [6:11] is the sub-list for method output_type
+	1,  // [1:6] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_alerts_v1_alerts_proto_init() }
@@ -173,13 +643,14 @@ func file_alerts_v1_alerts_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_alerts_v1_alerts_proto_rawDesc), len(file_alerts_v1_alerts_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   2,
+			NumEnums:      1,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_alerts_v1_alerts_proto_goTypes,
 		DependencyIndexes: file_alerts_v1_alerts_proto_depIdxs,
+		EnumInfos:         file_alerts_v1_alerts_proto_enumTypes,
 		MessageInfos:      file_alerts_v1_alerts_proto_msgTypes,
 	}.Build()
 	File_alerts_v1_alerts_proto = out.File

@@ -527,6 +527,14 @@ alerts:
     battlesChannelId: ""
     # The staff's private channel, told of each flag that waits on a person. Empty, nobody is told.
     staffChannelId: ""
+  # The attack alerts sent to the browsers that subscribed, beside the Discord pings. Off, GetPushOffer offers none and
+  # nothing is sent. On, vapidPrivateKey is required (base64url, 32 bytes on P-256: npx web-push generate-vapid-keys
+  # prints one), and the public key is derived from it. subject is who the push services may write to: an https page
+  # or a mailto address, https://clickplanet.lol by default.
+  push:
+    enabled: false
+    vapidPrivateKey: ""
+    subject: ""
 
 # The squad that flags the swastikas and the banned words players paint on the map: every minute it reads in planet's
 # ledger what each flag's players painted in the last hour, names each new graffiti after the player whose takes of

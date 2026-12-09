@@ -3,11 +3,11 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetPlayerLinkRequest, GetPlayerLinkResponse, LinkMembersRequest, LinkMembersResponse, UnlinkPlayerRequest, UnlinkPlayerResponse } from "./admin_pb.js";
+import { CountPushSendsRequest, CountPushSendsResponse, GetPlayerLinkRequest, GetPlayerLinkResponse, LinkMembersRequest, LinkMembersResponse, UnlinkPlayerRequest, UnlinkPlayerResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
- * The operator's view of a player's Discord link.
+ * The operator's view of a player's Discord link, and of the push alerts sent.
  *
  * @generated from service alerts.v1.AdminService
  */
@@ -53,6 +53,19 @@ export const AdminService = {
       I: LinkMembersRequest,
       O: LinkMembersResponse,
       kind: MethodKind.Unary,
+    },
+    /**
+     * How many attack alerts were sent to browsers in a window, and how many of them a player tapped, by the device of
+     * each subscription. A send is in the window by the time it was sent. A device with none is not listed.
+     *
+     * @generated from rpc alerts.v1.AdminService.CountPushSends
+     */
+    countPushSends: {
+      name: "CountPushSends",
+      I: CountPushSendsRequest,
+      O: CountPushSendsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
     },
   }
 } as const;

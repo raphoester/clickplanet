@@ -9,6 +9,7 @@ package alertsv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -377,11 +378,170 @@ func (x *LinkMembersResponse) GetMoved() uint32 {
 	return 0
 }
 
+type CountPushSendsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The sends in [since, until). Unset is from the first send kept, and until now.
+	Since         *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=since,proto3" json:"since,omitempty"`
+	Until         *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=until,proto3" json:"until,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountPushSendsRequest) Reset() {
+	*x = CountPushSendsRequest{}
+	mi := &file_alerts_v1_admin_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountPushSendsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountPushSendsRequest) ProtoMessage() {}
+
+func (x *CountPushSendsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_alerts_v1_admin_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountPushSendsRequest.ProtoReflect.Descriptor instead.
+func (*CountPushSendsRequest) Descriptor() ([]byte, []int) {
+	return file_alerts_v1_admin_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CountPushSendsRequest) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
+func (x *CountPushSendsRequest) GetUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Until
+	}
+	return nil
+}
+
+type CountPushSendsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Counts        []*PushSendCount       `protobuf:"bytes,1,rep,name=counts,proto3" json:"counts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CountPushSendsResponse) Reset() {
+	*x = CountPushSendsResponse{}
+	mi := &file_alerts_v1_admin_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CountPushSendsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CountPushSendsResponse) ProtoMessage() {}
+
+func (x *CountPushSendsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_alerts_v1_admin_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CountPushSendsResponse.ProtoReflect.Descriptor instead.
+func (*CountPushSendsResponse) Descriptor() ([]byte, []int) {
+	return file_alerts_v1_admin_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CountPushSendsResponse) GetCounts() []*PushSendCount {
+	if x != nil {
+		return x.Counts
+	}
+	return nil
+}
+
+type PushSendCount struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Device PushDevice             `protobuf:"varint,1,opt,name=device,proto3,enum=alerts.v1.PushDevice" json:"device,omitempty"`
+	// The alerts the push service took for that device.
+	Sent uint32 `protobuf:"varint,2,opt,name=sent,proto3" json:"sent,omitempty"`
+	// Of those, the ones a player tapped.
+	Opened        uint32 `protobuf:"varint,3,opt,name=opened,proto3" json:"opened,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PushSendCount) Reset() {
+	*x = PushSendCount{}
+	mi := &file_alerts_v1_admin_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PushSendCount) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PushSendCount) ProtoMessage() {}
+
+func (x *PushSendCount) ProtoReflect() protoreflect.Message {
+	mi := &file_alerts_v1_admin_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PushSendCount.ProtoReflect.Descriptor instead.
+func (*PushSendCount) Descriptor() ([]byte, []int) {
+	return file_alerts_v1_admin_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *PushSendCount) GetDevice() PushDevice {
+	if x != nil {
+		return x.Device
+	}
+	return PushDevice_PUSH_DEVICE_UNSPECIFIED
+}
+
+func (x *PushSendCount) GetSent() uint32 {
+	if x != nil {
+		return x.Sent
+	}
+	return 0
+}
+
+func (x *PushSendCount) GetOpened() uint32 {
+	if x != nil {
+		return x.Opened
+	}
+	return 0
+}
+
 var File_alerts_v1_admin_proto protoreflect.FileDescriptor
 
 const file_alerts_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x15alerts/v1/admin.proto\x12\talerts.v1\"5\n" +
+	"\x15alerts/v1/admin.proto\x12\talerts.v1\x1a\x16alerts/v1/alerts.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"5\n" +
 	"\x14GetPlayerLinkRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\"C\n" +
@@ -403,11 +563,21 @@ const file_alerts_v1_admin_proto_rawDesc = "" +
 	"\aoutside\x18\x02 \x01(\rR\aoutside\x12\x16\n" +
 	"\x06failed\x18\x03 \x01(\rR\x06failed\x12\x14\n" +
 	"\x05named\x18\x04 \x01(\rR\x05named\x12\x14\n" +
-	"\x05moved\x18\x05 \x01(\rR\x05moved2\x86\x02\n" +
+	"\x05moved\x18\x05 \x01(\rR\x05moved\"{\n" +
+	"\x15CountPushSendsRequest\x120\n" +
+	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
+	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\"J\n" +
+	"\x16CountPushSendsResponse\x120\n" +
+	"\x06counts\x18\x01 \x03(\v2\x18.alerts.v1.PushSendCountR\x06counts\"j\n" +
+	"\rPushSendCount\x12-\n" +
+	"\x06device\x18\x01 \x01(\x0e2\x15.alerts.v1.PushDeviceR\x06device\x12\x12\n" +
+	"\x04sent\x18\x02 \x01(\rR\x04sent\x12\x16\n" +
+	"\x06opened\x18\x03 \x01(\rR\x06opened2\xe2\x02\n" +
 	"\fAdminService\x12W\n" +
 	"\rGetPlayerLink\x12\x1f.alerts.v1.GetPlayerLinkRequest\x1a .alerts.v1.GetPlayerLinkResponse\"\x03\x90\x02\x01\x12O\n" +
 	"\fUnlinkPlayer\x12\x1e.alerts.v1.UnlinkPlayerRequest\x1a\x1f.alerts.v1.UnlinkPlayerResponse\x12L\n" +
-	"\vLinkMembers\x12\x1d.alerts.v1.LinkMembersRequest\x1a\x1e.alerts.v1.LinkMembersResponseB\xb2\x01\n" +
+	"\vLinkMembers\x12\x1d.alerts.v1.LinkMembersRequest\x1a\x1e.alerts.v1.LinkMembersResponse\x12Z\n" +
+	"\x0eCountPushSends\x12 .alerts.v1.CountPushSendsRequest\x1a!.alerts.v1.CountPushSendsResponse\"\x03\x90\x02\x01B\xb2\x01\n" +
 	"\rcom.alerts.v1B\n" +
 	"AdminProtoP\x01ZPgithub.com/raphoester/clickplanet.lol-backend/generated/proto/alerts/v1;alertsv1\xa2\x02\x03AXX\xaa\x02\tAlerts.V1\xca\x02\tAlerts\\V1\xe2\x02\x15Alerts\\V1\\GPBMetadata\xea\x02\n" +
 	"Alerts::V1b\x06proto3"
@@ -424,29 +594,40 @@ func file_alerts_v1_admin_proto_rawDescGZIP() []byte {
 	return file_alerts_v1_admin_proto_rawDescData
 }
 
-var file_alerts_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_alerts_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_alerts_v1_admin_proto_goTypes = []any{
-	(*GetPlayerLinkRequest)(nil),  // 0: alerts.v1.GetPlayerLinkRequest
-	(*GetPlayerLinkResponse)(nil), // 1: alerts.v1.GetPlayerLinkResponse
-	(*DiscordLink)(nil),           // 2: alerts.v1.DiscordLink
-	(*UnlinkPlayerRequest)(nil),   // 3: alerts.v1.UnlinkPlayerRequest
-	(*UnlinkPlayerResponse)(nil),  // 4: alerts.v1.UnlinkPlayerResponse
-	(*LinkMembersRequest)(nil),    // 5: alerts.v1.LinkMembersRequest
-	(*LinkMembersResponse)(nil),   // 6: alerts.v1.LinkMembersResponse
+	(*GetPlayerLinkRequest)(nil),   // 0: alerts.v1.GetPlayerLinkRequest
+	(*GetPlayerLinkResponse)(nil),  // 1: alerts.v1.GetPlayerLinkResponse
+	(*DiscordLink)(nil),            // 2: alerts.v1.DiscordLink
+	(*UnlinkPlayerRequest)(nil),    // 3: alerts.v1.UnlinkPlayerRequest
+	(*UnlinkPlayerResponse)(nil),   // 4: alerts.v1.UnlinkPlayerResponse
+	(*LinkMembersRequest)(nil),     // 5: alerts.v1.LinkMembersRequest
+	(*LinkMembersResponse)(nil),    // 6: alerts.v1.LinkMembersResponse
+	(*CountPushSendsRequest)(nil),  // 7: alerts.v1.CountPushSendsRequest
+	(*CountPushSendsResponse)(nil), // 8: alerts.v1.CountPushSendsResponse
+	(*PushSendCount)(nil),          // 9: alerts.v1.PushSendCount
+	(*timestamppb.Timestamp)(nil),  // 10: google.protobuf.Timestamp
+	(PushDevice)(0),                // 11: alerts.v1.PushDevice
 }
 var file_alerts_v1_admin_proto_depIdxs = []int32{
-	2, // 0: alerts.v1.GetPlayerLinkResponse.link:type_name -> alerts.v1.DiscordLink
-	0, // 1: alerts.v1.AdminService.GetPlayerLink:input_type -> alerts.v1.GetPlayerLinkRequest
-	3, // 2: alerts.v1.AdminService.UnlinkPlayer:input_type -> alerts.v1.UnlinkPlayerRequest
-	5, // 3: alerts.v1.AdminService.LinkMembers:input_type -> alerts.v1.LinkMembersRequest
-	1, // 4: alerts.v1.AdminService.GetPlayerLink:output_type -> alerts.v1.GetPlayerLinkResponse
-	4, // 5: alerts.v1.AdminService.UnlinkPlayer:output_type -> alerts.v1.UnlinkPlayerResponse
-	6, // 6: alerts.v1.AdminService.LinkMembers:output_type -> alerts.v1.LinkMembersResponse
-	4, // [4:7] is the sub-list for method output_type
-	1, // [1:4] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	2,  // 0: alerts.v1.GetPlayerLinkResponse.link:type_name -> alerts.v1.DiscordLink
+	10, // 1: alerts.v1.CountPushSendsRequest.since:type_name -> google.protobuf.Timestamp
+	10, // 2: alerts.v1.CountPushSendsRequest.until:type_name -> google.protobuf.Timestamp
+	9,  // 3: alerts.v1.CountPushSendsResponse.counts:type_name -> alerts.v1.PushSendCount
+	11, // 4: alerts.v1.PushSendCount.device:type_name -> alerts.v1.PushDevice
+	0,  // 5: alerts.v1.AdminService.GetPlayerLink:input_type -> alerts.v1.GetPlayerLinkRequest
+	3,  // 6: alerts.v1.AdminService.UnlinkPlayer:input_type -> alerts.v1.UnlinkPlayerRequest
+	5,  // 7: alerts.v1.AdminService.LinkMembers:input_type -> alerts.v1.LinkMembersRequest
+	7,  // 8: alerts.v1.AdminService.CountPushSends:input_type -> alerts.v1.CountPushSendsRequest
+	1,  // 9: alerts.v1.AdminService.GetPlayerLink:output_type -> alerts.v1.GetPlayerLinkResponse
+	4,  // 10: alerts.v1.AdminService.UnlinkPlayer:output_type -> alerts.v1.UnlinkPlayerResponse
+	6,  // 11: alerts.v1.AdminService.LinkMembers:output_type -> alerts.v1.LinkMembersResponse
+	8,  // 12: alerts.v1.AdminService.CountPushSends:output_type -> alerts.v1.CountPushSendsResponse
+	9,  // [9:13] is the sub-list for method output_type
+	5,  // [5:9] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_alerts_v1_admin_proto_init() }
@@ -454,13 +635,14 @@ func file_alerts_v1_admin_proto_init() {
 	if File_alerts_v1_admin_proto != nil {
 		return
 	}
+	file_alerts_v1_alerts_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_alerts_v1_admin_proto_rawDesc), len(file_alerts_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -580,6 +580,30 @@ Its `failed` count then holds the server's owner and any member above the bot, w
 2. Nothing else by hand: the first boot deletes the `Battles` role the bot made, and paints each flag's role in its
    color. The log says `Discord roles tidied`, or why not.
 
+### Web push
+
+The attack alerts sent to the browsers that subscribed (see [`docs/web-push.md`](../../docs/web-push.md)). Off
+until the VAPID key is a GitHub secret. Do it once; a new key unsubscribes every browser, because each subscribed
+with the old public key.
+
+1. Make the key pair on your laptop. Nothing is sent anywhere:
+
+   ```bash
+   npx --yes web-push@3.6.7 generate-vapid-keys --json
+   ```
+
+   It prints `publicKey` and `privateKey`. Only `privateKey` is needed: the server derives the public key from it.
+2. Store it as an Actions secret. `gh` asks for it and hides what you paste:
+
+   ```bash
+   read -rsp 'VAPID private key: ' s && echo && printf '%s' "$s" | gh secret set PUSH_VAPID_PRIVATE_KEY --repo raphoester/clickplanet && unset s
+   ```
+
+3. In `deploy/vps/backend.yaml`, under `alerts.push`, set `enabled: true` and add
+   `vapidPrivateKey: env://PUSH_VAPID_PRIVATE_KEY`. Merge to main: the deploy passes the secret. A key that is not 32
+   bytes on P-256 refuses the boot.
+4. Check it: `alerts.v1.AlertsService/GetPushOffer` answers `offered: true` and the public key `npx` printed.
+
 ### Sign-in by email
 
 Off in `backend.yaml` (`auth.email.enabled: false`). The server sends a

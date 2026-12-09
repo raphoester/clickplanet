@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AnswerPushRequest, AnswerPushResponse, AskPushRequest, AskPushResponse, CompleteEmailSignInRequest, CompleteEmailSignInResponse, CompleteSignInRequest, CompleteSignInResponse, CreateSessionRequest, CreateSessionResponse, DeleteAccountRequest, DeleteAccountResponse, GetMeRequest, GetMeResponse, GetSignInOptionsRequest, GetSignInOptionsResponse, ResumeSessionRequest, ResumeSessionResponse, SignOutEverywhereRequest, SignOutEverywhereResponse, SignOutRequest, SignOutResponse, StartEmailSignInRequest, StartEmailSignInResponse, StartSignInRequest, StartSignInResponse } from "./auth_pb.js";
+import { AnswerPermissionRequest, AnswerPermissionResponse, AnswerPushRequest, AnswerPushResponse, AskPushRequest, AskPushResponse, CompleteEmailSignInRequest, CompleteEmailSignInResponse, CompleteSignInRequest, CompleteSignInResponse, CreateSessionRequest, CreateSessionResponse, DeleteAccountRequest, DeleteAccountResponse, GetMeRequest, GetMeResponse, GetSignInOptionsRequest, GetSignInOptionsResponse, ResumeSessionRequest, ResumeSessionResponse, SignOutEverywhereRequest, SignOutEverywhereResponse, SignOutRequest, SignOutResponse, StartEmailSignInRequest, StartEmailSignInResponse, StartSignInRequest, StartSignInResponse } from "./auth_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -120,8 +120,10 @@ export const AuthService = {
     },
     /**
      * Whether the page may ask the caller if it wants alerts on its phone, and the ask kept as shown when it may: an
-     * account made on an earlier UTC day, never answered, shown at most twice and never twice on one UTC day. Nothing is
-     * sent to anybody yet: the answers say whether to build the alerts. Unauthenticated with no session.
+     * account made on an earlier UTC day, never answered, shown at most twice and never twice on one UTC day. An account
+     * whose yes the browser's answer never followed (a yes to the fake door, before any alert was sent, or a prompt
+     * closed) is asked once more, a single time and on a later UTC day: that ask and its answers are kept as a re-ask. The page asks only while alerts.v1.AlertsService/GetPushOffer offers
+     * push. Unauthenticated with no session.
      *
      * @generated from rpc auth.v1.AuthService.AskPush
      */
@@ -141,6 +143,19 @@ export const AuthService = {
       name: "AnswerPush",
       I: AnswerPushRequest,
       O: AnswerPushResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The browser's answer to its own notification prompt, which the page shows after a yes to the ask: granted or
+     * denied. FailedPrecondition for an account whose last answer is not a yes, or that told this answer already.
+     * Unauthenticated with no session.
+     *
+     * @generated from rpc auth.v1.AuthService.AnswerPermission
+     */
+    answerPermission: {
+      name: "AnswerPermission",
+      I: AnswerPermissionRequest,
+      O: AnswerPermissionResponse,
       kind: MethodKind.Unary,
     },
   }
