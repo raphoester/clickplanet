@@ -1,5 +1,6 @@
 import {fileURLToPath} from 'node:url'
 import {searchForWorkspaceRoot} from 'vite'
+import {build} from 'esbuild'
 import {defineConfig, Plugin} from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import glsl from 'vite-plugin-glsl'
@@ -50,6 +51,38 @@ function gameRoutes(): Plugin {
     }
 }
 
+// The service worker at /sw.js, whose scope is the whole site: one classic script, src/sw/sw.ts bundled whole, since a
+// worker cannot import the page's chunks. npm run dev serves it fresh at each request, with the fake's message handler
+// (docs/web-push.md).
+function serviceWorker(): Plugin {
+    const PATH = "/sw.js"
+    const entry = fileURLToPath(new URL("./src/sw/sw.ts", import.meta.url))
+    const bundled = async (dev: boolean) => {
+        const out = await build({
+            entryPoints: [entry], bundle: true, write: false, format: "iife", target: "es2020", minify: !dev,
+            define: {FAKE_PUSH: String(dev)}, logLevel: "silent",
+        })
+        return out.outputFiles[0].text
+    }
+
+    return {
+        name: "clickplanet-service-worker",
+        configureServer(server) {
+            server.middlewares.use((req, res, next) => {
+                if (new URL(req.url ?? "/", "http://localhost").pathname !== PATH) return next()
+                bundled(true).then((script) => {
+                    res.setHeader("Content-Type", "text/javascript")
+                    res.setHeader("Cache-Control", "no-cache")
+                    res.end(script)
+                }, next)
+            })
+        },
+        async generateBundle() {
+            this.emitFile({type: "asset", fileName: PATH.slice(1), source: await bundled(false)})
+        },
+    }
+}
+
 function flagAddresses(): Plugin {
     return {
         name: "clickplanet-flag-addresses",
@@ -58,7 +91,7 @@ function flagAddresses(): Plugin {
 }
 
 export default defineConfig({
-    plugins: [react(), glsl(), gameRoutes(), pageRoutes(), flagAddresses()],
+    plugins: [react(), glsl(), gameRoutes(), pageRoutes(), flagAddresses(), serviceWorker()],
     base: "/",
     resolve: {
         dedupe: ["three", "react", "react-dom", "@connectrpc/connect", "@bufbuild/protobuf"],

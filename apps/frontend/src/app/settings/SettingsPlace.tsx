@@ -5,6 +5,8 @@ import About from "../About.tsx";
 import {AccountStore} from "../account/accountStore.ts";
 import {useAccount} from "../account/useAccount.ts";
 import {DiscordOffer} from "../alerts/useDiscordAlerts.ts";
+import AttackAlertsSwitch from "../alerts/AttackAlertsSwitch.tsx";
+import {WebPush} from "../alerts/webPush.ts";
 import BuyMeACoffee from "../components/BuyMeACoffee.tsx";
 import Choices from "@clickplanet/ui/Choices.tsx";
 import {InfoIcon, MailIcon} from "@clickplanet/ui/icons.tsx";
@@ -26,6 +28,7 @@ export type SettingsPlaceProps = {
     account: AccountStore,
     pageContext?: () => PageContext,
     discord?: DiscordOffer,
+    push?: WebPush,
 }
 
 const pageAlone = () => pageContextOf(window, NO_GRAPHICS, false)
@@ -36,7 +39,7 @@ const MAP_VIEWS: {value: MapView, label: Key}[] = [
     {value: "tiles", label: "settings.mapViewOff"},
 ]
 
-export default function SettingsPlace({sound, support, account: accountStore, pageContext = pageAlone, discord}: SettingsPlaceProps) {
+export default function SettingsPlace({sound, support, account: accountStore, pageContext = pageAlone, discord, push}: SettingsPlaceProps) {
     const [open, setOpen] = useState<"feedback" | "about">()
     const close = () => setOpen(undefined)
     const display = useDisplaySettings()
@@ -63,6 +66,7 @@ export default function SettingsPlace({sound, support, account: accountStore, pa
                         checked={display.clickEffects}
                         onChange={display.setClickEffects}/>
             </li>
+            {push && <AttackAlertsSwitch push={push}/>}
             <li>
                 <Switch label={t("settings.playerTags")}
                         checked={display.playerTags}

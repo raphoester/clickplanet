@@ -73,13 +73,15 @@ not arrivals: they have a table of their own beside them.
   window, the re-ask's apart (`PushAskCount.reask`). An account shown on two devices counts on each; an anonymized step
   counts as one account.
 - **Old tabs and the new steps**: no page decodes `PushAskStep` but the backoffice's Lab, through this count, and
-  `pushAskRowsOf` sums only the steps it knows and the first ask's rows: the Lab ignores `granted` and `denied` and
-  leaves the re-ask out until PR 3 shows them. No loop (see the frontend's old-tab rule).
-- **The backoffice's Lab**, "Push ask": a row per device and all, shown, yes, no and yes / shown, from the day picked
-  (see the backoffice's [The Lab](../apps/backoffice/docs/lab.md)).
+  `pushAskRowsOf` sums only the steps it knows: a step added later is left out, never a loop (see the frontend's
+  old-tab rule).
+- **The backoffice's Lab**, "Push ask": the first ask and the re-ask, each a row per device and all with shown, yes,
+  no, yes / shown, granted, denied and granted / yes; a day picked before 2026-12-09 adds the fake door's shown, yes
+  and no up to that day in a table of its own, so its yes never weighs on granted / yes; and the alerts sent and opened
+  (see the backoffice's [The Lab](../apps/backoffice/docs/lab.md#the-push-ask)).
 - **Claude** calls it as `auth_count_push_asks`.
 
 ## When it ended
 
-The fake door ended on 2026-12-09. The card, the table and the read stay: the card is the real ask now, and the
-web push PR 2 changes its yes ("Thanks, coming soon") into the browser's prompt.
+The fake door ended on 2026-12-09. The card, the table and the read stay: the card is the real ask now, and since the
+web push PR 2 its yes opens the browser's prompt.

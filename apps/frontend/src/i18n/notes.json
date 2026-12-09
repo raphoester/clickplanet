@@ -368,5 +368,10 @@
   "moveOffer.keep": "Button of moveOffer.question: keep the tiles on the flag the player plays for now.",
   "moveOffer.sure": "Shown after the player pressed Move or Keep them, before the answer is sent: the choice is final.",
   "announcement.moved": "Chat line: a player moved every tile they held to a regional flag they paid for. {country} is the flag's name.",
-  "mission.nextIn": "{time} is the time left until the next mission comes, as \"3h 20m\"."
+  "mission.nextIn": "{time} is the time left until the next mission comes, as \"3h 20m\".",
+  "alerts.push.on": "Short line after the player turned on browser notifications when its land is attacked",
+  "alerts.push.blocked": "The browser blocks this site's notifications: the player must allow them in the browser's settings",
+  "alerts.pushAlert.body": "Text of a phone notification. attacker: a flag emoji and a country name. where: 'in' a country, with its flag emoji, already in the right grammatical form",
+  "alerts.pushAlert.bodyNowhere": "Text of a phone notification. attacker: a flag emoji and a country name",
+  "settings.attackAlerts": "A switch: a browser notification when someone attacks the player's land"
 }

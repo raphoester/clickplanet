@@ -1,6 +1,6 @@
 import {Timestamp} from "@bufbuild/protobuf"
-import {useCallback, useState} from "react"
-import {AuthAdmin, PublishingAdmin} from "../clients.ts"
+import {ReactNode, useCallback, useState} from "react"
+import {AlertsAdmin, AuthAdmin, PublishingAdmin} from "../clients.ts"
 import {documentsOf} from "../clips/actions.ts"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {useCall} from "../useCall.ts"
@@ -12,7 +12,8 @@ import {
     Arm, ArrivalDay, arrivalDaysOf, BREAKOUT, CONTROL, dayOf, LAB_START, Platform, PLATFORMS, Post, postsOf, Reading,
     readingsOf, youngOf,
 } from "./readout.ts"
-import {pushAskRowsOf, PushAskRow, yesShareOf} from "./pushAsks.ts"
+import {grantedShareOf, pushAskRowsOf, PushAskRow, pushAskWindowsOf, yesShareOf} from "./pushAsks.ts"
+import {openedShareOf, pushSendRowsOf, PushSendRow} from "./pushSends.ts"
 import {SignsChart} from "./SignsChart.tsx"
 import {ViewsByDayChart} from "./ViewsByDayChart.tsx"
 import {ViewsChart} from "./ViewsChart.tsx"
@@ -24,7 +25,11 @@ const SHOWN_DAYS = 14
 const clock = () => new Date()
 
 // Each experiment of the lab on each platform against the control of the same days, and the arrivals of each platform.
-export function LabPage({publishing, auth, now = clock}: {publishing: PublishingAdmin, auth: AuthAdmin, now?: () => Date}) {
+type Props = {
+    publishing: PublishingAdmin, auth: AuthAdmin, alerts: Pick<AlertsAdmin, "countPushSends">, now?: () => Date,
+}
+
+export function LabPage({publishing, auth, alerts, now = clock}: Props) {
     const [opened] = useState(now)
     const today = dayOf(opened)
     const [since, setSince] = useState(() => dayOf(new Date(Math.max(LAB_START.getTime(), opened.getTime() - SHOWN_DAYS * 86_400_000))))
@@ -43,10 +48,27 @@ export function LabPage({publishing, auth, now = clock}: {publishing: Publishing
     const [arrivals, countAgain] = useCall(countArrivals)
 
     const countPushAsks = useCallback(async (signal: AbortSignal) => {
-        const answer = await auth.countPushAsks({since: Timestamp.fromDate(new Date(`${since}T00:00:00Z`))}, {signal})
-        return pushAskRowsOf(answer.counts)
+        const windows = pushAskWindowsOf(new Date(`${since}T00:00:00Z`))
+        const {fakeDoor} = windows
+        const [prompt, door] = await Promise.all([
+            auth.countPushAsks({since: Timestamp.fromDate(windows.prompt.since)}, {signal}),
+            fakeDoor === undefined ? undefined : auth.countPushAsks({
+                since: Timestamp.fromDate(fakeDoor.since), until: Timestamp.fromDate(fakeDoor.until),
+            }, {signal}),
+        ])
+        return {
+            fakeDoor: door === undefined ? undefined : pushAskRowsOf(door.counts, false),
+            first: pushAskRowsOf(prompt.counts, false),
+            reask: pushAskRowsOf(prompt.counts, true),
+        }
     }, [auth, since])
     const [pushAsks, countPushAgain] = useCall(countPushAsks)
+
+    const countPushSends = useCallback(async (signal: AbortSignal) => {
+        const answer = await alerts.countPushSends({since: Timestamp.fromDate(new Date(`${since}T00:00:00Z`))}, {signal})
+        return pushSendRowsOf(answer.counts)
+    }, [alerts, since])
+    const [pushSends, countSendsAgain] = useCall(countPushSends)
 
     return (
         <section aria-label="Lab" className="lab">
@@ -86,7 +108,17 @@ export function LabPage({publishing, auth, now = clock}: {publishing: Publishing
                 <h2>Push ask</h2>
                 {pushAsks.state === "loading" && <p className="muted">Counting…</p>}
                 {pushAsks.state === "failed" && <FailureNotice failure={pushAsks} onRetry={countPushAgain}/>}
-                {pushAsks.state === "done" && <PushAsks rows={pushAsks.value}/>}
+                {pushAsks.state === "done" && <>
+                    <Part title="First ask"><PushAsks rows={pushAsks.value.first}/></Part>
+                    <Part title="Re-ask"><PushAsks rows={pushAsks.value.reask}/></Part>
+                    {pushAsks.value.fakeDoor !== undefined &&
+                        <Part title="Fake door, to 8 Dec"><FakeDoor rows={pushAsks.value.fakeDoor}/></Part>}
+                </>}
+                <Part title="Alerts">
+                    {pushSends.state === "loading" && <p className="muted">Counting…</p>}
+                    {pushSends.state === "failed" && <FailureNotice failure={pushSends} onRetry={countSendsAgain}/>}
+                    {pushSends.state === "done" && <PushSends rows={pushSends.value}/>}
+                </Part>
             </section>
         </section>
     )
@@ -275,7 +307,51 @@ function Arrivals({days}: {days: ArrivalDay[]}) {
     )
 }
 
+function Part({title, children}: {title: string, children: ReactNode}) {
+    return (
+        <section aria-label={title} className="lab-part">
+            <h3>{title}</h3>
+            {children}
+        </section>
+    )
+}
+
 function PushAsks({rows}: {rows: PushAskRow[]}) {
+    return (
+        <div className="scroll-x">
+            <table className="table lab-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Device</th>
+                        <th scope="col" className="num">Shown</th>
+                        <th scope="col" className="num">Yes</th>
+                        <th scope="col" className="num">No</th>
+                        <th scope="col" className="num">Yes / shown</th>
+                        <th scope="col" className="num">Granted</th>
+                        <th scope="col" className="num">Denied</th>
+                        <th scope="col" className="num">Granted / yes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map(row => (
+                        <tr key={row.device}>
+                            <th scope="row">{row.device}</th>
+                            <td className="num">{row.shown}</td>
+                            <td className="num">{row.yes}</td>
+                            <td className="num">{row.no}</td>
+                            <td className="num">{percent(yesShareOf(row))}</td>
+                            <td className="num">{row.granted}</td>
+                            <td className="num">{row.denied}</td>
+                            <td className="num">{percent(grantedShareOf(row))}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    )
+}
+
+function FakeDoor({rows}: {rows: PushAskRow[]}) {
     return (
         <table className="table">
             <thead>
@@ -295,6 +371,31 @@ function PushAsks({rows}: {rows: PushAskRow[]}) {
                         <td className="num">{row.yes}</td>
                         <td className="num">{row.no}</td>
                         <td className="num">{percent(yesShareOf(row))}</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    )
+}
+
+function PushSends({rows}: {rows: PushSendRow[]}) {
+    return (
+        <table className="table">
+            <thead>
+                <tr>
+                    <th scope="col">Device</th>
+                    <th scope="col" className="num">Sent</th>
+                    <th scope="col" className="num">Opened</th>
+                    <th scope="col" className="num">Opened / sent</th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map(row => (
+                    <tr key={row.device}>
+                        <th scope="row">{row.device}</th>
+                        <td className="num">{row.sent}</td>
+                        <td className="num">{row.opened}</td>
+                        <td className="num">{percent(openedShareOf(row))}</td>
                     </tr>
                 ))}
             </tbody>
