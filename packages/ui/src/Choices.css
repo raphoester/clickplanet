@@ -4,6 +4,25 @@
     gap: var(--space-2);
 }
 
+.choices-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.choices-note {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--action-light);
+    font-family: var(--font-text);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-align: end;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .choices-options {
     display: grid;
     grid-template-columns: repeat(var(--choices-columns), minmax(0, 1fr));

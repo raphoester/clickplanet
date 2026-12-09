@@ -2,6 +2,8 @@
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {cleanup, fireEvent, render, screen, within} from "@testing-library/react"
 import {type Match, NO_CHARGES} from "../../domain/match.ts"
+import {settingsOf} from "../../domain/roomSettings.ts"
+import type {RoomSettingsView} from "../room/useRoomSettings.ts"
 import {RoomSettings, StartNow} from "./RoomSettings.tsx"
 
 afterEach(cleanup)
@@ -28,9 +30,11 @@ function pick(setting: string, value: string) {
     fireEvent.click(within(screen.getByRole("radiogroup", {name: setting})).getByRole("radio", {name: value}))
 }
 
-function renderSettings(over: Partial<Match> = {}) {
-    const handlers = {onStop: vi.fn(), onRestart: vi.fn(), onChange: vi.fn()}
-    render(<RoomSettings match={{...match, ...over}} {...handlers}/>)
+function renderSettings(over: Partial<Match> = {}, view: Partial<RoomSettingsView> = {}) {
+    const shown = {...match, ...over}
+    const handlers = {onStop: vi.fn(), onRestart: vi.fn(), pick: vi.fn()}
+    const owned: RoomSettingsView = {settings: settingsOf(shown), asked: shown.seatsPerNation, pick: handlers.pick, ...view}
+    render(<RoomSettings match={shown} view={shown.offer === undefined ? undefined : owned} onStop={handlers.onStop} onRestart={handlers.onRestart}/>)
     return handlers
 }
 
@@ -49,17 +53,17 @@ describe("RoomSettings", () => {
     it("sends a new seat count with a seats a nation it allows", () => {
         const handlers = renderSettings()
         pick("Seats", "4")
-        expect(handlers.onChange).toHaveBeenCalledWith({
+        expect(handlers.pick).toHaveBeenCalledWith({
             lengthMs: 600_000, seatCount: 4, seatsPerNation: 2, bots: "normal", size: "medium", knockOut: "blank",
-        })
+        }, 3)
     })
 
     it("sends the map size picked", () => {
         const handlers = renderSettings()
         pick("Map", "Tiny")
-        expect(handlers.onChange).toHaveBeenCalledWith({
+        expect(handlers.pick).toHaveBeenCalledWith({
             lengthMs: 600_000, seatCount: 12, seatsPerNation: 3, bots: "normal", size: "tiny", knockOut: "blank",
-        })
+        }, 3)
     })
 
     it("sends the knock-out picked, beside the other settings", () => {
@@ -69,9 +73,42 @@ describe("RoomSettings", () => {
 
         pick("Knock-out", "To taker")
 
-        expect(handlers.onChange).toHaveBeenCalledWith({
+        expect(handlers.pick).toHaveBeenCalledWith({
             lengthMs: 600_000, seatCount: 12, seatsPerNation: 3, bots: "normal", size: "medium", knockOut: "taker",
-        })
+        }, 3)
+    })
+
+    it("keeps a row of choices for a seat count with one seats a nation, so no row moves", () => {
+        renderSettings()
+
+        expect(choices("Per nation").map((choice) => [choice.textContent, choice.getAttribute("aria-checked")])).toEqual([["3", "true"]])
+    })
+
+    it("shows the owner's pick before the room's state names it", () => {
+        renderSettings({}, {settings: {...settingsOf(match), seatCount: 4, seatsPerNation: 2}})
+
+        expect(choices("Seats").map((choice) => choice.getAttribute("aria-checked"))).toEqual(["true", "false"])
+        expect(choices("Per nation").map((choice) => [choice.textContent, choice.getAttribute("aria-checked")])).toEqual([["1", "false"], ["2", "true"]])
+    })
+
+    it("goes back to the seats a nation the owner asked for when the seat count holds them again", () => {
+        const handlers = renderSettings({seatCount: 4, seatsPerNation: 2}, {asked: 3})
+        pick("Seats", "12")
+        expect(handlers.pick).toHaveBeenCalledWith(expect.objectContaining({seatCount: 12, seatsPerNation: 3}), 3)
+    })
+
+    it("asks for the seats a nation the owner taps", () => {
+        const handlers = renderSettings({seatCount: 4, seatsPerNation: 2})
+        pick("Per nation", "1")
+        expect(handlers.pick).toHaveBeenCalledWith(expect.objectContaining({seatCount: 4, seatsPerNation: 1}), 1)
+    })
+
+    it("says a refusal in the refused setting's own row", () => {
+        renderSettings({}, {refusal: {setting: "seatsPerNation", text: "A nation has 3 players seated"}})
+
+        const said = screen.getByRole("alert")
+        expect(said.textContent).toBe("A nation has 3 players seated")
+        expect(said.parentElement?.textContent).toContain("Per nation")
     })
 
     it("shows the settings with no control to a guest who does not own the room", () => {

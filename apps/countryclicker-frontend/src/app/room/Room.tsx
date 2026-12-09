@@ -12,7 +12,8 @@ import {clockOf, secondsLeft} from "../../domain/clock.ts"
 import {fullCountryName} from "../../domain/countries.ts"
 import type {Match, Seat} from "../../domain/match.ts"
 import {isValidName, MAX_INPUT_LENGTH, nameOf} from "../../domain/names.ts"
-import {freeSeats, type Settings} from "../../domain/roomSettings.ts"
+import {freeSeats} from "../../domain/roomSettings.ts"
+import type {RoomSettingsView} from "./useRoomSettings.ts"
 import {hasSeat, nationPicks, players, roomLink, yourFlag} from "../../domain/rooms.ts"
 import {RoomSettings, StartNow} from "../components/RoomSettings.tsx"
 import {NoteLine} from "../NoteLine.tsx"
@@ -23,7 +24,7 @@ export type RoomProps = {
     match: Match
     flagNote?: string
     linkNote?: string
-    // A refusal of the owner's settings or timer.
+    // A refusal of the owner's timer.
     roomNote?: string
     // A refusal of the owner's Start now.
     startNote?: string
@@ -42,7 +43,8 @@ export type RoomProps = {
     onStop: () => void
     onRestart: () => void
     onStartNow: (bots: number) => void
-    onChangeSettings: (settings: Settings) => void
+    // The owner's view of the settings, each pick shown at once.
+    settings?: RoomSettingsView
     // The owner's Settings tab is open, on a phone.
     hosting: boolean
     onHost: (shown: boolean) => void
@@ -95,7 +97,7 @@ export function Room(props: RoomProps) {
             note={props.roomNote}
             onStop={props.onStop}
             onRestart={props.onRestart}
-            onChange={props.onChangeSettings}
+            view={props.settings}
         />
     )
     const start = <StartNow match={match} note={props.startNote} onStartNow={props.onStartNow}/>

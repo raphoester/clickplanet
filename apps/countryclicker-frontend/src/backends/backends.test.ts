@@ -374,3 +374,12 @@ describe("resultOf", () => {
         expect(resultOf(new MatchEnded({winner: 0})).you).toBeUndefined()
     })
 })
+
+describe("a refused save of the room's settings", () => {
+    it("tells the room's refusal from the rate limit, and throws the rest", async () => {
+        const {settingsSavingOf} = await import("./backends.ts")
+        expect(settingsSavingOf(new ConnectError("seated", Code.FailedPrecondition))).toEqual({kind: "refused"})
+        expect(settingsSavingOf(new ConnectError("too many", Code.ResourceExhausted))).toEqual({kind: "limited"})
+        expect(() => settingsSavingOf(new ConnectError("gone", Code.Unavailable))).toThrow()
+    })
+})

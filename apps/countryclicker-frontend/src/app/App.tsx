@@ -56,6 +56,8 @@ import {useSound} from "./useSound.ts"
 import {useWide} from "./useWide.ts"
 import {boardNamed, boardOf} from "./viewer/boards.ts"
 import {BoardChanges} from "../backends/boards.ts"
+import {hostingKept, keepHosting} from "./room/hostingMemory.ts"
+import {useRoomSettings} from "./room/useRoomSettings.ts"
 import {capitalOf, type Capitals, loadCapitals} from "./viewer/capitals.ts"
 
 const BEAT_EVERY_MS = 30_000
@@ -659,10 +661,7 @@ export function App({backends}: {backends: Backends}) {
         if (ordering.kind === "refused") setNote({text: "Add a bot to play", at: "start"})
     }), [backends, order])
 
-    const changeSettings = useCallback((id: string, settings: Settings) => void order("settings", async () => {
-        const ordering = await backends.changeSettings(id, settings)
-        if (ordering.kind === "refused") setNote({text: "A player would lose their seat", at: "room"})
-    }), [backends, order])
+    const saveSettings = useCallback((id: string, settings: Settings) => backends.changeSettings(id, settings), [backends])
 
     const copyLink = useCallback(async (id: string) => {
         const copied = await writeToClipboard(roomLink(new URL(window.location.href), id))
@@ -683,9 +682,12 @@ export function App({backends}: {backends: Backends}) {
     }, [backends, guest, flag])
 
     const roomShown = screen.kind === "match" && match !== undefined && match.phase === "countdown" && !resulting
+    const roomSettings = useRoomSettings(roomShown ? match : undefined, saveSettings)
+    const roomId = match?.id
     useEffect(() => {
         if (!roomShown) setHosting(undefined)
-    }, [roomShown])
+        else if (roomId !== undefined && hostingKept() === roomId) setHosting(roomId)
+    }, [roomShown, roomId])
 
     return (
         <>
@@ -721,9 +723,12 @@ export function App({backends}: {backends: Backends}) {
                     onStop={() => void order("stop", () => backends.stopCountdown(match.id))}
                     onRestart={() => void order("restart", () => backends.restartCountdown(match.id))}
                     onStartNow={(bots) => startNow(match.id, bots)}
-                    onChangeSettings={(settings) => changeSettings(match.id, settings)}
+                    settings={roomSettings}
                     hosting={hosting === match.id}
-                    onHost={(shown) => setHosting(shown ? match.id : undefined)}
+                    onHost={(shown) => {
+                        keepHosting(shown ? match.id : undefined)
+                        setHosting(shown ? match.id : undefined)
+                    }}
                 />
             )}
             {screen.kind === "match" && match !== undefined && match.phase === "playing" && !resulting && (
