@@ -1,4 +1,4 @@
-// Package feed hands each room's new messages to its listeners. It keeps nothing: a listener too slow is dropped, and
+// Package feed hands each room's new messages and removals to its listeners. It keeps nothing: a listener too slow is dropped, and
 // its page reads the history again.
 package feed
 
@@ -8,54 +8,54 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/chat/internal/message"
 )
 
-// A listener this many messages behind is dropped.
+// A listener this many updates behind is dropped.
 const backlog = 64
 
 type Feed struct {
 	mu        sync.Mutex
 	next      int
-	listeners map[message.Room]map[int]chan message.Snapshot
+	listeners map[message.Room]map[int]chan Update
 }
 
 func New() *Feed {
-	return &Feed{listeners: map[message.Room]map[int]chan message.Snapshot{}}
+	return &Feed{listeners: map[message.Room]map[int]chan Update{}}
 }
 
-// Listen is room's messages from now on, until stop or until the listener falls behind: then the channel closes.
-func (f *Feed) Listen(room message.Room) (<-chan message.Snapshot, func()) {
+// Listen is room's updates from now on, until stop or until the listener falls behind: then the channel closes.
+func (f *Feed) Listen(room message.Room) (<-chan Update, func()) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.next++
-	id, messages := f.next, make(chan message.Snapshot, backlog)
+	id, updates := f.next, make(chan Update, backlog)
 	if f.listeners[room] == nil {
-		f.listeners[room] = map[int]chan message.Snapshot{}
+		f.listeners[room] = map[int]chan Update{}
 	}
-	f.listeners[room][id] = messages
-	return messages, func() {
+	f.listeners[room][id] = updates
+	return updates, func() {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		f.drop(room, id)
 	}
 }
 
-func (f *Feed) Publish(m message.Snapshot) {
+func (f *Feed) Publish(update Update) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	for id, messages := range f.listeners[m.Room] {
+	for id, updates := range f.listeners[update.room] {
 		select {
-		case messages <- m:
+		case updates <- update:
 		default:
-			f.drop(m.Room, id)
+			f.drop(update.room, id)
 		}
 	}
 }
 
 func (f *Feed) drop(room message.Room, id int) {
-	messages, ok := f.listeners[room][id]
+	updates, ok := f.listeners[room][id]
 	if !ok {
 		return
 	}
-	close(messages)
+	close(updates)
 	delete(f.listeners[room], id)
 	if len(f.listeners[room]) == 0 {
 		delete(f.listeners, room)

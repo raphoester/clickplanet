@@ -17,10 +17,13 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/funnel/internal/funnelv1controller"
 	"github.com/raphoester/countryclicker-backend/internal/funnel/internal/migrations"
 	"github.com/raphoester/countryclicker-backend/internal/funnel/internal/postgres_visit_store"
+	"github.com/raphoester/countryclicker-backend/internal/funnel/internal/prune"
 	"github.com/raphoester/countryclicker-backend/internal/funnel/internal/visit"
 	"github.com/raphoester/countryclicker-backend/internal/guests"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cppg"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cptime"
 )
 
 const moduleName = "funnel"
@@ -109,18 +112,30 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 
 	store := postgres_visit_store.New(db)
 	steps := visit.NewSteps(store, props.Logger)
+	storage := m.config.Storage.withDefaults()
 	// Not a closer: closers run before the steps' last flush.
-	props.Runners.Add(cppg.CloseAfter(db, props.Logger, steps))
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, steps,
+		prune.NewRunner(store, storage.BeatRetention, storage.PruneInterval, time.Now, props.Logger)))
 	m.steps.steps = steps
+	arriveLimiter := cpratelimit.New("funnel arrive limiter", arriveLimiterOf(m.config.ArriveLimiter), cptime.SystemClock{})
+	props.Runners.Add(arriveLimiter)
+	beatLimiter := cpratelimit.New("funnel beat limiter", beatLimiterOf(m.config.BeatLimiter), cptime.SystemClock{})
+	props.Runners.Add(beatLimiter)
 
 	service := funnelv1controller.Service{Callers: guestIDs{callers: m.callers}, Store: store, Now: time.Now}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return funnelv1connect.NewFunnelServiceHandler(service, options...)
-	}); err != nil {
+	},
+		funnelv1controller.NewArriveRateLimitInterceptor(arriveLimiter),
+		funnelv1controller.NewBeatRateLimitInterceptor(beatLimiter),
+	); err != nil {
 		return fmt.Errorf("failed to mount funnel.v1.FunnelService: %w", err)
 	}
 
-	props.Logger.Info("funnel built", slog.String("schema", m.config.Database.Schema))
+	props.Logger.Info("funnel built",
+		slog.String("schema", m.config.Database.Schema),
+		slog.Duration("beatRetention", storage.BeatRetention),
+	)
 	return nil
 }
 
@@ -139,8 +154,58 @@ func (g guestIDs) GuestOf(ctx context.Context, header http.Header) (uuid.UUID, e
 	return uuid.UUID(caller.ID), nil
 }
 
+const (
+	defaultBeatRetention = 30 * 24 * time.Hour
+	defaultPruneInterval = time.Hour
+
+	defaultArrivalsPerSecond = 0.5
+	defaultArrivalBurst      = 20
+	defaultBeatsPerSecond    = 2
+	defaultBeatBurst         = 60
+)
+
+type Storage struct {
+	BeatRetention time.Duration
+	PruneInterval time.Duration
+}
+
+func (s Storage) withDefaults() Storage {
+	if s.BeatRetention <= 0 {
+		s.BeatRetention = defaultBeatRetention
+	}
+	if s.PruneInterval <= 0 {
+		s.PruneInterval = defaultPruneInterval
+	}
+	return s
+}
+
+func arriveLimiterOf(limiter cpratelimit.Config) cpratelimit.Config {
+	if limiter.PerSecond <= 0 {
+		limiter.PerSecond = defaultArrivalsPerSecond
+	}
+	if limiter.Burst <= 0 {
+		limiter.Burst = defaultArrivalBurst
+	}
+	return limiter
+}
+
+func beatLimiterOf(limiter cpratelimit.Config) cpratelimit.Config {
+	if limiter.PerSecond <= 0 {
+		limiter.PerSecond = defaultBeatsPerSecond
+	}
+	if limiter.Burst <= 0 {
+		limiter.Burst = defaultBeatBurst
+	}
+	return limiter
+}
+
 type Config struct {
 	Database cppg.Config
+
+	Storage Storage
+
+	ArriveLimiter cpratelimit.Config
+	BeatLimiter   cpratelimit.Config
 }
 
 func (c Config) Validate() error {
