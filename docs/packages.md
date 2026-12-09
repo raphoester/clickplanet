@@ -34,6 +34,14 @@ outline files, `boardScale.ts`) and the few types those files share.
 shadow: see the page's [`DESIGN.md`](../apps/frontend/DESIGN.md)), `base.css` (the panel, the box in a panel, the
 buttons, the icon button, the chips, the field, `.sr-only`), and three React parts with no game in them:
 `ScrollArea`, `HoldButton` and `Switch`. The chat panel is not in it: it reads the game's backends, stores and names.
+**The clicks' meter** is in it since 2026-12-09, when Country Clicker got ClickPlanet's click quota: `clickBudget.ts`
+(`ClickStock`, a bank as the server last told it, and its arithmetic on the page's clock: `tokensAt`, `canClick`,
+`refilling`, `nextClickProgress`, `secondsToOneMore`) and `ClickMeter.tsx` with `ClickMeter.css` (the count, a pip a
+click up to 12 or a bar past it, the draw loop that runs only while the bank fills, the shake on a refused click, the
+flash on a drained bank). The app hands it the budget, the count of refusals, and its own words and number format.
+ClickPlanet's dock around it stays in its app (`ClickBudgetMeter.tsx`: the rally chip, the toll, the wait, the
+sign-in offer, the popover, the frozen map, the tray), as does Country Clicker's (`.click-dock` in its `index.css`).
+Country Clicker links `packages/ui` for the meter alone: its tokens and base CSS are still its own copies.
 
 ## How an app uses them
 
@@ -60,13 +68,12 @@ buttons, the icon button, the chips, the field, `.sr-only`), and three React par
   `src/ui/`.
 - **The design tokens' test** (`designTokens.test.ts`) and the endless animations' test read the packages' files too.
 - **CI**: the app's check workflow runs on a change to a package it uses (`packages/**` for ClickPlanet's page,
-  `packages/globe/**` for Country Clicker's). **Workers Builds** watches the paths set in the Cloudflare dashboard:
+  `packages/**` for Country Clicker's too, since it uses both). **Workers Builds** watches the paths set in the Cloudflare dashboard:
   the `clickplanet` and `countryclicker` Workers both watch `packages/*` (set on 2026-12-08), so a change to a package
   alone deploys both pages. A new Worker that uses a package needs it too.
 - **Docker** (ClickPlanet's page only): `npm run dBuild` builds from the repo root (`-f Dockerfile ../..`), and
   `Dockerfile.dockerignore` keeps only `packages/` and the app.
-- **The pre-commit hook** lints ClickPlanet's page when a file under `packages/` is staged, and Country Clicker's when
-  one under `packages/globe/` is.
+- **The pre-commit hook** lints ClickPlanet's page and Country Clicker's when a file under `packages/` is staged.
 
 ## Changing a package
 

@@ -11,7 +11,12 @@ type bot struct {
 	interval time.Duration
 	next     time.Time
 	mind     mind
+	// It spends a stock it saved: its plan's thrift.
+	pushing bool
 }
+
+// A bot that found no move worth its clicks looks again after this many turns.
+const rest = 4
 
 // A mind picks a bot's move on its turn: none when the bot has nothing to do.
 type mind interface {
@@ -36,9 +41,16 @@ func (m *Match) playBots(now time.Time, random *rand.Rand) []Change {
 			continue
 		}
 		b.next = now.Add(b.wait(random))
-		if mv, ok := b.mind.move(m, i, random); ok {
-			changes = append(changes, m.play(i, mv, now, random)...)
+		held := m.seats[i].charges
+		if m.stock(i).Tokens < 1 && held.Viruses+held.Bombs+held.Shields == 0 {
+			continue
 		}
+		mv, ok := b.mind.move(m, i, random)
+		if !ok {
+			b.next = now.Add(rest * b.wait(random))
+			continue
+		}
+		changes = append(changes, m.play(i, mv, now, random)...)
 	}
 	return changes
 }

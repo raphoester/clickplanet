@@ -433,7 +433,7 @@ func (rm *room) rematch(player match.Player, milestones Milestones) error {
 		if !ok {
 			return match.ErrNotSeated
 		}
-		if err := rm.match.Join(player, flag, now); err != nil {
+		if err := rm.match.Join(player, flag); err != nil {
 			return err //nolint:wrapcheck // the match names why.
 		}
 	}
@@ -457,7 +457,7 @@ func (rm *room) ended() *match.Match {
 func (r *Rooms) seatLocked(target *room, player match.Player, flag ground.Flag) error {
 	target.mu.Lock()
 	defer target.mu.Unlock()
-	if err := target.match.Join(player, flag, r.now()); err != nil {
+	if err := target.match.Join(player, flag); err != nil {
 		return err //nolint:wrapcheck // the match names why.
 	}
 	target.arrive(player.Guest)
@@ -473,7 +473,7 @@ func (r *Rooms) ChangeFlag(id match.ID, guest string, flag ground.Flag) error {
 	}
 	found.mu.Lock()
 	defer found.mu.Unlock()
-	if err := found.match.ChangeFlag(guest, flag, r.now()); err != nil {
+	if err := found.match.ChangeFlag(guest, flag); err != nil {
 		return err //nolint:wrapcheck // the match names why.
 	}
 	found.changed(r.now(), r.milestones)
@@ -659,10 +659,17 @@ func (r *Rooms) room(id match.ID) (*room, error) {
 }
 
 // Click is the guest's take of tile, with the charge it switched on, told to the room's listeners.
-func (r *Rooms) Click(id match.ID, guest string, tile ground.Tile, use match.Use) error {
-	return r.play(id, guest, func(found *room, now time.Time) ([]match.Change, error) {
-		return found.match.Click(guest, tile, use, now, found.random) //nolint:wrapcheck // the match names why.
+func (r *Rooms) Click(id match.ID, guest string, tile ground.Tile, use match.Use) (match.Budget, error) {
+	var budget match.Budget
+	err := r.play(id, guest, func(found *room, now time.Time) ([]match.Change, error) {
+		changes, err := found.match.Click(guest, tile, use, now, found.random)
+		budget = found.match.BudgetOf(guest, now)
+		if len(changes) > 0 && changes[0].Take != nil {
+			budget.Spent = changes[0].Take.Cost
+		}
+		return changes, err //nolint:wrapcheck // the match names why.
 	})
+	return budget, err
 }
 
 // UseVirus is the guest's virus on tile, told to the room's listeners.

@@ -152,7 +152,24 @@ message ClickRequest {
   bool enclose = 4;
 }
 
-message ClickResponse {}
+message ClickResponse {
+  // What the caller's seat holds after the click.
+  ClickBudget budget = 1;
+}
+
+// ClickPlanet's ClickBudget: the clicks a seat holds, and the policy the page replays between two answers. Also the
+// detail of the ResourceExhausted that Click answers to a seat that holds too few for the tile.
+message ClickBudget {
+  double tokens = 1;
+
+  uint32 capacity = 2;
+
+  double refill_per_second = 3;
+
+  // What the click answered took: 1 on a tile of no flag, MatchState.enemy_click_cost on another nation's, 0 for a
+  // box opened on the caller's own land. Set by Click alone.
+  double spent = 4;
+}
 
 message DropBombRequest {
   string match_id = 1;
@@ -358,6 +375,10 @@ message MatchState {
   repeated uint32 infected = 24;
   LootRules loot = 25;
   KnockOut knock_out = 26;
+  // What the caller's seat holds: only for a caller with a seat, while the match plays.
+  ClickBudget budget = 27;
+  // What a click on a tile of another nation takes from the budget: a click on a tile of no flag takes 1.
+  double enemy_click_cost = 28;
 }
 
 // How big each charge is, in tiles and lattice steps.

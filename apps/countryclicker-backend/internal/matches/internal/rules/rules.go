@@ -1,5 +1,5 @@
 // Package rules is the knobs a new room reads: how many seats, how many a nation, how long the countdown and the match,
-// the cap on a guest's clicks, how hard the bots play, how far is near, the loot, the size of its map, and what a
+// the clicks a seat holds and how fast they come back, how hard the bots play, how far is near, the loot, the size of its map, and what a
 // knock-out does with the land.
 package rules
 
@@ -26,9 +26,13 @@ type Rules struct {
 	Countdown      time.Duration
 	// A rematch's lobby counts down this long, from its first press.
 	RematchCountdown time.Duration
-	ClicksPerSec     float64
-	ClickBurst       int
-	Bots             Difficulty
+	// ClickPlanet's click quota. A seat holds ClickBurst clicks at most. A nation refills ClicksPerSec, split evenly
+	// between its seats, and starts with one ClickBurst, split the same way.
+	ClicksPerSec float64
+	ClickBurst   int
+	// What a click on a tile of another nation spends: a click on a tile of no flag spends one.
+	EnemyClickCost float64
+	Bots           Difficulty
 	// How far apart two capitals may be and still be near: the bots' nations and Play's rooms are near the guests'.
 	NearKm int
 	// Loot is the boxes and charges: every count in tiles or lattice steps, the same on every board.
@@ -178,13 +182,14 @@ func (r Rules) Validate() error {
 	if r.Length <= 0 || r.Countdown < 0 || r.RematchCountdown < 0 {
 		errs = append(errs, fmt.Errorf("a match of %s after a countdown of %s", r.Length, r.Countdown))
 	}
-	if r.ClicksPerSec <= 0 || r.ClickBurst <= 0 {
-		errs = append(errs, fmt.Errorf("a click cap of %v a second, %d at once", r.ClicksPerSec, r.ClickBurst))
+	if r.ClicksPerSec <= 0 || r.ClickBurst <= 0 || r.EnemyClickCost <= 0 || r.EnemyClickCost > float64(r.ClickBurst) {
+		errs = append(errs, fmt.Errorf("clicks of %v a second, %d held, %v on enemy land", r.ClicksPerSec, r.ClickBurst,
+			r.EnemyClickCost))
 	}
 	if r.NearKm <= 0 {
 		errs = append(errs, fmt.Errorf("near is %d km", r.NearKm))
 	}
-	if _, err := r.Bots.Play(); err != nil {
+	if err := r.Bots.Validate(); err != nil {
 		errs = append(errs, err)
 	}
 	if r.CapitalShields < 0 || r.CapitalShields > MaxShields {
@@ -241,22 +246,17 @@ func (r Rules) Rematch() Rules {
 	return r
 }
 
-// BotPlay is how a bot of a difficulty plays, as the rules set it: its pace. How it picks a move is the match's.
-type BotPlay struct {
-	// How long it waits between two moves, on average: a human's pace.
-	Interval time.Duration
-}
+// BotTurn is how often a bot looks for a move, whatever its difficulty: as fast as a guest clicks. Its clicks are
+// what paces it.
+const BotTurn = 250 * time.Millisecond
 
-func (d Difficulty) Play() (BotPlay, error) {
-	switch d {
-	case Easy:
-		return BotPlay{Interval: 1600 * time.Millisecond}, nil
-	case Normal:
-		return BotPlay{Interval: time.Second}, nil
-	case Hard:
-		return BotPlay{Interval: 600 * time.Millisecond}, nil
+var ErrNoDifficulty = errors.New("no such bot difficulty")
+
+func (d Difficulty) Validate() error {
+	if d != Easy && d != Normal && d != Hard {
+		return fmt.Errorf("%w: %q", ErrNoDifficulty, d)
 	}
-	return BotPlay{}, fmt.Errorf("no bot difficulty %q", d)
+	return nil
 }
 
 // Settings are the knobs a room's owner picks for the room's next match.

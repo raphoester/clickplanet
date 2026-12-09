@@ -27,7 +27,7 @@ function lobby(you?: number): Match {
         infected: new Set(),
         version: 0,
         owner: false,
-        kicked: false,
+        kicked: false, enemyCost: 2,
     }
 }
 

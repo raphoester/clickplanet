@@ -7,24 +7,21 @@ import (
 
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
 )
 
-// botPlay is how the match's bots play: the pace the rules give their difficulty, and the plan they follow.
+// botPlay is how the match's bots play: one pace for every difficulty, and the plan theirs follows.
 type botPlay struct {
 	interval time.Duration
 	plan     *plan
 }
 
 func botPlayOf(d rules.Difficulty) (botPlay, error) {
-	pace, err := d.Play()
-	if err != nil {
-		return botPlay{}, err //nolint:wrapcheck // the rules name the difficulty.
-	}
 	plan, err := planOf(d)
 	if err != nil {
 		return botPlay{}, err
 	}
-	return botPlay{interval: pace.Interval, plan: plan}, nil
+	return botPlay{interval: rules.BotTurn, plan: plan}, nil
 }
 
 func (p botPlay) bot(now time.Time, random *rand.Rand) *bot {
@@ -33,11 +30,105 @@ func (p botPlay) bot(now time.Time, random *rand.Rand) *bot {
 	return b
 }
 
-// plan is a difficulty's way to play: it scores every move a bot may make by its rules and makes the best, a tie
-// drawn at random.
+// plan is a difficulty's way to play: it scores every move a bot may pay for by its rules, and makes the best when
+// its thrift says to spend, a tie drawn at random.
 type plan struct {
-	aim   aim
-	rules []rule
+	aim    aim
+	thrift thrift
+	// It counts its clicks: it scores a move by what it is worth a click it spends, and looks only at the moves it can
+	// pay for. A plan that does not sees a click on enemy land as cheap as one on land of no flag, and waits for the
+	// clicks its best move costs.
+	perClick bool
+	rules    []rule
+}
+
+// thrift is how a bot spends its clicks on enemy land, where a click costs more. With none, it spends them as they
+// come. With a push, it saves them to a full stock, then spends it at once down to the floor: a breakthrough. With a
+// reserve too, it keeps the stock full and spends only what would overflow on other land, and pushes when its
+// nation's bots hold what the target's capital costs. A move on enemy land worth urgent or more never waits: a cut.
+type thrift struct {
+	push, reserve bool
+	urgent, floor float64
+}
+
+// worth is the rules' sum for the move. A plan that counts its clicks divides it by the clicks the move spends, and
+// puts a move that spends none, and gains, before every move that spends some.
+func (p *plan) worth(s *sight, mv *move, cost float64) float64 {
+	sum := 0
+	for _, r := range p.rules {
+		sum += r.worth(s, mv)
+	}
+	if !p.perClick {
+		return float64(sum)
+	}
+	if cost == 0 {
+		if sum > 0 {
+			return free + float64(sum)
+		}
+		return float64(sum)
+	}
+	return float64(sum) / cost
+}
+
+// free is more than any move is worth a click.
+const free = 1 << 20
+
+// pick is the best move of the ones offered, a tie drawn so that each of the moves tied is as likely.
+type pick struct {
+	move        move
+	worth, cost float64
+	ties        int
+}
+
+func (k *pick) offer(mv *move, worth, cost float64, random *rand.Rand) {
+	switch {
+	case k.ties == 0 || worth > k.worth:
+		k.worth, k.ties = worth, 1
+	case worth == k.worth:
+		k.ties++
+		if random.IntN(k.ties) != 0 {
+			return
+		}
+	default:
+		return
+	}
+	k.move, k.cost = move{kind: mv.kind, tile: mv.tile}, cost
+}
+
+func (k pick) found() bool {
+	return k.ties > 0
+}
+
+// choose is the move the thrift makes of the best on enemy land, war, and the best elsewhere, calm: none to save.
+func (t thrift) choose(s *sight, b *bot, calm, war pick, stock cpratelimit.State) (pick, bool) {
+	best := calm
+	if war.found() && (!calm.found() || war.worth > calm.worth) {
+		best = war
+	}
+	if !t.push || !war.found() {
+		b.pushing = false
+		return best, best.found()
+	}
+	if war.worth >= t.urgent {
+		return war, true
+	}
+	full := stock.Tokens >= float64(stock.Capacity)-1
+	if full && (!t.reserve || s.affords()) {
+		b.pushing = true
+	}
+	if stock.Tokens-war.cost < t.floor {
+		b.pushing = false
+	}
+	if b.pushing {
+		return war, true
+	}
+	if !t.reserve {
+		return calm, calm.found() && calm.worth >= war.worth
+	}
+	if calm.found() && (calm.cost == 0 || full) {
+		return calm, true
+	}
+	return war, full
 }
 
 // rule is one reason a move is worth making, in points: ten for a tile of no flag taken.
@@ -52,7 +143,7 @@ func planOf(d rules.Difficulty) (*plan, error) {
 			gain{}, spend{}, defence{radius: 1, weight: 10}, ward{capital: 100}, compact{weight: 2}, loot{box: 40},
 		}}, nil
 	case rules.Normal:
-		return &plan{rules: []rule{
+		return &plan{thrift: thrift{push: true, reserve: true, urgent: 25, floor: 4}, perClick: true, rules: []rule{
 			gain{},
 			spend{spread: 15, enclose: 10, bomb: 30},
 			defence{radius: 3, weight: 5},
@@ -63,45 +154,42 @@ func planOf(d rules.Difficulty) (*plan, error) {
 			loot{box: 40, reach: 3},
 		}}, nil
 	case rules.Hard:
-		return &plan{aim: aim{pressure: 2, stick: 5}, rules: []rule{
+		return &plan{aim: aim{pressure: 2, stick: 5}, thrift: thrift{
+			push: true, reserve: true, urgent: 40, floor: 4,
+		}, perClick: true, rules: []rule{
 			gain{},
 			spend{spread: 20, enclose: 10, bomb: 50},
-			defence{radius: 1, weight: 5, lift: 40},
+			defence{radius: 4, weight: 5, lift: 40},
 			siege{weight: 8},
 			capture{value: 500},
 			sever{weight: 20},
 			ward{capital: 500, joint: 5, front: 40},
-			compact{weight: 1},
+			compact{weight: 4},
 			loot{box: 40, reach: 4},
 		}}, nil
 	}
 	return nil, fmt.Errorf("no plan for bot difficulty %q", d)
 }
 
-// move is the best move's kind and tile, a tie drawn so that each of the moves tied is as likely.
+// move is the move the plan makes on the seat's turn: none when it saves its clicks, or has nothing to do.
 func (p *plan) move(m *Match, seat int, random *rand.Rand) (move, bool) {
-	s := m.sightOf(m.seats[seat].Nation, p.aim)
-	var best move
-	bestWorth, ties := 0, 0
+	s := m.sightOf(seat, p.aim)
+	stock := m.stock(seat)
+	var calm, war pick
 	s.moves(m.seats[seat].charges, func(mv *move) {
-		worth := 0
-		for _, r := range p.rules {
-			worth += r.worth(s, mv)
-		}
-		switch {
-		case ties == 0 || worth > bestWorth:
-			bestWorth, ties = worth, 1
-		case worth == bestWorth:
-			ties++
-			if random.IntN(ties) != 0 {
-				return
-			}
-		default:
+		cost := s.cost(mv)
+		if p.perClick && cost > stock.Tokens {
 			return
 		}
-		best = move{kind: mv.kind, tile: mv.tile}
+		worth := p.worth(s, mv, cost)
+		if cost > 0 && s.enemy(mv.tile) {
+			war.offer(mv, worth, cost, random)
+			return
+		}
+		calm.offer(mv, worth, cost, random)
 	})
-	return best, ties > 0
+	chosen, ok := p.thrift.choose(s, m.seats[seat].bot, calm, war, stock)
+	return chosen.move, ok && chosen.cost <= stock.Tokens
 }
 
 // gain is what a move takes: a tile of no flag, an enemy's a little more, a shield struck its share of the take; what

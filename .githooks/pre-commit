@@ -9,7 +9,7 @@ cd "$(git rev-parse --show-toplevel)"
 STAGED_GO=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/backend/**/*.go' 'apps/backend/go.mod' 'apps/backend/go.sum' 'apps/backend/Makefile' 'apps/backend/.golangci.yaml' 'apps/backend/.golangci-lint-version' || true)
 STAGED_WEB=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/frontend/src/**' 'apps/frontend/*.json' 'packages/**' || true)
 STAGED_BACKOFFICE=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/backoffice/src/**' 'apps/backoffice/*.json' || true)
-STAGED_GLOBE=$(git diff --name-only --cached --diff-filter=ACM -- 'packages/globe/**' || true)
+STAGED_GLOBE=$(git diff --name-only --cached --diff-filter=ACM -- 'packages/**' || true)
 
 if [ -n "$STAGED_GO" ]; then
     # Checks only: a hook that rewrites files leaves them behind when it fails.

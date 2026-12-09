@@ -17,6 +17,7 @@ import (
 
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rules"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
 )
 
 var (
@@ -24,7 +25,7 @@ var (
 	ErrOffBoard   = errors.New("no such tile on the board")
 	ErrHeld       = errors.New("the tile is already your nation's")
 	ErrOutOfReach = errors.New("take a tile next to your land")
-	ErrTooFast    = errors.New("too many clicks")
+	ErrThrottled  = errors.New("no clicks left")
 	ErrNotSeated  = errors.New("the caller has no seat in the match")
 	ErrNoGround   = errors.New("the flag has no ground on the board")
 	ErrStarted    = errors.New("the match has started: nobody joins it now")
@@ -91,7 +92,7 @@ type Seat struct {
 	// Empty for a bot.
 	Guest   string
 	bot     *bot
-	cap     bucket
+	payer   cpratelimit.Key
 	takes   int
 	charges Charges
 }
@@ -139,6 +140,9 @@ type Match struct {
 	viruses   []*virus
 	infection map[ground.Tile]*virus
 	version   uint64
+	// Every seat's clicks, on the match's own clock: none before it plays.
+	clicks *cpratelimit.Limiter
+	watch  *watch
 	// The tiles the change being made took from a nation, for the cut that ends it; and the cut's walk.
 	lost []loss
 	walk ground.Walk
@@ -195,7 +199,7 @@ func open(id, room ID, g *ground.Ground, r rules.Rules, host Player, flag ground
 		boxes:         make([]bool, g.Tiles()),
 		infection:     map[ground.Tile]*virus{},
 	}
-	if err := m.Join(host, flag, now); err != nil {
+	if err := m.Join(host, flag); err != nil {
 		return nil, err
 	}
 	return m, nil
@@ -215,7 +219,7 @@ func plays(r rules.Rules, g *ground.Ground) error {
 
 // Join seats the player in the room, playing for flag: in the flag's nation when it has a free seat, else in a new
 // nation when the room has room for one. The countdown goes on: a join never resets it.
-func (m *Match) Join(player Player, flag ground.Flag, now time.Time) error {
+func (m *Match) Join(player Player, flag ground.Flag) error {
 	if m.phase != Countdown {
 		return ErrStarted
 	}
@@ -231,7 +235,7 @@ func (m *Match) Join(player Player, flag ground.Flag, now time.Time) error {
 		m.nations = append(m.nations, Nation{Index: nation, Flag: flag, Capital: capital})
 	}
 	m.seats = append(m.seats, Seat{
-		Index: len(m.seats), Name: player.Name, Nation: nation, Guest: player.Guest, cap: newBucket(m.rules, now),
+		Index: len(m.seats), Name: player.Name, Nation: nation, Guest: player.Guest,
 	})
 	return nil
 }
@@ -313,7 +317,7 @@ func (m *Match) leave(seat int) {
 
 // ChangeFlag moves the guest's seat to flag's nation, while the room counts down. A refused change leaves the seat
 // where it was.
-func (m *Match) ChangeFlag(guest string, flag ground.Flag, now time.Time) error {
+func (m *Match) ChangeFlag(guest string, flag ground.Flag) error {
 	seat := m.SeatOf(guest)
 	if seat < 0 {
 		return ErrNotSeated
@@ -327,7 +331,7 @@ func (m *Match) ChangeFlag(guest string, flag ground.Flag, now time.Time) error 
 	nations, seats := slices.Clone(m.nations), slices.Clone(m.seats)
 	player := Player{Guest: guest, Name: m.seats[seat].Name}
 	m.leave(seat)
-	if err := m.Join(player, flag, now); err != nil {
+	if err := m.Join(player, flag); err != nil {
 		m.nations, m.seats = nations, seats
 		return err
 	}
@@ -376,6 +380,8 @@ type Take struct {
 	Count int
 	// Whether a shield took the click: the tile kept its flag.
 	Struck bool
+	// The clicks it spent.
+	Cost float64
 	// The tile's shields after the click: 0 on any change of owner.
 	Shields int
 	// What the click did to the nations: the ones it put out, and whether the match ended.
@@ -434,6 +440,9 @@ type Moment struct {
 // one nation stands alone.
 func (m *Match) Tick(now time.Time, random *rand.Rand) Moment {
 	var moment Moment
+	if m.watch != nil {
+		m.watch.at = now
+	}
 	if m.phase == Countdown && !m.stopped && (!now.Before(m.countdownEnds) || m.Humans() == m.rules.Seats) {
 		m.pickNations(random)
 		m.start(now, random, m.dealt(m.rules.Seats-len(m.seats)))
@@ -628,6 +637,7 @@ func (m *Match) start(now time.Time, random *rand.Rand, filled []int) {
 	m.phase = Playing
 	m.endsAt = now.Add(m.rules.Length)
 	m.boxes = make([]bool, m.ground.Tiles())
+	m.bank(now, m.opening)
 }
 
 // pickNations gives the nations no human plays a real flag each: a capital apart from every other's, and not touching
@@ -698,9 +708,7 @@ func (m *Match) Click(guest string, tile ground.Tile, use Use, now time.Time, ra
 	if m.out[m.seats[seat].Nation] {
 		return nil, ErrOut
 	}
-	if !m.seats[seat].cap.take(now) {
-		return nil, ErrTooFast
-	}
+	m.watch.at = now
 	return m.click(seat, tile, use, random)
 }
 
@@ -749,8 +757,13 @@ func (m *Match) take(seat int, tile ground.Tile) (Take, error) {
 	if !m.reaches(owner, tile) {
 		return Take{}, ErrOutOfReach
 	}
+	cost := m.priceOf(seat, tile)
+	if !m.pay(seat, cost) {
+		return Take{}, ErrThrottled
+	}
 	m.version++
 	take := m.hit(seat, tile)
+	take.Cost = cost
 	if !take.Struck {
 		take.Fall = m.fall()
 	}

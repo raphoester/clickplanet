@@ -13,7 +13,7 @@ import (
 func defaults() rules.Rules {
 	return rules.Rules{
 		Seats: 12, SeatsPerNation: 3, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-		ClicksPerSec: 4, ClickBurst: 8, Bots: rules.Normal, NearKm: 1500, CapitalShields: 10, Loot: rules.TheLoot(),
+		ClicksPerSec: 100, ClickBurst: 1000, EnemyClickCost: 1, Bots: rules.Normal, NearKm: 1500, CapitalShields: 10, Loot: rules.TheLoot(),
 		Size: rules.Medium, KnockOut: rules.Blank,
 	}
 }
@@ -38,12 +38,17 @@ func TestAnUnknownDifficultyIsRefused(t *testing.T) {
 	require.Error(t, r.Validate())
 }
 
-func TestAHarderBotClicksMoreOften(t *testing.T) {
-	easy, err := rules.Easy.Play()
-	require.NoError(t, err)
-	hard, err := rules.Hard.Play()
-	require.NoError(t, err)
-	assert.Less(t, hard.Interval, easy.Interval)
+func TestClicksOutOfRangeAreRefused(t *testing.T) {
+	for _, broken := range []func(r *rules.Rules){
+		func(r *rules.Rules) { r.ClicksPerSec = 0 },
+		func(r *rules.Rules) { r.ClickBurst = 0 },
+		func(r *rules.Rules) { r.EnemyClickCost = 0 },
+		func(r *rules.Rules) { r.EnemyClickCost = float64(r.ClickBurst) + 1 },
+	} {
+		r := defaults()
+		broken(&r)
+		require.Error(t, r.Validate())
+	}
 }
 
 func TestLootAndShieldsOutOfRangeAreRefused(t *testing.T) {

@@ -26,10 +26,8 @@ func TestABotTakesBackATileTakenNextToItsCapital(t *testing.T) {
 			taken := g.Touching(capital)[0]
 			m.Hold(0, taken)
 
-			pace, err := difficulty.Play()
-			require.NoError(t, err)
 			at := start.Add(time.Minute)
-			for ; at.Before(start.Add(time.Minute + 2*pace.Interval)); at = at.Add(100 * time.Millisecond) {
+			for ; at.Before(start.Add(time.Minute + 2*rules.BotTurn)); at = at.Add(100 * time.Millisecond) {
 				m.Tick(at, random)
 			}
 

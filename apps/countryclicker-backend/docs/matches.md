@@ -69,13 +69,62 @@ with.
 | the caller's nation is out | `FailedPrecondition` |
 | the tile is already the nation's | `FailedPrecondition` with a `HeldRefusal` |
 | the tile is not next to the nation's land, nor across a bridge from it | `FailedPrecondition` with a `ReachRefusal` |
-| past the cap (4 a second, 8 at once, per guest) | `ResourceExhausted` |
+| the seat holds fewer clicks than this one costs | `ResourceExhausted` with a `ClickBudget` |
 | no such tile | `InvalidArgument` |
 | no such match | `NotFound` |
 
 The details are ClickPlanet's `ReachRefusal`, copied: the page tells the `FailedPrecondition`s apart by them.
 A neutral or an enemy tile with no shield takes one click. Bridges are ClickPlanet's reach, copied: a bridge's ends
 touch.
+
+### The click quota
+
+A click costs clicks, as on ClickPlanet: each seat holds a stock that refills, and a click with too few left is
+refused and spends nothing. Built 2026-12-09, after the owner's playtest: with free clicks a match was a race of click
+speed and the fronts froze.
+
+- **The code is ClickPlanet's**, copied: `internal/shared/cpratelimit` (the limiter with its `Policy`, its `Key` with
+  `Pace`, `Start` and `Since`, `TakeAll`, `Peek`, and its tests; `Fill`, `Add` and `Drain` left out, nothing here
+  uses them) and `internal/shared/cptime`. The match holds one limiter on its own clock (`clicks.go`), so a paused
+  match refills nothing.
+- **The stock**: a seat holds `click_burst` clicks at most (45).
+- **The refill is the nation's**: `clicks_per_second` (2) split evenly between its seats by the key's `Pace`, so four
+  bots refill no faster than one guest alone. A nation opens with one stock, split the same way (15 each for 3 seats).
+  The split is fixed at the start: a seat kicked or out later takes its share with it.
+- **The cost**: 1 on a tile of no flag, `enemy_click_cost` (2) on a tile another nation holds, a shield struck there
+  too. A spread or an enclosure is one click, as on ClickPlanet: the tiles it adds are free. A bomb, a virus and a
+  shield spend no click. A click refused for another reason (held, out of reach) spends nothing: the reach is checked
+  first.
+- **The wire** is ClickPlanet's `ClickBudget` (`tokens`, `capacity`, `refill_per_second`, `spent`): in
+  `ClickResponse.budget` after each click, as the `ResourceExhausted` refusal's detail, and in `MatchState.budget` for
+  the caller's seat while the match plays. `MatchState.enemy_click_cost` tells the page the price, so it refuses a
+  click it knows the seat cannot pay without a call.
+- **Kept**: `players.clicks` and `bots.clicks` hold what each seat held, and a restored match opens its stocks there.
+
+**Measured** before it shipped (a scratch harness over `arena_test.go`, 4 nations of 3 normal bots on `d100`, 50
+seeded matches a line; "net" is the tiles whose nation changed between two looks a minute apart, "gross" every change
+of nation):
+
+| stock / refill / enemy cost | net a min | gross a min | knock-outs | first knock-out | before 30 s | leader at 30 s wins | a nation between two lives | ends by time | hard beats normal (duel, 1 of 4) |
+|---|---|---|---|---|---|---|---|---|---|
+| free clicks, a bot a second (before) | 9.2 | 376 | 2.36 | 35 s | 44% | 38% | 35% | 58% | 50, 23 |
+| 30 / 2 / 2 | 18.8 | 64 | 2.14 | 75 s | 0% | 46% | 38% | 60% | 40, 15 |
+| 30 / 3 / 2 | 16.9 | 103 | 2.60 | 39 s | 22% | 42% | 27% | 30% | 37, 17 |
+| **45 / 2 / 2** | 17.6 | 85 | 2.44 | 64 s | 0% | 36% | 32% | 50% | 38, 19 |
+| 45 / 3 / 2 | 19.6 | 152 | 2.86 | 44 s | 0% | 36% | 23% | 12% | 38, 19 |
+| 60 / 2 / 2 | 21.1 | 109 | 2.64 | 79 s | 0% | 36% | 28% | 28% | 34, 12 |
+| 60 / 3 / 2 | 23.2 | 186 | 2.92 | 54 s | 0% | 44% | 21% | 6% | 44, 14 |
+| 60 / 4 / 2 | 17.3 | 234 | 2.82 | 40 s | 0% | 32% | 21% | 10% | 42, 13 |
+| 60 / 3 / 1.5 | 20.4 | 162 | 2.70 | 52 s | 14% | 18% | 28% | 24% | 27, 8 |
+| 60 / 3 / 3 | 14.4 | 121 | 2.54 | 52 s | 0% | 42% | 27% | 26% | 28, 16 |
+| 45 / 2 / 3 | 17.7 | 65 | 2.36 | 63 s | 0% | 48% | 32% | 52% | 28, 16 |
+
+Before, 40 tiles changed hands for each one a front moved: two nations traded the same tiles. With the quota the fronts
+move twice as far for a quarter of the trades, no nation falls in the first 30 seconds, and the leader at 30 seconds
+wins no more often. 45 / 2 / 2 is in force: of the values where no nation falls early and the leader at 30 seconds
+wins no more often than before, it keeps the most nations between two neighbours alive, and hard still beats normal.
+At an enemy cost of 1 the trading stays (net 2.1 at 60 / 3 / 1, with bots that spent their clicks as they came). Only `d100` and its 32 capital shields were measured: the stock is the same on every board, and a capital's shields
+grow with the board (14 to 50).
 
 ## War
 
@@ -153,9 +202,9 @@ ClickPlanet's five charges (spread, enclose, virus, bomb, shield), won from boxe
 - **Bomb.** `DropBomb{match_id, tile}` on any tile within `bomb_range` (5) steps of the nation's land, held or not, as a
   take walks (bridges included). Every held tile on the disc of `bomb_rings` (2) rings around it, 19 tiles inland, goes
   neutral, whoever's it was, the bomber's own included; a shielded one loses one shield instead. A bomb takes no tile
-  and is not under the click cap. `bombs_held` (1) is its stack.
+  and spends no click. `bombs_held` (1) is its stack.
 - **Shield.** `PlaceShield{match_id, tile}` on a tile the nation holds with fewer than `shield_per_tile` (5) shields:
-  ClickPlanet's `PlaceShield`, one shield at a time. It puts one there and spends one, and is not under the click cap.
+  ClickPlanet's `PlaceShield`, one shield at a time. It puts one there and spends one, and spends no click.
   A click on it strikes one as on a capital, a bomb takes one off instead of clearing it, and any change of owner (a
   take, a knock-out's handover) takes them all. A capital starts above the cap (32 on `d100`) and takes none until
   clicks bring it under. `shield_held` (15) is its stack.
@@ -181,10 +230,13 @@ ClickPlanet's five charges (spread, enclose, virus, bomb, shield), won from boxe
 
 ## Bots
 
-Bots live in the engine and write straight to the match's map. Each waits its difficulty's interval (easy 1.6 s, normal
-1 s, hard 0.6 s: the owner's pace, kept as it was), give or take 40%. On its turn it scores every move it may make by
-its difficulty's **plan** and makes the best one; a tie is drawn at random, the only randomness besides the wait
-(`plans.go`). Before 2026-12-09 a bot took a random tile in reach and aimed a charge at a few random targets.
+Bots live in the engine and write straight to the match's map. Each spends from [the click quota](#the-click-quota)
+as a guest does, so the difficulties differ by how well they spend, not by how fast they click: every bot has a turn
+each 250 ms (`rules.BotTurn`), give or take 40%. A bot with less than one click and no free charge skips its turn, and
+one that finds no move rests four turns. On its turn it scores every move it may make by its difficulty's **plan** and
+makes the best one its **thrift** lets it pay; a tie is drawn at random, the only randomness besides the wait
+(`plans.go`). Before the quota (2026-12-09) the difficulties clicked at 1.6 s, 1 s and 0.6 s; before the plans a bot
+took a random tile in reach.
 
 - **The moves** (`moves.go`): a click on each tile its nation's land reaches (a shielded one is struck), and with the
   charges it holds: that click as a spread; as an enclosure where it closes a pocket (only a tile that joins two parts
@@ -214,29 +266,39 @@ its difficulty's **plan** and makes the best one; a tie is drawn at random, the 
 | `compact` | `weight` for each tile of the land the clicked tile touches |
 | `loot` | `box` for a box taken; a tile `reach` steps or fewer from one, a share of it, more the nearer |
 
+- **The thrift** (`thrift` in `plans.go`): how a plan spends on enemy land, where a click costs more. Easy has none:
+  it does not count its clicks, sees a click on enemy land as cheap as any, and waits for the clicks its best move
+  costs while cheaper moves pass. Normal and hard count them: a move is worth its points for each click it spends, a
+  free move that gains comes first, and a move they cannot pay is not looked at. They keep the stock full, spending
+  only what would overflow on land of no flag, and **push** when the nation's bots together hold what the target's
+  capital costs (its steps and its shields at the enemy cost): then they spend on enemy land down to a floor of 4. A
+  move on enemy land worth `urgent` points a click or more never waits: a capital to defend, a cut.
+
 - **The plans**:
 
 | Difficulty | Plan |
 |---|---|
 | easy | `gain`, `spend` (all free), `defence` (radius 1, weight 10), `ward` (capital 100), `compact` 2, `loot` (box 40, no reach): it grows, takes boxes, and fights back only next to its capital; no target |
-| normal | `gain`, `spend` (spread 15, enclose 10, bomb 30), `defence` (radius 3, weight 5), `siege` 3, `capture` 200, `ward` (capital 300, joint 5), `compact` 4, `loot` (40, reach 3): it holds its capital's ground, goes for a target, and uses its loot |
-| hard | `gain`, `spend` (20, 10, bomb 50), `defence` (radius 1, weight 5, lift 40), `siege` 8, `capture` 500, `sever` 20, `ward` (500, joint 5, front 40), `compact` 1, `loot` (40, reach 4), its target picked with `pressure` 2 and `stick` 5: it pushes on the target, cuts its land, and finishes the capitals others press |
+| normal | `gain`, `spend` (spread 15, enclose 10, bomb 30), `defence` (radius 3, weight 5), `siege` 3, `capture` 200, `ward` (capital 300, joint 5), `compact` 4, `loot` (40, reach 3), thrift with `urgent` 25: it holds its capital's ground, goes for a target, and uses its loot |
+| hard | `gain`, `spend` (20, 10, bomb 50), `defence` (radius 4, weight 5, lift 40), `siege` 8, `capture` 500, `sever` 20, `ward` (500, joint 5, front 40), `compact` 4, `loot` (40, reach 4), thrift with `urgent` 40, its target picked with `pressure` 2 and `stick` 5: it pushes on the target, cuts its land, and finishes the capitals others press. The quota changed three of its numbers: with `defence` radius 1, `compact` 1 and normal's `urgent` it won 3 duels of 50 against a normal bot that saves its clicks |
 
-- **Measured** (`arena_test.go`, bots alone, every seat at 1 s, the board `d100`, its 32 capital shields, 50 seeded
-  matches each, in CI): hard against normal, one nation of 3 against one, wins 50 of 50; normal against the bots of
-  before, 50 of 50. Four nations of 3, one hard against three normal: hard wins 23 of 50, nearly twice its share (two
-  nations often press one); normal against three of before, 50 of 50. An easy, a normal and a hard bot each take back a
-  tile lost next to their capital within two turns (`bot_test.go`). Matches of bots alone mostly end by the
-  last nation standing, in 2 to 6 minutes.
+- **Measured** (`arena_test.go`, bots alone, the quota at 45 / 2 / 2, the board `d100`, its 32 capital shields, 50
+  seeded matches each, in CI): hard against normal, one nation of 3 against one, wins 39 of 50; normal against the
+  random bots of before, 49 of 50. Four nations of 3, one hard against three normal: hard wins 18 of 50, its share
+  being 12.5; normal against three of before wins 22 of 50 (the test asks for more than its share: the random bot only
+  takes land of no flag, and a match that runs its time goes to the most land). Outside CI: normal beats easy in 40
+  duels of 50. An easy, a normal and a hard bot each take back a tile lost next to their capital within two turns
+  (`bot_test.go`).
 - **Tried and dropped** (2026-12-09, 200 matches each): a rule that takes back the enemy tiles next to a joint lost to
   no rule at all, at every weight (a retake trades a click for a click); one that takes a tile giving a joint's land a
   second link broke even. Shields on the joints do the job instead, and they help hard (127 of 200 against hard with
   none).
 - **The cost** (`BenchmarkABotsTurn`, Apple M2 Max, a map three minutes into a match of the bots of before: 841 tiles
-  held on `d150`, 1,294 on `d79`): a turn of normal takes 11 µs on `d150` and 35 µs on `d79`, hard's 25 µs and 60 µs;
-  with every charge held, normal 32 µs and 138 µs, hard 66 µs and 200 µs. The bots of before took 3 µs to 52 µs.
-  Every room ticks on one goroutine, every 100 ms: 200 rooms of 12 hard bots make 4,000 turns a second, 0.24 s of
-  that goroutine's second at 60 µs. Each match keeps a joints table of 4 bytes a tile, as the cut's walk does; each
+  held on `d150`, 1,294 on `d79`): a turn of normal takes 15 µs on `d150` and 33 µs on `d79`, hard's 47 µs and 50 µs;
+  with every charge held, normal 48 µs and 113 µs, hard 95 µs and 164 µs. The bots of before took 5 µs to 50 µs.
+  Every room ticks on one goroutine, every 100 ms: 200 rooms of 12 hard bots have 9,600 turns a second, 0.48 s of
+  that goroutine's second at 50 µs if every turn scored its moves; a bot with no click skips before it scores, and
+  the refill pays for 400 clicks a second in those rooms. Each match keeps a joints table of 4 bytes a tile, as the cut's walk does; each
   board keeps a table of the 18 tiles around each tile, and the steps from each capital asked for, 2 bytes a tile.
 
 Their seats say `bot`.
@@ -375,8 +437,8 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
 |---|---|---|
 | `rooms` | match | its `room` (the room's first match's id), board, phase (`countdown`, `playing` or `ended`), `time_left`, version, the rules in force for the match, `kept_at`. A room has one row, or two while a rematch lobby follows its result |
 | `nations` | nation | its flag and capital. A room counting down writes its nations and players whole at each keep: seats come and go there |
-| `players` | human seat | name, nation, guest, takes, `clicks` (what the cap still allows), its charges: `bombs`, `spread_clicks`, `enclosures`, `viruses`, `shields` |
-| `bots` | bot seat | name, nation, takes, `wait` (to its next click), its charges as a player's |
+| `players` | human seat | name, nation, guest, takes, `clicks` (the clicks its stock holds), its charges: `bombs`, `spread_clicks`, `enclosures`, `viruses`, `shields` |
+| `bots` | bot seat | name, nation, takes, `wait` (to its next turn), `clicks`, its charges as a player's |
 | `room_loot` | match | the loot rules in force for the match |
 | `shields` | tile with shields | its tile and count, a capital's or placed, written whole at each keep (until `20261218100000_shields`, a capital's were a column of `nations`) |
 | `boxes` | box on the map | its tile, written whole at each keep |

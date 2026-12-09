@@ -208,7 +208,9 @@ bypasses all of them, standing in for other players rather than for this one.
 ## The click budget
 
 `clickBudget.ts` is the fourth contract: `ClickBudgetSource`, which reports how
-many clicks the server will still take. **The count is the server's and nothing
+many clicks the server will still take. The bank's base shape and its arithmetic (`ClickStock`, `tokensAt`,
+`canClick`, `refilling`) are in `packages/ui` ([Shared packages](../../../docs/packages.md)), shared with
+Country Clicker; this file re-exports them and adds what is ClickPlanet's (the price, the rally, the sharing). **The count is the server's and nothing
 else's** — a bucket kept here would drift within seconds, since it cannot see
 the clicks the same address makes from another tab and its idea of when a click
 was spent is a round trip out of date.

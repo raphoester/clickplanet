@@ -3,6 +3,7 @@ import {createConnectTransport} from "@connectrpc/connect-web"
 import type {ChatMessage} from "../domain/chatLog.ts"
 import type {Arrival} from "../domain/landing.ts"
 import type {Blast, ChargeKind, Charges, Claim, EndReason, KnockOut, Loot, LootRules, Match, Phase, Placement, Result, Take} from "../domain/match.ts"
+import {type ClickStock, now} from "@clickplanet/ui/clickBudget.ts"
 import {isValidName, nameOf} from "../domain/names.ts"
 import type {Difficulty, KnockOutLand, MapSize, Offer, Settings} from "../domain/roomSettings.ts"
 import type {RoomListing} from "../domain/rooms.ts"
@@ -12,6 +13,7 @@ import {FunnelService} from "../gen/grpc/funnel/v1/funnel_connect.ts"
 import {GuestService} from "../gen/grpc/guests/v1/guests_connect.ts"
 import {MatchService} from "../gen/grpc/matches/v1/matches_connect.ts"
 import {
+    ClickBudget,
     BotDifficulty as WireDifficulty,
     ChargeKind as WireChargeKind,
     type Charges as WireCharges,
@@ -49,8 +51,11 @@ export type MatchUpdate =
     | {kind: "placement", placement: Placement}
     | {kind: "ended", result: Result}
 
-// Why a click was refused, in the page's words: too fast, a tile out of reach, a tile already yours, or else.
-export type Refusal = "fast" | "reach" | "held" | "other"
+// Why a click was refused, in the page's words: no click left, a tile out of reach, a tile already yours, or else.
+export type Refusal = "spent" | "reach" | "held" | "other"
+
+// How a click went: refused or not, and the clicks the seat holds after it when the server told them.
+export type Clicked = {refusal?: Refusal, budget?: ClickStock}
 
 // How a bomb went: dropped, or refused: too far from your land, or else.
 export type Bombing = {kind: "dropped"} | {kind: "refused", far: boolean}
@@ -96,7 +101,7 @@ export type Backends = {
     rematch(matchId: string): Promise<Seating>
     listRooms(): Promise<RoomListing[]>
     currentMatch(): Promise<string | undefined>
-    click(matchId: string, tile: number, use?: ClickUse): Promise<Refusal | undefined>
+    click(matchId: string, tile: number, use?: ClickUse): Promise<Clicked>
     dropBomb(matchId: string, tile: number): Promise<Bombing>
     useVirus(matchId: string, tile: number): Promise<Infecting>
     placeShield(matchId: string, tile: number): Promise<Shielding>
@@ -231,10 +236,10 @@ export function connectBackends(
         },
         async click(matchId, tile, use) {
             try {
-                await matches.click({matchId, tile, spread: use === "spread", enclose: use === "enclose"})
-                return undefined
+                const {budget} = await matches.click({matchId, tile, spread: use === "spread", enclose: use === "enclose"})
+                return {budget: budgetOf(budget)}
             } catch (e) {
-                return refusalOf(e)
+                return clickedOf(e)
             }
         },
         async dropBomb(matchId, tile) {
@@ -352,10 +357,22 @@ export function chatFailureOf(e: unknown): ChatSendFailure {
 
 export function refusalOf(e: unknown): Refusal {
     const refused = ConnectError.from(e)
-    if (refused.code === Code.ResourceExhausted) return "fast"
+    if (refused.code === Code.ResourceExhausted) return "spent"
     if (refused.findDetails(HeldRefusal).length > 0) return "held"
     if (refused.findDetails(ReachRefusal).length > 0) return "reach"
     return "other"
+}
+
+// A refused click, with the clicks the seat holds when it was refused for having none.
+export function clickedOf(e: unknown): Clicked {
+    const [budget] = ConnectError.from(e).findDetails(ClickBudget)
+    return {refusal: refusalOf(e), budget: budgetOf(budget)}
+}
+
+// The server's budget read on the page's clock, as ClickPlanet's.
+export function budgetOf(budget: ClickBudget | undefined): ClickStock | undefined {
+    if (budget === undefined) return undefined
+    return {tokens: budget.tokens, capacity: budget.capacity, perSecond: budget.refillPerSecond, readAt: now()}
 }
 
 // A refused bomb: too far from the bomber's land, or else. Anything but a FailedPrecondition is an error.
@@ -620,6 +637,8 @@ export function matchOf(state: MatchState): Match {
         version: Number(state.version),
         owner: state.owner,
         kicked: state.kicked,
+        budget: budgetOf(state.budget),
+        enemyCost: state.enemyClickCost || 1,
     }
 }
 

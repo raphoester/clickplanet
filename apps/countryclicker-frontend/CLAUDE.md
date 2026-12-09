@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 Country Clicker's page: one React page over a Three.js globe. The globe is ClickPlanet's, from the shared package
-`packages/globe`; the rest is made from copies of `apps/frontend`. It talks to the Country Clicker backend only.
+`packages/globe`, and the clicks' meter is its own too, from `packages/ui`; the rest is made from copies of
+`apps/frontend`. It talks to the Country Clicker backend only.
 
 - [Commands](docs/commands.md) — dev, build, test, lint, the bindings, the deploy; `./node_modules/.bin/tsc -b`.
 - [The board](docs/board.md) — the five boards, one a map size (`d150` tiny to `d79` huge, `d100` medium), in
@@ -15,7 +16,7 @@ Country Clicker's page: one React page over a Three.js globe. The globe is Click
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room (link and chat, nations, the
   players with the crown and the bot seats, the settings), its name field and its flag change, the owner's controls
   (timer, start now with bots, settings with the knock-out, the phone's Players and Settings tabs, the map size and the
-  reload onto its board), Leave and the reload that stays home, the match with its shields, loot, five charge slots
+  reload onto its board), Leave and the reload that stays home, the match with its shields, the clicks you hold in ClickPlanet's meter, loot, five charge slots
   (the shield placed on your tiles), the land cut off going blank and the nations knocked out or wiped out, the result
   (the winner, your box, the nations with their players, Tiles and Taken), Rematch and Play again, the stream and its
   reconnect, the match or result picked up again after a server restart.

@@ -64,7 +64,7 @@
    shipped on 2026-11-15 and was deleted the same day: a player could not close it, neither with its 3-second hold
    nor with the plain button that replaced it, and was stuck behind it.
 
-6. `ClickBudgetMeter` shows what is left of the bucket, in the dock at the bottom
+6. `ClickBudgetMeter` (the dock) shows what is left of the bucket through `ClickMeter` from `packages/ui`, in the dock at the bottom
    (see [The screen](screen.md)). It warns
    before the wall, and shakes when a click hits it. **Its shape is read off the server's policy**: one
    pip per click in the burst (one bar past 12 of them), and the partly-filled

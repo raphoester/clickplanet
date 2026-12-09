@@ -27,6 +27,7 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cppg"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cptime"
 )
 
 const moduleName = "chat"
@@ -65,7 +66,7 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	// Not a closer: closers run before the runners stop.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger,
 		prune.NewRunner(store, storage.Retention, storage.PruneInterval, time.Now, props.Logger)))
-	limiter := cpratelimit.New("chat message limiter", m.config.RateLimiter, time.Now)
+	limiter := cpratelimit.New("chat message limiter", m.config.RateLimiter, cptime.SystemClock{})
 	props.Runners.Add(limiter)
 
 	service := chatv1controller.Service{

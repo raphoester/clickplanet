@@ -945,6 +945,13 @@ export class ClickRequest extends Message<ClickRequest> {
  * @generated from message matches.v1.ClickResponse
  */
 export class ClickResponse extends Message<ClickResponse> {
+  /**
+   * What the caller's seat holds after the click.
+   *
+   * @generated from field: matches.v1.ClickBudget budget = 1;
+   */
+  budget?: ClickBudget;
+
   constructor(data?: PartialMessage<ClickResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -953,6 +960,7 @@ export class ClickResponse extends Message<ClickResponse> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "matches.v1.ClickResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "budget", kind: "message", T: ClickBudget },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ClickResponse {
@@ -969,6 +977,67 @@ export class ClickResponse extends Message<ClickResponse> {
 
   static equals(a: ClickResponse | PlainMessage<ClickResponse> | undefined, b: ClickResponse | PlainMessage<ClickResponse> | undefined): boolean {
     return proto3.util.equals(ClickResponse, a, b);
+  }
+}
+
+/**
+ * ClickPlanet's ClickBudget: the clicks a seat holds, and the policy the page replays between two answers. Also the
+ * detail of the ResourceExhausted that Click answers to a seat that holds too few for the tile.
+ *
+ * @generated from message matches.v1.ClickBudget
+ */
+export class ClickBudget extends Message<ClickBudget> {
+  /**
+   * @generated from field: double tokens = 1;
+   */
+  tokens = 0;
+
+  /**
+   * @generated from field: uint32 capacity = 2;
+   */
+  capacity = 0;
+
+  /**
+   * @generated from field: double refill_per_second = 3;
+   */
+  refillPerSecond = 0;
+
+  /**
+   * What the click answered took: 1 on a tile of no flag, MatchState.enemy_click_cost on another nation's, 0 for a
+   * box opened on the caller's own land. Set by Click alone.
+   *
+   * @generated from field: double spent = 4;
+   */
+  spent = 0;
+
+  constructor(data?: PartialMessage<ClickBudget>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.ClickBudget";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tokens", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "capacity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "refill_per_second", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "spent", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ClickBudget {
+    return new ClickBudget().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ClickBudget {
+    return new ClickBudget().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ClickBudget {
+    return new ClickBudget().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ClickBudget | PlainMessage<ClickBudget> | undefined, b: ClickBudget | PlainMessage<ClickBudget> | undefined): boolean {
+    return proto3.util.equals(ClickBudget, a, b);
   }
 }
 
@@ -2224,6 +2293,20 @@ export class MatchState extends Message<MatchState> {
    */
   knockOut = KnockOut.UNSPECIFIED;
 
+  /**
+   * What the caller's seat holds: only for a caller with a seat, while the match plays.
+   *
+   * @generated from field: matches.v1.ClickBudget budget = 27;
+   */
+  budget?: ClickBudget;
+
+  /**
+   * What a click on a tile of another nation takes from the budget: a click on a tile of no flag takes 1.
+   *
+   * @generated from field: double enemy_click_cost = 28;
+   */
+  enemyClickCost = 0;
+
   constructor(data?: PartialMessage<MatchState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2257,6 +2340,8 @@ export class MatchState extends Message<MatchState> {
     { no: 24, name: "infected", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
     { no: 25, name: "loot", kind: "message", T: LootRules },
     { no: 26, name: "knock_out", kind: "enum", T: proto3.getEnumType(KnockOut) },
+    { no: 27, name: "budget", kind: "message", T: ClickBudget },
+    { no: 28, name: "enemy_click_cost", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchState {

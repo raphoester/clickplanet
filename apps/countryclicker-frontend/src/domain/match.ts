@@ -1,3 +1,4 @@
+import type {ClickStock} from "@clickplanet/ui/clickBudget.ts"
 import type {Difficulty, KnockOutLand, MapSize, Offer} from "./roomSettings.ts"
 
 export type Phase = "countdown" | "playing" | "ended"
@@ -78,6 +79,10 @@ export type Match = {
     version: number
     // You own the room: its first arrival still in it. The owner kicks.
     owner: boolean
+    // The clicks your seat holds, as the server told them with this state: only while the match plays.
+    budget?: ClickStock
+    // What a click on a tile of another nation spends: one on any other.
+    enemyCost: number
     // You were kicked from the room: you never come back to it.
     kicked: boolean
 }
@@ -280,6 +285,14 @@ function counted(match: Match, moved: ReadonlyMap<number, number>): Nation[] {
 // Whether your nation is out: you watch the end, and cannot click.
 export function youAreOut(match: Match): boolean {
     return yourNation(match)?.out === true
+}
+
+// What your click on the tile spends: more on a tile another nation holds.
+export function clickCost(match: Match, tile: number): number {
+    const owner = match.owners[tile - 1] ?? 0
+    const yours = yourNation(match)
+    if (owner === 0 || yours === undefined || owner === yours.index + 1) return 1
+    return match.enemyCost
 }
 
 // Whether your click on the tile strikes a shield: another nation's tile with shields on it.

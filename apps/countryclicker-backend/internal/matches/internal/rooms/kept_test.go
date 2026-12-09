@@ -44,7 +44,7 @@ func TestAMatchResumesWithTheTimeItHadLeft(t *testing.T) {
 	r.Tick()
 	paris, _ := g.Capital("fr")
 	tile := g.Touching(paris)[0]
-	require.NoError(t, r.Click(id, host.Guest, tile, match.Use{}))
+	require.NoError(t, click(r, id, host.Guest, tile, match.Use{}))
 	c.pass(20 * time.Second)
 	r.Tick()
 	before := stateOf(t, r, id)
@@ -98,7 +98,7 @@ func TestAStopMidMatchKeepsItsLastTakes(t *testing.T) {
 	}()
 	paris, _ := g.Capital("fr")
 	tile := g.Touching(paris)[0]
-	require.NoError(t, r.Click(id, host.Guest, tile, match.Use{}))
+	require.NoError(t, click(r, id, host.Guest, tile, match.Use{}))
 
 	stop()
 	<-done
@@ -116,7 +116,7 @@ func TestATakeAKeepMissedIsKeptByTheNext(t *testing.T) {
 	r.Tick()
 	paris, _ := g.Capital("fr")
 	tile := g.Touching(paris)[0]
-	require.NoError(t, r.Click(id, host.Guest, tile, match.Use{}))
+	require.NoError(t, click(r, id, host.Guest, tile, match.Use{}))
 
 	store.Fail()
 	require.ErrorIs(t, r.Keep(t.Context()), rooms.ErrStoreDown)
@@ -134,7 +134,7 @@ func TestAResultIsResumedAndGoesOnceNobodyReadsIt(t *testing.T) {
 	c.pass(10 * time.Second)
 	r.Tick()
 	paris, _ := g.Capital("fr")
-	require.NoError(t, r.Click(id, host.Guest, g.Touching(paris)[0], match.Use{}))
+	require.NoError(t, click(r, id, host.Guest, g.Touching(paris)[0], match.Use{}))
 	c.pass(time.Minute)
 	r.Tick()
 	before, err := r.Listen(id)

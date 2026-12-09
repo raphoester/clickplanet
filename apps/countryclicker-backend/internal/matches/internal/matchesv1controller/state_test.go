@@ -8,6 +8,7 @@ import (
 
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/rooms"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
 )
 
 func TestEveryListenerSeesWhichSeatOwnsTheRoom(t *testing.T) {
@@ -40,4 +41,22 @@ func TestAPlacementIsToldWithTheTilesShieldsAndTheSeatsCharges(t *testing.T) {
 	assert.Equal(t, uint32(3), placed.GetShields())
 	assert.Equal(t, uint32(4), placed.GetCharges().GetShields())
 	assert.Equal(t, uint32(1), placed.GetCharges().GetBombs())
+}
+
+func TestAStateTellsTheCallersBudgetWhileTheMatchPlays(t *testing.T) {
+	seats := []match.SeatView{
+		{Index: 0, Name: "Ada", Guest: "g1", Clicks: cpratelimit.State{Tokens: 12, Capacity: 45, PerSecond: 1}},
+		{Index: 1, Name: "Bob", Guest: "g2", Clicks: cpratelimit.State{Tokens: 3, Capacity: 45, PerSecond: 1}},
+	}
+	playing := rooms.State{Snapshot: match.Snapshot{Phase: match.Playing, Seats: seats, EnemyCost: 2}}
+	waiting := rooms.State{Snapshot: match.Snapshot{Phase: match.Countdown, Seats: seats, EnemyCost: 2}}
+
+	told := stateEvent(playing, "g2").GetState()
+
+	assert.InDelta(t, 3, told.GetBudget().GetTokens(), 1e-9)
+	assert.Equal(t, uint32(45), told.GetBudget().GetCapacity())
+	assert.InDelta(t, 1, told.GetBudget().GetRefillPerSecond(), 1e-9)
+	assert.InDelta(t, 2, told.GetEnemyClickCost(), 1e-9)
+	assert.Nil(t, stateEvent(playing, "nobody").GetState().GetBudget())
+	assert.Nil(t, stateEvent(waiting, "g2").GetState().GetBudget())
 }

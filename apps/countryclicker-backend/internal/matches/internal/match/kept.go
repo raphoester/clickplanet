@@ -3,7 +3,6 @@ package match
 import (
 	"errors"
 	"fmt"
-	"math"
 	"slices"
 	"time"
 
@@ -57,7 +56,7 @@ type KeptPlayer struct {
 	Nation int
 	Guest  string
 	Takes  int
-	// What the click cap still allows at once.
+	// The clicks it holds.
 	Clicks  float64
 	Charges Charges
 }
@@ -68,7 +67,9 @@ type KeptBot struct {
 	Nation int
 	Takes  int
 	// Until its next click.
-	Wait    time.Duration
+	Wait time.Duration
+	// The clicks it holds.
+	Clicks  float64
 	Charges Charges
 }
 
@@ -80,6 +81,9 @@ type Hold struct {
 
 // Kept is the match as it is at now. An ended match is kept for its result: it has no clock left.
 func (m *Match) Kept(now time.Time) Kept {
+	if m.watch != nil && now.After(m.watch.at) {
+		m.watch.at = now
+	}
 	kept := Kept{
 		ID:      m.id,
 		Room:    m.room,
@@ -101,13 +105,13 @@ func (m *Match) Kept(now time.Time) Kept {
 		if seat.bot != nil {
 			kept.Bots = append(kept.Bots, KeptBot{
 				Seat: seat.Index, Name: seat.Name, Nation: seat.Nation, Takes: seat.takes, Wait: max(0, seat.bot.next.Sub(now)),
-				Charges: seat.charges,
+				Clicks: m.stock(seat.Index).Tokens, Charges: seat.charges,
 			})
 			continue
 		}
 		kept.Players = append(kept.Players, KeptPlayer{
 			Seat: seat.Index, Name: seat.Name, Nation: seat.Nation, Guest: seat.Guest, Takes: seat.takes,
-			Clicks: seat.cap.allowed(now), Charges: seat.charges,
+			Clicks: m.stock(seat.Index).Tokens, Charges: seat.charges,
 		})
 	}
 	for i, holder := range m.holders {
@@ -285,6 +289,7 @@ func (m *Match) restoreSeats(k Kept, now time.Time) error {
 		return fmt.Errorf("%w: bots in a room still counting down", ErrNotRestorable)
 	}
 	seats := make([]*Seat, len(k.Players)+len(k.Bots))
+	clicks := make([]float64, len(seats))
 	place := func(seat Seat) error {
 		if seat.Index < 0 || seat.Index >= len(seats) || seats[seat.Index] != nil || seat.Nation < 0 ||
 			seat.Nation >= len(m.nations) || !seat.charges.within(m.rules.Loot) {
@@ -294,10 +299,18 @@ func (m *Match) restoreSeats(k Kept, now time.Time) error {
 		return nil
 	}
 	for _, player := range k.Players {
-		c := newBucket(m.rules, now)
-		c.tokens = math.Min(c.burst, player.Clicks)
+		if player.Seat >= 0 && player.Seat < len(clicks) {
+			clicks[player.Seat] = player.Clicks
+		}
+	}
+	for _, b := range k.Bots {
+		if b.Seat >= 0 && b.Seat < len(clicks) {
+			clicks[b.Seat] = b.Clicks
+		}
+	}
+	for _, player := range k.Players {
 		if err := place(Seat{
-			Index: player.Seat, Name: player.Name, Nation: player.Nation, Guest: player.Guest, cap: c, takes: player.Takes,
+			Index: player.Seat, Name: player.Name, Nation: player.Nation, Guest: player.Guest, takes: player.Takes,
 			charges: player.Charges,
 		}); err != nil {
 			return err
@@ -319,6 +332,9 @@ func (m *Match) restoreSeats(k Kept, now time.Time) error {
 		if seated > m.rules.SeatsPerNation || (m.phase == Countdown && seated == 0) {
 			return fmt.Errorf("%w: %d seats in nation %d", ErrNotRestorable, seated, nation)
 		}
+	}
+	if m.phase == Playing {
+		m.bank(now, func(seat Seat, _ float64) float64 { return clicks[seat.Index] })
 	}
 	return nil
 }

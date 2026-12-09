@@ -9,6 +9,7 @@ import (
 
 	matchesv1 "github.com/raphoester/countryclicker-backend/generated/proto/matches/v1"
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/match"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
 )
 
 func detailsOf(t *testing.T, err error) []any {
@@ -43,4 +44,21 @@ func TestAShieldRefusalHasClickPlanetsCodes(t *testing.T) {
 	var none *connect.Error
 	require.ErrorAs(t, refusal(match.ErrNoShield), &none)
 	assert.Equal(t, connect.CodeNotFound, none.Code())
+}
+
+func TestAClickWithNoStockIsRefusedWithTheSeatsBudget(t *testing.T) {
+	budget := match.Budget{State: cpratelimit.State{Tokens: 0.5, Capacity: 45, PerSecond: 2}}
+
+	var refused *connect.Error
+	require.ErrorAs(t, throttled(match.ErrThrottled, budget), &refused)
+
+	assert.Equal(t, connect.CodeResourceExhausted, refused.Code())
+	require.Len(t, refused.Details(), 1)
+	value, err := refused.Details()[0].Value()
+	require.NoError(t, err)
+	told, ok := value.(*matchesv1.ClickBudget)
+	require.True(t, ok)
+	assert.InDelta(t, 0.5, told.GetTokens(), 1e-9)
+	assert.Equal(t, uint32(45), told.GetCapacity())
+	assert.InDelta(t, 2, told.GetRefillPerSecond(), 1e-9)
 }

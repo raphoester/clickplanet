@@ -1,5 +1,6 @@
-import {ReactNode, useEffect, useRef, useState} from 'react'
-import {ClickBudget, nextClickProgress, now, rallied, refilling, secondsToOneMore, tokensAt} from "../../backends/clickBudget.ts"
+import {ReactNode, useRef, useState} from 'react'
+import {ClickBudget, now, rallied, secondsToOneMore} from "../../backends/clickBudget.ts"
+import {ClickMeter} from "@clickplanet/ui/ClickMeter.tsx"
 import {factor} from "../../domain/clickPrice.ts"
 import {DiscordIcon, HourglassIcon, LockIcon, UsersIcon} from "./icons.tsx"
 import {timeLeftTo} from "../../domain/seasonClock.ts"
@@ -39,17 +40,7 @@ export type ClickBudgetMeterProps = {
     discord?: DiscordOffer
 }
 
-const MAX_PIPS = 12
-
-const LOW_WATER = 3
-
-// More than a click and a half gone between two readings: a trap sprung on the player's take.
-const DRAINED_BY = 1.5
-
 const COUNTDOWN_FROM_S = 1.5
-
-// The bank shows tenths of a click, so a click inside a rally's ring that takes half of one shows.
-const STEP_MS = 100
 
 export default function ClickBudgetMeter({
     children,
@@ -65,11 +56,8 @@ export default function ClickBudgetMeter({
     const lockedOut = useRefusedClicks((refused) => refused.lockedOut)
     const outOfReach = useRefusedClicks((refused) => refused.outOfReach)
     const root = useRef<HTMLDivElement>(null)
-    const count = useRef<HTMLSpanElement>(null)
     const wait = useRef<HTMLSpanElement>(null)
     const rally = useRef<HTMLSpanElement>(null)
-    // What the bank held as the last reading was drawn: a drop of more than a click is a trap's, which flashes.
-    const held = useRef<number | undefined>(undefined)
     const narrow = useNarrowDock()
     const [dock, setDock] = useState<HTMLElement | null>(null)
     const [tray, setTray] = useState<HTMLElement | null>(null)
@@ -79,107 +67,15 @@ export default function ClickBudgetMeter({
     const togglePopover = useScreen((screen) => screen.togglePopover)
     const toggleOpen = () => compact ? toggleSheet("clicks") : togglePopover("clicks")
 
-    useEffect(() => {
-        const box = root.current
-        if (!box || refusals === 0) return
-
-        box.classList.remove("click-budget-refused")
-        // Forces a reflow, so a refusal mid-animation restarts it.
-        void box.offsetWidth
-        box.classList.add("click-budget-refused")
-
-        const done = () => box.classList.remove("click-budget-refused")
-        box.addEventListener("animationend", done, {once: true})
-        return () => box.removeEventListener("animationend", done)
-    }, [refusals])
-
-    useEffect(() => {
+    // What moves with the clock beside the meter: the wait for one more click, and the rally's chip until its ring ends.
+    const onFrame = (at: number) => {
         if (!budget) return
-
-        const box = root.current
-        const label = count.current
-        if (!box || !label) return
-
-        let shown: number | undefined
-        let shownWait = ""
-        let shownRally: boolean | undefined
-
-        const bar = budget.capacity > MAX_PIPS
-
-        const before = held.current
-        const after = tokensAt(budget, now())
-        if (before !== undefined && before - after > DRAINED_BY) {
-            box.classList.remove("click-budget-drained")
-            void box.offsetWidth
-            box.classList.add("click-budget-drained")
+        if (wait.current) {
+            const text = waitText(budget, at)
+            if (wait.current.textContent !== text) wait.current.textContent = text
         }
-        const flashed = () => box.classList.remove("click-budget-drained")
-        box.addEventListener("animationend", flashed)
-
-        const draw = () => {
-            const at = now()
-            const tokens = tokensAt(budget, at)
-            const whole = Math.floor(tokens)
-            held.current = tokens
-
-            box.style.setProperty("--click-budget-tokens", tokens.toFixed(3))
-
-            if (bar) box.style.setProperty("--click-budget-next", nextClickProgress(budget, at).toFixed(3))
-
-            if (wait.current) {
-                const text = waitText(budget, at)
-                if (text !== shownWait) {
-                    shownWait = text
-                    wait.current.textContent = text
-                }
-            }
-
-            const isRallied = rallied(budget, at)
-            if (rally.current && isRallied !== shownRally) {
-                shownRally = isRallied
-                rally.current.hidden = !isRallied
-            }
-
-            const tenths = tenthsOf(tokens)
-            if (tenths === shown) return
-            shown = tenths
-
-            label.textContent = clicksText(tenths)
-            box.setAttribute("aria-valuenow", String(tenths / 10))
-            box.setAttribute("aria-valuemin", String(Math.min(0, tenths / 10)))
-            box.classList.toggle("click-budget-empty", whole <= 0)
-            box.classList.toggle("click-budget-debt", tokens < 0)
-            box.classList.toggle("click-budget-low", whole > 0 && whole <= LOW_WATER)
-            box.classList.toggle("click-budget-full", whole >= budget.capacity)
-        }
-
-        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-        let frame: number | undefined
-        let timer: ReturnType<typeof setTimeout> | undefined
-
-        // Each frame only while the bank fills: a full one waits for the next budget, or for the rally's ring to end.
-        const tick = () => {
-            frame = undefined
-            timer = undefined
-            draw()
-            const at = now()
-            if (refilling(budget, at)) {
-                if (reduced) timer = setTimeout(tick, STEP_MS)
-                else frame = requestAnimationFrame(tick)
-                return
-            }
-            const until = budget.rally?.until
-            if (until !== undefined && at < until) timer = setTimeout(tick, until - at)
-        }
-
-        tick()
-
-        return () => {
-            if (frame !== undefined) cancelAnimationFrame(frame)
-            clearTimeout(timer)
-            box.removeEventListener("animationend", flashed)
-        }
-    }, [budget])
+        if (rally.current) rally.current.hidden = !rallied(budget, at)
+    }
 
     if (frozen) {
         return <div ref={setDock} className="click-budget-dock panel">
@@ -206,10 +102,6 @@ export default function ClickBudgetMeter({
         <div ref={setTray} className="click-budget-tray panel"/>
     </div> : null
 
-    const pips = budget.capacity <= MAX_PIPS ? budget.capacity : 0
-
-    const tenths = tenthsOf(tokensAt(budget, now()))
-
     // What a click takes inside the ring: "0.5 per click", the price, never a multiplier.
     const rallyCost = budget.rally && costText(budget.rally.cost)
 
@@ -221,33 +113,18 @@ export default function ClickBudgetMeter({
 
     return <div ref={setDock} className="click-budget-dock panel">
         <div className="click-budget-shell">
-            <div
+            <ClickMeter
                 ref={root}
-                className="click-budget"
-                role="meter"
-                aria-valuemin={Math.min(0, tenths / 10)}
-                aria-valuenow={tenths / 10}
-                aria-valuemax={budget.capacity}
-                aria-label={t("clicks.meter")}
-                style={{"--click-budget-capacity": budget.capacity} as React.CSSProperties}>
-                <div className="click-budget-count">
-                    {rich("clicks.left", {
-                        count: <span ref={count} className="click-budget-number">{clicksText(tenths)}</span>,
-                        unit: (words) => <span className="click-budget-unit">{words}</span>,
-                    })}
-                </div>
-
-                {pips > 0
-                    ? <div className="click-budget-pips">
-                        {Array.from({length: pips}, (_, index) =>
-                            <span
-                                key={index}
-                                className="click-budget-pip"
-                                style={{"--click-budget-index": index} as React.CSSProperties}/>,
-                        )}
-                    </div>
-                    : <div className="click-budget-bar"/>}
-            </div>
+                budget={budget}
+                refusals={refusals}
+                label={t("clicks.meter")}
+                number={clicksText}
+                line={(count) => rich("clicks.left", {
+                    count,
+                    unit: (words) => <span className="click-budget-unit">{words}</span>,
+                })}
+                onFrame={onFrame}
+                wakeAt={budget.rally?.until}/>
 
             <div className="click-budget-line">
                 <span ref={rally}
@@ -304,17 +181,12 @@ function Popover({children, onClose}: {children: ReactNode, onClose: () => void}
     return <div className="click-budget-popover panel">{children}</div>
 }
 
-// The bank in tenths of a click, never more than it holds.
-function tenthsOf(tokens: number): number {
-    return Math.floor(tokens * 10 + 1e-9)
-}
-
 export function costText(cost: number): string {
     return translator().number(cost, {maximumFractionDigits: 2})
 }
 
-function clicksText(tenths: number): string {
-    return translator().number(tenths / 10, {minimumFractionDigits: 1, maximumFractionDigits: 1})
+function clicksText(clicks: number): string {
+    return translator().number(clicks, {minimumFractionDigits: 1, maximumFractionDigits: 1})
 }
 
 function slow(budget: ClickBudget): boolean {

@@ -22,7 +22,7 @@ func BenchmarkTheCutWalksTheLargestBoardWhole(b *testing.B) {
 	require.NoError(b, err)
 	now := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 	r := rules.Rules{
-		Seats: 2, SeatsPerNation: 1, Length: 10 * time.Minute, Countdown: time.Minute, ClicksPerSec: 4, ClickBurst: 8,
+		Seats: 2, SeatsPerNation: 1, Length: 10 * time.Minute, Countdown: time.Minute, ClicksPerSec: 100, ClickBurst: 1000, EnemyClickCost: 1,
 		Bots: rules.Normal, NearKm: 1500, Loot: rules.TheLoot(), Size: rules.Huge, KnockOut: rules.Blank,
 		CapitalShields: g.CapitalShields(),
 	}

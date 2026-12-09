@@ -16,7 +16,7 @@ const match: Match = {
         difficulties: ["easy", "normal", "hard"], sizes: ["tiny", "small", "medium", "big", "huge"], knockOuts: ["blank", "taker"],
     },
     owners: new Uint8Array(), shields: new Map(), bombRadius: 0,
-    loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES, shieldPerTile: 5}, boxes: new Set(), infected: new Set(), version: 0, owner: true, kicked: false,
+    loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES, shieldPerTile: 5}, boxes: new Set(), infected: new Set(), version: 0, owner: true, kicked: false, enemyCost: 2,
 }
 
 function renderSettings(over: Partial<Match> = {}) {

@@ -124,8 +124,17 @@ turns to your capital in the room and again at the start. `you` is unset for a c
 yours.
 
 A click on a tile calls `Click`. The page paints nothing until the stream sends the take. A refused click shows a short
-note under the scores: `ResourceExhausted` is too fast, a `ReachRefusal` is out of reach, a `HeldRefusal` (the tile is
-already yours) shows nothing, anything else is a miss. The page logs no refusal; the browser itself still logs the
+note under the scores: a `ReachRefusal` is out of reach, a `HeldRefusal` (the tile is already yours) shows nothing,
+`ResourceExhausted` (no click left) shows nothing either and shakes the meter, anything else is a miss.
+
+**The clicks you hold** show in ClickPlanet's meter (`ClickMeter` from `packages/ui`, the same component as
+ClickPlanet's dock): the count, and a bar that fills as the stock refills, red when it runs low, shaking on a click
+with none left. It sits in a dock at the bottom: centred from 1100 px, beside the folded chat under it. The budget is
+the server's ([the click quota](../../countryclicker-backend/docs/matches.md#the-click-quota)): read from
+`MatchState.budget` as the match starts, then from each `ClickResponse.budget` and from the `ClickBudget` detail of a
+`ResourceExhausted` refusal, and filled between two readings by the page's clock (`tokensAt`). Before it calls, the
+page checks the click's cost (`clickCost` in `src/domain/match.ts`: `enemy_click_cost` on a tile another nation holds,
+else 1) against it: with too few clicks it shakes the meter and sends nothing, as ClickPlanet's page does. The page logs no refusal; the browser itself still logs the
 answer's HTTP status (400, 429), as on ClickPlanet.
 
 Your click glints at once, as on ClickPlanet. Another seat's take glints when the stream sends it, and the seat's name
@@ -151,7 +160,7 @@ clicks, no slots; they still watch and chat. The result follows at once when one
 
 Boxes lie on the map as ClickPlanet's bonus boxes ([globe.md](globe.md#boxes)); a take of a box's tile loots it, and the note under the scores says what it gave
 ("+4 Spread", or "Spread full" for a full stack). ClickPlanet's inventory, cut to five slots in its order (spread,
-enclose, shield, virus, bomb, `src/app/components/Inventory.tsx`), shows each count: at the bottom centre on desktop, a column on the right
+enclose, shield, virus, bomb, `src/app/components/Inventory.tsx`), shows each count: at the bottom centre on desktop, over the clicks' dock, a column on the right
 under the scores on a phone (under 760 px), so the chat at the bottom never covers it. A press on a slot picks the
 charge (a second press or Escape puts it away); the phase leaving `playing` drops the pick.
 

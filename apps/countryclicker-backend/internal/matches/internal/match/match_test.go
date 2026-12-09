@@ -34,8 +34,9 @@ func defaultRules() rules.Rules {
 		Length:           10 * time.Minute,
 		Countdown:        time.Minute,
 		RematchCountdown: 20 * time.Second,
-		ClicksPerSec:     4,
-		ClickBurst:       8,
+		ClicksPerSec:     100,
+		ClickBurst:       1000,
+		EnemyClickCost:   1,
 		Bots:             rules.Normal,
 		CapitalShields:   10,
 		NearKm:           1500,
@@ -120,7 +121,7 @@ func TestAClickTakesATileNextToTheNationsLand(t *testing.T) {
 	take, err := click(m, host.Guest, next, start.Add(time.Minute+time.Second))
 
 	require.NoError(t, err)
-	assert.Equal(t, match.Take{Tile: next, Owner: 1, Seat: 0, Version: 1, Count: 1}, take)
+	assert.Equal(t, match.Take{Tile: next, Owner: 1, Seat: 0, Version: 1, Count: 1, Cost: 1}, take)
 }
 
 func TestAClickFarFromTheNationsLandIsRefused(t *testing.T) {
@@ -161,24 +162,6 @@ func TestAClickByAGuestWithNoSeatIsRefused(t *testing.T) {
 	_, err := click(m, "someone-else", g.Touching(paris)[0], start.Add(time.Minute+time.Second))
 
 	require.ErrorIs(t, err, match.ErrNotSeated)
-}
-
-func TestClicksPastTheCapAreRefused(t *testing.T) {
-	g := boardGround(t)
-	m, _ := started(t, g)
-	at := start.Add(time.Minute + time.Second)
-
-	refused := 0
-	for range 20 {
-		frontier := m.Snapshot()
-		tile := reachable(g, frontier.Owners, 1)
-		if _, err := click(m, host.Guest, tile, at); err != nil {
-			require.ErrorIs(t, err, match.ErrTooFast)
-			refused++
-		}
-	}
-
-	assert.Equal(t, 12, refused)
 }
 
 func TestTheBotsGrowTheirLand(t *testing.T) {
