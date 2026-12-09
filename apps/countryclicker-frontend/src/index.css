@@ -25,6 +25,11 @@ body {
     touch-action: none;
 }
 
+/* ClickPlanet's connection card (packages/ui) sits under this line: here, under the clock, the scores and the note. */
+:root {
+    --status-bottom: 150px;
+}
+
 .panel {
     background: var(--panel);
     border: var(--outline) solid var(--ink);

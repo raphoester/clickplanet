@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 Country Clicker's page: one React page over a Three.js globe. The globe is ClickPlanet's, from the shared package
-`packages/globe`, and the clicks' meter is its own too, from `packages/ui`; the rest is made from copies of
+`packages/globe`, the clicks' meter and the connection card are its own too, from `packages/ui`, and so is the
+network layer, from `packages/net`; the rest is made from copies of
 `apps/frontend`. It talks to the Country Clicker backend only.
 
 - [Commands](docs/commands.md) — dev, build, test, lint, the bindings, the deploy; `./node_modules/.bin/tsc -b`.
@@ -19,8 +20,9 @@ Country Clicker's page: one React page over a Three.js globe. The globe is Click
   reload onto its board), Leave and the reload that stays home, the match with its shields, the clicks you hold in ClickPlanet's meter, loot, five charge slots
   (the shield placed on your tiles), the land cut off going blank and the nations knocked out or wiped out, Home from
   a nation that is out and from the result (it leaves the room), the result (the "wins" title, your box, the nations
-  with their players, Tiles and Taken), Rematch and Play again, the stream and its reconnect, the match or result
-  picked up again after a server restart.
+  with their players, Tiles and Taken), Rematch and Play again, the stream and its reconnect, the page back from the background (the match as it is now, its
+  result, or home when the room is gone), the clock at 0:00, the calls sent again, the connection card, the match or
+  result picked up again after a server restart.
 - [The chat](docs/chat.md) — one chat per room beside the lobby, match and result, ClickPlanet's panel and composer,
   the history read again after a reconnect, Report, the owner's Kick, the kicked guest sent home.
 - [The guest and the funnel](docs/guest-and-funnel.md) — the guest token and name in `localStorage`, the arrival, the beats,

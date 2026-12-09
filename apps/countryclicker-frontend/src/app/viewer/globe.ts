@@ -4,6 +4,7 @@ import {addDisplayObjects, MAX_PIXEL_RATIO, pixelRatio, setupScene} from "@click
 import {graphicsOf} from "@clickplanet/globe/graphics.ts"
 import {loadPointGeometryData} from "@clickplanet/globe/points.ts"
 import {TilePicker} from "@clickplanet/globe/tilePicker.ts"
+import {endStrayFingers} from "@clickplanet/globe/strayFingers.ts"
 import {innerSphere} from "@clickplanet/globe/sphere.ts"
 import {TileField} from "@clickplanet/globe/tileField.ts"
 import {BorderField, leastPaintedTiles, loadBorders} from "@clickplanet/globe/borderField.ts"
@@ -280,6 +281,10 @@ export async function createGlobe(
     controls.maxZoom = maxZoomOf(scale)
     camera.zoom = 1.2
     camera.updateProjectionMatrix()
+    // ClickPlanet's: a finger iOS took and never ended (its swipe home, the page put away) would turn the next drag
+    // into a pinch, and throw the view out to the whole earth.
+    const fingers = new AbortController()
+    endStrayFingers(renderer.domElement, fingers.signal)
 
     const picker = new TilePicker(renderer.domElement, geometry.cells)
     const clicked = new Set<(tile: number) => void>()
@@ -554,6 +559,7 @@ export async function createGlobe(
             renderer.domElement.removeEventListener("pointermove", onMove)
             renderer.domElement.removeEventListener("pointerup", onUp)
             renderer.domElement.removeEventListener("pointercancel", onCancel)
+            fingers.abort()
             controls.dispose()
             aim.dispose()
             boxes.dispose()

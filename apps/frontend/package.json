@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build && npm run copy:static",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint . node_modules/@clickplanet/globe/src node_modules/@clickplanet/ui/src",
+    "lint": "eslint . node_modules/@clickplanet/net/src node_modules/@clickplanet/globe/src node_modules/@clickplanet/ui/src",
     "mobile": "node scripts/mobile.mjs",
     "clip": "node scripts/clip/render.mjs",
     "teaser": "node scripts/teaser/render.mjs",
@@ -43,6 +43,7 @@
   },
   "dependencies": {
     "@bufbuild/protobuf": "^1.10.0",
+    "@clickplanet/net": "file:../../packages/net",
     "@clickplanet/globe": "file:../../packages/globe",
     "@clickplanet/ui": "file:../../packages/ui",
     "@connectrpc/connect": "^1.7.0",

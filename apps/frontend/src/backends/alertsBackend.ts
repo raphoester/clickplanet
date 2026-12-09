@@ -3,7 +3,7 @@ import {createConnectTransport} from "@connectrpc/connect-web"
 import {AlertsService} from "../gen/grpc/alerts/v1/alerts_connect.ts"
 import {AlertsBackend, DiscordLink, NOT_OFFERED} from "./alerts.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, retrying} from "./transport.ts"
+import {Config, retrying} from "@clickplanet/net/transport.ts"
 
 export function newAlertsServiceClient(config: Config): PromiseClient<typeof AlertsService> {
     return createPromiseClient(AlertsService, createConnectTransport({

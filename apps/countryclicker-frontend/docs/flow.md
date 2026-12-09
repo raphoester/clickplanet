@@ -16,7 +16,8 @@ flag.
 
 ## The list of rooms
 
-Under Play, home shows every room still to play under "Open rooms" (`ListRooms`, read every 3 s while home shows): one
+Under Play, home shows every room still to play under "Open rooms" (`ListRooms`, read every 3 s while home shows and
+the tab is in view, ClickPlanet's `usePageVisible`): one
 button a room, with the flags in it and their guests, the seats taken ("2/12"), the map size and the match length ("Tiny · 5 min"), the countdown and
 Join, Waiting when its owner stopped it, or Playing. A playing room cannot be joined. A tap on a room counting down joins
 it with the flag (`JoinRoom`).
@@ -37,9 +38,45 @@ The stream sends the match's state first, then each tile taken, then the end. `s
 event into a `MatchUpdate`; `src/domain/match.ts` applies it. A take whose version the match already counts changes
 nothing, so a reopened stream that sends the state again does no harm.
 
-The stream is ClickPlanet's `openStream`: it reopens after 500 ms, doubling up to 30 s, and stops on `NotFound` or
-`Unauthenticated`. A drop it reopens, as during a server restart, is a console warning, not an error; so is a failed read
-of the list of rooms, read again 3 s later.
+## The network layer
+
+It is ClickPlanet's, from the shared package `packages/net` ([Shared packages](../../../docs/packages.md)), not a copy:
+
+- **The stream** is `openStream`: it reopens 500 ms after a drop, doubling up to 30 s, after a minute of silence, and
+  when the page wakes. It stops for good on `NotFound` or `Unauthenticated`, and says so (`onStopped`).
+- **Reads are sent again** (`retrying`: `GetGuest`, `GetCurrentMatch`, the chat's `GetHistory`), eight tries over about
+  30 s while the server cannot be reached. `ListRooms` is not: it is read again 3 s later anyway. **A click and a
+  shield** go through `retryingAtOnce`: five tries with no wait, and never again after a timeout, since it may have
+  landed.
+- **A guest the server no longer knows** in the middle of a page's life (`renewalInterceptor`): the page makes a new
+  guest once, gives it the name the browser kept, and sends the call once more.
+- **The connection card**: two calls missed in a row show ClickPlanet's "Connection lost. Check your network"
+  (`ConnectionLost` of `packages/ui`), and the first answer removes it.
+- **`?diag`** on the address shows the page's errors and storage on screen after 10 s, as on ClickPlanet.
+
+## Back from the background
+
+A phone that puts the page away stops it and cuts its stream, often without a word. A room whose last listener left
+closes two minutes after its match ended ([matches](../../countryclicker-backend/docs/matches.md#the-results-lifetime)).
+Until 2026-12-09 the page then stayed on the match as it last saw it: the clock ran down to 0:00 by itself, the
+scores, the boxes and "Your nation is out" stayed, and no result came (the reopened stream met `NotFound`, stopped,
+and told nobody).
+
+- **Every wake reopens the match's stream** (`reopenOnWake`, unless it spoke in the last second), and the server
+  sends the match whole first: the map, the scores, the boxes that lie now, the shields, your charges and clicks,
+  then the result when the match ended. ClickPlanet's stream waits a minute of silence on a wake; a match is too
+  short for that.
+- **What the page held beside that state goes** when the stream opens again after a gap (`onResumed`): the last box
+  opened, the last knock-out, the charge switched on, the note. The match and the camera stay until the new state
+  replaces the match.
+- **The room is gone** (`onStopped`): the page asks `GetCurrentMatch`. Another room the guest is in opens; with none,
+  home shows with "This room is gone" (`afterGone` in `src/domain/resync.ts`). The boxes are drawn in a match only,
+  so none stays on the home globe.
+- **The clock at 0:00 and no end told for 2 s** (`overdue`): the page opens the stream again, then every 15 s until
+  the end comes (the page's clock may run ahead of the server's).
+- **The camera**: a finger iOS took for its own gesture (the swipe home that puts the page away) never ends for the
+  page, and the next drag then pinches the view out to the whole earth. ClickPlanet's `endStrayFingers` ends it
+  ([the globe](globe.md#a-finger-ios-never-ended)).
 
 ## A server restart
 

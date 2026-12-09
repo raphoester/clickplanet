@@ -68,6 +68,14 @@ less than 6 px, fills the ring and drops the bomb there (`onBombDropped`), as on
 no click. As on ClickPlanet, a tap drops nothing, only a trusted primary press starts the hold, and a `pointercancel`
 (iOS taking the finger) ends it like a release.
 
+## A finger iOS never ended
+
+`createGlobe` calls ClickPlanet's `endStrayFingers` (`packages/globe`, [its doc](../../frontend/docs/stray-fingers.md))
+on the canvas. iOS takes a finger for its own gesture (the swipe back, the swipe home that puts the page away) and
+never tells the page it ended; the controls then follow a finger that is gone, and the next drag is read as a pinch:
+the view zooms out to the whole earth and stays wrong. The fingers past the count the touch events give are ended
+with the `pointercancel` iOS owed, and all of them when the page is hidden.
+
 The range walks the page's tile graph (`src/domain/tileGraph.ts`): the lattice's neighbours of each tile's points,
 joined into tiles, plus the board's bridges, the same touches as the backend's `ground.Touching` (96,452 on `d100`,
 checked by its test).

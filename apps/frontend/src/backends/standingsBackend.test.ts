@@ -18,7 +18,7 @@ import {
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {Round, Score} from "./standings.ts"
 import {ConnectStandingsBackend} from "./standingsBackend.ts"
-import {NO_TIMEOUT} from "./transport.ts"
+import {NO_TIMEOUT} from "@clickplanet/net/transport.ts"
 
 const refusing = (code: Code) => vi.fn(async () => {
     throw new ConnectError("no", code)

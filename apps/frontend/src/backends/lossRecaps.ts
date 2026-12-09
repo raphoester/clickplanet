@@ -1,7 +1,7 @@
 import {PromiseClient} from "@connectrpc/connect"
 import {ClickService} from "../gen/grpc/planet/v1/planet_connect.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {retrying} from "./transport.ts"
+import {retrying} from "@clickplanet/net/transport.ts"
 
 export type LossTaker = {flag: string, tiles: number, tile: number}
 

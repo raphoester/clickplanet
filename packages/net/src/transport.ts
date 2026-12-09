@@ -1,9 +1,89 @@
-// ClickPlanet's transport (apps/frontend/src/backends/transport.ts): the API's address and openStream, with no
-// connection health.
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "https://api.countryclicker.com"
+import {Code, ConnectError, Interceptor} from "@connectrpc/connect";
+import {outcomeOf} from "./connection.ts";
+
+export type Config = {
+    baseUrl: string
+    timeoutMs?: number
+    interceptors?: Interceptor[]
+}
 
 // connect-web applies defaultTimeoutMs to streams too; <= 0 turns it off for a call.
 export const NO_TIMEOUT = 0
+
+type Retries = {
+    attempts: number
+    delayBefore: (attempt: number) => number
+    worthRetrying: (e: unknown) => boolean
+}
+
+const READS: Retries = {
+    attempts: 8,
+    delayBefore: (attempt) => attempt < 2 ? 0 : Math.min(1000 * 2 ** (attempt - 2), 8_000),
+    worthRetrying: missed,
+}
+
+const ACTS: Retries = {
+    attempts: 5,
+    delayBefore: () => 0,
+    worthRetrying: (e) => missed(e) && !timedOut(e),
+}
+
+export function retrying<T>(attempt: () => Promise<T>, what: string, signal?: AbortSignal): Promise<T> {
+    return retried(attempt, what, READS, signal)
+}
+
+export function retryingAtOnce<T>(attempt: () => Promise<T>, what: string): Promise<T> {
+    return retried(attempt, what, ACTS)
+}
+
+async function retried<T>(
+    attempt: () => Promise<T>,
+    what: string,
+    {attempts, delayBefore, worthRetrying}: Retries,
+    signal?: AbortSignal,
+): Promise<T> {
+    let lastError: unknown
+
+    for (let i = 0; i < attempts; i++) {
+        signal?.throwIfAborted()
+        const delay = delayBefore(i)
+        if (delay > 0) await pause(delay, signal)
+
+        try {
+            return await attempt()
+        } catch (e) {
+            signal?.throwIfAborted()
+            if (!worthRetrying(e)) throw e
+
+            lastError = e
+            console.error(`${what} failed (attempt ${i + 1}/${attempts})`, e)
+        }
+    }
+
+    throw new Error(`${what} failed after ${attempts} attempts`, {cause: lastError})
+}
+
+function missed(e: unknown): boolean {
+    return outcomeOf(e) === "missed"
+}
+
+function timedOut(e: unknown): boolean {
+    return e instanceof ConnectError && e.code === Code.DeadlineExceeded
+}
+
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const stop = () => {
+            clearTimeout(timer)
+            reject(signal?.reason)
+        }
+        const timer = setTimeout(() => {
+            signal?.removeEventListener("abort", stop)
+            resolve()
+        }, ms)
+        signal?.addEventListener("abort", stop, {once: true})
+    })
+}
 
 const INITIAL_RECONNECT_DELAY_MS = 500
 const MAX_RECONNECT_DELAY_MS = 30_000
@@ -21,39 +101,46 @@ export const pageWakeups: Wakeups = (wake) => {
     }
 
     document.addEventListener("visibilitychange", onVisibility)
+    document.addEventListener("resume", wake)
     window.addEventListener("pageshow", wake)
     window.addEventListener("online", wake)
 
     return () => {
         document.removeEventListener("visibilitychange", onVisibility)
+        document.removeEventListener("resume", wake)
         window.removeEventListener("pageshow", wake)
         window.removeEventListener("online", wake)
     }
 }
 
 export type StreamOptions = {
-    // The stream answered again after it had answered before: what it sent meanwhile was missed.
     onResumed?: () => void
     wakeups?: Wakeups
     // A refusal a reconnect would only meet again: the stream stops for good, and says so once.
     stopsOn?: (e: unknown) => boolean
     onStopped?: () => void
+    // A stream whose first message is the whole state, and whose page cannot wait a minute to learn its socket is dead
+    // (Country Clicker's match): every wake of the page reopens it, unless it spoke within WAKE_QUIET_MS.
+    reopenOnWake?: boolean
 }
 
-// A stream that reopens whenever it ends or goes silent: 500 ms after it ends, doubling up to 30 s while it fails.
+// A stream that spoke this recently is alive: a wake leaves it. One return to the page fires several wake-ups
+// (visibilitychange, pageshow, resume), and only the first reopens.
+export const WAKE_QUIET_MS = 1000
+
 export function openStream<T>(
     open: (signal: AbortSignal) => AsyncIterable<T>,
     onMessage: (message: T) => void,
     what: string,
-    {onResumed, wakeups = pageWakeups, stopsOn, onStopped}: StreamOptions = {},
+    {onResumed, wakeups = pageWakeups, stopsOn, onStopped, reopenOnWake = false}: StreamOptions = {},
 ): () => void {
     let controller: AbortController | undefined
     let retryTimer: ReturnType<typeof setTimeout> | undefined
     let silenceTimer: ReturnType<typeof setTimeout> | undefined
     let retryDelayMs = INITIAL_RECONNECT_DELAY_MS
     let heardAt = Date.now()
-    let stopped = false
     let wasLive = false
+    let stopped = false
 
     const scheduleReconnect = () => {
         if (stopped || retryTimer !== undefined) return
@@ -111,6 +198,7 @@ export function openStream<T>(
                     if (wasLive) onResumed?.()
                     wasLive = true
                 }
+                // Every reconnect sends the same message again: a reconnect would loop on it.
                 try {
                     onMessage(message)
                 } catch (e) {
@@ -124,8 +212,7 @@ export function openStream<T>(
                 onStopped?.()
                 return
             }
-            // A drop reopens on its own, as during a server restart: a warning, not an error.
-            console.warn(`${what} stream dropped, reopening`, e)
+            console.error(`${what} stream failed`, e)
         } finally {
             // connect-es drops return() from a stream's iterator: leaving the loop leaves the fetch open.
             attempt.abort()
@@ -138,7 +225,7 @@ export function openStream<T>(
 
     const stopWaking = wakeups(() => {
         if (stopped) return
-        if (retryTimer !== undefined || silentFor() >= SILENCE_LIMIT_MS) reopen()
+        if (retryTimer !== undefined || silentFor() >= (reopenOnWake ? WAKE_QUIET_MS : SILENCE_LIMIT_MS)) reopen()
     })
 
     const stop = () => {

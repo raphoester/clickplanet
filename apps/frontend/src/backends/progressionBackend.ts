@@ -38,7 +38,7 @@ import {
 } from "./progression.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {titleOf} from "./title.ts"
-import {Config, NO_TIMEOUT, openStream, retrying} from "./transport.ts"
+import {Config, NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
 
 export function newProgressionServiceClient(config: Config): PromiseClient<typeof ProgressionService> {
     return createPromiseClient(ProgressionService, createConnectTransport({

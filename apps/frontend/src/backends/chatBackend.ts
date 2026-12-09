@@ -36,7 +36,7 @@ import {
 import {ChatService} from "../gen/grpc/chat/v1/chat_connect.ts";
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect";
 import {createConnectTransport} from "@connectrpc/connect-web";
-import {Config, NO_TIMEOUT, openStream, retrying} from "./transport.ts";
+import {Config, NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts";
 import {SESSION_HEADER, SessionProvider} from "./session.ts";
 import {FlagMissionOrder} from "./missions.ts";
 

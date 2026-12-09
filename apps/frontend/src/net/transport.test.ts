@@ -6,7 +6,7 @@ import {ClickService} from "../gen/grpc/planet/v1/planet_connect.ts"
 import {ClickResponse} from "../gen/grpc/planet/v1/planet_pb.ts"
 import {ScoringService} from "../gen/grpc/scoring/v1/scoring_connect.ts"
 import {GetScoresResponse} from "../gen/grpc/scoring/v1/scoring_pb.ts"
-import {openStream, retrying, retryingAtOnce, SILENCE_LIMIT_MS, Wakeups} from "./transport.ts"
+import {openStream, retrying, retryingAtOnce, SILENCE_LIMIT_MS, WAKE_QUIET_MS, Wakeups} from "@clickplanet/net/transport.ts"
 
 type Opened<T> = {
     signal: AbortSignal
@@ -423,6 +423,78 @@ describe("openStream", () => {
 
         source.latest().push("alive")
         await settle()
+
+        page.wake()
+        await settle()
+
+        expect(source.opened).toHaveLength(1)
+    })
+
+    it("leaves a stream silent for less than the limit alone on a wake", async () => {
+        const source = fakeSource<string>()
+        const page = fakeWakeups()
+        openStream(source.open, () => {}, "test", {wakeups: page.wakeups})
+        await settle()
+
+        source.latest().push("alive")
+        await settle()
+        vi.setSystemTime(Date.now() + SILENCE_LIMIT_MS - 1)
+
+        page.wake()
+        await settle()
+
+        expect(source.opened).toHaveLength(1)
+    })
+
+    it("reopens on every wake a stream told to, however short the silence past a second", async () => {
+        const source = fakeSource<string>()
+        const page = fakeWakeups()
+        const onResumed = vi.fn()
+        openStream(source.open, () => {}, "test", {wakeups: page.wakeups, reopenOnWake: true, onResumed})
+        await settle()
+
+        source.latest().push("the whole state")
+        await settle()
+        vi.setSystemTime(Date.now() + WAKE_QUIET_MS)
+
+        page.wake()
+        await settle()
+
+        expect(source.opened).toHaveLength(2)
+        expect(source.opened[0].signal.aborted).toBe(true)
+
+        source.latest().push("the whole state, now")
+        await settle()
+        expect(onResumed).toHaveBeenCalledTimes(1)
+    })
+
+    it("reopens once for the several wake-ups of one return to the page", async () => {
+        const source = fakeSource<string>()
+        const page = fakeWakeups()
+        openStream(source.open, () => {}, "test", {wakeups: page.wakeups, reopenOnWake: true})
+        await settle()
+
+        source.latest().push("alive")
+        await settle()
+        vi.setSystemTime(Date.now() + 60_000)
+
+        page.wake()
+        page.wake()
+        page.wake()
+        await settle()
+
+        expect(source.opened).toHaveLength(2)
+    })
+
+    it("leaves a stream told to reopen on a wake alone when it spoke within the second", async () => {
+        const source = fakeSource<string>()
+        const page = fakeWakeups()
+        openStream(source.open, () => {}, "test", {wakeups: page.wakeups, reopenOnWake: true})
+        await settle()
+
+        source.latest().push("alive")
+        await settle()
+        vi.setSystemTime(Date.now() + WAKE_QUIET_MS - 1)
 
         page.wake()
         await settle()
