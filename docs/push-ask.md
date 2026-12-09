@@ -78,5 +78,5 @@ not arrivals: they have a table of their own beside them.
 
 ## When it ended
 
-The fake door ended on 2026-12-09. The card, the table and the read stay: the card is the real ask now, and the
-web push PR 2 changes its yes ("Thanks, coming soon") into the browser's prompt.
+The fake door ended on 2026-12-09. The card, the table and the read stay: the card is the real ask now, and since the
+web push PR 2 its yes opens the browser's prompt.

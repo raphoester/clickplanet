@@ -1,8 +1,8 @@
 # Web push attack alerts
 
 **The game sends a player's browser an alert when its flag is attacked: the same attack the Discord ping tells, on a
-second channel.** Designed and PR 1 (the backend and the proto) built 2026-12-09; PR 2 (the page) and PR 3 (the
-backoffice's Lab) follow. Off by default (`alerts.push.enabled`).
+second channel.** Designed and PR 1 (the backend and the proto) built 2026-12-09, PR 2 (the page) the same day
+([the frontend's doc](../apps/frontend/docs/web-push.md)); PR 3 (the backoffice's Lab) follows. Off by default (`alerts.push.enabled`).
 
 ## Why
 
@@ -110,10 +110,11 @@ unsubscribes every browser: each subscribed with the old public key.
 
 ## What PR 2 and PR 3 add
 
-- **PR 2, the page** (`apps/frontend`): ask `GetPushOffer`; show the card (`AskPush`, `AnswerPush`) only while push is
-  offered; after a yes, the browser's prompt, told to `AnswerPermission`; `pushManager.subscribe` with the public key and
-  `SubscribePush`; a service worker that writes the alert in the player's language from the payload, and on a tap
-  opens `/play` at the view and tells `OpenPushAlert`; `UnsubscribePush` when the player turns it off. iPhone needs the
-  page added to the home screen first.
+- **PR 2, the page** (`apps/frontend`), built: ask `GetPushOffer`; show the card (`AskPush`, `AnswerPush`) only while
+  push is offered and the browser can take it; after a yes, the browser's prompt, told to `AnswerPermission`;
+  `pushManager.subscribe` with the public key and `SubscribePush`; a service worker that writes the alert in the
+  player's language from the payload, and on a tap opens `/play` at the view and tells `OpenPushAlert`; the "Attack
+  alerts" switch, whose off is `UnsubscribePush`. See [the frontend's doc](../apps/frontend/docs/web-push.md). An
+  iPhone needs the page added to the Home Screen, and the page has no manifest yet, so no iPhone gets alerts.
 - **PR 3, the backoffice's Lab**: the push ask's table with granted, denied and the re-ask apart, and the sends and taps
   by device from `CountPushSends`.
