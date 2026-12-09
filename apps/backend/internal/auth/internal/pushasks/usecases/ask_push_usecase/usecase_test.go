@@ -32,7 +32,7 @@ func setup(t *testing.T) (*inmemory_account_store.Store, *inmemory_ask_store.Sto
 func ask(t *testing.T, known *inmemory_account_store.Store, asks *inmemory_ask_store.Store, now time.Time) bool {
 	t.Helper()
 	asked, err := ask_push_usecase.New(cpatomic.FakeTransactioner{}, known, asks, &pushasks.SequentialIDs{}, cptime.NewFixedClock(now)).
-		Execute(t.Context(), "cp_sid=token-1", pushasks.DeviceAndroid)
+		Execute(t.Context(), "cp_sid=token-1", pushasks.DeviceAndroid, true)
 	require.NoError(t, err)
 	return asked
 }
@@ -68,7 +68,7 @@ func TestNoSessionIsNoAccount(t *testing.T) {
 	known, asks := setup(t)
 
 	_, err := ask_push_usecase.New(cpatomic.FakeTransactioner{}, known, asks, &pushasks.SequentialIDs{}, cptime.NewFixedClock(made)).
-		Execute(t.Context(), "", pushasks.DeviceAndroid)
+		Execute(t.Context(), "", pushasks.DeviceAndroid, true)
 
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }

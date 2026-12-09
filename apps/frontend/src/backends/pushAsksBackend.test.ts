@@ -4,12 +4,12 @@ import {ConnectPushAsks} from "./pushAsksBackend.ts"
 import {FakePushAsks} from "./fakePushAsks.ts"
 
 describe("ConnectPushAsks", () => {
-    it("asks with the device and reads whether to show the card", async () => {
+    it("asks with the device, as a page that prompts, and reads whether to show the card", async () => {
         const askPush = vi.fn(async () => new AskPushResponse({asked: true}))
         const backend = new ConnectPushAsks({askPush} as never)
 
         expect(await backend.ask("android")).toBe(true)
-        expect(askPush).toHaveBeenCalledWith({device: Device.ANDROID})
+        expect(askPush).toHaveBeenCalledWith({device: Device.ANDROID, prompts: true})
     })
 
     it("sends the answer with the device", async () => {

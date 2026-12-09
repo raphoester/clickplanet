@@ -20,7 +20,7 @@ type stubUseCase struct {
 	devices []pushasks.Device
 }
 
-func (s *stubUseCase) Execute(_ context.Context, _ string, device pushasks.Device) (bool, error) {
+func (s *stubUseCase) Execute(_ context.Context, _ string, device pushasks.Device, _ bool) (bool, error) {
 	s.devices = append(s.devices, device)
 	return s.asked, s.err
 }

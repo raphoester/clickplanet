@@ -82,6 +82,8 @@ import {
 import {Rules as CoinsRules} from "./gen/grpc/coins/v1/rules_pb.ts"
 import {MuteKind} from "./gen/grpc/chat/v1/chat_pb.ts"
 import {
+    CountPushSendsRequest,
+    CountPushSendsResponse,
     DiscordLink,
     GetPlayerLinkRequest,
     GetPlayerLinkResponse,
@@ -1314,6 +1316,11 @@ export class FakeAlerts implements AlertsAdmin {
 
     linkMembers(request: PartialMessage<LinkMembersRequest>): Promise<LinkMembersResponse> {
         return this.admin.answer("linkMembers", request, this.admin.membersLinked)
+    }
+
+    // No page reads it yet: the Lab shows the alerts sent and opened in the next step.
+    countPushSends(request: PartialMessage<CountPushSendsRequest>): Promise<CountPushSendsResponse> {
+        return this.admin.answer("countPushSends", request, new CountPushSendsResponse())
     }
 }
 

@@ -117,8 +117,8 @@ func (a Asked) permitted() bool {
 // The ask: never once answered, shown twice at most, and never twice on one UTC day, so a card closed with no answer
 // comes back once, on a later day. The re-ask: an account that said yes, and whose browser never answered its prompt
 // after (the fake door showed none), is shown the card once more, a single time, on a later UTC day than its last
-// step.
-func (a Asked) Shown(id AskID, account AccountID, device Device, now time.Time) (Ask, error) {
+// step, and only by a page that asks the browser's prompt after a yes.
+func (a Asked) Shown(id AskID, account AccountID, device Device, prompts bool, now time.Time) (Ask, error) {
 	if len(a.round(true)) > 0 {
 		return Ask{}, fmt.Errorf("%w: asked again already", ErrNotAskable)
 	}
@@ -126,6 +126,8 @@ func (a Asked) Shown(id AskID, account AccountID, device Device, now time.Time) 
 		switch {
 		case answer != StepYes:
 			return Ask{}, fmt.Errorf("%w: answered no", ErrNotAskable)
+		case !prompts:
+			return Ask{}, fmt.Errorf("%w: the page asks no browser", ErrNotAskable)
 		case a.permitted():
 			return Ask{}, fmt.Errorf("%w: the browser answered", ErrNotAskable)
 		case sameDay(a[len(a)-1].at, now):

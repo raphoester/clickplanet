@@ -35,7 +35,7 @@ type UseCase struct {
 }
 
 // A newcomer is not asked: the card is for an account made on an earlier day.
-func (u *UseCase) Execute(ctx context.Context, cookieHeader string, device pushasks.Device) (bool, error) {
+func (u *UseCase) Execute(ctx context.Context, cookieHeader string, device pushasks.Device, prompts bool) (bool, error) {
 	now := u.clock.Now()
 	session, err := accounts.Caller(ctx, u.accounts, cookieHeader, now)
 	if err != nil {
@@ -59,7 +59,7 @@ func (u *UseCase) Execute(ctx context.Context, cookieHeader string, device pusha
 		if err != nil {
 			return fmt.Errorf("failed to read the account's push asks: %w", err)
 		}
-		shown, err := kept.Shown(id, account.ID(), device, now)
+		shown, err := kept.Shown(id, account.ID(), device, prompts, now)
 		if errors.Is(err, pushasks.ErrNotAskable) {
 			asked = false
 			return nil

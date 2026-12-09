@@ -221,6 +221,10 @@ enum Device {
 
 message AskPushRequest {
   Device device = 1;
+
+  // The page asks the browser's own prompt after a yes. Only such a page shows an account that said yes the card once
+  // more: the fake door's page, which asks no browser, never does.
+  bool prompts = 2;
 }
 
 message AskPushResponse {

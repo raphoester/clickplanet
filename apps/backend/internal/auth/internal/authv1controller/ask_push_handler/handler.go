@@ -14,7 +14,7 @@ import (
 )
 
 type UseCase interface {
-	Execute(ctx context.Context, cookieHeader string, device pushasks.Device) (bool, error)
+	Execute(ctx context.Context, cookieHeader string, device pushasks.Device, prompts bool) (bool, error)
 }
 
 func New(useCase UseCase) AskPushHandler {
@@ -33,7 +33,7 @@ func (h AskPushHandler) AskPush(
 	if err != nil {
 		return nil, err //nolint:wrapcheck // a Connect error already.
 	}
-	asked, err := h.useCase.Execute(ctx, req.Header().Get("Cookie"), device)
+	asked, err := h.useCase.Execute(ctx, req.Header().Get("Cookie"), device, req.Msg.GetPrompts())
 	if errors.Is(err, accounts.ErrNoAccount) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, accounts.ErrNoAccount)
 	}

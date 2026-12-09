@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/SherClockHolmes/webpush-go"
 
@@ -15,8 +16,9 @@ import (
 
 var ErrRefused = errors.New("the push service refused the alert")
 
+// webpush-go writes "mailto:" before any subject that is no https page, so a mailto address goes in without it.
 func New(keys VAPID, subject string, client *http.Client) Pusher {
-	return Pusher{keys: keys, subject: subject, client: client}
+	return Pusher{keys: keys, subject: strings.TrimPrefix(subject, "mailto:"), client: client}
 }
 
 // Web Push (RFC 8030) with VAPID (RFC 8292) and the payload encrypted for the browser (RFC 8291).

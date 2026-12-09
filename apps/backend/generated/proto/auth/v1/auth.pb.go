@@ -1550,8 +1550,11 @@ func (*DeleteAccountResponse) Descriptor() ([]byte, []int) {
 }
 
 type AskPushRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Device        Device                 `protobuf:"varint,1,opt,name=device,proto3,enum=auth.v1.Device" json:"device,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Device Device                 `protobuf:"varint,1,opt,name=device,proto3,enum=auth.v1.Device" json:"device,omitempty"`
+	// The page asks the browser's own prompt after a yes. Only such a page shows an account that said yes the card once
+	// more: the fake door's page, which asks no browser, never does.
+	Prompts       bool `protobuf:"varint,2,opt,name=prompts,proto3" json:"prompts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1591,6 +1594,13 @@ func (x *AskPushRequest) GetDevice() Device {
 		return x.Device
 	}
 	return Device_DEVICE_UNSPECIFIED
+}
+
+func (x *AskPushRequest) GetPrompts() bool {
+	if x != nil {
+		return x.Prompts
+	}
+	return false
 }
 
 type AskPushResponse struct {
@@ -1879,9 +1889,10 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x18SignOutEverywhereRequest\"\x1b\n" +
 	"\x19SignOutEverywhereResponse\"\x16\n" +
 	"\x14DeleteAccountRequest\"\x17\n" +
-	"\x15DeleteAccountResponse\"9\n" +
+	"\x15DeleteAccountResponse\"S\n" +
 	"\x0eAskPushRequest\x12'\n" +
-	"\x06device\x18\x01 \x01(\x0e2\x0f.auth.v1.DeviceR\x06device\"'\n" +
+	"\x06device\x18\x01 \x01(\x0e2\x0f.auth.v1.DeviceR\x06device\x12\x18\n" +
+	"\aprompts\x18\x02 \x01(\bR\aprompts\"'\n" +
 	"\x0fAskPushResponse\x12\x14\n" +
 	"\x05asked\x18\x01 \x01(\bR\x05asked\"N\n" +
 	"\x11AnswerPushRequest\x12'\n" +

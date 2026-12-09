@@ -10,11 +10,11 @@ const DEVICES: [Device, string][] = [
     [Device.OTHER, "Other"],
 ]
 
-// A row per device, then all of them.
+// A row per device, then all of them: the fake door's first ask alone, never the re-ask of an account that said yes.
 export function pushAskRowsOf(counts: PushAskCount[]): PushAskRow[] {
     const rows = DEVICES.map(([device, name]) => {
         const of = (step: PushAskStep) => counts
-            .filter(count => count.device === device && count.step === step)
+            .filter(count => !count.reask && count.device === device && count.step === step)
             .reduce((sum, count) => sum + count.accounts, 0)
         return {device: name, shown: of(PushAskStep.SHOWN), yes: of(PushAskStep.YES), no: of(PushAskStep.NO)}
     })
