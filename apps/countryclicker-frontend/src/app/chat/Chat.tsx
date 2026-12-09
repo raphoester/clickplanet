@@ -1,8 +1,8 @@
-import {type CSSProperties, useCallback, useEffect, useMemo, useState} from "react"
+import {type CSSProperties, useCallback, useEffect, useMemo, useRef, useState} from "react"
 import ChatComposer, {type ChatComposerWords} from "@clickplanet/ui/chat/ChatComposer.tsx"
 import ChatLog, {type ChatAuthor, type ChatLogWords} from "@clickplanet/ui/chat/ChatLog.tsx"
 import ChatToast from "@clickplanet/ui/chat/ChatToast.tsx"
-import {addMessages, newestAt, unseenAfter} from "@clickplanet/ui/chat/chatLog.ts"
+import {addMessages, newestAt, unseenAfter, withRemoved} from "@clickplanet/ui/chat/chatLog.ts"
 import {useNewLines} from "@clickplanet/ui/chat/useNewLines.ts"
 import {ChevronIcon, CloseIcon} from "@clickplanet/ui/icons.tsx"
 import {usePageVisible} from "@clickplanet/ui/usePageVisible.ts"
@@ -83,6 +83,7 @@ export function Chat({backends, matchId, canPost, name, owner, onKick, lobby = f
     const [failure, setFailure] = useState<ChatSendFailure>()
     const [reported, setReported] = useState<ReadonlySet<string>>(new Set())
     const [kicking, setKicking] = useState<string>()
+    const watchingEmpty = useRef(false)
 
     useEffect(() => {
         if (folded && !wide) setOpen(false)
@@ -99,15 +100,22 @@ export function Chat({backends, matchId, canPost, name, owner, onKick, lobby = f
                     if (cancelled) return
                     const read = history.map(lineOf)
                     setLines((log) => addMessages(log, read))
-                    setSeenUntil((seen) => seen ?? newestAt(read, []) ?? 0)
+                    // A room nobody spoke in yet: what is said from now on is new.
+                    setSeenUntil((seen) => seen ?? newestAt(read, []) ?? Date.now())
                     setLoading(false)
                 })
                 .catch((e: unknown) => console.error("the chat's history was not read", e))
         }
         readHistory()
         const stop = backends.listenChat(matchId, (message) => {
-            setLines((log) => addMessages(log, [lineOf(message)]))
-        }, readHistory)
+            const line = lineOf(message)
+            // The first line of an empty chat, said while this guest looks at it, is read: no Unread line over it.
+            if (watchingEmpty.current) setSeenUntil((seen) => Math.max(seen ?? 0, line.sentAt))
+            setLines((log) => addMessages(log, [line]))
+        }, readHistory, (id) => {
+            // As on ClickPlanet: it keeps its place and reads "This message has been deleted", until the next load.
+            setLines((log) => withRemoved(log, id))
+        })
         return () => {
             cancelled = true
             stop()
@@ -124,6 +132,7 @@ export function Chat({backends, matchId, canPost, name, owner, onKick, lobby = f
     }
 
     const seeing = open && visible
+    watchingEmpty.current = seeing && !loading && lines.length === 0
     const {flashing, toast} = useNewLines({messages: lines, loading, ready: !loading, seeing, seenUntil, sent, own})
     const unread = seenUntil === undefined || loading ? 0 : unseenAfter(lines, [], seenUntil, own)
     const onSeen = useCallback((at: number) => setSeenUntil((seen) => Math.max(seen ?? 0, at)), [])

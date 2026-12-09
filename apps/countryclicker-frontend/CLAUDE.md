@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Country Clicker's page: one React page over a Three.js globe. The globe is ClickPlanet's, from the shared package
-`packages/globe`, and the clicks' meter is its own too, from `packages/ui`; the rest is made from copies of
+`packages/globe`, and the clicks' meter and the chat's log and composer are its own too, from `packages/ui`; the rest is made from copies of
 `apps/frontend`. It talks to the Country Clicker backend only.
 
 - [Commands](docs/commands.md) — dev, build, test, lint, the bindings, the deploy; `./node_modules/.bin/tsc -b`.
@@ -21,8 +21,9 @@ Country Clicker's page: one React page over a Three.js globe. The globe is Click
   a nation that is out and from the result (it leaves the room), the result (the "wins" title, your box, the nations
   with their players, Tiles and Taken), Rematch and Play again, the stream and its reconnect, the match or result
   picked up again after a server restart.
-- [The chat](docs/chat.md) — one chat per room beside the lobby, match and result, ClickPlanet's panel and composer,
-  the history read again after a reconnect, Report, the owner's Kick, the kicked guest sent home.
+- [The chat](docs/chat.md) — one chat per room beside the lobby, match and result: a thin shell around ClickPlanet's
+  log and composer from `packages/ui` (the pill, the Unread line, the flash, the peek, a removed message), the history
+  read again after a reconnect, Report, the owner's Kick, the kicked guest sent home, what is off by props.
 - [The guest and the funnel](docs/guest-and-funnel.md) — the guest token and name in `localStorage`, the arrival, the beats,
   the reload on a server restart.
 - [The page's shell](docs/shell.md) — `index.html` and `public/`, copied from ClickPlanet's: the reload when an

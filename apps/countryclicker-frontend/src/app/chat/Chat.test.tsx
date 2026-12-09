@@ -11,12 +11,14 @@ const FROM_BO: ChatMessage = {id: "m1", sentAt: Date.UTC(2026, 11, 8, 12), guest
 
 // The room's stream, by hand: what the test says, the open chat hears.
 let said: (message: ChatMessage) => void = () => {}
+let removed: (messageId: string) => void = () => {}
 
 function backendsWith(sending: ChatSending, history: ChatMessage[] = [FROM_BO]) {
     return {
         chatHistory: vi.fn(async () => history),
-        listenChat: vi.fn((_room: string, onMessage: (message: ChatMessage) => void) => {
+        listenChat: vi.fn((_room: string, onMessage: (message: ChatMessage) => void, _onResumed: () => void, onRemoved: (id: string) => void) => {
             said = onMessage
+            removed = onRemoved
             return () => {}
         }),
         sendMessage: vi.fn(async () => sending),
@@ -119,6 +121,18 @@ describe("Chat", () => {
         expect(screen.getByRole("separator").textContent).toBe("Unread")
     })
 
+    it("puts no Unread line over the first line said in an open, empty chat", async () => {
+        const backends = backendsWith({kind: "refused", failure: "failed"}, [])
+        render(<Chat backends={backends} matchId="room" canPost name="Ada" owner={false} onKick={vi.fn()}/>)
+        fireEvent.click(screen.getByRole("button", {name: "Chat"}))
+        await screen.findByText("Nobody has said anything yet. Go on.")
+
+        act(() => said({...FROM_BO, sentAt: Date.now() + 1000}))
+
+        expect(screen.getByText("hello")).toBeTruthy()
+        expect(screen.queryByRole("separator")).toBeNull()
+    })
+
     it("does not count or peek at your own message", async () => {
         const backends = backendsWith({kind: "refused", failure: "failed"})
         render(<Chat backends={backends} matchId="room" canPost name="Ada" owner={false} onKick={vi.fn()}/>)
@@ -129,6 +143,17 @@ describe("Chat", () => {
 
         expect(screen.queryByLabelText(/new messages/)).toBeNull()
         expect(screen.queryByRole("button", {name: /Open the chat/})).toBeNull()
+    })
+
+    it("empties a message the operator removed, in its place, with nothing left to report", async () => {
+        await open(backendsWith({kind: "refused", failure: "failed"}), {owner: true})
+
+        act(() => removed("m1"))
+
+        expect(screen.queryByText("hello")).toBeNull()
+        expect(screen.getByText("This message has been deleted")).toBeTruthy()
+        expect(screen.getByText("Bo")).toBeTruthy()
+        expect(screen.queryByRole("button", {name: /Report/})).toBeNull()
     })
 
     it("lights up a line that lands while the chat is open", async () => {
