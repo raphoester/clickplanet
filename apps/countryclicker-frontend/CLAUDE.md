@@ -25,3 +25,6 @@ Country Clicker's page: one React page over a Three.js globe. The globe is Click
   the history read again after a reconnect, Report, the owner's Kick, the kicked guest sent home.
 - [The guest and the funnel](docs/guest-and-funnel.md) — the guest token and name in `localStorage`, the arrival, the beats,
   the reload on a server restart.
+- [The page's shell](docs/shell.md) — `index.html` and `public/`, copied from ClickPlanet's: the reload when an
+  `/assets/` file of an older build fails (an inline copy, not shared), the link's card with no picture yet, robots and
+  the sitemap, and what is not copied.

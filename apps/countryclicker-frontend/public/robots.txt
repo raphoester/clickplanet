@@ -1,0 +1,6 @@
+# Everything here is public, including the files crawlers need to build a
+# link preview, so nothing under /static/ may be disallowed.
+User-agent: *
+Allow: /
+
+Sitemap: https://countryclicker.com/sitemap.xml
