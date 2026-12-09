@@ -2152,6 +2152,17 @@ export class MatchEvent extends Message<MatchEvent> {
     case: "refillUsed";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
+  /**
+   * The room's count of events, ClickPlanet's seq: every event the room tells counts one, whatever its kind, a state,
+   * a box, a refill and the end included. The stream's first state and result carry the count as it opened, each later
+   * event the next one, and a heartbeat the count of the last event the stream sent. An event more than one past the
+   * last means the page missed one, and reads the state again. It starts again from 0 with the server, whose streams
+   * all open again with a state.
+   *
+   * @generated from field: uint64 seq = 13;
+   */
+  seq = protoInt64.zero;
+
   constructor(data?: PartialMessage<MatchEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2171,6 +2182,7 @@ export class MatchEvent extends Message<MatchEvent> {
     { no: 10, name: "knocked_out", kind: "message", T: KnockedOut, oneof: "event" },
     { no: 11, name: "shield_placed", kind: "message", T: ShieldPlaced, oneof: "event" },
     { no: 12, name: "refill_used", kind: "message", T: RefillUsed, oneof: "event" },
+    { no: 13, name: "seq", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchEvent {
@@ -2201,6 +2213,13 @@ export class Heartbeat extends Message<Heartbeat> {
    */
   version = protoInt64.zero;
 
+  /**
+   * As MatchState.time_left, read as the heartbeat is sent.
+   *
+   * @generated from field: google.protobuf.Duration time_left = 2;
+   */
+  timeLeft?: Duration;
+
   constructor(data?: PartialMessage<Heartbeat>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2210,6 +2229,7 @@ export class Heartbeat extends Message<Heartbeat> {
   static readonly typeName = "matches.v1.Heartbeat";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 2, name: "time_left", kind: "message", T: Duration },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Heartbeat {
@@ -2404,6 +2424,16 @@ export class MatchState extends Message<MatchState> {
    */
   enemyClickCost = 0;
 
+  /**
+   * How long the phase still runs, by the server's clock, as the state is sent: to the countdown's end, or to the
+   * match's. A page counts down from it on its own clock, so a wrong clock on the device shows the right timer; ends_at
+   * and countdown_ends_at are the server's own times. Unset while the owner holds the countdown, and once the match
+   * ended.
+   *
+   * @generated from field: google.protobuf.Duration time_left = 29;
+   */
+  timeLeft?: Duration;
+
   constructor(data?: PartialMessage<MatchState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2439,6 +2469,7 @@ export class MatchState extends Message<MatchState> {
     { no: 26, name: "knock_out", kind: "enum", T: proto3.getEnumType(KnockOut) },
     { no: 27, name: "budget", kind: "message", T: ClickBudget },
     { no: 28, name: "enemy_click_cost", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 29, name: "time_left", kind: "message", T: Duration },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchState {
