@@ -13,6 +13,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -42,7 +43,13 @@ const (
 	// The store keeps every room this often, and once more when the process stops.
 	keepEvery   = 2 * time.Second
 	keepTimeout = 10 * time.Second
+	reportEvery = time.Second
 )
+
+type Clock struct {
+	Runs bool
+	Left time.Duration
+}
 
 // State is the room's match whole, with who owns the room and who was kicked from it.
 type State struct {
@@ -51,11 +58,13 @@ type State struct {
 	Owner string
 	// The guests kicked from the room: none comes back.
 	Kicked []string
+	Clock  Clock
 }
 
 // Event is one change a listener hears: the whole state, a take, a charge's claim, a bomb that went off, a nation
 // knocked out, a box looted, the boxes dropped, a shield placed, a refill used, or the end.
 type Event struct {
+	Seq       uint64
 	State     *State
 	Take      *match.Take
 	Claim     *match.Claim
@@ -144,8 +153,12 @@ type Rooms struct {
 	milestones Milestones
 	store      Store
 
+	keeping sync.Mutex
+	cut     atomic.Int64
+
 	mu    sync.Mutex
 	rooms map[match.ID]*room
+	gone  []match.ID
 }
 
 // A room plays a match, then each rematch, under its first match's id.
@@ -159,6 +172,8 @@ type room struct {
 	// Each listener's events, by the number the room gave it.
 	listeners map[int]chan Event
 	joined    int
+	seq       uint64
+	cut       *atomic.Int64
 	// Since when nobody listens.
 	quiet   time.Time
 	endedAt time.Time
@@ -211,9 +226,10 @@ func (r *Rooms) groundFor(size rules.Size) (*ground.Ground, error) {
 	return r.groundOf(board)
 }
 
-func newRoom(m *match.Match, now func() time.Time) *room {
+func newRoom(m *match.Match, now func() time.Time, cut *atomic.Int64) *room {
 	return &room{
 		now:       now,
+		cut:       cut,
 		match:     m,
 		random:    rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())), //nolint:gosec // bots, not secrets.
 		listeners: map[int]chan Event{},
@@ -225,7 +241,7 @@ func newRoom(m *match.Match, now func() time.Time) *room {
 
 // Load resumes every room the store keeps, each clock where it was when it was kept: a match, or a result with the
 // rematch lobby that follows it.
-func (r *Rooms) Load(ctx context.Context) error {
+func (r *Rooms) Load(ctx context.Context, logger *slog.Logger) error {
 	kept, err := r.store.Kept(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to read the kept rooms: %w", err)
@@ -233,24 +249,21 @@ func (r *Rooms) Load(ctx context.Context) error {
 	now := r.now()
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	byRoom := map[match.ID][]*match.Kept{}
 	for i := range kept {
-		k := &kept[i]
-		g, err := r.groundOf(k.Board)
+		byRoom[kept[i].Room] = append(byRoom[kept[i].Room], &kept[i])
+	}
+	for id, matches := range byRoom {
+		restored, err := r.restore(matches, now)
 		if err != nil {
-			return fmt.Errorf("failed to resume the match %s: %w", k.ID, err)
-		}
-		m, err := k.Restore(g, now)
-		if err != nil {
-			return fmt.Errorf("failed to resume the match %s: %w", k.ID, err)
-		}
-		found, ok := r.rooms[k.Room]
-		if !ok {
-			r.rooms[k.Room] = newRoom(m, r.now)
+			logger.Error("failed to resume a kept room, the boot goes on without it and the next keep deletes its rows",
+				slog.String("room", id.String()), slog.Int("matches", len(matches)), slog.Any("error", err))
+			for _, k := range matches {
+				r.gone = append(r.gone, k.ID)
+			}
 			continue
 		}
-		if err := found.resume(m); err != nil {
-			return fmt.Errorf("failed to resume the room %s: %w", k.Room, err)
-		}
+		r.rooms[id] = restored
 	}
 	guests, err := r.store.Guests(ctx)
 	if err != nil {
@@ -271,6 +284,28 @@ func (r *Rooms) Load(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+func (r *Rooms) restore(matches []*match.Kept, now time.Time) (*room, error) {
+	var restored *room
+	for _, k := range matches {
+		g, err := r.groundOf(k.Board)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resume the match %s: %w", k.ID, err)
+		}
+		m, err := k.Restore(g, now)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resume the match %s: %w", k.ID, err)
+		}
+		if restored == nil {
+			restored = newRoom(m, r.now, &r.cut)
+			continue
+		}
+		if err := restored.resume(m); err != nil {
+			return nil, fmt.Errorf("failed to resume the room %s: %w", k.Room, err)
+		}
+	}
+	return restored, nil
 }
 
 // resume adds the room's second kept match: an ended one and the rematch lobby that follows it.
@@ -312,7 +347,7 @@ func (r *Rooms) Play(player match.Player, flag ground.Flag, in rules.Rules) (mat
 	if err != nil {
 		return match.ID{}, err //nolint:wrapcheck // the match names why.
 	}
-	r.rooms[id] = newRoom(m, r.now)
+	r.rooms[id] = newRoom(m, r.now, &r.cut)
 	r.rooms[id].arrive(player.Guest)
 	return id, nil
 }
@@ -875,6 +910,8 @@ func (rm *room) fell(fall match.Fall, now time.Time, milestones Milestones) {
 // goes, or when the listener falls behind.
 type Subscription struct {
 	State State
+	Seq   uint64
+	Clock func() Clock
 	// How the room's last match ended, for a listener that comes after the end: a rematch lobby may count down in State.
 	Ended  *match.Result
 	Events <-chan Event
@@ -897,7 +934,13 @@ func (r *Rooms) Listen(id match.ID) (Subscription, error) {
 		ended = &result
 	}
 	return Subscription{
-		State:  found.state(),
+		State: found.state(),
+		Seq:   found.seq,
+		Clock: func() Clock {
+			found.mu.Lock()
+			defer found.mu.Unlock()
+			return clockOf(found.match.Snapshot(), found.now())
+		},
 		Ended:  ended,
 		Events: events,
 		Close: func() {
@@ -909,13 +952,36 @@ func (r *Rooms) Listen(id match.ID) (Subscription, error) {
 }
 
 func (rm *room) tell(event Event) {
+	rm.seq++
+	event.Seq = rm.seq
 	for l, events := range rm.listeners {
 		select {
 		case events <- event:
 		default:
 			rm.drop(l)
+			rm.cut.Add(1)
 		}
 	}
+}
+
+func (r *Rooms) ReportCut(logger *slog.Logger) {
+	if cut := r.cut.Swap(0); cut > 0 {
+		logger.Warn("cut off match listeners that fell behind", slog.Int64("listeners", cut), slog.Int("backlog", backlog))
+	}
+}
+
+func clockOf(snapshot match.Snapshot, now time.Time) Clock {
+	switch snapshot.Phase {
+	case match.Countdown:
+		if snapshot.Stopped {
+			return Clock{}
+		}
+		return Clock{Runs: true, Left: max(0, snapshot.CountdownEnds.Sub(now))}
+	case match.Playing:
+		return Clock{Runs: true, Left: max(0, snapshot.EndsAt.Sub(now))}
+	case match.Ended:
+	}
+	return Clock{}
 }
 
 func (rm *room) drop(l int) {
@@ -940,12 +1006,17 @@ func (rm *room) matches() []*match.Match {
 
 // Keep writes every room's matches to the store, and deletes the ones that went.
 func (r *Rooms) Keep(ctx context.Context) error {
+	r.keeping.Lock()
+	defer r.keeping.Unlock()
+
 	now := r.now()
 	r.mu.Lock()
 	all := maps.Clone(r.rooms)
+	lost := r.gone
+	r.gone = nil
 	r.mu.Unlock()
 
-	var batch Batch
+	batch := Batch{Gone: slices.Clone(lost)}
 	taken := map[*room]map[match.ID]*cpcolls.Set[ground.Tile]{}
 	gone := map[*room]int{}
 	for _, found := range all {
@@ -1005,6 +1076,9 @@ func (r *Rooms) Keep(ctx context.Context) error {
 		found.mu.Unlock()
 	}
 	if err != nil {
+		r.mu.Lock()
+		r.gone = append(lost, r.gone...)
+		r.mu.Unlock()
 		return fmt.Errorf("failed to keep %d matches: %w", len(batch.Kept), err)
 	}
 	return nil
@@ -1042,20 +1116,37 @@ func (Runner) Name() string {
 }
 
 func (r Runner) Run(ctx context.Context) {
-	ticker := time.NewTicker(tick)
-	defer ticker.Stop()
+	var ticking sync.WaitGroup
+	ticking.Go(func() { r.tickUntilDone(ctx) })
+
 	keeps := time.NewTicker(keepEvery)
 	defer keeps.Stop()
 	for {
 		select {
 		case <-ctx.Done():
+			ticking.Wait()
 			r.keepOrLog(context.WithoutCancel(ctx))
 			r.rooms.closeAll()
 			return
 		case <-keeps.C:
 			r.keepOrLog(ctx)
+		}
+	}
+}
+
+func (r Runner) tickUntilDone(ctx context.Context) {
+	ticker := time.NewTicker(tick)
+	defer ticker.Stop()
+	reports := time.NewTicker(reportEvery)
+	defer reports.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
 		case <-ticker.C:
 			r.rooms.Tick()
+		case <-reports.C:
+			r.rooms.ReportCut(r.logger)
 		}
 	}
 }
@@ -1188,7 +1279,8 @@ func (rm *room) state() State {
 			kicked = append(kicked, g.Guest)
 		}
 	}
-	return State{Snapshot: rm.match.Snapshot(), Owner: rm.owner(), Kicked: kicked}
+	snapshot := rm.match.Snapshot()
+	return State{Snapshot: snapshot, Owner: rm.owner(), Kicked: kicked, Clock: clockOf(snapshot, rm.now())}
 }
 
 // arrive puts the guest last among the room's guests, unless it is one already.

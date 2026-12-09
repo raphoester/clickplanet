@@ -412,11 +412,11 @@ func (s Service) ListenForEvents(
 	}
 	defer subscription.Close()
 
-	if err := stream.Send(stateEvent(subscription.State, player.Guest)); err != nil {
+	if err := stream.Send(counted(stateEvent(subscription.State, player.Guest), subscription.Seq)); err != nil {
 		return err //nolint:wrapcheck // the stream is gone.
 	}
 	if subscription.Ended != nil {
-		if err := stream.Send(endedEvent(*subscription.Ended, player.Guest)); err != nil {
+		if err := stream.Send(counted(endedEvent(*subscription.Ended, player.Guest), subscription.Seq)); err != nil {
 			return err //nolint:wrapcheck // the stream is gone.
 		}
 	}
@@ -427,7 +427,7 @@ func (s Service) ListenForEvents(
 	}
 	ticker := time.NewTicker(heartbeat)
 	defer ticker.Stop()
-	version := subscription.State.Version
+	version, seq := subscription.State.Version, subscription.Seq
 
 	for {
 		var event *matchesv1.MatchEvent
@@ -435,46 +435,81 @@ func (s Service) ListenForEvents(
 		case <-ctx.Done():
 			return nil
 		case <-ticker.C:
-			event = &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_Heartbeat{
-				Heartbeat: &matchesv1.Heartbeat{Version: version},
-			}}
+			event = heartbeatEvent(version, seq, subscription.Clock())
 		case change, open := <-subscription.Events:
 			if !open {
 				return nil
 			}
-			switch {
-			case change.State != nil:
-				version = change.State.Version
-				event = stateEvent(*change.State, player.Guest)
-			case change.Take != nil:
-				version = change.Take.Version
-				event = takenEvent(*change.Take)
-			case change.Blast != nil:
-				version = change.Blast.Version
-				event = blastEvent(*change.Blast)
-			case change.Claim != nil:
-				version = change.Claim.Version
-				event = claimEvent(*change.Claim)
-			case change.KnockOut != nil:
-				version = change.KnockOut.Version
-				event = knockedOutEvent(*change.KnockOut)
-			case change.Loot != nil:
-				event = lootEvent(*change.Loot)
-			case change.Dropped != nil:
-				event = droppedEvent(*change.Dropped)
-			case change.Placement != nil:
-				version = change.Placement.Version
-				event = placedEvent(*change.Placement)
-			case change.Refill != nil:
-				event = refilledEvent(*change.Refill)
-			case change.End != nil:
-				event = endedEvent(*change.End, player.Guest)
-			}
+			version, seq = versionAfter(change, version), change.Seq
+			event = eventOf(change, player.Guest)
 		}
 		if err := stream.Send(event); err != nil {
 			return err //nolint:wrapcheck // the stream is gone.
 		}
 	}
+}
+
+func counted(event *matchesv1.MatchEvent, seq uint64) *matchesv1.MatchEvent {
+	event.Seq = seq
+	return event
+}
+
+func heartbeatEvent(version, seq uint64, clock rooms.Clock) *matchesv1.MatchEvent {
+	return counted(&matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_Heartbeat{
+		Heartbeat: &matchesv1.Heartbeat{Version: version, TimeLeft: leftOf(clock)},
+	}}, seq)
+}
+
+func leftOf(clock rooms.Clock) *durationpb.Duration {
+	if !clock.Runs {
+		return nil
+	}
+	return durationpb.New(clock.Left)
+}
+
+func versionAfter(change rooms.Event, before uint64) uint64 {
+	switch {
+	case change.State != nil:
+		return change.State.Version
+	case change.Take != nil:
+		return change.Take.Version
+	case change.Blast != nil:
+		return change.Blast.Version
+	case change.Claim != nil:
+		return change.Claim.Version
+	case change.KnockOut != nil:
+		return change.KnockOut.Version
+	case change.Placement != nil:
+		return change.Placement.Version
+	}
+	return before
+}
+
+func eventOf(change rooms.Event, guest string) *matchesv1.MatchEvent {
+	var event *matchesv1.MatchEvent
+	switch {
+	case change.State != nil:
+		event = stateEvent(*change.State, guest)
+	case change.Take != nil:
+		event = takenEvent(*change.Take)
+	case change.Blast != nil:
+		event = blastEvent(*change.Blast)
+	case change.Claim != nil:
+		event = claimEvent(*change.Claim)
+	case change.KnockOut != nil:
+		event = knockedOutEvent(*change.KnockOut)
+	case change.Loot != nil:
+		event = lootEvent(*change.Loot)
+	case change.Dropped != nil:
+		event = droppedEvent(*change.Dropped)
+	case change.Placement != nil:
+		event = placedEvent(*change.Placement)
+	case change.Refill != nil:
+		event = refilledEvent(*change.Refill)
+	case change.End != nil:
+		event = endedEvent(*change.End, guest)
+	}
+	return counted(event, change.Seq)
 }
 
 func (s Service) player(ctx context.Context, header http.Header) (match.Player, error) {
@@ -620,6 +655,7 @@ func stateEvent(room rooms.State, guest string) *matchesv1.MatchEvent {
 		EnemyClickCost:  snapshot.EnemyCost,
 		Owner:           room.Owner != "" && room.Owner == guest,
 		Kicked:          slices.Contains(room.Kicked, guest),
+		TimeLeft:        leftOf(room.Clock),
 	}
 	if state.Owner && snapshot.Phase == match.Countdown {
 		state.Offer = offerOf(rules.TheOffer())

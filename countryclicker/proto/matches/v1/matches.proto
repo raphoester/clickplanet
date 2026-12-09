@@ -333,11 +333,19 @@ message MatchEvent {
   }
   // BombsGranted: bombs come from boxes now.
   reserved 6;
+  // The room's count of events, ClickPlanet's seq: every event the room tells counts one, whatever its kind, a state,
+  // a box, a refill and the end included. The stream's first state and result carry the count as it opened, each later
+  // event the next one, and a heartbeat the count of the last event the stream sent. An event more than one past the
+  // last means the page missed one, and reads the state again. It starts again from 0 with the server, whose streams
+  // all open again with a state.
+  uint64 seq = 13;
 }
 
 // Every httpServer.streamHeartbeat, so Cloudflare never cuts a silent stream.
 message Heartbeat {
   uint64 version = 1;
+  // As MatchState.time_left, read as the heartbeat is sent.
+  google.protobuf.Duration time_left = 2;
 }
 
 enum Phase {
@@ -396,6 +404,11 @@ message MatchState {
   ClickBudget budget = 27;
   // What a click on a tile of another nation takes from the budget: a click on a tile of no flag takes 1.
   double enemy_click_cost = 28;
+  // How long the phase still runs, by the server's clock, as the state is sent: to the countdown's end, or to the
+  // match's. A page counts down from it on its own clock, so a wrong clock on the device shows the right timer; ends_at
+  // and countdown_ends_at are the server's own times. Unset while the owner holds the countdown, and once the match
+  // ended.
+  google.protobuf.Duration time_left = 29;
 }
 
 // How big each charge is, in tiles and lattice steps.

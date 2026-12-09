@@ -16,8 +16,9 @@ A new room reads the rules in force: one row, `default`, in `matches.rules`. Its
 | `near_km` | 1500 | how far apart two capitals may be and still be near: the bots' nations, and the rooms Play prefers ([matches](matches.md#near)) |
 | `knock_out` | blank | where a knocked-out nation's land goes: `blank` (ClickPlanet's rule) or `taker`, the nation that took its capital ([matches](matches.md#war)) |
 
-Edit the row by hand on the box. A room reads the row as it opens, so a change applies to the next room, never to one
-waiting or playing. A room's owner may then change its own length, seats, seats a nation, bot difficulty, map size
+Edit the row by hand on the box. A room opens with the last valid rules the server read, and the server reads the row
+at most every 5 s ([matches](matches.md#the-room)): a change applies to the next room within 5 s, never to one waiting
+or playing, and a row that is not playable is logged and changes nothing. A room's owner may then change its own length, seats, seats a nation, bot difficulty, map size
 and knock-out from a fixed offer ([the owner's controls](matches.md#the-owners-controls)).
 `20261217100000_knock_out` added `knock_out` to the table and to each room's `rooms` row, `blank` for both.
 
