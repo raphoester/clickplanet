@@ -1,5 +1,5 @@
 import {ReactNode, useId, useState} from "react"
-import {ChevronIcon} from "./icons.tsx"
+import {ChevronIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../i18n/page.ts"
 import "./Fold.css"
 

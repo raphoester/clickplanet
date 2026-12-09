@@ -428,6 +428,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         halo: haloOf(battle),
         missions: missionTargets,
         rendering,
+        ownAccountId,
     })
 
     const territoryCard = useTerritoryCard(pointingTerritory, territoryOf, showTerritory)

@@ -129,6 +129,7 @@ type Infection struct {
 	Virus  VirusSnapshot
 	Taken  []uint32
 	Struck []TileShields
+	Used   bool
 }
 
 type InfectedTile struct {

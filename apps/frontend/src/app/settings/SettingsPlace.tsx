@@ -8,8 +8,8 @@ import {DiscordOffer} from "../alerts/useDiscordAlerts.ts";
 import AttackAlertsSwitch from "../alerts/AttackAlertsSwitch.tsx";
 import {WebPush} from "../alerts/webPush.ts";
 import BuyMeACoffee from "../components/BuyMeACoffee.tsx";
-import Choices from "../components/Choices.tsx";
-import {InfoIcon, MailIcon} from "../components/icons.tsx";
+import Choices from "@clickplanet/ui/Choices.tsx";
+import {InfoIcon, MailIcon} from "@clickplanet/ui/icons.tsx";
 import Modal from "../components/Modal.tsx";
 import Switch from "@clickplanet/ui/Switch.tsx";
 import SoundSettingsPanel, {SoundSettingsPanelProps} from "../sound/SoundSettingsPanel.tsx";
@@ -67,6 +67,11 @@ export default function SettingsPlace({sound, support, account: accountStore, pa
                         onChange={display.setClickEffects}/>
             </li>
             {push && <AttackAlertsSwitch push={push}/>}
+            <li>
+                <Switch label={t("settings.playerTags")}
+                        checked={display.playerTags}
+                        onChange={display.setPlayerTags}/>
+            </li>
         </ul>
         {sound && <SoundSettingsPanel {...sound}/>}
 

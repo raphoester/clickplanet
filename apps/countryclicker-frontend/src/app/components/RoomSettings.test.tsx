@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
-import {cleanup, fireEvent, render, screen} from "@testing-library/react"
+import {cleanup, fireEvent, render, screen, within} from "@testing-library/react"
 import {type Match, NO_CHARGES} from "../../domain/match.ts"
 import {RoomSettings, StartNow} from "./RoomSettings.tsx"
 
@@ -17,6 +17,15 @@ const match: Match = {
     },
     owners: new Uint8Array(), shields: new Map(), bombRadius: 0,
     loot: {bombRange: 5, bombRings: 2, held: NO_CHARGES, shieldPerTile: 5}, boxes: new Set(), infected: new Set(), version: 0, owner: true, kicked: false, enemyCost: 2,
+}
+
+// A setting's choices are ClickPlanet's: a group of radio buttons named by the setting.
+function choices(setting: string): HTMLElement[] {
+    return within(screen.getByRole("radiogroup", {name: setting})).getAllByRole("radio")
+}
+
+function pick(setting: string, value: string) {
+    fireEvent.click(within(screen.getByRole("radiogroup", {name: setting})).getByRole("radio", {name: value}))
 }
 
 function renderSettings(over: Partial<Match> = {}) {
@@ -39,7 +48,7 @@ describe("RoomSettings", () => {
 
     it("sends a new seat count with a seats a nation it allows", () => {
         const handlers = renderSettings()
-        fireEvent.change(screen.getByLabelText("Seats"), {target: {value: "4"}})
+        pick("Seats", "4")
         expect(handlers.onChange).toHaveBeenCalledWith({
             lengthMs: 600_000, seatCount: 4, seatsPerNation: 2, bots: "normal", size: "medium", knockOut: "blank",
         })
@@ -47,7 +56,7 @@ describe("RoomSettings", () => {
 
     it("sends the map size picked", () => {
         const handlers = renderSettings()
-        fireEvent.change(screen.getByLabelText("Map"), {target: {value: "tiny"}})
+        pick("Map", "Tiny")
         expect(handlers.onChange).toHaveBeenCalledWith({
             lengthMs: 600_000, seatCount: 12, seatsPerNation: 3, bots: "normal", size: "tiny", knockOut: "blank",
         })
@@ -55,10 +64,10 @@ describe("RoomSettings", () => {
 
     it("sends the knock-out picked, beside the other settings", () => {
         const handlers = renderSettings()
-        const knockOut = screen.getByLabelText("Knock-out")
-        expect([...knockOut.querySelectorAll("option")].map((option) => option.textContent)).toEqual(["Blank", "To taker"])
+        expect(choices("Knock-out").map((choice) => choice.textContent)).toEqual(["Blank", "To taker"])
+        expect(choices("Knock-out").map((choice) => choice.getAttribute("aria-checked"))).toEqual(["true", "false"])
 
-        fireEvent.change(knockOut, {target: {value: "taker"}})
+        pick("Knock-out", "To taker")
 
         expect(handlers.onChange).toHaveBeenCalledWith({
             lengthMs: 600_000, seatCount: 12, seatsPerNation: 3, bots: "normal", size: "medium", knockOut: "taker",
@@ -71,7 +80,7 @@ describe("RoomSettings", () => {
         expect(screen.getByText("Medium")).toBeDefined()
         expect(screen.getByText("To taker")).toBeDefined()
         expect(screen.getByText("10 min")).toBeDefined()
-        expect(screen.queryByRole("combobox")).toBeNull()
+        expect(screen.queryByRole("radio")).toBeNull()
         expect(screen.queryByText("Stop timer")).toBeNull()
     })
 })

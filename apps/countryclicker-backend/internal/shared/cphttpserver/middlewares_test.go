@@ -122,6 +122,7 @@ func TestCorsMiddlewareAnswersEachConfiguredOriginByItsName(t *testing.T) {
 			assert.Equal(t, origin, recorder.Header().Get("Access-Control-Allow-Origin"), method)
 			assert.Equal(t, "true", recorder.Header().Get("Access-Control-Allow-Credentials"), method)
 			assert.Equal(t, "Origin", recorder.Header().Get("Vary"), method)
+			assert.Equal(t, "7200", recorder.Header().Get("Access-Control-Max-Age"), method)
 		}
 	}
 }

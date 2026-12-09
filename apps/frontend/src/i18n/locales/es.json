@@ -391,6 +391,7 @@
   "settings.hdGraphics": "Gráficos HD",
   "settings.clickEffects": "Efectos de clic",
   "settings.attackAlerts": "Alertas de ataque",
+  "settings.playerTags": "Nombres de jugadores en el mapa",
   "settings.feedback": "Comentarios",
   "settings.about": "Acerca de",
   "settings.aboutTitle": "Acerca de ClickPlanet",

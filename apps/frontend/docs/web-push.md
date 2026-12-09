@@ -37,7 +37,8 @@ server only while the state is `off`: never where push cannot work, is blocked, 
 
 "Attack alerts" in Settings, below Click effects, shown only in the states `off`, `on` and `blocked`. It shows the
 browser's state. On runs the card's Yes with no `AnswerPermission` (no yes came before it); off unsubscribes in the
-browser and calls `UnsubscribePush`. Blocked, it is disabled, with "Blocked in your browser" under it: only the
+browser and calls `UnsubscribePush`; the switch then shows the browser's state read again, even when the server did
+not hear the off (it forgets the browser at the push service's 410). Blocked, it is disabled, with "Blocked in your browser" under it: only the
 browser's settings can lift it.
 
 ## The subscription kept current
@@ -65,7 +66,12 @@ browser and on the server, and made again.
   `/push-words.json`: its locale, the three raw lines, and each flag's name and "in" phrase in its language, for every
   flag the page knows (built-in and opened). The worker formats the lines with the page's own `message.ts`
   (`alertText`, `src/sw/alertText.ts`). A country's flag is its emoji; a sold flag has none. With no words in the cache
-  (cleared by the browser), the worker writes English, each flag as its code.
+  (cleared by the browser), the worker writes English, each flag as its code. The flags' list comes after the load,
+  so a subscribed page writes the words again after its first read and at each change of the list (`retell`): else a
+  load whose subscription went first kept only the built-in flags, and a sold flag's alert named its code.
+- **Every push shows something**: a payload the worker cannot read (a kind a newer server sends, bad JSON) shows the
+  game's name and opens `/play`, and words that no longer format fall back to English, then the game's name. A push
+  that shows nothing makes Chrome show its own line, and Safari drops the subscription after a few.
 - **On a tap** (`notificationclick`) it focuses a game tab already open and moves it to the alert's address, or opens
   one: `/play?lat=…&lon=…&zoom=…&push=<send>` (`alertPath`), the place left out when the attack has none.
 

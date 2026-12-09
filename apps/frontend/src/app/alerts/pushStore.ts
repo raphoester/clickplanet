@@ -41,7 +41,11 @@ export async function turnPushOn(push: WebPush, answered?: Promise<void>): Promi
     return turned
 }
 
+// The switch shows the browser's state after, whether the server heard the off or not.
 export async function turnPushOff(push: WebPush): Promise<void> {
-    await push.turnOff()
-    usePush.getState().set("off")
+    try {
+        await push.turnOff()
+    } finally {
+        usePush.getState().set(await push.read().catch((): PushState => "off"))
+    }
 }

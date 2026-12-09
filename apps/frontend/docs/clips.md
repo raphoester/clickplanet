@@ -345,7 +345,7 @@ What chooses, when a clip goes out, the client of the service and the run's summ
     drawn back along its first stretch; arcing a little off the globe. Its look is a campaign map's: a band that widens
     from its tail (1.2% of the screen's width) to the head's neck (2.6%), a broad head (6% wide, 5.5% long), all
     smaller on an arrow too short to hold them, filled in its flag's colour at 92% with a dark edge. The colour
-    (`arrowColoursOf`, `domain/clip/flagColors.ts`): the one that covers most of the flag's picture, white, grey and
+    (`arrowColoursOf`, `@clickplanet/globe/domain/flagColors.ts`): the one that covers most of the flag's picture, white, grey and
     black only when it has no other, a second flag of the story taking its next colour when its first is the hue of
     one before it, softened (saturation × 0.8, lightness held between 45% and 62%). All faded out 0.3 s after the
     phase's last word; an SVG over the globe and under the words, projected from the shot each frame (`onScreen`).

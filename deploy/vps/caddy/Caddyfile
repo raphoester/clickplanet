@@ -274,6 +274,9 @@
 		Access-Control-Allow-Methods "GET, POST, OPTIONS"
 		Access-Control-Allow-Headers "Content-Type, Connect-Protocol-Version, Connect-Timeout-Ms, X-Session-Token"
 		Access-Control-Expose-Headers "X-Server-Boot"
+		# Two hours, Chrome's most. With none a browser keeps a preflight five seconds: the first click after a pause
+		# then waits for one while the next goes at once and lands first, out of reach.
+		Access-Control-Max-Age "7200"
 		Vary "Origin"
 		-Server
 	}

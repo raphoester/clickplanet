@@ -52,11 +52,11 @@ describe("createBombs", () => {
         bombs.drop(bomb, CENTRE, RADIUS, false, 10, shown)
         bombs.see({owners: Uint8Array.from([0, 0, 0, SPAIN]), shields: new Map([[4, 1]]), version: 5})
 
-        expect(bombs.update(10 + IMPACT_DELAY - 0.01, camera)).toBeUndefined()
+        expect(bombs.update(10 + IMPACT_DELAY - 0.01, camera).struck).toBeUndefined()
         expect(bombs.looks().get(3)).toEqual({owner: SPAIN, shields: 0, infected: false})
         expect(bombs.looks().get(4)).toEqual({owner: SPAIN, shields: 2, infected: false})
 
-        expect(bombs.update(10 + IMPACT_DELAY, camera)).toEqual([4])
+        expect(bombs.update(10 + IMPACT_DELAY, camera).struck).toEqual([4])
         expect(bombs.looks().size).toBe(0)
     })
 
@@ -70,16 +70,19 @@ describe("createBombs", () => {
     it("shakes the dropper's screen from the impact, and nobody else's", () => {
         const own = setup()
         own.bombs.drop(bomb, CENTRE, RADIUS, true, 10, shown)
-        expect(own.bombs.shakeAt(10.5, 1).length()).toBe(0)
-        expect(own.bombs.shakeAt(10 + IMPACT_DELAY + 0.1, 1).length()).toBeGreaterThan(0)
-        expect(own.bombs.shakeAt(10 + IMPACT_DELAY + 0.6, 1).length()).toBe(0)
+        expect(own.bombs.shake(10.5, own.camera)).toBe(false)
+        expect(own.bombs.shake(10 + IMPACT_DELAY + 0.1, own.camera)).toBe(true)
+        expect(own.camera.position.equals(new THREE.Vector3(0, 0, 5))).toBe(false)
+        own.bombs.unshake(own.camera)
+        expect(own.camera.position.equals(new THREE.Vector3(0, 0, 5))).toBe(true)
+        expect(own.bombs.shake(10 + IMPACT_DELAY + 0.6, own.camera)).toBe(false)
 
         const other = setup()
         other.bombs.drop(bomb, CENTRE, RADIUS, false, 10, shown)
-        expect(other.bombs.shakeAt(10 + IMPACT_DELAY + 0.1, 1).length()).toBe(0)
+        expect(other.bombs.shake(10 + IMPACT_DELAY + 0.1, other.camera)).toBe(false)
 
         const still = setup({reducedMotion: true})
         still.bombs.drop(bomb, CENTRE, RADIUS, true, 10, shown)
-        expect(still.bombs.shakeAt(10 + IMPACT_DELAY + 0.1, 1).length()).toBe(0)
+        expect(still.bombs.shake(10 + IMPACT_DELAY + 0.1, still.camera)).toBe(false)
     })
 })

@@ -90,6 +90,13 @@ export class WebPush {
         await this.options.backend.unsubscribe(held.endpoint)
     }
 
+    // The flags' names the page knows now, given to the worker again: a sold flag's name comes after the load.
+    public retell = async (): Promise<void> => {
+        const {browser, words} = this.options
+        if (!browser || browser.permission() !== "granted" || !(await browser.subscription())) return
+        await browser.tellWorker(words())
+    }
+
     public opened = (send: string): Promise<void> => this.options.backend.open(send)
 
     private offer(): Promise<PushOffer> {

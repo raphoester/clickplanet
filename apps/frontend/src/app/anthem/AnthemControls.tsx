@@ -1,7 +1,7 @@
 import {useEffect, useRef} from "react";
 import {isAnthemAudible} from "../../domain/soundSettings.ts";
 import CountryFlag from "../components/CountryFlag.tsx";
-import {PauseIcon, PlayIcon} from "../components/icons.tsx";
+import {PauseIcon, PlayIcon} from "@clickplanet/ui/icons.tsx";
 import {useSoundSettings} from "../sound/soundSettingsStore.ts";
 import {Anthem} from "./useAnthem.ts";
 import {t, translator} from "../../i18n/page.ts";

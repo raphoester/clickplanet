@@ -45,7 +45,7 @@ where they are (see [Drawing only when something changed](render-on-demand.md)).
 
 ## The goo
 
-**A virus's spread and a cure are drawn as goo** (`virusSlime.ts`). The owner, 2026-11-19: "We need a better animation
+**A virus's spread and a cure are drawn as goo** (`@clickplanet/globe/virusSlime.ts`, which Country Clicker plays too). The owner, 2026-11-19: "We need a better animation
 for when a virus spreads to a nearby tile. Dies or spawns. I imagine a slimy texture. Right now we have no animation":
 a tile turned to its infected icon, or back, from one frame to the next.
 

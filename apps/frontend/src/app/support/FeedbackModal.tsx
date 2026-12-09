@@ -1,6 +1,6 @@
 import {useState} from "react"
 import {FeedbackBackend, PageContext} from "../../backends/support.ts"
-import Choices from "../components/Choices.tsx"
+import Choices from "@clickplanet/ui/Choices.tsx"
 import NoteModal from "./NoteModal.tsx"
 import {Key} from "../../i18n/translator.ts"
 import {t} from "../../i18n/page.ts"

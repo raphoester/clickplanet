@@ -16,8 +16,8 @@ import {
     slidesOf,
 } from "../../domain/seasonStats.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
-import RankCoin from "../components/RankCoin.tsx"
-import {BackIcon} from "../components/icons.tsx"
+import RankCoin from "@clickplanet/ui/RankCoin.tsx"
+import {BackIcon} from "@clickplanet/ui/icons.tsx"
 import WornTitle from "../badges/WornTitle.tsx"
 import RaceChart from "./RaceChart.tsx"
 import Podium from "./Podium.tsx"

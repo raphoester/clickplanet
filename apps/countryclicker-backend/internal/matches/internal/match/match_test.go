@@ -1,6 +1,7 @@
 package match_test
 
 import (
+	"math"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -40,6 +41,7 @@ func defaultRules() rules.Rules {
 		Bots:             rules.Normal,
 		CapitalShields:   10,
 		NearKm:           1500,
+		CapitalsApart:    6,
 		Size:             rules.Medium,
 		KnockOut:         rules.Blank,
 		Loot:             rules.TheLoot(),
@@ -238,7 +240,15 @@ func reachable(g *ground.Ground, owners []match.Owner, owner match.Owner) ground
 	return 0
 }
 
-func TestTheBotsNationsAreNearTheHumansCapitals(t *testing.T) {
+func nearestKm(g *ground.Ground, from ground.Tile, nations []match.NationCount) float64 {
+	nearest := math.Inf(1)
+	for _, nation := range nations {
+		nearest = min(nearest, g.Apart(from, nation.Capital))
+	}
+	return nearest
+}
+
+func TestABotsNationIsNearTheHumansCapitals(t *testing.T) {
 	g := boardGround(t)
 	paris, _ := g.Capital("fr")
 	for seed := range uint64(20) {
@@ -246,13 +256,11 @@ func TestTheBotsNationsAreNearTheHumansCapitals(t *testing.T) {
 
 		m.Tick(start.Add(time.Minute), rand.New(rand.NewPCG(seed, seed))) //nolint:gosec // bots, not secrets.
 
-		for _, nation := range m.Snapshot().Nations[1:] {
-			assert.LessOrEqual(t, g.Apart(paris, nation.Capital), 1500.0, "seed %d: %s", seed, nation.Flag)
-		}
+		assert.LessOrEqual(t, nearestKm(g, paris, m.Snapshot().Nations[1:]), 1500.0, "seed %d", seed)
 	}
 }
 
-func TestAHumanFarFromEveryoneGetsTheNearestNations(t *testing.T) {
+func TestAHumanFarFromEveryoneGetsTheNearestNation(t *testing.T) {
 	g := boardGround(t)
 	r := defaultRules()
 	r.NearKm = 1
@@ -265,9 +273,7 @@ func TestAHumanFarFromEveryoneGetsTheNearestNations(t *testing.T) {
 
 	nations := m.Snapshot().Nations
 	require.Len(t, nations, 4)
-	for _, nation := range nations[1:] {
-		assert.LessOrEqual(t, g.Apart(wellington, nation.Capital), g.Apart(wellington, canberra)+1500, "%s", nation.Flag)
-	}
+	assert.LessOrEqual(t, nearestKm(g, wellington, nations[1:]), g.Apart(wellington, canberra))
 }
 
 func TestNearIsWithinTheRulesOfARoomsNation(t *testing.T) {

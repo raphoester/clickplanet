@@ -1,6 +1,6 @@
 import {useEffect, useRef} from "react"
 import CountryFlag from "../components/CountryFlag.tsx"
-import {DiscordIcon, TargetIcon} from "../components/icons.tsx"
+import {DiscordIcon, TargetIcon} from "@clickplanet/ui/icons.tsx"
 import {pingFailureOf, pingNameOf} from "./alertsMessages.ts"
 import {usePing} from "./usePing.ts"
 import {t, translator} from "../../i18n/page.ts"

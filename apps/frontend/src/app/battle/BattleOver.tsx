@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from "react"
 import {BATTLE_OVER_MS} from "../../domain/battle.ts"
 import {t} from "../../i18n/page.ts"
-import {SwordsIcon} from "../components/icons.tsx"
+import {SwordsIcon} from "@clickplanet/ui/icons.tsx"
 import "./Battle.css"
 
 export type BattleOverProps = {

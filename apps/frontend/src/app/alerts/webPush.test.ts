@@ -52,6 +52,17 @@ const notOffered = (): PushBackend => ({
 })
 
 describe("WebPush", () => {
+    it("gives the worker its words again only where this browser is subscribed", async () => {
+        const off = new FakeBrowser("granted")
+        await pushWith(off).push.retell()
+        expect(off.told).toEqual([])
+
+        const on = new FakeBrowser("granted")
+        await on.subscribe(keyOf(FAKE_VAPID_KEY))
+        await pushWith(on).push.retell()
+        expect(on.told).toEqual([WORDS])
+    })
+
     it("reads no support where the browser has no push, or the server offers none", async () => {
         expect(await pushWith(undefined).push.read()).toBe("unsupported")
         expect(await pushWith(new FakeBrowser("default"), notOffered()).push.read()).toBe("unsupported")

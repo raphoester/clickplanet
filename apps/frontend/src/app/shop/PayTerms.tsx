@@ -1,7 +1,7 @@
 import {useId} from "react"
 import {t} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
-import {LockIcon} from "../components/icons.tsx"
+import {LockIcon} from "@clickplanet/ui/icons.tsx"
 import "./Shop.css"
 
 // When what is bought starts: a new flag once approved, a closed flag once paid, time added to an open flag's end.

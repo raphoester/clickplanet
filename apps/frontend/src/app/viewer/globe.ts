@@ -3,6 +3,8 @@ import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {addDisplayObjects, setupScene} from "@clickplanet/globe/scene.ts";
 import {Sharpness} from "@clickplanet/globe/sharpness.ts";
 import {FrameLoop} from "@clickplanet/globe/frameLoop.ts";
+import {createBlastShake, DISTANT_BOMB_VOLUME} from "@clickplanet/globe/blastShake.ts";
+import {beatClock, drawsFrame, INPUTS, INTERACTION_GRACE_MS, spins, SPIN_TURNS_PER_MINUTE, spinStep, ticksOn, UNWATCHED_ATTRIBUTE, watched} from "@clickplanet/globe/frameRules.ts";
 import {endStrayFingers} from "@clickplanet/globe/strayFingers.ts";
 import {Halo, paintHalo} from "@clickplanet/globe/atmosphere.ts";
 import {graphicsOf} from "@clickplanet/globe/graphics.ts";
@@ -89,10 +91,12 @@ import {clickCostOf, Rallies, WHOLE_CLICK} from "../../domain/rallies.ts";
 import {createRallyMarks, RallyCallers} from "./rallyMarks.ts";
 import {createRallyPops} from "./rallyPops.ts";
 import {createTrapSnaps} from "./trapSnaps.ts";
-import {createClickJuice} from "./clickJuice.ts";
-import {createClickBuzz, isTouch} from "./clickBuzz.ts";
+import {createClickJuice} from "@clickplanet/globe/clickJuice.ts";
+import {flagPictureColours} from "../flags/flagPicture.ts";
+import {createPlayerTags, PlayerTagWriter} from "./playerTags.ts";
+import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts";
 import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
-import {streakPitch} from "../../domain/clickStreak.ts";
+import {streakPitch} from "@clickplanet/globe/domain/clickStreak.ts";
 import {InfectionChange, infectionMarksOf} from "../../domain/infections.ts";
 import {layingOf} from "../../domain/mines.ts";
 import {marksOf} from "../../domain/flagMarks.ts";
@@ -104,20 +108,20 @@ import {MapClock} from "../../domain/mapClock.ts";
 import {Holdings, Recount} from "../../domain/holdings.ts";
 import {layoutViewport} from "@clickplanet/globe/viewport.ts";
 import {createStarfield} from "@clickplanet/globe/stars.ts";
-import {maxZoomOf, MIN_ZOOM, RESTING_ZOOM} from "@clickplanet/globe/zoom.ts";
+import {maxZoomOf, MIN_ZOOM} from "@clickplanet/globe/zoom.ts";
 import {createBonusBox} from "@clickplanet/globe/bonusBox.ts";
 import {createBonusPointer} from "./bonusPointer.ts";
 import {createEnclosureEffects} from "@clickplanet/globe/enclosureEffect.ts";
 import {createClickEffects} from "@clickplanet/globe/spreadEffect.ts";
 import {createClickGlints, type Glints} from "@clickplanet/globe/clickGlints.ts";
-import {createVirusSlime, SLIME_IMPACT} from "./virusSlime.ts";
+import {createVirusSlime, SLIME_IMPACT} from "@clickplanet/globe/virusSlime.ts";
 import {ALL_OFF, atRest, BonusNotice, BonusReward, BonusRules, Charges, NO_CHARGES, restingSwitch, sameSwitches, Switches, switched, switchesHeld} from "../../domain/bonus.ts";
 import {canClick, ClickBudget, ClickBudgetSource, now as monotonicNow} from "../../backends/clickBudget.ts";
 import {BlastUniforms, blastUniforms, createBlasts} from "@clickplanet/globe/blasts.ts";
 import {aimedAtSea, BLAST_TIMELINE, groundsHit, IMPACT_DELAY, landingsOf, mineBlastRadius} from "@clickplanet/globe/domain/blast.ts";
 import {latticeFaces, tileAt} from "@clickplanet/globe/domain/latticeCells.ts";
-import {HoldToDrop} from "../../domain/holdToDrop.ts";
-import {ClickOrDrag} from "../../domain/clickOrDrag.ts";
+import {HoldToDrop} from "@clickplanet/globe/domain/holdToDrop.ts";
+import {ClickOrDrag} from "@clickplanet/globe/domain/clickOrDrag.ts";
 import {Peek, Peeked, Point, TilePeek} from "../../domain/tilePeek.ts";
 import {type Place, placeKey, rankHoldings, Territory, TerritoryPeek} from "../../domain/territory.ts";
 import {FLIGHT_SECONDS, flightAt, INTRO_SECONDS, orbitOf, territoryShotOf} from "../../domain/flight.ts";
@@ -176,8 +180,6 @@ type Uniforms = BlastUniforms & FortifyUniforms & {
     pulseTime: THREE.IUniform<number>
 }
 
-const SHAKE_SECONDS = 0.5
-
 const HOLD_TO_DROP_SECONDS = 0.7
 
 const HOLD_TOLERANCE_PX = 6
@@ -185,8 +187,6 @@ const HOLD_TOLERANCE_PX = 6
 const CLICK_TOLERANCE = {mousePx: 6, touchPx: 12}
 
 const PEEK_RULES = {restSeconds: 0.5, holdSeconds: 0.5, tolerancePx: CLICK_TOLERANCE.touchPx}
-
-const DISTANT_BOMB_VOLUME = 0.45
 
 const OWN_DROP_WINDOW_SECONDS = 5
 
@@ -202,99 +202,6 @@ const TILES_PER_BATCH = 10_000
 const READ_AGAIN_MS = 5_000
 
 const READS_AT_MOST = 4
-
-const IDLE_FRAME_MS = 16
-
-// A pulse that only says "look here", and a glint on a page nobody touches, are drawn at 20 frames a second.
-const AMBIENT_FRAME_MS = 50
-
-const SPIN_TURNS_PER_MINUTE = 2
-
-const MAX_SPIN_STEP_MS = 100
-
-export function spinStep(sinceLastTick: number): number {
-    return Math.min(Math.max(sinceLastTick, 0), MAX_SPIN_STEP_MS) / 1000
-}
-
-const WATCHED_FOR_MS = 60_000
-
-const INPUTS = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'] as const
-
-// On <html> while nobody watches: index.css pauses the endless animations under it.
-const UNWATCHED_ATTRIBUTE = 'data-unwatched'
-
-export type Attention = {
-    lastInputAt: number
-    now: number
-}
-
-export function watched({lastInputAt, now}: Attention): boolean {
-    return now - lastInputAt < WATCHED_FOR_MS
-}
-
-export type Spin = Attention & {
-    zoom: number
-}
-
-export function spins({zoom, ...attention}: Spin): boolean {
-    return zoom <= RESTING_ZOOM && watched(attention)
-}
-
-// The shaders' beat (display/vertex.glsl's PULSE_RATE): faintest at three quarters of each period.
-const BEAT_SECONDS = 1.1
-
-// A clock held on a trough is one only to rounding: without the slack it would creep on to the next.
-const TROUGH_SLACK = 1e-9
-
-export type Beat = {
-    clock: number
-    step: number
-    attended: boolean
-}
-
-export function beatClock({clock, step, attended}: Beat): number {
-    if (attended) return clock + step
-    return Math.min(clock + step, nextTrough(clock))
-}
-
-function nextTrough(clock: number): number {
-    return (Math.ceil(clock / BEAT_SECONDS - 0.75 - TROUGH_SLACK) + 0.75) * BEAT_SECONDS
-}
-
-const INTERACTION_GRACE_MS = 1_000
-
-export type Tick = {
-    turned: boolean
-    changed: boolean
-    glints: Glints
-    ambient: boolean
-    attended: boolean
-    at: number
-    drawnAt: number
-    interactingUntil: number
-    sinceLastTick: number
-}
-
-export function drawsFrame(
-    {turned, changed, glints, ambient, attended, at, drawnAt, interactingUntil, sinceLastTick}: Tick,
-): boolean {
-    const atOnce = changed || glints === "over"
-    const paced = ambient || glints === "playing"
-    if (!turned && !atOnce && !paced) return false
-    if (atOnce || at <= interactingUntil) return true
-    const idlePace = turned || (glints === "playing" && attended)
-    return at + sinceLastTick / 2 >= drawnAt + (idlePace ? IDLE_FRAME_MS : AMBIENT_FRAME_MS)
-}
-
-export type Wait = Tick & {
-    flying: boolean
-    directed: boolean
-}
-
-// After a tick that drew nothing: whether a frame is still to come at the display's pace, or the loop can sleep.
-export function ticksOn({turned, glints, ambient, at, interactingUntil, flying, directed}: Wait): boolean {
-    return turned || glints === "playing" || ambient || at <= interactingUntil || flying || directed
-}
 
 const CLAIM_MARGIN_MS = 2_000
 
@@ -385,6 +292,8 @@ export type GlobeOptions = {
     onPinned?: (pinned: PinnedPlace) => void
     // Who called each rally: the name its flag on the globe carries.
     rallyCallers?: RallyCallers
+    // How a player's tag is drawn over the tile it clicked last. None draws no tag: a clip, a replay, the archive.
+    playerTags?: PlayerTagWriter
     shielder?: Shielder
     onNotice?: (notice: BonusNotice) => void
     onClickAccepted?: (click: AcceptedClick) => void
@@ -483,6 +392,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         onPinAimChange = () => {},
         onPinned = () => {},
         rallyCallers,
+        playerTags,
         shielder,
         onNotice = () => {},
         onClickAccepted = () => {},
@@ -947,7 +857,15 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     })
     const rallyPops = createRallyPops(eventTarget)
     const trapSnaps = createTrapSnaps(eventTarget)
-    const juice = createClickJuice(eventTarget, prefersReducedMotion)
+    const juice = createClickJuice(eventTarget, {
+        reducedMotion: prefersReducedMotion,
+        colours: flagPictureColours,
+        number: (count) => translator().number(count),
+    })
+    // A tag per player over the point it clicked last, each bonus one click at its origin. Only what a player did live:
+    // nothing is read at the load, and a write with no player (a revert, a reset, a move) names nobody.
+    const tags = playerTags && createPlayerTags(eventTarget, playerTags)
+    let tagsFading = false
     const buzz = createClickBuzz({isOn: () => useDisplaySettings.getState().clickEffects})
     const pointAt = (tile: number) => {
         const at = (tile - 1) * 3
@@ -1539,6 +1457,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                 infectNow(spread)
                 return
             }
+            if (spread.by !== undefined && spread.taken.length > 0) {
+                tags?.show(spread.by, pointAt(spread.taken[0]), performance.now() / 1000)
+            }
             slime.spread(spread, virusHolding(spread.virus))
             pendingInfections.push({at: performance.now() / 1000 + SLIME_IMPACT, spread})
             invalidate()
@@ -1663,8 +1584,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         return true
     }
 
-    let shakeFrom: number | undefined
-    const shake = new THREE.Vector3()
+    const shake = createBlastShake()
 
     const stopBombs = bomber?.listenForBombs((drop) => {
         tiles.heard(drop.version)
@@ -1673,6 +1593,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         blasts.start(centre, drop.radius, seconds, drop.tile === undefined, drop.wave?.reach)
 
         const own = ownDropAt !== undefined && drop.countryId === country.code && seconds - ownDropAt < OWN_DROP_WINDOW_SECONDS
+        if (!own && drop.by !== undefined) tags?.show(drop.by, drop.point, seconds)
         const volume = own ? 1 : DISTANT_BOMB_VOLUME
         if (document.hidden) {
             land(drop)
@@ -1686,7 +1607,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
         if (own) {
             ownDropAt = undefined
-            shakeFrom = seconds + IMPACT_DELAY
+            shake.startAt(seconds + IMPACT_DELAY)
         }
         playSound(drop.wave ? "wave" : "bomb", {volume, onWater: drop.tile === undefined})
         const landmass = landmassOf(drop.tile)
@@ -1802,6 +1723,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         wavePointer.update(blasts.newest(seconds, true), camera)
         if (rallyMarks.update(monotonicNow(), camera, canvasSize())) drawing = true
         juice.update(camera)
+        if (tags) {
+            const {width, height} = canvasSize()
+            tagsFading = tags.update(seconds, camera, width, height)
+        }
         if (flushClears(seconds)) drawing = true
 
         if (armed) {
@@ -1810,26 +1735,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             else blasts.setCharge(progress)
         }
 
-        if (shakeFrom !== undefined && uniforms.motion.value > 0) {
-            const s = seconds - shakeFrom
-            if (s > SHAKE_SECONDS) {
-                shakeFrom = undefined
-            } else if (s >= 0) {
-                // Undone after the render, or OrbitControls reads it back as the player turning.
-                const amplitude = 0.015 * (1 - s / SHAKE_SECONDS) ** 2 / camera.zoom
-                shake.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(amplitude)
-                camera.position.add(shake)
-                drawing = true
-            }
-        }
+        if (shake.apply(seconds, camera, uniforms.motion.value)) drawing = true
 
         return drawing
     }
 
-    const undoShake = () => {
-        camera.position.sub(shake)
-        shake.set(0, 0, 0)
-    }
+    const undoShake = () => shake.undo(camera)
 
     const canvasPosition = (at: Pick<MouseEvent, "clientX" | "clientY">) => {
         const canvas = renderer.domElement
@@ -2159,10 +2070,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         playShields(changes.shields)
 
         const seconds = performance.now() / 1000
-        for (const {tile, clicked, previousCountry, newCountry} of updates) {
+        for (const {tile, clicked, previousCountry, newCountry, by} of updates) {
             if (previousCountry === country.code && newCountry !== country.code) lost = tile
             if (!clicked || previousCountry === newCountry || ownClicks.has(tile, country.code, seconds)) continue
             plainClicks.playClick(tile, camera)
+            if (by !== undefined) tags?.show(by, pointAt(tile), seconds)
         }
     })
 
@@ -2517,7 +2429,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
         const frame = readDrawingBuffer(renderer)
         for (const request of takeCaptureRequests()) request.resolve(frame)
-    }, pulsing, driveGlints, () => sharpness.pause());
+    }, pulsing, driveGlints, () => sharpness.pause(), () => tagsFading);
 
     const globe: Globe = {
         tilesCount: field.size,
@@ -2674,6 +2586,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             rallyPops.dispose()
             trapSnaps.dispose()
             juice.dispose()
+            tags?.dispose()
             tapPointer?.dispose()
             blasts.dispose()
             field.dispose()
@@ -2734,6 +2647,8 @@ function startAnimation(
     pulsing: (camera: THREE.Camera) => boolean,
     driveGlints: (seconds: number) => Glints,
     rest: () => void,
+    // Something over the globe changes by the clock, as a tag that fades: the loop ticks on, and draws no frame for it.
+    clocked: () => boolean,
 ): {stop: () => void} {
     const starfield = createStarfield();
 
@@ -2818,7 +2733,8 @@ function startAnimation(
         const ambient = uniforms.pulseTime.value !== beatDrawn && pulsing(camera);
         const tick = {turned, changed, glints, ambient, attended, at: time, drawnAt, interactingUntil, sinceLastTick};
         if (!drawsFrame(tick)) {
-            const busy = ticksOn({...tick, flying: flown !== undefined, directed: director !== undefined});
+            // A tag that fades asks for the next tick, with no frame of the globe: its opacity is the DOM's.
+            const busy = ticksOn({...tick, flying: flown !== undefined, directed: director !== undefined}) || clocked();
             if (!busy) rest();
             return busy;
         }

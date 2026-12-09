@@ -86,6 +86,15 @@ describe("HeldChanges", () => {
         expect(held.looks().size).toBe(0)
     })
 
+    it("lets go of every tile when it is cleared", () => {
+        const held = new HeldChanges()
+        held.hold(5, bomb, shownBy(before))
+        held.clear()
+
+        expect(held.looks().size).toBe(0)
+        expect(held.land(11)).toBeUndefined()
+    })
+
     it("gives a taken tile that changed hands again to its change at once", () => {
         const held = new HeldChanges()
         held.hold(5, [{tile: 1, at: 10.2, owner: SPAIN, shields: 0}, {tile: 2, at: 10.4, owner: SPAIN, shields: 0}], shownBy(before))

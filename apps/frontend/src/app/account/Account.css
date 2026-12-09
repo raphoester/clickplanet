@@ -362,18 +362,8 @@
     gap: var(--space-4);
 }
 
-.account-tabs {
-    display: flex;
-    gap: var(--space-2);
+.account-tabbed .tabs {
     padding-bottom: var(--space-1);
-}
-
-.account-tab {
-    flex: 1;
-}
-
-.account-tab[aria-selected="false"] {
-    color: var(--text-soft);
 }
 
 .account-progress {

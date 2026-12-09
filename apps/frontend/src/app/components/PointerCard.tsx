@@ -2,8 +2,8 @@ import {CSSProperties, ReactNode, useEffect, useLayoutEffect, useRef, useState} 
 import {createPortal} from "react-dom"
 import {cardPlacement} from "../../domain/cardPlacement.ts"
 import {Point} from "../../domain/tilePeek.ts"
-import {CloseIcon} from "./icons.tsx"
-import {useEscape} from "./useDialog.ts"
+import {CloseIcon} from "@clickplanet/ui/icons.tsx"
+import {useEscape} from "@clickplanet/ui/useDialog.ts"
 import {t} from "../../i18n/page.ts"
 import "./PointerCard.css"
 

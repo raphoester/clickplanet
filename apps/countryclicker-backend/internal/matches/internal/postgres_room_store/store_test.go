@@ -36,7 +36,7 @@ func playing() match.Kept {
 		Board: "d100",
 		Rules: rules.Rules{
 			Seats: 4, SeatsPerNation: 2, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-			ClicksPerSec: 100, ClickBurst: 1000, EnemyClickCost: 1, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
+			ClicksPerSec: 100, ClickBurst: 1000, EnemyClickCost: 1, Bots: rules.Hard, NearKm: 1500, CapitalsApart: 6, CapitalShields: 10,
 			Loot: rules.TheLoot(), KnockOut: rules.ToTaker,
 		},
 		Phase:   match.Playing,
