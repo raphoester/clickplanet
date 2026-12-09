@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import {OrbitControls} from "three/addons/controls/OrbitControls.js"
-import {addDisplayObjects, MAX_PIXEL_RATIO, pixelRatio, setupScene} from "@clickplanet/globe/scene.ts"
+import {addDisplayObjects, setupScene} from "@clickplanet/globe/scene.ts"
 import {graphicsOf} from "@clickplanet/globe/graphics.ts"
 import {loadPointGeometryData} from "@clickplanet/globe/points.ts"
 import {TilePicker} from "@clickplanet/globe/tilePicker.ts"
@@ -22,7 +22,11 @@ import {joinedNeeds} from "@clickplanet/globe/slotRanking.ts"
 import {Settling, type Viewpoint} from "@clickplanet/globe/settling.ts"
 import {layoutViewport} from "@clickplanet/globe/viewport.ts"
 import {maxZoomOf, MIN_ZOOM} from "@clickplanet/globe/zoom.ts"
-import {createClickGlints} from "@clickplanet/globe/clickGlints.ts"
+import {createClickGlints, type Glints} from "@clickplanet/globe/clickGlints.ts"
+import {FrameLoop} from "@clickplanet/globe/frameLoop.ts"
+import {beatClock, drawsFrame, INPUTS, INTERACTION_GRACE_MS, ticksOn, watched} from "@clickplanet/globe/frameRules.ts"
+import {Sharpness} from "@clickplanet/globe/sharpness.ts"
+import {endStrayFingers} from "@clickplanet/globe/strayFingers.ts"
 import {blastUniforms} from "@clickplanet/globe/blasts.ts"
 import type {PlaySound} from "@clickplanet/globe/soundPlayer.ts"
 import {fortifyUniforms} from "@clickplanet/globe/fortifyWaves.ts"
@@ -34,11 +38,10 @@ import type {OwnerChange, ShieldChange} from "@clickplanet/globe/domain/tileChan
 import type {MapView} from "@clickplanet/globe/domain/display.ts"
 import type {BoardAsset} from "../../domain/board.ts"
 import type {TileLook, Truth} from "../../domain/heldChanges.ts"
-import {ClickOrDrag} from "../../domain/clickOrDrag.ts"
-import {HoldToDrop} from "../../domain/holdToDrop.ts"
+import {ClickOrDrag} from "@clickplanet/globe/domain/clickOrDrag.ts"
+import {HoldToDrop} from "@clickplanet/globe/domain/holdToDrop.ts"
 import {LandmassLeaders} from "../../domain/landmassLeaders.ts"
 import {near, tileGraph, tilePointsOf} from "../../domain/tileGraph.ts"
-import {createAimRing} from "./aimRing.ts"
 import {type BombDropped, type BombSound, createBombs} from "./bombs.ts"
 import {type ClaimSound, createClaims, type TilesClaimed} from "./claims.ts"
 import {type Clicker, createSeatPlates} from "./seatPlates.ts"
@@ -78,8 +81,8 @@ export type Globe = {
     onBombDropped(callback: (tile: number) => void): () => void
     // A bomb that went off, as the stream tells it: ClickPlanet's blast and sound, its tiles held until it lands.
     bomb(bomb: BombDropped, radius: number, own: boolean): void
-    // A spread click or an enclosure, as the stream tells it: ClickPlanet's animation, each tile held until its part of
-    // it plays, and its sound when it is yours.
+    // A spread click, an enclosure or a virus's use or tick, as the stream tells it: ClickPlanet's animation, each tile
+    // held until its part of it plays, and a spread's or an enclosure's sound when it is yours.
     claim(claim: TilesClaimed, own: boolean): void
     // Your capital's tile outlined in gold, by its wire id; none for 0.
     yours(capital: number): void
@@ -120,15 +123,31 @@ export async function createGlobe(
     ])
     signal?.throwIfAborted()
 
+    // ClickPlanet's: the globe's listeners live as long as it does.
+    const lifetime = new AbortController()
+    const listening = {signal: lifetime.signal}
     const graphics = graphicsOf(window.location.search, "sharp")
-    const {scene, camera, cameraSize, renderer, cleanup} = setupScene(container, graphics, pixelRatio(graphics, MAX_PIXEL_RATIO))
+    const sharpness = new Sharpness(graphics, true, lifetime.signal)
+    const {scene, camera, cameraSize, renderer, cleanup} = setupScene(container, graphics, sharpness.ratio())
+    endStrayFingers(renderer.domElement, lifetime.signal)
+
+    // ClickPlanet's loop: a frame is drawn only when the one on screen stopped being right, and it sleeps with none to
+    // draw. Whatever touches the scene from outside the loop asks for a frame here.
+    const frames = new FrameLoop()
+    let dirty = true
+    const invalidate = () => {
+        dirty = true
+        frames.wake()
+    }
+    const now = () => performance.now() / 1000
     const provinces = landmassProvinces(bordersHashOf(board.files.borders), borders.assignment, borders.frames, borders.totals)
 
-    const slots = new FlagSlots(() => {}, () => {})
-    const atlas = new FlagAtlas(() => {}, (code, number) => {
+    const slots = new FlagSlots(invalidate, () => frames.wake())
+    const atlas = new FlagAtlas(invalidate, (code, number) => {
         field.showFlag(number)
         territories.showFlag(code)
         arrangeSlots()
+        invalidate()
     })
     const territories = new BorderField(borders, undefined, leastPaintedTiles(scale))
 
@@ -149,7 +168,7 @@ export async function createGlobe(
         flagPaint: {value: flagPaint(camera.zoom, layoutViewport().height, MAP_VIEW, scale)},
         splitFlags: {value: 1},
         shieldMost: {value: SHIELD_MOST},
-        shieldMarks: {value: drawShieldMarks(SHIELD_MOST, () => {})},
+        shieldMarks: {value: drawShieldMarks(SHIELD_MOST, invalidate)},
         shieldCells: {value: shieldCellsOf(SHIELD_MOST)},
         highlight: {value: new THREE.Vector2(NO_PROVINCES.first, NO_PROVINCES.last)},
         slotTexture: slots.texture,
@@ -208,14 +227,19 @@ export async function createGlobe(
     const bombs = createBombs(uniforms, uniforms.pixelsPerRadian, uniforms.pixelRatio, playSound)
     scene.add(bombs.object)
     addDisplayObjects(scene, field.displayPoints, graphics, sphere, uniforms)
-    // ClickPlanet's: a bomb's effects built and first drawn at its drop froze the page for ~0.8 s, so both happen at load.
-    void renderer.compileAsync(scene, camera).then(() => bombs.prime())
     const plates = createSeatPlates(container, geometry.positions)
     const points = tilePointsOf(geometry.cells)
     const graph = tileGraph(board.lattice, points, bridges.all)
     // No bridge: an enclosure's wall stands on the land around it.
-    const claims = createClaims(geometry.positions, scale, tileGraph(board.lattice, points, []), playSound)
+    const claims = createClaims(geometry.positions, scale, tileGraph(board.lattice, points, []), uniforms.virusLift, playSound)
     scene.add(claims.object)
+    // ClickPlanet's: a bomb's effects built and first drawn at its drop froze the page for ~0.8 s, so both happen at
+    // load, and the virus's goo with them.
+    void renderer.compileAsync(scene, camera).then(() => {
+        bombs.prime()
+        claims.prime()
+        frames.wake()
+    })
     const faces = latticeFaces(board.lattice)
 
     // What the globe shows: each tile's owner, each nation's flag and each tile's shields, so a change paints only the
@@ -259,11 +283,14 @@ export async function createGlobe(
         if (sheet === uniforms.shieldMost.value) return
         uniforms.shieldMost.value = sheet
         uniforms.shieldMarks.value.dispose()
-        uniforms.shieldMarks.value = drawShieldMarks(sheet, () => {})
+        uniforms.shieldMarks.value = drawShieldMarks(sheet, invalidate)
         uniforms.shieldCells.value = shieldCellsOf(sheet)
     }
+    // ClickPlanet's: every cure bursts the tile's goo, whatever cured it.
     const showInfected = (next: ReadonlySet<number>) => {
-        field.setInfectedMarks([...infected].filter((tile) => !next.has(tile)), false)
+        const off = [...infected].filter((tile) => !next.has(tile))
+        field.setInfectedMarks(off, false)
+        claims.cured(off)
         field.setInfectedMarks([...next].filter((tile) => !infected.has(tile)), true)
         infected = new Set(next)
     }
@@ -282,6 +309,7 @@ export async function createGlobe(
         showOwners(nextOwners)
         showShields(nextShields)
         showInfected(nextInfected)
+        invalidate()
     }
     const lookOf = (tile: number): TileLook => ({owner: owners[tile - 1] ?? 0, shields: shown.get(tile) ?? 0, infected: infected.has(tile)})
 
@@ -296,15 +324,12 @@ export async function createGlobe(
     const picker = new TilePicker(renderer.domElement, geometry.cells)
     const clicked = new Set<(tile: number) => void>()
     const dropped = new Set<(tile: number) => void>()
-    const aim = createAimRing()
-    scene.add(aim.mesh)
     const hold = new HoldToDrop<number>(HOLD_TO_DROP)
     let armed: BombAim | undefined
     // Your capital's tile, outlined zoomed in by its mark and zoomed out by its cell.
     let outlinedTile: number | undefined
-    // The press that dropped a bomb: its release is no click, though the bomb is put away by then.
-    let dropping: number | undefined
-    const clock = new THREE.Clock()
+    // ClickPlanet's: the click that ends a press that aimed a bomb is no click, though the bomb is put away by then.
+    let swallowClick = false
 
     // In drawing-buffer pixels, as the picker reads them.
     const canvasPosition = (at: Pick<MouseEvent, "clientX" | "clientY">) => {
@@ -312,7 +337,7 @@ export async function createGlobe(
         const bounds = canvas.getBoundingClientRect()
         return {x: (at.clientX - bounds.left) * (canvas.width / bounds.width), y: (at.clientY - bounds.top) * (canvas.height / bounds.height)}
     }
-    const tileUnder = (event: PointerEvent): number | undefined => {
+    const tileUnder = (event: Pick<MouseEvent, "clientX" | "clientY">): number | undefined => {
         const {x, y} = canvasPosition(event)
         return picker.pick(camera, x, y)
     }
@@ -321,18 +346,39 @@ export async function createGlobe(
         return new THREE.Vector3(geometry.positions[at], geometry.positions[at + 1], geometry.positions[at + 2])
     }
     // The ring sits on the tile under the pointer, where the bomb would fall.
-    const aimAt = (event: PointerEvent) => {
+    const aimAt = (event: Pick<MouseEvent, "clientX" | "clientY">) => {
         if (armed === undefined) return
         const tile = tileUnder(event)
         if (tile === undefined) return
         const {radius, range, owner, owners: held} = armed
-        aim.setAim(positionOf(tile), radius)
-        aim.setInRange(near(graph, tile, range, (other) => held[other - 1] === owner))
+        bombs.aim(positionOf(tile), radius)
+        bombs.inRange(near(graph, tile, range, (other) => held[other - 1] === owner))
+        invalidate()
     }
 
+    // ClickPlanet's: a wheel zoom moves the camera inside OrbitControls' own handler, so update() misses it.
+    let moved = false
+    controls.addEventListener("change", () => {
+        moved = true
+        frames.wake()
+    })
+    // ClickPlanet's: an input anywhere on the page wakes the loop, and a minute after the last one the pulses stop.
+    let lastInputAt = performance.now()
+    for (const input of INPUTS) {
+        window.addEventListener(input, () => {
+            lastInputAt = performance.now()
+            frames.wake()
+        }, {capture: true, passive: true, signal: lifetime.signal})
+    }
     let flight: {to: THREE.Vector3, zoom: number} | undefined
+    let interactingUntil = 0
     controls.addEventListener("start", () => {
         flight = undefined
+        interactingUntil = Infinity
+        frames.wake()
+    })
+    controls.addEventListener("end", () => {
+        interactingUntil = performance.now() + INTERACTION_GRACE_MS
     })
 
     const resize = () => {
@@ -343,9 +389,11 @@ export async function createGlobe(
         camera.top = cameraSize
         camera.bottom = -cameraSize
         camera.updateProjectionMatrix()
+        renderer.setPixelRatio(sharpness.ratio())
         renderer.setSize(width, height)
+        invalidate()
     }
-    window.addEventListener("resize", resize)
+    window.addEventListener("resize", resize, listening)
 
     // ClickPlanet's hover: the tile under the mouse, picked once a frame.
     let pendingPointer: {x: number, y: number} | undefined
@@ -354,31 +402,42 @@ export async function createGlobe(
     }
     const onMouseLeave = () => {
         pendingPointer = undefined
-        field.setHover(undefined)
+        if (field.setHover(undefined)) invalidate()
     }
-    container.addEventListener("mousemove", onMouseMove)
-    container.addEventListener("mouseleave", onMouseLeave)
+    container.addEventListener("mousemove", onMouseMove, listening)
+    container.addEventListener("mouseleave", onMouseLeave, listening)
 
     const press = new ClickOrDrag(CLICK_TOLERANCE)
+    // The last press was a finger's: a tap near a box reaches it from further.
+    let finger = false
     // ClickPlanet's drop: only the primary press, held still on a tile, drops; never a tap.
-    const onDown = (event: PointerEvent) => {
+    renderer.domElement.addEventListener("pointerdown", (event: PointerEvent) => {
+        // A touch press that ends in a drag or a long press sends no click to swallow.
+        if (event.isPrimary) swallowClick = false
         press.begin(event)
+        finger = event.pointerType === "touch"
         if (armed === undefined || !event.isTrusted || !event.isPrimary || event.button !== 0) return
         const tile = tileUnder(event)
         if (tile === undefined) return
-        hold.begin(event.pointerId, event.clientX, event.clientY, clock.getElapsedTime(), tile)
+        hold.begin(event.pointerId, event.clientX, event.clientY, now(), tile)
+        swallowClick = true
         aimAt(event)
-    }
-    const onMove = (event: PointerEvent) => {
+    }, listening)
+    renderer.domElement.addEventListener("pointermove", (event: PointerEvent) => {
         press.move(event)
         hold.move(event.pointerId, event.clientX, event.clientY)
         if (!hold.holding) aimAt(event)
+    }, listening)
+    // iOS takes a finger for its own gesture with a pointercancel and no pointerup.
+    for (const ending of ["pointerup", "pointercancel"] as const) {
+        renderer.domElement.addEventListener(ending, (event: PointerEvent) => hold.end(event.pointerId), listening)
     }
-    const onUp = (event: PointerEvent) => {
-        press.end(event)
-        hold.end(event.pointerId)
-        if (dropping === event.pointerId) {
-            dropping = undefined
+    renderer.domElement.addEventListener("pointerup", (event: PointerEvent) => press.end(event), listening)
+    // ClickPlanet's click: the browser's own, never a script's, and never the end of a drag.
+    renderer.domElement.addEventListener("click", (event: MouseEvent) => {
+        if (!event.isTrusted) return
+        if (swallowClick) {
+            swallowClick = false
             return
         }
         if (armed !== undefined) return
@@ -387,26 +446,30 @@ export async function createGlobe(
         const bounds = renderer.domElement.getBoundingClientRect()
         const x = spot.clientX - bounds.left
         const y = spot.clientY - bounds.top
-        const tile = boxes.tileAt(camera, x, y, bounds.width, bounds.height, event.pointerType === "touch")
+        const tile = boxes.tileAt(camera, x, y, bounds.width, bounds.height, finger)
             ?? picker.pick(camera, x * (renderer.domElement.width / bounds.width), y * (renderer.domElement.height / bounds.height))
         if (tile !== undefined) clicked.forEach((callback) => callback(tile))
-    }
-    // iOS takes a finger for its own gesture with a pointercancel and no pointerup.
-    const onCancel = (event: PointerEvent) => {
-        hold.end(event.pointerId)
-        if (dropping === event.pointerId) dropping = undefined
-    }
-    renderer.domElement.addEventListener("pointerdown", onDown)
-    renderer.domElement.addEventListener("pointermove", onMove)
-    renderer.domElement.addEventListener("pointerup", onUp)
-    renderer.domElement.addEventListener("pointercancel", onCancel)
+    }, listening)
 
     // Slower turns zoomed in, so a drag moves the ground about as far as the finger.
     const turnSpeed = () => 0.6 / Math.sqrt(camera.zoom)
+    const takeChange = () => {
+        const was = dirty
+        dirty = false
+        return was
+    }
 
     const drawingBuffer = new THREE.Vector2()
     let tickedAt: number | undefined
-    renderer.setAnimationLoop(() => {
+    let drawnAt = -Infinity
+    let beatDrawn: number | undefined
+    frames.start((time) => {
+        const seconds = time / 1000
+        const sinceLastTick = tickedAt === undefined ? 0 : time - tickedAt
+        tickedAt = time
+        sharpness.tick(time)
+
+        const flying = flight !== undefined
         if (flight) {
             const at = camera.position.clone().normalize()
             at.lerp(flight.to, FLIGHT_EASE).normalize()
@@ -414,20 +477,13 @@ export async function createGlobe(
             camera.zoom += (flight.zoom - camera.zoom) * FLIGHT_EASE
             camera.updateProjectionMatrix()
             if (camera.position.clone().normalize().distanceTo(flight.to) < 1e-3 && Math.abs(flight.zoom - camera.zoom) < 1e-3) flight = undefined
+            interactingUntil = Math.max(interactingUntil, performance.now() + INTERACTION_GRACE_MS)
         }
-        const seconds = clock.getElapsedTime()
-        const step = tickedAt === undefined ? 0 : seconds - tickedAt
-        tickedAt = seconds
-        const pointer = hold.pointer
         const {progress, drop} = hold.tick(seconds)
-        aim.setCharge(progress)
-        aim.update(seconds)
-        if (drop !== undefined) {
-            dropping = pointer
-            dropped.forEach((callback) => callback(drop))
-        }
+        bombs.charge(progress)
+        if (drop !== undefined) dropped.forEach((callback) => callback(drop))
         controls.rotateSpeed = turnSpeed()
-        controls.update()
+        const turned = controls.update() || moved || flying
 
         // ClickPlanet's frame: the tiles' size and the flags' handover for this zoom, the slots ranked once the camera
         // settles, the tiles sent, the hover picked.
@@ -437,10 +493,9 @@ export async function createGlobe(
         uniforms.pixelRatio.value = ratio
         uniforms.flagPaint.value = flagPaint(camera.zoom, height, MAP_VIEW, scale)
         uniforms.pixelsPerRadian.value = (renderer.domElement.height / 2) * camera.zoom
-        uniforms.pulseTime.value += step
         uniforms.time.value = seconds
 
-        const motion = settling.tick(seconds * 1000, viewpointOf(camera, renderer.domElement))
+        const motion = settling.tick(time, viewpointOf(camera, renderer.domElement))
         if (motion === "settled") {
             settle()
             arrangeSlots()
@@ -451,35 +506,58 @@ export async function createGlobe(
         }
         outline.update(camera.zoom, renderer.domElement.width, renderer.domElement.height, ratio, MAP_VIEW, 0)
         field.uploadTiles(renderer)
+        let moving = false
         if (pendingPointer !== undefined) {
-            field.setHover(armed === undefined ? picker.pick(camera, pendingPointer.x, pendingPointer.y) : undefined)
+            moving = field.setHover(armed === undefined ? picker.pick(camera, pendingPointer.x, pendingPointer.y) : undefined)
             pendingPointer = undefined
         }
-        const struck = bombs.update(seconds, camera)
-        if (struck !== undefined) {
+        const blasting = bombs.update(seconds, camera)
+        if (blasting.struck !== undefined) {
             redraw()
-            for (const tile of struck) glints.playHit(tile, camera)
+            for (const tile of blasting.struck) glints.playHit(tile, camera)
         }
-        const claimed = claims.update(seconds, camera, renderer.domElement.height, ratio)
-        if (claimed !== undefined) {
+        const claiming = claims.update(seconds, camera, renderer.domElement.height, ratio)
+        if (claiming.struck !== undefined) {
             redraw()
-            for (const tile of claimed) glints.playHit(tile, camera)
+            for (const tile of claiming.struck) glints.playHit(tile, camera)
         }
-        glints.update(seconds, camera, renderer.domElement.height, ratio)
+        const glinting = glints.update(seconds, camera, renderer.domElement.height, ratio)
 
         renderer.getDrawingBufferSize(drawingBuffer)
         const cssHeight = drawingBuffer.y / ratio
         const tilePx = board.spacing * camera.zoom * cssHeight / (2 * cameraSize)
-        boxes.update(seconds, camera, tilePx)
-        plates.update(seconds, camera, drawingBuffer.x / ratio, cssHeight)
+        // A box in sight turns for as long as it is there: drawn at a glint's pace, 60 frames a second at most on a page
+        // in use and 20 on one nobody touches.
+        const boxTurns = boxes.update(seconds, camera, tilePx)
+        // A name fades by the clock: the loop ticks on for it, with no frame of the globe.
+        const named = plates.update(seconds, camera, drawingBuffer.x / ratio, cssHeight)
 
+        // Undone after the render, or OrbitControls reads it back as the player turning.
+        const shaking = bombs.shake(seconds, camera)
+        const changed = takeChange() || moving || blasting.drawing || claiming.drawing || shaking
+        const paced: Glints = glinting === "none" && boxTurns ? "playing" : glinting
+        const attended = watched({lastInputAt, now: time})
+        uniforms.pulseTime.value = beatClock({clock: uniforms.pulseTime.value, step: sinceLastTick / 1000, attended})
+        // ClickPlanet's: an infected tile's virus is a pulse.
+        const ambient = uniforms.pulseTime.value !== beatDrawn && infected.size > 0
+        const tick = {turned, changed, glints: paced, ambient, attended, at: time, drawnAt, interactingUntil, sinceLastTick}
+        if (!drawsFrame(tick)) {
+            bombs.unshake(camera)
+            const busy = ticksOn({...tick, flying, directed: false}) || named
+            if (!busy) sharpness.pause()
+            return busy
+        }
+
+        moved = false
+        drawnAt = time
+        beatDrawn = uniforms.pulseTime.value
         field.cull(camera)
         outline.cull(camera)
-        // Undone after the render, or OrbitControls reads it back as the player turning.
-        const shake = bombs.shakeAt(seconds, camera.zoom)
-        camera.position.add(shake)
         renderer.render(scene, camera)
-        camera.position.sub(shake)
+        bombs.unshake(camera)
+        // ClickPlanet's: out of this frame, since sizing the canvas again clears it.
+        if (sharpness.drew()) setTimeout(resize)
+        return true
     })
 
     return {
@@ -504,14 +582,16 @@ export async function createGlobe(
             })
             field.setOwners(changes)
             recount()
+            invalidate()
         },
         arm(bombAim) {
             const wasArmed = armed !== undefined
             armed = bombAim
             renderer.domElement.classList.toggle("globe-armed", bombAim !== undefined)
+            invalidate()
             if (bombAim === undefined) {
                 hold.cancel()
-                aim.setAim(undefined, 0)
+                bombs.aim(undefined, 0)
                 return
             }
             field.setHover(undefined)
@@ -519,6 +599,8 @@ export async function createGlobe(
         },
         marks(onBoxes, onInfected) {
             boxes.show(onBoxes)
+            // A box taken bursts by the loop's clock.
+            invalidate()
             infectedTruth = onInfected
             redraw()
         },
@@ -528,11 +610,13 @@ export async function createGlobe(
         },
         bomb(bomb, radius, own) {
             if (bomb.tile < 1 || bomb.tile > field.size) return
-            bombs.drop(bomb, positionOf(bomb.tile), radius, own, clock.getElapsedTime(), lookOf)
+            bombs.drop(bomb, positionOf(bomb.tile), radius, own, now(), lookOf)
+            invalidate()
         },
         claim(claim, own) {
             if (claim.tile < 1 || claim.tile > field.size) return
-            claims.play(claim, own, clock.getElapsedTime(), lookOf, truth.owners)
+            claims.play(claim, own, now(), lookOf, truth.owners)
+            invalidate()
         },
         yours(capital) {
             const at = (capital - 1) * 3
@@ -543,41 +627,40 @@ export async function createGlobe(
             uniforms.outlinedCell.value = known
                 ? cellOf(faces, board.lattice, geometry.positions[at], geometry.positions[at + 1], geometry.positions[at + 2])
                 : NO_CELL
+            invalidate()
         },
         playOwnClick(tile, hit) {
             if (hit) glints.playHit(tile, camera)
             else glints.playOwnClick(tile, camera)
+            invalidate()
         },
         played(tile, owner, by) {
             if (tile < 1 || tile > field.size) return
             if (owners[tile - 1] === owner) glints.playHit(tile, camera)
             else glints.playClick(tile, camera)
-            if (by !== undefined) plates.show(tile, by, clock.getElapsedTime())
+            if (by !== undefined) plates.show(tile, by, now())
+            invalidate()
         },
         shielded(tile) {
             if (tile < 1 || tile > field.size) return
             glints.playShielded(tile, camera)
+            invalidate()
         },
         lookAt(tile, zoom = camera.zoom) {
             const at = (tile - 1) * 3
             if (at < 0 || at + 2 >= geometry.positions.length) return
             const to = new THREE.Vector3(geometry.positions[at], geometry.positions[at + 1], geometry.positions[at + 2]).normalize()
             flight = {to, zoom: Math.min(controls.maxZoom, Math.max(MIN_ZOOM, zoom))}
+            frames.wake()
         },
         onTileClicked(callback) {
             clicked.add(callback)
             return () => clicked.delete(callback)
         },
         dispose() {
-            window.removeEventListener("resize", resize)
-            container.removeEventListener("mousemove", onMouseMove)
-            container.removeEventListener("mouseleave", onMouseLeave)
-            renderer.domElement.removeEventListener("pointerdown", onDown)
-            renderer.domElement.removeEventListener("pointermove", onMove)
-            renderer.domElement.removeEventListener("pointerup", onUp)
-            renderer.domElement.removeEventListener("pointercancel", onCancel)
+            frames.stop()
+            lifetime.abort()
             controls.dispose()
-            aim.dispose()
             boxes.dispose()
             bombs.dispose()
             claims.dispose()

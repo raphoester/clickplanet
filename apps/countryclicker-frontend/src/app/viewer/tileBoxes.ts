@@ -26,8 +26,8 @@ const FINGER_PX = 22
 export type TileBoxes = {
     readonly object: THREE.Object3D
     show(tiles: ReadonlySet<number>): void
-    // tilePx: a tile's spacing, in CSS pixels.
-    update(seconds: number, camera: THREE.OrthographicCamera, tilePx: number): void
+    // tilePx: a tile's spacing, in CSS pixels. True while a box turns on the camera's side of the globe.
+    update(seconds: number, camera: THREE.OrthographicCamera, tilePx: number): boolean
     // x, y, width and height in CSS pixels of the canvas.
     tileAt(camera: THREE.OrthographicCamera, x: number, y: number, width: number, height: number, finger: boolean): number | undefined
     dispose(): void
@@ -128,9 +128,11 @@ export function createTileBoxes(positions: Float32Array, spacing: number): TileB
             const scale = boxTiles(tilePx) * spacing
             camera.getWorldDirection(toCamera).negate()
             haloColourAt(seconds, halo)
+            let turning = false
             for (const [tile, one] of boxes) {
                 one.bornAt ??= seconds
                 one.group.visible = !isBehindGlobe(one.group.position, toCamera)
+                turning ||= one.group.visible
                 const age = seconds - one.bornAt
                 one.box.rotation.set(age * SPIN_PER_SECOND, age * SPIN_PER_SECOND * 0.7, 0)
                 if (!one.taken) {
@@ -147,6 +149,7 @@ export function createTileBoxes(positions: Float32Array, spacing: number): TileB
                 for (const material of one.faces) material.opacity = pop.opacity
                 one.glow.uniforms.intensity.value = GLOW_INTENSITY * BURST_GLOW * pop.opacity
             }
+            return turning
         },
 
         tileAt(camera, x, y, width, height, finger) {

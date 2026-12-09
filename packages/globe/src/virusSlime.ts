@@ -1,6 +1,5 @@
 import * as THREE from "three"
-import type {VirusSpread} from "../../backends/backend.ts"
-import {BoardScale, EARTH_1_SPACING, scaledLength} from "@clickplanet/globe/domain/boardScale.ts"
+import {BoardScale, EARTH_1_SPACING, scaledLength} from "./domain/boardScale.ts"
 
 import slimeVertex from "./shaders/virusSlime/vertex.glsl"
 import slimeFragment from "./shaders/virusSlime/fragment.glsl"
@@ -8,8 +7,11 @@ import slimeFragment from "./shaders/virusSlime/fragment.glsl"
 // A virus's goo, from the tile it holds onto the tile it takes, and a cured tile's goo bursting. The timelines are
 // TypeScript, written into attributes per frame, so the tests pin them; the goo itself is the fragment shader's.
 
+// What a virus's use or tick did: the tiles it took, and the shielded ones it struck with the shields each kept.
+export type SlimeSpread = {taken: readonly number[], struck: readonly {tile: number, shields: number}[]}
+
 // When a tendril's goo reaches the tile it takes, and a use's goo erupts out of its tile: the tile turns then, so
-// globe.ts holds a virus_spread this long.
+// the app holds a virus's spread this long.
 export const SLIME_IMPACT = 0.4
 
 // From the impact to the goo sunk into the tile, where the infected tile's icon takes over.
@@ -258,7 +260,7 @@ export function sourceOf(tile: number, holding: readonly number[], positions: Po
 // A virus's use or tick as goo: a tendril from the nearest tile it holds onto each tile it took and each shield it struck,
 // and goo erupting out of a tile it took with none of its tiles near (its use).
 export function choreographSpread(
-    {taken, struck}: Pick<VirusSpread, "taken" | "struck">,
+    {taken, struck}: SlimeSpread,
     holding: readonly number[],
     positions: Positions,
     scale: BoardScale,
@@ -306,7 +308,7 @@ export function doom(playing: (Slime & {startedAt: number | undefined})[], tiles
 export type VirusSlime = {
     readonly object: THREE.Object3D
     // A virus_spread as it arrives: the tiles it takes turn SLIME_IMPACT later. `holding` is every tile the virus infects.
-    spread(spread: Pick<VirusSpread, "taken" | "struck">, holding: readonly number[]): void
+    spread(spread: SlimeSpread, holding: readonly number[]): void
     // Tiles a virus infects no more.
     cure(tiles: readonly number[]): void
     prime(): void

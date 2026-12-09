@@ -1,12 +1,9 @@
 import * as THREE from "three"
 import {type BlastUniforms, createBlasts} from "@clickplanet/globe/blasts.ts"
+import {createBlastShake, DISTANT_BOMB_VOLUME} from "@clickplanet/globe/blastShake.ts"
 import {IMPACT_DELAY} from "@clickplanet/globe/domain/blast.ts"
 import type {PlaySound} from "@clickplanet/globe/soundPlayer.ts"
 import {HeldChanges, type TileLook, type Truth} from "../../domain/heldChanges.ts"
-
-// ClickPlanet's: another seat's bomb is heard this loud, your own at 1.
-const DISTANT_BOMB_VOLUME = 0.45
-const SHAKE_SECONDS = 0.5
 
 // A bomb that went off on a tile, at its version: the tiles it blanked, and the shielded ones it struck with the
 // shields each kept.
@@ -19,10 +16,18 @@ export type Bombs = {
     drop(bomb: BombDropped, centre: THREE.Vector3, radius: number, own: boolean, seconds: number, shown: (tile: number) => TileLook): void
     see(truth: Truth): void
     looks(): Map<number, TileLook>
-    // The struck tiles of the clears that landed this frame; undefined when none did.
-    update(seconds: number, camera: THREE.Camera): number[] | undefined
-    // Added to the camera for one render, then taken off.
-    shakeAt(seconds: number, zoom: number): THREE.Vector3
+    // ClickPlanet's aim ring on centre, a point on the sphere, with the arc the bomb clears; none puts it away.
+    aim(centre: THREE.Vector3 | undefined, radius: number): void
+    // The aim just set: gold where the bomb may fall, red out of range.
+    inRange(inRange: boolean): void
+    // How far the hold that drops the bomb has come, 0 to 1.
+    charge(progress: number): void
+    // drawing: a blast or the aim is on screen. struck: the struck tiles of the clears that landed this frame, undefined
+    // when none did.
+    update(seconds: number, camera: THREE.Camera): {drawing: boolean, struck: number[] | undefined}
+    // The dropper's shake, on the camera for one render: true while it shakes. unshake takes it off after the render.
+    shake(seconds: number, camera: THREE.OrthographicCamera): boolean
+    unshake(camera: THREE.Camera): void
     prime(): void
     dispose(): void
 }
@@ -38,8 +43,7 @@ export function createBombs(
 ): Bombs {
     const blasts = createBlasts(uniforms, pixelsPerRadian, pixelRatio)
     const held = new HeldChanges()
-    const shake = new THREE.Vector3()
-    let shakeFrom: number | undefined
+    const shake = createBlastShake()
 
     return {
         object: blasts.object,
@@ -51,26 +55,20 @@ export function createBombs(
                 ...bomb.cleared.map((tile) => ({tile, at, owner: 0, shields: 0})),
                 ...bomb.struck.map(({tile, shields}) => ({tile, at, shields})),
             ], shown)
-            if (own) shakeFrom = at
+            if (own) shake.startAt(at)
             playSound("bomb", {volume: own ? 1 : DISTANT_BOMB_VOLUME})
         },
         see: (truth) => held.see(truth),
         looks: () => held.looks(),
+        aim: (centre, radius) => blasts.setAim(centre, radius),
+        inRange: (inRange) => blasts.setInRange(inRange),
+        charge: (progress) => blasts.setCharge(progress),
         update(seconds, camera) {
-            blasts.update(seconds, camera)
-            return held.land(seconds)
+            const drawing = blasts.update(seconds, camera)
+            return {drawing, struck: held.land(seconds)}
         },
-        shakeAt(seconds, zoom) {
-            shake.set(0, 0, 0)
-            if (shakeFrom === undefined || uniforms.motion.value === 0) return shake
-            const s = seconds - shakeFrom
-            if (s > SHAKE_SECONDS) shakeFrom = undefined
-            else if (s >= 0) {
-                const amplitude = 0.015 * (1 - s / SHAKE_SECONDS) ** 2 / zoom
-                shake.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(amplitude)
-            }
-            return shake
-        },
+        shake: (seconds, camera) => shake.apply(seconds, camera, uniforms.motion.value),
+        unshake: (camera) => shake.undo(camera),
         prime: () => blasts.prime(),
         dispose: () => blasts.dispose(),
     }

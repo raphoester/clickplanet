@@ -46,6 +46,7 @@ import {HomeIcon} from "./components/icons.tsx"
 import {ResultCard} from "./result/ResultCard.tsx"
 import {Room} from "./room/Room.tsx"
 import {useGlobe} from "./useGlobe.ts"
+import {GlobeFailed} from "./viewer/GlobeFailed.tsx"
 import {useSound} from "./useSound.ts"
 import {boardNamed, boardOf} from "./viewer/boards.ts"
 import {BoardChanges} from "../backends/boards.ts"
@@ -124,7 +125,7 @@ export function App({backends}: {backends: Backends}) {
     const board = boardOf(changes.board)
     const container = useRef<HTMLDivElement>(null)
     const playSound = useSound()
-    const globe = useGlobe(container, board, playSound)
+    const {globe, status: globeStatus} = useGlobe(container, board, playSound)
     const guest = useGuest(backends)
     const capitals = useCapitals(board.urls.capitals, board.tiles)
     const [picked, setPicked] = useState<string>()
@@ -262,13 +263,13 @@ export function App({backends}: {backends: Backends}) {
         globe.bomb(blast, match.bombRadius, blast.seat === match.you)
     }
 
-    // Every seat's spread click or enclosure, as the stream tells it, before the globe is painted with it.
+    // Every seat's spread click, enclosure or virus's use or tick, as the stream tells it, before the globe is painted with it.
     const claimedRef = useRef<(claim: Claim) => void>(() => {})
     claimedRef.current = (claim) => {
-        if (globe === undefined || match === undefined || (claim.kind !== "spread" && claim.kind !== "enclose")) return
+        if (globe === undefined || match === undefined || (claim.kind !== "spread" && claim.kind !== "enclose" && claim.kind !== "virus")) return
         const nation = match.seats.find((each) => each.index === claim.seat)?.nation
         if (nation === undefined) return
-        globe.claim({kind: claim.kind, tile: claim.tile, version: claim.version, owner: nation + 1, takes: claim.takes}, claim.seat === match.you)
+        globe.claim({kind: claim.kind, tile: claim.tile, version: claim.version, owner: nation + 1, takes: claim.takes, infected: claim.infected, ended: claim.ended}, claim.seat === match.you)
     }
 
     useEffect(() => {
@@ -586,7 +587,8 @@ export function App({backends}: {backends: Backends}) {
     return (
         <>
             <div className="globe" ref={container}/>
-            {screen.kind !== "match" && (
+            {globeStatus === "failed" && <GlobeFailed/>}
+            {screen.kind !== "match" && globeStatus !== "failed" && (
                 <Home
                     note={noteAt(note, "home")}
                     flag={flag}
