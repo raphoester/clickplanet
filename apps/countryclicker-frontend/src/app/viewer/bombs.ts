@@ -16,6 +16,8 @@ export type Bombs = {
     drop(bomb: BombDropped, centre: THREE.Vector3, radius: number, own: boolean, seconds: number, shown: (tile: number) => TileLook): void
     see(truth: Truth): void
     looks(): Map<number, TileLook>
+    // The stream opened again after a gap: no tile waits for a blast any more, the state it sends is the map.
+    reset(): void
     // ClickPlanet's aim ring on centre, a point on the sphere, with the arc the bomb clears; none puts it away.
     aim(centre: THREE.Vector3 | undefined, radius: number): void
     // The aim just set: gold where the bomb may fall, red out of range.
@@ -60,6 +62,7 @@ export function createBombs(
         },
         see: (truth) => held.see(truth),
         looks: () => held.looks(),
+        reset: () => held.clear(),
         aim: (centre, radius) => blasts.setAim(centre, radius),
         inRange: (inRange) => blasts.setInRange(inRange),
         charge: (progress) => blasts.setCharge(progress),

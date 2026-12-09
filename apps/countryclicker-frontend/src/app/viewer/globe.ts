@@ -84,6 +84,9 @@ export type Globe = {
     // A spread click, an enclosure or a virus's use or tick, as the stream tells it: ClickPlanet's animation, each tile
     // held until its part of it plays, and a spread's or an enclosure's sound when it is yours.
     claim(claim: TilesClaimed, own: boolean): void
+    // The match's stream opened again after a gap: no tile waits for a bomb or a claim in flight any more, and the
+    // boxes absent from the marks told next go with no burst.
+    resumed(): void
     // Your capital's tile outlined in gold, by its wire id; none for 0.
     yours(capital: number): void
     // Your click's glint, as you click: a hit on another nation's shielded tile, else a take.
@@ -129,6 +132,8 @@ export async function createGlobe(
     const graphics = graphicsOf(window.location.search, "sharp")
     const sharpness = new Sharpness(graphics, true, lifetime.signal)
     const {scene, camera, cameraSize, renderer, cleanup} = setupScene(container, graphics, sharpness.ratio())
+    // ClickPlanet's, before the controls listen: a finger iOS took and never ended (its swipe back, the page put away)
+    // would turn the next drag into a pinch, and throw the view out to the whole earth.
     endStrayFingers(renderer.domElement, lifetime.signal)
 
     // ClickPlanet's loop: a frame is drawn only when the one on screen stopped being right, and it sleeps with none to
@@ -617,6 +622,12 @@ export async function createGlobe(
             if (claim.tile < 1 || claim.tile > field.size) return
             claims.play(claim, own, now(), lookOf, truth.owners)
             invalidate()
+        },
+        resumed() {
+            bombs.reset()
+            claims.reset()
+            boxes.renew()
+            redraw()
         },
         yours(capital) {
             const at = (capital - 1) * 3

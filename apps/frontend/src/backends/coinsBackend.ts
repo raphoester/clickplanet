@@ -20,7 +20,7 @@ import {
 } from "./coins.ts"
 import {orderKindOf} from "./missionKind.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, retrying, retryingAtOnce} from "./transport.ts"
+import {Config, retrying, retryingAtOnce} from "@clickplanet/net/transport.ts"
 
 export function newCoinServiceClient(config: Config): PromiseClient<typeof CoinService> {
     return createPromiseClient(CoinService, createConnectTransport({

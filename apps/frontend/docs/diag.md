@@ -10,5 +10,5 @@ same browser, normal tab: 10 seconds after the load, a white panel covers the pa
 - every localStorage and sessionStorage key with its length and the start of its value. A key that names a session,
   a token or an account shows its length alone: the panel is screenshotted and sent around.
 
-A tap on the panel removes it. Without `?diag`, `src/diag.ts` does nothing. It is imported first in `main.tsx`, so it
+A tap on the panel removes it. Without `?diag`, `diag.ts` (in the shared `packages/net`, Country Clicker's page imports it too) does nothing. It is imported first in `main.tsx`, so it
 hears the errors of every module after it.

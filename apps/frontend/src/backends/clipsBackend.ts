@@ -4,7 +4,7 @@ import {ClipsService} from "../gen/grpc/clips/v1/appearances_connect.ts"
 import {Appearance as AppearancePb, ClipLink as ClipLinkPb} from "../gen/grpc/clips/v1/appearances_pb.ts"
 import {Appearance, ClipLink, ClipsBackend, ClipsNameBackend, Platform, ShownNamesBackend} from "./clips.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, retrying} from "./transport.ts"
+import {Config, retrying} from "@clickplanet/net/transport.ts"
 
 export function newClipsServiceClient(config: Config): PromiseClient<typeof ClipsService> {
     return createPromiseClient(ClipsService, createConnectTransport({

@@ -26,9 +26,10 @@ import {
     UpdatesListener,
 } from "../../backends/backend.ts";
 import News from "../news/News.tsx";
-import ConnectionLost from "../components/ConnectionLost.tsx";
-import {ConnectionSource} from "../../backends/connection.ts";
-import {useConnection} from "../components/useConnection.ts";
+import ConnectionLost from "@clickplanet/ui/ConnectionLost.tsx";
+import {rich} from "../../i18n/rich.tsx";
+import {ConnectionSource} from "@clickplanet/net/connection.ts";
+import {useConnection} from "@clickplanet/ui/useConnection.ts";
 import Quiz from "../quiz/Quiz.tsx";
 import {useQuizMaster} from "../quiz/useQuizMaster.ts";
 import {ChatRooms} from "../../backends/chat.ts";
@@ -706,7 +707,9 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <BonusAward/>
 
-        {ready && connection === "down" && <ConnectionLost/>}
+        {ready && connection === "down" && (
+            <ConnectionLost>{rich("connection.lost", {strong: (words) => <strong>{words}</strong>})}</ConnectionLost>
+        )}
 
         <News connect={discord.connect}
               goThere={flyToLastLoss}

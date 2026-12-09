@@ -6,7 +6,7 @@ import {Anthem, Flag, FlagEvent, Picture as PicturePb, Pin as PinPb} from "../ge
 import type {ListedFlag, Pin} from "../domain/flags.ts"
 import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts"
 import {FlagHandlers, FlagLister, FlagStream} from "./flags.ts"
-import {Config, NO_TIMEOUT, openStream, retrying} from "./transport.ts"
+import {Config, NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
 
 // The fresh client asks past the browser's copy, which may predate the change it reads for.
 export function newFlagServiceClient(config: Config, fresh = false): PromiseClient<typeof FlagService> {

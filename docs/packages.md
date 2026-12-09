@@ -1,8 +1,8 @@
 # Shared packages
 
-Two packages at the repo's top level hold the frontend code that the games share. Only the frontend is shared: each
-backend keeps its own copy (the owner's decision of 2026-12-08). The apps that use them: `apps/frontend` uses both,
-`apps/countryclicker-frontend` uses `packages/globe` only (its look keeps its own tokens).
+Three packages at the repo's top level hold the frontend code that the games share. Only the frontend is shared: each
+backend keeps its own copy (the owner's decision of 2026-12-08). The apps that use them: `apps/frontend` and
+`apps/countryclicker-frontend` use the three (Country Clicker's look keeps its own tokens).
 
 ## What is in them
 
@@ -14,19 +14,23 @@ shaders), the painted flags (`flagAtlas.ts`, `flagSlots.ts`, `borderField.ts`, `
 blasts, the spread click's sparks and rings and the closed shape's wall, fill and rings (`spreadEffect.ts`,
 `enclosureEffect.ts`, `shaders/enclosureMark`, `shaders/enclosureWave`), the sounds of the bomb, the spread and the
 enclosure and the sound player (`synths.ts`, `soundPlayer.ts`, plain Web Audio), the bonus box, the
-fortify waves, the frame loop and the pixel ratio. Its `domain/` holds the board's geometry
+fortify waves, the frame loop with the rule that says when it draws (`frameLoop.ts`, `frameRules.ts`), the pixel
+ratio (`sharpness.ts`), the virus's goo (`virusSlime.ts`, `shaders/virusSlime`), the blast's shake and the volume of
+another player's bomb (`blastShake.ts`), and the fix for a finger iOS never ended (`strayFingers.ts`). Its `domain/` holds the board's geometry
 (`board.ts`, `lattice.ts`, `latticeCells.ts`, `tileChunks.ts`, `terrain.ts`, `provinces.ts`, `landmasses.ts`, the
-outline files, `boardScale.ts`) and the few types those files share.
+outline files, `boardScale.ts`), the two press rules (`clickOrDrag.ts`, `holdToDrop.ts`) and the few types those
+files share.
 
 - **What stays in the app**: `globe.ts` (`createGlobe`, which puts the parts together for one game), `useGlobe.ts`,
   the boards (`boards.ts`, `boardsAsset.ts`), `atlasAsset.ts`, and the game's own DOM effects (the click's juice, the
-  rally marks, the trap's jaws, the virus goo, …).
+  rally marks, the trap's jaws, …).
 - **The display and territory shaders still hold ClickPlanet's marks** (mines, traps, the virus, missions, the front,
   fortify): they draw none of them on a tile the app does not mark.
 - **Country Clicker's additions**, each off on ClickPlanet: Country Clicker's capital wears a gold ring on its tile
   (`setOutlineMarks`, the tiles' eighth mark) and, zoomed out, a gold band in its cell (`outlinedCell`, `NO_CELL` by
   default); `createBridgeArcs` takes the lift, ClickPlanet's arch (`ARCHED`, the default) or none (`ON_THE_SEA`);
-  `bonusBox.ts` exports its faces, halo, spin and burst, so Country Clicker's box on a tile wears ClickPlanet's look.
+  `bonusBox.ts` exports its faces, halo, spin and burst, so Country Clicker's box on a tile wears ClickPlanet's look;
+  the blasts' aim ring takes `setInRange` (gold where the bomb may fall), for a game whose bomb has a range.
 - **The sound**: `synths.ts` holds the sounds both games play (`bomb`, `spread`, `enclose`) and the pieces ClickPlanet's other sounds are built of
   (`tone`, `filteredNoise`, `reverb`, `blastRig`, `fall`, `detune`); its other sounds stay in its `src/app/sound/synths.ts`.
   `soundPlayer.ts` is ClickPlanet's player with the sounds and their gaps handed in: ClickPlanet hands it its 21
@@ -52,7 +56,35 @@ with no name beside it goes in a `<span role="img" aria-label="…">`. It cuts t
 (`@flag-atlas/atlas.json`, `@flag-atlas/atlasAsset.ts`), or draws the `picture` handed in. ClickPlanet's
 `app/components/CountryFlag.tsx` wraps it with its sold flags' pictures (`flagsStore`); Country Clicker uses it as it
 is, everywhere it draws a flag in the page. Its tests are in ClickPlanet's `src/ui/CountryFlag.test.tsx`.
-Country Clicker links `packages/ui` for the meter and the flag: its tokens and base CSS are still its own copies.
+**The connection card and two hooks** are in it since 2026-12-09, when Country Clicker took ClickPlanet's network
+layer: `ConnectionLost.tsx` with its CSS (the card shown while the server cannot be reached; the app hands it its
+words, ClickPlanet's translated line or Country Clicker's English one; its place reads ClickPlanet's `--top-centre`,
+the middle of the page without it), `useConnection.ts` (the health of `packages/net` as React state) and
+`usePageVisible.ts` (whether the tab shows).
+Country Clicker links `packages/ui` for the meter, the flag, the connection card and the two hooks: its tokens and
+base CSS are still its own copies.
+
+**`packages/net`, `@clickplanet/net`: the network layer over Connect**, moved out of ClickPlanet's
+`src/backends` on 2026-12-09. Country Clicker's page ran copies of two of these files, and had none of the rest: a
+room that closed while a phone had the page away left it on a dead match ([its flow](../apps/countryclicker-frontend/docs/flow.md#back-from-the-background)).
+
+- `transport.ts`: `openStream` (a server stream that reopens after a drop with a capped backoff, after a minute of
+  silence, and when the page wakes: `visibilitychange`, `pageshow`, `online`, `resume`; `onResumed` after a gap,
+  `stopsOn` and `onStopped` for a refusal a reconnect would only meet again), `retrying` and `retryingAtOnce`,
+  `NO_TIMEOUT`, `Config`. See ClickPlanet's [Backends](../apps/frontend/docs/backends.md).
+- `connection.ts`: `ConnectionHealth`, its interceptor and `followBrowser`
+  ([Connection health](../apps/frontend/docs/backends.md#connection-health)).
+- `restarts.ts`: the reload on a new boot id ([A server restart reloads the page](reload-on-restart.md)).
+- `diag.ts`: the `?diag` report ([`?diag`](../apps/frontend/docs/diag.md)), imported first in each `main.tsx`.
+- **Written for Country Clicker, off on ClickPlanet**: `openStream`'s `silenceLimitMs` (a stream that has spoken is
+  dead after this long a silence, a few of its server's heartbeats; the minute without it), its `reopenOnWake` (every wake reopens the stream
+  unless it spoke in the last second: a match's stream sends the whole state first, and a match cannot wait the
+  minute of silence to learn that a phone cut its socket), and `renewal.ts` (`renewalInterceptor`: a unary call
+  refused `Unauthenticated` renews the session once and is sent once more, as ClickPlanet's click does by hand in
+  `planetBackend.ts`; ClickPlanet keeps its own).
+- **What stays in the app**: the API's address (`src/backends/apiAddress.ts`, read from the app's env), the clients,
+  and what each stream's messages mean. A test that needs an app's generated clients stays in the app
+  (`apps/frontend/src/net/transport.test.ts`).
 
 ## How an app uses them
 
@@ -62,8 +94,9 @@ Country Clicker links `packages/ui` for the meter and the flag: its tokens and b
 - **An import names a file**: `@clickplanet/globe/tileField.ts`, `@clickplanet/ui/base.css` (`"exports": {"./*":
   "./src/*"}`). The packages ship their source, and the app's Vite and TypeScript compile it.
 - **One three, one React.** A package names them in `peerDependencies` only and has no `node_modules`. The app's
-  `vite.config.ts` sets `resolve.dedupe: ["three", "react", "react-dom"]`, so a package's import resolves from the
-  app. The bundle holds one three.
+  `vite.config.ts` sets `resolve.dedupe: ["three", "react", "react-dom", "@connectrpc/connect",
+  "@bufbuild/protobuf"]`, so a package's import resolves from the app. The bundle holds one three, and one Connect:
+  `packages/net` tells a `ConnectError` by `instanceof`.
 - **The app's flag atlas**: the globe reads it as `@flag-atlas/atlas.json`, `@flag-atlas/flagFit.json` and
   `@flag-atlas/atlasAsset.ts`. Each app maps these names to its own files, in `resolve.alias` (`vite.config.ts`) and
   in `paths` (`tsconfig.app.json`).
@@ -75,8 +108,8 @@ Country Clicker links `packages/ui` for the meter and the flag: its tokens and b
 - **ESLint**: `npm run lint` names each package's `node_modules/@clickplanet/<name>/src` that the app uses, because
   it does not follow the link by itself, and `eslint.config.js` un-ignores `node_modules/@clickplanet/`.
 - **Vitest**: `test.include` adds `node_modules/@clickplanet/*/src/**/*.test.ts(x)`. A test of a package's file that
-  reads the app's files (a board, the atlas) or uses the app's test libraries stays in the app, in `src/globe/` or
-  `src/ui/`.
+  reads the app's files (a board, the atlas) or uses the app's test libraries stays in the app, in `src/globe/`,
+  `src/ui/` or `src/net/`.
 - **The design tokens' test** (`designTokens.test.ts`) and the endless animations' test read the packages' files too.
 - **CI**: the app's check workflow runs on a change to a package it uses (`packages/**` for ClickPlanet's page,
   `packages/**` for Country Clicker's too, since it uses both). **Workers Builds** watches the paths set in the Cloudflare dashboard:

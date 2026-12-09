@@ -8,7 +8,8 @@ any interaction, the drawing buffer was byte-identical across a second while
 phone that is a flat battery for a still image, and it is why the game was
 reported as a battery eater.
 
-`drawsFrame` in `globe.ts` is the whole rule, kept out of the loop so it is
+`drawsFrame` in `@clickplanet/globe/frameRules.ts` (with `ticksOn`, `watched`, `spins`, `beatClock` and `spinStep`:
+Country Clicker's globe runs on them too) is the whole rule, kept out of the loop so it is
 under test. Six things can ask for a frame:
 
 - **The camera turned** — for a drag, the damping glide after one, a zoom, or

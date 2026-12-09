@@ -28,6 +28,8 @@ export type Claims = {
     play(claim: TilesClaimed, own: boolean, seconds: number, shown: (tile: number) => TileLook, owners: Uint8Array): void
     see(truth: Truth): void
     looks(): Map<number, TileLook>
+    // The stream opened again after a gap: no tile waits for an animation any more, the state it sends is the map.
+    reset(): void
     // Tiles a virus infects no more, whatever cured them: ClickPlanet's goo bursts on each.
     cured(tiles: readonly number[]): void
     // drawing: an animation is on screen. struck: the struck tiles among the ones shown this frame, undefined when none
@@ -112,6 +114,7 @@ export function createClaims(
         },
         see: (truth) => held.see(truth),
         looks: () => held.looks(),
+        reset: () => held.clear(),
         cured: (tiles) => slime.cure(tiles),
         update(seconds, camera, viewportHeight, pixelRatio) {
             const spreading = spreads.update(seconds, camera, viewportHeight, pixelRatio)

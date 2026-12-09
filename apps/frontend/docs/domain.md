@@ -62,7 +62,7 @@ them in the page's language. See [Translation](i18n.md).
 - `shields.ts` — `TileShields`, how many shields stand on each tile, and
   `outcomeOf` and `placementOf`, what this player's click does to a tile. See
   [Shields](shields.md).
-- `clickOrDrag.ts` — `ClickOrDrag`, whether a press was a click or a drag of
+- `@clickplanet/globe/domain/clickOrDrag.ts` — `ClickOrDrag`, whether a press was a click or a drag of
   the globe. The browser sends `click` after a drag too, so turning the globe
   claimed the tile under the cursor on release. A press that moves more than
   6px (12px for a finger, which rolls as it lifts), or that a second finger

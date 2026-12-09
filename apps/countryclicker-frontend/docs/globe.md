@@ -63,10 +63,21 @@ own clicks show none. The name comes from `TileTaken.seat`, and from the clicked
 `arm(aim)` arms the globe with the blast's radius in arc (`bomb_radius` on the state), the bomb's range in steps
 (`loot.bomb_range`), your nation and the owners; `arm(undefined)` puts it away. Armed, the canvas has `globe-armed` (a
 crosshair), a click takes no tile, and the aim ring follows the tile under the pointer: gold when the tile is within
-range of your land, red (ClickPlanet's target red) when not, as the server counts it. A hold of 0.7 s on a tile, moving
-less than 6 px, fills the ring and drops the bomb there (`onBombDropped`), as on ClickPlanet; the release after it is
-no click. As on ClickPlanet, a tap drops nothing, only a trusted primary press starts the hold, and a `pointercancel`
+range of your land, red (ClickPlanet's target red) when not, as the server counts it. The ring is ClickPlanet's own, the
+one inside the package's `blasts.ts` (`setAim`, `setCharge`); `setInRange` is this game's one addition to it. A hold of 0.7 s on a tile, moving
+less than 6 px, fills the ring and drops the bomb there (`onBombDropped`), as on ClickPlanet; the click that ends that
+press is swallowed (`swallowClick`), as on ClickPlanet. As on ClickPlanet, a tap drops nothing, only a trusted primary press starts the hold, and a `pointercancel`
 (iOS taking the finger) ends it like a release.
+
+## A finger iOS never ended
+
+`createGlobe` calls ClickPlanet's `endStrayFingers` (`packages/globe`, [its doc](../../frontend/docs/stray-fingers.md))
+on the canvas. iOS takes a finger for its own gesture (the swipe back, the swipe home that puts the page away) and
+never tells the page it ended; the controls then follow a finger that is gone, and the next drag is read as a pinch:
+the view zooms out to the whole earth and stays wrong. The fingers past the count the touch events give are ended
+with the `pointercancel` iOS owed, and all of them when the page is hidden. It is called as ClickPlanet calls it:
+once the scene is made, before the controls listen, on the `AbortController` of the globe's life, which `dispose`
+aborts with every other listener.
 
 The range walks the page's tile graph (`src/domain/tileGraph.ts`): the lattice's neighbours of each tile's points,
 joined into tiles, plus the board's bridges, the same touches as the backend's `ground.Touching` (96,452 on `d100`,
@@ -129,8 +140,51 @@ from the shared package:
   percentile), the same as with none playing. ClickPlanet's caps hold here too: 32 spreads and 12 enclosures drawn at
   once, the oldest dropped.
 
-**The virus has no goo.** ClickPlanet draws a tendril from the virus onto each tile it takes (`virusSlime.ts`, in its
-app). Here a virus's tiles change at once and wear ClickPlanet's infected look only.
+**A virus is ClickPlanet's goo**, for every seat's (`virusSlime.ts`, in the package since 2026-12-09; [its
+doc](../../frontend/docs/virus.md#the-goo)). `claim` takes a claim of kind `virus` with every tile the virus infects
+and whether it ended. A tendril oozes from the virus's nearest tile onto each tile it takes, a bubble boils up out of
+the tile it is used on, a tendril recoils from a shield, and each tile turns when the goo lands, `SLIME_IMPACT` (0.4 s)
+after the event, held by `HeldChanges` as a spread's tiles are. A tile cured bursts its goo, whatever cured it (a
+take, a bomb, the virus's end): `redraw` tells the goo each tile whose infected mark goes. A virus plays no sound here:
+ClickPlanet's is not in the package.
+
+## Drawing only when something changed
+
+The loop is ClickPlanet's (`FrameLoop` and `frameRules.ts` in the package, [its
+doc](../../frontend/docs/render-on-demand.md)): `drawsFrame` and `ticksOn` decide each tick, the loop sleeps and
+ticks every 200 ms with nothing to draw, and an input anywhere on the page, the controls' `start` and `change`, and
+`invalidate()` wake it. `invalidate()` is called by everything that touches the scene from outside the loop: `paint`,
+`nations`, `marks`, `yours`, `arm`, `bomb`, `claim`, the glints, a flag's picture loaded, a resize, the hover.
+
+- **What keeps it drawing**: the camera turning or flying (`lookAt`), a blast, the aim ring while a bomb is armed, a
+  spread, an enclosure, the goo, the dropper's shake, a glint.
+- **A box in sight turns for as long as it is there**: it is paced like a glint, 60 frames a second at most on a page
+  in use and 20 a minute after the last input. A box behind the globe asks for nothing.
+- **An infected tile is a pulse**, as on ClickPlanet: 20 frames a second, and none a minute after the last input.
+- **A seat's name fades by the clock**: the loop ticks on for it and draws no frame of the globe.
+- **Not taken**: the idle spin (this globe never turned by itself) and `data-unwatched` on `<html>` (the page's CSS
+  has no rule for it yet).
+- **Measured** 2026-12-09, headless Chrome at 390 × 844, 10 s each, counting the frames with a WebGL draw call: the
+  lobby drew 60 frames a second before and 0 after; a match with two guests, no bot and no box in sight, 60 before and
+  0 after. The loop's ticks fell from 60 a second to about 5.
+
+**The pixel ratio** is ClickPlanet's `Sharpness`, read again on each resize (`renderer.setPixelRatio`), so a window
+moved to another screen is sharp there.
+
+**A click is the browser's `click` event**, as on ClickPlanet: trusted only, never the end of a drag (`ClickOrDrag`,
+now in the package's `domain/`), at the place the press lifted. It was `pointerup`.
+
+## The stream opened again
+
+`resumed()` is for a match's stream that opens again after a gap (the page back from the background): the tiles a bomb
+or a claim still held are let go (`HeldChanges.clear`), and the boxes absent from the marks told next go with no
+burst (`tileBoxes.ts`'s `renew`). A box that leaves the map in a hidden tab goes at once too: a hidden tab draws no
+frame, so every burst waited for the page to come back and played together, a pile of boxes nobody seemed to have taken.
+
+## The globe did not load
+
+`useGlobe` returns the globe and its status (`loading`, `ready`, `failed`), as ClickPlanet's. On `failed` the page
+shows `GlobeFailed` ("The globe could not be loaded", Reload) in place of Play.
 
 ## Boxes
 

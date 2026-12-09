@@ -33,10 +33,13 @@ import {
     type TileTaken,
     VirusRefusal,
 } from "../gen/grpc/matches/v1/matches_pb.ts"
-import {Restarts, restartInterceptor} from "./restarts.ts"
+import {Restarts, restartInterceptor} from "@clickplanet/net/restarts.ts"
+import {ConnectionHealth, connectionInterceptor, type ConnectionSource, followBrowser} from "@clickplanet/net/connection.ts"
+import {renewalInterceptor} from "@clickplanet/net/renewal.ts"
+import {NO_TIMEOUT, openStream, retrying, retryingAtOnce, type Wakeups} from "@clickplanet/net/transport.ts"
 import {localNameStore, type NameStore} from "./names.ts"
 import {localTokenStore, sessionInterceptor, type TokenStore} from "./session.ts"
-import {API_BASE_URL, NO_TIMEOUT, openStream} from "./transport.ts"
+import {API_BASE_URL} from "./apiAddress.ts"
 
 export type Guest = {id: string, name: string}
 
@@ -51,6 +54,8 @@ export type MatchUpdate =
     | {kind: "placement", placement: Placement}
     | {kind: "refill", refill: Refill}
     | {kind: "ended", result: Result}
+    // The server's clock, on a heartbeat: how long the phase still runs.
+    | {kind: "clock", leftMs: number}
 
 // Why a click was refused, in the page's words: no click left, a tile out of reach, a tile already yours, or else.
 export type Refusal = "spent" | "reach" | "held" | "other"
@@ -93,6 +98,8 @@ export type ChatSendFailure = "rate-limited" | "rejected" | "not-seated" | "fail
 export type Naming = {kind: "named", name: string} | {kind: "refused"}
 
 export type Backends = {
+    // Whether the server can be reached, as ClickPlanet's page tells it.
+    connection: ConnectionSource
     // The guest, named as this browser last picked: made once per page, however many times it is asked.
     ensureGuest(): Promise<Guest>
     setName(name: string): Promise<Naming>
@@ -111,7 +118,9 @@ export type Backends = {
     useVirus(matchId: string, tile: number): Promise<Infecting>
     placeShield(matchId: string, tile: number): Promise<Shielding>
     useRefill(matchId: string): Promise<Refilling>
-    listen(matchId: string, onUpdate: (update: MatchUpdate) => void): () => void
+    // The room's match: its state whole first, and again each time the stream reopens (onResumed tells it, before
+    // that state). onGone once the room is no more (closed, or the guest unknown): the stream has stopped for good.
+    listen(matchId: string, onUpdate: (update: MatchUpdate) => void, on: MatchStreamEnds): () => void
     // The room's owner takes guest out of it for good.
     kick(matchId: string, guest: string): Promise<void>
     sendMessage(matchId: string, text: string): Promise<ChatSending>
@@ -128,6 +137,57 @@ export type Backends = {
     changeSettings(matchId: string, settings: Settings): Promise<Ordering>
 }
 
+// Three of the server's 5 s heartbeats (httpServer.streamHeartbeat) missed: the match's stream is dead.
+export const MATCH_SILENCE_MS = 15_000
+
+export type MatchStreamEnds = {onResumed: () => void, onGone: () => void}
+
+// A match's events over ClickPlanet's stream. The server sends the match's state whole first each time it opens, so
+// the stream reopens on every wake of the page: a match cannot wait ClickPlanet's minute of silence to learn its
+// socket died while the page was put away. Every event carries the room's count: one past the last heard, or a
+// heartbeat ahead of it, means the page missed an event, and the stream opens again for the whole state, as
+// ClickPlanet reads its map again on a gap in its version.
+export function listenToMatch(
+    open: (signal: AbortSignal) => AsyncIterable<MatchEvent>,
+    onUpdate: (update: MatchUpdate) => void,
+    {onResumed, onGone}: MatchStreamEnds,
+    wakeups?: Wakeups,
+): () => void {
+    let heard: number | undefined
+    let stop = () => {}
+    const reopened = () => {
+        heard = undefined
+        onResumed()
+    }
+    const start = () => openStream(
+        open,
+        (event) => {
+            const seq = Number(event.seq)
+            if (heard !== undefined && seq > heard + (event.event.case === "heartbeat" ? 0 : 1)) {
+                console.warn(`[match] missed events: heard ${heard}, told ${seq}`)
+                stop()
+                reopened()
+                stop = start()
+                return
+            }
+            heard = Math.max(heard ?? 0, seq)
+            const update = updateOf(event)
+            if (update) onUpdate(update)
+        },
+        "match",
+        {
+            onResumed: reopened,
+            stopsOn: (e) => [Code.NotFound, Code.Unauthenticated].includes(ConnectError.from(e).code),
+            onStopped: onGone,
+            reopenOnWake: true,
+            silenceLimitMs: MATCH_SILENCE_MS,
+            wakeups,
+        },
+    )
+    stop = start()
+    return () => stop()
+}
+
 // How an owner's order went: done, or refused because it would leave a guest without a seat, or the match with one
 // nation.
 export type Ordering = {kind: "done"} | {kind: "refused"}
@@ -138,15 +198,21 @@ export function connectBackends(
     names: NameStore = localNameStore(),
 ): Backends {
     const restarts = new Restarts(() => window.location.reload())
-    const interceptors: Interceptor[] = [restartInterceptor(restarts), sessionInterceptor(tokens)]
-    const transport = createConnectTransport({baseUrl, interceptors, useBinaryFormat: true, defaultTimeoutMs: 5000})
+    const connection = new ConnectionHealth()
+    followBrowser(connection, window)
+    const shared: Interceptor[] = [connectionInterceptor(connection), restartInterceptor(restarts)]
+    const connect = (interceptors: Interceptor[]) =>
+        createConnectTransport({baseUrl, interceptors, useBinaryFormat: true, defaultTimeoutMs: 5000})
+    // The call that makes a guest goes around the renewal: it is the renewal.
+    const newcomers: PromiseClient<typeof GuestService> = createPromiseClient(GuestService, connect(shared))
+    const transport = connect([...shared, renewalInterceptor(() => renewGuest()), sessionInterceptor(tokens)])
     const guests: PromiseClient<typeof GuestService> = createPromiseClient(GuestService, transport)
     const funnel: PromiseClient<typeof FunnelService> = createPromiseClient(FunnelService, transport)
     const matches: PromiseClient<typeof MatchService> = createPromiseClient(MatchService, transport)
     const chat: PromiseClient<typeof ChatService> = createPromiseClient(ChatService, transport)
 
     const createGuest = async (): Promise<Guest> => {
-        const {token, guest} = await guests.createGuest({})
+        const {token, guest} = await newcomers.createGuest({})
         tokens.write(token)
         return {id: guest?.id ?? "", name: guest?.name ?? ""}
     }
@@ -154,7 +220,7 @@ export function connectBackends(
     const readGuest = async (): Promise<Guest> => {
         if (tokens.read() === undefined) return createGuest()
         try {
-            const {guest} = await guests.getGuest({})
+            const {guest} = await retrying(() => guests.getGuest({}), "GetGuest")
             return {id: guest?.id ?? "", name: guest?.name ?? ""}
         } catch (e) {
             // A token the server no longer knows makes a new guest.
@@ -177,6 +243,13 @@ export function connectBackends(
         }
     }
 
+    // A guest the server no longer knows in the middle of a page's life: a new one, named as the browser last picked.
+    const renewGuest = async (): Promise<void> => {
+        await createGuest()
+        const kept = names.read()
+        if (kept !== undefined) await setName(kept).catch(() => undefined)
+    }
+
     const ensureGuest = once(async (): Promise<Guest> => {
         const guest = await readGuest()
         const kept = names.read()
@@ -187,6 +260,7 @@ export function connectBackends(
     let arrived: Promise<void> | undefined
 
     return {
+        connection,
         ensureGuest,
         setName,
         arrive(arrival) {
@@ -237,12 +311,15 @@ export function connectBackends(
             return rooms.map(listingOf)
         },
         async currentMatch() {
-            const {matchId} = await matches.getCurrentMatch({})
+            const {matchId} = await retrying(() => matches.getCurrentMatch({}), "GetCurrentMatch")
             return matchId
         },
         async click(matchId, tile, use) {
             try {
-                const {budget} = await matches.click({matchId, tile, spread: use === "spread", enclose: use === "enclose"})
+                const {budget} = await retryingAtOnce(
+                    () => matches.click({matchId, tile, spread: use === "spread", enclose: use === "enclose"}),
+                    `click ${tile}`,
+                )
                 return {budget: budgetOf(budget)}
             } catch (e) {
                 return clickedOf(e)
@@ -266,7 +343,7 @@ export function connectBackends(
         },
         async placeShield(matchId, tile) {
             try {
-                await matches.placeShield({matchId, tile})
+                await retryingAtOnce(() => matches.placeShield({matchId, tile}), `shield ${tile}`)
                 return {kind: "placed"}
             } catch (e) {
                 return shieldingOf(e)
@@ -274,22 +351,14 @@ export function connectBackends(
         },
         async useRefill(matchId) {
             try {
-                const {budget} = await matches.useRefill({matchId})
+                const {budget} = await retryingAtOnce(() => matches.useRefill({matchId}), "refill")
                 return {kind: "refilled", budget: budgetOf(budget)}
             } catch (e) {
                 return refillingOf(e)
             }
         },
-        listen(matchId, onUpdate) {
-            return openStream(
-                (signal) => matches.listenForEvents({matchId}, {signal, timeoutMs: NO_TIMEOUT}),
-                (event) => {
-                    const update = updateOf(event)
-                    if (update) onUpdate(update)
-                },
-                "match",
-                {stopsOn: (e) => [Code.NotFound, Code.Unauthenticated].includes(ConnectError.from(e).code)},
-            )
+        listen(matchId, onUpdate, on) {
+            return listenToMatch((signal) => matches.listenForEvents({matchId}, {signal, timeoutMs: NO_TIMEOUT}), onUpdate, on)
         },
         async kick(matchId, guest) {
             await matches.kickPlayer({matchId, guest})
@@ -303,7 +372,7 @@ export function connectBackends(
             }
         },
         async chatHistory(matchId) {
-            const {messages} = await chat.getHistory({matchId})
+            const {messages} = await retrying(() => chat.getHistory({matchId}), "GetHistory")
             return messages.map(chatMessageOf)
         },
         listenChat(matchId, onMessage, onResumed) {
@@ -586,6 +655,10 @@ export function updateOf(event: MatchEvent): MatchUpdate | undefined {
         }
         case "ended":
             return {kind: "ended", result: resultOf(event.event.value)}
+        case "heartbeat": {
+            const {timeLeft} = event.event.value
+            return timeLeft === undefined ? undefined : {kind: "clock", leftMs: msOf(timeLeft)}
+        }
         default:
             return undefined
     }
@@ -635,13 +708,17 @@ const REASONS: Partial<Record<WireEndReason, EndReason>> = {
     [WireEndReason.LAST_STANDING]: "lastStanding",
 }
 
-export function matchOf(state: MatchState): Match {
+// The phase's end on this device's clock, from the server's time left: a wrong clock on the device shows the right
+// timer. A server that tells no time left leaves its own times.
+export function matchOf(state: MatchState, now: number = Date.now()): Match {
+    const phase = PHASES[state.phase] ?? "countdown"
+    const end = state.timeLeft === undefined ? undefined : new Date(now + msOf(state.timeLeft))
     return {
         id: state.matchId,
         board: state.board,
-        phase: PHASES[state.phase] ?? "countdown",
-        countdownEndsAt: state.countdownEndsAt?.toDate(),
-        endsAt: state.endsAt?.toDate(),
+        phase,
+        countdownEndsAt: phase === "countdown" && end !== undefined ? end : state.countdownEndsAt?.toDate(),
+        endsAt: phase === "playing" && end !== undefined ? end : state.endsAt?.toDate(),
         nations: state.nations.map(({index, flag, capital, tiles, out}) => ({index, flag, capital, tiles, out})),
         seats: state.seats.map(({index, name, nation, bot, charges, guest, owner}) =>
             ({index, name, nation, bot, charges: chargesOf(charges), guest, owner})),

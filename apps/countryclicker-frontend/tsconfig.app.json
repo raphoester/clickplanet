@@ -27,6 +27,6 @@
       "@flag-atlas/atlasAsset.ts": ["./src/app/viewer/atlasAsset.ts"]
     }
   },
-  "include": ["src", "node_modules/@clickplanet/globe/src", "node_modules/@clickplanet/ui/src"],
+  "include": ["src", "node_modules/@clickplanet/net/src", "node_modules/@clickplanet/globe/src", "node_modules/@clickplanet/ui/src"],
   "exclude": []
 }
