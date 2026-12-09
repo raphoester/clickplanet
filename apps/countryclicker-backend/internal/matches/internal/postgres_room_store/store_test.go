@@ -25,7 +25,7 @@ func TestMain(m *testing.M) {
 
 func store(t *testing.T) postgres_room_store.Store {
 	t.Helper()
-	return postgres_room_store.New(server.CreateDatabase(t).OpenSchema(t, "matches", migrations.FS))
+	return postgres_room_store.New(server.OpenNewSchema(t, "matches", migrations.FS))
 }
 
 func playing() match.Kept {

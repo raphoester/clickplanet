@@ -87,7 +87,7 @@ type fixture struct {
 
 func setup(t *testing.T) fixture {
 	t.Helper()
-	db := server.CreateDatabase(t).OpenSchema(t, "chat", migrations.FS)
+	db := server.OpenNewSchema(t, "chat", migrations.FS)
 	ada, bo, cyd := uuid.NewString(), uuid.NewString(), uuid.NewString()
 	room, match := message.Room(uuid.New()), uuid.New()
 	heard := &steps{}

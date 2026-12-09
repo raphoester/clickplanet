@@ -12,8 +12,11 @@ PUSHED=$(cat || true)
 # What the backend's checks read: its code, the shared files it copies, and the deploy files its tests load.
 BACKEND_INPUTS=(apps/backend proto quiz docs/moderation.md apps/frontend/static/countries/countries.json deploy)
 
-# True when a pushed commit changes a backend input, and when the hook cannot tell.
-touches_backend() {
+# What the Country Clicker backend's checks read: the same, and ClickPlanet's banned chat phrases, which it copies.
+COUNTRYCLICKER_INPUTS=(apps/countryclicker-backend countryclicker apps/backend/internal/chat/internal/messages/banned.go deploy)
+
+# True when a pushed commit changes one of the given inputs, and when the hook cannot tell.
+touches() {
     local local_sha remote_sha base
     while read -r _ local_sha _ remote_sha; do
         if [ -z "$local_sha" ] || [[ "$local_sha" =~ ^0+$ ]]; then
@@ -24,29 +27,48 @@ touches_backend() {
         else
             base=$remote_sha
         fi
-        git diff --quiet "$base" "$local_sha" -- "${BACKEND_INPUTS[@]}" 2>/dev/null || return 0
+        git diff --quiet "$base" "$local_sha" -- "$@" 2>/dev/null || return 0
     done <<< "$PUSHED"
     return 1
 }
 
-if ! touches_backend; then
+STEPS=()
+
+if touches "${BACKEND_INPUTS[@]}"; then
+    STEPS+=(
+      'cd apps/backend && make test'
+      'cd apps/backend && make deadcode'
+      'cd apps/backend && make lint-ci'
+      'cd apps/backend && make check-format'
+      'cd apps/backend && make check-quiz'
+      'cd apps/backend && make check-flags'
+      'cd apps/backend && make check-moderation'
+      'cd apps/backend && make check-migrations BASE=origin/main'
+    )
+else
     echo "pre-push: no backend input changed, backend checks skipped."
+fi
+
+if touches "${COUNTRYCLICKER_INPUTS[@]}"; then
+    STEPS+=(
+      'cd apps/countryclicker-backend && make test'
+      'cd apps/countryclicker-backend && make deadcode'
+      'cd apps/countryclicker-backend && make lint-ci'
+      'cd apps/countryclicker-backend && make check-format'
+      'cd apps/countryclicker-backend && make check-map'
+      'cd apps/countryclicker-backend && make check-phrases'
+      'cd apps/countryclicker-backend && make check-migrations BASE=origin/main'
+    )
+else
+    echo "pre-push: no countryclicker backend input changed, countryclicker backend checks skipped."
+fi
+
+if [ "${#STEPS[@]}" -eq 0 ]; then
     exit 0
 fi
 
 LOGDIR=$(mktemp -d)
 trap 'rm -rf "$LOGDIR"' EXIT
-
-STEPS=(
-  'cd apps/backend && make test'
-  'cd apps/backend && make deadcode'
-  'cd apps/backend && make lint-ci'
-  'cd apps/backend && make check-format'
-  'cd apps/backend && make check-quiz'
-  'cd apps/backend && make check-flags'
-  'cd apps/backend && make check-moderation'
-  'cd apps/backend && make check-migrations BASE=origin/main'
-)
 
 run_step() {
     local index="$1"

@@ -20,7 +20,7 @@ func TestMain(m *testing.M) {
 }
 
 func TestTheMigrationSetsTheSliceDefaults(t *testing.T) {
-	store := postgres_rules_store.New(server.CreateDatabase(t).OpenSchema(t, "matches", migrations.FS))
+	store := postgres_rules_store.New(server.OpenNewSchema(t, "matches", migrations.FS))
 
 	r, err := store.InForce(t.Context())
 
@@ -33,7 +33,7 @@ func TestTheMigrationSetsTheSliceDefaults(t *testing.T) {
 }
 
 func TestAnEditByHandIsReadByTheNextRoom(t *testing.T) {
-	db := server.CreateDatabase(t).OpenSchema(t, "matches", migrations.FS)
+	db := server.OpenNewSchema(t, "matches", migrations.FS)
 	_, err := db.On(t.Context()).ExecContext(t.Context(),
 		`UPDATE rules SET seats = 8, seats_per_nation = 2, countdown = interval '30 seconds', bot_difficulty = 'hard'`)
 	require.NoError(t, err)
