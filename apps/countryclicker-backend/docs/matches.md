@@ -21,12 +21,21 @@ Every room is public: several guests share one, and bots fill the seats left.
   last guest leaves goes without playing.
 - `ChangeFlag{match_id, flag}` moves the caller's seat to `flag`'s nation while the room counts down, refused like
   `JoinRoom`. A refused change leaves the seat where it was.
-- `LeaveRoom{match_id}` takes the caller out of the room it waits in: the page's Leave. It is the leave of a join
-  elsewhere (`leaveLocked`): the seat goes, the crown passes ([the owner](#the-owner-and-the-kick)), a room its last
-  guest leaves goes without playing, a rematch lobby its last guest leaves goes and its result shows again, and the
-  room gets its state again. The caller also goes from the guests of every room whose result it read, so
-  `GetCurrentMatch` answers none of them. A room whose match plays or ended is `FailedPrecondition`; a caller with no
-  seat there, or kicked from it, is `PermissionDenied`, as for `Rematch`; no such room is `NotFound`.
+- `LeaveRoom{match_id}` takes the caller out of the room: the page's Leave and its Home. What it does follows the
+  room's match (`leaveAt`):
+  - **It waits**: the leave of a join elsewhere (`leaveLocked`). The seat goes, the crown passes
+    ([the owner](#the-owner-and-the-kick)), a room its last guest leaves goes without playing, a rematch lobby its
+    last guest leaves goes and its result shows again, and the room gets its state again.
+  - **It plays and the caller's nation is out** (`Match.OutFor`), or **it ended** (the result, a rematch lobby beside
+    it or not): the caller goes from the room's guests alone (`walkOut`). Its seat stays in the match, so the result
+    keeps its line and its score for the others; the crown passes and the room gets its state again. `Play`,
+    `JoinRoom` and `GetCurrentMatch` no longer answer that room for it, and it has no seat in a rematch it does not
+    press. A room left with no guest goes at once, its match unfinished: the bots play for nobody.
+  - **It plays and the caller's nation lives**: `FailedPrecondition`.
+
+  The caller also goes from the guests of every other room whose result it read, so `GetCurrentMatch` answers none of
+  them. A caller with no seat there, or kicked from it, is `PermissionDenied`, as for `Rematch`; no such room is
+  `NotFound`.
 - `ListRooms{}` is every room still to play: its phase, countdown (or `stopped`), seats, match length, and the guests
   of each nation. The rooms counting down come first, the most guests first.
 - `GetCurrentMatch{}` answers the id of the room the caller waits or plays in, else the room whose result it had a seat
@@ -37,9 +46,9 @@ seat. A flag with no nation yet gets one while the room has fewer than 4, when i
 touching one: the bots' rule. Otherwise the flag has no seat in that room. Only the flags in play get a capital.
 
 - The countdown starts with the room's first guest and never resets when others join. At its end, the other nations
-  are drawn from the board's flags under the same rule, near the guests' nations ([near](#near)), and bots ("Bot 5")
-  fill every empty seat. When guests hold
-  every seat, the match starts at once.
+  are drawn from the board's flags under the same rule, near the guests' nations and around them, so no guest starts
+  between its enemies ([near](#near), [the fair draw](#the-fair-draw)), and bots ("Bot 5") fill every empty seat. When
+  guests hold every seat, the match starts at once.
 - While the room counts down, each join, leave and flag change sends the whole `MatchState` again.
 - Each nation starts on its capital. All other land is neutral.
 
@@ -51,12 +60,42 @@ near a room when its capital is near one of the room's nations' capitals.
 - **The bots' nations**: at the start, the flags near one of the guests' nations are drawn first, at random; when they
   run out (an island, a far country), the nearest of the rest follow, nearest first. The flags already in play, the
   flags with no capital on the board, and a capital that is another nation's or touches one are skipped, as before.
-  From France: Germany, Belgium, Spain, Italy, Hungary… From New Zealand, with none near: Australia and the islands
-  nearest.
+  [The fair draw](#the-fair-draw) comes before this order: it only chooses among the flags that are as fair.
+  From France: the United Kingdom, Denmark and Poland, or Germany, Norway and Liechtenstein, or Serbia, Czechia and
+  Luxembourg. From New Zealand, with none near: Norfolk Island, Tonga and Fiji.
 - **Play** sends a newcomer to a room near its flag before a room with more guests (above).
 
 `ground.Apart` measures the arc between two tiles on the board's own positions. A room keeps the `near_km` it opened
 with.
+
+## The fair draw
+
+A guest's nation never starts between its enemies when the board has a better draw (the owner's playtest, 2026-12-09:
+France between Andorra, Ireland and Germany, attacked on every side and knocked out at once).
+
+- **A front.** Two nations of a room have a front when no third nation's capital is nearer the middle point between
+  their capitals than they are: their lands meet before a third gets there. `ground.Fronts` counts each capital's
+  fronts, on the great circles between the capitals; the land, the sea and the bridges are not read. France, Andorra,
+  Ireland and Germany: France has 3 fronts, the others 1 each. Portugal, France, Germany and Belarus, in a line: 1, 2,
+  2, 1.
+- **The draw** (`pickNations`, `fairest`): the bots' nations are drawn one at a time. Each is the flag that leaves the
+  guests' nations the fewest fronts: the most surrounded guest nation is compared first, then the next. Among the flags
+  that leave as few, [near](#near)'s order chooses, so the draw stays random and near. A guest's flag fixes its seat:
+  the draw moves only the others.
+- **One guest nation** has one front on every board, from every flag, with 4 or 6 nations (`fair_test.go`, each flag
+  of `d100` and `d79`): no bot nation has fewer. The others are behind its neighbour, or between the two.
+- **Several guest nations**: the flags are theirs, so the draw can only add bots. It puts a bot between two guests
+  when there is one (France and Germany: Luxembourg, Belgium, the Netherlands or Switzerland, one front each for the
+  guests). With none between (New Zealand and Australia, the United States and Canada), one guest nation has two
+  fronts and the other one: the capitals decide which, not the order of the seats, and no draw gives both one. No
+  guest nation has more fronts than the most surrounded bot nation. Guests on every nation: no draw, the seats are
+  what they chose.
+- **No rule, no knob, no wire**: the match plays the same. Only the flags of the bots' nations change.
+- **Measured** (`TestTheSeatOfTheFlagIsNotTheFirstOut`, bots alone, normal, 4 nations of 3 on `d100`, 200 seeded
+  matches, the first nation the flag's as a guest's is): before, one nation was the most surrounded in 74 matches and
+  was the first out in 44 of them (59%, a fair share is 25%); the flag's nation was the most surrounded in 47, the
+  first out in 69 (35%), and won 34 (17%). After: the flag's nation is never the most surrounded, the first out in 21
+  (11%), and wins 69 (35%). The most surrounded nation, now always a bot's, is the first out in 69 of 92.
 
 ## Clicks
 
@@ -107,23 +146,27 @@ of nation):
 
 | stock / refill / enemy cost | net a min | gross a min | knock-outs | first knock-out | before 30 s | leader at 30 s wins | a nation between two lives | ends by time | hard beats normal (duel, 1 of 4) |
 |---|---|---|---|---|---|---|---|---|---|
-| free clicks, a bot a second (before) | 9.2 | 376 | 2.36 | 35 s | 44% | 38% | 35% | 58% | 50, 23 |
-| 30 / 2 / 2 | 18.8 | 64 | 2.14 | 75 s | 0% | 46% | 38% | 60% | 40, 15 |
-| 30 / 3 / 2 | 16.9 | 103 | 2.60 | 39 s | 22% | 42% | 27% | 30% | 37, 17 |
-| **45 / 2 / 2** | 17.6 | 85 | 2.44 | 64 s | 0% | 36% | 32% | 50% | 38, 19 |
-| 45 / 3 / 2 | 19.6 | 152 | 2.86 | 44 s | 0% | 36% | 23% | 12% | 38, 19 |
-| 60 / 2 / 2 | 21.1 | 109 | 2.64 | 79 s | 0% | 36% | 28% | 28% | 34, 12 |
-| 60 / 3 / 2 | 23.2 | 186 | 2.92 | 54 s | 0% | 44% | 21% | 6% | 44, 14 |
-| 60 / 4 / 2 | 17.3 | 234 | 2.82 | 40 s | 0% | 32% | 21% | 10% | 42, 13 |
-| 60 / 3 / 1.5 | 20.4 | 162 | 2.70 | 52 s | 14% | 18% | 28% | 24% | 27, 8 |
-| 60 / 3 / 3 | 14.4 | 121 | 2.54 | 52 s | 0% | 42% | 27% | 26% | 28, 16 |
-| 45 / 2 / 3 | 17.7 | 65 | 2.36 | 63 s | 0% | 48% | 32% | 52% | 28, 16 |
+| free clicks, a bot a second (before, and before [the fair draw](#the-fair-draw)) | 9.2 | 376 | 2.36 | 35 s | 44% | 38% | 35% | 58% | 50, 23 |
+| 30 / 2 / 2 | 21.2 | 74 | 2.26 | 65 s | 0% | 26% | 41% | 50% | 40, 19 |
+| 30 / 3 / 2 | 19.4 | 110 | 2.62 | 51 s | 20% | 44% | 30% | 30% | 37, 9 |
+| **45 / 2 / 2** | 17.2 | 89 | 2.52 | 85 s | 0% | 28% | 32% | 42% | 38, 13 |
+| 45 / 3 / 2 | 18.7 | 164 | 2.76 | 48 s | 0% | 32% | 27% | 14% | 38, 21 |
+| 60 / 2 / 2 | 20.0 | 113 | 2.58 | 79 s | 0% | 32% | 30% | 28% | 34, 20 |
+| 60 / 3 / 2 | 20.3 | 186 | 2.84 | 59 s | 0% | 32% | 28% | 10% | 44, 22 |
+| 60 / 4 / 2 | 20.1 | 263 | 2.96 | 42 s | 0% | 36% | 25% | 4% | 42, 19 |
+| 60 / 3 / 1.5 | 20.0 | 171 | 2.60 | 60 s | 6% | 20% | 34% | 22% | 27, 9 |
+| 60 / 3 / 3 | 15.4 | 141 | 2.60 | 54 s | 0% | 44% | 27% | 20% | 28, 16 |
+| 45 / 2 / 3 | 19.2 | 76 | 2.56 | 70 s | 0% | 60% | 30% | 34% | 28, 14 |
 
 Before, 40 tiles changed hands for each one a front moved: two nations traded the same tiles. With the quota the fronts
-move twice as far for a quarter of the trades, no nation falls in the first 30 seconds, and the leader at 30 seconds
-wins no more often. 45 / 2 / 2 is in force: of the values where no nation falls early and the leader at 30 seconds
-wins no more often than before, it keeps the most nations between two neighbours alive, and hard still beats normal.
-At an enemy cost of 1 the trading stays (net 2.1 at 60 / 3 / 1, with bots that spent their clicks as they came). Only `d100` and its 32 capital shields were measured: the stock is the same on every board, and a capital's shields
+move about twice as far for a quarter of the trades, no nation falls in the first 30 seconds, and the leader at 30
+seconds wins less often. A refill of 2 keeps more nations between two neighbours alive than 3 or 4, and an enemy cost
+of 2 is where hard beats normal most. 45 / 2 / 2 is in force. 30 / 2 / 2 reads as well or better here, but the bots'
+tests in CI fail at it (hard wins 34 duels of 50, under the 35 asked; normal wins 12 of 50 against three random
+bots, its share): it is the next value to try, by a change of the rules' row. At an enemy cost of 1 the trading
+stays (net 2.1 at 60 / 3 / 1, with bots that spent their clicks as they came). 50 matches a line is a small sample:
+the last column moves by 5 or more between two draws of the nations.
+Only `d100` and its 32 capital shields were measured: the stock is the same on every board, and a capital's shields
 grow with the board (14 to 50).
 
 ## War
@@ -284,8 +327,8 @@ took a random tile in reach.
 
 - **Measured** (`arena_test.go`, bots alone, the quota at 45 / 2 / 2, the board `d100`, its 32 capital shields, 50
   seeded matches each, in CI): hard against normal, one nation of 3 against one, wins 39 of 50; normal against the
-  random bots of before, 49 of 50. Four nations of 3, one hard against three normal: hard wins 18 of 50, its share
-  being 12.5; normal against three of before wins 22 of 50 (the test asks for more than its share: the random bot only
+  random bots of before, 49 of 50. Four nations of 3, one hard against three normal: hard wins 14 of 50, its share
+  being 12.5; normal against three of before wins 21 of 50 (the test asks for more than its share: the random bot only
   takes land of no flag, and a match that runs its time goes to the most land). Outside CI: normal beats easy in 40
   duels of 50. An easy, a normal and a hard bot each take back a tile lost next to their capital within two turns
   (`bot_test.go`).
@@ -327,14 +370,17 @@ A match of a room is the room's id (its first match's) plus its own id: the funn
 A result stays while a page listens to its room, and two minutes (`linger`) after the last one leaves: a page that
 reconnects finds it. While a rematch lobby counts down, the result stays beside it, sent after the lobby's state to
 every listener, until the lobby's match starts. A lobby its last guest leaves goes, and the room shows its result again.
+A result its last guest left by `LeaveRoom` goes at once.
 The cap on rooms (`max_rooms`) counts only the rooms waiting or playing.
 
 ## The owner and the kick
 
 A room's owner is its first arrival still in it, passing to the next oldest guest when it leaves. The room keeps its
 guests in their order of arrival (a seat taken by `Play`, `JoinRoom` or `Rematch`); a guest is in the room while it has
-a seat in its match or in the result it shows, until it leaves the room's lobby (by `LeaveRoom` or a join elsewhere),
-or calls `LeaveRoom` in another room. A guest who left goes from the list, and comes back last.
+a seat in its match or in the result it shows, until it leaves the room (by `LeaveRoom`, or from its lobby by a join
+elsewhere), or calls `LeaveRoom` in another room. A guest who left goes from the list, and comes back last. A guest
+who left a match that plays keeps its seat there, and is in the room no more: only a guest of the room counts as
+playing in it (`joinedLocked`).
 
 - `MatchState.owner` tells the caller it owns the room; `Seat.guest` names each guest's seat (empty for a bot);
   `Seat.owner` marks the owner's seat for every listener, for the room's crown.
