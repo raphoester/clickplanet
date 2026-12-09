@@ -21,6 +21,9 @@ ClickPlanet's, from `packages/ui/src/chat/` (see [Shared packages](../../../docs
 - **The seen mark is the page's** (`seenUntil` in the shell), not the server's: a visit starts with everything read.
   The head's count is the lines after it that are not the guest's own. The first line said in an open, empty chat is
   read at once.
+- **The folded bar and the match's dock share the bottom row on a phone.** The bar's width changes with its badge, so
+  it publishes where it ends (`--chat-bar-end`, `useEdge` in `Chat.tsx`, only while folded on a phone), and the dock
+  starts there and takes the rest of the row (`.click-dock` in `index.css`). The badge stops at "99+".
 - **The peek**: on a phone with the chat closed, a new line shows over the page for 4 s (`ChatToast`); a tap opens the
   chat. It sits where ClickPlanet's does: over the globe, clear of what stands at the bottom. `Chat.css` puts it over
   the highest of the folded bar, the room's sheet (`--lobby-sheet-height`, published by `Room.tsx`) and the match's

@@ -1,4 +1,5 @@
 import {type CSSProperties, useCallback, useEffect, useMemo, useRef, useState} from "react"
+import {useEdge} from "@clickplanet/ui/useEdge.ts"
 import ChatComposer, {type ChatComposerWords} from "@clickplanet/ui/chat/ChatComposer.tsx"
 import ChatLog, {type ChatAuthor, type ChatLogWords} from "@clickplanet/ui/chat/ChatLog.tsx"
 import ChatToast from "@clickplanet/ui/chat/ChatToast.tsx"
@@ -48,6 +49,9 @@ const COMPOSER_WORDS: ChatComposerWords = {
 }
 
 // Every sender is a guest, and a guest wears ClickPlanet's grey.
+// The badge counts to here, then says "99+": the bar keeps its width.
+const UNREAD_SHOWN = 99
+
 const GUEST_STYLE = {"--author-hue": 0, "--author-chroma": 0} as CSSProperties
 
 const NOBODY: ChatAuthor = {name: "", links: false, gone: true, style: GUEST_STYLE}
@@ -84,6 +88,9 @@ export function Chat({backends, matchId, canPost, name, owner, onKick, lobby = f
     const [reported, setReported] = useState<ReadonlySet<string>>(new Set())
     const [kicking, setKicking] = useState<string>()
     const watchingEmpty = useRef(false)
+    // The folded bar on a phone tells the page where it ends: the match's dock starts there, whatever the badge counts.
+    const [panel, setPanel] = useState<HTMLElement | null>(null)
+    useEdge(open || wide ? null : panel, "--chat-bar-end", "right")
 
     useEffect(() => {
         if (folded && !wide) setOpen(false)
@@ -166,10 +173,14 @@ export function Chat({backends, matchId, canPost, name, owner, onKick, lobby = f
     }
 
     return <>
-        <section className={`chat panel${open ? " chat-open" : ""}${lobby ? " chat-lobby" : ""}`} aria-label="Chat">
+        <section className={`chat panel${open ? " chat-open" : ""}${lobby ? " chat-lobby" : ""}`} aria-label="Chat" ref={setPanel}>
             <button type="button" className="chat-head" aria-expanded={open} onClick={() => open ? setOpen(false) : unfold()}>
                 Chat
-                {unread > 0 && !open && <span className="chat-unread" key={unread} aria-label={`${unread} new messages`}>{unread}</span>}
+                {unread > 0 && !open && (
+                    <span className="chat-unread" key={unread} aria-label={`${unread} new messages`}>
+                        {unread > UNREAD_SHOWN ? `${UNREAD_SHOWN}+` : unread}
+                    </span>
+                )}
                 <span className="chat-chevron"><ChevronIcon/></span>
             </button>
             {open && <div className="chat-body">

@@ -133,6 +133,19 @@ describe("Chat", () => {
         expect(screen.queryByRole("separator")).toBeNull()
     })
 
+    it("stops the badge at 99+, so the folded bar keeps its width", async () => {
+        const backends = backendsWith({kind: "refused", failure: "failed"})
+        render(<Chat backends={backends} matchId="room" canPost name="Ada" owner={false} onKick={vi.fn()}/>)
+        await vi.waitFor(() => expect(backends.chatHistory).toHaveBeenCalled())
+        await act(async () => {})
+
+        act(() => {
+            for (let i = 1; i <= 100; i++) said({...FROM_BO, id: `n${i}`, sentAt: FROM_BO.sentAt + i, text: `line ${i}`})
+        })
+
+        expect(screen.getByLabelText("100 new messages").textContent).toBe("99+")
+    })
+
     it("does not count or peek at your own message", async () => {
         const backends = backendsWith({kind: "refused", failure: "failed"})
         render(<Chat backends={backends} matchId="room" canPost name="Ada" owner={false} onKick={vi.fn()}/>)

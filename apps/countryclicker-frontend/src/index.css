@@ -197,11 +197,12 @@ body {
     transition: border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
-/* Beside the folded chat, which holds the bottom left corner. */
+/* Beside the folded chat, which holds the bottom left corner: the dock takes what is left of the row. On a phone the
+   bar says where it ends (--chat-bar-end, from Chat.tsx), since its unread badge changes its width. */
 @media (max-width: 1099px) {
     .click-dock {
         right: var(--space-3);
-        left: 116px;
+        left: calc(var(--chat-bar-end, 108px) + var(--space-2));
         transform: none;
         width: auto;
         max-width: 360px;
