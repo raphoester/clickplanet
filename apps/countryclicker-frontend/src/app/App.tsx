@@ -7,6 +7,7 @@ import {ClickMeter} from "@clickplanet/ui/ClickMeter.tsx"
 import ConnectionLost from "@clickplanet/ui/ConnectionLost.tsx"
 import {useConnection} from "@clickplanet/ui/useConnection.ts"
 import {usePageVisible} from "@clickplanet/ui/usePageVisible.ts"
+import {useEdge} from "@clickplanet/ui/useEdge.ts"
 import {canClick, type ClickStock, now as clock, tokensAt} from "@clickplanet/ui/clickBudget.ts"
 import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft, withTimeLeft} from "../domain/clock.ts"
@@ -895,7 +896,14 @@ function Hud({match, budget, refusals, now, note, armed, onToggle, onHome}: HudP
     // What a click says shows over the charges, or over the clicks on a phone, where the charges are a column.
     const wide = useWide()
     const slots = useRef<HTMLDivElement>(null)
-    const dock = useRef<HTMLDivElement>(null)
+    const dockBox = useRef<HTMLDivElement | null>(null)
+    // ClickPlanet's: the dock tells the page its height, and the chat's peek sits over it.
+    const [dock, setDock] = useState<HTMLElement | null>(null)
+    const placeDock = useCallback((box: HTMLDivElement | null) => {
+        dockBox.current = box
+        setDock(box)
+    }, [])
+    useEdge(dock, "--dock-drawn-height", "height")
     return (
         <>
             <div className="hud">
@@ -913,7 +921,7 @@ function Hud({match, budget, refusals, now, note, armed, onToggle, onHome}: HudP
                 </div>
                 {out && <div className="hud-out panel">Your nation is out</div>}
             </div>
-            <NoteLine text={note} anchor={wide ? slots : dock}/>
+            <NoteLine text={note} anchor={wide ? slots : dockBox}/>
             {out && (
                 <button type="button" className="icon-button hud-home" aria-label="Home" onClick={onHome}>
                     <HomeIcon size={20}/>
@@ -921,7 +929,7 @@ function Hud({match, budget, refusals, now, note, armed, onToggle, onHome}: HudP
             )}
             {!out && <Inventory charges={yourCharges(match)} armed={armed} onToggle={onToggle} bar={slots}/>}
             {!out && budget !== undefined && (
-                <div className="click-dock panel" ref={dock}>
+                <div className="click-dock panel" ref={placeDock}>
                     <ClickMeter budget={budget} refusals={refusals} label="Your clicks" number={clicksText} line={clicksLine}/>
                 </div>
             )}

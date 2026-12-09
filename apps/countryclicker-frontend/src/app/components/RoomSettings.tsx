@@ -135,7 +135,7 @@ export function StartNow({match, note, onStartNow}: StartNowProps) {
         <div className="start-now">
             <div className="start-now-bots">
                 <button className="button" aria-label="Fewer bots" disabled={picked <= 0} onClick={() => setBots(picked - 1)}>−</button>
-                <span className="start-now-count" aria-label="Bots to add">{picked} bots</span>
+                <span className="start-now-count" aria-label="Bots to add">{picked} {picked === 1 ? "bot" : "bots"}</span>
                 <button className="button" aria-label="More bots" disabled={picked >= free} onClick={() => setBots(picked + 1)}>+</button>
             </div>
             <button className="button button-action" ref={start} onClick={() => onStartNow(picked)}>Start now</button>

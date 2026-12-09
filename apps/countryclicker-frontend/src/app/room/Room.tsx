@@ -1,4 +1,5 @@
 import {type RefObject, useId, useMemo, useRef, useState} from "react"
+import {useEdge} from "@clickplanet/ui/useEdge.ts"
 import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
 import HoldButton from "@clickplanet/ui/HoldButton.tsx"
 import {BotIcon, CopyIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
@@ -57,6 +58,9 @@ export function Room(props: RoomProps) {
     const copy = useRef<HTMLButtonElement>(null)
     const leaving = useRef<HTMLButtonElement>(null)
     const [picking, setPicking] = useState(false)
+    // The phone's sheet tells the page its height: the chat's peek sits over it, as ClickPlanet's sits over its dock.
+    const [sheet, setSheet] = useState<HTMLElement | null>(null)
+    useEdge(sheet, "--lobby-sheet-height", "height")
     const unseated = match.you === undefined
     const listing = unseated || picking
     const pick = (flag: string) => {
@@ -124,7 +128,7 @@ export function Room(props: RoomProps) {
     return (
         <div className="lobby lobby-phone">
             {count}
-            <div className="lobby-sheet panel">
+            <div className="lobby-sheet panel" ref={setSheet}>
                 {hosts && (
                     <Tabs
                         label="Room"

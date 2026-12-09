@@ -25,6 +25,13 @@ with it when it goes. **What the panel uses itself stays in it**: each room (`us
 it on another tab and puts it back on a refusal) and the message being reported (it draws the modal). `ChatLog` keeps
 its own scroll, picker and spotlight, and the composer its text.
 
+**The log and the composer are shared with Country Clicker** (`packages/ui/src/chat/`, see
+[Shared packages](../../../docs/packages.md)): the scroll, the pill, the Unread line, the flash, the quote, the
+composer's field and the peek's look are there, and take everything as props. `app/chat/ChatLog.tsx` and
+`ChatComposer.tsx` are this game's wrappers: they read the stores (names, reported, the player's card), and hand in
+the flag, the crown, the title and streak, the reactions, the announcements' lines, the GIF picker and the words.
+`useChatRoom` gets the flash and the peek from the shared `useNewLines`.
+
 **The chat and who is online share the panel**: with a roster wired, its header
 is two tabs, Chat and "Online · N" (see [Who is playing](who-is-playing.md)),
 and three when the player holds a flag: World, the flag's room, and "Online · N".
@@ -86,7 +93,7 @@ composer's bound, not a defence — the server sanitizes and rejects on its own.
 and says so; React escaping is what makes that safe, so never reach for
 `dangerouslySetInnerHTML` here.
 
-**An address in a message is a link** (`domain/chatLinks.ts`): `messageParts`
+**An address in a message is a link** (`@clickplanet/ui/chat/chatLinks.ts`): `messageParts`
 cuts the text into text and links, and `ChatLog` draws each link as an `<a>`
 that opens a new tab with `rel="noopener noreferrer nofollow ugc"`.
 
@@ -287,7 +294,7 @@ and leaves what was typed in the box. Escape or the cross closes it.
   searched.
 - **Off with no `VITE_KLIPY_KEY` at build**: no button.
 - **In the log a GIF is an image** in the balloon's outline and corners, at its size fitted in 200×200
-  (`fitted`, `domain/gifs.ts`), so its line holds its place before it loads. Where only words fit (a quote, the
+  (`fitted`, `@clickplanet/ui/chat/chatLog.ts`), so its line holds its place before it loads. Where only words fit (a quote, the
   peek, the toast, a report) it reads "GIF" (`wordsOf`, `app/chat/wordsOf.ts`). A removed GIF is a removed message:
   `withRemoved` drops it from the message and every quote.
 - **In a short panel the grid gives way, never the log**: the log keeps its 120 px and the grid shrinks to one row.

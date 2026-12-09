@@ -1,15 +1,9 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import {ChatMessage} from "../../backends/chat.ts";
 import {idsSince, unseenAfter} from "../../domain/chatLog.ts";
+import {useNewLines} from "@clickplanet/ui/chat/useNewLines.ts";
 import {PlaySound} from "../sound/soundPlayer.ts";
 import {useRoomLog, UseRoomLogOptions} from "./useRoomLog.ts";
 import {useSeenMark} from "./useSeenMark.ts";
-
-const FLASH_MS = 1600
-
-const TOAST_MS = 4000
-
-const NOTHING: ReadonlySet<string> = new Set()
 
 export type UseChatRoomOptions = UseRoomLogOptions & {
     seeing: boolean
@@ -24,33 +18,13 @@ export function useChatRoom({seeing, playSound, ...options}: UseChatRoomOptions)
     const markSeen = useSeenMark(options.backend, seenAtLoad?.kept ? seenAtLoad.until : 0)
     const [seenLater, setSeenLater] = useState(0)
     const seenUntil = seenAtLoad === undefined ? undefined : Math.max(seenAtLoad.until, seenLater)
-    const [flashing, setFlashing] = useState<ReadonlySet<string>>(NOTHING)
-    const [toast, setToast] = useState<ChatMessage>()
 
-    const lastShown = useRef<string | undefined>(undefined)
-    const shownAnything = useRef(false)
-    const newestId = useRef<string | undefined>(undefined)
-    const fading = useRef<number[]>([])
     const lastHeard = useRef<string | undefined>(undefined)
     const heardAnything = useRef(false)
-
-    const flash = useCallback((ids: string[]) => {
-        if (ids.length === 0) return
-
-        setFlashing(current => new Set([...current, ...ids]))
-        fading.current.push(window.setTimeout(() => setFlashing(current => {
-            const rest = new Set(current)
-            ids.forEach(id => rest.delete(id))
-            return rest
-        }), FLASH_MS))
-    }, [])
-
-    useEffect(() => () => fading.current.forEach(clearTimeout), [])
 
     useEffect(() => {
         if (status !== 'loading') return
         setSeenLater(0)
-        setToast(undefined)
     }, [status])
 
     useEffect(() => {
@@ -58,45 +32,17 @@ export function useChatRoom({seeing, playSound, ...options}: UseChatRoomOptions)
         if (seenAtLoad && !seenAtLoad.kept) markSeen(seenAtLoad.until)
     }, [seenAtLoad, markSeen])
 
+    // The flash and the peek are the shared chat's.
+    const {flashing, toast} = useNewLines({
+        messages, loading: status === 'loading', ready: status === 'ready', seeing, seenUntil, sent: mine, own,
+    })
+
     const onSeen = useCallback((at: number) => {
         setSeenLater(current => Math.max(current, at))
         markSeen(at)
     }, [markSeen])
 
     const unread = seenUntil === undefined || status !== 'ready' ? 0 : unseenAfter(messages, announcements, seenUntil, own)
-
-    useEffect(() => {
-        const last = messages[messages.length - 1]
-
-        if (status !== 'ready' || !shownAnything.current) {
-            shownAnything.current = status === 'ready' && messages.length > 0
-            lastShown.current = last?.id
-            return
-        }
-        if (!seeing) return
-
-        flash(idsSince(messages, lastShown.current).filter(id => !mine.has(id)))
-        lastShown.current = last?.id
-    }, [status, messages, seeing, mine, flash])
-
-    useEffect(() => {
-        if (seeing) setToast(undefined)
-    }, [seeing])
-
-    useEffect(() => {
-        const last = messages[messages.length - 1]
-        if (seenUntil === undefined || !last || last.id === newestId.current) return
-        newestId.current = last.id
-
-        if (seeing || last.sentAt <= seenUntil || own(last)) return
-        setToast(last)
-    }, [seenUntil, messages, seeing, own])
-
-    useEffect(() => {
-        if (!toast) return
-        const timer = setTimeout(() => setToast(undefined), TOAST_MS)
-        return () => clearTimeout(timer)
-    }, [toast])
 
     useEffect(() => {
         const last = messages[messages.length - 1]?.id

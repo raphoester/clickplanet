@@ -12,29 +12,7 @@ function useLatest<T>(value: T) {
     return ref
 }
 
-const escapes: {current: () => void}[] = []
-
-function onEscapeKey(event: KeyboardEvent) {
-    if (event.key !== "Escape") return
-    if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
-    const innermost = escapes.at(-1)
-    if (!innermost) return
-    event.preventDefault()
-    innermost.current()
-}
-
-export function useEscape(onClose: () => void) {
-    const latest = useLatest(onClose)
-
-    useEffect(() => {
-        escapes.push(latest)
-        if (escapes.length === 1) document.addEventListener("keydown", onEscapeKey)
-        return () => {
-            escapes.splice(escapes.indexOf(latest), 1)
-            if (escapes.length === 0) document.removeEventListener("keydown", onEscapeKey)
-        }
-    }, [latest])
-}
+export {useEscape} from "@clickplanet/ui/useEscape.ts"
 
 export function useModalDialog(panel: RefObject<HTMLElement>, onClose: () => void) {
     const latest = useLatest(onClose)
