@@ -1,7 +1,6 @@
 import * as THREE from "three"
-import type {SpreadClick} from "../../backends/backend.ts"
-import {tilePointSize} from "@clickplanet/globe/pointSize.ts"
-import {BoardScale, scaledLength} from "@clickplanet/globe/domain/boardScale.ts"
+import {tilePointSize} from "./pointSize.ts"
+import {BoardScale, scaledLength} from "./domain/boardScale.ts"
 
 import markVertex from "./shaders/enclosureMark/vertex.glsl"
 import markFragment from "./shaders/enclosureMark/fragment.glsl"
@@ -27,12 +26,17 @@ const MAX_PLAYING = 32
 
 const GREEN = new THREE.Color(0.3, 1.0, 0.45)
 
+// A click made with spread on: the tile clicked and the tiles around it that the spread reached.
+export type SpreadClick = {tile: number, spread: readonly number[]}
+
 export type Spark = {
     from: THREE.Vector3
     to: THREE.Vector3
     start: number
     travel: number
     role: "burst" | "landing"
+    // The tile a landing spark flies to.
+    tile?: number
 }
 
 export type Wave = {
@@ -68,7 +72,7 @@ export function choreographSpread(spread: SpreadClick, positions: ArrayLike<numb
 
     const landing = spread.spread.map((tile) => {
         const p = at(positions, tile)
-        return {p, angle: Math.atan2(p.dot(north), p.dot(east)), distance: p.distanceTo(centre)}
+        return {tile, p, angle: Math.atan2(p.dot(north), p.dot(east)), distance: p.distanceTo(centre)}
     })
     const nearest = Math.min(...landing.map(({distance}) => distance))
     const around = landing
@@ -77,7 +81,8 @@ export function choreographSpread(spread: SpreadClick, positions: ArrayLike<numb
     const stagger = Math.min(SPREAD_THROW_STAGGER, SPREAD_THROW_WINDOW / Math.max(1, around.length - 1))
 
     const sparks: Spark[] = [{from: centre, to: centre, start: 0, travel: 0, role: "burst"}]
-    around.forEach(({p}, i) => sparks.push({
+    around.forEach(({p, tile}, i) => sparks.push({
+        tile,
         from: centre,
         to: p,
         start: SPREAD_THROW_FROM + i * stagger,

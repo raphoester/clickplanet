@@ -241,3 +241,27 @@ export const bomb: Synth = (ctx, at, {volume, onWater}) => {
     if (onWater) waterBlast(ctx, impact, rig)
     else landBlast(ctx, impact, rig)
 }
+
+export const detune = (spread: number) => 1 + (Math.random() * 2 - 1) * spread
+
+// A click made with spread on: a thump, then six rising chirps.
+export const spread: Synth = (ctx, at, {volume}) => {
+    const pitch = detune(0.05)
+    tone(ctx, at, volume, {type: "sine", from: 320 * pitch, to: 140 * pitch, start: 0, length: 0.12, gain: 0.3})
+    ;[660, 784, 880, 1047, 1175, 1319].forEach((from, i) => {
+        tone(ctx, at, volume, {type: "sine", from: from * pitch, to: from * pitch * 1.6, start: 0.03 + i * 0.035, length: 0.06, gain: 0.1})
+    })
+}
+
+// A shape closed: the sweep up while its wall is traced, then the chord and the sparkle as it fills.
+export const enclose: Synth = (ctx, at, {volume}) => {
+    tone(ctx, at, volume, {type: "triangle", from: 220, to: 880, start: 0, length: 0.5, gain: 0.12})
+    ;[523, 659, 784, 1047].forEach((from) => {
+        tone(ctx, at, volume, {type: "triangle", from, start: 0.5, length: 0.7, gain: 0.08})
+    })
+    for (let i = 0; i < 8; i++) {
+        tone(ctx, at, volume, {type: "sine", from: 1568 + Math.random() * 1200, start: 0.52 + i * 0.055, length: 0.12, gain: 0.05})
+    }
+    tone(ctx, at, volume, {type: "sine", from: 262, start: 0.55, length: 0.9, gain: 0.2})
+    tone(ctx, at, volume, {type: "sine", from: 196, start: 0.8, length: 1.1, gain: 0.18})
+}

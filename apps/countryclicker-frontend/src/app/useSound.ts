@@ -1,16 +1,16 @@
 import {useCallback, useEffect, useRef} from "react"
 import {createSoundPlayer, type PlaySound, type SoundPlayer} from "@clickplanet/globe/soundPlayer.ts"
-import {bomb} from "@clickplanet/globe/synths.ts"
-import type {BombSound} from "./viewer/globe.ts"
+import {bomb, enclose, spread} from "@clickplanet/globe/synths.ts"
+import type {GlobeSound} from "./viewer/globe.ts"
 
 // ClickPlanet's gap under which a sound played again is dropped.
-const MIN_GAP_MS: Record<BombSound, number> = {bomb: 150}
+const MIN_GAP_MS: Record<GlobeSound, number> = {bomb: 150, spread: 60, enclose: 200}
 
-// ClickPlanet's player, for the one sound this page plays. The page has no sound setting: it always plays.
-export function useSound(): PlaySound<BombSound> {
-    const playerRef = useRef<SoundPlayer<BombSound> | null>(null)
+// ClickPlanet's player, for the sounds this page plays: the bomb, the spread click and the closed shape. The page has no sound setting: it always plays.
+export function useSound(): PlaySound<GlobeSound> {
+    const playerRef = useRef<SoundPlayer<GlobeSound> | null>(null)
     if (!playerRef.current) {
-        playerRef.current = createSoundPlayer({synths: {bomb}, minGapMs: MIN_GAP_MS, isAudible: () => true})
+        playerRef.current = createSoundPlayer({synths: {bomb, spread, enclose}, minGapMs: MIN_GAP_MS, isAudible: () => true})
     }
 
     useEffect(() => {

@@ -9,6 +9,7 @@ import {arrivalOf} from "../domain/landing.ts"
 import {
     type Blast,
     type ChargeKind,
+    type Claim,
     clickCost,
     type KnockOut,
     leftOut,
@@ -257,6 +258,15 @@ export function App({backends}: {backends: Backends}) {
         globe.bomb(blast, match.bombRadius, blast.seat === match.you)
     }
 
+    // Every seat's spread click or enclosure, as the stream tells it, before the globe is painted with it.
+    const claimedRef = useRef<(claim: Claim) => void>(() => {})
+    claimedRef.current = (claim) => {
+        if (globe === undefined || match === undefined || (claim.kind !== "spread" && claim.kind !== "enclose")) return
+        const nation = match.seats.find((each) => each.index === claim.seat)?.nation
+        if (nation === undefined) return
+        globe.claim({kind: claim.kind, tile: claim.tile, version: claim.version, owner: nation + 1, takes: claim.takes}, claim.seat === match.you)
+    }
+
     useEffect(() => {
         if (matchId === undefined) return
         setMatch(undefined)
@@ -284,6 +294,7 @@ export function App({backends}: {backends: Backends}) {
                     const {kind, tile, seat, takes} = update.claim
                     const clicked = kind === "spread" || kind === "enclose" ? takes.find((take) => take.tile === tile) : undefined
                     if (clicked !== undefined) playedRef.current(tile, clicked.owner, seat)
+                    claimedRef.current(update.claim)
                     setMatch((before) => before === undefined ? before : withClaim(before, update.claim))
                     return
                 }
