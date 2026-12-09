@@ -676,8 +676,8 @@ describe("Menu", () => {
             return {...view, preview, user: userEvent.setup()}
         }
         const displayed = (): DisplaySettings => {
-            const {mapView, rendering, clickEffects} = useDisplaySettings.getState()
-            return {mapView, rendering, clickEffects}
+            const {mapView, rendering, clickEffects, playerTags} = useDisplaySettings.getState()
+            return {mapView, rendering, clickEffects, playerTags}
         }
 
         const toggle = (name: string) => screen.getByRole("switch", {name}) as HTMLInputElement
@@ -688,7 +688,7 @@ describe("Menu", () => {
 
             await user.click(tab("Settings"))
 
-            expect(screen.getAllByRole("switch")).toEqual([toggle("HD graphics"), toggle("Click effects")])
+            expect(screen.getAllByRole("switch")).toEqual([toggle("HD graphics"), toggle("Click effects"), toggle("Player names on the map")])
             expect(button("About")).toBeDefined()
         })
 
@@ -706,7 +706,7 @@ describe("Menu", () => {
         })
 
         it("says what the display is set to", async () => {
-            const {user} = withSettings({mapView: "tiles", rendering: "sharp", clickEffects: true})
+            const {user} = withSettings({mapView: "tiles", rendering: "sharp", clickEffects: true, playerTags: true})
             await user.click(tab("Settings"))
 
             expect(flags("Off").getAttribute("aria-checked")).toBe("true")
@@ -734,10 +734,10 @@ describe("Menu", () => {
         })
 
         it("turns the HD graphics off, keeping the map view", async () => {
-            const {user} = withSettings({mapView: "tiles", rendering: "sharp", clickEffects: true})
+            const {user} = withSettings({mapView: "tiles", rendering: "sharp", clickEffects: true, playerTags: true})
             await user.click(tab("Settings"))
             await user.click(toggle("HD graphics"))
-            expect(displayed()).toEqual({mapView: "tiles", rendering: "soft", clickEffects: true})
+            expect(displayed()).toEqual({mapView: "tiles", rendering: "soft", clickEffects: true, playerTags: true})
         })
 
         it("turns the click effects off, keeping the rest", async () => {
@@ -746,6 +746,14 @@ describe("Menu", () => {
             expect(toggle("Click effects").checked).toBe(true)
             await user.click(toggle("Click effects"))
             expect(displayed()).toEqual({...DEFAULT_DISPLAY_SETTINGS, clickEffects: false})
+        })
+
+        it("turns the players' names on the map off, keeping the rest", async () => {
+            const {user} = withSettings()
+            await user.click(tab("Settings"))
+            expect(toggle("Player names on the map").checked).toBe(true)
+            await user.click(toggle("Player names on the map"))
+            expect(displayed()).toEqual({...DEFAULT_DISPLAY_SETTINGS, playerTags: false})
         })
     })
 

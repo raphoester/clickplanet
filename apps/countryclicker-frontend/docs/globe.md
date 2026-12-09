@@ -48,14 +48,15 @@ Its tile wears ClickPlanet's gold (`--gold`) under the shield badge, so the coun
 
 ## The seats' names
 
-When another seat takes a tile, its name shows over the tile (`seatPlates.ts`): 1.6 s, then it fades in 0.6 s. A
+When another seat takes a tile, its name shows over the tile (`seatPlates.ts`, on `@clickplanet/globe/clickPlates.ts`, the part ClickPlanet's player
+tags use too): 1.6 s, then it fades in 0.6 s. A
 bot's name is in the muted text (`--text-muted`), a player's in the text, so the two are told apart at a glance. Your
 own clicks show none. The name comes from `TileTaken.seat`, and from the clicked tile of a spread or an enclosure.
 
 - **One name a seat**: its next click moves it to the new tile.
 - **No name covers another** (`shownPlates`): the names keep the order they came in, and a name that would come within
   2 px of one already shown stays hidden until that one fades. So at a match's start, when the bots click side by
-  side, the first names hold their place. ClickPlanet has no rule for this: its rally pins may overlap.
+  side, the first names hold their place. ClickPlanet's player tags follow the same rule; its rally pins may overlap.
 - **A name behind the globe is hidden.** Names show at every zoom.
 
 ## The bomb's aim

@@ -10,6 +10,7 @@ type DisplaySettingsStore = DisplaySettings & {
     setMapView: (mapView: MapView) => void
     setRendering: (rendering: Rendering) => void
     setClickEffects: (clickEffects: boolean) => void
+    setPlayerTags: (playerTags: boolean) => void
 }
 
 function readStoredSettings(): string | null {
@@ -25,10 +26,11 @@ export const useDisplaySettings = create<DisplaySettingsStore>()((set) => ({
     setMapView: (mapView) => set({mapView}),
     setRendering: (rendering) => set({rendering}),
     setClickEffects: (clickEffects) => set({clickEffects}),
+    setPlayerTags: (playerTags) => set({playerTags}),
 }))
 
-useDisplaySettings.subscribe(({mapView, rendering, clickEffects}) => {
-    const settings: DisplaySettings = {mapView, rendering, clickEffects}
+useDisplaySettings.subscribe(({mapView, rendering, clickEffects, playerTags}) => {
+    const settings: DisplaySettings = {mapView, rendering, clickEffects, playerTags}
     try {
         window.localStorage.setItem(DISPLAY_SETTINGS_STORAGE_KEY, JSON.stringify(settings))
     } catch (e) {

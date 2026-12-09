@@ -166,6 +166,10 @@ const FAKE_QUIZZES: {subject: string, text: string, choices: string[], correct: 
 const BOT_BOMB_EVERY_MS = 25_000
 
 const BOT_CLICKS_PER_SECOND = 4
+// One of the named players takes a tile this often, each in turn.
+const WALKER_CLICK_EVERY_MS = 400
+// A player of the crowd takes a tile this often, each in turn: 50 players click every 2 seconds each.
+const CROWD_CLICK_EVERY_MS = 40
 const ENCLOSE_MAX_TILES = 25
 // Faster than the server's 20 s, so a virus can be watched in the fake.
 const VIRUS_EVERY_MS = 4_000
@@ -267,6 +271,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     private quiz: {token: string, expiresAt: number, asked: typeof FAKE_QUIZZES[number], deadline?: number} | undefined
 
     private readonly timers: ReturnType<typeof setInterval>[] = []
+    private crowdTimer: ReturnType<typeof setInterval> | undefined
     private tokens = CLICK_BURST
     // What the last click took, as the server's answer says.
     private spent = 1
@@ -342,8 +347,21 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             const index = Math.floor(Math.random() * codes.length)
             const run = runs[index]
             run.tile = (run.tile + run.gap) % this.tileCount + 1
-            this.applyClick(run.tile, codes[index])
+            this.applyClick(run.tile, codes[index], true, undefined, false)
         }, 1000 / BOT_CLICKS_PER_SECOND))
+
+        // The named players, each taking the tiles of one place one after another for its flag: their tags stay where
+        // they play, as a real player's do.
+        const walkers = FAKE_TAKERS.filter((account) => account !== "").map((by, index) => ({
+            by, flag: codes[(index * 37) % codes.length], tile: Math.floor(Math.random() * 2 ** 30),
+        }))
+        let turn = 0
+        this.timers.push(setInterval(() => {
+            if (this.tileCount === 0) return
+            const walker = walkers[turn++ % walkers.length]
+            walker.tile = walker.tile % this.tileCount + 1
+            this.applyClick(walker.tile, walker.flag, true, walker.by)
+        }, WALKER_CLICK_EVERY_MS))
     }
 
     private version(): MapVersion {
@@ -389,6 +407,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.reportBudget()
 
         if (!allowed) throw new RateLimitedError()
+        this.lastClicked = tileId
         this.applyClick(tileId, countryId, true, FAKE_YOU)
         if (switches.enclose && this.shapesClose) this.pretendToEnclose(tileId, countryId)
         if (switches.spread) this.announceBonusClick(tileId, countryId)
@@ -994,7 +1013,10 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         return {slowdown, share}
     }
 
-    private applyClick(tileId: number, countryId: string, clicked = true, by = FAKE_TAKERS[tileId % FAKE_TAKERS.length]) {
+    // `named` off keeps the taker out of the update: the scattered bots hold their tiles, and wear no tag on the map.
+    private applyClick(
+        tileId: number, countryId: string, clicked = true, by = FAKE_TAKERS[tileId % FAKE_TAKERS.length], named = true,
+    ) {
         if (tileId < 1 || tileId > this.tileCount) return
         const prev = this.tileBindings.get(tileId)
         if (prev === countryId) return
@@ -1018,6 +1040,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             clicked,
             shields: 0,
             version,
+            ...(clicked && named && by !== "" && {by}),
         }))
         this.fortifyIfWhole(tileId, countryId)
     }
@@ -1079,7 +1102,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.hold({...this.charges, viruses: this.charges.viruses - 1})
         const virus = UUIDv4()
         this.viruses.set(virus, {flag: countryId, victim: owner ?? "", infected: [], infections: 0})
-        this.infect(virus, [tileId])
+        this.infect(virus, [tileId], FAKE_YOU)
         const timer = setInterval(() => {
             if (!this.viruses.has(virus)) {
                 clearInterval(timer)
@@ -1106,7 +1129,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
     }
 
     // Each target is taken, or loses a shield; the virus ends when it infected nothing or made its most infections.
-    private infect(id: string, targets: readonly number[]) {
+    private infect(id: string, targets: readonly number[], usedBy?: string) {
         const virus = this.viruses.get(id)
         if (!virus) return
         const taken: number[] = []
@@ -1131,6 +1154,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
 
         const spread: VirusSpread = {
             virus: id, countryId: virus.flag, victimCountryId: virus.victim, taken, struck, ended, version: this.write(),
+            ...(usedBy !== undefined && {by: usedBy}),
         }
         this.flushUpdates()
         this.bonusCallbacks.forEach(handlers => handlers.onVirusSpread(spread))
@@ -1298,17 +1322,43 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         if (this.charges.bombs === 0) throw new BonusLostError()
 
         this.hold({...this.charges, bombs: this.charges.bombs - 1})
-        await this.explode(target, countryId)
+        await this.explode(target, countryId, FAKE_YOU)
     }
 
     public async botBomb(tile: number, countryId: string) {
         if (!this.tilePositions) return
         const positions = await this.loadPositions()
         const o = (tile - 1) * 3
-        await this.explode({x: positions[o], y: positions[o + 1], z: positions[o + 2]}, countryId)
+        const by = FAKE_TAKERS[tile % FAKE_TAKERS.length]
+        await this.explode({x: positions[o], y: positions[o + 1], z: positions[o + 2]}, countryId, by === "" ? undefined : by)
     }
 
-    private async explode(target: GlobePoint, countryId: string) {
+    // A crowd of named players around a tile, each taking a tile near it in turn, for the tags on the map. It stops
+    // when called again with no player.
+    public async crowd(accounts: readonly string[], around: number): Promise<void> {
+        if (this.crowdTimer !== undefined) clearInterval(this.crowdTimer)
+        this.crowdTimer = undefined
+        if (accounts.length === 0 || !this.tilePositions) return
+        const positions = await this.loadPositions()
+        const near = tilesWithin(positions, around, this.lengths.spreadRing * 14)
+        const codes = [...Countries.keys()]
+        let turn = 0
+        this.crowdTimer = setInterval(() => {
+            const index = turn++ % accounts.length
+            // Each player keeps to its own part of the place, and takes it for a flag and then for another.
+            const part = Math.floor(near.length / accounts.length) || 1
+            const tile = near[(index * part + Math.floor(Math.random() * part)) % near.length]
+            const flag = codes[(index + Math.floor(turn / accounts.length)) % codes.length]
+            this.shields.delete(tile)
+            this.applyClick(tile, flag, true, accounts[index])
+        }, CROWD_CLICK_EVERY_MS)
+        this.timers.push(this.crowdTimer)
+    }
+
+    // The tile the page clicked last, or a tile in France before any click.
+    public lastClicked = 1
+
+    private async explode(target: GlobePoint, countryId: string, by?: string) {
         if (!this.tilePositions) return
         const positions = await this.loadPositions()
 
@@ -1349,6 +1399,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             cleared,
             struck,
             version: this.write(),
+            ...(by !== undefined && {by}),
             ...(waves.length > 0 && {wave: {
                 reach: this.lengths.waveReach,
                 depth: WAVE_DEPTH,

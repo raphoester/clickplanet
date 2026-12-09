@@ -2,7 +2,10 @@
 
 `proto/` is the **single source of truth** for the API contract — every app generates its own bindings from it (nothing here is hand-copied between apps). One package per bounded context:
 
-- `proto/planet/v1/planet.proto` — the tile game (`ClickService`). Every answer that names tiles names their board by
+- `proto/planet/v1/planet.proto` — the tile game (`ClickService`). Since 2026-12-09 the stream names who clicked, for the
+  page's [player tags](../apps/frontend/docs/player-tags.md): `by_account_id` on a `TileUpdate` that is `clicked`, on
+  `BombDropped`, and on the `VirusSpread` of a virus's use (never on a tick). An account id and no more: the name and
+  the title come from `GetNameplates` and `GetBadges`. Every answer that names tiles names their board by
   name since 2026-11-17: `GetMapResponse.board`, the stream's opening `Heartbeat.board`, `MapHistory.eras`,
   `GetReplayResponse.eras`, `GetLedgerResponse.board` and the vandal squad's `Graffiti.board` (see [Boards](boards.md)).
   Since 2026-11-18 (PR 3) also each tile's hits' era (`TileHits.era`, as two eras' tile ids collide), the board of each

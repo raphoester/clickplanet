@@ -1321,6 +1321,7 @@ export function virusSpreadOf(event: PlanetEvent): VirusSpread | undefined {
         struck: spread.struck.map(({tileId, shields}) => ({tile: tileId, shields})),
         ended: spread.ended,
         version: versionOf(spread.version),
+        ...(spread.byAccountId !== "" && {by: spread.byAccountId}),
     }
 }
 
@@ -1463,6 +1464,7 @@ export function bombOf(event: PlanetEvent): BombDrop | undefined {
         cleared: dropped.clearedTileIds,
         struck: dropped.struck.map(({tileId, shields}) => ({tile: tileId, shields})),
         version: versionOf(dropped.version),
+        ...(dropped.byAccountId !== "" && {by: dropped.byAccountId}),
         ...(dropped.wave && {wave: {
             reach: dropped.wave.reach,
             depth: dropped.wave.depth,
@@ -1724,5 +1726,6 @@ export function updateOf(event: PlanetEvent): Update | undefined {
         clicked: update.clicked,
         shields: update.shields,
         version: versionOf(update.version),
+        ...(update.byAccountId !== "" && {by: update.byAccountId}),
     }
 }

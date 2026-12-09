@@ -63,6 +63,11 @@ export default function SettingsPlace({sound, support, account: accountStore, pa
                         checked={display.clickEffects}
                         onChange={display.setClickEffects}/>
             </li>
+            <li>
+                <Switch label={t("settings.playerTags")}
+                        checked={display.playerTags}
+                        onChange={display.setPlayerTags}/>
+            </li>
         </ul>
         {sound && <SoundSettingsPanel {...sound}/>}
 
