@@ -93,6 +93,11 @@ export class Translator {
         }
     }
 
+    // The line as written, its slots unfilled: for a reader that formats it elsewhere, as the service worker.
+    line(key: Key): string {
+        return this.lines[key] ?? ENGLISH[key] ?? key
+    }
+
     number(n: number, options?: Intl.NumberFormatOptions): string {
         return options ? this.numberFormat(options).format(n) : this.numbers.format(n)
     }

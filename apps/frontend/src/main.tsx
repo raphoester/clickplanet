@@ -114,6 +114,15 @@ import {SHOP_RETURN_PARAM, shopReturnOf, withoutShopReturn} from "./domain/shopR
 import {hasMailLink, mailLinkOf, MailOpens, withoutMailLink} from "./domain/mailLink.ts"
 import {visitFromMail} from "./app/flags/mailVisit.ts"
 import {returnFromShop} from "./app/shop/shopReturn.ts"
+import {pushOpenedOf, withoutPushOpened} from "./domain/pushAlert.ts"
+import {WebPush} from "./app/alerts/webPush.ts"
+import {browserPushOf, WORKER_PATH} from "./app/alerts/browserPush.ts"
+import {pushWordsOf} from "./app/alerts/pushWords.ts"
+import {PUSH_DEVICE} from "./app/alerts/usePushAsk.ts"
+import {useFlags} from "./app/flags/flagsStore.ts"
+import {translator} from "./i18n/page.ts"
+import type {PushBackend} from "./backends/push.ts"
+import type {PushAsks} from "./backends/pushAsks.ts"
 
 // Strip the OAuth code and state from the URL before anything else can read or leak them.
 const callback = callbackOf(new URL(window.location.href))
@@ -131,11 +140,26 @@ const seen = landingOf(page, handedReferrer() ?? document.referrer)
 const recruiterName = recruiterNameOf(page)
 const shopReturn = shopReturnOf(page)
 const mailLink = mailLinkOf(page)
+const pushOpened = pushOpenedOf(page)
 if (page.searchParams.has(SHARE_FLAG_PARAM) || page.searchParams.has(SOURCE_TAG_PARAM)
     || page.searchParams.has(RECRUITER_PARAM) || shot || joinDiscord || page.searchParams.has(SHOP_RETURN_PARAM)
-    || hasMailLink(page)) {
-    window.history.replaceState(null, "",
-        withoutMailLink(withoutShopReturn(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(page)))))))
+    || hasMailLink(page) || pushOpened !== undefined) {
+    window.history.replaceState(null, "", withoutPushOpened(
+        withoutMailLink(withoutShopReturn(withoutDiscordJoin(withoutLinkedShot(withoutLanding(withoutSharedFlag(page))))))))
+}
+
+// The page was opened by a tap on an attack alert (?push=<send>): told once.
+function webPushOf(backend: PushBackend, asks: PushAsks): WebPush {
+    const push = new WebPush({
+        backend,
+        browser: browserPushOf(window),
+        asks,
+        device: PUSH_DEVICE,
+        language: () => translator().language,
+        words: () => pushWordsOf(translator(), useFlags.getState().catalog.playableCodes()),
+    })
+    if (pushOpened !== undefined) push.opened(pushOpened).catch((e) => console.error("could not tell the alert was opened", e))
+    return push
 }
 
 const connection = new ConnectionHealth()
@@ -261,8 +285,8 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         language: pageLanguage(),
         optOutOfEmails: () => fakeEmails.setEmailsOn(false),
     })
-    const alerts = new DiscordAlerts(new FakeAlertsBackend(async () => (await fakeAccount.me()).linked.length > 0, FAKE_JOIN_LANDS_MS),
-        () => account.connectDiscord(), joinDiscord)
+    const fakeAlerts = new FakeAlertsBackend(async () => (await fakeAccount.me()).linked.length > 0, FAKE_JOIN_LANDS_MS)
+    const alerts = new DiscordAlerts(fakeAlerts, () => account.connectDiscord(), joinDiscord)
     const fakeClips = new FakeClipsBackend()
     const fakeFlags = new FakeFlagsBackend(paintFakeFlag)
     fakeFlags.listenForClosed((closed) => fake.closeFlags(closed))
@@ -287,6 +311,20 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         askPush: () => {
             useNews.getState().tellAttack()
             return "your flag is under attack: the push ask follows its moment, until it is answered"
+        },
+        // As the alerts module's payload, handed to the service worker's own alert code: no push service is involved.
+        pushAttack: async (tiles = 240, ground = "us") => {
+            if (!("serviceWorker" in navigator) || Notification.permission !== "granted") {
+                return "turn the attack alerts on first: Yes on the card, or the switch in Settings"
+            }
+            await navigator.serviceWorker.register(WORKER_PATH)
+            const victim = useCountry.getState().country.code
+            const alert = {
+                kind: "attack", send: `fake-${Date.now()}`, victim, attacker: victim === "gb" ? "fr" : "gb", tiles, ground,
+                lat: 40.42, lon: -100, zoom: 3,
+            }
+            ;(await navigator.serviceWorker.ready).active?.postMessage(alert)
+            return `the service worker shows the alert of send ${alert.send}; subscribed: ${fakeAlerts.browsers.size}`
         },
         freezeMap: () => {
             fake.freeze(true)
@@ -621,6 +659,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         promo: fakePromo,
         alerts,
         pushAsks: fakePushAsks,
+        push: webPushOf(fakeAlerts, fakePushAsks),
         gifs: new FakeGifs(),
         recentHistory: new FakeRecentHistory(fake, () => borders.then(({assignment}) => assignment.length)),
         lossRecaps: new FakeLossRecaps(() => borders.then(({assignment}) => assignment.length)),
@@ -660,8 +699,9 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         language: pageLanguage(),
         optOutOfEmails: () => emails.setEmailsOn(false),
     })
-    const alerts = new DiscordAlerts(new ConnectAlertsBackend(newAlertsServiceClient(config), session),
-        () => account.connectDiscord(), joinDiscord)
+    const alertsBackend = new ConnectAlertsBackend(newAlertsServiceClient(config), session)
+    const alerts = new DiscordAlerts(alertsBackend, () => account.connectDiscord(), joinDiscord)
+    const pushAsks = new ConnectPushAsks(authClient)
 
     start({
         board,
@@ -708,7 +748,8 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         emails,
         promo,
         alerts,
-        pushAsks: new ConnectPushAsks(authClient),
+        pushAsks,
+        push: webPushOf(alertsBackend, pushAsks),
         gifs: klipyKey ? new KlipyGifs(klipyKey) : undefined,
         recentHistory: new ConnectRecentHistory(newClickServiceClient(config)),
         lossRecaps: new ConnectLossRecaps(newClickServiceClient(config), session),

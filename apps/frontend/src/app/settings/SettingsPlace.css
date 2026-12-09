@@ -23,3 +23,10 @@
     /* A sheet's body has padding under the foot, and the list would show in it. */
     box-shadow: 0 var(--space-4) 0 var(--panel);
 }
+
+.attack-alerts-blocked {
+    margin: 0;
+    padding: 0 var(--space-3) var(--space-2);
+    font-size: var(--text-s);
+    color: var(--text-muted);
+}

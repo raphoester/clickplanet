@@ -23,4 +23,8 @@ export class ConnectPushAsks implements PushAsks {
     public async answer(yes: boolean, device: Device): Promise<void> {
         await this.client.answerPush({yes, device: TO_WIRE[device]})
     }
+
+    public async permit(granted: boolean, device: Device): Promise<void> {
+        await this.client.answerPermission({granted, device: TO_WIRE[device]})
+    }
 }

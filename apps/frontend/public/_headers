@@ -41,6 +41,10 @@
   ! Cache-Control
   Cache-Control: public, max-age=3600
 
+# The service worker (docs/web-push.md): the browser checks it at each visit, and a copy kept would hold an old build.
+/sw.js
+  Cache-Control: no-cache
+
 # The pages that load /assets/ files are never kept: a copy kept and shown again (iOS restores a tab from its cache)
 # runs an older build, whose files the last deploy removed (docs/stale-build.md).
 /
