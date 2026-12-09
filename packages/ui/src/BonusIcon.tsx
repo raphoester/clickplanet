@@ -1,6 +1,9 @@
-import {BonusReward} from '../../domain/bonus.ts'
+import type {ReactNode} from "react"
+import "./BonusIcon.css"
 
-export default function BonusIcon({kind}: { kind: BonusReward["kind"] }) {
+export type BonusKind = "refill" | "spreadClicks" | "bomb" | "encloseClicks" | "virus" | "mine" | "trap" | "rally" | "shields"
+
+export default function BonusIcon({kind}: { kind: BonusKind }) {
     return <svg className="bonus-icon" viewBox="0 0 48 48" aria-hidden="true">
         {DRAWINGS[kind]}
     </svg>
@@ -20,7 +23,7 @@ function around(cx: number, cy: number, distance: number, count: number): [numbe
     })
 }
 
-const DRAWINGS: Record<BonusReward["kind"], React.ReactNode> = {
+const DRAWINGS: Record<BonusKind, ReactNode> = {
     refill: <>
         <path className="bonus-icon-line" d="M7 14 H37 V34 H7 Z"/>
         <path className="bonus-icon-ink" d="M37 20 H42 V28 H37 Z"/>

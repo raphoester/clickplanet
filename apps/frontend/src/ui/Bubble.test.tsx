@@ -2,7 +2,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {cleanup, fireEvent, render, screen} from '@testing-library/react'
 import {useRef} from 'react'
-import Bubble from './Bubble.tsx'
+import Bubble from '@clickplanet/ui/Bubble.tsx'
 
 afterEach(cleanup)
 

@@ -5,7 +5,7 @@ import {BROKEN_REVEAL, FREEZE_REVEAL, STREAK_REVEAL, StreakMoment as Moment} fro
 import {t, translator} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
 import {REACTION_IMAGES} from "../chat/reactionsAsset.ts"
-import {useModalDialog} from "../components/useDialog.ts"
+import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import FreezeIcon from "./FreezeIcon.tsx"
 import "../titles/TitleUnlocked.css"

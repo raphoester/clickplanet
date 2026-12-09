@@ -1,6 +1,6 @@
 import {ReactNode} from "react"
 import {t} from "../../i18n/page.ts"
-import {CrownIcon} from "../components/icons.tsx"
+import {CrownIcon} from "@clickplanet/ui/icons.tsx"
 import type {MapShot} from "./mapShot.ts"
 import "./FlagSubmission.css"
 

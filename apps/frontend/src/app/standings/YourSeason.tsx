@@ -1,6 +1,6 @@
 import {MySeason} from "../../backends/standings.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {StatTile, StatTiles} from "../components/StatTiles.tsx"
+import {StatTile, StatTiles} from "@clickplanet/ui/StatTiles.tsx"
 import {Caller} from "./useMySeason.ts"
 import "./Standings.css"
 

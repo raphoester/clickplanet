@@ -17,7 +17,7 @@ toy box; they do not fit a space station or a TV studio.
   shadow, and nothing else. A value that is not there is not part of the game's
   look.
 - **`packages/ui/src/base.css`** builds the shared pieces out of them: the panel, the box
-  inside a panel, the buttons, the chips, the field. `src/index.css` imports it first, and adds the coins.
+  inside a panel, the buttons, the chips, the field, the coins. `src/index.css` imports it first.
 - **A component's own CSS says only what makes that component itself**, and
   says it in tokens. It never restates a shared piece's size, radius or font
   (see [`docs/styling.md`](docs/styling.md) for how that went wrong once).

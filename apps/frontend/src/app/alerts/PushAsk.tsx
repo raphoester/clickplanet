@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from "react"
-import {CloseIcon} from "../components/icons.tsx"
+import {CloseIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../i18n/page.ts"
 import "../news/BombNews.css"
 import "./PushAsk.css"

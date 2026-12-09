@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from "react"
 import {AttachmentRules} from "../../backends/support.ts"
 import {isPhoto} from "../../domain/attachments.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {CheckIcon, ClipIcon, CloseIcon, FilmIcon} from "../components/icons.tsx"
+import {CheckIcon, ClipIcon, CloseIcon, FilmIcon} from "@clickplanet/ui/icons.tsx"
 import {sizeLine} from "./attachmentLines.ts"
 
 export type Going = {

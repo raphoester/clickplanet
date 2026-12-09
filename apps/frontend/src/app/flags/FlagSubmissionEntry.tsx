@@ -1,4 +1,4 @@
-import {FlagIcon} from "../components/icons.tsx"
+import {FlagIcon} from "@clickplanet/ui/icons.tsx"
 import {matchesSearch} from "../components/visibleOptions.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {useFlagForm} from "./flagFormStore.ts"

@@ -1,4 +1,4 @@
-import {CloseIcon, DiscordIcon} from "../components/icons.tsx"
+import {CloseIcon, DiscordIcon} from "@clickplanet/ui/icons.tsx"
 import {pingFailureOf, pingHintOf, pingNameOf} from "../alerts/alertsMessages.ts"
 import {DiscordOffer} from "../alerts/useDiscordAlerts.ts"
 import {usePing} from "../alerts/usePing.ts"

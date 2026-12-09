@@ -48,6 +48,7 @@ ClickPlanet's, from `packages/ui/src/chat/` (see [Shared packages](../../../docs
 - Every line from another guest has ClickPlanet's Report button (a flag). After a click it shows "Reported". The report
   goes to `ReportMessage`, with no modal.
 - The room's owner (the first guest who arrived, then the next oldest) also sees Kick (a ×) on those lines, and a × on the
-  other guests' seats in the room. Both ask once more (Kick / Keep) before `KickPlayer`.
+  other guests' seats in the room. Both ask once more before `KickPlayer`: the chat's with Kick / Keep, the seat's ×
+  with ClickPlanet's `Modal` ("Kick Ana?") and its `HoldButton`, held for a second.
 - A kicked guest's page reads `kicked` on its room state: it shows "You were removed from this room" and goes home. The
   server refuses that guest's clicks, bombs, rematch and chat in that room.
