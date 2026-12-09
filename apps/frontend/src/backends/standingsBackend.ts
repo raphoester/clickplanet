@@ -9,7 +9,7 @@ import {
 } from "../gen/grpc/scoring/v1/scoring_pb.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {BookStep, MySeason, RaceListener, Round, RoundStanding, Score, Standing, StandingsBackend} from "./standings.ts"
-import {NO_TIMEOUT, openStream, retrying} from "./transport.ts"
+import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
 
 export class ConnectStandingsBackend implements StandingsBackend {
     constructor(

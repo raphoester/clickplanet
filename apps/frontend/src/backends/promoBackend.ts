@@ -2,7 +2,7 @@ import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrp
 import {createConnectTransport} from "@connectrpc/connect-web"
 import {PromoService} from "../gen/grpc/promo/v1/promo_connect.ts"
 import {PromoBackend, TeaserCard} from "./promo.ts"
-import {Config, retrying} from "./transport.ts"
+import {Config, retrying} from "@clickplanet/net/transport.ts"
 
 export function newPromoServiceClient(config: Config): PromiseClient<typeof PromoService> {
     return createPromiseClient(PromoService, createConnectTransport({

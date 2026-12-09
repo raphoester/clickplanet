@@ -9,7 +9,7 @@ import {GrantSource, QuizMaster, SessionSource} from "./backend.ts"
 import {now as budgetNow} from "./clickBudget.ts"
 import {asBonusError} from "./planetBackend.ts"
 import {NoSession, SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, NO_TIMEOUT, openStream} from "./transport.ts"
+import {Config, NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts"
 
 export function newQuizServiceClient(config: Config): PromiseClient<typeof QuizService> {
     return createPromiseClient(QuizService, createConnectTransport({

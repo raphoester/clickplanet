@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react'
-import {Connection, ConnectionSource} from '../../backends/connection.ts'
+import type {Connection, ConnectionSource} from '@clickplanet/net/connection.ts'
 
 export function useConnection(source: ConnectionSource): Connection {
     const [connection, setConnection] = useState<Connection>("up")

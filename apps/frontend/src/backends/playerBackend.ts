@@ -26,7 +26,7 @@ import {
     RosterEvent,
 } from "./player.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, NO_TIMEOUT, openStream, retrying} from "./transport.ts"
+import {Config, NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
 import {Recruiters} from "../domain/landing.ts"
 
 export function newPlayerServiceClient(config: Config): PromiseClient<typeof PlayerService> {

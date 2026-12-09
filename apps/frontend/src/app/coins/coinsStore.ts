@@ -5,7 +5,7 @@ import {CoinRates, CoinsRead, CoinsReader, CoinsShop, Offer, PurchaseRefusedErro
 import {coinsPaid} from "../../domain/coins.ts"
 import {newlyPaid} from "../../domain/missions.ts"
 import {useMissions} from "../missions/missionsStore.ts"
-import {usePageVisible} from "../usePageVisible.ts"
+import {usePageVisible} from "@clickplanet/ui/usePageVisible.ts"
 
 // Why the shop did not sell an offer: the server says only that it refused, the reads after it say why.
 export type Refusal = "tooFew" | "locked" | "priceChanged" | "failed"

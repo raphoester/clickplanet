@@ -35,7 +35,8 @@ export function localTokenStore(): TokenStore {
 export function sessionInterceptor(tokens: TokenStore): Interceptor {
     return (next) => async (req) => {
         const token = tokens.read()
-        if (token && !req.header.has(SESSION_HEADER)) req.header.set(SESSION_HEADER, token)
+        // Set again on a call sent a second time: the guest may be a new one by then.
+        if (token) req.header.set(SESSION_HEADER, token)
         return next(req)
     }
 }

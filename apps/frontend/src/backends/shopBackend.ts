@@ -11,7 +11,7 @@ import {
 import type {Catalog, CheckoutTarget, Plan, PlanPrice, Renewal, RenewalState, Sale} from "../domain/shop.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {CheckoutRequest, Shop, ShopRefusal, ShopRefusedError} from "./shop.ts"
-import {Config, retrying} from "./transport.ts"
+import {Config, retrying} from "@clickplanet/net/transport.ts"
 
 export function newShopServiceClient(config: Config): PromiseClient<typeof ShopService> {
     return createPromiseClient(ShopService, createConnectTransport({

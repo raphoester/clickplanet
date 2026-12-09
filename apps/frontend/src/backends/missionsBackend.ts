@@ -18,7 +18,7 @@ import {
     MissionsBackend,
 } from "./missions.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
-import {Config, NO_TIMEOUT, openStream, retrying} from "./transport.ts"
+import {Config, NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
 
 export function newMissionServiceClient(config: Config): PromiseClient<typeof MissionService> {
     return createPromiseClient(MissionService, createConnectTransport({

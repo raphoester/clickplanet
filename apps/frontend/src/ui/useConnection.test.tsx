@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it} from "vitest"
 import {act, cleanup, render, screen} from "@testing-library/react"
-import {ConnectionHealth, ConnectionSource, DOWN_AFTER_MISSES} from "../../backends/connection.ts"
-import ConnectionLost from "./ConnectionLost.tsx"
-import {useConnection} from "./useConnection.ts"
+import {ConnectionHealth, ConnectionSource, DOWN_AFTER_MISSES} from "@clickplanet/net/connection.ts"
+import ConnectionLost from "@clickplanet/ui/ConnectionLost.tsx"
+import {useConnection} from "@clickplanet/ui/useConnection.ts"
 
 afterEach(cleanup)
 
 function Probe({source}: {source: ConnectionSource}) {
-    return useConnection(source) === "down" ? <ConnectionLost/> : null
+    return useConnection(source) === "down" ? <ConnectionLost><strong>Connection lost</strong> Check your network</ConnectionLost> : null
 }
 
 describe("useConnection", () => {
