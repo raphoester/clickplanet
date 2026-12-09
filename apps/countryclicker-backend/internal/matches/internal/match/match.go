@@ -631,8 +631,9 @@ func (m *Match) start(now time.Time, random *rand.Rand, filled []int) {
 }
 
 // pickNations gives the nations no human plays a real flag each: a capital apart from every other's, and not touching
-// one, near the humans' capitals. The flags within the rules' near of a human nation's capital are drawn first, at
-// random; when they run out, the nearest of the rest follow.
+// one, near the humans' capitals. Each is the flag that leaves the humans' nations the fewest fronts, the most
+// surrounded of them first. Among the flags that leave as few, the ones within the rules' near of a human nation's
+// capital are drawn first, at random; when they run out, the nearest of the rest follow.
 func (m *Match) pickNations(random *rand.Rand) {
 	humans := slices.Clone(m.nations)
 	flags := m.ground.Flags()
@@ -643,16 +644,37 @@ func (m *Match) pickNations(random *rand.Rand) {
 		rank[flag] = max(m.awayFrom(humans, flag), float64(m.rules.NearKm))
 	}
 	slices.SortStableFunc(flags, func(a, b ground.Flag) int { return cmp.Compare(rank[a], rank[b]) })
-	for _, flag := range flags {
-		if len(m.nations) == m.rules.Nations() {
+	for len(m.nations) < m.rules.Nations() {
+		nation, ok := m.fairest(flags, len(humans))
+		if !ok {
 			return
 		}
+		m.nations = append(m.nations, nation)
+	}
+}
+
+// fairest is the nation to add for the first of the flags that leaves the room's first humans nations the fewest
+// fronts.
+func (m *Match) fairest(flags []ground.Flag, humans int) (Nation, bool) {
+	capitals := make([]ground.Tile, len(m.nations)+1)
+	for i, nation := range m.nations {
+		capitals[i] = nation.Capital
+	}
+	var best Nation
+	var fewest []int
+	for _, flag := range flags {
 		capital, _ := m.ground.Capital(flag)
 		if m.crowds(flag, capital) {
 			continue
 		}
-		m.nations = append(m.nations, Nation{Index: len(m.nations), Flag: flag, Capital: capital})
+		capitals[len(m.nations)] = capital
+		fronts := m.ground.Fronts(capitals)[:humans]
+		slices.SortFunc(fronts, func(a, b int) int { return cmp.Compare(b, a) })
+		if fewest == nil || slices.Compare(fronts, fewest) < 0 {
+			best, fewest = Nation{Index: len(m.nations), Flag: flag, Capital: capital}, fronts
+		}
 	}
+	return best, fewest != nil
 }
 
 // awayFrom is how far flag's capital is from the nearest of the nations' capitals, in km: 0 when there is none.

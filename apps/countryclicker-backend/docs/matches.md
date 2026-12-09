@@ -37,9 +37,9 @@ seat. A flag with no nation yet gets one while the room has fewer than 4, when i
 touching one: the bots' rule. Otherwise the flag has no seat in that room. Only the flags in play get a capital.
 
 - The countdown starts with the room's first guest and never resets when others join. At its end, the other nations
-  are drawn from the board's flags under the same rule, near the guests' nations ([near](#near)), and bots ("Bot 5")
-  fill every empty seat. When guests hold
-  every seat, the match starts at once.
+  are drawn from the board's flags under the same rule, near the guests' nations and around them, so no guest starts
+  between its enemies ([near](#near), [the fair draw](#the-fair-draw)), and bots ("Bot 5") fill every empty seat. When
+  guests hold every seat, the match starts at once.
 - While the room counts down, each join, leave and flag change sends the whole `MatchState` again.
 - Each nation starts on its capital. All other land is neutral.
 
@@ -51,12 +51,42 @@ near a room when its capital is near one of the room's nations' capitals.
 - **The bots' nations**: at the start, the flags near one of the guests' nations are drawn first, at random; when they
   run out (an island, a far country), the nearest of the rest follow, nearest first. The flags already in play, the
   flags with no capital on the board, and a capital that is another nation's or touches one are skipped, as before.
-  From France: Germany, Belgium, Spain, Italy, Hungary… From New Zealand, with none near: Australia and the islands
-  nearest.
+  [The fair draw](#the-fair-draw) comes before this order: it only chooses among the flags that are as fair.
+  From France: the United Kingdom, Denmark and Poland, or Germany, Norway and Liechtenstein, or Serbia, Czechia and
+  Luxembourg. From New Zealand, with none near: Norfolk Island, Tonga and Fiji.
 - **Play** sends a newcomer to a room near its flag before a room with more guests (above).
 
 `ground.Apart` measures the arc between two tiles on the board's own positions. A room keeps the `near_km` it opened
 with.
+
+## The fair draw
+
+A guest's nation never starts between its enemies when the board has a better draw (the owner's playtest, 2026-12-09:
+France between Andorra, Ireland and Germany, attacked on every side and knocked out at once).
+
+- **A front.** Two nations of a room have a front when no third nation's capital is nearer the middle point between
+  their capitals than they are: their lands meet before a third gets there. `ground.Fronts` counts each capital's
+  fronts, on the great circles between the capitals; the land, the sea and the bridges are not read. France, Andorra,
+  Ireland and Germany: France has 3 fronts, the others 1 each. Portugal, France, Germany and Belarus, in a line: 1, 2,
+  2, 1.
+- **The draw** (`pickNations`, `fairest`): the bots' nations are drawn one at a time. Each is the flag that leaves the
+  guests' nations the fewest fronts: the most surrounded guest nation is compared first, then the next. Among the flags
+  that leave as few, [near](#near)'s order chooses, so the draw stays random and near. A guest's flag fixes its seat:
+  the draw moves only the others.
+- **One guest nation** has one front on every board, from every flag, with 4 or 6 nations (`fair_test.go`, each flag
+  of `d100` and `d79`): no bot nation has fewer. The others are behind its neighbour, or between the two.
+- **Several guest nations**: the flags are theirs, so the draw can only add bots. It puts a bot between two guests
+  when there is one (France and Germany: Luxembourg, Belgium, the Netherlands or Switzerland, one front each for the
+  guests). With none between (New Zealand and Australia, the United States and Canada), one guest nation has two
+  fronts and the other one: the capitals decide which, not the order of the seats, and no draw gives both one. No
+  guest nation has more fronts than the most surrounded bot nation. Guests on every nation: no draw, the seats are
+  what they chose.
+- **No rule, no knob, no wire**: the match plays the same. Only the flags of the bots' nations change.
+- **Measured** (`TestTheSeatOfTheFlagIsNotTheFirstOut`, bots alone, normal, 4 nations of 3 on `d100`, 200 seeded
+  matches, the first nation the flag's as a guest's is): before, one nation was the most surrounded in 74 matches and
+  was the first out in 44 of them (59%, a fair share is 25%); the flag's nation was the most surrounded in 47, the
+  first out in 69 (35%), and won 34 (17%). After: the flag's nation is never the most surrounded, the first out in 21
+  (11%), and wins 69 (35%). The most surrounded nation, now always a bot's, is the first out in 69 of 92.
 
 ## Clicks
 
@@ -224,8 +254,9 @@ its difficulty's **plan** and makes the best one; a tie is drawn at random, the 
 
 - **Measured** (`arena_test.go`, bots alone, every seat at 1 s, the board `d100`, its 32 capital shields, 50 seeded
   matches each, in CI): hard against normal, one nation of 3 against one, wins 50 of 50; normal against the bots of
-  before, 50 of 50. Four nations of 3, one hard against three normal: hard wins 23 of 50, nearly twice its share (two
-  nations often press one); normal against three of before, 50 of 50. An easy, a normal and a hard bot each take back a
+  before, 50 of 50. Four nations of 3, one hard against three normal: hard wins 24 of 50, nearly twice its share (two
+  nations often press one); normal against three of before, 49 of 50 (23 and 50 before [the fair draw](#the-fair-draw) changed the
+  nations). An easy, a normal and a hard bot each take back a
   tile lost next to their capital within two turns (`bot_test.go`). Matches of bots alone mostly end by the
   last nation standing, in 2 to 6 minutes.
 - **Tried and dropped** (2026-12-09, 200 matches each): a rule that takes back the enemy tiles next to a joint lost to

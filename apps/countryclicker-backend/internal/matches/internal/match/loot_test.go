@@ -143,11 +143,16 @@ func TestBoxesDropEachBoxEveryUpToTheMostNearTheNationsAndNeverOnOrNextToACapita
 
 	assert.Empty(t, droppedOf(m.Tick(played.Add(4*time.Second), seeded()).Changes))
 	first := droppedOf(m.Tick(played.Add(5*time.Second), seeded()).Changes)
-	m.Tick(played.Add(2*time.Minute), seeded())
+	looted := 0
+	for _, change := range m.Tick(played.Add(2*time.Minute), seeded()).Changes {
+		if change.Loot != nil {
+			looted++
+		}
+	}
 
 	assert.Len(t, first, 1)
 	snapshot := m.Snapshot()
-	assert.Len(t, snapshot.Boxes, rules.TheLoot().BoxesMax)
+	assert.Len(t, snapshot.Boxes, rules.TheLoot().BoxesMax-looted)
 	var land []ground.Tile
 	for i, owner := range snapshot.Owners {
 		if owner != 0 {
