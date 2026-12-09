@@ -181,20 +181,63 @@ ClickPlanet's five charges (spread, enclose, virus, bomb, shield), won from boxe
 
 ## Bots
 
-Bots live in the engine and write straight to the match's map. Each waits its difficulty's interval (normal: 1 s), give
-or take 40%, then takes a tile its nation's land reaches: a box in reach at its loot share (easy 0.3, normal 0.6, hard
-0.9), else a neutral one at its difficulty's share while there is one (easy 9 in 10, normal 4 in 5, hard 3 in 5), an
-enemy's otherwise; a click on a shielded capital strikes it. A bot uses every charge it loots, weighing its difficulty's
-number of targets (`Aim`: easy 1, normal 4, hard 12):
+Bots live in the engine and write straight to the match's map. Each waits its difficulty's interval (easy 1.6 s, normal
+1 s, hard 0.6 s: the owner's pace, kept as it was), give or take 40%. On its turn it scores every move it may make by
+its difficulty's **plan** and makes the best one; a tie is drawn at random, the only randomness besides the wait
+(`plans.go`). Before 2026-12-09 a bot took a random tile in reach and aimed a charge at a few random targets.
 
-- a bomb, on its turn: of `Aim` enemy tiles in range, the blast scored +1 an enemy tile hit and −2 one of its own,
-  dropped on the best when it scores above 0;
-- a virus, on its turn: of `Aim` tiles in reach with no shield, the one with the most ground around it not its nation's;
-- an enclosure, on a click that closes a pocket (of `Aim` tiles weighed);
-- spread, on every click while it holds one.
+- **The moves** (`moves.go`): a click on each tile its nation's land reaches (a shielded one is struck), and with the
+  charges it holds: that click as a spread; as an enclosure where it closes a pocket (only a tile that joins two parts
+  of the land not touching each other can close one, so only those are flooded); a virus on a tile with no shield; a
+  bomb on each enemy tile in `bomb_range` whose blast scores above 0 (+1 an enemy tile hit, −2 one of its own, as
+  before); a shield on the capital or on a tile of the land an enemy touches, where the tile has room for one. A bot
+  never clicks its own land.
+- **The sight** (`sight.go`), read once a turn for the bot's nation: its reach, the steps a take walks from its capital,
+  each rival still in (its capital, shields, land, the fewest takes from the nation's reach to it, and how many other
+  nations hold land within two rings of it), the nation's **target**, the enemy tiles touching the capital, the steps
+  to the boxes within 4 steps, and, on the first rule that asks, each nation's **joints**: how much of its land a
+  tile's loss cuts off its capital ([the cut-off](#war)), read by one walk of the land (`ground.Joints`, Tarjan's
+  articulation points). The steps from each capital are walked once per board and kept (`ground.StepsFrom`).
+- **The target**: the rival whose capital costs least, its steps plus its shields less `pressure` × the nations already
+  pressing it. Every bot of a nation goes for the same one, kept while no other costs less by more than `stick`.
+- **The rules**, in points, 10 for a tile of no flag taken:
 
-A bot keeps the shields it loots and places none yet: the engine has its placement (`shieldable`, then `shield`, as a
-bomb's `blast`), for the bots' next strategy.
+| Rule | Worth |
+|---|---|
+| `gain` | 10 a tile taken, 12 an enemy's, a shield struck on one its share (12 ÷ clicks to take it); a tile a blast leaves blank 10, −20 its own; 4 a tile a virus finds, 8 an enemy's |
+| `spend` | minus each charge's price, so a charge is used only where it pays more |
+| `defence` | an enemy tile within `radius` steps of the capital taken back or blasted, `weight` doubled a step nearer and multiplied by (`capital_shields` + 1) ÷ (shields left + 1); a neutral tile there an enemy touches, half; `lift` more for the take that leaves no enemy next to the capital |
+| `siege` | a tile on the fewest steps to the target's capital, 3 × `weight`, a step off 2 ×, two steps 1 × |
+| `capture` | a rival's capital taken: `value` plus its land, 10 a tile under a `blank` knock-out, 12 under `taker`; blanked by a blast (the cut wipes the nation out): `value` plus 10 a tile; a shield struck on it, its share |
+| `sever` | the most enemy land one tile the move takes, blasts or strikes would cut off its capital, `weight` a tile, a strike its share; a rival's capital is `capture`'s |
+| `ward` | a shield on the capital, `capital` ÷ its clicks to take, once under `shield_per_tile` and while an enemy touches it; on a joint an enemy touches, `joint` a tile it would cut; on a tile facing the target's land, `front`; each ÷ the tile's clicks to take |
+| `compact` | `weight` for each tile of the land the clicked tile touches |
+| `loot` | `box` for a box taken; a tile `reach` steps or fewer from one, a share of it, more the nearer |
+
+- **The plans**:
+
+| Difficulty | Plan |
+|---|---|
+| easy | `gain`, `spend` (all free), `defence` (radius 1, weight 10), `ward` (capital 100), `compact` 2, `loot` (box 40, no reach): it grows, takes boxes, and fights back only next to its capital; no target |
+| normal | `gain`, `spend` (spread 15, enclose 10, bomb 30), `defence` (radius 3, weight 5), `siege` 3, `capture` 200, `ward` (capital 300, joint 5), `compact` 4, `loot` (40, reach 3): it holds its capital's ground, goes for a target, and uses its loot |
+| hard | `gain`, `spend` (20, 10, bomb 50), `defence` (radius 1, weight 5, lift 40), `siege` 8, `capture` 500, `sever` 20, `ward` (500, joint 5, front 40), `compact` 1, `loot` (40, reach 4), its target picked with `pressure` 2 and `stick` 5: it pushes on the target, cuts its land, and finishes the capitals others press |
+
+- **Measured** (`arena_test.go`, bots alone, every seat at 1 s, the board `d100`, its 32 capital shields, 50 seeded
+  matches each, in CI): hard against normal, one nation of 3 against one, wins 50 of 50; normal against the bots of
+  before, 50 of 50. Four nations of 3, one hard against three normal: hard wins 23 of 50, nearly twice its share (two
+  nations often press one); normal against three of before, 50 of 50. An easy, a normal and a hard bot each take back a
+  tile lost next to their capital within two turns (`bot_test.go`). Matches of bots alone mostly end by the
+  last nation standing, in 2 to 6 minutes.
+- **Tried and dropped** (2026-12-09, 200 matches each): a rule that takes back the enemy tiles next to a joint lost to
+  no rule at all, at every weight (a retake trades a click for a click); one that takes a tile giving a joint's land a
+  second link broke even. Shields on the joints do the job instead, and they help hard (127 of 200 against hard with
+  none).
+- **The cost** (`BenchmarkABotsTurn`, Apple M2 Max, a map three minutes into a match of the bots of before: 841 tiles
+  held on `d150`, 1,294 on `d79`): a turn of normal takes 11 µs on `d150` and 35 µs on `d79`, hard's 25 µs and 60 µs;
+  with every charge held, normal 32 µs and 138 µs, hard 66 µs and 200 µs. The bots of before took 3 µs to 52 µs.
+  Every room ticks on one goroutine, every 100 ms: 200 rooms of 12 hard bots make 4,000 turns a second, 0.24 s of
+  that goroutine's second at 60 µs. Each match keeps a joints table of 4 bytes a tile, as the cut's walk does; each
+  board keeps a table of the 18 tiles around each tile, and the steps from each capital asked for, 2 bytes a tile.
 
 Their seats say `bot`.
 

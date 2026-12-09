@@ -241,27 +241,20 @@ func (r Rules) Rematch() Rules {
 	return r
 }
 
-// BotPlay is how a bot of a difficulty plays.
+// BotPlay is how a bot of a difficulty plays, as the rules set it: its pace. How it picks a move is the match's.
 type BotPlay struct {
-	// How long it waits between two clicks, on average: a human's pace.
+	// How long it waits between two moves, on average: a human's pace.
 	Interval time.Duration
-	// The share of its clicks that go to neutral ground while there is some in reach: the rest attack enemy land.
-	NeutralShare float64
-	// How many targets it weighs before it uses a charge: the bomb whose blast hurts its enemies most, the virus with
-	// the most ground around it, the click that closes a pocket.
-	Aim int
-	// The share of its turns it goes for a box in reach, when there is one.
-	LootShare float64
 }
 
 func (d Difficulty) Play() (BotPlay, error) {
 	switch d {
 	case Easy:
-		return BotPlay{Interval: 1600 * time.Millisecond, NeutralShare: 0.9, Aim: 1, LootShare: 0.3}, nil
+		return BotPlay{Interval: 1600 * time.Millisecond}, nil
 	case Normal:
-		return BotPlay{Interval: time.Second, NeutralShare: 0.8, Aim: 4, LootShare: 0.6}, nil
+		return BotPlay{Interval: time.Second}, nil
 	case Hard:
-		return BotPlay{Interval: 600 * time.Millisecond, NeutralShare: 0.6, Aim: 12, LootShare: 0.9}, nil
+		return BotPlay{Interval: 600 * time.Millisecond}, nil
 	}
 	return BotPlay{}, fmt.Errorf("no bot difficulty %q", d)
 }

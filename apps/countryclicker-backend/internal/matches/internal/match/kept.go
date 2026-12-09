@@ -92,6 +92,11 @@ func (m *Match) Kept(now time.Time) Kept {
 		Version: m.version,
 	}
 	kept.Nations = slices.Clone(m.nations)
+	for _, nation := range m.nations {
+		if m.phase != Countdown && m.owners[nation.Capital-1] == 0 {
+			kept.Cleared = append(kept.Cleared, nation.Capital)
+		}
+	}
 	for _, seat := range m.seats {
 		if seat.bot != nil {
 			kept.Bots = append(kept.Bots, KeptBot{
@@ -144,7 +149,7 @@ func (k Kept) Restore(g *ground.Ground, now time.Time) (*Match, error) {
 	if err := k.Rules.Validate(); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNotRestorable, err)
 	}
-	play, err := k.Rules.Bots.Play()
+	play, err := botPlayOf(k.Rules.Bots)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNotRestorable, err)
 	}
@@ -301,7 +306,7 @@ func (m *Match) restoreSeats(k Kept, now time.Time) error {
 	for _, b := range k.Bots {
 		if err := place(Seat{
 			Index: b.Seat, Name: b.Name, Nation: b.Nation, takes: b.Takes, charges: b.Charges,
-			bot: &bot{interval: m.botPlay.Interval, next: now.Add(b.Wait)},
+			bot: &bot{interval: m.botPlay.interval, next: now.Add(b.Wait), mind: m.botPlay.plan},
 		}); err != nil {
 			return err
 		}

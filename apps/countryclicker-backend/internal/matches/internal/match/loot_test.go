@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -176,18 +177,19 @@ func TestBoxesDropNearTheFrontAtTheFrontShare(t *testing.T) {
 	m := warOf(t, g, r)
 	germany := m.Snapshot().Nations[1]
 	m.Hold(0, g.Touching(germany.Capital)[0])
-
-	m.Tick(played.Add(30*time.Second), seeded())
-
-	snapshot := m.Snapshot()
+	before := m.Snapshot()
 	var meeting []ground.Tile
-	for i, owner := range snapshot.Owners {
+	for i, owner := range before.Owners {
 		for _, other := range g.Touching(ground.Tile(i + 1)) {
-			if owner != 0 && snapshot.Owners[other-1] != 0 && snapshot.Owners[other-1] != owner {
+			if owner != 0 && before.Owners[other-1] != 0 && before.Owners[other-1] != owner {
 				meeting = append(meeting, ground.Tile(i+1))
 			}
 		}
 	}
+
+	m.Tick(played.Add(30*time.Second), seeded())
+
+	snapshot := m.Snapshot()
 	require.NotEmpty(t, meeting)
 	steps := g.Spread(meeting, 2)
 	require.NotEmpty(t, snapshot.Boxes)
@@ -381,7 +383,12 @@ func TestAVirusOnItsOwnLandOrAShieldIsRefused(t *testing.T) {
 
 func TestTheBotsLootBoxesAndUseTheirCharges(t *testing.T) {
 	g := boardGround(t)
-	m, random := started(t, g)
+	r := defaultRules()
+	r.CapitalShields = g.CapitalShields()
+	m, err := match.New(match.ID(uuid.New()), g, r, host, "fr", start)
+	require.NoError(t, err)
+	random := seeded()
+	require.True(t, m.Tick(start.Add(time.Minute), random).Started)
 
 	looted, used := 0, map[match.Kind]int{}
 	for second := range 240 {
