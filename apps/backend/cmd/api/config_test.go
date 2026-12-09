@@ -553,6 +553,7 @@ func productionConfig(t *testing.T) Config {
 	for _, anchor := range regexp.MustCompile(`env://([A-Za-z_][A-Za-z0-9_]*)`).FindAllStringSubmatch(string(file), -1) {
 		t.Setenv(anchor[1], "a-secret")
 	}
+	t.Setenv("PUSH_VAPID_PRIVATE_KEY", "zqwh3rAVhw20HDXG1ZDcHypaYhHJ6zuEA_yxf8aq6cg")
 	t.Setenv("SESSION_SECRET", seed)
 	t.Setenv("MEDIA_BUCKET_SECRET", "the-bucket-secret")
 	t.Setenv("MAILROOM_SECRET", "the-mailroom-secret-of-at-least-32-characters")
@@ -743,6 +744,7 @@ func TestTheProductionConfigConnectsClaudeOnTheAPIsDomain(t *testing.T) {
 	for _, anchor := range regexp.MustCompile(`env://([A-Za-z_][A-Za-z0-9_]*)`).FindAllStringSubmatch(string(file), -1) {
 		t.Setenv(anchor[1], "a-secret")
 	}
+	t.Setenv("PUSH_VAPID_PRIVATE_KEY", "zqwh3rAVhw20HDXG1ZDcHypaYhHJ6zuEA_yxf8aq6cg")
 	t.Setenv("SESSION_SECRET", seed)
 	t.Setenv("MAILROOM_SECRET", "the-mailroom-secret-of-at-least-32-characters")
 	t.Setenv("STRIPE_SECRET_KEY", "rk_live_the-shop")
