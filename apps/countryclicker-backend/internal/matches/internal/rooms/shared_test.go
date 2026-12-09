@@ -231,7 +231,7 @@ func TestTheListShowsTheRoomsCountingDownFirst(t *testing.T) {
 func TestAStepCountsTheGuestsInTheMatch(t *testing.T) {
 	_, g, c := setup(t, 10)
 	heard := &humansHeard{}
-	r := rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.NewMemoryStore())
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.Observer{}, rooms.NewMemoryStore())
 	id, err := r.Play(guest(1), "fr", shortRules)
 	require.NoError(t, err)
 	_, err = r.Join(id, guest(2), "jp")

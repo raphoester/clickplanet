@@ -34,7 +34,7 @@ type Callers interface {
 type Service struct {
 	Callers   Callers
 	Rules     rules.Store
-	Rooms     *rooms.Rooms
+	Rooms     rooms.Executor
 	Heartbeat time.Duration
 }
 

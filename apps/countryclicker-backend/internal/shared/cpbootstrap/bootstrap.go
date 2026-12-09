@@ -1,5 +1,5 @@
-// Package cpbootstrap is ClickPlanet's, trimmed to what Country Clicker serves: one public listener, the modules'
-// runners and closers, the error net, the drain and the boot id. No admin, console or internal listener.
+// Package cpbootstrap is ClickPlanet's, trimmed to what Country Clicker serves: one public listener with its metrics,
+// the modules' runners and closers, the error net, the drain and the boot id. No admin, console or internal listener.
 package cpbootstrap
 
 import (
@@ -14,9 +14,11 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpconnect"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cphttpserver"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpprom"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpsecrets"
 )
 
@@ -32,6 +34,8 @@ type Props struct {
 	Logger *slog.Logger
 
 	Server ServerConfig
+
+	Metrics prometheus.Registerer
 
 	RPC     RPCRegistrar
 	Runners RunnerRegistrar
@@ -126,6 +130,7 @@ func run(ctx context.Context, options Options, listen listenFunc) error {
 		return errors.New("the process serves nothing: every module it was given is off")
 	}
 
+	metrics := cpprom.NewRegistry()
 	errorNet := cpconnect.NewErrorInterceptor(options.Logger)
 
 	draining, drain := context.WithCancel(context.Background())
@@ -140,7 +145,7 @@ func run(ctx context.Context, options Options, listen listenFunc) error {
 		return fmt.Errorf("failed to draw the boot id: %w", err)
 	}
 
-	if err := buildModules(ctx, options, routes, runners, closers); err != nil {
+	if err := buildModules(ctx, options, metrics, routes, runners, closers); err != nil {
 		return err
 	}
 
@@ -151,6 +156,7 @@ func run(ctx context.Context, options Options, listen listenFunc) error {
 		cphttpserver.NewBootMiddleware(boot),
 		cphttpserver.IPReaderMiddleware,
 	))
+	mountMetrics(router, metrics, options.Logger)
 
 	public, err := listen(context.Background(), "tcp", options.Server.BindAddress)
 	if err != nil {
@@ -163,6 +169,7 @@ func run(ctx context.Context, options Options, listen listenFunc) error {
 func buildModules(
 	ctx context.Context,
 	options Options,
+	metrics *prometheus.Registry,
 	routes *rpcRoutes,
 	runners *runnerRegistry,
 	closers *closerRegistry,
@@ -181,6 +188,7 @@ func buildModules(
 		err := module.DiSequence(ctx, Props{
 			Logger:  options.Logger,
 			Server:  options.Server,
+			Metrics: metrics,
 			RPC:     routes.forModule(module.Name),
 			Runners: runners,
 			Closers: closers,

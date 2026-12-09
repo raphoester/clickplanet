@@ -137,7 +137,7 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	service := guestsv1controller.Service{Store: store, Directory: directory, Renames: m.renames, Now: time.Now}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return guestsv1connect.NewGuestServiceHandler(service, options...)
-	}, guestsv1controller.NewRateLimitInterceptor(limiter)); err != nil {
+	}, guestsv1controller.NewRateLimitInterceptor(cpconnect.CountRefusals(limiter, "guests", props.Metrics))); err != nil {
 		return fmt.Errorf("failed to mount guests.v1.GuestService: %w", err)
 	}
 

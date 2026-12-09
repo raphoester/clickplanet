@@ -18,12 +18,12 @@ func keeping(t *testing.T) (*rooms.Rooms, *rooms.MemoryStore, *ground.Ground, *c
 	t.Helper()
 	_, g, c := setup(t, 10)
 	store := rooms.NewMemoryStore()
-	return rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, store), store, g, c
+	return rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, rooms.Observer{}, store), store, g, c
 }
 
 func resumed(t *testing.T, store *rooms.MemoryStore, g *ground.Ground, c *clock) *rooms.Rooms {
 	t.Helper()
-	r := rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, store)
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, rooms.Observer{}, store)
 	require.NoError(t, r.Load(t.Context(), slog.New(slog.DiscardHandler)))
 	return r
 }
@@ -94,7 +94,7 @@ func TestAStopMidMatchKeepsItsLastTakes(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		r.Runner(slog.New(slog.DiscardHandler)).Run(ctx)
+		r.Runner().Run(ctx)
 	}()
 	paris, _ := g.Capital("fr")
 	tile := g.Touching(paris)[0]

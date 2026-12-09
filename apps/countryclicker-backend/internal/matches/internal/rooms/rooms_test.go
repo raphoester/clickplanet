@@ -40,7 +40,7 @@ func setup(t *testing.T, maxRooms int) (*rooms.Rooms, *ground.Ground, *clock) {
 	g, err := ground.Load(board)
 	require.NoError(t, err)
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
-	return rooms.New([]*ground.Ground{g}, maxRooms, c.now, &milestones{}, rooms.NewMemoryStore()), g, c
+	return rooms.New([]*ground.Ground{g}, maxRooms, c.now, &milestones{}, rooms.Observer{}, rooms.NewMemoryStore()), g, c
 }
 
 type reached struct {
@@ -190,7 +190,7 @@ func TestAGuestsStepsAreHeardOnceEach(t *testing.T) {
 	require.NoError(t, err)
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
 	heard := &milestones{}
-	r := rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.NewMemoryStore())
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.Observer{}, rooms.NewMemoryStore())
 	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	c.pass(10 * time.Second)
