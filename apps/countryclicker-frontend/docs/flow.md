@@ -152,9 +152,25 @@ match) needs none of them.
 
 - Stop timer / Start timer: `StopCountdown`, `RestartCountdown`. A stopped room shows Waiting in place of the countdown.
 - Length, Seats, Per nation, Map, Bots, Knock-out (Blank or To taker): each is ClickPlanet's `Choices`, a button a
-  value in one row (a select past five values, the value alone when there is one). Each pick calls `ChangeSettings` at once, from the offer the state carries. Per
-  nation lists only what the offer pairs with the seat count; a new seat count keeps the seats a nation, else takes the
-  nearest below (`src/domain/roomSettings.ts`). A refusal shows "A player would lose their seat".
+  value in one row, 44 px high as ClickPlanet's (a select past five values). A setting with one value is still a row
+  with its one button, picked: 16 seats play 4 a nation only (the server's offer), and until 2026-12-09 that row
+  showed the bare value, 26 px shorter, so every row under it moved under the finger.
+- **A pick shows at once** (`src/app/room/useRoomSettings.ts`, `settingsSaver.ts`), as ClickPlanet's saved switches
+  do (`EmailsSwitch`): the row shows the pick in the frame of the tap and keeps it until the room's state names it.
+  Until 2026-12-09 a row waited for the stream's state (300 to 450 ms on a phone), and the next tap was built on the
+  room's older state: Seats 4 then Per nation 4 within that time sent 12 seats again.
+- **One `ChangeSettings` is in flight at a time**, and the next carries the newest pick: two saves never race on the
+  wire, and the last tap wins on the page and in the room, at 5 taps a second too (60 taps made 43 calls). A state of
+  an older save never draws over a newer pick. A saved pick the stream never names is dropped after 3 s (`SETTLE_MS`).
+- **Per nation** lists what the offer pairs with the seat count shown. A new seat count keeps the seats a nation the
+  owner last asked for (`asked`), else takes the nearest the count has, the smaller of two as near, in the frame of
+  the tap; the owner's own choice comes back with a count that holds it (12 seats at 3, 4 seats shows 2, 12 seats
+  shows 3 again). `withSeatCount` in `src/domain/roomSettings.ts`.
+- **A refusal puts the room's settings back** and says why for 3.5 s at the end of the refused row's label line
+  (`Choices`' `note`), over no option: "3 nations are seated, not 2", "A nation has 3 players seated", "A nation has
+  no place on that map" (the server answers `FailedPrecondition` for the three; `refusalWords` tells them apart from
+  the seats the page shows), "Too many changes. Wait a moment" for the rooms' rate limit (`ResourceExhausted`), "No
+  answer. Check your network" for a call with no answer. The timer's own refusal stays a bubble over its button.
 - − n bots + and Start now: `StartNow` with 0 up to the free seats, every free seat at first. A refusal (one nation)
   shows "Add a bot to play".
 
@@ -163,7 +179,9 @@ match) needs none of them.
 Map picks the room's size, so its board ([the board](board.md)). The page draws one board for its life, as
 ClickPlanet's does: a match state naming another board writes that board in `sessionStorage` and reloads the page
 (`src/backends/boards.ts`, a copy of ClickPlanet's `BoardChanges`). After the reload the page draws the kept board,
-`GetCurrentMatch` finds the room again and the lobby shows on the new map. The sheet opens on Players after the reload.
+`GetCurrentMatch` finds the room again and the lobby shows on the new map: the same room, no setting lost. The owner's
+sheet opens on Settings again (`src/app/room/hostingMemory.ts` keeps the room whose Settings tab was open in
+`sessionStorage`), and a pick the reload overtook is sent again (`sessionPicks` in `settingsSaver.ts`).
 A board this build does not carry reloads once, for a newer build, then fails (`StaleBundleError`). Play's rooms are on
 `d100`, so a guest back home from another map reloads onto it the same way.
 
@@ -326,6 +344,6 @@ stream sends the result after the room's state. Not after Home or Play again: th
 
 A short note shows for 3.5 s in ClickPlanet's `Bubble` (`packages/ui`), over the control that caused it: Play on home
 ("This match has started", "This room is gone"), the nations for a flag change, Copy link, the name field, the timer's
-button for a setting, Start now for a start, the result's buttons for Rematch, the charge slots for a click (the
+button for the timer (a setting's refusal is in its row, [above](#the-owners-controls)), Start now for a start, the result's buttons for Rematch, the charge slots for a click (the
 clicks' dock on a phone). One shows at a time (`src/app/NoteLine.tsx`, on `told.ts`): a newer note takes the place, and
 the one before shows again after it.

@@ -143,7 +143,7 @@ export type Backends = {
     // The room's owner starts its match with bots more.
     startNow(matchId: string, bots: number): Promise<Ordering>
     // The room's owner gives its next match these settings.
-    changeSettings(matchId: string, settings: Settings): Promise<Ordering>
+    changeSettings(matchId: string, settings: Settings): Promise<SettingsSaving>
 }
 
 // Three of the server's 5 s heartbeats (httpServer.streamHeartbeat) missed: the match's stream is dead.
@@ -419,7 +419,7 @@ export function connectBackends(
                 await matches.changeSettings({matchId, settings: wireSettingsOf(settings)})
                 return {kind: "done"}
             } catch (e) {
-                return orderingOf(e)
+                return settingsSavingOf(e)
             }
         },
     }
@@ -538,6 +538,20 @@ export function leavingOf(e: unknown): Leaving {
         case Code.PermissionDenied:
         case Code.NotFound:
             return {kind: "left"}
+        default:
+            throw e
+    }
+}
+
+// A refused save of the settings: the room's refusal, or the rooms' rate limit. Anything else is thrown.
+export type SettingsSaving = {kind: "done"} | {kind: "refused"} | {kind: "limited"}
+
+export function settingsSavingOf(e: unknown): SettingsSaving {
+    switch (ConnectError.from(e).code) {
+        case Code.FailedPrecondition:
+            return {kind: "refused"}
+        case Code.ResourceExhausted:
+            return {kind: "limited"}
         default:
             throw e
     }

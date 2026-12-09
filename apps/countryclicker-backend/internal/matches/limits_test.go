@@ -26,6 +26,30 @@ func TestAClassroomOnOneAddressPollsTheRoomsEveryThreeSecondsAndIsNeverRefused(t
 	}
 }
 
+func TestAnOwnerInThatClassroomChangesTheSettingsFiveTimesASecondAndIsNeverRefused(t *testing.T) {
+	const (
+		tabs           = 40
+		tapsPerSecond  = 5
+		secondsTapping = 60
+	)
+	clock := cptime.NewFixedClock(time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC))
+	limiter := cpratelimit.New("test", Config{}.rateLimiter(), clock)
+
+	for second := range secondsTapping {
+		if second%3 == 0 {
+			for tab := range tabs {
+				allowed, _ := limiter.Take(scope)
+				require.Truef(t, allowed, "poll of tab %d at second %d", tab, second)
+			}
+		}
+		for tap := range tapsPerSecond {
+			allowed, _ := limiter.Take(scope)
+			require.Truef(t, allowed, "tap %d of second %d", tap, second)
+		}
+		clock.Advance(time.Second)
+	}
+}
+
 func TestTheRoomCallsOfOneScopeStopAtTheBurst(t *testing.T) {
 	clock := cptime.NewFixedClock(time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC))
 	limiter := cpratelimit.New("test", Config{}.rateLimiter(), clock)

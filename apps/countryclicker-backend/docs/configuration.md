@@ -22,7 +22,7 @@
 | `chat.storage.pruneInterval` | how often the prune runs (1h). |
 | `chat.rateLimiter` | `SendMessage`'s bucket per caller's scope: `perSecond` 0.33, `burst` 5, ClickPlanet's. |
 | `guests.rateLimiter` | `CreateGuest`'s and `SetName`'s one bucket per caller's scope: `perSecond` 0.2, `burst` 30 (the defaults). A classroom on one address arrives at once; then one more every 5 s. `GetGuest` has no limit: every page load makes one. |
-| `matches.rateLimiter` | one bucket per caller's scope for `Play`, `JoinRoom`, `ListRooms` and `ChangeSettings`: `perSecond` 20, `burst` 100 (the defaults). The page reads `ListRooms` every 3 s, so 60 open pages on one address stay under it. |
+| `matches.rateLimiter` | one bucket per caller's scope for `Play`, `JoinRoom`, `ListRooms` and `ChangeSettings`: `perSecond` 20, `burst` 100 (the defaults). The page reads `ListRooms` every 3 s, so 60 open pages on one address stay under it. An owner's settings never meet it: the page sends one `ChangeSettings` at a time, about 2 a second at 5 taps a second, and 5 a second beside 40 polling pages are still under it (`limits_test.go`). |
 | `matches.clickLimiter` | `Click`'s bucket per caller's scope: `perSecond` 100, `burst` 1000 (the defaults). A stop for floods only, far above [the click quota](matches.md#the-click-quota) (a nation refills 2 clicks a second, a seat holds 45): 30 seats on one address never meet it. |
 | `matches.maxRooms` | the most matches held at once (default 200). Past it, Play answers `ResourceExhausted`. |
 

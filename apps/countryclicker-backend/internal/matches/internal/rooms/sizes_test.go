@@ -123,3 +123,25 @@ func TestAMapSizeWhoseBoardHasNoGroundForASeatedFlagIsRefused(t *testing.T) {
 	require.ErrorIs(t, r.Configure(id, guest(1).Guest, sized(rules.Tiny)), match.ErrUnseated)
 	assert.Equal(t, "d100", stateOf(t, r, id).Board)
 }
+
+func TestAnOwnerAloneTakesEveryOfferedSeatPlanOnEveryMapAndTheLastOneStays(t *testing.T) {
+	c := &clock{at: time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)}
+	r := rooms.New(listOf(everyBoard(t)), 10, c.now, &milestones{}, rooms.Observer{}, rooms.NewMemoryStore())
+	id, err := r.Play(guest(1), "fr", twelveSeats)
+	require.NoError(t, err)
+	offer := rules.TheOffer()
+	seats := make([]int, 0, len(offer.Sizes)*len(offer.Plans))
+
+	for _, size := range offer.Sizes {
+		for _, plan := range offer.Plans {
+			settings := sized(size)
+			settings.Seats, settings.SeatsPerNation = plan.Seats, plan.SeatsPerNation
+
+			require.NoErrorf(t, r.Configure(id, guest(1).Guest, settings), "%d seats, %d a nation, on a %s map", plan.Seats, plan.SeatsPerNation, size)
+
+			assert.Equal(t, settings, stateOf(t, r, id).Settings, "the room plays the last settings it took")
+			seats = append(seats, plan.Seats)
+		}
+	}
+	assert.Subset(t, seats, []int{4, 6, 8, 12, 16}, "every seat count has a seats a nation")
+}

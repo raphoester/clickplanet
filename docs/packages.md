@@ -86,7 +86,8 @@ in its words.
   word at the end of a row (Country Clicker's "Full"). ClickPlanet's `app/components/SelectWithSearch.tsx` and
   `visibleOptions.ts` wrap them with its flag, its words and its locale; their tests stay in ClickPlanet.
 - `Tabs.tsx` and `Tabs.css`: a tab list and its panel (`Tabs`, `TabPanel`), taken out of ClickPlanet's account panel.
-- `Choices.tsx`: a few values, each a button, one picked. `RankCoin.tsx`: a rank, a coin for the first three.
+- `Choices.tsx`: a few values, each a button, one picked. An optional `note` says why a pick did not stay, at the
+  end of the label's line (`role="alert"`): it moves no option and covers none. Country Clicker's room settings use it. `RankCoin.tsx`: a rank, a coin for the first three.
   `StatTiles.tsx`: a row of boxes, a label over a figure (`columns`, 2 when not given).
 - `Bubble.tsx`: a line of text over the element that caused it, for `BUBBLE_MS` (3.5 s). `told.ts`: the queue behind
   one line of notices, where the newest shows and the one before shows again after it. ClickPlanet's news line and

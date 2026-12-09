@@ -35,13 +35,50 @@ export function perNationOf(offer: Offer, seatCount: number): number[] {
     return offer.plans.filter((plan) => plan.seatCount === seatCount).map((plan) => plan.seatsPerNation).sort((a, b) => a - b)
 }
 
-// The settings with a new seat count: the seats a nation stay when the offer has them with it, else the nearest below.
-export function withSeatCount(offer: Offer, settings: Settings, seatCount: number): Settings {
-    const choices = perNationOf(offer, seatCount)
-    const seatsPerNation = choices.includes(settings.seatsPerNation)
-        ? settings.seatsPerNation
-        : choices.filter((each) => each <= settings.seatsPerNation).at(-1) ?? choices[0] ?? settings.seatsPerNation
-    return {...settings, seatCount, seatsPerNation}
+// The settings with a new seat count. The seats a nation are the ones the owner asked for when the offer pairs them with
+// that count, else the nearest it does pair, the smaller of two as near: a count that cannot hold the owner's choice
+// does not lose it for the next count.
+export function withSeatCount(offer: Offer, settings: Settings, seatCount: number, asked: number = settings.seatsPerNation): Settings {
+    const nearest = perNationOf(offer, seatCount).reduce<number | undefined>(
+        (best, each) => best === undefined || Math.abs(each - asked) < Math.abs(best - asked) ? each : best,
+        undefined,
+    )
+    return {...settings, seatCount, seatsPerNation: nearest ?? settings.seatsPerNation}
+}
+
+export function sameSettings(one: Settings, other: Settings): boolean {
+    return one.lengthMs === other.lengthMs && one.seatCount === other.seatCount && one.seatsPerNation === other.seatsPerNation
+        && one.bots === other.bots && one.size === other.size && one.knockOut === other.knockOut
+}
+
+// The setting the owner's pick changed: the row its refusal is said on.
+export type SettingName = "size" | "seatCount" | "seatsPerNation" | "lengthMs" | "bots" | "knockOut"
+
+const SETTING_NAMES: readonly SettingName[] = ["size", "seatCount", "seatsPerNation", "lengthMs", "bots", "knockOut"]
+
+export function changedSetting(from: Settings, to: Settings): SettingName | undefined {
+    return SETTING_NAMES.find((name) => from[name] !== to[name])
+}
+
+// Why a save did not stay. The server refuses a change in the lobby for the seats taken or for the map
+// (FailedPrecondition, one code for both); the page tells them apart from the seats it shows.
+export type SaveFailure = "refused" | "limited" | "lost"
+
+export function refusalWords(match: Match, refused: Settings, failure: SaveFailure): string {
+    switch (failure) {
+        case "limited":
+            return "Too many changes. Wait a moment"
+        case "lost":
+            return "No answer. Check your network"
+        case "refused":
+            break
+    }
+    const nations = Math.floor(refused.seatCount / refused.seatsPerNation)
+    if (match.nations.length > nations) return `${match.nations.length} nations are seated, not ${nations}`
+    const seated = Math.max(0, ...match.nations.map((nation) => match.seats.filter((seat) => seat.nation === nation.index).length))
+    if (seated > refused.seatsPerNation) return `A nation has ${seated} players seated`
+    if (refused.size !== match.size) return "A nation has no place on that map"
+    return "The room did not take it"
 }
 
 export function settingsOf(match: Match): Settings {

@@ -3,6 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {cleanup, fireEvent, render, screen, within} from "@testing-library/react"
 import {type Match, NO_CHARGES} from "../../domain/match.ts"
 import {Room, type RoomProps} from "./Room.tsx"
+import {settingsOf} from "../../domain/roomSettings.ts"
 
 afterEach(() => {
     cleanup()
@@ -37,10 +38,12 @@ const offer = {
 
 function renderRoom(over: Partial<Match> = {}, wide = false, hosting = false) {
     vi.stubGlobal("matchMedia", () => ({matches: wide, addEventListener: vi.fn(), removeEventListener: vi.fn()}))
+    const shown = {...match, ...over}
     const props: RoomProps = {
-        match: {...match, ...over}, now: 0, flags: [], hosting,
+        match: shown, now: 0, flags: [], hosting,
+        settings: shown.offer === undefined ? undefined : {settings: settingsOf(shown), asked: shown.seatsPerNation, pick: vi.fn()},
         onPick: vi.fn(), onCopyLink: vi.fn(), onRename: vi.fn(async () => true), onLeave: vi.fn(), onKick: vi.fn(),
-        onStop: vi.fn(), onRestart: vi.fn(), onStartNow: vi.fn(), onChangeSettings: vi.fn(), onHost: vi.fn(),
+        onStop: vi.fn(), onRestart: vi.fn(), onStartNow: vi.fn(), onHost: vi.fn(),
     }
     render(<Room {...props}/>)
     return props
