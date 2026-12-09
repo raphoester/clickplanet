@@ -1,5 +1,5 @@
 // Package cpratelimit is ClickPlanet's token buckets, copied: one bucket per key, refilled at the policy's rate up to its
-// burst, a take of any cost, a pace per key, a bank earned from a start. Its refill charge (Fill, Add) and its trap's
+// burst, a take of any cost, a pace per key, a bank earned from a start, the refill charge's Fill. Add and its trap's
 // debt (Drain) are left out: nothing here uses them.
 package cpratelimit
 
@@ -204,6 +204,35 @@ func (l *Limiter) follow(now time.Time) {
 	for _, b := range l.buckets {
 		b.tokens = math.Min(b.tokens, l.capacity(b))
 	}
+}
+
+func (l *Limiter) Fill(key Key) (bool, State) {
+	return l.add(key, math.Inf(1))
+}
+
+func (l *Limiter) add(key Key, n float64) (bool, State) {
+	now := l.clock.Now()
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	l.follow(now)
+
+	b, ok := l.buckets[key.Name]
+	if !ok {
+		b = l.newBucket(key, now)
+	}
+
+	l.refill(b, now)
+	if n <= 0 || b.tokens >= l.capacity(b) {
+		// Not stored when unknown: a bucket with nothing added is the one a new key would make.
+		return false, l.state(b)
+	}
+
+	b.tokens = math.Min(b.tokens+n, l.capacity(b))
+	l.buckets[key.Name] = b
+
+	return true, l.state(b)
 }
 
 func (l *Limiter) newBucket(key Key, now time.Time) *bucket {

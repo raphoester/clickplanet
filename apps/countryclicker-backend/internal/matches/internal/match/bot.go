@@ -42,7 +42,7 @@ func (m *Match) playBots(now time.Time, random *rand.Rand) []Change {
 		}
 		b.next = now.Add(b.wait(random))
 		held := m.seats[i].charges
-		if m.stock(i).Tokens < 1 && held.Viruses+held.Bombs+held.Shields == 0 {
+		if m.stock(i).Tokens < 1 && held.Viruses+held.Bombs+held.Shields+held.Refills == 0 {
 			continue
 		}
 		mv, ok := b.mind.move(m, i, random)
@@ -70,6 +70,12 @@ func (m *Match) play(seat int, mv move, now time.Time, random *rand.Rand) []Chan
 		}
 		placement := m.shield(seat, mv.tile)
 		return []Change{{Placement: &placement}}
+	case refillMove:
+		if m.refillable(seat) != nil {
+			return nil
+		}
+		refilling := m.refill(seat)
+		return []Change{{Refill: &refilling}}
 	case clickMove, spreadMove, encloseMove:
 	}
 	changes, err := m.click(seat, mv.tile, Use{Spread: mv.kind == spreadMove, Enclose: mv.kind == encloseMove}, random)

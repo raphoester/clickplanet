@@ -183,6 +183,11 @@ export enum ChargeKind {
    * @generated from enum value: CHARGE_KIND_SHIELD = 5;
    */
   SHIELD = 5,
+
+  /**
+   * @generated from enum value: CHARGE_KIND_REFILL = 6;
+   */
+  REFILL = 6,
 }
 // Retrieve enum metadata with: proto3.getEnumType(ChargeKind)
 proto3.util.setEnumType(ChargeKind, "matches.v1.ChargeKind", [
@@ -192,6 +197,7 @@ proto3.util.setEnumType(ChargeKind, "matches.v1.ChargeKind", [
   { no: 3, name: "CHARGE_KIND_VIRUS" },
   { no: 4, name: "CHARGE_KIND_BOMB" },
   { no: 5, name: "CHARGE_KIND_SHIELD" },
+  { no: 6, name: "CHARGE_KIND_REFILL" },
 ]);
 
 /**
@@ -1951,6 +1957,90 @@ export class VirusRefusal extends Message<VirusRefusal> {
 }
 
 /**
+ * @generated from message matches.v1.UseRefillRequest
+ */
+export class UseRefillRequest extends Message<UseRefillRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  constructor(data?: PartialMessage<UseRefillRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.UseRefillRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseRefillRequest {
+    return new UseRefillRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseRefillRequest {
+    return new UseRefillRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseRefillRequest {
+    return new UseRefillRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseRefillRequest | PlainMessage<UseRefillRequest> | undefined, b: UseRefillRequest | PlainMessage<UseRefillRequest> | undefined): boolean {
+    return proto3.util.equals(UseRefillRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message matches.v1.UseRefillResponse
+ */
+export class UseRefillResponse extends Message<UseRefillResponse> {
+  /**
+   * What the caller's seat holds after it: full.
+   *
+   * @generated from field: matches.v1.ClickBudget budget = 1;
+   */
+  budget?: ClickBudget;
+
+  /**
+   * What the caller holds after it.
+   *
+   * @generated from field: matches.v1.Charges charges = 2;
+   */
+  charges?: Charges;
+
+  constructor(data?: PartialMessage<UseRefillResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.UseRefillResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "budget", kind: "message", T: ClickBudget },
+    { no: 2, name: "charges", kind: "message", T: Charges },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UseRefillResponse {
+    return new UseRefillResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UseRefillResponse {
+    return new UseRefillResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UseRefillResponse {
+    return new UseRefillResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UseRefillResponse | PlainMessage<UseRefillResponse> | undefined, b: UseRefillResponse | PlainMessage<UseRefillResponse> | undefined): boolean {
+    return proto3.util.equals(UseRefillResponse, a, b);
+  }
+}
+
+/**
  * @generated from message matches.v1.ListenForEventsRequest
  */
 export class ListenForEventsRequest extends Message<ListenForEventsRequest> {
@@ -2054,6 +2144,12 @@ export class MatchEvent extends Message<MatchEvent> {
      */
     value: ShieldPlaced;
     case: "shieldPlaced";
+  } | {
+    /**
+     * @generated from field: matches.v1.RefillUsed refill_used = 12;
+     */
+    value: RefillUsed;
+    case: "refillUsed";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<MatchEvent>) {
@@ -2074,6 +2170,7 @@ export class MatchEvent extends Message<MatchEvent> {
     { no: 9, name: "boxes_dropped", kind: "message", T: BoxesDropped, oneof: "event" },
     { no: 10, name: "knocked_out", kind: "message", T: KnockedOut, oneof: "event" },
     { no: 11, name: "shield_placed", kind: "message", T: ShieldPlaced, oneof: "event" },
+    { no: 12, name: "refill_used", kind: "message", T: RefillUsed, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MatchEvent {
@@ -2473,6 +2570,11 @@ export class Charges extends Message<Charges> {
    */
   shields = 0;
 
+  /**
+   * @generated from field: uint32 refills = 6;
+   */
+  refills = 0;
+
   constructor(data?: PartialMessage<Charges>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2486,6 +2588,7 @@ export class Charges extends Message<Charges> {
     { no: 3, name: "enclosures", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "viruses", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "shields", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "refills", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Charges {
@@ -2729,6 +2832,53 @@ export class ShieldPlaced extends Message<ShieldPlaced> {
 
   static equals(a: ShieldPlaced | PlainMessage<ShieldPlaced> | undefined, b: ShieldPlaced | PlainMessage<ShieldPlaced> | undefined): boolean {
     return proto3.util.equals(ShieldPlaced, a, b);
+  }
+}
+
+/**
+ * A refill a seat used: its clicks are full. It changes no tile, so it counts no version.
+ *
+ * @generated from message matches.v1.RefillUsed
+ */
+export class RefillUsed extends Message<RefillUsed> {
+  /**
+   * @generated from field: uint32 seat = 1;
+   */
+  seat = 0;
+
+  /**
+   * What the seat holds after it.
+   *
+   * @generated from field: matches.v1.Charges charges = 2;
+   */
+  charges?: Charges;
+
+  constructor(data?: PartialMessage<RefillUsed>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.RefillUsed";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "seat", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "charges", kind: "message", T: Charges },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RefillUsed {
+    return new RefillUsed().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RefillUsed {
+    return new RefillUsed().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RefillUsed {
+    return new RefillUsed().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RefillUsed | PlainMessage<RefillUsed> | undefined, b: RefillUsed | PlainMessage<RefillUsed> | undefined): boolean {
+    return proto3.util.equals(RefillUsed, a, b);
   }
 }
 

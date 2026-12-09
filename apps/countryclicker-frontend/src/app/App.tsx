@@ -1,6 +1,6 @@
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react"
 import {ClickMeter} from "@clickplanet/ui/ClickMeter.tsx"
-import {canClick, type ClickStock, now as clock} from "@clickplanet/ui/clickBudget.ts"
+import {canClick, type ClickStock, now as clock, tokensAt} from "@clickplanet/ui/clickBudget.ts"
 import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft} from "../domain/clock.ts"
 import {countryName, fullCountryName} from "../domain/countries.ts"
@@ -26,6 +26,7 @@ import {
     withKnockOut,
     withLoot,
     withPlacement,
+    withRefill,
     withTake,
     youAreOut,
     yourCharges,
@@ -84,7 +85,10 @@ const SHIELD_NOTES = {
     notYours: "Shields go on your own tiles",
 } as const
 
-const LOOT_NAMES: Record<ChargeKind, string> = {spread: "Spread", enclose: "Enclose", shield: "Shield", virus: "Virus", bomb: "Bomb"}
+// ClickPlanet's line for a refill pressed with the clicks full: nothing is sent.
+const REFILL_FULL = "Your clicks are already full"
+
+const LOOT_NAMES: Record<ChargeKind, string> = {refill: "Refill", spread: "Spread", enclose: "Enclose", shield: "Shield", virus: "Virus", bomb: "Bomb"}
 
 // What a box gave you, in a word: what it held, or that the stack was full.
 function lootNote(loot: Loot): string {
@@ -302,6 +306,9 @@ export function App({backends}: {backends: Backends}) {
                     shieldedRef.current(update.placement.tile, update.placement.seat)
                     setMatch((before) => before === undefined ? before : withPlacement(before, update.placement))
                     return
+                case "refill":
+                    setMatch((before) => before === undefined ? before : withRefill(before, update.refill))
+                    return
                 case "ended":
                     setResult(update.result)
                     return
@@ -388,6 +395,21 @@ export function App({backends}: {backends: Backends}) {
             })
         })
     }, [globe, backends, playing])
+
+    // ClickPlanet's refill: one press fills the clicks, and the meter jumps with the answer. With the clicks full it
+    // sends nothing and says so; a refusal says nothing.
+    const spendRefill = useCallback((id: string) => {
+        const held = budgetRef.current
+        if (held !== undefined && tokensAt(held, clock()) >= held.capacity) {
+            setNote({text: REFILL_FULL, at: "click"})
+            return
+        }
+        void backends.useRefill(id)
+            .then((refilling) => {
+                if (refilling.kind === "refilled" && refilling.budget !== undefined) setBudget(refilling.budget)
+            })
+            .catch((e: unknown) => console.error("the refill was not used", e))
+    }, [backends])
 
     const radius = match?.bombRadius ?? 0
     const range = match?.loot.bombRange ?? 0
@@ -598,6 +620,10 @@ export function App({backends}: {backends: Backends}) {
                     armed={armed}
                     onHome={() => void goHome(match.id)}
                     onToggle={(kind) => {
+                        if (kind === "refill") {
+                            spendRefill(match.id)
+                            return
+                        }
                         const turnsOn = chosen !== kind
                         setChosen(turnsOn ? kind : undefined)
                         if (turnsOn && kind === "bomb") setNote({text: BOMB_LEARN, at: "click"})

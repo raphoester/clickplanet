@@ -416,7 +416,7 @@ type KnockOut struct {
 }
 
 // Change is one write to the match, in the order the match made it: a take, a claim of a charge, a blast, a box looted,
-// the boxes dropped or a shield placed.
+// the boxes dropped, a shield placed or a refill used.
 type Change struct {
 	Take      *Take
 	Claim     *Claim
@@ -424,6 +424,7 @@ type Change struct {
 	Loot      *Loot
 	Dropped   *Dropped
 	Placement *Placement
+	Refill    *Refilling
 }
 
 // Moment is what a tick did: the boxes dropped, the viruses' spreads, the bots' takes, charges and blasts, and whether

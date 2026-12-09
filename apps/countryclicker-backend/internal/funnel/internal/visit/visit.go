@@ -72,11 +72,12 @@ const (
 	ChangedSettings Step = "changed_settings"
 	// The guest's first box looted in the match.
 	BoxLooted Step = "box_looted"
-	// The guest's first spread, enclosure, virus and shield in the match; a bomb is bomb_dropped.
+	// The guest's first spread, enclosure, virus, shield and refill in the match; a bomb is bomb_dropped.
 	SpreadUsed   Step = "spread_used"
 	EncloseUsed  Step = "enclose_used"
 	VirusUsed    Step = "virus_used"
 	ShieldPlaced Step = "shield_placed"
+	RefillUsed   Step = "refill_used"
 )
 
 // Reached is a guest's step in one match.

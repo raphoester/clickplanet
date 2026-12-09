@@ -262,6 +262,27 @@ func (s Service) PlaceShield(
 	return connect.NewResponse(&matchesv1.PlaceShieldResponse{Charges: chargesOf(placement.Charges)}), nil
 }
 
+func (s Service) UseRefill(
+	ctx context.Context,
+	req *connect.Request[matchesv1.UseRefillRequest],
+) (*connect.Response[matchesv1.UseRefillResponse], error) {
+	player, err := s.player(ctx, req.Header())
+	if err != nil {
+		return nil, err
+	}
+	id, err := match.ParseID(req.Msg.GetMatchId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	refilling, err := s.Rooms.UseRefill(id, player.Guest)
+	if err != nil {
+		return nil, refusal(err)
+	}
+	return connect.NewResponse(&matchesv1.UseRefillResponse{
+		Budget: budgetOf(refilling.Budget), Charges: chargesOf(refilling.Charges),
+	}), nil
+}
+
 func (s Service) KickPlayer(
 	ctx context.Context,
 	req *connect.Request[matchesv1.KickPlayerRequest],
@@ -444,6 +465,8 @@ func (s Service) ListenForEvents(
 			case change.Placement != nil:
 				version = change.Placement.Version
 				event = placedEvent(*change.Placement)
+			case change.Refill != nil:
+				event = refilledEvent(*change.Refill)
 			case change.End != nil:
 				event = endedEvent(*change.End, player.Guest)
 			}
@@ -517,6 +540,8 @@ func refusal(err error) error {
 		{match.ErrNotYourTile, connect.CodeFailedPrecondition, nil},
 		{match.ErrTileFull, connect.CodeFailedPrecondition, nil},
 		{match.ErrNoShield, connect.CodeNotFound, nil},
+		{match.ErrStockFull, connect.CodeFailedPrecondition, nil},
+		{match.ErrNoRefill, connect.CodeNotFound, nil},
 	} {
 		if errors.Is(err, known.err) {
 			refused := connect.NewError(known.code, err)
@@ -717,6 +742,13 @@ func placedEvent(placement match.Placement) *matchesv1.MatchEvent {
 	}}}
 }
 
+func refilledEvent(refilling match.Refilling) *matchesv1.MatchEvent {
+	return &matchesv1.MatchEvent{Event: &matchesv1.MatchEvent_RefillUsed{RefillUsed: &matchesv1.RefillUsed{
+		Seat:    uint32(refilling.Seat), //nolint:gosec // a match has a handful of seats.
+		Charges: chargesOf(refilling.Charges),
+	}}}
+}
+
 func kindOf(kind match.Kind) matchesv1.ChargeKind {
 	switch kind {
 	case match.Spread:
@@ -729,6 +761,8 @@ func kindOf(kind match.Kind) matchesv1.ChargeKind {
 		return matchesv1.ChargeKind_CHARGE_KIND_BOMB
 	case match.Shield:
 		return matchesv1.ChargeKind_CHARGE_KIND_SHIELD
+	case match.Refill:
+		return matchesv1.ChargeKind_CHARGE_KIND_REFILL
 	}
 	return matchesv1.ChargeKind_CHARGE_KIND_UNSPECIFIED
 }
@@ -740,6 +774,7 @@ func chargesOf(charges match.Charges) *matchesv1.Charges {
 		Enclosures:   uint32(charges.Enclosures), //nolint:gosec // a seat holds a handful.
 		Viruses:      uint32(charges.Viruses),    //nolint:gosec // a seat holds a handful.
 		Shields:      uint32(charges.Shields),    //nolint:gosec // a seat holds a handful.
+		Refills:      uint32(charges.Refills),    //nolint:gosec // a seat holds a handful.
 	}
 }
 
@@ -752,7 +787,7 @@ func lootRulesOf(loot rules.Loot) *matchesv1.LootRules {
 		VirusEvery:      durationpb.New(loot.VirusEvery),
 		Held: chargesOf(match.Charges{
 			Bombs: loot.BombsHeld, Spreads: loot.SpreadHeld, Enclosures: loot.EncloseHeld, Viruses: loot.VirusHeld,
-			Shields: loot.ShieldHeld,
+			Shields: loot.ShieldHeld, Refills: loot.RefillHeld,
 		}),
 		ShieldPerTile: uint32(loot.ShieldPerTile), //nolint:gosec // the rules keep it to 255.
 	}

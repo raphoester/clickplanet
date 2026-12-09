@@ -94,20 +94,22 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 				INSERT INTO room_loot (room, box_every, boxes_max, box_front_share, box_spread, box_enclose, box_virus,
 				                       box_bomb, spread_held, spread_per_box, spread_rings, enclose_held, enclose_per_box,
 				                       enclose_max_tiles, virus_held, virus_every, virus_infections, bombs_held,
-				                       bomb_range, bomb_rings, box_shield, shield_held, shield_per_box, shield_per_tile)
+				                       bomb_range, bomb_rings, box_shield, shield_held, shield_per_box, shield_per_tile,
+				                       box_refill, refill_held)
 				SELECT room, make_interval(secs => box_every), boxes_max, box_front_share, box_spread, box_enclose,
 				       box_virus, box_bomb, spread_held, spread_per_box, spread_rings, enclose_held, enclose_per_box,
 				       enclose_max_tiles, virus_held, make_interval(secs => virus_every), virus_infections, bombs_held,
-				       bomb_range, bomb_rings, box_shield, shield_held, shield_per_box, shield_per_tile
+				       bomb_range, bomb_rings, box_shield, shield_held, shield_per_box, shield_per_tile, box_refill,
+				       refill_held
 				FROM unnest($1::uuid[], $2::float8[], $3::integer[], $4::real[], $5::integer[], $6::integer[],
 				            $7::integer[], $8::integer[], $9::integer[], $10::integer[], $11::integer[], $12::integer[],
 				            $13::integer[], $14::integer[], $15::integer[], $16::float8[], $17::integer[], $18::integer[],
 				            $19::integer[], $20::integer[], $21::integer[], $22::integer[], $23::integer[],
-				            $24::integer[])
+				            $24::integer[], $25::integer[], $26::integer[])
 				     AS l(room, box_every, boxes_max, box_front_share, box_spread, box_enclose, box_virus, box_bomb,
 				          spread_held, spread_per_box, spread_rings, enclose_held, enclose_per_box, enclose_max_tiles,
 				          virus_held, virus_every, virus_infections, bombs_held, bomb_range, bomb_rings, box_shield,
-				          shield_held, shield_per_box, shield_per_tile)
+				          shield_held, shield_per_box, shield_per_tile, box_refill, refill_held)
 				ON CONFLICT (room) DO NOTHING`,
 				c.args(),
 			},
@@ -131,41 +133,41 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 			{
 				"the players", `
 				INSERT INTO players (room, seat, name, nation, guest, takes, clicks, bombs, spread_clicks, enclosures,
-				                     viruses, shields)
+				                     viruses, shields, refills)
 				SELECT * FROM unnest($1::uuid[], $2::smallint[], $3::text[], $4::smallint[], $5::uuid[], $6::integer[],
 				                     $7::real[], $8::smallint[], $9::smallint[], $10::smallint[], $11::smallint[],
-				                     $12::smallint[])
+				                     $12::smallint[], $13::smallint[])
 				ON CONFLICT (room, seat) DO UPDATE SET takes = excluded.takes, clicks = excluded.clicks,
 				    bombs = excluded.bombs, spread_clicks = excluded.spread_clicks, enclosures = excluded.enclosures,
-				    viruses = excluded.viruses, shields = excluded.shields`,
+				    viruses = excluded.viruses, shields = excluded.shields, refills = excluded.refills`,
 				[]any{
 					pq.Array(c.players.room), pq.Array(c.players.seat), pq.Array(c.players.name),
 					pq.Array(c.players.nation), pq.Array(c.players.guest), pq.Array(c.players.takes),
 					pq.Array(c.players.clicks), pq.Array(c.players.held.bombs), pq.Array(c.players.held.spreads),
 					pq.Array(c.players.held.enclosures), pq.Array(c.players.held.viruses),
-					pq.Array(c.players.held.shields),
+					pq.Array(c.players.held.shields), pq.Array(c.players.held.refills),
 				},
 			},
 			{
 				"the bots", `
 				INSERT INTO bots (room, seat, name, nation, takes, wait, bombs, spread_clicks, enclosures, viruses,
-				                  shields, clicks)
+				                  shields, clicks, refills)
 				SELECT room, seat, name, nation, takes, make_interval(secs => wait), bombs, spread_clicks, enclosures,
-				       viruses, shields, clicks
+				       viruses, shields, clicks, refills
 				FROM unnest($1::uuid[], $2::smallint[], $3::text[], $4::smallint[], $5::integer[], $6::float8[],
 				            $7::smallint[], $8::smallint[], $9::smallint[], $10::smallint[], $11::smallint[],
-				            $12::real[])
+				            $12::real[], $13::smallint[])
 				     AS b(room, seat, name, nation, takes, wait, bombs, spread_clicks, enclosures, viruses, shields,
-				          clicks)
+				          clicks, refills)
 				ON CONFLICT (room, seat) DO UPDATE SET takes = excluded.takes, wait = excluded.wait,
 				    clicks = excluded.clicks,
 				    bombs = excluded.bombs, spread_clicks = excluded.spread_clicks, enclosures = excluded.enclosures,
-				    viruses = excluded.viruses, shields = excluded.shields`,
+				    viruses = excluded.viruses, shields = excluded.shields, refills = excluded.refills`,
 				[]any{
 					pq.Array(c.bots.room), pq.Array(c.bots.seat), pq.Array(c.bots.name), pq.Array(c.bots.nation),
 					pq.Array(c.bots.takes), pq.Array(c.bots.wait), pq.Array(c.bots.held.bombs),
 					pq.Array(c.bots.held.spreads), pq.Array(c.bots.held.enclosures), pq.Array(c.bots.held.viruses),
-					pq.Array(c.bots.held.shields), pq.Array(c.bots.clicks),
+					pq.Array(c.bots.held.shields), pq.Array(c.bots.clicks), pq.Array(c.bots.held.refills),
 				},
 			},
 			{
@@ -248,7 +250,7 @@ type columns struct {
 		boxEvery, virusEvery []float64
 		frontShare           []float32
 		// Each match's counts, column by column, in the table's order.
-		counts [20][]int64
+		counts [22][]int64
 	}
 	nations struct {
 		room, flag      []string
@@ -286,7 +288,7 @@ type columns struct {
 }
 
 type held struct {
-	bombs, spreads, enclosures, viruses, shields []int64
+	bombs, spreads, enclosures, viruses, shields, refills []int64
 }
 
 func (h *held) add(charges match.Charges) {
@@ -295,6 +297,7 @@ func (h *held) add(charges match.Charges) {
 	h.enclosures = append(h.enclosures, int64(charges.Enclosures))
 	h.viruses = append(h.viruses, int64(charges.Viruses))
 	h.shields = append(h.shields, int64(charges.Shields))
+	h.refills = append(h.refills, int64(charges.Refills))
 }
 
 func (c *columns) add(kept match.Kept) error {
@@ -402,6 +405,7 @@ func (c *columns) addLoot(id string, loot rules.Loot) {
 		loot.BoxesMax, w.Spread, w.Enclose, w.Virus, w.Bomb, loot.SpreadHeld, loot.SpreadPerBox, loot.SpreadRings,
 		loot.EncloseHeld, loot.EnclosePerBox, loot.EncloseMaxTiles, loot.VirusHeld, loot.VirusInfections,
 		loot.BombsHeld, loot.BombRange, loot.BombRings, w.Shield, loot.ShieldHeld, loot.ShieldPerBox, loot.ShieldPerTile,
+		w.Refill, loot.RefillHeld,
 	} {
 		l.counts[i] = append(l.counts[i], int64(count))
 	}
@@ -480,7 +484,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 		       l.box_virus, l.box_bomb, l.spread_held, l.spread_per_box, l.spread_rings, l.enclose_held,
 		       l.enclose_per_box, l.enclose_max_tiles, l.virus_held, extract(epoch FROM l.virus_every),
 		       l.virus_infections, l.bombs_held, l.bomb_range, l.bomb_rings, l.box_shield, l.shield_held,
-		       l.shield_per_box, l.shield_per_tile
+		       l.shield_per_box, l.shield_per_tile, l.box_refill, l.refill_held
 		FROM rooms JOIN room_loot l ON l.room = rooms.id ORDER BY kept_at, rooms.id`,
 		func(rows *sql.Rows) error {
 			var (
@@ -499,7 +503,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 				&l.FrontShare, &l.Weights.Spread, &l.Weights.Enclose, &l.Weights.Virus, &l.Weights.Bomb, &l.SpreadHeld,
 				&l.SpreadPerBox, &l.SpreadRings, &l.EncloseHeld, &l.EnclosePerBox, &l.EncloseMaxTiles, &l.VirusHeld,
 				&virusEvery, &l.VirusInfections, &l.BombsHeld, &l.BombRange, &l.BombRings, &l.Weights.Shield,
-				&l.ShieldHeld, &l.ShieldPerBox, &l.ShieldPerTile); err != nil {
+				&l.ShieldHeld, &l.ShieldPerBox, &l.ShieldPerTile, &l.Weights.Refill, &l.RefillHeld); err != nil {
 				return err //nolint:wrapcheck // each wraps it.
 			}
 			p, err := phaseNamed(phase)
@@ -547,7 +551,8 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 		}},
 		{
 			"players", `
-			SELECT room, seat, name, nation, guest, takes, clicks, bombs, spread_clicks, enclosures, viruses, shields
+			SELECT room, seat, name, nation, guest, takes, clicks, bombs, spread_clicks, enclosures, viruses, shields,
+			       refills
 			FROM players ORDER BY room, seat`,
 			func(rows *sql.Rows) error {
 				var (
@@ -556,7 +561,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 				)
 				if err := rows.Scan(&id, &player.Seat, &player.Name, &player.Nation, &player.Guest, &player.Takes,
 					&player.Clicks, &player.Charges.Bombs, &player.Charges.Spreads, &player.Charges.Enclosures,
-					&player.Charges.Viruses, &player.Charges.Shields); err != nil {
+					&player.Charges.Viruses, &player.Charges.Shields, &player.Charges.Refills); err != nil {
 					return err //nolint:wrapcheck // each wraps it.
 				}
 				k, err := of(id)
@@ -570,7 +575,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 		{
 			"bots", `
 			SELECT room, seat, name, nation, takes, extract(epoch FROM wait), bombs, spread_clicks, enclosures, viruses,
-			       shields, clicks
+			       shields, clicks, refills
 			FROM bots ORDER BY room, seat`,
 			func(rows *sql.Rows) error {
 				var (
@@ -580,7 +585,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 				)
 				if err := rows.Scan(&id, &bot.Seat, &bot.Name, &bot.Nation, &bot.Takes, &wait, &bot.Charges.Bombs,
 					&bot.Charges.Spreads, &bot.Charges.Enclosures, &bot.Charges.Viruses, &bot.Charges.Shields,
-					&bot.Clicks); err != nil {
+					&bot.Clicks, &bot.Charges.Refills); err != nil {
 					return err //nolint:wrapcheck // each wraps it.
 				}
 				k, err := of(id)

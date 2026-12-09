@@ -15,6 +15,7 @@ const (
 	virusMove
 	bombMove
 	shieldMove
+	refillMove
 )
 
 // move is one a bot may make, with what it would do: the tiles it would take, the shields it would strike, the tiles
@@ -31,7 +32,7 @@ type move struct {
 
 // clicked is whether the move takes or strikes its tile as a click does.
 func (mv *move) clicked() bool {
-	return mv.kind != bombMove && mv.kind != shieldMove
+	return mv.kind != bombMove && mv.kind != shieldMove && mv.kind != refillMove
 }
 
 // cost is the clicks the move spends: a click's, with or without a spread or an enclosure, and none for a virus, a bomb
@@ -40,7 +41,7 @@ func (s *sight) cost(mv *move) float64 {
 	switch mv.kind {
 	case clickMove, spreadMove, encloseMove:
 		return s.m.priceOf(s.seat, mv.tile)
-	case virusMove, bombMove, shieldMove:
+	case virusMove, bombMove, shieldMove, refillMove:
 	}
 	return 0
 }
