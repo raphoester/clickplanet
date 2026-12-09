@@ -36,3 +36,9 @@ export function BotIcon({size = 14}: IconProps) {
         <path d="M9 13.5v1M15 13.5v1"/>
     </svg>
 }
+
+export function ChevronIcon({size = 18}: IconProps) {
+    return <svg {...base(size)}>
+        <path d="M6 9.5 12 15.5 18 9.5"/>
+    </svg>
+}

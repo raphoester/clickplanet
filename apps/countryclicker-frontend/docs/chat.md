@@ -9,7 +9,8 @@ the retention) are the backend's: [`../../countryclicker-backend/docs/chat.md`](
 
 - Open at first on a wide screen (`min-width: 760px`): docked at the bottom left, 320px wide. In the room's lobby it
   fills the left column under the room link instead (`lobby`, `.chat-lobby`). On a phone it starts closed, as a small
-  "Chat" bar at the bottom left, and opens as a sheet. The head toggles it and counts the unread lines.
+  "Chat" bar at the bottom left, and opens as a sheet. The head toggles it, with ClickPlanet's chevron at its right (up when folded, down when
+  open), and counts the unread lines. The composer's field is sized only while it shows.
 - It reads the room's last 200 lines (`GetHistory`), then listens (`ListenForMessages`). When the stream comes back after
   a drop, it reads the history again, so no line is lost (`openStream`'s `onResumed`, ClickPlanet's).
 - The log stays pinned to the bottom unless the guest scrolled up. Lines from one sender in a row share one header

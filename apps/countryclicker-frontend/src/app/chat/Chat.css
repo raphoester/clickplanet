@@ -29,6 +29,19 @@
     cursor: pointer;
 }
 
+/* ClickPlanet's chevron: up on the folded bar, down on the open panel, where the head folds it. */
+.chat-chevron {
+    display: flex;
+    margin-left: auto;
+    color: var(--text-muted);
+    transform: rotate(180deg);
+    transition: transform 0.125s ease;
+}
+
+.chat-open .chat-chevron {
+    transform: none;
+}
+
 .chat-unread {
     min-width: 20px;
     padding: 2px 6px 0;
