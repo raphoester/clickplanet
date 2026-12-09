@@ -121,6 +121,57 @@ type Milestones interface {
 	Played(id match.ID, board string, at time.Time)
 }
 
+type Observer struct {
+	OnOpened  func(opening Opening)
+	OnStarted func(start Start)
+	OnEnded   func(end End)
+	OnClosed  func(room match.ID)
+	OnCut     func(listeners int64, backlog int)
+}
+
+type Opening struct {
+	Room  match.ID
+	Guest string
+	Board string
+	Size  rules.Size
+}
+
+type Start struct {
+	Room    match.ID
+	Match   match.ID
+	Board   string
+	Humans  int
+	Bots    int
+	Rematch bool
+}
+
+type End struct {
+	Room   match.ID
+	Match  match.ID
+	Reason match.EndReason
+	Played time.Duration
+	Humans int
+}
+
+func (o Observer) orNothing() Observer {
+	if o.OnOpened == nil {
+		o.OnOpened = func(Opening) {}
+	}
+	if o.OnStarted == nil {
+		o.OnStarted = func(Start) {}
+	}
+	if o.OnEnded == nil {
+		o.OnEnded = func(End) {}
+	}
+	if o.OnClosed == nil {
+		o.OnClosed = func(match.ID) {}
+	}
+	if o.OnCut == nil {
+		o.OnCut = func(int64, int) {}
+	}
+	return o
+}
+
 // Batch is what a keep writes: every room's matches as they are, and the matches that went since the last keep.
 type Batch struct {
 	Kept []match.Kept
@@ -151,6 +202,7 @@ type Rooms struct {
 	maxRooms   int
 	now        func() time.Time
 	milestones Milestones
+	observer   Observer
 	store      Store
 
 	keeping sync.Mutex
@@ -174,6 +226,7 @@ type room struct {
 	joined    int
 	seq       uint64
 	cut       *atomic.Int64
+	observer  Observer
 	// Since when nobody listens.
 	quiet   time.Time
 	endedAt time.Time
@@ -192,13 +245,16 @@ type room struct {
 }
 
 // New holds the rooms, each on one of grounds: a room plays the board of its map size.
-func New(grounds []*ground.Ground, maxRooms int, now func() time.Time, milestones Milestones, store Store) *Rooms {
+func New(
+	grounds []*ground.Ground, maxRooms int, now func() time.Time, milestones Milestones, observer Observer, store Store,
+) *Rooms {
 	byName := make(map[string]*ground.Ground, len(grounds))
 	for _, g := range grounds {
 		byName[g.Name()] = g
 	}
 	return &Rooms{
-		grounds: byName, maxRooms: maxRooms, now: now, milestones: milestones, store: store, rooms: map[match.ID]*room{},
+		grounds: byName, maxRooms: maxRooms, now: now, milestones: milestones, observer: observer.orNothing(), store: store,
+		rooms: map[match.ID]*room{},
 	}
 }
 
@@ -226,10 +282,11 @@ func (r *Rooms) groundFor(size rules.Size) (*ground.Ground, error) {
 	return r.groundOf(board)
 }
 
-func newRoom(m *match.Match, now func() time.Time, cut *atomic.Int64) *room {
+func newRoom(m *match.Match, now func() time.Time, cut *atomic.Int64, observer Observer) *room {
 	return &room{
 		now:       now,
 		cut:       cut,
+		observer:  observer,
 		match:     m,
 		random:    rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())), //nolint:gosec // bots, not secrets.
 		listeners: map[int]chan Event{},
@@ -298,7 +355,7 @@ func (r *Rooms) restore(matches []*match.Kept, now time.Time) (*room, error) {
 			return nil, fmt.Errorf("failed to resume the match %s: %w", k.ID, err)
 		}
 		if restored == nil {
-			restored = newRoom(m, r.now, &r.cut)
+			restored = newRoom(m, r.now, &r.cut, r.observer)
 			continue
 		}
 		if err := restored.resume(m); err != nil {
@@ -347,8 +404,9 @@ func (r *Rooms) Play(player match.Player, flag ground.Flag, in rules.Rules) (mat
 	if err != nil {
 		return match.ID{}, err //nolint:wrapcheck // the match names why.
 	}
-	r.rooms[id] = newRoom(m, r.now, &r.cut)
+	r.rooms[id] = newRoom(m, r.now, &r.cut, r.observer)
 	r.rooms[id].arrive(player.Guest)
+	r.observer.OnOpened(Opening{Room: id, Guest: player.Guest, Board: g.Name(), Size: in.Size})
 	return id, nil
 }
 
@@ -964,10 +1022,39 @@ func (rm *room) tell(event Event) {
 	}
 }
 
-func (r *Rooms) ReportCut(logger *slog.Logger) {
+func (r *Rooms) ReportCut() {
 	if cut := r.cut.Swap(0); cut > 0 {
-		logger.Warn("cut off match listeners that fell behind", slog.Int64("listeners", cut), slog.Int("backlog", backlog))
+		r.observer.OnCut(cut, backlog)
 	}
+}
+
+type Census struct {
+	Countdown int
+	Playing   int
+	Ended     int
+	Listeners int
+}
+
+func (r *Rooms) Census() Census {
+	r.mu.Lock()
+	all := slices.Collect(maps.Values(r.rooms))
+	r.mu.Unlock()
+
+	var census Census
+	for _, found := range all {
+		found.mu.Lock()
+		switch found.match.Phase() {
+		case match.Countdown:
+			census.Countdown++
+		case match.Playing:
+			census.Playing++
+		case match.Ended:
+			census.Ended++
+		}
+		census.Listeners += len(found.listeners)
+		found.mu.Unlock()
+	}
+	return census
 }
 
 func clockOf(snapshot match.Snapshot, now time.Time) Clock {
@@ -1103,12 +1190,11 @@ func cleared(unsaved *cpcolls.Set[ground.Tile], holds []match.Hold) []ground.Til
 // Runner moves every room each tick: countdowns, bots, ends, and the closed rooms' removal. It keeps them every few
 // seconds, and once more as it stops.
 type Runner struct {
-	rooms  *Rooms
-	logger *slog.Logger
+	rooms *Rooms
 }
 
-func (r *Rooms) Runner(logger *slog.Logger) Runner {
-	return Runner{rooms: r, logger: logger}
+func (r *Rooms) Runner() Runner {
+	return Runner{rooms: r}
 }
 
 func (Runner) Name() string {
@@ -1125,11 +1211,11 @@ func (r Runner) Run(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			ticking.Wait()
-			r.keepOrLog(context.WithoutCancel(ctx))
+			r.keep(context.WithoutCancel(ctx))
 			r.rooms.closeAll()
 			return
 		case <-keeps.C:
-			r.keepOrLog(ctx)
+			r.keep(ctx)
 		}
 	}
 }
@@ -1146,17 +1232,15 @@ func (r Runner) tickUntilDone(ctx context.Context) {
 		case <-ticker.C:
 			r.rooms.Tick()
 		case <-reports.C:
-			r.rooms.ReportCut(r.logger)
+			r.rooms.ReportCut()
 		}
 	}
 }
 
-func (r Runner) keepOrLog(ctx context.Context) {
+func (r Runner) keep(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(ctx, keepTimeout)
 	defer cancel()
-	if err := r.rooms.Keep(ctx); err != nil {
-		r.logger.Error("failed to keep the rooms, retrying next time", slog.Any("error", err))
-	}
+	_ = r.rooms.Keep(ctx)
 }
 
 // Tick moves every room to now.
@@ -1171,6 +1255,7 @@ func (r *Rooms) Tick() {
 			r.mu.Lock()
 			delete(r.rooms, id)
 			r.mu.Unlock()
+			r.observer.OnClosed(id)
 		}
 	}
 }
@@ -1216,6 +1301,11 @@ func (rm *room) started(now time.Time, milestones Milestones) {
 	}
 	snapshot := rm.tellState().Snapshot
 	milestones.Played(snapshot.ID, snapshot.Board, now)
+	humans := rm.match.Humans()
+	rm.observer.OnStarted(Start{
+		Room: snapshot.Room, Match: snapshot.ID, Board: snapshot.Board, Humans: humans, Bots: len(snapshot.Seats) - humans,
+		Rematch: rm.match.IsRematch(),
+	})
 	rm.reached(snapshot, milestones, MatchStarted, now)
 	if rm.match.IsRematch() && before != nil {
 		rm.rematchStarted(snapshot, before, milestones, now)
@@ -1228,6 +1318,10 @@ func (rm *room) finish(now time.Time, milestones Milestones) {
 	snapshot := rm.tellState().Snapshot
 	result := rm.match.Result()
 	rm.tell(Event{End: &result})
+	rm.observer.OnEnded(End{
+		Room: snapshot.Room, Match: snapshot.ID, Reason: result.Reason,
+		Played: snapshot.Settings.Length - max(0, snapshot.EndsAt.Sub(now)), Humans: rm.match.Humans(),
+	})
 	rm.reached(snapshot, milestones, MatchFinished, now)
 	if result.Reason == match.LastStanding {
 		rm.reached(snapshot, milestones, EndedLastStanding, now)

@@ -529,8 +529,9 @@ every `streamHeartbeat`. `you` is the caller's seat, unset for a caller with no 
 the room's.
 
 - **A listener 512 events behind is closed, not skipped**: its page reconnects and reads the state again. The room
-  counts the listeners it cut, and the runner logs them at Warn, at most one line a second (`ReportCut`: how many, and
-  the backlog). Copied from ClickPlanet's `inmemory_tile_storage/feed.go`.
+  counts the listeners it cut, and the runner tells them to the rooms' observer, at most once a second (`ReportCut`:
+  how many, and the backlog), which logs them at Warn and counts them (see [Logs and metrics](observability.md)). Copied
+  from ClickPlanet's `inmemory_tile_storage/feed.go`.
 - **Every event counts one** (`MatchEvent.seq`), ClickPlanet's rule for its map
   ([the map's version](../../backend/docs/map-version.md)), here for the room: `tell` raises one counter a room under
   the room's lock and stamps the event, whatever its kind. `version` counts only the changes of the map, so a

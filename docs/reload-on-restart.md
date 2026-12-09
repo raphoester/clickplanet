@@ -18,8 +18,8 @@ a **hard switch**: the new paths and messages only, in one PR.
 
 ## The page
 
-- **`restartInterceptor`** (`apps/frontend/src/backends/restarts.ts`) is in the one interceptor list `main.tsx` gives
-  every Connect client. `Restarts` keeps the first boot it reads. A second, different one reloads the page, once
+- **`restartInterceptor`** (`packages/net/src/restarts.ts`, shared with Country Clicker's page) is in the one
+  interceptor list `main.tsx` gives every Connect client. `Restarts` keeps the first boot it reads. A second, different one reloads the page, once
   (`location.reload()`).
 - **It reads the answers and the refusals** (a `ConnectError` carries the headers in its `metadata`), and a stream
   as it opens. The drain ends every stream at a restart, and the planet stream opens again 500 ms later, so a page

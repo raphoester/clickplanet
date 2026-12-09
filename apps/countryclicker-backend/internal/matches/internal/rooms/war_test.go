@@ -65,7 +65,7 @@ func TestABombIsToldWholeAndItsBlankIsKept(t *testing.T) {
 func TestTheLastNationStandingEndsTheMatchAtOnce(t *testing.T) {
 	steps := &milestones{}
 	_, g, c := setup(t, 10)
-	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, rooms.NewMemoryStore())
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, rooms.Observer{}, rooms.NewMemoryStore())
 	id := duel(t, r, c)
 	subscription, err := r.Listen(id)
 	require.NoError(t, err)
@@ -142,7 +142,7 @@ func TestAKnockOutIsToldWholeAfterItsTakeAndItsBlankLandIsKept(t *testing.T) {
 func TestAGuestsFirstBombIsAStep(t *testing.T) {
 	steps := &milestones{}
 	_, g, c := setup(t, 10)
-	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, rooms.NewMemoryStore())
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, rooms.Observer{}, rooms.NewMemoryStore())
 	id := duel(t, r, c)
 	r.Give(id, 0, match.Charges{Bombs: 1})
 	paris, _ := g.Capital("fr")
@@ -158,7 +158,7 @@ func TestAGuestsFirstBombIsAStep(t *testing.T) {
 func TestTheLootAndEachChargeAreToldAndAreSteps(t *testing.T) {
 	steps := &milestones{}
 	_, g, c := setup(t, 10)
-	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, rooms.NewMemoryStore())
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, rooms.Observer{}, rooms.NewMemoryStore())
 	id := duel(t, r, c)
 	subscription, err := r.Listen(id)
 	require.NoError(t, err)
@@ -233,7 +233,7 @@ func TestAShieldPlacedIsToldToEveryListenerIsAStepAndIsKept(t *testing.T) {
 	steps := &milestones{}
 	_, g, c := setup(t, 10)
 	store := rooms.NewMemoryStore()
-	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, store)
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, rooms.Observer{}, store)
 	id := duel(t, r, c)
 	paris, _ := g.Capital("fr")
 	tile := g.Touching(paris)[0]
@@ -270,7 +270,7 @@ func TestARefillUsedIsToldToEveryListenerIsAStepAndIsKept(t *testing.T) {
 	steps := &milestones{}
 	_, g, c := setup(t, 10)
 	store := rooms.NewMemoryStore()
-	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, store)
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, steps, rooms.Observer{}, store)
 	id := duel(t, r, c)
 	paris, _ := g.Capital("fr")
 	require.NoError(t, click(r, id, host.Guest, g.Touching(paris)[0], match.Use{}))

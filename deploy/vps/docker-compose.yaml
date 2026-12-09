@@ -144,19 +144,25 @@ services:
         set -eu
         interval=$${POLL_INTERVAL:-300}
         retention=$${POLL_RETENTION_DAYS:-14}
-        echo "polling backend:8080/metrics every $${interval}s, keeping $${retention} days"
-        while true; do
+        echo "polling backend:8080/metrics and countryclicker:8080/metrics every $${interval}s, keeping $${retention} days"
+        # scrape <file prefix> <url> <series>: appends the series that match to the prefix's file of the day.
+        scrape() {
           stamp=$$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          file=/history/metrics-$$(date -u +%Y-%m-%d).prom
-          if wget -qO- --timeout=10 http://backend:8080/metrics > /tmp/scrape; then
+          file=/history/$$1-$$(date -u +%Y-%m-%d).prom
+          if wget -qO- --timeout=10 "$$2" > /tmp/scrape; then
             # Keep || true: grep exits 1 on no match, and set -e would kill the loop.
             { echo "# $$stamp"
-              grep -E '^(click_reaction_seconds|click_retake_share|click_busy_hours|banned_|refused_clicks|ban_flags|antibot_opinions|blocked_clicks|click_session_checks|events_)' /tmp/scrape || true
+              grep -E "$$3" /tmp/scrape || true
               echo
             } >> "$$file"
           else
             echo "# $$stamp scrape failed" >> "$$file"
           fi
+        }
+        while true; do
+          scrape metrics http://backend:8080/metrics '^(click_reaction_seconds|click_retake_share|click_busy_hours|banned_|refused_clicks|ban_flags|antibot_opinions|blocked_clicks|click_session_checks|events_)'
+          # Country Clicker is in a profile and no dependency: while it is down, its file takes a "scrape failed" line.
+          scrape metrics-countryclicker http://countryclicker:8080/metrics '^(rooms|room_listeners|matches_|clicks_total|rate_limit_refusals_total)'
           find /history -name 'metrics-*.prom' -mtime +$$retention -delete 2>/dev/null || true
           sleep "$$interval"
         done

@@ -105,8 +105,14 @@ func TestTheClockIsTheTimeThePhaseHasLeft(t *testing.T) {
 	assert.Equal(t, rooms.Clock{}, subscription.Clock())
 }
 
-func TestAListenerCutForFallingBehindIsCountedAndLoggedOnce(t *testing.T) {
-	r, _, _ := setup(t, 10)
+func TestAListenerCutForFallingBehindIsToldOnce(t *testing.T) {
+	_, g, c := setup(t, 10)
+	var cuts []int64
+	var backlogs []int
+	observer := rooms.Observer{OnCut: func(listeners int64, backlog int) {
+		cuts, backlogs = append(cuts, listeners), append(backlogs, backlog)
+	}}
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, observer, rooms.NewMemoryStore())
 	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	slow, err := r.Listen(id)
@@ -126,15 +132,10 @@ func TestAListenerCutForFallingBehindIsCountedAndLoggedOnce(t *testing.T) {
 		got++
 	}
 	assert.Equal(t, 512, got, "the listener behind is closed, not skipped")
-	var logs bytes.Buffer
-	logger := slog.New(slog.NewTextHandler(&logs, nil))
-	r.ReportCut(logger)
-	assert.Contains(t, logs.String(), "level=WARN")
-	assert.Contains(t, logs.String(), "listeners=1")
-	assert.Contains(t, logs.String(), "backlog=512")
-	logs.Reset()
-	r.ReportCut(logger)
-	assert.Empty(t, logs.String(), "nothing cut, nothing logged")
+	r.ReportCut()
+	r.ReportCut()
+	assert.Equal(t, []int64{1}, cuts, "nothing cut, nothing told")
+	assert.Equal(t, []int{512}, backlogs)
 }
 
 type stuckStore struct {
@@ -155,14 +156,14 @@ func (s *stuckStore) Keep(ctx context.Context, batch rooms.Batch) error {
 func TestAKeepThatHangsStopsNoCountdown(t *testing.T) {
 	_, g, c := setup(t, 10)
 	store := &stuckStore{MemoryStore: rooms.NewMemoryStore(), entered: make(chan struct{}, 1), release: make(chan struct{})}
-	r := rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, store)
+	r := rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, rooms.Observer{}, store)
 	id, err := r.Play(host, "fr", shortRules)
 	require.NoError(t, err)
 	ctx, stop := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		r.Runner(slog.New(slog.DiscardHandler)).Run(ctx)
+		r.Runner().Run(ctx)
 	}()
 	select {
 	case <-store.entered:
@@ -183,7 +184,7 @@ func TestARoomThatDoesNotRestoreIsSkippedLoggedAndDeleted(t *testing.T) {
 	grounds := everyBoard(t)
 	c := &clock{at: time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)}
 	store := rooms.NewMemoryStore()
-	r := rooms.New(listOf(grounds), 10, c.now, &milestones{}, store)
+	r := rooms.New(listOf(grounds), 10, c.now, &milestones{}, rooms.Observer{}, store)
 	huge, err := r.Play(guest(1), "fr", twelveSeats)
 	require.NoError(t, err)
 	require.NoError(t, r.Configure(huge, guest(1).Guest, sized(rules.Huge)))
@@ -194,7 +195,7 @@ func TestARoomThatDoesNotRestoreIsSkippedLoggedAndDeleted(t *testing.T) {
 	require.NoError(t, r.Keep(t.Context()))
 
 	var logs bytes.Buffer
-	onlyD100 := rooms.New([]*ground.Ground{grounds["d100"]}, 10, c.now, &milestones{}, store)
+	onlyD100 := rooms.New([]*ground.Ground{grounds["d100"]}, 10, c.now, &milestones{}, rooms.Observer{}, store)
 	require.NoError(t, onlyD100.Load(t.Context(), slog.New(slog.NewTextHandler(&logs, nil))),
 		"one room that does not restore stops no boot")
 

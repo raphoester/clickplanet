@@ -7,7 +7,7 @@ import {ChevronIcon} from "@clickplanet/ui/icons.tsx";
 import CountryFlag from "../components/CountryFlag.tsx";
 import {useSmallFrame} from "../compact.ts";
 import {truncate} from "../truncate.ts";
-import {usePageVisible} from "../usePageVisible.ts";
+import {usePageVisible} from "@clickplanet/ui/usePageVisible.ts";
 import {PlaySound} from "../sound/soundPlayer.ts";
 import Sheet from "../hud/Sheet.tsx";
 import PlayersPanel from "../players/PlayersPanel.tsx";

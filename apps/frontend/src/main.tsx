@@ -1,4 +1,4 @@
-import './diag.ts'
+import '@clickplanet/net/diag.ts'
 import {createRoot} from 'react-dom/client'
 import {StrictMode} from "react"
 import './tokens.css'
@@ -32,9 +32,9 @@ import {closedOf} from "./domain/debrief.ts"
 import {groundsHit} from "@clickplanet/globe/domain/blast.ts"
 import {battleCommands, FakeTurnBackend, seasonRunningAt} from "./backends/fakeTurnBackend.ts"
 import {ConnectTurnBackend, newGamemasterServiceClient} from "./backends/turnBackend.ts"
-import {API_BASE_URL} from "./backends/transport.ts"
-import {ConnectionHealth, connectionInterceptor, followBrowser} from "./backends/connection.ts"
-import {Restarts, restartInterceptor} from "./backends/restarts.ts"
+import {API_BASE_URL} from "./backends/apiAddress.ts"
+import {ConnectionHealth, connectionInterceptor, followBrowser} from "@clickplanet/net/connection.ts"
+import {Restarts, restartInterceptor} from "@clickplanet/net/restarts.ts"
 import {FakeStandingsBackend} from "./backends/fakeStandingsBackend.ts"
 import {ConnectStandingsBackend} from "./backends/standingsBackend.ts"
 import {FakeSupportBackend} from "./backends/fakeSupportBackend.ts"

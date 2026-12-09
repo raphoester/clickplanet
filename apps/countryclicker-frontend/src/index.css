@@ -26,6 +26,11 @@ body {
     touch-action: none;
 }
 
+/* ClickPlanet's connection card (packages/ui) sits under this line: here, under the clock, the scores and the note. */
+:root {
+    --status-bottom: 150px;
+}
+
 .button-play {
     height: 88px;
     padding: 6px 56px 0;

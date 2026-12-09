@@ -10,7 +10,7 @@ import {
     SignInOutcome as WireOutcome,
 } from "../gen/grpc/auth/v1/auth_pb.ts"
 import {AccountBackend, AuthError, AuthFailure, Intent, Me, OAuthProvider, Provider, SignInOutcome} from "./account.ts"
-import {retrying} from "./transport.ts"
+import {retrying} from "@clickplanet/net/transport.ts"
 import {Attester} from "./turnstileSession.ts"
 import {Landing} from "../domain/landing.ts"
 

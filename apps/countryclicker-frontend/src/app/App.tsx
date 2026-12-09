@@ -4,9 +4,12 @@ import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
 import type {Value} from "@clickplanet/ui/visibleOptions.ts"
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react"
 import {ClickMeter} from "@clickplanet/ui/ClickMeter.tsx"
+import ConnectionLost from "@clickplanet/ui/ConnectionLost.tsx"
+import {useConnection} from "@clickplanet/ui/useConnection.ts"
+import {usePageVisible} from "@clickplanet/ui/usePageVisible.ts"
 import {canClick, type ClickStock, now as clock, tokensAt} from "@clickplanet/ui/clickBudget.ts"
 import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
-import {clockOf, secondsLeft} from "../domain/clock.ts"
+import {clockOf, secondsLeft, withTimeLeft} from "../domain/clock.ts"
 import {fullCountryName} from "../domain/countries.ts"
 import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.ts"
 import {arrivalOf} from "../domain/landing.ts"
@@ -37,6 +40,7 @@ import {
     yourCharges,
     yourNation,
 } from "../domain/match.ts"
+import {afterGone, overdue, OVERDUE_AGAIN_MS} from "../domain/resync.ts"
 import {MAP_SIZE_NAMES, minutesOf, type Settings} from "../domain/roomSettings.ts"
 import {roomLink, roomOf, type RoomListing, withoutRoom} from "../domain/rooms.ts"
 import {Chat} from "./chat/Chat.tsx"
@@ -148,10 +152,14 @@ export function App({backends}: {backends: Backends}) {
     const [knockedOut, setKnockedOut] = useState<KnockOut>()
     const [final, setFinal] = useState<Match>()
     const [note, setNote] = useState<Note>()
+    // The charge switched on (see `armed`).
+    const [chosen, setChosen] = useState<ChargeKind>()
     // The room whose Settings tab the owner opened.
     const [hosting, setHosting] = useState<string>()
     const now = useNow(screen.kind === "match" || screen.kind === "home")
-    const rooms = useRooms(backends, guest, screen.kind === "home")
+    const visible = usePageVisible()
+    const rooms = useRooms(backends, guest, screen.kind === "home" && visible)
+    const connection = useConnection(backends.connection)
 
     const seated = useCallback((seating: Seating, id: string, chosen: string) => {
         switch (seating.kind) {
@@ -219,7 +227,7 @@ export function App({backends}: {backends: Backends}) {
         globe.paint(painted.owners, painted.shields, painted.version)
     }, [globe, painted])
 
-    const marked = painted?.phase === "playing" ? painted : undefined
+    const marked = screen.kind === "match" && painted?.phase === "playing" ? painted : undefined
     useEffect(() => {
         if (globe === undefined) return
         globe.marks(marked?.boxes ?? NOTHING, marked?.infected ?? NOTHING)
@@ -264,6 +272,17 @@ export function App({backends}: {backends: Backends}) {
         globe.bomb(blast, match.bombRadius, blast.seat === match.you)
     }
 
+    // The room is gone (closed while the page was away, or lost in a restart): the room the guest is in now, else home.
+    const gone = useCallback(async (id: string) => {
+        const current = await backends.currentMatch().catch((e: unknown) => {
+            console.warn("the current match was not read", e)
+            return undefined
+        })
+        const next = afterGone(id, current)
+        setScreen((before) => before.kind === "match" && before.id === id ? next : before)
+        if (next.kind === "home") setNote({text: "This room is gone", at: "home"})
+    }, [backends])
+
     // Every seat's spread click or enclosure, as the stream tells it, before the globe is painted with it.
     const claimedRef = useRef<(claim: Claim) => void>(() => {})
     claimedRef.current = (claim) => {
@@ -278,6 +297,23 @@ export function App({backends}: {backends: Backends}) {
         setMatch(undefined)
         setResult(undefined)
         setFinal(undefined)
+    }, [matchId])
+
+    // The stream opened again after a gap: the state it sends next is the match as it is now, so what the page held
+    // beside that state (the last box opened, the last knock-out, the charge switched on, the note) goes. The match
+    // itself stays until that state replaces it, and the camera with it.
+    const resumed = useCallback(() => {
+        setLooted(undefined)
+        setKnockedOut(undefined)
+        setChosen(undefined)
+        setNote(undefined)
+    }, [])
+
+    // Each new reading opens the room's stream again: the server sends the match's state whole first.
+    const [reading, setReading] = useState(0)
+    useEffect(() => {
+        if (matchId === undefined) return
+        if (reading > 0) resumed()
         return backends.listen(matchId, (update) => {
             switch (update.kind) {
                 case "state":
@@ -325,9 +361,21 @@ export function App({backends}: {backends: Backends}) {
                 case "ended":
                     setResult(update.result)
                     return
+                case "clock":
+                    setMatch((before) => before === undefined ? before : withTimeLeft(before, update.leftMs, Date.now()))
+                    return
             }
-        })
-    }, [backends, changes, matchId])
+        }, {onResumed: resumed, onGone: () => void gone(matchId)})
+    }, [backends, changes, matchId, gone, resumed, reading])
+
+    // The clock at 0:00 and no end told: the stream missed it. The match is read again, until its end comes.
+    const late = match !== undefined && match.id === matchId && overdue(match, now)
+    useEffect(() => {
+        if (!late) return
+        setReading((count) => count + 1)
+        const timer = window.setInterval(() => setReading((count) => count + 1), OVERDUE_AGAIN_MS)
+        return () => window.clearInterval(timer)
+    }, [late])
 
     useEffect(() => {
         if (note === undefined) return
@@ -354,7 +402,6 @@ export function App({backends}: {backends: Backends}) {
     // ClickPlanet's charges, one at a time: spread, enclose and shield stay on for each click while some are held; the
     // virus goes on the next tile clicked; the bomb is aimed and dropped by a hold on a tile. Put away when none is left, when the
     // nation is out or when the match stops.
-    const [chosen, setChosen] = useState<ChargeKind>()
     const charges = match === undefined ? undefined : yourCharges(match)
     const armed = chosen !== undefined && playing !== undefined && (charges?.[chosen] ?? 0) > 0 ? chosen : undefined
     useEffect(() => {
@@ -656,6 +703,7 @@ export function App({backends}: {backends: Backends}) {
                     onHome={() => void goHome(screen.id)}
                 />
             )}
+            {connection === "down" && <ConnectionLost><strong>Connection lost</strong> Check your network</ConnectionLost>}
             {screen.kind === "match" && match !== undefined && !match.kicked && (
                 <Chat
                     backends={backends}

@@ -27,6 +27,7 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/guests"
 	"github.com/raphoester/countryclicker-backend/internal/matches"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpbootstrap"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpconnect"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cppg"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cptime"
@@ -91,9 +92,9 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return chatv1connect.NewChatServiceHandler(service, options...)
 	},
-		chatv1controller.NewRateLimitInterceptor(limiter),
-		chatv1controller.NewReportRateLimitInterceptor(reportLimiter),
-		chatv1controller.NewHistoryRateLimitInterceptor(historyLimiter),
+		chatv1controller.NewRateLimitInterceptor(cpconnect.CountRefusals(limiter, "chat_messages", props.Metrics)),
+		chatv1controller.NewReportRateLimitInterceptor(cpconnect.CountRefusals(reportLimiter, "chat_reports", props.Metrics)),
+		chatv1controller.NewHistoryRateLimitInterceptor(cpconnect.CountRefusals(historyLimiter, "chat_history", props.Metrics)),
 	); err != nil {
 		return fmt.Errorf("failed to mount chat.v1.ChatService: %w", err)
 	}

@@ -19,7 +19,7 @@ import {
     SupportReportedAlreadyError,
     UploadOptions,
 } from "./support.ts";
-import {Config, retrying} from "./transport.ts";
+import {Config, retrying} from "@clickplanet/net/transport.ts";
 
 export function newSupportServiceClient(config: Config): PromiseClient<typeof SupportService> {
     return createPromiseClient(SupportService, createConnectTransport({

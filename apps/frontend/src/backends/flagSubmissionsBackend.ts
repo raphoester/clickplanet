@@ -21,7 +21,7 @@ import {anthemMessageOf, anthemPart, pictureOf, pinOf} from "./flagsBackend.ts"
 import {putFile, PutFile} from "./putFile.ts"
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {UploadOptions} from "./support.ts"
-import {retrying} from "./transport.ts"
+import {retrying} from "@clickplanet/net/transport.ts"
 
 const STATES: Record<SubmissionStatePb, SubmissionState | undefined> = {
     [SubmissionStatePb.UNSPECIFIED]: undefined,

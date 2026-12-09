@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from "react"
 import {Appearance, ClipsBackend} from "../../backends/clips.ts"
 import {appearanceToShow, CLIPS_SHOWN_STORAGE_KEY, parseShownClips, readDue, shownAfter} from "../../domain/clipAppearances.ts"
-import {usePageVisible} from "../usePageVisible.ts"
+import {usePageVisible} from "@clickplanet/ui/usePageVisible.ts"
 
 const NONE: readonly Appearance[] = []
 
