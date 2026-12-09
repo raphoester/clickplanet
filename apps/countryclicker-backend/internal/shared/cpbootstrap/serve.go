@@ -12,7 +12,21 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+
+	"github.com/raphoester/countryclicker-backend/internal/shared/cphttpserver"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpprom"
 )
+
+func mountMetrics(router *http.ServeMux, metrics *prometheus.Registry, logger *slog.Logger) {
+	metricsRouter := http.NewServeMux()
+	metricsRouter.HandleFunc("GET /", cpprom.HandlerForRegistry(metrics).ServeHTTP)
+
+	router.Handle("/metrics", cphttpserver.MiddlewareStack(
+		cphttpserver.NewLoggingMiddleware(logger),
+	)(metricsRouter))
+}
 
 func serve(
 	ctx context.Context,

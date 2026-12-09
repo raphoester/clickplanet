@@ -30,4 +30,7 @@ backend layout (`apps/backend`), trimmed to what this game needs; it imports not
   30 days' retention with the senders' addresses and its prune; the room owner's kick.
 - [Rules](docs/rules.md) — the knobs a new room reads (not the capitals' shields, which the board counts), one row in
   `matches.rules`, edited by hand in SQL; the loot's knobs in tiles and steps, the same on every board.
+- [Logs and metrics](docs/observability.md) — ClickPlanet's `log_*` and `prom_*` decorators around the rooms' calls and
+  their store, its observer for what the tick does; each log line of a room and what it carries; `/metrics`, its
+  series, never public, kept by ClickPlanet's poller.
 - [Deploy](docs/deploy.md) — a second container on ClickPlanet's box, its workflow, its database, its Caddy site.

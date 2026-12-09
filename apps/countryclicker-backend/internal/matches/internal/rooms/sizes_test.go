@@ -50,7 +50,7 @@ func TestTheOwnersMapSizePlaysItsBoardWithItsShieldsAndTheRematchKeepsIt(t *test
 	grounds := everyBoard(t)
 	heard := &milestones{}
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
-	r := rooms.New(listOf(grounds), 10, c.now, heard, rooms.NewMemoryStore())
+	r := rooms.New(listOf(grounds), 10, c.now, heard, rooms.Observer{}, rooms.NewMemoryStore())
 	id, err := r.Play(guest(1), "fr", twelveSeats)
 	require.NoError(t, err)
 	assert.Equal(t, "d100", stateOf(t, r, id).Board, "Play opens on the default board")
@@ -88,13 +88,13 @@ func TestARoomOnAnotherBoardResumesOnItAfterARestart(t *testing.T) {
 	grounds := everyBoard(t)
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
 	store := rooms.NewMemoryStore()
-	r := rooms.New(listOf(grounds), 10, c.now, &milestones{}, store)
+	r := rooms.New(listOf(grounds), 10, c.now, &milestones{}, rooms.Observer{}, store)
 	id, err := r.Play(guest(1), "fr", twelveSeats)
 	require.NoError(t, err)
 	require.NoError(t, r.Configure(id, guest(1).Guest, sized(rules.Huge)))
 	require.NoError(t, r.Keep(t.Context()))
 
-	again := rooms.New(listOf(grounds), 10, c.now, &milestones{}, store)
+	again := rooms.New(listOf(grounds), 10, c.now, &milestones{}, rooms.Observer{}, store)
 	require.NoError(t, again.Load(t.Context(), slog.New(slog.DiscardHandler)))
 
 	state := stateOf(t, again, id)
@@ -105,7 +105,7 @@ func TestARoomOnAnotherBoardResumesOnItAfterARestart(t *testing.T) {
 func TestAMapSizeWhoseBoardHasNoGroundForASeatedFlagIsRefused(t *testing.T) {
 	grounds := everyBoard(t)
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
-	r := rooms.New(listOf(grounds), 10, c.now, &milestones{}, rooms.NewMemoryStore())
+	r := rooms.New(listOf(grounds), 10, c.now, &milestones{}, rooms.Observer{}, rooms.NewMemoryStore())
 	tiny := grounds["d150"]
 	var missing ground.Flag
 	for _, flag := range grounds["d100"].Flags() {

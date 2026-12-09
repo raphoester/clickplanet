@@ -879,6 +879,11 @@ docker compose exec -T metrics-poller ls /history
 docker compose exec -T metrics-poller cat /history/metrics-2026-09-11.prom
 ```
 
+It scrapes Country Clicker's API the same way (`countryclicker:8080/metrics`), into
+`/history/metrics-countryclicker-<day>.prom`: its rooms, matches, clicks and rate-limit refusals
+([the series](../../apps/countryclicker-backend/docs/observability.md)). While that container is down, each scrape is
+one `scrape failed` line in that file.
+
 Each block is stamped with the time it was taken. The values are cumulative
 since the API started, so **you read this by subtracting two blocks**, not by
 looking at one:
