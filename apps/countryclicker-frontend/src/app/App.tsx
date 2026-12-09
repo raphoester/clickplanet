@@ -1,4 +1,4 @@
-import {type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react"
+import {useCallback, useEffect, useMemo, useRef, useState} from "react"
 import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft} from "../domain/clock.ts"
 import {countryName, fullCountryName} from "../domain/countries.ts"
@@ -7,16 +7,12 @@ import {arrivalOf} from "../domain/landing.ts"
 import {
     type Blast,
     type ChargeKind,
-    flagOf,
     type KnockOut,
     leftOut,
     type Loot,
     type Match,
     type Nation,
-    ordinal,
     ranking,
-    nationsOf,
-    type NationResult,
     type Result,
     shieldTapOf,
     showsResult,
@@ -31,7 +27,6 @@ import {
     youAreOut,
     yourCharges,
     yourNation,
-    yourResult,
 } from "../domain/match.ts"
 import {MAP_SIZE_NAMES, minutesOf, type Settings} from "../domain/roomSettings.ts"
 import {roomLink, roomOf, type RoomListing, withoutRoom} from "../domain/rooms.ts"
@@ -42,6 +37,7 @@ import "./components/Inventory.css"
 import type {Value} from "./components/visibleOptions.ts"
 import {Flag} from "./Flag.tsx"
 import {NoteLine} from "./NoteLine.tsx"
+import {ResultCard} from "./result/ResultCard.tsx"
 import {Room} from "./room/Room.tsx"
 import {useGlobe} from "./useGlobe.ts"
 import {useSound} from "./useSound.ts"
@@ -584,6 +580,7 @@ export function App({backends}: {backends: Backends}) {
                     now={now}
                     onRematch={() => match !== undefined && void rematch(match.id)}
                     onPlay={() => void play()}
+                    onHome={() => setScreen({kind: "home"})}
                 />
             )}
             {screen.kind === "match" && match !== undefined && !match.kicked && (
@@ -790,116 +787,4 @@ function nameIn(match: Match, result: Result | undefined): string | undefined {
     const seated = match.seats.find((seat) => seat.index === match.you)?.name
     if (seated !== undefined) return seated
     return result?.seats.find((seat) => seat.seat === result.you)?.name
-}
-
-type ResultCardProps = {
-    result: Result
-    note?: string
-    // A Rematch call is on its way.
-    rematching: boolean
-    // The room's next match, once someone pressed Rematch: its lobby, or its match playing.
-    next?: Match
-    now: number
-    onRematch: () => void
-    onPlay: () => void
-}
-
-function ResultCard({result, note, rematching, next, now, onRematch, onPlay}: ResultCardProps) {
-    const winner = flagOf(result, result.winner)
-    const nations = nationsOf(result)
-    const yours = yourResult(result)
-    const ownNation = yours === undefined ? undefined : nations.find((nation) => nation.nation === yours.nation)
-    const started = next !== undefined && next.phase !== "countdown"
-    return (
-        <div className="overlay result-overlay">
-            <div className="result panel">
-                {winner !== undefined && (
-                    <div className="result-hero">
-                        <div className="result-rays" aria-hidden="true"/>
-                        <h2 className="result-winner" style={{"--letters": countryName(winner).length} as CSSProperties}>
-                            <Flag code={winner} height="cap"/>
-                            <span className="result-winner-name">{countryName(winner)}</span>
-                        </h2>
-                        {result.reason === "lastStanding" && <div className="result-reason">Last nation standing</div>}
-                    </div>
-                )}
-                {yours !== undefined && ownNation !== undefined && (
-                    <div className={`result-you panel-box${ownNation.place === 1 ? " result-you-won" : ""}`}>
-                        <ResultStat label={`of ${result.seats.length}`}>{ordinal(yours.matchRank)}</ResultStat>
-                        <ResultStat label="taken">{yours.taken}</ResultStat>
-                        <ResultStat label={countryName(ownNation.flag)}>
-                            <Flag code={ownNation.flag} height="cap"/>{ordinal(ownNation.place)}
-                        </ResultStat>
-                    </div>
-                )}
-                <div className="result-scroll">
-                    <table className="result-table">
-                        <thead>
-                            <tr>
-                                <th className="result-place-cell"/>
-                                <th className="result-flag-cell"/>
-                                <th/>
-                                <th className="result-number">Tiles</th>
-                                <th className="result-number">Taken</th>
-                            </tr>
-                        </thead>
-                        {nations.map((nation) => <ResultNation key={nation.nation} nation={nation} you={result.you}/>)}
-                    </table>
-                </div>
-                <div className="room-actions">
-                    {!started && (
-                        <button className="button button-action" disabled={rematching} onClick={onRematch}>
-                            Rematch
-                            {next !== undefined && ` ${clockOf(secondsLeft(next.countdownEndsAt, now))} · ${humansOf(next)} in`}
-                        </button>
-                    )}
-                    <button className="button" onClick={onPlay}>Play again</button>
-                </div>
-                <NoteLine text={note}/>
-            </div>
-        </div>
-    )
-}
-
-function ResultStat({label, children}: {label: string, children: ReactNode}) {
-    return (
-        <div className="result-stat">
-            <span className="result-stat-value">{children}</span>
-            <span className="result-stat-label">{label}</span>
-        </div>
-    )
-}
-
-function ResultNation({nation, you}: {nation: NationResult, you?: number}) {
-    return (
-        <tbody className={nation.tiles === 0 ? "result-out" : undefined}>
-            <tr className="result-nation">
-                <td className="result-place-cell"><PlaceCoin place={nation.place}/></td>
-                <td className="result-flag-cell"><Flag code={nation.flag} height={18} width={28}/></td>
-                <td className="result-nation-name">{countryName(nation.flag)}</td>
-                <td className="result-number">{nation.tiles}</td>
-                <td className="result-number">{nation.taken}</td>
-            </tr>
-            {nation.seats.map((seat) => (
-                <tr key={seat.seat} className={seat.seat === you ? "result-player result-player-you" : "result-player"}>
-                    <td/>
-                    <td className="result-player-name" colSpan={2}>
-                        <span className="result-name">{seat.name}</span>
-                        {seat.bot && <span className="result-bot">bot</span>}
-                    </td>
-                    <td/>
-                    <td className="result-number">{seat.taken}</td>
-                </tr>
-            ))}
-        </tbody>
-    )
-}
-
-function PlaceCoin({place}: {place: number}) {
-    if (place <= 3) return <span className={`coin coin-${place}`}>{place}</span>
-    return <span className="result-place">{place}</span>
-}
-
-function humansOf(match: Match): number {
-    return match.seats.filter((seat) => !seat.bot).length
 }
