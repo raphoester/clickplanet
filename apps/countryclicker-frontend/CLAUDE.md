@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 Country Clicker's page: one React page over a Three.js globe. The globe is ClickPlanet's, from the shared package
-`packages/globe`, and the clicks' meter and the chat's log and composer are its own too, from `packages/ui`; the rest is made from copies of
+`packages/globe`, and the clicks' meter, the flag beside text (`CountryFlag`) and the chat's log and composer are its own too,
+from `packages/ui`; the rest is made from copies of
 `apps/frontend`. It talks to the Country Clicker backend only.
 
 - [Commands](docs/commands.md) — dev, build, test, lint, the bindings, the deploy; `./node_modules/.bin/tsc -b`.
@@ -11,7 +12,9 @@ Country Clicker's page: one React page over a Three.js globe. The globe is Click
 - [The globe](docs/globe.md) — ClickPlanet's parts from `packages/globe` (tiles with their flags, hover, glints,
   shields, borders, bridges on the sea, zoom), your capital's gold ring, the seats' names (a bot's muted, none covering
   another), the bomb's aim and range ring, ClickPlanet's bomb going off for every seat's bomb (the fall, the flash, the
-  debris, the ring, the sound, the tiles cleared when it lands, the shake, the warm-up at load), ClickPlanet's boxes on
+  debris, the ring, the sound, the tiles cleared when it lands, the shake, the warm-up at load), ClickPlanet's spread
+  and enclosure for every seat's (the sparks and green rings, the gold wall, fill and rings, the wall read off the
+  map, each tile changed as the animation reaches it, your own's sound; the virus's goo is not there), ClickPlanet's boxes on
   tiles and the tap on one.
 - [The flow](docs/flow.md) — the flag, Play, the list of rooms, the room link, the room (link and chat, nations, the
   players with the crown and the bot seats, the settings), its name field and its flag change, the owner's controls

@@ -201,8 +201,8 @@ func (s *sight) bombs(mv *move, try func(*move)) {
 // blast is the bomb on tile, and its score: an enemy tile it hits one, a tile of the nation's own minus two.
 func (s *sight) blast(mv *move, tile ground.Tile) int {
 	mv.reset(bombMove, tile)
-	score := s.hurt(mv, tile)
-	for _, hit := range s.m.ground.Disc(tile, s.m.rules.Loot.BombRings) {
+	score := 0
+	for _, hit := range s.m.blastOf(tile) {
 		score += s.hurt(mv, hit)
 	}
 	return score

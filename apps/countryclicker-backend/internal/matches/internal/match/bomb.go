@@ -4,7 +4,7 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/matches/internal/ground"
 )
 
-// Blast is a bomb that went off: ClickPlanet's bomb, on a disc of BombRings rings. Every held tile in it goes blank,
+// Blast is a bomb that went off: ClickPlanet's bomb, on the circle of BombRadius. Every held tile in it goes blank,
 // whoever's it was, but a shielded one, which loses one shield and keeps its flag. Nobody takes a tile: the blank is
 // neutral ground.
 type Blast struct {
@@ -76,12 +76,13 @@ func (m *Match) blast(seat int, tile ground.Tile) Blast {
 	return blast
 }
 
-// blastOf is the tile hit and every tile BombRings steps around it: 19 tiles inland for 2 rings, on any board.
+// blastOf is the tile hit and every tile within BombRadius of it, across water too, as ClickPlanet's bomb: the circle
+// the page draws. 19 to 23 tiles inland for 2 rings. The list is the board's own: never write to it.
 func (m *Match) blastOf(tile ground.Tile) []ground.Tile {
-	return append([]ground.Tile{tile}, m.ground.Disc(tile, m.rules.Loot.BombRings)...)
+	return m.ground.Within(tile, m.BombRadius())
 }
 
-// BombRadius is the arc the page draws a blast's aim in.
+// BombRadius is the arc of a blast: the page draws its aim in it, and the blast clears the tiles within it.
 func (m *Match) BombRadius() float64 {
 	return m.ground.Radius(m.rules.Loot.BombRings)
 }

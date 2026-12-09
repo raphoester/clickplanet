@@ -20,7 +20,8 @@ its token, its name (generated, "Guest 4821", until it picks one) and when it ca
   `make phrases` copies only the chat's list (`messages.DefaultBannedPhrases`), and the chat keeps "nigga" as
   ClickPlanet's does.
 - The other modules read the caller with `guests.Callers` (`CallerOf`), handed to them in `cmd/api/main.go`. It reads
-  the token through a cache (`guest.Directory`), so a click costs no query. `SetName` updates the cache.
+  the token through a cache (`guest.Directory`), so a click costs no query. `SetName` updates the cache. The cache drops a guest no call named for a day (a sweep
+  every hour, as the rate limiter's): its next call reads the row again.
 - They hear a new name through `guests.Renames`: the matches give it to the guest's seat in a room counting down.
 
 ClickPlanet's modules tell each other things over Redis Streams. Here one process holds four modules that only read the caller,

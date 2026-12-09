@@ -33,18 +33,23 @@ import {bordersHashOf, landmassProvinces, NO_PROVINCES} from "@clickplanet/globe
 import type {OwnerChange, ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts"
 import type {MapView} from "@clickplanet/globe/domain/display.ts"
 import type {BoardAsset} from "../../domain/board.ts"
-import type {TileLook, Truth} from "../../domain/heldClears.ts"
+import type {TileLook, Truth} from "../../domain/heldChanges.ts"
 import {ClickOrDrag} from "../../domain/clickOrDrag.ts"
 import {HoldToDrop} from "../../domain/holdToDrop.ts"
 import {LandmassLeaders} from "../../domain/landmassLeaders.ts"
 import {near, tileGraph, tilePointsOf} from "../../domain/tileGraph.ts"
 import {createAimRing} from "./aimRing.ts"
 import {type BombDropped, type BombSound, createBombs} from "./bombs.ts"
+import {type ClaimSound, createClaims, type TilesClaimed} from "./claims.ts"
 import {type Clicker, createSeatPlates} from "./seatPlates.ts"
 import {createTileBoxes} from "./tileBoxes.ts"
 
 export type {Clicker} from "./seatPlates.ts"
-export type {BombDropped, BombSound} from "./bombs.ts"
+export type {BombDropped} from "./bombs.ts"
+export type {TilesClaimed} from "./claims.ts"
+
+// The sounds the globe plays: ClickPlanet's bomb, spread click and closed shape.
+export type GlobeSound = BombSound | ClaimSound
 
 const CAMERA_DISTANCE = 5
 // ClickPlanet's: how far a press may wander and stay a click.
@@ -73,6 +78,9 @@ export type Globe = {
     onBombDropped(callback: (tile: number) => void): () => void
     // A bomb that went off, as the stream tells it: ClickPlanet's blast and sound, its tiles held until it lands.
     bomb(bomb: BombDropped, radius: number, own: boolean): void
+    // A spread click or an enclosure, as the stream tells it: ClickPlanet's animation, each tile held until its part of
+    // it plays, and its sound when it is yours.
+    claim(claim: TilesClaimed, own: boolean): void
     // Your capital's tile outlined in gold, by its wire id; none for 0.
     yours(capital: number): void
     // Your click's glint, as you click: a hit on another nation's shielded tile, else a take.
@@ -97,7 +105,7 @@ export type BombAim = {radius: number, range: number, owner: number, owners: Uin
 export async function createGlobe(
     container: HTMLElement,
     board: BoardAsset,
-    playSound: PlaySound<BombSound>,
+    playSound: PlaySound<GlobeSound>,
     signal?: AbortSignal,
 ): Promise<Globe> {
     const borderLinesUrl = board.urls.borderLines
@@ -203,11 +211,15 @@ export async function createGlobe(
     // ClickPlanet's: a bomb's effects built and first drawn at its drop froze the page for ~0.8 s, so both happen at load.
     void renderer.compileAsync(scene, camera).then(() => bombs.prime())
     const plates = createSeatPlates(container, geometry.positions)
-    const graph = tileGraph(board.lattice, tilePointsOf(geometry.cells), bridges.all)
+    const points = tilePointsOf(geometry.cells)
+    const graph = tileGraph(board.lattice, points, bridges.all)
+    // No bridge: an enclosure's wall stands on the land around it.
+    const claims = createClaims(geometry.positions, scale, tileGraph(board.lattice, points, []), playSound)
+    scene.add(claims.object)
     const faces = latticeFaces(board.lattice)
 
     // What the globe shows: each tile's owner, each nation's flag and each tile's shields, so a change paints only the
-    // tiles it moves. The truth is the match's, which a bomb's held tiles cover until it lands.
+    // tiles it moves. The truth is the match's, which the tiles a bomb or a claim holds cover until its animation shows them.
     let owners = new Uint8Array(field.size)
     let flags: string[] = []
     let shown = new Map<number, number>()
@@ -255,12 +267,12 @@ export async function createGlobe(
         field.setInfectedMarks([...next].filter((tile) => !infected.has(tile)), true)
         infected = new Set(next)
     }
-    // The truth, with each tile a bomb holds as it showed before.
+    // The truth, with each tile a bomb or a claim holds as it showed before.
     const redraw = () => {
         const nextOwners = truth.owners.slice(0, field.size)
         const nextShields = new Map(truth.shields)
         const nextInfected = new Set(infectedTruth)
-        for (const [tile, look] of bombs.looks()) {
+        for (const [tile, look] of [...bombs.looks(), ...claims.looks()]) {
             if (tile >= 1 && tile <= nextOwners.length) nextOwners[tile - 1] = look.owner
             if (look.shields > 0) nextShields.set(tile, look.shields)
             else nextShields.delete(tile)
@@ -448,6 +460,11 @@ export async function createGlobe(
             redraw()
             for (const tile of struck) glints.playHit(tile, camera)
         }
+        const claimed = claims.update(seconds, camera, renderer.domElement.height, ratio)
+        if (claimed !== undefined) {
+            redraw()
+            for (const tile of claimed) glints.playHit(tile, camera)
+        }
         glints.update(seconds, camera, renderer.domElement.height, ratio)
 
         renderer.getDrawingBufferSize(drawingBuffer)
@@ -469,6 +486,7 @@ export async function createGlobe(
         paint(nextOwners, nextShields, version) {
             truth = {owners: nextOwners, shields: nextShields, version}
             bombs.see(truth)
+            claims.see(truth)
             redraw()
         },
         nations(nations) {
@@ -511,6 +529,10 @@ export async function createGlobe(
         bomb(bomb, radius, own) {
             if (bomb.tile < 1 || bomb.tile > field.size) return
             bombs.drop(bomb, positionOf(bomb.tile), radius, own, clock.getElapsedTime(), lookOf)
+        },
+        claim(claim, own) {
+            if (claim.tile < 1 || claim.tile > field.size) return
+            claims.play(claim, own, clock.getElapsedTime(), lookOf, truth.owners)
         },
         yours(capital) {
             const at = (capital - 1) * 3
@@ -558,6 +580,7 @@ export async function createGlobe(
             aim.dispose()
             boxes.dispose()
             bombs.dispose()
+            claims.dispose()
             arcs.dispose()
             glints.dispose()
             plates.dispose()

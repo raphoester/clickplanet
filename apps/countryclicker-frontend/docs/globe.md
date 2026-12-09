@@ -2,7 +2,7 @@
 
 `src/app/viewer/globe.ts` makes the globe from ClickPlanet's parts, in the shared package `@clickplanet/globe`
 ([shared packages](../../../docs/packages.md)). It puts this game's own pieces over them: your capital's outline, the
-boxes, the bomb's aim, the bomb going off and the names of the seats that click.
+boxes, the bomb's aim, the bomb going off, the spread and the enclosure, and the names of the seats that click.
 
 ## ClickPlanet's parts
 
@@ -86,7 +86,7 @@ puts ClickPlanet's pieces together:
   the impact. Your own bomb at full volume, another seat's at 0.45, as on ClickPlanet. ClickPlanet's player plays it
   (`src/app/useSound.ts`): silent until the first press or key, nothing in a hidden tab, none again within 150 ms. The
   page has no sound setting, so it always plays.
-- **The clear waits for the explosion** (`src/domain/heldClears.ts`): each tile the bomb cleared or struck shows what it
+- **The clear waits for the explosion** (`src/domain/heldChanges.ts`): each tile the bomb cleared or struck shows what it
   showed until the impact, its owner, its shields and its virus. The match's state is the bomb's at once (the scores,
   your charges); only the globe waits. A tile the stream changes after the bomb wins it at once: a paint at a version
   from before the bomb updates what the tile shows meanwhile, one from after it where the tile is not as the bomb left
@@ -100,6 +100,37 @@ puts ClickPlanet's pieces together:
 bomb falls at sea, and ClickPlanet's splash and tsunami never play: they would need new rules (an aim at a point, the
 water's rule in the backend). **No edge pointer**: ClickPlanet's red arrow to a blast off the screen is left out; a bomb
 falls within 5 steps of the bomber's land, near the fronts.
+
+## A spread and an enclosure
+
+Every seat's spread click and enclosure, bots' and other players' too, plays as ClickPlanet's does
+([ClickPlanet's viewer](../../frontend/docs/viewer.md)). The stream's `TilesClaimed` of kind spread or enclose calls
+`claim(claim, own)` before the match is painted with it. `src/app/viewer/claims.ts` puts ClickPlanet's pieces together,
+from the shared package:
+
+- **A spread** (`spreadEffect.ts`): a green burst on the tile clicked, a spark thrown onto each tile the spread
+  reached, one after the other (the last lands 0.54 s in at most), and two green rings; 1.2 s in all.
+- **An enclosure** (`enclosureEffect.ts`): the wall lights up in gold and meets at the closing tile (0.5 s), the inside
+  pours in, nearest the closing tile first (0.5 to 0.95 s), and two gold rings run out; 2.6 s in all.
+- **The wall is read off the map** (`src/domain/enclosureWall.ts`): the stream tells the tile clicked and the tiles
+  filled, in the order they fill, and no wall. The wall is the closing tile and every tile of the claimer's nation that
+  touches a filled tile, on the tile graph with no bridge. So the wire did not change.
+- **Each tile changes when the animation reaches it** (`HeldChanges`, as a bomb's clear): a tile a spark flies to
+  shows what it showed until the spark lands, a filled tile until its mark pops. The match's state is the claim's at
+  once (the scores, the charges); only the globe waits, half a second for a spread, a second at most for an enclosure.
+  A tile the stream changes again meanwhile shows that change at once. A tile a shield kept plays ClickPlanet's hit
+  when its turn comes. The land the claim cut off goes blank at once, as a bomb's does. A hidden tab holds nothing and
+  plays nothing.
+- **The sound**: ClickPlanet's `spread` and `enclose` (the package's `synths.ts`), for your own claim only, as on
+  ClickPlanet: with many bots a sound for each would never stop. None again within 60 ms and 200 ms.
+- **Reduced motion**: ClickPlanet's calm look: no flash, no flight and no ring; the marks only.
+- **Measured** (2026-12-09, headless Chrome, 390 x 844 at 3x, CPU slowed 4 times, 12 seats with hard bots and boxes
+  every 0.5 s): 212 claims in 60 s, up to 24 playing at once, and the frame stayed at 16.7 ms (median and 99th
+  percentile), the same as with none playing. ClickPlanet's caps hold here too: 32 spreads and 12 enclosures drawn at
+  once, the oldest dropped.
+
+**The virus has no goo.** ClickPlanet draws a tendril from the virus onto each tile it takes (`virusSlime.ts`, in its
+app). Here a virus's tiles change at once and wear ClickPlanet's infected look only.
 
 ## Boxes
 

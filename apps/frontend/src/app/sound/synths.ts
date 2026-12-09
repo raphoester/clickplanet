@@ -1,10 +1,8 @@
-import {blastRig, bomb, fall, filteredNoise, reverb, Synth, tone} from "@clickplanet/globe/synths.ts";
+import {blastRig, bomb, detune, enclose, fall, filteredNoise, reverb, spread, Synth, tone} from "@clickplanet/globe/synths.ts";
 import {SoundName} from "../../domain/soundSettings.ts";
 import {TITLE_REVEAL} from "../../domain/titleReveal.ts";
 
 export type {Synth, SynthOptions} from "@clickplanet/globe/synths.ts";
-
-const detune = (spread: number) => 1 + (Math.random() * 2 - 1) * spread
 
 // Detuned less in a streak, so each take is heard a step above the last.
 const click: Synth = (ctx, at, {volume, pitch: rise}) => {
@@ -26,26 +24,6 @@ const bonusSpawn: Synth = (ctx, at, {volume}) => {
 const bonusCaught: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "square", from: 988, start: 0, length: 0.08, gain: 0.07})
     tone(ctx, at, volume, {type: "square", from: 1319, start: 0.08, length: 0.45, gain: 0.07})
-}
-
-const spread: Synth = (ctx, at, {volume}) => {
-    const pitch = detune(0.05)
-    tone(ctx, at, volume, {type: "sine", from: 320 * pitch, to: 140 * pitch, start: 0, length: 0.12, gain: 0.3})
-    ;[660, 784, 880, 1047, 1175, 1319].forEach((from, i) => {
-        tone(ctx, at, volume, {type: "sine", from: from * pitch, to: from * pitch * 1.6, start: 0.03 + i * 0.035, length: 0.06, gain: 0.1})
-    })
-}
-
-const enclose: Synth = (ctx, at, {volume}) => {
-    tone(ctx, at, volume, {type: "triangle", from: 220, to: 880, start: 0, length: 0.5, gain: 0.12})
-    ;[523, 659, 784, 1047].forEach((from) => {
-        tone(ctx, at, volume, {type: "triangle", from, start: 0.5, length: 0.7, gain: 0.08})
-    })
-    for (let i = 0; i < 8; i++) {
-        tone(ctx, at, volume, {type: "sine", from: 1568 + Math.random() * 1200, start: 0.52 + i * 0.055, length: 0.12, gain: 0.05})
-    }
-    tone(ctx, at, volume, {type: "sine", from: 262, start: 0.55, length: 0.9, gain: 0.2})
-    tone(ctx, at, volume, {type: "sine", from: 196, start: 0.8, length: 1.1, gain: 0.18})
 }
 
 // After the fall, the water rising: a low rumble, then the wash rolling in over two seconds.

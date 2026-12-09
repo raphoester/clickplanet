@@ -276,9 +276,23 @@ ClickPlanet's six charges (refill, spread, enclose, virus, bomb, shield), won fr
   blank or of any other flag (a lattice neighbour: it never crosses the sea), until it made `virus_infections` (32),
   the first counted. A change of owner cures a tile; a virus with no tile, or one that infected nothing at a tick, ends.
 - **Bomb.** `DropBomb{match_id, tile}` on any tile within `bomb_range` (5) steps of the nation's land, held or not, as a
-  take walks (bridges included). Every held tile on the disc of `bomb_rings` (2) rings around it, 19 tiles inland, goes
-  neutral, whoever's it was, the bomber's own included; a shielded one loses one shield instead. A bomb takes no tile
-  and spends no click. `bombs_held` (1) is its stack.
+  take walks (bridges included). Every held tile within the blast's radius of it goes neutral, whoever's it was, the
+  bomber's own included; a shielded one loses one shield instead. A bomb takes no tile and spends no click.
+  `bombs_held` (1) is its stack.
+  - **The blast is a circle, ClickPlanet's** (`ground.Within`, a copy of planet's `Geography.Within`; see ClickPlanet's
+    [bomb](../../backend/docs/bomb.md)): every tile within an arc of the tile hit, across water too. The arc is
+    `(bomb_rings + 0.5)` × the board's mean spacing (`Ground.Radius`), the `bomb_radius` the state tells the page, so
+    the ring the page draws is what the server clears and what the bots score. Until 2026-12-09 the blast was the
+    rings of neighbours (`Ground.Disc`): a hexagon inside the round ring, and a walk over neighbours stops at water,
+    so an island just offshore survived a bomb whose ring covered it. A spread and a virus still walk the rings.
+  - **Measured on every board** (`d79` to `d150`, the same on each): at 2 rings a circle holds its 19 tiles of the two
+    rings and up to 4 of the third, 19 to 23 inland, 21.2 at the mean (the lattice is warped, so some tiles of the
+    third ring are nearer than 2.5 mean spacings); at 1 ring, 7; at 3 rings, 41 to 47, 44.4 at the mean. A circle
+    never misses a tile of its rings. Over every tile of `d100`, coasts included, a blast of 2 rings holds 19.2 tiles
+    (17.3 as rings), and 358 of its 17,174 tiles have land in their circle that 8 steps do not reach.
+  - **The board keeps each circle** once asked (`Ground.circles`, by tile and radius, as it keeps its walks): a circle
+    is a scan of every tile (about 0.1 ms on `d100`), and a bot that holds a bomb scores one on each enemy tile in
+    range, every turn.
 - **Shield.** `PlaceShield{match_id, tile}` on a tile the nation holds with fewer than `shield_per_tile` (5) shields:
   ClickPlanet's `PlaceShield`, one shield at a time. It puts one there and spends one, and spends no click.
   A click on it strikes one as on a capital, a bomb takes one off instead of clearing it, and any change of owner (a
@@ -320,7 +334,7 @@ took a random tile in reach.
   charges it holds: that click as a spread; as an enclosure where it closes a pocket (only a tile that joins two parts
   of the land not touching each other can close one, so only those are flooded); a virus on a tile with no shield; a
   bomb on each enemy tile in `bomb_range` whose blast scores above 0 (+1 an enemy tile hit, −2 one of its own, as
-  before); a shield on the capital or on a tile of the land an enemy touches, where the tile has room for one. A bot
+  before; the blast is the match's own circle, `blastOf`, so a bot counts the tiles the bomb clears); a shield on the capital or on a tile of the land an enemy touches, where the tile has room for one. A bot
   never clicks its own land. A refill is no scored move: the thrift decides it (below).
 - **The sight** (`sight.go`), read once a turn for the bot's nation: its reach, the steps a take walks from its capital,
   each rival still in (its capital, shields, land, the fewest takes from the nation's reach to it, and how many other
@@ -492,7 +506,7 @@ A capital's shields count tiles, so they are the board's, never the rules table'
 | `d79` | 50 |
 
 The loot's knobs count tiles too but stay the table's, the same on every board (the owner's call, 2026-12-08): a bomb
-clears `bomb_rings` (2) rings, 19 tiles, within `bomb_range` (5) steps; a spread takes `spread_rings` (1); an enclosure
+clears the circle of `bomb_rings` (2) rings, 19 to 23 tiles inland, within `bomb_range` (5) steps; a spread takes `spread_rings` (1); an enclosure
 fills `enclose_max_tiles` (30); a virus infects `virus_infections` (32) ([loot](#loot)). On a huge map a blast covers
 less ground than on a tiny one.
 

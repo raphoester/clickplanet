@@ -2,11 +2,14 @@
 # docker compose exec postgres createdb -U postgres countryclicker
 httpServer:
   bindAddress: 0.0.0.0:8080
-  streamHeartbeat: 30s
+  streamHeartbeat: 5s
   allowedOrigins:
     - http://localhost:5173
 
 guests:
+  rateLimiter:
+    perSecond: 0.2
+    burst: 30
   database:
     host: postgres
     port: "5432"
@@ -17,6 +20,12 @@ guests:
     schema: guests
 
 matches:
+  rateLimiter:
+    perSecond: 20
+    burst: 100
+  clickLimiter:
+    perSecond: 100
+    burst: 1000
   database:
     host: postgres
     port: "5432"

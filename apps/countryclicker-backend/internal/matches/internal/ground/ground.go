@@ -30,6 +30,8 @@ type Ground struct {
 	neighbours, touching, discs table
 	walksMu                     sync.Mutex
 	walks                       map[Tile][]uint16
+	circlesMu                   sync.RWMutex
+	circles                     map[circle][]Tile
 }
 
 // Radius is the arc of rings around a tile, and half a spacing more: the page draws a blast of rings in it.
