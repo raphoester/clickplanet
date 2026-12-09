@@ -2,7 +2,7 @@
 
 **The game sends a player's browser an alert when its flag is attacked: the same attack the Discord ping tells, on a
 second channel.** Designed and PR 1 (the backend and the proto) built 2026-12-09, PR 2 (the page) the same day
-([the frontend's doc](../apps/frontend/docs/web-push.md)); PR 3 (the backoffice's Lab) follows. Off by default (`alerts.push.enabled`).
+([the frontend's doc](../apps/frontend/docs/web-push.md)), PR 3 (the backoffice's Lab) the same day. Off by default (`alerts.push.enabled`).
 
 ## Why
 
@@ -119,5 +119,6 @@ unsubscribes every browser: each subscribed with the old public key.
   player's language from the payload, and on a tap opens `/play` at the view and tells `OpenPushAlert`; the "Attack
   alerts" switch, whose off is `UnsubscribePush`. See [the frontend's doc](../apps/frontend/docs/web-push.md). An
   iPhone needs the page added to the Home Screen, and the page has no manifest yet, so no iPhone gets alerts.
-- **PR 3, the backoffice's Lab**: the push ask's table with granted, denied and the re-ask apart, and the sends and taps
-  by device from `CountPushSends`.
+- **PR 3, the backoffice's Lab**, built: the first ask and the re-ask, each with granted, denied and granted / yes; the
+  fake door's shown, yes and no up to 2026-12-09 in a table of its own; and the alerts sent and opened by device from
+  `CountPushSends`. See the backoffice's [The Lab](../apps/backoffice/docs/lab.md#the-push-ask).
