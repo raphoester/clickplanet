@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {fitted} from "./gifs.ts"
+import {fitted} from "./chatLog.ts"
 
 const box = {width: 200, height: 200}
 

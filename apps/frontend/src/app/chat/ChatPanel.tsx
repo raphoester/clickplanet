@@ -18,6 +18,8 @@ import {useNameplate} from "../nameplates/nameplatesStore.ts";
 import {RESIZE_EDGES} from "./chatSize.ts";
 import ChatComposer from "./ChatComposer.tsx";
 import ChatLog from "./ChatLog.tsx";
+import {authorOf} from "./chatAuthor.ts";
+import SharedChatToast from "@clickplanet/ui/chat/ChatToast.tsx";
 import ReportMessageModal from "../support/ReportMessageModal.tsx";
 import DiscordBar from "./DiscordBar.tsx";
 import LockedRoom from "./LockedRoom.tsx";
@@ -59,8 +61,6 @@ type View = "world" | "flag" | "online"
 const UNREAD_CAP = 99
 
 const PEEK_AUTHOR_MAX_LENGTH = 12
-
-const PEEK_TEXT_MAX_LENGTH = 80
 
 export default function ChatPanel(props: ChatPanelProps) {
     const chosen = useScreen((screen) => screen.chatOpen)
@@ -271,17 +271,13 @@ export default function ChatPanel(props: ChatPanelProps) {
 }
 
 function ChatToast({message, onOpen}: {message: ChatMessage, onOpen: () => void}) {
-    const nameplate = useNameplate(message.authorAccountId)
-    const name = nameOf(nameplate)
+    const author = authorOf(useNameplate(message.authorAccountId))
 
-    return <button type="button"
-                   className="chat-toast"
-                   style={authorStyle(paintOf(nameplate))}
-                   aria-label={t("chat.openWith", {player: name, message: wordsOf(message)})}
-                   onClick={onOpen}>
-        <span className="chat-toast-author" aria-hidden="true">{truncate(name, PEEK_AUTHOR_MAX_LENGTH)}</span>
-        <span className="chat-toast-text" aria-hidden="true">{truncate(wordsOf(message), PEEK_TEXT_MAX_LENGTH)}</span>
-    </button>
+    return <SharedChatToast author={author}
+                            text={wordsOf(message)}
+                            label={t("chat.openWith", {player: author.name, message: wordsOf(message)})}
+                            locale={translator().locale}
+                            onOpen={onOpen}/>
 }
 
 function ChatPeek({message}: {message: ChatMessage}) {

@@ -4,6 +4,7 @@ import {ClickMeter} from "@clickplanet/ui/ClickMeter.tsx"
 import ConnectionLost from "@clickplanet/ui/ConnectionLost.tsx"
 import {useConnection} from "@clickplanet/ui/useConnection.ts"
 import {usePageVisible} from "@clickplanet/ui/usePageVisible.ts"
+import {useEdge} from "@clickplanet/ui/useEdge.ts"
 import {canClick, type ClickStock, now as clock, tokensAt} from "@clickplanet/ui/clickBudget.ts"
 import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft, withTimeLeft} from "../domain/clock.ts"
@@ -889,6 +890,9 @@ function clicksLine(count: ReactNode): ReactNode {
 function Hud({match, budget, refusals, now, note, armed, onToggle, onHome}: HudProps) {
     const yours = yourNation(match)
     const out = youAreOut(match)
+    // ClickPlanet's: the dock tells the page its height, and the chat's peek sits over it.
+    const [dock, setDock] = useState<HTMLElement | null>(null)
+    useEdge(dock, "--dock-drawn-height", "height")
     return (
         <>
             <div className="hud">
@@ -914,7 +918,7 @@ function Hud({match, budget, refusals, now, note, armed, onToggle, onHome}: HudP
             )}
             {!out && <Inventory charges={yourCharges(match)} armed={armed} onToggle={onToggle}/>}
             {!out && budget !== undefined && (
-                <div className="click-dock panel">
+                <div className="click-dock panel" ref={setDock}>
                     <ClickMeter budget={budget} refusals={refusals} label="Your clicks" number={clicksText} line={clicksLine}/>
                 </div>
             )}

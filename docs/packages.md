@@ -35,7 +35,7 @@ outline files, `boardScale.ts`) and the few types those files share.
 **`packages/ui`, `@clickplanet/ui`: the shared look.** `tokens.css` (every colour, font, size, radius, outline and
 shadow: see the page's [`DESIGN.md`](../apps/frontend/DESIGN.md)), `base.css` (the panel, the box in a panel, the
 buttons, the icon button, the chips, the field, `.sr-only`), and three React parts with no game in them:
-`ScrollArea`, `HoldButton` and `Switch`. The chat panel is not in it: it reads the game's backends, stores and names.
+`ScrollArea`, `HoldButton` and `Switch`.
 **The clicks' meter** is in it since 2026-12-09, when Country Clicker got ClickPlanet's click quota: `clickBudget.ts`
 (`ClickStock`, a bank as the server last told it, and its arithmetic on the page's clock: `tokensAt`, `canClick`,
 `refilling`, `nextClickProgress`, `secondsToOneMore`) and `ClickMeter.tsx` with `ClickMeter.css` (the count, a pip a
@@ -57,8 +57,31 @@ layer: `ConnectionLost.tsx` with its CSS (the card shown while the server cannot
 words, ClickPlanet's translated line or Country Clicker's English one; its place reads ClickPlanet's `--top-centre`,
 the middle of the page without it), `useConnection.ts` (the health of `packages/net` as React state) and
 `usePageVisible.ts` (whether the tab shows).
-Country Clicker links `packages/ui` for the meter, the flag, the connection card and the two hooks: its tokens and
+Country Clicker links `packages/ui` for the meter, the flag, the connection card, the two hooks and the chat: its tokens and
 base CSS are still its own copies.
+
+**The chat** is in it since 2026-12-09 (`src/chat/`): ClickPlanet's log and composer, cut loose from its stores. They
+take the messages, the words, each author's name and look, and the actions as props, so neither knows a backend, a
+store or a language.
+
+- `ChatLog.tsx`: the lines grouped by sender, the scroll (pinned to the bottom, through a change of size), the "New
+  messages" pill, the Unread line placed once as it opens, the seen mark it reports (`onSeen`), the flash, the quote
+  and its jump, a removed message, Reply and Report. The game adds what is its own through slots: `lead` and `badges`
+  beside a name, `actions` beside a balloon, `under` it, `announcement` for a line that is not a message. A feature
+  with no prop is off: no `onReply`, no Reply.
+- `ChatComposer.tsx`: the field, Enter, the counter, the notice, the reply bar, and a GIF picker the game hands in.
+- `ChatToast.tsx` and `useNewLines.ts`: the peek at a new line and what flashes.
+- `chatLog.ts` (the log's arithmetic: `addMessages`, `withRemoved`, `unseenAfter`, `startsGroup`, `quoteOf`, …),
+  `chatLinks.ts` (an address in a message; `links: false` on an author leaves it text), `QuoteLine.tsx`, `chat.css`.
+- Beside them, what they need: `icons.tsx`, `truncate.ts`, `useEscape.ts`, `usePageVisible.ts`, and `useEdge.ts`
+  (an element's height or edge as a property of the page's root: ClickPlanet's dock, and what Country Clicker's peek
+  sits over). ClickPlanet's old paths re-export them.
+
+**What stays in the app**: the panel around them, the data (history, stream, seen mark, send) and the words.
+ClickPlanet's wrappers (`app/chat/ChatLog.tsx`, `ChatComposer.tsx`) read its stores, names, flags, titles, reactions,
+announcements, GIFs and catalogue; Country Clicker's `Chat.tsx` is the whole shell. `chat.css` uses tokens Country
+Clicker's copy lacks: its `Chat.css` sets them on `.chat` and `.chat-toast`. The tests that render (testing-library)
+stay in the apps; the pure ones are in the package.
 
 **`packages/net`, `@clickplanet/net`: the network layer over Connect**, moved out of ClickPlanet's
 `src/backends` on 2026-12-09. Country Clicker's page ran copies of two of these files, and had none of the rest: a

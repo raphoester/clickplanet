@@ -7,9 +7,7 @@ export const MAX_TEXT_LENGTH = 280
 
 export const GUEST_PREFIX = "guest_"
 
-export function countRunes(value: string): number {
-    return [...value].length
-}
+export {countRunes} from "@clickplanet/ui/chat/chatLog.ts"
 
 // At the address KLIPY gave: its terms forbid rewriting it.
 export type Gif = {
