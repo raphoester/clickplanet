@@ -125,3 +125,36 @@ func (s *testSuite) TestAnArenaPlaysWithNoVirusAndTheWorldsComeBackWithItsMap() 
 	s.Require().NoError(err)
 	s.Equal(before, storage.Viruses())
 }
+
+func (s *testSuite) TestOnlyAVirussUseIsToldAsUsed() {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	storage := s.newStorage(inmemory_tile_storage.Config{})
+	listener, _, err := storage.Subscribe(ctx)
+	s.Require().NoError(err)
+	infections := func() []clicks.Infection {
+		var seen []clicks.Infection
+		for {
+			select {
+			case change := <-listener:
+				if change.Infection != nil {
+					seen = append(seen, *change.Infection)
+				}
+			case <-time.After(100 * time.Millisecond):
+				return seen
+			}
+		}
+	}
+
+	contagion := s.infected(storage)
+	used := infections()
+	_, _, err = contagion.Spread(ctx, "v-1", 32, noon.Add(20*time.Second))
+	s.Require().NoError(err)
+	ticked := infections()
+
+	s.Require().Len(used, 1)
+	s.True(used[0].Used)
+	s.Equal([]uint32{5}, used[0].Taken, "the tile it was used on")
+	s.Require().Len(ticked, 1)
+	s.False(ticked[0].Used)
+}

@@ -1890,6 +1890,41 @@ export class HeldRefusal extends Message<HeldRefusal> {
 }
 
 /**
+ * The detail of the ResourceExhausted that Play, JoinRoom, ChangeFlag and Rematch answer when there is no seat: the room
+ * has none left for the flag, or the server holds as many matches as it can. A ResourceExhausted without it, and
+ * without a ClickBudget, is a rate limit: the caller's network made too many calls.
+ *
+ * @generated from message matches.v1.FullRefusal
+ */
+export class FullRefusal extends Message<FullRefusal> {
+  constructor(data?: PartialMessage<FullRefusal>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "matches.v1.FullRefusal";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FullRefusal {
+    return new FullRefusal().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FullRefusal {
+    return new FullRefusal().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FullRefusal {
+    return new FullRefusal().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FullRefusal | PlainMessage<FullRefusal> | undefined, b: FullRefusal | PlainMessage<FullRefusal> | undefined): boolean {
+    return proto3.util.equals(FullRefusal, a, b);
+  }
+}
+
+/**
  * The detail of the FailedPrecondition that DropBomb answers for a tile further than loot.bomb_range steps from the
  * caller's nation's land.
  *

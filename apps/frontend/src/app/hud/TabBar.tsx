@@ -1,5 +1,5 @@
 import {ReactNode} from "react"
-import {ChatIcon, SettingsIcon, ShareIcon, TargetIcon, TrophyIcon, UserIcon} from "../components/icons.tsx"
+import {ChatIcon, SettingsIcon, ShareIcon, TargetIcon, TrophyIcon, UserIcon} from "@clickplanet/ui/icons.tsx"
 import {useScreen} from "./screenStore.ts"
 import {useChat} from "../chat/chatStore.ts"
 import {VideoDot} from "../video/VideoTile.tsx"

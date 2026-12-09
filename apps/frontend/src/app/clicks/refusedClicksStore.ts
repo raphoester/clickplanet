@@ -1,6 +1,6 @@
 import {create} from "zustand"
 import {Allegiance} from "../../domain/allegiance.ts"
-import {BUBBLE_MS} from "../components/Bubble.tsx"
+import {BUBBLE_MS} from "@clickplanet/ui/Bubble.tsx"
 
 type RefusedClicksStore = {
     // One more for each click the page turned down: the meter shakes.

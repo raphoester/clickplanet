@@ -26,7 +26,7 @@ dropped from the map. The keyframes are written so the badge **never dips below
 where it comes to rest** — the rows are 25px and a badge that starts low lands
 on the count below it.
 
-`index.css` owns the shared boxes — `.button`, `.button-mini`, `.icon-button`,
+`@clickplanet/ui/base.css` and `index.css` own the shared boxes — `.button`, `.button-mini`, `.icon-button`,
 `.menu-label` — **including their phone sizes** (the `COMPACT` query, see
 [The screen](screen.md)). A component's own
 CSS file says what makes that component itself (its colour, its icon spacing),

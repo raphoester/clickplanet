@@ -58,3 +58,27 @@
     text-align: center;
     font-size: var(--text-m);
 }
+
+/* ClickPlanet's Choices, laid out for six settings in one narrow panel: a setting's options share one row, and the
+   label sits closer. Their look is ClickPlanet's. */
+.settings .choices {
+    gap: var(--space-1);
+}
+
+.settings .choices-options {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.settings .choice {
+    flex: 1 1 0;
+    min-width: max-content;
+}
+
+@media (min-width: 760px) {
+    .settings .choice {
+        min-height: 32px;
+        padding: var(--space-1);
+        font-size: var(--text-s);
+    }
+}

@@ -1,6 +1,6 @@
 import {Fortified} from '../../domain/fortify.ts'
-import BonusIcon from './BonusIcon.tsx'
-import {useEscape} from './useDialog.ts'
+import BonusIcon from '@clickplanet/ui/BonusIcon.tsx'
+import {useEscape} from '@clickplanet/ui/useDialog.ts'
 import {t, translator} from '../../i18n/page.ts'
 import '../bonus/BonusAward.css'
 

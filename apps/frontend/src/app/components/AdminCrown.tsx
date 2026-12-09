@@ -1,4 +1,4 @@
-import {CrownIcon} from "./icons.tsx"
+import {CrownIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../i18n/page.ts"
 import "./AdminCrown.css"
 

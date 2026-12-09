@@ -3,7 +3,7 @@ import {ChatBackend, ChatMessage, Gif, OutgoingMessage} from "../../backends/cha
 import {GifChoice, GifQuery, GifSearch} from "../../backends/gifs.ts";
 import {PlayerReporter} from "../../backends/support.ts";
 import {Country} from "../../domain/countries.ts";
-import {ChevronIcon} from "../components/icons.tsx";
+import {ChevronIcon} from "@clickplanet/ui/icons.tsx";
 import CountryFlag from "../components/CountryFlag.tsx";
 import {useSmallFrame} from "../compact.ts";
 import {truncate} from "../truncate.ts";

@@ -14,7 +14,7 @@ import {useEdge} from "./components/useEdge.ts";
 import {usePanelSound} from "./sound/interfaceSounds.ts";
 import HomeLogo from "./components/HomeLogo.tsx";
 import CountryFlag from "./components/CountryFlag.tsx";
-import {HideIcon, LockIcon, SettingsIcon, ShareIcon, ShopIcon, SwapIcon, TargetIcon, TrophyIcon, UserIcon} from "./components/icons.tsx";
+import {HideIcon, LockIcon, SettingsIcon, ShareIcon, ShopIcon, SwapIcon, TargetIcon, TrophyIcon, UserIcon} from "@clickplanet/ui/icons.tsx";
 import SettingsPlace, {SettingsPlaceProps} from "./settings/SettingsPlace.tsx";
 import {AccountStore} from "./account/accountStore.ts";
 import {useAccount} from "./account/useAccount.ts";

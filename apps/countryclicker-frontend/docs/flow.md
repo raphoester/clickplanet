@@ -34,7 +34,9 @@ Copy link in the room copies `/?r=<match id>` (no share sheet). A page opened on
 from the address. `src/domain/rooms.ts` reads and writes the link.
 
 A join answers one of: a seat (the room), the flag full there, the match started ("This match has started"), or the
-room gone ("This room is gone"). When the flag is full, the page listens to the room with no seat and shows its seats
+room gone ("This room is gone"), or too many calls ("Too many tries. Wait a moment", back home). The server answers
+`ResourceExhausted` for a full flag and for its rate limit: the page reads a full flag from the `FullRefusal` detail
+alone (`seatingOf` in `src/backends/backends.ts`), and Change flag and Rematch say the same line. When the flag is full, the page listens to the room with no seat and shows its seats
 with "France is full here. Pick another flag." and the flag list. A pick calls `JoinRoom` again; Leave goes home. A
 guest who picked no other flag when the countdown ends is left out of the match (`leftOut` in `src/domain/match.ts`):
 the page goes home with "This match has started", as for a link to a match that plays.
@@ -50,9 +52,10 @@ It is ClickPlanet's, from the shared package `packages/net` ([Shared packages](.
 - **The stream** is `openStream`: it reopens 500 ms after a drop, doubling up to 30 s, after a minute of silence, and
   when the page wakes. It stops for good on `NotFound` or `Unauthenticated`, and says so (`onStopped`).
 - **Reads are sent again** (`retrying`: `GetGuest`, `GetCurrentMatch`, the chat's `GetHistory`), eight tries over about
-  30 s while the server cannot be reached. `ListRooms` is not: it is read again 3 s later anyway. **A click and a
-  shield** go through `retryingAtOnce`: five tries with no wait, and never again after a timeout, since it may have
-  landed.
+  30 s while the server cannot be reached. `ListRooms` is not: it is read again 3 s later anyway. **A click**
+  goes through `retryingAtOnce`: five tries with no wait, and never again after a timeout, since it may have
+  landed. **A shield and a refill are sent once**, as ClickPlanet's `PlaceShield` and `UseRefill`: a second one that
+  lands would spend a second charge, and the wire names no request. A lost one says nothing; the player presses again.
 - **A guest the server no longer knows** in the middle of a page's life (`renewalInterceptor`): the page makes a new
   guest once, gives it the name the browser kept, and sends the call once more.
 - **The connection card**: two calls missed in a row show ClickPlanet's "Connection lost. Check your network"
@@ -116,8 +119,8 @@ The layout is picked in code (`src/app/useWide.ts`, `min-width: 760px`, as the c
   over the globe, then Change flag, the owner's Start now and Leave; at the right, the name field and the players list,
   then the room's settings under it. No tabs: both views show.
 - Phone: the countdown at the top; at the bottom, one sheet with the nations and the players list in two columns, then
-  Change flag, Copy link and Leave. The owner's sheet has two tabs at its top, ClickPlanet's chat tabs (the open one
-  blue): Players, the view above, and Settings, the owner's controls with Copy link and Leave under them. The phone
+  Change flag, Copy link and Leave. The owner's sheet has two tabs at its top, ClickPlanet's `Tabs` from `packages/ui`
+  (the open one blue): Players, the view above, and Settings, the owner's controls with Copy link and Leave under them. The phone
   shows the others no settings and no tabs.
 
 ### Leave
@@ -135,10 +138,10 @@ username check, copied, so the page refuses at once what the server would (the s
 a refused name shows "Pick another name" under the field. Enter and Save do the same. The page keeps the name in `localStorage` (`countryclicker-name`,
 `src/backends/names.ts`) and sends it again when the guest is new.
 
-Change flag opens the flag list (`src/app/components/FlagList.tsx`, a copy of ClickPlanet's `SelectWithSearch`): a flag
+Change flag opens the flag list (ClickPlanet's `SelectWithSearch`, from `packages/ui`): a flag
 with no seat is marked Full, listed after the open ones, and cannot be picked (`hasSeat`: its nation holds `seats_per_nation`, or the room has all its
 nations). A tap on an open nation's button picks it too. The server also refuses a new nation whose capital touches
-another's; the page then shows "Japan is full here" under the nations. A pick calls `ChangeFlag`. The flag cannot change once the match plays. The flag picked is the one Play again uses.
+another's; the page then shows "Japan is full here" over the nations. A pick calls `ChangeFlag`. The flag cannot change once the match plays. The flag picked is the one Play again uses.
 
 ## The owner's controls
 
@@ -148,7 +151,8 @@ opens the same controls in the sheet's Settings tab. A newcomer's path (Play, th
 match) needs none of them.
 
 - Stop timer / Start timer: `StopCountdown`, `RestartCountdown`. A stopped room shows Waiting in place of the countdown.
-- Length, Seats, Per nation, Map, Bots, Knock-out (Blank or To taker): each pick calls `ChangeSettings` at once, from the offer the state carries. Per
+- Length, Seats, Per nation, Map, Bots, Knock-out (Blank or To taker): each is ClickPlanet's `Choices`, a button a
+  value in one row (a select past five values, the value alone when there is one). Each pick calls `ChangeSettings` at once, from the offer the state carries. Per
   nation lists only what the offer pairs with the seat count; a new seat count keeps the seats a nation, else takes the
   nearest below (`src/domain/roomSettings.ts`). A refusal shows "A player would lose their seat".
 - − n bots + and Start now: `StartNow` with 0 up to the free seats, every free seat at first. A refusal (one nation)
@@ -174,9 +178,29 @@ capital's tile has a gold outline on the globe, under its shield badge ([globe.m
 turns to your capital in the room and again at the start. `you` is unset for a caller with no seat; then no nation is
 yours.
 
-A click on a tile calls `Click`. The page paints nothing until the stream sends the take. A refused click shows a short
-note under the scores: a `ReachRefusal` is out of reach, a `HeldRefusal` (the tile is already yours) shows nothing,
-`ResourceExhausted` (no click left) shows nothing either and shakes the meter, anything else is a miss.
+A click on a tile calls `Click`, and the tile wears your flag at once: ClickPlanet's claim (`TileOwnership` of
+`packages/globe`, [globe.md](globe.md#your-click-painted-at-once)). Before it calls, the page reads what it can know,
+in ClickPlanet's order:
+
+- **your own tile**: the click plays and nothing is sent, since the server would refuse it. With a box on it, it is sent:
+  the click opens the box.
+- **the reach**: a tile that touches none of your flag's, your clicks in flight counted, so a row of fast taps reaches
+  each next tile. Nothing is sent: "Out of reach", and ClickPlanet's refused sound.
+- **the clicks held**, below.
+- **a shield**: the click is sent and strikes it, and the tile keeps its flag: nothing to paint, nothing to undo.
+- A nation knocked out has no tile left, so its clicks stop at the reach.
+
+The stream's take confirms the paint. A refusal undoes it (`rollback`), with the refused sound and a short note under
+the scores: a `ReachRefusal` is out of reach, a `HeldRefusal` (the tile is already yours) shows nothing,
+`ResourceExhausted` with a `ClickBudget` detail (no click left) shows nothing either and shakes the meter,
+`ResourceExhausted` with none is the rate limit, "Too many clicks. Slow down", and anything else is a miss. An answer
+lost after the five tries undoes the paint with no sound and no note, as on ClickPlanet: if the click did land, the
+stream paints it again. The server's word always wins: a state, or a change the stream sends for the tile, replaces a
+click in flight on it.
+
+Two clicks sent 100 ms apart can land in the other order when the first waits for a CORS preflight: the second is then
+out of reach, and undone. The API answers preflights with a two-hour `Access-Control-Max-Age`
+([configuration](../../countryclicker-backend/docs/configuration.md)), so this is left to a browser's first clicks.
 
 **The clicks you hold** show in ClickPlanet's meter (`ClickMeter` from `packages/ui`, the same component as
 ClickPlanet's dock): the count, and a bar that fills as the stock refills, red when it runs low, shaking on a click
@@ -185,10 +209,16 @@ the server's ([the click quota](../../countryclicker-backend/docs/matches.md#the
 `MatchState.budget` as the match starts, then from each `ClickResponse.budget` and from the `ClickBudget` detail of a
 `ResourceExhausted` refusal, and filled between two readings by the page's clock (`tokensAt`). Before it calls, the
 page checks the click's cost (`clickCost` in `src/domain/match.ts`: `enemy_click_cost` on a tile another nation holds,
-else 1) against it: with too few clicks it shakes the meter and sends nothing, as ClickPlanet's page does. The page logs no refusal; the browser itself still logs the
+else 1, 0 for a box on your own tile) against it, less the clicks in flight (`withInFlight` of `packages/ui`,
+ClickPlanet's `inFlight`): with too few clicks it shakes the meter and sends nothing, as ClickPlanet's page does. The
+meter shows the stock less the clicks in flight too, until each answer brings the server's count. As on ClickPlanet,
+they are taken off the last reading, not off its value now: on a stock read full a while ago they do not show until
+the first answer. The page logs no refusal; the browser itself still logs the
 answer's HTTP status (400, 429), as on ClickPlanet.
 
-Your click glints at once, as on ClickPlanet. Another seat's take glints when the stream sends it, and the seat's name
+Your click glints at once, as on ClickPlanet, with ClickPlanet's juice: the flag's colours puff off the tile, a streak
+counts by the finger ("×2"…), the click's sound rises a semitone a take, and a phone buzzes
+([globe.md](globe.md#your-click-painted-at-once)). Another seat's take glints when the stream sends it, and the seat's name
 shows over the tile, a bot's in the muted text ([globe.md](globe.md#the-seats-names)).
 
 A tile's shields show on it, a capital's or placed ([shield](#loot)); a click on an enemy tile with shields removes
@@ -241,7 +271,7 @@ charge (a second press or Escape puts it away); the phase leaving `playing` drop
   accepted, the note says "Tile taken. Tap it again to shield it", or "Shields go on your own tiles" when it struck a
   shield. A tap on a box on your land opens it, as with the slot off (`shieldTapOf` in `src/domain/match.ts`).
   ClickPlanet's "Full" chip on the slot is not copied: this game's slots carry no chip. ClickPlanet's click sound on
-  a placement is not either: the page plays the bomb, the spread and the enclosure only.
+  a placement is not either.
 - **Virus**: the next click calls `UseVirus` on the tile, then the slot is put away. Infected tiles wear ClickPlanet's virus look.
 - **Bomb**: the globe is armed with the blast's radius and range (below, [the globe](globe.md#the-bombs-aim)); a hold on
   a tile calls `DropBomb`, never a tap, as on ClickPlanet. The press that arms it says ClickPlanet's line for it, "Hold
@@ -258,7 +288,8 @@ virus is "No virus".
 
 ## The result
 
-On `MatchEnded`, one card, in ClickPlanet's pieces:
+On `MatchEnded`, one card, ClickPlanet's `Modal` with no × (Escape and a press beside it do nothing; the focus stays
+in it, and its scrim covers the globe, under the chat), in ClickPlanet's pieces:
 
 - **The winner**: its flag and "Andorra wins" in gold (the flag as tall as the capitals, `Flag` with `height="cap"`),
   over ClickPlanet's gold rays, still. The name is the whole one (`fullCountryName`: "United Kingdom", "Liechtenstein"),
@@ -266,9 +297,9 @@ On `MatchEnded`, one card, in ClickPlanet's pieces:
   balanced lines there. "Last nation standing" under it when the match ended so.
 - **[Home](#home)**, in the card's top left corner, the title under it. The guest has no seat in the room's next
   match, so it counts in no rematch.
-- **Your box** (ClickPlanet's leader frame: a red ring, gold when your nation won): your rank in the match ("11th",
-  "of 12"), your takes, and your nation's place with its flag.
-- **The nations at their places**, ClickPlanet's coins for the first three, each with its players under it, most takes
+- **Your box**, three of ClickPlanet's `StatTiles`: your rank in the match ("11th", "of 12"), your takes, and your
+  nation's place with its flag.
+- **The nations at their places**, ClickPlanet's `RankCoin` for the first three, each with its players under it, most takes
   first, bots marked "bot", your line red (`nationsOf` in `src/domain/match.ts`). Two columns, as ClickPlanet's board
   in a battle: **Tiles**, what the nation held at the end, and **Taken**, each player's takes, and the nation's, its
   players' added up. A tile taken back and forth counts once in Tiles and at each take in Taken, so a nation's Taken
@@ -293,8 +324,8 @@ stream sends the result after the room's state. Not after Home or Play again: th
 
 ## The notes
 
-A short note shows for 1.5 s beside the control that caused it: under Play on home ("This match has started", "This room
-is gone"), under the nations for a flag change, under Copy link, under the name field, under the settings for a
-setting, under Start now for a start, under the result's buttons for Rematch, under the scores for a click. A long
-note wraps there, balanced, at its size and at most 240 px wide, as ClickPlanet's notice bubble does; on a phone it
-stays clear of the charge column.
+A short note shows for 3.5 s in ClickPlanet's `Bubble` (`packages/ui`), over the control that caused it: Play on home
+("This match has started", "This room is gone"), the nations for a flag change, Copy link, the name field, the timer's
+button for a setting, Start now for a start, the result's buttons for Rematch, the charge slots for a click (the
+clicks' dock on a phone). One shows at a time (`src/app/NoteLine.tsx`, on `told.ts`): a newer note takes the place, and
+the one before shows again after it.

@@ -270,7 +270,8 @@ nothing, plays the refusal and shakes the meter, as a 429 would. A painted tile
 that flips back is exactly an enemy retake to the eye: on 2026-10-09 a player on
 a train read 25 refusals as a Polish bot retaking Antarctica in
 seconds. What it costs is the click a counter at 0 would still have won, when a
-click in flight fails. With no reading, nothing is held.
+click in flight fails. With no reading, nothing is held. The subtraction is `withInFlight` of `packages/ui`'s
+`clickBudget.ts`, which Country Clicker's meter uses too.
 
 **A click inside a rally's ring of its flag takes half a token** (`charges.rally.cost`): the globe asks the bank for
 that much (`canClick(budget, at, cost)`), `clickTile` counts the click in flight at it, and the answer's

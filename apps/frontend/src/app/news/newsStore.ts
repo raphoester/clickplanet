@@ -1,4 +1,5 @@
 import {create} from "zustand"
+import {newest, tell as told, without} from "@clickplanet/ui/told.ts"
 import {BombDrop} from "../../backends/backend.ts"
 import {Fortified} from "../../domain/fortify.ts"
 import {Decided} from "../../domain/flagSubmissions.ts"
@@ -36,13 +37,13 @@ type NewsStore = {
     dismiss: (news: News) => void
 }
 
-export const newestNews = (news: NewsStore): News | undefined => news.told.at(-1)
+export const newestNews = (news: NewsStore): News | undefined => newest(news.told)
 
 export const lastFortified = (news: NewsStore) => news.told.find((told) => told.kind === "fortify")
 
 export const useNews = create<NewsStore>()((set) => {
     let tellings = 0
-    const tell = (news: News) => set(({told}) => ({told: [...told.filter((was) => was.kind !== news.kind), news]}))
+    const tell = (news: News) => set((store) => ({told: told(store.told, news, (was) => was.kind === news.kind)}))
 
     return {
         told: [],
@@ -64,6 +65,6 @@ export const useNews = create<NewsStore>()((set) => {
             set({recapped: true})
             tell({kind: "recap", recap, id: ++tellings})
         },
-        dismiss: (news) => set(({told}) => ({told: told.filter((was) => was !== news)})),
+        dismiss: (news) => set((store) => ({told: without(store.told, news)})),
     }
 })

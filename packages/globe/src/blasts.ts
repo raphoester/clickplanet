@@ -16,6 +16,8 @@ const INCOMING_REACH = 2.4
 const Z_AXIS = new THREE.Vector3(0, 0, 1)
 
 const TARGET_RED = new THREE.Color(1, 0.18, 0.1)
+// The aim where the bomb may fall, in a game that limits its range.
+const IN_RANGE = new THREE.Color(1, 0.86, 0.35)
 const WAVE_CYAN = new THREE.Color(0.31, 0.82, 1)
 const SPLASH_RING = new THREE.Color(0.75, 0.93, 1)
 const BLAST_FLASH = 0xffc070
@@ -60,6 +62,9 @@ export type Blasts = {
 
     // With bands, the aim is a wave's: its reach in its depth's bands.
     setAim(centre: THREE.Vector3 | undefined, radius: number, bands?: number): void
+
+    // The aim just set: gold where the bomb may fall, red out of range. A game with no range never calls it.
+    setInRange(inRange: boolean): void
 
     setCharge(progress: number): void
 
@@ -175,6 +180,10 @@ export function createBlasts(
             layRing(aim, centre, radius)
             ringColour(aim, bands > 0 ? WAVE_CYAN : TARGET_RED)
             ;(aim.material as THREE.ShaderMaterial).uniforms.bands.value = bands
+        },
+
+        setInRange(inRange) {
+            ringColour(aim, inRange ? IN_RANGE : TARGET_RED)
         },
 
         setCharge(progress) {

@@ -1,4 +1,4 @@
-import {FilmIcon} from "../components/icons.tsx"
+import {FilmIcon} from "@clickplanet/ui/icons.tsx"
 import {t} from "../../i18n/page.ts"
 import "./VideoTile.css"
 

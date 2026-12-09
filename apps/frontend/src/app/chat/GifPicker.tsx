@@ -1,7 +1,7 @@
 import {KeyboardEvent, useEffect, useRef, useState} from "react";
 import {GifChoice, GifQuery, GifSearch} from "../../backends/gifs.ts";
-import {CloseIcon, LockIcon} from "../components/icons.tsx";
-import {useEscape} from "../components/useDialog.ts";
+import {CloseIcon, LockIcon} from "@clickplanet/ui/icons.tsx";
+import {useEscape} from "@clickplanet/ui/useDialog.ts";
 import {useGifSearch} from "./useGifSearch.ts";
 import {t} from "../../i18n/page.ts";
 import "./GifPicker.css"

@@ -25,6 +25,7 @@ import {KlipyGifs} from "./backends/klipyGifs.ts"
 import {FakePresenceBackend} from "./backends/fakePresenceBackend.ts"
 import {FakeBadges} from "./backends/fakeBadges.ts"
 import {FakeNameplates} from "./backends/fakeNameplates.ts"
+import {FakeCrowd} from "./backends/fakeCrowd.ts"
 import {FakeMissionsBackend} from "./backends/fakeMissionsBackend.ts"
 import {FakeCoinsBackend} from "./backends/fakeCoinsBackend.ts"
 import {newScoringServiceClient} from "./backends/scoringBackend.ts"
@@ -282,6 +283,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const board = boards.choose(() => fake.readBoard()).then(boardOf)
     nameLandmasses(board)
     const fakePresence = new FakePresenceBackend()
+    const fakeCrowd = new FakeCrowd()
     const fakeAccount = new FakeAccountBackend(fakePresence)
     const fakeEmails = new FakeEmailsBackend()
     const fakePushAsks = new FakePushAsks()
@@ -451,6 +453,10 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             window.location.reload()
             return `back after ${hours} hours away`
         },
+        crowd: (players = 50, tile = fake.lastClicked) => {
+            void fake.crowd(fakeCrowd.accounts(players), tile)
+            return players === 0 ? "the crowd went home" : `${players} named players click around tile ${tile}: crowd(0) sends them home`
+        },
         giveBomb: () => {
             const globe = (window as {clickplanetGlobe?: Globe}).clickplanetGlobe
             if (!globe) return "the globe is not loaded yet"
@@ -603,8 +609,8 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const fakeTurn = new FakeTurnBackend(seasonRunningAt(Date.now()))
     Object.assign(window, battleCommands(fakeTurn))
     const fakeStandings = new FakeStandingsBackend(undefined, undefined, undefined, played.tiles)
-    const fakeBadges = new FakeBadges([fakePresence, fakeStandings])
-    const fakeNameplates = new FakeNameplates([fakeAccount, fakePresence, {nameplateOf: chatterNameplateOf}, fakeStandings])
+    const fakeBadges = new FakeBadges([fakePresence, fakeStandings, fakeCrowd])
+    const fakeNameplates = new FakeNameplates([fakeAccount, fakePresence, {nameplateOf: chatterNameplateOf}, fakeStandings, fakeCrowd])
     Object.assign(window, {fakeBadges, fakeNameplates})
     const clicker = fakePresence.counting(fakeMissions.counting(fakeStandings.counting(fake)))
     fake.listenForBombs((drop) => void borders.then(({assignment, codes}) =>

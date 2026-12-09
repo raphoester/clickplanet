@@ -132,7 +132,7 @@ func (s *Storage) Infect(_ context.Context, write func(tiles clicks.Infecting) e
 	err := write(inside)
 	if inside.kept != nil {
 		s.publishLocked(clicks.Change{Infection: &clicks.Infection{
-			Virus: inside.kept.TakeSnapshot(), Taken: inside.taken, Struck: inside.struck,
+			Virus: inside.kept.TakeSnapshot(), Taken: inside.taken, Struck: inside.struck, Used: inside.used,
 		}})
 	}
 	for i := range inside.fortified {
@@ -151,6 +151,7 @@ func (s *Storage) Infect(_ context.Context, write func(tiles clicks.Infecting) e
 type insideInfection struct {
 	storage    *Storage
 	kept       *clicks.Virus
+	used       bool
 	taken      []uint32
 	struck     []clicks.TileShields
 	fortified  []clicks.Fortification
@@ -215,6 +216,9 @@ func (i *insideInfection) Virus(id clicks.VirusID) (clicks.Virus, bool) {
 }
 
 func (i *insideInfection) Keep(virus clicks.Virus) {
+	if _, known := i.storage.viruses.virus(virus.TakeSnapshot().ID); !known && i.kept == nil {
+		i.used = true
+	}
 	i.storage.viruses.keep(virus)
 	i.kept = &virus
 }

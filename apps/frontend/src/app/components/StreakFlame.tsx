@@ -2,7 +2,7 @@ import {useCallback, useEffect, useRef, useState} from "react"
 import {Reaction} from "../../backends/chat.ts"
 import {streakShown} from "../../domain/streak.ts"
 import {REACTION_IMAGES} from "../chat/reactionsAsset.ts"
-import Bubble, {BUBBLE_MS} from "./Bubble.tsx"
+import Bubble, {BUBBLE_MS} from "@clickplanet/ui/Bubble.tsx"
 import {t} from "../../i18n/page.ts"
 import "./StreakFlame.css"
 

@@ -9,6 +9,7 @@ import {
     BotDifficulty,
     MapSize,
     EndReason,
+    FullRefusal,
     HeldRefusal,
     KnockedOut,
     KnockOut,
@@ -115,11 +116,21 @@ describe("clickedOf", () => {
 
 describe("refusalOf", () => {
     it("names a click with none left, out of reach, on a tile already yours, or else missed", () => {
-        expect(refusalOf(new ConnectError("no clicks left", Code.ResourceExhausted))).toBe("spent")
+        expect(refusalOf(new ConnectError("no clicks left", Code.ResourceExhausted, undefined, [new ClickBudget({tokens: 0.5, capacity: 45})]))).toBe("spent")
         expect(refusalOf(new ConnectError("far", Code.FailedPrecondition, undefined, [new ReachRefusal()]))).toBe("reach")
         expect(refusalOf(new ConnectError("yours", Code.FailedPrecondition, undefined, [new HeldRefusal()]))).toBe("held")
         expect(refusalOf(new ConnectError("not playing", Code.FailedPrecondition))).toBe("other")
-        expect(refusalOf(new ConnectError("gone", Code.Unavailable))).toBe("other")
+        expect(refusalOf(new ConnectError("broken", Code.Internal))).toBe("other")
+    })
+
+    it("tells a rate limit, which carries no budget, from a seat with no click left", () => {
+        expect(refusalOf(new ConnectError("too many clicks", Code.ResourceExhausted))).toBe("limited")
+    })
+
+    it("names an answer that never came, which may have landed", () => {
+        expect(refusalOf(new ConnectError("gone", Code.Unavailable))).toBe("lost")
+        expect(refusalOf(new ConnectError("slow", Code.DeadlineExceeded))).toBe("lost")
+        expect(refusalOf(new Error("click 3 failed after 5 attempts"))).toBe("lost")
     })
 })
 
@@ -146,9 +157,13 @@ describe("once", () => {
 
 describe("seatingOf", () => {
     it("names a full flag, a match already playing and a room gone", () => {
-        expect(seatingOf(new ConnectError("full", Code.ResourceExhausted))).toEqual({kind: "full"})
+        expect(seatingOf(new ConnectError("full", Code.ResourceExhausted, undefined, [new FullRefusal()]))).toEqual({kind: "full"})
         expect(seatingOf(new ConnectError("started", Code.FailedPrecondition))).toEqual({kind: "started"})
         expect(seatingOf(new ConnectError("gone", Code.NotFound))).toEqual({kind: "gone"})
+    })
+
+    it("tells a rate limit, which carries no detail, from a full flag", () => {
+        expect(seatingOf(new ConnectError("too many calls to the rooms", Code.ResourceExhausted))).toEqual({kind: "limited"})
     })
 
     it("throws anything else", () => {

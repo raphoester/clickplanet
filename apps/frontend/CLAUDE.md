@@ -104,6 +104,10 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   breaking on the flame, the freezes left) or broken ("Streak lost", grey, the best streak); on arrival or after the
   day's first take, read from the own `GetProgress` and compared with the streak and the last day frozen kept in
   storage; nothing on a first visit or for a guest; the freezes held in You; the fake's `missDays`.
+- [Player tags](docs/player-tags.md) — a pill with a player's title and name where they clicked last, 8 s and a fade of
+  2 s, one a player, none for the own click or a change no player clicked; `by_account_id` on the stream, the name and
+  title from the nameplates and badges stores; the shared `clickPlates` of `packages/globe`; the setting; the measures;
+  the fake's `crowd`.
 - [Nameplates](docs/nameplates.md) — a player's name, color and crown, read by account id from one store that batches,
   knows the roster and the page's own name at once, and holds a chat message until its names are read; the readers.
 - [Badges](docs/badges.md) — a name's streak and worn title, read by account id from one store that batches,

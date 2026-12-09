@@ -1,7 +1,7 @@
 import {ReactNode, useEffect, useId, useRef} from "react";
-import {BackIcon} from "./icons.tsx";
+import {BackIcon} from "@clickplanet/ui/icons.tsx";
 import ScrollArea from "@clickplanet/ui/ScrollArea.tsx";
-import {useEscape} from "./useDialog.ts";
+import {useEscape} from "@clickplanet/ui/useDialog.ts";
 import {usePanelSound} from "../sound/interfaceSounds.ts";
 import {t} from "../../i18n/page.ts";
 import "./MenuPanel.css"

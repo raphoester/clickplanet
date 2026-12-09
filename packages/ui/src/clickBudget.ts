@@ -22,6 +22,12 @@ export function tokensAt(budget: ClickStock, at: number): number {
     return Math.max(-budget.capacity, Math.min(budget.capacity, refilled))
 }
 
+// The bank with the clicks in flight taken off it, as the page counts them until the server answers each: fast taps
+// then stop at the last click held, and none is sent to be refused.
+export function withInFlight<Stock extends ClickStock>(budget: Stock, inFlight: number): Stock {
+    return inFlight === 0 ? budget : {...budget, tokens: budget.tokens - inFlight}
+}
+
 export function canClick(budget: ClickStock | undefined, at: number, cost = 1): boolean {
     return budget === undefined || tokensAt(budget, at) >= cost
 }

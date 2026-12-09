@@ -171,7 +171,7 @@ function failingSession(): SessionProvider {
     }
 }
 
-function tileUpdateEvent(fields: {tileId: number, countryId: string, previousCountryId?: string, clicked?: boolean, shields?: number, version?: MapVersionMessage}): PlanetEvent {
+function tileUpdateEvent(fields: {tileId: number, countryId: string, previousCountryId?: string, clicked?: boolean, shields?: number, version?: MapVersionMessage, byAccountId?: string}): PlanetEvent {
     return new PlanetEvent({event: {case: "tileUpdate", value: new TileUpdate(fields)}})
 }
 
@@ -193,6 +193,11 @@ describe("updateOf", () => {
 
     it("says which update a click made, so the globe can animate it", () => {
         expect(updateOf(tileUpdateEvent({tileId: 7, countryId: "jp", previousCountryId: "fr", clicked: true}))?.clicked).toBe(true)
+    })
+
+    it("names the account whose click took the tile, and nobody for a write that names none", () => {
+        expect(updateOf(tileUpdateEvent({tileId: 7, countryId: "jp", clicked: true, byAccountId: "account-ana"}))?.by).toBe("account-ana")
+        expect(updateOf(tileUpdateEvent({tileId: 7, countryId: "jp", clicked: true}))).not.toHaveProperty("by")
     })
 
     it("says how many shields stand on the tile after the update", () => {
@@ -1089,6 +1094,14 @@ describe("virusSpreadOf", () => {
         })
         expect(virusSpreadOf(new PlanetEvent({event: {case: "heartbeat", value: new Heartbeat()}}))).toBeUndefined()
     })
+
+    it("names who used the virus, on the event of its use", () => {
+        const used = new PlanetEvent({event: {case: "virusSpread", value: new VirusSpreadMessage({
+            virusId: "v-1", countryId: "fr", takenTileIds: [4], byAccountId: "account-ana",
+        })}})
+
+        expect(virusSpreadOf(used)?.by).toBe("account-ana")
+    })
 })
 
 describe("spreadOf", () => {
@@ -1158,7 +1171,7 @@ describe("cutOffOf", () => {
 })
 
 describe("bombOf", () => {
-    const dropped = (fields: Partial<{tileId: number, clearedTileIds: number[], struck: TileShields[], wave: Wave}> = {}) => new PlanetEvent({
+    const dropped = (fields: Partial<{tileId: number, clearedTileIds: number[], struck: TileShields[], wave: Wave, byAccountId: string}> = {}) => new PlanetEvent({
         event: {
             case: "bombDropped",
             value: new BombDropped({
@@ -1172,6 +1185,10 @@ describe("bombOf", () => {
                 ...fields,
             }),
         },
+    })
+
+    it("names the account that dropped it", () => {
+        expect(bombOf(dropped({byAccountId: "account-ana"}))?.by).toBe("account-ana")
     })
 
     it("reads a blast on land, with every tile it cleared and the shields each tile it struck kept", () => {

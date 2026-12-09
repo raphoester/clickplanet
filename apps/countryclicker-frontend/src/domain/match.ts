@@ -294,10 +294,11 @@ export function youAreOut(match: Match): boolean {
     return yourNation(match)?.out === true
 }
 
-// What your click on the tile spends: more on a tile another nation holds.
+// What your click on the tile spends: more on a tile another nation holds, and nothing to open a box on your own land.
 export function clickCost(match: Match, tile: number): number {
     const owner = match.owners[tile - 1] ?? 0
     const yours = yourNation(match)
+    if (yours !== undefined && owner === yours.index + 1 && match.boxes.has(tile)) return 0
     if (owner === 0 || yours === undefined || owner === yours.index + 1) return 1
     return match.enemyCost
 }

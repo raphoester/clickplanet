@@ -5,6 +5,7 @@ import {blastMarkSvg} from "@clickplanet/globe/blastMark.ts"
 import {rallyMarkSvg} from "./rallyMark.ts"
 import {questionMarkSvg} from "@clickplanet/globe/questionMark.ts"
 import "./bonusPointer.css"
+import {offScreen} from "@clickplanet/globe/offScreen.ts"
 
 const MARGIN = 0.12
 
@@ -40,9 +41,7 @@ export function globeDiscOf(camera: THREE.Camera, size: ViewSize): GlobeDisc {
     }
 }
 
-export function offScreen(ndc: {x: number, y: number}): boolean {
-    return Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1
-}
+export {offScreen}
 
 export function placePointer(ndc: {x: number, y: number}, margin = MARGIN): PointerPlacement {
     const limit = 1 - margin

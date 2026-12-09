@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {canClick, ClickBudget, nextClickProgress, refilling, secondsToOneMore, tokensAt} from './clickBudget.ts'
+import {canClick, ClickBudget, nextClickProgress, refilling, secondsToOneMore, tokensAt, withInFlight} from './clickBudget.ts'
 
 function reading(overrides: Partial<ClickBudget> = {}): ClickBudget {
     return {tokens: 4, capacity: 10, perSecond: 1, readAt: 1_000, ...overrides}
@@ -105,5 +105,22 @@ describe("secondsToOneMore", () => {
 
     it("is nothing when nothing is granted back", () => {
         expect(secondsToOneMore(reading({tokens: 0, perSecond: 0}), 1_000)).toBeUndefined()
+    })
+})
+
+describe("withInFlight", () => {
+    const budget: ClickBudget = {tokens: 3, capacity: 10, perSecond: 1, readAt: 0, frozen: true}
+
+    it("takes the clicks in flight off the bank and keeps the rest of it", () => {
+        expect(withInFlight(budget, 2.5)).toEqual({...budget, tokens: 0.5})
+    })
+
+    it("refuses the click the bank cannot pay once the ones in flight are counted", () => {
+        expect(canClick(withInFlight(budget, 2), 0, 1)).toBe(true)
+        expect(canClick(withInFlight(budget, 3), 0, 1)).toBe(false)
+    })
+
+    it("is the bank itself with no click in flight", () => {
+        expect(withInFlight(budget, 0)).toBe(budget)
     })
 })

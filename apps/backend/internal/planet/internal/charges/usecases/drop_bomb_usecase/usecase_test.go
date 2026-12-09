@@ -227,3 +227,12 @@ func TestADropWhoseAllegianceCannotBeReadStillLands(t *testing.T) {
 	require.NoError(t, err, "as a click: a failed read refuses nobody")
 	assert.Len(t, p.clearer.cleared, 1)
 }
+
+func TestABlastNamesTheAccountThatDroppedIt(t *testing.T) {
+	useCase, _ := setup(1, 0.001)
+
+	blast, err := useCase.Execute(dropping(t), drop_bomb_usecase.In{Target: clicks.Vec3{X: 2}, CountryID: "fr"})
+	require.NoError(t, err)
+
+	assert.Equal(t, string(bomber), blast.By)
+}

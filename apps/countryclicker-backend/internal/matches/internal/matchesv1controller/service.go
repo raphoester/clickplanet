@@ -547,7 +547,7 @@ func refusal(err error) error {
 		detail proto.Message
 	}{
 		{rooms.ErrNoRoom, connect.CodeNotFound, nil},
-		{rooms.ErrFull, connect.CodeResourceExhausted, nil},
+		{rooms.ErrFull, connect.CodeResourceExhausted, &matchesv1.FullRefusal{}},
 		{rooms.ErrNotOwner, connect.CodePermissionDenied, nil},
 		{rooms.ErrKicked, connect.CodePermissionDenied, nil},
 		{rooms.ErrSelf, connect.CodeInvalidArgument, nil},
@@ -559,7 +559,7 @@ func refusal(err error) error {
 		{match.ErrThrottled, connect.CodeResourceExhausted, nil},
 		{match.ErrNoGround, connect.CodeInvalidArgument, nil},
 		{match.ErrOffBoard, connect.CodeInvalidArgument, nil},
-		{match.ErrFlagFull, connect.CodeResourceExhausted, nil},
+		{match.ErrFlagFull, connect.CodeResourceExhausted, &matchesv1.FullRefusal{}},
 		{match.ErrStarted, connect.CodeFailedPrecondition, nil},
 		{match.ErrNotSeated, connect.CodePermissionDenied, nil},
 		{match.ErrNotEnded, connect.CodeFailedPrecondition, nil},

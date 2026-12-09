@@ -265,3 +265,29 @@ export const enclose: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "sine", from: 262, start: 0.55, length: 0.9, gain: 0.2})
     tone(ctx, at, volume, {type: "sine", from: 196, start: 0.8, length: 1.1, gain: 0.18})
 }
+
+// Detuned less in a streak, so each take is heard a step above the last.
+export const click: Synth = (ctx, at, {volume, pitch: rise}) => {
+    const pitch = rise * detune(rise > 1 ? 0.01 : 0.08)
+    tone(ctx, at, volume, {type: "sine", from: 720 * pitch, to: 260 * pitch, start: 0, length: 0.07, gain: 0.25})
+}
+
+export const refused: Synth = (ctx, at, {volume}) => {
+    tone(ctx, at, volume, {type: "triangle", from: 240, to: 220, start: 0, length: 0.09, gain: 0.35})
+    tone(ctx, at, volume, {type: "triangle", from: 170, to: 150, start: 0.1, length: 0.16, gain: 0.35})
+}
+
+export const bonusCaught: Synth = (ctx, at, {volume}) => {
+    tone(ctx, at, volume, {type: "square", from: 988, start: 0, length: 0.08, gain: 0.07})
+    tone(ctx, at, volume, {type: "square", from: 1319, start: 0.08, length: 0.45, gain: 0.07})
+}
+
+// The last shield of a tile breaking: a dry crack of bright noise and a few high steel partials that drop as they ring,
+// under a quarter of a second.
+export const shatter: Synth = (ctx, at, {volume}) => {
+    const pitch = detune(0.05)
+    filteredNoise(ctx, at, ctx.destination, {start: 0, length: 0.06, gain: 0.45 * volume, attack: 0.001, filter: "highpass", from: 2500})
+    ;[2210, 3170, 4430].forEach((from, i) => {
+        tone(ctx, at, volume, {type: "triangle", from: from * pitch, to: from * pitch * 0.85, start: 0.004 + i * 0.012, length: 0.2 - i * 0.04, gain: 0.06})
+    })
+}

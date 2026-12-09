@@ -12,7 +12,7 @@ even when it is caught: the inventory's bomb slot aims it and puts it away
 (`Globe.setArmed`), and Escape puts it away. The radius comes from the rules, so a bomb still in hand
 after a reload can be aimed. The pieces:
 `backends/backend.ts` declares `Bomber` and `BombDrop`, `@clickplanet/globe/domain/blast.ts` the
-timeline every screen agrees on, `domain/holdToDrop.ts` the gesture,
+timeline every screen agrees on, `@clickplanet/globe/domain/holdToDrop.ts` the gesture,
 `@clickplanet/globe/blasts.ts` the drawing, and `news/BombNews.tsx` the line at the top.
 
 **No bomb while the rules hold `bombsOff`** (`GetChargeRules.bombs_off`, the backend's `charges.bomb.off`): the

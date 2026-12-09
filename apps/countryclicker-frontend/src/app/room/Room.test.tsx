@@ -75,7 +75,7 @@ describe("Room", () => {
         renderRoom({}, true)
 
         expect(screen.getByText("Medium")).toBeDefined()
-        expect(screen.queryByRole("combobox")).toBeNull()
+        expect(screen.queryByRole("radio")).toBeNull()
         expect(screen.queryByText("Start now")).toBeNull()
         expect(screen.queryByRole("tablist")).toBeNull()
     })
@@ -83,7 +83,7 @@ describe("Room", () => {
     it("gives the owner the settings, Start now and Leave on a wide screen, with no tabs", () => {
         const props = renderRoom({owner: true, offer}, true)
 
-        expect(screen.getByLabelText("Map")).toBeDefined()
+        expect(screen.getByRole("radiogroup", {name: "Knock-out"})).toBeDefined()
         expect(screen.getByText("Start now")).toBeDefined()
         expect(screen.queryByRole("tablist")).toBeNull()
         expect(bottomRow().at(-1)).toBe("Leave")
@@ -109,7 +109,7 @@ describe("Room", () => {
             ["Players", "true"], ["Settings", "false"],
         ])
         expect(screen.getByRole("list", {name: "Players"})).toBeDefined()
-        expect(screen.queryByLabelText("Map")).toBeNull()
+        expect(screen.queryByRole("radiogroup")).toBeNull()
         expect(bottomRow()).toEqual(["Change flag", "Copy link", "Leave"])
         fireEvent.click(screen.getByRole("tab", {name: "Settings"}))
         expect(props.onHost).toHaveBeenCalledWith(true)
@@ -119,7 +119,7 @@ describe("Room", () => {
         const props = renderRoom({owner: true, offer}, false, true)
 
         expect(screen.getByRole("tab", {name: "Settings"}).getAttribute("aria-selected")).toBe("true")
-        expect(screen.getByLabelText("Map")).toBeDefined()
+        expect(screen.getByRole("radiogroup", {name: "Knock-out"})).toBeDefined()
         expect(screen.getByText("Start now")).toBeDefined()
         expect(screen.queryByRole("list", {name: "Players"})).toBeNull()
         expect(bottomRow()).toEqual(["Copy link", "Leave"])

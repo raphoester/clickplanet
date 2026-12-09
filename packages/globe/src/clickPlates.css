@@ -1,0 +1,37 @@
+/* The plate over the tile a player clicked last (clickPlates.ts): its name, in both games. It takes no pointer, so a
+   tap goes to the tile under it. */
+.click-plates {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.click-plate {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: 160px;
+    overflow: hidden;
+    padding: 2px var(--space-2);
+    font-family: var(--font-text);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    background: var(--panel);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--drop-s);
+    will-change: transform, opacity;
+}
+
+/* Nothing written in it yet: no empty pill. */
+.click-plate:empty {
+    display: none;
+}
+
+.click-plate-muted {
+    color: var(--text-muted);
+}

@@ -2,7 +2,7 @@ import {Country} from "../../domain/countries.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
 import CountryFlag from "../components/CountryFlag.tsx"
-import {LockIcon} from "../components/icons.tsx"
+import {LockIcon} from "@clickplanet/ui/icons.tsx"
 import {newMessages} from "./newMessages.ts"
 
 export type LockedRoomProps = {

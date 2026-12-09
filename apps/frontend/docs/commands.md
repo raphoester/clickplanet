@@ -75,7 +75,8 @@ level, once for a jump of several. Each take of a signed-in page is 1 XP, its fi
 level](level.md)), and its first adds a day to the player's streak (9), which plays the streak moment (see [The streak
 moment](streak-moment.md#in-fake-mode)); `missDays(1)` reads the streak a day after one missed, kept by the
 player's freeze (it holds 1, `giveFreezes(1)` adds one up to 2), and `missDays(3)` breaks it. `giveCoins(200)` gives
-coins to spend in the shop (see [Coins](coins.md#the-fake)). `closeDay()` closes the
+coins to spend in the shop (see [Coins](coins.md#the-fake)). `crowd(50)` makes 50 named players click around the
+last tile clicked, 25 clicks a second, and `crowd(0)` stops them (see [Player tags](player-tags.md#the-fake)). `closeDay()` closes the
 fake's day: scoring scores today's round, its countries with a little luck, the
 fake gamemaster debriefs it and the next day runs, and the chat announces the
 podium, so the cutoff plays (see [The cutoff, revealed](cutoff.md)). Each call

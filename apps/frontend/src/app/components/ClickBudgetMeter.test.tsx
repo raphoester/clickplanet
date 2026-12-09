@@ -3,7 +3,7 @@ import {afterEach, describe, expect, it, onTestFinished, vi} from 'vitest'
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react'
 import {ReactElement} from 'react'
 import ClickBudgetMeter, {DOCK_DRAWN_HEIGHT} from './ClickBudgetMeter.tsx'
-import {BUBBLE_MS} from './Bubble.tsx'
+import {BUBBLE_MS} from '@clickplanet/ui/Bubble.tsx'
 import {useRefusedClicks} from '../clicks/refusedClicksStore.ts'
 import {ClickBudget} from "../../backends/clickBudget.ts"
 import {useClickBudget} from "../clicks/clickBudgetStore.ts"

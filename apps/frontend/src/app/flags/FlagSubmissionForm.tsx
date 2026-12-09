@@ -15,7 +15,7 @@ import {
 import {t, translator} from "../../i18n/page.ts"
 import {Key} from "../../i18n/translator.ts"
 import Modal from "../components/Modal.tsx"
-import {CrownIcon, PictureIcon} from "../components/icons.tsx"
+import {CrownIcon, PictureIcon} from "@clickplanet/ui/icons.tsx"
 import {useScreen} from "../hud/screenStore.ts"
 import {sizeLine} from "../support/attachmentLines.ts"
 import {capitalOf, coordinatesOf} from "./coordinates.ts"

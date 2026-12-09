@@ -1,0 +1,49 @@
+/* The box's colour is the app's: `--bonus-box`, set on what holds the icon. */
+.bonus-icon {
+    width: 50px;
+    height: 50px;
+    overflow: visible;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.bonus-icon-ink {
+    fill: var(--cream);
+    stroke: var(--ink);
+    stroke-width: 2.5;
+}
+
+.bonus-icon-ink--soft {
+    fill: color-mix(in srgb, var(--cream) 55%, var(--bonus-box));
+}
+
+.bonus-icon-line {
+    fill: none;
+    stroke: var(--cream);
+    stroke-width: 3;
+}
+
+.bonus-icon-fuse {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+}
+
+.bonus-icon-dark {
+    fill: var(--ink);
+    stroke: var(--ink);
+    stroke-width: 2.5;
+}
+
+.bonus-icon-shine {
+    fill: none;
+    stroke: var(--cream);
+    stroke-width: 3;
+    opacity: 0.8;
+}
+
+.bonus-icon-spark {
+    fill: var(--gold-light);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+}

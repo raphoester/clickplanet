@@ -1,11 +1,6 @@
 import type {ShieldChange} from "@clickplanet/globe/domain/tileChanges.ts"
 
-export type ClickOutcome = "taken" | "shielded" | "unchanged"
-
-export function outcomeOf(owner: string | undefined, flag: string, shields: number): ClickOutcome {
-    if (owner === flag) return "unchanged"
-    return shields > 0 ? "shielded" : "taken"
-}
+export {type ClickOutcome, outcomeOf} from "@clickplanet/globe/domain/clickOutcome.ts"
 
 export type Placement = "place" | "full" | "capital" | "click"
 

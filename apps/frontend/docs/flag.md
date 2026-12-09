@@ -49,7 +49,7 @@ a virus, a mine, a trap or a rally counts only for an account that pledged none,
   page does not know yet.
 - **A held flag that closes holds the account to nothing**: `GetAllegiance` answers `closed`, no lock holds it, and a
   window asks for another flag at once (see [The list of flags](flag-catalog.md#a-held-flag-closed)).
-- **The picker's search ignores case and accents** (`foldForSearch`, `app/components/visibleOptions.ts`): "nep" finds
+- **The picker's search ignores case and accents** (`foldForSearch`, `@clickplanet/ui/visibleOptions.ts`): "nep" finds
   "Népal", "cote d'iv" finds "Côte d’Ivoire", and the letters NFD leaves whole fold too (ł, ø, ı, æ, œ, ß…). It
   matches a part of the name in the page's language, and keeps the selected flag in the list.
 - **While the knock-out plays the picker lists only the flags still in** (`useStanding`, see [The capitals](capitals.md)),
