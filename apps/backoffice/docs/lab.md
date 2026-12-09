@@ -9,8 +9,9 @@ facts and the page counts** (`readout.ts`), as the home page does:
   page, `documentsOf` of [Clip stats](clip-stats.md)), see the backend's [The posts' numbers](../../backend/docs/post-stats.md).
 - **The arrivals**: `auth.v1.AdminService/CountArrivals`, the accounts made each UTC day by source, see the backend's
   [Arrivals](../../backend/docs/arrivals.md). The two reads are apart: arrivals that fail leave the posts shown.
-- **The push ask**: `auth.v1.AdminService/CountPushAsks` from the day picked, a row per device and all, with yes /
-  shown (`pushAskRowsOf`), see [The push ask](../../../docs/push-ask.md). A read of its own, as the arrivals'.
+- **The push ask**: `auth.v1.AdminService/CountPushAsks`, see [The push ask](../../../docs/push-ask.md), and
+  **the alerts**: `alerts.v1.AdminService/CountPushSends`, see [Web push](../../../docs/web-push.md). Each is a read of
+  its own, as the arrivals': alerts that fail leave the push ask shown.
 
 ## What it counts
 
@@ -37,6 +38,22 @@ facts and the page counts** (`readout.ts`), as the home page does:
 - **The posts' list** under each platform: each post, its arm, the age it was read at, its views and signs, and a link.
 - **The arrivals**: TikTok's (`/t`) and YouTube's (`/y`) of each UTC day from the day picked, a day with none as 0;
   their table the newest first.
+
+## The push ask
+
+Plain tables in the "Push ask" panel, each a row per device (Android, iPhone, Desktop, Other) and All:
+
+- **First ask** and **Re-ask**: shown, yes, no, yes / shown, then the browser's answer to its own prompt: granted,
+  denied and granted / yes, the real opt-in after the game's card. `pushAskRowsOf(counts, reask)` keeps the rows of
+  one `reask` value. A share with nothing under it is "—".
+- **Fake door, to 8 Dec**: shown, yes, no and yes / shown. A day picked before 2026-12-09 (`PUSH_START`, the first day
+  the yes opened the browser's prompt) reads two windows (`pushAskWindowsOf`): the fake door's, from the day picked to
+  `PUSH_START`, and the prompt's, from `PUSH_START` on. So a fake door's yes, which showed no prompt, never weighs on
+  granted / yes. A day picked from 2026-12-09 on reads one window and shows no fake door table.
+- **Alerts**: sent, opened and opened / sent, from the day picked (`pushSendRowsOf`). A send is counted by the time it
+  was sent.
+
+The 8 columns of the asks scroll sideways on a phone, as the platforms' tables do.
 
 ## The charts
 
@@ -70,9 +87,11 @@ the posts' list; the arrivals' table is under their chart the same way.
 ## Tests
 
 `readout.test.ts` pins the reading: the row at 7 days, the posts left out, a row still syncing (`null` numbers), TikTok's business numbers, the medians, the
-rates, the breakouts, each experiment's own control, a young post, the arrival days and their totals. `chart.test.ts`
+rates, the breakouts, each experiment's own control, a young post, the arrival days and their totals. `pushAsks.test.ts` and `pushSends.test.ts` pin the
+rows by device, the first ask and the re-ask apart, the shares and the two windows. `chart.test.ts`
 pins the log ticks, the colors, the lanes, the dot under the pointer, the day labels, the arrival bars and the bars'
 paths; `format.test.ts` the numbers as written. `LabPage.test.tsx` renders it on `FakeAdmin` (in `StrictMode` once):
 the tables, the charts' names, a post tapped, the arrivals, the default days, the arrivals refused with the posts still
-shown, and a day picked. `npm run demo` draws it on ten made-up days (`demo/demoLab.ts`): three experiments, a TikTok
+shown, a day picked, the push ask's three tables and its two windows, none for the fake door from a day after it, the
+alerts, and the alerts refused with the push ask still shown. `npm run demo` draws it on ten made-up days (`demo/demoLab.ts`): three experiments, a TikTok
 and a YouTube breakout, the war report too young for TikTok's signs, and a day with no arrival.

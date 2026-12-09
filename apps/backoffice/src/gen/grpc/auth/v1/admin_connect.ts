@@ -97,8 +97,8 @@ export const AdminService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * How many accounts the page asked whether they want alerts on their phone, and how many said yes and no, by the
-     * device of each step, in a window. An account asked on two devices counts on each. A deleted account's steps still
+     * How many accounts the page asked whether they want alerts on their phone, how many said yes and no, and how many
+     * then allowed or blocked the browser's prompt, by the device of each step and apart for the re-ask, in a window. An account asked on two devices counts on each. A deleted account's steps still
      * count. A step and a device with no account are not listed.
      *
      * @generated from rpc auth.v1.AdminService.CountPushAsks

@@ -5,6 +5,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_complete_sign_in_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_sign_out_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_start_sign_in_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/answer_permission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/answer_push_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/approve_connection_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/ask_push_handler"
@@ -48,6 +49,7 @@ type AuthService struct {
 	delete_account_handler.DeleteAccountHandler
 	ask_push_handler.AskPushHandler
 	answer_push_handler.AnswerPushHandler
+	answer_permission_handler.AnswerPermissionHandler
 }
 
 var _ authv1connect.AuthServiceHandler = AuthService{}

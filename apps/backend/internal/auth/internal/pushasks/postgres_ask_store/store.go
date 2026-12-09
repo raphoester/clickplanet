@@ -30,13 +30,13 @@ func (s *Store) Save(ctx context.Context, saved ...pushasks.Ask) error {
 		for _, ask := range saved {
 			kept := ask.TakeSnapshot()
 			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO push_asks (id, account_id, step, device, taken_at)
-				VALUES ($1, $2, $3, $4, $5)
+				INSERT INTO push_asks (id, account_id, step, device, reask, taken_at)
+				VALUES ($1, $2, $3, $4, $5, $6)
 				ON CONFLICT (id) DO UPDATE SET
 					account_id = EXCLUDED.account_id, step = EXCLUDED.step, device = EXCLUDED.device,
-					taken_at = EXCLUDED.taken_at
+					reask = EXCLUDED.reask, taken_at = EXCLUDED.taken_at
 			`,
-				uuid.UUID(kept.ID), holder(kept.Account), string(kept.Step), string(kept.Device), kept.At.UTC(),
+				uuid.UUID(kept.ID), holder(kept.Account), string(kept.Step), string(kept.Device), kept.Reask, kept.At.UTC(),
 			); err != nil {
 				return fmt.Errorf("failed to upsert a push ask: %w", err)
 			}
@@ -56,7 +56,7 @@ func (s *Store) Of(ctx context.Context, account pushasks.AccountID) (pushasks.As
 		return nil, fmt.Errorf("failed to lock the account's push asks: %w", err)
 	}
 	rows, err := tx.QueryContext(ctx, `
-		SELECT id, account_id, step, device, taken_at
+		SELECT id, account_id, step, device, reask, taken_at
 		FROM push_asks
 		WHERE account_id = $1
 		ORDER BY taken_at, id
@@ -73,14 +73,15 @@ func (s *Store) Of(ctx context.Context, account pushasks.AccountID) (pushasks.As
 			account uuid.NullUUID
 			step    string
 			device  string
+			reask   bool
 			at      time.Time
 		)
-		if err := rows.Scan(&id, &account, &step, &device, &at); err != nil {
+		if err := rows.Scan(&id, &account, &step, &device, &reask, &at); err != nil {
 			return nil, fmt.Errorf("failed to read a push ask: %w", err)
 		}
 		ask, err := pushasks.Snapshot{
 			ID: pushasks.AskID(id), Account: pushasks.AccountID(account.UUID), Step: pushasks.Step(step),
-			Device: pushasks.Device(device), At: at.UTC(),
+			Device: pushasks.Device(device), Reask: reask, At: at.UTC(),
 		}.Restore()
 		if err != nil {
 			return nil, fmt.Errorf("failed to restore the push ask %s: %w", id, err)

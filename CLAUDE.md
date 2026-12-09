@@ -97,7 +97,12 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
 - [The push ask](docs/push-ask.md) — built 2026-12-04, a fake door before web push: "Alert me when someone attacks my
   land?" after the flag's under-attack moment, to returning accounts, once answered never again; the steps kept in
   `auth.push_asks` beside the arrivals, `CountPushAsks` and the Lab's table; drop push under ~5% yes, build it on
-  Android at 20%.
+  Android at 20%; ended 2026-12-09 at 71% yes; since then the browser's `granted` and `denied`, and one re-ask of a yes
+  no browser answered, counted apart.
+- [Web push attack alerts](docs/web-push.md) — PR 1 (backend, proto) built 2026-12-09, off behind `alerts.push.enabled`:
+  the Discord ping's attack and caps on a second channel, a flag alerted with a link or a browser, the facts-only JSON
+  payload the page words, `alerts.push_subscriptions` and `push_sends`, the VAPID key, the push services allowed; PR 2
+  (the page) and PR 3 (the Lab) to come.
 - [Chat moderation](docs/moderation.md) — the three layers (banned phrases at send, raid mode for guests, a Claude Haiku
   judge of reports alone) and the daily Claude audit; the policy the judge sends Claude and the audit reads: what stays,
   what goes, the mute steps capped at 24 hours and counted from the moderation history, usernames, reports, what goes

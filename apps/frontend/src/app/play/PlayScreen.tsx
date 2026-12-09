@@ -162,6 +162,8 @@ import {useUnderAttack} from "../alerts/useUnderAttack.ts";
 import {PUSH_DEVICE, usePushAsk} from "../alerts/usePushAsk.ts";
 import {useLossRecap} from "../news/useLossRecap.ts";
 import {PushAsks} from "../../backends/pushAsks.ts";
+import {WebPush} from "../alerts/webPush.ts";
+import {turnPushOn, useWebPush} from "../alerts/pushStore.ts";
 import {Halo} from "@clickplanet/globe/atmosphere.ts";
 import {RecentHistorySource} from "../../backends/recentHistory.ts";
 import {LossRecaps} from "../../backends/lossRecaps.ts";
@@ -233,6 +235,8 @@ export type Backends = {
     promo: PromoBackend
     alerts: DiscordAlerts
     pushAsks: PushAsks
+    // Attack alerts in this browser: the push ask's Yes and the switch in Settings.
+    push: WebPush
     gifs: GifSearch | undefined
     // The map's last 24 hours, for the player's video.
     recentHistory: RecentHistorySource
@@ -432,9 +436,11 @@ export default function PlayScreen(props: PlayScreenProps) {
     const rules = useBonus((bonus) => bonus.rules)
 
     useUnderAttack(countryState.code, tileDeltas, accepted.listenForClicks)
+    useWebPush(backends.push, ownAccountId)
     usePushAsk(backends.pushAsks)
     useLossRecap(backends.lossRecaps, status.state === 'ready', countryState.code, backends.board)
     const answerPush = useCallback((yes: boolean) => backends.pushAsks.answer(yes, PUSH_DEVICE), [backends.pushAsks])
+    const turnOnPush = useCallback((answered: Promise<void>) => turnPushOn(backends.push, answered), [backends.push])
     // The page cannot tell an arena's map from the world's: a battle that plays the knock-out is taken for one.
     const arena = battle !== undefined && rules?.knockOut === true
     const video = useVideoOffer({
@@ -560,6 +566,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         account: backends.account,
         pageContext: () => pageContextOf(window, graphics(), connection === "down"),
         discord,
+        push: backends.push,
     }
     const clicks = <ClicksPanel share={tilesCount > 0 ? held / tilesCount : undefined}
                                 toll={toll}
@@ -716,6 +723,7 @@ export default function PlayScreen(props: PlayScreenProps) {
               goThere={flyToLastLoss}
               strikeBack={flyToTile}
               answerPush={answerPush}
+              turnOnPush={turnOnPush}
               progress={missionsPaid ? undefined : progress}/>
 
         {battleOver.over && <BattleOver key={battleKeyOf(battleOver.over)}

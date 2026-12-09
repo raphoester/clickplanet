@@ -82,6 +82,9 @@ import {
 import {Rules as CoinsRules} from "./gen/grpc/coins/v1/rules_pb.ts"
 import {MuteKind} from "./gen/grpc/chat/v1/chat_pb.ts"
 import {
+    CountPushSendsRequest,
+    CountPushSendsResponse,
+    PushSendCount,
     DiscordLink,
     GetPlayerLinkRequest,
     GetPlayerLinkResponse,
@@ -169,6 +172,8 @@ import {
     PushAskStep,
 } from "./gen/grpc/auth/v1/admin_pb.ts"
 import {Device} from "./gen/grpc/auth/v1/auth_pb.ts"
+import {PushDevice} from "./gen/grpc/alerts/v1/alerts_pb.ts"
+import {PUSH_START} from "./lab/pushAsks.ts"
 import {GetTerritoriesRequest, GetTerritoriesResponse, Territory} from "./gen/grpc/planet/v1/internal_pb.ts"
 import {Graffiti, GraffitiKind, ListGraffitiRequest, ListGraffitiResponse} from "./gen/grpc/vandalsquad/v1/admin_pb.ts"
 import {GetLedgerRequest, GetLedgerResponse, LedgerChange} from "./gen/grpc/planet/v1/ledger_pb.ts"
@@ -616,13 +621,34 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         new ArrivalCount({day: "2026-10-18", source: ArrivalSource.YOUTUBE, accounts: 3}),
         new ArrivalCount({day: "2026-10-18", source: ArrivalSource.UNKNOWN, accounts: 20}),
     ]
-    // What CountPushAsks answers, whatever the window asked.
+    // What CountPushAsks answers for a window that ends by the browser's prompt's first day: the fake door's.
+    fakeDoorPushAsks = [
+        new PushAskCount({step: PushAskStep.SHOWN, device: Device.ANDROID, accounts: 75}),
+        new PushAskCount({step: PushAskStep.YES, device: Device.ANDROID, accounts: 53}),
+        new PushAskCount({step: PushAskStep.NO, device: Device.ANDROID, accounts: 14}),
+        new PushAskCount({step: PushAskStep.SHOWN, device: Device.DESKTOP, accounts: 40}),
+        new PushAskCount({step: PushAskStep.YES, device: Device.DESKTOP, accounts: 30}),
+        new PushAskCount({step: PushAskStep.NO, device: Device.DESKTOP, accounts: 8}),
+    ]
+    // What it answers for any other window: the first ask with the browser's prompt, and the re-ask.
     pushAsks = [
         new PushAskCount({step: PushAskStep.SHOWN, device: Device.ANDROID, accounts: 40}),
         new PushAskCount({step: PushAskStep.YES, device: Device.ANDROID, accounts: 9}),
         new PushAskCount({step: PushAskStep.NO, device: Device.ANDROID, accounts: 21}),
+        new PushAskCount({step: PushAskStep.GRANTED, device: Device.ANDROID, accounts: 6}),
+        new PushAskCount({step: PushAskStep.DENIED, device: Device.ANDROID, accounts: 2}),
         new PushAskCount({step: PushAskStep.SHOWN, device: Device.DESKTOP, accounts: 25}),
         new PushAskCount({step: PushAskStep.NO, device: Device.DESKTOP, accounts: 18}),
+        new PushAskCount({step: PushAskStep.SHOWN, device: Device.ANDROID, accounts: 30, reask: true}),
+        new PushAskCount({step: PushAskStep.YES, device: Device.ANDROID, accounts: 20, reask: true}),
+        new PushAskCount({step: PushAskStep.NO, device: Device.ANDROID, accounts: 4, reask: true}),
+        new PushAskCount({step: PushAskStep.GRANTED, device: Device.ANDROID, accounts: 15, reask: true}),
+        new PushAskCount({step: PushAskStep.DENIED, device: Device.ANDROID, accounts: 3, reask: true}),
+    ]
+    // What CountPushSends answers, whatever the window asked.
+    pushSends = [
+        new PushSendCount({device: PushDevice.ANDROID, sent: 48, opened: 11}),
+        new PushSendCount({device: PushDevice.DESKTOP, sent: 7, opened: 1}),
     ]
     // The videos kept, the newest first, and the upload each link was made for, by video id.
     videos = [
@@ -691,7 +717,8 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     }
 
     countPushAsks(request: PartialMessage<CountPushAsksRequest>): Promise<CountPushAsksResponse> {
-        return this.answer("countPushAsks", request, new CountPushAsksResponse({counts: this.pushAsks}))
+        const fakeDoor = request.until !== undefined && new Timestamp(request.until).toDate().getTime() <= PUSH_START.getTime()
+        return this.answer("countPushAsks", request, new CountPushAsksResponse({counts: fakeDoor ? this.fakeDoorPushAsks : this.pushAsks}))
     }
 
     createVideoUpload(request: PartialMessage<CreateVideoUploadRequest>): Promise<CreateVideoUploadResponse> {
@@ -1314,6 +1341,10 @@ export class FakeAlerts implements AlertsAdmin {
 
     linkMembers(request: PartialMessage<LinkMembersRequest>): Promise<LinkMembersResponse> {
         return this.admin.answer("linkMembers", request, this.admin.membersLinked)
+    }
+
+    countPushSends(request: PartialMessage<CountPushSendsRequest>): Promise<CountPushSendsResponse> {
+        return this.admin.answer("countPushSends", request, new CountPushSendsResponse({counts: this.admin.pushSends}))
     }
 }
 

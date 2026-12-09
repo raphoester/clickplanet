@@ -1,4 +1,4 @@
-# Discord pings (`internal/alerts/`)
+# Discord pings and push alerts (`internal/alerts/`)
 
 **A player connects Discord once, by signing in with it, and the game's Discord server pings it.** The sign-in adds the
 player to the server with the role of the flag it plays for, a sold flag's too, and its username in the game as its
@@ -206,8 +206,10 @@ ping goes to `#alerts`, with the victim's role, the attacker, the tiles and the 
   wide (`TilesTaken.board`; see [Sized from the board](board-scale.md)). A battle or a season has no place: its link is the plain page.
 - **Replayed on the last week of season 0**, 200 tiles gave about ten pings a day across thirty flags, the busiest one
   a day; 50 tiles gave 75 a day, and a server that pings all day is muted.
-- **A flag is pinged at most once in 3 hours and twice a day** (`pings.History`, read from `attack_pings`).
-- **Only a flag a player ever linked is pinged**: no role, nobody to call.
+- **A flag is pinged at most once in 3 hours and twice a day** (`pings.History`, read from `attack_pings`), on both
+  channels together: one attack keeps one row (its `id` since 2026-12-09, which the push sends name).
+- **A flag is told when a player linked it or a browser subscribed to it.** Discord is posted only when the flag has
+  a role; the browsers are sent the attack (below). With neither, nobody to call, and no row.
 - **A flag is named with its emoji, then its name** (`nations.Label`): the regional indicators of a flag the game ships
   with, the black flag with the tags of `gb-eng`, `gb-sct` or `gb-wls`, and none for any other sold flag (Brittany's
   `xb` would draw two letters):
@@ -216,7 +218,24 @@ ping goes to `#alerts`, with the victim's role, the attacker, the tiles and the 
 - **An attack older than 10 minutes is not pinged**: a boot or a new group that reads a backlog of takes stays quiet.
 - **A restart forgets the watch**: the takes of the last minutes, and at most one attack with them.
 - **A ping Discord refused is not tried again.** The ping is kept in the transaction of the post, so a refused post
-  keeps nothing; but the watch already counted the attack, and a second delivery of the take finds none.
+  keeps nothing; but the watch already counted the attack, and a second delivery of the take finds none. A flag with
+  browsers keeps the row all the same: they are alerted, and the refusal is the batch's error after.
+
+### The push channel (`push/`)
+
+**The same attack goes to the browsers subscribed to the flag** (since 2026-12-09, off by default:
+`alerts.push.enabled`). The design, the wire and the payload are in [Web push](../../../docs/web-push.md).
+
+- **`hear_take_usecase`** reads the victim's browsers (`push.Store.SubscriptionsOfFlag`, `push.Nobody` while push is
+  off) before the transaction, and after it commits asks `send_alerts_usecase`: 16 pushes at once through
+  `webpush_pusher` (`SherClockHolmes/webpush-go`, TTL 600 s, urgency high), each send kept in `push_sends`. A 404 or a
+  410 forgets the browser; any other failure is logged by `log_pusher` and not tried again.
+- **The browsers** (`push_subscriptions`): kept by `SubscribePush` with the flag planet's `GetAllegianceOf` names, moved
+  by `alerts-allegiances` with the Discord role (`follow_pledge_usecase`), forgotten by `alerts-forgotten` with the
+  link (`forget_browsers_usecase`, the sends kept with no account). An endpoint of a push service only, five browsers
+  an account.
+- **The reads**: `GetPushOffer`, `SubscribePush`, `UnsubscribePush` and `OpenPushAlert` on `AlertsService`;
+  `CountPushSends` on `AdminService`.
 
 **A start** is `gamemaster.v1.BattleStarted` (`alerts-battles`) or `SeasonStarted` (`alerts-seasons`), told once
 each by the gamemaster (see [The gamemaster](gamemaster.md)). Its ping goes to `#battles`, to everybody in the server,
@@ -278,7 +297,8 @@ Roles**; the setup is in `deploy/vps/README.md`, "Discord pings".
 
 ## Config
 
-`alerts.enabled`, `alerts.database.*` (schema `alerts`), `alerts.redis.*`, `alerts.gameUrl` (the page a ping links
+`alerts.enabled`, `alerts.database.*` (schema `alerts`), `alerts.redis.*`, `alerts.push.*` (the push channel: `enabled`,
+`vapidPrivateKey`, `subject`, see [Configuration](configuration.md)), `alerts.gameUrl` (the page a ping links
 to, `https://clickplanet.lol/play` by default), `alerts.backofficeUrl` (where a warning to the staff links,
 `https://backoffice.clickplanet.lol` by default), and `alerts.discord.botToken`, `guildId`, `alertsChannelId`,
 `battlesChannelId`. On, any of them empty or not a Discord id refuses the boot. `staffChannelId` may be empty (no
@@ -289,7 +309,12 @@ the grants, which wait in their stream up to `redis.maxLen`, and a group made la
 
 ## Tests
 
-`migrations/stores_test.go` runs the stores on postgres. The use cases run over the in-memory stores and
+`migrations/stores_test.go` runs the stores on postgres, the push store and `CountPushSends`' query too.
+`hear_take_usecase`'s test pins a flag with browsers and no link alerted, the caps shared with Discord, and a refused
+post that still alerts; `send_alerts_usecase`'s a 410 that forgets the browser and a failure not tried again;
+`webpush_pusher`'s the headers against an `httptest` push service, and that no error names the endpoint;
+`push_test.go` the endpoints, keys and languages a browser may subscribe with, the five browsers, a send opened once and
+the payload. The use cases run over the in-memory stores and
 `roles.FakeMaker`, `pings.RecordedPoster`; `cpatomic.OnCommit` keeps an in-memory write until the fake transaction
 commits. `rest_discord` runs against an `httptest` Discord. `discord_join_granted_subscriber`'s test pins what is
 tried again and what is not, and that the token is not logged; `rpc_auth_grants`' what auth's answers mean.

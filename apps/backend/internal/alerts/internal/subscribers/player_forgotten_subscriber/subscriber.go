@@ -13,12 +13,13 @@ type UseCase interface {
 	Execute(ctx context.Context, account links.AccountID) error
 }
 
-func New(useCase UseCase) Subscriber {
-	return Subscriber{useCase: useCase}
+// forget_link_usecase and forget_browsers_usecase: the Discord link, then the browsers.
+func New(useCases ...UseCase) Subscriber {
+	return Subscriber{useCases: useCases}
 }
 
 type Subscriber struct {
-	useCase UseCase
+	useCases []UseCase
 }
 
 var _ cpredis.Handler[*playerv1.PlayerForgotten] = Subscriber{}
@@ -32,5 +33,10 @@ func (s Subscriber) Handle(ctx context.Context, event *playerv1.PlayerForgotten)
 	ctx, cancel := context.WithTimeout(ctx, subscribers.Timeout)
 	defer cancel()
 
-	return s.useCase.Execute(ctx, account) //nolint:wrapcheck // the use case named it.
+	for _, useCase := range s.useCases {
+		if err := useCase.Execute(ctx, account); err != nil {
+			return err //nolint:wrapcheck // the use case named it.
+		}
+	}
+	return nil
 }

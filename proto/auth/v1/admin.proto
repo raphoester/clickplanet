@@ -37,8 +37,8 @@ service AdminService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // How many accounts the page asked whether they want alerts on their phone, and how many said yes and no, by the
-  // device of each step, in a window. An account asked on two devices counts on each. A deleted account's steps still
+  // How many accounts the page asked whether they want alerts on their phone, how many said yes and no, and how many
+  // then allowed or blocked the browser's prompt, by the device of each step and apart for the re-ask, in a window. An account asked on two devices counts on each. A deleted account's steps still
   // count. A step and a device with no account are not listed.
   rpc CountPushAsks(CountPushAsksRequest) returns (CountPushAsksResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -134,6 +134,9 @@ enum PushAskStep {
   PUSH_ASK_STEP_SHOWN = 1;
   PUSH_ASK_STEP_YES = 2;
   PUSH_ASK_STEP_NO = 3;
+  // The browser's prompt, shown after a yes: the player allowed the notifications, or blocked them.
+  PUSH_ASK_STEP_GRANTED = 4;
+  PUSH_ASK_STEP_DENIED = 5;
 }
 
 message CountPushAsksRequest {
@@ -151,4 +154,6 @@ message PushAskCount {
   Device device = 2;
   // The accounts that took that step on that device in the window.
   uint32 accounts = 3;
+  // The steps of the one ask again of an account that said yes to the fake door, counted apart.
+  bool reask = 4;
 }

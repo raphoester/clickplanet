@@ -48,6 +48,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_complete_sign_in_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_sign_out_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/admin_start_sign_in_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/answer_permission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/answer_push_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/approve_connection_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/authv1controller/ask_push_handler"
@@ -109,6 +110,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/oauthcontroller/token_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/pushasks/postgres_ask_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/pushasks/usecases/anonymize_push_asks_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/pushasks/usecases/answer_permission_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/pushasks/usecases/answer_push_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/pushasks/usecases/ask_push_usecase"
 	push_ask_ids "github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/pushasks/uuid_id_provider"
@@ -337,6 +339,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props, signIns 
 		),
 		AnswerPushHandler: answer_push_handler.New(
 			answer_push_usecase.New(db, store, pushAskStore, push_ask_ids.Provider{}, clock),
+		),
+		AnswerPermissionHandler: answer_permission_handler.New(
+			answer_permission_usecase.New(db, store, pushAskStore, push_ask_ids.Provider{}, clock),
 		),
 	}
 	// Not closers: closers run before the outbox's last send.

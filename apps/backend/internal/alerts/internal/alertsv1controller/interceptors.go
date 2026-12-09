@@ -14,7 +14,7 @@ import (
 
 var ErrNoSession = errors.New("the alerts service requires a session; call auth.v1.AuthService/CreateSession first")
 
-// It reads nothing but its caller's own link.
+// It reads nothing but its caller's own link, and writes nothing but its caller's own browsers and taps.
 func NewSessionInterceptor(verifier cpconnect.SessionVerifier, clock cptime.Clock, registerer prometheus.Registerer) connect.Interceptor {
 	checks := promauto.With(registerer).NewCounterVec(prometheus.CounterOpts{
 		Name: "alerts_session_checks",
@@ -27,5 +27,9 @@ func NewSessionInterceptor(verifier cpconnect.SessionVerifier, clock cptime.Cloc
 		ErrNoSession,
 		func(verdict cpconnect.SessionVerdict) { checks.WithLabelValues(string(verdict)).Inc() },
 		cpconnect.Identified(alertsv1connect.AlertsServiceGetDiscordLinkProcedure),
+		cpconnect.Identified(alertsv1connect.AlertsServiceGetPushOfferProcedure),
+		cpconnect.Identified(alertsv1connect.AlertsServiceSubscribePushProcedure),
+		cpconnect.Identified(alertsv1connect.AlertsServiceUnsubscribePushProcedure),
+		cpconnect.Identified(alertsv1connect.AlertsServiceOpenPushAlertProcedure),
 	)
 }

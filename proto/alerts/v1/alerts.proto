@@ -5,11 +5,29 @@ package alerts.v1;
 // The game's Discord server. A player connected to it is pinged by its flag's role when its flag is attacked, and
 // everybody in the server is pinged when a battle or a season starts. There is no link of its own to start here: a
 // player connects Discord by signing in with it or linking it (auth.v1.AuthService/StartSignIn), and that one trip
-// joins the server too (InternalService/JoinServer).
+// joins the server too (InternalService/JoinServer). The same attack is also sent to the browsers that subscribed to
+// push alerts for the flag (SubscribePush), when the server offers them (GetPushOffer).
 service AlertsService {
   rpc GetDiscordLink(GetDiscordLinkRequest) returns (GetDiscordLinkResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Whether this server sends attack alerts to the browser, and the key the browser subscribes with. Off, the other
+  // push calls change nothing that sends.
+  rpc GetPushOffer(GetPushOfferRequest) returns (GetPushOfferResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Keeps the browser's push subscription for the caller's account: its flag's attacks are sent to it, as the Discord
+  // ping is. An endpoint kept already moves to this account and takes the new keys. FailedPrecondition when push is not
+  // offered.
+  rpc SubscribePush(SubscribePushRequest) returns (SubscribePushResponse);
+
+  // Forgets the browser's push subscription, whatever account kept it.
+  rpc UnsubscribePush(UnsubscribePushRequest) returns (UnsubscribePushResponse);
+
+  // The player tapped the alert of this send: kept once, the first tap.
+  rpc OpenPushAlert(OpenPushAlertRequest) returns (OpenPushAlertResponse);
 }
 
 message GetDiscordLinkRequest {}
@@ -22,3 +40,57 @@ message GetDiscordLinkResponse {
   // The server's page in Discord, where the pings are. Empty when not offered.
   string server_url = 3;
 }
+
+message GetPushOfferRequest {}
+
+message GetPushOfferResponse {
+  // False: this server sends no push alert, and SubscribePush is refused.
+  bool offered = 1;
+  // The server's VAPID public key, base64url with no padding: the browser's applicationServerKey. Empty when not
+  // offered.
+  string vapid_public_key = 2;
+}
+
+// What the browser says it runs on: the same four as auth.v1.Device.
+enum PushDevice {
+  PUSH_DEVICE_UNSPECIFIED = 0;
+  PUSH_DEVICE_ANDROID = 1;
+  PUSH_DEVICE_IPHONE = 2;
+  PUSH_DEVICE_DESKTOP = 3;
+  // A tablet, or a phone that is neither.
+  PUSH_DEVICE_OTHER = 4;
+}
+
+message SubscribePushRequest {
+  // The browser's PushSubscription, as its toJSON() gives it: the endpoint, and keys.p256dh and keys.auth, base64url.
+  string endpoint = 1;
+  string p256dh = 2;
+  string auth = 3;
+  PushDevice device = 4;
+  // The page's language, a BCP 47 tag such as "fr" or "pt-BR".
+  string language = 5;
+}
+
+message SubscribePushResponse {}
+
+message UnsubscribePushRequest {
+  string endpoint = 1;
+}
+
+message UnsubscribePushResponse {}
+
+message OpenPushAlertRequest {
+  // The send id the alert's payload named.
+  string send_id = 1;
+}
+
+message OpenPushAlertResponse {}
+
+// The payload of an attack alert, as JSON, encrypted for the browser: the facts alone, and the page writes the alert in
+// the player's language. It is never on the Connect wire: the service worker reads it from the push event.
+//
+//   {"kind":"attack","send":"…","victim":"ie","attacker":"gb","tiles":240,"ground":"us","lat":40.42,"lon":-100,"zoom":3}
+//
+// kind: "attack" alone today. send: the send id OpenPushAlert takes. victim, attacker and ground: flag codes (ground,
+// where most of the tiles were). lat, lon and zoom: where the globe opens, as the Discord ping's link; all three absent
+// when the attack has no place.

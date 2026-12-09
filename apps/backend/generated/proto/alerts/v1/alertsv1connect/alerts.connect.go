@@ -36,11 +36,34 @@ const (
 	// AlertsServiceGetDiscordLinkProcedure is the fully-qualified name of the AlertsService's
 	// GetDiscordLink RPC.
 	AlertsServiceGetDiscordLinkProcedure = "/alerts.v1.AlertsService/GetDiscordLink"
+	// AlertsServiceGetPushOfferProcedure is the fully-qualified name of the AlertsService's
+	// GetPushOffer RPC.
+	AlertsServiceGetPushOfferProcedure = "/alerts.v1.AlertsService/GetPushOffer"
+	// AlertsServiceSubscribePushProcedure is the fully-qualified name of the AlertsService's
+	// SubscribePush RPC.
+	AlertsServiceSubscribePushProcedure = "/alerts.v1.AlertsService/SubscribePush"
+	// AlertsServiceUnsubscribePushProcedure is the fully-qualified name of the AlertsService's
+	// UnsubscribePush RPC.
+	AlertsServiceUnsubscribePushProcedure = "/alerts.v1.AlertsService/UnsubscribePush"
+	// AlertsServiceOpenPushAlertProcedure is the fully-qualified name of the AlertsService's
+	// OpenPushAlert RPC.
+	AlertsServiceOpenPushAlertProcedure = "/alerts.v1.AlertsService/OpenPushAlert"
 )
 
 // AlertsServiceClient is a client for the alerts.v1.AlertsService service.
 type AlertsServiceClient interface {
 	GetDiscordLink(context.Context, *connect.Request[v1.GetDiscordLinkRequest]) (*connect.Response[v1.GetDiscordLinkResponse], error)
+	// Whether this server sends attack alerts to the browser, and the key the browser subscribes with. Off, the other
+	// push calls change nothing that sends.
+	GetPushOffer(context.Context, *connect.Request[v1.GetPushOfferRequest]) (*connect.Response[v1.GetPushOfferResponse], error)
+	// Keeps the browser's push subscription for the caller's account: its flag's attacks are sent to it, as the Discord
+	// ping is. An endpoint kept already moves to this account and takes the new keys. FailedPrecondition when push is not
+	// offered.
+	SubscribePush(context.Context, *connect.Request[v1.SubscribePushRequest]) (*connect.Response[v1.SubscribePushResponse], error)
+	// Forgets the browser's push subscription, whatever account kept it.
+	UnsubscribePush(context.Context, *connect.Request[v1.UnsubscribePushRequest]) (*connect.Response[v1.UnsubscribePushResponse], error)
+	// The player tapped the alert of this send: kept once, the first tap.
+	OpenPushAlert(context.Context, *connect.Request[v1.OpenPushAlertRequest]) (*connect.Response[v1.OpenPushAlertResponse], error)
 }
 
 // NewAlertsServiceClient constructs a client for the alerts.v1.AlertsService service. By default,
@@ -61,12 +84,41 @@ func NewAlertsServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getPushOffer: connect.NewClient[v1.GetPushOfferRequest, v1.GetPushOfferResponse](
+			httpClient,
+			baseURL+AlertsServiceGetPushOfferProcedure,
+			connect.WithSchema(alertsServiceMethods.ByName("GetPushOffer")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		subscribePush: connect.NewClient[v1.SubscribePushRequest, v1.SubscribePushResponse](
+			httpClient,
+			baseURL+AlertsServiceSubscribePushProcedure,
+			connect.WithSchema(alertsServiceMethods.ByName("SubscribePush")),
+			connect.WithClientOptions(opts...),
+		),
+		unsubscribePush: connect.NewClient[v1.UnsubscribePushRequest, v1.UnsubscribePushResponse](
+			httpClient,
+			baseURL+AlertsServiceUnsubscribePushProcedure,
+			connect.WithSchema(alertsServiceMethods.ByName("UnsubscribePush")),
+			connect.WithClientOptions(opts...),
+		),
+		openPushAlert: connect.NewClient[v1.OpenPushAlertRequest, v1.OpenPushAlertResponse](
+			httpClient,
+			baseURL+AlertsServiceOpenPushAlertProcedure,
+			connect.WithSchema(alertsServiceMethods.ByName("OpenPushAlert")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // alertsServiceClient implements AlertsServiceClient.
 type alertsServiceClient struct {
-	getDiscordLink *connect.Client[v1.GetDiscordLinkRequest, v1.GetDiscordLinkResponse]
+	getDiscordLink  *connect.Client[v1.GetDiscordLinkRequest, v1.GetDiscordLinkResponse]
+	getPushOffer    *connect.Client[v1.GetPushOfferRequest, v1.GetPushOfferResponse]
+	subscribePush   *connect.Client[v1.SubscribePushRequest, v1.SubscribePushResponse]
+	unsubscribePush *connect.Client[v1.UnsubscribePushRequest, v1.UnsubscribePushResponse]
+	openPushAlert   *connect.Client[v1.OpenPushAlertRequest, v1.OpenPushAlertResponse]
 }
 
 // GetDiscordLink calls alerts.v1.AlertsService.GetDiscordLink.
@@ -74,9 +126,40 @@ func (c *alertsServiceClient) GetDiscordLink(ctx context.Context, req *connect.R
 	return c.getDiscordLink.CallUnary(ctx, req)
 }
 
+// GetPushOffer calls alerts.v1.AlertsService.GetPushOffer.
+func (c *alertsServiceClient) GetPushOffer(ctx context.Context, req *connect.Request[v1.GetPushOfferRequest]) (*connect.Response[v1.GetPushOfferResponse], error) {
+	return c.getPushOffer.CallUnary(ctx, req)
+}
+
+// SubscribePush calls alerts.v1.AlertsService.SubscribePush.
+func (c *alertsServiceClient) SubscribePush(ctx context.Context, req *connect.Request[v1.SubscribePushRequest]) (*connect.Response[v1.SubscribePushResponse], error) {
+	return c.subscribePush.CallUnary(ctx, req)
+}
+
+// UnsubscribePush calls alerts.v1.AlertsService.UnsubscribePush.
+func (c *alertsServiceClient) UnsubscribePush(ctx context.Context, req *connect.Request[v1.UnsubscribePushRequest]) (*connect.Response[v1.UnsubscribePushResponse], error) {
+	return c.unsubscribePush.CallUnary(ctx, req)
+}
+
+// OpenPushAlert calls alerts.v1.AlertsService.OpenPushAlert.
+func (c *alertsServiceClient) OpenPushAlert(ctx context.Context, req *connect.Request[v1.OpenPushAlertRequest]) (*connect.Response[v1.OpenPushAlertResponse], error) {
+	return c.openPushAlert.CallUnary(ctx, req)
+}
+
 // AlertsServiceHandler is an implementation of the alerts.v1.AlertsService service.
 type AlertsServiceHandler interface {
 	GetDiscordLink(context.Context, *connect.Request[v1.GetDiscordLinkRequest]) (*connect.Response[v1.GetDiscordLinkResponse], error)
+	// Whether this server sends attack alerts to the browser, and the key the browser subscribes with. Off, the other
+	// push calls change nothing that sends.
+	GetPushOffer(context.Context, *connect.Request[v1.GetPushOfferRequest]) (*connect.Response[v1.GetPushOfferResponse], error)
+	// Keeps the browser's push subscription for the caller's account: its flag's attacks are sent to it, as the Discord
+	// ping is. An endpoint kept already moves to this account and takes the new keys. FailedPrecondition when push is not
+	// offered.
+	SubscribePush(context.Context, *connect.Request[v1.SubscribePushRequest]) (*connect.Response[v1.SubscribePushResponse], error)
+	// Forgets the browser's push subscription, whatever account kept it.
+	UnsubscribePush(context.Context, *connect.Request[v1.UnsubscribePushRequest]) (*connect.Response[v1.UnsubscribePushResponse], error)
+	// The player tapped the alert of this send: kept once, the first tap.
+	OpenPushAlert(context.Context, *connect.Request[v1.OpenPushAlertRequest]) (*connect.Response[v1.OpenPushAlertResponse], error)
 }
 
 // NewAlertsServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -93,10 +176,43 @@ func NewAlertsServiceHandler(svc AlertsServiceHandler, opts ...connect.HandlerOp
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	alertsServiceGetPushOfferHandler := connect.NewUnaryHandler(
+		AlertsServiceGetPushOfferProcedure,
+		svc.GetPushOffer,
+		connect.WithSchema(alertsServiceMethods.ByName("GetPushOffer")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	alertsServiceSubscribePushHandler := connect.NewUnaryHandler(
+		AlertsServiceSubscribePushProcedure,
+		svc.SubscribePush,
+		connect.WithSchema(alertsServiceMethods.ByName("SubscribePush")),
+		connect.WithHandlerOptions(opts...),
+	)
+	alertsServiceUnsubscribePushHandler := connect.NewUnaryHandler(
+		AlertsServiceUnsubscribePushProcedure,
+		svc.UnsubscribePush,
+		connect.WithSchema(alertsServiceMethods.ByName("UnsubscribePush")),
+		connect.WithHandlerOptions(opts...),
+	)
+	alertsServiceOpenPushAlertHandler := connect.NewUnaryHandler(
+		AlertsServiceOpenPushAlertProcedure,
+		svc.OpenPushAlert,
+		connect.WithSchema(alertsServiceMethods.ByName("OpenPushAlert")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/alerts.v1.AlertsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AlertsServiceGetDiscordLinkProcedure:
 			alertsServiceGetDiscordLinkHandler.ServeHTTP(w, r)
+		case AlertsServiceGetPushOfferProcedure:
+			alertsServiceGetPushOfferHandler.ServeHTTP(w, r)
+		case AlertsServiceSubscribePushProcedure:
+			alertsServiceSubscribePushHandler.ServeHTTP(w, r)
+		case AlertsServiceUnsubscribePushProcedure:
+			alertsServiceUnsubscribePushHandler.ServeHTTP(w, r)
+		case AlertsServiceOpenPushAlertProcedure:
+			alertsServiceOpenPushAlertHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -108,4 +224,20 @@ type UnimplementedAlertsServiceHandler struct{}
 
 func (UnimplementedAlertsServiceHandler) GetDiscordLink(context.Context, *connect.Request[v1.GetDiscordLinkRequest]) (*connect.Response[v1.GetDiscordLinkResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("alerts.v1.AlertsService.GetDiscordLink is not implemented"))
+}
+
+func (UnimplementedAlertsServiceHandler) GetPushOffer(context.Context, *connect.Request[v1.GetPushOfferRequest]) (*connect.Response[v1.GetPushOfferResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("alerts.v1.AlertsService.GetPushOffer is not implemented"))
+}
+
+func (UnimplementedAlertsServiceHandler) SubscribePush(context.Context, *connect.Request[v1.SubscribePushRequest]) (*connect.Response[v1.SubscribePushResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("alerts.v1.AlertsService.SubscribePush is not implemented"))
+}
+
+func (UnimplementedAlertsServiceHandler) UnsubscribePush(context.Context, *connect.Request[v1.UnsubscribePushRequest]) (*connect.Response[v1.UnsubscribePushResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("alerts.v1.AlertsService.UnsubscribePush is not implemented"))
+}
+
+func (UnimplementedAlertsServiceHandler) OpenPushAlert(context.Context, *connect.Request[v1.OpenPushAlertRequest]) (*connect.Response[v1.OpenPushAlertResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("alerts.v1.AlertsService.OpenPushAlert is not implemented"))
 }

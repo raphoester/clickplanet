@@ -36,7 +36,7 @@ func (s *InMemoryStore) AttackPingsOf(_ context.Context, victim nations.Flag, si
 	return history, nil
 }
 
-func (s *InMemoryStore) SaveAttackPing(ctx context.Context, victim nations.Flag, at time.Time) error {
+func (s *InMemoryStore) SaveAttackPing(ctx context.Context, _ PingID, victim nations.Flag, at time.Time) error {
 	cpatomic.OnCommit(ctx, func() {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -81,4 +81,16 @@ func (p *RecordedPoster) Post(_ context.Context, channel discord.ChannelID, text
 	}
 	p.Posts = append(p.Posts, Post{Channel: channel, Text: text, Audience: audience})
 	return nil
+}
+
+type SequentialIDs struct {
+	mu   sync.Mutex
+	next byte
+}
+
+func (s *SequentialIDs) NewPingID() (PingID, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.next++
+	return PingID{0: 0xa, 15: s.next}, nil
 }

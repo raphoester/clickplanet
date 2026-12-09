@@ -130,7 +130,8 @@ offer](move-offer.md#in-fake-mode)); once `signIn()` has signed in, a flag sent 
 `approveSubmission()`, `rejectSubmission("hateful", "note")` or, after an approval, `openSubmission(days)`, and
 `refuseSubmissions("waiting")` refuses the next sends (see [Flag submissions](flag-submissions.md#in-fake-mode)),
 `askPush()` tells the flag under attack, and the push ask follows its moment until it is answered (see
-[The push ask](../../../docs/push-ask.md)),
+[The push ask](../../../docs/push-ask.md)), `pushAttack(tiles, ground)` hands an attack to the service worker, which
+shows its alert as a push would, once the alerts are on (see [Web push attack alerts](web-push.md#fake-mode)),
 and `fakeBackend.shareClicks()` as the
 player's own again. `fakeBackend.closeShapes(false)` makes every enclose click
 close nothing, for the bubble that says so, and `closeShapes(true)` puts it back.

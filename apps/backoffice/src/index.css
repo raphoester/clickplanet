@@ -2362,6 +2362,15 @@ a.button {
     min-height: 3em;
 }
 
+.lab-part {
+    min-width: 0;
+}
+
+.lab-part h3 {
+    margin: 8px 0 4px;
+    font-size: 14px;
+}
+
 .lab-legend {
     display: flex;
     flex-wrap: wrap;

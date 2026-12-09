@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -17,12 +18,18 @@ import (
 	playerv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/count_push_sends_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/count_push_sends_handler/push_sends_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/get_discord_link_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/get_discord_link_handler/link_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/get_player_link_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/get_player_link_handler/player_link_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/get_push_offer_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/link_members_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/open_push_alert_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/subscribe_push_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/unlink_player_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/alertsv1controller/unsubscribe_push_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/discord"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/discord/rest_discord"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/links"
@@ -46,6 +53,18 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/pings/postgres_ping_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/pings/usecases/announce_start_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/pings/usecases/hear_take_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/pings/uuid_ping_ids"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push/log_pusher"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push/postgres_push_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push/usecases/follow_pledge_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push/usecases/forget_browsers_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push/usecases/open_alert_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push/usecases/send_alerts_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push/usecases/subscribe_push_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push/usecases/unsubscribe_push_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push/uuid_push_ids"
+	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/push/webpush_pusher"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/reviews"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/reviews/postgres_review_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts/internal/reviews/usecases/post_review_usecase"
@@ -71,7 +90,10 @@ import (
 
 const moduleName = "alerts"
 
-const discordTimeout = 10 * time.Second
+const (
+	discordTimeout = 10 * time.Second
+	pushTimeout    = 5 * time.Second
+)
 
 func NewModule(config Config) cpbootstrap.Module {
 	return cpbootstrap.Module{
@@ -133,14 +155,18 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	nameMember := name_member_usecase.New(namer)
 	followFlag := follow_flag_usecase.New(linkStore, book, server)
 
+	pushStore := postgres_push_store.New(db)
+	pushed := config.Push.wiring(clock, pushStore, props.Logger)
+
 	subscribes := []func() (cpbootstrap.Runner, error){
 		func() (cpbootstrap.Runner, error) {
 			return cpredis.SubscribeBatch(ctx, streams, "alerts-attacks", log_subscriber.NewBatch(tiles_taken_subscriber.New(nationsCatalog,
-				hear_take_usecase.New(pings.NewWatch(), clock, pingStore, herald, db)), props.Logger))
+				hear_take_usecase.New(pings.NewWatch(), clock, pingStore, uuid_ping_ids.Provider{}, herald, pushed.subscribers,
+					pushed.alerts, db)), props.Logger))
 		},
 		func() (cpbootstrap.Runner, error) {
 			return cpredis.Subscribe(ctx, streams, "alerts-allegiances", log_subscriber.New(allegiance_pledged_subscriber.New(nationsCatalog,
-				followFlag), props.Logger))
+				followFlag, follow_pledge_usecase.New(pushStore)), props.Logger))
 		},
 		func() (cpbootstrap.Runner, error) {
 			return cpredis.Subscribe(ctx, streams, "alerts-flags-opened", log_subscriber.New(
@@ -164,7 +190,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		},
 		func() (cpbootstrap.Runner, error) {
 			return cpredis.Subscribe(ctx, streams, "alerts-forgotten", log_subscriber.New(player_forgotten_subscriber.New(
-				forget_link_usecase.New(linkStore, server)), props.Logger))
+				forget_link_usecase.New(linkStore, server), forget_browsers_usecase.New(pushStore, db)), props.Logger))
 		},
 		func() (cpbootstrap.Runner, error) {
 			return cpredis.Subscribe(ctx, streams, "alerts-joins", log_subscriber.New(discord_join_granted_subscriber.New(
@@ -211,8 +237,16 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger, subscriptions...)))
 	props.Runners.Add(tidy_roles_runner.New(book, props.Logger))
 
+	subscribe := subscribe_push_handler.Off()
+	if config.Push.Enabled {
+		subscribe = subscribe_push_handler.New(subscribe_push_usecase.New(clock, pushStore, allegiances, uuid_push_ids.Provider{}, db))
+	}
 	service := alertsv1controller.AlertsService{
-		GetDiscordLinkHandler: get_discord_link_handler.New(link_query.NewPostgresQuery(db), config.Discord.serverURL()),
+		GetDiscordLinkHandler:  get_discord_link_handler.New(link_query.NewPostgresQuery(db), config.Discord.serverURL()),
+		GetPushOfferHandler:    get_push_offer_handler.New(pushed.publicKey),
+		SubscribePushHandler:   subscribe,
+		UnsubscribePushHandler: unsubscribe_push_handler.New(unsubscribe_push_usecase.New(pushStore)),
+		OpenPushAlertHandler:   open_push_alert_handler.New(open_alert_usecase.New(clock, pushStore, db)),
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return alertsv1connect.NewAlertsServiceHandler(service, options...)
@@ -227,6 +261,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		UnlinkPlayerHandler:  unlink_player_handler.New(unlink_player_usecase.New(linkStore, book, server)),
 		LinkMembersHandler: link_members_handler.New(log_link_members.New(link_members_usecase.New(
 			clock, linkStore, rpc_auth_discord_accounts.New(auth), server, allegiances, book, followFlag, namer), props.Logger)),
+		CountPushSendsHandler: count_push_sends_handler.New(push_sends_query.NewPostgresQuery(db)),
 	}
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return alertsv1connect.NewAdminServiceHandler(adminService, options...)
@@ -236,7 +271,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	props.Logger.Info("alerts built",
 		slog.String("schema", config.Database.Schema), slog.String("guild", config.Discord.GuildID),
-		slog.Bool("staff", config.Discord.StaffChannelID != ""))
+		slog.Bool("staff", config.Discord.StaffChannelID != ""), slog.Bool("push", config.Push.Enabled))
 
 	return nil
 }
@@ -254,6 +289,8 @@ type Config struct {
 	GameURL string
 	// The operator's backoffice, where a warning to the staff links to the flag.
 	BackofficeURL string
+
+	Push PushConfig
 }
 
 // The bot of the game's Discord application, the one players sign in with, in the game's server.
@@ -265,6 +302,65 @@ type DiscordConfig struct {
 	BattlesChannelID string
 	// The staff's private channel, told of each flag that waits on a person. Empty, nobody is told.
 	StaffChannelID string
+}
+
+// The attack alerts sent to the browsers that subscribed, beside the Discord pings. Off, GetPushOffer offers none,
+// SubscribePush is refused, and nothing is sent.
+type PushConfig struct {
+	Enabled bool
+	// The server's VAPID private key, base64url (env://PUSH_VAPID_PRIVATE_KEY): the public key is derived from it.
+	VAPIDPrivateKey string
+	// Who the push services may write to about the server's sends: an https page, or a mailto address.
+	Subject string
+}
+
+type pushWiring struct {
+	publicKey   get_push_offer_handler.PublicKey
+	subscribers hear_take_usecase.Subscribers
+	alerts      hear_take_usecase.Alerts
+}
+
+type noAlerts struct{}
+
+func (noAlerts) Execute(context.Context, pings.PingID, pings.Attack, push.Subscriptions) error {
+	return nil
+}
+
+// Validate checked the key.
+func (c PushConfig) wiring(clock cptime.Clock, store *postgres_push_store.Store, logger *slog.Logger) pushWiring {
+	keys, err := webpush_pusher.VAPIDOf(c.VAPIDPrivateKey)
+	if !c.Enabled || err != nil {
+		return pushWiring{subscribers: push.Nobody{}, alerts: noAlerts{}}
+	}
+	pusher := log_pusher.New(webpush_pusher.New(keys, c.subject(), &http.Client{Timeout: pushTimeout}), logger)
+	return pushWiring{
+		publicKey:   get_push_offer_handler.PublicKey(keys.Public),
+		subscribers: store,
+		alerts:      send_alerts_usecase.New(clock, store, pusher, uuid_push_ids.Provider{}),
+	}
+}
+
+const defaultPushSubject = "https://clickplanet.lol"
+
+func (c PushConfig) subject() string {
+	if c.Subject == "" {
+		return defaultPushSubject
+	}
+	return c.Subject
+}
+
+func (c PushConfig) validate() []error {
+	if !c.Enabled {
+		return nil
+	}
+	var errs []error
+	if _, err := webpush_pusher.VAPIDOf(c.VAPIDPrivateKey); err != nil {
+		errs = append(errs, fmt.Errorf("alerts.push.vapidPrivateKey: %w", err))
+	}
+	if subject := c.subject(); !isHTTPSPage(subject) && !strings.HasPrefix(subject, "mailto:") {
+		errs = append(errs, fmt.Errorf("alerts.push.subject is %q, and must be an https page or a mailto address", subject))
+	}
+	return errs
 }
 
 func (c DiscordConfig) app() rest_discord.App {
@@ -326,6 +422,7 @@ func (c Config) Validate() error {
 	if page := c.withDefaults().BackofficeURL; !isHTTPSPage(page) {
 		errs = append(errs, fmt.Errorf("alerts.backofficeUrl is %q, and must be an https page", page))
 	}
+	errs = append(errs, c.Push.validate()...)
 	return errors.Join(errs...)
 }
 

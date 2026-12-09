@@ -2,7 +2,9 @@
 
 **A fake door: before any web push or a Google Play app is built, the game asks its own players whether they want an
 alert on their phone when their land is attacked.** No alert is sent and the browser's permission prompt is never
-shown. Built 2026-12-04, to run about two weeks.
+shown. Built 2026-12-04, to run about two weeks; **ended after five days**: 71% of 127 accounts said yes (Android 53 of
+75), over the 20% bar, and the owner approved real web push on 2026-12-09 ([Web push](web-push.md)). The card stays,
+as the real ask: its yes now leads to the browser's prompt.
 
 ## Why
 
@@ -41,25 +43,45 @@ auth keeps it, an admin count read, the Lab shows it). An arrival is one per acc
 not arrivals: they have a table of their own beside them.
 
 - **`auth.push_asks`**: `id`, `account_id` (`NULL` once anonymized), `step` (enum `push_ask_step`: `shown`, `yes`,
-  `no`), `device` (enum `device`: `android`, `iphone`, `desktop`, `other`), `taken_at`. Migration
-  `20261204120000_push_asks`. The package is `internal/auth/internal/pushasks/`: the rule is `Asked.Shown` and
-  `Asked.Answered`, the account's age `accounts.Account.Returning`.
+  `no`, and since 2026-12-09 `granted` and `denied`), `device` (enum `device`: `android`, `iphone`, `desktop`,
+  `other`), `reask` (since 2026-12-09, below), `taken_at`. Migrations `20261204120000_push_asks` and
+  `20261209101257_push_permission`. The package is `internal/auth/internal/pushasks/`: the rule is `Asked.Shown`,
+  `Asked.Answered` and `Asked.Permitted`, the account's age `accounts.Account.Returning`.
 - **`auth.v1.AuthService/AskPush(device)`** answers `asked` and keeps a `shown` step when it asks;
   **`AnswerPush(device, yes)`** keeps a `yes` or a `no`, FailedPrecondition for an account never shown it or answered
   already. Both read the session cookie, as every call of auth's; the account's steps are read under an advisory lock,
   so two tabs at once show it once.
+- **`AnswerPermission(device, granted)`** (since 2026-12-09) keeps the browser's answer to its own prompt, which the
+  page shows after a yes: `granted` or `denied`, once per yes, FailedPrecondition when the last answer is no yes or the
+  browser's answer was told already. A prompt the player closed with no answer tells nothing.
+- **The re-ask** (since 2026-12-09): an account whose yes no browser answer followed (every yes of the fake door,
+  which showed no prompt, and a prompt closed since) is shown the card once more, a single time, on a later UTC day than
+  its last step, answered or not. Its steps (`shown`, `yes` or `no`, then `granted` or `denied`) are kept with
+  `reask` true, so the fake door's numbers stay as they were and the re-ask counts apart. A no, or a yes the browser
+  answered, is never asked again.
+- **Only a page that asks the browser re-asks** (`AskPushRequest.prompts`): the fake door's page sends no `prompts`,
+  so while it is live a yes is never shown the card again, and the single re-ask waits for the page that can turn
+  push on. Before, the fake door's page spent it on a card with no prompt.
+- **The page asks only while push is offered** (`alerts.v1.AlertsService/GetPushOffer`): auth knows nothing of the
+  alerts' switch.
 - **An account deleted keeps its steps, with no account** (`anonymize_push_asks_usecase`, consumer group
   `auth-push-asks-accounts`), so a count never shrinks.
 
 ## Reading it
 
 - **`auth.v1.AdminService/CountPushAsks(since, until)`**: the accounts that took each step on each device in the
-  window. An account shown on two devices counts on each; an anonymized step counts as one account.
-- **The backoffice's Lab**, "Push ask": a row per device and all, shown, yes, no and yes / shown, from the day picked
-  (see the backoffice's [The Lab](../apps/backoffice/docs/lab.md)).
+  window, the re-ask's apart (`PushAskCount.reask`). An account shown on two devices counts on each; an anonymized step
+  counts as one account.
+- **Old tabs and the new steps**: no page decodes `PushAskStep` but the backoffice's Lab, through this count, and
+  `pushAskRowsOf` sums only the steps it knows: a step added later is left out, never a loop (see the frontend's
+  old-tab rule).
+- **The backoffice's Lab**, "Push ask": the first ask and the re-ask, each a row per device and all with shown, yes,
+  no, yes / shown, granted, denied and granted / yes; a day picked before 2026-12-09 adds the fake door's shown, yes
+  and no up to that day in a table of its own, so its yes never weighs on granted / yes; and the alerts sent and opened
+  (see the backoffice's [The Lab](../apps/backoffice/docs/lab.md#the-push-ask)).
 - **Claude** calls it as `auth_count_push_asks`.
 
-## When it ends
+## When it ended
 
-Take the card out (`usePushAsk`, `PushAsk`, the news kind) and leave the table and the read for the record, or drop
-them in the PR that builds push.
+The fake door ended on 2026-12-09. The card, the table and the read stay: the card is the real ask now, and since the
+web push PR 2 its yes opens the browser's prompt.

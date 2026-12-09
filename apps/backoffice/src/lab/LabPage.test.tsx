@@ -52,7 +52,7 @@ function cellsOf(region: HTMLElement, name: string): string[] {
 describe("LabPage", () => {
     it("sets each experiment against the control of its days, on each platform", async () => {
         const admin = lab()
-        render(<StrictMode><LabPage publishing={admin} auth={admin} now={() => NOW}/></StrictMode>)
+        render(<StrictMode><LabPage publishing={admin} auth={admin} alerts={admin.alerts} now={() => NOW}/></StrictMode>)
 
         const tiktok = await screen.findByRole("region", {name: "TikTok"})
         expect(cellsOf(tiktok, "carousel")).toEqual(["21 Nov", "1", "524", "524", "0", "—", "16%", "7.4 s", "0.0", "0.0", "3.8", "1.9"])
@@ -65,7 +65,7 @@ describe("LabPage", () => {
 
     it("charts each experiment's views and signs against its control's", async () => {
         const admin = lab()
-        render(<LabPage publishing={admin} auth={admin} now={() => NOW}/>)
+        render(<LabPage publishing={admin} auth={admin} alerts={admin.alerts} now={() => NOW}/>)
 
         const youtube = await screen.findByRole("region", {name: "YouTube"})
         const label = (name: RegExp) => within(youtube).getByRole("img", {name}).getAttribute("aria-label")
@@ -80,7 +80,7 @@ describe("LabPage", () => {
 
     it("names a post tapped on the chart, with its link", async () => {
         const admin = lab()
-        render(<LabPage publishing={admin} auth={admin} now={() => NOW}/>)
+        render(<LabPage publishing={admin} auth={admin} alerts={admin.alerts} now={() => NOW}/>)
 
         const youtube = await screen.findByRole("region", {name: "YouTube"})
         expect(within(youtube).getByText("4 posts, 4 under 7 days")).toBeTruthy()
@@ -94,7 +94,7 @@ describe("LabPage", () => {
 
     it("counts each day's arrivals by platform, the newest first", async () => {
         const admin = lab()
-        render(<LabPage publishing={admin} auth={admin} now={() => NOW}/>)
+        render(<LabPage publishing={admin} auth={admin} alerts={admin.alerts} now={() => NOW}/>)
 
         const arrivals = await screen.findByRole("region", {name: "Arrivals"})
         await within(arrivals).findByRole("table")
@@ -110,7 +110,7 @@ describe("LabPage", () => {
 
     it("reads two weeks back once the lab is older", async () => {
         const admin = lab()
-        render(<LabPage publishing={admin} auth={admin} now={() => new Date("2026-12-20T10:00:00Z")}/>)
+        render(<LabPage publishing={admin} auth={admin} alerts={admin.alerts} now={() => new Date("2026-12-20T10:00:00Z")}/>)
 
         await screen.findByRole("region", {name: "TikTok"})
         expect((admin.askedFor("listRows")[0] as {since: Timestamp}).since.toDate().toISOString()).toBe("2026-12-06T00:00:00.000Z")
@@ -119,7 +119,7 @@ describe("LabPage", () => {
     it("shows the posts when the arrivals cannot be counted", async () => {
         const admin = lab()
         admin.refuse("countArrivals", Code.Unimplemented)
-        render(<LabPage publishing={admin} auth={admin} now={() => NOW}/>)
+        render(<LabPage publishing={admin} auth={admin} alerts={admin.alerts} now={() => NOW}/>)
 
         expect(await screen.findByRole("region", {name: "YouTube"})).toBeTruthy()
         const arrivals = screen.getByRole("region", {name: "Arrivals"})
@@ -128,7 +128,7 @@ describe("LabPage", () => {
 
     it("reads again from the day picked", async () => {
         const admin = lab()
-        render(<LabPage publishing={admin} auth={admin} now={() => NOW}/>)
+        render(<LabPage publishing={admin} auth={admin} alerts={admin.alerts} now={() => NOW}/>)
         await screen.findByRole("region", {name: "TikTok"})
 
         fireEvent.change(screen.getByLabelText("Posts since (UTC)"), {target: {value: "2026-11-22"}})
@@ -138,16 +138,60 @@ describe("LabPage", () => {
         expect(within(screen.getByRole("region", {name: "TikTok"})).getByText("No lab post.")).toBeTruthy()
     })
 
-    it("counts the push ask by device, with the share of yes", async () => {
+    it("counts the push ask by device: the first ask, the re-ask and the fake door before the prompt", async () => {
         const admin = lab()
-        render(<LabPage publishing={admin} auth={admin} now={() => NOW}/>)
+        render(<LabPage publishing={admin} auth={admin} alerts={admin.alerts} now={() => NOW}/>)
 
-        const asks = await screen.findByRole("region", {name: "Push ask"})
-        await within(asks).findByRole("table")
-        expect(cellsOf(asks, "Android")).toEqual(["40", "9", "21", "23%"])
-        expect(cellsOf(asks, "iPhone")).toEqual(["0", "0", "0", "—"])
-        expect(cellsOf(asks, "All")).toEqual(["65", "9", "39", "14%"])
+        const first = await screen.findByRole("region", {name: "First ask"})
+        expect(cellsOf(first, "Android")).toEqual(["40", "9", "21", "23%", "6", "2", "67%"])
+        expect(cellsOf(first, "iPhone")).toEqual(["0", "0", "0", "—", "0", "0", "—"])
+        expect(cellsOf(first, "All")).toEqual(["65", "9", "39", "14%", "6", "2", "67%"])
+        const reask = screen.getByRole("region", {name: "Re-ask"})
+        expect(cellsOf(reask, "Android")).toEqual(["30", "20", "4", "67%", "15", "3", "75%"])
+        const fakeDoor = screen.getByRole("region", {name: "Fake door, to 8 Dec"})
+        expect(cellsOf(fakeDoor, "Android")).toEqual(["75", "53", "14", "71%"])
+        expect(cellsOf(fakeDoor, "All")).toEqual(["115", "83", "22", "72%"])
+
+        const asked = admin.askedFor("countPushAsks") as {since: Timestamp, until?: Timestamp}[]
+        expect(asked.map(call => [call.since.toDate().toISOString(), call.until?.toDate().toISOString()])).toEqual([
+            ["2026-12-09T00:00:00.000Z", undefined],
+            ["2026-11-20T00:00:00.000Z", "2026-12-09T00:00:00.000Z"],
+        ])
+    })
+
+    it("shows no fake door from a day picked after it", async () => {
+        const admin = lab()
+        render(<LabPage publishing={admin} auth={admin} alerts={admin.alerts} now={() => new Date("2026-12-20T10:00:00Z")}/>)
+        await screen.findByRole("region", {name: "First ask"})
+
+        fireEvent.change(screen.getByLabelText("Posts since (UTC)"), {target: {value: "2026-12-10"}})
+
+        await screen.findByRole("region", {name: "First ask"})
+        expect(screen.queryByRole("region", {name: "Fake door, to 8 Dec"})).toBeNull()
         const asked = admin.askedFor("countPushAsks") as {since: Timestamp}[]
+        expect(asked.at(-1)!.since.toDate().toISOString()).toBe("2026-12-10T00:00:00.000Z")
+    })
+
+    it("counts the alerts sent and opened by device", async () => {
+        const admin = lab()
+        render(<LabPage publishing={admin} auth={admin} alerts={admin.alerts} now={() => NOW}/>)
+
+        const alerts = screen.getByRole("region", {name: "Alerts"})
+        await within(alerts).findByRole("table")
+        expect(cellsOf(alerts, "Android")).toEqual(["48", "11", "23%"])
+        expect(cellsOf(alerts, "iPhone")).toEqual(["0", "0", "—"])
+        expect(cellsOf(alerts, "All")).toEqual(["55", "12", "22%"])
+        const asked = admin.askedFor("countPushSends") as {since: Timestamp}[]
         expect(asked.map(call => call.since.toDate().toISOString())).toEqual(["2026-11-20T00:00:00.000Z"])
+    })
+
+    it("shows the push ask when the alerts cannot be counted", async () => {
+        const admin = lab()
+        admin.refuse("countPushSends", Code.Unimplemented)
+        render(<LabPage publishing={admin} auth={admin} alerts={admin.alerts} now={() => NOW}/>)
+
+        expect(await screen.findByRole("region", {name: "First ask"})).toBeTruthy()
+        const alerts = screen.getByRole("region", {name: "Alerts"})
+        expect(await within(alerts).findByRole("button", {name: "Try again"})).toBeTruthy()
     })
 })

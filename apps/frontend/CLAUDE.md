@@ -221,6 +221,11 @@ the doc before you change its area, and read [`DESIGN.md`](DESIGN.md) before you
   once a page when the flag is under attack, are a Discord sign-in, which joins the game's server; the moment's "Go
   there", for every player, flies to the attack; "Open Discord" once in; no plain invite anywhere, the plain pages
   link `/play?discord=join`; a ping's `?lat=&lon=&zoom=` starts the camera on the attack.
+- [Web push attack alerts](docs/web-push.md) — where push works (`unsupported`, `off`, `on`, `blocked`), the card's Yes
+  that opens the browser's prompt in the tap and tells `AnswerPermission` after the yes, the "Attack alerts" switch in
+  Settings, the subscription sent again at load and on a change of account, `/sw.js` built by esbuild and served
+  `no-cache`, the alert written from the page's words in the cache, a tap that opens `/play?…&push=<send>`, the fake's
+  `pushAttack()`.
 
 ## The globe (`src/app/viewer/`)
 

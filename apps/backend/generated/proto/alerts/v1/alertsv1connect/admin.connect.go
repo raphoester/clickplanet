@@ -42,6 +42,9 @@ const (
 	// AdminServiceLinkMembersProcedure is the fully-qualified name of the AdminService's LinkMembers
 	// RPC.
 	AdminServiceLinkMembersProcedure = "/alerts.v1.AdminService/LinkMembers"
+	// AdminServiceCountPushSendsProcedure is the fully-qualified name of the AdminService's
+	// CountPushSends RPC.
+	AdminServiceCountPushSendsProcedure = "/alerts.v1.AdminService/CountPushSends"
 )
 
 // AdminServiceClient is a client for the alerts.v1.AdminService service.
@@ -58,6 +61,9 @@ type AdminServiceClient interface {
 	// pledged before the bot knew its name. Every linked member, new or not, is given its username as its nickname in the
 	// server when it does not wear it yet.
 	LinkMembers(context.Context, *connect.Request[v1.LinkMembersRequest]) (*connect.Response[v1.LinkMembersResponse], error)
+	// How many attack alerts were sent to browsers in a window, and how many of them a player tapped, by the device of
+	// each subscription. A send is in the window by the time it was sent. A device with none is not listed.
+	CountPushSends(context.Context, *connect.Request[v1.CountPushSendsRequest]) (*connect.Response[v1.CountPushSendsResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the alerts.v1.AdminService service. By default, it
@@ -90,14 +96,22 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("LinkMembers")),
 			connect.WithClientOptions(opts...),
 		),
+		countPushSends: connect.NewClient[v1.CountPushSendsRequest, v1.CountPushSendsResponse](
+			httpClient,
+			baseURL+AdminServiceCountPushSendsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("CountPushSends")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	getPlayerLink *connect.Client[v1.GetPlayerLinkRequest, v1.GetPlayerLinkResponse]
-	unlinkPlayer  *connect.Client[v1.UnlinkPlayerRequest, v1.UnlinkPlayerResponse]
-	linkMembers   *connect.Client[v1.LinkMembersRequest, v1.LinkMembersResponse]
+	getPlayerLink  *connect.Client[v1.GetPlayerLinkRequest, v1.GetPlayerLinkResponse]
+	unlinkPlayer   *connect.Client[v1.UnlinkPlayerRequest, v1.UnlinkPlayerResponse]
+	linkMembers    *connect.Client[v1.LinkMembersRequest, v1.LinkMembersResponse]
+	countPushSends *connect.Client[v1.CountPushSendsRequest, v1.CountPushSendsResponse]
 }
 
 // GetPlayerLink calls alerts.v1.AdminService.GetPlayerLink.
@@ -115,6 +129,11 @@ func (c *adminServiceClient) LinkMembers(ctx context.Context, req *connect.Reque
 	return c.linkMembers.CallUnary(ctx, req)
 }
 
+// CountPushSends calls alerts.v1.AdminService.CountPushSends.
+func (c *adminServiceClient) CountPushSends(ctx context.Context, req *connect.Request[v1.CountPushSendsRequest]) (*connect.Response[v1.CountPushSendsResponse], error) {
+	return c.countPushSends.CallUnary(ctx, req)
+}
+
 // AdminServiceHandler is an implementation of the alerts.v1.AdminService service.
 type AdminServiceHandler interface {
 	// The Discord user one account is linked to, and the flag role it holds. Unset when the account is not linked.
@@ -129,6 +148,9 @@ type AdminServiceHandler interface {
 	// pledged before the bot knew its name. Every linked member, new or not, is given its username as its nickname in the
 	// server when it does not wear it yet.
 	LinkMembers(context.Context, *connect.Request[v1.LinkMembersRequest]) (*connect.Response[v1.LinkMembersResponse], error)
+	// How many attack alerts were sent to browsers in a window, and how many of them a player tapped, by the device of
+	// each subscription. A send is in the window by the time it was sent. A device with none is not listed.
+	CountPushSends(context.Context, *connect.Request[v1.CountPushSendsRequest]) (*connect.Response[v1.CountPushSendsResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -157,6 +179,13 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("LinkMembers")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceCountPushSendsHandler := connect.NewUnaryHandler(
+		AdminServiceCountPushSendsProcedure,
+		svc.CountPushSends,
+		connect.WithSchema(adminServiceMethods.ByName("CountPushSends")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/alerts.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceGetPlayerLinkProcedure:
@@ -165,6 +194,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceUnlinkPlayerHandler.ServeHTTP(w, r)
 		case AdminServiceLinkMembersProcedure:
 			adminServiceLinkMembersHandler.ServeHTTP(w, r)
+		case AdminServiceCountPushSendsProcedure:
+			adminServiceCountPushSendsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -184,4 +215,8 @@ func (UnimplementedAdminServiceHandler) UnlinkPlayer(context.Context, *connect.R
 
 func (UnimplementedAdminServiceHandler) LinkMembers(context.Context, *connect.Request[v1.LinkMembersRequest]) (*connect.Response[v1.LinkMembersResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("alerts.v1.AdminService.LinkMembers is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) CountPushSends(context.Context, *connect.Request[v1.CountPushSendsRequest]) (*connect.Response[v1.CountPushSendsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("alerts.v1.AdminService.CountPushSends is not implemented"))
 }

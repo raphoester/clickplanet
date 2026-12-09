@@ -93,6 +93,9 @@ const (
 	PushAskStep_PUSH_ASK_STEP_SHOWN       PushAskStep = 1
 	PushAskStep_PUSH_ASK_STEP_YES         PushAskStep = 2
 	PushAskStep_PUSH_ASK_STEP_NO          PushAskStep = 3
+	// The browser's prompt, shown after a yes: the player allowed the notifications, or blocked them.
+	PushAskStep_PUSH_ASK_STEP_GRANTED PushAskStep = 4
+	PushAskStep_PUSH_ASK_STEP_DENIED  PushAskStep = 5
 )
 
 // Enum value maps for PushAskStep.
@@ -102,12 +105,16 @@ var (
 		1: "PUSH_ASK_STEP_SHOWN",
 		2: "PUSH_ASK_STEP_YES",
 		3: "PUSH_ASK_STEP_NO",
+		4: "PUSH_ASK_STEP_GRANTED",
+		5: "PUSH_ASK_STEP_DENIED",
 	}
 	PushAskStep_value = map[string]int32{
 		"PUSH_ASK_STEP_UNSPECIFIED": 0,
 		"PUSH_ASK_STEP_SHOWN":       1,
 		"PUSH_ASK_STEP_YES":         2,
 		"PUSH_ASK_STEP_NO":          3,
+		"PUSH_ASK_STEP_GRANTED":     4,
+		"PUSH_ASK_STEP_DENIED":      5,
 	}
 )
 
@@ -924,7 +931,9 @@ type PushAskCount struct {
 	Step   PushAskStep            `protobuf:"varint,1,opt,name=step,proto3,enum=auth.v1.PushAskStep" json:"step,omitempty"`
 	Device Device                 `protobuf:"varint,2,opt,name=device,proto3,enum=auth.v1.Device" json:"device,omitempty"`
 	// The accounts that took that step on that device in the window.
-	Accounts      uint32 `protobuf:"varint,3,opt,name=accounts,proto3" json:"accounts,omitempty"`
+	Accounts uint32 `protobuf:"varint,3,opt,name=accounts,proto3" json:"accounts,omitempty"`
+	// The steps of the one ask again of an account that said yes to the fake door, counted apart.
+	Reask         bool `protobuf:"varint,4,opt,name=reask,proto3" json:"reask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -980,6 +989,13 @@ func (x *PushAskCount) GetAccounts() uint32 {
 	return 0
 }
 
+func (x *PushAskCount) GetReask() bool {
+	if x != nil {
+		return x.Reask
+	}
+	return false
+}
+
 var File_auth_v1_admin_proto protoreflect.FileDescriptor
 
 const file_auth_v1_admin_proto_rawDesc = "" +
@@ -1024,23 +1040,26 @@ const file_auth_v1_admin_proto_rawDesc = "" +
 	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
 	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\"F\n" +
 	"\x15CountPushAsksResponse\x12-\n" +
-	"\x06counts\x18\x01 \x03(\v2\x15.auth.v1.PushAskCountR\x06counts\"}\n" +
+	"\x06counts\x18\x01 \x03(\v2\x15.auth.v1.PushAskCountR\x06counts\"\x93\x01\n" +
 	"\fPushAskCount\x12(\n" +
 	"\x04step\x18\x01 \x01(\x0e2\x14.auth.v1.PushAskStepR\x04step\x12'\n" +
 	"\x06device\x18\x02 \x01(\x0e2\x0f.auth.v1.DeviceR\x06device\x12\x1a\n" +
-	"\baccounts\x18\x03 \x01(\rR\baccounts*\xe1\x01\n" +
+	"\baccounts\x18\x03 \x01(\rR\baccounts\x12\x14\n" +
+	"\x05reask\x18\x04 \x01(\bR\x05reask*\xe1\x01\n" +
 	"\rArrivalSource\x12\x1e\n" +
 	"\x1aARRIVAL_SOURCE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16ARRIVAL_SOURCE_UNKNOWN\x10\x01\x12\x1a\n" +
 	"\x16ARRIVAL_SOURCE_YOUTUBE\x10\x02\x12\x19\n" +
 	"\x15ARRIVAL_SOURCE_TIKTOK\x10\x03\x12\x1a\n" +
 	"\x16ARRIVAL_SOURCE_RECRUIT\x10\x04\x12 \n" +
-	"\x1cARRIVAL_SOURCE_RECRUIT_VIDEO\x10\x05\"\x04\b\x06\x10\x06*\x19ARRIVAL_SOURCE_CRAZYGAMES*r\n" +
+	"\x1cARRIVAL_SOURCE_RECRUIT_VIDEO\x10\x05\"\x04\b\x06\x10\x06*\x19ARRIVAL_SOURCE_CRAZYGAMES*\xa7\x01\n" +
 	"\vPushAskStep\x12\x1d\n" +
 	"\x19PUSH_ASK_STEP_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13PUSH_ASK_STEP_SHOWN\x10\x01\x12\x15\n" +
 	"\x11PUSH_ASK_STEP_YES\x10\x02\x12\x14\n" +
-	"\x10PUSH_ASK_STEP_NO\x10\x032\xac\x05\n" +
+	"\x10PUSH_ASK_STEP_NO\x10\x03\x12\x19\n" +
+	"\x15PUSH_ASK_STEP_GRANTED\x10\x04\x12\x18\n" +
+	"\x14PUSH_ASK_STEP_DENIED\x10\x052\xac\x05\n" +
 	"\fAdminService\x12R\n" +
 	"\vStartSignIn\x12 .auth.v1.AdminStartSignInRequest\x1a!.auth.v1.AdminStartSignInResponse\x12[\n" +
 	"\x0eCompleteSignIn\x12#.auth.v1.AdminCompleteSignInRequest\x1a$.auth.v1.AdminCompleteSignInResponse\x12F\n" +
