@@ -116,8 +116,8 @@ The layout is picked in code (`src/app/useWide.ts`, `min-width: 760px`, as the c
   over the globe, then Change flag, the owner's Start now and Leave; at the right, the name field and the players list,
   then the room's settings under it. No tabs: both views show.
 - Phone: the countdown at the top; at the bottom, one sheet with the nations and the players list in two columns, then
-  Change flag, Copy link and Leave. The owner's sheet has two tabs at its top, ClickPlanet's chat tabs (the open one
-  blue): Players, the view above, and Settings, the owner's controls with Copy link and Leave under them. The phone
+  Change flag, Copy link and Leave. The owner's sheet has two tabs at its top, ClickPlanet's `Tabs` from `packages/ui`
+  (the open one blue): Players, the view above, and Settings, the owner's controls with Copy link and Leave under them. The phone
   shows the others no settings and no tabs.
 
 ### Leave
@@ -135,10 +135,10 @@ username check, copied, so the page refuses at once what the server would (the s
 a refused name shows "Pick another name" under the field. Enter and Save do the same. The page keeps the name in `localStorage` (`countryclicker-name`,
 `src/backends/names.ts`) and sends it again when the guest is new.
 
-Change flag opens the flag list (`src/app/components/FlagList.tsx`, a copy of ClickPlanet's `SelectWithSearch`): a flag
+Change flag opens the flag list (ClickPlanet's `SelectWithSearch`, from `packages/ui`): a flag
 with no seat is marked Full, listed after the open ones, and cannot be picked (`hasSeat`: its nation holds `seats_per_nation`, or the room has all its
 nations). A tap on an open nation's button picks it too. The server also refuses a new nation whose capital touches
-another's; the page then shows "Japan is full here" under the nations. A pick calls `ChangeFlag`. The flag cannot change once the match plays. The flag picked is the one Play again uses.
+another's; the page then shows "Japan is full here" over the nations. A pick calls `ChangeFlag`. The flag cannot change once the match plays. The flag picked is the one Play again uses.
 
 ## The owner's controls
 
@@ -148,7 +148,8 @@ opens the same controls in the sheet's Settings tab. A newcomer's path (Play, th
 match) needs none of them.
 
 - Stop timer / Start timer: `StopCountdown`, `RestartCountdown`. A stopped room shows Waiting in place of the countdown.
-- Length, Seats, Per nation, Map, Bots, Knock-out (Blank or To taker): each pick calls `ChangeSettings` at once, from the offer the state carries. Per
+- Length, Seats, Per nation, Map, Bots, Knock-out (Blank or To taker): each is ClickPlanet's `Choices`, a button a
+  value in one row (a select past five values, the value alone when there is one). Each pick calls `ChangeSettings` at once, from the offer the state carries. Per
   nation lists only what the offer pairs with the seat count; a new seat count keeps the seats a nation, else takes the
   nearest below (`src/domain/roomSettings.ts`). A refusal shows "A player would lose their seat".
 - − n bots + and Start now: `StartNow` with 0 up to the free seats, every free seat at first. A refusal (one nation)
@@ -258,7 +259,8 @@ virus is "No virus".
 
 ## The result
 
-On `MatchEnded`, one card, in ClickPlanet's pieces:
+On `MatchEnded`, one card, ClickPlanet's `Modal` with no × (Escape and a press beside it do nothing; the focus stays
+in it, and its scrim covers the globe, under the chat), in ClickPlanet's pieces:
 
 - **The winner**: its flag and "Andorra wins" in gold (the flag as tall as the capitals, `Flag` with `height="cap"`),
   over ClickPlanet's gold rays, still. The name is the whole one (`fullCountryName`: "United Kingdom", "Liechtenstein"),
@@ -266,9 +268,9 @@ On `MatchEnded`, one card, in ClickPlanet's pieces:
   balanced lines there. "Last nation standing" under it when the match ended so.
 - **[Home](#home)**, in the card's top left corner, the title under it. The guest has no seat in the room's next
   match, so it counts in no rematch.
-- **Your box** (ClickPlanet's leader frame: a red ring, gold when your nation won): your rank in the match ("11th",
-  "of 12"), your takes, and your nation's place with its flag.
-- **The nations at their places**, ClickPlanet's coins for the first three, each with its players under it, most takes
+- **Your box**, three of ClickPlanet's `StatTiles`: your rank in the match ("11th", "of 12"), your takes, and your
+  nation's place with its flag.
+- **The nations at their places**, ClickPlanet's `RankCoin` for the first three, each with its players under it, most takes
   first, bots marked "bot", your line red (`nationsOf` in `src/domain/match.ts`). Two columns, as ClickPlanet's board
   in a battle: **Tiles**, what the nation held at the end, and **Taken**, each player's takes, and the nation's, its
   players' added up. A tile taken back and forth counts once in Tiles and at each take in Taken, so a nation's Taken
@@ -293,8 +295,8 @@ stream sends the result after the room's state. Not after Home or Play again: th
 
 ## The notes
 
-A short note shows for 1.5 s beside the control that caused it: under Play on home ("This match has started", "This room
-is gone"), under the nations for a flag change, under Copy link, under the name field, under the settings for a
-setting, under Start now for a start, under the result's buttons for Rematch, under the scores for a click. A long
-note wraps there, balanced, at its size and at most 240 px wide, as ClickPlanet's notice bubble does; on a phone it
-stays clear of the charge column.
+A short note shows for 3.5 s in ClickPlanet's `Bubble` (`packages/ui`), over the control that caused it: Play on home
+("This match has started", "This room is gone"), the nations for a flag change, Copy link, the name field, the timer's
+button for a setting, Start now for a start, the result's buttons for Rematch, the charge slots for a click (the
+clicks' dock on a phone). One shows at a time (`src/app/NoteLine.tsx`, on `told.ts`): a newer note takes the place, and
+the one before shows again after it.

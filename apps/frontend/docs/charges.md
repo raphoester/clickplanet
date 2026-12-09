@@ -194,7 +194,7 @@ rallies are off ([Rally](rally.md)).
 
 **A slot speaks in a bubble, never a `title`.** Most of the players who came from
 TikTok play on a phone, where a `title` never shows, and they asked in the chat
-what enclose and shields do. So `Bubble` (`components/Bubble.tsx`, drawn in a
+what enclose and shields do. So `Bubble` (`@clickplanet/ui/Bubble.tsx`, drawn in a
 portal on the body like the reaction popup) says one line over a slot: what it
 does while a mouse rests on it, how to get one on a press of an empty slot, the level on a press of a locked one, and
 how to use it on a press that switches it on or aims it, for its first

@@ -2,7 +2,7 @@
 
 Three packages at the repo's top level hold the frontend code that the games share. Only the frontend is shared: each
 backend keeps its own copy (the owner's decision of 2026-12-08). The apps that use them: `apps/frontend` and
-`apps/countryclicker-frontend` use the three (Country Clicker's look keeps its own tokens).
+`apps/countryclicker-frontend` use the three.
 
 ## What is in them
 
@@ -33,9 +33,10 @@ outline files, `boardScale.ts`) and the few types those files share.
   sounds and its settings, Country Clicker the bomb, the spread and the enclosure ([sound](../apps/frontend/docs/sound.md)).
 
 **`packages/ui`, `@clickplanet/ui`: the shared look.** `tokens.css` (every colour, font, size, radius, outline and
-shadow: see the page's [`DESIGN.md`](../apps/frontend/DESIGN.md)), `base.css` (the panel, the box in a panel, the
-buttons, the icon button, the chips, the field, `.sr-only`), and three React parts with no game in them:
-`ScrollArea`, `HoldButton` and `Switch`. The chat panel is not in it: it reads the game's backends, stores and names.
+shadow: see the page's [`DESIGN.md`](../apps/frontend/DESIGN.md)), `base.css` (the reset, the headings, the panel, the box in a panel, the
+buttons, the icon button, the chips, the field, the rank's coin, `.menu-label`, `.sr-only`), and three React parts with
+no game in them: `ScrollArea`, `HoldButton` and `Switch`. The chat panel is not in it: it reads the game's backends,
+stores and names.
 **The clicks' meter** is in it since 2026-12-09, when Country Clicker got ClickPlanet's click quota: `clickBudget.ts`
 (`ClickStock`, a bank as the server last told it, and its arithmetic on the page's clock: `tokensAt`, `canClick`,
 `refilling`, `nextClickProgress`, `secondsToOneMore`) and `ClickMeter.tsx` with `ClickMeter.css` (the count, a pip a
@@ -57,8 +58,30 @@ layer: `ConnectionLost.tsx` with its CSS (the card shown while the server cannot
 words, ClickPlanet's translated line or Country Clicker's English one; its place reads ClickPlanet's `--top-centre`,
 the middle of the page without it), `useConnection.ts` (the health of `packages/net` as React state) and
 `usePageVisible.ts` (whether the tab shows).
-Country Clicker links `packages/ui` for the meter, the flag, the connection card and the two hooks: its tokens and
-base CSS are still its own copies.
+**ClickPlanet's parts that Country Clicker shows too** are in it since 2026-12-09, moved out of ClickPlanet's
+`src/app` so that Country Clicker has no copy of them. None reads a store, a backend or a translation: the app hands
+in its words.
+
+- `icons.tsx`: every line icon, with Country Clicker's home and bot. `BonusIcon.tsx` with its CSS: a charge's box
+  picture (`BonusKind`).
+- `Modal.tsx`, `Modal.css` and `useDialog.ts`: the dialog in a portal, its scrim, the focus kept inside, Escape, the
+  body in a `ScrollArea`. It takes the × button's label (`closeLabel`). ClickPlanet's `app/components/Modal.tsx` wraps
+  it with the panel's sound and its translated label.
+- `SelectWithSearch.tsx`, its CSS and `visibleOptions.ts`: the country picker and its search. It takes the flag to
+  draw, its two labels and the locale; `disabled` lists values shown last that cannot be picked, and `note` puts a
+  word at the end of a row (Country Clicker's "Full"). ClickPlanet's `app/components/SelectWithSearch.tsx` and
+  `visibleOptions.ts` wrap them with its flag, its words and its locale; their tests stay in ClickPlanet.
+- `Tabs.tsx` and `Tabs.css`: a tab list and its panel (`Tabs`, `TabPanel`), taken out of ClickPlanet's account panel.
+- `Choices.tsx`: a few values, each a button, one picked. `RankCoin.tsx`: a rank, a coin for the first three.
+  `StatTiles.tsx`: a row of boxes, a label over a figure (`columns`, 2 when not given).
+- `Bubble.tsx`: a line of text over the element that caused it, for `BUBBLE_MS` (3.5 s). `told.ts`: the queue behind
+  one line of notices, where the newest shows and the one before shows again after it. ClickPlanet's news line and
+  Country Clicker's notes use it.
+
+A rule one class holds, which another rule elsewhere overrides by coming later (`.coin` under `.leader-frame-coin`),
+is in `base.css`, loaded first, and not in the part's own CSS file.
+
+Country Clicker's `index.css` imports `tokens.css` and `base.css` and overrides no token.
 
 **`packages/net`, `@clickplanet/net`: the network layer over Connect**, moved out of ClickPlanet's
 `src/backends` on 2026-12-09. Country Clicker's page ran copies of two of these files, and had none of the rest: a
