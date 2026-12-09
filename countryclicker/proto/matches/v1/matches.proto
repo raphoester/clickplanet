@@ -49,6 +49,10 @@ service MatchService {
   // all. A tile of another nation or of none, or one at its cap, is FailedPrecondition; no shield held is NotFound; a
   // seat of a nation out, FailedPrecondition.
   rpc PlaceShield(PlaceShieldRequest) returns (PlaceShieldResponse);
+  // The caller's refill: ClickPlanet's UseRefill. It fills the clicks the caller's seat holds to its capacity and
+  // spends one refill. A seat whose clicks are full is FailedPrecondition and spends nothing; no refill held is
+  // NotFound; a seat of a nation out, FailedPrecondition.
+  rpc UseRefill(UseRefillRequest) returns (UseRefillResponse);
   // The caller, who owns the room, kicks guest out of it for good. In a lobby its seat goes; in a match that plays its
   // seat stays and takes no more clicks. A caller who does not own the room is PermissionDenied; a guest with no seat in
   // the room, or the caller itself, is InvalidArgument.
@@ -298,6 +302,17 @@ message RangeRefusal {}
 // The detail of the FailedPrecondition that UseVirus answers for a tile of the caller's nation, or with a shield.
 message VirusRefusal {}
 
+message UseRefillRequest {
+  string match_id = 1;
+}
+
+message UseRefillResponse {
+  // What the caller's seat holds after it: full.
+  ClickBudget budget = 1;
+  // What the caller holds after it.
+  Charges charges = 2;
+}
+
 message ListenForEventsRequest {
   string match_id = 1;
 }
@@ -314,14 +329,23 @@ message MatchEvent {
     BoxesDropped boxes_dropped = 9;
     KnockedOut knocked_out = 10;
     ShieldPlaced shield_placed = 11;
+    RefillUsed refill_used = 12;
   }
   // BombsGranted: bombs come from boxes now.
   reserved 6;
+  // The room's count of events, ClickPlanet's seq: every event the room tells counts one, whatever its kind, a state,
+  // a box, a refill and the end included. The stream's first state and result carry the count as it opened, each later
+  // event the next one, and a heartbeat the count of the last event the stream sent. An event more than one past the
+  // last means the page missed one, and reads the state again. It starts again from 0 with the server, whose streams
+  // all open again with a state.
+  uint64 seq = 13;
 }
 
 // Every httpServer.streamHeartbeat, so Cloudflare never cuts a silent stream.
 message Heartbeat {
   uint64 version = 1;
+  // As MatchState.time_left, read as the heartbeat is sent.
+  google.protobuf.Duration time_left = 2;
 }
 
 enum Phase {
@@ -380,6 +404,11 @@ message MatchState {
   ClickBudget budget = 27;
   // What a click on a tile of another nation takes from the budget: a click on a tile of no flag takes 1.
   double enemy_click_cost = 28;
+  // How long the phase still runs, by the server's clock, as the state is sent: to the countdown's end, or to the
+  // match's. A page counts down from it on its own clock, so a wrong clock on the device shows the right timer; ends_at
+  // and countdown_ends_at are the server's own times. Unset while the owner holds the countdown, and once the match
+  // ended.
+  google.protobuf.Duration time_left = 29;
 }
 
 // How big each charge is, in tiles and lattice steps.
@@ -403,6 +432,7 @@ message Charges {
   uint32 enclosures = 3;
   uint32 viruses = 4;
   uint32 shields = 5;
+  uint32 refills = 6;
 }
 
 enum ChargeKind {
@@ -412,6 +442,7 @@ enum ChargeKind {
   CHARGE_KIND_VIRUS = 3;
   CHARGE_KIND_BOMB = 4;
   CHARGE_KIND_SHIELD = 5;
+  CHARGE_KIND_REFILL = 6;
 }
 
 // What a charge took at one version: a spread's disc, an enclosure's pockets, or a virus's use or tick.
@@ -450,6 +481,13 @@ message ShieldPlaced {
   uint32 shields = 4;
   // What the seat holds after it.
   Charges charges = 5;
+}
+
+// A refill a seat used: its clicks are full. It changes no tile, so it counts no version.
+message RefillUsed {
+  uint32 seat = 1;
+  // What the seat holds after it.
+  Charges charges = 2;
 }
 
 // The boxes a moment dropped on the map.

@@ -41,3 +41,21 @@ func TestAScaledNewcomerEarnsAtItsScale(t *testing.T) {
 
 	assert.InDelta(t, 20.0, limiter.Peek(Key{Name: "campus", Scale: 10, Since: clock.Now().Add(-2 * time.Second)}).Tokens, 1e-9)
 }
+
+func TestARefilledNewcomerIsKeptUntilItHasEarnedItsBurst(t *testing.T) {
+	limiter, clock := newTestLimiter()
+	newcomer := Key{Name: "account", Since: clock.Now()}
+
+	filled, state := limiter.Fill(newcomer)
+	require.True(t, filled, "a new bucket that is not full has room")
+	assert.InDelta(t, 10.0, state.Tokens, 1e-9)
+
+	clock.Advance(time.Second)
+	limiter.sweep()
+	require.Contains(t, limiter.buckets, "account", "forgotten, it would come back with one token")
+
+	clock.Advance(9 * time.Second)
+	limiter.sweep()
+	require.NotContains(t, limiter.buckets, "account")
+	assert.InDelta(t, 10.0, limiter.Peek(newcomer).Tokens, 1e-9)
+}

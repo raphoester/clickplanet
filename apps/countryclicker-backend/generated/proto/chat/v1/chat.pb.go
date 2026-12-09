@@ -257,6 +257,7 @@ type ChatEvent struct {
 	//
 	//	*ChatEvent_Heartbeat
 	//	*ChatEvent_Message
+	//	*ChatEvent_MessageRemoved
 	Event         isChatEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -317,6 +318,15 @@ func (x *ChatEvent) GetMessage() *ChatMessage {
 	return nil
 }
 
+func (x *ChatEvent) GetMessageRemoved() *MessageRemoved {
+	if x != nil {
+		if x, ok := x.Event.(*ChatEvent_MessageRemoved); ok {
+			return x.MessageRemoved
+		}
+	}
+	return nil
+}
+
 type isChatEvent_Event interface {
 	isChatEvent_Event()
 }
@@ -329,9 +339,60 @@ type ChatEvent_Message struct {
 	Message *ChatMessage `protobuf:"bytes,2,opt,name=message,proto3,oneof"`
 }
 
+type ChatEvent_MessageRemoved struct {
+	MessageRemoved *MessageRemoved `protobuf:"bytes,3,opt,name=message_removed,json=messageRemoved,proto3,oneof"`
+}
+
 func (*ChatEvent_Heartbeat) isChatEvent_Event() {}
 
 func (*ChatEvent_Message) isChatEvent_Event() {}
+
+func (*ChatEvent_MessageRemoved) isChatEvent_Event() {}
+
+// The operator removed it: a client takes it out of what it shows. The history leaves it out from then on.
+type MessageRemoved struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MessageId     string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MessageRemoved) Reset() {
+	*x = MessageRemoved{}
+	mi := &file_chat_v1_chat_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MessageRemoved) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MessageRemoved) ProtoMessage() {}
+
+func (x *MessageRemoved) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MessageRemoved.ProtoReflect.Descriptor instead.
+func (*MessageRemoved) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *MessageRemoved) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
 
 // Every httpServer.streamHeartbeat, so Cloudflare never cuts a silent stream.
 type Heartbeat struct {
@@ -342,7 +403,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_chat_v1_chat_proto_msgTypes[6]
+	mi := &file_chat_v1_chat_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -354,7 +415,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_chat_proto_msgTypes[6]
+	mi := &file_chat_v1_chat_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -367,7 +428,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_chat_v1_chat_proto_rawDescGZIP(), []int{6}
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{7}
 }
 
 type ChatMessage struct {
@@ -387,7 +448,7 @@ type ChatMessage struct {
 
 func (x *ChatMessage) Reset() {
 	*x = ChatMessage{}
-	mi := &file_chat_v1_chat_proto_msgTypes[7]
+	mi := &file_chat_v1_chat_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -399,7 +460,7 @@ func (x *ChatMessage) String() string {
 func (*ChatMessage) ProtoMessage() {}
 
 func (x *ChatMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_chat_proto_msgTypes[7]
+	mi := &file_chat_v1_chat_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -412,7 +473,7 @@ func (x *ChatMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatMessage.ProtoReflect.Descriptor instead.
 func (*ChatMessage) Descriptor() ([]byte, []int) {
-	return file_chat_v1_chat_proto_rawDescGZIP(), []int{7}
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ChatMessage) GetId() string {
@@ -466,7 +527,7 @@ type ReportMessageRequest struct {
 
 func (x *ReportMessageRequest) Reset() {
 	*x = ReportMessageRequest{}
-	mi := &file_chat_v1_chat_proto_msgTypes[8]
+	mi := &file_chat_v1_chat_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -478,7 +539,7 @@ func (x *ReportMessageRequest) String() string {
 func (*ReportMessageRequest) ProtoMessage() {}
 
 func (x *ReportMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_chat_proto_msgTypes[8]
+	mi := &file_chat_v1_chat_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -491,7 +552,7 @@ func (x *ReportMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportMessageRequest.ProtoReflect.Descriptor instead.
 func (*ReportMessageRequest) Descriptor() ([]byte, []int) {
-	return file_chat_v1_chat_proto_rawDescGZIP(), []int{8}
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ReportMessageRequest) GetMessageId() string {
@@ -509,7 +570,7 @@ type ReportMessageResponse struct {
 
 func (x *ReportMessageResponse) Reset() {
 	*x = ReportMessageResponse{}
-	mi := &file_chat_v1_chat_proto_msgTypes[9]
+	mi := &file_chat_v1_chat_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -521,7 +582,7 @@ func (x *ReportMessageResponse) String() string {
 func (*ReportMessageResponse) ProtoMessage() {}
 
 func (x *ReportMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_chat_proto_msgTypes[9]
+	mi := &file_chat_v1_chat_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -534,7 +595,7 @@ func (x *ReportMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportMessageResponse.ProtoReflect.Descriptor instead.
 func (*ReportMessageResponse) Descriptor() ([]byte, []int) {
-	return file_chat_v1_chat_proto_rawDescGZIP(), []int{9}
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{10}
 }
 
 var File_chat_v1_chat_proto protoreflect.FileDescriptor
@@ -552,11 +613,15 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x12GetHistoryResponse\x120\n" +
 	"\bmessages\x18\x01 \x03(\v2\x14.chat.v1.ChatMessageR\bmessages\"5\n" +
 	"\x18ListenForMessagesRequest\x12\x19\n" +
-	"\bmatch_id\x18\x01 \x01(\tR\amatchId\"z\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\"\xbe\x01\n" +
 	"\tChatEvent\x122\n" +
 	"\theartbeat\x18\x01 \x01(\v2\x12.chat.v1.HeartbeatH\x00R\theartbeat\x120\n" +
-	"\amessage\x18\x02 \x01(\v2\x14.chat.v1.ChatMessageH\x00R\amessageB\a\n" +
-	"\x05event\"\v\n" +
+	"\amessage\x18\x02 \x01(\v2\x14.chat.v1.ChatMessageH\x00R\amessage\x12B\n" +
+	"\x0fmessage_removed\x18\x03 \x01(\v2\x17.chat.v1.MessageRemovedH\x00R\x0emessageRemovedB\a\n" +
+	"\x05event\"/\n" +
+	"\x0eMessageRemoved\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\tR\tmessageId\"\v\n" +
 	"\tHeartbeat\"\xa4\x01\n" +
 	"\vChatMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
@@ -589,7 +654,7 @@ func file_chat_v1_chat_proto_rawDescGZIP() []byte {
 	return file_chat_v1_chat_proto_rawDescData
 }
 
-var file_chat_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_chat_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_chat_v1_chat_proto_goTypes = []any{
 	(*SendMessageRequest)(nil),       // 0: chat.v1.SendMessageRequest
 	(*SendMessageResponse)(nil),      // 1: chat.v1.SendMessageResponse
@@ -597,31 +662,33 @@ var file_chat_v1_chat_proto_goTypes = []any{
 	(*GetHistoryResponse)(nil),       // 3: chat.v1.GetHistoryResponse
 	(*ListenForMessagesRequest)(nil), // 4: chat.v1.ListenForMessagesRequest
 	(*ChatEvent)(nil),                // 5: chat.v1.ChatEvent
-	(*Heartbeat)(nil),                // 6: chat.v1.Heartbeat
-	(*ChatMessage)(nil),              // 7: chat.v1.ChatMessage
-	(*ReportMessageRequest)(nil),     // 8: chat.v1.ReportMessageRequest
-	(*ReportMessageResponse)(nil),    // 9: chat.v1.ReportMessageResponse
-	(*timestamppb.Timestamp)(nil),    // 10: google.protobuf.Timestamp
+	(*MessageRemoved)(nil),           // 6: chat.v1.MessageRemoved
+	(*Heartbeat)(nil),                // 7: chat.v1.Heartbeat
+	(*ChatMessage)(nil),              // 8: chat.v1.ChatMessage
+	(*ReportMessageRequest)(nil),     // 9: chat.v1.ReportMessageRequest
+	(*ReportMessageResponse)(nil),    // 10: chat.v1.ReportMessageResponse
+	(*timestamppb.Timestamp)(nil),    // 11: google.protobuf.Timestamp
 }
 var file_chat_v1_chat_proto_depIdxs = []int32{
-	7,  // 0: chat.v1.SendMessageResponse.message:type_name -> chat.v1.ChatMessage
-	7,  // 1: chat.v1.GetHistoryResponse.messages:type_name -> chat.v1.ChatMessage
-	6,  // 2: chat.v1.ChatEvent.heartbeat:type_name -> chat.v1.Heartbeat
-	7,  // 3: chat.v1.ChatEvent.message:type_name -> chat.v1.ChatMessage
-	10, // 4: chat.v1.ChatMessage.sent_at:type_name -> google.protobuf.Timestamp
-	0,  // 5: chat.v1.ChatService.SendMessage:input_type -> chat.v1.SendMessageRequest
-	2,  // 6: chat.v1.ChatService.GetHistory:input_type -> chat.v1.GetHistoryRequest
-	4,  // 7: chat.v1.ChatService.ListenForMessages:input_type -> chat.v1.ListenForMessagesRequest
-	8,  // 8: chat.v1.ChatService.ReportMessage:input_type -> chat.v1.ReportMessageRequest
-	1,  // 9: chat.v1.ChatService.SendMessage:output_type -> chat.v1.SendMessageResponse
-	3,  // 10: chat.v1.ChatService.GetHistory:output_type -> chat.v1.GetHistoryResponse
-	5,  // 11: chat.v1.ChatService.ListenForMessages:output_type -> chat.v1.ChatEvent
-	9,  // 12: chat.v1.ChatService.ReportMessage:output_type -> chat.v1.ReportMessageResponse
-	9,  // [9:13] is the sub-list for method output_type
-	5,  // [5:9] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	8,  // 0: chat.v1.SendMessageResponse.message:type_name -> chat.v1.ChatMessage
+	8,  // 1: chat.v1.GetHistoryResponse.messages:type_name -> chat.v1.ChatMessage
+	7,  // 2: chat.v1.ChatEvent.heartbeat:type_name -> chat.v1.Heartbeat
+	8,  // 3: chat.v1.ChatEvent.message:type_name -> chat.v1.ChatMessage
+	6,  // 4: chat.v1.ChatEvent.message_removed:type_name -> chat.v1.MessageRemoved
+	11, // 5: chat.v1.ChatMessage.sent_at:type_name -> google.protobuf.Timestamp
+	0,  // 6: chat.v1.ChatService.SendMessage:input_type -> chat.v1.SendMessageRequest
+	2,  // 7: chat.v1.ChatService.GetHistory:input_type -> chat.v1.GetHistoryRequest
+	4,  // 8: chat.v1.ChatService.ListenForMessages:input_type -> chat.v1.ListenForMessagesRequest
+	9,  // 9: chat.v1.ChatService.ReportMessage:input_type -> chat.v1.ReportMessageRequest
+	1,  // 10: chat.v1.ChatService.SendMessage:output_type -> chat.v1.SendMessageResponse
+	3,  // 11: chat.v1.ChatService.GetHistory:output_type -> chat.v1.GetHistoryResponse
+	5,  // 12: chat.v1.ChatService.ListenForMessages:output_type -> chat.v1.ChatEvent
+	10, // 13: chat.v1.ChatService.ReportMessage:output_type -> chat.v1.ReportMessageResponse
+	10, // [10:14] is the sub-list for method output_type
+	6,  // [6:10] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_chat_v1_chat_proto_init() }
@@ -632,6 +699,7 @@ func file_chat_v1_chat_proto_init() {
 	file_chat_v1_chat_proto_msgTypes[5].OneofWrappers = []any{
 		(*ChatEvent_Heartbeat)(nil),
 		(*ChatEvent_Message)(nil),
+		(*ChatEvent_MessageRemoved)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -639,7 +707,7 @@ func file_chat_v1_chat_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chat_v1_chat_proto_rawDesc), len(file_chat_v1_chat_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

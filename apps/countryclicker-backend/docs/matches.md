@@ -8,6 +8,13 @@ nations of a room are near each other, so they meet in the first minutes ([near]
 
 Every room is public: several guests share one, and bots fill the seats left.
 
+- **The rules a new room opens with** are the last valid ones the server read (`postgres_rules_store.Remembered`):
+  `Play` reads `matches.rules` at most every 5 s and keeps what it read in memory. A row that does not read or is not
+  playable (a typo in a hand edit) is logged at Error, at most once every 5 s, and new rooms play the rules read before
+  it; until 2026-12-09 every `Play` answered `Internal`. A fixed row is in force within 5 s. With no valid rules read
+  yet, at the boot, the error stands and the boot fails. The pattern is ClickPlanet's rules in force
+  (`cprules.InForce`: readers read memory, never postgres); here a timed read fills it, since the row is edited by
+  hand with no call that says so.
 - `Play{flag}` seats the caller, playing for `flag`, in a room whose countdown runs and that has a seat for `flag`: a
   room near `flag` first ([near](#near)), then the one with the most guests, then the one that starts first. A far room
   still beats a new one. With none, it opens a new room. It never asks the caller to
@@ -123,16 +130,16 @@ refused and spends nothing. Built 2026-12-09, after the owner's playtest: with f
 speed and the fronts froze.
 
 - **The code is ClickPlanet's**, copied: `internal/shared/cpratelimit` (the limiter with its `Policy`, its `Key` with
-  `Pace`, `Start` and `Since`, `TakeAll`, `Peek`, and its tests; `Fill`, `Add` and `Drain` left out, nothing here
-  uses them) and `internal/shared/cptime`. The match holds one limiter on its own clock (`clicks.go`), so a paused
+  `Pace`, `Start` and `Since`, `TakeAll`, `Peek`, `Fill` for [the refill](#loot), and its tests; `Add` and `Drain`
+  left out, nothing here uses them) and `internal/shared/cptime`. The match holds one limiter on its own clock (`clicks.go`), so a paused
   match refills nothing.
 - **The stock**: a seat holds `click_burst` clicks at most (45).
 - **The refill is the nation's**: `clicks_per_second` (2) split evenly between its seats by the key's `Pace`, so four
   bots refill no faster than one guest alone. A nation opens with one stock, split the same way (15 each for 3 seats).
   The split is fixed at the start: a seat kicked or out later takes its share with it.
 - **The cost**: 1 on a tile of no flag, `enemy_click_cost` (2) on a tile another nation holds, a shield struck there
-  too. A spread or an enclosure is one click, as on ClickPlanet: the tiles it adds are free. A bomb, a virus and a
-  shield spend no click. A click refused for another reason (held, out of reach) spends nothing: the reach is checked
+  too. A spread or an enclosure is one click, as on ClickPlanet: the tiles it adds are free. A bomb, a virus, a
+  shield and a refill spend no click. A click refused for another reason (held, out of reach) spends nothing: the reach is checked
   first.
 - **The wire** is ClickPlanet's `ClickBudget` (`tokens`, `capacity`, `refill_per_second`, `spent`): in
   `ClickResponse.budget` after each click, as the `ResourceExhausted` refusal's detail, and in `MatchState.budget` for
@@ -168,6 +175,28 @@ stays (net 2.1 at 60 / 3 / 1, with bots that spent their clicks as they came). 5
 the last column moves by 5 or more between two draws of the nations.
 Only `d100` and its 32 capital shields were measured: the stock is the same on every board, and a capital's shields
 grow with the board (14 to 50).
+
+**The refill, measured** (2026-12-09, the same harness, 200 seeded matches a line, the quota at 45 / 2 / 2): does a
+charge that fills the stock bring the frozen front back? "Trades" is gross ÷ net, the tiles that change hands for
+each one a front moves (40 with free clicks).
+
+| `box_refill` (`refill_held`) | net a min | gross a min | trades | knock-outs | first knock-out, mean / median | before 30 s | leader at 30 s wins | ends by time | refills looted / used a match |
+|---|---|---|---|---|---|---|---|---|---|
+| 0, no refill | 17.2 | 95.5 | 5.5 | 2.60 | 102 s / 69 s | 0% | 25% | 35% | 0 / 0 |
+| 1 (1) | 18.2 | 110.8 | 6.1 | 2.64 | 103 s / 70 s | 0% | 27% | 32% | 4.4 / 3.6 |
+| **2 (1)** | 17.9 | 125.2 | 7.0 | 2.70 | 100 s / 70 s | 0% | 28% | 27% | 7.4 / 6.0 |
+| 3 (1) | 17.5 | 131.1 | 7.5 | 2.71 | 98 s / 69 s | 0% | 31% | 27% | 9.6 / 8.1 |
+| 5 (1) | 16.9 | 140.6 | 8.3 | 2.71 | 101 s / 68 s | 0% | 36% | 26% | 13.4 / 11.4 |
+| 1 (2) | 18.2 | 112.9 | 6.2 | 2.67 | 100 s / 70 s | 0% | 28% | 30% | 4.8 / 3.8 |
+| 3 (2) | 17.0 | 140.7 | 8.3 | 2.79 | 96 s / 69 s | 0% | 31% | 20% | 12.3 / 9.9 |
+| 5 (3) | 15.7 | 150.7 | 9.6 | 2.81 | 94 s / 67 s | 0% | 34% | 17% | 16.5 / 13.1 |
+
+The front does not freeze at any weight: it moves as far as with no refill, and no nation falls in the first 30
+seconds. The clicks a refill adds go to more trades (5.5 to 8.3 tiles for each one a front moves, far from the 40 of
+free clicks) and to more matches that end before their time. What grows with the weight is the leader: at 5 the nation
+ahead at 30 seconds wins 36% of the matches, against 25%. `box_refill` 2 with a stack of 1 is in force: the 12 seats
+loot 7.4 refills a match between them, and the leader's share stays at 28%. 1 and 3 are a change of the
+rules' row away.
 
 ## War
 
@@ -213,7 +242,7 @@ ClickPlanet's shields, copied, on a match's clock.
 
 ## Loot
 
-ClickPlanet's five charges (spread, enclose, virus, bomb, shield), won from boxes on the map. The knobs are in
+ClickPlanet's six charges (refill, spread, enclose, virus, bomb, shield), won from boxes on the map. The knobs are in
 [rules](rules.md#loot); every distance is in tiles or lattice steps, never km.
 
 - **Boxes.** Each `box_every` (5 s) of match time a box drops while fewer than `boxes_max` (8) lie on the map. At the
@@ -224,12 +253,16 @@ ClickPlanet's five charges (spread, enclose, virus, bomb, shield), won from boxe
   may lie on a nation's land: a click of that nation's seat on it opens it and takes nothing, spends no charge and
   counts no version (the page sends a tap on a box as a click on its tile; until 2026-12-08 such a click was refused as
   held, and the box waited for an enemy). The bots never click their own land, so they leave those boxes to the guests.
-  A box opened holds a kind drawn by the weights `box_spread` 3, `box_enclose` 2, `box_virus` 1, `box_bomb` 1 and
+  A box opened holds a kind drawn by the weights `box_refill` 2, `box_spread` 3, `box_enclose` 2, `box_virus` 1, `box_bomb` 1 and
   `box_shield` 3, and 1 to `spread_per_box` (4) spread clicks, 1 to `enclose_per_box` (3) enclosures, 1 to
-  `shield_per_box` (5) shields, or 1 virus or bomb. A stack keeps at
+  `shield_per_box` (5) shields, or 1 refill, virus or bomb. A stack keeps at
   most its `_held` knob; a full stack keeps 0 and the loot is told all the same (ClickPlanet's). A strike on a shield
   opens nothing. The stream tells `BoxLooted` (tile, seat, kind, gained, the seat's charges). Charges belong to the seat
   for one match.
+- **Refill.** `UseRefill{match_id}`: ClickPlanet's refill, with its limiter's `Fill`. It fills the seat's stock to
+  `click_burst` and spends one; the answer carries the seat's `ClickBudget` and charges. A full stock is refused
+  before the charge is looked at, so it spends nothing. It fills the caller's seat alone, never its nation's.
+  `refill_held` (1) is its stack, ClickPlanet's cap.
 - **Spread.** `Click{spread: true}` with a spread click held: the click as usual, then every tile `spread_rings` (1)
   step around it, as a click on each would (shields struck, not taken). It spends one. With none held it is a plain
   click.
@@ -261,21 +294,23 @@ ClickPlanet's five charges (spread, enclose, virus, bomb, shield), won from boxe
 | a shield on a tile of another nation or of none | `FailedPrecondition` |
 | a shield on a tile with `shield_per_tile` shields or more | `FailedPrecondition` |
 | no shield held | `NotFound` |
+| a refill with the stock full | `FailedPrecondition` |
+| no refill held | `NotFound` |
 
-  The shield's are ClickPlanet's codes, in its order: the tile, then the stack.
+  The shield's and the refill's are ClickPlanet's codes, in its order: the tile or the stock, then the stack.
 
 - **The stream.** A spread, an enclosure, a virus's use and each virus tick tell `TilesClaimed` (the kind, seat, tile,
   the tiles taken with their shields, the tiles infected, whether the virus ended, the seat's charges, the land cut off,
   one version). `BombDropped` tells the tiles cleared and struck, the land cut off and the bomber's charges.
   `ShieldPlaced` tells every listener the tile, the seat, the version, the tile's shields after it and the seat's
-  charges. The state carries `boxes`, `infected`, `shields` (every tile with some, a capital's or placed), each seat's
+  charges. `RefillUsed` tells the seat and its charges, with no version: it changes no tile. The state carries `boxes`, `infected`, `shields` (every tile with some, a capital's or placed), each seat's
   `charges` and the match's `loot` rules (range, rings, sizes, `shield_per_tile`) for the page's aim.
 
 ## Bots
 
 Bots live in the engine and write straight to the match's map. Each spends from [the click quota](#the-click-quota)
 as a guest does, so the difficulties differ by how well they spend, not by how fast they click: every bot has a turn
-each 250 ms (`rules.BotTurn`), give or take 40%. A bot with less than one click and no free charge skips its turn, and
+each 250 ms (`rules.BotTurn`), give or take 40%. A bot with less than one click and no free charge (a refill is one) skips its turn, and
 one that finds no move rests four turns. On its turn it scores every move it may make by its difficulty's **plan** and
 makes the best one its **thrift** lets it pay; a tie is drawn at random, the only randomness besides the wait
 (`plans.go`). Before the quota (2026-12-09) the difficulties clicked at 1.6 s, 1 s and 0.6 s; before the plans a bot
@@ -286,7 +321,7 @@ took a random tile in reach.
   of the land not touching each other can close one, so only those are flooded); a virus on a tile with no shield; a
   bomb on each enemy tile in `bomb_range` whose blast scores above 0 (+1 an enemy tile hit, −2 one of its own, as
   before); a shield on the capital or on a tile of the land an enemy touches, where the tile has room for one. A bot
-  never clicks its own land.
+  never clicks its own land. A refill is no scored move: the thrift decides it (below).
 - **The sight** (`sight.go`), read once a turn for the bot's nation: its reach, the steps a take walks from its capital,
   each rival still in (its capital, shields, land, the fewest takes from the nation's reach to it, and how many other
   nations hold land within two rings of it), the nation's **target**, the enemy tiles touching the capital, the steps
@@ -316,6 +351,10 @@ took a random tile in reach.
   only what would overflow on land of no flag, and **push** when the nation's bots together hold what the target's
   capital costs (its steps and its shields at the enemy cost): then they spend on enemy land down to a floor of 4. A
   move on enemy land worth `urgent` points a click or more never waits: a capital to defend, a cut.
+- **The refill** (`thrift.refills`), one rule for the three difficulties: a bot uses its refill when its stock is under
+  the price of a click on enemy land (or its floor, if higher) and it either pushes or an enemy tile touches its
+  capital. A bot that pushes with a refill held spends through the floor first, then refills. With nothing pressing it
+  keeps the refill.
 
 - **The plans**:
 
@@ -325,11 +364,14 @@ took a random tile in reach.
 | normal | `gain`, `spend` (spread 15, enclose 10, bomb 30), `defence` (radius 3, weight 5), `siege` 3, `capture` 200, `ward` (capital 300, joint 5), `compact` 4, `loot` (40, reach 3), thrift with `urgent` 25: it holds its capital's ground, goes for a target, and uses its loot |
 | hard | `gain`, `spend` (20, 10, bomb 50), `defence` (radius 4, weight 5, lift 40), `siege` 8, `capture` 500, `sever` 20, `ward` (500, joint 5, front 40), `compact` 4, `loot` (40, reach 4), thrift with `urgent` 40, its target picked with `pressure` 2 and `stick` 5: it pushes on the target, cuts its land, and finishes the capitals others press. The quota changed three of its numbers: with `defence` radius 1, `compact` 1 and normal's `urgent` it won 3 duels of 50 against a normal bot that saves its clicks |
 
-- **Measured** (`arena_test.go`, bots alone, the quota at 45 / 2 / 2, the board `d100`, its 32 capital shields, 50
-  seeded matches each, in CI): hard against normal, one nation of 3 against one, wins 39 of 50; normal against the
-  random bots of before, 49 of 50. Four nations of 3, one hard against three normal: hard wins 14 of 50, its share
-  being 12.5; normal against three of before wins 21 of 50 (the test asks for more than its share: the random bot only
-  takes land of no flag, and a match that runs its time goes to the most land). Outside CI: normal beats easy in 40
+- **Measured** (`arena_test.go`, bots alone, the quota at 45 / 2 / 2, the board `d100`, its 32 capital shields, 200
+  seeded matches each, in CI): hard against normal, one nation of 3 against one, wins 141 of 200; normal against the
+  random bots of before, 198 of 200. Four nations of 3, one hard against three normal: hard wins 72 of 200, its share
+  being 50; normal against three of before wins 105 of 200 (the test asks for more than its share: the random bot only
+  takes land of no flag, and a match that runs its time goes to the most land). Until the refill (2026-12-09) each
+  ran 50 matches and hard had to win 35 duels: at 70% true, 50 matches fall under that bar by chance (31 of 50 with
+  the refill, on seeds where 300 matches gave 220). Now 200 matches, and hard must win 130 (65%); over 200 duels it
+  won 154 with no refill and 141 to 157 at `box_refill` 1 to 3. Outside CI, before the refill: normal beats easy in 40
   duels of 50. An easy, a normal and a hard bot each take back a tile lost next to their capital within two turns
   (`bot_test.go`).
 - **Tried and dropped** (2026-12-09, 200 matches each): a rule that takes back the enemy tiles next to a joint lost to
@@ -431,7 +473,7 @@ lobby, each `PermissionDenied` for anyone else, `FailedPrecondition` once the ma
 
 Each size plays its own board (`rules.Size.Board`): tiny `d150`, small `d120`, medium `d100`, big `d90`, huge `d79`
 ([the boards](../../countryclicker-frontend/docs/board.md)). The boot loads all five, and a kept room restores on the
-board its row names; a board the server does not hold refuses the boot. Play opens its rooms on medium alone; it still
+board its row names; a room on a board the server does not hold is skipped ([below](#a-deploy-pauses-a-match)). Play opens its rooms on medium alone; it still
 sends newcomers into an open room of any size, and the list shows each room's `map_size`.
 
 A size changes in the lobby alone. The room moves to the new board: each nation is seated again on its flag's capital
@@ -470,7 +512,24 @@ plays keeps the name it started with.
 then each `TileTaken`, `TilesClaimed`, `BombDropped` and `KnockedOut` (each with the land it cut off), a new
 `MatchState` when the phase or the seats change, `MatchEnded` at the end, and a `Heartbeat`
 every `streamHeartbeat`. `you` is the caller's seat, unset for a caller with no seat. `match_id` on the wire is always
-the room's. A listener 512 events behind is dropped; its page reconnects and reads the state again.
+the room's.
+
+- **A listener 512 events behind is closed, not skipped**: its page reconnects and reads the state again. The room
+  counts the listeners it cut, and the runner logs them at Warn, at most one line a second (`ReportCut`: how many, and
+  the backlog). Copied from ClickPlanet's `inmemory_tile_storage/feed.go`.
+- **Every event counts one** (`MatchEvent.seq`), ClickPlanet's rule for its map
+  ([the map's version](../../backend/docs/map-version.md)), here for the room: `tell` raises one counter a room under
+  the room's lock and stamps the event, whatever its kind. `version` counts only the changes of the map, so a
+  `BoxLooted`, a `BoxesDropped`, a `RefillUsed`, a `MatchEnded` and a state carried none, and a page could not tell
+  it held every event. The stream's first state and result carry the count as the stream opened (read under the same
+  lock as the subscription is made), each later event the next one, and a heartbeat the count of the last event the
+  stream sent. The count runs on across a room's rematches. It starts again from 0 with the server: every stream is
+  cut then, and opens again with a state, so it needs no epoch. Nothing is told twice and nothing is kept: a page that
+  misses one reads the state again. The page does not read it yet.
+- **The time left, by the server's clock**: `MatchState.time_left` and `Heartbeat.time_left` are how long the phase
+  still runs as the event is sent, to the countdown's end or to the match's (`rooms.Clock`). `ends_at` and
+  `countdown_ends_at` are the server's own times, so a phone whose clock is wrong shows a wrong timer from them. Unset
+  while the owner holds the countdown, and once the match ended. The page does not read it yet.
 
 ## A deploy pauses a match
 
@@ -479,11 +538,17 @@ runner keeps every room still to play in postgres every 2 s, and once more when 
 ClickPlanet's map pattern, copied: a flush every interval and a last one at the stop, and the pool closes only after it
 (`cppg.CloseAfter`), since closers run before the runners stop.
 
+**The keeps and the ticks run on two goroutines** of that runner, the shape of ClickPlanet's `Storage.Run` (its flush
+loop, and its tally tick beside it): a keep waits for postgres up to 10 s, and on the tick's goroutine it stopped the
+bots, the countdowns and the ends of every room for as long. At the stop the ticks end first, then the last keep
+runs. One keep at a time (`keeping`, ClickPlanet's `flushing` lock): a keep reads each room under its lock and writes
+with none held.
+
 | Table (schema `matches`) | One row per | Holds |
 |---|---|---|
 | `rooms` | match | its `room` (the room's first match's id), board, phase (`countdown`, `playing` or `ended`), `time_left`, version, the rules in force for the match, `kept_at`. A room has one row, or two while a rematch lobby follows its result |
 | `nations` | nation | its flag and capital. A room counting down writes its nations and players whole at each keep: seats come and go there |
-| `players` | human seat | name, nation, guest, takes, `clicks` (the clicks its stock holds), its charges: `bombs`, `spread_clicks`, `enclosures`, `viruses`, `shields` |
+| `players` | human seat | name, nation, guest, takes, `clicks` (the clicks its stock holds), its charges: `bombs`, `spread_clicks`, `enclosures`, `viruses`, `shields`, `refills` |
 | `bots` | bot seat | name, nation, takes, `wait` (to its next turn), `clicks`, its charges as a player's |
 | `room_loot` | match | the loot rules in force for the match |
 | `shields` | tile with shields | its tile and count, a capital's or placed, written whole at each keep (until `20261218100000_shields`, a capital's were a column of `nations`) |
@@ -504,7 +569,11 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
   a rematch's start ended, and a lobby its last guest left have their rows deleted by the next keep, in the same
   transaction as the other rows (the funnel's steps are in their own schema and stay). A closed room goes from memory
   only once its rows are gone.
-- **The boot refuses a room that does not restore**: a board, a rule set or a seat that does not fit.
+- **A room that does not restore is skipped, and the boot goes on**: a board the server does not hold, a rule set or
+  a seat that does not fit. `Load` restores each room apart, logs the one that fails at Error (the room, its matches,
+  why), and gives its matches to the next keep to delete, with the room's guests. Until 2026-12-09 it failed the boot:
+  with `restart: unless-stopped`, one bad row was a crash loop. ClickPlanet's lesson, copied: a missing rule set plays
+  `default` and the boot goes on. A read of the kept rooms or of the guests that fails still fails the boot.
 - **The page** reloads on the new boot id ([reload on restart](../../../docs/reload-on-restart.md)), calls
   `GetCurrentMatch` and listens to its match again.
 

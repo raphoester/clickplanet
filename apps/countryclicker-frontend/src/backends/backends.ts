@@ -2,7 +2,7 @@ import {Code, ConnectError, createPromiseClient, type Interceptor, type PromiseC
 import {createConnectTransport} from "@connectrpc/connect-web"
 import type {ChatMessage} from "../domain/chatLog.ts"
 import type {Arrival} from "../domain/landing.ts"
-import type {Blast, ChargeKind, Charges, Claim, EndReason, KnockOut, Loot, LootRules, Match, Phase, Placement, Result, Take} from "../domain/match.ts"
+import type {Blast, ChargeKind, Charges, Claim, EndReason, KnockOut, Loot, LootRules, Match, Phase, Placement, Refill, Result, Take} from "../domain/match.ts"
 import {type ClickStock, now} from "@clickplanet/ui/clickBudget.ts"
 import {isValidName, nameOf} from "../domain/names.ts"
 import type {Difficulty, KnockOutLand, MapSize, Offer, Settings} from "../domain/roomSettings.ts"
@@ -52,6 +52,7 @@ export type MatchUpdate =
     | {kind: "loot", loot: Loot}
     | {kind: "dropped", tiles: number[]}
     | {kind: "placement", placement: Placement}
+    | {kind: "refill", refill: Refill}
     | {kind: "ended", result: Result}
 
 // Why a click was refused, in the page's words: no click left, a tile out of reach, a tile already yours, or else.
@@ -69,6 +70,10 @@ export type Infecting = {kind: "used"} | {kind: "refused", refusal: "own" | "rea
 // How a shield went: placed, or refused (a tile not yours, one at its cap, or no shield held), which the page says
 // nothing of, as ClickPlanet's.
 export type Shielding = {kind: "placed"} | {kind: "refused"}
+
+// How a refill went: used, with the clicks the seat holds after it, or refused (clicks already full, or no refill
+// held), which the page says nothing of, as ClickPlanet's: it checks the clicks itself before it asks.
+export type Refilling = {kind: "refilled", budget?: ClickStock} | {kind: "refused"}
 
 // The charge a click spends: none, a spread click or an enclosure.
 export type ClickUse = "spread" | "enclose" | undefined
@@ -110,6 +115,7 @@ export type Backends = {
     dropBomb(matchId: string, tile: number): Promise<Bombing>
     useVirus(matchId: string, tile: number): Promise<Infecting>
     placeShield(matchId: string, tile: number): Promise<Shielding>
+    useRefill(matchId: string): Promise<Refilling>
     // The room's match: its state whole first, and again each time the stream reopens (onResumed tells it, before
     // that state). onGone once the room is no more (closed, or the guest unknown): the stream has stopped for good.
     listen(matchId: string, onUpdate: (update: MatchUpdate) => void, on: MatchStreamEnds): () => void
@@ -318,6 +324,14 @@ export function connectBackends(
                 return shieldingOf(e)
             }
         },
+        async useRefill(matchId) {
+            try {
+                const {budget} = await retryingAtOnce(() => matches.useRefill({matchId}), "refill")
+                return {kind: "refilled", budget: budgetOf(budget)}
+            } catch (e) {
+                return refillingOf(e)
+            }
+        },
         listen(matchId, onUpdate, on) {
             return listenToMatch((signal) => matches.listenForEvents({matchId}, {signal, timeoutMs: NO_TIMEOUT}), onUpdate, on)
         },
@@ -435,6 +449,12 @@ export function infectingOf(e: unknown): Infecting {
 }
 
 export function shieldingOf(e: unknown): Shielding {
+    const refused = ConnectError.from(e)
+    if (refused.code === Code.FailedPrecondition || refused.code === Code.NotFound) return {kind: "refused"}
+    throw e
+}
+
+export function refillingOf(e: unknown): Refilling {
     const refused = ConnectError.from(e)
     if (refused.code === Code.FailedPrecondition || refused.code === Code.NotFound) return {kind: "refused"}
     throw e
@@ -604,6 +624,10 @@ export function updateOf(event: MatchEvent): MatchUpdate | undefined {
             const {tile, seat, version, shields, charges} = event.event.value
             return {kind: "placement", placement: {tile, seat, version: Number(version), shields, charges: chargesOf(charges)}}
         }
+        case "refillUsed": {
+            const {seat, charges} = event.event.value
+            return {kind: "refill", refill: {seat, charges: chargesOf(charges)}}
+        }
         case "ended":
             return {kind: "ended", result: resultOf(event.event.value)}
         default:
@@ -621,10 +645,12 @@ const KINDS: Partial<Record<WireChargeKind, ChargeKind>> = {
     [WireChargeKind.VIRUS]: "virus",
     [WireChargeKind.BOMB]: "bomb",
     [WireChargeKind.SHIELD]: "shield",
+    [WireChargeKind.REFILL]: "refill",
 }
 
 export function chargesOf(charges: WireCharges | undefined): Charges {
     return {
+        refill: charges?.refills ?? 0,
         spread: charges?.spreadClicks ?? 0,
         enclose: charges?.enclosures ?? 0,
         shield: charges?.shields ?? 0,

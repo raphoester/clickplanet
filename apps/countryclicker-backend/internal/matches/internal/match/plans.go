@@ -116,7 +116,7 @@ func (t thrift) choose(s *sight, b *bot, calm, war pick, stock cpratelimit.State
 	if full && (!t.reserve || s.affords()) {
 		b.pushing = true
 	}
-	if stock.Tokens-war.cost < t.floor {
+	if stock.Tokens-war.cost < t.floor && s.m.seats[s.seat].charges.Refills == 0 {
 		b.pushing = false
 	}
 	if b.pushing {
@@ -129,6 +129,11 @@ func (t thrift) choose(s *sight, b *bot, calm, war pick, stock cpratelimit.State
 		return calm, true
 	}
 	return war, full
+}
+
+func (t thrift) refills(s *sight, seat Seat, stock cpratelimit.State) bool {
+	low := max(t.floor, s.m.rules.EnemyClickCost)
+	return seat.charges.Refills > 0 && stock.Tokens < low && (seat.bot.pushing || s.threats > 0)
 }
 
 // rule is one reason a move is worth making, in points: ten for a tile of no flag taken.
@@ -175,6 +180,9 @@ func planOf(d rules.Difficulty) (*plan, error) {
 func (p *plan) move(m *Match, seat int, random *rand.Rand) (move, bool) {
 	s := m.sightOf(seat, p.aim)
 	stock := m.stock(seat)
+	if p.thrift.refills(s, m.seats[seat], stock) {
+		return move{kind: refillMove}, true
+	}
 	var calm, war pick
 	s.moves(m.seats[seat].charges, func(mv *move) {
 		cost := s.cost(mv)
@@ -238,6 +246,8 @@ func (c spend) worth(_ *sight, mv *move) int {
 		return -c.bomb
 	case shieldMove:
 		return -c.shield
+	case refillMove:
+		return 0
 	}
 	return 0
 }

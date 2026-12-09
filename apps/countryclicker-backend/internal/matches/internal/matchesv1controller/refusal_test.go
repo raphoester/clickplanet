@@ -46,6 +46,15 @@ func TestAShieldRefusalHasClickPlanetsCodes(t *testing.T) {
 	assert.Equal(t, connect.CodeNotFound, none.Code())
 }
 
+func TestARefillRefusalHasClickPlanetsCodes(t *testing.T) {
+	var full, none *connect.Error
+	require.ErrorAs(t, refusal(match.ErrStockFull), &full)
+	assert.Equal(t, connect.CodeFailedPrecondition, full.Code())
+	assert.Empty(t, full.Details())
+	require.ErrorAs(t, refusal(match.ErrNoRefill), &none)
+	assert.Equal(t, connect.CodeNotFound, none.Code())
+}
+
 func TestAClickWithNoStockIsRefusedWithTheSeatsBudget(t *testing.T) {
 	budget := match.Budget{State: cpratelimit.State{Tokens: 0.5, Capacity: 45, PerSecond: 2}}
 

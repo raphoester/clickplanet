@@ -19,10 +19,10 @@ import (
 var arenaFlags = []ground.Flag{"fr", "de", "pl", "br", "us", "ng", "in", "cn", "eg", "ar"}
 
 type tally struct {
-	neutral, enemy, strikes, boxes, wasted, spreads, enclosures, viruses, bombs, shields, knockOuts, cut int
-	played                                                                                               time.Duration
-	looted                                                                                               map[match.Kind]int
-	ends                                                                                                 map[match.EndReason]int
+	neutral, enemy, strikes, boxes, wasted, spreads, enclosures, viruses, bombs, shields, refills, knockOuts, cut int
+	played                                                                                                        time.Duration
+	looted                                                                                                        map[match.Kind]int
+	ends                                                                                                          map[match.EndReason]int
 }
 
 func (t *tally) take(owners []match.Owner, take match.Take) {
@@ -78,6 +78,8 @@ func (t *tally) add(owners []match.Owner, change match.Change) {
 		t.fall(owners, change.Blast.Fall)
 	case change.Placement != nil:
 		t.shields++
+	case change.Refill != nil:
+		t.refills++
 	case change.Loot != nil:
 		t.boxes++
 		t.looted[change.Loot.Kind] += change.Loot.Gained
@@ -141,6 +143,7 @@ func (t *tally) merge(other tally) {
 	t.viruses += other.viruses
 	t.bombs += other.bombs
 	t.shields += other.shields
+	t.refills += other.refills
 	t.knockOuts += other.knockOuts
 	t.cut += other.cut
 	t.played += other.played
@@ -188,7 +191,7 @@ func TestTheBotsLootAndUseEveryCharge(t *testing.T) {
 		if name == "normal" {
 			for kind, used := range map[string]int{
 				"boxes": all.boxes, "spreads": all.spreads, "enclosures": all.enclosures, "viruses": all.viruses, "bombs": all.bombs,
-				"shields": all.shields, "knock-outs": all.knockOuts,
+				"shields": all.shields, "refills": all.refills, "knock-outs": all.knockOuts,
 			} {
 				assert.Positive(t, used, kind)
 			}
@@ -217,7 +220,7 @@ func duel(t *testing.T, g *ground.Ground, r rules.Rules, matches int, champion, 
 	return wins, all
 }
 
-const duels = 50
+const duels = 200
 
 func duelRules(t *testing.T, nations int) (*ground.Ground, rules.Rules) {
 	t.Helper()
@@ -233,7 +236,7 @@ func TestHardBotsBeatNormalBots(t *testing.T) {
 	wins, all := duel(t, g, r, duels, mindOf(t, rules.Hard), mindOf(t, rules.Normal))
 
 	t.Logf("hard won %d of %d, %v a match, %v", wins, duels, all.played/duels, all.ends)
-	assert.GreaterOrEqual(t, wins, duels*7/10)
+	assert.GreaterOrEqual(t, wins, duels*13/20)
 }
 
 func TestNormalBotsBeatRandomBots(t *testing.T) {

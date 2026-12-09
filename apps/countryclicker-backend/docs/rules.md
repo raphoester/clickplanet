@@ -16,8 +16,9 @@ A new room reads the rules in force: one row, `default`, in `matches.rules`. Its
 | `near_km` | 1500 | how far apart two capitals may be and still be near: the bots' nations, and the rooms Play prefers ([matches](matches.md#near)) |
 | `knock_out` | blank | where a knocked-out nation's land goes: `blank` (ClickPlanet's rule) or `taker`, the nation that took its capital ([matches](matches.md#war)) |
 
-Edit the row by hand on the box. A room reads the row as it opens, so a change applies to the next room, never to one
-waiting or playing. A room's owner may then change its own length, seats, seats a nation, bot difficulty, map size
+Edit the row by hand on the box. A room opens with the last valid rules the server read, and the server reads the row
+at most every 5 s ([matches](matches.md#the-room)): a change applies to the next room within 5 s, never to one waiting
+or playing, and a row that is not playable is logged and changes nothing. A room's owner may then change its own length, seats, seats a nation, bot difficulty, map size
 and knock-out from a fixed offer ([the owner's controls](matches.md#the-owners-controls)).
 `20261217100000_knock_out` added `knock_out` to the table and to each room's `rooms` row, `blank` for both.
 
@@ -38,16 +39,17 @@ meet in about a minute (measured before the click quota; a nation of 3 now refil
 
 ## Loot
 
-The boxes and the five charges ([matches](matches.md#loot)), in tiles and lattice steps, so they mean the same on any
+The boxes and the six charges ([matches](matches.md#loot)), in tiles and lattice steps, so they mean the same on any
 board. `20261215110000_loot` added them, brought `bomb_rings` back in rings of tiles, and dropped `bomb_every`: a bomb
-comes from a box now. `20261218100000_shields` added the shield.
+comes from a box now. `20261218100000_shields` added the shield, `20261220100000_refill` the refill.
 
 | Column | Default | Meaning |
 |---|---|---|
 | `box_every` | 5 seconds | match time between two box drops |
 | `boxes_max` | 8 | boxes on the map at most; 0 plays with no loot |
 | `box_front_share` | 0.75 | share of drops near a front, while there is one |
-| `box_spread`, `box_enclose`, `box_virus`, `box_bomb`, `box_shield` | 3, 2, 1, 1, 3 | the weights of a box's kind |
+| `box_refill`, `box_spread`, `box_enclose`, `box_virus`, `box_bomb`, `box_shield` | 2, 3, 2, 1, 1, 3 | the weights of a box's kind |
+| `refill_held` | 1 | refills a seat holds at most (ClickPlanet's cap); a box holds one |
 | `spread_held` | 8 | spread clicks a seat holds at most |
 | `spread_per_box` | 4 | spread clicks a box holds at most (1 to 4) |
 | `spread_rings` | 1 | rings a spread click takes around its tile (1 to 3) |
@@ -65,6 +67,14 @@ comes from a box now. `20261218100000_shields` added the shield.
 | `shield_per_tile` | 5 | shields a placement leaves on a tile at most (1 to 255) |
 
 A room keeps its loot rules in `matches.room_loot`, read as it opened.
+
+### Why this refill
+
+ClickPlanet's refill is its commonest box (weight 5, the largest) and a seat holds one. Here a refill is 45 clicks, 22 seconds of a
+whole nation's refill, so the weight was measured, not copied
+([the refill, measured](matches.md#the-click-quota)): at no weight does the front freeze again, but from 3 up the
+nation ahead wins more often. `box_refill` 2 is 2 boxes of 12; `refill_held` 1 is ClickPlanet's, so a seat cannot
+bank two stocks for one push.
 
 ### Why these shields
 

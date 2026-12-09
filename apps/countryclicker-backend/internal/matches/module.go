@@ -102,14 +102,14 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to migrate the %s schema: %w", m.config.Database.Schema, err)
 	}
 
-	store := postgres_rules_store.New(db)
+	store := postgres_rules_store.Remembering(postgres_rules_store.New(db), time.Now, props.Logger)
 	if _, err := store.InForce(ctx); err != nil {
 		_ = db.Close()
 		return fmt.Errorf("failed to read the rules: %w", err)
 	}
 
 	all := rooms.New(grounds, m.config.maxRooms(), time.Now, milestones{steps: m.steps}, postgres_room_store.New(db))
-	if err := all.Load(ctx); err != nil {
+	if err := all.Load(ctx, props.Logger); err != nil {
 		_ = db.Close()
 		return fmt.Errorf("failed to resume the rooms: %w", err)
 	}
@@ -205,6 +205,8 @@ func (m milestones) Reached(guest string, milestone rooms.Milestone, id match.ID
 		m.steps.Reached(guest, funnel.VirusUsed, uuid.UUID(id), humans, at)
 	case rooms.ShieldPlaced:
 		m.steps.Reached(guest, funnel.ShieldPlaced, uuid.UUID(id), humans, at)
+	case rooms.RefillUsed:
+		m.steps.Reached(guest, funnel.RefillUsed, uuid.UUID(id), humans, at)
 	}
 }
 

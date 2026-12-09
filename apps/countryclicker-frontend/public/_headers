@@ -13,8 +13,16 @@
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
-# The page that loads /assets/ files is never kept: a copy kept and shown again runs an older build, whose files the
-# last deploy removed.
+/robots.txt
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+
+/sitemap.xml
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+
+# The page that loads /assets/ files is never kept: a copy kept and shown again (iOS restores a tab from its cache)
+# runs an older build, whose files the last deploy removed (docs/shell.md).
 /
   Cache-Control: no-store
 

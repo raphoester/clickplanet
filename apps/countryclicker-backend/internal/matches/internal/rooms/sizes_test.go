@@ -1,6 +1,7 @@
 package rooms_test
 
 import (
+	"log/slog"
 	"testing"
 	"time"
 
@@ -94,14 +95,11 @@ func TestARoomOnAnotherBoardResumesOnItAfterARestart(t *testing.T) {
 	require.NoError(t, r.Keep(t.Context()))
 
 	again := rooms.New(listOf(grounds), 10, c.now, &milestones{}, store)
-	require.NoError(t, again.Load(t.Context()))
+	require.NoError(t, again.Load(t.Context(), slog.New(slog.DiscardHandler)))
 
 	state := stateOf(t, again, id)
 	assert.Equal(t, "d79", state.Board)
 	assert.Equal(t, rules.Huge, state.Settings.Size)
-
-	onlyD100 := rooms.New([]*ground.Ground{grounds["d100"]}, 10, c.now, &milestones{}, store)
-	require.ErrorIs(t, onlyD100.Load(t.Context()), rooms.ErrNoBoard, "the boot refuses a board it does not hold")
 }
 
 func TestAMapSizeWhoseBoardHasNoGroundForASeatedFlagIsRefused(t *testing.T) {

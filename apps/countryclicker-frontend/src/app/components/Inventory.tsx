@@ -1,9 +1,9 @@
 import type {ReactNode} from "react"
 import {CHARGE_KINDS, type ChargeKind, type Charges} from "../../domain/match.ts"
 
-// ClickPlanet's inventory bar (Inventory, with BonusIcon's drawings), trimmed to the five charges a box holds: a square
-// with no word in it each, its count in a pill on its corner. A press switches spread, enclose or shield on for the
-// next clicks, aims the virus or the bomb, or puts it away. One at a time.
+// ClickPlanet's inventory bar (Inventory, with BonusIcon's drawings), trimmed to the six charges a box holds: a square
+// with no word in it each, its count in a pill on its corner. A press uses the refill at once, switches spread, enclose
+// or shield on for the next clicks, aims the virus or the bomb, or puts it away. One at a time.
 export function Inventory({charges, armed, onToggle}: {charges: Charges, armed: ChargeKind | undefined, onToggle: (kind: ChargeKind) => void}) {
     return (
         <div className="hud-slots">
@@ -14,7 +14,7 @@ export function Inventory({charges, armed, onToggle}: {charges: Charges, armed: 
     )
 }
 
-const NAMES: Record<ChargeKind, string> = {spread: "Spread", enclose: "Enclose", shield: "Shield", virus: "Virus", bomb: "Bomb"}
+const NAMES: Record<ChargeKind, string> = {refill: "Refill", spread: "Spread", enclose: "Enclose", shield: "Shield", virus: "Virus", bomb: "Bomb"}
 
 function ChargeSlot({kind, count, on, onToggle}: {kind: ChargeKind, count: number, on: boolean, onToggle: () => void}) {
     const state = on ? "On" : count === 0 ? "Empty" : "Ready"
@@ -22,7 +22,7 @@ function ChargeSlot({kind, count, on, onToggle}: {kind: ChargeKind, count: numbe
         <button
             className={`inventory-slot inventory-slot--${kind} panel-box${on ? " inventory-slot--on" : ""}${count === 0 ? " inventory-slot--empty" : ""}`}
             aria-label={`${NAMES[kind]}: ${count}, ${state}`}
-            aria-pressed={on}
+            aria-pressed={kind === "refill" ? undefined : on}
             disabled={count === 0 && !on}
             onClick={onToggle}
         >
@@ -49,6 +49,12 @@ function around(cx: number, cy: number, distance: number, count: number): [numbe
 }
 
 const DRAWINGS: Record<ChargeKind, ReactNode> = {
+    refill: <>
+        <path className="bonus-icon-line" d="M7 14 H37 V34 H7 Z"/>
+        <path className="bonus-icon-ink" d="M37 20 H42 V28 H37 Z"/>
+        <path className="bonus-icon-ink" d="M11 18 H17 V30 H11 Z M19 18 H25 V30 H19 Z M27 18 H33 V30 H27 Z"/>
+    </>,
+
     spread: <>
         {around(24, 24, 15.5, 6).map(([x, y]) =>
             <polygon key={`${x},${y}`} className="bonus-icon-ink bonus-icon-ink--soft" points={hexagon(x, y, 6.5)}/>)}

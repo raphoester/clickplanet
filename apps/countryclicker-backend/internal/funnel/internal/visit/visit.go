@@ -4,19 +4,15 @@ package visit
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 )
 
-var ErrTooLong = errors.New("an arrival's field is too long")
-
 const (
-	maxHost   = 253
-	maxSource = 16
+	maxHostLength = 253
+	maxTagLength  = 32
 )
 
 type Arrival struct {
@@ -27,20 +23,34 @@ type Arrival struct {
 	Referrer string
 }
 
-// NewArrival trims what the page sent, and refuses what no real visit sends.
-func NewArrival(guest uuid.UUID, at time.Time, host, source, referrer string) (Arrival, error) {
-	a := Arrival{
-		Guest:    guest,
-		At:       at,
-		Host:     strings.ToLower(strings.TrimSpace(host)),
-		Source:   strings.TrimSpace(source),
-		Referrer: strings.ToLower(strings.TrimSpace(referrer)),
+func NewArrival(guest uuid.UUID, at time.Time, host, source, referrer string) Arrival {
+	return Arrival{Guest: guest, At: at, Host: hostOf(host), Source: tagOf(source), Referrer: hostOf(referrer)}
+}
+
+func tagOf(tag string) string {
+	kept := strings.ToLower(strings.TrimSpace(tag))
+	if len(kept) > maxTagLength {
+		return ""
 	}
-	if len(a.Host) > maxHost || len(a.Referrer) > maxHost || len(a.Source) > maxSource {
-		return Arrival{}, fmt.Errorf("%w: host %d, source %d, referrer %d bytes",
-			ErrTooLong, len(a.Host), len(a.Source), len(a.Referrer))
+	for _, r := range kept {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '_' && r != '-' {
+			return ""
+		}
 	}
-	return a, nil
+	return kept
+}
+
+func hostOf(referrer string) string {
+	host := strings.ToLower(strings.TrimSpace(referrer))
+	if len(host) > maxHostLength {
+		return ""
+	}
+	for _, r := range host {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '.' && r != '-' {
+			return ""
+		}
+	}
+	return host
 }
 
 type Step string
@@ -72,11 +82,12 @@ const (
 	ChangedSettings Step = "changed_settings"
 	// The guest's first box looted in the match.
 	BoxLooted Step = "box_looted"
-	// The guest's first spread, enclosure, virus and shield in the match; a bomb is bomb_dropped.
+	// The guest's first spread, enclosure, virus, shield and refill in the match; a bomb is bomb_dropped.
 	SpreadUsed   Step = "spread_used"
 	EncloseUsed  Step = "enclose_used"
 	VirusUsed    Step = "virus_used"
 	ShieldPlaced Step = "shield_placed"
+	RefillUsed   Step = "refill_used"
 )
 
 // Reached is a guest's step in one match.
@@ -99,6 +110,7 @@ type Played struct {
 type Store interface {
 	Arrive(ctx context.Context, arrival Arrival) error
 	Beat(ctx context.Context, guest uuid.UUID, at time.Time) error
+	DeleteBeatsBefore(ctx context.Context, cutoff time.Time) (int64, error)
 	// Reach keeps each step once: a step kept already is skipped.
 	Reach(ctx context.Context, steps []Reached) error
 	// Play keeps each match's board once: a match kept already is skipped.
