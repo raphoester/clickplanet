@@ -81,7 +81,9 @@ func (u *UseCase) Execute(ctx context.Context, in In) (clicks.Blast, error) {
 		return clicks.Blast{}, err
 	}
 
-	blast, err := u.clearer.Clear(ctx, u.rules.Blast(flag, in.Target, tile, arc, u.geography))
+	aimed := u.rules.Blast(flag, in.Target, tile, arc, u.geography)
+	aimed.By = clicks.PayerOf(ctx).Account
+	blast, err := u.clearer.Clear(ctx, aimed)
 	if err != nil {
 		return clicks.Blast{}, fmt.Errorf("failed to clear the blast at tile %d: %w", tile, err)
 	}

@@ -20,7 +20,7 @@ func guest(n int) match.Player {
 
 var twelveSeats = rules.Rules{
 	Seats: 12, SeatsPerNation: 3, Length: time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-	ClicksPerSec: 100, ClickBurst: 1000, EnemyClickCost: 1, Bots: rules.Hard, NearKm: 1500, CapitalShields: 10,
+	ClicksPerSec: 100, ClickBurst: 1000, EnemyClickCost: 1, Bots: rules.Hard, NearKm: 1500, CapitalsApart: 6, CapitalShields: 10,
 	Loot: rules.TheLoot(), Size: rules.Medium, KnockOut: rules.Blank,
 }
 

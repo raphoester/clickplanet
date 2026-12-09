@@ -2,7 +2,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, cleanup, fireEvent, render, screen, within} from '@testing-library/react'
 import Inventory, {DESKTOP_BAR_ROOM, InventoryProps, NOT_ENCLOSED_MS, NOTICE_MS} from './Inventory.tsx'
-import {BUBBLE_MS} from '../components/Bubble.tsx'
+import {BUBBLE_MS} from '@clickplanet/ui/Bubble.tsx'
 import {ALL_OFF, BonusNoticeEvent, BonusRules, CHARGE_KINDS, Charges, Gates, NO_CHARGES, NO_GATES, NO_LEVEL, Switches, UnlockLevels} from "../../domain/bonus.ts"
 import {BonusGuide, FRESH_GUIDE, LEARNING_USES} from "../../domain/bonusGuide.ts"
 import {useBonusGuide} from "./bonusGuideStore.ts"

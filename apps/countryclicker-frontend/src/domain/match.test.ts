@@ -416,4 +416,9 @@ describe("clickCost", () => {
         expect(clickCost(match(), 4)).toBe(2)
         expect(clickCost({...match(), you: undefined}, 4)).toBe(1)
     })
+
+    it("is nothing to open a box on your own land, as the server takes nothing for it", () => {
+        expect(clickCost({...match(), boxes: new Set([1, 2])}, 1)).toBe(0)
+        expect(clickCost({...match(), boxes: new Set([1, 2])}, 2)).toBe(1)
+    })
 })

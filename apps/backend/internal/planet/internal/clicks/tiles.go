@@ -1,10 +1,13 @@
 package clicks
 
+import "github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+
 type TileUpdate struct {
 	Tile     uint32
 	Value    string
 	Previous string
 	Clicked  bool
+	By       cpsession.AccountID
 
 	Shields int
 }
@@ -26,6 +29,8 @@ type Blast struct {
 
 	Wave *Wave
 	Fish *uint64
+
+	By string
 }
 
 // Broke is the shields Struck[i] lost: one, or what a wave's water struck there.

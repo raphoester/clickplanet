@@ -250,7 +250,8 @@ func (m *Match) Fits(flag ground.Flag) bool {
 }
 
 // nationFor is the nation a newcomer playing for flag sits in: the flag's own, or the next index for a new one. A new
-// nation follows the bots' rule: a capital apart from every other's, and not touching one.
+// nation's capital is apart from every other's, and does not touch one: a guest chose its flag, so the rules'
+// CapitalsApart, the draw's, never refuses it.
 func (m *Match) nationFor(flag ground.Flag) (int, error) {
 	capital, ok := m.ground.Capital(flag)
 	if !ok {
@@ -265,7 +266,7 @@ func (m *Match) nationFor(flag ground.Flag) (int, error) {
 		}
 		return nation.Index, nil
 	}
-	if len(m.nations) >= m.rules.Nations() || m.crowds(flag, capital) {
+	if len(m.nations) >= m.rules.Nations() || m.crowds(flag, capital, rules.MinCapitalsApart) {
 		return 0, fmt.Errorf("%w: %s", ErrFlagFull, flag)
 	}
 	return len(m.nations), nil
@@ -641,8 +642,8 @@ func (m *Match) start(now time.Time, random *rand.Rand, filled []int) {
 	m.bank(now, m.opening)
 }
 
-// pickNations gives the nations no human plays a real flag each: a capital apart from every other's, and not touching
-// one, near the humans' capitals. Each is the flag that leaves the humans' nations the fewest fronts, the most
+// pickNations gives the nations no human plays a real flag each: a capital the rules' CapitalsApart steps or more from
+// every other's, near the humans' capitals. Each is the flag that leaves the humans' nations the fewest fronts, the most
 // surrounded of them first. Among the flags that leave as few, the ones within the rules' near of a human nation's
 // capital are drawn first, at random; when they run out, the nearest of the rest follow.
 func (m *Match) pickNations(random *rand.Rand) {
@@ -656,7 +657,7 @@ func (m *Match) pickNations(random *rand.Rand) {
 	}
 	slices.SortStableFunc(flags, func(a, b ground.Flag) int { return cmp.Compare(rank[a], rank[b]) })
 	for len(m.nations) < m.rules.Nations() {
-		nation, ok := m.fairest(flags, len(humans))
+		nation, ok := m.spaced(flags, len(humans))
 		if !ok {
 			return
 		}
@@ -664,9 +665,18 @@ func (m *Match) pickNations(random *rand.Rand) {
 	}
 }
 
-// fairest is the nation to add for the first of the flags that leaves the room's first humans nations the fewest
-// fronts.
-func (m *Match) fairest(flags []ground.Flag, humans int) (Nation, bool) {
+func (m *Match) spaced(flags []ground.Flag, humans int) (Nation, bool) {
+	for apart := m.rules.CapitalsApart; apart >= rules.MinCapitalsApart; apart-- {
+		if nation, ok := m.fairest(flags, humans, apart); ok {
+			return nation, true
+		}
+	}
+	return Nation{}, false
+}
+
+// fairest is the nation to add for the first of the flags, apart steps from every capital, that leaves the room's first
+// humans nations the fewest fronts.
+func (m *Match) fairest(flags []ground.Flag, humans, apart int) (Nation, bool) {
 	capitals := make([]ground.Tile, len(m.nations)+1)
 	for i, nation := range m.nations {
 		capitals[i] = nation.Capital
@@ -675,7 +685,7 @@ func (m *Match) fairest(flags []ground.Flag, humans int) (Nation, bool) {
 	var fewest []int
 	for _, flag := range flags {
 		capital, _ := m.ground.Capital(flag)
-		if m.crowds(flag, capital) {
+		if m.crowds(flag, capital, apart) {
 			continue
 		}
 		capitals[len(m.nations)] = capital
@@ -706,9 +716,9 @@ func (m *Match) Near(flag ground.Flag) bool {
 	return m.awayFrom(m.nations, flag) <= float64(m.rules.NearKm)
 }
 
-func (m *Match) crowds(flag ground.Flag, capital ground.Tile) bool {
+func (m *Match) crowds(flag ground.Flag, capital ground.Tile, apart int) bool {
 	for _, nation := range m.nations {
-		if nation.Flag == flag || nation.Capital == capital || slices.Contains(m.ground.Touching(nation.Capital), capital) {
+		if nation.Flag == flag || int(m.ground.StepsFrom(nation.Capital)[capital-1]) < apart {
 			return true
 		}
 	}

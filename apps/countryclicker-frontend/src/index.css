@@ -1,4 +1,5 @@
-@import "./tokens.css";
+@import "@clickplanet/ui/tokens.css";
+@import "@clickplanet/ui/base.css";
 
 html,
 body {
@@ -14,8 +15,9 @@ body {
     user-select: none;
 }
 
+/* Not fixed: a fixed root would be a stacking context, and the chat could not stand over the result's scrim. */
 #root {
-    position: fixed;
+    position: absolute;
     inset: 0;
 }
 
@@ -28,57 +30,6 @@ body {
 /* ClickPlanet's connection card (packages/ui) sits under this line: here, under the clock, the scores and the note. */
 :root {
     --status-bottom: 150px;
-}
-
-.panel {
-    background: var(--panel);
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-l);
-    box-shadow: var(--drop-l), inset 0 2px 0 var(--sheen);
-}
-
-.panel-box {
-    background: var(--panel-raised);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-m);
-}
-
-.button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    height: 48px;
-    padding: 3px 18px 0;
-    color: var(--text);
-    background: var(--panel-raised);
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
-    box-shadow: var(--drop-m);
-    font-family: var(--font-display);
-    font-size: var(--display-m);
-    line-height: 1;
-    text-shadow: var(--text-drop);
-    cursor: pointer;
-    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
-}
-
-.button:hover {
-    filter: brightness(1.12);
-}
-
-.button:active:not(:disabled) {
-    transform: translateY(4px);
-    box-shadow: none;
-}
-
-.button:disabled {
-    cursor: default;
-    opacity: 0.55;
-}
-
-.button-action {
-    background: var(--action);
 }
 
 .button-play {
@@ -253,38 +204,6 @@ body {
     user-select: none;
 }
 
-/* The name over the tile a seat clicked last (viewer/seatPlates.ts): a bot's in the muted text, a player's in the text. */
-.seat-plates {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.seat-plate {
-    position: absolute;
-    top: 0;
-    left: 0;
-    max-width: 160px;
-    overflow: hidden;
-    padding: 2px var(--space-2);
-    font-family: var(--font-text);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--text);
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    background: var(--panel);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--drop-s);
-    will-change: transform, opacity;
-}
-
-.seat-plate-bot {
-    color: var(--text-muted);
-}
-
 .seat-kick {
     margin-left: var(--space-1);
     padding: 0 6px;
@@ -300,11 +219,6 @@ body {
 .seat-kick:hover {
     color: var(--text);
     background: var(--panel-sunk);
-}
-
-.seat-kick-yes {
-    color: var(--text);
-    background: var(--action);
 }
 
 .room-line {
@@ -326,8 +240,15 @@ body {
     padding: var(--space-3);
     width: min(420px, 100%);
     max-height: 40vh;
-    overflow-y: auto;
-    box-sizing: border-box;
+}
+
+/* The list scrolls in ClickPlanet's ScrollArea, which fades its end while more is below. */
+.rooms-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    /* Room for the rows' drop shadow, which the scroller would cut. */
+    padding-bottom: var(--space-1);
 }
 
 .rooms-title {
@@ -377,25 +298,6 @@ body {
     box-shadow: var(--drop-s);
 }
 
-.note {
-    padding: var(--space-1) var(--space-3);
-    color: var(--text);
-    background: var(--panel-sunk);
-    border-radius: var(--radius-s);
-    font-size: var(--text-m);
-    text-align: center;
-    pointer-events: none;
-}
-
-/* ClickPlanet's notice (Bubble): at most 240 px wide, so a long one wraps, balanced, at its size, clear of the phone's
-   charge column. */
-.hud .note {
-    box-sizing: border-box;
-    max-width: 240px;
-    line-height: 1.35;
-    text-wrap: balance;
-}
-
 .name-form {
     display: flex;
     flex-direction: column;
@@ -410,143 +312,53 @@ body {
     width: 100%;
 }
 
-.field {
-    box-sizing: border-box;
-    height: 44px;
-    padding: 0 var(--space-3);
-    color: var(--ink);
-    background: var(--text);
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius-m);
-    font-family: var(--font-text);
-    font-weight: 500;
-    font-size: var(--text-l);
-    outline: none;
-    -webkit-user-select: text;
-    user-select: text;
-}
-
-.field:focus {
-    box-shadow: 0 0 0 3px var(--secondary);
-}
-
 .name-field {
     flex: 1 1 auto;
     min-width: 0;
 }
 
-.coin {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    box-sizing: border-box;
-    width: 24px;
-    height: 24px;
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: 50%;
-    font-family: var(--font-text);
-    font-weight: 700;
-    font-size: var(--text-xs);
-    line-height: 1;
-    text-shadow: none;
-    color: var(--text);
-    background: var(--panel-raised);
-}
-
-.coin-1 {
-    color: var(--gold-ink);
-    background: var(--gold);
-    box-shadow: inset -2px -3px 0 var(--gold-shade), inset 2px 2px 0 color-mix(in srgb, var(--text) 55%, transparent);
-}
-
-.coin-2 {
-    color: var(--silver-ink);
-    background: var(--silver);
-    box-shadow: inset -2px -3px 0 var(--silver-shade), inset 2px 2px 0 color-mix(in srgb, var(--text) 55%, transparent);
-}
-
-.coin-3 {
-    color: var(--bronze-ink);
-    background: var(--bronze);
-    box-shadow: inset -2px -3px 0 var(--bronze-shade), inset 2px 2px 0 color-mix(in srgb, var(--text) 40%, transparent);
+/* The result is ClickPlanet's window (Modal). Its scrim sits under the chat, which stays in use beside it. */
+.modal:has(> .result) {
+    z-index: 1;
 }
 
 /* On a phone the card keeps clear of the folded chat's bar and of the band over it, where the chat's peek shows. */
 @media (max-width: 759px) {
-    .result-overlay {
+    .modal:has(> .result) {
         padding-bottom: calc(64px + 84px + env(safe-area-inset-bottom));
     }
 }
 
-/* The chat opens beside the card from 760px: the card keeps clear of its 320px. */
+/* The chat opens beside the window from 760px: the window keeps clear of its 320px. */
 @media (min-width: 760px) and (max-width: 1320px) {
-    .result-overlay {
+    .modal:has(> .result) {
         padding-left: calc(320px + 2 * var(--space-4));
     }
 }
 
-.result {
+.modal-content.result {
     position: relative;
     container-type: inline-size;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    width: min(600px, 100%);
-    max-height: 100%;
-    padding: var(--space-5);
-    box-sizing: border-box;
+    max-width: 600px;
     overflow: hidden;
 }
 
-.result > :not(.result-scroll) {
-    flex-shrink: 0;
-}
-
-/* ClickPlanet's icon button (packages/ui/src/base.css). */
-.icon-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    color: var(--text);
-    background: var(--panel-raised);
-    border: var(--outline-thin) solid var(--ink);
-    border-radius: var(--radius-m);
-    box-shadow: var(--drop-s);
-    cursor: pointer;
-    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
-}
-
-.icon-button:hover {
-    filter: brightness(1.15);
-}
-
-.icon-button:active {
-    transform: translateY(3px);
-    box-shadow: none;
-}
-
-.result-home {
-    position: absolute;
-    top: var(--space-3);
-    left: var(--space-3);
-    z-index: 1;
-}
-
-.result-hero {
+/* The title is the hero: centred over its rays, under the Home button, so a wide one never runs into it. */
+.result .modal-header {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
-    margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0;
-    /* The title starts under the Home button, so a wide one never runs into it. */
+    justify-content: center;
+    margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-3);
     padding: calc(var(--space-3) + 40px + var(--space-2)) var(--space-5) var(--space-3);
     overflow: hidden;
+}
+
+.result .modal-header h2 {
+    flex-grow: 0;
+    max-width: 100%;
+    padding-top: 0;
+    font-size: inherit;
+    text-align: center;
+    text-shadow: var(--text-outline);
 }
 
 .result-rays {
@@ -567,22 +379,19 @@ body {
     }
 }
 
-/* Each letter of Luckiest Guy is about 0.62em wide: the title fits the card's width on one line, and a long one, at the
-   smallest size, goes on two. */
+/* Each letter of Luckiest Guy is about 0.62em wide: the title fits the window's width on one line, and a long one, at
+   the smallest size, goes on two. */
 .result-winner {
-    position: relative;
-    max-width: 100%;
-    margin: 0;
-    padding-top: 0.08em;
-    font-family: var(--font-display);
-    font-weight: normal;
+    display: block;
     font-size: clamp(var(--display-xl), calc(100cqi / (var(--letters) * 0.62 + 1.6)), var(--display-xxl));
     line-height: 1.05;
-    color: var(--gold);
-    text-align: center;
-    text-shadow: var(--text-outline);
     text-wrap: balance;
     overflow-wrap: break-word;
+}
+
+.result-winner .country-flag,
+.result-winner-name {
+    position: relative;
 }
 
 .result-winner .country-flag {
@@ -590,64 +399,29 @@ body {
     filter: drop-shadow(0 3px 0 var(--ink));
 }
 
+.result-home {
+    position: absolute;
+    top: var(--space-3);
+    left: var(--space-3);
+    z-index: 1;
+}
+
 .result-reason {
-    position: relative;
+    margin-bottom: var(--space-3);
     font-family: var(--font-display);
     font-size: var(--display-m);
     line-height: 1;
     text-shadow: var(--text-drop);
 }
 
-.result-you {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: var(--space-3) var(--space-2) var(--space-2);
-    border-width: var(--outline);
-    box-shadow: var(--drop-m), inset 0 0 0 var(--outline-thin) var(--action);
+.result .stat-tiles {
+    margin-bottom: var(--space-3);
 }
 
-.result-you-won {
-    box-shadow: var(--drop-m), inset 0 0 0 var(--outline-thin) var(--gold);
-}
-
-.result-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-}
-
-.result-stat-value {
-    display: flex;
-    align-items: baseline;
-    gap: 0.2em;
-    padding-top: 0.08em;
-    font-family: var(--font-display);
-    font-size: var(--display-xl);
-    line-height: 1;
-    text-shadow: var(--text-drop);
-    white-space: nowrap;
-}
-
-.result-stat-value .country-flag {
-    margin-right: 0;
-}
-
-.result-stat-label {
-    max-width: 100%;
+.result .stat-tile dt {
     overflow: hidden;
-    font-size: var(--text-s);
-    font-weight: 600;
-    color: var(--text-muted);
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.result-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
 }
 
 .result-table {
@@ -655,6 +429,7 @@ body {
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
+    text-align: start;
 }
 
 .result-table th {
@@ -667,7 +442,6 @@ body {
     font-weight: 600;
     font-size: var(--text-xs);
     color: var(--text-muted);
-    text-align: start;
 }
 
 .result-table .result-place-cell {
@@ -683,48 +457,32 @@ body {
     padding-right: var(--space-2);
 }
 
-.result-table td {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .result-nation td {
     padding: var(--space-3) 0 var(--space-1);
     font-family: var(--font-display);
     font-size: var(--display-m);
-    line-height: 1;
+    line-height: 1.1;
     text-shadow: var(--text-drop);
+    vertical-align: baseline;
 }
 
+/* A country's whole name, on two lines when it is long. */
 .result-nation .result-nation-name {
-    padding-top: calc(var(--space-3) + 0.1em);
     padding-left: var(--space-1);
+    overflow-wrap: break-word;
 }
 
 .result-table tbody:first-of-type .result-nation td {
     padding-top: var(--space-1);
 }
 
-.result-table tbody:first-of-type .result-nation .result-nation-name {
-    padding-top: calc(var(--space-1) + 0.1em);
-}
-
-.result-place {
-    display: inline-block;
-    min-width: 24px;
-    font-family: var(--font-text);
-    font-weight: 600;
-    font-size: var(--text-s);
-    color: var(--text-muted);
-    text-align: center;
-    text-shadow: none;
-}
-
 .result-player td {
     padding: 4px 0 3px;
+    overflow: hidden;
     font-size: var(--text-m);
     color: var(--text-soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .result-player .result-player-name {
@@ -766,18 +524,13 @@ body {
 }
 
 @media (max-width: 759px) {
-    .result {
-        gap: var(--space-3);
+    .modal-content.result {
         padding: var(--space-4);
     }
 
-    .result-hero {
-        margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
+    .result .modal-header {
+        margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-2);
         padding: calc(var(--space-3) + 40px + var(--space-1)) var(--space-4) var(--space-2);
-    }
-
-    .result-stat-value {
-        font-size: var(--display-l);
     }
 
     .result-table .result-number {

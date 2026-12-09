@@ -44,12 +44,17 @@ no click on the flag's own tile. It fires at the same place as the puff, in `glo
 
 ## Where it lives
 
-- `domain/clickStreak.ts` — `ClickStreak` counts the takes on an injected clock, and `streakPitch`, `streakGrowth` and
+Since 2026-12-09 it is in the shared package `packages/globe` ([Shared packages](../../../docs/packages.md)), and
+Country Clicker plays the same juice.
+
+- `@clickplanet/globe/domain/clickStreak.ts` — `ClickStreak` counts the takes on an injected clock, and `streakPitch`, `streakGrowth` and
   `shownStreak` say what a count sounds and looks like. Tested with a fake clock.
-- `app/viewer/clickJuice.ts` — `createClickJuice`: the puff and the streak, as DOM over the canvas, as the rally's
-  "−0.5" (`rallyPops.ts`). At most 4 puffs at once, the oldest dropped. The flag's colours are its picture's first three
-  (`flagPictureColours`, the clips' arrows' reading), read once per flag; gold until they are read.
-- `app/viewer/clickBuzz.ts` — `createClickBuzz`: the buzz, its patterns and gaps, on an injected `vibrate` and clock;
+- `@clickplanet/globe/clickJuice.ts` (with `clickJuice.css`) — `createClickJuice`: the puff and the streak, as DOM over
+  the canvas, as the rally's "−0.5" (`rallyPops.ts`). At most 4 puffs at once, the oldest dropped. The app hands it
+  what is its own: the flag's colours, the number's format, and whether motion is reduced. Here the colours are the
+  flag's picture's first three (`flagPictureColours`, the clips' arrows' reading), read once per flag; gold until they
+  are read. Its jsdom test is `src/globe/clickJuice.test.ts`.
+- `@clickplanet/globe/clickBuzz.ts` — `createClickBuzz`: the buzz, its patterns and gaps, on an injected `vibrate` and clock;
   `isTouch` reads the click. Tested with a fake `vibrate`.
 
 ## The switch

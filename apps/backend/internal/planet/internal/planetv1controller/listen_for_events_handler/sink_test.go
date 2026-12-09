@@ -427,3 +427,48 @@ func TestSinkFramesTheArenaFinished(t *testing.T) {
 	assert.Equal(t, "battle", stream.sent[0].GetArenaFinished().GetArenaId())
 	assert.Equal(t, at, stream.sent[0].GetArenaFinished().GetFinishedAt().AsTime())
 }
+
+func TestASinkNamesWhoseClickTookTheTile(t *testing.T) {
+	stream := &recorder{}
+	ana := cpsession.AccountID(uuid.MustParse("01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f"))
+
+	require.NoError(t, listen_for_events_handler.NewSink(stream).Send(listen_for_events_usecase.Event{
+		Update: &clicks.TileUpdate{Tile: 42, Value: "fr", Clicked: true, By: ana},
+	}))
+	require.NoError(t, listen_for_events_handler.NewSink(stream).Send(listen_for_events_usecase.Event{
+		Update: &clicks.TileUpdate{Tile: 43, Value: "fr"},
+	}))
+
+	require.Len(t, stream.sent, 2)
+	assert.Equal(t, "01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f", stream.sent[0].GetTileUpdate().GetByAccountId())
+	assert.Empty(t, stream.sent[1].GetTileUpdate().GetByAccountId(), "a write that is no click names nobody")
+	assert.Equal(t, 38, proto.Size(stream.sent[0])-proto.Size(&planetv1.PlanetEvent{
+		Event: &planetv1.PlanetEvent_TileUpdate{TileUpdate: &planetv1.TileUpdate{TileId: 42, CountryId: "fr", Clicked: true}},
+	}), "what the name costs a click on the stream")
+}
+
+func TestASinkNamesWhoDroppedTheBomb(t *testing.T) {
+	stream := &recorder{}
+
+	require.NoError(t, listen_for_events_handler.NewSink(stream).Send(listen_for_events_usecase.Event{
+		Blast: &clicks.Blast{Tile: 7, CountryID: "fr", By: "01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f"},
+	}))
+
+	assert.Equal(t, "01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f", stream.sent[0].GetBombDropped().GetByAccountId())
+}
+
+func TestASinkNamesWhoUsedAVirusOnItsUseAndNeverOnATick(t *testing.T) {
+	stream := &recorder{}
+	ana := cpsession.AccountID(uuid.MustParse("01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f"))
+	virus := clicks.VirusSnapshot{ID: "v-1", Account: ana, Flag: "fr", Tile: 5, Infected: []uint32{5}}
+
+	require.NoError(t, listen_for_events_handler.NewSink(stream).Send(listen_for_events_usecase.Event{
+		Infection: &clicks.Infection{Virus: virus, Taken: []uint32{5}, Used: true},
+	}))
+	require.NoError(t, listen_for_events_handler.NewSink(stream).Send(listen_for_events_usecase.Event{
+		Infection: &clicks.Infection{Virus: virus, Taken: []uint32{4}},
+	}))
+
+	assert.Equal(t, "01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f", stream.sent[0].GetVirusSpread().GetByAccountId())
+	assert.Empty(t, stream.sent[1].GetVirusSpread().GetByAccountId())
+}

@@ -13,7 +13,7 @@ import (
 func defaults() rules.Rules {
 	return rules.Rules{
 		Seats: 12, SeatsPerNation: 3, Length: 10 * time.Minute, Countdown: time.Minute, RematchCountdown: 20 * time.Second,
-		ClicksPerSec: 100, ClickBurst: 1000, EnemyClickCost: 1, Bots: rules.Normal, NearKm: 1500, CapitalShields: 10, Loot: rules.TheLoot(),
+		ClicksPerSec: 100, ClickBurst: 1000, EnemyClickCost: 1, Bots: rules.Normal, NearKm: 1500, CapitalsApart: 6, CapitalShields: 10, Loot: rules.TheLoot(),
 		Size: rules.Medium, KnockOut: rules.Blank,
 	}
 }
@@ -166,4 +166,15 @@ func TestAMapSizeOutsideTheOfferIsRefused(t *testing.T) {
 	require.ErrorIs(t, rules.TheOffer().Allows(settings), rules.ErrNotOffered)
 	_, err := rules.SizeOf("small")
 	require.ErrorIs(t, err, rules.ErrNoSize, "the old small board is no size")
+}
+
+func TestCapitalsThatTouchAreRefused(t *testing.T) {
+	r := defaults()
+	r.CapitalsApart = rules.MinCapitalsApart
+
+	require.NoError(t, r.Validate())
+
+	r.CapitalsApart = rules.MinCapitalsApart - 1
+
+	require.Error(t, r.Validate())
 }

@@ -61,19 +61,20 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 				"the rooms", `
 				INSERT INTO rooms (id, room, board, phase, time_left, version, seats, seats_per_nation, match_length,
 				                   countdown, rematch_countdown, clicks_per_second, click_burst, bot_difficulty, near_km,
-				                   capital_shields, end_reason, stopped, knock_out, enemy_click_cost, kept_at)
+				                   capital_shields, end_reason, stopped, knock_out, enemy_click_cost, capitals_apart,
+				                   kept_at)
 				SELECT id, room, board, phase::room_phase, make_interval(secs => time_left), version, seats,
 				       seats_per_nation, make_interval(secs => match_length), make_interval(secs => countdown),
 				       make_interval(secs => rematch_countdown), clicks_per_second, click_burst,
 				       bot_difficulty::bot_difficulty, near_km, capital_shields, nullif(end_reason, '')::end_reason,
-				       stopped, knock_out::knock_out, enemy_click_cost, now()
+				       stopped, knock_out::knock_out, enemy_click_cost, capitals_apart, now()
 				FROM unnest($1::uuid[], $2::text[], $3::text[], $4::float8[], $5::bigint[], $6::integer[],
 				            $7::integer[], $8::float8[], $9::float8[], $10::real[], $11::integer[], $12::text[],
 				            $13::uuid[], $14::float8[], $15::integer[], $16::text[], $17::boolean[], $18::integer[],
-				            $19::text[], $20::real[])
+				            $19::text[], $20::real[], $21::integer[])
 				     AS r(id, board, phase, time_left, version, seats, seats_per_nation, match_length, countdown,
 				          clicks_per_second, click_burst, bot_difficulty, room, rematch_countdown, capital_shields,
-				          end_reason, stopped, near_km, knock_out, enemy_click_cost)
+				          end_reason, stopped, near_km, knock_out, enemy_click_cost, capitals_apart)
 				ON CONFLICT (id) DO UPDATE SET phase = excluded.phase, time_left = excluded.time_left,
 				    version = excluded.version, end_reason = excluded.end_reason, seats = excluded.seats,
 				    seats_per_nation = excluded.seats_per_nation, match_length = excluded.match_length,
@@ -86,6 +87,7 @@ func (s Store) Keep(ctx context.Context, batch rooms.Batch) error {
 					pq.Array(c.rooms.burst), pq.Array(c.rooms.bots), pq.Array(c.rooms.room), pq.Array(c.rooms.rematch),
 					pq.Array(c.rooms.shields), pq.Array(c.rooms.reason), pq.Array(c.rooms.stopped),
 					pq.Array(c.rooms.near), pq.Array(c.rooms.knockOut), pq.Array(c.rooms.enemyCost),
+					pq.Array(c.rooms.apart),
 				},
 			},
 			{
@@ -243,7 +245,7 @@ type columns struct {
 		enemyCost                                      []float64
 		stopped                                        []bool
 		version                                        []int64
-		seats, perNation, burst, shields, near         []int64
+		seats, perNation, burst, shields, near, apart  []int64
 	}
 	loot struct {
 		room                 []string
@@ -330,6 +332,7 @@ func (c *columns) add(kept match.Kept) error {
 	r.reason = append(r.reason, reasonOf(kept.Reason))
 	r.stopped = append(r.stopped, kept.Stopped)
 	r.near = append(r.near, int64(kept.Rules.NearKm))
+	r.apart = append(r.apart, int64(kept.Rules.CapitalsApart))
 	r.knockOut = append(r.knockOut, string(kept.Rules.KnockOut))
 	for _, nation := range kept.Nations {
 		c.nations.room = append(c.nations.room, id)
@@ -480,7 +483,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 		SELECT rooms.id, rooms.room, board, phase, extract(epoch FROM time_left), version, seats, seats_per_nation,
 		       extract(epoch FROM match_length), extract(epoch FROM countdown), extract(epoch FROM rematch_countdown),
 		       clicks_per_second, click_burst, bot_difficulty, near_km, capital_shields, end_reason, stopped, knock_out,
-		       enemy_click_cost, extract(epoch FROM l.box_every), l.boxes_max, l.box_front_share, l.box_spread, l.box_enclose,
+		       enemy_click_cost, capitals_apart, extract(epoch FROM l.box_every), l.boxes_max, l.box_front_share, l.box_spread, l.box_enclose,
 		       l.box_virus, l.box_bomb, l.spread_held, l.spread_per_box, l.spread_rings, l.enclose_held,
 		       l.enclose_per_box, l.enclose_max_tiles, l.virus_held, extract(epoch FROM l.virus_every),
 		       l.virus_infections, l.bombs_held, l.bomb_range, l.bomb_rings, l.box_shield, l.shield_held,
@@ -499,7 +502,7 @@ func (s Store) Kept(ctx context.Context) ([]match.Kept, error) {
 			if err := rows.Scan(&id, &room, &k.Board, &phase, &left, &k.Version, &k.Rules.Seats,
 				&k.Rules.SeatsPerNation, &length, &countdown, &rematch, &k.Rules.ClicksPerSec, &k.Rules.ClickBurst,
 				&bots, &k.Rules.NearKm, &k.Rules.CapitalShields, &reason, &k.Stopped, &knockOut,
-				&k.Rules.EnemyClickCost, &boxEvery, &l.BoxesMax,
+				&k.Rules.EnemyClickCost, &k.Rules.CapitalsApart, &boxEvery, &l.BoxesMax,
 				&l.FrontShare, &l.Weights.Spread, &l.Weights.Enclose, &l.Weights.Virus, &l.Weights.Bomb, &l.SpreadHeld,
 				&l.SpreadPerBox, &l.SpreadRings, &l.EncloseHeld, &l.EnclosePerBox, &l.EncloseMaxTiles, &l.VirusHeld,
 				&virusEvery, &l.VirusInfections, &l.BombsHeld, &l.BombRange, &l.BombRings, &l.Weights.Shield,

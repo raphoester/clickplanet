@@ -1,6 +1,6 @@
 import {ClickStock} from "@clickplanet/ui/clickBudget.ts"
 
-export {canClick, nextClickProgress, now, refilling, secondsToOneMore, tokensAt} from "@clickplanet/ui/clickBudget.ts"
+export {canClick, nextClickProgress, now, refilling, secondsToOneMore, tokensAt, withInFlight} from "@clickplanet/ui/clickBudget.ts"
 
 export type ClickBudget = ClickStock & {
     price?: ClickPrice

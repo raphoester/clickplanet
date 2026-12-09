@@ -14,6 +14,7 @@ A new room reads the rules in force: one row, `default`, in `matches.rules`. Its
 | `enemy_click_cost` | 2 | the clicks a click on another nation's tile spends; one on any other tile |
 | `bot_difficulty` | normal | `easy`, `normal` or `hard`: the plan a bot scores its moves by, and how it saves its clicks ([matches](matches.md#bots)) |
 | `near_km` | 1500 | how far apart two capitals may be and still be near: the bots' nations, and the rooms Play prefers ([matches](matches.md#near)) |
+| `capitals_apart` | 6 | the fewest steps between the capital of a nation the draw adds and every other capital in the room; 2 is two capitals that do not touch ([matches](matches.md#capitals-apart)) |
 | `knock_out` | blank | where a knocked-out nation's land goes: `blank` (ClickPlanet's rule) or `taker`, the nation that took its capital ([matches](matches.md#war)) |
 
 Edit the row by hand on the box. A room opens with the last valid rules the server read, and the server reads the row
@@ -21,14 +22,15 @@ at most every 5 s ([matches](matches.md#the-room)): a change applies to the next
 or playing, and a row that is not playable is logged and changes nothing. A room's owner may then change its own length, seats, seats a nation, bot difficulty, map size
 and knock-out from a fixed offer ([the owner's controls](matches.md#the-owners-controls)).
 `20261217100000_knock_out` added `knock_out` to the table and to each room's `rooms` row, `blank` for both.
+`20261221100000_capitals_apart` added `capitals_apart` the same way, 6 for both.
 
 ```sh
 docker compose exec postgres psql -U clickplanet -d countryclicker \
   -c "UPDATE matches.rules SET bot_difficulty = 'hard', countdown = '45 seconds' WHERE name = 'default'"
 ```
 
-The table refuses a seat count that is not a whole number of nations, or fewer than two nations, and a `near_km` of 0
-or less.
+The table refuses a seat count that is not a whole number of nations, or fewer than two nations, a `near_km` of 0
+or less, and a `capitals_apart` under 2.
 
 A capital's shields count tiles, so the board computes them, not the table ([map sizes](matches.md#map-sizes)):
 `20261215100000_map_sizes` dropped `capital_shields` (32, `d100`'s value) and the km-scaled `bomb_rings`. A room keeps

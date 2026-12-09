@@ -12,6 +12,7 @@ import {colorMessageOf, messageOf, providerList, providerName, usernameMessageOf
 import {factor} from "../../domain/clickPrice.ts"
 import {NAME_COLORS, PickedColor} from "../../domain/authorColor.ts"
 import {authorStyle} from "../chat/authorStyle.ts"
+import Tabs, {TabPanel} from "@clickplanet/ui/Tabs.tsx"
 import ProviderButton from "./ProviderButton.tsx"
 import EmailSignIn from "./EmailSignIn.tsx"
 import ProgressTab from "./ProgressTab.tsx"
@@ -46,26 +47,17 @@ export default function AccountPanel(props: AccountPanelProps) {
 
     if (props.state.me.linked.length === 0) return <AccountSettings {...props}/>
 
-    const tabButton = (value: Tab, label: string) => <button type="button"
-                                                              role="tab"
-                                                              id={`${tabsId}-${value}`}
-                                                              aria-selected={tab === value}
-                                                              aria-controls={`${tabsId}-panel`}
-                                                              className={`button button-mini account-tab${tab === value ? " button-secondary" : ""}`}
-                                                              onClick={() => setTab(value)}>
-        {label}
-    </button>
-
     const name = props.state.username
     return <div className="account-tabbed">
         {name && <p className="account-who" style={authorStyle({color: props.state.color, guest: false})}>
             {name}
         </p>}
-        <div className="account-tabs" role="tablist" aria-label={t("account.title")}>
-            {tabButton("progress", t("account.progressTab"))}
-            {tabButton("settings", t("account.title"))}
-        </div>
-        <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`}>
+        <Tabs label={t("account.title")}
+              id={tabsId}
+              tabs={[{value: "progress", label: t("account.progressTab")}, {value: "settings", label: t("account.title")}]}
+              picked={tab}
+              onPick={setTab}/>
+        <TabPanel id={tabsId} picked={tab}>
             {tab === "progress"
                 ? <ProgressTab store={props.store}
                                me={props.state.me}
@@ -74,7 +66,7 @@ export default function AccountPanel(props: AccountPanelProps) {
                                    : undefined}
                                listenForClicks={props.listenForClicks}/>
                 : <AccountSettings {...props}/>}
-        </div>
+        </TabPanel>
     </div>
 }
 

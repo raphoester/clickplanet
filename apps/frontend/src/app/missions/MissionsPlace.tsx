@@ -3,7 +3,7 @@ import {FlagMission, FlagMissionOrder, Mission, MissionOrder} from "../../backen
 import {timeLeft, xpOf} from "../../domain/missions.ts"
 import {MissionTarget, targetOf} from "../../domain/missionTargets.ts"
 import {t, translator} from "../../i18n/page.ts"
-import {TargetIcon} from "../components/icons.tsx"
+import {TargetIcon} from "@clickplanet/ui/icons.tsx"
 import {useNow} from "../season/useNow.ts"
 import {partsOf} from "./orderParts.tsx"
 import {useLevel} from "../level/levelStore.ts"

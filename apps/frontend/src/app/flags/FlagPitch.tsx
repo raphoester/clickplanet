@@ -1,5 +1,5 @@
 import {t} from "../../i18n/page.ts"
-import {CheckIcon, FlagIcon} from "../components/icons.tsx"
+import {CheckIcon, FlagIcon} from "@clickplanet/ui/icons.tsx"
 import "../shop/Shop.css"
 
 const PERKS = ["shop.perk.globe", "shop.perk.players", "shop.perk.chat"] as const

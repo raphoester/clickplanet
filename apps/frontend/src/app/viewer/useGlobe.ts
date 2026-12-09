@@ -25,6 +25,8 @@ import {Place, Territory, TerritoryPeek} from '../../domain/territory.ts';
 import {Shot} from '../../domain/clip/camera.ts';
 import {MissionTarget} from '../../domain/missionTargets.ts';
 import {RallyCallers} from './rallyMarks.ts';
+import {PlayerTagWriter} from './playerTags.ts';
+import {playerTagWriter} from '../tags/playerTagWriter.tsx';
 import {useNameplates} from '../nameplates/nameplatesStore.ts';
 import {nameOf, paintOf} from '../nameplates/nameplate.ts';
 import {authorStyle} from '../chat/authorStyle.ts';
@@ -71,10 +73,12 @@ export type UseGlobeOptions = {
     missions: readonly MissionTarget[]
     // A change rebuilds the globe: the earth's shader and the tiles' layout are fixed when it is built.
     rendering: Rendering
+    // The page's own account, when known: its clicks get no tag on the map.
+    ownAccountId?: string
 }
 
 export function useGlobe(options: UseGlobeOptions) {
-    const {container, board, linkedShot, showFront, tileClicker, ownershipsGetter, updatesListener, clickBudget, bonusListener, boxCatcher, bomber, shielder, infector, miner, trapper, rallier, playSound, onClickAccepted, country, crowd, battle, clickHue, mapView, halo, missions, rendering} = options
+    const {container, board, linkedShot, showFront, tileClicker, ownershipsGetter, updatesListener, clickBudget, bonusListener, boxCatcher, bomber, shielder, infector, miner, trapper, rallier, playSound, onClickAccepted, country, crowd, battle, clickHue, mapView, halo, missions, rendering, ownAccountId} = options
 
     const [status, setStatus] = useState<GlobeStatus>({state: 'loading'})
     const [tilesCount, setTilesCount] = useState(0)
@@ -106,6 +110,11 @@ export function useGlobe(options: UseGlobeOptions) {
             }
         },
     })
+
+    // A tag over the tile each other player clicked last: its name and the title it wears, as the chat draws them.
+    const latestOwnAccount = useRef(ownAccountId)
+    latestOwnAccount.current = ownAccountId
+    const playerTags = useRef<PlayerTagWriter>(playerTagWriter(() => latestOwnAccount.current))
 
     const initialCountry = useRef(country)
     const latestCrowd = useRef(crowd)
@@ -182,6 +191,7 @@ export function useGlobe(options: UseGlobeOptions) {
             },
             onPinned: form.pinned,
             rallyCallers: rallyCallers.current,
+            playerTags: playerTags.current,
             shielder,
             onNotice: bonus.notify,
             onClickAccepted,

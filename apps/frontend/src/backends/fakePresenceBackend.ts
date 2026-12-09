@@ -58,7 +58,7 @@ const TRACKS: {id: string, name: string, measure: Measure, feat: (n: number) => 
 
 const OG_TITLE: PlayerTitle = {id: "og", name: "OG", feat: "Joined before November 2026"}
 
-function rankedTitle(trackIndex: number, rankIndex: number): PlayerTitle {
+export function rankedTitle(trackIndex: number, rankIndex: number): PlayerTitle {
     const track = TRACKS[trackIndex]
     const rank = track.ranks[rankIndex]
     return {

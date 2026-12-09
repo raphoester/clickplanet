@@ -1,4 +1,4 @@
-/* ClickPlanet's inventory slots and charge icons (apps/frontend: Inventory.css, BonusAward.css), the six charges'. */
+/* ClickPlanet's inventory slots (apps/frontend: Inventory.css), the six charges'. The icons are BonusIcon's. */
 .inventory-slot--refill {
     --bonus-accent: var(--refill-light);
     --bonus-box: var(--refill);
@@ -99,51 +99,4 @@
     font-weight: 700;
     font-size: var(--text-xs);
     line-height: 1;
-}
-
-.bonus-icon {
-    overflow: visible;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-}
-
-.bonus-icon-ink {
-    fill: var(--cream);
-    stroke: var(--ink);
-    stroke-width: 2.5;
-}
-
-.bonus-icon-ink--soft {
-    fill: color-mix(in srgb, var(--cream) 55%, var(--bonus-box));
-}
-
-.bonus-icon-line {
-    fill: none;
-    stroke: var(--cream);
-    stroke-width: 3;
-}
-
-.bonus-icon-fuse {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 3;
-}
-
-.bonus-icon-dark {
-    fill: var(--ink);
-    stroke: var(--ink);
-    stroke-width: 2.5;
-}
-
-.bonus-icon-shine {
-    fill: none;
-    stroke: var(--cream);
-    stroke-width: 3;
-    opacity: 0.8;
-}
-
-.bonus-icon-spark {
-    fill: var(--gold-light);
-    stroke: var(--ink);
-    stroke-width: 1.5;
 }

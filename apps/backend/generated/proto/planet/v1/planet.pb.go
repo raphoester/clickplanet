@@ -3108,8 +3108,11 @@ type VirusSpread struct {
 	// Each lost one shield and kept its flag: with the shields it kept.
 	Struck []*TileShields `protobuf:"bytes,5,rep,name=struck,proto3" json:"struck,omitempty"`
 	// The virus spreads no more: every tile it infects is cured, and keeps its flag.
-	Ended         bool        `protobuf:"varint,6,opt,name=ended,proto3" json:"ended,omitempty"`
-	Version       *MapVersion `protobuf:"bytes,7,opt,name=version,proto3" json:"version,omitempty"`
+	Ended   bool        `protobuf:"varint,6,opt,name=ended,proto3" json:"ended,omitempty"`
+	Version *MapVersion `protobuf:"bytes,7,opt,name=version,proto3" json:"version,omitempty"`
+	// The account that used the virus: only on the event of its use, whose one taken tile is the tile it was used on.
+	// Empty on every tick after.
+	ByAccountId   string `protobuf:"bytes,8,opt,name=by_account_id,json=byAccountId,proto3" json:"by_account_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3191,6 +3194,13 @@ func (x *VirusSpread) GetVersion() *MapVersion {
 		return x.Version
 	}
 	return nil
+}
+
+func (x *VirusSpread) GetByAccountId() string {
+	if x != nil {
+		return x.ByAccountId
+	}
+	return ""
 }
 
 // The one event of a knock-out, after the take that felled the capital: every other tile of the flag went blank, with
@@ -5304,7 +5314,9 @@ type BombDropped struct {
 	// Each kept its flag and lost one shield, or, to a wave, as many as its water struck: with the shields it kept.
 	Struck []*TileShields `protobuf:"bytes,8,rep,name=struck,proto3" json:"struck,omitempty"`
 	// A bomb at sea that reached a coast: its water. Its cleared tiles and its struck come in the order it reached them.
-	Wave          *Wave `protobuf:"bytes,9,opt,name=wave,proto3" json:"wave,omitempty"`
+	Wave *Wave `protobuf:"bytes,9,opt,name=wave,proto3" json:"wave,omitempty"`
+	// The account that dropped it. Empty for a drop that names no account.
+	ByAccountId   string `protobuf:"bytes,10,opt,name=by_account_id,json=byAccountId,proto3" json:"by_account_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5393,6 +5405,13 @@ func (x *BombDropped) GetWave() *Wave {
 		return x.Wave
 	}
 	return nil
+}
+
+func (x *BombDropped) GetByAccountId() string {
+	if x != nil {
+		return x.ByAccountId
+	}
+	return ""
 }
 
 type Wave struct {
@@ -6463,8 +6482,11 @@ type TileUpdate struct {
 	// Only the tile a click named: never a spread's neighbour, an enclosure's inside or a moderator's write.
 	Clicked bool `protobuf:"varint,4,opt,name=clicked,proto3" json:"clicked,omitempty"`
 	// The tile's shields after the update: 0 on every change of owner.
-	Shields       uint32      `protobuf:"varint,5,opt,name=shields,proto3" json:"shields,omitempty"`
-	Version       *MapVersion `protobuf:"bytes,6,opt,name=version,proto3" json:"version,omitempty"`
+	Shields uint32      `protobuf:"varint,5,opt,name=shields,proto3" json:"shields,omitempty"`
+	Version *MapVersion `protobuf:"bytes,6,opt,name=version,proto3" json:"version,omitempty"`
+	// The account whose click took the tile: only with clicked, and empty for a take that names no account. The page
+	// reads its name and the title it wears from player's GetNameplates and progression's GetBadges.
+	ByAccountId   string `protobuf:"bytes,7,opt,name=by_account_id,json=byAccountId,proto3" json:"by_account_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6539,6 +6561,13 @@ func (x *TileUpdate) GetVersion() *MapVersion {
 		return x.Version
 	}
 	return nil
+}
+
+func (x *TileUpdate) GetByAccountId() string {
+	if x != nil {
+		return x.ByAccountId
+	}
+	return ""
 }
 
 var File_planet_v1_planet_proto protoreflect.FileDescriptor
@@ -6747,7 +6776,7 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\n" +
 	"country_id\x18\x02 \x01(\tR\tcountryId\x12$\n" +
 	"\x0etaken_tile_ids\x18\x03 \x03(\rR\ftakenTileIds\x12.\n" +
-	"\x06struck\x18\x04 \x03(\v2\x16.planet.v1.TileShieldsR\x06struck\"\x90\x02\n" +
+	"\x06struck\x18\x04 \x03(\v2\x16.planet.v1.TileShieldsR\x06struck\"\xb4\x02\n" +
 	"\vVirusSpread\x12\x19\n" +
 	"\bvirus_id\x18\x01 \x01(\tR\avirusId\x12\x1d\n" +
 	"\n" +
@@ -6756,7 +6785,8 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\x0etaken_tile_ids\x18\x04 \x03(\rR\ftakenTileIds\x12.\n" +
 	"\x06struck\x18\x05 \x03(\v2\x16.planet.v1.TileShieldsR\x06struck\x12\x14\n" +
 	"\x05ended\x18\x06 \x01(\bR\x05ended\x12/\n" +
-	"\aversion\x18\a \x01(\v2\x15.planet.v1.MapVersionR\aversion\"\xc1\x01\n" +
+	"\aversion\x18\a \x01(\v2\x15.planet.v1.MapVersionR\aversion\x12\"\n" +
+	"\rby_account_id\x18\b \x01(\tR\vbyAccountId\"\xc1\x01\n" +
 	"\bKnockOut\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12\"\n" +
@@ -6926,7 +6956,7 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\x06target\x18\x01 \x01(\v2\x15.planet.v1.GlobePointR\x06target\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x02 \x01(\tR\tcountryId\"\x12\n" +
-	"\x10DropBombResponse\"\xd1\x02\n" +
+	"\x10DropBombResponse\"\xf5\x02\n" +
 	"\vBombDropped\x12\x17\n" +
 	"\atile_id\x18\x01 \x01(\rR\x06tileId\x12\x1d\n" +
 	"\n" +
@@ -6936,7 +6966,9 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\x05point\x18\x05 \x01(\v2\x15.planet.v1.GlobePointR\x05point\x12/\n" +
 	"\aversion\x18\a \x01(\v2\x15.planet.v1.MapVersionR\aversion\x12.\n" +
 	"\x06struck\x18\b \x03(\v2\x16.planet.v1.TileShieldsR\x06struck\x12#\n" +
-	"\x04wave\x18\t \x01(\v2\x0f.planet.v1.WaveR\x04waveJ\x04\b\x06\x10\aR\x0fstruck_tile_ids\"]\n" +
+	"\x04wave\x18\t \x01(\v2\x0f.planet.v1.WaveR\x04wave\x12\"\n" +
+	"\rby_account_id\x18\n" +
+	" \x01(\tR\vbyAccountIdJ\x04\b\x06\x10\aR\x0fstruck_tile_ids\"]\n" +
 	"\x04Wave\x12\x14\n" +
 	"\x05reach\x18\x01 \x01(\x01R\x05reach\x12\x14\n" +
 	"\x05depth\x18\x02 \x01(\rR\x05depth\x12)\n" +
@@ -7002,7 +7034,7 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\acharges\x18\x01 \x01(\v2\x16.planet.v1.ChargesHeldR\acharges\"R\n" +
 	"\tHeartbeat\x12/\n" +
 	"\aversion\x18\x01 \x01(\v2\x15.planet.v1.MapVersionR\aversion\x12\x14\n" +
-	"\x05board\x18\x02 \x01(\tR\x05board\"\xe2\x01\n" +
+	"\x05board\x18\x02 \x01(\tR\x05board\"\x86\x02\n" +
 	"\n" +
 	"TileUpdate\x12\x17\n" +
 	"\atile_id\x18\x01 \x01(\rR\x06tileId\x12\x1d\n" +
@@ -7011,7 +7043,8 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\x13previous_country_id\x18\x03 \x01(\tR\x11previousCountryId\x12\x18\n" +
 	"\aclicked\x18\x04 \x01(\bR\aclicked\x12\x18\n" +
 	"\ashields\x18\x05 \x01(\rR\ashields\x12/\n" +
-	"\aversion\x18\x06 \x01(\v2\x15.planet.v1.MapVersionR\aversionR\aboosted*r\n" +
+	"\aversion\x18\x06 \x01(\v2\x15.planet.v1.MapVersionR\aversion\x12\"\n" +
+	"\rby_account_id\x18\a \x01(\tR\vbyAccountIdR\aboosted*r\n" +
 	"\n" +
 	"SharedWith\x12\x1b\n" +
 	"\x17SHARED_WITH_UNSPECIFIED\x10\x00\x12\x16\n" +

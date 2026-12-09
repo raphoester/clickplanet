@@ -103,6 +103,8 @@ export type Update = {
     clicked: boolean,
     shields: number,
     version: MapVersion,
+    // The account whose click took the tile: only with clicked, and none for a take that names no account.
+    by?: string,
 }
 
 export interface UpdatesListener {
@@ -267,6 +269,9 @@ export type BombDrop = {
 
     // A bomb at sea that reached a coast.
     wave?: Wave
+
+    // The account that dropped it, when the drop names one.
+    by?: string
 }
 
 export interface Bomber {
@@ -293,6 +298,9 @@ export type VirusSpread = {
     ended: boolean
 
     version: MapVersion
+
+    // The account that used it: only on the event of its use, whose one taken tile is the tile it was used on.
+    by?: string
 }
 
 export interface Infector {

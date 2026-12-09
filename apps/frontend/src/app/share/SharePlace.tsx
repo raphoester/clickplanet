@@ -1,5 +1,5 @@
 import {ShareAddress, ShareStats} from "../../domain/shareCard.ts";
-import {CameraIcon} from "../components/icons.tsx";
+import {CameraIcon} from "@clickplanet/ui/icons.tsx";
 import VideoTile, {VideoTileProps} from "../video/VideoTile.tsx";
 import RecruitLink from "./RecruitLink.tsx";
 import {t} from "../../i18n/page.ts";

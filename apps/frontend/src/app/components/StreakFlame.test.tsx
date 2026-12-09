@@ -2,7 +2,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react'
 import StreakFlame from './StreakFlame.tsx'
-import {BUBBLE_MS} from './Bubble.tsx'
+import {BUBBLE_MS} from '@clickplanet/ui/Bubble.tsx'
 
 afterEach(cleanup)
 

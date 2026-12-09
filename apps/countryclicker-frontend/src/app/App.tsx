@@ -1,14 +1,17 @@
 import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
+import {HomeIcon} from "@clickplanet/ui/icons.tsx"
+import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
+import type {Value} from "@clickplanet/ui/visibleOptions.ts"
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react"
 import {ClickMeter} from "@clickplanet/ui/ClickMeter.tsx"
 import ConnectionLost from "@clickplanet/ui/ConnectionLost.tsx"
 import {useConnection} from "@clickplanet/ui/useConnection.ts"
 import {usePageVisible} from "@clickplanet/ui/usePageVisible.ts"
 import {useEdge} from "@clickplanet/ui/useEdge.ts"
-import {canClick, type ClickStock, now as clock, tokensAt} from "@clickplanet/ui/clickBudget.ts"
+import {canClick, type ClickStock, now as clock, tokensAt, withInFlight} from "@clickplanet/ui/clickBudget.ts"
 import type {Backends, Bombing, Infecting, Refusal, Seating} from "../backends/backends.ts"
 import {clockOf, secondsLeft, withTimeLeft} from "../domain/clock.ts"
-import {countryName, fullCountryName} from "../domain/countries.ts"
+import {fullCountryName} from "../domain/countries.ts"
 import {chooseFlag, currentTimeZone, FALLBACK_FLAG} from "../domain/flagChoice.ts"
 import {arrivalOf} from "../domain/landing.ts"
 import {
@@ -25,7 +28,6 @@ import {
     type Result,
     shieldTapOf,
     showsResult,
-    strikes,
     withBlast,
     withClaim,
     withDropped,
@@ -45,13 +47,13 @@ import {Chat} from "./chat/Chat.tsx"
 import {writeToClipboard} from "./clipboard.ts"
 import {Inventory} from "./components/Inventory.tsx"
 import "./components/Inventory.css"
-import type {Value} from "./components/visibleOptions.ts"
 import {NoteLine} from "./NoteLine.tsx"
-import {HomeIcon} from "./components/icons.tsx"
 import {ResultCard} from "./result/ResultCard.tsx"
 import {Room} from "./room/Room.tsx"
 import {useGlobe} from "./useGlobe.ts"
+import {GlobeFailed} from "./viewer/GlobeFailed.tsx"
 import {useSound} from "./useSound.ts"
+import {useWide} from "./useWide.ts"
 import {boardNamed, boardOf} from "./viewer/boards.ts"
 import {BoardChanges} from "../backends/boards.ts"
 import {capitalOf, type Capitals, loadCapitals} from "./viewer/capitals.ts"
@@ -63,13 +65,19 @@ const HOME_ZOOM = 1.6
 const MATCH_ZOOM = 2.4
 const LIST_EVERY_MS = 3000
 
-// A click on a tile already yours says nothing, and one with no click left shakes the meter, as ClickPlanet's.
+// A click on a tile already yours says nothing, one with no click left shakes the meter, and one whose answer never
+// came says nothing either, as ClickPlanet's: the connection card says why.
 const REFUSALS: Record<Refusal, string | undefined> = {
     spent: undefined,
+    limited: "Too many clicks. Slow down",
     reach: "Out of reach",
     held: undefined,
+    lost: undefined,
     other: "Missed",
 }
+
+// A join the rate limit refused: not a full flag.
+const TOO_MANY_TRIES = "Too many tries. Wait a moment"
 
 const NOTHING: ReadonlySet<number> = new Set()
 
@@ -129,7 +137,7 @@ export function App({backends}: {backends: Backends}) {
     const board = boardOf(changes.board)
     const container = useRef<HTMLDivElement>(null)
     const playSound = useSound()
-    const globe = useGlobe(container, board, playSound)
+    const {globe, status: globeStatus} = useGlobe(container, board, playSound)
     const guest = useGuest(backends)
     const capitals = useCapitals(board.urls.capitals, board.tiles)
     const [picked, setPicked] = useState<string>()
@@ -145,6 +153,8 @@ export function App({backends}: {backends: Backends}) {
     // The clicks your seat holds, as the server last told them, and how many of your clicks found none left.
     const [budget, setBudget] = useState<ClickStock>()
     const [refusals, setRefusals] = useState(0)
+    // What your clicks in flight take from the meter until the server answers each, as ClickPlanet's.
+    const [inFlight, setInFlight] = useState(0)
     // The result of the room's match that ended, and that match's last state, painted while the result shows.
     const [result, setResult] = useState<Result>()
     const [looted, setLooted] = useState<Loot>()
@@ -176,6 +186,10 @@ export function App({backends}: {backends: Backends}) {
                 return
             case "gone":
                 setNote({text: "This room is gone", at: "home"})
+                setScreen({kind: "home"})
+                return
+            case "limited":
+                setNote({text: TOO_MANY_TRIES, at: "home"})
                 setScreen({kind: "home"})
                 return
         }
@@ -271,6 +285,9 @@ export function App({backends}: {backends: Backends}) {
         globe.bomb(blast, match.bombRadius, blast.seat === match.you)
     }
 
+    const globeRef = useRef(globe)
+    globeRef.current = globe
+
     // The room is gone (closed while the page was away, or lost in a restart): the room the guest is in now, else home.
     const gone = useCallback(async (id: string) => {
         const current = await backends.currentMatch().catch((e: unknown) => {
@@ -282,13 +299,13 @@ export function App({backends}: {backends: Backends}) {
         if (next.kind === "home") setNote({text: "This room is gone", at: "home"})
     }, [backends])
 
-    // Every seat's spread click or enclosure, as the stream tells it, before the globe is painted with it.
+    // Every seat's spread click, enclosure or virus's use or tick, as the stream tells it, before the globe is painted with it.
     const claimedRef = useRef<(claim: Claim) => void>(() => {})
     claimedRef.current = (claim) => {
-        if (globe === undefined || match === undefined || (claim.kind !== "spread" && claim.kind !== "enclose")) return
+        if (globe === undefined || match === undefined || (claim.kind !== "spread" && claim.kind !== "enclose" && claim.kind !== "virus")) return
         const nation = match.seats.find((each) => each.index === claim.seat)?.nation
         if (nation === undefined) return
-        globe.claim({kind: claim.kind, tile: claim.tile, version: claim.version, owner: nation + 1, takes: claim.takes}, claim.seat === match.you)
+        globe.claim({kind: claim.kind, tile: claim.tile, version: claim.version, owner: nation + 1, takes: claim.takes, infected: claim.infected, ended: claim.ended}, claim.seat === match.you)
     }
 
     useEffect(() => {
@@ -306,7 +323,8 @@ export function App({backends}: {backends: Backends}) {
         setKnockedOut(undefined)
         setChosen(undefined)
         setNote(undefined)
-    }, [])
+        globe?.resumed()
+    }, [globe])
 
     // Each new reading opens the room's stream again: the server sends the match's state whole first.
     const [reading, setReading] = useState(0)
@@ -317,6 +335,7 @@ export function App({backends}: {backends: Backends}) {
             switch (update.kind) {
                 case "state":
                     if (changes.named(update.match.board)) return
+                    globeRef.current?.toldAll()
                     setMatch(update.match)
                     setBudget(update.match.budget)
                     if (update.match.phase === "ended") setFinal(update.match)
@@ -324,6 +343,7 @@ export function App({backends}: {backends: Backends}) {
                     else if (update.match.you !== undefined) setResult(undefined)
                     return
                 case "take":
+                    globeRef.current?.told([update.take.tile], update.take.version)
                     playedRef.current(update.take.tile, update.take.owner, update.take.seat)
                     setMatch((before) => before === undefined ? before : withTake(before, update.take))
                     return
@@ -333,6 +353,7 @@ export function App({backends}: {backends: Backends}) {
                     return
                 case "claim": {
                     const {kind, tile, seat, takes} = update.claim
+                    globeRef.current?.told(takes.map((take) => take.tile), update.claim.version)
                     const clicked = kind === "spread" || kind === "enclose" ? takes.find((take) => take.tile === tile) : undefined
                     if (clicked !== undefined) playedRef.current(tile, clicked.owner, seat)
                     claimedRef.current(update.claim)
@@ -412,10 +433,12 @@ export function App({backends}: {backends: Backends}) {
     matchRef.current = match
     const budgetRef = useRef(budget)
     budgetRef.current = budget
+    const inFlightRef = useRef(inFlight)
+    inFlightRef.current = inFlight
 
     useEffect(() => {
         if (globe === undefined || playing === undefined) return
-        return globe.onTileClicked((tile) => {
+        return globe.onTileClicked((tile, touch) => {
             const using = armedRef.current
             if (using === "virus") {
                 setChosen(undefined)
@@ -438,19 +461,50 @@ export function App({backends}: {backends: Backends}) {
                 return
             }
             const use = using === "spread" || using === "enclose" ? using : undefined
-            // No click left for what this one costs: the meter shakes, and nothing is sent, as ClickPlanet's.
-            if (now !== undefined && !canClick(budgetRef.current, clock(), clickCost(now, tile))) {
-                setRefusals((count) => count + 1)
+            const owner = now === undefined ? undefined : yourNation(now)?.index
+            if (now === undefined || owner === undefined) return
+            // What the page knows before the server answers, ClickPlanet's order: the reach, then the clicks held.
+            const box = now.boxes.has(tile)
+            const reading = globe.read(tile, owner + 1)
+            // Your own tile: the server would refuse it, so nothing is sent, but a box on it, which the click opens.
+            if (reading === "unchanged" && !box) {
+                globe.strike(tile, owner + 1, touch, false)
                 return
             }
-            const hit = now !== undefined && strikes(now, tile)
-            globe.playOwnClick(tile, hit)
+            if (reading === "far") {
+                setNote({text: REFUSALS.reach ?? "", at: "click"})
+                globe.refuse()
+                return
+            }
+            // No click left for what this one costs, the clicks in flight counted: the meter shakes, and nothing is
+            // sent, as ClickPlanet's.
+            const cost = clickCost(now, tile)
+            const held = budgetRef.current
+            if (held !== undefined && !canClick(withInFlight(held, inFlightRef.current), clock(), cost)) {
+                setRefusals((count) => count + 1)
+                globe.refuse()
+                return
+            }
+            // Painted now, confirmed by the stream's take, rolled back on a refusal or an answer lost.
+            const claim = globe.strike(tile, owner + 1, touch, box)
+            inFlightRef.current += cost
+            setInFlight(inFlightRef.current)
             void backends.click(playing, tile, use).then(({refusal, budget: left}) => {
+                inFlightRef.current -= cost
+                setInFlight(inFlightRef.current)
                 if (left !== undefined) setBudget(left)
+                if (refusal === undefined) {
+                    if (tap === "click") setNote({text: reading === "shielded" ? SHIELD_NOTES.notYours : SHIELD_NOTES.taken, at: "click"})
+                    return
+                }
+                globe.rollback(claim)
+                // An answer lost rolls back with no sound and no note, as ClickPlanet's: the click may have landed, and
+                // the stream then paints it again.
+                if (refusal === "lost") return
+                globe.refuse()
                 if (refusal === "spent") setRefusals((count) => count + 1)
-                const text = refusal === undefined ? undefined : REFUSALS[refusal]
+                const text = REFUSALS[refusal]
                 if (text !== undefined) setNote({text, at: "click"})
-                if (refusal === undefined && tap === "click") setNote({text: hit ? SHIELD_NOTES.notYours : SHIELD_NOTES.taken, at: "click"})
             })
         })
     }, [globe, backends, playing])
@@ -459,7 +513,7 @@ export function App({backends}: {backends: Backends}) {
     // sends nothing and says so; a refusal says nothing.
     const spendRefill = useCallback((id: string) => {
         const held = budgetRef.current
-        if (held !== undefined && tokensAt(held, clock()) >= held.capacity) {
+        if (held !== undefined && tokensAt(withInFlight(held, inFlightRef.current), clock()) >= held.capacity) {
             setNote({text: REFILL_FULL, at: "click"})
             return
         }
@@ -506,7 +560,8 @@ export function App({backends}: {backends: Backends}) {
         try {
             const seating = await backends.changeFlag(id, chosen)
             if (seating.kind === "seated") setPicked(chosen)
-            if (seating.kind === "full") setNote({text: `${countryName(chosen)} is full here`, at: "flag"})
+            if (seating.kind === "full") setNote({text: `${fullCountryName(chosen)} is full here`, at: "flag"})
+            if (seating.kind === "limited") setNote({text: TOO_MANY_TRIES, at: "flag"})
         } catch (e) {
             console.error("the flag did not change", e)
         }
@@ -525,6 +580,7 @@ export function App({backends}: {backends: Backends}) {
             if (seating.kind === "full") setNote({text: "Your flag is full here", at: "rematch"})
             if (seating.kind === "started") setNote({text: "This match has started", at: "rematch"})
             if (seating.kind === "gone") setNote({text: "This room is gone", at: "rematch"})
+            if (seating.kind === "limited") setNote({text: TOO_MANY_TRIES, at: "rematch"})
         } catch (e) {
             console.error("the rematch was not joined", e)
         } finally {
@@ -634,7 +690,8 @@ export function App({backends}: {backends: Backends}) {
     return (
         <>
             <div className="globe" ref={container}/>
-            {screen.kind !== "match" && (
+            {globeStatus === "failed" && <GlobeFailed/>}
+            {screen.kind !== "match" && globeStatus !== "failed" && (
                 <Home
                     note={noteAt(note, "home")}
                     flag={flag}
@@ -672,7 +729,7 @@ export function App({backends}: {backends: Backends}) {
             {screen.kind === "match" && match !== undefined && match.phase === "playing" && !resulting && (
                 <Hud
                     match={match}
-                    budget={budget}
+                    budget={budget === undefined ? undefined : withInFlight(budget, inFlight)}
                     refusals={refusals}
                     now={now}
                     note={noteAt(note, "click")}
@@ -776,7 +833,7 @@ function useNow(ticking: boolean): number {
 
 function valuesOf(capitals: Capitals): Value[] {
     return [...new Set(capitals.values())]
-        .map((code) => ({code, name: countryName(code)}))
+        .map((code) => ({code, name: fullCountryName(code)}))
         .sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -818,23 +875,24 @@ type HomeProps = {
 }
 
 function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
+    const playButton = useRef<HTMLButtonElement>(null)
     return (
         <div className="overlay">
             <h1 className="home-title display">Country Clicker</h1>
             {flag !== undefined && (
                 <div className="home-flag">
                     <CountryFlag code={flag}/>
-                    {countryName(flag)}
+                    {fullCountryName(flag)}
                 </div>
             )}
-            <button className="button button-action button-play" disabled={joining || flag === undefined} onClick={onPlay}>
+            <button className="button button-action button-play" ref={playButton} disabled={joining || flag === undefined} onClick={onPlay}>
                 Play
             </button>
-            <NoteLine text={note}/>
+            <NoteLine text={note} anchor={playButton}/>
             {rooms.length > 0 && (
                 <div className="rooms panel">
                     <h2 className="rooms-title">Open rooms</h2>
-                    {rooms.map((room) => {
+                    <ScrollArea className="rooms-list">{rooms.map((room) => {
                         const open = room.phase === "countdown"
                         return (
                             <button
@@ -846,7 +904,7 @@ function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
                                 <span className="room-flags">
                                     {room.nations.map((nation) => (
                                         <span key={nation.flag} className="room-flag">
-                                            <span role="img" aria-label={countryName(nation.flag)}><CountryFlag code={nation.flag}/></span>{nation.humans}
+                                            <span role="img" aria-label={fullCountryName(nation.flag)}><CountryFlag code={nation.flag}/></span>{nation.humans}
                                         </span>
                                     ))}
                                 </span>
@@ -856,7 +914,7 @@ function Home({note, flag, joining, rooms, now, onPlay, onJoin}: HomeProps) {
                                 {open && !room.stopped && <span className="room-join">Join</span>}
                             </button>
                         )
-                    })}
+                    })}</ScrollArea>
                 </div>
             )}
         </div>
@@ -890,8 +948,16 @@ function clicksLine(count: ReactNode): ReactNode {
 function Hud({match, budget, refusals, now, note, armed, onToggle, onHome}: HudProps) {
     const yours = yourNation(match)
     const out = youAreOut(match)
+    // What a click says shows over the charges, or over the clicks on a phone, where the charges are a column.
+    const wide = useWide()
+    const slots = useRef<HTMLDivElement>(null)
+    const dockBox = useRef<HTMLDivElement | null>(null)
     // ClickPlanet's: the dock tells the page its height, and the chat's peek sits over it.
     const [dock, setDock] = useState<HTMLElement | null>(null)
+    const placeDock = useCallback((box: HTMLDivElement | null) => {
+        dockBox.current = box
+        setDock(box)
+    }, [])
     useEdge(dock, "--dock-drawn-height", "height")
     return (
         <>
@@ -903,22 +969,22 @@ function Hud({match, budget, refusals, now, note, armed, onToggle, onHome}: HudP
                             key={nation.index}
                             className={`nation panel-box${nation.index === yours?.index ? " nation-yours" : ""}${nation.out ? " nation-out" : ""}`}
                         >
-                            <span role="img" aria-label={countryName(nation.flag)}><CountryFlag code={nation.flag}/></span>
+                            <span role="img" aria-label={fullCountryName(nation.flag)}><CountryFlag code={nation.flag}/></span>
                             {nation.tiles}
                         </div>
                     ))}
                 </div>
                 {out && <div className="hud-out panel">Your nation is out</div>}
-                <NoteLine text={note}/>
             </div>
+            <NoteLine text={note} anchor={wide ? slots : dockBox}/>
             {out && (
                 <button type="button" className="icon-button hud-home" aria-label="Home" onClick={onHome}>
                     <HomeIcon size={20}/>
                 </button>
             )}
-            {!out && <Inventory charges={yourCharges(match)} armed={armed} onToggle={onToggle}/>}
+            {!out && <Inventory charges={yourCharges(match)} armed={armed} onToggle={onToggle} bar={slots}/>}
             {!out && budget !== undefined && (
-                <div className="click-dock panel" ref={setDock}>
+                <div className="click-dock panel" ref={placeDock}>
                     <ClickMeter budget={budget} refusals={refusals} label="Your clicks" number={clicksText} line={clicksLine}/>
                 </div>
             )}

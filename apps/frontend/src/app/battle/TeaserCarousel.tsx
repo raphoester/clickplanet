@@ -1,7 +1,7 @@
 import {PointerEvent, useCallback, useEffect, useRef, useState} from "react"
 import {TeaserCard} from "../../backends/promo.ts"
 import {t} from "../../i18n/page.ts"
-import {ChevronIcon} from "../components/icons.tsx"
+import {ChevronIcon} from "@clickplanet/ui/icons.tsx"
 
 // A card a few seconds: long enough to read a headline and its line.
 export const TEASER_TURN_MS = 5000

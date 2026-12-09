@@ -17,8 +17,8 @@ const TS_HEX = /["'`]#[0-9a-f]{6}(?:[0-9a-f]{2})?\b/i
 const FONT_NAME = /Luckiest|Rubik|Oswald|Segoe|Tahoma|Helvetica|Verdana|Inter\b/
 
 const BRANDS = new Set(["app/account/ProviderButton.tsx"])
-const DOM_IN_VIEWER = new Set(["app/viewer/bonusPointer.ts", "app/viewer/clickJuice.ts"])
-const DOM_IN_GLOBE = ["questionMark.ts", "blastMark.ts"]
+const DOM_IN_VIEWER = new Set(["app/viewer/bonusPointer.ts"])
+const DOM_IN_GLOBE = ["questionMark.ts", "blastMark.ts", "clickJuice.ts"]
 
 type Declaration = {property: string, value: string}
 

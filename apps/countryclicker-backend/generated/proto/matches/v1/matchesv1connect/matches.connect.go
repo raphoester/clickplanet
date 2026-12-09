@@ -80,10 +80,11 @@ const (
 // MatchServiceClient is a client for the matches.v1.MatchService service.
 type MatchServiceClient interface {
 	// A seat for the caller, playing for flag: in the room counting down with a free seat for flag and the most guests,
-	// else in a new room, whose countdown starts now and never resets.
+	// else in a new room, whose countdown starts now and never resets. A server that holds as many matches as it can is
+	// ResourceExhausted with a FullRefusal.
 	Play(context.Context, *connect.Request[v1.PlayRequest]) (*connect.Response[v1.PlayResponse], error)
 	// A seat for the caller in the room of the list or of a link, while it counts down. A flag with no seat left there is
-	// ResourceExhausted; a room whose match plays is FailedPrecondition.
+	// ResourceExhausted with a FullRefusal; a room whose match plays is FailedPrecondition.
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
 	// The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
 	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)
@@ -379,10 +380,11 @@ func (c *matchServiceClient) ListenForEvents(ctx context.Context, req *connect.R
 // MatchServiceHandler is an implementation of the matches.v1.MatchService service.
 type MatchServiceHandler interface {
 	// A seat for the caller, playing for flag: in the room counting down with a free seat for flag and the most guests,
-	// else in a new room, whose countdown starts now and never resets.
+	// else in a new room, whose countdown starts now and never resets. A server that holds as many matches as it can is
+	// ResourceExhausted with a FullRefusal.
 	Play(context.Context, *connect.Request[v1.PlayRequest]) (*connect.Response[v1.PlayResponse], error)
 	// A seat for the caller in the room of the list or of a link, while it counts down. A flag with no seat left there is
-	// ResourceExhausted; a room whose match plays is FailedPrecondition.
+	// ResourceExhausted with a FullRefusal; a room whose match plays is FailedPrecondition.
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
 	// The caller's seat moves to flag's nation, while the room counts down. Refused like JoinRoom.
 	ChangeFlag(context.Context, *connect.Request[v1.ChangeFlagRequest]) (*connect.Response[v1.ChangeFlagResponse], error)

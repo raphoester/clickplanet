@@ -1,6 +1,6 @@
 import {Plan, PlanPrice, Sale, salePriceOf, bestValueOf, savingOf} from "../../domain/shop.ts"
 import {t} from "../../i18n/page.ts"
-import {CheckIcon} from "../components/icons.tsx"
+import {CheckIcon} from "@clickplanet/ui/icons.tsx"
 import Money from "./Money.tsx"
 import {cadenceOf, perDayLine, planName, saleCadenceOf, savingLine} from "./prices.ts"
 import "./Shop.css"

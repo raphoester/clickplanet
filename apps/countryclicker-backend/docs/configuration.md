@@ -10,7 +10,7 @@
 | Key | Meaning |
 |---|---|
 | `httpServer.bindAddress` | where the API listens: `0.0.0.0:8080` in its container. |
-| `httpServer.allowedOrigins` | the page's origins: `countryclicker.com`, `countryclicker.lol` and their `www`. CORS names the caller's origin when it is one of them. Caddy does the same in front. |
+| `httpServer.allowedOrigins` | the page's origins: `countryclicker.com`, `countryclicker.lol` and their `www`. CORS names the caller's origin when it is one of them, and lets a browser keep a preflight's answer two hours (`Access-Control-Max-Age: 7200`, Chrome's most): with none it keeps it five seconds, and the first click after a pause then waits for a preflight while the next goes at once and lands first, out of reach of the land the first would have taken. Caddy does the same in front, and answers the preflights itself. |
 | `httpServer.streamHeartbeat` | how often a silent stream sends a heartbeat (5 s). ClickPlanet's 30 s only stays under Cloudflare's idle cut; a match lasts minutes, so a dead stream must show within seconds. |
 | `httpServer.startupTimeout` | how long the modules may take to build (connect, migrate). |
 | `guests.database` | the `guests` schema of the database `countryclicker`. |
@@ -28,8 +28,10 @@
 
 The rate limits are ClickPlanet's (`cpratelimit`, mounted by `cpconnect.NewRateLimitInterceptor` as its `auth` module
 does): a token bucket per caller's scope (its address over IPv4, its /64 over IPv6), read before the message is decoded.
-A refused call answers `ResourceExhausted`. The page reads that code as "no clicks left" on `Click` and "full" on `Play`,
-so the buckets are wide enough that a player never meets them.
+A refused call answers `ResourceExhausted` with no detail. The same code with a `ClickBudget` is a seat with no click
+left, and with a `FullRefusal` a room with no seat (or a server with no room): the page tells the three apart by the
+detail, and says "Too many clicks. Slow down" or "Too many tries. Wait a moment" for a rate limit. The buckets are still
+wide enough that a player never meets them.
 
 A refused call is counted in `rate_limit_refusals_total{limiter}` (see [Logs and metrics](observability.md)). The
 metrics have no key: `/metrics` is always on `httpServer.bindAddress`, as in ClickPlanet.

@@ -390,6 +390,7 @@
   "settings.mapViewOff": "オフ",
   "settings.hdGraphics": "HDグラフィック",
   "settings.clickEffects": "クリック演出",
+  "settings.playerTags": "マップにプレイヤー名を表示",
   "settings.feedback": "フィードバック",
   "settings.about": "概要",
   "settings.aboutTitle": "ClickPlanetについて",

@@ -1,5 +1,5 @@
 import {INSTAGRAM_PROFILE, TIKTOK_PROFILE, YOUTUBE_CHANNEL} from "../links.ts"
-import {DiscordIcon, InstagramIcon, TikTokIcon, YouTubeIcon} from "./components/icons.tsx"
+import {DiscordIcon, InstagramIcon, TikTokIcon, YouTubeIcon} from "@clickplanet/ui/icons.tsx"
 import DiscordButton from "./alerts/DiscordButton.tsx"
 import {DiscordOffer} from "./alerts/useDiscordAlerts.ts"
 import {t} from "../i18n/page.ts"

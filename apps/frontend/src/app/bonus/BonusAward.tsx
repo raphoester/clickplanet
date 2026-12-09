@@ -3,10 +3,10 @@ import {BonusReward} from '../../domain/bonus.ts'
 import {isFirstWin} from '../../domain/bonusGuide.ts'
 import {t} from '../../i18n/page.ts'
 import {describeReward} from './describeReward.ts'
-import BonusIcon from '../components/BonusIcon.tsx'
+import BonusIcon from '@clickplanet/ui/BonusIcon.tsx'
 import {useBonus} from './bonusStore.ts'
 import {useBonusGuide} from './bonusGuideStore.ts'
-import {useEscape} from '../components/useDialog.ts'
+import {useEscape} from '@clickplanet/ui/useDialog.ts'
 import './BonusAward.css'
 
 export const AWARD_MS = 2900

@@ -1,6 +1,6 @@
 import {ReactNode, useState} from "react";
 import {ShareAddress, shareUrl} from "../../domain/shareCard.ts";
-import {CopyIcon, ShareIcon} from "../components/icons.tsx";
+import {CopyIcon, ShareIcon} from "@clickplanet/ui/icons.tsx";
 import {deliverLink, LinkDelivery, linkDeliveryOffered, LinkOutcome} from "./deliverShare.ts";
 import {DeliveryState, useDelivery} from "./useDelivery.ts";
 import {t} from "../../i18n/page.ts";

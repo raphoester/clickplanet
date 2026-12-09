@@ -1,5 +1,60 @@
-import {describe, expect, it} from "vitest"
-import {boxTiles} from "./tileBoxes.ts"
+// @vitest-environment jsdom
+import {beforeAll, describe, expect, it, vi} from "vitest"
+import * as THREE from "three"
+import {boxTiles, createTileBoxes} from "./tileBoxes.ts"
+
+describe("createTileBoxes", () => {
+    // jsdom has no 2d canvas: the faces are drawn on one that takes every call.
+    beforeAll(() => {
+        const context = new Proxy({}, {get: () => () => ({addColorStop: () => {}, width: 0}), set: () => true})
+        vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never)
+        vi.stubGlobal("Path2D", class {})
+    })
+
+    const positions = new Float32Array([0, 0, 1, 0.01, 0, 1, 0, 0.01, 1])
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10)
+    camera.position.set(0, 0, 5)
+    camera.updateMatrixWorld()
+    const setup = ({hidden = false} = {}) => {
+        const boxes = createTileBoxes(positions, 0.01, () => hidden)
+        return {boxes, drawn: () => boxes.object.children.length}
+    }
+
+    it("bursts a box that left the map, then takes it off", () => {
+        const {boxes, drawn} = setup()
+        boxes.show(new Set([1, 2]))
+        boxes.update(10, camera, 30)
+        boxes.show(new Set([2]))
+        boxes.update(10.05, camera, 30)
+        expect(drawn()).toBe(2)
+
+        boxes.update(12, camera, 30)
+        expect(drawn()).toBe(1)
+    })
+
+    it("drops at once every box absent from the first tiles after the stream opened again", () => {
+        const {boxes, drawn} = setup()
+        boxes.show(new Set([1, 2]))
+        boxes.show(new Set([2]))
+        boxes.renew()
+        expect(drawn()).toBe(1)
+
+        boxes.show(new Set([3]))
+        expect(drawn()).toBe(1)
+        expect(boxes.tileAt(camera, 0, 0, 100, 100, false)).toBeUndefined()
+
+        boxes.show(new Set())
+        expect(drawn()).toBe(1)
+    })
+
+    it("drops a box at once in a hidden tab, which draws no frames", () => {
+        const {boxes, drawn} = setup({hidden: true})
+        boxes.show(new Set([1, 2]))
+        boxes.show(new Set())
+
+        expect(drawn()).toBe(0)
+    })
+})
 
 describe("boxTiles", () => {
     it("fits a box inside its tile once a tile is big enough to tap", () => {

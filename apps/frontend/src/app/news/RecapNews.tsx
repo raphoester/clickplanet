@@ -1,6 +1,6 @@
 import {LossRecap} from "../../backends/lossRecaps.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
-import {CloseIcon, TargetIcon} from "../components/icons.tsx"
+import {CloseIcon, TargetIcon} from "@clickplanet/ui/icons.tsx"
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
 import "./BombNews.css"

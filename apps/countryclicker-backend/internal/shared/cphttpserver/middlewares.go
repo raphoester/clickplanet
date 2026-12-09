@@ -39,6 +39,10 @@ func NewBootMiddleware(boot string) func(http.Handler) http.Handler {
 	}
 }
 
+// preflightMaxAge is how long a browser keeps a preflight's answer: Chrome's most, two hours. With none it keeps it five
+// seconds, and the first click after a pause then waits for a preflight while the next goes at once and lands first.
+const preflightMaxAge = "7200"
+
 // NewCorsMiddleware answers the origins it is given, each by its own name: the game has two domains and one API host.
 func NewCorsMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
@@ -50,6 +54,7 @@ func NewCorsMiddleware(allowedOrigins []string) func(http.Handler) http.Handler 
 			w.Header().Set("Access-Control-Allow-Headers", allowedHeaders)
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 			w.Header().Set("Access-Control-Expose-Headers", BootHeader)
+			w.Header().Set("Access-Control-Max-Age", preflightMaxAge)
 			w.Header().Add("Vary", "Origin")
 
 			if r.Method == http.MethodOptions {
