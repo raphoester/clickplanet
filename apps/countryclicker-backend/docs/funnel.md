@@ -8,7 +8,7 @@ writes a row.
 |---|---|---|
 | `arrivals` | the page loads (`Arrive`) | guest, at, host (`countryclicker.com` or `.lol`), source (`?s=`), referrer (its host), `first` (the guest's first arrival) |
 | `match_boards` | a match starts | match, board, at: the board the match plays, once a match |
-| `beats` | every 30 s while the page shows (`Beat`) | guest, at |
+| `beats` | every 30 s while the page shows (`Beat`) | guest, at: kept 30 days |
 | `steps` | the matches report it | guest, step, match, `humans` (the guests in the match: 1 for a match against bots alone, more for a shared one), at: `first_click` and `ten_clicks` (a guest's 1st and 10th take **in one match**), `match_started`, `match_finished`, `rematch` (a press on Rematch, with the match that ended), `rematch_started` (a rematch's match starts, with its own match), `box_looted` (the guest's first box opened in a match), `spread_used`, `enclose_used`, `virus_used`, `shield_placed`, `refill_used` and `bomb_dropped` (the guest's first use of each charge in a match), `knocked_out` (the guest's nation went out), `ended_last_standing` (a match the guest played ended with one nation left; a match that reached its time has `match_finished` alone), `chat_message` (the guest's first chat message in the match: its lobby, while it plays, or under its result), and the room owner's `stopped_countdown`, `restarted_countdown`, `started_now` and `changed_settings` (once per match, with the lobby's match) |
 
 Nobody joins a match once it plays, so `humans` is the same in every step of a match. A rematch plays in the same
@@ -22,6 +22,32 @@ per guest and match. The matches report steps without waiting: a queue the modul
 step when it is full (logged) rather than slow a click.
 
 A session is a guest's arrivals and beats with no gap of 5 minutes or more. Its length is its last row minus its first.
+
+## What an arrival keeps
+
+ClickPlanet's validators (`hostOf` and `tagOf` of its [arrivals](../../backend/docs/arrivals.md)), copied into
+`internal/visit`: the server checks again what the page sent, and keeps `""` for what does not pass, never refusing the
+call.
+
+- `host` and `referrer` are a host name and nothing else: lower case, letters, digits, dots and hyphens, 253 at most. A
+  path, a port or a whole address is `""`.
+- `source` is a short plain word: lower case, 32 at most, letters, digits, `_` and `-`. Anything else is `""`, so a
+  typed `?s=` cannot carry a sentence or a script.
+
+## Limits and retention
+
+- `Arrive` and `Beat` each have a bucket per caller's scope (its address over IPv4, its /64 over IPv6), by
+  `cpconnect.NewRateLimitInterceptor`, with the defaults in code (`funnel/module.go`) and no line in the YAML:
+  `funnel.arriveLimiter`, 0.5 a second and 20 in hand; `funnel.beatLimiter`, 2 a second and 60 in hand, which is 60
+  pages open behind one address. Past it is `ResourceExhausted`, and the row is not kept.
+- **The beats are kept 30 days** (`funnel.storage.beatRetention`, 720h): `internal/prune`, the chat's prune copied,
+  deletes the older ones once at boot and every `funnel.storage.pruneInterval` (1h). A beat serves two columns of the
+  daily read, the first session's length and the next-day return, and both are final two days after the newcomer
+  came; 30 days leaves a month to read them again.
+- **The arrivals, the steps and the boards are kept for good**: they are the counts, one row per page load or per
+  guest, step and match, and `first` reads every arrival a guest ever made.
+- **So the daily read is right for the last 29 days.** For an older day, the newcomers and every step's share stay
+  right; the median first session reads 0 and the next-day return counts the arrivals alone.
 
 ## The daily read
 

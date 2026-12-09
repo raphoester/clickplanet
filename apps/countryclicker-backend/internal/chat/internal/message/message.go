@@ -92,11 +92,22 @@ type Record struct {
 	UserAgent string
 }
 
-// Report is a guest's notice that a message breaks the rules, for the operator to read.
 type Report struct {
 	Message  ID
 	Reporter Guest
 	At       time.Time
+}
+
+type Reported struct {
+	Room   Room
+	Sender Guest
+	First  bool
+}
+
+type Removal struct {
+	Seq     int64
+	Message ID
+	Room    Room
 }
 
 type Store interface {
@@ -104,7 +115,8 @@ type Store interface {
 	// The newest limit messages of room since, oldest first.
 	History(ctx context.Context, room Room, since time.Time, limit int) ([]Snapshot, error)
 	// ErrNotKept for a message gone or never sent. A second report of a message by the same guest is the first.
-	Report(ctx context.Context, report Report) error
+	Report(ctx context.Context, report Report) (Reported, error)
+	RemovalsAfter(ctx context.Context, seq int64) ([]Removal, error)
 	// The messages sent before cutoff go, with their reports.
 	DeleteBefore(ctx context.Context, cutoff time.Time) (int64, error)
 }

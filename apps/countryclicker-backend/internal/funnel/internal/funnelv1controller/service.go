@@ -13,10 +13,16 @@ import (
 	funnelv1 "github.com/raphoester/countryclicker-backend/generated/proto/funnel/v1"
 	"github.com/raphoester/countryclicker-backend/generated/proto/funnel/v1/funnelv1connect"
 	"github.com/raphoester/countryclicker-backend/internal/funnel/internal/visit"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpconnect"
 )
 
-// ErrUnknownCaller is the callers' answer to a call whose token names no guest.
-var ErrUnknownCaller = errors.New("the call's token names no guest")
+var (
+	// ErrUnknownCaller is the callers' answer to a call whose token names no guest.
+	ErrUnknownCaller = errors.New("the call's token names no guest")
+
+	ErrTooManyArrivals = errors.New("too many arrivals")
+	ErrTooManyBeats    = errors.New("too many beats")
+)
 
 type Callers interface {
 	GuestOf(ctx context.Context, header http.Header) (uuid.UUID, error)
@@ -30,6 +36,14 @@ type Service struct {
 
 var _ funnelv1connect.FunnelServiceHandler = Service{}
 
+func NewArriveRateLimitInterceptor(limiter cpconnect.Limiter) connect.Interceptor {
+	return cpconnect.NewRateLimitInterceptor(limiter, ErrTooManyArrivals, funnelv1connect.FunnelServiceArriveProcedure)
+}
+
+func NewBeatRateLimitInterceptor(limiter cpconnect.Limiter) connect.Interceptor {
+	return cpconnect.NewRateLimitInterceptor(limiter, ErrTooManyBeats, funnelv1connect.FunnelServiceBeatProcedure)
+}
+
 func (s Service) Arrive(
 	ctx context.Context,
 	req *connect.Request[funnelv1.ArriveRequest],
@@ -39,10 +53,7 @@ func (s Service) Arrive(
 		return nil, err
 	}
 	from := req.Msg.GetArrival()
-	arrival, err := visit.NewArrival(guest, s.Now(), from.GetHost(), from.GetSource(), from.GetReferrer())
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
-	}
+	arrival := visit.NewArrival(guest, s.Now(), from.GetHost(), from.GetSource(), from.GetReferrer())
 	if err := s.Store.Arrive(ctx, arrival); err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers Internal.
 	}
