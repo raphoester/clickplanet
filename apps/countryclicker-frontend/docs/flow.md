@@ -182,9 +182,14 @@ virus is "No virus".
 
 On `MatchEnded`, one card, in ClickPlanet's pieces:
 
-- **The winner**: its flag and name in gold, on one baseline (the flag as tall as the capitals, `Flag` with
-  `height="cap"`), over ClickPlanet's gold rays, still. The name's size fits the card's width. "Last nation standing"
-  under it when the match ended so.
+- **The winner**: its flag and "Andorra wins" in gold (the flag as tall as the capitals, `Flag` with `height="cap"`),
+  over ClickPlanet's gold rays, still. The name is the whole one (`fullCountryName`: "United Kingdom", "Liechtenstein"),
+  never the catalogue's cut one. The title's size fits the card's width, down to 30 px; a longer title goes on two
+  balanced lines there. "Last nation standing" under it when the match ended so.
+- **Home**, ClickPlanet's icon button with a house, in the card's top left corner, the title under it. It goes home
+  and calls nothing: `LeaveRoom` refuses a room whose match ended. The guest has no seat in the room's next match, so
+  it counts in no rematch. The server still keeps it among the room's guests while the result lasts: a reload shows the
+  result again.
 - **Your box** (ClickPlanet's leader frame: a red ring, gold when your nation won): your rank in the match ("11th",
   "of 12"), your takes, and your nation's place with its flag.
 - **The nations at their places**, ClickPlanet's coins for the first three, each with its players under it, most takes
@@ -198,7 +203,7 @@ The card is 600 px wide at most and its list scrolls. On a phone it leaves the c
 state may already be its next match. It shows only for a guest who had a seat in that match (`showsResult` in
 `src/domain/match.ts`), and the globe keeps the ended match's map behind it.
 
-Two buttons:
+Two buttons under the list:
 
 - **Rematch** calls `MatchService.Rematch` on the room. The first press opens the room's next match, same room and link,
   for your flag; its 20 s countdown starts then. Once you sit in it, the lobby takes the place of the result. Who has

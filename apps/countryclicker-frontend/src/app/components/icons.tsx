@@ -36,3 +36,11 @@ export function BotIcon({size = 14}: IconProps) {
         <path d="M9 13.5v1M15 13.5v1"/>
     </svg>
 }
+
+export function HomeIcon({size = 14}: IconProps) {
+    return <svg {...base(size)}>
+        <path d="M3.5 11 12 3.5l8.5 7.5"/>
+        <path d="M6 9.5V20h12V9.5"/>
+        <path d="M10 20v-5.5h4V20"/>
+    </svg>
+}
