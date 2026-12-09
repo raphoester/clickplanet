@@ -73,8 +73,9 @@ store or a language.
 - `ChatToast.tsx` and `useNewLines.ts`: the peek at a new line and what flashes.
 - `chatLog.ts` (the log's arithmetic: `addMessages`, `withRemoved`, `unseenAfter`, `startsGroup`, `quoteOf`, …),
   `chatLinks.ts` (an address in a message; `links: false` on an author leaves it text), `QuoteLine.tsx`, `chat.css`.
-- Beside them, what they need: `icons.tsx`, `truncate.ts`, `useEscape.ts`, `usePageVisible.ts`. ClickPlanet's old
-  paths re-export them.
+- Beside them, what they need: `icons.tsx`, `truncate.ts`, `useEscape.ts`, `usePageVisible.ts`, and `useEdge.ts`
+  (an element's height or edge as a property of the page's root: ClickPlanet's dock, and what Country Clicker's peek
+  sits over). ClickPlanet's old paths re-export them.
 
 **What stays in the app**: the panel around them, the data (history, stream, seen mark, send) and the words.
 ClickPlanet's wrappers (`app/chat/ChatLog.tsx`, `ChatComposer.tsx`) read its stores, names, flags, titles, reactions,

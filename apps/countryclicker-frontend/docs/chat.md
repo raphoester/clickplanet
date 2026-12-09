@@ -22,7 +22,11 @@ ClickPlanet's, from `packages/ui/src/chat/` (see [Shared packages](../../../docs
   The head's count is the lines after it that are not the guest's own. The first line said in an open, empty chat is
   read at once.
 - **The peek**: on a phone with the chat closed, a new line shows over the page for 4 s (`ChatToast`); a tap opens the
-  chat.
+  chat. It sits where ClickPlanet's does: over the globe, clear of what stands at the bottom. `Chat.css` puts it over
+  the highest of the folded bar, the room's sheet (`--lobby-sheet-height`, published by `Room.tsx`) and the match's
+  dock (`--dock-drawn-height`, published by the `Hud`), both with ClickPlanet's `useEdge`. The sheet's height stops
+  210px under the top, so the peek never reaches the status. The result's card leaves an 84px band over the bar
+  (`.result-overlay` in `index.css`).
 - **A removed message** (`message_removed` on the stream) keeps its place and reads "This message has been deleted",
   as on ClickPlanet; the next read of the history leaves it out.
 - **An address stays text.** ClickPlanet draws no link in a guest's message, and every player here is a guest

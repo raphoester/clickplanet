@@ -135,12 +135,19 @@
     padding: 0 var(--space-1);
 }
 
-/* The peek over the folded bar, on a phone. */
+/* The peek, on a phone: where ClickPlanet puts it, over the globe, clear of what stands at the bottom. That is the
+   folded bar, the room's sheet over it (its height from Room.tsx) or the match's dock beside it (its height from the
+   Hud), whichever ends highest. The result's card leaves it a band over the bar (index.css). */
 .chat-toast {
+    --peek-gap: 10px;
     position: fixed;
     left: var(--space-2);
-    bottom: calc(var(--space-2) + 48px);
-    z-index: 2;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + max(
+        var(--space-2) + 48px + var(--peek-gap),
+        var(--space-2) + 52px + var(--lobby-sheet-height, -100vh) + var(--peek-gap),
+        var(--space-4) + var(--dock-drawn-height, -100vh) + var(--peek-gap)
+    ));
+    z-index: 3;
 }
 
 @media (min-width: 760px) {

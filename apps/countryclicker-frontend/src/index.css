@@ -471,9 +471,10 @@ body {
     box-shadow: inset -2px -3px 0 var(--bronze-shade), inset 2px 2px 0 color-mix(in srgb, var(--text) 40%, transparent);
 }
 
+/* On a phone the card keeps clear of the folded chat's bar and of the band over it, where the chat's peek shows. */
 @media (max-width: 759px) {
     .result-overlay {
-        padding-bottom: calc(64px + env(safe-area-inset-bottom));
+        padding-bottom: calc(64px + 84px + env(safe-area-inset-bottom));
     }
 }
 
