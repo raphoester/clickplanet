@@ -87,11 +87,11 @@ func TestFranceNoLongerStartsBetweenItsEnemies(t *testing.T) {
 		m := startedFor(t, g, r, seed, "fr")
 
 		assert.Equal(t, 1, frontsOf(g, m)[0], "seed %d: %v", seed, flagsOf(m.Snapshot()))
-		paris := m.Snapshot().Nations[0].Capital
-		for _, nation := range m.Snapshot().Nations[1:] {
+		nations := m.Snapshot().Nations
+		for _, nation := range nations[1:] {
 			drawn.Add(nation.Flag)
-			assert.LessOrEqual(t, g.Apart(paris, nation.Capital), float64(r.NearKm), "seed %d: %s", seed, nation.Flag)
 		}
+		assert.LessOrEqual(t, nearestKm(g, nations[0].Capital, nations[1:]), float64(r.NearKm), "seed %d", seed)
 	}
 	assert.Greater(t, drawn.Len(), 10, "the draw stays varied")
 }
