@@ -36,6 +36,7 @@ type rival struct {
 	walk []uint16
 	// The fewest takes from the nation's land to its capital: 1 when its land touches it.
 	steps int
+	land  int
 	// How many other nations hold land within two rings of its capital.
 	pressure int
 }
@@ -48,11 +49,15 @@ func (m *Match) sightOf(nation int, a aim) *sight {
 	}
 	neutral, enemy := m.frontier(s.own)
 	s.reach = append(neutral, enemy...)
+	m.joints.Clear(m.ground.Tiles())
+	m.joints.Read(m.ground, n.Capital, s.owned)
 	for _, other := range m.nations {
 		if other.Index == nation || m.out[other.Index] {
 			continue
 		}
 		s.rivals = append(s.rivals, s.rivalOf(other))
+		owner := other.Owner()
+		m.joints.Read(m.ground, other.Capital, func(tile ground.Tile) bool { return m.owners[tile-1] == owner })
 	}
 	s.target = a.pick(m, nation, s.rivals)
 	if s.target >= 0 {
@@ -69,7 +74,7 @@ func (m *Match) sightOf(nation int, a aim) *sight {
 func (s *sight) rivalOf(other Nation) rival {
 	r := rival{
 		nation: other.Index, capital: other.Capital, shields: int(s.m.shields[other.Capital-1]),
-		walk: s.m.ground.StepsFrom(other.Capital), steps: ground.Unwalked,
+		walk: s.m.ground.StepsFrom(other.Capital), steps: ground.Unwalked, land: s.m.tiles[other.Index],
 	}
 	for _, tile := range s.reach {
 		r.steps = min(r.steps, int(r.walk[tile-1])+1)
@@ -121,6 +126,11 @@ func (s *sight) rivalAt(tile ground.Tile) (rival, bool) {
 		}
 	}
 	return rival{}, false
+}
+
+// owned is whether the nation holds tile.
+func (s *sight) owned(tile ground.Tile) bool {
+	return s.m.owners[tile-1] == s.own
 }
 
 // enemy is whether another nation holds tile.

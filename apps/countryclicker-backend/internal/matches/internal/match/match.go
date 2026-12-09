@@ -111,8 +111,10 @@ type Match struct {
 	stopped bool
 	// How the bots play, from the rules' difficulty.
 	botPlay botPlay
-	// Each nation's target, the rival whose capital its bots go for: -1 for none.
-	aims []int
+	// Each nation's target, the rival whose capital its bots go for: -1 for none. And the joints of the lands, read on
+	// a bot's turn.
+	aims   []int
+	joints ground.Joints
 	// How many box drops the match has played.
 	drops  int
 	reason EndReason

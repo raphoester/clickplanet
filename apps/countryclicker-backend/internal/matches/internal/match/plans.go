@@ -59,7 +59,7 @@ func planOf(d rules.Difficulty) (*plan, error) {
 	case rules.Hard:
 		return &plan{aim: aim{pressure: 2, stick: 5}, rules: []rule{
 			gain{}, spend{spread: 20, enclose: 10, bomb: 50}, defence{radius: 1, weight: 5, lift: 40}, siege{weight: 8},
-			capture{value: 500}, compact{weight: 1}, loot{box: 40, reach: 4},
+			capture{value: 500}, sever{weight: 20}, compact{weight: 1}, loot{box: 40, reach: 4},
 		}}, nil
 	}
 	return nil, fmt.Errorf("no plan for bot difficulty %q", d)
@@ -189,8 +189,10 @@ func (g siege) worth(s *sight, mv *move) int {
 	return g.weight * max(0, 3-off)
 }
 
-// capture goes for the rivals' capitals: a strike on a shield is worth more the fewer are left, and a capital taken,
-// which knocks its nation out, all of it; a capital a blast leaves blank, half.
+// capture goes for the rivals' capitals: a capital taken knocks its nation out, worth value and its land, each tile as
+// a blast on it when the knock-out blanks the land and as a take of it when the taker gets it; a capital a blast
+// leaves blank wipes its nation out, its land blanked by the cut; a strike on a shield is worth its share of the
+// knock-out, more the fewer are left.
 type capture struct {
 	value int
 }
@@ -199,20 +201,48 @@ func (c capture) worth(s *sight, mv *move) int {
 	worth := 0
 	for _, tile := range mv.strikes {
 		if r, ok := s.rivalAt(tile); ok {
-			worth += c.value / (r.shields + 1)
+			worth += c.knockOut(s, r, s.m.rules.KnockOut) / (r.shields + 1)
 		}
 	}
 	for _, tile := range mv.takes {
-		if _, ok := s.rivalAt(tile); ok {
-			worth += c.value
+		if r, ok := s.rivalAt(tile); ok {
+			worth += c.knockOut(s, r, s.m.rules.KnockOut)
 		}
 	}
 	for _, tile := range mv.cleared {
-		if _, ok := s.rivalAt(tile); ok {
-			worth += c.value / 2
+		if r, ok := s.rivalAt(tile); ok {
+			worth += c.knockOut(s, r, rules.Blank)
 		}
 	}
 	return worth
+}
+
+func (c capture) knockOut(_ *sight, r rival, land rules.KnockOut) int {
+	switch land {
+	case rules.Blank:
+		return c.value + 10*r.land
+	case rules.ToTaker:
+		return c.value + 12*r.land
+	}
+	return c.value
+}
+
+// sever cuts enemy land off its capital: the most a tile the move takes or blasts would cut, each tile weight. A
+// rival's capital is capture's.
+type sever struct {
+	weight int
+}
+
+func (c sever) worth(s *sight, mv *move) int {
+	most := 0
+	for _, tiles := range [][]ground.Tile{mv.takes, mv.cleared} {
+		for _, tile := range tiles {
+			if _, capital := s.rivalAt(tile); s.enemy(tile) && !capital {
+				most = max(most, s.m.joints.Cut(tile))
+			}
+		}
+	}
+	return c.weight * most
 }
 
 // compact grows the land in one piece: a tile touching more of it.
