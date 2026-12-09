@@ -76,7 +76,7 @@ answers: the seat goes, the crown passes to the next oldest guest, and a reload 
 longer answers that room, nor a result the guest read before it. The page keeps no room id past its boot: `?r=` leaves
 the address then, and `sessionStorage` holds only the board. A match that started meanwhile shows; a failed call shows
 "That did not go through" under the row. A guest with no seat (its flag full) has none to free: Leave goes home at once.
-A match that plays has no Leave.
+A match that plays has no Leave: only [Home](#home), once your nation is out.
 
 Your name shows in a field over the players list, prefilled with your seat's (the generated "Guest 4821" until you pick one). Save calls
 `GuestService.SetName`; the room sends its state again with the new name. `src/domain/names.ts` is ClickPlanet's
@@ -145,7 +145,17 @@ Land cut off from its nation's capital goes blank with the change that cut it
 `KnockedOut` carries its `cut`, and `withTake`, `withClaim`, `withBlast` and `withKnockOut` blank those tiles at the
 change's version, with their shields and infection; a box on one stays. The globe draws the owners, so the land goes
 blank in the same frame as the take. A nation with no tile left is out: greyed in the list, and for its players "Your nation is out", no
-clicks, no slots; they still watch and chat. The result follows at once when one nation is left.
+clicks, no slots; they still watch and chat, or go [Home](#home). The result follows at once when one nation is left.
+
+### Home
+
+ClickPlanet's icon button with a house. It shows in two places: in the top left corner of the screen while "Your nation
+is out" shows (`.hud-home`, beside the clock and over the nations, clear of the chat at the bottom, at 390 px too), and
+on the result's card. It calls `LeaveRoom`, then goes home (`goHome` in `App.tsx`); it goes home when the call fails
+too, with a console warning. The server takes the guest out of the room
+([matches](../../countryclicker-backend/docs/matches.md#the-room)): a reload stays home, Play opens another room, the
+crown passes, and the others keep the guest's line in the result. A guest whose nation lives has no Home in the match:
+the server would refuse it.
 
 ### Loot
 
@@ -186,10 +196,8 @@ On `MatchEnded`, one card, in ClickPlanet's pieces:
   over ClickPlanet's gold rays, still. The name is the whole one (`fullCountryName`: "United Kingdom", "Liechtenstein"),
   never the catalogue's cut one. The title's size fits the card's width, down to 30 px; a longer title goes on two
   balanced lines there. "Last nation standing" under it when the match ended so.
-- **Home**, ClickPlanet's icon button with a house, in the card's top left corner, the title under it. It goes home
-  and calls nothing: `LeaveRoom` refuses a room whose match ended. The guest has no seat in the room's next match, so
-  it counts in no rematch. The server still keeps it among the room's guests while the result lasts: a reload shows the
-  result again.
+- **[Home](#home)**, in the card's top left corner, the title under it. The guest has no seat in the room's next
+  match, so it counts in no rematch.
 - **Your box** (ClickPlanet's leader frame: a red ring, gold when your nation won): your rank in the match ("11th",
   "of 12"), your takes, and your nation's place with its flag.
 - **The nations at their places**, ClickPlanet's coins for the first three, each with its players under it, most takes
@@ -209,10 +217,11 @@ Two buttons under the list:
   for your flag; its 20 s countdown starts then. Once you sit in it, the lobby takes the place of the result. Who has
   not pressed yet sees the countdown and how many are in on the button. Once the rematch plays, the button goes. The
   button waits while its call is on its way: a second press sends nothing.
-- **Play again** starts over at Play.
+- **Play again** leaves the room as Home does (`LeaveRoom`), then starts over at Play: the crown does not stay with a
+  guest who plays elsewhere.
 
 A reload on the result reads it again: `GetCurrentMatch` answers the room whose result you had a seat in, and the
-stream sends the result after the room's state.
+stream sends the result after the room's state. Not after Home or Play again: the guest left that room.
 
 ## The notes
 
