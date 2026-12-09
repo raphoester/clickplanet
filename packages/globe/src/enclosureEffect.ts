@@ -1,7 +1,6 @@
 import * as THREE from "three"
-import type {Enclosure} from "../../backends/backend.ts"
-import {tilePointSize} from "@clickplanet/globe/pointSize.ts"
-import type {BoardScale} from "@clickplanet/globe/domain/boardScale.ts"
+import {tilePointSize} from "./pointSize.ts"
+import type {BoardScale} from "./domain/boardScale.ts"
 
 import markVertex from "./shaders/enclosureMark/vertex.glsl"
 import markFragment from "./shaders/enclosureMark/fragment.glsl"
@@ -30,6 +29,9 @@ const WAVE_REACH = 3.5
 const MAX_PLAYING = 12
 
 const GOLD = new THREE.Color(1.0, 0.68, 0.16)
+
+// A shape somebody closed: the tile that closed it, the tiles of its wall and the tiles it filled, in the order they fill.
+export type Enclosure = {closingTile: number, wall: readonly number[], filled: readonly number[]}
 
 export type Mark = {
     tile: number

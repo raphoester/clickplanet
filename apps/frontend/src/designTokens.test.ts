@@ -17,7 +17,6 @@ const TS_HEX = /["'`]#[0-9a-f]{6}(?:[0-9a-f]{2})?\b/i
 const FONT_NAME = /Luckiest|Rubik|Oswald|Segoe|Tahoma|Helvetica|Verdana|Inter\b/
 
 const BRANDS = new Set(["app/account/ProviderButton.tsx"])
-const FONT_FACES = new Set(["app/titleFont.ts"])
 const DOM_IN_VIEWER = new Set(["app/viewer/bonusPointer.ts", "app/viewer/clickJuice.ts"])
 const DOM_IN_GLOBE = ["questionMark.ts", "blastMark.ts"]
 
@@ -110,7 +109,7 @@ describe("the design tokens", () => {
     it("name the two faces in one place outside the stylesheets", () => {
         const found = filesUnder(`${SRC}app`, /\.tsx?$/)
             .map((file) => `app/${file}`)
-            .filter((file) => !file.includes(".test.") && !FONT_FACES.has(file))
+            .filter((file) => !file.includes(".test."))
             .filter((file) => FONT_NAME.test(read(`${SRC}${file}`)))
 
         expect(found).toEqual([])

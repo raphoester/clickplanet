@@ -137,6 +137,9 @@ export type Backends = {
     changeSettings(matchId: string, settings: Settings): Promise<Ordering>
 }
 
+// Three of the server's 5 s heartbeats (httpServer.streamHeartbeat) missed: the match's stream is dead.
+export const MATCH_SILENCE_MS = 15_000
+
 export type MatchStreamEnds = {onResumed: () => void, onGone: () => void}
 
 // A match's events over ClickPlanet's stream. The server sends the match's state whole first each time it opens, so
@@ -177,6 +180,7 @@ export function listenToMatch(
             stopsOn: (e) => [Code.NotFound, Code.Unauthenticated].includes(ConnectError.from(e).code),
             onStopped: onGone,
             reopenOnWake: true,
+            silenceLimitMs: MATCH_SILENCE_MS,
             wakeups,
         },
     )

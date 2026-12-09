@@ -87,7 +87,8 @@ effects stay here. The list below names each file where it is.
   them to a tube around the globe, and `camera.zoom` would fan them out across
   the screen on the way in. Its scene is not the one `disposeScene` walks, so
   `startAnimation`'s `stop()` disposes it by hand.
-- `enclosureEffect.ts` — what every screen shows when somebody closes a shape
+- `enclosureEffect.ts`, in the shared package since 2026-12-09, as Country Clicker plays it too
+  ([shared packages](../../../docs/packages.md)) — what every screen shows when somebody closes a shape
   with the enclose bonus (`tilesEnclosed` on the stream, its one event: no tile update comes for its tiles, so
   `globe.ts` first gives them to the flag at its version with `MapTiles.applyEnclosure`, as it lands a bomb with
   `applyBlast`, after the updates that came before it): the outline lights up
@@ -101,7 +102,7 @@ effects stay here. The list below names each file where it is.
   (`unitsPerPixel`): a sprite has one depth, so off the middle of the globe the
   curve of the ground hid half of it. The camera is orthographic, so the pull
   moves only the depth, never the place on screen.
-- `clickEffects.ts` — the same, for every click made with spread on
+- `spreadEffect.ts` (`createClickEffects`), in the shared package too — the same, for every click made with spread on
   (`tilesSpread`: a green burst, a spark popping onto each tile around it in
   turn, the near ring before the far one, two rings). A spread of many rings throws its sparks closer together, so the
   last lands in `SPREAD_THROW_WINDOW` (0.3 s) and 36 sparks land as soon as 6 did. It reuses the enclosure's shaders, with normal rather than

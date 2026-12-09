@@ -1,4 +1,4 @@
-import {EARTH_1_SCALE} from "@clickplanet/globe/domain/boardScale.ts"
+import {EARTH_1_SCALE} from "./domain/boardScale.ts"
 import {describe, expect, it} from "vitest"
 import * as THREE from "three"
 import {
@@ -12,8 +12,8 @@ import {
     OUTLINE_SECONDS,
     WAVE_SECONDS,
     waveLook,
+    type Enclosure,
 } from "./enclosureEffect.ts"
-import type {Enclosure} from "../../backends/backend.ts"
 
 const STEP = 0.01
 const around = Array.from({length: 6}, (_, i) => {
@@ -23,12 +23,9 @@ const around = Array.from({length: 6}, (_, i) => {
 const positions = new Float32Array([0, 0, 1, ...around.flatMap(p => [p.x, p.y, p.z])])
 
 const ring: Enclosure = {
-    countryId: "fr",
     closingTile: 2,
     wall: [2, 3, 4, 5, 6, 7],
     filled: [1],
-    struck: [],
-    version: {epoch: 1, seq: 1},
 }
 
 const startOf = (enclosure: Enclosure, tile: number) =>

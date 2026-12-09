@@ -228,18 +228,21 @@ func TestASeatOfANationWipedOutCanNeitherClickNorBomb(t *testing.T) {
 	assert.Equal(t, match.Playing, m.Phase())
 }
 
-func TestABombBlanksEveryHeldTileInItsTwoRingsButStrikesAShieldedOne(t *testing.T) {
+func TestABombBlanksEveryHeldTileInItsCircleButStrikesAShieldedOne(t *testing.T) {
 	g := boardGround(t)
 	m := war(t, g, 2, 3)
 	paris, _ := g.Capital("fr")
-	m.Hold(0, g.Disc(paris, 3)...)
+	m.Hold(0, g.Disc(paris, 4)...)
 	m.Give(0, match.Charges{Bombs: 1})
+	circle := g.Within(paris, m.BombRadius())
 
 	blast, err := m.Drop(host.Guest, paris)
 
 	require.NoError(t, err)
 	assert.Equal(t, []match.Strike{{Tile: paris, Shields: 2}}, blast.Struck)
-	assert.ElementsMatch(t, g.Disc(paris, 2), blast.Cleared, "the 18 tiles of its two rings, the capital kept")
+	assert.Subset(t, circle, g.Disc(paris, 2), "its two rings are in its circle")
+	assert.ElementsMatch(t, slices.DeleteFunc(slices.Clone(circle), func(tile ground.Tile) bool { return tile == paris }), blast.Cleared,
+		"every tile within the radius the page draws, the capital kept")
 	assert.Equal(t, 0, blast.Charges.Bombs)
 	assert.Empty(t, blast.Out)
 	snapshot := m.Snapshot()

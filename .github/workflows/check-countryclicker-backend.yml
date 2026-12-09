@@ -62,10 +62,10 @@ jobs:
           go-version-file: apps/countryclicker-backend/go.mod
           cache-dependency-path: apps/countryclicker-backend/go.sum
 
-      # version must match GOLANGCI_LINT_VERSION in apps/countryclicker-backend/Makefile.
+      # The hooks' make targets read the same .golangci-lint-version and go.mod's Go.
       - uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.13.1
+          version-file: .golangci-lint-version
           working-directory: apps/countryclicker-backend
 
       - run: make check-format

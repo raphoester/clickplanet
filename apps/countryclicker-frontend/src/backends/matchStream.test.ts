@@ -14,8 +14,8 @@ import {
     Standing,
     TileTaken,
 } from "../gen/grpc/matches/v1/matches_pb.ts"
-import {SILENCE_LIMIT_MS, WAKE_QUIET_MS, type Wakeups} from "@clickplanet/net/transport.ts"
-import {listenToMatch, type MatchUpdate} from "./backends.ts"
+import {WAKE_QUIET_MS, type Wakeups} from "@clickplanet/net/transport.ts"
+import {listenToMatch, MATCH_SILENCE_MS, type MatchUpdate} from "./backends.ts"
 
 type Opened = {signal: AbortSignal, push: (event: MatchEvent) => void, fail: (error: unknown) => void}
 
@@ -240,7 +240,7 @@ describe("a match's stream after the page was away", () => {
         server.latest().push(state(Phase.PLAYING, 4n, [1, 2], []))
         await settle()
 
-        await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS)
+        await vi.advanceTimersByTimeAsync(MATCH_SILENCE_MS)
         expect(server.opened).toHaveLength(2)
         server.latest().push(state(Phase.ENDED, 5n, [1, 2], []))
         server.latest().push(ended())

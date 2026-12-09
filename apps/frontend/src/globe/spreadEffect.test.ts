@@ -1,5 +1,5 @@
 import {EARTH_1_SCALE, scaleOf} from "@clickplanet/globe/domain/boardScale.ts"
-import {FIXTURE_1} from "../../testdata/boards.ts"
+import {FIXTURE_1} from "../testdata/boards.ts"
 import {describe, expect, it} from "vitest"
 import * as THREE from "three"
 import {
@@ -12,8 +12,8 @@ import {
     SPREAD_THROW_STAGGER,
     SPREAD_TRAVEL_SECONDS,
     waveLook,
-} from "./clickEffects.ts"
-import type {SpreadClick} from "../../backends/backend.ts"
+    type SpreadClick,
+} from "@clickplanet/globe/spreadEffect.ts"
 
 const STEP = 0.004
 const around = Array.from({length: 6}, (_, i) => {
@@ -24,7 +24,7 @@ const positions = new Float32Array([0, 0, 1, ...around.flatMap(p => [p.x, p.y, p
 const tileAt = (tile: number) => new THREE.Vector3(
     positions[(tile - 1) * 3], positions[(tile - 1) * 3 + 1], positions[(tile - 1) * 3 + 2]).normalize()
 
-const spread: SpreadClick = {countryId: "br", tile: 1, spread: [5, 2, 7, 3, 6, 4]}
+const spread: SpreadClick = {tile: 1, spread: [5, 2, 7, 3, 6, 4]}
 
 describe("choreographSpread", () => {
     it("bursts at the tile clicked and throws one spark onto each tile around it", () => {
@@ -67,7 +67,7 @@ describe("choreographSpread", () => {
             const [q, r] = hexes[tile - 1]
             return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
         }
-        const wide: SpreadClick = {countryId: "br", tile: 1, spread: hexes.map((_, i) => i + 1).slice(1).reverse()}
+        const wide: SpreadClick = {tile: 1, spread: hexes.map((_, i) => i + 1).slice(1).reverse()}
 
         const landings = choreographSpread(wide, disc, EARTH_1_SCALE).sparks.filter(spark => spark.role === "landing")
         const rings = landings.map(landing => ringOf(1 + hexes.findIndex((_, i) => landing.to.distanceTo(

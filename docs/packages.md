@@ -11,7 +11,9 @@ shaders), the painted flags (`flagAtlas.ts`, `flagSlots.ts`, `borderField.ts`, `
 `territoryLayer.ts`), the borders and the province lines (`borderLines.ts` and its worker), the bridges (`bridges.ts`,
 `bridgeArcs.ts`), the hover (`tilePicker.ts`), the click glints (`clickGlints.ts`), the zoom limits and the tile sizes
 (`zoom.ts`, `pointSize.ts`), the scene, the earth, the air, the stars, the terrain, the capitals, the shield marks, the
-blasts, the bomb's sound and the sound player (`synths.ts`, `soundPlayer.ts`, plain Web Audio), the bonus box, the
+blasts, the spread click's sparks and rings and the closed shape's wall, fill and rings (`spreadEffect.ts`,
+`enclosureEffect.ts`, `shaders/enclosureMark`, `shaders/enclosureWave`), the sounds of the bomb, the spread and the
+enclosure and the sound player (`synths.ts`, `soundPlayer.ts`, plain Web Audio), the bonus box, the
 fortify waves, the frame loop and the pixel ratio. Its `domain/` holds the board's geometry
 (`board.ts`, `lattice.ts`, `latticeCells.ts`, `tileChunks.ts`, `terrain.ts`, `provinces.ts`, `landmasses.ts`, the
 outline files, `boardScale.ts`) and the few types those files share.
@@ -25,10 +27,10 @@ outline files, `boardScale.ts`) and the few types those files share.
   (`setOutlineMarks`, the tiles' eighth mark) and, zoomed out, a gold band in its cell (`outlinedCell`, `NO_CELL` by
   default); `createBridgeArcs` takes the lift, ClickPlanet's arch (`ARCHED`, the default) or none (`ON_THE_SEA`);
   `bonusBox.ts` exports its faces, halo, spin and burst, so Country Clicker's box on a tile wears ClickPlanet's look.
-- **The sound**: `synths.ts` holds the bomb's sound (`bomb`) and the pieces ClickPlanet's other sounds are built of
-  (`tone`, `filteredNoise`, `reverb`, `blastRig`, `fall`); its other sounds stay in its `src/app/sound/synths.ts`.
+- **The sound**: `synths.ts` holds the sounds both games play (`bomb`, `spread`, `enclose`) and the pieces ClickPlanet's other sounds are built of
+  (`tone`, `filteredNoise`, `reverb`, `blastRig`, `fall`, `detune`); its other sounds stay in its `src/app/sound/synths.ts`.
   `soundPlayer.ts` is ClickPlanet's player with the sounds and their gaps handed in: ClickPlanet hands it its 21
-  sounds and its settings, Country Clicker the bomb alone ([sound](../apps/frontend/docs/sound.md)).
+  sounds and its settings, Country Clicker the bomb, the spread and the enclosure ([sound](../apps/frontend/docs/sound.md)).
 
 **`packages/ui`, `@clickplanet/ui`: the shared look.** `tokens.css` (every colour, font, size, radius, outline and
 shadow: see the page's [`DESIGN.md`](../apps/frontend/DESIGN.md)), `base.css` (the panel, the box in a panel, the
@@ -41,13 +43,22 @@ click up to 12 or a bar past it, the draw loop that runs only while the bank fil
 flash on a drained bank). The app hands it the budget, the count of refusals, and its own words and number format.
 ClickPlanet's dock around it stays in its app (`ClickBudgetMeter.tsx`: the rally chip, the toll, the wait, the
 sign-in offer, the popover, the frozen map, the tray), as does Country Clicker's (`.click-dock` in its `index.css`).
-Country Clicker links `packages/ui` for the meter, the connection card and the two hooks below: its tokens and base
-CSS are still its own copies.
+**The flag beside text** is in it since 2026-12-09 too: `CountryFlag.tsx` with `CountryFlag.css`, and `titleFont.ts`
+(`TITLE_CAP_HEIGHT`, the height of Luckiest Guy's capitals). The flag stands in a box 1em wide and as tall as the
+capitals, which sits on the text's baseline: put it inline in the line, or in a flex row with `align-items: baseline`,
+never centred on the box ([`DESIGN.md`](../apps/frontend/DESIGN.md)). Its size is the font size around it; a flag with
+no text beside it gets a wrapper with a `font-size` and `line-height: 0`. It is out of the accessibility tree: a flag
+with no name beside it goes in a `<span role="img" aria-label="…">`. It cuts the flag from the app's atlas
+(`@flag-atlas/atlas.json`, `@flag-atlas/atlasAsset.ts`), or draws the `picture` handed in. ClickPlanet's
+`app/components/CountryFlag.tsx` wraps it with its sold flags' pictures (`flagsStore`); Country Clicker uses it as it
+is, everywhere it draws a flag in the page. Its tests are in ClickPlanet's `src/ui/CountryFlag.test.tsx`.
 **The connection card and two hooks** are in it since 2026-12-09, when Country Clicker took ClickPlanet's network
 layer: `ConnectionLost.tsx` with its CSS (the card shown while the server cannot be reached; the app hands it its
 words, ClickPlanet's translated line or Country Clicker's English one; its place reads ClickPlanet's `--top-centre`,
 the middle of the page without it), `useConnection.ts` (the health of `packages/net` as React state) and
 `usePageVisible.ts` (whether the tab shows).
+Country Clicker links `packages/ui` for the meter, the flag, the connection card and the two hooks: its tokens and
+base CSS are still its own copies.
 
 **`packages/net`, `@clickplanet/net`: the network layer over Connect**, moved out of ClickPlanet's
 `src/backends` on 2026-12-09. Country Clicker's page ran copies of two of these files, and had none of the rest: a
@@ -61,7 +72,8 @@ room that closed while a phone had the page away left it on a dead match ([its f
   ([Connection health](../apps/frontend/docs/backends.md#connection-health)).
 - `restarts.ts`: the reload on a new boot id ([A server restart reloads the page](reload-on-restart.md)).
 - `diag.ts`: the `?diag` report ([`?diag`](../apps/frontend/docs/diag.md)), imported first in each `main.tsx`.
-- **Written for Country Clicker, off on ClickPlanet**: `openStream`'s `reopenOnWake` (every wake reopens the stream
+- **Written for Country Clicker, off on ClickPlanet**: `openStream`'s `silenceLimitMs` (a stream that has spoken is
+  dead after this long a silence, a few of its server's heartbeats; the minute without it), its `reopenOnWake` (every wake reopens the stream
   unless it spoke in the last second: a match's stream sends the whole state first, and a match cannot wait the
   minute of silence to learn that a phone cut its socket), and `renewal.ts` (`renewalInterceptor`: a unary call
   refused `Unauthenticated` renews the session once and is sent once more, as ClickPlanet's click does by hand in

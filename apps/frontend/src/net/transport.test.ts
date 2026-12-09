@@ -502,6 +502,33 @@ describe("openStream", () => {
         expect(source.opened).toHaveLength(1)
     })
 
+    it("takes a stream that has spoken for dead after its own silence limit", async () => {
+        const source = fakeSource<string>()
+        openStream(source.open, () => {}, "test", {wakeups: fakeWakeups().wakeups, silenceLimitMs: 15_000})
+        await settle()
+
+        source.latest().push("alive")
+        await settle()
+        await vi.advanceTimersByTimeAsync(14_999)
+        expect(source.opened).toHaveLength(1)
+
+        await vi.advanceTimersByTimeAsync(1)
+        expect(source.opened).toHaveLength(2)
+        expect(source.opened[0].signal.aborted).toBe(true)
+    })
+
+    it("gives a stream that has not spoken yet the long limit, whatever its own", async () => {
+        const source = fakeSource<string>()
+        openStream(source.open, () => {}, "test", {wakeups: fakeWakeups().wakeups, silenceLimitMs: 15_000})
+        await settle()
+
+        await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS - 1)
+        expect(source.opened).toHaveLength(1)
+
+        await vi.advanceTimersByTimeAsync(1)
+        expect(source.opened).toHaveLength(2)
+    })
+
     it("stops listening for wakes once closed", async () => {
         const source = fakeSource<string>()
         const page = fakeWakeups()

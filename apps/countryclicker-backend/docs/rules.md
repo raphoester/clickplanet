@@ -33,7 +33,7 @@ or less.
 A capital's shields count tiles, so the board computes them, not the table ([map sizes](matches.md#map-sizes)):
 `20261215100000_map_sizes` dropped `capital_shields` (32, `d100`'s value) and the km-scaled `bomb_rings`. A room keeps
 its own shields in its `rooms` row. The loot's knobs count tiles too, but stay in the table: the owner wants them the
-same on every board, so a bomb clears 19 tiles within 5 steps on a tiny map as on a huge one. A nation's land grows by
+same on every board, so a bomb clears 19 to 23 tiles within 5 steps on a tiny map as on a huge one. A nation's land grows by
 about 3 tiles a second, so in the first minute it reaches about 750 km from its capital on `d100`: two nations 1,500 km apart
 meet in about a minute (measured before the click quota; a nation of 3 now refills 2 clicks a second). The countdowns are as they were.
 
@@ -61,7 +61,7 @@ comes from a box now. `20261218100000_shields` added the shield, `20261220100000
 | `virus_infections` | 32 | tiles a virus infects in all, the first counted |
 | `bombs_held` | 1 | bombs a seat holds at most (ClickPlanet's cap) |
 | `bomb_range` | 5 | lattice steps from the bomber's land a bomb may hit |
-| `bomb_rings` | 2 | a blast's radius in rings: 19 tiles inland (1 to 3) |
+| `bomb_rings` | 2 | a blast's radius in rings (1 to 3): the circle of `bomb_rings + 0.5` mean spacings, 19 to 23 tiles inland at 2, land across water included ([the bomb](matches.md#loot)) |
 | `shield_held` | 15 | shields a seat holds at most |
 | `shield_per_box` | 5 | shields a box holds at most (1 to 5) |
 | `shield_per_tile` | 5 | shields a placement leaves on a tile at most (1 to 255) |

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {HeldClears, type TileLook, type Truth} from "./heldClears.ts"
+import {HeldChanges, type HeldTile, type TileLook, type Truth} from "./heldChanges.ts"
 
 const FRANCE = 1
 const SPAIN = 2
@@ -12,14 +12,18 @@ function shownBy(truth: Truth, infected: number[] = []): (tile: number) => TileL
     return (tile) => ({owner: truth.owners[tile - 1], shields: truth.shields.get(tile) ?? 0, infected: infected.includes(tile)})
 }
 
-describe("HeldClears", () => {
+describe("HeldChanges", () => {
     const before = truthOf(4, [FRANCE, FRANCE, SPAIN, SPAIN], [[4, 3]])
-    const bomb = {version: 5, cleared: [1, 2, 3], struck: [{tile: 4, shields: 2}]}
+    // A bomb at version 5: it blanks three tiles and strikes a shielded one, all when it lands.
+    const bomb: HeldTile[] = [
+        {tile: 1, at: 10.8, owner: 0, shields: 0}, {tile: 2, at: 10.8, owner: 0, shields: 0},
+        {tile: 3, at: 10.8, owner: 0, shields: 0}, {tile: 4, at: 10.8, shields: 2},
+    ]
     const after = truthOf(5, [0, 0, 0, SPAIN], [[4, 2]])
 
     it("shows the tiles a bomb changed as they were until the explosion lands", () => {
-        const held = new HeldClears()
-        held.hold(10.8, bomb, shownBy(before, [2]))
+        const held = new HeldChanges()
+        held.hold(5, bomb, shownBy(before, [2]))
         held.see(after)
 
         expect(held.looks()).toEqual(new Map([
@@ -32,8 +36,8 @@ describe("HeldClears", () => {
     })
 
     it("lets them go when it lands, and names the struck tiles", () => {
-        const held = new HeldClears()
-        held.hold(10.8, bomb, shownBy(before))
+        const held = new HeldChanges()
+        held.hold(5, bomb, shownBy(before))
         held.see(after)
 
         expect(held.land(10.8)).toEqual([4])
@@ -42,16 +46,16 @@ describe("HeldClears", () => {
     })
 
     it("gives a tile changed after the bomb to its change at once", () => {
-        const held = new HeldClears()
-        held.hold(10.8, bomb, shownBy(before))
+        const held = new HeldChanges()
+        held.hold(5, bomb, shownBy(before))
         held.see(truthOf(6, [SPAIN, 0, 0, SPAIN], [[4, 1]]))
 
         expect([...held.looks().keys()]).toEqual([2, 3])
     })
 
     it("shows a change from before the bomb that is painted after the bomb came", () => {
-        const held = new HeldClears()
-        held.hold(10.8, bomb, shownBy(before))
+        const held = new HeldChanges()
+        held.hold(5, bomb, shownBy(before))
         held.see(truthOf(4.5, [SPAIN, FRANCE, SPAIN, SPAIN], [[4, 3]]))
         held.see(after)
 
@@ -59,12 +63,34 @@ describe("HeldClears", () => {
     })
 
     it("keeps a struck tile held while it keeps the shields the bomb left it", () => {
-        const held = new HeldClears()
-        held.hold(10.8, {version: 5, cleared: [], struck: [{tile: 4, shields: 0}]}, shownBy(before))
+        const held = new HeldChanges()
+        held.hold(5, [{tile: 4, at: 10.8, shields: 0}], shownBy(before))
         held.see(truthOf(5, [FRANCE, FRANCE, SPAIN, SPAIN]))
         expect(held.looks().get(4)).toEqual({owner: SPAIN, shields: 3, infected: false})
 
         held.see(truthOf(6, [FRANCE, FRANCE, SPAIN, FRANCE]))
         expect(held.looks().has(4)).toBe(false)
+    })
+
+    it("shows each tile of a claim when its own time comes", () => {
+        const held = new HeldChanges()
+        held.hold(5, [{tile: 1, at: 10.2, owner: SPAIN, shields: 0}, {tile: 2, at: 10.4, owner: SPAIN, shields: 0}, {tile: 4, at: 10.3, shields: 2}], shownBy(before))
+        held.see(truthOf(5, [SPAIN, SPAIN, SPAIN, SPAIN], [[4, 2]]))
+        expect([...held.looks().keys()]).toEqual([1, 2, 4])
+
+        expect(held.land(10.2)).toEqual([])
+        expect([...held.looks().keys()]).toEqual([2, 4])
+        expect(held.land(10.3)).toEqual([4])
+        expect(held.land(10.35)).toBeUndefined()
+        expect(held.land(10.4)).toEqual([])
+        expect(held.looks().size).toBe(0)
+    })
+
+    it("gives a taken tile that changed hands again to its change at once", () => {
+        const held = new HeldChanges()
+        held.hold(5, [{tile: 1, at: 10.2, owner: SPAIN, shields: 0}, {tile: 2, at: 10.4, owner: SPAIN, shields: 0}], shownBy(before))
+        held.see(truthOf(6, [SPAIN, FRANCE, SPAIN, SPAIN]))
+
+        expect([...held.looks().keys()]).toEqual([1])
     })
 })

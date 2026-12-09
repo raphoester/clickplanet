@@ -24,6 +24,8 @@ import (
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cpconnect"
 	"github.com/raphoester/countryclicker-backend/internal/shared/cppg"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cpratelimit"
+	"github.com/raphoester/countryclicker-backend/internal/shared/cptime"
 )
 
 const moduleName = "guests"
@@ -126,13 +128,16 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	props.Closers.Add("guests postgres", db.Close)
 
 	store := postgres_guest_store.New(db)
-	directory := guest.NewDirectory(store)
+	directory := guest.NewDirectory(store, cptime.SystemClock{})
+	props.Runners.Add(directory)
 	m.callers.directory = directory
+	limiter := cpratelimit.New("guest limiter", m.config.rateLimiter(), cptime.SystemClock{})
+	props.Runners.Add(limiter)
 
 	service := guestsv1controller.Service{Store: store, Directory: directory, Renames: m.renames, Now: time.Now}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return guestsv1connect.NewGuestServiceHandler(service, options...)
-	}); err != nil {
+	}, guestsv1controller.NewRateLimitInterceptor(limiter)); err != nil {
 		return fmt.Errorf("failed to mount guests.v1.GuestService: %w", err)
 	}
 
@@ -140,8 +145,26 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	return nil
 }
 
+const (
+	defaultPerSecond = 0.2
+	defaultBurst     = 30
+)
+
 type Config struct {
 	Database cppg.Config
+
+	RateLimiter cpratelimit.Config
+}
+
+func (c Config) rateLimiter() cpratelimit.Config {
+	limiter := c.RateLimiter
+	if limiter.PerSecond <= 0 {
+		limiter.PerSecond = defaultPerSecond
+	}
+	if limiter.Burst <= 0 {
+		limiter.Burst = defaultBurst
+	}
+	return limiter
 }
 
 func (c Config) Validate() error {

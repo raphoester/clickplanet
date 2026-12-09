@@ -3,7 +3,7 @@ import {describe, expect, it, vi} from "vitest"
 import * as THREE from "three"
 import {blastUniforms} from "@clickplanet/globe/blasts.ts"
 import {IMPACT_DELAY} from "@clickplanet/globe/domain/blast.ts"
-import type {TileLook} from "../../domain/heldClears.ts"
+import type {TileLook} from "../../domain/heldChanges.ts"
 import {type BombSound, createBombs} from "./bombs.ts"
 
 const RADIUS = 0.06

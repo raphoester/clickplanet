@@ -122,6 +122,9 @@ export type StreamOptions = {
     // A stream whose first message is the whole state, and whose page cannot wait a minute to learn its socket is dead
     // (Country Clicker's match): every wake of the page reopens it, unless it spoke within WAKE_QUIET_MS.
     reopenOnWake?: boolean
+    // How long a stream that has spoken may stay silent before it is taken for dead: a few of its server's heartbeats.
+    // Before its first message it has SILENCE_LIMIT_MS, so a slow connect is not cut.
+    silenceLimitMs?: number
 }
 
 // A stream that spoke this recently is alive: a wake leaves it. One return to the page fires several wake-ups
@@ -132,7 +135,7 @@ export function openStream<T>(
     open: (signal: AbortSignal) => AsyncIterable<T>,
     onMessage: (message: T) => void,
     what: string,
-    {onResumed, wakeups = pageWakeups, stopsOn, onStopped, reopenOnWake = false}: StreamOptions = {},
+    {onResumed, wakeups = pageWakeups, stopsOn, onStopped, reopenOnWake = false, silenceLimitMs = SILENCE_LIMIT_MS}: StreamOptions = {},
 ): () => void {
     let controller: AbortController | undefined
     let retryTimer: ReturnType<typeof setTimeout> | undefined
@@ -141,6 +144,7 @@ export function openStream<T>(
     let heardAt = Date.now()
     let wasLive = false
     let stopped = false
+    let spoke = false
 
     const scheduleReconnect = () => {
         if (stopped || retryTimer !== undefined) return
@@ -152,18 +156,19 @@ export function openStream<T>(
     }
 
     const silentFor = () => Date.now() - heardAt
+    const silenceLimit = () => spoke ? silenceLimitMs : SILENCE_LIMIT_MS
 
     const watchSilence = () => {
         if (silenceTimer !== undefined) clearTimeout(silenceTimer)
         silenceTimer = setTimeout(() => {
             silenceTimer = undefined
             if (controller === undefined) return
-            if (silentFor() >= SILENCE_LIMIT_MS) {
+            if (silentFor() >= silenceLimit()) {
                 reopen()
             } else {
                 watchSilence()
             }
-        }, SILENCE_LIMIT_MS - silentFor())
+        }, silenceLimit() - silentFor())
     }
 
     const reopen = () => {
@@ -186,6 +191,7 @@ export function openStream<T>(
         const attempt = new AbortController()
         controller = attempt
         heardAt = Date.now()
+        spoke = false
         watchSilence()
 
         let first = true
@@ -195,6 +201,8 @@ export function openStream<T>(
                 retryDelayMs = INITIAL_RECONNECT_DELAY_MS
                 if (first) {
                     first = false
+                    spoke = true
+                    if (silenceLimitMs !== SILENCE_LIMIT_MS) watchSilence()
                     if (wasLive) onResumed?.()
                     wasLive = true
                 }

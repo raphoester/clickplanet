@@ -1,4 +1,5 @@
 import {useMemo, useState} from "react"
+import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
 import {clockOf, secondsLeft} from "../../domain/clock.ts"
 import {countryName} from "../../domain/countries.ts"
 import type {Match, Seat} from "../../domain/match.ts"
@@ -9,7 +10,6 @@ import {FlagList} from "../components/FlagList.tsx"
 import {BotIcon, CopyIcon, CrownIcon} from "../components/icons.tsx"
 import {RoomSettings, StartNow} from "../components/RoomSettings.tsx"
 import type {Value} from "../components/visibleOptions.ts"
-import {Flag} from "../Flag.tsx"
 import {NoteLine} from "../NoteLine.tsx"
 import {useWide} from "../useWide.ts"
 import "./Room.css"
@@ -204,7 +204,7 @@ function NationPick({match, onPick}: {match: Match, onPick: (flag: string) => vo
                             if (!mine) onPick(pick.flag)
                         }}
                     >
-                        <Flag code={pick.flag} height={26}/>
+                        <span className="pick-flag"><CountryFlag code={pick.flag}/></span>
                         <span className="pick-seats">{pick.seated}/{match.seatsPerNation}</span>
                     </button>
                 )
@@ -262,7 +262,9 @@ function PlayerRow({match, seat, onKick}: {match: Match, seat: Seat, onKick: (gu
     const yours = seat.index === match.you
     return (
         <li className={`player panel-box${yours ? " nation-yours" : ""}`}>
-            <span className="player-icon">{flag !== undefined && <Flag code={flag} height={16}/>}</span>
+            {flag === undefined
+                ? <span className="player-icon"/>
+                : <span className="player-icon" role="img" aria-label={countryName(flag)} title={countryName(flag)}><CountryFlag code={flag}/></span>}
             <span className="player-name">{seat.name}</span>
             {seat.owner && <span className="player-crown" role="img" aria-label="Owner" title="Owner"><CrownIcon size={15}/></span>}
             {seat.bot && <span className="player-bot"><BotIcon size={15}/>bot</span>}
