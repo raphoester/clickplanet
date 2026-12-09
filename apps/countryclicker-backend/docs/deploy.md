@@ -6,7 +6,11 @@ Country Clicker runs on ClickPlanet's box, as a second process beside it. Each p
   `.github/workflows/deploy-countryclicker-backend.yml` on a push to `main` that touches this app, `countryclicker/`, its
   YAML, the compose file, the Caddyfile or the workflow. CI is `check-countryclicker-backend.yml`.
 - **Container**: the service `countryclicker` (`cc-backend`) in `deploy/vps/docker-compose.yaml`, in the profile
-  `countryclicker`, so ClickPlanet's deploy neither pulls nor starts it. Logs: journald, tag `cc-backend`.
+  `countryclicker`, so ClickPlanet's deploy neither pulls nor starts it. Logs: journald, tag `cc-backend`
+  ([what each line says](observability.md)).
+- **Metrics**: `/metrics` on the container's port, which Caddy does not route. ClickPlanet's `cp-metrics-poller` scrapes
+  it into `/history/metrics-countryclicker-<day>.prom`. The poller is ClickPlanet's service: a change to its script
+  takes effect at ClickPlanet's next deploy, or with `docker compose up -d metrics-poller` on the box.
 - **Database**: `countryclicker`, on ClickPlanet's postgres, as the same user. The workflow creates it when it is
   missing; each module migrates its own schema (`guests`, `matches`, `funnel`) at boot.
 - **Caddy**: the site `api.countryclicker.com` in `deploy/vps/caddy/Caddyfile`, routing `/guests.v1.GuestService/*`,

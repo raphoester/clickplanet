@@ -22,7 +22,7 @@ func heardSetup(t *testing.T) (*rooms.Rooms, *milestones, *clock) {
 	require.NoError(t, err)
 	c := &clock{at: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
 	heard := &milestones{}
-	return rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.NewMemoryStore()), heard, c
+	return rooms.New([]*ground.Ground{g}, 10, c.now, heard, rooms.Observer{}, rooms.NewMemoryStore()), heard, c
 }
 
 func TestPlayNeverSendsANewcomerToAStoppedRoom(t *testing.T) {

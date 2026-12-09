@@ -31,5 +31,8 @@ does): a token bucket per caller's scope (its address over IPv4, its /64 over IP
 A refused call answers `ResourceExhausted`. The page reads that code as "no clicks left" on `Click` and "full" on `Play`,
 so the buckets are wide enough that a player never meets them.
 
+A refused call is counted in `rate_limit_refusals_total{limiter}` (see [Logs and metrics](observability.md)). The
+metrics have no key: `/metrics` is always on `httpServer.bindAddress`, as in ClickPlanet.
+
 Each module's pool is `maxOpenConns: 2`. Both games share one postgres: `deploy/vps/docker-compose.yaml` sets
 `max_connections=100`, and `cmd/api/deploy_test.go` fails when both games' pools plus 10 for psql pass it.
