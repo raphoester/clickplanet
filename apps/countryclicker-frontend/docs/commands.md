@@ -36,4 +36,4 @@ Commit the files it writes in `src/gen/grpc`.
 
 `wrangler.jsonc` names the Worker `countryclicker`. It serves `dist/` with the single-page fallback.
 `public/_headers` keeps `/assets/*`, the board files and the atlas a year, the rest of `/static/` a week, and never
-keeps the page.
+keeps the page (see [shell.md](shell.md)).

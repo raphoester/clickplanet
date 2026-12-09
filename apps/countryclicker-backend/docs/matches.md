@@ -8,6 +8,13 @@ nations of a room are near each other, so they meet in the first minutes ([near]
 
 Every room is public: several guests share one, and bots fill the seats left.
 
+- **The rules a new room opens with** are the last valid ones the server read (`postgres_rules_store.Remembered`):
+  `Play` reads `matches.rules` at most every 5 s and keeps what it read in memory. A row that does not read or is not
+  playable (a typo in a hand edit) is logged at Error, at most once every 5 s, and new rooms play the rules read before
+  it; until 2026-12-09 every `Play` answered `Internal`. A fixed row is in force within 5 s. With no valid rules read
+  yet, at the boot, the error stands and the boot fails. The pattern is ClickPlanet's rules in force
+  (`cprules.InForce`: readers read memory, never postgres); here a timed read fills it, since the row is edited by
+  hand with no call that says so.
 - `Play{flag}` seats the caller, playing for `flag`, in a room whose countdown runs and that has a seat for `flag`: a
   room near `flag` first ([near](#near)), then the one with the most guests, then the one that starts first. A far room
   still beats a new one. With none, it opens a new room. It never asks the caller to
@@ -466,7 +473,7 @@ lobby, each `PermissionDenied` for anyone else, `FailedPrecondition` once the ma
 
 Each size plays its own board (`rules.Size.Board`): tiny `d150`, small `d120`, medium `d100`, big `d90`, huge `d79`
 ([the boards](../../countryclicker-frontend/docs/board.md)). The boot loads all five, and a kept room restores on the
-board its row names; a board the server does not hold refuses the boot. Play opens its rooms on medium alone; it still
+board its row names; a room on a board the server does not hold is skipped ([below](#a-deploy-pauses-a-match)). Play opens its rooms on medium alone; it still
 sends newcomers into an open room of any size, and the list shows each room's `map_size`.
 
 A size changes in the lobby alone. The room moves to the new board: each nation is seated again on its flag's capital
@@ -505,7 +512,24 @@ plays keeps the name it started with.
 then each `TileTaken`, `TilesClaimed`, `BombDropped` and `KnockedOut` (each with the land it cut off), a new
 `MatchState` when the phase or the seats change, `MatchEnded` at the end, and a `Heartbeat`
 every `streamHeartbeat`. `you` is the caller's seat, unset for a caller with no seat. `match_id` on the wire is always
-the room's. A listener 512 events behind is dropped; its page reconnects and reads the state again.
+the room's.
+
+- **A listener 512 events behind is closed, not skipped**: its page reconnects and reads the state again. The room
+  counts the listeners it cut, and the runner logs them at Warn, at most one line a second (`ReportCut`: how many, and
+  the backlog). Copied from ClickPlanet's `inmemory_tile_storage/feed.go`.
+- **Every event counts one** (`MatchEvent.seq`), ClickPlanet's rule for its map
+  ([the map's version](../../backend/docs/map-version.md)), here for the room: `tell` raises one counter a room under
+  the room's lock and stamps the event, whatever its kind. `version` counts only the changes of the map, so a
+  `BoxLooted`, a `BoxesDropped`, a `RefillUsed`, a `MatchEnded` and a state carried none, and a page could not tell
+  it held every event. The stream's first state and result carry the count as the stream opened (read under the same
+  lock as the subscription is made), each later event the next one, and a heartbeat the count of the last event the
+  stream sent. The count runs on across a room's rematches. It starts again from 0 with the server: every stream is
+  cut then, and opens again with a state, so it needs no epoch. Nothing is told twice and nothing is kept: a page that
+  misses one reads the state again. The page does not read it yet.
+- **The time left, by the server's clock**: `MatchState.time_left` and `Heartbeat.time_left` are how long the phase
+  still runs as the event is sent, to the countdown's end or to the match's (`rooms.Clock`). `ends_at` and
+  `countdown_ends_at` are the server's own times, so a phone whose clock is wrong shows a wrong timer from them. Unset
+  while the owner holds the countdown, and once the match ended. The page does not read it yet.
 
 ## A deploy pauses a match
 
@@ -513,6 +537,12 @@ The rooms play in the process's memory (`internal/matches/internal/rooms`), tick
 runner keeps every room still to play in postgres every 2 s, and once more when the process stops (SIGTERM). It is
 ClickPlanet's map pattern, copied: a flush every interval and a last one at the stop, and the pool closes only after it
 (`cppg.CloseAfter`), since closers run before the runners stop.
+
+**The keeps and the ticks run on two goroutines** of that runner, the shape of ClickPlanet's `Storage.Run` (its flush
+loop, and its tally tick beside it): a keep waits for postgres up to 10 s, and on the tick's goroutine it stopped the
+bots, the countdowns and the ends of every room for as long. At the stop the ticks end first, then the last keep
+runs. One keep at a time (`keeping`, ClickPlanet's `flushing` lock): a keep reads each room under its lock and writes
+with none held.
 
 | Table (schema `matches`) | One row per | Holds |
 |---|---|---|
@@ -539,7 +569,11 @@ ClickPlanet's map pattern, copied: a flush every interval and a last one at the 
   a rematch's start ended, and a lobby its last guest left have their rows deleted by the next keep, in the same
   transaction as the other rows (the funnel's steps are in their own schema and stay). A closed room goes from memory
   only once its rows are gone.
-- **The boot refuses a room that does not restore**: a board, a rule set or a seat that does not fit.
+- **A room that does not restore is skipped, and the boot goes on**: a board the server does not hold, a rule set or
+  a seat that does not fit. `Load` restores each room apart, logs the one that fails at Error (the room, its matches,
+  why), and gives its matches to the next keep to delete, with the room's guests. Until 2026-12-09 it failed the boot:
+  with `restart: unless-stopped`, one bad row was a crash loop. ClickPlanet's lesson, copied: a missing rule set plays
+  `default` and the boot goes on. A read of the kept rooms or of the guests that fails still fails the boot.
 - **The page** reloads on the new boot id ([reload on restart](../../../docs/reload-on-restart.md)), calls
   `GetCurrentMatch` and listens to its match again.
 

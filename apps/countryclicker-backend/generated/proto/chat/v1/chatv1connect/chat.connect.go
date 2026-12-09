@@ -51,11 +51,14 @@ type ChatServiceClient interface {
 	// posts: PermissionDenied otherwise, and for a guest kicked from it. A text empty, too long, of a historic script or
 	// with a banned phrase is InvalidArgument, never saying which. Faster than the limit is ResourceExhausted.
 	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error)
-	// The room's newest messages, oldest first.
+	// The room's newest messages, oldest first, without the ones the operator removed. Faster than the limit is
+	// ResourceExhausted.
 	GetHistory(context.Context, *connect.Request[v1.GetHistoryRequest]) (*connect.Response[v1.GetHistoryResponse], error)
-	// The room's messages, live: each one as it is sent. The page reads the history again each time it opens it.
+	// The room's messages, live: each one as it is sent, and the id of each one the operator removes. The page reads the
+	// history again each time it opens it.
 	ListenForMessages(context.Context, *connect.Request[v1.ListenForMessagesRequest]) (*connect.ServerStreamForClient[v1.ChatEvent], error)
-	// The caller reports a message of a room it has a seat in, for the operator to read. Twice is once.
+	// The caller reports a message of a room it has a seat in, for the operator to read. Twice is once. Faster than the
+	// limit is ResourceExhausted.
 	ReportMessage(context.Context, *connect.Request[v1.ReportMessageRequest]) (*connect.Response[v1.ReportMessageResponse], error)
 }
 
@@ -131,11 +134,14 @@ type ChatServiceHandler interface {
 	// posts: PermissionDenied otherwise, and for a guest kicked from it. A text empty, too long, of a historic script or
 	// with a banned phrase is InvalidArgument, never saying which. Faster than the limit is ResourceExhausted.
 	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error)
-	// The room's newest messages, oldest first.
+	// The room's newest messages, oldest first, without the ones the operator removed. Faster than the limit is
+	// ResourceExhausted.
 	GetHistory(context.Context, *connect.Request[v1.GetHistoryRequest]) (*connect.Response[v1.GetHistoryResponse], error)
-	// The room's messages, live: each one as it is sent. The page reads the history again each time it opens it.
+	// The room's messages, live: each one as it is sent, and the id of each one the operator removes. The page reads the
+	// history again each time it opens it.
 	ListenForMessages(context.Context, *connect.Request[v1.ListenForMessagesRequest], *connect.ServerStream[v1.ChatEvent]) error
-	// The caller reports a message of a room it has a seat in, for the operator to read. Twice is once.
+	// The caller reports a message of a room it has a seat in, for the operator to read. Twice is once. Faster than the
+	// limit is ResourceExhausted.
 	ReportMessage(context.Context, *connect.Request[v1.ReportMessageRequest]) (*connect.Response[v1.ReportMessageResponse], error)
 }
 

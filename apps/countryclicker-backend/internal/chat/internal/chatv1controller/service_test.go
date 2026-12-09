@@ -87,7 +87,7 @@ type fixture struct {
 
 func setup(t *testing.T) fixture {
 	t.Helper()
-	db := server.CreateDatabase(t).OpenSchema(t, "chat", migrations.FS)
+	db := server.OpenNewSchema(t, "chat", migrations.FS)
 	ada, bo, cyd := uuid.NewString(), uuid.NewString(), uuid.NewString()
 	room, match := message.Room(uuid.New()), uuid.New()
 	heard := &steps{}
@@ -144,7 +144,9 @@ func TestAGuestInTheRoomPostsUnderItsNameAndTheRoomHearsIt(t *testing.T) {
 	assert.Equal(t, "Ada", posted.GetName())
 	assert.True(t, posted.GetMine())
 	require.Len(t, listening, 1)
-	assert.Equal(t, "gg France", (<-listening).Text)
+	heard, isMessage := (<-listening).Message()
+	require.True(t, isMessage)
+	assert.Equal(t, "gg France", heard.Text)
 	read := f.history(t, f.bo)
 	require.Len(t, read, 1)
 	assert.Equal(t, f.ada, read[0].GetGuest(), "what KickPlayer names")

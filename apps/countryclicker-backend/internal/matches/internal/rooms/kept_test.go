@@ -24,7 +24,7 @@ func keeping(t *testing.T) (*rooms.Rooms, *rooms.MemoryStore, *ground.Ground, *c
 func resumed(t *testing.T, store *rooms.MemoryStore, g *ground.Ground, c *clock) *rooms.Rooms {
 	t.Helper()
 	r := rooms.New([]*ground.Ground{g}, 10, c.now, &milestones{}, store)
-	require.NoError(t, r.Load(t.Context()))
+	require.NoError(t, r.Load(t.Context(), slog.New(slog.DiscardHandler)))
 	return r
 }
 

@@ -27,7 +27,7 @@ var at = time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 
 func open(t *testing.T) (postgres_message_store.Store, cppg.Conn) {
 	t.Helper()
-	db := server.CreateDatabase(t).OpenSchema(t, "chat", migrations.FS)
+	db := server.OpenNewSchema(t, "chat", migrations.FS)
 	return postgres_message_store.New(db), db
 }
 
@@ -62,8 +62,12 @@ func TestAReportIsKeptOncePerGuestAndGoesWithItsMessage(t *testing.T) {
 	reporter := message.Guest(uuid.New())
 	report := message.Report{Message: m.ID, Reporter: reporter, At: at.Add(time.Minute)}
 
-	require.NoError(t, store.Report(t.Context(), report))
-	require.NoError(t, store.Report(t.Context(), report), "twice is once")
+	first, err := store.Report(t.Context(), report)
+	require.NoError(t, err)
+	assert.Equal(t, message.Reported{Room: m.Room, Sender: m.Sender, First: true}, first)
+	again, err := store.Report(t.Context(), report)
+	require.NoError(t, err, "twice is once")
+	assert.Equal(t, message.Reported{Room: m.Room, Sender: m.Sender}, again)
 	var reports int
 	require.NoError(t, db.On(t.Context()).QueryRowContext(t.Context(), `SELECT count(*) FROM reports`).Scan(&reports))
 	assert.Equal(t, 1, reports)
@@ -78,11 +82,59 @@ func TestAReportIsKeptOncePerGuestAndGoesWithItsMessage(t *testing.T) {
 func TestAReportOfAMessageNotKeptIsRefused(t *testing.T) {
 	store, _ := open(t)
 
-	err := store.Report(t.Context(), message.Report{
+	_, err := store.Report(t.Context(), message.Report{
 		Message: message.ID(uuid.New()), Reporter: message.Guest(uuid.New()), At: at,
 	})
 
 	require.ErrorIs(t, err, message.ErrNotKept)
+}
+
+func TestARemovedMessageLeavesTheHistoryAndKeepsItsRow(t *testing.T) {
+	store, db := open(t)
+	room := message.Room(uuid.New())
+	kept := sent(t, store, room, "hi", at)
+	removed := sent(t, store, room, "bad words", at.Add(time.Second))
+	doc, err := os.ReadFile("../../../../docs/chat.md")
+	require.NoError(t, err)
+	removal := between(t, string(doc), "```sql removal\n", "```")
+
+	_, err = db.On(t.Context()).ExecContext(t.Context(), strings.ReplaceAll(removal, "…", removed.ID.String()))
+	require.NoError(t, err)
+
+	history, err := store.History(t.Context(), room, at.Add(-time.Hour), 200)
+	require.NoError(t, err)
+	assert.Equal(t, []message.Snapshot{kept}, history)
+	var rows int
+	require.NoError(t, db.On(t.Context()).QueryRowContext(t.Context(), `SELECT count(*) FROM messages`).Scan(&rows))
+	assert.Equal(t, 2, rows, "the row stays, as evidence")
+}
+
+func TestTheRemovalsAreReadInTheirOrderAfterTheLastOneTold(t *testing.T) {
+	store, db := open(t)
+	room := message.Room(uuid.New())
+	first := sent(t, store, room, "one", at)
+	second := sent(t, store, room, "two", at.Add(time.Second))
+	for _, m := range []message.Snapshot{first, second} {
+		_, err := db.On(t.Context()).ExecContext(t.Context(), `INSERT INTO removals (message) VALUES ($1)`, m.ID.String())
+		require.NoError(t, err)
+	}
+
+	all, err := store.RemovalsAfter(t.Context(), 0)
+	require.NoError(t, err)
+	require.Len(t, all, 2)
+	assert.Equal(t, []message.ID{first.ID, second.ID}, []message.ID{all[0].Message, all[1].Message})
+	assert.Equal(t, room, all[0].Room)
+
+	rest, err := store.RemovalsAfter(t.Context(), all[0].Seq)
+	require.NoError(t, err)
+	assert.Equal(t, []message.Removal{all[1]}, rest)
+
+	deleted, err := store.DeleteBefore(t.Context(), at.Add(time.Hour))
+	require.NoError(t, err)
+	assert.Equal(t, int64(2), deleted)
+	gone, err := store.RemovalsAfter(t.Context(), 0)
+	require.NoError(t, err)
+	assert.Empty(t, gone, "a removal goes with its message")
 }
 
 func TestTheDocsReportsQueryRunsAndNamesTheMessage(t *testing.T) {
@@ -93,7 +145,8 @@ func TestTheDocsReportsQueryRunsAndNamesTheMessage(t *testing.T) {
 	room := message.Room(uuid.New())
 	m := sent(t, store, room, "bad words", at)
 	reporter := message.Guest(uuid.New())
-	require.NoError(t, store.Report(t.Context(), message.Report{Message: m.ID, Reporter: reporter, At: at}))
+	_, err = store.Report(t.Context(), message.Report{Message: m.ID, Reporter: reporter, At: at})
+	require.NoError(t, err)
 
 	query = strings.TrimSuffix(strings.TrimSpace(query), ";")
 	var (

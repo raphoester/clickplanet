@@ -17,10 +17,12 @@ import (
 	"github.com/raphoester/countryclicker-backend/generated/proto/chat/v1/chatv1connect"
 	"github.com/raphoester/countryclicker-backend/internal/chat/internal/chatv1controller"
 	"github.com/raphoester/countryclicker-backend/internal/chat/internal/feed"
+	"github.com/raphoester/countryclicker-backend/internal/chat/internal/log_reports"
 	"github.com/raphoester/countryclicker-backend/internal/chat/internal/message"
 	"github.com/raphoester/countryclicker-backend/internal/chat/internal/migrations"
 	"github.com/raphoester/countryclicker-backend/internal/chat/internal/postgres_message_store"
 	"github.com/raphoester/countryclicker-backend/internal/chat/internal/prune"
+	"github.com/raphoester/countryclicker-backend/internal/chat/internal/removals"
 	"github.com/raphoester/countryclicker-backend/internal/funnel"
 	"github.com/raphoester/countryclicker-backend/internal/guests"
 	"github.com/raphoester/countryclicker-backend/internal/matches"
@@ -63,18 +65,24 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 
 	storage := m.config.Storage.withDefaults()
 	store := postgres_message_store.New(db)
+	room := feed.New()
 	// Not a closer: closers run before the runners stop.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger,
-		prune.NewRunner(store, storage.Retention, storage.PruneInterval, time.Now, props.Logger)))
+		prune.NewRunner(store, storage.Retention, storage.PruneInterval, time.Now, props.Logger),
+		removals.NewRunner(store, room, storage.RemovalInterval, props.Logger)))
 	limiter := cpratelimit.New("chat message limiter", m.config.RateLimiter, cptime.SystemClock{})
 	props.Runners.Add(limiter)
+	reportLimiter := cpratelimit.New("chat report limiter", reportLimiterOf(m.config.ReportLimiter), cptime.SystemClock{})
+	props.Runners.Add(reportLimiter)
+	historyLimiter := cpratelimit.New("chat history limiter", historyLimiterOf(m.config.HistoryLimiter), cptime.SystemClock{})
+	props.Runners.Add(historyLimiter)
 
 	service := chatv1controller.Service{
 		Callers:   callers{callers: m.callers},
 		Members:   members{members: m.members},
 		Steps:     steps{steps: m.steps},
-		Store:     store,
-		Feed:      feed.New(),
+		Store:     log_reports.New(store, props.Logger),
+		Feed:      room,
 		Limits:    message.NewLimits(0, message.Banned()),
 		Window:    message.NewWindow(storage.HistorySize, storage.Retention),
 		Now:       time.Now,
@@ -82,7 +90,11 @@ func (m *Module) build(ctx context.Context, props cpbootstrap.Props) error {
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return chatv1connect.NewChatServiceHandler(service, options...)
-	}, chatv1controller.NewRateLimitInterceptor(limiter)); err != nil {
+	},
+		chatv1controller.NewRateLimitInterceptor(limiter),
+		chatv1controller.NewReportRateLimitInterceptor(reportLimiter),
+		chatv1controller.NewHistoryRateLimitInterceptor(historyLimiter),
+	); err != nil {
 		return fmt.Errorf("failed to mount chat.v1.ChatService: %w", err)
 	}
 
@@ -134,9 +146,15 @@ func (s steps) Sent(guest message.Guest, match uuid.UUID, humans int, at time.Ti
 }
 
 const (
-	defaultHistorySize   = 200
-	defaultRetention     = 30 * 24 * time.Hour
-	defaultPruneInterval = time.Hour
+	defaultHistorySize     = 200
+	defaultRetention       = 30 * 24 * time.Hour
+	defaultPruneInterval   = time.Hour
+	defaultRemovalInterval = 5 * time.Second
+
+	defaultReportsPerSecond = 1.0 / 60
+	defaultReportBurst      = 3
+	defaultHistoryPerSecond = 2
+	defaultHistoryBurst     = 30
 )
 
 type Storage struct {
@@ -145,7 +163,8 @@ type Storage struct {
 	// How long a message is kept, with its sender's address. Default: 720h, ClickPlanet's.
 	Retention time.Duration
 	// How often the prune runs. Default: 1h.
-	PruneInterval time.Duration
+	PruneInterval   time.Duration
+	RemovalInterval time.Duration
 }
 
 func (s Storage) withDefaults() Storage {
@@ -158,7 +177,30 @@ func (s Storage) withDefaults() Storage {
 	if s.PruneInterval <= 0 {
 		s.PruneInterval = defaultPruneInterval
 	}
+	if s.RemovalInterval <= 0 {
+		s.RemovalInterval = defaultRemovalInterval
+	}
 	return s
+}
+
+func reportLimiterOf(limiter cpratelimit.Config) cpratelimit.Config {
+	if limiter.PerSecond <= 0 {
+		limiter.PerSecond = defaultReportsPerSecond
+	}
+	if limiter.Burst <= 0 {
+		limiter.Burst = defaultReportBurst
+	}
+	return limiter
+}
+
+func historyLimiterOf(limiter cpratelimit.Config) cpratelimit.Config {
+	if limiter.PerSecond <= 0 {
+		limiter.PerSecond = defaultHistoryPerSecond
+	}
+	if limiter.Burst <= 0 {
+		limiter.Burst = defaultHistoryBurst
+	}
+	return limiter
 }
 
 type Config struct {
@@ -167,7 +209,9 @@ type Config struct {
 	Storage Storage
 
 	// SendMessage's bucket per caller's scope. ClickPlanet's: 0.33 a second, 5 in hand.
-	RateLimiter cpratelimit.Config
+	RateLimiter    cpratelimit.Config
+	ReportLimiter  cpratelimit.Config
+	HistoryLimiter cpratelimit.Config
 }
 
 func (c Config) Validate() error {

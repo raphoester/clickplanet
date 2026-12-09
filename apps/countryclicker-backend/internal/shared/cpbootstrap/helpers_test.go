@@ -1,23 +1,12 @@
 package cpbootstrap_test
 
 import (
-	"context"
 	"net"
 	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/raphoester/countryclicker-backend/internal/shared/cpbootstrap"
 )
-
-func newModule(name string, build func(cpbootstrap.Props) error) cpbootstrap.Module {
-	return cpbootstrap.Module{
-		Name:       name,
-		Enabled:    true,
-		DiSequence: func(_ context.Context, props cpbootstrap.Props) error { return build(props) },
-	}
-}
 
 func listen(t *testing.T) net.Listener {
 	t.Helper()

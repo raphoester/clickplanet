@@ -2,6 +2,8 @@ package postgres_message_store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -38,6 +40,7 @@ func (s Store) History(ctx context.Context, room message.Room, since time.Time, 
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
 		SELECT id, guest, name, text, sent_at FROM messages
 		WHERE room = $1 AND sent_at >= $2
+		  AND NOT EXISTS (SELECT 1 FROM removals WHERE removals.message = messages.id)
 		ORDER BY sent_at DESC, seq DESC
 		LIMIT $3`,
 		uuid.UUID(room), since, limit,
@@ -65,24 +68,58 @@ func (s Store) History(ctx context.Context, room message.Room, since time.Time, 
 	return history, nil
 }
 
-func (s Store) Report(ctx context.Context, report message.Report) error {
-	var kept bool
+func (s Store) Report(ctx context.Context, report message.Report) (message.Reported, error) {
+	var (
+		room, sender uuid.UUID
+		first        bool
+	)
 	err := s.db.On(ctx).QueryRowContext(ctx, `
-		WITH kept AS (SELECT id FROM messages WHERE id = $1),
+		WITH kept AS (SELECT id, room, guest FROM messages WHERE id = $1),
 		     reported AS (
 		         INSERT INTO reports (message, reporter, reported_at)
 		         SELECT id, $2, $3 FROM kept
-		         ON CONFLICT (message, reporter) DO NOTHING)
-		SELECT EXISTS (SELECT 1 FROM kept)`,
+		         ON CONFLICT (message, reporter) DO NOTHING
+		         RETURNING 1)
+		SELECT kept.room, kept.guest, EXISTS (SELECT 1 FROM reported) FROM kept`,
 		uuid.UUID(report.Message), uuid.UUID(report.Reporter), report.At,
-	).Scan(&kept)
+	).Scan(&room, &sender, &first)
+	if errors.Is(err, sql.ErrNoRows) {
+		return message.Reported{}, fmt.Errorf("%w: %s", message.ErrNotKept, report.Message)
+	}
 	if err != nil {
-		return fmt.Errorf("failed to keep the report of %s: %w", report.Message, err)
+		return message.Reported{}, fmt.Errorf("failed to keep the report of %s: %w", report.Message, err)
 	}
-	if !kept {
-		return fmt.Errorf("%w: %s", message.ErrNotKept, report.Message)
+	return message.Reported{Room: message.Room(room), Sender: message.Guest(sender), First: first}, nil
+}
+
+func (s Store) RemovalsAfter(ctx context.Context, seq int64) ([]message.Removal, error) {
+	rows, err := s.db.On(ctx).QueryContext(ctx, `
+		SELECT removals.seq, messages.id, messages.room FROM removals
+		JOIN messages ON messages.id = removals.message
+		WHERE removals.seq > $1
+		ORDER BY removals.seq`,
+		seq,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the removals after %d: %w", seq, err)
 	}
-	return nil
+	defer func() { _ = rows.Close() }()
+	var removed []message.Removal
+	for rows.Next() {
+		var (
+			id, room uuid.UUID
+			removal  message.Removal
+		)
+		if err := rows.Scan(&removal.Seq, &id, &room); err != nil {
+			return nil, fmt.Errorf("failed to read a removal after %d: %w", seq, err)
+		}
+		removal.Message, removal.Room = message.ID(id), message.Room(room)
+		removed = append(removed, removal)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to read the removals after %d: %w", seq, err)
+	}
+	return removed, nil
 }
 
 func (s Store) DeleteBefore(ctx context.Context, cutoff time.Time) (int64, error) {

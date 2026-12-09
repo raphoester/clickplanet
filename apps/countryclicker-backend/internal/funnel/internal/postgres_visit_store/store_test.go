@@ -27,17 +27,15 @@ var at = time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 
 func open(t *testing.T) (postgres_visit_store.Store, cppg.Conn) {
 	t.Helper()
-	db := server.CreateDatabase(t).OpenSchema(t, "funnel", migrations.FS)
+	db := server.OpenNewSchema(t, "funnel", migrations.FS)
 	return postgres_visit_store.New(db), db
 }
 
 func TestOnlyAGuestsFirstArrivalIsFirst(t *testing.T) {
 	store, db := open(t)
 	guest := uuid.New()
-	first, err := visit.NewArrival(guest, at, "countryclicker.com", "t", "www.tiktok.com")
-	require.NoError(t, err)
-	again, err := visit.NewArrival(guest, at.Add(time.Hour), "countryclicker.lol", "", "")
-	require.NoError(t, err)
+	first := visit.NewArrival(guest, at, "countryclicker.com", "t", "www.tiktok.com")
+	again := visit.NewArrival(guest, at.Add(time.Hour), "countryclicker.lol", "", "")
 
 	require.NoError(t, store.Arrive(t.Context(), first))
 	require.NoError(t, store.Arrive(t.Context(), again))
@@ -104,10 +102,26 @@ func TestABeatIsKept(t *testing.T) {
 	assert.Equal(t, 1, count)
 }
 
-func TestAnArrivalPastItsSizesIsRefused(t *testing.T) {
-	_, err := visit.NewArrival(uuid.New(), at, "countryclicker.com", "a-source-far-too-long", "")
+func TestThePruneDeletesTheBeatsBeforeItsCutoffAndNothingElse(t *testing.T) {
+	store, db := open(t)
+	guest := uuid.New()
+	require.NoError(t, store.Arrive(t.Context(), visit.NewArrival(guest, at.Add(-40*24*time.Hour), "countryclicker.com", "", "")))
+	require.NoError(t, store.Reach(t.Context(), []visit.Reached{
+		{Guest: guest, Step: visit.FirstClick, Match: uuid.New(), Humans: 1, At: at.Add(-40 * 24 * time.Hour)},
+	}))
+	require.NoError(t, store.Beat(t.Context(), guest, at.Add(-40*24*time.Hour)))
+	require.NoError(t, store.Beat(t.Context(), guest, at.Add(-30*24*time.Hour)))
+	require.NoError(t, store.Beat(t.Context(), guest, at))
 
-	require.ErrorIs(t, err, visit.ErrTooLong)
+	deleted, err := store.DeleteBeatsBefore(t.Context(), at.Add(-30*24*time.Hour))
+
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), deleted)
+	var beats, arrivals, steps int
+	require.NoError(t, db.On(t.Context()).QueryRowContext(t.Context(),
+		`SELECT (SELECT count(*) FROM beats), (SELECT count(*) FROM arrivals), (SELECT count(*) FROM steps)`,
+	).Scan(&beats, &arrivals, &steps))
+	assert.Equal(t, []int{2, 1, 1}, []int{beats, arrivals, steps})
 }
 
 func TestTheDocsDailyReadRunsAndCountsANewcomer(t *testing.T) {
@@ -116,9 +130,7 @@ func TestTheDocsDailyReadRunsAndCountsANewcomer(t *testing.T) {
 	require.NoError(t, err)
 	query := between(t, string(doc), "```sql\n", "```")
 	guest, match := uuid.New(), uuid.New()
-	arrival, err := visit.NewArrival(guest, at, "countryclicker.com", "t", "")
-	require.NoError(t, err)
-	require.NoError(t, store.Arrive(t.Context(), arrival))
+	require.NoError(t, store.Arrive(t.Context(), visit.NewArrival(guest, at, "countryclicker.com", "t", "")))
 	require.NoError(t, store.Beat(t.Context(), guest, at.Add(30*time.Second)))
 	require.NoError(t, store.Beat(t.Context(), guest, at.Add(24*time.Hour)))
 	require.NoError(t, store.Reach(t.Context(), []visit.Reached{
@@ -148,9 +160,7 @@ func TestTheDocsDailyReadCountsARematchPlayedOnlyAfterAPress(t *testing.T) {
 	pressed, came := uuid.New(), uuid.New()
 	ended, rematch := uuid.New(), uuid.New()
 	for _, guest := range []uuid.UUID{pressed, came} {
-		arrival, err := visit.NewArrival(guest, at, "countryclicker.com", "", "")
-		require.NoError(t, err)
-		require.NoError(t, store.Arrive(t.Context(), arrival))
+		require.NoError(t, store.Arrive(t.Context(), visit.NewArrival(guest, at, "countryclicker.com", "", "")))
 	}
 	require.NoError(t, store.Reach(t.Context(), []visit.Reached{
 		{Guest: pressed, Step: visit.Rematched, Match: ended, Humans: 2, At: at},

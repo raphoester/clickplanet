@@ -2,13 +2,99 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8"/>
+    <!-- Before every /assets/ file: a page whose /assets/ file fails reloads, at most twice in a minute
+         (docs/shell.md). -->
+    <script>
+        (function () {
+            var KEY = "countryclicker-stale-reload"
+            var AGAIN_MS = 60000
+            var REFETCH_MS = 3000
+            var assets = location.origin + "/assets/"
+
+            function triesSoFar() {
+                var kept = JSON.parse(sessionStorage.getItem(KEY) || "null")
+                return kept && Date.now() - kept.at < AGAIN_MS ? kept.tries : 0
+            }
+
+            function askedFor() {
+                var urls = {}
+                var tags = document.querySelectorAll("script[src], link[href]")
+                var entries = performance.getEntriesByType("resource")
+                for (var i = 0; i < tags.length; i++) urls[tags[i].src || tags[i].href] = true
+                for (var j = 0; j < entries.length; j++) urls[entries[j].name] = true
+                return Object.keys(urls).filter(function (url) {
+                    return url.indexOf(assets) === 0
+                })
+            }
+
+            function reload() {
+                location.reload()
+            }
+
+            // The first reload brings the current page, never kept, for a page from an older build. The second asks
+            // for every file past the browser's cache before: a fallback kept under a current name is replaced.
+            var recovering = false
+
+            function recover() {
+                if (recovering) return true
+                var tries
+                try {
+                    tries = triesSoFar()
+                    if (tries >= 2) return false
+                    sessionStorage.setItem(KEY, JSON.stringify({at: Date.now(), tries: tries + 1}))
+                } catch (e) {
+                    return false
+                }
+                recovering = true
+                if (tries === 0) {
+                    reload()
+                    return true
+                }
+                setTimeout(reload, REFETCH_MS)
+                Promise.all(askedFor().map(function (url) {
+                    return fetch(url, {cache: "reload"}).catch(function () {})
+                })).then(reload)
+                return true
+            }
+
+            addEventListener("error", function (e) {
+                var url = e.target && (e.target.src || e.target.href)
+                if (typeof url === "string" && url.indexOf(assets) === 0) recover()
+            }, true)
+            addEventListener("vite:preloadError", function (e) {
+                if (recover()) e.preventDefault()
+            })
+        })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
     <meta name="description" content="Country against country on a small globe: click tiles to paint them with your flag."/>
+    <meta name="keywords" content="country clicker, click, countries, flags, multiplayer, online, game, conquer, globe, map"/>
+    <link rel="canonical" href="https://countryclicker.com/"/>
+
+    <meta property="og:title" content="Country Clicker"/>
+    <meta property="og:description" content="Country against country on a small globe: click tiles to paint them with your flag."/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:url" content="https://countryclicker.com/"/>
+    <meta property="og:site_name" content="Country Clicker"/>
+    <meta property="og:locale" content="en_US"/>
+
+    <meta name="twitter:card" content="summary"/>
+    <meta name="twitter:title" content="Country Clicker"/>
+    <meta name="twitter:description" content="Country against country on a small globe: click tiles to paint them with your flag."/>
+    <meta name="twitter:site" content="@raphael_oester"/>
+
     <title>Country Clicker</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Rubik:wght@400;500;600&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Rubik:wght@400;500;600;700&display=swap"
           rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            background: #0B1226;
+        }
+    </style>
 </head>
 <body>
 <div id="root"></div>

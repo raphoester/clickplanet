@@ -4,8 +4,8 @@ Run from `apps/countryclicker-backend`. The targets are copies of ClickPlanet's 
 
 | Command | What it does |
 |---|---|
-| `make test` | every test, with `-tags testing`. The postgres tests start a container (testcontainers): Docker must run. |
-| `make lint` | golangci-lint v2.13.1 with the ruleguard rules in `tools/ruleguard` (pin `GOTOOLCHAIN=go1.27.0`). |
+| `make test` | every test, with `-tags testing`. The postgres tests share one container (testcontainers), a database cloned from a migrated template for each test: Docker must run. |
+| `make lint` | golangci-lint with the ruleguard rules in `tools/ruleguard`: the version in `.golangci-lint-version`, downloaded to `bin/`, on the Go of `go.mod`, as CI and the git hooks run it ([ClickPlanet's linting](../../backend/docs/linting.md)). `make lint-ci` is the hooks' run. |
 | `make check-format` | `golangci-lint fmt --diff`, as CI runs it. `make tidy` fixes it. |
 | `make deadcode` | fails on a function nothing calls. |
 | `make check-migrations` | each module's migrations are in order (`cmd/migrationcheck`). |
