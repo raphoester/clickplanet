@@ -443,7 +443,7 @@ func (g *game) close(t testing.TB, name string, r ring, attacker string, busy bo
 	return rep
 }
 
-// Not a rule: a measure of the biggest pockets on the real map, run by hand (see docs/enclose.md).
+// Not a rule: a measure of the biggest pockets on the real map, run by hand (see docs/charges.md#enclose).
 // CP_GIANT=1 runs it; CP_GIANT_DUMP=<dir> also writes the rings the whole-stack run in e2e/ replays.
 func TestGiantEnclosures(t *testing.T) {
 	if os.Getenv("CP_GIANT") == "" && os.Getenv("CP_GIANT_DUMP") == "" {

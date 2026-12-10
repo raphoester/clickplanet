@@ -1,74 +1,94 @@
 # Durability
 
-**The map lives in memory; postgres is where it is kept.** A click never waits on a write. It reads two rows before
-it plays: the caller's refusals (scope and account in one query) and the account's flag, each with 1s, and a read that
-fails or takes longer refuses nothing (see [Anti-bot](antibot.md) and [Allegiance](allegiance.md)).
+**The map lives in memory, and postgres is where it is kept.** A click never waits on a write. It reads two rows before
+it plays (the caller's refusals and the account's flag), each with 1 s, and a read that fails or is late refuses
+nothing.
 
-- **Boot loads it.** `inmemory_tile_storage.Load` reads every row of `planet.tiles` of the map that plays — one per owned tile, `(map, board, id, country, shields, holder)`; an unowned tile has no row. 180k rows load in about 60ms. **A failed load refuses the boot**: an empty map that then flushes would be every player's territory gone. **So does a row on another board than the one the map's era plays** (see [Boards and eras](boards-and-eras.md)). A row past the last tile of its board is skipped and logged.
-- **A flush writes what changed.** Every write under the tiles lock sets the tile's bit in a `dirty` bitmap (one bit per tile, ~32 KB). Every `tilesStorage.flushInterval` (1s), `Flush` takes the bits, reads each tile's owner **as it is now**, and hands them to `postgres_tile_store.Save`, with the stage that plays (the map and its board, which every row it writes names): one transaction, an upsert for owned tiles and a delete for freed ones, in chunks of 10k. A tile clicked five times between flushes is written once. A failed save puts the bits back; the next tick retries. Each flush has a 10s timeout, so a stuck connection cannot stall the loop.
-- **Shutdown flushes once more**, from `Run`. That is also why the tile map's pool is closed by its runner rather than registered on `props.Closers`: closers run before the runners stop, so the last flush would find the pool already closed.
-- **A switch of the world's board rewrites the map's rows once**, in one transaction under the tiles lock: the old
-  board's deleted, about a million carried ones `COPY`ed in. `tiles.board` has no foreign key for it: the key's check
-  of each row was most of the time in the rehearsal (see [Boards and eras](boards-and-eras.md#the-worlds-switch-of-board-switchboard)).
-- **What a hard kill loses** (`SIGKILL`, OOM, power loss) is bounded by `flushInterval`. The state is still per-process, so **this is single-instance only**: two API replicas would each hold their own divergent map.
+## The tile map
 
-**Each module owns a postgres schema**, set in its own database block (`database.schema: planet`), and its migrations: `internal/planet/internal/migrations`, embedded golang-migrate pairs (see [Migrations](migrations.md)). The module migrates it while it builds, right after connecting — `cppg.Migrate` creates the schema if it is missing and keeps the history in that schema's own `schema_migrations`, so two modules never share a migration history or a migration lock. Every connection sets `search_path` to the module's schema, so the SQL says `tiles`, not `planet.tiles`, and no module's adapter can reach another's tables by accident. `TestEachSchemaHoldsItsOwnTablesAndMigrationHistory` pins it.
+- **A failed load refuses the boot.** An empty map that then flushes would erase every player's land. A row on another
+  board than the one the map's era plays refuses it too (see [Boards and eras](boards-and-eras.md)).
+- **A flush writes each changed tile as it is now.** Every write sets the tile's bit in a dirty bitmap, and the flush
+  (every `tilesStorage.flushInterval`, 1 s) reads the owner at that moment. A tile clicked five times between flushes is
+  written once. A failed save puts the bits back for the next tick. Each flush has a 10 s timeout, so a stuck
+  connection cannot stop the loop.
+- **Shutdown flushes once more.** So the tile map's pool is closed by its runner, not by `props.Closers`: the closers
+  run before the runners stop, and the last flush would find the pool closed.
+- **A hard kill (`SIGKILL`, OOM, power loss) loses at most `flushInterval`.**
+- **One instance only.** Two API replicas would each hold their own map.
+- **`tiles` keeps every map, keyed by `map`**: `world` and each open arena's. The tile map plays one at a time.
+  Opening an arena saves what changed first, under the flush lock. Closing it deletes the arena's rows and loads the
+  world's again, so no flush of the arena lands after it (see [Arena battles](arenas.md)).
+- **What lives on a tile is written in the tiles' transaction**: the live viruses, the mines, the traps and the flags
+  an arena knocked out. A crash loses the last second of all of them together.
+- **`tiles.board` has no foreign key.** A switch of board rewrites about a million rows in one transaction, and the
+  key's check of each row was most of its time.
+- **The charges have no memory copy**: each call reads and writes `planet.charges`. A shield placed is the one write of
+  both, and it has its own row until the flush (see [A shield's way from the hand to the tile](placements.md)).
 
-**A column that holds one of a closed set the code declares is a postgres enum type**, created by a migration in the module's own schema: `planet.ledger_event_kind`, `chat.announcement_kind`, `auth.identity_provider`. The database refuses a value the type does not hold, so **a new value is a migration of its own** (`ALTER TYPE ... ADD VALUE`), shipped with the code that writes it. SQL casts a text parameter it writes or compares (`$2::announcement_kind`), and orders by `provider::text` where it means the name: an enum sorts in the order its values were declared. A test that needs a value the type does not hold adds it first, in a statement of its own (`ALTER TYPE ... ADD VALUE IF NOT EXISTS`), and `Purge` leaves it there for the rest of the suite. No test keeps a migration's conversion of the rows: see [Testing](testing.md). **Left as they are, each for a reason**:
+## Each module owns its schema
 
-- `chat.reactions.reaction` and `player.profiles.color` hold the proto enum's number. The proto is the one list, and SQL hands the number to the wire as it is; a type would be a second list, of names nothing else uses.
-- `progression.titles.title` and `progression.worn_titles.title` hold a title's id. A title is an object a deploy adds or drops with no migration, and a row may outlive its title until the reconciliation revokes it.
-- `antibot.evidence.section` is a watchdog's name, the key of its blob. The store deletes the row of a section the guard no longer saves, and a type cannot drop a value.
-- A country code (`tiles.country`, `contributions.country`, …) comes from the map, not from the code.
+- **A module keeps its tables in a postgres schema of its own, and migrates it at boot** (see
+  [Migrations](migrations.md)). The history is in that schema's own `schema_migrations`, so two modules never share a
+  history or a migration lock. Every connection sets `search_path` to the module's schema, so no adapter can reach
+  another module's tables by accident. `TestEachSchemaHoldsItsOwnTablesAndMigrationHistory` pins it.
+- **Every module that stores something has its own database block and its own pool.** Nothing is handed between
+  modules. In production every block names the same postgres and user.
+- **A pool keeps every connection it opened**: the idle bound is `pool.maxOpenConns`. database/sql keeps 2 idle by
+  default, so a pool of 4 closed its third and fourth connections after each use and opened them again on the next
+  burst. `TestAPoolKeepsEveryConnectionItOpened` pins it.
+- **The pools of production's file sum to 10 under postgres's `max_connections`**, to leave room for psql
+  (`TestTheProductionPoolsLeaveRoomForPsqlUnderMaxConnections`). **A new module adds its own pool, and never takes a
+  connection from another module's.**
+- **No ORM.** `shared/cppg` is plain SQL. `make deadcode` refuses what nothing calls, and plain SQL is enough.
 
-**`shared/cppg` is the client**, ported from on-core-platform's `onpg`: `Config` (one module's database block, schema included), `New`, `ConnectCtx`, `Migrate`, and the `Querier`/`Conn` interfaces a store depends on. Cut from the original: gorm (`make deadcode` rejects what nothing calls, and plain SQL is enough), the SSM tunnel, tracing and lazy config. **Every module that stores something has its own database block and its own pool.** The planet's is `database:` at the top of the file, because `planet.Config` is squashed there; another module's would sit inside its own section (`chat.database:`). Nothing is handed between modules. `Config.String` leaves the password out of the boot's config log line. **A pool keeps every connection it opened**: `pool.maxOpenConns` bounds it, and the idle bound is the same number. database/sql keeps 2 idle by default, so until 2026-11-10 a pool of 4 closed its third and fourth connections after each use and opened them again on the next burst. `pool.maxOpenConns` is the one pool key; the sum over the production file stays under postgres's `max_connections` with room for psql (`TestTheProductionPoolsLeaveRoomForPsqlUnderMaxConnections`), and `TestAPoolKeepsEveryConnectionItOpened` pins the idle bound.
+## A closed set is a postgres enum
 
-**The chat has its own block, `chat.database` (schema `chat`), its own pool and its own migrations** (`internal/chat/internal/migrations`). It connects and migrates inside chat's DI sequence, and `chat.Config.Validate` refuses an incomplete block. Its pool is closed by `cppg.CloseAfter` around the prune runner, like the planet's around its storage runners. In production both blocks point at the same postgres and user. See [Chat](chat.md).
+**A column that holds one of a closed set the code declares is an enum type**, made by a migration in the module's
+schema (`planet.ledger_event_kind`, `chat.announcement_kind`, `auth.identity_provider`). The database refuses a value
+the type does not hold. So:
 
-**The ledger follows the same pattern**, through `inmemory_ledger_storage.Persistence` and `ledger/postgres_ledger_store`, on the tile map's pool.
+- **A new value is a migration of its own** (`ALTER TYPE ... ADD VALUE`), shipped with the code that writes it.
+- **SQL orders by `<column>::text`** where it means the name: an enum sorts in the order its values were declared.
+- **A test that needs a new value adds it in a statement of its own** (`ADD VALUE IF NOT EXISTS`). `Purge` leaves it.
 
-- **Postgres keeps every event; memory keeps the last `ledger.retention`.** `ledger_events` is the permanent log of every act of a player on the map, so a projection (season scores, stats, titles) can be computed again from history when a rule changes. Memory is the window the operator tools read.
-- **Six tables.** `ledger_events` is one row per event, keyed by its position, with its `kind`, the `account` (NULL for none, for every take made before accounts, and for a deleted account) and the `scope` (NULL once the event is behind the head). **A row is a `ledger.Entry`, and the store reads no kind**: the kinds are the ledger's catalog. `kind` is the type `ledger_event_kind`, which lists them again, so a new kind is its file in `ledger/` and a migration that adds its value. **One kind the type does not hold stops every flush**, since a flush is one `COPY`: `TestTheTypeHoldsEveryKindTheLedgerWrites` saves an event of each kind of the catalog, so a kind with no migration fails the tests, not production. `country` is the flag the player acted for, `tile` the tile it aimed at, and `previous` that tile's owner. `map` is the map it was made on (`world`, or an arena's) and `board` that map's board, whose ids `tile` and every tile of the payload are (see [Boards and eras](boards-and-eras.md)). A `take` row is a click that took a tile, and has no `payload`. Every other kind has one:
-  - `strike`: a click a shield stopped; `{shields}` is what the tile kept.
-  - `spread` and `enclose`: the bonus used on a click, on the tile clicked; `{taken, struck}` lists the tiles it took and the tiles a shield kept. The click itself is a row of its own.
-  - `bomb`: one blast; `country` is empty, `previous` the owner of the tile it emptied (tile 0 in the sea), and `{flag, point, radius, cleared, struck}` the rest.
-  - `shield`: a shield placed; `{shields}` is what the tile holds now.
-  - `fortify`: a province fortified, on the tile whose take made it whole; `{province, provinces, ground, tiles, raised}` names the province and its provinces file, and lists each tile that gained a shield with the shields it holds now. One made before 2026-11-18 names its `landmass` instead, a row of its board's borders, and no province (see [Fortify](fortify.md)).
-  - `virus`: one use or tick of a virus, on the tile it was used on; `{taken, struck}` as a spread's. See [The virus](virus.md).
-  - `mine`: one mine gone off, on the tile it was laid on; `{taken}` as a spread's, a blast striking no shield. See [The mine](mine.md).
-  - `board_switched`: the world's map moved onto another board (tile 0, no country, no account); `{from, to, fromTiles,
-    toTiles}`. No take. See [Boards and eras](boards-and-eras.md#the-worlds-switch-of-board-switchboard).
+**These columns stay plain, each for a reason**:
 
-  Each tile a payload lists is `{tile, owner}`, and `shields` too when a shield kept it, so a remap of the map moves every tile id in it (`PAYLOAD_TILE_LISTS` in the frontend's `scripts/map/remap.mjs` names the lists). A refill, a box and a quiz change no tile, and are not kept. Migration `20261006130000_ledger_events` renamed `ledger_takes` and made every row before it a `take`; its down deletes the bombs. Migration `20261012120000_ledger_event_kind` made `kind` the type, which rewrote the table once. `ledger_head` is one row: the oldest position memory keeps, so positions carry on past a window the retention emptied. `ledger_forgotten` is a reverted scope's mark, and `ledger_forgotten_accounts` a reverted account's. `ledger_relayed` is the relay's cursor (below). `ledger_forgetting` is one row: a count the flush raises when it writes a mark or raises one, and never when a mark leaves, which the caches of the histories are kept by (see [A revert erases the takes it forgot](revert-erasure.md#the-caches)). **`forgotten` on a row says a revert forgot it, for good**: a mark leaves with the head, and an account's leaves its rows with no account once it is deleted, but the column stays, so `GetTileHolder` skips a reverted take whatever its age. Migration `20261110140000_ledger_events_forgotten` filled it once from the marks still live.
-- **Boot loads from the head**: the takes from `ledger_head` on, in position order, then the marks. So memory and the boot time stay bounded by the window, however long the table grows. **A failed load refuses the boot.** Measured at 1M takes on a laptop: 0.8s to load, 1.3s to copy in — so ~3s and ~5s at the 4M cap.
-- **The boot has `httpServer.startupTimeout` (1m) for all of it**, every module included. Production is about ten times slower than a laptop. On 2026-10-08, with 255k owned tiles and 180k takes, a boot that came right after another took 3.6s: geography 0.9s, tile map 0.6s, ledger 1.5s. The first boot after a stop is 2 to 3 times slower at each step, because the droplet, 1 GB then (4 GB since before the season 0 finale), reads its pages back from swap and disk. Postgres alone takes ~2s to send the ledger window and ~1s to send the tiles, so the time is the box, not the Go code. The old 5s deadline made the first boot fail four times between Oct 6 and Oct 8, each time on whatever step was running at 5s (once the player module's ping). At ~8µs a take, the 4M cap would load in ~30s on a warm boot.
-- **A flush appends, it never rewrites a take.** Every `ledgerStorage.flushInterval` (1s), `Flush` hands the takes past the last flush to `Save`: one transaction that `COPY`s them in, blanks the scope of the takes between the head postgres held and the new one (what the retention or the cap dropped from memory), moves the head, upserts the marks set since (a mark at or below the one kept writes nothing), raises `ledger_forgetting` by one when one was written, and sets `forgotten` on the rows each one covers, from its `from_position`, the current season's first event, to its `before_position` (a scope's on the primary key from the head, an account's on `ledger_events_account_kind`; `plan_test.go` pins both). It first deletes any row at or past the first new position, so a flush whose commit answer was lost writes again without a conflict. A take dropped before it was flushed is never written, in memory or in postgres. A failed save keeps it all for the next tick; each flush has a 10s timeout, and shutdown flushes once more.
-- **The address does not outlive the retention.** A scope is personal data, so every row behind the head has none and every row from it on has one: the boot never loads a row with no scope. Blanking runs at ~100k rows a second on a laptop, so a cut of `ledger.retention` that drops a million takes at once passes the 10s flush timeout, and so does every retry; at today's volume the whole window is ~120k.
-- **A deleted account stops being named.** `planet` hears `player.v1.PlayerForgotten` (`planet-ledger-forgotten`, `subscribers/player_forgotten_subscriber`, `anonymize_takes_usecase`), which player tells for every account auth deletes: it flushes the ledger, then sets `account` to NULL on every row of that account, on the partial index `ledger_events_account_kind`, then forgets it as the holder of its tiles (see [Who holds the tiles](tile-holders.md)). The flush comes first, or a take still in memory would be written after the update with the account on it. The takes keep their tile, flag and time. **What still names it**: memory, until the take ages out (72h at most); a revert mark, until the head passes it; a take made after the delete on a click token minted before it (an hour at most), as for the player's stats; and every take of an event buried in `events:dead` after `redis.maxDeliveries` failed tries. The subscriber's timeout is a minute, not 5s: the update grows with the account's history. Until 2026-11-04 it heard `auth.v1.AccountDeleted` (`planet-ledger-accounts`); why the new group misses no deletion is in [Player](player.md#the-deploy-that-moved-the-others-to-players-events).
-- **Size.** 1M takes are 83 MB of table and 31 MB of indexes (the primary key and the account). `GetTileHolder`'s two
-  add about 35 MB and 20 MB per million events (measured at 1.6M): `ledger_events_tile_take`, `(tile, position)` on
-  the takes, so the last one is one row backwards; and `ledger_events_tile_payload`, a `jsonb_path_ops` GIN on the
-  payloads of spreads, encloses and bombs. `(tile)` alone deduplicates to a third of the size, but a tile taken
-  thousands of times then reads every take, or the table backwards. Production made ~116,000 takes in 72h at the start of October 2026, ~40,000 a day: ~15M rows and ~1.7 GB a year. Each take is written twice, once by the `COPY` and once when its scope is blanked, and autovacuum reuses the space. No partitioning yet.
-- **One pool for every runner.** `cppg.CloseAfter(db, logger, tilesStorage, takings, cpredis.CloseAfter(streams, logger, deletions, relay, …))` runs them together and closes the pool after the last flushes, after the subscriber handled what it read, and after the ledger relay's last pass.
-- **The ledger is the outbox of the map's facts.** `ledger/usecases/relay_ledger_usecase` runs every second: it reads what the ledger flushed past `ledger_relayed` (one row, the next position to tell) from memory (`ReplaySaved`), sends a `TilesTaken` per event that took tiles with an account (in parts of 4,096 tiles at most) and a `ShieldsStruck` per event that broke shields, a `BombLanded` per bomb, a `Fortified` per fortify, a `FlagKnockedOut` per knock-out and a `ShieldPlaced` per shield placed, each with its position, in ledger order (each tile also with its index in its event), and then moves the row. A batch is 1,000 events; a failed send keeps the row, so the next tick sends them again. Memory holds everything from the head on, so a row behind the retention only skips what is gone. See [What may not be lost](composite-layer.md#what-may-not-be-lost-the-outbox).
+- `chat.reactions.reaction` and `player.profiles.color` hold the proto enum's number. The proto is the one list, and a
+  type would be a second list nothing else uses.
+- `progression.titles.title` and `worn_titles.title` hold a title's id. A deploy adds or drops a title with no
+  migration, and a row may outlive its title until the reconciliation.
+- `antibot.evidence.section` is a watchdog's name. The store deletes the row of a section it no longer saves, and a
+  type cannot drop a value.
+- A country code comes from the map, not from the code.
 
-**`tiles` and `provinces` (the fortify locks) keep every map, keyed by `map`**: `world`, the game's own, and each open arena's. Every row
-names its board too, as `mines` and `viruses` do (see [Boards and eras](boards-and-eras.md)). The tile
-map plays one at a time: the boot loads it, the flush writes it, and the others' rows stay as they are. Opening an arena
-saves what changed first, under the flush lock, then plays the arena's empty map; closing it deletes the arena's rows and
-loads the world's again, so no flush of the arena's map lands after it. The flags an arena knocked out are kept the same
-way, in `knockouts`, by the flush that writes the tiles they left blank, and deleted with their map. See
-[Arena battles](arenas.md). So are the live viruses, in `viruses`: the flush writes every live virus of the map in the
-transaction that writes the tiles, whenever one changed, so a crash loses the last second of both together (see
-[The virus](virus.md)). And the mines, in `mines`: the flush upserts each one laid and deletes each one gone since the
-last flush, in the same transaction (see [The mine](mine.md)). And the traps, in `traps`, the same way (see [The
-trap](trap.md)): a sprung trap has no ledger kind, and the debt it left is the limiter's, in memory.
+## The ledger
 
-**The charges have no memory copy**: every call reads and writes `planet.charges`, on the same pool. See [Charges](charges.md).
-A shield placed is the one write of both: the flush that saves its tile ends its row in `planet.placements`, in the same
-transaction, and the boot gives back every row left. See [A shield's way from the hand to the tile](placements.md).
-
-The antibot's evidence is in postgres too, in the `antibot` schema, the same way, and its bans are read and written there on every call. Planet's refused callers, which those bans keep, are a table of the `planet` schema, read on every click — see [What survives a restart](antibot.md#what-survives-a-restart). The player module's profiles and stats are in postgres too, in the `player` schema, but with no memory copy: each call reads or writes the table — see [Player](player.md). The scoring module's standings are kept the same way, in the `scoring` schema — see [Scoring](scoring.md). So are the support module's notes, in the `support` schema — see [Support](support.md) — and the posts' daily numbers, in the `publishing` schema — see [The posts' numbers](post-stats.md).
-
-Nothing lives in files any more: the container mounts no state volume.
+- **Postgres keeps every event for good. Memory keeps the last `ledger.retention`** (72 h), the window the operator
+  tools read. So a projection (scores, stats, titles) can be computed again from history when a rule changes.
+- **A row is a `ledger.Entry`, and the store reads no kind.** But `kind` is the enum `ledger_event_kind`, and a flush
+  is one `COPY`: **one kind the type does not hold stops every flush.** `TestTheTypeHoldsEveryKindTheLedgerWrites`
+  saves an event of each kind, so a kind with no migration fails the tests.
+- **A tile in a payload is `{tile, owner}`**, so a remap of the map moves every tile id in it. A new tile list in a
+  payload must be named in `PAYLOAD_TILE_LISTS` (the frontend's `scripts/map/remap.mjs`).
+- **The boot loads from the head** (`ledger_head`), so memory and the boot time stay bounded by the window, however long
+  the table grows. A failed load refuses the boot.
+- **A flush appends and never rewrites a take.** It first deletes any row at or past the first new position, so a
+  flush whose commit answer was lost writes again with no conflict.
+- **The address does not outlive the retention.** A scope is personal data: every row behind the head has none, and
+  every row from it on has one. **Trap**: the blanking runs at ~100k rows a second, so a cut of `ledger.retention`
+  that drops a million takes at once passes the 10 s flush timeout, on every retry.
+- **A deleted account stops being named.** On `PlayerForgotten`, planet flushes the ledger first, then sets `account`
+  to NULL on that account's rows. Without the flush, a take still in memory would be written after the update, with the
+  account on it. What still names it for a while: memory (72 h at most), a revert mark until the head passes it, a take
+  made on a click token minted before the delete (an hour at most), and an event buried in `events:dead`.
+- **`forgotten` on a row is for good**: a revert mark leaves with the head, but the column stays, so a reader skips a
+  reverted take whatever its age (see [A revert erases the takes it forgot](revert-erasure.md)).
+- **The ledger is the outbox of the map's facts.** A relay sends every second what the ledger flushed past
+  `ledger_relayed` (`TilesTaken`, `ShieldsStruck`, `BombLanded`, …), in ledger order, then moves the row. A failed send
+  keeps the row. See [What may not be lost](composite-layer.md#what-may-not-be-lost-the-outbox).
+- **`GetTileHolder`'s index is `(tile, position)` on the takes, not `(tile)`.** `(tile)` alone is a third of the
+  size, but a tile taken thousands of times then reads every take. At ~40,000 takes a day the table grows ~1.7 GB a
+  year. No partitioning yet.
+- **One pool serves every runner, and closes after the last of them**: the tiles' and the ledger's last flush, the
+  subscribers' last fact, the relay's last pass (`cppg.CloseAfter`).
