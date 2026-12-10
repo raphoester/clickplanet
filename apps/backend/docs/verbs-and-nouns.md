@@ -1,27 +1,39 @@
-# Manipulators are verbs, builders are nouns
+# Names and ids in signatures
 
-**A name says whether calling it changes anything.** From Elegant Objects:
+A signature says what a call does and what it takes.
 
-```
-class Document {
-    OutputPipe output();          // builder: a noun, reads, changes nothing
-}
+## Manipulators are verbs, builders are nouns
 
-class OutputPipe {
-    void write(InputStream stream); // manipulator: a verb, does the work
-    int bytes();
-    long time();
-}
-```
+**A name says whether calling it changes anything** (from Elegant Objects). Only the auth module is checked against this
+rule: fix a name when you touch the code, never in a sweep.
 
-- **A manipulator performs an action and changes state**: it writes a row, sends a request, spends a token, mutates its receiver or an argument. It is named from a verb — `SaveSignIn`, `SaveSession`, `DeleteSessions`, `Grant`, `Execute`.
-- **A builder only reads or computes, and changes nothing** — not its receiver, not an argument, not the world. It is named from a noun, with `With`, `As` or `Of` where that reads better — `accounts.Cookie`, `accounts.ExpiredSessionCookie`, `store.Session(ctx, hash)`, `accounts.OutcomeOf`, `Flow.Challenge`, `Config.WithDefaults`, `oauth_http.Resource[T]`.
-- **A verb on a pure function is a bug in the name.** `ClearCookie()` that only returns a `Set-Cookie` string reads as if it cleared something; it is `ExpiredSessionCookie()`, and the caller is what sends it. Likewise a read port is `Session(ctx, hash)`, not `FindSession`.
-- **A builder that returns a boolean is an adjective** — `empty`, `readable`, `negative`: `Session.Linked()`, `Providers.Off()`, `Client.Configured()`, `Account.linkedTo(provider)`. Not `IsLinked`, `HasProvider` or `holds`. And the comma-ok second result of a builder (`CookieValue(…) (string, bool)`) is Go's idiom, not a name.
-- **A manipulator returns no answer about what it did.** Ask first with an adjective, then act: `if session.Extendable(now, lifetime)`, then save `session.Extended(now, lifetime)`. Not `ExtendIfDue(...) bool`, which both acts and answers.
-- **Prefer immutable values: a builder returns a changed copy, it does not change its receiver.** `session.Extended(now, lifetime)` is a new `*Session` with the new expiry, and `session` is left as it was; the only manipulator left is the store's `SaveSession`, which writes the copy. A method that sets a field on a domain value is the last resort, not the default.
-- **A builder that returns an error is still a noun**: `Session.ExpiryError(now)`, `Flow.CallbackError(state, now)`, `Config.pruneError()`.
-- **Two exceptions, both imposed from outside:** `Validate() error` is the hook `cpconfigs` calls by name, and a generated Connect handler method carries its RPC's name (`GetMe`).
-- **Go's `New…` constructors stay** — building an object is what they say.
+- **A manipulator changes state** (it writes a row, sends a request, spends a token, or changes its receiver or an
+  argument), and its name is a verb: `SaveSession`, `DeleteSessions`, `Grant`.
+- **A builder only reads or computes, and its name is a noun**, with `With`, `As` or `Of` where that reads better:
+  `store.Session(ctx, hash)`, `accounts.OutcomeOf`, `Config.WithDefaults`. **A verb on a pure function is a bug in the
+  name**: a `ClearCookie()` that only returns a `Set-Cookie` string is `ExpiredSessionCookie()`, and the caller sends it.
+  A read port is `Session(ctx, hash)`, not `FindSession`.
+- **A builder that returns a boolean is an adjective**: `Session.Linked()`, `Providers.Off()`, never `IsLinked` or
+  `HasProvider`.
+- **A manipulator returns no answer about what it did.** Ask with an adjective, then act: `if
+  session.Extendable(now, lifetime)`, then save `session.Extended(now, lifetime)`. Never `ExtendIfDue(...) bool`, which
+  acts and answers.
+- **Prefer immutable values**: a builder returns a changed copy and leaves its receiver as it was. A method that sets a
+  field on a domain value is the last resort.
+- **A builder that returns an error is still a noun**: `Session.ExpiryError(now)`.
+- **The exceptions are imposed from outside**: `Validate() error`, which `cpconfigs` calls by name; a generated Connect
+  handler's method, which carries its RPC's name (`GetMe`); and Go's `New…` constructors.
 
-The auth module follows this. Code outside it has not been checked against the rule yet: fix a name when you touch the code, not in a sweep.
+## Every id is a type of its own
+
+**An id is never a bare `uuid.UUID`, `string` or `[]byte` in a signature.** Each kind of id is a named type beside the
+entity it names (`accounts.AccountID`, `accounts.TokenHash`). Passing a session's hash where an account is asked for then
+does not compile. With bare types, `DeleteSessions(ctx, account)` and `DeleteSession(ctx, tokenHash)` differ by one
+letter, and nothing checks which one a caller meant.
+
+- **Convert only at the edge of the process**: a store to the driver's type and back, a handler to the wire's type. The
+  id type has no `Scan` or `Value` of its own.
+- **Never unwrap an id to hand it on**: that throws away what the type was for. An id that crosses modules is declared
+  where it crosses: `cpsession.AccountID` sits with the click token, which auth mints and planet reads, and
+  `accounts.AccountID` is an alias of it.
+- **A new id starts as a type.** Adding the type later means changing every signature it already flows through.

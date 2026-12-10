@@ -1,96 +1,52 @@
 # Web push attack alerts, on the page
 
 **A player who says yes gets an alert from the browser when its flag is attacked, written in its language by the
-game's service worker.** Built 2026-12-09, PR 2 of 3. The design, the server's side and the payload are in
-[Web push](../../../docs/web-push.md); the card's history is [The push ask](../../../docs/push-ask.md).
+game's service worker.** The server's side, the payload and the ask's rules are in [Web push](../../../docs/web-push.md).
 
-## Where it works
-
-`browserPushOf(window)` (`src/app/alerts/browserPush.ts`) is `undefined` where a push cannot work: no
-`navigator.serviceWorker`, no `PushManager` or no `Notification` (an iPhone's Safari outside the Home Screen, an old
-browser). Then, and when `GetPushOffer` answers `offered=false`, the state is `unsupported`: no card, no switch, and the
-page never calls `AskPush`.
-
-The state (`usePush`, `src/app/alerts/pushStore.ts`) is the browser's own, read by `WebPush.read`:
-
-- `unsupported`: above.
-- `blocked`: `Notification.permission` is `denied`.
-- `on`: the permission is `granted` and `pushManager.getSubscription()` holds one.
-- `off`: anything else.
+- **The state is the browser's own, read each time** (`usePush`): `unsupported`, `blocked` (`Notification.permission`
+  is `denied`), `on` (granted, and `pushManager` holds a subscription) or `off`. `unsupported` (no service worker,
+  `PushManager` or `Notification`, or push not offered) shows no card and no switch, and never calls `AskPush`.
+- **No iPhone gets alerts**: an iPhone's Safari has push only for a page added to the Home Screen, and the page has no
+  web app manifest.
 
 ## The card
 
-`usePushAsk` keeps the fake door's timing (once a page, after the under-attack moment, never with a recap) and asks the
-server only while the state is `off`: never where push cannot work, is blocked, or is on already.
-
-- **No** keeps the no (`AnswerPush`) and never touches the browser.
-- **Yes** keeps the yes and, in the same tap, asks `Notification.requestPermission()`: the browsers allow the prompt only
-  in the player's gesture, so the prompt does not wait for the server. The buttons wait meanwhile.
-- **The browser's answer is told to auth** (`AnswerPermission`) after the yes is kept, never before it (auth refuses a
-  permission with no yes). A permission already `granted` or `denied` is the answer as well. **A prompt closed with no
-  answer tells nothing**: the permission stays `default`, and auth asks the account again on a later day (its re-ask).
-- **Granted**: `pushManager.subscribe({userVisibleOnly: true, applicationServerKey})` with the offer's key, then
-  `SubscribePush` (the endpoint and keys, `deviceOf`'s device, the page's language). The card says "Attack alerts on"
-  for 3 s. **Denied**: "Blocked in your browser" for 3 s. **Closed**: the card goes.
+- **Once a page, after the under-attack moment, never with a loss recap, and only in the state `off`.**
+- **Yes asks `Notification.requestPermission()` in the same tap**, not after the server answers: browsers show the
+  prompt only in the player's gesture.
+- **The browser's answer is told to auth (`AnswerPermission`) after the yes is kept, never before**: auth refuses a
+  permission with no yes. **A prompt closed with no answer tells nothing**, so auth asks again on a later day.
 
 ## The switch
 
-"Attack alerts" in Settings, below Click effects, shown only in the states `off`, `on` and `blocked`. It shows the
-browser's state. On runs the card's Yes with no `AnswerPermission` (no yes came before it); off unsubscribes in the
-browser and calls `UnsubscribePush`; the switch then shows the browser's state read again, even when the server did
-not hear the off (it forgets the browser at the push service's 410). Blocked, it is disabled, with "Blocked in your browser" under it: only the
-browser's settings can lift it.
+- **"Attack alerts" in Settings shows the browser's state, read again after each change**, even when the server did
+  not hear an off: it forgets the browser at the push service's 410. Blocked, only the browser's settings can lift it.
+- **Its on is the card's yes with no `AnswerPermission`**: no yes came before it.
 
 ## The subscription kept current
 
-`useWebPush` reads the state at load and on each change of account, and sends a subscription the browser holds again
-(`WebPush.refresh`): the server then holds this account and this language. A change of language reloads the page, so
-the load covers it. A subscription made with another key than the offer's (the server's key changed) is dropped, in the
-browser and on the server, and made again.
+- **A subscription the browser holds is sent again at each load and change of account**, so the server holds this
+  account and this language. A change of language reloads the page.
+- **A subscription made with another key than the offer's is dropped and made again**: the server's key changed.
 
 ## The service worker
 
-- **`/sw.js`**, built from `src/sw/sw.ts` by `vite.config.ts`'s `serviceWorker()`: esbuild bundles it whole into one
-  classic script, since a worker cannot load the page's chunks, and the build emits it at the root, so its scope is the
-  whole site. `npm run dev` builds it at each request. Registered by the page only when it reads a subscription or
-  subscribes.
-- **Served fresh**: `public/_headers` gives `/sw.js` `Cache-Control: no-cache` (the browser checks it at each visit),
-  as `nginx.conf` does. Workers' assets serve it as `text/javascript`.
-- **It caches nothing and serves no request**: no `fetch` listener, so a visit never goes through it.
-- **On `push`** it reads the payload (`attackAlertOf`, `src/domain/pushAlert.ts`), ignores a kind it does not know,
-  and shows the alert: the title "🇮🇪 Ireland is under attack" (`alerts.underAttack`), the body "🇬🇧 United Kingdom took
-  240 of your tiles in the 🇺🇸 United States" (`alerts.pushAlert.body`, or `bodyNowhere` with no ground), the game's
-  icon (`/static/favicon.png`), one alert per flag on screen (`tag`), which a newer attack replaces and rings again.
-- **The words are the page's.** Each time the page subscribes or sends its subscription again, it writes
-  `pushWordsOf(translator(), …)` (`src/app/alerts/pushWords.ts`) into the cache `clickplanet-push` at
-  `/push-words.json`: its locale, the three raw lines, and each flag's name and "in" phrase in its language, for every
-  flag the page knows (built-in and opened). The worker formats the lines with the page's own `message.ts`
-  (`alertText`, `src/sw/alertText.ts`). A country's flag is its emoji; a sold flag has none. With no words in the cache
-  (cleared by the browser), the worker writes English, each flag as its code. The flags' list comes after the load,
-  so a subscribed page writes the words again after its first read and at each change of the list (`retell`): else a
-  load whose subscription went first kept only the built-in flags, and a sold flag's alert named its code.
-- **Every push shows something**: a payload the worker cannot read (a kind a newer server sends, bad JSON) shows the
-  game's name and opens `/play`, and words that no longer format fall back to English, then the game's name. A push
-  that shows nothing makes Chrome show its own line, and Safari drops the subscription after a few.
-- **On a tap** (`notificationclick`) it focuses a game tab already open and moves it to the alert's address, or opens
-  one: `/play?lat=…&lon=…&zoom=…&push=<send>` (`alertPath`), the place left out when the attack has none.
-
-## The page opened by an alert
-
-`main.tsx` reads `push` (`pushOpenedOf`), drops it from the address with the other params (`withoutPushOpened`, as
-`discord=join`), and tells `OpenPushAlert` once. `lat`, `lon` and `zoom` start the camera on the attack, as a Discord
-ping's link does (`linkedShot`).
+- **`/sw.js` is one classic script, bundled whole by esbuild at the site's root**: a worker cannot load the page's
+  chunks, and the root makes its scope the whole site.
+- **It is served `no-cache`** (`public/_headers`, `nginx.conf`), so the browser checks it at each visit.
+- **It caches nothing and has no `fetch` listener**: no visit goes through it.
+- **The words are the page's**, written into the cache `clickplanet-push` each time the page subscribes or sends its
+  subscription again, and again when the list of flags changes (`retell`): a page whose subscription went before the
+  flags' read once named a sold flag by its code. With no words cached the worker writes English.
+- **Every push shows something**: a payload the worker cannot read shows the game's name, and words that no longer
+  format fall back to English. A push that shows nothing makes Chrome show its own line, and Safari drops the
+  subscription after a few.
+- **One alert per flag on screen** (`tag`): a newer attack replaces it and rings again.
+- **A tap focuses an open game tab, or opens one, at `/play?lat=…&lon=…&zoom=…&push=<send>`.** The page tells
+  `OpenPushAlert` once, drops `push` from the address, and starts the camera on the attack as a Discord ping's link
+  does.
 
 ## Fake mode
 
-The fake alerts backend offers push with a real public key whose private half nobody holds, and keeps the browsers it
-is given (`FakeAlertsBackend.browsers`, `opened`). `askPush()` tells the attack, and the card follows its moment.
-**`pushAttack(tiles = 240, ground = "us")`** in the console hands an attack payload to the service worker, which shows
-it with the same code as a push: no push service is involved. Only the worker `npm run dev` serves has that message
-handler (`FAKE_PUSH`); the built one has none. It asks for the alerts to be on first.
-
-## What it does not do
-
-- **No quiet hours**: the server caps the alerts.
-- **No Home Screen on an iPhone**: the page has no web app manifest, so an iPhone never offers it.
-- **Not translated on the server**: the server sends facts alone.
+- **`pushAttack()` in the console hands a payload straight to the worker**, which shows it with the push's own code.
+  Only the worker `npm run dev` serves has that message handler (`FAKE_PUSH`); the built one has none.

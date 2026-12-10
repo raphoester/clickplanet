@@ -1,9 +1,15 @@
 # Local full stack
 
-`deploy/docker-compose.yaml` runs backend + frontend together using locally built Docker images, beside a postgres and a Redis. Build each app's image first (`apps/frontend`'s `npm run dBuild`, whose context is the repo root for `packages/`, `apps/backend`'s `make dBuild`), then `cd deploy && docker compose up`.
+`deploy/docker-compose.yaml` runs the apps together from locally built images, beside a postgres and a Redis. It is
+for local use only: production is [`deploy/vps`](../deploy/vps/README.md).
 
-The stack includes a **postgres**: the backend keeps the whole tile map in process and writes what changed to postgres every second. The ledger and the bonus charges each account holds go there too, the antibot keeps its evidence there in its own schema and reads and writes its bans there directly, the chat reads and writes its messages, reactions and when each account last saw it there directly, and broadcasts a write only once it is kept, the player module reads and writes profiles and stats there on every call, the scoring module keeps each season's standings and its rounds there, the gamemaster module its schedule of rule sets, the bonuses module the offers' rule sets, and the support module keeps what players send the operator there. The photos and videos a player attaches are the one thing kept elsewhere, in an S3 bucket, and they are off in this stack. The **Redis** carries what one module tells the others (Redis Streams, one per kind of event; see the backend's [Composite layer](../apps/backend/docs/composite-layer.md#telling-other-modules-what-happened)), and holds nothing else. See the backend's [Durability](../apps/backend/docs/durability.md) for the tradeoff and [Configuration](../apps/backend/docs/configuration.md) for the full config schema.
+1. Build each image in its app: `npm run dBuild` in `apps/frontend` (its build context is the repo root, for
+   `packages/`), `make dBuild` in `apps/backend`, and `make dBuild` in `apps/countryclicker-backend` for Country
+   Clicker.
+2. `cd deploy && docker compose up`.
+3. For Country Clicker, create its database once: `docker compose exec postgres createdb -U postgres countryclicker`.
+   Its API listens on `localhost:8090` and allows the page at `http://localhost:5173`.
 
-Country Clicker's API is the service `countryclicker` in the same file: `make dBuild` in `apps/countryclicker-backend`,
-then create its database once (`docker compose exec postgres createdb -U postgres countryclicker`). It listens on
-`localhost:8090`, reads `deploy/countryclicker.yaml`, and allows the page at `http://localhost:5173`.
+**The backend needs both postgres and Redis to boot**: postgres keeps every module's state, and Redis carries the
+events between modules and holds nothing else. The photos and videos of a note are the one thing kept elsewhere, in an
+S3 bucket, and they are off in this stack.

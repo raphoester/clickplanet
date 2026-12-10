@@ -1,43 +1,43 @@
 # The live streams
 
-Each live feed is one stream:
+Each live feed is one Connect server-streaming RPC, `ListenForEvents`, on the same routes and port as every other call
+(planet, boxes, quizzes, chat, player, progression, scoring, gamemaster, missions, flag missions, antibot, flags).
 
-- `ClickService.ListenForEvents` → `stream PlanetEvent`, `BoxService.ListenForEvents` → `stream BoxEvent` (the boxes offered to the caller, see [The boxes](boxes-module.md)), `QuizService.ListenForEvents` → `stream QuizEvent` (the quizzes offered to the caller and every quiz won, see [The quizzes](quizzes-module.md)), `ChatService.ListenForEvents` → `stream ChatEvent`, `PlayerService.ListenForEvents` → `stream PlayerEvent` (the roster), `ProgressionService.ListenForEvents` → `stream ProgressionEvent` (the titles the caller earns, see [Progression](progression.md)), `ScoringService.ListenForEvents` → `stream ScoringEvent`, `GamemasterService.ListenForEvents` → `stream GamemasterEvent` (the turn that plays, see [The gamemaster](gamemaster.md#the-game-client)), `MissionService.ListenForEvents` → `stream MissionEvent` (the caller's day, again at each payment, see [Missions](missions.md)), `FlagMissionService.ListenForEvents` → `stream FlagMissionEvent` (the caller's flag's mission, see [Flag missions](flagmissions.md)), `AntibotService.ListenForEvents` → `stream AntibotEvent` (the caller's warning for playing several accounts, see [A ring is warned before its ban](antibot.md#a-ring-is-warned-before-its-ban)), and `FlagService.ListenForEvents` → `stream FlagEvent` (each flag opened or closed, the same for every page, see [The flags module](flags.md#the-stream)). Ordinary Connect server-streaming RPCs, on the same routes and the same port as everything else.
-
-**One stream per API, and an envelope rather than a bare payload.** A `PlanetEvent` is a `oneof` of `tile_update`, `heartbeat` and one case per other kind of planet event (bombs, spreads, encloses, fortifies, knock-outs, cut-offs, holdings, rules and charges; the boxes and the quizzes left it for the offers' own stream on 2026-11-11, and each for a stream of its own since, an API of their own, and its cases 3, 4 and 8 are `reserved`); `ChatEvent` is a `oneof` of `message`, `heartbeat`, `reactions`, `announcement` and `message_removed`. **A new kind of live event is a new case in that `oneof`, never a second stream** — one connection per client, one route to configure, and a client that does not know a case reads an unset `oneof` and skips it instead of breaking. That is what the bare `TileUpdate` frame could not do, on the websocket or off it.
-
-**`heartbeat` is not decoration.** Cloudflare cuts a silent response at **~125s with a 524** — measured against production three times, exactly 125.1s. The websocket never hit this because Cloudflare keeps those open; a chunked HTTP response is not so lucky. A quiet chat is the normal case, and a quiet planet happens, so both streams send a heartbeat every `httpServer.streamHeartbeat` (30s by default, and it **must** stay well under 125s). Without it a silent stream dies and reconnects forever, losing whatever was published in each gap. **Each also sends one at once when it opens**, once it is subscribed (and, for the offers', attending the caller's boxes and quizzes; the planet's carries the map's version at the subscription and the board the map plays, by name, read once subscribed so a change of board, which cuts every stream, can never come between the two (see [Boards and eras](boards-and-eras.md)), and each later one the version of the last change the stream sent, see [The map's version](map-version.md)): Connect writes nothing, not even the headers, until the first `Send`, and the client takes a stream's first event as the sign it is live and refetches the map or the history then. Without it a quiet chat stream would wait up to 30s to say so.
-**A switch of the world's board cuts every planet stream** with a new epoch, as an arena's open does; the stream that
-opens again names the new board in its first heartbeat, and the page reloads onto it (see the frontend's [The board the
-page draws](../../frontend/docs/board-reload.md)).
-
-These replaced a pair of websockets on `/ws/listen` and `/ws/chat`, broadcast by a `wspublisher` fanout. **Nothing here speaks websocket any more** — no upgrade route, no second mux, no `coder/websocket` dependency.
-
-Each handler calls the storage's `Subscribe(ctx)` **per call**, and the request context is what unsubscribes — it is cancelled however the stream ends, so a disconnect needs no `CloseRead` equivalent. Both storages hand every subscriber its own buffered channel and never block on a slow one, so one subscription per connected client is what they were built for; `subscriberBuffer` now bounds a client rather than the single fanout. **A subscriber that falls `subscriberBuffer` changes behind is closed, not skipped** (at most one Warn line a second, with how many and the buffer size): a skipped change would leave a stream that stays open with a hole in it, and a closed one ends, so the client reconnects and refetches. It is the roster's rule (`inmemory_visit_storage`), and the context's goroutine closes through the same idempotent `unsubscribe`, so a channel is closed once.
+- **One stream per API, and an envelope, never a bare payload.** A `PlanetEvent` or a `ChatEvent` is a `oneof`. A new
+  kind of live event is a new case in that `oneof`, never a second stream: one connection per client, and a client that
+  does not know a case reads an unset `oneof` and skips it.
+- **Every stream sends a heartbeat every `httpServer.streamHeartbeat` (30 s), which must stay well under 125 s.**
+  Cloudflare cuts a silent response at about 125 s with a 524 (measured three times). A quiet stream would die and
+  reconnect forever, losing what was published in each gap.
+- **Every stream also sends one heartbeat at once when it opens, once subscribed.** Connect writes nothing, not even the
+  headers, until the first `Send`, and the client takes the first event as the sign the stream is live and reads the
+  map again then. The planet's carries the map's version and the board, read once subscribed, so a change of board
+  cannot come between the two ([The map's version](map-version.md), [Boards and eras](boards-and-eras.md)).
+- **A switch of the world's board or an arena's open cuts every planet stream** with a new epoch; the stream that opens
+  again names the new board, and the page reloads onto it.
+- **A subscriber that falls `subscriberBuffer` changes behind is closed, not skipped**: a skipped change would leave a
+  stream open with a hole in it, while a closed one ends, and the client reconnects and reads again.
+- **The streams pass only the error net, the drain and the session readers.** Every other interceptor is unary, and
+  streams skip those by construction: the throttle, the VPN blocklist and the session check never reach a stream. A
+  policy that must reach one is written as a full `connect.Interceptor`.
+- **A stream's session reader refuses nothing unless the stream is only the caller's own.** Planet's, the boxes' and the
+  quizzes' read a token when the client sends one and open without one: a signed-in stream attends as its account, a
+  guest's as its address. Progression's, missions', flag missions' and the antibot's refuse a stream with no account
+  (`Unauthenticated`), since all they say is the caller's own. The player stream (the roster) reads none.
+- **The planet stream hears the mines and the traps laid of the caller's flag alone**, read as it opens and moved by a
+  pledge ([The mine](charges.md#mine)).
 
 ## Ending the streams on shutdown
 
-**`http.Server.Shutdown` waits for every connection to go idle, and a stream never does.** Until 2026-09-15 every deploy waited out the whole `ShutdownTimeout`, logged `failed to shut down the http server error="context deadline exceeded"` (23 times on 2026-09-14), and then cut the streams hard — Caddy answered 502 on both `ListenForEvents` routes.
+**`http.Server.Shutdown` waits for every connection to go idle, and a stream never does.** Every deploy used to wait out
+the whole `ShutdownTimeout`, then cut the streams hard, and Caddy answered 502.
 
-So `cpbootstrap` owns a **draining context**, cancelled just before `Shutdown`, and wraps every service it mounts in `drainInterceptor` (`cpbootstrap/drain.go`), between the error net and the module's own interceptors. For a streaming handler it gives the handler a context that is also cancelled when draining starts. Both handlers already return `nil` on `ctx.Done()`, so the stream ends **cleanly**, with an end-of-stream message, and the connection goes idle. No module changes anything to get it: a new stream handler only has to return when its context is done, which it must do anyway to unsubscribe.
-
-- **Unary calls are untouched.** `WrapUnary` passes through, so a click in flight finishes and `Shutdown` waits for it as before. This is why it is not `http.Server.BaseContext`: that context is the parent of every request, and cancelling it would cancel the unary calls too.
-- **A stream opened after draining started ends at once**, since `context.AfterFunc` runs straight away on a done context.
-- **The frontend reopens a stream that ends cleanly** exactly as one that fails — `openStream` schedules the same reconnect either way, at 500ms after a stream that received anything — but without logging `stream failed`.
-- `TestAnOpenStreamEndsCleanlyAndDoesNotHoldTheShutdown` opens a stream, shuts down, and asserts `Run` returns in under a second with no error logged, the client sees a clean end, and the closers ran after the stream ended. Without the drain it takes the full 5s and logs the production line. `TestAUnaryCallInFlightFinishesDuringTheShutdown` pins the other half.
-
-A stream blocked inside a `Send` to a client that reads nothing is not woken by its context; `ShutdownTimeout` is still the backstop for that one.
-
-**The streaming RPCs are wrapped by error mapping, the drain and the session reader, and nothing else**, because every other interceptor is a `connect.UnaryInterceptorFunc` and streams skip those by construction. Reads and the live feeds are therefore untouched by the throttle, the VPN blocklist and the session check, exactly as they were when they were websockets. A policy that ever has to reach a stream must be written as a full `connect.Interceptor`, as `cpconnect.NewSessionReaderInterceptor` is.
-
-**The planet stream reads a token when the client sends one.** `planetv1controller.NewSessionReaderInterceptor` covers `ListenForEvents`: the token is verified once, from the headers that open the stream, and the account stays on the context for as long as the stream is open. It refuses nothing, so a stream with no token or a bad one opens as before. The web client sends the token it holds and never mints for it, and reopens the stream when a click goes out under a new token (see the frontend's [`src/backends/`](../../frontend/docs/backends.md)). A signed-in account's stream attends planet's notices as that account (`clicks.CallerOf`), so a grant to it reaches it as `charges_granted` (see [Charges](charges.md)); a guest's stream attends as its address, which others share, and hears no grant. `TestAStreamOpenedWithATokenKnowsItsAccount` pins it over HTTP. It also reads the flag the account plays for as it opens, and hears only that flag's `mine_laid` and `trap_laid`; a pledge moves it to the new flag's (see [The mine](mine.md#who-sees-the-mines)). Every stream hears every `rally_called` (see [The rally](rally.md#who-sees-it)) and every `trap_sprung`, the account's own streams with `yours` set (see [The trap](trap.md#who-sees-the-traps)).
-
-**The boxes' stream reads one the same way** (`boxesv1controller.NewStreamSessionReader`, `Identified`), and so does the quizzes', and both refuse nothing either: a signed-in account's stream attends the boxes as that account (`boxes.EntrantOf`), any other as its address, which every guest behind it shares, and a box goes only to a caller with this stream open. It sends a heartbeat at once, once it attends, and every `httpServer.streamHeartbeat`, and ends cleanly on the drain like every stream. Until 2026-11-11 planet's stream carried the boxes, and until 2026-11-15 the bonuses module's (`BonusService.ListenForEvents`, gone: the bonuses module has no stream since); the web client opens the boxes' and the quizzes' with the token it holds and reopens each when a planet call carried another (`BoxesBackend`, `QuizzesBackend`, see the frontend's [`src/backends/`](../../frontend/docs/backends.md)). See [The boxes](boxes-module.md).
-
-**The player stream reads none**: the roster is the same for everybody (see [Player](player.md)). Until 2026-11-04 it read one, and carried the titles that account earned; those are the progression stream's now.
-
-**The progression stream reads one** (`progressionv1controller.NewStreamSessionReader`, the identity token enough), and refuses a stream with no account `Unauthenticated`, since all it says is the titles the caller earns — see [Progression](progression.md#a-title-earned-reaches-the-player-at-once). `TestAStreamWithAnAccountSaysItIsLiveThenSendsTheTitlesItEarns` and `TestAStreamWithNoAccountIsRefused` pin the handler, and `TestAStreamOpenedWithAnIdentityTokenKnowsItsAccount` the reader; each step from the take to the frame has its own test.
-
-**The missions stream reads one too** (`missionsv1controller.NewStreamSessionReader`), and refuses a stream with no account `Unauthenticated`, since all it says is the caller's own day; so does the flag missions' (`flagmissionsv1controller.NewStreamSessionReader`), which says the caller's flag's mission.
-
-**So does the antibot stream** (`antibotv1controller.NewStreamSessionReader`, the identity token enough), since all it says is the caller's own warning.
+- **`cpbootstrap` owns a draining context, cancelled just before `Shutdown`**, and `drainInterceptor` gives each
+  streaming handler a context that is also cancelled then. The handler returns on `ctx.Done()`, so the stream ends
+  cleanly and the connection goes idle. A new stream handler gets this for nothing, as long as it returns when its
+  context is done.
+- **Unary calls are untouched**: a click in flight finishes. That is why it is not `http.Server.BaseContext`, which
+  would cancel the unary calls too.
+- **A stream blocked in a `Send` to a client that reads nothing is not woken** by its context: `ShutdownTimeout` is
+  still the backstop for it.
+- **The frontend reopens a stream that ends cleanly** just as one that fails, without logging `stream failed`.

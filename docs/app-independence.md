@@ -1,3 +1,15 @@
 # Independence of the apps
 
-Each app under `apps/` keeps its own dependency manifest (`package.json` / `go.mod`) and is built from its own directory as the Workers build context — nothing at the repo root is built to build or run any app in isolation. **The one thing an app reads from outside its directory is a shared package**: `apps/frontend` links `packages/globe`, `packages/ui` and `packages/net` as `file:` dependencies ([Shared packages](packages.md)). npm resolves them from the app's own directory, so `npm ci && npm run build` there still builds it (the Workers Builds clone holds the whole repo), and its Docker image builds from the repo root. **`apps/backoffice` imports nothing from `apps/frontend`**, though both are React: it is a third app with its own Worker, not a page of the game. `apps/mailroom`, the Worker that posts the players' email replies, is a fourth, with its own `go.mod`. That is why `proto/`, `map/`, `quiz/` and `docs/moderation.md` all generate a committed copy into the app that needs them instead of being read from the root at build time. The flags the game ships with are the page's `apps/frontend/static/countries/countries.json`: the backend keeps a committed copy (`make flags`, checked by `make check-flags`). Don't introduce root-level build tooling (Nx/Turborepo/etc.) unless the apps actually start sharing more than the proto contract, the map geometry, the quiz bank, the moderation policy and the three frontend packages.
+- **Each app builds from its own directory.** Each under `apps/` keeps its own manifest (`package.json` or `go.mod`),
+  and its directory is its Workers Builds or Docker context. Nothing at the root is built to build or run an app.
+- **The one thing an app reads from outside its directory is a shared package** (`packages/globe`, `packages/ui`,
+  `packages/net`), linked as a `file:` dependency ([Shared packages](packages.md)). npm resolves it from the app's
+  directory, so `npm ci && npm run build` there still builds the app.
+- **Shared sources are copied, not read from the root at build time.** `proto/`, `map/`, `quiz/` and
+  `docs/moderation.md` each generate a committed copy into the app that needs them. The flags the game ships with are
+  the page's `apps/frontend/static/countries/countries.json`, and the backend keeps a committed copy (`make flags`,
+  checked by `make check-flags`).
+- **`apps/backoffice` imports nothing from `apps/frontend`**, though both are React. It is a third app with its own
+  Worker, not a page of the game. `apps/mailroom` is a fourth, with its own `go.mod`.
+- **No root build tooling** (Nx, Turborepo, …) while the apps share no more than the contract, the map, the quiz bank,
+  the moderation policy and the three frontend packages.
