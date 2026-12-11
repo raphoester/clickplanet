@@ -1,25 +1,11 @@
-import {useCallback, useEffect, useState} from "react"
+import {useCallback, useEffect, useMemo, useState} from "react"
 import {TeaserCard} from "../../backends/promo.ts"
 import {BattleToCome} from "../../backends/turn.ts"
-import {BATTLE_TEASED_STORAGE_KEY, battleTeaserDue, Teased, teasedOf, TEASER_AFTER_CLICKS, teaserKeyOf} from "../../domain/battleTeaser.ts"
+import {battleTeaserDue, Teased, TEASER_AFTER_CLICKS, teaserKeyOf} from "../../domain/battleTeaser.ts"
+import {newestOf} from "../../domain/guides.ts"
 import {ListenForClicks} from "../clicks/acceptedClicks.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 import {useBattleCards} from "./teaserCardsStore.ts"
-
-function readTeased(): Teased | null {
-    try {
-        return teasedOf(window.localStorage.getItem(BATTLE_TEASED_STORAGE_KEY))
-    } catch {
-        return null
-    }
-}
-
-function writeTeased(teased: Teased) {
-    try {
-        window.localStorage.setItem(BATTLE_TEASED_STORAGE_KEY, JSON.stringify(teased))
-    } catch (e) {
-        console.error("Could not remember the battle teased", e)
-    }
-}
 
 export type Teaser = {battle: BattleToCome, cards: readonly TeaserCard[]}
 
@@ -31,21 +17,25 @@ export type BattleTeaserState = {
 
 // The next battle's teaser, when the time rules say so and promo has cards for it (`useTeaserCards`). `guided` is a
 // first visit, which plays its clicks before a full screen talks of a battle. A battle with no cards is asked again on
-// the next page.
+// the next page. Nothing before the account's marks are known: another browser may have told it.
 export function useBattleTeaser(
     battle: BattleToCome | undefined,
     now: number,
     guided: boolean,
     listenForClicks: ListenForClicks,
 ): BattleTeaserState {
-    const [teased, setTeased] = useState(readTeased)
+    const known = useGuides((guides) => guides.known)
+    const marks = useGuides((guides) => guides.marks)
+    const mark = useGuides((guides) => guides.mark)
+    const teased: Teased | null = useMemo(() => newestOf(marks, "battleTeaser") ?? null, [marks])
     const [clicks, setClicks] = useState(0)
-    const ready = !guided || clicks >= TEASER_AFTER_CLICKS
+    const ready = known && (!guided || clicks >= TEASER_AFTER_CLICKS)
 
+    const counting = guided && clicks < TEASER_AFTER_CLICKS
     useEffect(() => {
-        if (ready) return
+        if (!counting) return
         return listenForClicks(() => setClicks((count) => count + 1))
-    }, [listenForClicks, ready])
+    }, [listenForClicks, counting])
 
     const due = battleTeaserDue(battle, teased, now, ready)
     const cards = useBattleCards(due ? teaserKeyOf(battle) : undefined)
@@ -54,10 +44,8 @@ export function useBattleTeaser(
     // teased again, and its mark would only hide the next one's: it is not kept.
     const dismiss = useCallback((shown: BattleToCome) => {
         if (shown.startsAt <= Date.now()) return
-        const kept = {key: teaserKeyOf(shown), at: Date.now()}
-        writeTeased(kept)
-        setTeased(kept)
-    }, [])
+        mark("battleTeaser", teaserKeyOf(shown))
+    }, [mark])
 
     return {teaser: due && cards !== undefined && cards.length > 0 ? {battle, cards} : undefined, teased, dismiss}
 }

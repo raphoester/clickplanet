@@ -21,7 +21,7 @@ The Missions place, the missions drawn on the map, the progress line and the car
 - **A read that started before a streamed slate is dropped**: it could put a paid mission back to unpaid and show its
   card twice.
 - **The badge counts what is news**: a mission is news at each stage (drawn, done, paid) past the one last seen, kept
-  on the device (`clickplanet-missions-seen`).
+  on the account as `mission` [guide](guides.md) marks. No badge counts before they are known.
 - **One "Mission done" card for all the missions a read paid**, never a card each.
 - **The XP and the coins are the page's sum in the server's integer math**: goal × rate ÷ per, floored, from
   progression's `GetLevel.mission_rates` and the coins' `GetBalance`. A kind with no rate shows nothing.

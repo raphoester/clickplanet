@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import {afterEach, describe, expect, it, vi} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {cleanup, fireEvent, render, screen} from "@testing-library/react"
 import MissionsPlace, {MissionsPlaceProps} from "./MissionsPlace.tsx"
 import {useLevel} from "../level/levelStore.ts"
 import {useCoins} from "../coins/coinsStore.ts"
 import {MissionsState, NO_MISSIONS, useMissions} from "./missionsStore.ts"
 import {useSeenMissions} from "./seenMissionsStore.ts"
+import {useGuides} from "../guides/guidesStore.ts"
+import {NO_MARKS} from "../../domain/guides.ts"
 import {MissionSlate, Mission} from "../../backends/missions.ts"
 
 const now = Date.UTC(2026, 9, 26, 12, 0)
@@ -30,10 +32,12 @@ function place(state: MissionsState, props: MissionsPlaceProps = {}) {
     return <MissionsPlace {...props}/>
 }
 
+beforeEach(() => useGuides.setState({known: true, marks: NO_MARKS, unsent: []}))
+
 afterEach(() => {
     cleanup()
     localStorage.clear()
-    useSeenMissions.setState({seen: {}})
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     useMissions.setState(NO_MISSIONS)
     useLevel.getState().forget()
     useCoins.getState().forget()

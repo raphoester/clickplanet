@@ -9,7 +9,7 @@ import {Country} from '../../domain/countries.ts';
 import type {MapView, Rendering} from '@clickplanet/globe/domain/display.ts';
 import {OwnershipsGetter, TileClicker, UpdatesListener} from '../../backends/backend.ts';
 import {useLeaderboardFeed} from './useLeaderboardFeed.ts';
-import {firstTakeAhead} from '../frontGuide.ts';
+import {firstTakeAhead, FrontGuide} from '../frontGuide.ts';
 import {Switches} from '../../domain/bonus.ts';
 import {Bomber, BonusListener, BoxCatcher, Infector, Miner, Rallier, Shielder, Trapper} from '../../backends/backend.ts';
 import {PlaySound} from '../sound/soundPlayer.ts';
@@ -43,8 +43,8 @@ export type UseGlobeOptions = {
     board: Promise<BoardAsset>
     // Must keep its identity: a new one rebuilds the globe.
     linkedShot?: Shot
-    // A change rebuilds the globe: a first visit is guided to its front from the load.
-    showFront?: boolean
+    // A change rebuilds the globe: a first visit is guided to its front from the load. The globe waits for it.
+    front?: Promise<FrontGuide>
     tileClicker: TileClicker
     ownershipsGetter: OwnershipsGetter
     updatesListener: UpdatesListener
@@ -78,7 +78,7 @@ export type UseGlobeOptions = {
 }
 
 export function useGlobe(options: UseGlobeOptions) {
-    const {container, board, linkedShot, showFront, tileClicker, ownershipsGetter, updatesListener, clickBudget, bonusListener, boxCatcher, bomber, shielder, infector, miner, trapper, rallier, playSound, onClickAccepted, country, crowd, battle, clickHue, mapView, halo, missions, rendering, ownAccountId} = options
+    const {container, board, linkedShot, front, tileClicker, ownershipsGetter, updatesListener, clickBudget, bonusListener, boxCatcher, bomber, shielder, infector, miner, trapper, rallier, playSound, onClickAccepted, country, crowd, battle, clickHue, mapView, halo, missions, rendering, ownAccountId} = options
 
     const [status, setStatus] = useState<GlobeStatus>({state: 'loading'})
     const [tilesCount, setTilesCount] = useState(0)
@@ -148,8 +148,8 @@ export function useGlobe(options: UseGlobeOptions) {
             clickBudget,
             container: element,
             linkedShot,
-            showFront,
-            showTap: showFront && firstTakeAhead(),
+            showFront: front?.then((guide) => guide.guided),
+            showTap: front?.then((guide) => guide.tap && firstTakeAhead()),
             country: initialCountry.current,
             mapView: latestMapView.current,
             provinces: true,
@@ -232,7 +232,7 @@ export function useGlobe(options: UseGlobeOptions) {
             globeRef.current?.dispose()
             globeRef.current = null
         }
-    }, [container, board, linkedShot, showFront, tileClicker, ownershipsGetter, updatesListener, clickBudget, bonusListener, boxCatcher, bomber, shielder, infector, miner, trapper, rallier, playSound, onClickAccepted, rendering, recordLeaderboard, publishLeaderboard, recordPeek, endPeek, recordTerritoryPeek, endTerritoryPeek])
+    }, [container, board, linkedShot, front, tileClicker, ownershipsGetter, updatesListener, clickBudget, bonusListener, boxCatcher, bomber, shielder, infector, miner, trapper, rallier, playSound, onClickAccepted, rendering, recordLeaderboard, publishLeaderboard, recordPeek, endPeek, recordTerritoryPeek, endTerritoryPeek])
 
     useEffect(() => () => {
         useRefusedClicks.setState(useRefusedClicks.getInitialState(), true)

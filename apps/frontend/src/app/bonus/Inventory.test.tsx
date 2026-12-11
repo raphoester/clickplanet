@@ -6,6 +6,8 @@ import {BUBBLE_MS} from '@clickplanet/ui/Bubble.tsx'
 import {ALL_OFF, BonusNoticeEvent, BonusRules, CHARGE_KINDS, Charges, Gates, NO_CHARGES, NO_GATES, NO_LEVEL, Switches, UnlockLevels} from "../../domain/bonus.ts"
 import {BonusGuide, FRESH_GUIDE, LEARNING_USES} from "../../domain/bonusGuide.ts"
 import {useBonusGuide} from "./bonusGuideStore.ts"
+import {useGuides} from "../guides/guidesStore.ts"
+import {NO_MARKS} from "../../domain/guides.ts"
 import {useBonus} from "./bonusStore.ts"
 import {useScreen} from "../hud/screenStore.ts"
 import {useLevel} from "../level/levelStore.ts"
@@ -14,13 +16,17 @@ import {COMPACT, NARROW_PHONE} from "../compact.ts"
 
 afterEach(() => {
     cleanup()
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     useBonusGuide.setState({guide: FRESH_GUIDE})
     useBonus.setState(useBonus.getInitialState(), true)
     useScreen.setState(useScreen.getInitialState(), true)
     useLevel.setState(useLevel.getInitialState(), true)
     vi.unstubAllGlobals()
 })
-beforeEach(() => window.localStorage.clear())
+beforeEach(() => {
+    window.localStorage.clear()
+    useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
+})
 
 const RULES = {
     blastRadius: 0.03, enclosureMaxTiles: 25, spreadClicks: 8, enclosures: 3, shields: 12, tileShields: 10, toll: [],

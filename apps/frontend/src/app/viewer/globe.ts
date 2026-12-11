@@ -246,9 +246,10 @@ export type GlobeOptions = {
     container: HTMLElement
     linkedShot?: Shot
     // A first visit: the camera starts on the flag's own country, flies to its front once the tiles are read, and the front is lit.
-    showFront?: boolean
+    // The page may know it only once the account's takes are read: the globe waits for it with its board.
+    showFront?: boolean | Promise<boolean>
     // A first visit before its first take: a hand taps a tile one click takes, until a take is accepted.
-    showTap?: boolean
+    showTap?: boolean | Promise<boolean>
     country: Country
     mapView: MapView
     // The provinces divide the map once zoomed in close enough (divisionsAt in pointSize.ts), on a board that has them:
@@ -356,8 +357,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         clickBudget,
         container: eventTarget,
         linkedShot,
-        showFront = false,
-        showTap = false,
+        showFront: frontAsked = false,
+        showTap: tapAsked = false,
         country: initialCountry,
         mapView: initialMapView,
         provinces: byZoom,
@@ -411,12 +412,14 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const board = await options.board;
     if (signal.aborted) throw new DOMException("globe load aborted", "AbortError");
     const bordersRead = loadBorders(board.urls.borders, signal)
-    const [geometryData, borders, provinces, borderLines, terrain] = await Promise.all([
+    const [geometryData, borders, provinces, borderLines, terrain, showFront, showTap] = await Promise.all([
         loadPointGeometryData(board, signal),
         bordersRead,
         loadProvinces(board, bordersRead, signal),
         loadBorderLines(board.urls.borderLines, coarseTolerancesOf(scaleOf(board)), signal),
         loadTerrain(board.urls.terrain, board.lattice.cols, signal),
+        frontAsked,
+        tapAsked,
     ]);
     if (signal.aborted) throw new DOMException("globe load aborted", "AbortError");
 
