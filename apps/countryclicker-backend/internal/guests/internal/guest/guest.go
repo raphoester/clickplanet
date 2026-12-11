@@ -64,16 +64,32 @@ func NewArrival(now time.Time) (Arrival, error) {
 	if _, err := rand.Read(secret); err != nil {
 		return Arrival{}, fmt.Errorf("failed to draw a token: %w", err)
 	}
-	number, err := rand.Int(rand.Reader, big.NewInt(9000))
+	name, err := drawName()
 	if err != nil {
-		return Arrival{}, fmt.Errorf("failed to draw a name: %w", err)
+		return Arrival{}, err
 	}
 	return Arrival{
 		Guest: Guest{
 			ID:        ID(id),
-			Name:      Name(fmt.Sprintf("Guest %d", 1000+number.Int64())),
+			Name:      name,
 			CreatedAt: now,
 		},
 		Token: Token(hex.EncodeToString(secret)),
 	}, nil
+}
+
+var errNoNameDrawn = errors.New("drew no name a guest could pick")
+
+// A drawn name can be a banned one: "Guest 1488".
+func drawName() (Name, error) {
+	for range 10 {
+		number, err := rand.Int(rand.Reader, big.NewInt(9000))
+		if err != nil {
+			return "", fmt.Errorf("failed to draw a name: %w", err)
+		}
+		if name, err := NameOf(fmt.Sprintf("Guest %d", 1000+number.Int64())); err == nil {
+			return name, nil
+		}
+	}
+	return "", errNoNameDrawn
 }

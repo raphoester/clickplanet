@@ -1,7 +1,8 @@
 # Guests
 
 **There is no sign-in, no OAuth, no Turnstile and no antibot**: a guest is a row in `guests.guests` with the SHA-256 of
-its token and a name ("Guest 4821" until it picks one).
+its token and a name ("Guest 4821" until it picks one). A drawn name the rules below refuse ("Guest 1488") is drawn
+again.
 
 - **The token travels as the header `X-Session-Token`, not as a cookie**, so the page's two domains work alike. A token
   the server does not know is `Unauthenticated`, and the page makes a new guest.
