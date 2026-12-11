@@ -22,7 +22,7 @@ const MaxTimes = 10
 
 var ErrInvalidTimes = fmt.Errorf("a round scores 1 to %d times its points", MaxTimes)
 
-// ErrRefused is a command that can never apply: delivered again, it would hold back the ones after it.
+// ErrRefused is a call that can never apply: made again, it is refused again.
 var ErrRefused = errors.New("refused")
 
 // Round credits its book once scored: the countries placed by its ranking, times Times.

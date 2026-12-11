@@ -43,15 +43,15 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 		if err != nil {
 			return fmt.Errorf("failed to read the payment: %w", err)
 		}
-		taken, command, changed := payment.TakenBack(in.At)
+		taken, told, changed := payment.TakenBack(in.At)
 		if !changed {
 			return nil
 		}
 		if err := u.store.Save(ctx, taken); err != nil {
 			return fmt.Errorf("failed to keep the payment taken back: %w", err)
 		}
-		if err := u.outbox.Record(ctx, command); err != nil {
-			return fmt.Errorf("failed to ask for the payment's time back: %w", err)
+		if err := u.outbox.Record(ctx, told); err != nil {
+			return fmt.Errorf("failed to tell the payment was taken back: %w", err)
 		}
 		return nil
 	}); err != nil {

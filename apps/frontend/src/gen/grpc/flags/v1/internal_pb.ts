@@ -9,6 +9,176 @@ import { TimePeriod, TimeTarget } from "./time_pb.js";
 import { CreditSource } from "./credits_pb.js";
 
 /**
+ * @generated from message flags.v1.GrantTimeRequest
+ */
+export class GrantTimeRequest extends Message<GrantTimeRequest> {
+  /**
+   * @generated from field: string grant_id = 1;
+   */
+  grantId = "";
+
+  /**
+   * @generated from field: flags.v1.TimeTarget target = 2;
+   */
+  target?: TimeTarget;
+
+  /**
+   * @generated from field: flags.v1.TimePeriod period = 3;
+   */
+  period = TimePeriod.UNSPECIFIED;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp paid_at = 4;
+   */
+  paidAt?: Timestamp;
+
+  /**
+   * The account that paid.
+   *
+   * @generated from field: string account_id = 5;
+   */
+  accountId = "";
+
+  /**
+   * When the order was placed: each renewal of a plan names its first order.
+   *
+   * @generated from field: google.protobuf.Timestamp ordered_at = 6;
+   */
+  orderedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<GrantTimeRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.GrantTimeRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "grant_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "target", kind: "message", T: TimeTarget },
+    { no: 3, name: "period", kind: "enum", T: proto3.getEnumType(TimePeriod) },
+    { no: 4, name: "paid_at", kind: "message", T: Timestamp },
+    { no: 5, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "ordered_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantTimeRequest {
+    return new GrantTimeRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantTimeRequest {
+    return new GrantTimeRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantTimeRequest {
+    return new GrantTimeRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantTimeRequest | PlainMessage<GrantTimeRequest> | undefined, b: GrantTimeRequest | PlainMessage<GrantTimeRequest> | undefined): boolean {
+    return proto3.util.equals(GrantTimeRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.GrantTimeResponse
+ */
+export class GrantTimeResponse extends Message<GrantTimeResponse> {
+  constructor(data?: PartialMessage<GrantTimeResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.GrantTimeResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantTimeResponse {
+    return new GrantTimeResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantTimeResponse {
+    return new GrantTimeResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantTimeResponse {
+    return new GrantTimeResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantTimeResponse | PlainMessage<GrantTimeResponse> | undefined, b: GrantTimeResponse | PlainMessage<GrantTimeResponse> | undefined): boolean {
+    return proto3.util.equals(GrantTimeResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.TakeBackTimeRequest
+ */
+export class TakeBackTimeRequest extends Message<TakeBackTimeRequest> {
+  /**
+   * @generated from field: string grant_id = 1;
+   */
+  grantId = "";
+
+  constructor(data?: PartialMessage<TakeBackTimeRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.TakeBackTimeRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "grant_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TakeBackTimeRequest {
+    return new TakeBackTimeRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TakeBackTimeRequest {
+    return new TakeBackTimeRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TakeBackTimeRequest {
+    return new TakeBackTimeRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TakeBackTimeRequest | PlainMessage<TakeBackTimeRequest> | undefined, b: TakeBackTimeRequest | PlainMessage<TakeBackTimeRequest> | undefined): boolean {
+    return proto3.util.equals(TakeBackTimeRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.TakeBackTimeResponse
+ */
+export class TakeBackTimeResponse extends Message<TakeBackTimeResponse> {
+  constructor(data?: PartialMessage<TakeBackTimeResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.TakeBackTimeResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TakeBackTimeResponse {
+    return new TakeBackTimeResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TakeBackTimeResponse {
+    return new TakeBackTimeResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TakeBackTimeResponse {
+    return new TakeBackTimeResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TakeBackTimeResponse | PlainMessage<TakeBackTimeResponse> | undefined, b: TakeBackTimeResponse | PlainMessage<TakeBackTimeResponse> | undefined): boolean {
+    return proto3.util.equals(TakeBackTimeResponse, a, b);
+  }
+}
+
+/**
  * @generated from message flags.v1.GrantCreditRequest
  */
 export class GrantCreditRequest extends Message<GrantCreditRequest> {

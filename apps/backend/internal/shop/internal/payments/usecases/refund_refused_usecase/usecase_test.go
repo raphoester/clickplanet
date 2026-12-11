@@ -40,8 +40,9 @@ func kept(t *testing.T, id payments.PaymentID, intent payments.IntentID, takenBa
 		Currency: "eur", At: at,
 	})
 	require.NoError(t, err)
+	payment, _, _ = payment.Refused(at.Add(time.Minute))
 	if takenBack {
-		payment, _, _ = payment.TakenBack(at.Add(time.Minute))
+		payment, _, _ = payment.TakenBack(at.Add(2 * time.Minute))
 	}
 	require.NoError(t, paid.Save(t.Context(), payment))
 	return paid
@@ -51,7 +52,7 @@ func TestAPaymentTheFlagsRefusedIsRefundedInFull(t *testing.T) {
 	gate := &stripe{}
 
 	require.NoError(t, refund_refused_usecase.New(kept(t, "cs_1", "pi_1", false), renewals.NewMemoryStore(), gate).
-		Execute(t.Context(), "stripe:cs_1"))
+		Execute(t.Context(), "cs_1"))
 
 	assert.Equal(t, []payments.IntentID{"pi_1"}, gate.refunded)
 	assert.Empty(t, gate.cancelled)
@@ -72,7 +73,7 @@ func TestTheBuyersRenewalOfARefusedPaymentIsCancelled(t *testing.T) {
 	ended.Order.Target, ended.State = payment.TakeSnapshot().Order.Target, renewals.Ended
 	renewed.Seed(ours, theirs, ended)
 
-	require.NoError(t, refund_refused_usecase.New(paid, renewed, gate).Execute(t.Context(), "stripe:in_1"))
+	require.NoError(t, refund_refused_usecase.New(paid, renewed, gate).Execute(t.Context(), "in_1"))
 
 	assert.Equal(t, []renewals.SubscriptionID{"sub_1"}, gate.cancelled, "the buyer's own, while it may charge")
 	assert.Equal(t, []payments.IntentID{"pi_1"}, gate.refunded)
@@ -82,16 +83,15 @@ func TestAPaymentRefundedAlreadyAsksNothing(t *testing.T) {
 	gate := &stripe{}
 
 	require.NoError(t, refund_refused_usecase.New(kept(t, "cs_1", "pi_1", true), renewals.NewMemoryStore(), gate).
-		Execute(t.Context(), "stripe:cs_1"))
+		Execute(t.Context(), "cs_1"))
 
 	assert.Empty(t, gate.refunded)
 }
 
-func TestAGrantTheShopNeverMadeIsAnError(t *testing.T) {
+func TestAPaymentNeverKeptIsAnError(t *testing.T) {
 	gate := &stripe{}
 	useCase := refund_refused_usecase.New(payments.NewMemoryStore(), renewals.NewMemoryStore(), gate)
 
-	require.ErrorIs(t, useCase.Execute(t.Context(), "operator:1"), payments.ErrInvalidPayment)
-	require.ErrorIs(t, useCase.Execute(t.Context(), "stripe:cs_9"), payments.ErrUnknownPayment)
+	require.ErrorIs(t, useCase.Execute(t.Context(), "cs_9"), payments.ErrUnknownPayment)
 	assert.Empty(t, gate.refunded)
 }

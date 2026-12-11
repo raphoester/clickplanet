@@ -9,6 +9,174 @@ import { BonusKind } from "../../planet/v1/planet_pb.js";
 import { Rules } from "./rules_pb.js";
 
 /**
+ * @generated from message bonuses.v1.KeepUnlocksRequest
+ */
+export class KeepUnlocksRequest extends Message<KeepUnlocksRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: repeated planet.v1.BonusKind kinds = 2;
+   */
+  kinds: BonusKind[] = [];
+
+  /**
+   * @generated from field: google.protobuf.Timestamp decided_at = 3;
+   */
+  decidedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<KeepUnlocksRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "bonuses.v1.KeepUnlocksRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "kinds", kind: "enum", T: proto3.getEnumType(BonusKind), repeated: true },
+    { no: 3, name: "decided_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): KeepUnlocksRequest {
+    return new KeepUnlocksRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): KeepUnlocksRequest {
+    return new KeepUnlocksRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): KeepUnlocksRequest {
+    return new KeepUnlocksRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: KeepUnlocksRequest | PlainMessage<KeepUnlocksRequest> | undefined, b: KeepUnlocksRequest | PlainMessage<KeepUnlocksRequest> | undefined): boolean {
+    return proto3.util.equals(KeepUnlocksRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message bonuses.v1.KeepUnlocksResponse
+ */
+export class KeepUnlocksResponse extends Message<KeepUnlocksResponse> {
+  constructor(data?: PartialMessage<KeepUnlocksResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "bonuses.v1.KeepUnlocksResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): KeepUnlocksResponse {
+    return new KeepUnlocksResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): KeepUnlocksResponse {
+    return new KeepUnlocksResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): KeepUnlocksResponse {
+    return new KeepUnlocksResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: KeepUnlocksResponse | PlainMessage<KeepUnlocksResponse> | undefined, b: KeepUnlocksResponse | PlainMessage<KeepUnlocksResponse> | undefined): boolean {
+    return proto3.util.equals(KeepUnlocksResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message bonuses.v1.PayLevelUpRequest
+ */
+export class PayLevelUpRequest extends Message<PayLevelUpRequest> {
+  /**
+   * @generated from field: string grant_id = 1;
+   */
+  grantId = "";
+
+  /**
+   * @generated from field: string account_id = 2;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: uint32 level = 3;
+   */
+  level = 0;
+
+  /**
+   * Every kind the level unlocks: the fill reads them here, not from the unlocks kept, which come in no order with it.
+   *
+   * @generated from field: repeated planet.v1.BonusKind unlocked = 4;
+   */
+  unlocked: BonusKind[] = [];
+
+  constructor(data?: PartialMessage<PayLevelUpRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "bonuses.v1.PayLevelUpRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "grant_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "unlocked", kind: "enum", T: proto3.getEnumType(BonusKind), repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PayLevelUpRequest {
+    return new PayLevelUpRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PayLevelUpRequest {
+    return new PayLevelUpRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PayLevelUpRequest {
+    return new PayLevelUpRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PayLevelUpRequest | PlainMessage<PayLevelUpRequest> | undefined, b: PayLevelUpRequest | PlainMessage<PayLevelUpRequest> | undefined): boolean {
+    return proto3.util.equals(PayLevelUpRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message bonuses.v1.PayLevelUpResponse
+ */
+export class PayLevelUpResponse extends Message<PayLevelUpResponse> {
+  constructor(data?: PartialMessage<PayLevelUpResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "bonuses.v1.PayLevelUpResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PayLevelUpResponse {
+    return new PayLevelUpResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PayLevelUpResponse {
+    return new PayLevelUpResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PayLevelUpResponse {
+    return new PayLevelUpResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PayLevelUpResponse | PlainMessage<PayLevelUpResponse> | undefined, b: PayLevelUpResponse | PlainMessage<PayLevelUpResponse> | undefined): boolean {
+    return proto3.util.equals(PayLevelUpResponse, a, b);
+  }
+}
+
+/**
  * @generated from message bonuses.v1.GetUnlockedKindsRequest
  */
 export class GetUnlockedKindsRequest extends Message<GetUnlockedKindsRequest> {

@@ -87,6 +87,110 @@ func (Ranking) EnumDescriptor() ([]byte, []int) {
 	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{0}
 }
 
+type GrantPointsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GrantId       string                 `protobuf:"bytes,1,opt,name=grant_id,json=grantId,proto3" json:"grant_id,omitempty"`
+	Country       string                 `protobuf:"bytes,2,opt,name=country,proto3" json:"country,omitempty"`
+	Points        uint32                 `protobuf:"varint,3,opt,name=points,proto3" json:"points,omitempty"`
+	GrantedAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=granted_at,json=grantedAt,proto3" json:"granted_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantPointsRequest) Reset() {
+	*x = GrantPointsRequest{}
+	mi := &file_scoring_v1_internal_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantPointsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantPointsRequest) ProtoMessage() {}
+
+func (x *GrantPointsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_scoring_v1_internal_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantPointsRequest.ProtoReflect.Descriptor instead.
+func (*GrantPointsRequest) Descriptor() ([]byte, []int) {
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GrantPointsRequest) GetGrantId() string {
+	if x != nil {
+		return x.GrantId
+	}
+	return ""
+}
+
+func (x *GrantPointsRequest) GetCountry() string {
+	if x != nil {
+		return x.Country
+	}
+	return ""
+}
+
+func (x *GrantPointsRequest) GetPoints() uint32 {
+	if x != nil {
+		return x.Points
+	}
+	return 0
+}
+
+func (x *GrantPointsRequest) GetGrantedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.GrantedAt
+	}
+	return nil
+}
+
+type GrantPointsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantPointsResponse) Reset() {
+	*x = GrantPointsResponse{}
+	mi := &file_scoring_v1_internal_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantPointsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantPointsResponse) ProtoMessage() {}
+
+func (x *GrantPointsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_scoring_v1_internal_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantPointsResponse.ProtoReflect.Descriptor instead.
+func (*GrantPointsResponse) Descriptor() ([]byte, []int) {
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{1}
+}
+
 type GetRankPointsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Times         uint32                 `protobuf:"varint,1,opt,name=times,proto3" json:"times,omitempty"`
@@ -96,7 +200,7 @@ type GetRankPointsRequest struct {
 
 func (x *GetRankPointsRequest) Reset() {
 	*x = GetRankPointsRequest{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[0]
+	mi := &file_scoring_v1_internal_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -108,7 +212,7 @@ func (x *GetRankPointsRequest) String() string {
 func (*GetRankPointsRequest) ProtoMessage() {}
 
 func (x *GetRankPointsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[0]
+	mi := &file_scoring_v1_internal_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -121,7 +225,7 @@ func (x *GetRankPointsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRankPointsRequest.ProtoReflect.Descriptor instead.
 func (*GetRankPointsRequest) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{0}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetRankPointsRequest) GetTimes() uint32 {
@@ -141,7 +245,7 @@ type GetRankPointsResponse struct {
 
 func (x *GetRankPointsResponse) Reset() {
 	*x = GetRankPointsResponse{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[1]
+	mi := &file_scoring_v1_internal_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -153,7 +257,7 @@ func (x *GetRankPointsResponse) String() string {
 func (*GetRankPointsResponse) ProtoMessage() {}
 
 func (x *GetRankPointsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[1]
+	mi := &file_scoring_v1_internal_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -166,7 +270,7 @@ func (x *GetRankPointsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRankPointsResponse.ProtoReflect.Descriptor instead.
 func (*GetRankPointsResponse) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{1}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetRankPointsResponse) GetRanks() []*RankPoints {
@@ -186,7 +290,7 @@ type RankPoints struct {
 
 func (x *RankPoints) Reset() {
 	*x = RankPoints{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[2]
+	mi := &file_scoring_v1_internal_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -198,7 +302,7 @@ func (x *RankPoints) String() string {
 func (*RankPoints) ProtoMessage() {}
 
 func (x *RankPoints) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[2]
+	mi := &file_scoring_v1_internal_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -211,7 +315,7 @@ func (x *RankPoints) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RankPoints.ProtoReflect.Descriptor instead.
 func (*RankPoints) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{2}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RankPoints) GetRank() uint32 {
@@ -237,7 +341,7 @@ type GetRoundPlayersRequest struct {
 
 func (x *GetRoundPlayersRequest) Reset() {
 	*x = GetRoundPlayersRequest{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[3]
+	mi := &file_scoring_v1_internal_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -249,7 +353,7 @@ func (x *GetRoundPlayersRequest) String() string {
 func (*GetRoundPlayersRequest) ProtoMessage() {}
 
 func (x *GetRoundPlayersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[3]
+	mi := &file_scoring_v1_internal_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -262,7 +366,7 @@ func (x *GetRoundPlayersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoundPlayersRequest.ProtoReflect.Descriptor instead.
 func (*GetRoundPlayersRequest) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{3}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetRoundPlayersRequest) GetRoundId() string {
@@ -282,7 +386,7 @@ type GetRoundPlayersResponse struct {
 
 func (x *GetRoundPlayersResponse) Reset() {
 	*x = GetRoundPlayersResponse{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[4]
+	mi := &file_scoring_v1_internal_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -294,7 +398,7 @@ func (x *GetRoundPlayersResponse) String() string {
 func (*GetRoundPlayersResponse) ProtoMessage() {}
 
 func (x *GetRoundPlayersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[4]
+	mi := &file_scoring_v1_internal_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -307,7 +411,7 @@ func (x *GetRoundPlayersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoundPlayersResponse.ProtoReflect.Descriptor instead.
 func (*GetRoundPlayersResponse) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{4}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetRoundPlayersResponse) GetPlayers() []*RoundPlayer {
@@ -329,7 +433,7 @@ type RoundPlayer struct {
 
 func (x *RoundPlayer) Reset() {
 	*x = RoundPlayer{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[5]
+	mi := &file_scoring_v1_internal_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -341,7 +445,7 @@ func (x *RoundPlayer) String() string {
 func (*RoundPlayer) ProtoMessage() {}
 
 func (x *RoundPlayer) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[5]
+	mi := &file_scoring_v1_internal_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -354,7 +458,7 @@ func (x *RoundPlayer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoundPlayer.ProtoReflect.Descriptor instead.
 func (*RoundPlayer) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{5}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RoundPlayer) GetAccountId() string {
@@ -387,7 +491,7 @@ type GetTableRequest struct {
 
 func (x *GetTableRequest) Reset() {
 	*x = GetTableRequest{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[6]
+	mi := &file_scoring_v1_internal_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -399,7 +503,7 @@ func (x *GetTableRequest) String() string {
 func (*GetTableRequest) ProtoMessage() {}
 
 func (x *GetTableRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[6]
+	mi := &file_scoring_v1_internal_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -412,7 +516,7 @@ func (x *GetTableRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTableRequest.ProtoReflect.Descriptor instead.
 func (*GetTableRequest) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{6}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetTableRequest) GetBookId() string {
@@ -435,7 +539,7 @@ type GetTableResponse struct {
 
 func (x *GetTableResponse) Reset() {
 	*x = GetTableResponse{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[7]
+	mi := &file_scoring_v1_internal_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -447,7 +551,7 @@ func (x *GetTableResponse) String() string {
 func (*GetTableResponse) ProtoMessage() {}
 
 func (x *GetTableResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[7]
+	mi := &file_scoring_v1_internal_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -460,7 +564,7 @@ func (x *GetTableResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTableResponse.ProtoReflect.Descriptor instead.
 func (*GetTableResponse) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{7}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetTableResponse) GetTable() []*TablePlace {
@@ -494,7 +598,7 @@ type OpenBookRequest struct {
 
 func (x *OpenBookRequest) Reset() {
 	*x = OpenBookRequest{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[8]
+	mi := &file_scoring_v1_internal_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -506,7 +610,7 @@ func (x *OpenBookRequest) String() string {
 func (*OpenBookRequest) ProtoMessage() {}
 
 func (x *OpenBookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[8]
+	mi := &file_scoring_v1_internal_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -519,7 +623,7 @@ func (x *OpenBookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenBookRequest.ProtoReflect.Descriptor instead.
 func (*OpenBookRequest) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{8}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *OpenBookRequest) GetBookId() string {
@@ -545,7 +649,7 @@ type OpenBookResponse struct {
 
 func (x *OpenBookResponse) Reset() {
 	*x = OpenBookResponse{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[9]
+	mi := &file_scoring_v1_internal_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -557,7 +661,7 @@ func (x *OpenBookResponse) String() string {
 func (*OpenBookResponse) ProtoMessage() {}
 
 func (x *OpenBookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[9]
+	mi := &file_scoring_v1_internal_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -570,7 +674,7 @@ func (x *OpenBookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenBookResponse.ProtoReflect.Descriptor instead.
 func (*OpenBookResponse) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{9}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{11}
 }
 
 type OpenRoundRequest struct {
@@ -589,7 +693,7 @@ type OpenRoundRequest struct {
 
 func (x *OpenRoundRequest) Reset() {
 	*x = OpenRoundRequest{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[10]
+	mi := &file_scoring_v1_internal_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -601,7 +705,7 @@ func (x *OpenRoundRequest) String() string {
 func (*OpenRoundRequest) ProtoMessage() {}
 
 func (x *OpenRoundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[10]
+	mi := &file_scoring_v1_internal_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -614,7 +718,7 @@ func (x *OpenRoundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenRoundRequest.ProtoReflect.Descriptor instead.
 func (*OpenRoundRequest) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{10}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *OpenRoundRequest) GetRoundId() string {
@@ -668,7 +772,7 @@ type OpenRoundResponse struct {
 
 func (x *OpenRoundResponse) Reset() {
 	*x = OpenRoundResponse{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[11]
+	mi := &file_scoring_v1_internal_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -680,7 +784,7 @@ func (x *OpenRoundResponse) String() string {
 func (*OpenRoundResponse) ProtoMessage() {}
 
 func (x *OpenRoundResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[11]
+	mi := &file_scoring_v1_internal_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -693,7 +797,7 @@ func (x *OpenRoundResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenRoundResponse.ProtoReflect.Descriptor instead.
 func (*OpenRoundResponse) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{11}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{13}
 }
 
 type CloseRoundRequest struct {
@@ -706,7 +810,7 @@ type CloseRoundRequest struct {
 
 func (x *CloseRoundRequest) Reset() {
 	*x = CloseRoundRequest{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[12]
+	mi := &file_scoring_v1_internal_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -718,7 +822,7 @@ func (x *CloseRoundRequest) String() string {
 func (*CloseRoundRequest) ProtoMessage() {}
 
 func (x *CloseRoundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[12]
+	mi := &file_scoring_v1_internal_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -731,7 +835,7 @@ func (x *CloseRoundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseRoundRequest.ProtoReflect.Descriptor instead.
 func (*CloseRoundRequest) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{12}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CloseRoundRequest) GetRoundId() string {
@@ -761,7 +865,7 @@ type CloseRoundResponse struct {
 
 func (x *CloseRoundResponse) Reset() {
 	*x = CloseRoundResponse{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[13]
+	mi := &file_scoring_v1_internal_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -773,7 +877,7 @@ func (x *CloseRoundResponse) String() string {
 func (*CloseRoundResponse) ProtoMessage() {}
 
 func (x *CloseRoundResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[13]
+	mi := &file_scoring_v1_internal_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -786,7 +890,7 @@ func (x *CloseRoundResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseRoundResponse.ProtoReflect.Descriptor instead.
 func (*CloseRoundResponse) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{13}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CloseRoundResponse) GetOutcome() isCloseRoundResponse_Outcome {
@@ -843,7 +947,7 @@ type CloseBookRequest struct {
 
 func (x *CloseBookRequest) Reset() {
 	*x = CloseBookRequest{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[14]
+	mi := &file_scoring_v1_internal_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -855,7 +959,7 @@ func (x *CloseBookRequest) String() string {
 func (*CloseBookRequest) ProtoMessage() {}
 
 func (x *CloseBookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[14]
+	mi := &file_scoring_v1_internal_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -868,7 +972,7 @@ func (x *CloseBookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseBookRequest.ProtoReflect.Descriptor instead.
 func (*CloseBookRequest) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{14}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CloseBookRequest) GetBookId() string {
@@ -905,7 +1009,7 @@ type CloseBookResponse struct {
 
 func (x *CloseBookResponse) Reset() {
 	*x = CloseBookResponse{}
-	mi := &file_scoring_v1_internal_proto_msgTypes[15]
+	mi := &file_scoring_v1_internal_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -917,7 +1021,7 @@ func (x *CloseBookResponse) String() string {
 func (*CloseBookResponse) ProtoMessage() {}
 
 func (x *CloseBookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scoring_v1_internal_proto_msgTypes[15]
+	mi := &file_scoring_v1_internal_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -930,7 +1034,7 @@ func (x *CloseBookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseBookResponse.ProtoReflect.Descriptor instead.
 func (*CloseBookResponse) Descriptor() ([]byte, []int) {
-	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{15}
+	return file_scoring_v1_internal_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CloseBookResponse) GetOutcome() isCloseBookResponse_Outcome {
@@ -981,7 +1085,14 @@ var File_scoring_v1_internal_proto protoreflect.FileDescriptor
 const file_scoring_v1_internal_proto_rawDesc = "" +
 	"\n" +
 	"\x19scoring/v1/internal.proto\x12\n" +
-	"scoring.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18scoring/v1/scoring.proto\",\n" +
+	"scoring.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18scoring/v1/scoring.proto\"\x9c\x01\n" +
+	"\x12GrantPointsRequest\x12\x19\n" +
+	"\bgrant_id\x18\x01 \x01(\tR\agrantId\x12\x18\n" +
+	"\acountry\x18\x02 \x01(\tR\acountry\x12\x16\n" +
+	"\x06points\x18\x03 \x01(\rR\x06points\x129\n" +
+	"\n" +
+	"granted_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tgrantedAt\"\x15\n" +
+	"\x13GrantPointsResponse\",\n" +
 	"\x14GetRankPointsRequest\x12\x14\n" +
 	"\x05times\x18\x01 \x01(\rR\x05times\"E\n" +
 	"\x15GetRankPointsResponse\x12,\n" +
@@ -1038,7 +1149,7 @@ const file_scoring_v1_internal_proto_rawDesc = "" +
 	"\fRANKING_GAIN\x10\x01\x12\x19\n" +
 	"\x15RANKING_HELD_AND_GAIN\x10\x02\x12\x14\n" +
 	"\x10RANKING_FIGHTERS\x10\x03\x12\x15\n" +
-	"\x11RANKING_KNOCK_OUT\x10\x042\xa1\x05\n" +
+	"\x11RANKING_KNOCK_OUT\x10\x042\xf6\x05\n" +
 	"\x0fInternalService\x12J\n" +
 	"\bOpenBook\x12\x1b.scoring.v1.OpenBookRequest\x1a\x1c.scoring.v1.OpenBookResponse\"\x03\x90\x02\x02\x12M\n" +
 	"\tOpenRound\x12\x1c.scoring.v1.OpenRoundRequest\x1a\x1d.scoring.v1.OpenRoundResponse\"\x03\x90\x02\x02\x12P\n" +
@@ -1048,7 +1159,8 @@ const file_scoring_v1_internal_proto_rawDesc = "" +
 	"\bGetRound\x12\x1b.scoring.v1.GetRoundRequest\x1a\x1c.scoring.v1.GetRoundResponse\"\x03\x90\x02\x01\x12J\n" +
 	"\bGetTable\x12\x1b.scoring.v1.GetTableRequest\x1a\x1c.scoring.v1.GetTableResponse\"\x03\x90\x02\x01\x12_\n" +
 	"\x0fGetRoundPlayers\x12\".scoring.v1.GetRoundPlayersRequest\x1a#.scoring.v1.GetRoundPlayersResponse\"\x03\x90\x02\x01\x12Y\n" +
-	"\rGetRankPoints\x12 .scoring.v1.GetRankPointsRequest\x1a!.scoring.v1.GetRankPointsResponse\"\x03\x90\x02\x01B\xbc\x01\n" +
+	"\rGetRankPoints\x12 .scoring.v1.GetRankPointsRequest\x1a!.scoring.v1.GetRankPointsResponse\"\x03\x90\x02\x01\x12S\n" +
+	"\vGrantPoints\x12\x1e.scoring.v1.GrantPointsRequest\x1a\x1f.scoring.v1.GrantPointsResponse\"\x03\x90\x02\x02B\xbc\x01\n" +
 	"\x0ecom.scoring.v1B\rInternalProtoP\x01ZRgithub.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1;scoringv1\xa2\x02\x03SXX\xaa\x02\n" +
 	"Scoring.V1\xca\x02\n" +
 	"Scoring\\V1\xe2\x02\x16Scoring\\V1\\GPBMetadata\xea\x02\vScoring::V1b\x06proto3"
@@ -1066,64 +1178,69 @@ func file_scoring_v1_internal_proto_rawDescGZIP() []byte {
 }
 
 var file_scoring_v1_internal_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_scoring_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_scoring_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_scoring_v1_internal_proto_goTypes = []any{
 	(Ranking)(0),                    // 0: scoring.v1.Ranking
-	(*GetRankPointsRequest)(nil),    // 1: scoring.v1.GetRankPointsRequest
-	(*GetRankPointsResponse)(nil),   // 2: scoring.v1.GetRankPointsResponse
-	(*RankPoints)(nil),              // 3: scoring.v1.RankPoints
-	(*GetRoundPlayersRequest)(nil),  // 4: scoring.v1.GetRoundPlayersRequest
-	(*GetRoundPlayersResponse)(nil), // 5: scoring.v1.GetRoundPlayersResponse
-	(*RoundPlayer)(nil),             // 6: scoring.v1.RoundPlayer
-	(*GetTableRequest)(nil),         // 7: scoring.v1.GetTableRequest
-	(*GetTableResponse)(nil),        // 8: scoring.v1.GetTableResponse
-	(*OpenBookRequest)(nil),         // 9: scoring.v1.OpenBookRequest
-	(*OpenBookResponse)(nil),        // 10: scoring.v1.OpenBookResponse
-	(*OpenRoundRequest)(nil),        // 11: scoring.v1.OpenRoundRequest
-	(*OpenRoundResponse)(nil),       // 12: scoring.v1.OpenRoundResponse
-	(*CloseRoundRequest)(nil),       // 13: scoring.v1.CloseRoundRequest
-	(*CloseRoundResponse)(nil),      // 14: scoring.v1.CloseRoundResponse
-	(*CloseBookRequest)(nil),        // 15: scoring.v1.CloseBookRequest
-	(*CloseBookResponse)(nil),       // 16: scoring.v1.CloseBookResponse
-	(*TablePlace)(nil),              // 17: scoring.v1.TablePlace
-	(*timestamppb.Timestamp)(nil),   // 18: google.protobuf.Timestamp
-	(*GetRoundRequest)(nil),         // 19: scoring.v1.GetRoundRequest
-	(*GetRoundResponse)(nil),        // 20: scoring.v1.GetRoundResponse
+	(*GrantPointsRequest)(nil),      // 1: scoring.v1.GrantPointsRequest
+	(*GrantPointsResponse)(nil),     // 2: scoring.v1.GrantPointsResponse
+	(*GetRankPointsRequest)(nil),    // 3: scoring.v1.GetRankPointsRequest
+	(*GetRankPointsResponse)(nil),   // 4: scoring.v1.GetRankPointsResponse
+	(*RankPoints)(nil),              // 5: scoring.v1.RankPoints
+	(*GetRoundPlayersRequest)(nil),  // 6: scoring.v1.GetRoundPlayersRequest
+	(*GetRoundPlayersResponse)(nil), // 7: scoring.v1.GetRoundPlayersResponse
+	(*RoundPlayer)(nil),             // 8: scoring.v1.RoundPlayer
+	(*GetTableRequest)(nil),         // 9: scoring.v1.GetTableRequest
+	(*GetTableResponse)(nil),        // 10: scoring.v1.GetTableResponse
+	(*OpenBookRequest)(nil),         // 11: scoring.v1.OpenBookRequest
+	(*OpenBookResponse)(nil),        // 12: scoring.v1.OpenBookResponse
+	(*OpenRoundRequest)(nil),        // 13: scoring.v1.OpenRoundRequest
+	(*OpenRoundResponse)(nil),       // 14: scoring.v1.OpenRoundResponse
+	(*CloseRoundRequest)(nil),       // 15: scoring.v1.CloseRoundRequest
+	(*CloseRoundResponse)(nil),      // 16: scoring.v1.CloseRoundResponse
+	(*CloseBookRequest)(nil),        // 17: scoring.v1.CloseBookRequest
+	(*CloseBookResponse)(nil),       // 18: scoring.v1.CloseBookResponse
+	(*timestamppb.Timestamp)(nil),   // 19: google.protobuf.Timestamp
+	(*TablePlace)(nil),              // 20: scoring.v1.TablePlace
+	(*GetRoundRequest)(nil),         // 21: scoring.v1.GetRoundRequest
+	(*GetRoundResponse)(nil),        // 22: scoring.v1.GetRoundResponse
 }
 var file_scoring_v1_internal_proto_depIdxs = []int32{
-	3,  // 0: scoring.v1.GetRankPointsResponse.ranks:type_name -> scoring.v1.RankPoints
-	6,  // 1: scoring.v1.GetRoundPlayersResponse.players:type_name -> scoring.v1.RoundPlayer
-	17, // 2: scoring.v1.GetTableResponse.table:type_name -> scoring.v1.TablePlace
-	18, // 3: scoring.v1.OpenBookRequest.starts_at:type_name -> google.protobuf.Timestamp
-	18, // 4: scoring.v1.OpenRoundRequest.starts_at:type_name -> google.protobuf.Timestamp
-	0,  // 5: scoring.v1.OpenRoundRequest.ranking:type_name -> scoring.v1.Ranking
-	18, // 6: scoring.v1.CloseRoundRequest.ends_at:type_name -> google.protobuf.Timestamp
-	18, // 7: scoring.v1.CloseRoundResponse.scored_at:type_name -> google.protobuf.Timestamp
-	18, // 8: scoring.v1.CloseRoundResponse.missed_at:type_name -> google.protobuf.Timestamp
-	18, // 9: scoring.v1.CloseBookRequest.ends_at:type_name -> google.protobuf.Timestamp
-	18, // 10: scoring.v1.CloseBookResponse.closed_at:type_name -> google.protobuf.Timestamp
-	18, // 11: scoring.v1.CloseBookResponse.missed_at:type_name -> google.protobuf.Timestamp
-	9,  // 12: scoring.v1.InternalService.OpenBook:input_type -> scoring.v1.OpenBookRequest
-	11, // 13: scoring.v1.InternalService.OpenRound:input_type -> scoring.v1.OpenRoundRequest
-	13, // 14: scoring.v1.InternalService.CloseRound:input_type -> scoring.v1.CloseRoundRequest
-	15, // 15: scoring.v1.InternalService.CloseBook:input_type -> scoring.v1.CloseBookRequest
-	19, // 16: scoring.v1.InternalService.GetRound:input_type -> scoring.v1.GetRoundRequest
-	7,  // 17: scoring.v1.InternalService.GetTable:input_type -> scoring.v1.GetTableRequest
-	4,  // 18: scoring.v1.InternalService.GetRoundPlayers:input_type -> scoring.v1.GetRoundPlayersRequest
-	1,  // 19: scoring.v1.InternalService.GetRankPoints:input_type -> scoring.v1.GetRankPointsRequest
-	10, // 20: scoring.v1.InternalService.OpenBook:output_type -> scoring.v1.OpenBookResponse
-	12, // 21: scoring.v1.InternalService.OpenRound:output_type -> scoring.v1.OpenRoundResponse
-	14, // 22: scoring.v1.InternalService.CloseRound:output_type -> scoring.v1.CloseRoundResponse
-	16, // 23: scoring.v1.InternalService.CloseBook:output_type -> scoring.v1.CloseBookResponse
-	20, // 24: scoring.v1.InternalService.GetRound:output_type -> scoring.v1.GetRoundResponse
-	8,  // 25: scoring.v1.InternalService.GetTable:output_type -> scoring.v1.GetTableResponse
-	5,  // 26: scoring.v1.InternalService.GetRoundPlayers:output_type -> scoring.v1.GetRoundPlayersResponse
-	2,  // 27: scoring.v1.InternalService.GetRankPoints:output_type -> scoring.v1.GetRankPointsResponse
-	20, // [20:28] is the sub-list for method output_type
-	12, // [12:20] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	19, // 0: scoring.v1.GrantPointsRequest.granted_at:type_name -> google.protobuf.Timestamp
+	5,  // 1: scoring.v1.GetRankPointsResponse.ranks:type_name -> scoring.v1.RankPoints
+	8,  // 2: scoring.v1.GetRoundPlayersResponse.players:type_name -> scoring.v1.RoundPlayer
+	20, // 3: scoring.v1.GetTableResponse.table:type_name -> scoring.v1.TablePlace
+	19, // 4: scoring.v1.OpenBookRequest.starts_at:type_name -> google.protobuf.Timestamp
+	19, // 5: scoring.v1.OpenRoundRequest.starts_at:type_name -> google.protobuf.Timestamp
+	0,  // 6: scoring.v1.OpenRoundRequest.ranking:type_name -> scoring.v1.Ranking
+	19, // 7: scoring.v1.CloseRoundRequest.ends_at:type_name -> google.protobuf.Timestamp
+	19, // 8: scoring.v1.CloseRoundResponse.scored_at:type_name -> google.protobuf.Timestamp
+	19, // 9: scoring.v1.CloseRoundResponse.missed_at:type_name -> google.protobuf.Timestamp
+	19, // 10: scoring.v1.CloseBookRequest.ends_at:type_name -> google.protobuf.Timestamp
+	19, // 11: scoring.v1.CloseBookResponse.closed_at:type_name -> google.protobuf.Timestamp
+	19, // 12: scoring.v1.CloseBookResponse.missed_at:type_name -> google.protobuf.Timestamp
+	11, // 13: scoring.v1.InternalService.OpenBook:input_type -> scoring.v1.OpenBookRequest
+	13, // 14: scoring.v1.InternalService.OpenRound:input_type -> scoring.v1.OpenRoundRequest
+	15, // 15: scoring.v1.InternalService.CloseRound:input_type -> scoring.v1.CloseRoundRequest
+	17, // 16: scoring.v1.InternalService.CloseBook:input_type -> scoring.v1.CloseBookRequest
+	21, // 17: scoring.v1.InternalService.GetRound:input_type -> scoring.v1.GetRoundRequest
+	9,  // 18: scoring.v1.InternalService.GetTable:input_type -> scoring.v1.GetTableRequest
+	6,  // 19: scoring.v1.InternalService.GetRoundPlayers:input_type -> scoring.v1.GetRoundPlayersRequest
+	3,  // 20: scoring.v1.InternalService.GetRankPoints:input_type -> scoring.v1.GetRankPointsRequest
+	1,  // 21: scoring.v1.InternalService.GrantPoints:input_type -> scoring.v1.GrantPointsRequest
+	12, // 22: scoring.v1.InternalService.OpenBook:output_type -> scoring.v1.OpenBookResponse
+	14, // 23: scoring.v1.InternalService.OpenRound:output_type -> scoring.v1.OpenRoundResponse
+	16, // 24: scoring.v1.InternalService.CloseRound:output_type -> scoring.v1.CloseRoundResponse
+	18, // 25: scoring.v1.InternalService.CloseBook:output_type -> scoring.v1.CloseBookResponse
+	22, // 26: scoring.v1.InternalService.GetRound:output_type -> scoring.v1.GetRoundResponse
+	10, // 27: scoring.v1.InternalService.GetTable:output_type -> scoring.v1.GetTableResponse
+	7,  // 28: scoring.v1.InternalService.GetRoundPlayers:output_type -> scoring.v1.GetRoundPlayersResponse
+	4,  // 29: scoring.v1.InternalService.GetRankPoints:output_type -> scoring.v1.GetRankPointsResponse
+	2,  // 30: scoring.v1.InternalService.GrantPoints:output_type -> scoring.v1.GrantPointsResponse
+	22, // [22:31] is the sub-list for method output_type
+	13, // [13:22] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_scoring_v1_internal_proto_init() }
@@ -1132,11 +1249,11 @@ func file_scoring_v1_internal_proto_init() {
 		return
 	}
 	file_scoring_v1_scoring_proto_init()
-	file_scoring_v1_internal_proto_msgTypes[13].OneofWrappers = []any{
+	file_scoring_v1_internal_proto_msgTypes[15].OneofWrappers = []any{
 		(*CloseRoundResponse_ScoredAt)(nil),
 		(*CloseRoundResponse_MissedAt)(nil),
 	}
-	file_scoring_v1_internal_proto_msgTypes[15].OneofWrappers = []any{
+	file_scoring_v1_internal_proto_msgTypes[17].OneofWrappers = []any{
 		(*CloseBookResponse_ClosedAt)(nil),
 		(*CloseBookResponse_MissedAt)(nil),
 	}
@@ -1146,7 +1263,7 @@ func file_scoring_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_scoring_v1_internal_proto_rawDesc), len(file_scoring_v1_internal_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

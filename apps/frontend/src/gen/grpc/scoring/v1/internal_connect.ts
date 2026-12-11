@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CloseBookRequest, CloseBookResponse, CloseRoundRequest, CloseRoundResponse, GetRankPointsRequest, GetRankPointsResponse, GetRoundPlayersRequest, GetRoundPlayersResponse, GetTableRequest, GetTableResponse, OpenBookRequest, OpenBookResponse, OpenRoundRequest, OpenRoundResponse } from "./internal_pb.js";
+import { CloseBookRequest, CloseBookResponse, CloseRoundRequest, CloseRoundResponse, GetRankPointsRequest, GetRankPointsResponse, GetRoundPlayersRequest, GetRoundPlayersResponse, GetTableRequest, GetTableResponse, GrantPointsRequest, GrantPointsResponse, OpenBookRequest, OpenBookResponse, OpenRoundRequest, OpenRoundResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 import { GetRoundRequest, GetRoundResponse } from "./scoring_pb.js";
 
@@ -114,6 +114,20 @@ export const InternalService = {
       O: GetRankPointsResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Gives a country points in every book open at granted_at, beside its rounds' points: no round won, no tiebreak.
+     * grant_id names the grant: called again, it grants nothing more. InvalidArgument for a bad id or no time;
+     * FailedPrecondition for no country or no points.
+     *
+     * @generated from rpc scoring.v1.InternalService.GrantPoints
+     */
+    grantPoints: {
+      name: "GrantPoints",
+      I: GrantPointsRequest,
+      O: GrantPointsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
     },
   }
 } as const;

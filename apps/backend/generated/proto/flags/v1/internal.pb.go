@@ -22,6 +22,208 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type GrantTimeRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	GrantId string                 `protobuf:"bytes,1,opt,name=grant_id,json=grantId,proto3" json:"grant_id,omitempty"`
+	Target  *TimeTarget            `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"`
+	Period  TimePeriod             `protobuf:"varint,3,opt,name=period,proto3,enum=flags.v1.TimePeriod" json:"period,omitempty"`
+	PaidAt  *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=paid_at,json=paidAt,proto3" json:"paid_at,omitempty"`
+	// The account that paid.
+	AccountId string `protobuf:"bytes,5,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	// When the order was placed: each renewal of a plan names its first order.
+	OrderedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=ordered_at,json=orderedAt,proto3" json:"ordered_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantTimeRequest) Reset() {
+	*x = GrantTimeRequest{}
+	mi := &file_flags_v1_internal_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantTimeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantTimeRequest) ProtoMessage() {}
+
+func (x *GrantTimeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_internal_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantTimeRequest.ProtoReflect.Descriptor instead.
+func (*GrantTimeRequest) Descriptor() ([]byte, []int) {
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GrantTimeRequest) GetGrantId() string {
+	if x != nil {
+		return x.GrantId
+	}
+	return ""
+}
+
+func (x *GrantTimeRequest) GetTarget() *TimeTarget {
+	if x != nil {
+		return x.Target
+	}
+	return nil
+}
+
+func (x *GrantTimeRequest) GetPeriod() TimePeriod {
+	if x != nil {
+		return x.Period
+	}
+	return TimePeriod_TIME_PERIOD_UNSPECIFIED
+}
+
+func (x *GrantTimeRequest) GetPaidAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PaidAt
+	}
+	return nil
+}
+
+func (x *GrantTimeRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *GrantTimeRequest) GetOrderedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OrderedAt
+	}
+	return nil
+}
+
+type GrantTimeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantTimeResponse) Reset() {
+	*x = GrantTimeResponse{}
+	mi := &file_flags_v1_internal_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantTimeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantTimeResponse) ProtoMessage() {}
+
+func (x *GrantTimeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_internal_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantTimeResponse.ProtoReflect.Descriptor instead.
+func (*GrantTimeResponse) Descriptor() ([]byte, []int) {
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{1}
+}
+
+type TakeBackTimeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GrantId       string                 `protobuf:"bytes,1,opt,name=grant_id,json=grantId,proto3" json:"grant_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TakeBackTimeRequest) Reset() {
+	*x = TakeBackTimeRequest{}
+	mi := &file_flags_v1_internal_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TakeBackTimeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TakeBackTimeRequest) ProtoMessage() {}
+
+func (x *TakeBackTimeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_internal_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TakeBackTimeRequest.ProtoReflect.Descriptor instead.
+func (*TakeBackTimeRequest) Descriptor() ([]byte, []int) {
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *TakeBackTimeRequest) GetGrantId() string {
+	if x != nil {
+		return x.GrantId
+	}
+	return ""
+}
+
+type TakeBackTimeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TakeBackTimeResponse) Reset() {
+	*x = TakeBackTimeResponse{}
+	mi := &file_flags_v1_internal_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TakeBackTimeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TakeBackTimeResponse) ProtoMessage() {}
+
+func (x *TakeBackTimeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_internal_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TakeBackTimeResponse.ProtoReflect.Descriptor instead.
+func (*TakeBackTimeResponse) Descriptor() ([]byte, []int) {
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{3}
+}
+
 type GrantCreditRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 1 to 255 characters, no space, such as coins:<purchase id>.
@@ -35,7 +237,7 @@ type GrantCreditRequest struct {
 
 func (x *GrantCreditRequest) Reset() {
 	*x = GrantCreditRequest{}
-	mi := &file_flags_v1_internal_proto_msgTypes[0]
+	mi := &file_flags_v1_internal_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -47,7 +249,7 @@ func (x *GrantCreditRequest) String() string {
 func (*GrantCreditRequest) ProtoMessage() {}
 
 func (x *GrantCreditRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_internal_proto_msgTypes[0]
+	mi := &file_flags_v1_internal_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -60,7 +262,7 @@ func (x *GrantCreditRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantCreditRequest.ProtoReflect.Descriptor instead.
 func (*GrantCreditRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_internal_proto_rawDescGZIP(), []int{0}
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GrantCreditRequest) GetCreditId() string {
@@ -99,7 +301,7 @@ type GrantCreditResponse struct {
 
 func (x *GrantCreditResponse) Reset() {
 	*x = GrantCreditResponse{}
-	mi := &file_flags_v1_internal_proto_msgTypes[1]
+	mi := &file_flags_v1_internal_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -111,7 +313,7 @@ func (x *GrantCreditResponse) String() string {
 func (*GrantCreditResponse) ProtoMessage() {}
 
 func (x *GrantCreditResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_internal_proto_msgTypes[1]
+	mi := &file_flags_v1_internal_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -124,7 +326,7 @@ func (x *GrantCreditResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantCreditResponse.ProtoReflect.Descriptor instead.
 func (*GrantCreditResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_internal_proto_rawDescGZIP(), []int{1}
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{5}
 }
 
 type ListUnpaidSubmissionsRequest struct {
@@ -136,7 +338,7 @@ type ListUnpaidSubmissionsRequest struct {
 
 func (x *ListUnpaidSubmissionsRequest) Reset() {
 	*x = ListUnpaidSubmissionsRequest{}
-	mi := &file_flags_v1_internal_proto_msgTypes[2]
+	mi := &file_flags_v1_internal_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -148,7 +350,7 @@ func (x *ListUnpaidSubmissionsRequest) String() string {
 func (*ListUnpaidSubmissionsRequest) ProtoMessage() {}
 
 func (x *ListUnpaidSubmissionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_internal_proto_msgTypes[2]
+	mi := &file_flags_v1_internal_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -161,7 +363,7 @@ func (x *ListUnpaidSubmissionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUnpaidSubmissionsRequest.ProtoReflect.Descriptor instead.
 func (*ListUnpaidSubmissionsRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_internal_proto_rawDescGZIP(), []int{2}
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListUnpaidSubmissionsRequest) GetApprovedAfter() *timestamppb.Timestamp {
@@ -180,7 +382,7 @@ type ListUnpaidSubmissionsResponse struct {
 
 func (x *ListUnpaidSubmissionsResponse) Reset() {
 	*x = ListUnpaidSubmissionsResponse{}
-	mi := &file_flags_v1_internal_proto_msgTypes[3]
+	mi := &file_flags_v1_internal_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -192,7 +394,7 @@ func (x *ListUnpaidSubmissionsResponse) String() string {
 func (*ListUnpaidSubmissionsResponse) ProtoMessage() {}
 
 func (x *ListUnpaidSubmissionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_internal_proto_msgTypes[3]
+	mi := &file_flags_v1_internal_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -205,7 +407,7 @@ func (x *ListUnpaidSubmissionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUnpaidSubmissionsResponse.ProtoReflect.Descriptor instead.
 func (*ListUnpaidSubmissionsResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_internal_proto_rawDescGZIP(), []int{3}
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListUnpaidSubmissionsResponse) GetSubmissions() []*UnpaidSubmission {
@@ -231,7 +433,7 @@ type UnpaidSubmission struct {
 
 func (x *UnpaidSubmission) Reset() {
 	*x = UnpaidSubmission{}
-	mi := &file_flags_v1_internal_proto_msgTypes[4]
+	mi := &file_flags_v1_internal_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -243,7 +445,7 @@ func (x *UnpaidSubmission) String() string {
 func (*UnpaidSubmission) ProtoMessage() {}
 
 func (x *UnpaidSubmission) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_internal_proto_msgTypes[4]
+	mi := &file_flags_v1_internal_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -256,7 +458,7 @@ func (x *UnpaidSubmission) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnpaidSubmission.ProtoReflect.Descriptor instead.
 func (*UnpaidSubmission) Descriptor() ([]byte, []int) {
-	return file_flags_v1_internal_proto_rawDescGZIP(), []int{4}
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *UnpaidSubmission) GetId() string {
@@ -304,7 +506,7 @@ type GetPayableRequest struct {
 
 func (x *GetPayableRequest) Reset() {
 	*x = GetPayableRequest{}
-	mi := &file_flags_v1_internal_proto_msgTypes[5]
+	mi := &file_flags_v1_internal_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -316,7 +518,7 @@ func (x *GetPayableRequest) String() string {
 func (*GetPayableRequest) ProtoMessage() {}
 
 func (x *GetPayableRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_internal_proto_msgTypes[5]
+	mi := &file_flags_v1_internal_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -329,7 +531,7 @@ func (x *GetPayableRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPayableRequest.ProtoReflect.Descriptor instead.
 func (*GetPayableRequest) Descriptor() ([]byte, []int) {
-	return file_flags_v1_internal_proto_rawDescGZIP(), []int{5}
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetPayableRequest) GetAccountId() string {
@@ -358,7 +560,7 @@ type GetPayableResponse struct {
 
 func (x *GetPayableResponse) Reset() {
 	*x = GetPayableResponse{}
-	mi := &file_flags_v1_internal_proto_msgTypes[6]
+	mi := &file_flags_v1_internal_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -370,7 +572,7 @@ func (x *GetPayableResponse) String() string {
 func (*GetPayableResponse) ProtoMessage() {}
 
 func (x *GetPayableResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_flags_v1_internal_proto_msgTypes[6]
+	mi := &file_flags_v1_internal_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -383,7 +585,7 @@ func (x *GetPayableResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPayableResponse.ProtoReflect.Descriptor instead.
 func (*GetPayableResponse) Descriptor() ([]byte, []int) {
-	return file_flags_v1_internal_proto_rawDescGZIP(), []int{6}
+	return file_flags_v1_internal_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetPayableResponse) GetSameFlag() []*TimeTarget {
@@ -397,7 +599,20 @@ var File_flags_v1_internal_proto protoreflect.FileDescriptor
 
 const file_flags_v1_internal_proto_rawDesc = "" +
 	"\n" +
-	"\x17flags/v1/internal.proto\x12\bflags.v1\x1a\x16flags/v1/credits.proto\x1a\x13flags/v1/time.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xae\x01\n" +
+	"\x17flags/v1/internal.proto\x12\bflags.v1\x1a\x16flags/v1/credits.proto\x1a\x13flags/v1/time.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x98\x02\n" +
+	"\x10GrantTimeRequest\x12\x19\n" +
+	"\bgrant_id\x18\x01 \x01(\tR\agrantId\x12,\n" +
+	"\x06target\x18\x02 \x01(\v2\x14.flags.v1.TimeTargetR\x06target\x12,\n" +
+	"\x06period\x18\x03 \x01(\x0e2\x14.flags.v1.TimePeriodR\x06period\x123\n" +
+	"\apaid_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x06paidAt\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x05 \x01(\tR\taccountId\x129\n" +
+	"\n" +
+	"ordered_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\torderedAt\"\x13\n" +
+	"\x11GrantTimeResponse\"0\n" +
+	"\x13TakeBackTimeRequest\x12\x19\n" +
+	"\bgrant_id\x18\x01 \x01(\tR\agrantId\"\x16\n" +
+	"\x14TakeBackTimeResponse\"\xae\x01\n" +
 	"\x12GrantCreditRequest\x12\x1b\n" +
 	"\tcredit_id\x18\x01 \x01(\tR\bcreditId\x12\x1d\n" +
 	"\n" +
@@ -423,12 +638,14 @@ const file_flags_v1_internal_proto_rawDesc = "" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12,\n" +
 	"\x06target\x18\x02 \x01(\v2\x14.flags.v1.TimeTargetR\x06target\"G\n" +
 	"\x12GetPayableResponse\x121\n" +
-	"\tsame_flag\x18\x01 \x03(\v2\x14.flags.v1.TimeTargetR\bsameFlag2\x9f\x02\n" +
+	"\tsame_flag\x18\x01 \x03(\v2\x14.flags.v1.TimeTargetR\bsameFlag2\xbe\x03\n" +
 	"\x0fInternalService\x12L\n" +
 	"\n" +
 	"GetPayable\x12\x1b.flags.v1.GetPayableRequest\x1a\x1c.flags.v1.GetPayableResponse\"\x03\x90\x02\x01\x12m\n" +
 	"\x15ListUnpaidSubmissions\x12&.flags.v1.ListUnpaidSubmissionsRequest\x1a'.flags.v1.ListUnpaidSubmissionsResponse\"\x03\x90\x02\x01\x12O\n" +
-	"\vGrantCredit\x12\x1c.flags.v1.GrantCreditRequest\x1a\x1d.flags.v1.GrantCreditResponse\"\x03\x90\x02\x02B\xae\x01\n" +
+	"\vGrantCredit\x12\x1c.flags.v1.GrantCreditRequest\x1a\x1d.flags.v1.GrantCreditResponse\"\x03\x90\x02\x02\x12I\n" +
+	"\tGrantTime\x12\x1a.flags.v1.GrantTimeRequest\x1a\x1b.flags.v1.GrantTimeResponse\"\x03\x90\x02\x02\x12R\n" +
+	"\fTakeBackTime\x12\x1d.flags.v1.TakeBackTimeRequest\x1a\x1e.flags.v1.TakeBackTimeResponse\"\x03\x90\x02\x02B\xae\x01\n" +
 	"\fcom.flags.v1B\rInternalProtoP\x01ZNgithub.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1;flagsv1\xa2\x02\x03FXX\xaa\x02\bFlags.V1\xca\x02\bFlags\\V1\xe2\x02\x14Flags\\V1\\GPBMetadata\xea\x02\tFlags::V1b\x06proto3"
 
 var (
@@ -443,39 +660,51 @@ func file_flags_v1_internal_proto_rawDescGZIP() []byte {
 	return file_flags_v1_internal_proto_rawDescData
 }
 
-var file_flags_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_flags_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_flags_v1_internal_proto_goTypes = []any{
-	(*GrantCreditRequest)(nil),            // 0: flags.v1.GrantCreditRequest
-	(*GrantCreditResponse)(nil),           // 1: flags.v1.GrantCreditResponse
-	(*ListUnpaidSubmissionsRequest)(nil),  // 2: flags.v1.ListUnpaidSubmissionsRequest
-	(*ListUnpaidSubmissionsResponse)(nil), // 3: flags.v1.ListUnpaidSubmissionsResponse
-	(*UnpaidSubmission)(nil),              // 4: flags.v1.UnpaidSubmission
-	(*GetPayableRequest)(nil),             // 5: flags.v1.GetPayableRequest
-	(*GetPayableResponse)(nil),            // 6: flags.v1.GetPayableResponse
-	(TimePeriod)(0),                       // 7: flags.v1.TimePeriod
-	(CreditSource)(0),                     // 8: flags.v1.CreditSource
-	(*timestamppb.Timestamp)(nil),         // 9: google.protobuf.Timestamp
-	(*TimeTarget)(nil),                    // 10: flags.v1.TimeTarget
+	(*GrantTimeRequest)(nil),              // 0: flags.v1.GrantTimeRequest
+	(*GrantTimeResponse)(nil),             // 1: flags.v1.GrantTimeResponse
+	(*TakeBackTimeRequest)(nil),           // 2: flags.v1.TakeBackTimeRequest
+	(*TakeBackTimeResponse)(nil),          // 3: flags.v1.TakeBackTimeResponse
+	(*GrantCreditRequest)(nil),            // 4: flags.v1.GrantCreditRequest
+	(*GrantCreditResponse)(nil),           // 5: flags.v1.GrantCreditResponse
+	(*ListUnpaidSubmissionsRequest)(nil),  // 6: flags.v1.ListUnpaidSubmissionsRequest
+	(*ListUnpaidSubmissionsResponse)(nil), // 7: flags.v1.ListUnpaidSubmissionsResponse
+	(*UnpaidSubmission)(nil),              // 8: flags.v1.UnpaidSubmission
+	(*GetPayableRequest)(nil),             // 9: flags.v1.GetPayableRequest
+	(*GetPayableResponse)(nil),            // 10: flags.v1.GetPayableResponse
+	(*TimeTarget)(nil),                    // 11: flags.v1.TimeTarget
+	(TimePeriod)(0),                       // 12: flags.v1.TimePeriod
+	(*timestamppb.Timestamp)(nil),         // 13: google.protobuf.Timestamp
+	(CreditSource)(0),                     // 14: flags.v1.CreditSource
 }
 var file_flags_v1_internal_proto_depIdxs = []int32{
-	7,  // 0: flags.v1.GrantCreditRequest.period:type_name -> flags.v1.TimePeriod
-	8,  // 1: flags.v1.GrantCreditRequest.source:type_name -> flags.v1.CreditSource
-	9,  // 2: flags.v1.ListUnpaidSubmissionsRequest.approved_after:type_name -> google.protobuf.Timestamp
-	4,  // 3: flags.v1.ListUnpaidSubmissionsResponse.submissions:type_name -> flags.v1.UnpaidSubmission
-	9,  // 4: flags.v1.UnpaidSubmission.approved_at:type_name -> google.protobuf.Timestamp
-	10, // 5: flags.v1.GetPayableRequest.target:type_name -> flags.v1.TimeTarget
-	10, // 6: flags.v1.GetPayableResponse.same_flag:type_name -> flags.v1.TimeTarget
-	5,  // 7: flags.v1.InternalService.GetPayable:input_type -> flags.v1.GetPayableRequest
-	2,  // 8: flags.v1.InternalService.ListUnpaidSubmissions:input_type -> flags.v1.ListUnpaidSubmissionsRequest
-	0,  // 9: flags.v1.InternalService.GrantCredit:input_type -> flags.v1.GrantCreditRequest
-	6,  // 10: flags.v1.InternalService.GetPayable:output_type -> flags.v1.GetPayableResponse
-	3,  // 11: flags.v1.InternalService.ListUnpaidSubmissions:output_type -> flags.v1.ListUnpaidSubmissionsResponse
-	1,  // 12: flags.v1.InternalService.GrantCredit:output_type -> flags.v1.GrantCreditResponse
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	11, // 0: flags.v1.GrantTimeRequest.target:type_name -> flags.v1.TimeTarget
+	12, // 1: flags.v1.GrantTimeRequest.period:type_name -> flags.v1.TimePeriod
+	13, // 2: flags.v1.GrantTimeRequest.paid_at:type_name -> google.protobuf.Timestamp
+	13, // 3: flags.v1.GrantTimeRequest.ordered_at:type_name -> google.protobuf.Timestamp
+	12, // 4: flags.v1.GrantCreditRequest.period:type_name -> flags.v1.TimePeriod
+	14, // 5: flags.v1.GrantCreditRequest.source:type_name -> flags.v1.CreditSource
+	13, // 6: flags.v1.ListUnpaidSubmissionsRequest.approved_after:type_name -> google.protobuf.Timestamp
+	8,  // 7: flags.v1.ListUnpaidSubmissionsResponse.submissions:type_name -> flags.v1.UnpaidSubmission
+	13, // 8: flags.v1.UnpaidSubmission.approved_at:type_name -> google.protobuf.Timestamp
+	11, // 9: flags.v1.GetPayableRequest.target:type_name -> flags.v1.TimeTarget
+	11, // 10: flags.v1.GetPayableResponse.same_flag:type_name -> flags.v1.TimeTarget
+	9,  // 11: flags.v1.InternalService.GetPayable:input_type -> flags.v1.GetPayableRequest
+	6,  // 12: flags.v1.InternalService.ListUnpaidSubmissions:input_type -> flags.v1.ListUnpaidSubmissionsRequest
+	4,  // 13: flags.v1.InternalService.GrantCredit:input_type -> flags.v1.GrantCreditRequest
+	0,  // 14: flags.v1.InternalService.GrantTime:input_type -> flags.v1.GrantTimeRequest
+	2,  // 15: flags.v1.InternalService.TakeBackTime:input_type -> flags.v1.TakeBackTimeRequest
+	10, // 16: flags.v1.InternalService.GetPayable:output_type -> flags.v1.GetPayableResponse
+	7,  // 17: flags.v1.InternalService.ListUnpaidSubmissions:output_type -> flags.v1.ListUnpaidSubmissionsResponse
+	5,  // 18: flags.v1.InternalService.GrantCredit:output_type -> flags.v1.GrantCreditResponse
+	1,  // 19: flags.v1.InternalService.GrantTime:output_type -> flags.v1.GrantTimeResponse
+	3,  // 20: flags.v1.InternalService.TakeBackTime:output_type -> flags.v1.TakeBackTimeResponse
+	16, // [16:21] is the sub-list for method output_type
+	11, // [11:16] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_flags_v1_internal_proto_init() }
@@ -491,7 +720,7 @@ func file_flags_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_flags_v1_internal_proto_rawDesc), len(file_flags_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -43,24 +43,17 @@ const (
 
 // From 0, so what another module published before this group existed is read too.
 func Subscribe[T proto.Message](ctx context.Context, streams *Streams, subscriber string, handler Handler[T]) (cpbootstrap.Runner, error) {
-	return subscribe(ctx, streams, streamOf, subscriber, delivery[T]{one: handler.Handle})
+	return subscribe(ctx, streams, subscriber, delivery[T]{one: handler.Handle})
 }
 
 // SubscribeBatch is Subscribe for a handler that takes what each read gave at once, acked with one XACK.
 func SubscribeBatch[T proto.Message](
 	ctx context.Context, streams *Streams, subscriber string, handler BatchHandler[T],
 ) (cpbootstrap.Runner, error) {
-	return subscribe(ctx, streams, streamOf, subscriber, delivery[T]{
+	return subscribe(ctx, streams, subscriber, delivery[T]{
 		batch: handler,
 		one:   func(ctx context.Context, event T) error { return handler.HandleBatch(ctx, []T{event}) },
 	})
-}
-
-const commandHandler = "handler"
-
-// A command has one group, so the module that handles it reads each command once, and one sent before it listened too.
-func Handle[T proto.Message](ctx context.Context, streams *Streams, handler Handler[T]) (cpbootstrap.Runner, error) {
-	return subscribe(ctx, streams, commandStreamOf, commandHandler, delivery[T]{one: handler.Handle})
 }
 
 // How a subscription hands over what it read: one event at a time, or, with a batch handler, a read at once first.
@@ -69,9 +62,7 @@ type delivery[T proto.Message] struct {
 	one   func(ctx context.Context, event T) error
 }
 
-func subscribe[T proto.Message](
-	ctx context.Context, streams *Streams, streamOf func(protoreflect.FullName) string, name string, handler delivery[T],
-) (cpbootstrap.Runner, error) {
+func subscribe[T proto.Message](ctx context.Context, streams *Streams, name string, handler delivery[T]) (cpbootstrap.Runner, error) {
 	var zero T
 	message := zero.ProtoReflect().Descriptor().FullName()
 	if err := streams.claim(message, name); err != nil {

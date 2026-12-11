@@ -13,6 +13,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1/chatv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1/supportv1connect"
 
 	moderationdata "github.com/raphoester/clickplanet.lol-backend/generated/moderation"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1/arbitrationv1connect"
@@ -46,9 +47,10 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/feed/usecases/leave_room_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/feed/usecases/listen_for_events_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/claude_judge"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/log_reports"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/postgres_conversations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/postgres_judgement_store"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/redis_outbox_sender"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/rpc_support_reports"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/usecases/judge_report_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/usecases/judge_report_usecase/log_judgement"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
@@ -94,6 +96,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/player_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/player_reported_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/report_judged_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpipblock"
@@ -119,10 +122,11 @@ func NewModule(config Config) cpbootstrap.Module {
 func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	internal, baseURL, err := props.Internal.Dial()
 	if err != nil {
-		return fmt.Errorf("the chat asks the player module who posts and planet who plays for a flag: %w",
-			err)
+		return fmt.Errorf("the chat asks the player module who posts, planet who plays for a flag, "+
+			"and support for the reports it judges: %w", err)
 	}
 	player := playerv1connect.NewInternalServiceClient(internal, baseURL)
+	support := supportv1connect.NewInternalServiceClient(internal, baseURL)
 	rooms := messages.NewRooms(rpc_planet_flags.New(planetv1connect.NewInternalServiceClient(internal, baseURL)))
 
 	db := cppg.New(config.Database)
@@ -221,6 +225,14 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to subscribe the judge to support.v1.PlayerReported: %w", err)
 	}
 
+	closings, err := cpredis.Subscribe(ctx, streams, "chat-reports-judged",
+		log_subscriber.New(report_judged_subscriber.New(
+			log_reports.New(rpc_support_reports.New(support), props.Logger)), props.Logger))
+	if err != nil {
+		closeStores()
+		return fmt.Errorf("failed to subscribe to chat.v1.ReportJudged: %w", err)
+	}
+
 	departures, err := cpredis.Subscribe(ctx, streams, "chat-rooms",
 		log_subscriber.New(allegiance_pledged_subscriber.New(leave_room_usecase.New(updates)), props.Logger))
 	if err != nil {
@@ -231,7 +243,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	// Not closers: closers run before the runners stop, and the runners use both.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune_usecase.NewRunner(storage.PruneInterval, prune),
 		cpredis.CloseAfter(streams, props.Logger, deletions, forgottenMessages, forgottenModeration, mutings, departures, reports,
-			cpoutbox.NewRelay("chat-outbox", db, redis_outbox_sender.New(streams, streams.Commands()), props.Logger))))
+			closings, cpoutbox.NewRelay("chat-outbox", db, streams, props.Logger))))
 
 	messageLimiter := cpratelimit.New("message-limiter", config.RateLimiter, cptime.SystemClock{})
 	props.Runners.Add(messageLimiter)

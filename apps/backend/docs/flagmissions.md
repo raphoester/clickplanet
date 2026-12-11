@@ -1,7 +1,7 @@
 # Flag missions (`internal/flagmissions/`)
 
 Every flag has one mission a day, which all its players do together, and which gives the flag season points. The
-module hears the gamemaster's days and planet's takes and strikes, reads scoring's season table, and commands scoring to
+module hears the gamemaster's days and planet's takes and strikes, reads scoring's season table, and calls scoring to
 grant the points. Neither scoring nor planet knows it. It tells each mission done (`FlagMissionDone`) to whoever
 listens: the announcements show it in the chat.
 
@@ -44,10 +44,22 @@ flag's first take, strike or read of the day, from the map, the season's table a
 - **A fact told twice counts once.** Each flag's day keeps a ledger mark per kind, by position and index, since a
   spread's takes and a bomb's strikes share one position.
 - **A bomb's strike of its own flag's shields is no shield broken.**
-- **The fact that finishes the mission grants the points and tells `FlagMissionDone`, once**, through the outbox in the
-  transaction that counts it. The grant's time is the fact's, so scoring counts it in the books open then. A lost
-  publish would never be told again.
+- **The fact that finishes the mission tells `FlagMissionDone`, once**, through the outbox in the transaction that
+  counts it. A lost publish would never be told again.
 - **The tables name no account**, so `PlayerForgotten` leaves them.
+
+## The points
+
+**The points are scoring's: the module asks for them from its own `FlagMissionDone`** (group `flagmissions-points`),
+with scoring's `GrantPoints` under the mission's id. The outbox holds no message of scoring's.
+
+- **The fact is the call's to-do.** It is acked only once scoring answers, so a crash before the answer loses no
+  points. A call that fails for about four minutes buries the fact in `events:dead`, and the flag misses those points.
+- **The grant's time is the fact's**, so scoring counts it in the books open when the mission was done, however late
+  the call.
+- **Scoring keeps each grant id for good**, so a fact told twice, or read again by a new group, grants nothing more.
+- **A refusal for good is logged and acked.** The module keeps nothing of the answer, and the same call would be
+  refused again.
 
 ### Redraw a day
 

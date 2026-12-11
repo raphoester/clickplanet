@@ -23,8 +23,8 @@ spends it. This doc holds the wallet's decisions, then those of each kind. What 
   other kind full was drawn the one kind left at every box, and farmed it.
 - **A kind paid into a full stack is told with 0 kept**, so the page names the kind won and never says "inventory
   full".
-- **Each grant has an id, so a grant told twice pays once.** A command, a fill and a call with `lasting` (the sign-in
-  refill) keep the id for good in `charge_grants`, in the grant's transaction. A call without it (a box's or an
+- **Each grant has an id, so a grant told twice pays once.** A fill and a call with `lasting` (the sign-in refill)
+  keep the id for good in `charge_grants`, in the grant's transaction. A call without it (a box's or an
   answer's, whose id is its token's) keeps it 10 minutes in memory: a token never outlives a restart, so no table
   grows. **A grant asked again answers what the first one kept**, so a caller that lost the answer learns the outcome.
   The coins' shop refunds by it.

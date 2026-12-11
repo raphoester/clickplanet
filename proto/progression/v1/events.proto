@@ -2,8 +2,30 @@ syntax = "proto3";
 
 package progression.v1;
 
+import "google/protobuf/timestamp.proto";
+import "planet/v1/planet.proto";
+
 // A take, a message, a bomb, a fortify, a box, a right answer or missions paid or done was counted on the account's
 // stats.
 message StatsChanged {
   string account_id = 1;
+}
+
+// Every kind of bonus an account unlocked, the whole list as of decided_at: told at each raise that writes a level and
+// at each reconciliation, none for a guest. The latest decided_at holds. Progression hears it and tells the bonuses
+// module, in its words.
+message KindsUnlocked {
+  string account_id = 1;
+  repeated planet.v1.BonusKind kinds = 2;
+  google.protobuf.Timestamp decided_at = 3;
+}
+
+// An account reached a level by playing, from level 2 on: one per raise, however many levels it jumps. A
+// reconciliation tells none. Progression hears it and asks the bonuses module to pay the level-up.
+message LevelRaised {
+  string account_id = 1;
+  uint32 level = 2;
+  // Every kind the level unlocks, as KindsUnlocked tells them.
+  repeated planet.v1.BonusKind unlocked = 3;
+  google.protobuf.Timestamp raised_at = 4;
 }

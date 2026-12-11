@@ -8,6 +8,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/get_round_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/get_round_players_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/get_table_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/grant_points_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/open_book_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/open_round_handler"
 )
@@ -21,6 +22,7 @@ type InternalService struct {
 	get_table_handler.GetTableHandler
 	get_round_players_handler.GetRoundPlayersHandler
 	get_rank_points_handler.GetRankPointsHandler
+	grant_points_handler.GrantPointsHandler
 }
 
 var _ scoringv1connect.InternalServiceHandler = InternalService{}

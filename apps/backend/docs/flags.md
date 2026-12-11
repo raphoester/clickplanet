@@ -2,8 +2,7 @@
 
 The flags module owns the catalog: the flags the game ships with, and the flags sold since. It also owns the players'
 submissions, the paid time of each sold flag, its holder, the Claude judge and the appeals. It hears no module and asks
-only [arbitration](arbitration.md), for its judge's calls: the shop, the coins and promo ask and command it in its own
-words.
+only [arbitration](arbitration.md), for its judge's calls: the shop, the coins and promo call it in its own words.
 
 ## The catalog
 
@@ -115,25 +114,27 @@ approves or rejects it.
 
 ## Paid time
 
-- **The shop is downstream.** It asks `GetPayable` before a checkout, and commands `GrantTime` and `TakeBackTime` in the
-  flags' words.
+- **The shop is downstream.** It asks `GetPayable` before a checkout, and calls `GrantTime` and `TakeBackTime` in the
+  flags' words, each under the payment's grant id.
 - **`GetPayable` never sells a submission whose name another flag holds now.** Before this rule, a second player's
   "Heiliges Römisches Reich" was approved 6 minutes before another player's flag of that name opened; a payment would
   have bought nothing and been refunded.
 - **`GetPayable` answers `same_flag`**: the flag and the submission that opened it. The shop sells no second plan while a
   renewal of either runs.
-- **A payment grants its time once**, keyed by the payment's id under an advisory lock. A grant told again grants
-  nothing.
+- **A payment grants its time once**, keyed by the payment's id under an advisory lock. Called again, `GrantTime`
+  grants nothing and answers what the first call did.
 - **A waiting submission holds the time.** At the approval, each payment held is granted from now. So the time starts at
   the approval, never at the payment.
 - **A refund closes the flag now, never at the past end.** The past end could be before the opening, and planet keeps
   the fact with the latest time.
 - **A refund never cuts the time of the player who claimed the flag after.** A flag that opened again since the grant
   keeps its time.
-- **A refund told before its grant makes the grant come to nothing** (two streams, no order between them).
-- **A payment the rules refuse buys nothing, for good.** It is kept as taken back, and `TimeRefused` makes the shop
-  refund it and cancel its renewal. Only a race or a late renewal leaves one, since the shop checked before the
-  checkout.
+- **A refund heard before its grant makes the grant come to nothing**, and the grant then answers OK: the shop calls
+  from two subscribers, with no order between them, and the money went back already.
+- **A payment the rules refuse buys nothing, for good.** It is kept as taken back and refused, and `GrantTime` answers
+  `FailedPrecondition`: the shop refunds it and cancels its renewal. Called again, it answers `FailedPrecondition`
+  again, so a first answer lost on the way never reads as a grant. Only a race or a late renewal leaves one, since the
+  shop checked before the checkout.
 - **The submission is read `FOR UPDATE`**, so a payment and the operator's `OpenSubmittedFlag` never open one flag twice.
 
 ## Flag time held
@@ -145,8 +146,8 @@ would.
   words.
 - **A credit is granted once by its id**; its id given with another account, period or source is refused.
 - **A credit is never spent on a submission that waits.** A rejection refunds payments, not credits.
-- **A refused use keeps nothing.** The transaction rolls back and the credit stays held. Nothing is refunded, so no
-  `TimeRefused`.
+- **A refused use keeps nothing.** The transaction rolls back and the credit stays held: nothing is refunded, so
+  nothing is kept refused.
 - **A credit's time is never taken back**: no refund names it.
 - **Prestige, not power**: a credit buys flag time and no other edge.
 - **Euros give no credit yet**, but the `source` column is there from the first day. Feature debt the owner accepted.

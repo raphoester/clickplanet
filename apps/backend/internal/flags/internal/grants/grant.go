@@ -8,9 +8,7 @@ import (
 	"unicode"
 
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 
-	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 )
@@ -23,7 +21,7 @@ var (
 	ErrInvalidGranted = errors.New("a grant kept in no state it can be in")
 	ErrNotHeld        = errors.New("the payment's time is not held for a review")
 	ErrStillWaiting   = errors.New("held time is released once its submission is decided")
-	ErrRefused        = errors.New("the rules refused the payment: it bought no time, and the shop refunds it")
+	ErrRefused        = errors.New("the rules refused the payment: it bought no time")
 	ErrWaitsForReview = errors.New("a credit pays for a submission once approved, never while it waits for its review")
 )
 
@@ -183,6 +181,7 @@ type Grant struct {
 	// Taken back.
 	takenBack   bool
 	takenBackAt time.Time
+	refused     bool
 }
 
 // Unheard is a payment no grant was kept for yet.
@@ -300,11 +299,17 @@ func (g Grant) TakenBack(flag catalog.Flag, now time.Time) (Grant, catalog.Flag,
 	return g, shortened, shortened.Facts(), nil
 }
 
-// Refused is the payment the rules refused, kept as taken back so it never grants, and what the shop hears to refund
-// it.
-func (g Grant) Refused(now time.Time) (Grant, *flagsv1.TimeRefused) {
-	g.takenBack, g.takenBackAt = true, now
-	return g, &flagsv1.TimeRefused{GrantId: g.id.String(), RefusedAt: timestamppb.New(now)}
+// Refused is the payment the rules refused, kept as taken back so it never grants, and refused again when told again.
+func (g Grant) Refused(now time.Time) Grant {
+	g.takenBack, g.takenBackAt, g.refused = true, now, true
+	return g
+}
+
+func (g Grant) Refusal() error {
+	if !g.refused {
+		return nil
+	}
+	return fmt.Errorf("%w: %s, when it was first heard", ErrRefused, g.id)
 }
 
 // GrantedFlag is the flag the payment's time went to, once granted.
@@ -316,6 +321,7 @@ func (g Grant) TakeSnapshot() Snapshot {
 	return Snapshot{
 		ID: g.id, Held: g.held, Submission: g.submission, Period: g.period, HeldAt: g.heldAt, Granted: g.granted,
 		Flag: g.flag, Added: g.added, GrantedAt: g.grantedAt, TakenBack: g.takenBack, TakenBackAt: g.takenBackAt,
+		Refused: g.refused,
 	}
 }
 
@@ -331,9 +337,10 @@ type Snapshot struct {
 	Flag      catalog.FlagID
 	Added     time.Duration
 	GrantedAt time.Time
-	// The payment was refunded or lost in a dispute.
+	// The payment was refunded or lost in a dispute, or the rules Refused it.
 	TakenBack   bool
 	TakenBackAt time.Time
+	Refused     bool
 }
 
 func (s Snapshot) Restore() (Grant, error) {
@@ -357,8 +364,12 @@ func (s Snapshot) Restore() (Grant, error) {
 	if !s.Held && (s.Submission != (submissions.SubmissionID{}) || s.Period != "") {
 		return Grant{}, fmt.Errorf("%w: %s not held, with a submission or a period", ErrInvalidGranted, s.ID)
 	}
+	if s.Refused && !s.TakenBack {
+		return Grant{}, fmt.Errorf("%w: %s refused, not taken back", ErrInvalidGranted, s.ID)
+	}
 	return Grant{
 		id: s.ID, held: s.Held, submission: s.Submission, period: s.Period, heldAt: s.HeldAt, granted: s.Granted,
 		flag: s.Flag, added: s.Added, grantedAt: s.GrantedAt, takenBack: s.TakenBack, takenBackAt: s.TakenBackAt,
+		refused: s.Refused,
 	}, nil
 }

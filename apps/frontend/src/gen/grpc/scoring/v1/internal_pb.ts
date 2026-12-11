@@ -61,6 +61,92 @@ proto3.util.setEnumType(Ranking, "scoring.v1.Ranking", [
 ]);
 
 /**
+ * @generated from message scoring.v1.GrantPointsRequest
+ */
+export class GrantPointsRequest extends Message<GrantPointsRequest> {
+  /**
+   * @generated from field: string grant_id = 1;
+   */
+  grantId = "";
+
+  /**
+   * @generated from field: string country = 2;
+   */
+  country = "";
+
+  /**
+   * @generated from field: uint32 points = 3;
+   */
+  points = 0;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp granted_at = 4;
+   */
+  grantedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<GrantPointsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "scoring.v1.GrantPointsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "grant_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "country", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "points", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "granted_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantPointsRequest {
+    return new GrantPointsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantPointsRequest {
+    return new GrantPointsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantPointsRequest {
+    return new GrantPointsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantPointsRequest | PlainMessage<GrantPointsRequest> | undefined, b: GrantPointsRequest | PlainMessage<GrantPointsRequest> | undefined): boolean {
+    return proto3.util.equals(GrantPointsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message scoring.v1.GrantPointsResponse
+ */
+export class GrantPointsResponse extends Message<GrantPointsResponse> {
+  constructor(data?: PartialMessage<GrantPointsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "scoring.v1.GrantPointsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GrantPointsResponse {
+    return new GrantPointsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GrantPointsResponse {
+    return new GrantPointsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GrantPointsResponse {
+    return new GrantPointsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GrantPointsResponse | PlainMessage<GrantPointsResponse> | undefined, b: GrantPointsResponse | PlainMessage<GrantPointsResponse> | undefined): boolean {
+    return proto3.util.equals(GrantPointsResponse, a, b);
+  }
+}
+
+/**
  * @generated from message scoring.v1.GetRankPointsRequest
  */
 export class GetRankPointsRequest extends Message<GetRankPointsRequest> {

@@ -189,7 +189,6 @@ func TestRalliesStackToWhatAHandHoldsAndEachIsSpentAlone(t *testing.T) {
 	held := Held{}.Granted(KindRally, 2, chargeRules).Granted(KindRally, 2, chargeRules)
 	require.Equal(t, Held{Rallies: 3}, held, "a hand holds 3")
 	assert.Equal(t, 3, held.Count(KindRally))
-	assert.Equal(t, Held{Rallies: 2}, GrantOf(KindRally, 2))
 
 	used, ok := held.AfterRally()
 	require.True(t, ok)

@@ -61,13 +61,6 @@ message SubmissionRejected {
   google.protobuf.Timestamp rejected_at = 2;
 }
 
-// A payment the rules refused bought no time: a submission rejected or replaced, a name another flag took since, a
-// removed flag, an open flag another account holds, or a flag whose time ended after the order. The shop refunds it.
-message TimeRefused {
-  string grant_id = 1;
-  google.protobuf.Timestamp refused_at = 2;
-}
-
 // A submission waits on a person, the operator: its player asked a person to look again at the judge's rejection, or
 // the judge was unsure and its time is paid, whichever came first. Told once for each.
 message ReviewAsked {

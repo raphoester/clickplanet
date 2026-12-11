@@ -2,6 +2,7 @@ package planetv1controller
 
 import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/admit_caller_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/close_arena_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_account_takes_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_allegiance_of_handler"
@@ -21,6 +22,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/move_arena_end_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/open_arena_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/play_rule_set_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/refuse_caller_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/reset_map_handler"
 )
 
@@ -45,6 +47,8 @@ type InternalService struct {
 	get_freeze_handler.GetFreezeHandler
 	get_tiles_handler.GetTilesHandler
 	get_shared_scope_takes_handler.GetSharedScopeTakesHandler
+	refuse_caller_handler.RefuseCallerHandler
+	admit_caller_handler.AdmitCallerHandler
 }
 
 var _ planetv1connect.InternalServiceHandler = InternalService{}

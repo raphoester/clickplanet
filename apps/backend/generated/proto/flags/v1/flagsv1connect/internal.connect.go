@@ -42,6 +42,12 @@ const (
 	// InternalServiceGrantCreditProcedure is the fully-qualified name of the InternalService's
 	// GrantCredit RPC.
 	InternalServiceGrantCreditProcedure = "/flags.v1.InternalService/GrantCredit"
+	// InternalServiceGrantTimeProcedure is the fully-qualified name of the InternalService's GrantTime
+	// RPC.
+	InternalServiceGrantTimeProcedure = "/flags.v1.InternalService/GrantTime"
+	// InternalServiceTakeBackTimeProcedure is the fully-qualified name of the InternalService's
+	// TakeBackTime RPC.
+	InternalServiceTakeBackTimeProcedure = "/flags.v1.InternalService/TakeBackTime"
 )
 
 // InternalServiceClient is a client for the flags.v1.InternalService service.
@@ -61,6 +67,16 @@ type InternalServiceClient interface {
 	// names it, chosen by the caller: told twice, it is given once. AlreadyExists for an id given another account, period
 	// or source; InvalidArgument for an id, an account, a period or a source that does not read.
 	GrantCredit(context.Context, *connect.Request[v1.GrantCreditRequest]) (*connect.Response[v1.GrantCreditResponse], error)
+	// Grants the time a payment bought: an approved submission's flag opens for the period, the holder's open flag ends a
+	// period later, a flag whose time ended opens again and its payer holds it when the order came after that end.
+	// grant_id names the payment: called again, it answers what the first call did, a refusal too, and a payment taken
+	// back first grants nothing. FailedPrecondition for a payment the rules refuse for good: it bought no time;
+	// InvalidArgument for a bad id, target, period or time.
+	GrantTime(context.Context, *connect.Request[v1.GrantTimeRequest]) (*connect.Response[v1.GrantTimeResponse], error)
+	// Takes back the time a payment granted: it was refunded in full, or lost in a dispute. The flag ends that much
+	// sooner, and closes at once when that end is past. Called again, it takes back nothing more; called before the
+	// grant, the grant comes to nothing. InvalidArgument for a bad id.
+	TakeBackTime(context.Context, *connect.Request[v1.TakeBackTimeRequest]) (*connect.Response[v1.TakeBackTimeResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the flags.v1.InternalService service. By
@@ -95,6 +111,20 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		grantTime: connect.NewClient[v1.GrantTimeRequest, v1.GrantTimeResponse](
+			httpClient,
+			baseURL+InternalServiceGrantTimeProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GrantTime")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		takeBackTime: connect.NewClient[v1.TakeBackTimeRequest, v1.TakeBackTimeResponse](
+			httpClient,
+			baseURL+InternalServiceTakeBackTimeProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("TakeBackTime")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -103,6 +133,8 @@ type internalServiceClient struct {
 	getPayable            *connect.Client[v1.GetPayableRequest, v1.GetPayableResponse]
 	listUnpaidSubmissions *connect.Client[v1.ListUnpaidSubmissionsRequest, v1.ListUnpaidSubmissionsResponse]
 	grantCredit           *connect.Client[v1.GrantCreditRequest, v1.GrantCreditResponse]
+	grantTime             *connect.Client[v1.GrantTimeRequest, v1.GrantTimeResponse]
+	takeBackTime          *connect.Client[v1.TakeBackTimeRequest, v1.TakeBackTimeResponse]
 }
 
 // GetPayable calls flags.v1.InternalService.GetPayable.
@@ -118,6 +150,16 @@ func (c *internalServiceClient) ListUnpaidSubmissions(ctx context.Context, req *
 // GrantCredit calls flags.v1.InternalService.GrantCredit.
 func (c *internalServiceClient) GrantCredit(ctx context.Context, req *connect.Request[v1.GrantCreditRequest]) (*connect.Response[v1.GrantCreditResponse], error) {
 	return c.grantCredit.CallUnary(ctx, req)
+}
+
+// GrantTime calls flags.v1.InternalService.GrantTime.
+func (c *internalServiceClient) GrantTime(ctx context.Context, req *connect.Request[v1.GrantTimeRequest]) (*connect.Response[v1.GrantTimeResponse], error) {
+	return c.grantTime.CallUnary(ctx, req)
+}
+
+// TakeBackTime calls flags.v1.InternalService.TakeBackTime.
+func (c *internalServiceClient) TakeBackTime(ctx context.Context, req *connect.Request[v1.TakeBackTimeRequest]) (*connect.Response[v1.TakeBackTimeResponse], error) {
+	return c.takeBackTime.CallUnary(ctx, req)
 }
 
 // InternalServiceHandler is an implementation of the flags.v1.InternalService service.
@@ -137,6 +179,16 @@ type InternalServiceHandler interface {
 	// names it, chosen by the caller: told twice, it is given once. AlreadyExists for an id given another account, period
 	// or source; InvalidArgument for an id, an account, a period or a source that does not read.
 	GrantCredit(context.Context, *connect.Request[v1.GrantCreditRequest]) (*connect.Response[v1.GrantCreditResponse], error)
+	// Grants the time a payment bought: an approved submission's flag opens for the period, the holder's open flag ends a
+	// period later, a flag whose time ended opens again and its payer holds it when the order came after that end.
+	// grant_id names the payment: called again, it answers what the first call did, a refusal too, and a payment taken
+	// back first grants nothing. FailedPrecondition for a payment the rules refuse for good: it bought no time;
+	// InvalidArgument for a bad id, target, period or time.
+	GrantTime(context.Context, *connect.Request[v1.GrantTimeRequest]) (*connect.Response[v1.GrantTimeResponse], error)
+	// Takes back the time a payment granted: it was refunded in full, or lost in a dispute. The flag ends that much
+	// sooner, and closes at once when that end is past. Called again, it takes back nothing more; called before the
+	// grant, the grant comes to nothing. InvalidArgument for a bad id.
+	TakeBackTime(context.Context, *connect.Request[v1.TakeBackTimeRequest]) (*connect.Response[v1.TakeBackTimeResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -167,6 +219,20 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGrantTimeHandler := connect.NewUnaryHandler(
+		InternalServiceGrantTimeProcedure,
+		svc.GrantTime,
+		connect.WithSchema(internalServiceMethods.ByName("GrantTime")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServiceTakeBackTimeHandler := connect.NewUnaryHandler(
+		InternalServiceTakeBackTimeProcedure,
+		svc.TakeBackTime,
+		connect.WithSchema(internalServiceMethods.ByName("TakeBackTime")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/flags.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceGetPayableProcedure:
@@ -175,6 +241,10 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceListUnpaidSubmissionsHandler.ServeHTTP(w, r)
 		case InternalServiceGrantCreditProcedure:
 			internalServiceGrantCreditHandler.ServeHTTP(w, r)
+		case InternalServiceGrantTimeProcedure:
+			internalServiceGrantTimeHandler.ServeHTTP(w, r)
+		case InternalServiceTakeBackTimeProcedure:
+			internalServiceTakeBackTimeHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -194,4 +264,12 @@ func (UnimplementedInternalServiceHandler) ListUnpaidSubmissions(context.Context
 
 func (UnimplementedInternalServiceHandler) GrantCredit(context.Context, *connect.Request[v1.GrantCreditRequest]) (*connect.Response[v1.GrantCreditResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.InternalService.GrantCredit is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GrantTime(context.Context, *connect.Request[v1.GrantTimeRequest]) (*connect.Response[v1.GrantTimeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.InternalService.GrantTime is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) TakeBackTime(context.Context, *connect.Request[v1.TakeBackTimeRequest]) (*connect.Response[v1.TakeBackTimeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.InternalService.TakeBackTime is not implemented"))
 }

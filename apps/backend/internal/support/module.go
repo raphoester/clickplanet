@@ -21,7 +21,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cps3"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
-	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/commands/decide_report_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/conversations/mime_reader"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/conversations/postgres_conversation_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/conversations/usecases/answer_note_usecase"
@@ -69,6 +68,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/create_upload_handler"
 	admin_decide_report_handler "github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/decide_report_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/get_attachment_rules_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/internal_decide_report_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_letters_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_letters_handler/letters_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_notes_handler"
@@ -173,18 +173,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to subscribe the letters to player.v1.PlayerForgotten: %w", err)
 	}
 
-	decideReport := decide_report_usecase.New(postgres_decision_store.New(db), clock)
-	decisionCommands, err := cpredis.Handle(ctx, streams,
-		log_subscriber.New(decide_report_handler.New(decideReport, props.Logger), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to handle support.v1.DecideReport: %w", err)
-	}
-
 	// Not a closer: closers run before the runners stop, and the runners use the pool.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger,
 		prune_usecase.NewRunner(config.PruneInterval, notePrune, letterPrune, unsentDiscard),
-		cpredis.CloseAfter(streams, props.Logger, noteDeletions, reportDeletions, letterDeletions, decisionCommands,
+		cpredis.CloseAfter(streams, props.Logger, noteDeletions, reportDeletions, letterDeletions,
 			cpoutbox.NewRelay("support-outbox", db, streams, props.Logger))))
 
 	limiter := cpratelimit.New("support-limiter", config.RateLimiter, clock)
@@ -230,6 +222,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	inbox := notes.NewInbox(from)
 	post := mail_post.New(mailer, config.Email.Sender(), inbox)
 
+	decideReport := decide_report_usecase.New(postgres_decision_store.New(db), clock)
 	adminService := supportv1controller.AdminService{
 		ListNotesHandler:    list_notes_handler.New(notes_query.NewPostgresQuery(db, bucket)),
 		ListReportsHandler:  list_reports_handler.New(reports_query.NewPostgresQuery(db, report_players.New(player))),
@@ -247,6 +240,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return supportv1connect.NewAdminServiceHandler(adminService, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount support.v1.AdminService: %w", err)
+	}
+	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return supportv1connect.NewInternalServiceHandler(supportv1controller.InternalService{
+			DecideReportHandler: internal_decide_report_handler.New(decideReport),
+		}, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount support.v1.InternalService: %w", err)
 	}
 
 	if config.Mailroom.Secret != "" {

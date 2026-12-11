@@ -11,7 +11,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	flagmissionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flagmissions/v1"
-	scoringv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/days/inmemory_day_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions"
@@ -95,7 +94,7 @@ func TestATakeCountsOnItsFlagsDayDrawnOnce(t *testing.T) {
 	assert.Equal(t, 1, planet.asked)
 }
 
-func TestTheTakeThatFinishesTheMissionGivesTheFlagItsPointsOnce(t *testing.T) {
+func TestTheTakeThatFinishesTheMissionTellsItDoneOnce(t *testing.T) {
 	useCase, store, outbox := setUp(&countingPlanet{})
 	mission := flagmissions.MissionID{15: 7}
 	almost, err := flagmissions.DayOf(flagmissions.DaySnapshot{Progress: 1, Mission: &flagmissions.MissionSnapshot{
@@ -108,17 +107,14 @@ func TestTheTakeThatFinishesTheMissionGivesTheFlagItsPointsOnce(t *testing.T) {
 	require.NoError(t, useCase.Execute(t.Context(), take(1)))
 	require.NoError(t, useCase.Execute(t.Context(), take(2)))
 
-	require.Len(t, outbox.Recorded(), 2)
-	assert.True(t, proto.Equal(&scoringv1.GrantPoints{
-		GrantId: mission.String(), Country: "fr", Points: 3, GrantedAt: timestamppb.New(at),
-	}, outbox.Recorded()[0]))
+	require.Len(t, outbox.Recorded(), 1)
 	assert.True(t, proto.Equal(&flagmissionsv1.FlagMissionDone{
 		Flag: "fr",
 		Mission: &flagmissionsv1.FlagMission{Id: mission.String(), Points: 3, Done: true, Kind: &flagmissionsv1.FlagMission_TakeIn{
 			TakeIn: &flagmissionsv1.TakeIn{CountryId: "br", Goal: 2, Taken: 2},
 		}},
 		DoneAt: timestamppb.New(at),
-	}, outbox.Recorded()[1]), "told in the transaction that gives the points")
+	}, outbox.Recorded()[0]), "the fact names the points, which the flag missions ask scoring for")
 }
 
 func TestADayClearedOfItsMissionIsDrawnAgainAndKeepsWhatItCounted(t *testing.T) {
@@ -277,7 +273,7 @@ func TestAnEnclosureToldInPartsAndToldTwiceCountsEachTakeOnce(t *testing.T) {
 	assert.Equal(t, flagmissions.LedgerMark{Position: 9, Index: 7}, day.Snapshot().TakesBelow)
 }
 
-func TestAMissionFinishedMidBatchGivesItsPointsOnceAtTheTimeOfTheTakeThatFinishedIt(t *testing.T) {
+func TestAMissionFinishedMidBatchIsToldDoneOnceAtTheTimeOfTheTakeThatFinishedIt(t *testing.T) {
 	useCase, store, outbox := setUp(&countingPlanet{})
 	mission := flagmissions.MissionID{15: 7}
 	fresh, err := flagmissions.DayOf(flagmissions.DaySnapshot{Mission: &flagmissions.MissionSnapshot{
@@ -296,11 +292,10 @@ func TestAMissionFinishedMidBatchGivesItsPointsOnceAtTheTimeOfTheTakeThatFinishe
 	require.NoError(t, useCase.Execute(t.Context(), batch...))
 	require.NoError(t, useCase.Execute(t.Context(), batch...))
 
-	require.Len(t, outbox.Recorded(), 2, "the points and the word, once")
-	assert.True(t, proto.Equal(&scoringv1.GrantPoints{
-		GrantId: mission.String(), Country: "fr", Points: 3, GrantedAt: timestamppb.New(batch[1].At),
-	}, outbox.Recorded()[0]))
-	assert.Equal(t, batch[1].At, outbox.Recorded()[1].(*flagmissionsv1.FlagMissionDone).GetDoneAt().AsTime(), "told once, with the grant")
+	require.Len(t, outbox.Recorded(), 1, "the word, once")
+	told := outbox.Recorded()[0].(*flagmissionsv1.FlagMissionDone)
+	assert.Equal(t, mission.String(), told.GetMission().GetId())
+	assert.Equal(t, batch[1].At, told.GetDoneAt().AsTime())
 	day, err := store.Day(t.Context(), today, "fr")
 	require.NoError(t, err)
 	assert.Equal(t, uint64(4), day.Snapshot().Takes)

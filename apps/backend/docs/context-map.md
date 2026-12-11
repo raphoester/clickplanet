@@ -9,9 +9,9 @@ Claude: a drawn map can be wrong, and nobody would see it. The author writes onl
 - **An arrow means "depends on": it goes from the downstream module to the upstream one**, whose language the downstream
   speaks. It is the direction `cmd/api/modules_test.go` checks for cycles, so a cycle shows as a loop. An event goes the
   other way on the wire: the listener depends on the emitter.
-- **Four kinds of arrow**: `calls` (a sync Connect call), `hears` (an event on Redis Streams), `commands` (a command on
-  Redis, in the upstream's words) and `speaks` (any other use of the other module's proto types). **A `speaks` arrow is a
-  question for the review**: the tool does not know its pattern.
+- **Three kinds of arrow**: `calls` (a sync Connect call), `hears` (an event on Redis Streams) and `speaks` (any other
+  use of the other module's proto types). **A `speaks` arrow is a question for the review**: the tool does not know its
+  pattern.
 - **`internal/shared/` draws no arrow**: it is the platform's, not a module's (see [Shared](shared.md)).
 - **A job under `cmd/` is not read**: its ssh calls are an operator's, not a module's (see
   [Bounded contexts](bounded-contexts.md)). A call over ssh from a module's own code is a `calls` arrow.
@@ -29,7 +29,7 @@ cannot open an SVG.
 1. **Give a pull request that changes an arrow a `## Context map` section in its body.** One line for each new, removed
    or changed arrow, named `from → to`, that says:
    - why the downstream needs the upstream, and why in this direction;
-   - why this pattern (a call, an event or a command), and what the other choice was.
+   - why this pattern (a call or an event), and what the other choice was.
 2. **Run `make context-map` and commit what it writes**: [`context-map.svg`](context-map.svg) and
    [`context-map-arrows.md`](context-map-arrows.md). Never edit them by hand: the workflow compares them byte for byte
    with the tool's output, and says when they are stale.

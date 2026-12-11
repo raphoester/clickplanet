@@ -9,20 +9,20 @@ list of modules. This doc holds the rules between them.
 - **Modules share only the process, the transport and the platform's packages** (`internal/shared/`, see
   [Shared](shared.md)). The flags the game ships with (`cpflags`) and the boards (`cpboards`) are the platform's data:
   reading them is not a dependency on the flags module, which keeps none of them.
-- **A module never calls another module's code or reads its data in its own stack trace.** It asks over Connect on a
-  loopback listener, tells what happened as an event on Redis Streams, or asks for a change in the other module's
-  words. How each works: [The composite layer](composite-layer.md).
-- **A downstream module speaks its upstream's language, never the reverse.** A command is an intent in the upstream's
-  own proto package: the antibot sends planet `RefuseCaller` (`proto/planet/v1/commands.proto`). Planet tells what
-  happened and is told whom to refuse; it never hears the antibot's words. A command is not a fact, so it does not break
-  the rule that a fact is published where it happens.
+- **A module never calls another module's code or reads its data in its own stack trace.** It calls over Connect on a
+  loopback listener, to read or to ask for a change in the other module's words, or tells what happened as an event on
+  Redis Streams. How each works: [The composite layer](composite-layer.md).
+- **A downstream module speaks its upstream's language, never the reverse.** A change asked of the upstream is a call
+  in the upstream's own proto package: the antibot calls planet's `RefuseCaller` (`proto/planet/v1/internal.proto`)
+  from its own `BanChanged`. Planet tells what happened and is told whom to refuse; it never hears the antibot's words.
+  A call is not a fact, so it does not break the rule that a fact is published where it happens.
 - **The modules depend on each other with no cycle.** A module depends on another when its code uses the other's proto
-  package: a call, an event heard or a command sent. `cmd/api/modules_test.go` reads every module's imports, fails on a
+  package: a call or an event heard. `cmd/api/modules_test.go` reads every module's imports, fails on a
   cycle, and pins each pair that once broke a rule. The full list of arrows is generated:
   [Every arrow between the modules](context-map-arrows.md).
 - **`auth` and `arbitration` depend on no module, and `flags` on arbitration alone.** The flags module hears nobody
-  and asks arbitration only, for its judge: the shop's payments reach it as commands in its own words, and the credits
-  another module gives as a call in its words (`GrantCredit`). Arbitration knows no game module: the judges call it
+  and asks arbitration only, for its judge: the shop's payments and the credits other modules give reach it as calls in
+  its own words (`GrantTime`, `TakeBackTime`, `GrantCredit`). Arbitration knows no game module: the judges call it
   ([Arbitration](arbitration.md)).
 
 ## The cycles that decide an arrow's direction
@@ -30,8 +30,8 @@ list of modules. This doc holds the rules between them.
 The gamemaster plays the rule sets of planet, the antibot, the boxes, the bonuses, the quizzes and the missions. So no
 module whose sets it plays may depend on the gamemaster, directly or through another module.
 
-- **The bonuses may not hear progression**, since progression hears the gamemaster. Progression sends the bonuses
-  commands in the bonuses' words instead (`KeepUnlocks`, `PayLevelUp`).
+- **The bonuses may not hear progression**, since progression hears the gamemaster. Progression calls the bonuses in
+  their words instead (`KeepUnlocks`, `PayLevelUp`), from its own subscribers to its own facts.
 - **The missions know no day.** Hearing the gamemaster's days while the gamemaster plays their sets was a cycle.
 - **The gamemaster plays none of the coins' rules**: the coins ask progression, which hears the gamemaster. The coins'
   rates are one document the operator edits.

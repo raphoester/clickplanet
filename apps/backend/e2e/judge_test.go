@@ -95,7 +95,7 @@ func (s *testSuite) TestAReportIsJudgedTheMessageRemovedAndTheReportClosed() {
 		}
 		require.NotNil(c, decided)
 	}, 15*time.Second, 50*time.Millisecond,
-		"support tells PlayerReported, the chat judges it, and its outbox sends DecideReport back to support")
+		"support tells PlayerReported, the chat judges it, tells ReportJudged and calls support's DecideReport")
 	assert.Equal(t, supportv1.ReportOutcome_REPORT_OUTCOME_ACTED, decided.GetOutcome())
 	assert.True(t, strings.HasPrefix(decided.GetComment(), "Claude judge: offence 1 (chat): an insult"), decided.GetComment())
 

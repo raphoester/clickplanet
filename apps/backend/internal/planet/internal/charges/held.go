@@ -95,15 +95,6 @@ func (h Held) GrantError() error {
 	return nil
 }
 
-func GrantOf(kind Kind, amount int) Held {
-	var held Held
-	if count := held.count(kind); count != nil {
-		*count = amount
-	}
-
-	return held
-}
-
 // Granted caps a stack at its size, never takes from a stack held above a size made smaller, and keeps none of a kind
 // the rules turn off.
 func (h Held) Granted(kind Kind, amount int, rules Rules) Held {

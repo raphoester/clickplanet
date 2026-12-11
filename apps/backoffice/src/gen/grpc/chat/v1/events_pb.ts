@@ -6,6 +6,7 @@
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Duration, Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { MuteKind } from "./chat_pb.js";
+import { ReportOutcome } from "../../support/v1/admin_pb.js";
 
 /**
  * @generated from message chat.v1.MessageSent
@@ -116,6 +117,66 @@ export class AccountMuted extends Message<AccountMuted> {
 
   static equals(a: AccountMuted | PlainMessage<AccountMuted> | undefined, b: AccountMuted | PlainMessage<AccountMuted> | undefined): boolean {
     return proto3.util.equals(AccountMuted, a, b);
+  }
+}
+
+/**
+ * The chat's judge closed a report support told, in the transaction that acts on it. The chat hears it and asks support
+ * to close the report.
+ *
+ * @generated from message chat.v1.ReportJudged
+ */
+export class ReportJudged extends Message<ReportJudged> {
+  /**
+   * @generated from field: string report_id = 1;
+   */
+  reportId = "";
+
+  /**
+   * @generated from field: support.v1.ReportOutcome outcome = 2;
+   */
+  outcome = ReportOutcome.UNSPECIFIED;
+
+  /**
+   * Why, in the judge's words.
+   *
+   * @generated from field: string comment = 3;
+   */
+  comment = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp judged_at = 4;
+   */
+  judgedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<ReportJudged>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.ReportJudged";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "report_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "outcome", kind: "enum", T: proto3.getEnumType(ReportOutcome) },
+    { no: 3, name: "comment", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "judged_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReportJudged {
+    return new ReportJudged().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReportJudged {
+    return new ReportJudged().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReportJudged {
+    return new ReportJudged().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReportJudged | PlainMessage<ReportJudged> | undefined, b: ReportJudged | PlainMessage<ReportJudged> | undefined): boolean {
+    return proto3.util.equals(ReportJudged, a, b);
   }
 }
 

@@ -20,32 +20,32 @@ type told struct {
 	at      time.Time
 }
 
-type paid struct {
+type raise struct {
 	account  accounts.AccountID
 	level    levels.Level
 	unlocked []levels.Kind
+	at       time.Time
 }
 
-// bonuses keeps what it is told only in a transaction, as the outbox does.
-type bonuses struct {
+type events struct {
 	outbox *cpatomic.FakeOutbox
 	told   []told
-	paid   []paid
+	raised []raise
 }
 
-func (b *bonuses) PayLevelUp(ctx context.Context, account accounts.AccountID, level levels.Level, unlocked []levels.Kind) error {
-	if err := b.outbox.Record(ctx); err != nil {
+func (e *events) RecordRaise(ctx context.Context, account accounts.AccountID, level levels.Level, unlocked []levels.Kind, at time.Time) error {
+	if err := e.outbox.Record(ctx); err != nil {
 		return err //nolint:wrapcheck // the test reads it.
 	}
-	b.paid = append(b.paid, paid{account: account, level: level, unlocked: unlocked})
+	e.raised = append(e.raised, raise{account: account, level: level, unlocked: unlocked, at: at})
 	return nil
 }
 
-func (b *bonuses) KeepUnlocks(ctx context.Context, account accounts.AccountID, kinds []levels.Kind, at time.Time) error {
-	if err := b.outbox.Record(ctx); err != nil {
+func (e *events) RecordUnlocks(ctx context.Context, account accounts.AccountID, kinds []levels.Kind, at time.Time) error {
+	if err := e.outbox.Record(ctx); err != nil {
 		return err //nolint:wrapcheck // the test reads it.
 	}
-	b.told = append(b.told, told{account: account, kinds: kinds, at: at})
+	e.told = append(e.told, told{account: account, kinds: kinds, at: at})
 	return nil
 }
 
@@ -54,13 +54,13 @@ var (
 	monday = time.Date(2026, 11, 16, 12, 0, 0, 0, time.UTC)
 )
 
-func setUpBook() (levels.Book, *inmemory_level_store.Store, *bonuses) {
-	store, told := inmemory_level_store.New(), &bonuses{outbox: &cpatomic.FakeOutbox{}}
-	return levels.NewBook(cpatomic.FakeTransactioner{}, store, told), store, told
+func setUpBook() (levels.Book, *inmemory_level_store.Store, *events) {
+	store, recorded := inmemory_level_store.New(), &events{outbox: &cpatomic.FakeOutbox{}}
+	return levels.NewBook(cpatomic.FakeTransactioner{}, store, recorded), store, recorded
 }
 
-func TestARaiseTellsTheBonusesEveryKindItsLevelUnlocksInItsTransaction(t *testing.T) {
-	book, _, bonuses := setUpBook()
+func TestARaiseRecordsEveryKindItsLevelUnlocksInItsTransaction(t *testing.T) {
+	book, _, events := setUpBook()
 
 	previous, err := book.Raise(t.Context(), ada, 5, monday)
 	require.NoError(t, err)
@@ -68,61 +68,61 @@ func TestARaiseTellsTheBonusesEveryKindItsLevelUnlocksInItsTransaction(t *testin
 	assert.Equal(t, levels.Level(0), previous)
 	assert.Equal(t, []told{{
 		account: ada, kinds: []levels.Kind{"spread_clicks", "shields", "enclose_clicks"}, at: monday,
-	}}, bonuses.told)
+	}}, events.told)
 }
 
 func TestARaiseThatUnlocksNothingNewStillTellsTheWholeList(t *testing.T) {
-	book, _, bonuses := setUpBook()
+	book, _, events := setUpBook()
 
 	_, err := book.Raise(t.Context(), ada, 3, monday)
 	require.NoError(t, err)
 	_, err = book.Raise(t.Context(), ada, 4, monday.Add(time.Minute))
 	require.NoError(t, err)
 
-	require.Len(t, bonuses.told, 2)
-	assert.Equal(t, []levels.Kind{"spread_clicks", "shields"}, bonuses.told[1].kinds)
+	require.Len(t, events.told, 2)
+	assert.Equal(t, []levels.Kind{"spread_clicks", "shields"}, events.told[1].kinds)
 }
 
 func TestARaiseAnotherWriteBeatTellsNothing(t *testing.T) {
-	book, store, bonuses := setUpBook()
+	book, store, events := setUpBook()
 	require.NoError(t, store.RaiseAll(t.Context(), levels.ByAccount{ada: 6}, monday))
 
 	previous, err := book.Raise(t.Context(), ada, 5, monday)
 	require.NoError(t, err)
 
 	assert.Equal(t, levels.Level(6), previous)
-	assert.Empty(t, bonuses.told)
-	assert.Empty(t, bonuses.paid, "a fact told twice raises once, and pays once")
+	assert.Empty(t, events.told)
+	assert.Empty(t, events.raised, "a fact told twice raises once, and pays once")
 }
 
-func TestARaisePaysOneLevelUpWithWhatTheLevelUnlocks(t *testing.T) {
-	book, _, bonuses := setUpBook()
+func TestARaiseRecordsOneRaiseWithWhatTheLevelUnlocks(t *testing.T) {
+	book, _, events := setUpBook()
 
 	_, err := book.Raise(t.Context(), ada, 5, monday)
 	require.NoError(t, err)
 
-	assert.Equal(t, []paid{{
-		account: ada, level: 5, unlocked: []levels.Kind{"spread_clicks", "shields", "enclose_clicks"},
-	}}, bonuses.paid)
+	assert.Equal(t, []raise{{
+		account: ada, level: 5, unlocked: []levels.Kind{"spread_clicks", "shields", "enclose_clicks"}, at: monday,
+	}}, events.raised)
 }
 
 func TestAJumpOfSeveralLevelsIsOneLevelUp(t *testing.T) {
-	book, store, bonuses := setUpBook()
+	book, store, events := setUpBook()
 	require.NoError(t, store.RaiseAll(t.Context(), levels.ByAccount{ada: 1}, monday))
 
 	_, err := book.Raise(t.Context(), ada, 9, monday)
 	require.NoError(t, err)
 
-	require.Len(t, bonuses.paid, 1)
-	assert.Equal(t, levels.Level(9), bonuses.paid[0].level)
+	require.Len(t, events.raised, 1)
+	assert.Equal(t, levels.Level(9), events.raised[0].level)
 }
 
 func TestReachingLevelOneIsNoLevelUp(t *testing.T) {
-	book, _, bonuses := setUpBook()
+	book, _, events := setUpBook()
 
 	_, err := book.Raise(t.Context(), ada, 1, monday)
 	require.NoError(t, err)
 
-	assert.Len(t, bonuses.told, 1, "its unlocks are told all the same")
-	assert.Empty(t, bonuses.paid)
+	assert.Len(t, events.told, 1, "its unlocks are told all the same")
+	assert.Empty(t, events.raised)
 }

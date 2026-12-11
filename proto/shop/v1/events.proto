@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package shop.v1;
+
+import "flags/v1/time.proto";
+import "google/protobuf/timestamp.proto";
+import "shop/v1/shop.proto";
+
+// What the shop tells over Redis Streams, from its outbox. The shop hears each one itself and asks the flags module, in
+// the flags' words, for what it means.
+
+// Stripe took a payment, in the transaction that keeps it. The shop asks the flags module for the time it bought.
+message PaymentTaken {
+  string payment_id = 1;
+  // The account that paid.
+  string account_id = 2;
+  flags.v1.TimeTarget target = 3;
+  Plan plan = 4;
+  // When the order was placed: each renewal of a plan names its first order.
+  google.protobuf.Timestamp ordered_at = 5;
+  google.protobuf.Timestamp paid_at = 6;
+}
+
+// A payment refunded in full or lost in a dispute. The shop asks the flags module to take back the time it bought.
+message PaymentTakenBack {
+  string payment_id = 1;
+  google.protobuf.Timestamp taken_back_at = 2;
+}
+
+// The flags module refused the time a payment bought: it bought nothing. The shop refunds it.
+message PaymentRefused {
+  string payment_id = 1;
+  google.protobuf.Timestamp refused_at = 2;
+}

@@ -24,16 +24,20 @@ a real session, and no address or token check can tell them from a player. The s
 - **No reason goes out.** The answer is `PermissionDenied` with a `planet.v1.BanRefusal` detail (the end only). The
   rule that fired is in the `antibot ban` log line and in `InspectPlayer`, never on the wire: a reason tells a script
   where the line is. The VPN block answers the same code with no detail, which is how the client tells the two apart.
-- **Every change of a ban tells planet in the ban's own transaction**, through the antibot's outbox. A ban kept in
+- **Every change of a ban is the antibot's own fact (`BanChanged`), kept in the ban's own transaction** through the
+  antibot's outbox. The antibot's subscriber to that fact calls planet, and acks it once planet answered. A ban kept in
   the antibot and never refused by planet is the failure the outbox prevents.
-- **Planet keeps the latest decision on each caller by `decided_at`.** A command sent again, or an older one that
-  comes after a newer one on the other stream, changes nothing. `decided_at` is taken under the ban's lock, so two
-  changes of one key are told in order. A scope and an account are two callers: a guest's ban is two commands.
+- **Planet keeps the latest decision on each caller by `decided_at`.** A call made again, or an older one that comes
+  after a newer one, changes nothing and is answered the same, so the antibot keeps nothing of what planet heard.
+  `decided_at` is taken under the ban's lock, so two changes of one key are told in order. A scope and an account are
+  two callers: a guest's ban is two facts.
+- **A call planet refuses for good is logged and acked** (a fact with no caller or no time). Any other error is no
+  answer: the fact is not acked, and Redis gives it again.
 - **Each rule set taken tells planet every running ban again** (`bans.Book.Restate`). The first is at boot, so the
   bans running at a deploy reach planet with no hand migration. A set that turns `bans.enforce` off admits every
   banned caller at once.
-- **A ban lands about a second after the click that earned it** (the fact's trip, then the outbox's tick). The clicks
-  in between play. `reflagInterval` keeps them from extending the ban.
+- **A ban lands about a second after the click that earned it** (the click's fact, the outbox's tick, then the ban's
+  fact and the call). The clicks in between play. `reflagInterval` keeps them from extending the ban.
 - **A refusal is decided before the throttle, the bomb and the shield are spent**, so a refused caller loses nothing
   and sees the ban, not a 429.
 - **A refusal that cannot be read refuses nothing.** Postgres down lets a refused caller click. The other way, every
@@ -234,9 +238,9 @@ during a bot attack. With the evidence in memory, no window ever filled, and not
 - **Evidence lives in memory and is flushed whole every minute, and on shutdown.** It changes on every click, so a
   write per click is too much. A section that does not decode at load starts that one watchdog empty: a changed
   shape after a deploy costs one watchdog's windows, not the boot. Any other error at boot refuses the boot.
-- **Each fact is heard once, though Redis delivers at least once.** Each kind of fact is told in time order, and the
-  listener skips what is at or before the last time it heard. **The marks are saved with the evidence, as of the same
-  moment**, so after a crash Redis gives back only what the last flush had not heard.
+- **Each fact the watchdogs read is heard once, though Redis delivers at least once.** Each kind of fact is told in
+  time order, and the listener skips what is at or before the last time it heard. **The marks are saved with the
+  evidence, as of the same moment**, so after a crash Redis gives back only what the last flush had not heard.
 - **Windows are wall clock.** A restart of 20 s costs every window 20 s. Stretching windows over an outage would let
   a long outage hide a real absence.
 - **But where a gap is the signal, the outage is taken out of it.** `metronome` ends a run on a gap over `maxGap`

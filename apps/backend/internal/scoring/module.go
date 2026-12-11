@@ -15,6 +15,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1/scoringv1connect"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books"
+	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/log_call"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/postgres_book_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/postgres_grant_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/postgres_round_store"
@@ -26,8 +27,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/usecases/grant_points_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/usecases/open_book_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/usecases/open_round_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/commands/grant_points_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/commands/log_command"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/departures/postgres_departure_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/departures/usecases/decide_departure_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/departures/usecases/forget_departure_usecase"
@@ -51,6 +50,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/get_scores_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/get_scores_handler/scores_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/get_table_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/grant_points_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/listen_for_events_handler/inprocess_feed"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/scoringv1controller/listen_for_events_handler/log_reader"
@@ -175,14 +175,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to subscribe scoring to who may be ranked: %w", subscribeErr)
 	}
 
-	grants, err := cpredis.Handle(ctx, streams, grant_points_handler.NewDropping(log_subscriber.New[*scoringv1.GrantPoints](
-		grant_points_handler.New(log_command.New("grant_points", grant_points_usecase.New(grantStore), props.Logger)),
-		props.Logger)))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to handle scoring.v1.GrantPoints: %w", err)
-	}
-
 	boardQuery := board_query.NewPostgresQuery(db, countries)
 	scoresQuery := scores_query.NewPostgresQuery(db)
 	roundQuery := round_query.NewPostgresQuery(db, territories, scoresQuery)
@@ -194,8 +186,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		log_reader.New[books.RoundID, *scoringv1.Round]("round", roundQuery, props.Logger), clock, roundsEvery)
 
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, boards, scores, rounds, cpredis.CloseAfter(streams, props.Logger,
-		takes, deletions, roundTakes, roundDeletions, players, forgottenPlayers, leaving, returns, forgottenDepartures,
-		grants)))
+		takes, deletions, roundTakes, roundDeletions, players, forgottenPlayers, leaving, returns, forgottenDepartures)))
 
 	getRound := get_round_handler.New(roundQuery)
 	service := scoringv1controller.ScoringService{
@@ -221,14 +212,16 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	closeRound := close_round_usecase.New(db, territories, roundStore)
 	closeBook := close_book_usecase.New(db, bookStore)
 	internalService := scoringv1controller.InternalService{
-		OpenBookHandler:        open_book_handler.New(log_command.New("open_book", openBook, props.Logger)),
-		OpenRoundHandler:       open_round_handler.New(log_command.New("open_round", openRound, props.Logger)),
-		CloseRoundHandler:      close_round_handler.New(log_command.New("close_round", closeRound, props.Logger)),
-		CloseBookHandler:       close_book_handler.New(log_command.New("close_book", closeBook, props.Logger)),
+		OpenBookHandler:        open_book_handler.New(log_call.New("open_book", openBook, props.Logger)),
+		OpenRoundHandler:       open_round_handler.New(log_call.New("open_round", openRound, props.Logger)),
+		CloseRoundHandler:      close_round_handler.New(log_call.New("close_round", closeRound, props.Logger)),
+		CloseBookHandler:       close_book_handler.New(log_call.New("close_book", closeBook, props.Logger)),
 		GetRoundHandler:        getRound,
 		GetTableHandler:        get_table_handler.New(scoresQuery),
 		GetRoundPlayersHandler: get_round_players_handler.New(round_players_query.NewPostgresQuery(db)),
 		GetRankPointsHandler:   get_rank_points_handler.New(),
+		GrantPointsHandler: grant_points_handler.New(
+			log_call.New("grant_points", grant_points_usecase.New(grantStore), props.Logger)),
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return scoringv1connect.NewInternalServiceHandler(internalService, options...)

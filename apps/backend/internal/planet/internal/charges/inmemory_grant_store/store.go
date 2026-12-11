@@ -10,7 +10,7 @@ import (
 
 // Store keeps each grant for keep, in memory: a grant made at once and not for good is named by what lives minutes, and
 // is never asked again past them, so it writes nothing to postgres. A grant that must outlive a restart (a lasting
-// one, a GrantCharges command's) is kept in charge_grants (postgres_grant_store).
+// one, a fill's) is kept in charge_grants (postgres_grant_store).
 type Store struct {
 	keep time.Duration
 

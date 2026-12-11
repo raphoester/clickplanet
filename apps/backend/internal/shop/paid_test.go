@@ -3,6 +3,7 @@ package shop_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -31,20 +33,28 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices/usecases/receive_notice_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/postgres_payment_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/grant_time_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/pay_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/refund_refused_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/refund_rejected_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/take_back_time_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/take_back_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals/postgres_renewal_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals/usecases/hear_renewal_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/rpc_paid_time"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripe_gateway"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripecontroller/receive_notice_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/refused_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/rejected_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/taken_back_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/taken_subscriber"
 )
 
 const (
-	founder    = "00000000-0000-0000-0000-00000000000a"
-	submission = "00000000-0000-0000-0000-000000000001"
+	founder      = "00000000-0000-0000-0000-00000000000a"
+	submission   = "00000000-0000-0000-0000-000000000001"
+	refusedGrant = "stripe:cs_refused"
 )
 
 // One postgres for the package's tests, a database each.
@@ -52,35 +62,37 @@ var server cppgtest.Server
 
 func TestMain(m *testing.M) { server.Run(m) }
 
-// told keeps what the flags module is told, as its command handlers would.
-type told struct {
+type asked struct {
 	mu    sync.Mutex
-	heard []string
+	calls []string
 }
 
-type grants struct{ told *told }
-
-func (g grants) Handle(_ context.Context, command *flagsv1.GrantTime) error {
-	g.told.mu.Lock()
-	defer g.told.mu.Unlock()
-	g.told.heard = append(g.told.heard, "grant "+command.GetGrantId()+" "+command.GetPeriod().String()+" "+
-		command.GetTarget().GetSubmissionId())
-	return nil
+func (a *asked) GrantTime(
+	_ context.Context, req *connect.Request[flagsv1.GrantTimeRequest],
+) (*connect.Response[flagsv1.GrantTimeResponse], error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.calls = append(a.calls, "grant "+req.Msg.GetGrantId()+" "+req.Msg.GetPeriod().String()+" "+
+		req.Msg.GetTarget().GetSubmissionId())
+	if req.Msg.GetGrantId() == refusedGrant {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the flag was removed"))
+	}
+	return connect.NewResponse(&flagsv1.GrantTimeResponse{}), nil
 }
 
-type takebacks struct{ told *told }
-
-func (b takebacks) Handle(_ context.Context, command *flagsv1.TakeBackTime) error {
-	b.told.mu.Lock()
-	defer b.told.mu.Unlock()
-	b.told.heard = append(b.told.heard, "take back "+command.GetGrantId())
-	return nil
+func (a *asked) TakeBackTime(
+	_ context.Context, req *connect.Request[flagsv1.TakeBackTimeRequest],
+) (*connect.Response[flagsv1.TakeBackTimeResponse], error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.calls = append(a.calls, "take back "+req.Msg.GetGrantId())
+	return connect.NewResponse(&flagsv1.TakeBackTimeResponse{}), nil
 }
 
-func (t *told) all() []string {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return slices.Clone(t.heard)
+func (a *asked) all() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return slices.Clone(a.calls)
 }
 
 // An invoice's intent, as Stripe's invoice payments would answer it.
@@ -113,32 +125,33 @@ func post(t *testing.T, endpoint http.Handler, payload []byte, signature string)
 	return recorder.Code
 }
 
-// Stripe's signed events reach the flags module as commands, through the shop's outbox: a week paid, a renewal told
-// twice, a refund, and a forged event refused.
-func TestStripesEventsReachTheFlagsModuleAsCommandsOnce(t *testing.T) {
+func TestStripesEventsReachTheFlagsModuleAsCallsOnceAndARefusalIsRefunded(t *testing.T) {
 	db := server.OpenNewSchema(t, "shop", migrations.FS)
 	redis := cpredistest.StartServer(t).Config()
 	logger := slog.New(slog.DiscardHandler)
 	streams := cpredis.New(redis, prometheus.NewRegistry())
 	require.NoError(t, streams.ConnectCtx(t.Context()))
 	t.Cleanup(func() { _ = streams.Close() })
-	flags := cpredis.New(redis, prometheus.NewRegistry())
-	require.NoError(t, flags.ConnectCtx(t.Context()))
-	t.Cleanup(func() { _ = flags.Close() })
 
-	heard := &told{}
-	granted, err := cpredis.Handle[*flagsv1.GrantTime](t.Context(), flags, grants{told: heard})
+	paid, renewed, inbox := postgres_payment_store.New(db), postgres_renewal_store.New(db), postgres_inbox.New(db)
+	flags, stripeAPI := &asked{}, &refunds{}
+	paidTime := rpc_paid_time.New(flags)
+	granted, err := cpredis.Subscribe(t.Context(), streams, "shop-grant-time", taken_subscriber.New(
+		grant_time_usecase.New(db, paidTime, paid, cpoutbox.New(db), cptime.SystemClock{})))
 	require.NoError(t, err)
-	takenBack, err := cpredis.Handle[*flagsv1.TakeBackTime](t.Context(), flags, takebacks{told: heard})
+	takenBack, err := cpredis.Subscribe(t.Context(), streams, "shop-take-back-time",
+		taken_back_subscriber.New(take_back_time_usecase.New(paidTime)))
 	require.NoError(t, err)
-	running(t, granted, takenBack, cpoutbox.NewRelay("shop-outbox", db, streams.Commands(), logger))
+	refused, err := cpredis.Subscribe(t.Context(), streams, "shop-refund-refused",
+		refused_subscriber.New(refund_refused_usecase.New(paid, renewed, stripeAPI)))
+	require.NoError(t, err)
+	running(t, granted, takenBack, refused, cpoutbox.NewRelay("shop-outbox", db, streams, logger))
 
-	paid, inbox := postgres_payment_store.New(db), postgres_inbox.New(db)
 	endpoint := receive_notice_handler.New(stripe_gateway.NewReader(stripe_gateway.TestSecret),
 		receive_notice_usecase.New(
 			pay_usecase.New(db, inbox, paid, intents{}, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
-			hear_renewal_usecase.New(db, inbox, postgres_renewal_store.New(db)),
+			hear_renewal_usecase.New(db, inbox, renewed),
 		), 1<<20)
 
 	now := time.Now()
@@ -159,12 +172,25 @@ func TestStripesEventsReachTheFlagsModuleAsCommandsOnce(t *testing.T) {
 		stripe_gateway.Session("cs_forged", "pi_forged", stripe_gateway.Metadata(founder, submission, "year")), now)
 	assert.Equal(t, http.StatusBadRequest, post(t, endpoint, forged, "t=1,v1=forged"))
 
-	require.Eventually(t, func() bool { return len(heard.all()) == 3 }, 10*time.Second, 20*time.Millisecond)
+	refusedWeek, signature := stripe_gateway.Signed("evt_refused", stripe.EventTypeCheckoutSessionCompleted,
+		stripe_gateway.Session("cs_refused", "pi_refused", stripe_gateway.Metadata(founder, submission, "week")), now)
+	assert.Equal(t, http.StatusOK, post(t, endpoint, refusedWeek, signature))
+
+	require.Eventually(t, func() bool {
+		refunded, _ := stripeAPI.all()
+		return len(flags.all()) == 4 && len(refunded) == 1
+	}, 10*time.Second, 20*time.Millisecond)
 	assert.ElementsMatch(t, []string{
 		"grant stripe:cs_week TIME_PERIOD_WEEK " + submission,
 		"grant stripe:in_renewal TIME_PERIOD_MONTH " + submission,
 		"take back stripe:in_renewal",
-	}, heard.all())
+		"grant " + refusedGrant + " TIME_PERIOD_WEEK " + submission,
+	}, flags.all())
+	refunded, _ := stripeAPI.all()
+	assert.Equal(t, []payments.IntentID{"pi_refused"}, refunded, "the payment the flags module refused")
+	kept, err := paid.Payment(t.Context(), "cs_refused")
+	require.NoError(t, err)
+	assert.Equal(t, payments.Refused, kept.TakeSnapshot().State)
 }
 
 // refunds keeps what the shop asks Stripe for a rejected flag: never the real Stripe.

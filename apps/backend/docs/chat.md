@@ -185,8 +185,8 @@ accounts, which a mute holds only until the next private tab.
 **Claude Haiku reads every chat report support keeps, and the chat acts on it by the policy's steps**: the third layer,
 and the only one that costs money, so only a report reaches the model.
 
-- **Support tells each report (`PlayerReported`); the chat closes it with support's `DecideReport` command.** Support
-  is upstream and never names the chat.
+- **Support tells each report (`PlayerReported`); the chat closes it with a call, support's
+  `InternalService/DecideReport`.** Support is upstream and never names the chat.
 - **The model is called through [arbitration](arbitration.md)** (task `chat_report`), which keeps the settings, the
   cap and a record of each call. The chat keeps the case, the policy and the effect: `claude_judge` renders the report
   and the conversation, and the code below acts on the answer.
@@ -201,8 +201,14 @@ and the only one that costs money, so only a report reaches the model.
 - **Only the reported player's messages, shown and not removed yet, are removed**, whatever ids the model names.
 - **Every author is a label (`REPORTED`, `REPORTER`, `P1`…), never a name, account or address**, and every line is data
   the instructions say never to obey.
-- **All of it or none**: the removals, the mute, its `AccountMuted` and the `DecideReport` go in one transaction,
-  through the chat's outbox.
+- **All of it or none**: the removals, the mute, its `AccountMuted` and the chat's own fact that it closed the report,
+  `ReportJudged`, go in one transaction, through the chat's outbox.
+- **The chat's subscriber to its own `ReportJudged` (`chat-reports-judged`) makes the call**, under the report's id,
+  and acks once support answers ([the call rule](composite-layer.md#asking-another-module-to-change-something-a-call)).
+  The pending fact is the call's to-do: a crash before the answer loses nothing, and support keeps the first decision
+  of a report, so a call made again changes nothing. **A refusal for good is logged and acked** (`FailedPrecondition`,
+  the report no longer kept; `InvalidArgument`): the chat keeps nothing of the answer. Any other error is no answer,
+  tried again.
 - **What may pass is tried again by the bus** (no answer, 5xx, 429, an answer off the schema). **What would fail again
   is left open and flagged**: a refusal (Haiku has no fallback model) or a 4xx, such as a GIF the API could not fetch.
 - **With no `ANTHROPIC_API_KEY` nothing is sent** and every report is left open. The subscription keeps up all the same,

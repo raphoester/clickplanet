@@ -177,6 +177,186 @@ export class ScopeTake extends Message<ScopeTake> {
 }
 
 /**
+ * @generated from message planet.v1.RefuseCallerRequest
+ */
+export class RefuseCallerRequest extends Message<RefuseCallerRequest> {
+  /**
+   * @generated from oneof planet.v1.RefuseCallerRequest.caller
+   */
+  caller: {
+    /**
+     * @generated from field: string scope = 1;
+     */
+    value: string;
+    case: "scope";
+  } | {
+    /**
+     * @generated from field: string account_id = 2;
+     */
+    value: string;
+    case: "accountId";
+  } | { case: undefined; value?: undefined } = { case: undefined };
+
+  /**
+   * @generated from field: google.protobuf.Timestamp until = 3;
+   */
+  until?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp decided_at = 4;
+   */
+  decidedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<RefuseCallerRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.RefuseCallerRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "caller" },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "caller" },
+    { no: 3, name: "until", kind: "message", T: Timestamp },
+    { no: 4, name: "decided_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RefuseCallerRequest {
+    return new RefuseCallerRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RefuseCallerRequest {
+    return new RefuseCallerRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RefuseCallerRequest {
+    return new RefuseCallerRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RefuseCallerRequest | PlainMessage<RefuseCallerRequest> | undefined, b: RefuseCallerRequest | PlainMessage<RefuseCallerRequest> | undefined): boolean {
+    return proto3.util.equals(RefuseCallerRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.RefuseCallerResponse
+ */
+export class RefuseCallerResponse extends Message<RefuseCallerResponse> {
+  constructor(data?: PartialMessage<RefuseCallerResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.RefuseCallerResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RefuseCallerResponse {
+    return new RefuseCallerResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RefuseCallerResponse {
+    return new RefuseCallerResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RefuseCallerResponse {
+    return new RefuseCallerResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RefuseCallerResponse | PlainMessage<RefuseCallerResponse> | undefined, b: RefuseCallerResponse | PlainMessage<RefuseCallerResponse> | undefined): boolean {
+    return proto3.util.equals(RefuseCallerResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.AdmitCallerRequest
+ */
+export class AdmitCallerRequest extends Message<AdmitCallerRequest> {
+  /**
+   * @generated from oneof planet.v1.AdmitCallerRequest.caller
+   */
+  caller: {
+    /**
+     * @generated from field: string scope = 1;
+     */
+    value: string;
+    case: "scope";
+  } | {
+    /**
+     * @generated from field: string account_id = 2;
+     */
+    value: string;
+    case: "accountId";
+  } | { case: undefined; value?: undefined } = { case: undefined };
+
+  /**
+   * @generated from field: google.protobuf.Timestamp decided_at = 3;
+   */
+  decidedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<AdmitCallerRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.AdmitCallerRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "caller" },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "caller" },
+    { no: 3, name: "decided_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AdmitCallerRequest {
+    return new AdmitCallerRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AdmitCallerRequest {
+    return new AdmitCallerRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AdmitCallerRequest {
+    return new AdmitCallerRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AdmitCallerRequest | PlainMessage<AdmitCallerRequest> | undefined, b: AdmitCallerRequest | PlainMessage<AdmitCallerRequest> | undefined): boolean {
+    return proto3.util.equals(AdmitCallerRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.AdmitCallerResponse
+ */
+export class AdmitCallerResponse extends Message<AdmitCallerResponse> {
+  constructor(data?: PartialMessage<AdmitCallerResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.AdmitCallerResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AdmitCallerResponse {
+    return new AdmitCallerResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AdmitCallerResponse {
+    return new AdmitCallerResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AdmitCallerResponse {
+    return new AdmitCallerResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AdmitCallerResponse | PlainMessage<AdmitCallerResponse> | undefined, b: AdmitCallerResponse | PlainMessage<AdmitCallerResponse> | undefined): boolean {
+    return proto3.util.equals(AdmitCallerResponse, a, b);
+  }
+}
+
+/**
  * @generated from message planet.v1.GetTilesRequest
  */
 export class GetTilesRequest extends Message<GetTilesRequest> {

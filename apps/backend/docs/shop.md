@@ -13,10 +13,15 @@
 
 ## Its place among the modules
 
-- **The shop is downstream of the flags and speaks their words.** Before a checkout it asks `GetPayable`. Each
-  payment's time goes to the flags as a `GrantTime` command (a refund's as `TakeBackTime`) through the shop's outbox,
-  in the transaction that keeps the payment. It is not a `TimeBought` event the flags hear: the shop already asks the
-  flags, so that would be a cycle, and the flags must stay upstream of planet, chat, scoring, player and alerts.
+- **The shop is downstream of the flags and speaks their words.** Before a checkout it asks `GetPayable`. A payment
+  is told as the shop's own `PaymentTaken` (a full refund or a dispute lost as `PaymentTakenBack`) through its outbox,
+  in the transaction that keeps the payment. The shop hears each itself and calls the flags' `GrantTime` (or
+  `TakeBackTime`) under the grant id `stripe:<payment id>`, and acks once the flags answered. The flags never hear the
+  shop: the shop already asks them, so that would be a cycle, and the flags must stay upstream of planet, chat,
+  scoring, player and alerts.
+- **A refusal for good is the shop's own state.** `GrantTime` answers `FailedPrecondition` or `InvalidArgument` for a
+  payment that bought nothing: in one transaction, the shop keeps the payment refused and tells `PaymentRefused`, once.
+  A refused `TakeBackTime` is logged and acked. Any other error is no answer: the fact comes again.
 - **Promo alone asks the shop** (`GetSale`, `GetSourceFunnel`), and the shop never learns what a mail is.
   `TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops` pins it.
 - **No time for a submission whose name another flag took**: its flag could never open, and the payment would be
@@ -37,10 +42,18 @@ Stripe's answers for a page already paid or expired, a renewal already cancelled
 already refunded are no errors. Any other Stripe failure fails the event, which comes again up to the dead letters,
 with "failed to refund a rejected flag" in the log: then the operator refunds by hand.
 
-- **A payment the flags refuse is refunded too** (on `TimeRefused`): a payment that lands after a rejection, or a
-  renewal Stripe charged after another player claimed the flag. The buyer's renewals of its target are cancelled first,
-  since a renewal that runs keeps every other player from claiming the flag.
+- **A payment the flags refuse is refunded too** (on its own `PaymentRefused`): a payment that lands after a
+  rejection, or a renewal Stripe charged after another player claimed the flag. The buyer's renewals of its target are
+  cancelled first, since a renewal that runs keeps every other player from claiming the flag.
 - **Stripe's `charge.refunded` takes the time back**, whoever made the refund.
+
+## A payment's states
+
+- **Paid, then refused or taken back.** Refused: the flags refused its time, and it is refunded. Taken back: Stripe
+  told a full refund or a dispute lost.
+- **Only a paid payment is refused**: one taken back was refunded already.
+- **A refused payment is still refundable**: its money is kept until the refund. Stripe's `charge.refunded` then takes
+  it back, and the flags' `TakeBackTime` finds no time to take.
 
 ## The Checkout Session
 

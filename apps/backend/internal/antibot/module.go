@@ -30,7 +30,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/unban_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/warn_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans"
-	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/outbox_planet_enforcer"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/outbox_ban_changes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/rpc_planet_refusals"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/rpc_planet_refusals/log_planet_refusals"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/cheating_cases"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/cheating_cases/rpc_planet_shared_scope_takes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/cheating_cases/rpc_player_accounts"
@@ -49,6 +51,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/postgres_evidence_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/postgres_notice_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/postgres_warning_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/subscribers/ban_changed_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/subscribers/player_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/subscribers/player_reported_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/usecases/ban_player_usecase"
@@ -80,7 +83,7 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			internal, baseURL, err := props.Internal.Dial()
 			if err != nil {
-				return fmt.Errorf("the antibot asks planet the takes beside a reported account, and player when they were made: %w", err)
+				return fmt.Errorf("the antibot tells planet whom to refuse, and asks planet and player about a reported account: %w", err)
 			}
 
 			db := cppg.New(config.Database)
@@ -102,13 +105,15 @@ func NewModule(config Config) cpbootstrap.Module {
 				_ = db.Close()
 			}
 
+			planet := planetv1connect.NewInternalServiceClient(internal, baseURL)
+
 			parts := guard.Parts()
 			ruleSets := cprules.NewPostgresStore(db, parts)
 			inForce := cprules.NewInForce[*antibotv1.Rules](clock)
 
 			book := bans.NewBook(cprules.Reader(inForce, bans.Part), config.Evidence.WithDefaults().Retention, clock,
 				postgres_ban_store.NewScopes(db), postgres_ban_store.NewAccounts(db),
-				db, outbox_planet_enforcer.New(cpoutbox.New(db)))
+				db, outbox_ban_changes.New(cpoutbox.New(db)))
 			feed := inprocess_warning_feed.New()
 			warner := warnings.NewBook(book, clock, postgres_warning_store.New(db), feed)
 			noticeFeed := inprocess_notice_feed.New()
@@ -138,9 +143,16 @@ func NewModule(config Config) cpbootstrap.Module {
 				return err
 			}
 
+			bansChanged, err := cpredis.Subscribe(ctx, streams, "antibot-bans-to-planet", ban_changed_subscriber.New(
+				log_planet_refusals.New(rpc_planet_refusals.New(planet), props.Logger)))
+			if err != nil {
+				closeStores()
+				return fmt.Errorf("failed to subscribe the antibot to antibot.v1.BanChanged: %w", err)
+			}
+
 			cases := cheating_cases.NewPostgresProjection(db)
 			freezeCase := log_freeze_case.New(freeze_case_usecase.New(cases,
-				rpc_planet_shared_scope_takes.New(planetv1connect.NewInternalServiceClient(internal, baseURL)),
+				rpc_planet_shared_scope_takes.New(planet),
 				rpc_player_accounts.New(playerv1connect.NewInternalServiceClient(internal, baseURL)),
 				config.CheatingCases, clock), props.Logger)
 			reports, err := cpredis.Subscribe(ctx, streams, "antibot-cheating-reports", player_reported_subscriber.New(freezeCase))
@@ -157,7 +169,7 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			// Not closers: the evidence and the outbox keep being written until the last fact is handled.
 			props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
-				watchdogs.Hearing(feeds...), cpoutbox.NewRelay(moduleName, db, streams.Commands(), props.Logger),
+				watchdogs.Hearing(feeds...), bansChanged, cpoutbox.NewRelay(moduleName, db, streams, props.Logger),
 				reports, forgotten)))
 
 			admin := antibotv1controller.AdminService{
