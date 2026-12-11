@@ -69,15 +69,15 @@ type AdminServiceClient interface {
 	Unmute(context.Context, *connect.Request[v1.UnmuteRequest]) (*connect.Response[v1.UnmuteResponse], error)
 	// The mute of the kind that holds the account now, given to it or to another account on the network it last posted from; the one that ends last. Nothing set when none holds it.
 	GetMute(context.Context, *connect.Request[v1.GetMuteRequest]) (*connect.Response[v1.GetMuteResponse], error)
-	// Its text and reactions go for everyone, at once, and nobody reacts to it or answers it; it keeps its place, and the row is kept as evidence. NotFound past the retention.
+	// Its text and reactions go for everyone, at once, and nobody reacts to it or answers it; it keeps its place, and the row is kept as evidence. NotFound for a message older than 30 days, which players are no longer shown.
 	RemoveMessage(context.Context, *connect.Request[v1.RemoveMessageRequest]) (*connect.Response[v1.RemoveMessageResponse], error)
-	// A message as it was sent, removed or not. NotFound past the retention.
+	// A message as it was sent, removed or not, however old. A deleted account's messages stay, with no account. NotFound for an id never kept.
 	GetMessage(context.Context, *connect.Request[v1.GetMessageRequest]) (*connect.Response[v1.GetMessageResponse], error)
-	// The messages kept, as they were sent, removed or not, a page at a time. A message's id is a cursor: the page just before it, or just after it. NotFound for a cursor past the retention. With an account, that account's messages alone.
+	// Every message kept, as it was sent, removed or not, however old, a page at a time. A message's id is a cursor: the page just before it, or just after it. NotFound for a cursor never kept. With an account, that account's messages alone. A deleted account's messages stay, with no account.
 	ListMessages(context.Context, *connect.Request[v1.ListMessagesRequest]) (*connect.Response[v1.ListMessagesResponse], error)
 	// The moderation history: every mute, unmute and removal an operator made, with the reason given and who made it,
-	// newest first. Kept for its own retention (90 days), past the chat's, and forgotten with the account. One account's,
-	// or every account's. An operator's renames are player.v1.AdminService/ListRenames.
+	// newest first. Never deleted by age; forgotten with the account. One account's, or every account's. An operator's
+	// renames are player.v1.AdminService/ListRenames.
 	ListModeration(context.Context, *connect.Request[v1.ListModerationRequest]) (*connect.Response[v1.ListModerationResponse], error)
 	// Starts raid mode, for a raid of guest accounts: while it runs, a guest's post is refused (PermissionDenied), and a
 	// signed-in player posts as before. Everyone still reads and reacts. It ends by itself after the duration, 24 hours
@@ -230,15 +230,15 @@ type AdminServiceHandler interface {
 	Unmute(context.Context, *connect.Request[v1.UnmuteRequest]) (*connect.Response[v1.UnmuteResponse], error)
 	// The mute of the kind that holds the account now, given to it or to another account on the network it last posted from; the one that ends last. Nothing set when none holds it.
 	GetMute(context.Context, *connect.Request[v1.GetMuteRequest]) (*connect.Response[v1.GetMuteResponse], error)
-	// Its text and reactions go for everyone, at once, and nobody reacts to it or answers it; it keeps its place, and the row is kept as evidence. NotFound past the retention.
+	// Its text and reactions go for everyone, at once, and nobody reacts to it or answers it; it keeps its place, and the row is kept as evidence. NotFound for a message older than 30 days, which players are no longer shown.
 	RemoveMessage(context.Context, *connect.Request[v1.RemoveMessageRequest]) (*connect.Response[v1.RemoveMessageResponse], error)
-	// A message as it was sent, removed or not. NotFound past the retention.
+	// A message as it was sent, removed or not, however old. A deleted account's messages stay, with no account. NotFound for an id never kept.
 	GetMessage(context.Context, *connect.Request[v1.GetMessageRequest]) (*connect.Response[v1.GetMessageResponse], error)
-	// The messages kept, as they were sent, removed or not, a page at a time. A message's id is a cursor: the page just before it, or just after it. NotFound for a cursor past the retention. With an account, that account's messages alone.
+	// Every message kept, as it was sent, removed or not, however old, a page at a time. A message's id is a cursor: the page just before it, or just after it. NotFound for a cursor never kept. With an account, that account's messages alone. A deleted account's messages stay, with no account.
 	ListMessages(context.Context, *connect.Request[v1.ListMessagesRequest]) (*connect.Response[v1.ListMessagesResponse], error)
 	// The moderation history: every mute, unmute and removal an operator made, with the reason given and who made it,
-	// newest first. Kept for its own retention (90 days), past the chat's, and forgotten with the account. One account's,
-	// or every account's. An operator's renames are player.v1.AdminService/ListRenames.
+	// newest first. Never deleted by age; forgotten with the account. One account's, or every account's. An operator's
+	// renames are player.v1.AdminService/ListRenames.
 	ListModeration(context.Context, *connect.Request[v1.ListModerationRequest]) (*connect.Response[v1.ListModerationResponse], error)
 	// Starts raid mode, for a raid of guest accounts: while it runs, a guest's post is refused (PermissionDenied), and a
 	// signed-in player posts as before. Everyone still reads and reacts. It ends by itself after the duration, 24 hours

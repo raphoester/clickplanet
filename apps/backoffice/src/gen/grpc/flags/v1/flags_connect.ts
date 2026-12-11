@@ -84,8 +84,7 @@ export const FlagService = {
      * Asks a person to look again at a rejection the judge made, once per submission, for its founder alone: the
      * submission waits again for the operator, unpaid and never judged again. The operator's verdict on it is final.
      * PermissionDenied for a guest or another account's submission; FailedPrecondition for one not rejected, rejected
-     * by the operator, asked about already, or whose picture was deleted (30 days after the rejection); NotFound for an
-     * unknown one.
+     * by the operator, asked about already, or whose picture the operator deleted; NotFound for an unknown one.
      *
      * @generated from rpc flags.v1.FlagService.AppealSubmission
      */

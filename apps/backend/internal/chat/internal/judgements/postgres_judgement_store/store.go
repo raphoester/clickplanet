@@ -46,20 +46,23 @@ func (s *Store) OfReport(ctx context.Context, report judgements.ReportID) (judge
 	return s.one(ctx, `SELECT `+columns+` FROM judgements WHERE report_id = $1`, uuid.UUID(report))
 }
 
-func (s *Store) OfMessage(ctx context.Context, message messages.MessageID) (judgements.Judgement, error) {
+func (s *Store) OfMessage(
+	ctx context.Context, message messages.MessageID, since time.Time,
+) (judgements.Judgement, error) {
 	return s.one(ctx, `
-		SELECT `+columns+` FROM judgements WHERE message_id = $1 AND judged ORDER BY judged_at, report_id LIMIT 1
-	`, string(message))
+		SELECT `+columns+` FROM judgements WHERE message_id = $1 AND judged AND judged_at >= $2
+		ORDER BY judged_at, report_id LIMIT 1
+	`, string(message), since.UTC())
 }
 
-func (s *Store) one(ctx context.Context, query string, arg any) (judgements.Judgement, error) {
+func (s *Store) one(ctx context.Context, query string, args ...any) (judgements.Judgement, error) {
 	var (
 		report  uuid.UUID
 		snap    judgements.Snapshot
 		message string
 		verdict string
 	)
-	err := s.db.On(ctx).QueryRowContext(ctx, query, arg).
+	err := s.db.On(ctx).QueryRowContext(ctx, query, args...).
 		Scan(&report, &message, &verdict, &snap.Judged, &snap.Flagged, &snap.Reason, &snap.At)
 	if errors.Is(err, sql.ErrNoRows) {
 		return judgements.Judgement{}, judgements.ErrNotJudged
@@ -76,16 +79,4 @@ func (s *Store) one(ctx context.Context, query string, arg any) (judgements.Judg
 		return judgements.Judgement{}, fmt.Errorf("failed to restore a judgement: %w", err)
 	}
 	return judgement, nil
-}
-
-func (s *Store) DeleteBefore(ctx context.Context, cutoff time.Time) (int64, error) {
-	result, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM judgements WHERE judged_at < $1`, cutoff)
-	if err != nil {
-		return 0, fmt.Errorf("failed to prune the judgements: %w", err)
-	}
-	deleted, err := result.RowsAffected()
-	if err != nil {
-		return 0, fmt.Errorf("failed to count the judgements pruned: %w", err)
-	}
-	return deleted, nil
 }

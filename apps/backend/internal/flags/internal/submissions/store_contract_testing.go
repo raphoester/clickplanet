@@ -99,18 +99,14 @@ func (s *StoreContractSuite) TestFoundedIsTheAccountsSubmissionsTheNewestFirst()
 	s.Equal([]Snapshot{second, first}, snapshotsOf(founded))
 }
 
-func (s *StoreContractSuite) TestRejectedHeldIsEveryRejectionWhosePictureIsStillHeld() {
-	held := TestWaiting(SubmissionID{15: 1}, ada, submittedAt)
-	held.State, held.Rejection = Rejected, Rejection{Reason: Hateful}
-	deleted := TestWaiting(SubmissionID{15: 2}, bob, submittedAt)
+func (s *StoreContractSuite) TestARejectionWhosePictureIsDeletedIsKeptSo() {
+	deleted := TestWaiting(SubmissionID{15: 1}, ada, submittedAt)
 	deleted.State, deleted.Rejection, deleted.Held = Rejected, Rejection{Reason: Hateful}, false
-	approved := TestWaiting(SubmissionID{15: 3}, bob, submittedAt)
-	approved.State, approved.Held = Approved, false
-	s.kept(held, deleted, approved, TestWaiting(SubmissionID{15: 4}, ada, submittedAt))
+	s.kept(deleted)
 
-	rejected, err := s.store.RejectedHeld(s.T().Context())
+	kept, err := s.store.Submission(s.T().Context(), deleted.ID)
 	s.Require().NoError(err)
-	s.Equal([]Snapshot{held}, snapshotsOf(rejected))
+	s.Equal(deleted, kept.TakeSnapshot())
 }
 
 func (s *StoreContractSuite) TestASubmissionThatWaitsIsDeleted() {

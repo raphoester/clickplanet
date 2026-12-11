@@ -20,14 +20,13 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg/cppgtest"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 func TestRunSuite(t *testing.T) {
 	suite.Run(t, new(testSuite))
 }
 
-const retention = 24 * time.Hour
+const longAgo = 400 * 24 * time.Hour
 
 var (
 	now     = time.Date(2026, 10, 18, 12, 0, 0, 0, time.UTC)
@@ -102,7 +101,7 @@ func (s *testSuite) removed(id string, at time.Time) {
 }
 
 func (s *testSuite) query() *messages_query.PostgresQuery {
-	return messages_query.NewPostgresQuery(s.db, stubAuthors{}, cptime.NewFixedClock(now), retention)
+	return messages_query.NewPostgresQuery(s.db, stubAuthors{})
 }
 
 func (s *testSuite) page(cursor messages_query.Cursor, limit uint32) []*chatv1.KeptMessage {
@@ -207,19 +206,18 @@ func (s *testSuite) TestThePageIsFiftyUnlessAskedAndTwoHundredAtMost() {
 	s.Len(s.page(messages_query.Cursor{}, 1000), messages_query.MaxLimit)
 }
 
-func (s *testSuite) TestNothingPastTheRetentionIsRead() {
-	s.sent(messages.Snapshot{ID: "old", SentAt: now.Add(-retention - time.Second), Account: ada, Country: "fr", Text: "old"})
+func (s *testSuite) TestMessagesOfLongAgoAreRead() {
+	s.sent(messages.Snapshot{ID: "old", SentAt: now.Add(-longAgo), Account: ada, Country: "fr", Text: "old"})
 	s.sent(messages.Snapshot{ID: "kept", SentAt: now.Add(-time.Hour), Account: ada, Country: "fr", Text: "kept"})
 	s.sent(messages.Snapshot{ID: "insult", SentAt: now.Add(-time.Minute), Account: bob, Country: "fr", Text: "you suck"})
 
-	s.Equal([]string{"kept"}, ids(s.page(messages_query.Cursor{Before: "insult"}, 10)))
-	s.Equal([]string{"kept", "insult"}, ids(s.page(messages_query.Cursor{}, 10)))
+	s.Equal([]string{"old", "kept"}, ids(s.page(messages_query.Cursor{Before: "insult"}, 10)))
+	s.Equal([]string{"kept", "insult"}, ids(s.page(messages_query.Cursor{After: "old"}, 10)))
+	s.Equal([]string{"old", "kept", "insult"}, ids(s.page(messages_query.Cursor{}, 10)))
 }
 
-func (s *testSuite) TestACursorPastTheRetentionOrNeverSentIsNotFound() {
-	s.sent(messages.Snapshot{ID: "old", SentAt: now.Add(-retention - time.Second), Account: bob, Country: "fr", Text: "old"})
-
-	for _, cursor := range []messages_query.Cursor{{Before: "old"}, {After: "old"}, {Before: "never"}, {After: "never"}} {
+func (s *testSuite) TestACursorNeverSentIsNotFound() {
+	for _, cursor := range []messages_query.Cursor{{Before: "never"}, {After: "never"}} {
 		_, err := s.query().Messages(s.T().Context(), cursor, messages.NoAccount, 10)
 		s.Require().ErrorIs(err, messages_query.ErrNoMessage, cursor)
 	}
@@ -250,7 +248,7 @@ func (s *testSuite) TestEveryAuthorIsNamedAsNowAndAskedForOnce() {
 	s.sent(messages.Snapshot{ID: "insult", SentAt: now.Add(-2 * time.Minute), Account: bob, Country: "fr", Text: "you suck"})
 	s.sent(messages.Snapshot{ID: "again", SentAt: now.Add(-time.Minute), Account: bob, Country: "fr", Text: "again"})
 
-	page, err := messages_query.NewPostgresQuery(s.db, stubAuthors{asked: asked}, cptime.NewFixedClock(now), retention).
+	page, err := messages_query.NewPostgresQuery(s.db, stubAuthors{asked: asked}).
 		Messages(s.T().Context(), messages_query.Cursor{}, messages.NoAccount, 10)
 	s.Require().NoError(err)
 
@@ -297,20 +295,20 @@ func (s *testSuite) TestAGifAndTheQuoteOfOneAreReadWithTheirAddress() {
 	s.Equal(gif.URL, page[1].GetReplyTo().GetGif().GetUrl())
 }
 
-func (s *testSuite) TestAReplyToAMessagePastTheRetentionHasNoQuote() {
-	s.sent(messages.Snapshot{ID: "old", SentAt: now.Add(-retention - time.Second), Account: ada, Country: "fr", Text: "old"})
+func (s *testSuite) TestAReplyToAMessageOfLongAgoQuotesIt() {
+	s.sent(messages.Snapshot{ID: "old", SentAt: now.Add(-longAgo), Account: ada, Country: "fr", Text: "old"})
 	s.sent(messages.Snapshot{
 		ID: "insult", SentAt: now.Add(-time.Minute), Account: bob, Country: "fr", Text: "you suck",
 		Quote: messages.Quote{MessageID: "old"},
 	})
 
-	s.Nil(s.page(messages_query.Cursor{}, 10)[0].GetReplyTo())
+	s.Equal("old", s.page(messages_query.Cursor{}, 10)[1].GetReplyTo().GetText())
 }
 
 func (s *testSuite) TestNobodyToNameRefusesTheRead() {
 	s.conversation(3)
 
-	_, err := messages_query.NewPostgresQuery(s.db, stubAuthors{err: assert.AnError}, cptime.NewFixedClock(now), retention).
+	_, err := messages_query.NewPostgresQuery(s.db, stubAuthors{err: assert.AnError}).
 		Messages(s.T().Context(), messages_query.Cursor{}, messages.NoAccount, 10)
 
 	s.Require().ErrorIs(err, assert.AnError)

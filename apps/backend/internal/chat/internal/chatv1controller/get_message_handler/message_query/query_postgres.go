@@ -13,19 +13,16 @@ import (
 	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 var ErrNoMessage = errors.New("no message kept under this id")
 
-func NewPostgresQuery(db cppg.Conn, clock cptime.Clock, retention time.Duration) *PostgresQuery {
-	return &PostgresQuery{db: db, clock: clock, retention: retention}
+func NewPostgresQuery(db cppg.Conn) *PostgresQuery {
+	return &PostgresQuery{db: db}
 }
 
 type PostgresQuery struct {
-	db        cppg.Conn
-	clock     cptime.Clock
-	retention time.Duration
+	db cppg.Conn
 }
 
 const message = `
@@ -34,7 +31,7 @@ const message = `
 	FROM messages
 	LEFT JOIN removals ON removals.message_id = messages.id
 	LEFT JOIN gifs ON gifs.message_seq = messages.seq
-	WHERE messages.id = $1 AND messages.sent_at >= $2
+	WHERE messages.id = $1
 	ORDER BY messages.seq DESC
 	LIMIT 1
 `
@@ -49,7 +46,7 @@ func (q *PostgresQuery) Message(ctx context.Context, id string) (*chatv1.GetMess
 		removedAt sql.NullTime
 		gif       = &chatv1.Gif{}
 	)
-	err := q.db.On(ctx).QueryRowContext(ctx, message, id, q.clock.Now().Add(-q.retention)).
+	err := q.db.On(ctx).QueryRowContext(ctx, message, id).
 		Scan(&account, &text, &sentAt, &country, &room, &removedAt, &gif.Url, &gif.Width, &gif.Height)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: %q", ErrNoMessage, id)

@@ -31,5 +31,4 @@ func (r Removal) TakeSnapshot() Snapshot {
 
 type Storage interface {
 	Save(ctx context.Context, removal Snapshot) error
-	DeleteBefore(ctx context.Context, cutoff time.Time) (int64, error)
 }

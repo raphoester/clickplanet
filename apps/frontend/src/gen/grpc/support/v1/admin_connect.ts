@@ -57,8 +57,8 @@ export const AdminService = {
     },
     /**
      * Players' reports of other players, newest first, both accounts named as the game shows them now, with any
-     * decision. reported_account_id is what InspectPlayer, BanPlayer and Mute take; message_id is what GetMessage and
-     * RemoveMessage take.
+     * decision. Never deleted by age; forgotten when either account is deleted. reported_account_id is what
+     * InspectPlayer, BanPlayer and Mute take; message_id is what GetMessage and RemoveMessage take.
      *
      * @generated from rpc support.v1.AdminService.ListReports
      */

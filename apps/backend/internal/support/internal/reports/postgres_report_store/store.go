@@ -75,16 +75,6 @@ func (s *Store) Naming(ctx context.Context, account reports.AccountID) ([]report
 	`, uuid.UUID(account))
 }
 
-func (s *Store) FiledBefore(ctx context.Context, cutoff time.Time, limit int) ([]reports.Report, error) {
-	return s.restored(ctx, `
-		SELECT id, reporter_account_id, reported_account_id, reason, text, message_id, created_at
-		FROM reports
-		WHERE created_at < $1
-		ORDER BY created_at, id
-		LIMIT $2
-	`, cutoff.UTC(), limit)
-}
-
 func (s *Store) restored(ctx context.Context, query string, args ...any) ([]reports.Report, error) {
 	rows, err := s.db.On(ctx).QueryContext(ctx, query, args...)
 	if err != nil {

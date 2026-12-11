@@ -667,7 +667,7 @@ export class KeptMessage extends Message<KeptMessage> {
   removedAt?: Timestamp;
 
   /**
-   * The message it answers. Unset for none, and for one past the retention.
+   * The message it answers. Unset for none.
    *
    * @generated from field: chat.v1.KeptQuote reply_to = 8;
    */
@@ -1080,7 +1080,7 @@ export class RemovalAction extends Message<RemovalAction> {
   messageId = "";
 
   /**
-   * The message as it was sent, copied with the removal (never its address), so it outlives the chat's retention.
+   * The message as it was sent, copied with the removal (never its address).
    *
    * @generated from oneof chat.v1.RemovalAction.body
    */

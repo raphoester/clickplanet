@@ -53,17 +53,6 @@ func (s *Storage) Kept() []moderation.Snapshot {
 	return slices.Clone(s.kept)
 }
 
-func (s *Storage) DeleteBefore(_ context.Context, cutoff time.Time) (int64, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.err != nil {
-		return 0, s.err
-	}
-	before := len(s.kept)
-	s.kept = slices.DeleteFunc(s.kept, func(kept moderation.Snapshot) bool { return kept.At.Before(cutoff) })
-	return int64(before - len(s.kept)), nil
-}
-
 func (s *Storage) Forget(_ context.Context, account messages.AccountID) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

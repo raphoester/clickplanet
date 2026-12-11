@@ -5,7 +5,7 @@
 
 import { ListFlagsRequest, ListFlagsResponse } from "./flags_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
-import { AddTimeRequest, AddTimeResponse, AdminGrantCreditRequest, AdminGrantCreditResponse, ApproveSubmissionRequest, ApproveSubmissionResponse, CloseFlagRequest, CloseFlagResponse, CreateFlagUploadRequest, CreateFlagUploadResponse, ListCreditsRequest, ListCreditsResponse, ListSubmissionsRequest, ListSubmissionsResponse, OpenFlagRequest, OpenFlagResponse, OpenSubmittedFlagRequest, OpenSubmittedFlagResponse, RejectSubmissionRequest, RejectSubmissionResponse, RenameFlagRequest, RenameFlagResponse, ReopenSubmissionRequest, ReopenSubmissionResponse } from "./admin_pb.js";
+import { AddTimeRequest, AddTimeResponse, AdminGrantCreditRequest, AdminGrantCreditResponse, ApproveSubmissionRequest, ApproveSubmissionResponse, CloseFlagRequest, CloseFlagResponse, CreateFlagUploadRequest, CreateFlagUploadResponse, DeleteRejectedPictureRequest, DeleteRejectedPictureResponse, ListCreditsRequest, ListCreditsResponse, ListSubmissionsRequest, ListSubmissionsResponse, OpenFlagRequest, OpenFlagResponse, OpenSubmittedFlagRequest, OpenSubmittedFlagResponse, RejectSubmissionRequest, RejectSubmissionResponse, RenameFlagRequest, RenameFlagResponse, ReopenSubmissionRequest, ReopenSubmissionResponse } from "./admin_pb.js";
 
 /**
  * No authentication of its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
@@ -128,8 +128,8 @@ export const AdminService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Rejects a submission, with the reason its player reads. Its picture never becomes public, and is deleted 30 days
-     * later. What was paid for it is refunded. NotFound for an unknown submission, or one its player replaced; FailedPrecondition for one decided already; InvalidArgument for no
+     * Rejects a submission, with the reason its player reads. Its picture never becomes public, and is kept in private
+     * until DeleteRejectedPicture. What was paid for it is refunded. NotFound for an unknown submission, or one its player replaced; FailedPrecondition for one decided already; InvalidArgument for no
      * reason, or OTHER with no note.
      *
      * @generated from rpc flags.v1.AdminService.RejectSubmission
@@ -146,8 +146,8 @@ export const AdminService = {
      * ask again; ApproveSubmission or RejectSubmission then decides it. Nobody is told: its player sees it waiting. What
      * was paid was refunded at the rejection, so an approval waits to be paid for again. NotFound for an unknown
      * submission; FailedPrecondition for one not rejected, one the judge did not reject (the operator's own rejection, or
-     * one the judge was unsure of), one a person looked at already, or one whose picture was deleted (30 days after the
-     * rejection).
+     * one the judge was unsure of), one a person looked at already, or one whose picture was deleted
+     * (DeleteRejectedPicture).
      *
      * @generated from rpc flags.v1.AdminService.ReopenSubmission
      */
@@ -155,6 +155,20 @@ export const AdminService = {
       name: "ReopenSubmission",
       I: ReopenSubmissionRequest,
       O: ReopenSubmissionResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Deletes the picture of one rejected submission for good: only for a picture that is unlawful to keep. Nothing
+     * else deletes a rejected picture. The submission stays, with its verdict, and its player can no longer ask a person
+     * to look again. NotFound for an unknown submission; FailedPrecondition for one not rejected, or one whose picture
+     * was deleted already.
+     *
+     * @generated from rpc flags.v1.AdminService.DeleteRejectedPicture
+     */
+    deleteRejectedPicture: {
+      name: "DeleteRejectedPicture",
+      I: DeleteRejectedPictureRequest,
+      O: DeleteRejectedPictureResponse,
       kind: MethodKind.Unary,
     },
     /**

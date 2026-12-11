@@ -58,11 +58,6 @@ func (s *Store) Opened(ctx context.Context, flag catalog.FlagID) ([]submissions.
 	return s.read(ctx, `SELECT `+columns+from+` WHERE s.state = 'opened' AND s.flag = $1 ORDER BY s.id`, flag.String())
 }
 
-func (s *Store) RejectedHeld(ctx context.Context) ([]submissions.Submission, error) {
-	return s.read(ctx, `SELECT `+columns+from+` WHERE s.state = 'rejected' AND s.picture_held
-		ORDER BY s.submitted_at DESC, s.id`)
-}
-
 func (s *Store) read(ctx context.Context, query string, args ...any) ([]submissions.Submission, error) {
 	rows, err := s.db.On(ctx).QueryContext(ctx, query, args...)
 	if err != nil {
