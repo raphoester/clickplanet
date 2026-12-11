@@ -45,6 +45,128 @@ service AdminService {
 
   // Makes a set, or replaces its values. A save of the set that plays now takes over at once.
   rpc SaveRuleSet(SaveRuleSetRequest) returns (SaveRuleSetResponse);
+
+  // The evidence frozen for a player's report of cheating (support's ListReports, reason CHEATING): what the ledger
+  // held of the ring when the report came, or when FreezeCheatingReports froze it later (backfilled). The ring is the
+  // reported account and every account that took from one of its scopes in the window. For each account: when it was
+  // made, its first and last take, its takes, the seconds it took in, and the scopes it took from as labels (S1, S2…),
+  // never an address. For each pair of accounts: the seconds both took in, the seconds chance would give
+  // (n1·n2/T over the window), and the shortest hand-overs: one account's last take, then the other's first, less than
+  // a minute apart. Rotation by one hand shares far fewer seconds than chance and hands over in seconds; two people
+  // share about what chance gives. Never the takes themselves. NotFound for a report with no frozen case: filed before
+  // the freeze, of another reason, or past the hourly cap.
+  rpc GetCheatingCase(GetCheatingCaseRequest) returns (GetCheatingCaseResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Freezes the evidence of cheating reports filed before the antibot froze each report as it came. Give each report
+  // as support's ListReports answers it, reason CHEATING only, 100 at most. Each is frozen with what the ledger keeps
+  // now (72 hours), and marked backfilled with the time it was frozen. A report frozen already is left as it is, so a
+  // second run changes nothing. dry_run keeps nothing and answers what would be frozen. InvalidArgument for a report
+  // with a bad id or no time, a reported account that is not an account id, or more than 100 reports.
+  rpc FreezeCheatingReports(FreezeCheatingReportsRequest) returns (FreezeCheatingReportsResponse);
+}
+
+message GetCheatingCaseRequest {
+  string report_id = 1;
+}
+
+message GetCheatingCaseResponse {
+  string report_id = 1;
+  // Empty once the account is deleted.
+  string reporter_account_id = 2;
+  // What the reporter wrote.
+  string text = 3;
+  google.protobuf.Timestamp reported_at = 4;
+  google.protobuf.Timestamp frozen_at = 5;
+  // Frozen by FreezeCheatingReports after the report came, from what the ledger kept then: not as the ledger was at
+  // the report.
+  bool backfilled = 6;
+  // The window of the ledger the case holds.
+  google.protobuf.Timestamp since = 7;
+  google.protobuf.Timestamp until = 8;
+  // The reported account first, then the others by their first take.
+  repeated CaseAccount accounts = 9;
+  // Each pair once, by label.
+  repeated CasePair pairs = 10;
+}
+
+message CaseAccount {
+  // A1, A2…: the account in the pairs. It stays once the account is deleted.
+  string label = 1;
+  // Empty once the account is deleted.
+  string account_id = 2;
+  bool reported = 3;
+  // Unset when player does not know it.
+  google.protobuf.Timestamp made_at = 4;
+  // Unset for an account with no take in the window.
+  google.protobuf.Timestamp first_take_at = 5;
+  google.protobuf.Timestamp last_take_at = 6;
+  uint32 takes = 7;
+  // The seconds with at least one take.
+  uint32 active_seconds = 8;
+  // The scopes it took from, by label, in the order first used.
+  repeated string scopes = 9;
+}
+
+message CasePair {
+  string first = 1;
+  string second = 2;
+  // The seconds both accounts took in.
+  uint32 shared_seconds = 3;
+  // n1·n2/T: what two accounts playing apart would share by chance over the window.
+  double chance_seconds = 4;
+  // The shortest first, 3 at most.
+  repeated HandOver hand_overs = 5;
+  // Every hand-over under a minute.
+  uint32 hand_over_count = 6;
+}
+
+message HandOver {
+  string from = 1;
+  string to = 2;
+  // The last take of from.
+  google.protobuf.Timestamp left_at = 3;
+  // The first take of to after it.
+  google.protobuf.Timestamp took_at = 4;
+}
+
+message FreezeCheatingReportsRequest {
+  repeated ReportToFreeze reports = 1;
+  // Keeps nothing; answers what would be frozen.
+  bool dry_run = 2;
+}
+
+// A report as support's ListReports answers it.
+message ReportToFreeze {
+  string report_id = 1;
+  string reporter_account_id = 2;
+  string reported_account_id = 3;
+  string text = 4;
+  // ListReports' created_at.
+  google.protobuf.Timestamp reported_at = 5;
+}
+
+message FreezeCheatingReportsResponse {
+  // One per report given, in its order.
+  repeated FrozenReport reports = 1;
+}
+
+message FrozenReport {
+  string report_id = 1;
+  FreezeOutcome outcome = 2;
+  // The ring's accounts and takes: what was frozen now, or would be.
+  uint32 accounts = 3;
+  uint32 takes = 4;
+}
+
+enum FreezeOutcome {
+  FREEZE_OUTCOME_UNSPECIFIED = 0;
+  FREEZE_OUTCOME_FROZEN = 1;
+  // Frozen before: left as it is.
+  FREEZE_OUTCOME_ALREADY_FROZEN = 2;
+  // A dry run: it would be frozen.
+  FREEZE_OUTCOME_WOULD_FREEZE = 3;
 }
 
 message GetRulesRequest {}

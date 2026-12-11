@@ -404,6 +404,24 @@ func (s *Storage) ReplayThrough(
 	return end, nil
 }
 
+// ReplayEntries reads every entry from the head on as it is kept: a forgotten one too, and none read as an event.
+func (s *Storage) ReplayEntries(see func(ledger.Entry)) {
+	s.mu.Lock()
+	views := s.viewsLocked(s.headPositionLocked())
+	forgotten := maps.Clone(s.forgotten)
+	s.mu.Unlock()
+
+	for _, v := range views {
+		payloads := v.payloads
+		for i := range v.records {
+			var stored Stored
+			stored, payloads = v.stored(i, payloads)
+			stored.Entry.Forgotten = forgottenAt(forgotten, stored.Entry, stored.Position)
+			see(stored.Entry)
+		}
+	}
+}
+
 // Only what postgres holds, so a take a hard kill loses is never told; answers the position to read from next.
 func (s *Storage) ReplaySaved(
 	from ledger.Position, most int, see func(ledger.Position, clicks.Stage, ledger.Event),

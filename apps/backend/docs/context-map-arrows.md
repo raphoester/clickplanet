@@ -21,8 +21,12 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `announcements → player` | call (sync Connect) | `InternalService/IntroducePlayer` |
 | `announcements → scoring` | call (sync Connect) | `InternalService/GetTable`, `ScoringService/GetRound` |
 | `antibot → boxes` | event (Redis Streams) | `BoxCaught`, `BoxLapsed`, `ForeignBoxClaimed` |
+| `antibot → planet` | call (sync Connect) | `InternalService/GetSharedScopeTakes` |
 | `antibot → planet` | command (Redis) | `AdmitCaller`, `RefuseCaller` |
 | `antibot → planet` | event (Redis Streams) | `ClickTried`, `MapRead`, `StreamOpened` |
+| `antibot → player` | call (sync Connect) | `InternalService/GetAccounts` |
+| `antibot → player` | event (Redis Streams) | `PlayerForgotten` |
+| `antibot → support` | event (Redis Streams) | `PlayerReported` |
 | `bonuses → boxes` | event (Redis Streams) | `BoxClaimed` |
 | `bonuses → planet` | call (sync Connect) | `InternalService/FillCharges`, `InternalService/GrantCharges` |
 | `bonuses → player` | event (Redis Streams) | `PlayerCreated`, `PlayerForgotten` |
