@@ -19,6 +19,9 @@ var (
 	ErrNotWaiting       = errors.New("only a submission that waits is judged")
 	ErrInvalidJudgement = errors.New("a judgement kept in no state it can be in")
 	ErrUnjudged         = errors.New("the judge never judged this submission")
+	// No key to the model: the operator reviews every submission.
+	ErrNoJudge     = errors.New("no judge")
+	ErrPictureGone = errors.New("the bucket keeps the picture no more")
 )
 
 type Verdict string
@@ -32,8 +35,9 @@ const (
 
 // Case is what the judge sees of a submission.
 type Case struct {
-	Name catalog.Name
-	Pin  catalog.Pin
+	Submission submissions.SubmissionID
+	Name       catalog.Name
+	Pin        catalog.Pin
 	// The picture as the server drew it again, a PNG.
 	Picture []byte
 	// The names of the flags opened since the game shipped, open or closed at their end, never removed: a place has one

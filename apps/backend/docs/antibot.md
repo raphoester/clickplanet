@@ -196,6 +196,34 @@ Nothing less than both off kept every viewer, in replays of raids up to 300 view
 in a set for the stream hour, so a surprise stream is kept too. **The cost**: a pool that rotates its scopes and a
 phone that sheds its guests are free. Both watchdogs keep watching, so a set that turns one on reads at once.
 
+## A cheating report freezes its evidence
+
+A cheating report is judged by a person, days later, and the ledger in memory keeps 72 hours. So each report of
+cheating (`support.v1.PlayerReported`, reason `CHEATING`) freezes what the ledger holds of it then, in a typed read
+projection (`cheating_cases`, no domain package: no rule reads it). `GetCheatingCase` reads it.
+
+- **The antibot owns it.** It already judges behaviour from planet's facts and asks planet in planet's words. Support
+  stays a mailbox, and the chat judge still leaves cheating reports to a person.
+- **The ring is the reported account and every account that played from one of its scopes** in the window, with all
+  their takes, in any scope and any stage. A take is an act by hand (`hand.go` in planet's ledger): a take, a strike,
+  a bomb, a shield. A derived take (a fortify, an enclosure's capture) is not a hand. A take a revert forgot is
+  kept: it is evidence.
+- **Planet reads its memory, never postgres** (`InternalService/GetSharedScopeTakes`): three passes, no lock held,
+  no connection. `ledger_events` has no index on the scope. The time is to the second, as memory keeps it.
+- **No address is kept.** A scope is kept as a label (`S1`, `S2`), an account as one too (`A1` is the reported
+  account). The ids stay beside the labels, so the operator can act.
+- **One case per report, kept for good.** A report told again changes nothing. A deleted account is blanked where a
+  case names it, as reporter or in a ring (`PlayerForgotten`): its label and takes stay.
+- **The reads are bounded.** At most `cheatingCases.capturesPerHour` (6) cases an hour are frozen as reports come;
+  the next one gets a warning log line and no case. A report told more than an hour late is the backfill's, not
+  the subscriber's: a first deploy reads the stream from its start, and the ledger has moved on.
+- **`GetCheatingCase` answers numbers, never takes**: for each account its first and last take, takes, active
+  seconds and scopes; for each pair the seconds both played, the seconds expected by chance (n1·n2/T), and the
+  shortest hand-overs (one account's take, then the other's, under a minute apart).
+- **`FreezeCheatingReports` is the backfill**: reports the operator copies from `ListReports`, with a dry run, at most
+  100 a call, outside the cap. A case frozen so is marked `backfilled`: its window is the ledger at that time, not at
+  the report.
+
 ## What survives a restart
 
 **Bans, evidence and how far each stream was heard are in postgres.** Production once restarted every few minutes

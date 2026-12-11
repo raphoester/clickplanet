@@ -10,6 +10,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/alerts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses"
 	"github.com/raphoester/clickplanet.lol-backend/internal/boxes"
@@ -68,6 +69,10 @@ type Config struct {
 	Coins   coins.Config
 	Support support.Config
 	MCP     mcp.Config
+
+	// The calls to the model that judges for the game modules, each task's settings, and the record of each call.
+	Arbitration arbitration.Config
+
 	// Who each clip names and who keeps out, the names a post may show, and the operator's videos.
 	Clips clips.ModuleConfig
 	// The game's Discord server: a player's link, its flag's role, and the pings.
@@ -115,6 +120,7 @@ func describeModules(config Config) []cpbootstrap.Module {
 	flagsConfig.PaidReview = config.Shop.Sells()
 	return []cpbootstrap.Module{
 		auth.NewModule(config.Auth),
+		arbitration.NewModule(config.Arbitration),
 		flags.NewModule(flagsConfig),
 		shop.NewModule(config.Shop),
 		planet.NewModule(config.Planet),
@@ -172,6 +178,7 @@ func (c Config) Validate() error {
 		c.Bonuses.Validate(),
 		c.Quizzes.Validate(),
 		c.Coins.Validate(),
+		c.Arbitration.Validate(),
 		c.Support.Validate(),
 		c.Clips.Validate(),
 		c.Alerts.Validate(),

@@ -21,19 +21,23 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `announcements → player` | call (sync Connect) | `InternalService/IntroducePlayer` |
 | `announcements → scoring` | call (sync Connect) | `InternalService/GetTable`, `ScoringService/GetRound` |
 | `antibot → boxes` | event (Redis Streams) | `BoxCaught`, `BoxLapsed`, `ForeignBoxClaimed` |
-| `antibot → planet` | call (sync Connect) | `InternalService/AdmitCaller`, `InternalService/RefuseCaller` |
+| `antibot → planet` | call (sync Connect) | `InternalService/AdmitCaller`, `InternalService/GetSharedScopeTakes`, `InternalService/RefuseCaller` |
 | `antibot → planet` | event (Redis Streams) | `ClickTried`, `MapRead`, `StreamOpened` |
+| `antibot → player` | call (sync Connect) | `InternalService/GetAccounts` |
+| `antibot → player` | event (Redis Streams) | `PlayerForgotten` |
+| `antibot → support` | event (Redis Streams) | `PlayerReported` |
 | `bonuses → boxes` | event (Redis Streams) | `BoxClaimed` |
 | `bonuses → planet` | call (sync Connect) | `InternalService/FillCharges`, `InternalService/GrantCharges` |
 | `bonuses → player` | event (Redis Streams) | `PlayerCreated`, `PlayerForgotten` |
 | `bonuses → quizzes` | event (Redis Streams) | `QuizAnswered` |
 | `boxes → planet` | call (sync Connect) | `InternalService/GetFreeze` |
 | `boxes → planet` | event (Redis Streams) | `ClickTried` |
+| `chat → arbitration` | call (sync Connect) | `InternalService/Arbitrate`, `InternalService/RecordPast` |
 | `chat → planet` | call (sync Connect) | `InternalService/GetAllegianceOf` |
 | `chat → planet` | event (Redis Streams) | `AllegiancePledged` |
 | `chat → player` | call (sync Connect) | `InternalService/GetPlayers`, `InternalService/IntroducePlayer` |
 | `chat → player` | event (Redis Streams) | `PlayerForgotten` |
-| `chat → support` | call (sync Connect) | `InternalService/DecideReport` |
+| `chat → support` | call (sync Connect) | `InternalService/DecideReport`, `InternalService/GetReport` |
 | `chat → support` | event (Redis Streams) | `PlayerReported` |
 | `clips → planet` | call (sync Connect) | `InternalService/GetLedger` |
 | `clips → player` | call (sync Connect) | `InternalService/GetPlayers` |
@@ -49,6 +53,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `flagmissions → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetCountrySizes`, `InternalService/GetTerritories` |
 | `flagmissions → planet` | event (Redis Streams) | `ShieldsStruck`, `TilesTaken` |
 | `flagmissions → scoring` | call (sync Connect) | `InternalService/GetTable`, `InternalService/GrantPoints` |
+| `flags → arbitration` | call (sync Connect) | `InternalService/Arbitrate`, `InternalService/RecordPast` |
 | `gamemaster → antibot` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → bonuses` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → boxes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |

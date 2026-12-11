@@ -96,6 +96,9 @@ const (
 	// InternalServiceAdmitCallerProcedure is the fully-qualified name of the InternalService's
 	// AdmitCaller RPC.
 	InternalServiceAdmitCallerProcedure = "/planet.v1.InternalService/AdmitCaller"
+	// InternalServiceGetSharedScopeTakesProcedure is the fully-qualified name of the InternalService's
+	// GetSharedScopeTakes RPC.
+	InternalServiceGetSharedScopeTakesProcedure = "/planet.v1.InternalService/GetSharedScopeTakes"
 )
 
 // InternalServiceClient is a client for the planet.v1.InternalService service.
@@ -172,6 +175,11 @@ type InternalServiceClient interface {
 	RefuseCaller(context.Context, *connect.Request[v1.RefuseCallerRequest]) (*connect.Response[v1.RefuseCallerResponse], error)
 	// Ends the caller's refusal now, by the same rule.
 	AdmitCaller(context.Context, *connect.Request[v1.AdmitCallerRequest]) (*connect.Response[v1.AdmitCallerResponse], error)
+	// Every take memory keeps (the ledger's retention) of an account, and of each account that took from one of its
+	// scopes, the takes a revert forgot too, for the antibot's evidence of a cheating report. A take is any act on a tile
+	// by a hand: a click that took or struck, a spread, an enclose, a bomb, a shield, a virus or a mine. A take with no
+	// account is left out. It reads memory alone, never postgres. InvalidArgument for a bad id.
+	GetSharedScopeTakes(context.Context, *connect.Request[v1.GetSharedScopeTakesRequest]) (*connect.Response[v1.GetSharedScopeTakesResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the planet.v1.InternalService service. By
@@ -332,32 +340,40 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		getSharedScopeTakes: connect.NewClient[v1.GetSharedScopeTakesRequest, v1.GetSharedScopeTakesResponse](
+			httpClient,
+			baseURL+InternalServiceGetSharedScopeTakesProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetSharedScopeTakes")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	playRuleSet     *connect.Client[v1.PlayRuleSetRequest, v1.PlayRuleSetResponse]
-	resetMap        *connect.Client[v1.ResetMapRequest, v1.ResetMapResponse]
-	openArena       *connect.Client[v1.OpenArenaRequest, v1.OpenArenaResponse]
-	closeArena      *connect.Client[v1.CloseArenaRequest, v1.CloseArenaResponse]
-	moveArenaEnd    *connect.Client[v1.MoveArenaEndRequest, v1.MoveArenaEndResponse]
-	getLedger       *connect.Client[v1.GetLedgerRequest, v1.GetLedgerResponse]
-	getAccountTakes *connect.Client[v1.GetAccountTakesRequest, v1.GetAccountTakesResponse]
-	getPlayDays     *connect.Client[v1.GetPlayDaysRequest, v1.GetPlayDaysResponse]
-	getLedgerTotals *connect.Client[v1.GetLedgerTotalsRequest, v1.GetLedgerTotalsResponse]
-	getMapHistory   *connect.Client[v1.GetMapHistoryRequest, v1.GetMapHistoryResponse]
-	getTerritories  *connect.Client[v1.GetTerritoriesRequest, v1.GetTerritoriesResponse]
-	getCountrySizes *connect.Client[v1.GetCountrySizesRequest, v1.GetCountrySizesResponse]
-	getAllegianceOf *connect.Client[v1.GetAllegianceOfRequest, v1.GetAllegianceOfResponse]
-	getRuleSetNames *connect.Client[v1.GetRuleSetNamesRequest, v1.GetRuleSetNamesResponse]
-	getRuleSet      *connect.Client[v1.GetRuleSetRequest, v1.GetRuleSetResponse]
-	grantCharges    *connect.Client[v1.InternalGrantChargesRequest, v1.InternalGrantChargesResponse]
-	fillCharges     *connect.Client[v1.FillChargesRequest, v1.FillChargesResponse]
-	getFreeze       *connect.Client[v1.GetFreezeRequest, v1.GetFreezeResponse]
-	getTiles        *connect.Client[v1.GetTilesRequest, v1.GetTilesResponse]
-	refuseCaller    *connect.Client[v1.RefuseCallerRequest, v1.RefuseCallerResponse]
-	admitCaller     *connect.Client[v1.AdmitCallerRequest, v1.AdmitCallerResponse]
+	playRuleSet         *connect.Client[v1.PlayRuleSetRequest, v1.PlayRuleSetResponse]
+	resetMap            *connect.Client[v1.ResetMapRequest, v1.ResetMapResponse]
+	openArena           *connect.Client[v1.OpenArenaRequest, v1.OpenArenaResponse]
+	closeArena          *connect.Client[v1.CloseArenaRequest, v1.CloseArenaResponse]
+	moveArenaEnd        *connect.Client[v1.MoveArenaEndRequest, v1.MoveArenaEndResponse]
+	getLedger           *connect.Client[v1.GetLedgerRequest, v1.GetLedgerResponse]
+	getAccountTakes     *connect.Client[v1.GetAccountTakesRequest, v1.GetAccountTakesResponse]
+	getPlayDays         *connect.Client[v1.GetPlayDaysRequest, v1.GetPlayDaysResponse]
+	getLedgerTotals     *connect.Client[v1.GetLedgerTotalsRequest, v1.GetLedgerTotalsResponse]
+	getMapHistory       *connect.Client[v1.GetMapHistoryRequest, v1.GetMapHistoryResponse]
+	getTerritories      *connect.Client[v1.GetTerritoriesRequest, v1.GetTerritoriesResponse]
+	getCountrySizes     *connect.Client[v1.GetCountrySizesRequest, v1.GetCountrySizesResponse]
+	getAllegianceOf     *connect.Client[v1.GetAllegianceOfRequest, v1.GetAllegianceOfResponse]
+	getRuleSetNames     *connect.Client[v1.GetRuleSetNamesRequest, v1.GetRuleSetNamesResponse]
+	getRuleSet          *connect.Client[v1.GetRuleSetRequest, v1.GetRuleSetResponse]
+	grantCharges        *connect.Client[v1.InternalGrantChargesRequest, v1.InternalGrantChargesResponse]
+	fillCharges         *connect.Client[v1.FillChargesRequest, v1.FillChargesResponse]
+	getFreeze           *connect.Client[v1.GetFreezeRequest, v1.GetFreezeResponse]
+	getTiles            *connect.Client[v1.GetTilesRequest, v1.GetTilesResponse]
+	refuseCaller        *connect.Client[v1.RefuseCallerRequest, v1.RefuseCallerResponse]
+	admitCaller         *connect.Client[v1.AdmitCallerRequest, v1.AdmitCallerResponse]
+	getSharedScopeTakes *connect.Client[v1.GetSharedScopeTakesRequest, v1.GetSharedScopeTakesResponse]
 }
 
 // PlayRuleSet calls planet.v1.InternalService.PlayRuleSet.
@@ -465,6 +481,11 @@ func (c *internalServiceClient) AdmitCaller(ctx context.Context, req *connect.Re
 	return c.admitCaller.CallUnary(ctx, req)
 }
 
+// GetSharedScopeTakes calls planet.v1.InternalService.GetSharedScopeTakes.
+func (c *internalServiceClient) GetSharedScopeTakes(ctx context.Context, req *connect.Request[v1.GetSharedScopeTakesRequest]) (*connect.Response[v1.GetSharedScopeTakesResponse], error) {
+	return c.getSharedScopeTakes.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the planet.v1.InternalService service.
 type InternalServiceHandler interface {
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
@@ -539,6 +560,11 @@ type InternalServiceHandler interface {
 	RefuseCaller(context.Context, *connect.Request[v1.RefuseCallerRequest]) (*connect.Response[v1.RefuseCallerResponse], error)
 	// Ends the caller's refusal now, by the same rule.
 	AdmitCaller(context.Context, *connect.Request[v1.AdmitCallerRequest]) (*connect.Response[v1.AdmitCallerResponse], error)
+	// Every take memory keeps (the ledger's retention) of an account, and of each account that took from one of its
+	// scopes, the takes a revert forgot too, for the antibot's evidence of a cheating report. A take is any act on a tile
+	// by a hand: a click that took or struck, a spread, an enclose, a bomb, a shield, a virus or a mine. A take with no
+	// account is left out. It reads memory alone, never postgres. InvalidArgument for a bad id.
+	GetSharedScopeTakes(context.Context, *connect.Request[v1.GetSharedScopeTakesRequest]) (*connect.Response[v1.GetSharedScopeTakesResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -695,6 +721,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGetSharedScopeTakesHandler := connect.NewUnaryHandler(
+		InternalServiceGetSharedScopeTakesProcedure,
+		svc.GetSharedScopeTakes,
+		connect.WithSchema(internalServiceMethods.ByName("GetSharedScopeTakes")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/planet.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServicePlayRuleSetProcedure:
@@ -739,6 +772,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceRefuseCallerHandler.ServeHTTP(w, r)
 		case InternalServiceAdmitCallerProcedure:
 			internalServiceAdmitCallerHandler.ServeHTTP(w, r)
+		case InternalServiceGetSharedScopeTakesProcedure:
+			internalServiceGetSharedScopeTakesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -830,4 +865,8 @@ func (UnimplementedInternalServiceHandler) RefuseCaller(context.Context, *connec
 
 func (UnimplementedInternalServiceHandler) AdmitCaller(context.Context, *connect.Request[v1.AdmitCallerRequest]) (*connect.Response[v1.AdmitCallerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.AdmitCaller is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetSharedScopeTakes(context.Context, *connect.Request[v1.GetSharedScopeTakesRequest]) (*connect.Response[v1.GetSharedScopeTakesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetSharedScopeTakes is not implemented"))
 }

@@ -199,6 +199,14 @@
             <td>Indefinitely</td>
         </tr>
         <tr>
+            <td>Only if a player reports another player for cheating: the reported account and every account that
+                played from the same IP address (or /64) in the 72 hours before, each with when it was made and the
+                time, tile and flag of each move. We keep which accounts shared an address, never the address itself.
+            </td>
+            <td>Deciding the report, and checking how well we decide reports of cheating</td>
+            <td>With no end date. When an account is deleted, it is taken off these copies.</td>
+        </tr>
+        <tr>
             <td>A guest account: a random id, when it was created and last used, and a cookie (<code>cp_sid</code>)
                 that identifies it. We store only a hash of the cookie.
             </td>
@@ -294,6 +302,14 @@
             </td>
             <td>Until one of the two accounts is deleted. Claude's decision on a report of the chat stays after
                 that, with no account.</td>
+        </tr>
+        <tr>
+            <td>Only if Claude judges a flag you submit or a chat report: a copy of what we sent it (the flag's
+                name, pin and picture; or the report, the reporter's words and the chat messages around it, with no
+                account ids or IP addresses) and its answer
+            </td>
+            <td>Checking and improving how Claude judges</td>
+            <td>With no end date. We delete it when the law asks us to.</td>
         </tr>
         <tr>
             <td>Only if a drawing you paint on the map looks like a swastika: your account, the flag, its tiles, when

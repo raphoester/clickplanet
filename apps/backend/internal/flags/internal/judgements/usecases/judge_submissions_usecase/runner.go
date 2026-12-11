@@ -2,8 +2,11 @@ package judge_submissions_usecase
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements"
 )
 
 type Executor interface {
@@ -36,6 +39,8 @@ func (r Runner) Run(ctx context.Context) {
 		}
 		judged, err := r.useCase.Execute(ctx)
 		switch {
+		case errors.Is(err, judgements.ErrNoJudge):
+			wait = maxBackOff
 		case err != nil:
 			wait = min(wait*2, maxBackOff)
 			r.logger.Error("failed to judge the flags sent", slog.Any("error", err), slog.Duration("next", wait))

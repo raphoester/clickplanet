@@ -146,6 +146,39 @@ service InternalService {
   rpc AdmitCaller(AdmitCallerRequest) returns (AdmitCallerResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+
+  // Every take memory keeps (the ledger's retention) of an account, and of each account that took from one of its
+  // scopes, the takes a revert forgot too, for the antibot's evidence of a cheating report. A take is any act on a tile
+  // by a hand: a click that took or struck, a spread, an enclose, a bomb, a shield, a virus or a mine. A take with no
+  // account is left out. It reads memory alone, never postgres. InvalidArgument for a bad id.
+  rpc GetSharedScopeTakes(GetSharedScopeTakesRequest) returns (GetSharedScopeTakesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetSharedScopeTakesRequest {
+  string account_id = 1;
+}
+
+message GetSharedScopeTakesResponse {
+  // The window memory keeps: the ledger's retention back from until.
+  google.protobuf.Timestamp since = 1;
+  google.protobuf.Timestamp until = 2;
+  // Oldest first.
+  repeated ScopeTake takes = 3;
+}
+
+message ScopeTake {
+  string account_id = 1;
+  // To the second, as memory keeps it.
+  google.protobuf.Timestamp at = 2;
+  uint32 tile_id = 3;
+  // Empty for a bomb, which clears.
+  string country_id = 4;
+  // The address over IPv4, the /64 over IPv6.
+  string scope = 5;
+  // As /map/boards names it; empty for a board this process does not carry.
+  string board = 6;
 }
 
 message RefuseCallerRequest {

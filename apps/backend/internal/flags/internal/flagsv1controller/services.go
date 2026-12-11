@@ -6,6 +6,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/admin_grant_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/appeal_submission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/approve_submission_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/backfill_judge_calls_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/close_flag_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_flag_upload_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_submission_upload_handler"
@@ -58,6 +59,7 @@ type AdminService struct {
 	rename_flag_handler.RenameFlagHandler
 	admin_grant_credit_handler.GrantCreditHandler
 	list_credits_handler.ListCreditsHandler
+	backfill_judge_calls_handler.BackfillJudgeCallsHandler
 }
 
 var _ flagsv1connect.AdminServiceHandler = AdminService{}

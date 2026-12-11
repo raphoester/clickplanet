@@ -109,3 +109,18 @@ func (s *testSuite) TestAMessagePastTheRetentionIsNotKept() {
 
 	s.Require().ErrorIs(err, messages.ErrNotKept)
 }
+
+func (s *testSuite) TestAConversationAsOfATimeLeavesWhatCameAfter() {
+	s.said("m-1", raider, messages.World, now.Add(-2*time.Minute), "hi", messages.Gif{})
+	s.said("m-2", somebody, messages.World, now.Add(-time.Minute), "hello", messages.Gif{})
+	s.said("m-3", raider, messages.World, now.Add(time.Minute), "later", messages.Gif{})
+	s.Require().NoError(postgres_removal_store.New(s.db).Save(s.T().Context(),
+		removals.Snapshot{MessageID: "m-1", RemovedAt: now.Add(time.Minute)}))
+
+	conversation, err := s.reader.ConversationAsOf(s.T().Context(), "m-1", raider, since, now)
+
+	s.Require().NoError(err)
+	s.False(conversation.Reported.Removed, "removed after")
+	s.Equal([]messages.MessageID{"m-2"}, ids(conversation.After))
+	s.Equal([]messages.MessageID{"m-1"}, ids(conversation.Own))
+}

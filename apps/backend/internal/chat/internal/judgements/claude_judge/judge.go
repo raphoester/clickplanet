@@ -7,13 +7,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"strings"
-	"time"
 
-	"github.com/anthropics/anthropic-sdk-go"
-	"github.com/anthropics/anthropic-sdk-go/option"
+	"connectrpc.com/connect"
 
+	arbitrationv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
@@ -24,113 +22,85 @@ import (
 //go:embed instructions.md
 var Instructions string
 
-const (
-	// The cheapest model, at $0.10 and $0.50 a million tokens in and out: a judgement is a few thousand in.
-	DefaultModel = "claude-haiku-5-5"
+// The reported player's GIFs it is shown, the reported one first: each is an image the API fetches.
+const maxImages = 3
 
-	// Room for its thinking and an answer of a few lines.
-	maxTokens = 4000
-	// A report waits on nobody: the bus tries again what fails.
-	timeout = time.Minute
-	retries = 1
-	// The reported player's GIFs it is shown, the reported one first: each is an image the API fetches.
-	maxImages = 3
-)
-
-var (
-	// The model declined to judge: an operator's report.
-	ErrRefused = fmt.Errorf("%w: the model refused", judgements.ErrUnjudgeable)
-	// The API refused the request itself, which a try again would not change.
-	ErrRejected = fmt.Errorf("%w: the API refused the request", judgements.ErrUnjudgeable)
-	ErrNoAnswer = errors.New("the model gave no answer the judge can read")
-)
+type Arbitration interface {
+	Arbitrate(
+		ctx context.Context, req *connect.Request[arbitrationv1.ArbitrateRequest],
+	) (*connect.Response[arbitrationv1.ArbitrateResponse], error)
+}
 
 type Judge struct {
-	client *anthropic.Client
-	model  string
-	policy string
+	arbitration Arbitration
+	policy      string
 }
 
-func New(client *anthropic.Client, model string, policy string) *Judge {
-	return &Judge{client: client, model: model, policy: policy}
+func New(arbitration Arbitration, policy string) *Judge {
+	return &Judge{arbitration: arbitration, policy: policy}
 }
 
-// With no key: nothing is sent, and every report is left to the operator.
-type Unkeyed struct{}
-
-func (Unkeyed) Judge(context.Context, judgements.Report, judgements.Conversation) (judgements.Answer, error) {
-	return judgements.Answer{}, fmt.Errorf("%w: %w", judgements.ErrNoJudge, cpanthropic.ErrNoKey)
-}
-
-var requestOptions = []option.RequestOption{option.WithRequestTimeout(timeout), option.WithMaxRetries(retries)}
+var errUnknownOutcome = errors.New("an outcome the judge does not know")
 
 func (j *Judge) Judge(
 	ctx context.Context, report judgements.Report, conversation judgements.Conversation,
 ) (judgements.Answer, error) {
-	message, err := j.client.Messages.New(ctx, j.paramsOf(report, conversation), requestOptions...)
+	response, err := j.arbitration.Arbitrate(ctx, connect.NewRequest(j.RequestOf(report, conversation)))
 	if err != nil {
-		var failed *anthropic.Error
-		if errors.As(err, &failed) && permanent(failed.StatusCode) {
-			return judgements.Answer{}, fmt.Errorf("%w: %w", ErrRejected, cpanthropic.Redacted(err))
+		return judgements.Answer{}, fmt.Errorf("the model could not be asked: %w", err)
+	}
+	switch outcome := response.Msg.GetOutcome().(type) {
+	case *arbitrationv1.ArbitrateResponse_Answered:
+		if outcome.Answered.Text == nil {
+			return judgements.Answer{}, fmt.Errorf("%w: no text", judgements.ErrNoAnswer)
 		}
-		return judgements.Answer{}, fmt.Errorf("the model could not be asked: %w", cpanthropic.Redacted(err))
-	}
-	spend := judgements.Spend{
-		Model: j.model, Input: message.Usage.InputTokens, CacheWrite: message.Usage.CacheCreationInputTokens,
-		CacheRead: message.Usage.CacheReadInputTokens, Output: message.Usage.OutputTokens,
-	}
-
-	switch message.StopReason {
-	case anthropic.StopReasonRefusal:
-		// Haiku has no fallback model on the server: a refusal is the end of it.
-		category := string(message.StopDetails.Category)
+		return answerOf(outcome.Answered.GetText())
+	case *arbitrationv1.ArbitrateResponse_Refused:
+		category := outcome.Refused.GetCategory()
 		if category == "" {
 			category = "no category"
 		}
-		return judgements.Answer{Spend: spend}, fmt.Errorf("%w (%s)", ErrRefused, category)
-	case anthropic.StopReasonEndTurn:
+		return judgements.Answer{}, fmt.Errorf("%w (%s)", judgements.ErrRefused, category)
+	case *arbitrationv1.ArbitrateResponse_Stopped:
+		return judgements.Answer{}, fmt.Errorf("%w: it stopped on %s", judgements.ErrNoAnswer, outcome.Stopped.GetStopReason())
+	case *arbitrationv1.ArbitrateResponse_NoKey:
+		return judgements.Answer{}, fmt.Errorf("%w: %w", judgements.ErrNoJudge, cpanthropic.ErrNoKey)
+	case *arbitrationv1.ArbitrateResponse_Capped:
+		return judgements.Answer{}, judgements.ErrCapped
+	case *arbitrationv1.ArbitrateResponse_Rejected:
+		return judgements.Answer{}, fmt.Errorf("%w: %s", judgements.ErrRejected, outcome.Rejected.GetWhy())
 	default:
-		return judgements.Answer{Spend: spend}, fmt.Errorf("%w: it stopped on %s", ErrNoAnswer, message.StopReason)
+		return judgements.Answer{}, fmt.Errorf("%w: %T", errUnknownOutcome, outcome)
 	}
-
-	answer, err := answerOf(message.Content)
-	answer.Spend = spend
-	return answer, err
 }
 
-// A 4xx but a timeout, a conflict or a rate limit: the same request is refused again.
-func permanent(status int) bool {
-	return status >= 400 && status < 500 &&
-		status != http.StatusRequestTimeout && status != http.StatusConflict && status != http.StatusTooManyRequests
-}
-
-func (j *Judge) paramsOf(report judgements.Report, conversation judgements.Conversation) anthropic.MessageNewParams {
-	return anthropic.MessageNewParams{
-		Model:     j.model,
-		MaxTokens: maxTokens,
-		System: []anthropic.TextBlockParam{
+// What arbitration sends the model of a report: the instructions, the policy cached, then the content.
+func (j *Judge) RequestOf(report judgements.Report, conversation judgements.Conversation) *arbitrationv1.ArbitrateRequest {
+	return &arbitrationv1.ArbitrateRequest{
+		Task:    arbitrationv1.Task_TASK_CHAT_REPORT,
+		Subject: report.ID.String(),
+		Instructions: []*arbitrationv1.Instruction{
 			{Text: Instructions},
-			{Text: "# The moderation policy\n\n" + j.policy, CacheControl: anthropic.NewCacheControlEphemeralParam()},
+			{Text: "# The moderation policy\n\n" + j.policy, Cached: true},
 		},
-		Messages: []anthropic.MessageParam{anthropic.NewUserMessage(ContentOf(report, conversation)...)},
-		OutputConfig: anthropic.OutputConfigParam{
-			Effort: anthropic.OutputConfigEffortMedium,
-			Format: anthropic.JSONOutputFormatParam{Schema: answerSchema},
-		},
+		Content:      ContentOf(report, conversation),
+		AnswerSchema: answerSchema,
 	}
 }
 
 // What the model reads of a report: the prompt, then the reported player's GIFs as images.
-func ContentOf(report judgements.Report, conversation judgements.Conversation) []anthropic.ContentBlockParamUnion {
+func ContentOf(report judgements.Report, conversation judgements.Conversation) *arbitrationv1.Content {
 	prompt, images := PromptOf(report, conversation)
-	blocks := make([]anthropic.ContentBlockParamUnion, 0, 1+2*len(images))
-	blocks = append(blocks, anthropic.NewTextBlock(prompt))
+	blocks := make([]*arbitrationv1.Block, 0, 1+2*len(images))
+	blocks = append(blocks, &arbitrationv1.Block{Kind: &arbitrationv1.Block_Text{Text: prompt}})
 	for _, line := range images {
 		blocks = append(blocks,
-			anthropic.NewTextBlock(fmt.Sprintf("The GIF of [%s]:", line.ID)),
-			anthropic.NewImageBlock(anthropic.URLImageSourceParam{URL: line.Gif.URL}))
+			&arbitrationv1.Block{Kind: &arbitrationv1.Block_Text{Text: fmt.Sprintf("The GIF of [%s]:", line.ID)}},
+			&arbitrationv1.Block{Kind: &arbitrationv1.Block_PictureLink{
+				PictureLink: &arbitrationv1.PictureLink{Url: line.Gif.URL},
+			}})
 	}
-	return blocks
+	return &arbitrationv1.Content{Blocks: blocks}
 }
 
 // The report and the conversation as text, every author a label and never a name, and the GIFs shown as images.
@@ -250,18 +220,11 @@ type answer struct {
 	Why       string   `json:"why"`
 }
 
-var answerSchema = map[string]any{
-	"type":                 "object",
-	"additionalProperties": false,
-	"required":             []string{"category", "severe", "offending", "what", "why"},
-	"properties": map[string]any{
-		"category":  map[string]any{"type": "string", "enum": categories()},
-		"severe":    map[string]any{"type": "boolean"},
-		"offending": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-		"what":      map[string]any{"type": "string"},
-		"why":       map[string]any{"type": "string"},
-	},
-}
+var answerSchema = `{"additionalProperties":false,"properties":{` +
+	`"category":{"enum":["` + strings.Join(categories(), `","`) + `"],"type":"string"},` +
+	`"offending":{"items":{"type":"string"},"type":"array"},"severe":{"type":"boolean"},` +
+	`"what":{"type":"string"},"why":{"type":"string"}},` +
+	`"required":["category","severe","offending","what","why"],"type":"object"}`
 
 func categories() []string {
 	names := make([]string, 0, len(judgements.Categories))
@@ -271,25 +234,17 @@ func categories() []string {
 	return names
 }
 
-// The answer is the one text block; thinking blocks come before it and are left.
-func answerOf(content []anthropic.ContentBlockUnion) (judgements.Answer, error) {
-	for i := range content {
-		text, ok := content[i].AsAny().(anthropic.TextBlock)
-		if !ok {
-			continue
-		}
-		var answered answer
-		if err := json.Unmarshal([]byte(text.Text), &answered); err != nil {
-			return judgements.Answer{}, fmt.Errorf("%w: %w", ErrNoAnswer, err)
-		}
-		offending := make([]messages.MessageID, 0, len(answered.Offending))
-		for _, id := range answered.Offending {
-			offending = append(offending, messages.MessageID(id))
-		}
-		return judgements.Answer{
-			Category: judgements.Category(answered.Category), Severe: answered.Severe, Offending: offending,
-			What: answered.What, Why: answered.Why,
-		}, nil
+func answerOf(text string) (judgements.Answer, error) {
+	var answered answer
+	if err := json.Unmarshal([]byte(text), &answered); err != nil {
+		return judgements.Answer{}, fmt.Errorf("%w: %w", judgements.ErrNoAnswer, err)
 	}
-	return judgements.Answer{}, fmt.Errorf("%w: no text", ErrNoAnswer)
+	offending := make([]messages.MessageID, 0, len(answered.Offending))
+	for _, id := range answered.Offending {
+		offending = append(offending, messages.MessageID(id))
+	}
+	return judgements.Answer{
+		Category: judgements.Category(answered.Category), Severe: answered.Severe, Offending: offending,
+		What: answered.What, Why: answered.Why,
+	}, nil
 }

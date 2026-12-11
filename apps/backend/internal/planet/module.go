@@ -162,6 +162,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rule_set_names_handler/rule_set_names_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rules_handler/rule_sets_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_shared_scope_takes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_shared_scope_takes_handler/shared_scope_takes_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_territories_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_territories_handler/territories_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_tile_holder_handler"
@@ -549,6 +551,8 @@ func NewModule(config Config) cpbootstrap.Module {
 				FillChargesHandler: internal_fill_charges_handler.New(fill_usecase.New(db, grantStore, hands, board, clock)),
 				GetFreezeHandler:   get_freeze_handler.New(freezing),
 				GetTilesHandler:    get_tiles_handler.New(played, tiles_query.NewMemoryQuery(tilesStorage, played)),
+				GetSharedScopeTakesHandler: get_shared_scope_takes_handler.New(
+					shared_scope_takes_query.NewMemoryQuery(takings, grounds, config.Ledger.Kept(), clock)),
 			}
 			if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 				return planetv1connect.NewInternalServiceHandler(internalService, options...)

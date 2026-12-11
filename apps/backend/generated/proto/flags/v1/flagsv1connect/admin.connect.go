@@ -70,6 +70,9 @@ const (
 	// AdminServiceListCreditsProcedure is the fully-qualified name of the AdminService's ListCredits
 	// RPC.
 	AdminServiceListCreditsProcedure = "/flags.v1.AdminService/ListCredits"
+	// AdminServiceBackfillJudgeCallsProcedure is the fully-qualified name of the AdminService's
+	// BackfillJudgeCalls RPC.
+	AdminServiceBackfillJudgeCallsProcedure = "/flags.v1.AdminService/BackfillJudgeCalls"
 )
 
 // AdminServiceClient is a client for the flags.v1.AdminService service.
@@ -139,6 +142,11 @@ type AdminServiceClient interface {
 	GrantCredit(context.Context, *connect.Request[v1.AdminGrantCreditRequest]) (*connect.Response[v1.AdminGrantCreditResponse], error)
 	// A player's credits, held and used, the latest granted first.
 	ListCredits(context.Context, *connect.Request[v1.ListCreditsRequest]) (*connect.Response[v1.ListCreditsResponse], error)
+	// Records in arbitration each submission the judge ruled on before arbitration kept a record of the model's calls:
+	// the case as the game renders it now (the picture held, or the flag's public picture once opened), with the verdict
+	// and the reason kept. Never asks the model; a backfilled call says so. A submission whose picture is gone is left
+	// out. A second run records nothing. Run it with dry_run first.
+	BackfillJudgeCalls(context.Context, *connect.Request[v1.BackfillJudgeCallsRequest]) (*connect.Response[v1.BackfillJudgeCallsResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the flags.v1.AdminService service. By default, it
@@ -239,6 +247,12 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		backfillJudgeCalls: connect.NewClient[v1.BackfillJudgeCallsRequest, v1.BackfillJudgeCallsResponse](
+			httpClient,
+			baseURL+AdminServiceBackfillJudgeCallsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("BackfillJudgeCalls")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -258,6 +272,7 @@ type adminServiceClient struct {
 	openSubmittedFlag     *connect.Client[v1.OpenSubmittedFlagRequest, v1.OpenSubmittedFlagResponse]
 	grantCredit           *connect.Client[v1.AdminGrantCreditRequest, v1.AdminGrantCreditResponse]
 	listCredits           *connect.Client[v1.ListCreditsRequest, v1.ListCreditsResponse]
+	backfillJudgeCalls    *connect.Client[v1.BackfillJudgeCallsRequest, v1.BackfillJudgeCallsResponse]
 }
 
 // ListFlags calls flags.v1.AdminService.ListFlags.
@@ -330,6 +345,11 @@ func (c *adminServiceClient) ListCredits(ctx context.Context, req *connect.Reque
 	return c.listCredits.CallUnary(ctx, req)
 }
 
+// BackfillJudgeCalls calls flags.v1.AdminService.BackfillJudgeCalls.
+func (c *adminServiceClient) BackfillJudgeCalls(ctx context.Context, req *connect.Request[v1.BackfillJudgeCallsRequest]) (*connect.Response[v1.BackfillJudgeCallsResponse], error) {
+	return c.backfillJudgeCalls.CallUnary(ctx, req)
+}
+
 // AdminServiceHandler is an implementation of the flags.v1.AdminService service.
 type AdminServiceHandler interface {
 	// Every flag a player may play for or once played for: the ones the game ships with, in their order, then the ones
@@ -397,6 +417,11 @@ type AdminServiceHandler interface {
 	GrantCredit(context.Context, *connect.Request[v1.AdminGrantCreditRequest]) (*connect.Response[v1.AdminGrantCreditResponse], error)
 	// A player's credits, held and used, the latest granted first.
 	ListCredits(context.Context, *connect.Request[v1.ListCreditsRequest]) (*connect.Response[v1.ListCreditsResponse], error)
+	// Records in arbitration each submission the judge ruled on before arbitration kept a record of the model's calls:
+	// the case as the game renders it now (the picture held, or the flag's public picture once opened), with the verdict
+	// and the reason kept. Never asks the model; a backfilled call says so. A submission whose picture is gone is left
+	// out. A second run records nothing. Run it with dry_run first.
+	BackfillJudgeCalls(context.Context, *connect.Request[v1.BackfillJudgeCallsRequest]) (*connect.Response[v1.BackfillJudgeCallsResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -493,6 +518,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceBackfillJudgeCallsHandler := connect.NewUnaryHandler(
+		AdminServiceBackfillJudgeCallsProcedure,
+		svc.BackfillJudgeCalls,
+		connect.WithSchema(adminServiceMethods.ByName("BackfillJudgeCalls")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/flags.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceListFlagsProcedure:
@@ -523,6 +554,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceGrantCreditHandler.ServeHTTP(w, r)
 		case AdminServiceListCreditsProcedure:
 			adminServiceListCreditsHandler.ServeHTTP(w, r)
+		case AdminServiceBackfillJudgeCallsProcedure:
+			adminServiceBackfillJudgeCallsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -586,4 +619,8 @@ func (UnimplementedAdminServiceHandler) GrantCredit(context.Context, *connect.Re
 
 func (UnimplementedAdminServiceHandler) ListCredits(context.Context, *connect.Request[v1.ListCreditsRequest]) (*connect.Response[v1.ListCreditsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.ListCredits is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) BackfillJudgeCalls(context.Context, *connect.Request[v1.BackfillJudgeCallsRequest]) (*connect.Response[v1.BackfillJudgeCallsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.BackfillJudgeCalls is not implemented"))
 }

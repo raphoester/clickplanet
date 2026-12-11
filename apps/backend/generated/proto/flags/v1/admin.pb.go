@@ -1543,6 +1543,123 @@ func (x *OpenSubmittedFlagResponse) GetFlag() *Flag {
 	return nil
 }
 
+type BackfillJudgeCallsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Counts what it would record, and records nothing.
+	DryRun        bool `protobuf:"varint,1,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackfillJudgeCallsRequest) Reset() {
+	*x = BackfillJudgeCallsRequest{}
+	mi := &file_flags_v1_admin_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackfillJudgeCallsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackfillJudgeCallsRequest) ProtoMessage() {}
+
+func (x *BackfillJudgeCallsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_admin_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackfillJudgeCallsRequest.ProtoReflect.Descriptor instead.
+func (*BackfillJudgeCallsRequest) Descriptor() ([]byte, []int) {
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *BackfillJudgeCallsRequest) GetDryRun() bool {
+	if x != nil {
+		return x.DryRun
+	}
+	return false
+}
+
+type BackfillJudgeCallsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The submissions the judge ruled on, every one read.
+	Judged uint32 `protobuf:"varint,1,opt,name=judged,proto3" json:"judged,omitempty"`
+	// The submissions recorded, or that would be.
+	Recorded uint32 `protobuf:"varint,2,opt,name=recorded,proto3" json:"recorded,omitempty"`
+	// The submissions arbitration holds a call of already.
+	RecordedBefore uint32 `protobuf:"varint,3,opt,name=recorded_before,json=recordedBefore,proto3" json:"recorded_before,omitempty"`
+	// The submissions whose picture is gone.
+	Skipped       uint32 `protobuf:"varint,4,opt,name=skipped,proto3" json:"skipped,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackfillJudgeCallsResponse) Reset() {
+	*x = BackfillJudgeCallsResponse{}
+	mi := &file_flags_v1_admin_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackfillJudgeCallsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackfillJudgeCallsResponse) ProtoMessage() {}
+
+func (x *BackfillJudgeCallsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_admin_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackfillJudgeCallsResponse.ProtoReflect.Descriptor instead.
+func (*BackfillJudgeCallsResponse) Descriptor() ([]byte, []int) {
+	return file_flags_v1_admin_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *BackfillJudgeCallsResponse) GetJudged() uint32 {
+	if x != nil {
+		return x.Judged
+	}
+	return 0
+}
+
+func (x *BackfillJudgeCallsResponse) GetRecorded() uint32 {
+	if x != nil {
+		return x.Recorded
+	}
+	return 0
+}
+
+func (x *BackfillJudgeCallsResponse) GetRecordedBefore() uint32 {
+	if x != nil {
+		return x.RecordedBefore
+	}
+	return 0
+}
+
+func (x *BackfillJudgeCallsResponse) GetSkipped() uint32 {
+	if x != nil {
+		return x.Skipped
+	}
+	return 0
+}
+
 var File_flags_v1_admin_proto protoreflect.FileDescriptor
 
 const file_flags_v1_admin_proto_rawDesc = "" +
@@ -1644,12 +1761,20 @@ const file_flags_v1_admin_proto_rawDesc = "" +
 	"\rsubmission_id\x18\x01 \x01(\tR\fsubmissionId\x123\n" +
 	"\aends_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\"?\n" +
 	"\x19OpenSubmittedFlagResponse\x12\"\n" +
-	"\x04flag\x18\x01 \x01(\v2\x0e.flags.v1.FlagR\x04flag*\x90\x01\n" +
+	"\x04flag\x18\x01 \x01(\v2\x0e.flags.v1.FlagR\x04flag\"4\n" +
+	"\x19BackfillJudgeCallsRequest\x12\x17\n" +
+	"\adry_run\x18\x01 \x01(\bR\x06dryRun\"\x93\x01\n" +
+	"\x1aBackfillJudgeCallsResponse\x12\x16\n" +
+	"\x06judged\x18\x01 \x01(\rR\x06judged\x12\x1a\n" +
+	"\brecorded\x18\x02 \x01(\rR\brecorded\x12'\n" +
+	"\x0frecorded_before\x18\x03 \x01(\rR\x0erecordedBefore\x12\x18\n" +
+	"\askipped\x18\x04 \x01(\rR\askipped*\x90\x01\n" +
 	"\x10JudgementVerdict\x12!\n" +
 	"\x1dJUDGEMENT_VERDICT_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19JUDGEMENT_VERDICT_APPROVE\x10\x01\x12\x1c\n" +
 	"\x18JUDGEMENT_VERDICT_REJECT\x10\x02\x12\x1c\n" +
-	"\x18JUDGEMENT_VERDICT_UNSURE\x10\x032\xa6\t\n" +
+	"\x18JUDGEMENT_VERDICT_UNSURE\x10\x032\x87\n" +
+	"\n" +
 	"\fAdminService\x12I\n" +
 	"\tListFlags\x12\x1a.flags.v1.ListFlagsRequest\x1a\x1b.flags.v1.ListFlagsResponse\"\x03\x90\x02\x01\x12Y\n" +
 	"\x10CreateFlagUpload\x12!.flags.v1.CreateFlagUploadRequest\x1a\".flags.v1.CreateFlagUploadResponse\x12A\n" +
@@ -1665,7 +1790,8 @@ const file_flags_v1_admin_proto_rawDesc = "" +
 	"\x15DeleteRejectedPicture\x12&.flags.v1.DeleteRejectedPictureRequest\x1a'.flags.v1.DeleteRejectedPictureResponse\x12\\\n" +
 	"\x11OpenSubmittedFlag\x12\".flags.v1.OpenSubmittedFlagRequest\x1a#.flags.v1.OpenSubmittedFlagResponse\x12T\n" +
 	"\vGrantCredit\x12!.flags.v1.AdminGrantCreditRequest\x1a\".flags.v1.AdminGrantCreditResponse\x12O\n" +
-	"\vListCredits\x12\x1c.flags.v1.ListCreditsRequest\x1a\x1d.flags.v1.ListCreditsResponse\"\x03\x90\x02\x01B\xab\x01\n" +
+	"\vListCredits\x12\x1c.flags.v1.ListCreditsRequest\x1a\x1d.flags.v1.ListCreditsResponse\"\x03\x90\x02\x01\x12_\n" +
+	"\x12BackfillJudgeCalls\x12#.flags.v1.BackfillJudgeCallsRequest\x1a$.flags.v1.BackfillJudgeCallsResponseB\xab\x01\n" +
 	"\fcom.flags.v1B\n" +
 	"AdminProtoP\x01ZNgithub.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1;flagsv1\xa2\x02\x03FXX\xaa\x02\bFlags.V1\xca\x02\bFlags\\V1\xe2\x02\x14Flags\\V1\\GPBMetadata\xea\x02\tFlags::V1b\x06proto3"
 
@@ -1682,7 +1808,7 @@ func file_flags_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_flags_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_flags_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_flags_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_flags_v1_admin_proto_goTypes = []any{
 	(JudgementVerdict)(0),                 // 0: flags.v1.JudgementVerdict
 	(*AdminGrantCreditRequest)(nil),       // 1: flags.v1.AdminGrantCreditRequest
@@ -1713,49 +1839,51 @@ var file_flags_v1_admin_proto_goTypes = []any{
 	(*DeleteRejectedPictureResponse)(nil), // 26: flags.v1.DeleteRejectedPictureResponse
 	(*OpenSubmittedFlagRequest)(nil),      // 27: flags.v1.OpenSubmittedFlagRequest
 	(*OpenSubmittedFlagResponse)(nil),     // 28: flags.v1.OpenSubmittedFlagResponse
-	(TimePeriod)(0),                       // 29: flags.v1.TimePeriod
-	(*Credit)(nil),                        // 30: flags.v1.Credit
-	(*timestamppb.Timestamp)(nil),         // 31: google.protobuf.Timestamp
-	(*Pin)(nil),                           // 32: flags.v1.Pin
-	(*Flag)(nil),                          // 33: flags.v1.Flag
-	(SubmissionState)(0),                  // 34: flags.v1.SubmissionState
-	(*Rejection)(nil),                     // 35: flags.v1.Rejection
-	(*Picture)(nil),                       // 36: flags.v1.Picture
-	(*Appeal)(nil),                        // 37: flags.v1.Appeal
-	(*Anthem)(nil),                        // 38: flags.v1.Anthem
-	(*ListFlagsRequest)(nil),              // 39: flags.v1.ListFlagsRequest
-	(*ListFlagsResponse)(nil),             // 40: flags.v1.ListFlagsResponse
+	(*BackfillJudgeCallsRequest)(nil),     // 29: flags.v1.BackfillJudgeCallsRequest
+	(*BackfillJudgeCallsResponse)(nil),    // 30: flags.v1.BackfillJudgeCallsResponse
+	(TimePeriod)(0),                       // 31: flags.v1.TimePeriod
+	(*Credit)(nil),                        // 32: flags.v1.Credit
+	(*timestamppb.Timestamp)(nil),         // 33: google.protobuf.Timestamp
+	(*Pin)(nil),                           // 34: flags.v1.Pin
+	(*Flag)(nil),                          // 35: flags.v1.Flag
+	(SubmissionState)(0),                  // 36: flags.v1.SubmissionState
+	(*Rejection)(nil),                     // 37: flags.v1.Rejection
+	(*Picture)(nil),                       // 38: flags.v1.Picture
+	(*Appeal)(nil),                        // 39: flags.v1.Appeal
+	(*Anthem)(nil),                        // 40: flags.v1.Anthem
+	(*ListFlagsRequest)(nil),              // 41: flags.v1.ListFlagsRequest
+	(*ListFlagsResponse)(nil),             // 42: flags.v1.ListFlagsResponse
 }
 var file_flags_v1_admin_proto_depIdxs = []int32{
-	29, // 0: flags.v1.AdminGrantCreditRequest.period:type_name -> flags.v1.TimePeriod
-	30, // 1: flags.v1.ListCreditsResponse.credits:type_name -> flags.v1.Credit
-	31, // 2: flags.v1.OpenFlagRequest.ends_at:type_name -> google.protobuf.Timestamp
-	32, // 3: flags.v1.OpenFlagRequest.pin:type_name -> flags.v1.Pin
-	33, // 4: flags.v1.OpenFlagResponse.flag:type_name -> flags.v1.Flag
-	33, // 5: flags.v1.AddTimeResponse.flag:type_name -> flags.v1.Flag
-	33, // 6: flags.v1.CloseFlagResponse.flag:type_name -> flags.v1.Flag
-	33, // 7: flags.v1.RenameFlagResponse.flag:type_name -> flags.v1.Flag
+	31, // 0: flags.v1.AdminGrantCreditRequest.period:type_name -> flags.v1.TimePeriod
+	32, // 1: flags.v1.ListCreditsResponse.credits:type_name -> flags.v1.Credit
+	33, // 2: flags.v1.OpenFlagRequest.ends_at:type_name -> google.protobuf.Timestamp
+	34, // 3: flags.v1.OpenFlagRequest.pin:type_name -> flags.v1.Pin
+	35, // 4: flags.v1.OpenFlagResponse.flag:type_name -> flags.v1.Flag
+	35, // 5: flags.v1.AddTimeResponse.flag:type_name -> flags.v1.Flag
+	35, // 6: flags.v1.CloseFlagResponse.flag:type_name -> flags.v1.Flag
+	35, // 7: flags.v1.RenameFlagResponse.flag:type_name -> flags.v1.Flag
 	17, // 8: flags.v1.ListSubmissionsResponse.submissions:type_name -> flags.v1.KeptSubmission
-	32, // 9: flags.v1.KeptSubmission.pin:type_name -> flags.v1.Pin
-	34, // 10: flags.v1.KeptSubmission.state:type_name -> flags.v1.SubmissionState
-	31, // 11: flags.v1.KeptSubmission.submitted_at:type_name -> google.protobuf.Timestamp
-	31, // 12: flags.v1.KeptSubmission.decided_at:type_name -> google.protobuf.Timestamp
-	35, // 13: flags.v1.KeptSubmission.rejection:type_name -> flags.v1.Rejection
-	36, // 14: flags.v1.KeptSubmission.picture:type_name -> flags.v1.Picture
+	34, // 9: flags.v1.KeptSubmission.pin:type_name -> flags.v1.Pin
+	36, // 10: flags.v1.KeptSubmission.state:type_name -> flags.v1.SubmissionState
+	33, // 11: flags.v1.KeptSubmission.submitted_at:type_name -> google.protobuf.Timestamp
+	33, // 12: flags.v1.KeptSubmission.decided_at:type_name -> google.protobuf.Timestamp
+	37, // 13: flags.v1.KeptSubmission.rejection:type_name -> flags.v1.Rejection
+	38, // 14: flags.v1.KeptSubmission.picture:type_name -> flags.v1.Picture
 	18, // 15: flags.v1.KeptSubmission.judgement:type_name -> flags.v1.Judgement
-	37, // 16: flags.v1.KeptSubmission.appeal:type_name -> flags.v1.Appeal
-	38, // 17: flags.v1.KeptSubmission.anthem:type_name -> flags.v1.Anthem
+	39, // 16: flags.v1.KeptSubmission.appeal:type_name -> flags.v1.Appeal
+	40, // 17: flags.v1.KeptSubmission.anthem:type_name -> flags.v1.Anthem
 	0,  // 18: flags.v1.Judgement.verdict:type_name -> flags.v1.JudgementVerdict
-	31, // 19: flags.v1.Judgement.judged_at:type_name -> google.protobuf.Timestamp
-	32, // 20: flags.v1.ApproveSubmissionRequest.pin:type_name -> flags.v1.Pin
+	33, // 19: flags.v1.Judgement.judged_at:type_name -> google.protobuf.Timestamp
+	34, // 20: flags.v1.ApproveSubmissionRequest.pin:type_name -> flags.v1.Pin
 	17, // 21: flags.v1.ApproveSubmissionResponse.submission:type_name -> flags.v1.KeptSubmission
-	35, // 22: flags.v1.RejectSubmissionRequest.rejection:type_name -> flags.v1.Rejection
+	37, // 22: flags.v1.RejectSubmissionRequest.rejection:type_name -> flags.v1.Rejection
 	17, // 23: flags.v1.RejectSubmissionResponse.submission:type_name -> flags.v1.KeptSubmission
 	17, // 24: flags.v1.ReopenSubmissionResponse.submission:type_name -> flags.v1.KeptSubmission
 	17, // 25: flags.v1.DeleteRejectedPictureResponse.submission:type_name -> flags.v1.KeptSubmission
-	31, // 26: flags.v1.OpenSubmittedFlagRequest.ends_at:type_name -> google.protobuf.Timestamp
-	33, // 27: flags.v1.OpenSubmittedFlagResponse.flag:type_name -> flags.v1.Flag
-	39, // 28: flags.v1.AdminService.ListFlags:input_type -> flags.v1.ListFlagsRequest
+	33, // 26: flags.v1.OpenSubmittedFlagRequest.ends_at:type_name -> google.protobuf.Timestamp
+	35, // 27: flags.v1.OpenSubmittedFlagResponse.flag:type_name -> flags.v1.Flag
+	41, // 28: flags.v1.AdminService.ListFlags:input_type -> flags.v1.ListFlagsRequest
 	5,  // 29: flags.v1.AdminService.CreateFlagUpload:input_type -> flags.v1.CreateFlagUploadRequest
 	7,  // 30: flags.v1.AdminService.OpenFlag:input_type -> flags.v1.OpenFlagRequest
 	9,  // 31: flags.v1.AdminService.AddTime:input_type -> flags.v1.AddTimeRequest
@@ -1769,22 +1897,24 @@ var file_flags_v1_admin_proto_depIdxs = []int32{
 	27, // 39: flags.v1.AdminService.OpenSubmittedFlag:input_type -> flags.v1.OpenSubmittedFlagRequest
 	1,  // 40: flags.v1.AdminService.GrantCredit:input_type -> flags.v1.AdminGrantCreditRequest
 	3,  // 41: flags.v1.AdminService.ListCredits:input_type -> flags.v1.ListCreditsRequest
-	40, // 42: flags.v1.AdminService.ListFlags:output_type -> flags.v1.ListFlagsResponse
-	6,  // 43: flags.v1.AdminService.CreateFlagUpload:output_type -> flags.v1.CreateFlagUploadResponse
-	8,  // 44: flags.v1.AdminService.OpenFlag:output_type -> flags.v1.OpenFlagResponse
-	10, // 45: flags.v1.AdminService.AddTime:output_type -> flags.v1.AddTimeResponse
-	12, // 46: flags.v1.AdminService.CloseFlag:output_type -> flags.v1.CloseFlagResponse
-	14, // 47: flags.v1.AdminService.RenameFlag:output_type -> flags.v1.RenameFlagResponse
-	16, // 48: flags.v1.AdminService.ListSubmissions:output_type -> flags.v1.ListSubmissionsResponse
-	20, // 49: flags.v1.AdminService.ApproveSubmission:output_type -> flags.v1.ApproveSubmissionResponse
-	22, // 50: flags.v1.AdminService.RejectSubmission:output_type -> flags.v1.RejectSubmissionResponse
-	24, // 51: flags.v1.AdminService.ReopenSubmission:output_type -> flags.v1.ReopenSubmissionResponse
-	26, // 52: flags.v1.AdminService.DeleteRejectedPicture:output_type -> flags.v1.DeleteRejectedPictureResponse
-	28, // 53: flags.v1.AdminService.OpenSubmittedFlag:output_type -> flags.v1.OpenSubmittedFlagResponse
-	2,  // 54: flags.v1.AdminService.GrantCredit:output_type -> flags.v1.AdminGrantCreditResponse
-	4,  // 55: flags.v1.AdminService.ListCredits:output_type -> flags.v1.ListCreditsResponse
-	42, // [42:56] is the sub-list for method output_type
-	28, // [28:42] is the sub-list for method input_type
+	29, // 42: flags.v1.AdminService.BackfillJudgeCalls:input_type -> flags.v1.BackfillJudgeCallsRequest
+	42, // 43: flags.v1.AdminService.ListFlags:output_type -> flags.v1.ListFlagsResponse
+	6,  // 44: flags.v1.AdminService.CreateFlagUpload:output_type -> flags.v1.CreateFlagUploadResponse
+	8,  // 45: flags.v1.AdminService.OpenFlag:output_type -> flags.v1.OpenFlagResponse
+	10, // 46: flags.v1.AdminService.AddTime:output_type -> flags.v1.AddTimeResponse
+	12, // 47: flags.v1.AdminService.CloseFlag:output_type -> flags.v1.CloseFlagResponse
+	14, // 48: flags.v1.AdminService.RenameFlag:output_type -> flags.v1.RenameFlagResponse
+	16, // 49: flags.v1.AdminService.ListSubmissions:output_type -> flags.v1.ListSubmissionsResponse
+	20, // 50: flags.v1.AdminService.ApproveSubmission:output_type -> flags.v1.ApproveSubmissionResponse
+	22, // 51: flags.v1.AdminService.RejectSubmission:output_type -> flags.v1.RejectSubmissionResponse
+	24, // 52: flags.v1.AdminService.ReopenSubmission:output_type -> flags.v1.ReopenSubmissionResponse
+	26, // 53: flags.v1.AdminService.DeleteRejectedPicture:output_type -> flags.v1.DeleteRejectedPictureResponse
+	28, // 54: flags.v1.AdminService.OpenSubmittedFlag:output_type -> flags.v1.OpenSubmittedFlagResponse
+	2,  // 55: flags.v1.AdminService.GrantCredit:output_type -> flags.v1.AdminGrantCreditResponse
+	4,  // 56: flags.v1.AdminService.ListCredits:output_type -> flags.v1.ListCreditsResponse
+	30, // 57: flags.v1.AdminService.BackfillJudgeCalls:output_type -> flags.v1.BackfillJudgeCallsResponse
+	43, // [43:58] is the sub-list for method output_type
+	28, // [28:43] is the sub-list for method input_type
 	28, // [28:28] is the sub-list for extension type_name
 	28, // [28:28] is the sub-list for extension extendee
 	0,  // [0:28] is the sub-list for field type_name
@@ -1804,7 +1934,7 @@ func file_flags_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_flags_v1_admin_proto_rawDesc), len(file_flags_v1_admin_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   28,
+			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

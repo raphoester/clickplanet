@@ -292,3 +292,23 @@ func TestAReplayThroughReadsFromTheHeadThroughTheErasureOfTheEventsBeforeIt(t *t
 		func(clicks.Stage, ledger.Event) { t.Fatal("nothing is replayed without the erasure") })
 	require.ErrorIs(t, err, failed)
 }
+
+func TestReplayEntriesReadsFromTheHeadWithTheTakesARevertForgot(t *testing.T) {
+	storage := newStorage(inmemory_ledger_storage.Config{}, inmemory_ledger_storage.NewMemoryPersistence())
+	storage.Append(clicks.WorldStage, take(6, "192.0.2.4", "fr", "", start))
+	storage.Append(clicks.WorldStage, take(7, "vandal", "cn", "ie", start.Add(time.Hour)))
+	storage.Append(clicks.WorldStage, take(8, "192.0.2.4", "fr", "de", start.Add(2*time.Hour)))
+	storage.ForgetBefore(start.Add(time.Minute))
+	storage.Forget(ledger.Caller{Scope: "vandal"}, ledger.Span{From: 1, Before: 2})
+
+	var entries []ledger.Entry
+	storage.ReplayEntries(func(entry ledger.Entry) { entries = append(entries, entry) })
+
+	assert.Equal(t, []ledger.Entry{
+		{
+			Stage: clicks.WorldStage, Kind: "take", Tile: 7, Scope: "vandal", Country: "cn", Previous: "ie",
+			At: start.Add(time.Hour), Forgotten: true,
+		},
+		{Stage: clicks.WorldStage, Kind: "take", Tile: 8, Scope: "192.0.2.4", Country: "fr", Previous: "de", At: start.Add(2 * time.Hour)},
+	}, entries)
+}
