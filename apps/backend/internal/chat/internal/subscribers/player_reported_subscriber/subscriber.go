@@ -42,24 +42,10 @@ func (s Subscriber) Handle(ctx context.Context, event *supportv1.PlayerReported)
 		ID:       id,
 		Reporter: messages.AccountIDOf(event.GetReporterAccountId()),
 		Reported: reported,
-		Reason:   reasonOf(event.GetReason()),
+		Reason:   judgements.ReasonOf(event.GetReason()),
 		Text:     event.GetText(),
 		Message:  messages.MessageID(event.GetMessageId()),
 		At:       event.GetReportedAt().AsTime(),
 	})
 	return err //nolint:wrapcheck // the use case named it.
-}
-
-// A reason the chat does not know is judged as another one: what was said decides.
-func reasonOf(reason supportv1.ReportReason) judgements.Reason {
-	switch reason {
-	case supportv1.ReportReason_REPORT_REASON_CHEATING:
-		return judgements.ReasonCheating
-	case supportv1.ReportReason_REPORT_REASON_CHAT_ABUSE:
-		return judgements.ReasonChatAbuse
-	case supportv1.ReportReason_REPORT_REASON_BAD_NAME:
-		return judgements.ReasonBadName
-	case supportv1.ReportReason_REPORT_REASON_OTHER, supportv1.ReportReason_REPORT_REASON_UNSPECIFIED:
-	}
-	return judgements.ReasonOther
 }

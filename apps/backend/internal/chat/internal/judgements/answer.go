@@ -39,29 +39,7 @@ type Answer struct {
 	// A few words of what was said, never a quote of it: the reason every action carries.
 	What string
 	// One line of why, for the decision and the log.
-	Why   string
-	Spend Spend
-}
-
-// What a call cost, in tokens: what the log says of each judgement.
-type Spend struct {
-	Model      string
-	Input      int64
-	CacheWrite int64
-	CacheRead  int64
-	Output     int64
-}
-
-// Claude Haiku 5.5's price, in dollars per million tokens, while a prompt stays at 100K or fewer: a judgement is
-// a few thousand.
-const (
-	inputPrice  = 0.10
-	outputPrice = 0.50
-)
-
-func (s Spend) Dollars() float64 {
-	return (float64(s.Input)*inputPrice + float64(s.CacheWrite)*inputPrice*1.25 + float64(s.CacheRead)*inputPrice*0.1 +
-		float64(s.Output)*outputPrice) / 1e6
+	Why string
 }
 
 const maxWhat = 120

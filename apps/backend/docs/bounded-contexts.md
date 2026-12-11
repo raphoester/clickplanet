@@ -20,8 +20,10 @@ list of modules. This doc holds the rules between them.
   package: a call, an event heard or a command sent. `cmd/api/modules_test.go` reads every module's imports, fails on a
   cycle, and pins each pair that once broke a rule. The full list of arrows is generated:
   [Every arrow between the modules](context-map-arrows.md).
-- **`auth` and `flags` depend on no module.** The flags module hears and asks nobody: the shop's payments reach it as
-  commands in its own words, and the credits another module gives as a call in its words (`GrantCredit`).
+- **`auth` and `arbitration` depend on no module, and `flags` on arbitration alone.** The flags module hears nobody
+  and asks arbitration only, for its judge: the shop's payments reach it as commands in its own words, and the credits
+  another module gives as a call in its words (`GrantCredit`). Arbitration knows no game module: the judges call it
+  ([Arbitration](arbitration.md)).
 
 ## The cycles that decide an arrow's direction
 

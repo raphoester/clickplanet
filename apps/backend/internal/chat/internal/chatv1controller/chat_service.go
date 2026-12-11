@@ -2,6 +2,7 @@ package chatv1controller
 
 import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1/chatv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/backfill_judge_calls_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_history_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_message_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_mute_handler"
@@ -39,6 +40,7 @@ type AdminService struct {
 	list_moderation_handler.ListModerationHandler
 	set_raid_mode_handler.SetRaidModeHandler
 	get_raid_mode_handler.GetRaidModeHandler
+	backfill_judge_calls_handler.BackfillJudgeCallsHandler
 }
 
 var _ chatv1connect.AdminServiceHandler = AdminService{}

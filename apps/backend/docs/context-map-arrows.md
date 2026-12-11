@@ -29,10 +29,12 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `bonuses → quizzes` | event (Redis Streams) | `QuizAnswered` |
 | `boxes → planet` | call (sync Connect) | `InternalService/GetFreeze` |
 | `boxes → planet` | event (Redis Streams) | `ClickTried` |
+| `chat → arbitration` | call (sync Connect) | `InternalService/Arbitrate`, `InternalService/RecordPast` |
 | `chat → planet` | call (sync Connect) | `InternalService/GetAllegianceOf` |
 | `chat → planet` | event (Redis Streams) | `AllegiancePledged` |
 | `chat → player` | call (sync Connect) | `InternalService/GetPlayers`, `InternalService/IntroducePlayer` |
 | `chat → player` | event (Redis Streams) | `PlayerForgotten` |
+| `chat → support` | call (sync Connect) | `InternalService/GetReport` |
 | `chat → support` | command (Redis) | `DecideReport` |
 | `chat → support` | event (Redis Streams) | `PlayerReported` |
 | `clips → planet` | call (sync Connect) | `InternalService/GetLedger` |
@@ -50,6 +52,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `flagmissions → planet` | event (Redis Streams) | `ShieldsStruck`, `TilesTaken` |
 | `flagmissions → scoring` | call (sync Connect) | `InternalService/GetTable` |
 | `flagmissions → scoring` | command (Redis) | `GrantPoints` |
+| `flags → arbitration` | call (sync Connect) | `InternalService/Arbitrate`, `InternalService/RecordPast` |
 | `gamemaster → antibot` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → bonuses` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → boxes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |

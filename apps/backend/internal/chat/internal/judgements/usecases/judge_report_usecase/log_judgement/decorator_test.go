@@ -27,21 +27,21 @@ func (s stub) Execute(context.Context, judgements.Report) (judge_report_usecase.
 	return s.out, s.err
 }
 
-func logged(t *testing.T, verdict judgements.Verdict, flagged bool, spend judgements.Spend) string {
+func logged(t *testing.T, verdict judgements.Verdict, flagged bool) string {
 	t.Helper()
 	judgement, err := judgements.Snapshot{
 		Report: report.ID, Verdict: verdict, Flagged: flagged, Reason: "child_safety: an adult asks", At: time.Now(),
 	}.Restore()
 	require.NoError(t, err)
 	var out bytes.Buffer
-	_, err = log_judgement.New(stub{out: judge_report_usecase.Out{Judgement: judgement, Spend: spend}},
+	_, err = log_judgement.New(stub{out: judge_report_usecase.Out{Judgement: judgement}},
 		slog.New(slog.NewTextHandler(&out, nil))).Execute(t.Context(), report)
 	require.NoError(t, err)
 	return out.String()
 }
 
 func TestWhatTheOperatorShouldSeeIsAWarning(t *testing.T) {
-	line := logged(t, judgements.LeftOpen, true, judgements.Spend{})
+	line := logged(t, judgements.LeftOpen, true)
 
 	assert.Contains(t, line, "level=WARN")
 	assert.Contains(t, line, "chat report left to the operator")
@@ -49,12 +49,11 @@ func TestWhatTheOperatorShouldSeeIsAWarning(t *testing.T) {
 	assert.Contains(t, line, report.ID.String())
 }
 
-func TestTheRestIsInformationWithWhatItCost(t *testing.T) {
-	line := logged(t, judgements.Dismissed, false, judgements.Spend{Model: "claude-haiku-5-5", Input: 3000, Output: 300})
+func TestTheRestIsInformation(t *testing.T) {
+	line := logged(t, judgements.Dismissed, false)
 
 	assert.Contains(t, line, "level=INFO")
-	assert.Contains(t, line, "inputTokens=3000")
-	assert.Contains(t, line, "dollars=")
+	assert.Contains(t, line, report.ID.String())
 }
 
 func TestAFailureIsPassedOnUnlogged(t *testing.T) {

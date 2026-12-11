@@ -93,6 +93,13 @@ service AdminService {
   rpc ListCredits(ListCreditsRequest) returns (ListCreditsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Records in arbitration each submission the judge ruled on before arbitration kept a record of the model's calls:
+  // the case as the game renders it now (the picture held, or the flag's public picture once opened), with the verdict
+  // and the reason kept. Never asks the model; a backfilled call says so. A submission whose picture is gone is left
+  // out. A second run records nothing. Run it with dry_run first.
+  rpc BackfillJudgeCalls(BackfillJudgeCallsRequest) returns (BackfillJudgeCallsResponse);
+
 }
 
 message AdminGrantCreditRequest {
@@ -268,4 +275,20 @@ message OpenSubmittedFlagRequest {
 
 message OpenSubmittedFlagResponse {
   Flag flag = 1;
+}
+
+message BackfillJudgeCallsRequest {
+  // Counts what it would record, and records nothing.
+  bool dry_run = 1;
+}
+
+message BackfillJudgeCallsResponse {
+  // The submissions the judge ruled on, every one read.
+  uint32 judged = 1;
+  // The submissions recorded, or that would be.
+  uint32 recorded = 2;
+  // The submissions arbitration holds a call of already.
+  uint32 recorded_before = 3;
+  // The submissions whose picture is gone.
+  uint32 skipped = 4;
 }

@@ -1,8 +1,9 @@
 # Support (`internal/support/`)
 
 What a player sends the operator (a suggestion, a bug report, a report of another player), the operator's answers by
-email, the player's replies, and the letters the operator writes first. It tells one event, `PlayerReported`, and takes
-one command, `DecideReport`. It asks player for names and addresses, never auth.
+email, the player's replies, and the letters the operator writes first. It tells one event, `PlayerReported`, takes
+one command, `DecideReport`, and answers one call, `GetReport`: a report as the event told it. It asks player for
+names and addresses, never auth.
 
 ## Notes
 

@@ -1,26 +1,25 @@
 package claude_judge_test
 
 import (
-	"encoding/json"
-	"io"
-	"net/http"
-	"net/http/httptest"
+	"context"
+	"errors"
+	"os"
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
+	arbitrationv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/claude_judge"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 )
 
-const (
-	policy = "# Chat moderation\n\nA slur goes."
-	key    = "sk-ant-test-key"
-)
+const policy = "# Chat moderation\n\nA slur goes."
 
 var (
 	at       = time.Date(2026, 11, 7, 20, 31, 0, 0, time.UTC)
@@ -49,53 +48,48 @@ func conversation() judgements.Conversation {
 }
 
 type fake struct {
-	status   int
-	answer   map[string]any
-	requests []map[string]any
+	answer   *arbitrationv1.ArbitrateResponse
+	err      error
+	requests []*arbitrationv1.ArbitrateRequest
 }
 
-func (f *fake) serve(t *testing.T) *httptest.Server {
-	t.Helper()
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, err := io.ReadAll(r.Body)
-		assert.NoError(t, err)
-		var request map[string]any
-		assert.NoError(t, json.Unmarshal(body, &request))
-		f.requests = append(f.requests, request)
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(f.status)
-		assert.NoError(t, json.NewEncoder(w).Encode(f.answer))
-	}))
-	t.Cleanup(server.Close)
-	return server
-}
-
-func message(stop string, text string) map[string]any {
-	return map[string]any{
-		"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-haiku-5-5",
-		"content": []map[string]any{
-			{"type": "thinking", "thinking": "", "signature": "sig"},
-			{"type": "text", "text": text},
-		},
-		"stop_reason": stop,
-		"usage": map[string]any{
-			"input_tokens": 3000, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 2500, "output_tokens": 300,
-		},
+func (f *fake) Arbitrate(
+	_ context.Context, req *connect.Request[arbitrationv1.ArbitrateRequest],
+) (*connect.Response[arbitrationv1.ArbitrateResponse], error) {
+	f.requests = append(f.requests, req.Msg)
+	if f.err != nil {
+		return nil, f.err
 	}
+	return connect.NewResponse(f.answer), nil
 }
 
-func judgeOf(t *testing.T, server *httptest.Server) *claude_judge.Judge {
-	t.Helper()
-	client, err := cpanthropic.NewClient(cpanthropic.Config{APIKey: key, BaseURL: server.URL})
+func answered(text string) *arbitrationv1.ArbitrateResponse {
+	return &arbitrationv1.ArbitrateResponse{Outcome: &arbitrationv1.ArbitrateResponse_Answered{
+		Answered: &arbitrationv1.Answered{Text: proto.String(text)},
+	}}
+}
+
+func judge(api *fake) *claude_judge.Judge {
+	return claude_judge.New(api, policy)
+}
+
+// The body the judge sent the API before arbitration, captured from the old path: the model must read the same.
+func TestTheModelReceivesWhatTheJudgeSentBeforeArbitration(t *testing.T) {
+	golden, err := os.ReadFile("testdata/sent_body.json")
 	require.NoError(t, err)
-	return claude_judge.New(client, claude_judge.DefaultModel, policy)
+
+	sent := arbitration.SentBody(t, judge(&fake{}).RequestOf(report, conversation()), arbitration.TaskConfig{
+		Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: time.Minute, Retries: 1,
+	})
+
+	assert.JSONEq(t, string(golden), string(sent))
 }
 
-func TestTheModelsAnswerIsTheJudgementAndItsCost(t *testing.T) {
-	api := &fake{status: http.StatusOK, answer: message("end_turn",
+func TestTheModelsAnswerIsTheJudgement(t *testing.T) {
+	api := &fake{answer: answered(
 		`{"category":"offence","severe":true,"offending":["m-2"],"what":"a racial slur","why":"A slur aimed at a player."}`)}
 
-	answer, err := judgeOf(t, api.serve(t)).Judge(t.Context(), report, conversation())
+	answer, err := judge(api).Judge(t.Context(), report, conversation())
 
 	require.NoError(t, err)
 	assert.Equal(t, judgements.CategoryOffence, answer.Category)
@@ -103,31 +97,9 @@ func TestTheModelsAnswerIsTheJudgementAndItsCost(t *testing.T) {
 	assert.Equal(t, []messages.MessageID{"m-2"}, answer.Offending)
 	assert.Equal(t, "a racial slur", answer.What)
 	assert.Equal(t, "A slur aimed at a player.", answer.Why)
-	assert.Equal(t, judgements.Spend{Model: "claude-haiku-5-5", Input: 3000, CacheRead: 2500, Output: 300}, answer.Spend)
-	// 3,000 in at $0.10, 2,500 read from the cache at $0.01, 300 out at $0.50, a million each.
-	assert.InDelta(t, 0.0003+0.000025+0.00015, answer.Spend.Dollars(), 1e-9)
-}
-
-func TestTheRequestCachesThePolicyAndAsksForTheAnswersShape(t *testing.T) {
-	api := &fake{status: http.StatusOK, answer: message("end_turn", `{"category":"none","severe":false,"offending":[],"what":"","why":""}`)}
-
-	_, err := judgeOf(t, api.serve(t)).Judge(t.Context(), report, conversation())
-
-	require.NoError(t, err)
 	require.Len(t, api.requests, 1)
-	request := api.requests[0]
-	assert.Equal(t, "claude-haiku-5-5", request["model"])
-	system := request["system"].([]any) //nolint:forcetypeassert // the request's shape is the test.
-	require.Len(t, system, 2)
-	assert.Equal(t, map[string]any{"type": "text", "text": claude_judge.Instructions}, system[0])
-	cached := system[1].(map[string]any) //nolint:forcetypeassert // the request's shape is the test.
-	assert.Contains(t, cached["text"], policy)
-	assert.Equal(t, map[string]any{"type": "ephemeral"}, cached["cache_control"])
-	config := request["output_config"].(map[string]any) //nolint:forcetypeassert // the request's shape is the test.
-	assert.Equal(t, "medium", config["effort"])
-	format := config["format"].(map[string]any) //nolint:forcetypeassert // the request's shape is the test.
-	assert.Equal(t, "json_schema", format["type"])
-	assert.NotContains(t, request, "tool_choice", "structured output, not a forced tool: the answer is held to the schema")
+	assert.Equal(t, arbitrationv1.Task_TASK_CHAT_REPORT, api.requests[0].GetTask())
+	assert.Equal(t, report.ID.String(), api.requests[0].GetSubject())
 }
 
 func TestThePromptNamesNobodyAndShowsThePlayersGifs(t *testing.T) {
@@ -143,10 +115,9 @@ func TestThePromptNamesNobodyAndShowsThePlayersGifs(t *testing.T) {
 	require.Len(t, images, 1)
 	assert.Equal(t, messages.MessageID("m-0"), images[0].ID)
 
-	content := claude_judge.ContentOf(report, conversation())
-	require.Len(t, content, 3)
-	require.NotNil(t, content[2].OfImage)
-	assert.Equal(t, gif.URL, content[2].OfImage.Source.OfURL.URL)
+	blocks := claude_judge.ContentOf(report, conversation()).GetBlocks()
+	require.Len(t, blocks, 3)
+	assert.Equal(t, gif.URL, blocks[2].GetPictureLink().GetUrl())
 }
 
 func TestAReportOfAPlayerSaysItNamesNoMessage(t *testing.T) {
@@ -160,49 +131,58 @@ func TestAReportOfAPlayerSaysItNamesNoMessage(t *testing.T) {
 }
 
 func TestARefusalIsNoAnswer(t *testing.T) {
-	answer := message("refusal", "")
-	answer["stop_details"] = map[string]any{"type": "refusal", "category": "general_harms", "explanation": ""}
-	api := &fake{status: http.StatusOK, answer: answer}
+	_, err := judge(&fake{answer: &arbitrationv1.ArbitrateResponse{Outcome: &arbitrationv1.ArbitrateResponse_Refused{
+		Refused: &arbitrationv1.Refused{Category: "general_harms"},
+	}}}).Judge(t.Context(), report, conversation())
 
-	_, err := judgeOf(t, api.serve(t)).Judge(t.Context(), report, conversation())
-
-	require.ErrorIs(t, err, claude_judge.ErrRefused)
+	require.ErrorIs(t, err, judgements.ErrRefused)
 	assert.Contains(t, err.Error(), "general_harms")
 }
 
-func TestARequestTheAPIRefusesIsRejectedAndNotTriedAgain(t *testing.T) {
-	api := &fake{status: http.StatusBadRequest, answer: map[string]any{
-		"type": "error", "error": map[string]any{"type": "invalid_request_error", "message": "could not fetch the image"},
-	}}
+func TestARequestTheAPIRefusesIsRejected(t *testing.T) {
+	_, err := judge(&fake{answer: &arbitrationv1.ArbitrateResponse{Outcome: &arbitrationv1.ArbitrateResponse_Rejected{
+		Rejected: &arbitrationv1.Rejected{Why: "HTTP 400: could not fetch the image"},
+	}}}).Judge(t.Context(), report, conversation())
 
-	_, err := judgeOf(t, api.serve(t)).Judge(t.Context(), report, conversation())
-
-	require.ErrorIs(t, err, claude_judge.ErrRejected)
-	assert.Len(t, api.requests, 1)
-	assert.NotContains(t, err.Error(), key, "the key never reaches a log")
+	require.ErrorIs(t, err, judgements.ErrRejected)
+	assert.Contains(t, err.Error(), "could not fetch the image")
 }
 
-func TestAnOverloadedAPIIsAFailureTheBusTriesAgain(t *testing.T) {
-	api := &fake{status: http.StatusInternalServerError, answer: map[string]any{
-		"type": "error", "error": map[string]any{"type": "api_error", "message": "overloaded"},
-	}}
-
-	_, err := judgeOf(t, api.serve(t)).Judge(t.Context(), report, conversation())
+func TestAnUnavailableAPIIsAFailureTheBusTriesAgain(t *testing.T) {
+	_, err := judge(&fake{err: connect.NewError(connect.CodeUnavailable, errors.New("HTTP 529: overloaded_error"))}).
+		Judge(t.Context(), report, conversation())
 
 	require.Error(t, err)
-	assert.NotErrorIs(t, err, claude_judge.ErrRejected)
+	assert.NotErrorIs(t, err, judgements.ErrRejected)
+	assert.NotErrorIs(t, err, judgements.ErrUnjudgeable)
 }
 
-func TestAnAnswerThatIsNotTheSchemasIsNoAnswer(t *testing.T) {
-	api := &fake{status: http.StatusOK, answer: message("end_turn", "I think it is fine.")}
+func TestWhatTheJudgeCannotReadIsNoAnswer(t *testing.T) {
+	for name, answer := range map[string]*arbitrationv1.ArbitrateResponse{
+		"not the schema's": answered("I think it is fine."),
+		"no text":          {Outcome: &arbitrationv1.ArbitrateResponse_Answered{Answered: &arbitrationv1.Answered{}}},
+		"cut short": {Outcome: &arbitrationv1.ArbitrateResponse_Stopped{
+			Stopped: &arbitrationv1.Stopped{StopReason: "max_tokens"},
+		}},
+	} {
+		_, err := judge(&fake{answer: answer}).Judge(t.Context(), report, conversation())
 
-	_, err := judgeOf(t, api.serve(t)).Judge(t.Context(), report, conversation())
-
-	require.ErrorIs(t, err, claude_judge.ErrNoAnswer)
+		require.ErrorIs(t, err, judgements.ErrNoAnswer, name)
+	}
 }
 
-func TestWithNoKeyNothingIsSent(t *testing.T) {
-	_, err := claude_judge.Unkeyed{}.Judge(t.Context(), report, conversation())
+func TestWithNoKeyThereIsNoJudge(t *testing.T) {
+	_, err := judge(&fake{answer: &arbitrationv1.ArbitrateResponse{
+		Outcome: &arbitrationv1.ArbitrateResponse_NoKey{NoKey: &arbitrationv1.NoKey{}},
+	}}).Judge(t.Context(), report, conversation())
 
-	require.ErrorIs(t, err, cpanthropic.ErrNoKey)
+	require.ErrorIs(t, err, judgements.ErrNoJudge)
+}
+
+func TestASpentCapIsTold(t *testing.T) {
+	_, err := judge(&fake{answer: &arbitrationv1.ArbitrateResponse{
+		Outcome: &arbitrationv1.ArbitrateResponse_Capped{Capped: &arbitrationv1.Capped{}},
+	}}).Judge(t.Context(), report, conversation())
+
+	require.ErrorIs(t, err, judgements.ErrCapped)
 }

@@ -1,0 +1,122 @@
+package arbitration
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+
+	"connectrpc.com/connect"
+
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1/arbitrationv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/arbitrate_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/erase_call_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/get_call_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/get_call_handler/call_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/get_call_picture_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/get_call_picture_handler/picture_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/list_calls_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/list_calls_handler/calls_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/record_past_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/claude_model"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/postgres_call_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/usecases/arbitrate_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/usecases/arbitrate_usecase/log_arbitrate"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/usecases/erase_call_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/usecases/erase_call_usecase/audit_erase_call"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/usecases/record_past_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/migrations"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
+)
+
+const moduleName = "arbitration"
+
+func NewModule(config Config) cpbootstrap.Module {
+	return cpbootstrap.Module{
+		Name:    moduleName,
+		Enabled: true,
+		DiSequence: func(ctx context.Context, props cpbootstrap.Props) error {
+			return build(ctx, config, props)
+		},
+	}
+}
+
+func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
+	clock := cptime.SystemClock{}
+
+	model, err := modelOf(config.Anthropic)
+	if err != nil {
+		return err
+	}
+
+	db := cppg.New(config.Database)
+	if err := db.ConnectCtx(ctx); err != nil {
+		return fmt.Errorf("failed to connect arbitration to postgres: %w", err)
+	}
+	if err := db.Migrate(ctx, migrations.FS); err != nil {
+		_ = db.Close()
+		return fmt.Errorf("failed to migrate the %s schema: %w", config.Database.Schema, err)
+	}
+
+	settings := config.Tasks.settings()
+	caps := map[calls.Task]calls.Limiter{}
+	var runners []cpbootstrap.Runner
+	for task, set := range settings {
+		if set.CallsPerHour == 0 {
+			continue
+		}
+		limiter := cpratelimit.New(string(task)+"-calls", cpratelimit.Config{
+			PerSecond: float64(set.CallsPerHour) / 3600, Burst: set.CallsPerHour,
+		}, clock)
+		caps[task] = limiter
+		runners = append(runners, limiter)
+	}
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, runners...))
+
+	store := postgres_call_store.New(db)
+	internal := arbitrationv1controller.InternalService{
+		ArbitrateHandler: arbitrate_handler.New(log_arbitrate.New(
+			arbitrate_usecase.New(calls.NewDesk(settings, caps), model, store, clock), props.Logger)),
+		RecordPastHandler: record_past_handler.New(record_past_usecase.New(store)),
+	}
+	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return arbitrationv1connect.NewInternalServiceHandler(internal, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount arbitration.v1.InternalService: %w", err)
+	}
+
+	admin := arbitrationv1controller.AdminService{
+		ListCallsHandler:      list_calls_handler.New(calls_query.NewPostgresQuery(db)),
+		GetCallHandler:        get_call_handler.New(call_query.NewPostgresQuery(db)),
+		GetCallPictureHandler: get_call_picture_handler.New(picture_query.NewPostgresQuery(db)),
+		EraseCallHandler: erase_call_handler.New(
+			audit_erase_call.New(erase_call_usecase.New(store, clock), props.Logger)),
+	}
+	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return arbitrationv1connect.NewAdminServiceHandler(admin, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount arbitration.v1.AdminService: %w", err)
+	}
+
+	props.Logger.Info("arbitration built", slog.String("schema", config.Database.Schema),
+		slog.Bool("keyed", config.Anthropic.APIKey != ""))
+	return nil
+}
+
+func modelOf(config cpanthropic.Config) (arbitrate_usecase.Model, error) {
+	client, err := cpanthropic.NewClient(config)
+	if errors.Is(err, cpanthropic.ErrNoKey) {
+		return claude_model.Unkeyed{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to build the client of Anthropic's API: %w", err)
+	}
+	return claude_model.New(client), nil
+}
