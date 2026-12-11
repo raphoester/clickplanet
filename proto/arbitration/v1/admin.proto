@@ -1,0 +1,126 @@
+syntax = "proto3";
+
+package arbitration.v1;
+
+import "arbitration/v1/call.proto";
+import "google/protobuf/timestamp.proto";
+
+// The record of every call to the judges' model: what was sent, what came back, what it cost. No authentication of
+// its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
+service AdminService {
+  // The calls recorded for one case, newest first: the task, the model, the effort, the tokens, the cost and the times,
+  // with no content. A subject is the game module's id of the case: a flag submission id, a chat report id.
+  rpc ListCalls(ListCallsRequest) returns (ListCallsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // One call as it was sent and answered: the instructions, the content with each picture's type, size and hash (a
+  // link's URL as it is), the answer, the model and its cost. A backfilled call says so: its model, effort and
+  // instructions are unknown, and its content is what the game module renders now. NotFound for an unknown call.
+  rpc GetCall(GetCallRequest) returns (GetCallResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // The bytes of one picture sent in a call, at its place in the content (from 0). NotFound for an unknown call or a
+  // place with no picture sent with its bytes; FailedPrecondition for an erased call.
+  rpc GetCallPicture(GetCallPictureRequest) returns (GetCallPictureResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Removes for good the content of one call, its text and its pictures, and the answer. The facts stay: the task, the
+  // subject, the model, the tokens, the cost, the times, marked erased. A second erase changes nothing. NotFound for an
+  // unknown call.
+  rpc EraseCall(EraseCallRequest) returns (EraseCallResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+enum Origin {
+  ORIGIN_UNSPECIFIED = 0;
+  // Recorded at the call: exactly what was sent and answered.
+  ORIGIN_LIVE = 1;
+  // Recorded later from what the game module kept: never what was sent.
+  ORIGIN_BACKFILLED = 2;
+}
+
+message CallFacts {
+  string call_id = 1;
+  Task task = 2;
+  string subject = 3;
+  Origin origin = 4;
+  // Empty for a backfilled call.
+  string model = 5;
+  // Empty for a backfilled call.
+  string effort = 6;
+  // Empty for a backfilled call.
+  string stop_reason = 7;
+  uint64 input_tokens = 8;
+  uint64 cache_write_tokens = 9;
+  uint64 cache_read_tokens = 10;
+  uint64 output_tokens = 11;
+  // In US dollars, at the prices of the model when the call was made.
+  double dollars = 12;
+  google.protobuf.Timestamp asked_at = 13;
+  google.protobuf.Timestamp answered_at = 14;
+  // Set when the content was erased.
+  google.protobuf.Timestamp erased_at = 15;
+}
+
+message ListCallsRequest {
+  Task task = 1;
+  string subject = 2;
+}
+
+message ListCallsResponse {
+  repeated CallFacts calls = 1;
+}
+
+message GetCallRequest {
+  string call_id = 1;
+}
+
+message GetCallResponse {
+  CallFacts facts = 1;
+  // The system blocks, in order. None for a backfilled call.
+  repeated Instruction instructions = 2;
+  // The user's message, a picture shown by its type, size and hash. Empty once erased.
+  repeated ShownBlock content = 3;
+  string answer_schema = 4;
+  uint32 max_tokens = 5;
+  // The API's whole answer as JSON for a live call; what the game module kept, as JSON, for a backfilled one. Empty once
+  // erased.
+  string answer = 6;
+}
+
+message ShownBlock {
+  oneof kind {
+    string text = 1;
+    PictureShown picture = 2;
+    PictureLink picture_link = 3;
+  }
+}
+
+message PictureShown {
+  string media_type = 1;
+  uint64 size = 2;
+  // The SHA-256 of the bytes, in hex.
+  string sha256 = 3;
+}
+
+message GetCallPictureRequest {
+  string call_id = 1;
+  // The block's place in the content, from 0.
+  uint32 position = 2;
+}
+
+message GetCallPictureResponse {
+  Picture picture = 1;
+}
+
+message EraseCallRequest {
+  string call_id = 1;
+}
+
+message EraseCallResponse {
+  CallFacts facts = 1;
+}

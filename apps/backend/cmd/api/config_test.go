@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconfigs"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
@@ -174,6 +175,11 @@ promo:
   redis: {address: localhost:6379}
 announcements:
   redis: {address: localhost:6379}
+arbitration:
+  database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: arbitration}
+  tasks:
+    flagSubmission: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 45s, retries: 1}
+    chatReport: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
 auth:
   enabled: true
   secret: "%s"
@@ -764,4 +770,24 @@ func TestTheProductionConfigConnectsClaudeOnTheAPIsDomain(t *testing.T) {
 	require.NoError(t, config.Auth.Validate())
 	require.NoError(t, config.MCP.Validate())
 	assert.NotEmpty(t, config.HTTPServer.AdminBindAddress, "the connector is served on the admin listener")
+}
+
+// The judges' tests prove that arbitration sends the API what the judges sent before it, with these settings: the
+// production config must be them, or the model reads something else.
+func TestProductionJudgesWithTheSettingsTheJudgesHadBeforeArbitration(t *testing.T) {
+	file := koanf.New(".")
+	require.NoError(t, file.Load(kfile.Provider("../../../../deploy/vps/backend.yaml"), yaml.Parser()))
+	var tasks arbitration.TasksConfig
+	require.NoError(t, file.UnmarshalWithConf("arbitration.tasks", &tasks, koanf.UnmarshalConf{
+		DecoderConfig: &mapstructure.DecoderConfig{
+			DecodeHook: mapstructure.StringToTimeDurationHookFunc(), ErrorUnused: true, Result: &tasks,
+		},
+	}))
+
+	assert.Equal(t, arbitration.TaskConfig{
+		Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: 45 * time.Second, Retries: 1,
+	}, tasks.FlagSubmission)
+	assert.Equal(t, arbitration.TaskConfig{
+		Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: time.Minute, Retries: 1, CallsPerHour: 6,
+	}, tasks.ChatReport)
 }

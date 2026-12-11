@@ -179,9 +179,12 @@ and the only one that costs money, so only a report reaches the model.
 
 - **Support tells each report (`PlayerReported`); the chat closes it with support's `DecideReport` command.** Support
   is upstream and never names the chat.
+- **The model is called through [arbitration](arbitration.md)** (task `chat_report`), which keeps the settings, the
+  cap and a record of each call. The chat keeps the case, the policy and the effect: `claude_judge` renders the report
+  and the conversation, and the code below acts on the answer.
 - **The cheap reads come first and the model last**, each a way out: a report judged already; a cheating report or a
   name's, left open for the antibot and the operator; a message judged already (many reports of one message are one
-  judgement); the conversation; the operator's own account, never acted on; the last 7 days of history; the hourly cap.
+  judgement); the conversation; the operator's own account, never acted on; the last 7 days of history.
 - **The model says what was said; the code says what it costs** (`judgements.Decide`, `Slate`). The model answers a
   category, whether it is severe, the message ids and a few words, held to a schema by structured outputs. The code
   counts the offence from the history's reasons (`offence N (chat|gifs)`) and picks the step. Child safety, self-harm,
@@ -195,8 +198,12 @@ and the only one that costs money, so only a report reaches the model.
   is left open and flagged**: a refusal (Haiku has no fallback model) or a 4xx, such as a GIF the API could not fetch.
 - **With no `ANTHROPIC_API_KEY` nothing is sent** and every report is left open. The subscription keeps up all the same,
   so a key added later judges what comes after it, not a backlog.
-- **The hourly cap (`chat.judge.callsPerHour`, 6) bounds the bill**: a flood held at the cap all month is about 4,320
-  calls, about $5.60, under the owner's $10 a month for every AI call. A spent cap leaves reports open, flagged.
+- **The hourly cap (`arbitration.tasks.chatReport.callsPerHour`, 6) bounds the bill**: a flood held at the cap all
+  month is about 4,320 calls, about $5.60, under the owner's $10 a month for every AI call. A spent cap leaves reports
+  open, flagged.
+- **`BackfillJudgeCalls` records the reports judged before arbitration**: each report the model read, whose report
+  support and whose messages the chat still keep, with the conversation as it stood at the judgement. It asks support
+  each report (`support.v1.InternalService/GetReport`).
 
 ## Replies
 

@@ -137,6 +137,33 @@ quizzes:
   redis:
     address: redis:6379
 
+arbitration:
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: arbitration
+  # One entry per task: what judges it, how long one call may take, and the most calls in an hour (0: no cap).
+  tasks:
+    flagSubmission:
+      model: claude-haiku-5-5
+      effort: medium
+      maxTokens: 4000
+      timeout: 45s
+      retries: 1
+      callsPerHour: 0
+    chatReport:
+      model: claude-haiku-5-5
+      effort: medium
+      maxTokens: 4000
+      timeout: 1m
+      retries: 1
+      # A report flood cannot spend more: the rest is left open for the operator.
+      callsPerHour: 6
+
 coins:
   database:
     host: postgres

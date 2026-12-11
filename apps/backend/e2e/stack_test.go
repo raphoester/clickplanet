@@ -25,6 +25,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1/scoringv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses"
 	"github.com/raphoester/clickplanet.lol-backend/internal/boxes"
@@ -131,10 +132,22 @@ func startGame(t *testing.T) gameStack {
 	gamemasterConfig := gamemaster.Config{Database: postgres.ConfigFor("gamemaster"), Redis: redis, DailyCutoff: 21 * time.Hour}
 	seasonRuns(t, gamemasterConfig.Database)
 
+	arbitrationConfig := arbitration.Config{
+		Database:  postgres.ConfigFor("arbitration"),
+		Anthropic: cpanthropic.Config{APIKey: judgeKey, BaseURL: startJudge(t)},
+		Tasks: arbitration.TasksConfig{
+			FlagSubmission: arbitration.TaskConfig{
+				Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: 5 * time.Second,
+			},
+			ChatReport: arbitration.TaskConfig{
+				Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: 5 * time.Second, CallsPerHour: 60,
+			},
+		},
+	}
+
 	chatConfig := chat.Config{Database: postgres.ConfigFor("chat"), Redis: redis}
 	chatConfig.RateLimiter.PerSecond = 100
 	chatConfig.RateLimiter.Burst = 100
-	chatConfig.Judge.Anthropic = cpanthropic.Config{APIKey: judgeKey, BaseURL: startJudge(t)}
 
 	bucket := startBucket(t)
 	supportConfig := support.Config{Database: postgres.ConfigFor("support"), Redis: redis}
@@ -173,7 +186,7 @@ func startGame(t *testing.T) gameStack {
 			Server: server,
 			Logger: logger,
 			Modules: []cpbootstrap.Module{
-				authModule, flags.NewModule(flagsConfig), planet.NewModule(planetConfig), boxes.NewModule(boxesConfig), bonuses.NewModule(bonusesConfig),
+				authModule, arbitration.NewModule(arbitrationConfig), flags.NewModule(flagsConfig), planet.NewModule(planetConfig), boxes.NewModule(boxesConfig), bonuses.NewModule(bonusesConfig),
 				quizzes.NewModule(quizzesConfig), coins.NewModule(coinsConfig),
 				antibot.NewModule(antibotConfig),
 				player.NewModule(playerConfig),

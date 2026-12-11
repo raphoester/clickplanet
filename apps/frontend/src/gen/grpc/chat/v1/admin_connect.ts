@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetMessageRequest, GetMessageResponse, GetMuteRequest, GetMuteResponse, GetRaidModeRequest, GetRaidModeResponse, ListMessagesRequest, ListMessagesResponse, ListModerationRequest, ListModerationResponse, MuteRequest, MuteResponse, RemoveMessageRequest, RemoveMessageResponse, SetRaidModeRequest, SetRaidModeResponse, UnmuteRequest, UnmuteResponse } from "./admin_pb.js";
+import { BackfillJudgeCallsRequest, BackfillJudgeCallsResponse, GetMessageRequest, GetMessageResponse, GetMuteRequest, GetMuteResponse, GetRaidModeRequest, GetRaidModeResponse, ListMessagesRequest, ListMessagesResponse, ListModerationRequest, ListModerationResponse, MuteRequest, MuteResponse, RemoveMessageRequest, RemoveMessageResponse, SetRaidModeRequest, SetRaidModeResponse, UnmuteRequest, UnmuteResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -125,6 +125,20 @@ export const AdminService = {
       O: GetRaidModeResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Records in arbitration each report the judge ruled on before arbitration kept a record of the model's calls, whose
+     * report and messages are still kept: the case as the chat renders it now, with the conversation as it stood at the
+     * judgement, and the verdict and the reason kept. Never asks the model; a backfilled call says so. A second run
+     * records nothing. Run it with dry_run first.
+     *
+     * @generated from rpc chat.v1.AdminService.BackfillJudgeCalls
+     */
+    backfillJudgeCalls: {
+      name: "BackfillJudgeCalls",
+      I: BackfillJudgeCallsRequest,
+      O: BackfillJudgeCallsResponse,
+      kind: MethodKind.Unary,
     },
   }
 } as const;

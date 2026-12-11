@@ -19,7 +19,7 @@ type Logged struct {
 
 var _ judge_report_usecase.Executor = (*Logged)(nil)
 
-// Every judgement, and what it cost: at Warn what the operator should look at (child safety, self-harm, cheating, a
+// Every judgement: at Warn what the operator should look at (child safety, self-harm, cheating, a
 // doubt, a severe offence, one after a 24-hour mute, the cap spent), at Info the rest. A failure is the subscriber's
 // log line, and the bus tries it again.
 func (l *Logged) Execute(ctx context.Context, report judgements.Report) (judge_report_usecase.Out, error) {
@@ -33,12 +33,6 @@ func (l *Logged) Execute(ctx context.Context, report judgements.Report) (judge_r
 		slog.String("report", report.ID.String()), slog.String("message", string(report.Message)),
 		slog.String("account", report.Reported.String()), slog.String("verdict", judged.Verdict.String()),
 		slog.String("reason", judged.Reason),
-	}
-	if out.Spend.Model != "" {
-		attributes = append(attributes,
-			slog.String("model", out.Spend.Model), slog.Int64("inputTokens", out.Spend.Input),
-			slog.Int64("cacheWriteTokens", out.Spend.CacheWrite), slog.Int64("cacheReadTokens", out.Spend.CacheRead),
-			slog.Int64("outputTokens", out.Spend.Output), slog.Float64("dollars", out.Spend.Dollars()))
 	}
 
 	switch {

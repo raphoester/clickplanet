@@ -38,6 +38,8 @@ var Hidden = []protoreflect.FullName{
 	"publishing.v1.AdminService.CreateMediaUpload",
 	"publishing.v1.AdminService.SchedulePost",
 	"promo.v1.AdminService.PostTeaser",
+	// A picture's bytes: the connector answers in text alone, so the console's listener serves them.
+	"arbitration.v1.AdminService.GetCallPicture",
 }
 
 type Tool struct {

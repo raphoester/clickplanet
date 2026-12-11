@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	supportv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/moderation"
 )
@@ -37,6 +38,22 @@ const (
 	ReasonChatAbuse
 	ReasonBadName
 )
+
+// A reason the chat does not know is judged as another one: what was said decides.
+func ReasonOf(reason supportv1.ReportReason) Reason {
+	switch reason {
+	case supportv1.ReportReason_REPORT_REASON_CHEATING:
+		return ReasonCheating
+	case supportv1.ReportReason_REPORT_REASON_CHAT_ABUSE:
+		return ReasonChatAbuse
+	case supportv1.ReportReason_REPORT_REASON_BAD_NAME:
+		return ReasonBadName
+	case supportv1.ReportReason_REPORT_REASON_OTHER, supportv1.ReportReason_REPORT_REASON_UNSPECIFIED:
+	}
+	return ReasonOther
+}
+
+var ErrReportGone = errors.New("support keeps the report no more")
 
 // What support tells: a player reported another one.
 type Report struct {

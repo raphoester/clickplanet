@@ -43,6 +43,19 @@ func (m *MemoryBucket) Held(_ context.Context, key string, most int64) ([]byte, 
 	return file, nil
 }
 
+func (m *MemoryBucket) Public(_ context.Context, key string, most int64) ([]byte, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	file, ok := m.published[key]
+	switch {
+	case !ok:
+		return nil, fmt.Errorf("%w: %s", ErrUnknownHeld, key)
+	case int64(len(file)) > most:
+		return nil, ErrTooLarge
+	}
+	return file, nil
+}
+
 func (m *MemoryBucket) Drop(_ context.Context, key string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

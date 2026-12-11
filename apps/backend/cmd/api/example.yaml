@@ -143,13 +143,6 @@ chat:
     maxTextLength: 280
     # Refused at send, on top of the phrases built in (messages.DefaultBannedPhrases); folded as they are.
     bannedPhrases: []
-  # The judge of the reports support tells. With no key it sends nothing, and every report waits for the operator.
-  judge:
-    anthropic:
-      apiKey: ""
-    model: claude-haiku-5-5
-    # The most reports the model judges in an hour; the rest are left open.
-    callsPerHour: 6
   rateLimiter:
     perSecond: 0.33
     burst: 5
@@ -368,6 +361,39 @@ quizzes:
 
 # The coins each account earns by playing. What the game pays in them is the rule sets postgres keeps
 # (coins.rule_sets), edited on the backoffice.
+# The calls to the model that judges for the flags and the chat, and the record of each call. With no key it sends
+# nothing: every flag and every report waits for the operator.
+arbitration:
+  database:
+    host: localhost
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: arbitration
+    pool:
+      maxOpenConns: 2
+  anthropic:
+    apiKey: ""
+  # One entry per task: what judges it, how long one call may take, and the most calls in an hour (0: no cap).
+  tasks:
+    flagSubmission:
+      model: claude-haiku-5-5
+      effort: medium
+      maxTokens: 4000
+      timeout: 45s
+      retries: 1
+      callsPerHour: 0
+    chatReport:
+      model: claude-haiku-5-5
+      effort: medium
+      maxTokens: 4000
+      timeout: 1m
+      retries: 1
+      # A report flood cannot spend more: the rest is left open for the operator.
+      callsPerHour: 6
+
 coins:
   database:
     host: localhost

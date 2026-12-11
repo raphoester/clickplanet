@@ -70,6 +70,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/create_upload_handler"
 	admin_decide_report_handler "github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/decide_report_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/get_attachment_rules_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/get_report_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/get_report_handler/report_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_letters_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_letters_handler/letters_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_notes_handler"
@@ -250,6 +252,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return supportv1connect.NewAdminServiceHandler(adminService, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount support.v1.AdminService: %w", err)
+	}
+	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
+		return supportv1connect.NewInternalServiceHandler(supportv1controller.InternalService{
+			GetReportHandler: get_report_handler.New(report_query.NewPostgresQuery(db)),
+		}, options...)
+	}); err != nil {
+		return fmt.Errorf("failed to mount support.v1.InternalService: %w", err)
 	}
 
 	if config.Mailroom.Secret != "" {
