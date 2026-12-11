@@ -274,6 +274,22 @@ progression:
     address: localhost:6379
     password: ""
 
+# What each account was shown of the guides and notices, on every browser it played on.
+guides:
+  database:
+    host: localhost
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: guides
+    pool:
+      maxOpenConns: 2
+  redis:
+    address: localhost:6379
+    password: ""
+
 scoring:
   database:
     host: localhost

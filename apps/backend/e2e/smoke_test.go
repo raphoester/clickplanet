@@ -14,6 +14,7 @@ import (
 
 	authv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/auth/v1"
 	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
+	guidesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/guides/v1"
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
@@ -69,6 +70,19 @@ func (s *testSuite) TestATakeCountsOnThePlayersStatsAndInTheSeason() {
 		5*time.Second, 20*time.Millisecond, "and to scoring")
 	assert.EventuallyWithT(t, func(c *assert.CollectT) { assert.NotNil(c, s.game.roundStandingOf(tickOf(t, c), "pt")) },
 		10*time.Second, 100*time.Millisecond, "scoring reads the map from planet for today's round")
+}
+
+func (s *testSuite) TestAGuestKeepsItsGuidesAndReadsItsTakes() {
+	t := s.T()
+	ada := s.game.newPlayer(t)
+	ada.click(4, "it")
+	seen := time.Now().Truncate(time.Millisecond)
+
+	ada.markGuides(&guidesv1.Mark{Guide: guidesv1.Guide_GUIDE_FORTIFY, Key: "seen", AtUnixMs: seen.UnixMilli()})
+
+	assert.Equal(t, []*guidesv1.Mark{{Guide: guidesv1.Guide_GUIDE_FORTIFY, Key: "seen", AtUnixMs: seen.UnixMilli()}}, ada.marks())
+	assert.EventuallyWithT(t, func(c *assert.CollectT) { assert.EqualValues(c, 1, ada.on(c).ownStats().GetTilesTaken()) },
+		5*time.Second, 20*time.Millisecond, "a guest reads its own takes: the page's newcomer fact")
 }
 
 func (s *testSuite) TestATakeCountsOnThePlayersCountriesUntilARevertForgetsIt() {
@@ -217,6 +231,7 @@ func (s *testSuite) TestADeletedAccountIsForgottenByEveryModule() {
 	leaving := s.game.namedPlayer(t, "google-leaving", "Leaving")
 	leaving.click(3, "es")
 	leaving.markSeen(time.Now().Add(-time.Minute))
+	leaving.markGuides(&guidesv1.Mark{Guide: guidesv1.Guide_GUIDE_FORTIFY, Key: "seen", AtUnixMs: time.Now().UnixMilli()})
 	leaving.reportBug("a bug before leaving")
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		assert.EqualValues(c, 1, leaving.on(c).stats().GetTilesTaken(), "progression")
@@ -260,6 +275,7 @@ func (s *testSuite) TestADeletedAccountIsForgottenByEveryModule() {
 		assert.Zero(c, leaving.on(c).stats().GetTilesTaken(), "progression")
 		assert.Zero(c, leaving.on(c).myTally().GetTiles(), "scoring")
 		assert.Zero(c, leaving.on(c).history().GetSeenUntilUnixMs(), "chat")
+		assert.Empty(c, leaving.on(c).marks(), "guides")
 		assert.Zero(c, leaving.on(c).takenForTheFlag(), "missions")
 		note := s.game.noteOf(tickOf(t, c), "a bug before leaving")
 		require.NotNil(c, note, "support keeps the note")

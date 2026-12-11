@@ -172,6 +172,9 @@ clips:
 promo:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: promo}
   redis: {address: localhost:6379}
+guides:
+  database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: guides}
+  redis: {address: localhost:6379}
 announcements:
   redis: {address: localhost:6379}
 auth:
@@ -683,6 +686,7 @@ func TestEveryModuleOfProductionTalksToTheSameRedis(t *testing.T) {
 		"auth": config.Auth.Redis, "chat": config.Chat.Redis, "announcements": config.Announcements.Redis,
 		"player":      config.Player.Redis,
 		"progression": config.Progression.Redis,
+		"guides":      config.Guides.Redis,
 		"scoring":     config.Scoring.Redis, "support": config.Support.Redis, "missions": config.Missions.Redis, "flagMissions": config.FlagMissions.Redis,
 		"boxes": config.Boxes.Redis, "bonuses": config.Bonuses.Redis, "quizzes": config.Quizzes.Redis,
 		"coins":   config.Coins.Redis,

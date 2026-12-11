@@ -29,6 +29,7 @@ func NewSessionInterceptor(verifier cpconnect.SessionVerifier, clock cptime.Cloc
 		cpconnect.Attested(progressionv1connect.ProgressionServiceWearTitleProcedure),
 		cpconnect.Identified(progressionv1connect.ProgressionServiceGetTakesByCountryProcedure),
 		cpconnect.Identified(progressionv1connect.ProgressionServiceGetLevelProcedure),
+		cpconnect.Identified(progressionv1connect.ProgressionServiceGetStatsProcedure),
 	)
 }
 
