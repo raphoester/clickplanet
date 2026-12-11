@@ -5,7 +5,6 @@ package judgements
 import (
 	"context"
 	"fmt"
-	"slices"
 	"sync"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
@@ -44,25 +43,6 @@ func (m *MemoryStore) Judgement(_ context.Context, submission submissions.Submis
 		return Judgement{}, fmt.Errorf("%w: %s", ErrUnjudged, submission)
 	}
 	return row.Restore()
-}
-
-func (m *MemoryStore) Judgements(context.Context) ([]Judgement, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	rows := make([]Snapshot, 0, len(m.rows))
-	for _, row := range m.rows {
-		rows = append(rows, row)
-	}
-	slices.SortFunc(rows, func(a, b Snapshot) int { return a.JudgedAt.Compare(b.JudgedAt) })
-	judged := make([]Judgement, 0, len(rows))
-	for _, row := range rows {
-		judgement, err := row.Restore()
-		if err != nil {
-			return nil, err
-		}
-		judged = append(judged, judgement)
-	}
-	return judged, nil
 }
 
 func (m *MemoryStore) Save(_ context.Context, judgement Judgement) error {

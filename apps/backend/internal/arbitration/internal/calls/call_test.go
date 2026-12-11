@@ -67,27 +67,6 @@ func TestTheStopReasonSaysHowTheModelEnded(t *testing.T) {
 	assert.Equal(t, calls.Stopped, calls.Reply{StopReason: "max_tokens"}.Ending())
 }
 
-func TestABackfilledCallIsMarkedAndHasOneIdPerSubject(t *testing.T) {
-	first, err := calls.BackfilledCall(calls.FlagSubmission, "sub-1", content(), `{"verdict":"approve"}`, at, nil)
-	require.NoError(t, err)
-	again, err := calls.BackfilledCall(calls.FlagSubmission, "sub-1", content(), `{"verdict":"approve"}`, at, nil)
-	require.NoError(t, err)
-	other, err := calls.BackfilledCall(calls.ChatReport, "sub-1", content(), "{}", at, nil)
-	require.NoError(t, err)
-
-	kept := first.TakeSnapshot()
-	assert.Equal(t, calls.Backfilled, kept.Origin)
-	assert.Empty(t, kept.Model, "a backfilled call never passes for what was sent")
-	assert.Empty(t, kept.Instructions)
-	assert.Empty(t, kept.StopReason)
-	assert.Equal(t, at, kept.AskedAt)
-	assert.Equal(t, kept.ID, again.TakeSnapshot().ID)
-	assert.NotEqual(t, kept.ID, other.TakeSnapshot().ID)
-
-	_, err = calls.BackfilledCall(calls.FlagSubmission, "sub-1", content(), "{}", at, []calls.Call{first})
-	require.ErrorIs(t, err, calls.ErrRecordedAlready)
-}
-
 func TestAnErasedCallKeepsItsFactsAndLosesItsContentForGood(t *testing.T) {
 	call, err := calls.Answered(calls.CallID{15: 1}, question(), haiku,
 		calls.Reply{Raw: `{"id":"msg_1"}`, StopReason: "end_turn"}, at, at)

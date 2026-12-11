@@ -40,13 +40,12 @@ type Instruction struct {
 }
 
 var (
-	ErrBadCallID       = errors.New("a bad call id")
-	ErrUnknownCall     = errors.New("no such call")
-	ErrNoSubject       = errors.New("no subject")
-	ErrNoContent       = errors.New("no content")
-	ErrBadSchema       = errors.New("an answer schema that is not JSON")
-	ErrInvalidCall     = errors.New("an invalid call")
-	ErrRecordedAlready = errors.New("a subject recorded already")
+	ErrBadCallID   = errors.New("a bad call id")
+	ErrUnknownCall = errors.New("no such call")
+	ErrNoSubject   = errors.New("no subject")
+	ErrNoContent   = errors.New("no content")
+	ErrBadSchema   = errors.New("an answer schema that is not JSON")
+	ErrInvalidCall = errors.New("an invalid call")
 )
 
 // What a game module asks of a task's model.
@@ -138,25 +137,6 @@ func Answered(id CallID, asked Question, settings Settings, reply Reply, askedAt
 		Instructions: asked.Instructions, Content: asked.Content, Schema: asked.Schema,
 		Answer: reply.Raw, StopReason: reply.StopReason, Usage: reply.Usage, Dollars: price.Dollars(reply.Usage),
 		AskedAt: askedAt, AnsweredAt: answeredAt,
-	}.Restore()
-}
-
-var backfills = uuid.MustParse("6f0c6a51-6d38-4f7e-9b0e-2b8f5d0c4e17")
-
-// A case judged before any record, from what the game module kept: never what was sent. Earlier is the subject's
-// calls recorded already: one of them is ErrRecordedAlready.
-func BackfilledCall(
-	task Task, subject Subject, content *arbitrationv1.Content, answer string, decidedAt time.Time, earlier []Call,
-) (Call, error) {
-	if len(earlier) > 0 {
-		return Call{}, ErrRecordedAlready
-	}
-	if !task.known() {
-		return Call{}, fmt.Errorf("%w: %q", ErrUnknownTask, string(task))
-	}
-	return Snapshot{
-		ID: CallID(uuid.NewSHA1(backfills, []byte(string(task)+":"+string(subject)))), Task: task, Subject: subject,
-		Origin: Backfilled, Content: content, Answer: answer, AskedAt: decidedAt, AnsweredAt: decidedAt,
 	}.Restore()
 }
 

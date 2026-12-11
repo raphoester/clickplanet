@@ -73,25 +73,3 @@ func (s *StoreContractSuite) TestAnErasedCallKeepsItsFacts() {
 	want.Content, want.Answer, want.ErasedAt = &arbitrationv1.Content{}, "", contractAt.Add(time.Hour)
 	s.equal(want, kept.TakeSnapshot())
 }
-
-func (s *StoreContractSuite) TestTheCallsOfASubjectComeNewestFirst() {
-	store := s.NewStore()
-	first, second, other := contractCall(), contractCall(), contractCall()
-	second.ID, second.AskedAt, second.AnsweredAt = CallID{15: 2}, contractAt.Add(time.Hour), contractAt.Add(time.Hour)
-	other.ID, other.Subject = CallID{15: 3}, "report-2"
-	for _, kept := range []Snapshot{first, second, other} {
-		call, err := kept.Restore()
-		s.Require().NoError(err)
-		s.Require().NoError(store.Save(s.T().Context(), call))
-	}
-
-	found, err := store.CallsOf(s.T().Context(), ChatReport, "report-1")
-	s.Require().NoError(err)
-
-	s.Require().Len(found, 2)
-	s.Equal(CallID{15: 2}, found[0].TakeSnapshot().ID)
-	s.Equal(CallID{15: 1}, found[1].TakeSnapshot().ID)
-	none, err := store.CallsOf(s.T().Context(), FlagSubmission, "report-1")
-	s.Require().NoError(err)
-	s.Empty(none)
-}

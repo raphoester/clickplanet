@@ -3,7 +3,6 @@ syntax = "proto3";
 package arbitration.v1;
 
 import "arbitration/v1/call.proto";
-import "google/protobuf/timestamp.proto";
 
 // What a game module asks of arbitration. Never the public router.
 service InternalService {
@@ -11,12 +10,6 @@ service InternalService {
   // or why it said nothing. Unavailable when the API could not be asked: try again later. InvalidArgument for no task,
   // no subject, no content or a schema that is not JSON.
   rpc Arbitrate(ArbitrateRequest) returns (ArbitrateResponse);
-
-  // Records a case judged before arbitration kept any record, with the answer the game module kept. Never asks the
-  // model. A subject recorded already is left: a second run records nothing.
-  rpc RecordPast(RecordPastRequest) returns (RecordPastResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
 }
 
 message ArbitrateRequest {
@@ -67,22 +60,4 @@ message Capped {}
 message Rejected {
   // The status and the API's error type, never the request.
   string why = 1;
-}
-
-message RecordPastRequest {
-  Task task = 1;
-  string subject = 2;
-  // The case as the game module renders it now, as near as it can to what the model read then.
-  Content content = 3;
-  // What the game module kept of the judgement, as JSON.
-  string answer = 4;
-  // When the game module kept it.
-  google.protobuf.Timestamp decided_at = 5;
-  // True: answers whether it would record, and records nothing.
-  bool dry_run = 6;
-}
-
-message RecordPastResponse {
-  // False for a subject recorded already.
-  bool recorded = 1;
 }

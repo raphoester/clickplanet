@@ -78,10 +78,6 @@ func (b *Bucket) Held(ctx context.Context, key string, most int64) ([]byte, erro
 	return file, nil
 }
 
-func (b *Bucket) Public(ctx context.Context, key string, most int64) ([]byte, error) {
-	return b.Held(ctx, key, most)
-}
-
 func (b *Bucket) Drop(ctx context.Context, key string) error {
 	return off(b.files.Delete(ctx, key))
 }
