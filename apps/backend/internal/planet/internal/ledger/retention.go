@@ -28,6 +28,11 @@ func (c Config) Validate() error {
 	return nil
 }
 
+// Kept is how long a take keeps its address.
+func (c Config) Kept() time.Duration {
+	return c.withDefaults().Retention
+}
+
 func (c Config) withDefaults() Config {
 	if c.Retention <= 0 {
 		c.Retention = defaultRetention

@@ -126,9 +126,10 @@ one, never both.
   - **It stops at the current season**: an ended season never changes, since a change would break its scoring history,
     and its replay is a snapshot built once. Between a season's end and the next reset, the ended season is still the
     current one.
-  - **It is refused while an arena plays**: the forget would hide the world's takes it did not undo.
-  - **An interrupted revert forgets nothing and can be run again**; a finished one forgets the caller's takes, so a
-    second run gives back nothing more.
+  - **It runs in the background, one at a time, and waits while an arena plays**: the call answers with an id at once,
+    and `GetReverts` says how it ended (see [A revert runs in the background](revert-erasure.md#a-revert-runs-in-the-background-and-is-kept)).
+  - **An interrupted revert forgets nothing and runs again**; a finished one forgets the caller's takes, so a second run
+    gives back nothing more.
 - **`UnbanPlayer` lifts the latest ban and forgets its offence**, so the next ban takes the step the lifted one took. **A
   ban that already ended is lifted too**: otherwise a false positive's ended ban kept its offence, one flag away from a
   week. **One call forgets one offence**: an older one still counts, since a scope may be shared. It lifts only the key

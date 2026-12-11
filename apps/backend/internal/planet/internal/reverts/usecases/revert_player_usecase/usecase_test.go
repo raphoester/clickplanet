@@ -13,7 +13,7 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/revert_player_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/usecases/revert_player_usecase"
 )
 
 type stubMap struct {
@@ -71,6 +71,8 @@ type world struct {
 	entries  []ledger.Entry
 	reset    int
 	switches map[int]func(ledger.Replayed)
+	// What happens on the map while the revert reads the ledger.
+	meanwhile func()
 }
 
 func newWorld(t *testing.T) *world {
@@ -89,6 +91,9 @@ func (w *world) Replay(_ context.Context, start func(first clicks.Stage) ledger.
 	}
 	if change, ok := w.switches[len(w.entries)]; ok {
 		change(replayed)
+	}
+	if w.meanwhile != nil {
+		w.meanwhile()
 	}
 	return ledger.Span{From: ledger.Position(w.reset), Before: ledger.Position(len(w.entries))}, nil
 }
@@ -248,6 +253,55 @@ func TestItStopsWhenTheContextEndsAndSaysHowFarItGot(t *testing.T) {
 
 	assert.Equal(t, 2, out.Restored, "the first batch went before the pause noticed")
 	assert.Equal(t, 5, book.kept("9.9.9.9"), "an interrupted revert can be run again")
+}
+
+func TestAStoppedRevertForgetsNothingOfWhatItGaveBack(t *testing.T) {
+	book, tiles := setup(t)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	out, err := revert(book, tiles, 10).Execute(ctx, revert_player_usecase.In{Scope: "9.9.9.9"})
+	require.ErrorIs(t, err, context.Canceled)
+
+	assert.Equal(t, 3, out.Restored)
+	assert.Equal(t, 5, book.kept("9.9.9.9"), "the ledger's last flush may have passed: the next run forgets")
+}
+
+func TestARevertGivesBackNothingWhenAnArenaOpensAsItReads(t *testing.T) {
+	book, tiles := setup(t)
+	book.meanwhile = func() { tiles.playing = clicks.MapID("battle").On(clicks.TestBoard) }
+
+	_, err := revert(book, tiles, 10).Execute(t.Context(), revert_player_usecase.In{Scope: "9.9.9.9"})
+
+	require.ErrorIs(t, err, revert_player_usecase.ErrMapChanged)
+	assert.Empty(t, tiles.batches, "the arena's tiles are none of the world's")
+	assert.Equal(t, 5, book.kept("9.9.9.9"), "nothing forgotten")
+}
+
+func TestARevertStopsBetweenTwoBatchesWhenTheMapChanges(t *testing.T) {
+	book, tiles := setup(t)
+	useCase := revert_player_usecase.New(book, book, &switchingMap{stubMap: tiles, after: 1}, clicks.Pacing{Batch: 2})
+
+	out, err := useCase.Execute(t.Context(), revert_player_usecase.In{Scope: "9.9.9.9"})
+
+	require.ErrorIs(t, err, revert_player_usecase.ErrMapChanged)
+	assert.Equal(t, 2, out.Restored)
+	assert.Equal(t, 5, book.kept("9.9.9.9"), "nothing forgotten")
+}
+
+// switchingMap opens an arena once it restored this many batches.
+type switchingMap struct {
+	*stubMap
+	after int
+}
+
+func (m *switchingMap) Restore(ctx context.Context, restorations []clicks.Restoration) (int, error) {
+	restored, err := m.stubMap.Restore(ctx, restorations)
+	if len(m.batches) == m.after {
+		m.playing = clicks.MapID("battle").On(clicks.TestBoard)
+	}
+	return restored, err
 }
 
 func TestAnAccountIsRevertedWhateverScopeItTookFrom(t *testing.T) {

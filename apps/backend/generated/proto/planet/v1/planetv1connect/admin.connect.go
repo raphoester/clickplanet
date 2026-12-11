@@ -41,6 +41,8 @@ const (
 	// AdminServiceRevertPlayerProcedure is the fully-qualified name of the AdminService's RevertPlayer
 	// RPC.
 	AdminServiceRevertPlayerProcedure = "/planet.v1.AdminService/RevertPlayer"
+	// AdminServiceGetRevertsProcedure is the fully-qualified name of the AdminService's GetReverts RPC.
+	AdminServiceGetRevertsProcedure = "/planet.v1.AdminService/GetReverts"
 	// AdminServiceGrantChargesProcedure is the fully-qualified name of the AdminService's GrantCharges
 	// RPC.
 	AdminServiceGrantChargesProcedure = "/planet.v1.AdminService/GrantCharges"
@@ -77,13 +79,18 @@ type AdminServiceClient interface {
 	// Who takes the most tiles, every flag and the whole map, within the ledger's last 72 hours: most takes first, then
 	// most tiles held. Many takes and few tiles held is a player painting and being painted over, a bot's usual shape.
 	TopPlayers(context.Context, *connect.Request[v1.TopPlayersRequest]) (*connect.Response[v1.TopPlayersResponse], error)
-	// Gives each tile of the map in play back to what it would show had the caller never played, when it still shows
-	// what the caller's takes made of it: its owner, and the shields the caller struck on it. Then forgets the caller's
-	// takes, so every history shows none of them. An account reaches every take since the last reset, from every scope
-	// and on every board (a take a switch of board carried over too); a scope reaches the ledger's last 72 hours, since
-	// older takes keep no address. touched counts the tiles of the map in play the caller's takes changed, held those
-	// that still show it, shields the shields held gives back. Run again, it gives back nothing more.
+	// Asks a revert of one player, and answers at once with its revert_id: the server keeps the ask, then runs it in the
+	// background, one revert at a time, and only while the world's map plays. GetReverts says when it ends and what it
+	// gave back, a minute or more later: a revert reads the season's whole ledger. A revert gives each tile of the map in
+	// play back to what it would show had the caller never played, when it still shows what the caller's takes made of
+	// it: its owner, and the shields the caller struck on it. Then it forgets the caller's takes, so every history shows
+	// none of them. An account reaches every take since the last reset, from every scope and on every board (a take a
+	// switch of board carried over too); a scope reaches the ledger's last 72 hours, since older takes keep no address.
+	// Run again, it gives back nothing more.
 	RevertPlayer(context.Context, *connect.Request[v1.RevertPlayerRequest]) (*connect.Response[v1.RevertPlayerResponse], error)
+	// The reverts asked of one player, the newest first, 20 at most: who asked, when, whether it was a dry run, where
+	// it stands, and what it counted and gave back. Read it again until the revert RevertPlayer answered ends.
+	GetReverts(context.Context, *connect.Request[v1.GetRevertsRequest]) (*connect.Response[v1.GetRevertsResponse], error)
 	// Gives one account bonus charges, as a caught box would, each kind up to what a hand holds of it under the rules in
 	// force, and none of a kind they turn off. before and after say what fit. The player sees them at once on the page.
 	GrantCharges(context.Context, *connect.Request[v1.GrantChargesRequest]) (*connect.Response[v1.GrantChargesResponse], error)
@@ -146,6 +153,13 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AdminServiceRevertPlayerProcedure,
 			connect.WithSchema(adminServiceMethods.ByName("RevertPlayer")),
+			connect.WithClientOptions(opts...),
+		),
+		getReverts: connect.NewClient[v1.GetRevertsRequest, v1.GetRevertsResponse](
+			httpClient,
+			baseURL+AdminServiceGetRevertsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetReverts")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		grantCharges: connect.NewClient[v1.GrantChargesRequest, v1.GrantChargesResponse](
@@ -214,6 +228,7 @@ type adminServiceClient struct {
 	findPlayers       *connect.Client[v1.FindPlayersRequest, v1.FindPlayersResponse]
 	topPlayers        *connect.Client[v1.TopPlayersRequest, v1.TopPlayersResponse]
 	revertPlayer      *connect.Client[v1.RevertPlayerRequest, v1.RevertPlayerResponse]
+	getReverts        *connect.Client[v1.GetRevertsRequest, v1.GetRevertsResponse]
 	grantCharges      *connect.Client[v1.GrantChargesRequest, v1.GrantChargesResponse]
 	getReplay         *connect.Client[v1.GetReplayRequest, v1.GetReplayResponse]
 	releaseAllegiance *connect.Client[v1.ReleaseAllegianceRequest, v1.ReleaseAllegianceResponse]
@@ -238,6 +253,11 @@ func (c *adminServiceClient) TopPlayers(ctx context.Context, req *connect.Reques
 // RevertPlayer calls planet.v1.AdminService.RevertPlayer.
 func (c *adminServiceClient) RevertPlayer(ctx context.Context, req *connect.Request[v1.RevertPlayerRequest]) (*connect.Response[v1.RevertPlayerResponse], error) {
 	return c.revertPlayer.CallUnary(ctx, req)
+}
+
+// GetReverts calls planet.v1.AdminService.GetReverts.
+func (c *adminServiceClient) GetReverts(ctx context.Context, req *connect.Request[v1.GetRevertsRequest]) (*connect.Response[v1.GetRevertsResponse], error) {
+	return c.getReverts.CallUnary(ctx, req)
 }
 
 // GrantCharges calls planet.v1.AdminService.GrantCharges.
@@ -295,13 +315,18 @@ type AdminServiceHandler interface {
 	// Who takes the most tiles, every flag and the whole map, within the ledger's last 72 hours: most takes first, then
 	// most tiles held. Many takes and few tiles held is a player painting and being painted over, a bot's usual shape.
 	TopPlayers(context.Context, *connect.Request[v1.TopPlayersRequest]) (*connect.Response[v1.TopPlayersResponse], error)
-	// Gives each tile of the map in play back to what it would show had the caller never played, when it still shows
-	// what the caller's takes made of it: its owner, and the shields the caller struck on it. Then forgets the caller's
-	// takes, so every history shows none of them. An account reaches every take since the last reset, from every scope
-	// and on every board (a take a switch of board carried over too); a scope reaches the ledger's last 72 hours, since
-	// older takes keep no address. touched counts the tiles of the map in play the caller's takes changed, held those
-	// that still show it, shields the shields held gives back. Run again, it gives back nothing more.
+	// Asks a revert of one player, and answers at once with its revert_id: the server keeps the ask, then runs it in the
+	// background, one revert at a time, and only while the world's map plays. GetReverts says when it ends and what it
+	// gave back, a minute or more later: a revert reads the season's whole ledger. A revert gives each tile of the map in
+	// play back to what it would show had the caller never played, when it still shows what the caller's takes made of
+	// it: its owner, and the shields the caller struck on it. Then it forgets the caller's takes, so every history shows
+	// none of them. An account reaches every take since the last reset, from every scope and on every board (a take a
+	// switch of board carried over too); a scope reaches the ledger's last 72 hours, since older takes keep no address.
+	// Run again, it gives back nothing more.
 	RevertPlayer(context.Context, *connect.Request[v1.RevertPlayerRequest]) (*connect.Response[v1.RevertPlayerResponse], error)
+	// The reverts asked of one player, the newest first, 20 at most: who asked, when, whether it was a dry run, where
+	// it stands, and what it counted and gave back. Read it again until the revert RevertPlayer answered ends.
+	GetReverts(context.Context, *connect.Request[v1.GetRevertsRequest]) (*connect.Response[v1.GetRevertsResponse], error)
 	// Gives one account bonus charges, as a caught box would, each kind up to what a hand holds of it under the rules in
 	// force, and none of a kind they turn off. before and after say what fit. The player sees them at once on the page.
 	GrantCharges(context.Context, *connect.Request[v1.GrantChargesRequest]) (*connect.Response[v1.GrantChargesResponse], error)
@@ -360,6 +385,13 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		AdminServiceRevertPlayerProcedure,
 		svc.RevertPlayer,
 		connect.WithSchema(adminServiceMethods.ByName("RevertPlayer")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetRevertsHandler := connect.NewUnaryHandler(
+		AdminServiceGetRevertsProcedure,
+		svc.GetReverts,
+		connect.WithSchema(adminServiceMethods.ByName("GetReverts")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	adminServiceGrantChargesHandler := connect.NewUnaryHandler(
@@ -428,6 +460,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceTopPlayersHandler.ServeHTTP(w, r)
 		case AdminServiceRevertPlayerProcedure:
 			adminServiceRevertPlayerHandler.ServeHTTP(w, r)
+		case AdminServiceGetRevertsProcedure:
+			adminServiceGetRevertsHandler.ServeHTTP(w, r)
 		case AdminServiceGrantChargesProcedure:
 			adminServiceGrantChargesHandler.ServeHTTP(w, r)
 		case AdminServiceGetReplayProcedure:
@@ -465,6 +499,10 @@ func (UnimplementedAdminServiceHandler) TopPlayers(context.Context, *connect.Req
 
 func (UnimplementedAdminServiceHandler) RevertPlayer(context.Context, *connect.Request[v1.RevertPlayerRequest]) (*connect.Response[v1.RevertPlayerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.AdminService.RevertPlayer is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetReverts(context.Context, *connect.Request[v1.GetRevertsRequest]) (*connect.Response[v1.GetRevertsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.AdminService.GetReverts is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) GrantCharges(context.Context, *connect.Request[v1.GrantChargesRequest]) (*connect.Response[v1.GrantChargesResponse], error) {

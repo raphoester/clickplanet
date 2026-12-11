@@ -10,6 +10,59 @@ import { BoardEra } from "./history_pb.js";
 import { Rules } from "./rules_pb.js";
 
 /**
+ * @generated from enum planet.v1.RevertState
+ */
+export enum RevertState {
+  /**
+   * @generated from enum value: REVERT_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * It waits its turn, or the world's map while an arena plays. A server stopped while it ran puts it back here.
+   *
+   * @generated from enum value: REVERT_STATE_WAITING = 1;
+   */
+  WAITING = 1,
+
+  /**
+   * It reads the season's ledger, then gives the tiles back.
+   *
+   * @generated from enum value: REVERT_STATE_RUNNING = 2;
+   */
+  RUNNING = 2,
+
+  /**
+   * @generated from enum value: REVERT_STATE_DONE = 3;
+   */
+  DONE = 3,
+
+  /**
+   * An error stopped it, which the server's log names. It forgot nothing: ask it again.
+   *
+   * @generated from enum value: REVERT_STATE_FAILED = 4;
+   */
+  FAILED = 4,
+
+  /**
+   * The server died while it ran, so it does not run again on its own: it may be what killed the server. It forgot
+   * nothing: ask it again.
+   *
+   * @generated from enum value: REVERT_STATE_STOPPED = 5;
+   */
+  STOPPED = 5,
+}
+// Retrieve enum metadata with: proto3.getEnumType(RevertState)
+proto3.util.setEnumType(RevertState, "planet.v1.RevertState", [
+  { no: 0, name: "REVERT_STATE_UNSPECIFIED" },
+  { no: 1, name: "REVERT_STATE_WAITING" },
+  { no: 2, name: "REVERT_STATE_RUNNING" },
+  { no: 3, name: "REVERT_STATE_DONE" },
+  { no: 4, name: "REVERT_STATE_FAILED" },
+  { no: 5, name: "REVERT_STATE_STOPPED" },
+]);
+
+/**
  * @generated from message planet.v1.ArchiveLedgerRequest
  */
 export class ArchiveLedgerRequest extends Message<ArchiveLedgerRequest> {
@@ -1109,34 +1162,11 @@ export class RevertPlayerRequest extends Message<RevertPlayerRequest> {
  */
 export class RevertPlayerResponse extends Message<RevertPlayerResponse> {
   /**
-   * @generated from field: string scope = 1;
+   * The revert GetReverts lists.
+   *
+   * @generated from field: string revert_id = 7;
    */
-  scope = "";
-
-  /**
-   * @generated from field: string account_id = 5;
-   */
-  accountId = "";
-
-  /**
-   * @generated from field: uint32 touched = 2;
-   */
-  touched = 0;
-
-  /**
-   * @generated from field: uint32 held = 3;
-   */
-  held = 0;
-
-  /**
-   * @generated from field: uint32 restored = 4;
-   */
-  restored = 0;
-
-  /**
-   * @generated from field: uint32 shields = 6;
-   */
-  shields = 0;
+  revertId = "";
 
   constructor(data?: PartialMessage<RevertPlayerResponse>) {
     super();
@@ -1146,12 +1176,7 @@ export class RevertPlayerResponse extends Message<RevertPlayerResponse> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "planet.v1.RevertPlayerResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 5, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "touched", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 3, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 4, name: "restored", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 6, name: "shields", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "revert_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RevertPlayerResponse {
@@ -1168,6 +1193,217 @@ export class RevertPlayerResponse extends Message<RevertPlayerResponse> {
 
   static equals(a: RevertPlayerResponse | PlainMessage<RevertPlayerResponse> | undefined, b: RevertPlayerResponse | PlainMessage<RevertPlayerResponse> | undefined): boolean {
     return proto3.util.equals(RevertPlayerResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetRevertsRequest
+ */
+export class GetRevertsRequest extends Message<GetRevertsRequest> {
+  /**
+   * An address, read as its scope. Never with account_id.
+   *
+   * @generated from field: string scope = 1;
+   */
+  scope = "";
+
+  /**
+   * Never with scope.
+   *
+   * @generated from field: string account_id = 2;
+   */
+  accountId = "";
+
+  constructor(data?: PartialMessage<GetRevertsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetRevertsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRevertsRequest {
+    return new GetRevertsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRevertsRequest {
+    return new GetRevertsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRevertsRequest {
+    return new GetRevertsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetRevertsRequest | PlainMessage<GetRevertsRequest> | undefined, b: GetRevertsRequest | PlainMessage<GetRevertsRequest> | undefined): boolean {
+    return proto3.util.equals(GetRevertsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetRevertsResponse
+ */
+export class GetRevertsResponse extends Message<GetRevertsResponse> {
+  /**
+   * Newest first.
+   *
+   * @generated from field: repeated planet.v1.Revert reverts = 1;
+   */
+  reverts: Revert[] = [];
+
+  constructor(data?: PartialMessage<GetRevertsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetRevertsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "reverts", kind: "message", T: Revert, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRevertsResponse {
+    return new GetRevertsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRevertsResponse {
+    return new GetRevertsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRevertsResponse {
+    return new GetRevertsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetRevertsResponse | PlainMessage<GetRevertsResponse> | undefined, b: GetRevertsResponse | PlainMessage<GetRevertsResponse> | undefined): boolean {
+    return proto3.util.equals(GetRevertsResponse, a, b);
+  }
+}
+
+/**
+ * A revert an operator asked.
+ *
+ * @generated from message planet.v1.Revert
+ */
+export class Revert extends Message<Revert> {
+  /**
+   * @generated from field: string revert_id = 1;
+   */
+  revertId = "";
+
+  /**
+   * The player reverted: its scope, or its account.
+   *
+   * @generated from field: string scope = 2;
+   */
+  scope = "";
+
+  /**
+   * @generated from field: string account_id = 3;
+   */
+  accountId = "";
+
+  /**
+   * It counts, and changes nothing.
+   *
+   * @generated from field: bool dry_run = 4;
+   */
+  dryRun = false;
+
+  /**
+   * @generated from field: planet.v1.RevertState state = 5;
+   */
+  state = RevertState.UNSPECIFIED;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp asked_at = 6;
+   */
+  askedAt?: Timestamp;
+
+  /**
+   * When it took its state: asked, began to run, or ended.
+   *
+   * @generated from field: google.protobuf.Timestamp changed_at = 7;
+   */
+  changedAt?: Timestamp;
+
+  /**
+   * The operator's account. Empty for a call on the console listener, which has no gate.
+   *
+   * @generated from field: string operator_account_id = 8;
+   */
+  operatorAccountId = "";
+
+  /**
+   * The app the operator connected that asked it, as it registered: "Claude". Empty for the operator's own page.
+   *
+   * @generated from field: string client = 9;
+   */
+  client = "";
+
+  /**
+   * Zero until it ends. touched counts the tiles of the map in play the caller's takes changed, held those that still
+   * show them, restored those given back, shields the shields held gives back with them. A failed revert counts
+   * what it gave back before it failed.
+   *
+   * @generated from field: uint32 touched = 10;
+   */
+  touched = 0;
+
+  /**
+   * @generated from field: uint32 held = 11;
+   */
+  held = 0;
+
+  /**
+   * @generated from field: uint32 restored = 12;
+   */
+  restored = 0;
+
+  /**
+   * @generated from field: uint32 shields = 13;
+   */
+  shields = 0;
+
+  constructor(data?: PartialMessage<Revert>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.Revert";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "revert_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "state", kind: "enum", T: proto3.getEnumType(RevertState) },
+    { no: 6, name: "asked_at", kind: "message", T: Timestamp },
+    { no: 7, name: "changed_at", kind: "message", T: Timestamp },
+    { no: 8, name: "operator_account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "client", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "touched", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 11, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 12, name: "restored", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 13, name: "shields", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Revert {
+    return new Revert().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Revert {
+    return new Revert().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Revert {
+    return new Revert().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Revert | PlainMessage<Revert> | undefined, b: Revert | PlainMessage<Revert> | undefined): boolean {
+    return proto3.util.equals(Revert, a, b);
   }
 }
 

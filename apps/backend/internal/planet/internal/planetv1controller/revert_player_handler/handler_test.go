@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
@@ -11,25 +12,25 @@ import (
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/revert_player_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/revert_player_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/usecases/ask_revert_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
 
 type stubUseCase struct {
-	in  revert_player_usecase.In
-	out revert_player_usecase.Out
+	in  ask_revert_usecase.In
 	err error
 }
 
-func (s *stubUseCase) Execute(_ context.Context, in revert_player_usecase.In) (revert_player_usecase.Out, error) {
+func (s *stubUseCase) Execute(_ context.Context, in ask_revert_usecase.In) (reverts.Revert, error) {
 	s.in = in
-	return s.out, s.err
+	return reverts.Asked(reverts.ID{0: 7}, ledger.Caller{Scope: in.Scope}, in.DryRun, in.By, time.Now()), s.err
 }
 
-func revert(t *testing.T, useCase *stubUseCase) (*planetv1.RevertPlayerResponse, error) {
-	t.Helper()
-
-	res, err := revert_player_handler.New(useCase).RevertPlayer(t.Context(),
+func revert(ctx context.Context, useCase *stubUseCase) (*planetv1.RevertPlayerResponse, error) {
+	res, err := revert_player_handler.New(useCase).RevertPlayer(ctx,
 		connect.NewRequest(&planetv1.RevertPlayerRequest{Scope: "9.9.9.9", DryRun: true}))
 	if err != nil {
 		return nil, fmt.Errorf("revert refused: %w", err)
@@ -38,26 +39,28 @@ func revert(t *testing.T, useCase *stubUseCase) (*planetv1.RevertPlayerResponse,
 	return res.Msg, nil
 }
 
-func TestTheRequestReachesTheUseCaseAndTheCountsComeBack(t *testing.T) {
-	useCase := &stubUseCase{out: revert_player_usecase.Out{Scope: "9.9.9.9", Touched: 40, Held: 31, Restored: 30, Shields: 12}}
+func TestTheAskIsKeptWithWhoAskedItAndItsIDComesBack(t *testing.T) {
+	useCase := &stubUseCase{}
+	operator := cpsession.AccountID{0: 1}
+	ctx := cpctx.AddOperatorToContext(t.Context(), cpctx.OperatorOf(operator, "Claude"))
 
-	res, err := revert(t, useCase)
+	res, err := revert(ctx, useCase)
 	require.NoError(t, err)
 
-	assert.Equal(t, revert_player_usecase.In{Scope: "9.9.9.9", DryRun: true}, useCase.in)
-	assert.Equal(t, "9.9.9.9", res.GetScope())
-	assert.Equal(t, uint32(40), res.GetTouched())
-	assert.Equal(t, uint32(31), res.GetHeld())
-	assert.Equal(t, uint32(30), res.GetRestored())
-	assert.Equal(t, uint32(12), res.GetShields())
+	assert.Equal(t, ask_revert_usecase.In{Scope: "9.9.9.9", DryRun: true, By: reverts.OperatorOf(operator, "Claude")}, useCase.in)
+	assert.Equal(t, reverts.ID{0: 7}.String(), res.GetRevertId())
+}
+
+func TestAnAskOnTheConsoleHasNobody(t *testing.T) {
+	useCase := &stubUseCase{}
+
+	_, err := revert(t.Context(), useCase)
+	require.NoError(t, err)
+
+	assert.Equal(t, reverts.OperatorOf(cpsession.NoAccount, ""), useCase.in.By)
 }
 
 func TestAnInvalidScopeIsInvalidArgument(t *testing.T) {
-	_, err := revert(t, &stubUseCase{err: fmt.Errorf("%w: %q", ledger.ErrInvalidScope, "bot")})
+	_, err := revert(t.Context(), &stubUseCase{err: fmt.Errorf("%w: %q", ledger.ErrInvalidScope, "bot")})
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
-}
-
-func TestARevertWhileAnArenaPlaysIsAFailedPrecondition(t *testing.T) {
-	_, err := revert(t, &stubUseCase{err: fmt.Errorf("%w: battle", revert_player_usecase.ErrArenaPlays)})
-	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
 }

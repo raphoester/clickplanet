@@ -122,6 +122,8 @@ import {
     FindPlayersResponse,
     GetReplayRequest,
     GetReplayResponse,
+    GetRevertsRequest,
+    GetRevertsResponse,
     GetRulesRequest,
     GetRulesResponse,
     GrantChargesRequest,
@@ -129,8 +131,10 @@ import {
     Player,
     ReleaseAllegianceRequest,
     ReleaseAllegianceResponse,
+    Revert,
     RevertPlayerRequest,
     RevertPlayerResponse,
+    RevertState,
     RuleSet,
     SaveRuleSetRequest,
     SaveRuleSetResponse,
@@ -803,9 +807,33 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         return this.answer("getMute", request, request.kind === MuteKind.GIFS ? this.gifMuting : this.muting)
     }
 
+    // The reverts asked, newest first. Each has ended by the first read, as `revertEnd` says, unless a test holds it.
+    reverts: Revert[] = []
+    revertEnd = RevertState.DONE
+
     revertPlayer(request: PartialMessage<RevertPlayerRequest>): Promise<RevertPlayerResponse> {
         const restored = request.dryRun === true ? 0 : 118
-        return this.answer("revertPlayer", request, new RevertPlayerResponse({touched: 900, held: 120, restored, shields: 40}))
+        const revertId = this.keepRevert(request, {touched: 900, held: 120, restored, shields: 40})
+        return this.answer("revertPlayer", request, new RevertPlayerResponse({revertId}))
+    }
+
+    protected keepRevert(
+        request: PartialMessage<RevertPlayerRequest>, counts: {touched: number, held: number, restored: number, shields: number},
+    ): string {
+        const revertId = `revert-${this.reverts.length + 1}`
+        const at = Timestamp.fromDate(this.now())
+        this.reverts.unshift(new Revert({
+            revertId, scope: request.scope ?? "", accountId: request.accountId ?? "", dryRun: request.dryRun === true,
+            state: this.revertEnd, askedAt: at, changedAt: at, client: "", operatorAccountId: "account-operator",
+            ...(this.revertEnd === RevertState.STOPPED ? {} : counts),
+        }))
+        return revertId
+    }
+
+    getReverts(request: PartialMessage<GetRevertsRequest>): Promise<GetRevertsResponse> {
+        const reverts = this.reverts.filter(each =>
+            each.scope === (request.scope ?? "") && each.accountId === (request.accountId ?? ""))
+        return this.answer("getReverts", request, new GetRevertsResponse({reverts: reverts.slice(0, 20)}))
     }
 
     grantCharges(request: PartialMessage<GrantChargesRequest>): Promise<GrantChargesResponse> {

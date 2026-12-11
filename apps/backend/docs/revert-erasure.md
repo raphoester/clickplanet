@@ -86,12 +86,27 @@ entries in position order:
   and `TopPlayers` its takes of the ended season. The rows keep `forgotten`, so every history still erases them.
 - **A revert inside a `GetReplay` window is no event**, so the replay rewinds across it wrong.
 
+## A revert runs in the background, and is kept
+
+**`RevertPlayer` keeps the ask in `reverts` and answers at once with its id; a runner (`planet-reverts`) runs it, and
+`GetReverts` says how it ended.** A revert reads the whole season, dry run or not: about 70 seconds at 1.2 million
+events, and more as the season grows. A call that waited for it outlived the connector's minute.
+
+- **One revert runs at a time, the oldest asked first**: each holds a season in memory, and the season reads wait in one
+  line anyway.
+- **It waits while an arena plays**: the forget would hide the world's takes it did not undo. An arena that opens as it
+  runs, or a server that stops, puts it back to wait with nothing forgotten. The tiles it gave back stay given, and the
+  next run gives back the rest.
+- **A revert still running at a boot was left by a server that died: it is `stopped` for good**, since it may be what
+  killed the server. **A `failed` one never runs again on its own either**; journald names its error. Ask again by hand.
+- **The record says who asked**: the operator's account, the app it connected ("Claude"), or nobody on the console.
+- **The record stops naming a person when the ledger does**: a deleted account goes from its reverts, as the player and
+  as the operator (`PlayerForgotten`), and a scope goes once its revert ended and the ledger keeps the address of none
+  of its takes (`ledger.retention`). The rest of the row stays.
+
 ## Running a revert
 
-A revert reads the whole season: about 70 seconds at 1.2 million events. The connector answers "not responding" after
-about a minute while the server goes on.
-
-1. Run it dry first, and check the counts.
-2. Run it.
-3. If the connector times out, read the `admin player revert` line in journald before running it again. A revert run
-   twice gives back nothing more.
+1. Run it dry first (`dry_run`), read `GetReverts` until it is `done`, and check the counts.
+2. Run it, and read `GetReverts` again until it ends. A revert run twice gives back nothing more.
+3. journald has `admin player revert asked`, then `admin player revert` with the counts, or `failed`, `interrupted` or
+   `stopped`.

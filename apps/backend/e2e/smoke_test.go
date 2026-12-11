@@ -97,11 +97,34 @@ func (s *testSuite) TestATakeCountsOnThePlayersCountriesUntilARevertForgetsIt() 
 		assert.Equal(c, "lu", playsFor[0].GetCountryId())
 	}, 5*time.Second, 20*time.Millisecond, "planet relays the take to progression's takes by country")
 
-	_, err := planetv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL).RevertPlayer(t.Context(),
-		connect.NewRequest(&planetv1.RevertPlayerRequest{AccountId: ada.account()}))
-	require.NoError(t, err)
+	admin := planetv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL)
+	dry := revertEnds(t, admin, ada.account(), true)
+	assert.Equal(t, [3]uint32{1, 1, 0}, [3]uint32{dry.GetTouched(), dry.GetHeld(), dry.GetRestored()},
+		"a dry run counts the takes and the tiles still held, and gives back nothing")
+
+	done := revertEnds(t, admin, ada.account(), false)
+	assert.Equal(t, [3]uint32{1, 1, 1}, [3]uint32{done.GetTouched(), done.GetHeld(), done.GetRestored()},
+		"the revert gives back what the dry run counted")
 	assert.EventuallyWithT(t, func(c *assert.CollectT) { assert.Empty(c, ada.on(c).progress().GetPlaysFor()) },
 		5*time.Second, 20*time.Millisecond, "planet tells the takes the revert forgot once flushed, and progression takes them off")
+}
+
+func revertEnds(t *testing.T, admin planetv1connect.AdminServiceClient, account string, dryRun bool) *planetv1.Revert {
+	t.Helper()
+	asked, err := admin.RevertPlayer(t.Context(),
+		connect.NewRequest(&planetv1.RevertPlayerRequest{AccountId: account, DryRun: dryRun}))
+	require.NoError(t, err)
+
+	var ended *planetv1.Revert
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		kept, err := admin.GetReverts(t.Context(), connect.NewRequest(&planetv1.GetRevertsRequest{AccountId: account}))
+		require.NoError(c, err)
+		require.NotEmpty(c, kept.Msg.GetReverts())
+		ended = kept.Msg.GetReverts()[0]
+		assert.Equal(c, asked.Msg.GetRevertId(), ended.GetRevertId())
+		assert.Equal(c, planetv1.RevertState_REVERT_STATE_DONE, ended.GetState())
+	}, 10*time.Second, 50*time.Millisecond, "the revert runs in the background, and its record keeps what it counted")
+	return ended
 }
 
 func (s *testSuite) TestAGuestDoesAMissionAndIsPaidOnceItSignsIn() {

@@ -11,8 +11,9 @@
   Connect code. `deadline_exceeded` says the call may have done part of its work.
 - **A time the server quotes is shown in the operator's own time zone** (`localized`), so no refusal asks the operator
   to convert from UTC.
-- **The long calls take `LONG_CALL_MS` (2 minutes)** instead of the transport's 10 s: a revert is paced on the server, a
-  replay is megabytes, and some ops runs page through every player.
+- **The long calls take `LONG_CALL_MS` (2 minutes)** instead of the transport's 10 s: a replay is megabytes, and some ops
+  runs page through every player. **A revert is no long call**: the server answers at once and runs it in the
+  background, so the page reads it every 2 s until it ends.
 - **Every page takes its clients as a prop** (`clients.ts`, `CLIENTS` by default), so a test hands it `FakeAdmin`, which
   answers every method, records each request, and can refuse a method or hold its answer. The jsdom tests drive each
   action through its page.
