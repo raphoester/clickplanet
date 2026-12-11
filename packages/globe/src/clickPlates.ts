@@ -23,6 +23,9 @@ export type ClickPlates = {
     show(key: string | number, point: PlatePoint, seconds: number): {element: HTMLElement, fresh: boolean}
     // width and height: the canvas's, in CSS pixels.
     update(seconds: number, camera: THREE.OrthographicCamera, width: number, height: number): PlatesState
+    // The plate shown at a point of the canvas, in CSS pixels, where the last update put it. The plates take no pointer,
+    // so a game whose plates answer a tap or a hover asks this.
+    at(x: number, y: number): HTMLElement | undefined
     // Every plate off at once.
     clear(): void
     dispose(): void
@@ -51,13 +54,21 @@ export function plateOpacity(age: number, {shownSeconds, fadeSeconds}: PlateTime
     return age < shownSeconds ? 1 : 1 - (age - shownSeconds) / fadeSeconds
 }
 
+function inside(box: PlateBox, x: number, y: number): boolean {
+    return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
+}
+
 // Sized once its content is written: measured again after each show, and as its content changes where the browser
-// tells it.
-type Plate = {element: HTMLElement, point: THREE.Vector3, at: number, width: number, height: number, sized: boolean}
+// tells it. `box`: where the last update showed it, none while it is hidden.
+type Plate = {
+    element: HTMLElement, point: THREE.Vector3, at: number, width: number, height: number, sized: boolean,
+    box: PlateBox | undefined,
+}
 
 // A small plate over the point each key clicked last, a while: a player's name in both games. One plate a key, and the
 // oldest plates keep their place: a newer one that would cover one stays hidden until that one fades. An empty plate
-// shows nothing and hides nothing. The plates take no pointer: a tap goes to the tile under them.
+// shows nothing and hides nothing. The plates take no pointer, so a drag that starts on one still turns the globe: a
+// game whose plates answer a tap asks `at` where the tap fell.
 // `onGone` is told each plate taken off, so the game can let go of what it wrote in it.
 export function createClickPlates(
     container: HTMLElement, times: PlateTimes, onGone: (element: HTMLElement) => void = () => {},
@@ -102,7 +113,10 @@ export function createClickPlates(
             element.className = "click-plate"
             element.style.opacity = "0"
             layer.appendChild(element)
-            const plate = {element, point: new THREE.Vector3(point.x, point.y, point.z), at: seconds, width: 0, height: 0, sized: false}
+            const plate: Plate = {
+                element, point: new THREE.Vector3(point.x, point.y, point.z), at: seconds, width: 0, height: 0, sized: false,
+                box: undefined,
+            }
             plates.set(key, plate)
             byElement.set(element, plate)
             observer?.observe(element)
@@ -119,6 +133,7 @@ export function createClickPlates(
                     drop(key, plate)
                     continue
                 }
+                plate.box = undefined
                 if (isBehindGlobe(plate.point, toCamera)) {
                     plate.element.style.opacity = "0"
                     continue
@@ -136,18 +151,28 @@ export function createClickPlates(
                 seen.push({plate, x: (projected.x + 1) / 2 * width, y: (1 - projected.y) / 2 * height - ABOVE_PX, opacity})
             }
 
-            const shown = shownPlates(seen.map(({plate, x, y}) => ({
+            const boxes = seen.map(({plate, x, y}) => ({
                 left: x - plate.width / 2, top: y - plate.height, right: x + plate.width / 2, bottom: y,
-            })))
+            }))
+            const shown = shownPlates(boxes)
             let fading = false
             seen.forEach(({plate, x, y, opacity}, i) => {
                 plate.element.style.opacity = shown[i] ? String(opacity) : "0"
                 if (!shown[i]) return
+                plate.box = boxes[i]
                 plate.element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`
                 if (opacity < 1) fading = true
             })
             if (plates.size === 0) return "none"
             return fading ? "fading" : "shown"
+        },
+
+        // Two plates shown never touch, so one at most holds the point.
+        at(x, y) {
+            for (const plate of plates.values()) {
+                if (plate.box && inside(plate.box, x, y)) return plate.element
+            }
+            return undefined
         },
 
         clear() {

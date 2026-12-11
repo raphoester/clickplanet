@@ -1,5 +1,5 @@
 /* The plate over the tile a player clicked last (clickPlates.ts): its name, in both games. It takes no pointer, so a
-   tap goes to the tile under it. */
+   drag that starts on it turns the globe; a game whose plates answer a tap asks where it fell. */
 .click-plates {
     position: absolute;
     inset: 0;

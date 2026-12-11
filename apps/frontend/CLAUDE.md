@@ -47,7 +47,8 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Ghosts](docs/ghosts.md) — fake raids for quiet first visits: paint only, never in battles.
 - [Who is playing](docs/who-is-playing.md) — announce with a held token only; the roster keyed for life.
 - [Nameplates](docs/nameplates.md) — names read by account id from one store; 5-minute freshness.
-- [Player tags](docs/player-tags.md) — one tag per player, a fade instead of a cap, never on one's own click.
+- [Player tags](docs/player-tags.md) — one tag per player, a fade instead of a cap, never on one's own click; a click
+  opens the card, a drag still turns the globe.
 - [Tile holder](docs/tile-holder.md) — hold, not tap; names a player only while the tile wears its last take's flag.
 - [Territory card](docs/territory-card.md) — from orbit, a click asks about a territory and takes nothing.
 - [Flag](docs/flag.md) — the lock is planet's; a pledge before the first click; no confirm step.
