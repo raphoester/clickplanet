@@ -48,6 +48,12 @@ const (
 	// AdminServiceSaveRuleSetProcedure is the fully-qualified name of the AdminService's SaveRuleSet
 	// RPC.
 	AdminServiceSaveRuleSetProcedure = "/antibot.v1.AdminService/SaveRuleSet"
+	// AdminServiceGetCheatingCaseProcedure is the fully-qualified name of the AdminService's
+	// GetCheatingCase RPC.
+	AdminServiceGetCheatingCaseProcedure = "/antibot.v1.AdminService/GetCheatingCase"
+	// AdminServiceFreezeCheatingReportsProcedure is the fully-qualified name of the AdminService's
+	// FreezeCheatingReports RPC.
+	AdminServiceFreezeCheatingReportsProcedure = "/antibot.v1.AdminService/FreezeCheatingReports"
 )
 
 // AdminServiceClient is a client for the antibot.v1.AdminService service.
@@ -78,6 +84,22 @@ type AdminServiceClient interface {
 	GetRules(context.Context, *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error)
 	// Makes a set, or replaces its values. A save of the set that plays now takes over at once.
 	SaveRuleSet(context.Context, *connect.Request[v1.SaveRuleSetRequest]) (*connect.Response[v1.SaveRuleSetResponse], error)
+	// The evidence frozen for a player's report of cheating (support's ListReports, reason CHEATING): what the ledger
+	// held of the ring when the report came, or when FreezeCheatingReports froze it later (backfilled). The ring is the
+	// reported account and every account that took from one of its scopes in the window. For each account: when it was
+	// made, its first and last take, its takes, the seconds it took in, and the scopes it took from as labels (S1, S2…),
+	// never an address. For each pair of accounts: the seconds both took in, the seconds chance would give
+	// (n1·n2/T over the window), and the shortest hand-overs: one account's last take, then the other's first, less than
+	// a minute apart. Rotation by one hand shares far fewer seconds than chance and hands over in seconds; two people
+	// share about what chance gives. Never the takes themselves. NotFound for a report with no frozen case: filed before
+	// the freeze, of another reason, or past the hourly cap.
+	GetCheatingCase(context.Context, *connect.Request[v1.GetCheatingCaseRequest]) (*connect.Response[v1.GetCheatingCaseResponse], error)
+	// Freezes the evidence of cheating reports filed before the antibot froze each report as it came. Give each report
+	// as support's ListReports answers it, reason CHEATING only, 100 at most. Each is frozen with what the ledger keeps
+	// now (72 hours), and marked backfilled with the time it was frozen. A report frozen already is left as it is, so a
+	// second run changes nothing. dry_run keeps nothing and answers what would be frozen. InvalidArgument for a report
+	// with a bad id or no time, a reported account that is not an account id, or more than 100 reports.
+	FreezeCheatingReports(context.Context, *connect.Request[v1.FreezeCheatingReportsRequest]) (*connect.Response[v1.FreezeCheatingReportsResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the antibot.v1.AdminService service. By default, it
@@ -129,17 +151,32 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("SaveRuleSet")),
 			connect.WithClientOptions(opts...),
 		),
+		getCheatingCase: connect.NewClient[v1.GetCheatingCaseRequest, v1.GetCheatingCaseResponse](
+			httpClient,
+			baseURL+AdminServiceGetCheatingCaseProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetCheatingCase")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		freezeCheatingReports: connect.NewClient[v1.FreezeCheatingReportsRequest, v1.FreezeCheatingReportsResponse](
+			httpClient,
+			baseURL+AdminServiceFreezeCheatingReportsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("FreezeCheatingReports")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	banPlayer     *connect.Client[v1.BanPlayerRequest, v1.BanPlayerResponse]
-	unbanPlayer   *connect.Client[v1.UnbanPlayerRequest, v1.UnbanPlayerResponse]
-	warnPlayer    *connect.Client[v1.WarnPlayerRequest, v1.WarnPlayerResponse]
-	inspectPlayer *connect.Client[v1.InspectPlayerRequest, v1.InspectPlayerResponse]
-	getRules      *connect.Client[v1.GetRulesRequest, v1.GetRulesResponse]
-	saveRuleSet   *connect.Client[v1.SaveRuleSetRequest, v1.SaveRuleSetResponse]
+	banPlayer             *connect.Client[v1.BanPlayerRequest, v1.BanPlayerResponse]
+	unbanPlayer           *connect.Client[v1.UnbanPlayerRequest, v1.UnbanPlayerResponse]
+	warnPlayer            *connect.Client[v1.WarnPlayerRequest, v1.WarnPlayerResponse]
+	inspectPlayer         *connect.Client[v1.InspectPlayerRequest, v1.InspectPlayerResponse]
+	getRules              *connect.Client[v1.GetRulesRequest, v1.GetRulesResponse]
+	saveRuleSet           *connect.Client[v1.SaveRuleSetRequest, v1.SaveRuleSetResponse]
+	getCheatingCase       *connect.Client[v1.GetCheatingCaseRequest, v1.GetCheatingCaseResponse]
+	freezeCheatingReports *connect.Client[v1.FreezeCheatingReportsRequest, v1.FreezeCheatingReportsResponse]
 }
 
 // BanPlayer calls antibot.v1.AdminService.BanPlayer.
@@ -172,6 +209,16 @@ func (c *adminServiceClient) SaveRuleSet(ctx context.Context, req *connect.Reque
 	return c.saveRuleSet.CallUnary(ctx, req)
 }
 
+// GetCheatingCase calls antibot.v1.AdminService.GetCheatingCase.
+func (c *adminServiceClient) GetCheatingCase(ctx context.Context, req *connect.Request[v1.GetCheatingCaseRequest]) (*connect.Response[v1.GetCheatingCaseResponse], error) {
+	return c.getCheatingCase.CallUnary(ctx, req)
+}
+
+// FreezeCheatingReports calls antibot.v1.AdminService.FreezeCheatingReports.
+func (c *adminServiceClient) FreezeCheatingReports(ctx context.Context, req *connect.Request[v1.FreezeCheatingReportsRequest]) (*connect.Response[v1.FreezeCheatingReportsResponse], error) {
+	return c.freezeCheatingReports.CallUnary(ctx, req)
+}
+
 // AdminServiceHandler is an implementation of the antibot.v1.AdminService service.
 type AdminServiceHandler interface {
 	// A shadow ban: the caller's clicks and bombs are answered OK and dropped, so it learns nothing. Takes a scope or
@@ -200,6 +247,22 @@ type AdminServiceHandler interface {
 	GetRules(context.Context, *connect.Request[v1.GetRulesRequest]) (*connect.Response[v1.GetRulesResponse], error)
 	// Makes a set, or replaces its values. A save of the set that plays now takes over at once.
 	SaveRuleSet(context.Context, *connect.Request[v1.SaveRuleSetRequest]) (*connect.Response[v1.SaveRuleSetResponse], error)
+	// The evidence frozen for a player's report of cheating (support's ListReports, reason CHEATING): what the ledger
+	// held of the ring when the report came, or when FreezeCheatingReports froze it later (backfilled). The ring is the
+	// reported account and every account that took from one of its scopes in the window. For each account: when it was
+	// made, its first and last take, its takes, the seconds it took in, and the scopes it took from as labels (S1, S2…),
+	// never an address. For each pair of accounts: the seconds both took in, the seconds chance would give
+	// (n1·n2/T over the window), and the shortest hand-overs: one account's last take, then the other's first, less than
+	// a minute apart. Rotation by one hand shares far fewer seconds than chance and hands over in seconds; two people
+	// share about what chance gives. Never the takes themselves. NotFound for a report with no frozen case: filed before
+	// the freeze, of another reason, or past the hourly cap.
+	GetCheatingCase(context.Context, *connect.Request[v1.GetCheatingCaseRequest]) (*connect.Response[v1.GetCheatingCaseResponse], error)
+	// Freezes the evidence of cheating reports filed before the antibot froze each report as it came. Give each report
+	// as support's ListReports answers it, reason CHEATING only, 100 at most. Each is frozen with what the ledger keeps
+	// now (72 hours), and marked backfilled with the time it was frozen. A report frozen already is left as it is, so a
+	// second run changes nothing. dry_run keeps nothing and answers what would be frozen. InvalidArgument for a report
+	// with a bad id or no time, a reported account that is not an account id, or more than 100 reports.
+	FreezeCheatingReports(context.Context, *connect.Request[v1.FreezeCheatingReportsRequest]) (*connect.Response[v1.FreezeCheatingReportsResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -247,6 +310,19 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("SaveRuleSet")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceGetCheatingCaseHandler := connect.NewUnaryHandler(
+		AdminServiceGetCheatingCaseProcedure,
+		svc.GetCheatingCase,
+		connect.WithSchema(adminServiceMethods.ByName("GetCheatingCase")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceFreezeCheatingReportsHandler := connect.NewUnaryHandler(
+		AdminServiceFreezeCheatingReportsProcedure,
+		svc.FreezeCheatingReports,
+		connect.WithSchema(adminServiceMethods.ByName("FreezeCheatingReports")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/antibot.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceBanPlayerProcedure:
@@ -261,6 +337,10 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceGetRulesHandler.ServeHTTP(w, r)
 		case AdminServiceSaveRuleSetProcedure:
 			adminServiceSaveRuleSetHandler.ServeHTTP(w, r)
+		case AdminServiceGetCheatingCaseProcedure:
+			adminServiceGetCheatingCaseHandler.ServeHTTP(w, r)
+		case AdminServiceFreezeCheatingReportsProcedure:
+			adminServiceFreezeCheatingReportsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -292,4 +372,12 @@ func (UnimplementedAdminServiceHandler) GetRules(context.Context, *connect.Reque
 
 func (UnimplementedAdminServiceHandler) SaveRuleSet(context.Context, *connect.Request[v1.SaveRuleSetRequest]) (*connect.Response[v1.SaveRuleSetResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("antibot.v1.AdminService.SaveRuleSet is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetCheatingCase(context.Context, *connect.Request[v1.GetCheatingCaseRequest]) (*connect.Response[v1.GetCheatingCaseResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("antibot.v1.AdminService.GetCheatingCase is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) FreezeCheatingReports(context.Context, *connect.Request[v1.FreezeCheatingReportsRequest]) (*connect.Response[v1.FreezeCheatingReportsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("antibot.v1.AdminService.FreezeCheatingReports is not implemented"))
 }

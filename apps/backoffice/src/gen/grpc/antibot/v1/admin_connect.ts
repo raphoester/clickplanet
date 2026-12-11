@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { BanPlayerRequest, BanPlayerResponse, GetRulesRequest, GetRulesResponse, InspectPlayerRequest, InspectPlayerResponse, SaveRuleSetRequest, SaveRuleSetResponse, UnbanPlayerRequest, UnbanPlayerResponse, WarnPlayerRequest, WarnPlayerResponse } from "./admin_pb.js";
+import { BanPlayerRequest, BanPlayerResponse, FreezeCheatingReportsRequest, FreezeCheatingReportsResponse, GetCheatingCaseRequest, GetCheatingCaseResponse, GetRulesRequest, GetRulesResponse, InspectPlayerRequest, InspectPlayerResponse, SaveRuleSetRequest, SaveRuleSetResponse, UnbanPlayerRequest, UnbanPlayerResponse, WarnPlayerRequest, WarnPlayerResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -96,6 +96,41 @@ export const AdminService = {
       name: "SaveRuleSet",
       I: SaveRuleSetRequest,
       O: SaveRuleSetResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The evidence frozen for a player's report of cheating (support's ListReports, reason CHEATING): what the ledger
+     * held of the ring when the report came, or when FreezeCheatingReports froze it later (backfilled). The ring is the
+     * reported account and every account that took from one of its scopes in the window. For each account: when it was
+     * made, its first and last take, its takes, the seconds it took in, and the scopes it took from as labels (S1, S2…),
+     * never an address. For each pair of accounts: the seconds both took in, the seconds chance would give
+     * (n1·n2/T over the window), and the shortest hand-overs: one account's last take, then the other's first, less than
+     * a minute apart. Rotation by one hand shares far fewer seconds than chance and hands over in seconds; two people
+     * share about what chance gives. Never the takes themselves. NotFound for a report with no frozen case: filed before
+     * the freeze, of another reason, or past the hourly cap.
+     *
+     * @generated from rpc antibot.v1.AdminService.GetCheatingCase
+     */
+    getCheatingCase: {
+      name: "GetCheatingCase",
+      I: GetCheatingCaseRequest,
+      O: GetCheatingCaseResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Freezes the evidence of cheating reports filed before the antibot froze each report as it came. Give each report
+     * as support's ListReports answers it, reason CHEATING only, 100 at most. Each is frozen with what the ledger keeps
+     * now (72 hours), and marked backfilled with the time it was frozen. A report frozen already is left as it is, so a
+     * second run changes nothing. dry_run keeps nothing and answers what would be frozen. InvalidArgument for a report
+     * with a bad id or no time, a reported account that is not an account id, or more than 100 reports.
+     *
+     * @generated from rpc antibot.v1.AdminService.FreezeCheatingReports
+     */
+    freezeCheatingReports: {
+      name: "FreezeCheatingReports",
+      I: FreezeCheatingReportsRequest,
+      O: FreezeCheatingReportsResponse,
       kind: MethodKind.Unary,
     },
   }

@@ -8,6 +8,620 @@ import { Duration, Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { Rules } from "./rules_pb.js";
 
 /**
+ * @generated from enum antibot.v1.FreezeOutcome
+ */
+export enum FreezeOutcome {
+  /**
+   * @generated from enum value: FREEZE_OUTCOME_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: FREEZE_OUTCOME_FROZEN = 1;
+   */
+  FROZEN = 1,
+
+  /**
+   * Frozen before: left as it is.
+   *
+   * @generated from enum value: FREEZE_OUTCOME_ALREADY_FROZEN = 2;
+   */
+  ALREADY_FROZEN = 2,
+
+  /**
+   * A dry run: it would be frozen.
+   *
+   * @generated from enum value: FREEZE_OUTCOME_WOULD_FREEZE = 3;
+   */
+  WOULD_FREEZE = 3,
+}
+// Retrieve enum metadata with: proto3.getEnumType(FreezeOutcome)
+proto3.util.setEnumType(FreezeOutcome, "antibot.v1.FreezeOutcome", [
+  { no: 0, name: "FREEZE_OUTCOME_UNSPECIFIED" },
+  { no: 1, name: "FREEZE_OUTCOME_FROZEN" },
+  { no: 2, name: "FREEZE_OUTCOME_ALREADY_FROZEN" },
+  { no: 3, name: "FREEZE_OUTCOME_WOULD_FREEZE" },
+]);
+
+/**
+ * @generated from message antibot.v1.GetCheatingCaseRequest
+ */
+export class GetCheatingCaseRequest extends Message<GetCheatingCaseRequest> {
+  /**
+   * @generated from field: string report_id = 1;
+   */
+  reportId = "";
+
+  constructor(data?: PartialMessage<GetCheatingCaseRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.GetCheatingCaseRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "report_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCheatingCaseRequest {
+    return new GetCheatingCaseRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetCheatingCaseRequest {
+    return new GetCheatingCaseRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetCheatingCaseRequest {
+    return new GetCheatingCaseRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetCheatingCaseRequest | PlainMessage<GetCheatingCaseRequest> | undefined, b: GetCheatingCaseRequest | PlainMessage<GetCheatingCaseRequest> | undefined): boolean {
+    return proto3.util.equals(GetCheatingCaseRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message antibot.v1.GetCheatingCaseResponse
+ */
+export class GetCheatingCaseResponse extends Message<GetCheatingCaseResponse> {
+  /**
+   * @generated from field: string report_id = 1;
+   */
+  reportId = "";
+
+  /**
+   * Empty once the account is deleted.
+   *
+   * @generated from field: string reporter_account_id = 2;
+   */
+  reporterAccountId = "";
+
+  /**
+   * What the reporter wrote.
+   *
+   * @generated from field: string text = 3;
+   */
+  text = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp reported_at = 4;
+   */
+  reportedAt?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp frozen_at = 5;
+   */
+  frozenAt?: Timestamp;
+
+  /**
+   * Frozen by FreezeCheatingReports after the report came, from what the ledger kept then: not as the ledger was at
+   * the report.
+   *
+   * @generated from field: bool backfilled = 6;
+   */
+  backfilled = false;
+
+  /**
+   * The window of the ledger the case holds.
+   *
+   * @generated from field: google.protobuf.Timestamp since = 7;
+   */
+  since?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp until = 8;
+   */
+  until?: Timestamp;
+
+  /**
+   * The reported account first, then the others by their first take.
+   *
+   * @generated from field: repeated antibot.v1.CaseAccount accounts = 9;
+   */
+  accounts: CaseAccount[] = [];
+
+  /**
+   * Each pair once, by label.
+   *
+   * @generated from field: repeated antibot.v1.CasePair pairs = 10;
+   */
+  pairs: CasePair[] = [];
+
+  constructor(data?: PartialMessage<GetCheatingCaseResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.GetCheatingCaseResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "report_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "reporter_account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "text", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "reported_at", kind: "message", T: Timestamp },
+    { no: 5, name: "frozen_at", kind: "message", T: Timestamp },
+    { no: 6, name: "backfilled", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "since", kind: "message", T: Timestamp },
+    { no: 8, name: "until", kind: "message", T: Timestamp },
+    { no: 9, name: "accounts", kind: "message", T: CaseAccount, repeated: true },
+    { no: 10, name: "pairs", kind: "message", T: CasePair, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCheatingCaseResponse {
+    return new GetCheatingCaseResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetCheatingCaseResponse {
+    return new GetCheatingCaseResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetCheatingCaseResponse {
+    return new GetCheatingCaseResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetCheatingCaseResponse | PlainMessage<GetCheatingCaseResponse> | undefined, b: GetCheatingCaseResponse | PlainMessage<GetCheatingCaseResponse> | undefined): boolean {
+    return proto3.util.equals(GetCheatingCaseResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message antibot.v1.CaseAccount
+ */
+export class CaseAccount extends Message<CaseAccount> {
+  /**
+   * A1, A2…: the account in the pairs. It stays once the account is deleted.
+   *
+   * @generated from field: string label = 1;
+   */
+  label = "";
+
+  /**
+   * Empty once the account is deleted.
+   *
+   * @generated from field: string account_id = 2;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: bool reported = 3;
+   */
+  reported = false;
+
+  /**
+   * Unset when player does not know it.
+   *
+   * @generated from field: google.protobuf.Timestamp made_at = 4;
+   */
+  madeAt?: Timestamp;
+
+  /**
+   * Unset for an account with no take in the window.
+   *
+   * @generated from field: google.protobuf.Timestamp first_take_at = 5;
+   */
+  firstTakeAt?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp last_take_at = 6;
+   */
+  lastTakeAt?: Timestamp;
+
+  /**
+   * @generated from field: uint32 takes = 7;
+   */
+  takes = 0;
+
+  /**
+   * The seconds with at least one take.
+   *
+   * @generated from field: uint32 active_seconds = 8;
+   */
+  activeSeconds = 0;
+
+  /**
+   * The scopes it took from, by label, in the order first used.
+   *
+   * @generated from field: repeated string scopes = 9;
+   */
+  scopes: string[] = [];
+
+  constructor(data?: PartialMessage<CaseAccount>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.CaseAccount";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "reported", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "made_at", kind: "message", T: Timestamp },
+    { no: 5, name: "first_take_at", kind: "message", T: Timestamp },
+    { no: 6, name: "last_take_at", kind: "message", T: Timestamp },
+    { no: 7, name: "takes", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "active_seconds", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "scopes", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CaseAccount {
+    return new CaseAccount().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CaseAccount {
+    return new CaseAccount().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CaseAccount {
+    return new CaseAccount().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CaseAccount | PlainMessage<CaseAccount> | undefined, b: CaseAccount | PlainMessage<CaseAccount> | undefined): boolean {
+    return proto3.util.equals(CaseAccount, a, b);
+  }
+}
+
+/**
+ * @generated from message antibot.v1.CasePair
+ */
+export class CasePair extends Message<CasePair> {
+  /**
+   * @generated from field: string first = 1;
+   */
+  first = "";
+
+  /**
+   * @generated from field: string second = 2;
+   */
+  second = "";
+
+  /**
+   * The seconds both accounts took in.
+   *
+   * @generated from field: uint32 shared_seconds = 3;
+   */
+  sharedSeconds = 0;
+
+  /**
+   * n1·n2/T: what two accounts playing apart would share by chance over the window.
+   *
+   * @generated from field: double chance_seconds = 4;
+   */
+  chanceSeconds = 0;
+
+  /**
+   * The shortest first, 3 at most.
+   *
+   * @generated from field: repeated antibot.v1.HandOver hand_overs = 5;
+   */
+  handOvers: HandOver[] = [];
+
+  /**
+   * Every hand-over under a minute.
+   *
+   * @generated from field: uint32 hand_over_count = 6;
+   */
+  handOverCount = 0;
+
+  constructor(data?: PartialMessage<CasePair>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.CasePair";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "first", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "second", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "shared_seconds", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "chance_seconds", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "hand_overs", kind: "message", T: HandOver, repeated: true },
+    { no: 6, name: "hand_over_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CasePair {
+    return new CasePair().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CasePair {
+    return new CasePair().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CasePair {
+    return new CasePair().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CasePair | PlainMessage<CasePair> | undefined, b: CasePair | PlainMessage<CasePair> | undefined): boolean {
+    return proto3.util.equals(CasePair, a, b);
+  }
+}
+
+/**
+ * @generated from message antibot.v1.HandOver
+ */
+export class HandOver extends Message<HandOver> {
+  /**
+   * @generated from field: string from = 1;
+   */
+  from = "";
+
+  /**
+   * @generated from field: string to = 2;
+   */
+  to = "";
+
+  /**
+   * The last take of from.
+   *
+   * @generated from field: google.protobuf.Timestamp left_at = 3;
+   */
+  leftAt?: Timestamp;
+
+  /**
+   * The first take of to after it.
+   *
+   * @generated from field: google.protobuf.Timestamp took_at = 4;
+   */
+  tookAt?: Timestamp;
+
+  constructor(data?: PartialMessage<HandOver>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.HandOver";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "from", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "to", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "left_at", kind: "message", T: Timestamp },
+    { no: 4, name: "took_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): HandOver {
+    return new HandOver().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): HandOver {
+    return new HandOver().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): HandOver {
+    return new HandOver().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: HandOver | PlainMessage<HandOver> | undefined, b: HandOver | PlainMessage<HandOver> | undefined): boolean {
+    return proto3.util.equals(HandOver, a, b);
+  }
+}
+
+/**
+ * @generated from message antibot.v1.FreezeCheatingReportsRequest
+ */
+export class FreezeCheatingReportsRequest extends Message<FreezeCheatingReportsRequest> {
+  /**
+   * @generated from field: repeated antibot.v1.ReportToFreeze reports = 1;
+   */
+  reports: ReportToFreeze[] = [];
+
+  /**
+   * Keeps nothing; answers what would be frozen.
+   *
+   * @generated from field: bool dry_run = 2;
+   */
+  dryRun = false;
+
+  constructor(data?: PartialMessage<FreezeCheatingReportsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.FreezeCheatingReportsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "reports", kind: "message", T: ReportToFreeze, repeated: true },
+    { no: 2, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FreezeCheatingReportsRequest {
+    return new FreezeCheatingReportsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FreezeCheatingReportsRequest {
+    return new FreezeCheatingReportsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FreezeCheatingReportsRequest {
+    return new FreezeCheatingReportsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FreezeCheatingReportsRequest | PlainMessage<FreezeCheatingReportsRequest> | undefined, b: FreezeCheatingReportsRequest | PlainMessage<FreezeCheatingReportsRequest> | undefined): boolean {
+    return proto3.util.equals(FreezeCheatingReportsRequest, a, b);
+  }
+}
+
+/**
+ * A report as support's ListReports answers it.
+ *
+ * @generated from message antibot.v1.ReportToFreeze
+ */
+export class ReportToFreeze extends Message<ReportToFreeze> {
+  /**
+   * @generated from field: string report_id = 1;
+   */
+  reportId = "";
+
+  /**
+   * @generated from field: string reporter_account_id = 2;
+   */
+  reporterAccountId = "";
+
+  /**
+   * @generated from field: string reported_account_id = 3;
+   */
+  reportedAccountId = "";
+
+  /**
+   * @generated from field: string text = 4;
+   */
+  text = "";
+
+  /**
+   * ListReports' created_at.
+   *
+   * @generated from field: google.protobuf.Timestamp reported_at = 5;
+   */
+  reportedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<ReportToFreeze>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.ReportToFreeze";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "report_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "reporter_account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "reported_account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "text", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "reported_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReportToFreeze {
+    return new ReportToFreeze().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReportToFreeze {
+    return new ReportToFreeze().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReportToFreeze {
+    return new ReportToFreeze().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReportToFreeze | PlainMessage<ReportToFreeze> | undefined, b: ReportToFreeze | PlainMessage<ReportToFreeze> | undefined): boolean {
+    return proto3.util.equals(ReportToFreeze, a, b);
+  }
+}
+
+/**
+ * @generated from message antibot.v1.FreezeCheatingReportsResponse
+ */
+export class FreezeCheatingReportsResponse extends Message<FreezeCheatingReportsResponse> {
+  /**
+   * One per report given, in its order.
+   *
+   * @generated from field: repeated antibot.v1.FrozenReport reports = 1;
+   */
+  reports: FrozenReport[] = [];
+
+  constructor(data?: PartialMessage<FreezeCheatingReportsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.FreezeCheatingReportsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "reports", kind: "message", T: FrozenReport, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FreezeCheatingReportsResponse {
+    return new FreezeCheatingReportsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FreezeCheatingReportsResponse {
+    return new FreezeCheatingReportsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FreezeCheatingReportsResponse {
+    return new FreezeCheatingReportsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FreezeCheatingReportsResponse | PlainMessage<FreezeCheatingReportsResponse> | undefined, b: FreezeCheatingReportsResponse | PlainMessage<FreezeCheatingReportsResponse> | undefined): boolean {
+    return proto3.util.equals(FreezeCheatingReportsResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message antibot.v1.FrozenReport
+ */
+export class FrozenReport extends Message<FrozenReport> {
+  /**
+   * @generated from field: string report_id = 1;
+   */
+  reportId = "";
+
+  /**
+   * @generated from field: antibot.v1.FreezeOutcome outcome = 2;
+   */
+  outcome = FreezeOutcome.UNSPECIFIED;
+
+  /**
+   * The ring's accounts and takes: what was frozen now, or would be.
+   *
+   * @generated from field: uint32 accounts = 3;
+   */
+  accounts = 0;
+
+  /**
+   * @generated from field: uint32 takes = 4;
+   */
+  takes = 0;
+
+  constructor(data?: PartialMessage<FrozenReport>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "antibot.v1.FrozenReport";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "report_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "outcome", kind: "enum", T: proto3.getEnumType(FreezeOutcome) },
+    { no: 3, name: "accounts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "takes", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FrozenReport {
+    return new FrozenReport().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FrozenReport {
+    return new FrozenReport().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FrozenReport {
+    return new FrozenReport().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FrozenReport | PlainMessage<FrozenReport> | undefined, b: FrozenReport | PlainMessage<FrozenReport> | undefined): boolean {
+    return proto3.util.equals(FrozenReport, a, b);
+  }
+}
+
+/**
  * @generated from message antibot.v1.GetRulesRequest
  */
 export class GetRulesRequest extends Message<GetRulesRequest> {

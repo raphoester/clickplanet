@@ -145,5 +145,9 @@ one, never both.
 - **`InspectPlayer` says how close the antibot is to a caller**, which the ban log line cannot: that line is written only
   when a ban fires. It changes nothing. An account is read on the scope of its latest click. A watchdog that reads `clear`
   has no evidence: a watchdog words only the rule that tripped.
+- **`GetCheatingCase` is what a cheating report froze**, read as numbers, and **`FreezeCheatingReports` freezes the
+  reports filed before it existed**, dry run first (see [A cheating report freezes its
+  evidence](antibot.md#a-cheating-report-freezes-its-evidence)). A case outlives the ledger: it is the only record of
+  a ring older than 72 hours.
 - **Every ban, unban, warning and revert is logged at Warn by its audit decorator**, failures and dry runs included: a
   revert's line is the only record that its tiles did not change hands through play.
