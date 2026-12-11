@@ -72,9 +72,8 @@ export type PromoAdmin = Pick<
 // The swastikas the vandal squad flagged on the map.
 export type VandalsquadAdmin = PromiseClient<typeof VandalsquadAdminService>
 
-// The flags the game ships with and the ones opened since, which name a code the page does not. The backfill of the
-// judge's calls is a one-off on the console's listener, never the page's.
-export type FlagsAdmin = Omit<PromiseClient<typeof FlagsAdminService>, "backfillJudgeCalls">
+// The flags the game ships with and the ones opened since, which name a code the page does not.
+export type FlagsAdmin = PromiseClient<typeof FlagsAdminService>
 
 export type Clients = {
     alerts: AlertsAdmin, antibot: AntibotAdmin, auth: AuthAdmin, bonuses: BonusesAdmin, boxes: BoxesAdmin, chat: ChatAdmin, coins: CoinsAdmin, planet: PlanetAdmin, player: PlayerAdmin,

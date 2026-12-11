@@ -57,9 +57,8 @@ the flags sent (`flag_submission`) and the reports the chat reads (`chat_report`
 
 ## Calls from before the record
 
-- **Each game module has a `BackfillJudgeCalls` admin command**: the module renders each case it judged as it would
-  send it now, and arbitration records it (`RecordPast`). It has a dry run, never calls the model, and is safe to run
-  twice: a subject with any call recorded is skipped, and a backfilled row's id comes from its task and subject.
+- **The judges' calls from before the record were copied in once, with `origin` `backfilled`.** The one-off code
+  that copied them ran and was deleted: no code writes a backfilled row now, but the value stays, since the rows do.
 - **A backfilled row never passes for an exact record**: `origin` is `backfilled`, and it has no model, effort,
   instructions, tokens or cost. Its content is today's rendering of the case, and its answer is what the module's
   judgement row kept, not the model's words.

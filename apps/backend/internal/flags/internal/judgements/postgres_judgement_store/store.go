@@ -67,37 +67,6 @@ func (s *Store) Judgement(ctx context.Context, submission submissions.Submission
 	return judgement, nil
 }
 
-func (s *Store) Judgements(ctx context.Context) ([]judgements.Judgement, error) {
-	rows, err := s.db.On(ctx).QueryContext(ctx, `
-		SELECT submission_id, verdict::text, why, judged_at FROM judgements ORDER BY judged_at, submission_id
-	`)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read the judgements: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-	var judged []judgements.Judgement
-	for rows.Next() {
-		var (
-			id      uuid.UUID
-			verdict string
-			kept    judgements.Snapshot
-		)
-		if err := rows.Scan(&id, &verdict, &kept.Why, &kept.JudgedAt); err != nil {
-			return nil, fmt.Errorf("failed to read a judgement: %w", err)
-		}
-		kept.Submission, kept.Verdict, kept.JudgedAt = submissions.SubmissionID(id), judgements.Verdict(verdict), kept.JudgedAt.UTC()
-		judgement, err := kept.Restore()
-		if err != nil {
-			return nil, fmt.Errorf("failed to restore the judgement of %s: %w", id, err)
-		}
-		judged = append(judged, judgement)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed to read the judgements: %w", err)
-	}
-	return judged, nil
-}
-
 func (s *Store) Save(ctx context.Context, judgement judgements.Judgement) error {
 	kept := judgement.TakeSnapshot()
 	if _, err := s.db.On(ctx).ExecContext(ctx, `

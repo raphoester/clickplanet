@@ -52,13 +52,6 @@ service AdminService {
   rpc GetRaidMode(GetRaidModeRequest) returns (GetRaidModeResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-
-  // Records in arbitration each report the judge ruled on before arbitration kept a record of the model's calls, whose
-  // report and messages are still kept: the case as the chat renders it now, with the conversation as it stood at the
-  // judgement, and the verdict and the reason kept. Never asks the model; a backfilled call says so. A second run
-  // records nothing. Run it with dry_run first.
-  rpc BackfillJudgeCalls(BackfillJudgeCallsRequest) returns (BackfillJudgeCallsResponse);
-
 }
 
 message MuteRequest {
@@ -257,20 +250,4 @@ message RaidMode {
   google.protobuf.Timestamp ends_at = 2;
   // Empty for none.
   string reason = 3;
-}
-
-message BackfillJudgeCallsRequest {
-  // Counts what it would record, and records nothing.
-  bool dry_run = 1;
-}
-
-message BackfillJudgeCallsResponse {
-  // The judgements the model made, every one read.
-  uint32 judged = 1;
-  // The reports recorded, or that would be.
-  uint32 recorded = 2;
-  // The reports arbitration holds a call of already.
-  uint32 recorded_before = 3;
-  // The reports, or their messages, no longer kept.
-  uint32 skipped = 4;
 }

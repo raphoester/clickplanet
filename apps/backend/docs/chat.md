@@ -210,10 +210,6 @@ and the only one that costs money, so only a report reaches the model.
 - **The hourly cap (`arbitration.tasks.chatReport.callsPerHour`, 6) bounds the bill**: a flood held at the cap all
   month is about 4,320 calls, about $5.60, under the owner's $10 a month for every AI call. A spent cap leaves reports
   open, flagged.
-- **`BackfillJudgeCalls` records the reports judged before arbitration**: each report the model read, with the
-  conversation as it stood at the judgement, of any age, since no message is deleted by age. It skips a report support
-  does not keep and a conversation with nothing left in it, such as a deleted account's own messages. It asks support
-  each report (`support.v1.InternalService/GetReport`).
 
 ## Replies
 

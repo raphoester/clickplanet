@@ -9,7 +9,6 @@ package arbitrationv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -503,144 +502,11 @@ func (x *Rejected) GetWhy() string {
 	return ""
 }
 
-type RecordPastRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Task    Task                   `protobuf:"varint,1,opt,name=task,proto3,enum=arbitration.v1.Task" json:"task,omitempty"`
-	Subject string                 `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
-	// The case as the game module renders it now, as near as it can to what the model read then.
-	Content *Content `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
-	// What the game module kept of the judgement, as JSON.
-	Answer string `protobuf:"bytes,4,opt,name=answer,proto3" json:"answer,omitempty"`
-	// When the game module kept it.
-	DecidedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
-	// True: answers whether it would record, and records nothing.
-	DryRun        bool `protobuf:"varint,6,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RecordPastRequest) Reset() {
-	*x = RecordPastRequest{}
-	mi := &file_arbitration_v1_internal_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RecordPastRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RecordPastRequest) ProtoMessage() {}
-
-func (x *RecordPastRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_internal_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RecordPastRequest.ProtoReflect.Descriptor instead.
-func (*RecordPastRequest) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_internal_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *RecordPastRequest) GetTask() Task {
-	if x != nil {
-		return x.Task
-	}
-	return Task_TASK_UNSPECIFIED
-}
-
-func (x *RecordPastRequest) GetSubject() string {
-	if x != nil {
-		return x.Subject
-	}
-	return ""
-}
-
-func (x *RecordPastRequest) GetContent() *Content {
-	if x != nil {
-		return x.Content
-	}
-	return nil
-}
-
-func (x *RecordPastRequest) GetAnswer() string {
-	if x != nil {
-		return x.Answer
-	}
-	return ""
-}
-
-func (x *RecordPastRequest) GetDecidedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.DecidedAt
-	}
-	return nil
-}
-
-func (x *RecordPastRequest) GetDryRun() bool {
-	if x != nil {
-		return x.DryRun
-	}
-	return false
-}
-
-type RecordPastResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// False for a subject recorded already.
-	Recorded      bool `protobuf:"varint,1,opt,name=recorded,proto3" json:"recorded,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RecordPastResponse) Reset() {
-	*x = RecordPastResponse{}
-	mi := &file_arbitration_v1_internal_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RecordPastResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RecordPastResponse) ProtoMessage() {}
-
-func (x *RecordPastResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_internal_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RecordPastResponse.ProtoReflect.Descriptor instead.
-func (*RecordPastResponse) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_internal_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *RecordPastResponse) GetRecorded() bool {
-	if x != nil {
-		return x.Recorded
-	}
-	return false
-}
-
 var File_arbitration_v1_internal_proto protoreflect.FileDescriptor
 
 const file_arbitration_v1_internal_proto_rawDesc = "" +
 	"\n" +
-	"\x1darbitration/v1/internal.proto\x12\x0earbitration.v1\x1a\x19arbitration/v1/call.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xef\x01\n" +
+	"\x1darbitration/v1/internal.proto\x12\x0earbitration.v1\x1a\x19arbitration/v1/call.proto\"\xef\x01\n" +
 	"\x10ArbitrateRequest\x12(\n" +
 	"\x04task\x18\x01 \x01(\x0e2\x14.arbitration.v1.TaskR\x04task\x12\x18\n" +
 	"\asubject\x18\x02 \x01(\tR\asubject\x12?\n" +
@@ -666,21 +532,9 @@ const file_arbitration_v1_internal_proto_rawDesc = "" +
 	"\x05NoKey\"\b\n" +
 	"\x06Capped\"\x1c\n" +
 	"\bRejected\x12\x10\n" +
-	"\x03why\x18\x01 \x01(\tR\x03why\"\xf6\x01\n" +
-	"\x11RecordPastRequest\x12(\n" +
-	"\x04task\x18\x01 \x01(\x0e2\x14.arbitration.v1.TaskR\x04task\x12\x18\n" +
-	"\asubject\x18\x02 \x01(\tR\asubject\x121\n" +
-	"\acontent\x18\x03 \x01(\v2\x17.arbitration.v1.ContentR\acontent\x12\x16\n" +
-	"\x06answer\x18\x04 \x01(\tR\x06answer\x129\n" +
-	"\n" +
-	"decided_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tdecidedAt\x12\x17\n" +
-	"\adry_run\x18\x06 \x01(\bR\x06dryRun\"0\n" +
-	"\x12RecordPastResponse\x12\x1a\n" +
-	"\brecorded\x18\x01 \x01(\bR\brecorded2\xbd\x01\n" +
+	"\x03why\x18\x01 \x01(\tR\x03why2c\n" +
 	"\x0fInternalService\x12P\n" +
-	"\tArbitrate\x12 .arbitration.v1.ArbitrateRequest\x1a!.arbitration.v1.ArbitrateResponse\x12X\n" +
-	"\n" +
-	"RecordPast\x12!.arbitration.v1.RecordPastRequest\x1a\".arbitration.v1.RecordPastResponse\"\x03\x90\x02\x02B\xd8\x01\n" +
+	"\tArbitrate\x12 .arbitration.v1.ArbitrateRequest\x1a!.arbitration.v1.ArbitrateResponseB\xd8\x01\n" +
 	"\x12com.arbitration.v1B\rInternalProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1;arbitrationv1\xa2\x02\x03AXX\xaa\x02\x0eArbitration.V1\xca\x02\x0eArbitration\\V1\xe2\x02\x1aArbitration\\V1\\GPBMetadata\xea\x02\x0fArbitration::V1b\x06proto3"
 
 var (
@@ -695,45 +549,37 @@ func file_arbitration_v1_internal_proto_rawDescGZIP() []byte {
 	return file_arbitration_v1_internal_proto_rawDescData
 }
 
-var file_arbitration_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_arbitration_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_arbitration_v1_internal_proto_goTypes = []any{
-	(*ArbitrateRequest)(nil),      // 0: arbitration.v1.ArbitrateRequest
-	(*ArbitrateResponse)(nil),     // 1: arbitration.v1.ArbitrateResponse
-	(*Answered)(nil),              // 2: arbitration.v1.Answered
-	(*Refused)(nil),               // 3: arbitration.v1.Refused
-	(*Stopped)(nil),               // 4: arbitration.v1.Stopped
-	(*NoKey)(nil),                 // 5: arbitration.v1.NoKey
-	(*Capped)(nil),                // 6: arbitration.v1.Capped
-	(*Rejected)(nil),              // 7: arbitration.v1.Rejected
-	(*RecordPastRequest)(nil),     // 8: arbitration.v1.RecordPastRequest
-	(*RecordPastResponse)(nil),    // 9: arbitration.v1.RecordPastResponse
-	(Task)(0),                     // 10: arbitration.v1.Task
-	(*Instruction)(nil),           // 11: arbitration.v1.Instruction
-	(*Content)(nil),               // 12: arbitration.v1.Content
-	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
+	(*ArbitrateRequest)(nil),  // 0: arbitration.v1.ArbitrateRequest
+	(*ArbitrateResponse)(nil), // 1: arbitration.v1.ArbitrateResponse
+	(*Answered)(nil),          // 2: arbitration.v1.Answered
+	(*Refused)(nil),           // 3: arbitration.v1.Refused
+	(*Stopped)(nil),           // 4: arbitration.v1.Stopped
+	(*NoKey)(nil),             // 5: arbitration.v1.NoKey
+	(*Capped)(nil),            // 6: arbitration.v1.Capped
+	(*Rejected)(nil),          // 7: arbitration.v1.Rejected
+	(Task)(0),                 // 8: arbitration.v1.Task
+	(*Instruction)(nil),       // 9: arbitration.v1.Instruction
+	(*Content)(nil),           // 10: arbitration.v1.Content
 }
 var file_arbitration_v1_internal_proto_depIdxs = []int32{
-	10, // 0: arbitration.v1.ArbitrateRequest.task:type_name -> arbitration.v1.Task
-	11, // 1: arbitration.v1.ArbitrateRequest.instructions:type_name -> arbitration.v1.Instruction
-	12, // 2: arbitration.v1.ArbitrateRequest.content:type_name -> arbitration.v1.Content
+	8,  // 0: arbitration.v1.ArbitrateRequest.task:type_name -> arbitration.v1.Task
+	9,  // 1: arbitration.v1.ArbitrateRequest.instructions:type_name -> arbitration.v1.Instruction
+	10, // 2: arbitration.v1.ArbitrateRequest.content:type_name -> arbitration.v1.Content
 	2,  // 3: arbitration.v1.ArbitrateResponse.answered:type_name -> arbitration.v1.Answered
 	3,  // 4: arbitration.v1.ArbitrateResponse.refused:type_name -> arbitration.v1.Refused
 	4,  // 5: arbitration.v1.ArbitrateResponse.stopped:type_name -> arbitration.v1.Stopped
 	5,  // 6: arbitration.v1.ArbitrateResponse.no_key:type_name -> arbitration.v1.NoKey
 	6,  // 7: arbitration.v1.ArbitrateResponse.capped:type_name -> arbitration.v1.Capped
 	7,  // 8: arbitration.v1.ArbitrateResponse.rejected:type_name -> arbitration.v1.Rejected
-	10, // 9: arbitration.v1.RecordPastRequest.task:type_name -> arbitration.v1.Task
-	12, // 10: arbitration.v1.RecordPastRequest.content:type_name -> arbitration.v1.Content
-	13, // 11: arbitration.v1.RecordPastRequest.decided_at:type_name -> google.protobuf.Timestamp
-	0,  // 12: arbitration.v1.InternalService.Arbitrate:input_type -> arbitration.v1.ArbitrateRequest
-	8,  // 13: arbitration.v1.InternalService.RecordPast:input_type -> arbitration.v1.RecordPastRequest
-	1,  // 14: arbitration.v1.InternalService.Arbitrate:output_type -> arbitration.v1.ArbitrateResponse
-	9,  // 15: arbitration.v1.InternalService.RecordPast:output_type -> arbitration.v1.RecordPastResponse
-	14, // [14:16] is the sub-list for method output_type
-	12, // [12:14] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	0,  // 9: arbitration.v1.InternalService.Arbitrate:input_type -> arbitration.v1.ArbitrateRequest
+	1,  // 10: arbitration.v1.InternalService.Arbitrate:output_type -> arbitration.v1.ArbitrateResponse
+	10, // [10:11] is the sub-list for method output_type
+	9,  // [9:10] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_arbitration_v1_internal_proto_init() }
@@ -757,7 +603,7 @@ func file_arbitration_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_arbitration_v1_internal_proto_rawDesc), len(file_arbitration_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

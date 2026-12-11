@@ -41,7 +41,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/admin_grant_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/appeal_submission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/approve_submission_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/backfill_judge_calls_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/close_flag_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_flag_upload_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_submission_upload_handler"
@@ -76,7 +75,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/claude_flag_judge"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/postgres_judgement_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/review_verdicts"
-	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/usecases/backfill_judge_calls_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/usecases/judge_submissions_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/usecases/keep_judgement_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/migrations"
@@ -198,7 +196,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	opening := catalog.NewOpening(random_flag_ids.Provider{}, clock)
 
 	judged := postgres_judgement_store.New(db)
-	cases := judgements.Cases{Judgements: judged, Submissions: submitted, Pictures: gallery, Flags: store}
 	appealed := postgres_appeal_store.New(db)
 
 	// The shop's payments: the time each bought, granted once, and taken back after a refund.
@@ -257,7 +254,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		approve_submission_usecase.Stores{Submissions: submitted, Flags: store}, cpoutbox.New(db))
 	reject := reject_submission_usecase.New(clock, db, submitted, cpoutbox.New(db))
 	judging := judge_submissions_usecase.NewRunner(judgeEvery, judge_submissions_usecase.New(
-		clock, cases, claude_flag_judge.New(arbitration), review_verdicts.New(approve, reject),
+		clock, judgements.Cases{Judgements: judged, Submissions: submitted, Pictures: gallery, Flags: store},
+		claude_flag_judge.New(arbitration), review_verdicts.New(approve, reject),
 		keep_judgement_usecase.New(clock, db, submitted, judged, cpoutbox.New(db)),
 	), props.Logger)
 
@@ -342,8 +340,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			), messages),
 			GrantCreditHandler: admin_grant_credit_handler.New(grantCredit, uuid_credit_ids.Provider{}),
 			ListCreditsHandler: list_credits_handler.New(heldQuery),
-			BackfillJudgeCallsHandler: backfill_judge_calls_handler.New(
-				backfill_judge_calls_usecase.New(judged, cases, arbitration)),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount flags.v1.AdminService: %w", err)
