@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, one {Pegue uma caixa} many {Pegue # de caixas} other {Pegue # caixas}}",
   "mission.order.answerQuizzes": "{goal, plural, one {Acerte um quiz} many {Acerte # de quizzes} other {Acerte # quizzes}}",
   "mission.order.fortifyTiles": "{goal, plural, one {Fortifique uma casa} many {Fortifique # de casas} other {Fortifique # casas}}",
-  "mission.order.breakShields": "{goal, plural, one {Quebre um escudo de {flag}} many {Quebre # de escudos de {flag}} other {Quebre # escudos de {flag}}}",
+  "mission.order.breakShields": "{goal, plural, one {Quebre um escudo numa casa dominada por {flag}} many {Quebre # de escudos em casas dominadas por {flag}} other {Quebre # escudos em casas dominadas por {flag}}}",
   "mission.progress.takeFrom": "Tome de {flag}",
   "mission.progress.takeIn": "Tome {where}",
   "mission.progress.takeFromIn": "{flag} {where}",

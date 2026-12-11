@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, other {Tangkap # kotak}}",
   "mission.order.answerQuizzes": "{goal, plural, other {Jawab # kuiz dengan betul}}",
   "mission.order.fortifyTiles": "{goal, plural, other {Kukuhkan # petak}}",
-  "mission.order.breakShields": "{goal, plural, other {Pecahkan # perisai milik {flag}}}",
+  "mission.order.breakShields": "{goal, plural, other {Pecahkan # perisai pada petak yang dikuasai {flag}}}",
   "mission.progress.takeFrom": "Ambil daripada {flag}",
   "mission.progress.takeIn": "Ambil {where}",
   "mission.progress.takeFromIn": "{flag} {where}",

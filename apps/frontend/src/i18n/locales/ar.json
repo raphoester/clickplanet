@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, zero {التقط # صندوقًا} one {التقط صندوقًا} two {التقط صندوقين} few {التقط # صناديق} many {التقط # صندوقًا} other {التقط # صندوق}}",
   "mission.order.answerQuizzes": "{goal, plural, zero {أجب # مسابقة بشكل صحيح} one {أجب عن مسابقة بشكل صحيح} two {أجب عن مسابقتين بشكل صحيح} few {أجب عن # مسابقات بشكل صحيح} many {أجب عن # مسابقة بشكل صحيح} other {أجب عن # مسابقة بشكل صحيح}}",
   "mission.order.fortifyTiles": "{goal, plural, zero {حصّن # مربعًا} one {حصّن مربعًا} two {حصّن مربعين} few {حصّن # مربعات} many {حصّن # مربعًا} other {حصّن # مربع}}",
-  "mission.order.breakShields": "{goal, plural, zero {اكسر # درعًا من {flag}} one {اكسر درعًا من {flag}} two {اكسر درعين من {flag}} few {اكسر # دروع من {flag}} many {اكسر # درعًا من {flag}} other {اكسر # درع من {flag}}}",
+  "mission.order.breakShields": "{goal, plural, zero {اكسر # درعًا على مربعات يسيطر عليها {flag}} one {اكسر درعًا على مربع يسيطر عليه {flag}} two {اكسر درعين على مربعات يسيطر عليها {flag}} few {اكسر # دروع على مربعات يسيطر عليها {flag}} many {اكسر # درعًا على مربعات يسيطر عليها {flag}} other {اكسر # درع على مربعات يسيطر عليها {flag}}}",
   "mission.progress.takeFrom": "احتل من {flag}",
   "mission.progress.takeIn": "احتل {where}",
   "mission.progress.takeFromIn": "{flag} {where}",

@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, one {Catch a box} other {Catch # boxes}}",
   "mission.order.answerQuizzes": "{goal, plural, one {Answer a quiz right} other {Answer # quizzes right}}",
   "mission.order.fortifyTiles": "{goal, plural, one {Fortify a tile} other {Fortify # tiles}}",
-  "mission.order.breakShields": "{goal, plural, one {Break a shield of {flag}} other {Break # shields of {flag}}}",
+  "mission.order.breakShields": "{goal, plural, one {Break a shield on a tile held by {flag}} other {Break # shields on tiles held by {flag}}}",
   "mission.progress.takeFrom": "Take from {flag}",
   "mission.progress.takeIn": "Take {where}",
   "mission.progress.takeFromIn": "{flag} {where}",

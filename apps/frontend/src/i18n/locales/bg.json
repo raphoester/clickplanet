@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, one {Хвани кутия} other {Хвани # кутии}}",
   "mission.order.answerQuizzes": "{goal, plural, one {Отговори вярно на куиз} other {Отговори вярно на # куиза}}",
   "mission.order.fortifyTiles": "{goal, plural, one {Укрепи клетка} other {Укрепи # клетки}}",
-  "mission.order.breakShields": "{goal, plural, one {Счупи щит на {flag}} other {Счупи # щита на {flag}}}",
+  "mission.order.breakShields": "{goal, plural, one {Счупи щит на клетка, държана от {flag}} other {Счупи # щита на клетки, държани от {flag}}}",
   "mission.progress.takeFrom": "Вземи от {flag}",
   "mission.progress.takeIn": "Вземи {where}",
   "mission.progress.takeFromIn": "{flag} {where}",
