@@ -35,7 +35,7 @@ listener, outside the gate's middlewares** (`props.AdminHTTP`): Caddy sends `/mc
   the module (`cpctx.Operator`), and the moderation history keeps it with each mute, removal and rename.
 - **A refusal is the tool's result with `isError`**, so Claude reads it and tries again. Only an unknown tool is a
   JSON-RPC error.
-- **A call has 5 minutes**: a revert or a reconciliation walks the whole map or every account.
+- **A call has 5 minutes**: a reconciliation walks every account. A revert answers at once and runs in the background.
 - **MCP over Streamable HTTP, answered with plain JSON.** No session id and no stream from the server (`GET` is a 405).
   The handshake carries `tools.Instructions`, what Claude reads before any tool: dry runs first, account ids over scopes,
   the formats.

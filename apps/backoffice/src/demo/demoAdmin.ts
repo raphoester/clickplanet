@@ -40,8 +40,10 @@ import {
     FindPlayersResponse,
     GetRulesResponse,
     Player,
+    Revert,
     RevertPlayerRequest,
     RevertPlayerResponse,
+    RevertState,
     RuleSet,
     TopPlayersRequest,
     TopPlayersResponse,
@@ -249,6 +251,23 @@ export class DemoAdmin extends FakeAdmin {
             flaggedAt: at(NOW - hoursAgo * HOUR), seenAt: at(NOW - hoursAgo * HOUR + 40 * MINUTE),
             link: `https://clickplanet.lol/play?lat=${place[0]}&lon=${place[1]}&zoom=20.0`,
         }))
+
+        // A banned player's reverts: a dry run and its revert, one the server's stop cut short, and Claude's, of which
+        // one failed and one still waits its turn.
+        const reverted = this.accounts[3].id
+        const kept = (n: number, hoursAgo: number, dryRun: boolean, state: RevertState, client: string,
+            counts: {touched?: number, held?: number, restored?: number, shields?: number}) => new Revert({
+            revertId: `demo-revert-${n}`, accountId: reverted, dryRun, state, client, operatorAccountId: OPERATOR,
+            askedAt: at(NOW - hoursAgo * HOUR), changedAt: at(NOW - hoursAgo * HOUR + 2 * MINUTE), ...counts,
+        })
+        this.reverts = [
+            kept(6, 0.1, false, RevertState.WAITING, "Claude", {}),
+            kept(5, 5, false, RevertState.FAILED, "Claude", {touched: 1840, held: 212, restored: 37, shields: 12}),
+            kept(4, 5.1, true, RevertState.DONE, "Claude", {touched: 1840, held: 212, shields: 12}),
+            kept(3, 50, false, RevertState.STOPPED, "", {}),
+            kept(2, 74, false, RevertState.DONE, "", {touched: 1290, held: 160, restored: 151, shields: 4}),
+            kept(1, 74.1, true, RevertState.DONE, "", {touched: 1290, held: 160, shields: 4}),
+        ]
 
         // The chat of the last day and a half, a line every few minutes, now and then an insult, one in five in the
         // author's flag room.
@@ -613,8 +632,8 @@ export class DemoAdmin extends FakeAdmin {
         const held = rows.reduce((sum, row) => sum + row.tiles, 0)
         const touched = rows.reduce((sum, row) => sum + row.takes, 0)
         if (request.dryRun !== true) for (const row of rows) row.tiles = 0
-        return this.answer("revertPlayer", request,
-            new RevertPlayerResponse({touched, held, restored: request.dryRun === true ? 0 : held}))
+        const revertId = this.keepRevert(request, {touched, held, restored: request.dryRun === true ? 0 : held, shields: 0})
+        return this.answer("revertPlayer", request, new RevertPlayerResponse({revertId}))
     }
 
     override getPlayer(request: PartialMessage<AdminGetPlayerRequest>): Promise<AdminGetPlayerResponse> {

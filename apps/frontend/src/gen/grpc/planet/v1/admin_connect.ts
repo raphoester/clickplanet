@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ArchiveLedgerRequest, ArchiveLedgerResponse, FindPlayersRequest, FindPlayersResponse, GetReplayRequest, GetReplayResponse, GetRulesRequest, GetRulesResponse, GrantChargesRequest, GrantChargesResponse, ReleaseAllegianceRequest, ReleaseAllegianceResponse, RevertPlayerRequest, RevertPlayerResponse, SaveRuleSetRequest, SaveRuleSetResponse, SwitchBoardRequest, SwitchBoardResponse, TopPlayersRequest, TopPlayersResponse } from "./admin_pb.js";
+import { ArchiveLedgerRequest, ArchiveLedgerResponse, FindPlayersRequest, FindPlayersResponse, GetReplayRequest, GetReplayResponse, GetRevertsRequest, GetRevertsResponse, GetRulesRequest, GetRulesResponse, GrantChargesRequest, GrantChargesResponse, ReleaseAllegianceRequest, ReleaseAllegianceResponse, RevertPlayerRequest, RevertPlayerResponse, SaveRuleSetRequest, SaveRuleSetResponse, SwitchBoardRequest, SwitchBoardResponse, TopPlayersRequest, TopPlayersResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 import { GetLedgerRequest, GetLedgerResponse } from "./ledger_pb.js";
 import { GetTerritoriesRequest, GetTerritoriesResponse } from "./internal_pb.js";
@@ -45,12 +45,14 @@ export const AdminService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Gives each tile of the map in play back to what it would show had the caller never played, when it still shows
-     * what the caller's takes made of it: its owner, and the shields the caller struck on it. Then forgets the caller's
-     * takes, so every history shows none of them. An account reaches every take since the last reset, from every scope
-     * and on every board (a take a switch of board carried over too); a scope reaches the ledger's last 72 hours, since
-     * older takes keep no address. touched counts the tiles of the map in play the caller's takes changed, held those
-     * that still show it, shields the shields held gives back. Run again, it gives back nothing more.
+     * Asks a revert of one player, and answers at once with its revert_id: the server keeps the ask, then runs it in the
+     * background, one revert at a time, and only while the world's map plays. GetReverts says when it ends and what it
+     * gave back, a minute or more later: a revert reads the season's whole ledger. A revert gives each tile of the map in
+     * play back to what it would show had the caller never played, when it still shows what the caller's takes made of
+     * it: its owner, and the shields the caller struck on it. Then it forgets the caller's takes, so every history shows
+     * none of them. An account reaches every take since the last reset, from every scope and on every board (a take a
+     * switch of board carried over too); a scope reaches the ledger's last 72 hours, since older takes keep no address.
+     * Run again, it gives back nothing more.
      *
      * @generated from rpc planet.v1.AdminService.RevertPlayer
      */
@@ -59,6 +61,19 @@ export const AdminService = {
       I: RevertPlayerRequest,
       O: RevertPlayerResponse,
       kind: MethodKind.Unary,
+    },
+    /**
+     * The reverts asked of one player, the newest first, 20 at most: who asked, when, whether it was a dry run, where
+     * it stands, and what it counted and gave back. Read it again until the revert RevertPlayer answered ends.
+     *
+     * @generated from rpc planet.v1.AdminService.GetReverts
+     */
+    getReverts: {
+      name: "GetReverts",
+      I: GetRevertsRequest,
+      O: GetRevertsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
      * Gives one account bonus charges, as a caught box would, each kind up to what a hand holds of it under the rules in

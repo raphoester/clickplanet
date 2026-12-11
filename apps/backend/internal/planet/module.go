@@ -88,8 +88,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/relay_ledger_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/relay_ledger_usecase/log_relay_ledger"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/replay_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/revert_player_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/revert_player_usecase/audit_revert"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/usecases/top_players_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/world_replay"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/migrations"
@@ -156,6 +154,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_recent_map_history_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_recent_map_history_handler/recent_history_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_replay_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_reverts_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_reverts_handler/reverts_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rule_set_handler/rule_set_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rule_set_names_handler"
@@ -208,6 +208,16 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/resets/postgres_reset_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/resets/usecases/reset_map_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/resets/usecases/reset_map_usecase/log_reset_map"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/postgres_revert_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/usecases/ask_revert_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/usecases/ask_revert_usecase/audit_ask_revert"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/usecases/blank_reverts_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/usecases/blank_reverts_usecase/log_blank_reverts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/usecases/forget_reverts_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/usecases/revert_player_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/usecases/run_revert_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/usecases/run_revert_usecase/audit_run_revert"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/reverts/uuid_revert_ids"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/rules/parts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/seeds"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/subscribers/flag_closed_subscriber"
@@ -246,6 +256,8 @@ const (
 	factsRelayInterval  = 100 * time.Millisecond
 	archiveInterval     = time.Minute
 	archivePause        = 50 * time.Millisecond
+	revertInterval      = time.Second
+	revertBlankInterval = 10 * time.Minute
 
 	// How long the wallet knows the id of a grant made at once and not for good: a caller that names its grants by what
 	// lives minutes (a box's token) calls again within them, or never.
@@ -404,9 +416,28 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			told := facts.NewLog(clock)
 
-			// Not closers: closers run before the runners' last flush, and the relays' last send.
-			props.Runners.Add(cppg.CloseAfter(db, props.Logger, tilesStorage, takings,
-				cpredis.CloseAfter(streams, props.Logger, deletions, relay, relayForgotten, flagsOpened, flagsClosed, flagsHeld,
+			adminBatch := config.TilesStorage.SubscriberBuffer / 4
+			if adminBatch <= 0 {
+				adminBatch = 256
+			}
+			pace := clicks.Pacing{Batch: adminBatch, Pause: 50 * time.Millisecond}
+			world := world_replay.NewPostgresReplay(db, eraStore, carriesOf{registry: registry})
+			revertStore := postgres_revert_store.New(db)
+			reverting := run_revert_usecase.NewRunner(revertInterval, audit_run_revert.New(run_revert_usecase.New(revertStore, tilesStorage,
+				revert_player_usecase.New(takings, world_replay.NewToNow(world, clock), tilesStorage, pace), clock), props.Logger))
+			blanking := blank_reverts_usecase.NewRunner(revertBlankInterval, log_blank_reverts.New(
+				blank_reverts_usecase.New(revertStore, config.Ledger.Kept(), clock), props.Logger))
+			revertsForgotten, err := cpredis.Subscribe(ctx, streams, "planet-reverts-forgotten",
+				log_subscriber.New(player_forgotten_subscriber.New(forget_reverts_usecase.New(revertStore)), props.Logger))
+			if err != nil {
+				closeStores()
+				return fmt.Errorf("failed to subscribe the reverts to player.v1.PlayerForgotten: %w", err)
+			}
+
+			// Not closers: closers run before the runners' last flush, and the relays' last send. A revert the stop
+			// interrupts keeps its end in postgres, so the next boot runs it again.
+			props.Runners.Add(cppg.CloseAfter(db, props.Logger, tilesStorage, takings, reverting, blanking,
+				cpredis.CloseAfter(streams, props.Logger, deletions, revertsForgotten, relay, relayForgotten, flagsOpened, flagsClosed, flagsHeld,
 					facts.NewRelay(told, streams, factsRelayInterval), cpoutbox.NewRelay("planet-outbox", db, streams, props.Logger))))
 			props.Runners.Add(ledger.NewRetention(config.Ledger, takings, clock))
 			archiveStore := postgres_archive_store.New(db)
@@ -467,12 +498,6 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			clickUseCase = try_click.New(clickUseCase, tilesStorage, played, throttle, told)
 
-			adminBatch := config.TilesStorage.SubscriberBuffer / 4
-			if adminBatch <= 0 {
-				adminBatch = 256
-			}
-			pace := clicks.Pacing{Batch: adminBatch, Pause: 50 * time.Millisecond}
-			world := world_replay.NewPostgresReplay(db, eraStore, carriesOf{registry: registry})
 			forgettings := forgetting.NewPostgresQuery(db)
 			erasures := world_replay.NewErasures(world, forgettings, clock)
 
@@ -484,7 +509,8 @@ func NewModule(config Config) cpbootstrap.Module {
 					find_players_usecase.New(takings, tilesStorage, played, refusalBook, flagCatalog)),
 				TopPlayersHandler: top_players_handler.New(top_players_usecase.New(takings, tilesStorage, refusalBook)),
 				RevertPlayerHandler: revert_player_handler.New(
-					audit_revert.New(revert_player_usecase.New(takings, world_replay.NewToNow(world, clock), tilesStorage, pace), props.Logger)),
+					audit_ask_revert.New(ask_revert_usecase.New(revertStore, uuid_revert_ids.Provider{}, clock), props.Logger)),
+				GetRevertsHandler: get_reverts_handler.New(reverts_query.NewPostgresQuery(db)),
 				GrantChargesHandler: grant_charges_handler.New(
 					audit_grant_charges.New(grant_charges_usecase.New(hands, board), props.Logger)),
 				ReleaseAllegianceHandler: release_allegiance_handler.New(audit_release.New(book, props.Logger), lock),

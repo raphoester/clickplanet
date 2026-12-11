@@ -3,7 +3,7 @@ import {textBody} from "../chat/said.ts"
 import {Timestamp} from "@bufbuild/protobuf"
 import {Code} from "@connectrpc/connect"
 import {cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react"
-import {useState} from "react"
+import {StrictMode, useState} from "react"
 import {afterEach, describe, expect, it} from "vitest"
 import {AROUND} from "../chat/theirConversations.ts"
 import {timeOf} from "../components/time.ts"
@@ -12,6 +12,7 @@ import {AdminGetPlayerResponse, FormerName} from "../gen/grpc/player/v1/admin_pb
 import {GetMuteResponse, KeptMessage} from "../gen/grpc/chat/v1/admin_pb.ts"
 import {MuteKind} from "../gen/grpc/chat/v1/chat_pb.ts"
 import {InspectPlayerResponse, WarnPlayerResponse} from "../gen/grpc/antibot/v1/admin_pb.ts"
+import {RevertState} from "../gen/grpc/planet/v1/admin_pb.ts"
 import {Player as Identity} from "../gen/grpc/player/v1/player_pb.ts"
 import {AdminGetProgressResponse} from "../gen/grpc/progression/v1/admin_pb.ts"
 import {CountryTiles, Stats} from "../gen/grpc/progression/v1/progression_pb.ts"
@@ -425,7 +426,7 @@ describe("one player", () => {
         expect(revert().disabled).toBe(true)
 
         fireEvent.click(screen.getByRole("button", {name: "Dry run"}))
-        expect(await screen.findByText(/took 900 tiles in the last 72 hours and still holds 120\. Only those change, with the 40 shields it struck\./)).toBeTruthy()
+        expect(await screen.findByText(/took 900 tiles this season and still holds 120\. Only those change, with the 40 shields it struck\./)).toBeTruthy()
 
         fireEvent.click(revert())
         expect(screen.getByText("Give back the 120 tiles BraveFox42 holds?")).toBeTruthy()
@@ -436,6 +437,40 @@ describe("one player", () => {
             {accountId: ACCOUNT, dryRun: true},
             {accountId: ACCOUNT, dryRun: false},
         ])
+        await waitFor(() => expect(within(screen.getByRole("list", {name: "Past reverts"})).getAllByRole("listitem")
+            .map(each => each.textContent)).toEqual([
+            expect.stringContaining("Revert · DoneOperator900 tiles touched, 120 held, 118 given back, 40 shields"),
+            expect.stringContaining("Dry run · DoneOperator900 tiles touched, 120 held, 40 shields"),
+        ]))
+    })
+
+    it("reads a running dry run again until it ends, under StrictMode as main.tsx renders", async () => {
+        const admin = new FakeAdmin()
+        admin.revertEnd = RevertState.RUNNING
+        render(<StrictMode><Page admin={admin} first={account}/></StrictMode>)
+
+        tool("Revert")
+        fireEvent.click(screen.getByRole("button", {name: "Dry run"}))
+        expect(await screen.findByText("Reads the season's ledger, a minute or more…")).toBeTruthy()
+
+        admin.reverts[0].state = RevertState.DONE
+        expect(await screen.findByText(/took 900 tiles this season and still holds 120\./, {}, {timeout: 3_000})).toBeTruthy()
+    })
+
+    it("says a revert waits its turn, and an address's dry run counts its last 72 hours", async () => {
+        const admin = new FakeAdmin()
+        admin.revertEnd = RevertState.WAITING
+        render(<Page admin={admin} first={address}/>)
+
+        tool("Revert")
+        expect(await screen.findByText("No revert yet.")).toBeTruthy()
+        fireEvent.click(screen.getByRole("button", {name: "Dry run"}))
+
+        expect(await screen.findByText("Waits its turn…")).toBeTruthy()
+        expect((screen.getByRole("button", {name: "Dry run"}) as HTMLButtonElement).disabled).toBe(true)
+        admin.reverts[0].state = RevertState.DONE
+        expect(await screen.findByText(/took 900 tiles in the last 72 hours and still holds 120/, {}, {timeout: 3000})).toBeTruthy()
+        expect(screen.queryByText("Waits its turn…")).toBeNull()
     })
 
     it("shows an account's coins, its purchases and what each kept", async () => {

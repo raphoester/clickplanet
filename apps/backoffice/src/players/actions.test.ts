@@ -19,7 +19,6 @@ import {
     NO_GRANT,
     refusalOf,
     release,
-    revert,
     topPlayers,
     unban,
     unmute,
@@ -159,19 +158,6 @@ describe("unban", () => {
 
         const err = await unban(admin.antibot, account).catch((e: unknown) => e)
         expect(refusalOf("unban", err)).toBe("This player has no ban left to lift.")
-    })
-})
-
-describe("revert", () => {
-    it("counts on a dry run and restores on the real one", async () => {
-        const admin = new FakeAdmin()
-
-        expect(await revert(admin, account, true)).toEqual({touched: 900, held: 120, restored: 0, shields: 40})
-        expect(await revert(admin, account, false)).toEqual({touched: 900, held: 120, restored: 118, shields: 40})
-        expect(admin.askedFor("revertPlayer")).toEqual([
-            {accountId: "account-reported", dryRun: true},
-            {accountId: "account-reported", dryRun: false},
-        ])
     })
 })
 

@@ -140,8 +140,8 @@ No event marks an arena's open or close, and no copy of the ledger is made.
   replay of the battle itself is built. While an arena plays, `GetReplay` and `GetRecentMapHistory` rewind from the
   world's map as postgres keeps it. `GetReplay` lists each stretch an arena played (`asides`), so the clip generator
   tells no round that ended in one.
-- **`RevertPlayer` is refused while an arena plays**: `Forget` hides by position, and would hide the world's takes the
-  revert did not undo. After a battle, an arena take is none of the world's, so a revert never blanks a world tile.
+- **A revert waits while an arena plays**: `Forget` hides by position, and would hide the world's takes the revert did
+  not undo. After a battle, an arena take is none of the world's, so a revert never blanks a world tile.
 - **The readers of the map on screen** (`GetTileHolder`, a province's last fortify) keep that map's events.
 - **What counts takes sees the arena's as the world's**: scoring's rounds and standings, progression's counts, the Hall
   of Fame's totals, `TopPlayers` and `FindPlayers`, the antibot, the attack pings, and a player's missions when the

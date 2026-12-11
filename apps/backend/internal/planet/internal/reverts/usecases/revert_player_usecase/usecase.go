@@ -20,7 +20,10 @@ type World interface {
 
 // ErrArenaPlays is a revert asked while an arena's map plays: the world's waits aside, and Forget would hide its takes
 // the revert did not undo.
-var ErrArenaPlays = errors.New("a revert waits for the world's map: an arena's plays")
+var (
+	ErrArenaPlays = errors.New("a revert waits for the world's map: an arena's plays")
+	ErrMapChanged = errors.New("the map in play changed as the revert ran")
+)
 
 type Map interface {
 	Stage() clicks.Stage
@@ -77,6 +80,9 @@ func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
 	if err != nil {
 		return Out{}, fmt.Errorf("failed to read the world's ledger: %w", err)
 	}
+	if err := u.still(playing); err != nil {
+		return Out{}, err
+	}
 
 	restorations := undoing.Restorations(u.tiles, playing)
 	out := Out{Scope: caller.Scope, Account: caller.Account, Touched: undoing.Touched(), Held: len(restorations)}
@@ -89,6 +95,9 @@ func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
 	}
 
 	for len(restorations) > 0 {
+		if err := u.still(playing); err != nil {
+			return out, err
+		}
 		batch := restorations[:min(u.pacing.Batch, len(restorations))]
 		restorations = restorations[len(batch):]
 
@@ -105,7 +114,19 @@ func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
 		}
 	}
 
+	// Once stopped, the ledger's last flush may have passed: the revert runs again at the next boot, and forgets then.
+	if err := ctx.Err(); err != nil {
+		return out, fmt.Errorf("revert stopped before it forgot the takes: %w", err)
+	}
 	u.ledger.Forget(caller, read)
 
 	return out, nil
+}
+
+func (u *UseCase) still(playing clicks.Stage) error {
+	if now := u.tiles.Stage(); now != playing {
+		return fmt.Errorf("%w: %s on board %d, then %s on board %d",
+			ErrMapChanged, playing.Map, playing.Board, now.Map, now.Board)
+	}
+	return nil
 }

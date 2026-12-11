@@ -26,13 +26,21 @@ service AdminService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Gives each tile of the map in play back to what it would show had the caller never played, when it still shows
-  // what the caller's takes made of it: its owner, and the shields the caller struck on it. Then forgets the caller's
-  // takes, so every history shows none of them. An account reaches every take since the last reset, from every scope
-  // and on every board (a take a switch of board carried over too); a scope reaches the ledger's last 72 hours, since
-  // older takes keep no address. touched counts the tiles of the map in play the caller's takes changed, held those
-  // that still show it, shields the shields held gives back. Run again, it gives back nothing more.
+  // Asks a revert of one player, and answers at once with its revert_id: the server keeps the ask, then runs it in the
+  // background, one revert at a time, and only while the world's map plays. GetReverts says when it ends and what it
+  // gave back, a minute or more later: a revert reads the season's whole ledger. A revert gives each tile of the map in
+  // play back to what it would show had the caller never played, when it still shows what the caller's takes made of
+  // it: its owner, and the shields the caller struck on it. Then it forgets the caller's takes, so every history shows
+  // none of them. An account reaches every take since the last reset, from every scope and on every board (a take a
+  // switch of board carried over too); a scope reaches the ledger's last 72 hours, since older takes keep no address.
+  // Run again, it gives back nothing more.
   rpc RevertPlayer(RevertPlayerRequest) returns (RevertPlayerResponse);
+
+  // The reverts asked of one player, the newest first, 20 at most: who asked, when, whether it was a dry run, where
+  // it stands, and what it counted and gave back. Read it again until the revert RevertPlayer answered ends.
+  rpc GetReverts(GetRevertsRequest) returns (GetRevertsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Gives one account bonus charges, as a caught box would, each kind up to what a hand holds of it under the rules in
   // force, and none of a kind they turn off. before and after say what fit. The player sees them at once on the page.
@@ -269,12 +277,62 @@ message RevertPlayerRequest {
 }
 
 message RevertPlayerResponse {
+  reserved 1 to 6;
+  reserved "scope", "account_id", "touched", "held", "restored", "shields";
+
+  // The revert GetReverts lists.
+  string revert_id = 7;
+}
+
+message GetRevertsRequest {
+  // An address, read as its scope. Never with account_id.
   string scope = 1;
-  string account_id = 5;
-  uint32 touched = 2;
-  uint32 held = 3;
-  uint32 restored = 4;
-  uint32 shields = 6;
+  // Never with scope.
+  string account_id = 2;
+}
+
+message GetRevertsResponse {
+  // Newest first.
+  repeated Revert reverts = 1;
+}
+
+// A revert an operator asked.
+message Revert {
+  string revert_id = 1;
+  // The player reverted: its scope, or its account.
+  string scope = 2;
+  string account_id = 3;
+  // It counts, and changes nothing.
+  bool dry_run = 4;
+  RevertState state = 5;
+  google.protobuf.Timestamp asked_at = 6;
+  // When it took its state: asked, began to run, or ended.
+  google.protobuf.Timestamp changed_at = 7;
+  // The operator's account. Empty for a call on the console listener, which has no gate.
+  string operator_account_id = 8;
+  // The app the operator connected that asked it, as it registered: "Claude". Empty for the operator's own page.
+  string client = 9;
+  // Zero until it ends. touched counts the tiles of the map in play the caller's takes changed, held those that still
+  // show them, restored those given back, shields the shields held gives back with them. A failed revert counts
+  // what it gave back before it failed.
+  uint32 touched = 10;
+  uint32 held = 11;
+  uint32 restored = 12;
+  uint32 shields = 13;
+}
+
+enum RevertState {
+  REVERT_STATE_UNSPECIFIED = 0;
+  // It waits its turn, or the world's map while an arena plays. A server stopped while it ran puts it back here.
+  REVERT_STATE_WAITING = 1;
+  // It reads the season's ledger, then gives the tiles back.
+  REVERT_STATE_RUNNING = 2;
+  REVERT_STATE_DONE = 3;
+  // An error stopped it, which the server's log names. It forgot nothing: ask it again.
+  REVERT_STATE_FAILED = 4;
+  // The server died while it ran, so it does not run again on its own: it may be what killed the server. It forgot
+  // nothing: ask it again.
+  REVERT_STATE_STOPPED = 5;
 }
 
 message GetRulesRequest {}

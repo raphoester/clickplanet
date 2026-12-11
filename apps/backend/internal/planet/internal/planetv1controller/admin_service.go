@@ -6,6 +6,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/find_players_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_ledger_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_replay_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_reverts_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_territories_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/grant_charges_handler"
@@ -20,6 +21,7 @@ type AdminService struct {
 	find_players_handler.FindPlayersHandler
 	top_players_handler.TopPlayersHandler
 	revert_player_handler.RevertPlayerHandler
+	get_reverts_handler.GetRevertsHandler
 	grant_charges_handler.GrantChargesHandler
 	release_allegiance_handler.ReleaseAllegianceHandler
 	get_replay_handler.GetReplayHandler

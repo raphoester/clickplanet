@@ -31,3 +31,5 @@
   once the link is gone.
 - **The tools are tabs, one at a time, so the page stays short**; what the player said is folded and read only once
   opened.
+- **The revert tab lists the player's last 20 reverts**, with who asked each, so a revert that outlived a reload still
+  shows how it ended. A closed tab stops reading its revert: the server goes on.
