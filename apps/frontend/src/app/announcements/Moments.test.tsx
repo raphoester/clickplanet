@@ -6,7 +6,8 @@ import {FakeClipsBackend} from "../../backends/fakeClipsBackend.ts"
 import {FakePromoBackend} from "../../backends/fakePromoBackend.ts"
 import {FlagMission} from "../../backends/missions.ts"
 import {PlayerTitle} from "../../backends/progression.ts"
-import {BATTLE_TEASED_STORAGE_KEY} from "../../domain/battleTeaser.ts"
+import {marked, NO_MARKS, newestOf} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 import {NUDGE_SETTLE_MS, NUDGES_STORAGE_KEY, SALE_SEEN_STORAGE_KEY} from "../../domain/nudges.ts"
 import {TITLE_REVEAL} from "../../domain/titleReveal.ts"
 import {NO_SCHEDULE, useSchedule} from "../battle/scheduleStore.ts"
@@ -18,7 +19,6 @@ import {useAnnouncements} from "./announcementsStore.ts"
 import Moments from "./Moments.tsx"
 import {MOMENTS_CHANNEL} from "./useMomentsAcrossTabs.ts"
 import {boardOf} from "../viewer/boards.ts"
-import {WORLD_GREW_STORAGE_KEY} from "../../domain/worldGrew.ts"
 
 const raider: PlayerTitle = {id: "raider", name: "Raider", rank: {trackId: "conquest", trackName: "Conquest", number: 2, count: 5}}
 const mission: FlagMission = {
@@ -48,6 +48,7 @@ function queueTwo() {
 beforeEach(() => {
     vi.useFakeTimers({shouldAdvanceTime: true})
     window.localStorage.clear()
+    useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
 })
 
 afterEach(() => {
@@ -57,6 +58,7 @@ afterEach(() => {
     useTeaserCards.getState().serve(undefined)
     useShop.setState(useShop.getInitialState(), true)
     useFlagForm.getState().close()
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     vi.useRealTimers()
 })
 
@@ -138,7 +140,7 @@ describe("Moments", () => {
         await userEvent.setup({advanceTimers: vi.advanceTimersByTime}).click(screen.getByRole("button", {name: "To the globe"}))
 
         expect(screen.queryByRole("dialog")).toBeNull()
-        expect(JSON.parse(window.localStorage.getItem(BATTLE_TEASED_STORAGE_KEY) ?? "")).toMatchObject({key: "tonight"})
+        expect(newestOf(useGuides.getState().marks, "battleTeaser")).toMatchObject({key: "tonight"})
     })
 
     it("asks for a coffee after the moments queued at the start, and keeps that it asked", async () => {
@@ -232,10 +234,10 @@ describe("Moments", () => {
         await userEvent.setup({advanceTimers: vi.advanceTimersByTime}).click(screen.getByRole("button", {name: "To the globe"}))
 
         expect(screen.queryByRole("dialog")).toBeNull()
-        expect(JSON.parse(window.localStorage.getItem(BATTLE_TEASED_STORAGE_KEY) ?? "")).toMatchObject({key: "friday"})
+        expect(newestOf(useGuides.getState().marks, "battleTeaser")).toMatchObject({key: "friday"})
     })
 
-    it("tells a browser that saw the world before that it grew, once, on the world's new board", async () => {
+    it("tells an account that saw the world before that it grew, once, on the world's new board", async () => {
         const play = vi.fn()
         const {unmount} = render(<Moments shown board={onEarth2} guided={false} clips={new FakeClipsBackend()}
                                           listenForClicks={clicks.listenForClicks} play={play} onWear={vi.fn()}/>)
@@ -243,7 +245,7 @@ describe("Moments", () => {
         expect(await screen.findByRole("dialog", {name: "The world grew 4× more ground"})).toBeDefined()
         await act(async () => vi.advanceTimersByTime(TITLE_REVEAL.ready * 1000))
         await userEvent.setup({advanceTimers: vi.advanceTimersByTime}).click(screen.getByRole("button", {name: "Close"}))
-        expect(window.localStorage.getItem(WORLD_GREW_STORAGE_KEY)).toBe("earth-2")
+        expect(marked(useGuides.getState().marks, "worldGrew", "earth-2")).toBe(true)
         unmount()
         useAnnouncements.setState({queue: []})
 
@@ -253,12 +255,28 @@ describe("Moments", () => {
         expect(screen.queryByRole("dialog", {name: "The world grew 4× more ground"})).toBeNull()
     })
 
+    it("tells nothing while the first visit is not known, nor before the account's marks are", async () => {
+        useGuides.setState({known: false})
+        const {unmount} = render(<Moments shown board={onEarth2} guided={false} clips={new FakeClipsBackend()}
+                                          listenForClicks={clicks.listenForClicks} play={vi.fn()} onWear={vi.fn()}/>)
+        await act(async () => {})
+        expect(screen.queryByRole("dialog")).toBeNull()
+        unmount()
+
+        useGuides.setState({known: true})
+        render(<Moments shown board={onEarth2} guided={undefined} clips={new FakeClipsBackend()}
+                        listenForClicks={clicks.listenForClicks} play={vi.fn()} onWear={vi.fn()}/>)
+        await act(async () => {})
+        expect(screen.queryByRole("dialog")).toBeNull()
+        expect(useGuides.getState().unsent).toEqual([])
+    })
+
     it("tells a first visit to the new board nothing, and never later", async () => {
         render(<Moments shown board={onEarth2} guided clips={new FakeClipsBackend()}
                         listenForClicks={clicks.listenForClicks} play={vi.fn()} onWear={vi.fn()}/>)
         await act(async () => {})
 
         expect(screen.queryByRole("dialog")).toBeNull()
-        expect(window.localStorage.getItem(WORLD_GREW_STORAGE_KEY)).toBe("earth-2")
+        expect(marked(useGuides.getState().marks, "worldGrew", "earth-2")).toBe(true)
     })
 })

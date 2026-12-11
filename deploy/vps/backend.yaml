@@ -253,6 +253,23 @@ progression:
     address: redis:6379
     password: env://REDIS_PASSWORD
 
+# What each account was shown of the guides and notices, on every browser. A page reads it at load and marks it as
+# it shows each one; the loss recap's mark every 5 minutes a page is visible.
+guides:
+  database:
+    host: postgres
+    password: env://POSTGRES_PASSWORD
+    port: "5432"
+    user: clickplanet
+    dbName: clickplanet
+    sslMode: disable
+    schema: guides
+    pool:
+      maxOpenConns: 2
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
+
 scoring:
   database:
     host: postgres

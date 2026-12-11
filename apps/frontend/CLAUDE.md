@@ -42,7 +42,8 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Charges](docs/charges.md) — switches one at a time, the inventory, each charge's aim, prediction and drawing.
 - [Capitals](docs/capitals.md) — the crown drawn last, a badge counting every shield, the out-window pick.
 - [The reach](docs/reach.md) — bridges drawn, takeable tiles ringed, a click out of reach stopped before it is sent.
-- [Front guide](docs/front-guide.md) — a first visit flies to an open front tile; the tap hand.
+- [Guides](docs/guides.md) — what the page showed once is the account's; nothing shows until known; a cache.
+- [Front guide](docs/front-guide.md) — the account's takes decide; a first visit flies to an open front tile; the tap hand.
 - [Ghosts](docs/ghosts.md) — fake raids for quiet first visits: paint only, never in battles.
 - [Who is playing](docs/who-is-playing.md) — announce with a held token only; the roster keyed for life.
 - [Nameplates](docs/nameplates.md) — names read by account id from one store; 5-minute freshness.
@@ -60,7 +61,7 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Level](docs/level.md) — the page computes no XP; XP moves, never the level.
 - [Titles](docs/titles.md) — the server's order; unknown titles still show; an unlock never closed unseen.
 - [Badges](docs/badges.md) — by account id from one batched store; own changes written at once.
-- [Streak moment](docs/streak-moment.md) — compared with storage, never twice, a light loss screen.
+- [Streak moment](docs/streak-moment.md) — compared with what the account saw, never twice, a light loss screen.
 - [Loss recap](docs/loss-recap.md) — why it exists, what a return is, told once.
 - [Nudges](docs/nudges.md) — nudges vs moments; one queue; their order and timing.
 - [Season](docs/season.md) — the season is the gamemaster's; rules only when asked; the day's reveal once.

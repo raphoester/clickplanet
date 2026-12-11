@@ -6,8 +6,8 @@ import {encoderConfig} from "../../video/job.ts"
 import {ListenForClicks} from "../clicks/acceptedClicks.ts"
 import {useAnnouncements} from "../announcements/announcementsStore.ts"
 import {readHistory, useVideo} from "./videoStore.ts"
-
-const LOSS_KEY = "clickplanet-video-loss"
+import {marked} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 
 // Long enough that the map's first reads and draws are done.
 const IDLE_TIMEOUT_MS = 10_000
@@ -44,22 +44,6 @@ function whenIdle(run: () => void): () => void {
     return () => window.clearTimeout(id)
 }
 
-function lossShownOn(): string | null {
-    try {
-        return window.localStorage.getItem(LOSS_KEY)
-    } catch {
-        return null
-    }
-}
-
-function keepLossShown(day: string) {
-    try {
-        window.localStorage.setItem(LOSS_KEY, day)
-    } catch {
-        // storage unavailable: the moment may come again on a reload
-    }
-}
-
 // Who clicked today can make a video of its flag's day, where the browser encodes H.264 and no arena plays. The 24 hours
 // are read once the map is up and the page idle, never on a render.
 export function useVideoOffer({source, ready, flag, allowed, listenForClicks}: VideoOfferProps): VideoOffer {
@@ -92,14 +76,17 @@ export function useVideoOffer({source, ready, flag, allowed, listenForClicks}: V
         if (story) light("visit", dayOf(Date.now()), movedShare(story))
     }, [story, light])
 
+    // The day's loss is told once per account: not before its marks are known.
     const announce = useAnnouncements((announcements) => announcements.announce)
+    const known = useGuides((guides) => guides.known)
     useEffect(() => {
-        if (!offered || !story || story.kind !== "loss" || movedShare(story) < LOSS_MOMENT_SHARE) return
+        if (!known || !offered || !story || story.kind !== "loss" || movedShare(story) < LOSS_MOMENT_SHARE) return
         const today = dayOf(Date.now())
-        if (lossShownOn() === today) return
-        keepLossShown(today)
+        const {marks, mark} = useGuides.getState()
+        if (marked(marks, "videoLoss", today)) return
+        mark("videoLoss", today)
         announce({kind: "video", story})
-    }, [offered, story, announce])
+    }, [known, offered, story, announce])
 
     const dot = useVideo((video) => video.dots.on)
     return {offered, dot: offered && dot, story}

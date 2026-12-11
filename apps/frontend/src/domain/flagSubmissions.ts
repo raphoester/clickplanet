@@ -1,6 +1,7 @@
 import type {FlagCatalog, Pin} from "./flags.ts"
 import type {FlagPicture} from "@clickplanet/globe/domain/flagPicture.ts"
 import type {Plan} from "./shop.ts"
+import type {Marks} from "./guides.ts"
 
 export type SubmissionState = "waiting" | "approved" | "rejected" | "opened"
 
@@ -192,8 +193,24 @@ export function untold(submissions: readonly Submission[], told: Told, catalog: 
         .filter((shown) => told[toldKeyOf(shown)] !== shown.state)
 }
 
-export function withTold(told: Told, fresh: readonly Decided[]): Told {
-    const next: Record<string, ShownState> = {...told}
-    for (const shown of fresh) next[toldKeyOf(shown)] = shown.state
-    return next
+const SHOWN_STATES: readonly ShownState[] = ["waiting", "approved", "rejected", "opened", "closed"]
+
+// A decision told is marked by its key and the state told: the state marked last is the one told last.
+export function toldMarkOf(key: string, state: string): string {
+    return `${key}=${state}`
+}
+
+export function toldMarksOf(fresh: readonly Decided[]): string[] {
+    return fresh.map((shown) => toldMarkOf(toldKeyOf(shown), shown.state))
+}
+
+export function toldOf(marks: Marks): Told {
+    const told: Record<string, ShownState> = {}
+    const oldestFirst = [...(marks.get("flagSubmission") ?? [])].sort(([, a], [, b]) => a - b)
+    for (const [mark] of oldestFirst) {
+        const at = mark.lastIndexOf("=")
+        const state = mark.slice(at + 1) as ShownState
+        if (at > 0 && SHOWN_STATES.includes(state)) told[mark.slice(0, at)] = state
+    }
+    return told
 }

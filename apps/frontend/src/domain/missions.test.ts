@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {MissionSlate, FlagMission, Mission} from "../backends/missions.ts"
-import {newlyDoneFlagMission, newlyPaid, parseSeenMissions, reachedOf, seenNow, timeLeft, unseen, xpOf} from "./missions.ts"
+import {newlyDoneFlagMission, newlyPaid, newlySeen, parseSeenMissions, reachedOf, seenMissionsOf, seenNow, timeLeft, unseen, xpOf} from "./missions.ts"
+import {NO_MARKS, withMarks} from "./guides.ts"
 
 const mission = (overrides: Partial<Mission> = {}): Mission => ({
     id: "bank",
@@ -38,6 +39,22 @@ describe("seenNow", () => {
     it("keeps only the missions shown, each at its stage", () => {
         expect(seenNow([mission({id: "bank", done: true, paid: true}), mission({id: "rival", done: true}), mission({id: "ground"})]))
             .toEqual({bank: "paid", rival: "done", ground: "new"})
+    })
+})
+
+describe("seenMissionsOf", () => {
+    it("reads each mission at the furthest stage marked, and skips what is not a mark of one", () => {
+        const marks = withMarks(NO_MARKS, ["bank:new", "bank:paid", "rival:done", "a:b:new", "broken", ":new", "ground:lost"]
+            .map((key, at) => ({guide: "mission" as const, key, at})))
+
+        expect(seenMissionsOf(marks)).toEqual({bank: "paid", rival: "done", "a:b": "new"})
+    })
+})
+
+describe("newlySeen", () => {
+    it("marks each mission shown at a stage further than seen", () => {
+        expect(newlySeen([mission({id: "bank", done: true}), mission({id: "rival"}), mission({id: "ground", done: true, paid: true})],
+            {bank: "done", rival: "done", ground: "new"})).toEqual(["ground:paid"])
     })
 })
 

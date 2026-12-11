@@ -783,6 +783,86 @@ func (x *Badge) GetWornTitle() *Title {
 	return nil
 }
 
+type GetStatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStatsRequest) Reset() {
+	*x = GetStatsRequest{}
+	mi := &file_progression_v1_progression_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStatsRequest) ProtoMessage() {}
+
+func (x *GetStatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_progression_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStatsRequest.ProtoReflect.Descriptor instead.
+func (*GetStatsRequest) Descriptor() ([]byte, []int) {
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{13}
+}
+
+type GetStatsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Stats         *Stats                 `protobuf:"bytes,1,opt,name=stats,proto3" json:"stats,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStatsResponse) Reset() {
+	*x = GetStatsResponse{}
+	mi := &file_progression_v1_progression_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStatsResponse) ProtoMessage() {}
+
+func (x *GetStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_progression_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStatsResponse.ProtoReflect.Descriptor instead.
+func (*GetStatsResponse) Descriptor() ([]byte, []int) {
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetStatsResponse) GetStats() *Stats {
+	if x != nil {
+		return x.Stats
+	}
+	return nil
+}
+
 type GetProgressRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
@@ -792,7 +872,7 @@ type GetProgressRequest struct {
 
 func (x *GetProgressRequest) Reset() {
 	*x = GetProgressRequest{}
-	mi := &file_progression_v1_progression_proto_msgTypes[13]
+	mi := &file_progression_v1_progression_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -804,7 +884,7 @@ func (x *GetProgressRequest) String() string {
 func (*GetProgressRequest) ProtoMessage() {}
 
 func (x *GetProgressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[13]
+	mi := &file_progression_v1_progression_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -817,7 +897,7 @@ func (x *GetProgressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProgressRequest.ProtoReflect.Descriptor instead.
 func (*GetProgressRequest) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{13}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetProgressRequest) GetAccountId() string {
@@ -836,7 +916,7 @@ type GetProgressResponse struct {
 
 func (x *GetProgressResponse) Reset() {
 	*x = GetProgressResponse{}
-	mi := &file_progression_v1_progression_proto_msgTypes[14]
+	mi := &file_progression_v1_progression_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -848,7 +928,7 @@ func (x *GetProgressResponse) String() string {
 func (*GetProgressResponse) ProtoMessage() {}
 
 func (x *GetProgressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[14]
+	mi := &file_progression_v1_progression_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -861,7 +941,7 @@ func (x *GetProgressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProgressResponse.ProtoReflect.Descriptor instead.
 func (*GetProgressResponse) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{14}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetProgressResponse) GetProgress() *Progress {
@@ -886,7 +966,7 @@ type Progress struct {
 
 func (x *Progress) Reset() {
 	*x = Progress{}
-	mi := &file_progression_v1_progression_proto_msgTypes[15]
+	mi := &file_progression_v1_progression_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -898,7 +978,7 @@ func (x *Progress) String() string {
 func (*Progress) ProtoMessage() {}
 
 func (x *Progress) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[15]
+	mi := &file_progression_v1_progression_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -911,7 +991,7 @@ func (x *Progress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Progress.ProtoReflect.Descriptor instead.
 func (*Progress) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{15}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Progress) GetStats() *Stats {
@@ -969,7 +1049,7 @@ type Level struct {
 
 func (x *Level) Reset() {
 	*x = Level{}
-	mi := &file_progression_v1_progression_proto_msgTypes[16]
+	mi := &file_progression_v1_progression_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -981,7 +1061,7 @@ func (x *Level) String() string {
 func (*Level) ProtoMessage() {}
 
 func (x *Level) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[16]
+	mi := &file_progression_v1_progression_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -994,7 +1074,7 @@ func (x *Level) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Level.ProtoReflect.Descriptor instead.
 func (*Level) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{16}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Level) GetLevel() uint32 {
@@ -1033,7 +1113,7 @@ type GetLevelRequest struct {
 
 func (x *GetLevelRequest) Reset() {
 	*x = GetLevelRequest{}
-	mi := &file_progression_v1_progression_proto_msgTypes[17]
+	mi := &file_progression_v1_progression_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1045,7 +1125,7 @@ func (x *GetLevelRequest) String() string {
 func (*GetLevelRequest) ProtoMessage() {}
 
 func (x *GetLevelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[17]
+	mi := &file_progression_v1_progression_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1058,7 +1138,7 @@ func (x *GetLevelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLevelRequest.ProtoReflect.Descriptor instead.
 func (*GetLevelRequest) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{17}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{19}
 }
 
 type GetLevelResponse struct {
@@ -1077,7 +1157,7 @@ type GetLevelResponse struct {
 
 func (x *GetLevelResponse) Reset() {
 	*x = GetLevelResponse{}
-	mi := &file_progression_v1_progression_proto_msgTypes[18]
+	mi := &file_progression_v1_progression_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1089,7 +1169,7 @@ func (x *GetLevelResponse) String() string {
 func (*GetLevelResponse) ProtoMessage() {}
 
 func (x *GetLevelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[18]
+	mi := &file_progression_v1_progression_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1102,7 +1182,7 @@ func (x *GetLevelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLevelResponse.ProtoReflect.Descriptor instead.
 func (*GetLevelResponse) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{18}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetLevelResponse) GetLevel() *Level {
@@ -1144,7 +1224,7 @@ type Unlock struct {
 
 func (x *Unlock) Reset() {
 	*x = Unlock{}
-	mi := &file_progression_v1_progression_proto_msgTypes[19]
+	mi := &file_progression_v1_progression_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1156,7 +1236,7 @@ func (x *Unlock) String() string {
 func (*Unlock) ProtoMessage() {}
 
 func (x *Unlock) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[19]
+	mi := &file_progression_v1_progression_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1169,7 +1249,7 @@ func (x *Unlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Unlock.ProtoReflect.Descriptor instead.
 func (*Unlock) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{19}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Unlock) GetKind() v1.BonusKind {
@@ -1198,7 +1278,7 @@ type XpRate struct {
 
 func (x *XpRate) Reset() {
 	*x = XpRate{}
-	mi := &file_progression_v1_progression_proto_msgTypes[20]
+	mi := &file_progression_v1_progression_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1210,7 +1290,7 @@ func (x *XpRate) String() string {
 func (*XpRate) ProtoMessage() {}
 
 func (x *XpRate) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[20]
+	mi := &file_progression_v1_progression_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1223,7 +1303,7 @@ func (x *XpRate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use XpRate.ProtoReflect.Descriptor instead.
 func (*XpRate) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{20}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *XpRate) GetSource() XpSource {
@@ -1259,7 +1339,7 @@ type MissionRate struct {
 
 func (x *MissionRate) Reset() {
 	*x = MissionRate{}
-	mi := &file_progression_v1_progression_proto_msgTypes[21]
+	mi := &file_progression_v1_progression_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1271,7 +1351,7 @@ func (x *MissionRate) String() string {
 func (*MissionRate) ProtoMessage() {}
 
 func (x *MissionRate) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[21]
+	mi := &file_progression_v1_progression_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1284,7 +1364,7 @@ func (x *MissionRate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MissionRate.ProtoReflect.Descriptor instead.
 func (*MissionRate) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{21}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *MissionRate) GetKind() v11.MissionKind {
@@ -1316,7 +1396,7 @@ type ListenForEventsRequest struct {
 
 func (x *ListenForEventsRequest) Reset() {
 	*x = ListenForEventsRequest{}
-	mi := &file_progression_v1_progression_proto_msgTypes[22]
+	mi := &file_progression_v1_progression_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1328,7 +1408,7 @@ func (x *ListenForEventsRequest) String() string {
 func (*ListenForEventsRequest) ProtoMessage() {}
 
 func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[22]
+	mi := &file_progression_v1_progression_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1341,7 +1421,7 @@ func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListenForEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListenForEventsRequest) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{22}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{24}
 }
 
 type ProgressionEvent struct {
@@ -1359,7 +1439,7 @@ type ProgressionEvent struct {
 
 func (x *ProgressionEvent) Reset() {
 	*x = ProgressionEvent{}
-	mi := &file_progression_v1_progression_proto_msgTypes[23]
+	mi := &file_progression_v1_progression_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1371,7 +1451,7 @@ func (x *ProgressionEvent) String() string {
 func (*ProgressionEvent) ProtoMessage() {}
 
 func (x *ProgressionEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[23]
+	mi := &file_progression_v1_progression_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1384,7 +1464,7 @@ func (x *ProgressionEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProgressionEvent.ProtoReflect.Descriptor instead.
 func (*ProgressionEvent) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{23}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ProgressionEvent) GetEvent() isProgressionEvent_Event {
@@ -1470,7 +1550,7 @@ type XpGained struct {
 
 func (x *XpGained) Reset() {
 	*x = XpGained{}
-	mi := &file_progression_v1_progression_proto_msgTypes[24]
+	mi := &file_progression_v1_progression_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1482,7 +1562,7 @@ func (x *XpGained) String() string {
 func (*XpGained) ProtoMessage() {}
 
 func (x *XpGained) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[24]
+	mi := &file_progression_v1_progression_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1495,7 +1575,7 @@ func (x *XpGained) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use XpGained.ProtoReflect.Descriptor instead.
 func (*XpGained) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{24}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *XpGained) GetGains() []*XpGain {
@@ -1522,7 +1602,7 @@ type XpGain struct {
 
 func (x *XpGain) Reset() {
 	*x = XpGain{}
-	mi := &file_progression_v1_progression_proto_msgTypes[25]
+	mi := &file_progression_v1_progression_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1534,7 +1614,7 @@ func (x *XpGain) String() string {
 func (*XpGain) ProtoMessage() {}
 
 func (x *XpGain) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[25]
+	mi := &file_progression_v1_progression_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1547,7 +1627,7 @@ func (x *XpGain) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use XpGain.ProtoReflect.Descriptor instead.
 func (*XpGain) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{25}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *XpGain) GetSource() XpSource {
@@ -1572,7 +1652,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_progression_v1_progression_proto_msgTypes[26]
+	mi := &file_progression_v1_progression_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1584,7 +1664,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[26]
+	mi := &file_progression_v1_progression_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1597,7 +1677,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{26}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{28}
 }
 
 type TitleEarned struct {
@@ -1609,7 +1689,7 @@ type TitleEarned struct {
 
 func (x *TitleEarned) Reset() {
 	*x = TitleEarned{}
-	mi := &file_progression_v1_progression_proto_msgTypes[27]
+	mi := &file_progression_v1_progression_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1621,7 +1701,7 @@ func (x *TitleEarned) String() string {
 func (*TitleEarned) ProtoMessage() {}
 
 func (x *TitleEarned) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_progression_proto_msgTypes[27]
+	mi := &file_progression_v1_progression_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1634,7 +1714,7 @@ func (x *TitleEarned) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TitleEarned.ProtoReflect.Descriptor instead.
 func (*TitleEarned) Descriptor() ([]byte, []int) {
-	return file_progression_v1_progression_proto_rawDescGZIP(), []int{27}
+	return file_progression_v1_progression_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *TitleEarned) GetTitle() *Title {
@@ -1695,7 +1775,10 @@ const file_progression_v1_progression_proto_rawDesc = "" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x16\n" +
 	"\x06streak\x18\x02 \x01(\rR\x06streak\x124\n" +
 	"\n" +
-	"worn_title\x18\x03 \x01(\v2\x15.progression.v1.TitleR\twornTitle\"3\n" +
+	"worn_title\x18\x03 \x01(\v2\x15.progression.v1.TitleR\twornTitle\"\x11\n" +
+	"\x0fGetStatsRequest\"?\n" +
+	"\x10GetStatsResponse\x12+\n" +
+	"\x05stats\x18\x01 \x01(\v2\x15.progression.v1.StatsR\x05stats\"3\n" +
 	"\x12GetProgressRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\"K\n" +
@@ -1755,13 +1838,14 @@ const file_progression_v1_progression_proto_rawDesc = "" +
 	"\x17XP_SOURCE_BOMBS_DROPPED\x10\x04\x12\x1a\n" +
 	"\x16XP_SOURCE_BOXES_CAUGHT\x10\x05\x12\x1b\n" +
 	"\x17XP_SOURCE_RIGHT_ANSWERS\x10\x06\x12\x1d\n" +
-	"\x19XP_SOURCE_TILES_FORTIFIED\x10\a2\x89\x05\n" +
+	"\x19XP_SOURCE_TILES_FORTIFIED\x10\a2\xdd\x05\n" +
 	"\x12ProgressionService\x12P\n" +
 	"\tGetTitles\x12 .progression.v1.GetTitlesRequest\x1a!.progression.v1.GetTitlesResponse\x12P\n" +
 	"\tWearTitle\x12 .progression.v1.WearTitleRequest\x1a!.progression.v1.WearTitleResponse\x12h\n" +
 	"\x11GetTakesByCountry\x12(.progression.v1.GetTakesByCountryRequest\x1a).progression.v1.GetTakesByCountryResponse\x12U\n" +
 	"\tGetBadges\x12 .progression.v1.GetBadgesRequest\x1a!.progression.v1.GetBadgesResponse\"\x03\x90\x02\x01\x12[\n" +
 	"\vGetProgress\x12\".progression.v1.GetProgressRequest\x1a#.progression.v1.GetProgressResponse\"\x03\x90\x02\x01\x12R\n" +
+	"\bGetStats\x12\x1f.progression.v1.GetStatsRequest\x1a .progression.v1.GetStatsResponse\"\x03\x90\x02\x01\x12R\n" +
 	"\bGetLevel\x12\x1f.progression.v1.GetLevelRequest\x1a .progression.v1.GetLevelResponse\"\x03\x90\x02\x01\x12]\n" +
 	"\x0fListenForEvents\x12&.progression.v1.ListenForEventsRequest\x1a .progression.v1.ProgressionEvent0\x01B\xdb\x01\n" +
 	"\x12com.progression.v1B\x10ProgressionProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1;progressionv1\xa2\x02\x03PXX\xaa\x02\x0eProgression.V1\xca\x02\x0eProgression\\V1\xe2\x02\x1aProgression\\V1\\GPBMetadata\xea\x02\x0fProgression::V1b\x06proto3"
@@ -1779,7 +1863,7 @@ func file_progression_v1_progression_proto_rawDescGZIP() []byte {
 }
 
 var file_progression_v1_progression_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_progression_v1_progression_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_progression_v1_progression_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_progression_v1_progression_proto_goTypes = []any{
 	(XpSource)(0),                     // 0: progression.v1.XpSource
 	(*Stats)(nil),                     // 1: progression.v1.Stats
@@ -1795,77 +1879,82 @@ var file_progression_v1_progression_proto_goTypes = []any{
 	(*GetBadgesRequest)(nil),          // 11: progression.v1.GetBadgesRequest
 	(*GetBadgesResponse)(nil),         // 12: progression.v1.GetBadgesResponse
 	(*Badge)(nil),                     // 13: progression.v1.Badge
-	(*GetProgressRequest)(nil),        // 14: progression.v1.GetProgressRequest
-	(*GetProgressResponse)(nil),       // 15: progression.v1.GetProgressResponse
-	(*Progress)(nil),                  // 16: progression.v1.Progress
-	(*Level)(nil),                     // 17: progression.v1.Level
-	(*GetLevelRequest)(nil),           // 18: progression.v1.GetLevelRequest
-	(*GetLevelResponse)(nil),          // 19: progression.v1.GetLevelResponse
-	(*Unlock)(nil),                    // 20: progression.v1.Unlock
-	(*XpRate)(nil),                    // 21: progression.v1.XpRate
-	(*MissionRate)(nil),               // 22: progression.v1.MissionRate
-	(*ListenForEventsRequest)(nil),    // 23: progression.v1.ListenForEventsRequest
-	(*ProgressionEvent)(nil),          // 24: progression.v1.ProgressionEvent
-	(*XpGained)(nil),                  // 25: progression.v1.XpGained
-	(*XpGain)(nil),                    // 26: progression.v1.XpGain
-	(*Heartbeat)(nil),                 // 27: progression.v1.Heartbeat
-	(*TitleEarned)(nil),               // 28: progression.v1.TitleEarned
-	(*Title)(nil),                     // 29: progression.v1.Title
-	(v1.BonusKind)(0),                 // 30: planet.v1.BonusKind
-	(v11.MissionKind)(0),              // 31: missions.v1.MissionKind
+	(*GetStatsRequest)(nil),           // 14: progression.v1.GetStatsRequest
+	(*GetStatsResponse)(nil),          // 15: progression.v1.GetStatsResponse
+	(*GetProgressRequest)(nil),        // 16: progression.v1.GetProgressRequest
+	(*GetProgressResponse)(nil),       // 17: progression.v1.GetProgressResponse
+	(*Progress)(nil),                  // 18: progression.v1.Progress
+	(*Level)(nil),                     // 19: progression.v1.Level
+	(*GetLevelRequest)(nil),           // 20: progression.v1.GetLevelRequest
+	(*GetLevelResponse)(nil),          // 21: progression.v1.GetLevelResponse
+	(*Unlock)(nil),                    // 22: progression.v1.Unlock
+	(*XpRate)(nil),                    // 23: progression.v1.XpRate
+	(*MissionRate)(nil),               // 24: progression.v1.MissionRate
+	(*ListenForEventsRequest)(nil),    // 25: progression.v1.ListenForEventsRequest
+	(*ProgressionEvent)(nil),          // 26: progression.v1.ProgressionEvent
+	(*XpGained)(nil),                  // 27: progression.v1.XpGained
+	(*XpGain)(nil),                    // 28: progression.v1.XpGain
+	(*Heartbeat)(nil),                 // 29: progression.v1.Heartbeat
+	(*TitleEarned)(nil),               // 30: progression.v1.TitleEarned
+	(*Title)(nil),                     // 31: progression.v1.Title
+	(v1.BonusKind)(0),                 // 32: planet.v1.BonusKind
+	(v11.MissionKind)(0),              // 33: missions.v1.MissionKind
 }
 var file_progression_v1_progression_proto_depIdxs = []int32{
 	2,  // 0: progression.v1.GetTakesByCountryResponse.plays_for:type_name -> progression.v1.CountryTiles
 	2,  // 1: progression.v1.GetTakesByCountryResponse.plays_against:type_name -> progression.v1.CountryTiles
-	29, // 2: progression.v1.GetTitlesResponse.worn:type_name -> progression.v1.Title
-	29, // 3: progression.v1.GetTitlesResponse.wearable:type_name -> progression.v1.Title
+	31, // 2: progression.v1.GetTitlesResponse.worn:type_name -> progression.v1.Title
+	31, // 3: progression.v1.GetTitlesResponse.wearable:type_name -> progression.v1.Title
 	7,  // 4: progression.v1.GetTitlesResponse.tracks:type_name -> progression.v1.Track
 	8,  // 5: progression.v1.Track.steps:type_name -> progression.v1.Step
-	29, // 6: progression.v1.Step.title:type_name -> progression.v1.Title
-	29, // 7: progression.v1.WearTitleResponse.worn:type_name -> progression.v1.Title
+	31, // 6: progression.v1.Step.title:type_name -> progression.v1.Title
+	31, // 7: progression.v1.WearTitleResponse.worn:type_name -> progression.v1.Title
 	13, // 8: progression.v1.GetBadgesResponse.badges:type_name -> progression.v1.Badge
-	29, // 9: progression.v1.Badge.worn_title:type_name -> progression.v1.Title
-	16, // 10: progression.v1.GetProgressResponse.progress:type_name -> progression.v1.Progress
-	1,  // 11: progression.v1.Progress.stats:type_name -> progression.v1.Stats
-	29, // 12: progression.v1.Progress.titles:type_name -> progression.v1.Title
-	29, // 13: progression.v1.Progress.worn_title:type_name -> progression.v1.Title
-	2,  // 14: progression.v1.Progress.plays_for:type_name -> progression.v1.CountryTiles
-	2,  // 15: progression.v1.Progress.plays_against:type_name -> progression.v1.CountryTiles
-	17, // 16: progression.v1.Progress.level:type_name -> progression.v1.Level
-	17, // 17: progression.v1.GetLevelResponse.level:type_name -> progression.v1.Level
-	22, // 18: progression.v1.GetLevelResponse.mission_rates:type_name -> progression.v1.MissionRate
-	20, // 19: progression.v1.GetLevelResponse.unlocks:type_name -> progression.v1.Unlock
-	21, // 20: progression.v1.GetLevelResponse.xp_rates:type_name -> progression.v1.XpRate
-	30, // 21: progression.v1.Unlock.kind:type_name -> planet.v1.BonusKind
-	0,  // 22: progression.v1.XpRate.source:type_name -> progression.v1.XpSource
-	31, // 23: progression.v1.MissionRate.kind:type_name -> missions.v1.MissionKind
-	27, // 24: progression.v1.ProgressionEvent.heartbeat:type_name -> progression.v1.Heartbeat
-	28, // 25: progression.v1.ProgressionEvent.title_earned:type_name -> progression.v1.TitleEarned
-	17, // 26: progression.v1.ProgressionEvent.level_reached:type_name -> progression.v1.Level
-	25, // 27: progression.v1.ProgressionEvent.xp_gained:type_name -> progression.v1.XpGained
-	26, // 28: progression.v1.XpGained.gains:type_name -> progression.v1.XpGain
-	17, // 29: progression.v1.XpGained.level:type_name -> progression.v1.Level
-	0,  // 30: progression.v1.XpGain.source:type_name -> progression.v1.XpSource
-	29, // 31: progression.v1.TitleEarned.title:type_name -> progression.v1.Title
-	5,  // 32: progression.v1.ProgressionService.GetTitles:input_type -> progression.v1.GetTitlesRequest
-	9,  // 33: progression.v1.ProgressionService.WearTitle:input_type -> progression.v1.WearTitleRequest
-	3,  // 34: progression.v1.ProgressionService.GetTakesByCountry:input_type -> progression.v1.GetTakesByCountryRequest
-	11, // 35: progression.v1.ProgressionService.GetBadges:input_type -> progression.v1.GetBadgesRequest
-	14, // 36: progression.v1.ProgressionService.GetProgress:input_type -> progression.v1.GetProgressRequest
-	18, // 37: progression.v1.ProgressionService.GetLevel:input_type -> progression.v1.GetLevelRequest
-	23, // 38: progression.v1.ProgressionService.ListenForEvents:input_type -> progression.v1.ListenForEventsRequest
-	6,  // 39: progression.v1.ProgressionService.GetTitles:output_type -> progression.v1.GetTitlesResponse
-	10, // 40: progression.v1.ProgressionService.WearTitle:output_type -> progression.v1.WearTitleResponse
-	4,  // 41: progression.v1.ProgressionService.GetTakesByCountry:output_type -> progression.v1.GetTakesByCountryResponse
-	12, // 42: progression.v1.ProgressionService.GetBadges:output_type -> progression.v1.GetBadgesResponse
-	15, // 43: progression.v1.ProgressionService.GetProgress:output_type -> progression.v1.GetProgressResponse
-	19, // 44: progression.v1.ProgressionService.GetLevel:output_type -> progression.v1.GetLevelResponse
-	24, // 45: progression.v1.ProgressionService.ListenForEvents:output_type -> progression.v1.ProgressionEvent
-	39, // [39:46] is the sub-list for method output_type
-	32, // [32:39] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	31, // 9: progression.v1.Badge.worn_title:type_name -> progression.v1.Title
+	1,  // 10: progression.v1.GetStatsResponse.stats:type_name -> progression.v1.Stats
+	18, // 11: progression.v1.GetProgressResponse.progress:type_name -> progression.v1.Progress
+	1,  // 12: progression.v1.Progress.stats:type_name -> progression.v1.Stats
+	31, // 13: progression.v1.Progress.titles:type_name -> progression.v1.Title
+	31, // 14: progression.v1.Progress.worn_title:type_name -> progression.v1.Title
+	2,  // 15: progression.v1.Progress.plays_for:type_name -> progression.v1.CountryTiles
+	2,  // 16: progression.v1.Progress.plays_against:type_name -> progression.v1.CountryTiles
+	19, // 17: progression.v1.Progress.level:type_name -> progression.v1.Level
+	19, // 18: progression.v1.GetLevelResponse.level:type_name -> progression.v1.Level
+	24, // 19: progression.v1.GetLevelResponse.mission_rates:type_name -> progression.v1.MissionRate
+	22, // 20: progression.v1.GetLevelResponse.unlocks:type_name -> progression.v1.Unlock
+	23, // 21: progression.v1.GetLevelResponse.xp_rates:type_name -> progression.v1.XpRate
+	32, // 22: progression.v1.Unlock.kind:type_name -> planet.v1.BonusKind
+	0,  // 23: progression.v1.XpRate.source:type_name -> progression.v1.XpSource
+	33, // 24: progression.v1.MissionRate.kind:type_name -> missions.v1.MissionKind
+	29, // 25: progression.v1.ProgressionEvent.heartbeat:type_name -> progression.v1.Heartbeat
+	30, // 26: progression.v1.ProgressionEvent.title_earned:type_name -> progression.v1.TitleEarned
+	19, // 27: progression.v1.ProgressionEvent.level_reached:type_name -> progression.v1.Level
+	27, // 28: progression.v1.ProgressionEvent.xp_gained:type_name -> progression.v1.XpGained
+	28, // 29: progression.v1.XpGained.gains:type_name -> progression.v1.XpGain
+	19, // 30: progression.v1.XpGained.level:type_name -> progression.v1.Level
+	0,  // 31: progression.v1.XpGain.source:type_name -> progression.v1.XpSource
+	31, // 32: progression.v1.TitleEarned.title:type_name -> progression.v1.Title
+	5,  // 33: progression.v1.ProgressionService.GetTitles:input_type -> progression.v1.GetTitlesRequest
+	9,  // 34: progression.v1.ProgressionService.WearTitle:input_type -> progression.v1.WearTitleRequest
+	3,  // 35: progression.v1.ProgressionService.GetTakesByCountry:input_type -> progression.v1.GetTakesByCountryRequest
+	11, // 36: progression.v1.ProgressionService.GetBadges:input_type -> progression.v1.GetBadgesRequest
+	16, // 37: progression.v1.ProgressionService.GetProgress:input_type -> progression.v1.GetProgressRequest
+	14, // 38: progression.v1.ProgressionService.GetStats:input_type -> progression.v1.GetStatsRequest
+	20, // 39: progression.v1.ProgressionService.GetLevel:input_type -> progression.v1.GetLevelRequest
+	25, // 40: progression.v1.ProgressionService.ListenForEvents:input_type -> progression.v1.ListenForEventsRequest
+	6,  // 41: progression.v1.ProgressionService.GetTitles:output_type -> progression.v1.GetTitlesResponse
+	10, // 42: progression.v1.ProgressionService.WearTitle:output_type -> progression.v1.WearTitleResponse
+	4,  // 43: progression.v1.ProgressionService.GetTakesByCountry:output_type -> progression.v1.GetTakesByCountryResponse
+	12, // 44: progression.v1.ProgressionService.GetBadges:output_type -> progression.v1.GetBadgesResponse
+	17, // 45: progression.v1.ProgressionService.GetProgress:output_type -> progression.v1.GetProgressResponse
+	15, // 46: progression.v1.ProgressionService.GetStats:output_type -> progression.v1.GetStatsResponse
+	21, // 47: progression.v1.ProgressionService.GetLevel:output_type -> progression.v1.GetLevelResponse
+	26, // 48: progression.v1.ProgressionService.ListenForEvents:output_type -> progression.v1.ProgressionEvent
+	41, // [41:49] is the sub-list for method output_type
+	33, // [33:41] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_progression_v1_progression_proto_init() }
@@ -1874,7 +1963,7 @@ func file_progression_v1_progression_proto_init() {
 		return
 	}
 	file_progression_v1_title_proto_init()
-	file_progression_v1_progression_proto_msgTypes[23].OneofWrappers = []any{
+	file_progression_v1_progression_proto_msgTypes[25].OneofWrappers = []any{
 		(*ProgressionEvent_Heartbeat)(nil),
 		(*ProgressionEvent_TitleEarned)(nil),
 		(*ProgressionEvent_LevelReached)(nil),
@@ -1886,7 +1975,7 @@ func file_progression_v1_progression_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_progression_v1_progression_proto_rawDesc), len(file_progression_v1_progression_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   28,
+			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

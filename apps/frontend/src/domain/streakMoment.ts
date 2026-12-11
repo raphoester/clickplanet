@@ -1,4 +1,5 @@
-export const STREAK_SHOWN_STORAGE_KEY = "clickplanet-streak-shown"
+import {Guide} from "../backends/guides.ts"
+import {keysOf, Marks, newestOf} from "./guides.ts"
 
 // The shortest streak the moment plays for: a streak of 1 is a first day, or a streak started again.
 export const MIN_STREAK_MOMENT = 2
@@ -12,7 +13,7 @@ export const FREEZE_REVEAL = {impact: 1.3, ready: 2.1} as const
 // A streak lost: no impact, only a fade.
 export const BROKEN_REVEAL = {ready: 0.9} as const
 
-// The streak this browser last showed its account, and the last day a freeze kept on it that it showed.
+// The streak the page last showed the account, and the last day a freeze kept on it that it showed.
 export type StreakShown = {accountId: string, streak: number, frozen?: string}
 
 // What progression says of the account's streak as of today: the days a freeze kept on it, as YYYY-MM-DD in order,
@@ -25,18 +26,19 @@ export type StreakMoment =
     | {kind: "frozen", accountId: string, from: number, to: number, freezesUsed: number, lastFrozen: string, freezesHeld: number}
     | {kind: "broken", accountId: string, from: number, to: number, best: number, freezesHeld: number}
 
-export function streakShownOf(raw: string | null): StreakShown | undefined {
-    if (raw === null) return undefined
-    try {
-        const parsed: unknown = JSON.parse(raw)
-        if (typeof parsed !== "object" || parsed === null) return undefined
-        const {accountId, streak, frozen} = parsed as {accountId?: unknown, streak?: unknown, frozen?: unknown}
-        if (typeof accountId !== "string" || accountId === "") return undefined
-        if (typeof streak !== "number" || !Number.isInteger(streak) || streak < 0) return undefined
-        return typeof frozen === "string" && frozen !== "" ? {accountId, streak, frozen} : {accountId, streak}
-    } catch {
-        return undefined
-    }
+// The streak marked last, whichever browser showed it, and the latest day frozen any showed. None marked: a first visit.
+export function streakShownOf(marks: Marks, accountId: string): StreakShown | undefined {
+    const newest = newestOf(marks, "streak")
+    if (newest === undefined || !/^\d+$/.test(newest.key)) return undefined
+    const frozen = [...keysOf(marks, "streakFreeze")].reduce<string | undefined>((last, day) => lastOf(last, day), undefined)
+    return shownOf(accountId, Number(newest.key), frozen)
+}
+
+// The marks that keep a streak shown.
+export function streakMarksOf(shown: StreakShown): [Guide, string][] {
+    const marks: [Guide, string][] = [["streak", String(shown.streak)]]
+    if (shown.frozen !== undefined) marks.push(["streakFreeze", shown.frozen])
+    return marks
 }
 
 // Nothing on a first visit, and for another account than the one shown. Days frozen the page never showed come

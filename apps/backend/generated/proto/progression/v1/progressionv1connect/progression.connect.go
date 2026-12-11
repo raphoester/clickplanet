@@ -48,6 +48,9 @@ const (
 	// ProgressionServiceGetProgressProcedure is the fully-qualified name of the ProgressionService's
 	// GetProgress RPC.
 	ProgressionServiceGetProgressProcedure = "/progression.v1.ProgressionService/GetProgress"
+	// ProgressionServiceGetStatsProcedure is the fully-qualified name of the ProgressionService's
+	// GetStats RPC.
+	ProgressionServiceGetStatsProcedure = "/progression.v1.ProgressionService/GetStats"
 	// ProgressionServiceGetLevelProcedure is the fully-qualified name of the ProgressionService's
 	// GetLevel RPC.
 	ProgressionServiceGetLevelProcedure = "/progression.v1.ProgressionService/GetLevel"
@@ -66,6 +69,8 @@ type ProgressionServiceClient interface {
 	// A player's progression on its public card, beside player.v1's GetPlayer. NotFound for an account the other
 	// players do not see: a guest, one asked deleted, one never named.
 	GetProgress(context.Context, *connect.Request[v1.GetProgressRequest]) (*connect.Response[v1.GetProgressResponse], error)
+	// The caller's own stats, a guest's too: what the page tells a newcomer from.
+	GetStats(context.Context, *connect.Request[v1.GetStatsRequest]) (*connect.Response[v1.GetStatsResponse], error)
 	// The caller's own level, with what each kind of mission pays.
 	GetLevel(context.Context, *connect.Request[v1.GetLevelRequest]) (*connect.Response[v1.GetLevelResponse], error)
 	// The titles the caller earns and the levels it reaches, as it gets them. Unauthenticated without a token.
@@ -115,6 +120,13 @@ func NewProgressionServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getStats: connect.NewClient[v1.GetStatsRequest, v1.GetStatsResponse](
+			httpClient,
+			baseURL+ProgressionServiceGetStatsProcedure,
+			connect.WithSchema(progressionServiceMethods.ByName("GetStats")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 		getLevel: connect.NewClient[v1.GetLevelRequest, v1.GetLevelResponse](
 			httpClient,
 			baseURL+ProgressionServiceGetLevelProcedure,
@@ -138,6 +150,7 @@ type progressionServiceClient struct {
 	getTakesByCountry *connect.Client[v1.GetTakesByCountryRequest, v1.GetTakesByCountryResponse]
 	getBadges         *connect.Client[v1.GetBadgesRequest, v1.GetBadgesResponse]
 	getProgress       *connect.Client[v1.GetProgressRequest, v1.GetProgressResponse]
+	getStats          *connect.Client[v1.GetStatsRequest, v1.GetStatsResponse]
 	getLevel          *connect.Client[v1.GetLevelRequest, v1.GetLevelResponse]
 	listenForEvents   *connect.Client[v1.ListenForEventsRequest, v1.ProgressionEvent]
 }
@@ -167,6 +180,11 @@ func (c *progressionServiceClient) GetProgress(ctx context.Context, req *connect
 	return c.getProgress.CallUnary(ctx, req)
 }
 
+// GetStats calls progression.v1.ProgressionService.GetStats.
+func (c *progressionServiceClient) GetStats(ctx context.Context, req *connect.Request[v1.GetStatsRequest]) (*connect.Response[v1.GetStatsResponse], error) {
+	return c.getStats.CallUnary(ctx, req)
+}
+
 // GetLevel calls progression.v1.ProgressionService.GetLevel.
 func (c *progressionServiceClient) GetLevel(ctx context.Context, req *connect.Request[v1.GetLevelRequest]) (*connect.Response[v1.GetLevelResponse], error) {
 	return c.getLevel.CallUnary(ctx, req)
@@ -187,6 +205,8 @@ type ProgressionServiceHandler interface {
 	// A player's progression on its public card, beside player.v1's GetPlayer. NotFound for an account the other
 	// players do not see: a guest, one asked deleted, one never named.
 	GetProgress(context.Context, *connect.Request[v1.GetProgressRequest]) (*connect.Response[v1.GetProgressResponse], error)
+	// The caller's own stats, a guest's too: what the page tells a newcomer from.
+	GetStats(context.Context, *connect.Request[v1.GetStatsRequest]) (*connect.Response[v1.GetStatsResponse], error)
 	// The caller's own level, with what each kind of mission pays.
 	GetLevel(context.Context, *connect.Request[v1.GetLevelRequest]) (*connect.Response[v1.GetLevelResponse], error)
 	// The titles the caller earns and the levels it reaches, as it gets them. Unauthenticated without a token.
@@ -232,6 +252,13 @@ func NewProgressionServiceHandler(svc ProgressionServiceHandler, opts ...connect
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	progressionServiceGetStatsHandler := connect.NewUnaryHandler(
+		ProgressionServiceGetStatsProcedure,
+		svc.GetStats,
+		connect.WithSchema(progressionServiceMethods.ByName("GetStats")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	progressionServiceGetLevelHandler := connect.NewUnaryHandler(
 		ProgressionServiceGetLevelProcedure,
 		svc.GetLevel,
@@ -257,6 +284,8 @@ func NewProgressionServiceHandler(svc ProgressionServiceHandler, opts ...connect
 			progressionServiceGetBadgesHandler.ServeHTTP(w, r)
 		case ProgressionServiceGetProgressProcedure:
 			progressionServiceGetProgressHandler.ServeHTTP(w, r)
+		case ProgressionServiceGetStatsProcedure:
+			progressionServiceGetStatsHandler.ServeHTTP(w, r)
 		case ProgressionServiceGetLevelProcedure:
 			progressionServiceGetLevelHandler.ServeHTTP(w, r)
 		case ProgressionServiceListenForEventsProcedure:
@@ -288,6 +317,10 @@ func (UnimplementedProgressionServiceHandler) GetBadges(context.Context, *connec
 
 func (UnimplementedProgressionServiceHandler) GetProgress(context.Context, *connect.Request[v1.GetProgressRequest]) (*connect.Response[v1.GetProgressResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.ProgressionService.GetProgress is not implemented"))
+}
+
+func (UnimplementedProgressionServiceHandler) GetStats(context.Context, *connect.Request[v1.GetStatsRequest]) (*connect.Response[v1.GetStatsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.ProgressionService.GetStats is not implemented"))
 }
 
 func (UnimplementedProgressionServiceHandler) GetLevel(context.Context, *connect.Request[v1.GetLevelRequest]) (*connect.Response[v1.GetLevelResponse], error) {

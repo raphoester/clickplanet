@@ -19,6 +19,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/auth/v1/authv1connect"
 	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1/chatv1connect"
+	guidesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/guides/v1"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/guides/v1/guidesv1connect"
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1/missionsv1connect"
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
@@ -251,6 +253,39 @@ func (p *gamer) stats() *progressionv1.Stats {
 	p.t.Helper()
 
 	return p.progress().GetStats()
+}
+
+func (p *gamer) ownStats() *progressionv1.Stats {
+	p.t.Helper()
+
+	req := connect.NewRequest(&progressionv1.GetStatsRequest{})
+	p.send(req.Header())
+	res, err := p.progression().GetStats(p.t.Context(), req)
+	require.NoError(p.t, err)
+	return res.Msg.GetStats()
+}
+
+func (p *gamer) guides() guidesv1connect.GuideServiceClient {
+	return guidesv1connect.NewGuideServiceClient(http.DefaultClient, p.stack.baseURL)
+}
+
+func (p *gamer) markGuides(given ...*guidesv1.Mark) {
+	p.t.Helper()
+
+	req := connect.NewRequest(&guidesv1.MarkGuidesRequest{Marks: given})
+	p.send(req.Header())
+	_, err := p.guides().MarkGuides(p.t.Context(), req)
+	require.NoError(p.t, err)
+}
+
+func (p *gamer) marks() []*guidesv1.Mark {
+	p.t.Helper()
+
+	req := connect.NewRequest(&guidesv1.GetGuidesRequest{})
+	p.send(req.Header())
+	res, err := p.guides().GetGuides(p.t.Context(), req)
+	require.NoError(p.t, err)
+	return res.Msg.GetMarks()
 }
 
 func (p *gamer) xp() *progressionv1.XpBreakdown {

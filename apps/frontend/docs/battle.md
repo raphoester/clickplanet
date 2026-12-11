@@ -49,7 +49,7 @@ plays (`battle` or `plain`), from the gamemaster's stream (see the backend's
 
 ## The start moment and the end
 
-- **The start plays once per battle per browser**, also for a player who arrives mid-battle.
+- **The start plays once per battle per account** (a `battle` [guide](guides.md) mark), also for a player who arrives mid-battle.
 - **The start waits for the day the battle ended.** The turn reaches the page about a second before that day's debrief,
   so the start is held until the last debrief ended at or after the battle's start. It waits 10 s at most: scoring may
   be down, and a battle at a season's start ends no day. Until 2026-11-01 the Final Battle's start played before the

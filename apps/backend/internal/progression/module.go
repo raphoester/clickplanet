@@ -48,6 +48,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_progress_handler/progress_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_rules_handler/rule_sets_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_stats_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_stats_handler/stats_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_takes_by_country_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_takes_by_country_handler/takes_by_country_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/get_titles_handler"
@@ -248,6 +250,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			db, titleCards, levelBars, takesByCountryRead, clock,
 		)),
 		GetLevelHandler: get_level_handler.New(level_query.NewPostgresQuery(db, levelBars)),
+		GetStatsHandler: get_stats_handler.New(stats_query.NewPostgresQuery(db, clock)),
 		ListenForEventsHandler: listen_for_events_handler.New(
 			listen_for_events_usecase.New(titleFeed, catalog, levelFeed, statsStore, props.Server.StreamHeartbeat),
 		),

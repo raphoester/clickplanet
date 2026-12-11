@@ -3,6 +3,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, renderHook} from "@testing-library/react"
 import {ClosedRound} from "../../backends/standings.ts"
 import {REVEAL_WITHIN_MS} from "../../domain/roundReveal.ts"
+import {NO_MARKS} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 import {useRoundReveal} from "./useRoundReveal.ts"
 
 const NOW = Date.UTC(2026, 9, 16, 22)
@@ -18,11 +20,12 @@ const finalBattleAt = (endedAt: number): ClosedRound => ({
 
 beforeEach(() => {
     vi.useFakeTimers({now: NOW})
-    window.localStorage.clear()
+    useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
 })
 
 afterEach(() => {
     vi.useRealTimers()
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
 })
 
 describe("useRoundReveal", () => {
@@ -45,7 +48,13 @@ describe("useRoundReveal", () => {
         expect(result.current.due).toEqual([{kind: "round", closed}])
     })
 
-    it("plays a round once, across reloads", () => {
+    it("plays nothing before the account's marks are known", () => {
+        useGuides.setState({known: false})
+
+        expect(renderHook(() => useRoundReveal(closedAt(NOW - 60_000), undefined)).result.current.due).toEqual([])
+    })
+
+    it("plays a round once per account", () => {
         const closed = closedAt(NOW - 60_000)
         const {result} = renderHook(() => useRoundReveal(closed, undefined))
 

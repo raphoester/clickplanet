@@ -2,13 +2,15 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, renderHook} from "@testing-library/react"
 import {FlagSubmitter} from "../../backends/flags.ts"
-import {Submission} from "../../domain/flagSubmissions.ts"
+import {Submission, toldOf} from "../../domain/flagSubmissions.ts"
+import {NO_MARKS} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 import {FlagCatalog} from "../../domain/flags.ts"
 import {newestNews, useNews} from "../news/newsStore.ts"
 import {useFlags} from "./flagsStore.ts"
 import {useFlagSubmissions, useFlagSubmissionsFeed, useVerdictReads, VERDICT_READ_EVERY_MS, VERDICT_READ_FOR_MS, Who} from "./submissionsStore.ts"
 
-const TOLD_KEY = "clickplanet-flag-submissions-told"
+const toldMarked = () => toldOf(useGuides.getState().marks)
 
 const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)))
 
@@ -39,11 +41,12 @@ const flagsRead = (closed: boolean) => useFlags.setState({
 
 beforeEach(() => {
     useFlags.setState({read: true})
+    useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
 })
 
 afterEach(() => {
     cleanup()
-    window.localStorage.clear()
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     useNews.setState(useNews.getInitialState(), true)
     useFlags.setState({openings: 0, read: false, catalog: FlagCatalog.BUILT_IN})
 })
@@ -79,6 +82,17 @@ describe("the flag submissions feed", () => {
         expect(useFlagSubmissions.getState().submissions).toEqual([])
     })
 
+    it("tells nothing before the account's marks are known, then what no browser told", async () => {
+        useGuides.setState({known: false})
+        feed(submitterOf([submission("a", {state: "approved"})]))
+        await settled()
+        expect(newestNews(useNews.getState())).toBeUndefined()
+
+        act(() => useGuides.setState({known: true}))
+        const approved = newestNews(useNews.getState())
+        expect(approved?.kind === "submission" && approved.submission.state).toBe("approved")
+    })
+
     it("tells a decision on the news line once, remembered by submission across loads", async () => {
         const approved = [submission("a", {state: "approved"})]
         const first = feed(submitterOf(approved))
@@ -86,7 +100,7 @@ describe("the flag submissions feed", () => {
 
         const told = newestNews(useNews.getState())
         expect(told?.kind === "submission" && told.submission.state).toBe("approved")
-        expect(JSON.parse(window.localStorage.getItem(TOLD_KEY) ?? "{}")).toEqual({a: "approved"})
+        expect(toldMarked()).toEqual({a: "approved"})
 
         first.unmount()
         useNews.setState(useNews.getInitialState(), true)
@@ -115,7 +129,7 @@ describe("the flag submissions feed", () => {
         act(() => flagsRead(true))
         const closed = newestNews(useNews.getState())
         expect(closed?.kind === "submission" && closed.submission.state).toBe("closed")
-        expect(JSON.parse(window.localStorage.getItem(TOLD_KEY) ?? "{}")).toEqual({a: "closed"})
+        expect(toldMarked()).toEqual({a: "closed"})
 
         useNews.setState(useNews.getInitialState(), true)
         act(() => flagsRead(true))
@@ -142,19 +156,10 @@ describe("the flag submissions feed", () => {
         expect(submitter.myFlags).toHaveBeenCalledTimes(3)
     })
 
-    it("tells nothing for a submission that waits, and nothing when the browser keeps nothing", async () => {
+    it("tells nothing for a submission that waits", async () => {
         feed(submitterOf([submission("w")]))
         await settled()
         expect(newestNews(useNews.getState())).toBeUndefined()
-
-        cleanup()
-        vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-            throw new Error("blocked")
-        })
-        feed(submitterOf([submission("a", {state: "rejected"})]))
-        await settled()
-        expect(newestNews(useNews.getState())).toBeUndefined()
-        vi.restoreAllMocks()
     })
 
     it("tells nothing of a flag the account no longer holds: another player claimed it", async () => {

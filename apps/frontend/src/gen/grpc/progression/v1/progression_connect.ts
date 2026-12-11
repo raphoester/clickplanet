@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetBadgesRequest, GetBadgesResponse, GetLevelRequest, GetLevelResponse, GetProgressRequest, GetProgressResponse, GetTakesByCountryRequest, GetTakesByCountryResponse, GetTitlesRequest, GetTitlesResponse, ListenForEventsRequest, ProgressionEvent, WearTitleRequest, WearTitleResponse } from "./progression_pb.js";
+import { GetBadgesRequest, GetBadgesResponse, GetLevelRequest, GetLevelResponse, GetProgressRequest, GetProgressResponse, GetStatsRequest, GetStatsResponse, GetTakesByCountryRequest, GetTakesByCountryResponse, GetTitlesRequest, GetTitlesResponse, ListenForEventsRequest, ProgressionEvent, WearTitleRequest, WearTitleResponse } from "./progression_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -61,6 +61,18 @@ export const ProgressionService = {
       name: "GetProgress",
       I: GetProgressRequest,
       O: GetProgressResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The caller's own stats, a guest's too: what the page tells a newcomer from.
+     *
+     * @generated from rpc progression.v1.ProgressionService.GetStats
+     */
+    getStats: {
+      name: "GetStats",
+      I: GetStatsRequest,
+      O: GetStatsResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

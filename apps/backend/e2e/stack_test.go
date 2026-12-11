@@ -33,6 +33,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster"
+	"github.com/raphoester/clickplanet.lol-backend/internal/guides"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp"
 	"github.com/raphoester/clickplanet.lol-backend/internal/missions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet"
@@ -114,6 +115,8 @@ func startGame(t *testing.T) gameStack {
 
 	progressionConfig := progression.Config{Database: postgres.ConfigFor("progression"), Redis: redis}
 
+	guidesConfig := guides.Config{Database: postgres.ConfigFor("guides"), Redis: redis}
+
 	scoringConfig := scoring.Config{Database: postgres.ConfigFor("scoring"), Redis: redis}
 
 	missionsConfig := missions.Config{Database: postgres.ConfigFor("missions"), Redis: redis}
@@ -178,6 +181,7 @@ func startGame(t *testing.T) gameStack {
 				antibot.NewModule(antibotConfig),
 				player.NewModule(playerConfig),
 				progression.NewModule(progressionConfig),
+				guides.NewModule(guidesConfig),
 				chat.NewModule(chatConfig), announcements.NewModule(announcements.Config{Redis: redis}),
 				scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
 				missions.NewModule(missionsConfig), flagmissions.NewModule(flagMissionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),

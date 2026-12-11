@@ -1,11 +1,7 @@
 import {Appearance, ClipLink, Platform} from "../backends/clips.ts"
 import {TIKTOK_PROFILE, YOUTUBE_CHANNEL} from "../links.ts"
 
-export const CLIPS_SHOWN_STORAGE_KEY = "clickplanet-clips-shown"
-
 export const APPEARANCES_READ_GAP_MS = 10 * 60_000
-
-const SHOWN_KEPT = 50
 
 export function readDue(lastReadAt: number | undefined, now: number): boolean {
     return lastReadAt === undefined || now - lastReadAt >= APPEARANCES_READ_GAP_MS
@@ -34,17 +30,16 @@ function watchLinkOf({platform, url}: ClipLink): WatchLink {
     }
 }
 
-export function appearanceToShow(appearances: readonly Appearance[], shown: readonly string[]): Appearance | undefined {
+export function appearanceToShow(appearances: readonly Appearance[], shown: ReadonlySet<string>): Appearance | undefined {
     return appearances
-        .filter((appearance) => !shown.includes(appearance.postId) && watchLinksOf(appearance).length > 0)
+        .filter((appearance) => !shown.has(appearance.postId) && watchLinksOf(appearance).length > 0)
         .reduce<Appearance | undefined>(
             (newest, appearance) => !newest || appearance.scheduledAt > newest.scheduledAt ? appearance : newest, undefined)
 }
 
-// Once one clip was shown, the older ones of the same read are no news either.
-export function shownAfter(shown: readonly string[], seen: readonly Appearance[]): string[] {
-    const ids = [...new Set(seen.map((appearance) => appearance.postId))]
-    return [...ids, ...shown.filter((id) => !ids.includes(id))].slice(0, SHOWN_KEPT)
+// Once one clip was shown, the older ones of the same read are no news either: each is marked shown.
+export function shownWith(seen: readonly Appearance[]): string[] {
+    return [...new Set(seen.map((appearance) => appearance.postId))]
 }
 
 export function parseShownClips(raw: string | null): string[] {
