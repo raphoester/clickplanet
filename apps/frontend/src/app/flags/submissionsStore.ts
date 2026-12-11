@@ -2,10 +2,11 @@ import {useEffect} from "react"
 import {create} from "zustand"
 import {FlagSubmitter} from "../../backends/flags.ts"
 import {FlagCatalog} from "../../domain/flags.ts"
-import {Held, HeldCredit, Submission, untold, withTold} from "../../domain/flagSubmissions.ts"
+import {Held, HeldCredit, Submission, untold} from "../../domain/flagSubmissions.ts"
 import {useNews} from "../news/newsStore.ts"
 import {useFlags} from "./flagsStore.ts"
 import {keepTold, toldSubmissions} from "./toldSubmissions.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 
 // A signed-in account submits; a guest offered sign-in is shown the buttons; nobody else sees the entry.
 export type Who = "nobody" | "guest" | "player"
@@ -141,9 +142,13 @@ export function useFlagSubmissionsFeed(submitter: FlagSubmitter, who: Who): void
         const stopFlags = useFlags.subscribe(({catalog, read}, was) => {
             if (catalog !== was.catalog || read !== was.read) tellDecisions()
         })
+        const stopGuides = useGuides.subscribe(({known}, was) => {
+            if (known && !was.known) tellDecisions()
+        })
         return () => {
             stopSubmissions()
             stopFlags()
+            stopGuides()
         }
     }, [])
 }
@@ -165,6 +170,6 @@ function tellDecisions(): void {
     const {submissions, held} = useFlagSubmissions.getState()
     const fresh = untold(submissions, told, catalog, held)
     if (fresh.length === 0) return
-    keepTold(withTold(told, fresh))
+    keepTold(fresh)
     useNews.getState().tellSubmission(fresh[0])
 }

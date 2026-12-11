@@ -108,6 +108,12 @@ export interface ProgressReader {
     progress(accountId: string): Promise<Progress | undefined>
 }
 
+// The tiles the page's own account took, a guest's too: what the page tells a newcomer from. None while it has no
+// account.
+export interface TakesReader {
+    ownTakes(): Promise<number | undefined>
+}
+
 export type ProgressionEvents = {
     titleEarned: (title: PlayerTitle) => void
     levelReached: (level: PlayerLevel) => void

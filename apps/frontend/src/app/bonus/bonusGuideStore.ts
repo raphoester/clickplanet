@@ -1,6 +1,7 @@
 import {create} from 'zustand'
 import {ChargeKind} from '../../domain/bonus.ts'
-import {afterUse, afterWin, BONUS_GUIDE_STORAGE_KEY, BonusGuide, parseBonusGuide} from '../../domain/bonusGuide.ts'
+import {bonusGuideOf, BonusGuide, isFirstWin, LEARNED_GUIDE, usedKeyOf, usesOf, LEARNING_USES} from '../../domain/bonusGuide.ts'
+import {useGuides} from '../guides/guidesStore.ts'
 
 type BonusGuideStore = {
     guide: BonusGuide
@@ -8,24 +9,19 @@ type BonusGuideStore = {
     markWon: (kind: ChargeKind) => void
 }
 
-function readStoredGuide(): string | null {
-    try {
-        return window.localStorage.getItem(BONUS_GUIDE_STORAGE_KEY)
-    } catch {
-        return null
-    }
-}
+const guideOf = ({known, marks}: ReturnType<typeof useGuides.getState>) => known ? bonusGuideOf(marks) : LEARNED_GUIDE
 
-export const useBonusGuide = create<BonusGuideStore>()((set) => ({
-    guide: parseBonusGuide(readStoredGuide()),
-    markUsed: (kind) => set(({guide}) => ({guide: afterUse(guide, kind)})),
-    markWon: (kind) => set(({guide}) => ({guide: afterWin(guide, kind)})),
+export const useBonusGuide = create<BonusGuideStore>()((_, get) => ({
+    guide: guideOf(useGuides.getState()),
+    markUsed: (kind) => {
+        const uses = usesOf(get().guide, kind)
+        if (uses < LEARNING_USES) useGuides.getState().mark("bonusUsed", usedKeyOf(kind, uses + 1))
+    },
+    markWon: (kind) => {
+        if (isFirstWin(get().guide, kind)) useGuides.getState().mark("bonusWon", kind)
+    },
 }))
 
-useBonusGuide.subscribe(({guide}) => {
-    try {
-        window.localStorage.setItem(BONUS_GUIDE_STORAGE_KEY, JSON.stringify(guide))
-    } catch (e) {
-        console.error("Could not persist the bonus guide", e)
-    }
+useGuides.subscribe((guides, before) => {
+    if (guides.known !== before.known || guides.marks !== before.marks) useBonusGuide.setState({guide: guideOf(guides)})
 })

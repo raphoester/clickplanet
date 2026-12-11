@@ -4,6 +4,8 @@ import {act, cleanup, render} from "@testing-library/react"
 import {StrictMode} from "react"
 import {Appearance, ClipsBackend} from "../../backends/clips.ts"
 import {APPEARANCES_READ_GAP_MS} from "../../domain/clipAppearances.ts"
+import {NO_MARKS} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 import {ClipNotice, useClipNotice} from "./useClipNotice.ts"
 
 const clip = (postId: string, scheduledAt: number): Appearance =>
@@ -29,19 +31,20 @@ function setHidden(hidden: boolean) {
 }
 
 beforeEach(() => {
-    window.localStorage.clear()
+    useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
     vi.useFakeTimers({shouldAdvanceTime: true})
 })
 
 afterEach(() => {
     cleanup()
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     setHidden(false)
     vi.useRealTimers()
     vi.restoreAllMocks()
 })
 
 describe("useClipNotice", () => {
-    it("reads the clips of a named player and shows the newest, once per browser", async () => {
+    it("reads the clips of a named player and shows the newest, once per account", async () => {
         render(<Harness backend={backendWith([clip("post-1", 1), clip("post-2", 2)])} account="account-1"/>)
 
         await vi.waitFor(() => expect(latest.appearance?.postId).toBe("post-2"))

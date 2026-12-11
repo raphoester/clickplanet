@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {Mission} from "../../backends/missions.ts"
-import {SEEN_MISSIONS_STORAGE_KEY} from "../../domain/missions.ts"
+import {NO_MARKS, withMarks} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
+import {useSeenMissions} from "./seenMissionsStore.ts"
 
 const bank: Mission = {
     id: "bank",
@@ -10,36 +11,43 @@ const bank: Mission = {
     paid: false,
 }
 
-afterEach(() => {
-    window.localStorage.clear()
-    vi.resetModules()
-})
-
-const loaded = async () => (await import("./seenMissionsStore.ts")).useSeenMissions
+afterEach(() => useGuides.setState({known: false, marks: NO_MARKS, unsent: []}))
 
 describe("the seen missions", () => {
-    it("start from what this browser saved", async () => {
-        window.localStorage.setItem(SEEN_MISSIONS_STORAGE_KEY, JSON.stringify({bank: "new"}))
+    it("are none before the account's marks are known, and marks nothing", () => {
+        useSeenMissions.getState().markSeen([bank])
 
-        expect((await loaded()).getState().seen).toEqual({bank: "new"})
+        expect(useSeenMissions.getState().seen).toBeUndefined()
+        expect(useGuides.getState().unsent).toEqual([])
     })
 
-    it("save what was shown in this browser", async () => {
-        const seen = await loaded()
+    it("start from the account's marks, at the furthest stage seen", () => {
+        useGuides.setState({known: true, marks: withMarks(NO_MARKS, [
+            {guide: "mission", key: "bank:new", at: 1},
+            {guide: "mission", key: "bank:done", at: 2},
+        ])})
 
-        seen.getState().markSeen([bank])
-
-        expect(JSON.parse(window.localStorage.getItem(SEEN_MISSIONS_STORAGE_KEY)!)).toEqual({bank: "done"})
+        expect(useSeenMissions.getState().seen).toEqual({bank: "done"})
     })
 
-    it("tell nobody when what was shown did not change", async () => {
-        const seen = await loaded()
-        seen.getState().markSeen([bank])
+    it("mark what was shown on the account", () => {
+        useGuides.setState({known: true})
+
+        useSeenMissions.getState().markSeen([bank])
+
+        expect(useSeenMissions.getState().seen).toEqual({bank: "done"})
+        expect(useGuides.getState().unsent).toEqual([expect.objectContaining({guide: "mission", key: "bank:done"})])
+    })
+
+    it("mark nothing when what was shown did not change", () => {
+        useGuides.setState({known: true})
+        useSeenMissions.getState().markSeen([bank])
         const told = vi.fn()
-        seen.subscribe(told)
+        const stop = useGuides.subscribe(told)
 
-        seen.getState().markSeen([bank])
+        useSeenMissions.getState().markSeen([bank])
 
         expect(told).not.toHaveBeenCalled()
+        stop()
     })
 })

@@ -1,30 +1,18 @@
 import {create} from "zustand"
-
-const BOARD_GUIDE_STORAGE_KEY = "clickplanet-board-guide"
+import {marked} from "../domain/guides.ts"
+import {useGuides} from "./guides/guidesStore.ts"
 
 type BoardGuideStore = {
+    // Told already, or not known yet: the hint shows only once the account's marks say it never did.
     guided: boolean
     markGuided: () => void
 }
 
-function readGuided(): boolean {
-    try {
-        return window.localStorage.getItem(BOARD_GUIDE_STORAGE_KEY) !== null
-    } catch {
-        return false
-    }
-}
+const guidedOf = ({known, marks}: ReturnType<typeof useGuides.getState>) => !known || marked(marks, "leaderboard", "points")
 
-export const useBoardGuide = create<BoardGuideStore>()((set) => ({
-    guided: readGuided(),
-    markGuided: () => set({guided: true}),
+export const useBoardGuide = create<BoardGuideStore>()(() => ({
+    guided: guidedOf(useGuides.getState()),
+    markGuided: () => useGuides.getState().mark("leaderboard", "points"),
 }))
 
-useBoardGuide.subscribe(({guided}) => {
-    if (!guided) return
-    try {
-        window.localStorage.setItem(BOARD_GUIDE_STORAGE_KEY, "points")
-    } catch (e) {
-        console.error("Could not persist the board guide", e)
-    }
-})
+useGuides.subscribe((guides) => useBoardGuide.setState({guided: guidedOf(guides)}))

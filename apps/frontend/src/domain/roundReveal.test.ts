@@ -42,13 +42,13 @@ const FINAL_BATTLE: ClosedRound = {...BATTLE, finale: true}
 const SEASON: ClosedRound = {...FINAL_BATTLE, moment: "season"}
 
 const kinds = (closed: ClosedRound | undefined, seen: string | null, battle?: Battle) =>
-    revealsDue(closed, ENDED_AT + 60_000, seen, battle).map((reveal) => reveal.kind)
+    revealsDue(closed, ENDED_AT + 60_000, new Set(seen === null ? [] : [seen]), battle).map((reveal) => reveal.kind)
 const seenBattle = (entryId: string): Battle => ({entryId, since: BATTLE.startedAt, endsAt: ENDED_AT, description: "", roundId: entryId})
 
 describe("revealsDue", () => {
     it("plays a day closed in the last hours that this browser has not seen", () => {
         expect(kinds(DAY, null)).toEqual(["round"])
-        expect(revealsDue(DAY, ENDED_AT + REVEAL_WITHIN_MS - 1, "0:4:1")).toEqual([{kind: "round", closed: DAY}])
+        expect(revealsDue(DAY, ENDED_AT + REVEAL_WITHIN_MS - 1, new Set(["0:4:1"]))).toEqual([{kind: "round", closed: DAY}])
     })
 
     it("plays a battle's debrief, three screens, and the season's results after the round that ended the season", () => {
@@ -72,6 +72,14 @@ describe("revealsDue", () => {
         expect(kinds(FINAL_BATTLE, revealKeyOf({kind: "results", closed: FINAL_BATTLE}))).toEqual([])
     })
 
+    it("plays what comes after the last reveal any browser of the account closed", () => {
+        const points = revealKeyOf({kind: "points", closed: FINAL_BATTLE})
+        const over = revealKeyOf({kind: "over", closed: FINAL_BATTLE})
+
+        expect(revealsDue(FINAL_BATTLE, ENDED_AT + 60_000, new Set([points, over])).map((reveal) => reveal.kind))
+            .toEqual(["players", "results"])
+    })
+
     it("tells a day from the battle of the same number and end", () => {
         expect(kinds(BATTLE, revealKeyOf({kind: "round", closed: {...BATTLE, moment: "day"}}))).toEqual(["over", "points", "players"])
     })
@@ -89,8 +97,8 @@ describe("revealsDue", () => {
     })
 
     it("does not play a round closed long ago, or no round at all", () => {
-        expect(revealsDue(DAY, ENDED_AT + REVEAL_WITHIN_MS, null)).toEqual([])
-        expect(revealsDue(undefined, ENDED_AT, null)).toEqual([])
+        expect(revealsDue(DAY, ENDED_AT + REVEAL_WITHIN_MS, new Set())).toEqual([])
+        expect(revealsDue(undefined, ENDED_AT, new Set())).toEqual([])
     })
 })
 

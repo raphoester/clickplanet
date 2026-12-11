@@ -4,8 +4,6 @@ import {Countdown, timeLeftTo} from "./seasonClock.ts"
 
 const HOUR = 60 * 60_000
 
-export const BATTLE_TEASED_STORAGE_KEY = "clickplanet-battle-teased"
-
 // A battle is teased in the day before it starts, again once a few hours passed, and once more in its last hour: a
 // player who comes back in the evening hears of it again, one who reloads does not.
 const BATTLE_TEASER_WITHIN_MS = 24 * HOUR
@@ -15,7 +13,7 @@ export const BATTLE_TEASER_LAST_CALL_MS = HOUR
 // A newcomer plays before a full screen talks of a battle: half the start bank, before it runs dry.
 export const TEASER_AFTER_CLICKS = 30
 
-// The battle this browser was told of last, and when.
+// The battle the account was told of last, and when.
 export type Teased = {
     key: string
     at: number

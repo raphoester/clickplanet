@@ -1,32 +1,20 @@
 import {create} from "zustand"
+import {keysOf} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 
-const DISMISSED_KEY = "clickplanet-flag-rows-dismissed"
-
-// The rows of the account's flags the player put away, by key, kept in this browser. A browser that keeps nothing
-// forgets them at the next load.
+// The rows of the account's flags the player put away, by key, kept on the account. None before its marks are known.
 type DismissedFlagRowsStore = {
     dismissed: ReadonlySet<string>
     dismiss: (key: string) => void
 }
 
-function stored(): ReadonlySet<string> {
-    try {
-        const kept: unknown = JSON.parse(window.localStorage.getItem(DISMISSED_KEY) ?? "[]")
-        return new Set(Array.isArray(kept) ? kept.filter((key): key is string => typeof key === "string") : [])
-    } catch {
-        return new Set()
-    }
-}
+const dismissedOf = ({marks}: ReturnType<typeof useGuides.getState>) => keysOf(marks, "flagRow")
 
-export const useDismissedFlagRows = create<DismissedFlagRowsStore>()((set) => ({
-    dismissed: stored(),
-    dismiss: (key) => set(({dismissed}) => {
-        const next = new Set(dismissed).add(key)
-        try {
-            window.localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next]))
-        } catch {
-            // Put away for this visit alone.
-        }
-        return {dismissed: next}
-    }),
+export const useDismissedFlagRows = create<DismissedFlagRowsStore>()(() => ({
+    dismissed: dismissedOf(useGuides.getState()),
+    dismiss: (key) => useGuides.getState().mark("flagRow", key),
 }))
+
+useGuides.subscribe((guides, before) => {
+    if (guides.marks !== before.marks) useDismissedFlagRows.setState({dismissed: dismissedOf(guides)})
+})

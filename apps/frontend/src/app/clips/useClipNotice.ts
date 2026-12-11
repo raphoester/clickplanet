@@ -1,34 +1,24 @@
-import {useCallback, useEffect, useRef, useState} from "react"
+import {useCallback, useEffect, useMemo, useRef, useState} from "react"
 import {Appearance, ClipsBackend} from "../../backends/clips.ts"
-import {appearanceToShow, CLIPS_SHOWN_STORAGE_KEY, parseShownClips, readDue, shownAfter} from "../../domain/clipAppearances.ts"
+import {appearanceToShow, readDue, shownWith} from "../../domain/clipAppearances.ts"
+import {keysOf} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 import {usePageVisible} from "@clickplanet/ui/usePageVisible.ts"
 
 const NONE: readonly Appearance[] = []
-
-function readShown(): string[] {
-    try {
-        return parseShownClips(window.localStorage.getItem(CLIPS_SHOWN_STORAGE_KEY))
-    } catch {
-        return []
-    }
-}
-
-function writeShown(shown: readonly string[]) {
-    try {
-        window.localStorage.setItem(CLIPS_SHOWN_STORAGE_KEY, JSON.stringify(shown))
-    } catch (e) {
-        console.error("Could not remember the clips shown", e)
-    }
-}
 
 export type ClipNotice = {
     appearance?: Appearance
     dismiss: (appearance: Appearance) => void
 }
 
+// Once per account: none before the account's marks are known.
 export function useClipNotice(backend: ClipsBackend, account: string | undefined): ClipNotice {
     const [read, setRead] = useState<{account: string, appearances: readonly Appearance[]}>()
-    const [shown, setShown] = useState(readShown)
+    const known = useGuides((guides) => guides.known)
+    const marks = useGuides((guides) => guides.marks)
+    const mark = useGuides((guides) => guides.mark)
+    const shown = useMemo(() => keysOf(marks, "clip"), [marks])
     const lastRead = useRef<{account: string, at: number}>()
     const visible = usePageVisible()
 
@@ -53,10 +43,8 @@ export function useClipNotice(backend: ClipsBackend, account: string | undefined
     const appearances = read && read.account === account ? read.appearances : NONE
 
     const dismiss = useCallback((appearance: Appearance) => {
-        const next = shownAfter(shown, [appearance, ...appearances])
-        writeShown(next)
-        setShown(next)
-    }, [shown, appearances])
+        for (const id of shownWith([appearance, ...appearances])) mark("clip", id)
+    }, [appearances, mark])
 
-    return {appearance: appearanceToShow(appearances, shown), dismiss}
+    return {appearance: known ? appearanceToShow(appearances, shown) : undefined, dismiss}
 }
