@@ -58,7 +58,6 @@ import (
 	note_ids "github.com/raphoester/clickplanet.lol-backend/internal/support/internal/notes/uuid_id_provider"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/reports/postgres_report_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/reports/usecases/forget_reports_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/reports/usecases/prune_reports_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/reports/usecases/report_player_usecase"
 	report_ids "github.com/raphoester/clickplanet.lol-backend/internal/support/internal/reports/uuid_id_provider"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/subscribers/log_subscriber"
@@ -150,8 +149,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	notePrune := log_prune.New(prune_usecase.New(config.Retention, clock, noteStore, conversationStore),
 		props.Logger.With(slog.String("pruned", "notes")))
-	reportPrune := log_prune.New(prune_reports_usecase.New(config.Retention, clock, reportStore),
-		props.Logger.With(slog.String("pruned", "reports")))
 	letterPrune := log_prune.New(prune_letters_usecase.New(config.Retention, clock, letterStore),
 		props.Logger.With(slog.String("pruned", "letters")))
 	unsentDiscard := log_prune.New(discard_unsent_usecase.New(config.Attachments.KeepUnsent, clock, uploadStore, bucket),
@@ -188,7 +185,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	// Not a closer: closers run before the runners stop, and the runners use the pool.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger,
-		prune_usecase.NewRunner(config.PruneInterval, notePrune, reportPrune, letterPrune, unsentDiscard),
+		prune_usecase.NewRunner(config.PruneInterval, notePrune, letterPrune, unsentDiscard),
 		cpredis.CloseAfter(streams, props.Logger, noteDeletions, reportDeletions, letterDeletions, decisionCommands,
 			cpoutbox.NewRelay("support-outbox", db, streams, props.Logger))))
 

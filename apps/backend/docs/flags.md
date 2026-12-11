@@ -108,8 +108,10 @@ approves or rejects it.
   waits unseen.
 - **An approval checks the picture against the hash the submission keeps**, then makes it public.
 - **A rejection has a reason and a note the player reads** (the EU's statement of reasons again). The shop refunds what
-  was paid. The picture never becomes public, and is deleted 30 days later: the file first, then the row's
-  `picture_held`, so a row never says it holds a picture that is gone.
+  was paid. The picture never becomes public, and stays private for good: the judge's evals need what it saw.
+- **Only the operator deletes a rejected picture, one at a time** (`DeleteRejectedPicture`), for a picture that is
+  unlawful to keep. Nothing deletes one by age. The file goes first, then the row's `picture_held`, so a row never says
+  it holds a picture that is gone. The submission stays, and its player can no longer appeal it.
 
 ## Paid time
 

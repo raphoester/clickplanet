@@ -147,19 +147,52 @@ func (s *StorageContractSuite) TestAnAccountThatSentNothingHasNoLatestAddress() 
 
 	_, err := s.storage.LatestAddress(context.Background(), AccountID{15: 9})
 
-	s.ErrorIs(err, ErrNoMessage)
+	s.ErrorIs(err, ErrNoAddress)
 }
 
-func (s *StorageContractSuite) TestDeleteBeforeRemovesOnlyOlderMessages() {
+func (s *StorageContractSuite) TestAnOldMessageLosesItsAddressAndKeepsItsText() {
 	s.keep(s.sent("ancient", contractStart), "203.0.113.7")
-	s.keep(s.sent("recent", contractStart.Add(48*time.Hour)), "203.0.113.7")
 
-	deleted, err := s.storage.DeleteBefore(context.Background(), contractStart.Add(24*time.Hour))
+	forgotten, err := s.storage.ForgetAddressesBefore(context.Background(), contractStart.Add(24*time.Hour))
 	s.Require().NoError(err)
 
-	s.Equal(int64(1), deleted)
-	s.True(s.shown("recent", contractStart, 10))
-	s.False(s.shown("ancient", contractStart, 10))
+	s.Equal(int64(1), forgotten)
+	s.Equal("ancient", s.kept("id-ancient").Text)
+	_, err = s.storage.LatestAddress(context.Background(), contractAccount)
+	s.ErrorIs(err, ErrNoAddress)
+
+	again, err := s.storage.ForgetAddressesBefore(context.Background(), contractStart.Add(24*time.Hour))
+	s.Require().NoError(err)
+	s.Zero(again, "once")
+}
+
+func (s *StorageContractSuite) TestARecentMessageKeepsItsAddress() {
+	s.keep(s.sent("ancient", contractStart), "203.0.113.7")
+	s.keep(s.sent("recent", contractStart.Add(48*time.Hour)), "198.51.100.1")
+
+	_, err := s.storage.ForgetAddressesBefore(context.Background(), contractStart.Add(24*time.Hour))
+	s.Require().NoError(err)
+
+	ip, err := s.storage.LatestAddress(context.Background(), contractAccount)
+	s.Require().NoError(err)
+	s.Equal("198.51.100.1", ip)
+}
+
+func (s *StorageContractSuite) TestAForgottenAccountIsTakenOffItsMessagesAndTheTextStays() {
+	other := AccountID{15: 2}
+	s.append("hello")
+	s.keep(s.message(Snapshot{
+		ID: "id-other", SentAt: contractStart, Account: other, Country: "fr", Text: "other",
+	}), "198.51.100.1")
+
+	s.Require().NoError(s.storage.Forget(context.Background(), contractAccount))
+
+	forgotten := s.kept("id-hello")
+	s.Equal(NoAccount, forgotten.Account)
+	s.Equal("hello", forgotten.Text)
+	_, err := s.storage.LatestAddress(context.Background(), contractAccount)
+	s.ErrorIs(err, ErrNoAddress)
+	s.Equal(other, s.kept("id-other").Account, "another account keeps its own")
 }
 
 func (s *StorageContractSuite) TestAMessageIsShownAmongTheNewestOfItsOwnRoom() {

@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"slices"
 	"sync"
-	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/reports"
 )
@@ -84,17 +83,6 @@ func (s *Storage) Naming(_ context.Context, account reports.AccountID) ([]report
 	return restored(s.oldestFirst(func(kept reports.Snapshot) bool {
 		return kept.Reporter == account || kept.Reported == account
 	}))
-}
-
-func (s *Storage) FiledBefore(_ context.Context, cutoff time.Time, limit int) ([]reports.Report, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if s.err != nil {
-		return nil, s.err
-	}
-	old := s.oldestFirst(func(kept reports.Snapshot) bool { return kept.At.Before(cutoff) })
-	return restored(old[:min(len(old), limit)])
 }
 
 func (s *Storage) oldestFirst(wanted func(reports.Snapshot) bool) []reports.Snapshot {

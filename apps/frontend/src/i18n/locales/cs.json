@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, one {Chyť bednu} few {Chyť # bedny} many {Chyť # bedny} other {Chyť # beden}}",
   "mission.order.answerQuizzes": "{goal, plural, one {Odpověz správně na kvíz} few {Odpověz správně na # kvízy} many {Odpověz správně na # kvízu} other {Odpověz správně na # kvízů}}",
   "mission.order.fortifyTiles": "{goal, plural, one {Opevni pole} few {Opevni # pole} many {Opevni # pole} other {Opevni # polí}}",
-  "mission.order.breakShields": "{goal, plural, one {Rozbij štít, který drží {flag}} few {Rozbij # štíty, které drží {flag}} many {Rozbij # štítu, které drží {flag}} other {Rozbij # štítů, které drží {flag}}}",
+  "mission.order.breakShields": "{goal, plural, one {Rozbij štít na poli, které drží {flag}} few {Rozbij # štíty na polích, která drží {flag}} many {Rozbij # štítu na polích, která drží {flag}} other {Rozbij # štítů na polích, která drží {flag}}}",
   "mission.progress.takeFrom": "Obsaď pole, která drží {flag}",
   "mission.progress.takeIn": "Obsaď pole {where}",
   "mission.progress.takeFromIn": "{flag} {where}",

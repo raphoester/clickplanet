@@ -96,17 +96,6 @@ func (s *testSuite) TestTheConsoleIsNobody() {
 	}}, s.kept())
 }
 
-func (s *testSuite) TestAPruneDeletesOnlyWhatWasDoneBeforeTheCutoff() {
-	s.Require().NoError(s.store.Record(s.T().Context(), s.removal("old", bob, at.Add(-time.Hour))))
-	s.Require().NoError(s.store.Record(s.T().Context(), s.removal("new", bob, at)))
-
-	deleted, err := s.store.DeleteBefore(s.T().Context(), at)
-	s.Require().NoError(err)
-
-	s.Equal(int64(1), deleted)
-	s.Len(s.kept(), 1)
-}
-
 func (s *testSuite) TestAForgottenAccountLosesItsHistoryAndIsTakenOffWhatItDidAsAnOperator() {
 	s.Require().NoError(s.store.Record(s.T().Context(), s.removal("insult", ada, at)))
 	s.Require().NoError(s.store.Record(s.T().Context(), s.removal("spam", bob, at)))

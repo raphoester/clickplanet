@@ -10,6 +10,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/close_flag_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_flag_upload_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_submission_upload_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/delete_rejected_picture_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/get_payable_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/grant_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_credits_handler"
@@ -51,6 +52,7 @@ type AdminService struct {
 	approve_submission_handler.ApproveSubmissionHandler
 	reject_submission_handler.RejectSubmissionHandler
 	reopen_submission_handler.ReopenSubmissionHandler
+	delete_rejected_picture_handler.DeleteRejectedPictureHandler
 	open_submitted_flag_handler.OpenSubmittedFlagHandler
 	rename_flag_handler.RenameFlagHandler
 	admin_grant_credit_handler.GrantCreditHandler

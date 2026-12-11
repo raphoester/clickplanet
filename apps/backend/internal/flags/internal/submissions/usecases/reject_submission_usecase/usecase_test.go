@@ -36,7 +36,7 @@ func TestARejectionKeepsItsReasonForThePlayer(t *testing.T) {
 	assert.Equal(t, submissions.Rejected, rejected.State)
 	assert.Equal(t, submissions.Rejection{Reason: submissions.Other, Note: "Rennes is a city: send Brittany's flag."},
 		rejected.Rejection)
-	assert.True(t, rejected.Held, "held 30 days, never public")
+	assert.True(t, rejected.Held, "held, never public")
 	assert.Equal(t, []submissions.Snapshot{rejected}, store.Kept())
 	require.Len(t, outbox.Recorded(), 1, "the shop refunds what was paid for it")
 	assert.True(t, proto.Equal(&flagsv1.SubmissionRejected{SubmissionId: id.String(), RejectedAt: timestamppb.New(now)},

@@ -22,22 +22,22 @@ service AdminService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Its text and reactions go for everyone, at once, and nobody reacts to it or answers it; it keeps its place, and the row is kept as evidence. NotFound past the retention.
+  // Its text and reactions go for everyone, at once, and nobody reacts to it or answers it; it keeps its place, and the row is kept as evidence. NotFound for a message older than 30 days, which players are no longer shown.
   rpc RemoveMessage(RemoveMessageRequest) returns (RemoveMessageResponse);
 
-  // A message as it was sent, removed or not. NotFound past the retention.
+  // A message as it was sent, removed or not, however old. A deleted account's messages stay, with no account. NotFound for an id never kept.
   rpc GetMessage(GetMessageRequest) returns (GetMessageResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // The messages kept, as they were sent, removed or not, a page at a time. A message's id is a cursor: the page just before it, or just after it. NotFound for a cursor past the retention. With an account, that account's messages alone.
+  // Every message kept, as it was sent, removed or not, however old, a page at a time. A message's id is a cursor: the page just before it, or just after it. NotFound for a cursor never kept. With an account, that account's messages alone. A deleted account's messages stay, with no account.
   rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
   // The moderation history: every mute, unmute and removal an operator made, with the reason given and who made it,
-  // newest first. Kept for its own retention (90 days), past the chat's, and forgotten with the account. One account's,
-  // or every account's. An operator's renames are player.v1.AdminService/ListRenames.
+  // newest first. Never deleted by age; forgotten with the account. One account's, or every account's. An operator's
+  // renames are player.v1.AdminService/ListRenames.
   rpc ListModeration(ListModerationRequest) returns (ListModerationResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -161,7 +161,7 @@ message KeptMessage {
   string country_id = 6;
   // Unset while the message is shown.
   google.protobuf.Timestamp removed_at = 7;
-  // The message it answers. Unset for none, and for one past the retention.
+  // The message it answers. Unset for none.
   KeptQuote reply_to = 8;
   // The flag whose room it was said in. Empty for the chat everyone reads.
   string flag_room = 9;
@@ -225,7 +225,7 @@ message UnmuteAction {
 
 message RemovalAction {
   string message_id = 1;
-  // The message as it was sent, copied with the removal (never its address), so it outlives the chat's retention.
+  // The message as it was sent, copied with the removal (never its address).
   oneof body {
     string text = 2;
     Gif gif = 3;

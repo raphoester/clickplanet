@@ -60,6 +60,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/postgres_message_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/rpc_planet_flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/rpc_player_authors"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/usecases/forget_messages_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/usecases/prune_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/usecases/prune_usecase/log_prune"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/usecases/send_message_usecase"
@@ -163,10 +164,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	updates := inprocess_feed.New(storage.SubscriberBuffer, props.Logger)
 
 	prune := log_prune.New(
-		prune_usecase.New(cptime.SystemClock{},
-			prune_usecase.KeptFor(storage.Retention,
-				messageStore, reactionStore, announcementStore, muteStore, removalStore, judgementStore),
-			prune_usecase.KeptFor(storage.ModerationRetention, moderationStore)),
+		prune_usecase.New(cptime.SystemClock{}, storage.Retention,
+			messageStore, reactionStore, announcementStore, muteStore),
 		props.Logger)
 
 	announce := announce_usecase.New(announcementStore, updates)
@@ -181,6 +180,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err != nil {
 		closeStores()
 		return fmt.Errorf("failed to subscribe to player.v1.PlayerForgotten: %w", err)
+	}
+
+	forgottenMessages, err := cpredis.Subscribe(ctx, streams, "chat-messages-forgotten",
+		log_subscriber.New(player_forgotten_subscriber.New(forget_messages_usecase.New(messageStore)), props.Logger))
+	if err != nil {
+		closeStores()
+		return fmt.Errorf("failed to subscribe the messages to player.v1.PlayerForgotten: %w", err)
 	}
 
 	forgottenModeration, err := cpredis.Subscribe(ctx, streams, "chat-moderation-forgotten",
@@ -228,7 +234,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	// Not closers: closers run before the runners stop, and the runners use both.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune_usecase.NewRunner(storage.PruneInterval, prune),
-		cpredis.CloseAfter(streams, props.Logger, deletions, forgottenModeration, mutings, departures, reports,
+		cpredis.CloseAfter(streams, props.Logger, deletions, forgottenMessages, forgottenModeration, mutings, departures, reports,
 			cpoutbox.NewRelay("chat-outbox", db, redis_outbox_sender.New(streams, streams.Commands()), props.Logger))))
 
 	messageLimiter := cpratelimit.New("message-limiter", config.RateLimiter, cptime.SystemClock{})
@@ -282,9 +288,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		GetMuteHandler: get_mute_handler.New(mute_query.NewPostgresQuery(db, cptime.SystemClock{})),
 		RemoveMessageHandler: remove_message_handler.New(audit_remove.New(remove_message_usecase.New(
 			db, messageStore, removalStore, moderationStore, updates, window, cptime.SystemClock{}), props.Logger)),
-		GetMessageHandler: get_message_handler.New(message_query.NewPostgresQuery(db, cptime.SystemClock{}, storage.Retention)),
-		ListMessagesHandler: list_messages_handler.New(messages_query.NewPostgresQuery(
-			db, messages_authors.New(player), cptime.SystemClock{}, storage.Retention)),
+		GetMessageHandler:     get_message_handler.New(message_query.NewPostgresQuery(db)),
+		ListMessagesHandler:   list_messages_handler.New(messages_query.NewPostgresQuery(db, messages_authors.New(player))),
 		ListModerationHandler: list_moderation_handler.New(moderation_query.NewPostgresQuery(db)),
 		SetRaidModeHandler: set_raid_mode_handler.New(audit_set_raid_mode.New(
 			set_raid_mode_usecase.New(raidStore, cptime.SystemClock{}), props.Logger)),
@@ -330,18 +335,16 @@ type Config struct {
 
 type StorageConfig struct {
 	HistorySize int
-	Retention   time.Duration
-	// The moderation history's: what an operator did to an account outlives the messages it was about.
-	ModerationRetention time.Duration
-	PruneInterval       time.Duration
-	SubscriberBuffer    int
+	// How long players are shown a message, and a message keeps its sender's address. The message itself stays.
+	Retention        time.Duration
+	PruneInterval    time.Duration
+	SubscriberBuffer int
 }
 
 const (
-	defaultHistorySize         = 200
-	defaultRetention           = 30 * 24 * time.Hour
-	defaultModerationRetention = 90 * 24 * time.Hour
-	defaultPruneInterval       = time.Hour
+	defaultHistorySize   = 200
+	defaultRetention     = 30 * 24 * time.Hour
+	defaultPruneInterval = time.Hour
 )
 
 func (c StorageConfig) withDefaults() StorageConfig {
@@ -350,9 +353,6 @@ func (c StorageConfig) withDefaults() StorageConfig {
 	}
 	if c.Retention <= 0 {
 		c.Retention = defaultRetention
-	}
-	if c.ModerationRetention <= 0 {
-		c.ModerationRetention = defaultModerationRetention
 	}
 	if c.PruneInterval <= 0 {
 		c.PruneInterval = defaultPruneInterval

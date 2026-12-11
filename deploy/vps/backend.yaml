@@ -200,9 +200,8 @@ chat:
     password: env://REDIS_PASSWORD
   storage:
     historySize: 200
+    # How long a message is shown and keeps its sender's address. The message itself is never deleted.
     retention: 720h
-    # What an operator did to an account (ListModeration) outlives the messages it was about.
-    moderationRetention: 2160h
   rateLimiter:
     perSecond: 0.33
     burst: 5

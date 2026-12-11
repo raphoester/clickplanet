@@ -66,22 +66,38 @@ func (s *Storage) LatestAddress(_ context.Context, account messages.AccountID) (
 	defer s.mu.Unlock()
 
 	for _, record := range slices.Backward(s.records) {
-		if record.Message.Account == account {
+		if record.Message.Account == account && record.IP != "" {
 			return record.IP, nil
 		}
 	}
-	return "", messages.ErrNoMessage
+	return "", messages.ErrNoAddress
 }
 
-func (s *Storage) DeleteBefore(_ context.Context, cutoff time.Time) (int64, error) {
+func (s *Storage) ForgetAddressesBefore(_ context.Context, cutoff time.Time) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	before := len(s.records)
-	s.records = slices.DeleteFunc(s.records, func(record messages.RecordSnapshot) bool {
-		return record.Message.SentAt.Before(cutoff)
-	})
-	return int64(before - len(s.records)), nil
+	var forgotten int64
+	for i, record := range s.records {
+		if record.Message.SentAt.Before(cutoff) && record.IP != "" {
+			s.records[i].IP, s.records[i].UserAgent = "", ""
+			forgotten++
+		}
+	}
+	return forgotten, nil
+}
+
+func (s *Storage) Forget(_ context.Context, account messages.AccountID) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for i, record := range s.records {
+		if record.Message.Account == account {
+			s.records[i].Message.Account = messages.NoAccount
+			s.records[i].IP, s.records[i].UserAgent = "", ""
+		}
+	}
+	return nil
 }
 
 func (s *Storage) roomOf(id messages.MessageID) messages.Room {

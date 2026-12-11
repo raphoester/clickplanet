@@ -28,9 +28,6 @@ var (
 	ErrPictureGone  = errors.New("the rejected picture was deleted: nothing is left to look at again")
 )
 
-// A rejected picture is deleted this long after the rejection. It never became public.
-const rejectedKept = 30 * 24 * time.Hour
-
 type State string
 
 const (
@@ -245,13 +242,16 @@ func (s Submission) Facts() []proto.Message {
 	return nil
 }
 
-// PictureDeleted is the submission once its rejected picture is deleted, 30 days after the rejection.
-func (s Submission) PictureDeleted(now time.Time) (Submission, bool) {
-	if s.state != Rejected || !s.held || now.Sub(s.decidedAt) < rejectedKept {
-		return s, false
+// PictureDeleted is the rejected submission once its picture is deleted for good, at the operator's word.
+func (s Submission) PictureDeleted() (Submission, error) {
+	switch {
+	case s.state != Rejected:
+		return s, fmt.Errorf("%s is %s: %w", s.id, s.state, ErrNotRejected)
+	case !s.held:
+		return s, fmt.Errorf("%w: %s", ErrPictureGone, s.id)
 	}
 	s.held = false
-	return s, true
+	return s, nil
 }
 
 func (s Submission) TakeSnapshot() Snapshot {
@@ -274,7 +274,7 @@ type Snapshot struct {
 	Anthem      string
 	Picture     pictures.Snapshot
 	OtherColors pictures.OtherColors
-	// The bucket holds the picture in private: until its approval, or 30 days after its rejection.
+	// The bucket holds the picture in private: until its approval, or after its rejection until the operator deletes it.
 	Held bool
 	// Time is paid and held for it until its flag opens: read from the payments' grants, never saved with it.
 	Paid bool

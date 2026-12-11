@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, one {Fånga en låda} other {Fånga # lådor}}",
   "mission.order.answerQuizzes": "{goal, plural, one {Svara rätt på ett quiz} other {Svara rätt på # quiz}}",
   "mission.order.fortifyTiles": "{goal, plural, one {Befäst en ruta} other {Befäst # rutor}}",
-  "mission.order.breakShields": "{goal, plural, one {Bryt en sköld av {flag}} other {Bryt # sköldar av {flag}}}",
+  "mission.order.breakShields": "{goal, plural, one {Bryt en sköld på en ruta som {flag} håller} other {Bryt # sköldar på rutor som {flag} håller}}",
   "mission.progress.takeFrom": "Ta från {flag}",
   "mission.progress.takeIn": "Ta {where}",
   "mission.progress.takeFromIn": "{flag} {where}",

@@ -773,7 +773,7 @@ type KeptMessage struct {
 	CountryId string                 `protobuf:"bytes,6,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
 	// Unset while the message is shown.
 	RemovedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=removed_at,json=removedAt,proto3" json:"removed_at,omitempty"`
-	// The message it answers. Unset for none, and for one past the retention.
+	// The message it answers. Unset for none.
 	ReplyTo *KeptQuote `protobuf:"bytes,8,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	// The flag whose room it was said in. Empty for the chat everyone reads.
 	FlagRoom      string `protobuf:"bytes,9,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
@@ -1376,7 +1376,7 @@ func (x *UnmuteAction) GetKind() MuteKind {
 type RemovalAction struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	MessageId string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
-	// The message as it was sent, copied with the removal (never its address), so it outlives the chat's retention.
+	// The message as it was sent, copied with the removal (never its address).
 	//
 	// Types that are valid to be assigned to Body:
 	//

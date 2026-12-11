@@ -1130,6 +1130,82 @@ export class ReopenSubmissionResponse extends Message<ReopenSubmissionResponse> 
 }
 
 /**
+ * @generated from message flags.v1.DeleteRejectedPictureRequest
+ */
+export class DeleteRejectedPictureRequest extends Message<DeleteRejectedPictureRequest> {
+  /**
+   * @generated from field: string submission_id = 1;
+   */
+  submissionId = "";
+
+  constructor(data?: PartialMessage<DeleteRejectedPictureRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.DeleteRejectedPictureRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): DeleteRejectedPictureRequest {
+    return new DeleteRejectedPictureRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): DeleteRejectedPictureRequest {
+    return new DeleteRejectedPictureRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): DeleteRejectedPictureRequest {
+    return new DeleteRejectedPictureRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: DeleteRejectedPictureRequest | PlainMessage<DeleteRejectedPictureRequest> | undefined, b: DeleteRejectedPictureRequest | PlainMessage<DeleteRejectedPictureRequest> | undefined): boolean {
+    return proto3.util.equals(DeleteRejectedPictureRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.DeleteRejectedPictureResponse
+ */
+export class DeleteRejectedPictureResponse extends Message<DeleteRejectedPictureResponse> {
+  /**
+   * Rejected, with no picture.
+   *
+   * @generated from field: flags.v1.KeptSubmission submission = 1;
+   */
+  submission?: KeptSubmission;
+
+  constructor(data?: PartialMessage<DeleteRejectedPictureResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.DeleteRejectedPictureResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "submission", kind: "message", T: KeptSubmission },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): DeleteRejectedPictureResponse {
+    return new DeleteRejectedPictureResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): DeleteRejectedPictureResponse {
+    return new DeleteRejectedPictureResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): DeleteRejectedPictureResponse {
+    return new DeleteRejectedPictureResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: DeleteRejectedPictureResponse | PlainMessage<DeleteRejectedPictureResponse> | undefined, b: DeleteRejectedPictureResponse | PlainMessage<DeleteRejectedPictureResponse> | undefined): boolean {
+    return proto3.util.equals(DeleteRejectedPictureResponse, a, b);
+  }
+}
+
+/**
  * @generated from message flags.v1.OpenSubmittedFlagRequest
  */
 export class OpenSubmittedFlagRequest extends Message<OpenSubmittedFlagRequest> {

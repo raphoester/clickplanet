@@ -60,7 +60,7 @@ func (s *StorageContractSuite) TestAReportNeverJudgedIsNotJudged() {
 	_, err := s.storage.OfReport(context.Background(), ReportID{15: 1})
 	s.Require().ErrorIs(err, ErrNotJudged)
 
-	_, err = s.storage.OfMessage(context.Background(), "m-1")
+	_, err = s.storage.OfMessage(context.Background(), "m-1", contractAt)
 	s.Require().ErrorIs(err, ErrNotJudged)
 }
 
@@ -84,7 +84,7 @@ func (s *StorageContractSuite) TestAMessageIsJudgedByTheFirstJudgementThatJudged
 	})
 	s.saved(Snapshot{Report: ReportID{15: 4}, Message: "m-2", Verdict: Dismissed, Judged: true, Reason: "another", At: contractAt})
 
-	read, err := s.storage.OfMessage(context.Background(), "m-1")
+	read, err := s.storage.OfMessage(context.Background(), "m-1", contractAt)
 
 	s.Require().NoError(err)
 	s.Equal(judged.TakeSnapshot(), read.TakeSnapshot())
@@ -93,21 +93,17 @@ func (s *StorageContractSuite) TestAMessageIsJudgedByTheFirstJudgementThatJudged
 func (s *StorageContractSuite) TestAReportOfAPlayerStandsForNoMessage() {
 	s.saved(Snapshot{Report: ReportID{15: 1}, Message: messages.MessageID(""), Verdict: Acted, Judged: true, Reason: "r", At: contractAt})
 
-	_, err := s.storage.OfMessage(context.Background(), "")
+	_, err := s.storage.OfMessage(context.Background(), "", contractAt)
 
 	s.Require().ErrorIs(err, ErrNotJudged)
 }
 
-func (s *StorageContractSuite) TestThePruneDeletesWhatIsOlderThanTheCutoff() {
-	s.saved(Snapshot{Report: ReportID{15: 1}, Verdict: Acted, Judged: true, Reason: "old", At: contractAt})
-	s.saved(Snapshot{Report: ReportID{15: 2}, Verdict: Acted, Judged: true, Reason: "new", At: contractAt.Add(time.Hour)})
+func (s *StorageContractSuite) TestAJudgementOfAMessageBeforeTheWindowIsNotRead() {
+	s.saved(Snapshot{Report: ReportID{15: 1}, Message: "m", Verdict: Acted, Judged: true, Reason: "old", At: contractAt})
 
-	deleted, err := s.storage.DeleteBefore(context.Background(), contractAt.Add(time.Minute))
-
-	s.Require().NoError(err)
-	s.Equal(int64(1), deleted)
-	_, err = s.storage.OfReport(context.Background(), ReportID{15: 1})
+	_, err := s.storage.OfMessage(context.Background(), "m", contractAt.Add(time.Minute))
 	s.Require().ErrorIs(err, ErrNotJudged)
-	_, err = s.storage.OfReport(context.Background(), ReportID{15: 2})
-	s.Require().NoError(err)
+
+	_, err = s.storage.OfReport(context.Background(), ReportID{15: 1})
+	s.Require().NoError(err, "kept all the same")
 }

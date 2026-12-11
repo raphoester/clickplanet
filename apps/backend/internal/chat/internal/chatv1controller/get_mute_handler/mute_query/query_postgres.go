@@ -27,7 +27,7 @@ type PostgresQuery struct {
 	clock cptime.Clock
 }
 
-const latestAddress = `SELECT ip FROM messages WHERE account_id = $1 ORDER BY seq DESC LIMIT 1`
+const latestAddress = `SELECT ip FROM messages WHERE account_id = $1 AND ip <> '' ORDER BY seq DESC LIMIT 1`
 
 const mute = `
 	SELECT account_id, muted_until

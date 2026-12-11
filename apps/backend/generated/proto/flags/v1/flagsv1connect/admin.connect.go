@@ -58,6 +58,9 @@ const (
 	// AdminServiceReopenSubmissionProcedure is the fully-qualified name of the AdminService's
 	// ReopenSubmission RPC.
 	AdminServiceReopenSubmissionProcedure = "/flags.v1.AdminService/ReopenSubmission"
+	// AdminServiceDeleteRejectedPictureProcedure is the fully-qualified name of the AdminService's
+	// DeleteRejectedPicture RPC.
+	AdminServiceDeleteRejectedPictureProcedure = "/flags.v1.AdminService/DeleteRejectedPicture"
 	// AdminServiceOpenSubmittedFlagProcedure is the fully-qualified name of the AdminService's
 	// OpenSubmittedFlag RPC.
 	AdminServiceOpenSubmittedFlagProcedure = "/flags.v1.AdminService/OpenSubmittedFlag"
@@ -112,8 +115,8 @@ type AdminServiceClient interface {
 	// FailedPrecondition for one decided already, a name another flag has (whatever its case), or while the flags'
 	// pictures are off; InvalidArgument for a capital off the globe.
 	ApproveSubmission(context.Context, *connect.Request[v1.ApproveSubmissionRequest]) (*connect.Response[v1.ApproveSubmissionResponse], error)
-	// Rejects a submission, with the reason its player reads. Its picture never becomes public, and is deleted 30 days
-	// later. What was paid for it is refunded. NotFound for an unknown submission, or one its player replaced; FailedPrecondition for one decided already; InvalidArgument for no
+	// Rejects a submission, with the reason its player reads. Its picture never becomes public, and is kept in private
+	// until DeleteRejectedPicture. What was paid for it is refunded. NotFound for an unknown submission, or one its player replaced; FailedPrecondition for one decided already; InvalidArgument for no
 	// reason, or OTHER with no note.
 	RejectSubmission(context.Context, *connect.Request[v1.RejectSubmissionRequest]) (*connect.Response[v1.RejectSubmissionResponse], error)
 	// Reopens a submission the judge rejected, for the operator to decide: it waits again, as if its player had asked a
@@ -121,9 +124,14 @@ type AdminServiceClient interface {
 	// ask again; ApproveSubmission or RejectSubmission then decides it. Nobody is told: its player sees it waiting. What
 	// was paid was refunded at the rejection, so an approval waits to be paid for again. NotFound for an unknown
 	// submission; FailedPrecondition for one not rejected, one the judge did not reject (the operator's own rejection, or
-	// one the judge was unsure of), one a person looked at already, or one whose picture was deleted (30 days after the
-	// rejection).
+	// one the judge was unsure of), one a person looked at already, or one whose picture was deleted
+	// (DeleteRejectedPicture).
 	ReopenSubmission(context.Context, *connect.Request[v1.ReopenSubmissionRequest]) (*connect.Response[v1.ReopenSubmissionResponse], error)
+	// Deletes the picture of one rejected submission for good: only for a picture that is unlawful to keep. Nothing
+	// else deletes a rejected picture. The submission stays, with its verdict, and its player can no longer ask a person
+	// to look again. NotFound for an unknown submission; FailedPrecondition for one not rejected, or one whose picture
+	// was deleted already.
+	DeleteRejectedPicture(context.Context, *connect.Request[v1.DeleteRejectedPictureRequest]) (*connect.Response[v1.DeleteRejectedPictureResponse], error)
 	// Opens the flag of an approved submission for every player, until its end, at the submission's pin: a flag sold
 	// by hand until payments exist. FailedPrecondition for a submission not approved, opened already, or a name another
 	// flag took since; InvalidArgument for an end gone by. A closed flag is never deleted: open one only when the owner says so.
@@ -214,6 +222,12 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("ReopenSubmission")),
 			connect.WithClientOptions(opts...),
 		),
+		deleteRejectedPicture: connect.NewClient[v1.DeleteRejectedPictureRequest, v1.DeleteRejectedPictureResponse](
+			httpClient,
+			baseURL+AdminServiceDeleteRejectedPictureProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("DeleteRejectedPicture")),
+			connect.WithClientOptions(opts...),
+		),
 		openSubmittedFlag: connect.NewClient[v1.OpenSubmittedFlagRequest, v1.OpenSubmittedFlagResponse](
 			httpClient,
 			baseURL+AdminServiceOpenSubmittedFlagProcedure,
@@ -244,20 +258,21 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	listFlags          *connect.Client[v1.ListFlagsRequest, v1.ListFlagsResponse]
-	createFlagUpload   *connect.Client[v1.CreateFlagUploadRequest, v1.CreateFlagUploadResponse]
-	openFlag           *connect.Client[v1.OpenFlagRequest, v1.OpenFlagResponse]
-	addTime            *connect.Client[v1.AddTimeRequest, v1.AddTimeResponse]
-	closeFlag          *connect.Client[v1.CloseFlagRequest, v1.CloseFlagResponse]
-	renameFlag         *connect.Client[v1.RenameFlagRequest, v1.RenameFlagResponse]
-	listSubmissions    *connect.Client[v1.ListSubmissionsRequest, v1.ListSubmissionsResponse]
-	approveSubmission  *connect.Client[v1.ApproveSubmissionRequest, v1.ApproveSubmissionResponse]
-	rejectSubmission   *connect.Client[v1.RejectSubmissionRequest, v1.RejectSubmissionResponse]
-	reopenSubmission   *connect.Client[v1.ReopenSubmissionRequest, v1.ReopenSubmissionResponse]
-	openSubmittedFlag  *connect.Client[v1.OpenSubmittedFlagRequest, v1.OpenSubmittedFlagResponse]
-	grantCredit        *connect.Client[v1.AdminGrantCreditRequest, v1.AdminGrantCreditResponse]
-	listCredits        *connect.Client[v1.ListCreditsRequest, v1.ListCreditsResponse]
-	backfillJudgeCalls *connect.Client[v1.BackfillJudgeCallsRequest, v1.BackfillJudgeCallsResponse]
+	listFlags             *connect.Client[v1.ListFlagsRequest, v1.ListFlagsResponse]
+	createFlagUpload      *connect.Client[v1.CreateFlagUploadRequest, v1.CreateFlagUploadResponse]
+	openFlag              *connect.Client[v1.OpenFlagRequest, v1.OpenFlagResponse]
+	addTime               *connect.Client[v1.AddTimeRequest, v1.AddTimeResponse]
+	closeFlag             *connect.Client[v1.CloseFlagRequest, v1.CloseFlagResponse]
+	renameFlag            *connect.Client[v1.RenameFlagRequest, v1.RenameFlagResponse]
+	listSubmissions       *connect.Client[v1.ListSubmissionsRequest, v1.ListSubmissionsResponse]
+	approveSubmission     *connect.Client[v1.ApproveSubmissionRequest, v1.ApproveSubmissionResponse]
+	rejectSubmission      *connect.Client[v1.RejectSubmissionRequest, v1.RejectSubmissionResponse]
+	reopenSubmission      *connect.Client[v1.ReopenSubmissionRequest, v1.ReopenSubmissionResponse]
+	deleteRejectedPicture *connect.Client[v1.DeleteRejectedPictureRequest, v1.DeleteRejectedPictureResponse]
+	openSubmittedFlag     *connect.Client[v1.OpenSubmittedFlagRequest, v1.OpenSubmittedFlagResponse]
+	grantCredit           *connect.Client[v1.AdminGrantCreditRequest, v1.AdminGrantCreditResponse]
+	listCredits           *connect.Client[v1.ListCreditsRequest, v1.ListCreditsResponse]
+	backfillJudgeCalls    *connect.Client[v1.BackfillJudgeCallsRequest, v1.BackfillJudgeCallsResponse]
 }
 
 // ListFlags calls flags.v1.AdminService.ListFlags.
@@ -308,6 +323,11 @@ func (c *adminServiceClient) RejectSubmission(ctx context.Context, req *connect.
 // ReopenSubmission calls flags.v1.AdminService.ReopenSubmission.
 func (c *adminServiceClient) ReopenSubmission(ctx context.Context, req *connect.Request[v1.ReopenSubmissionRequest]) (*connect.Response[v1.ReopenSubmissionResponse], error) {
 	return c.reopenSubmission.CallUnary(ctx, req)
+}
+
+// DeleteRejectedPicture calls flags.v1.AdminService.DeleteRejectedPicture.
+func (c *adminServiceClient) DeleteRejectedPicture(ctx context.Context, req *connect.Request[v1.DeleteRejectedPictureRequest]) (*connect.Response[v1.DeleteRejectedPictureResponse], error) {
+	return c.deleteRejectedPicture.CallUnary(ctx, req)
 }
 
 // OpenSubmittedFlag calls flags.v1.AdminService.OpenSubmittedFlag.
@@ -370,8 +390,8 @@ type AdminServiceHandler interface {
 	// FailedPrecondition for one decided already, a name another flag has (whatever its case), or while the flags'
 	// pictures are off; InvalidArgument for a capital off the globe.
 	ApproveSubmission(context.Context, *connect.Request[v1.ApproveSubmissionRequest]) (*connect.Response[v1.ApproveSubmissionResponse], error)
-	// Rejects a submission, with the reason its player reads. Its picture never becomes public, and is deleted 30 days
-	// later. What was paid for it is refunded. NotFound for an unknown submission, or one its player replaced; FailedPrecondition for one decided already; InvalidArgument for no
+	// Rejects a submission, with the reason its player reads. Its picture never becomes public, and is kept in private
+	// until DeleteRejectedPicture. What was paid for it is refunded. NotFound for an unknown submission, or one its player replaced; FailedPrecondition for one decided already; InvalidArgument for no
 	// reason, or OTHER with no note.
 	RejectSubmission(context.Context, *connect.Request[v1.RejectSubmissionRequest]) (*connect.Response[v1.RejectSubmissionResponse], error)
 	// Reopens a submission the judge rejected, for the operator to decide: it waits again, as if its player had asked a
@@ -379,9 +399,14 @@ type AdminServiceHandler interface {
 	// ask again; ApproveSubmission or RejectSubmission then decides it. Nobody is told: its player sees it waiting. What
 	// was paid was refunded at the rejection, so an approval waits to be paid for again. NotFound for an unknown
 	// submission; FailedPrecondition for one not rejected, one the judge did not reject (the operator's own rejection, or
-	// one the judge was unsure of), one a person looked at already, or one whose picture was deleted (30 days after the
-	// rejection).
+	// one the judge was unsure of), one a person looked at already, or one whose picture was deleted
+	// (DeleteRejectedPicture).
 	ReopenSubmission(context.Context, *connect.Request[v1.ReopenSubmissionRequest]) (*connect.Response[v1.ReopenSubmissionResponse], error)
+	// Deletes the picture of one rejected submission for good: only for a picture that is unlawful to keep. Nothing
+	// else deletes a rejected picture. The submission stays, with its verdict, and its player can no longer ask a person
+	// to look again. NotFound for an unknown submission; FailedPrecondition for one not rejected, or one whose picture
+	// was deleted already.
+	DeleteRejectedPicture(context.Context, *connect.Request[v1.DeleteRejectedPictureRequest]) (*connect.Response[v1.DeleteRejectedPictureResponse], error)
 	// Opens the flag of an approved submission for every player, until its end, at the submission's pin: a flag sold
 	// by hand until payments exist. FailedPrecondition for a submission not approved, opened already, or a name another
 	// flag took since; InvalidArgument for an end gone by. A closed flag is never deleted: open one only when the owner says so.
@@ -468,6 +493,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("ReopenSubmission")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceDeleteRejectedPictureHandler := connect.NewUnaryHandler(
+		AdminServiceDeleteRejectedPictureProcedure,
+		svc.DeleteRejectedPicture,
+		connect.WithSchema(adminServiceMethods.ByName("DeleteRejectedPicture")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceOpenSubmittedFlagHandler := connect.NewUnaryHandler(
 		AdminServiceOpenSubmittedFlagProcedure,
 		svc.OpenSubmittedFlag,
@@ -515,6 +546,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceRejectSubmissionHandler.ServeHTTP(w, r)
 		case AdminServiceReopenSubmissionProcedure:
 			adminServiceReopenSubmissionHandler.ServeHTTP(w, r)
+		case AdminServiceDeleteRejectedPictureProcedure:
+			adminServiceDeleteRejectedPictureHandler.ServeHTTP(w, r)
 		case AdminServiceOpenSubmittedFlagProcedure:
 			adminServiceOpenSubmittedFlagHandler.ServeHTTP(w, r)
 		case AdminServiceGrantCreditProcedure:
@@ -570,6 +603,10 @@ func (UnimplementedAdminServiceHandler) RejectSubmission(context.Context, *conne
 
 func (UnimplementedAdminServiceHandler) ReopenSubmission(context.Context, *connect.Request[v1.ReopenSubmissionRequest]) (*connect.Response[v1.ReopenSubmissionResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.ReopenSubmission is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) DeleteRejectedPicture(context.Context, *connect.Request[v1.DeleteRejectedPictureRequest]) (*connect.Response[v1.DeleteRejectedPictureResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.DeleteRejectedPicture is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) OpenSubmittedFlag(context.Context, *connect.Request[v1.OpenSubmittedFlagRequest]) (*connect.Response[v1.OpenSubmittedFlagResponse], error) {

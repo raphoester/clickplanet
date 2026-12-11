@@ -14,14 +14,13 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/removals/postgres_removal_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg/cppgtest"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 func TestRunSuite(t *testing.T) {
 	suite.Run(t, new(testSuite))
 }
 
-const retention = 24 * time.Hour
+const longAgo = 400 * 24 * time.Hour
 
 var (
 	now = time.Date(2026, 10, 18, 12, 0, 0, 0, time.UTC)
@@ -48,7 +47,7 @@ func (s *testSuite) sent(snapshot messages.Snapshot) {
 }
 
 func (s *testSuite) query() *message_query.PostgresQuery {
-	return message_query.NewPostgresQuery(s.db, cptime.NewFixedClock(now), retention)
+	return message_query.NewPostgresQuery(s.db)
 }
 
 func (s *testSuite) TestAMessageIsReadAsItWasSent() {
@@ -101,11 +100,17 @@ func (s *testSuite) TestAMessageFromBeforeAccountsNamesNoAccount() {
 	s.Empty(message.GetAccountId())
 }
 
-func (s *testSuite) TestAMessagePastTheRetentionOrNeverSentIsNotFound() {
-	s.sent(messages.Snapshot{ID: "old", SentAt: now.Add(-retention - time.Second), Account: bob, Country: "fr", Text: "old"})
+func (s *testSuite) TestAMessageOfLongAgoIsRead() {
+	s.sent(messages.Snapshot{ID: "old", SentAt: now.Add(-longAgo), Account: bob, Country: "fr", Text: "old"})
 
-	for _, id := range []string{"old", "never"} {
-		_, err := s.query().Message(s.T().Context(), id)
-		s.Require().ErrorIs(err, message_query.ErrNoMessage, id)
-	}
+	message, err := s.query().Message(s.T().Context(), "old")
+	s.Require().NoError(err)
+
+	s.Equal("old", message.GetText())
+}
+
+func (s *testSuite) TestAMessageNeverSentIsNotFound() {
+	_, err := s.query().Message(s.T().Context(), "never")
+
+	s.Require().ErrorIs(err, message_query.ErrNoMessage)
 }
