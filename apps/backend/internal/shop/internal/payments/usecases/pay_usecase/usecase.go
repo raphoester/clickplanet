@@ -35,7 +35,7 @@ type UseCase struct {
 	outbox  cpatomic.Outbox
 }
 
-// Execute keeps the payment once, and asks the flags module for its time in the same transaction.
+// Execute keeps the payment once, and tells it was taken in the same transaction.
 func (u *UseCase) Execute(ctx context.Context, in In) error {
 	charged := in.Charged
 	if in.Invoice {
@@ -45,7 +45,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 		}
 		charged.Intent = intent
 	}
-	payment, grant, err := payments.Pay(charged)
+	payment, taken, err := payments.Pay(charged)
 	if err != nil {
 		return err //nolint:wrapcheck // the payment names it.
 	}
@@ -61,8 +61,8 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 		if err := u.store.Save(ctx, payment); err != nil {
 			return fmt.Errorf("failed to keep the payment: %w", err)
 		}
-		if err := u.outbox.Record(ctx, grant); err != nil {
-			return fmt.Errorf("failed to ask for the payment's time: %w", err)
+		if err := u.outbox.Record(ctx, taken); err != nil {
+			return fmt.Errorf("failed to tell the payment was taken: %w", err)
 		}
 		return nil
 	}); err != nil {

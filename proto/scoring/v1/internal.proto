@@ -53,7 +53,22 @@ service InternalService {
   rpc GetRankPoints(GetRankPointsRequest) returns (GetRankPointsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Gives a country points in every book open at granted_at, beside its rounds' points: no round won, no tiebreak.
+  // grant_id names the grant: called again, it grants nothing more. InvalidArgument for a bad id or no time.
+  rpc GrantPoints(GrantPointsRequest) returns (GrantPointsResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
+
+message GrantPointsRequest {
+  string grant_id = 1;
+  string country = 2;
+  uint32 points = 3;
+  google.protobuf.Timestamp granted_at = 4;
+}
+
+message GrantPointsResponse {}
 
 message GetRankPointsRequest {
   uint32 times = 1;

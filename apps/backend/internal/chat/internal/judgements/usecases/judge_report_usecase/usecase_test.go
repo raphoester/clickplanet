@@ -113,10 +113,10 @@ func (s *testSuite) judged(report judgements.Report) judge_report_usecase.Out {
 	return out
 }
 
-func (s *testSuite) decisions() []*supportv1.DecideReport {
-	var decided []*supportv1.DecideReport
+func (s *testSuite) decisions() []*chatv1.ReportJudged {
+	var decided []*chatv1.ReportJudged
 	for _, recorded := range s.outbox.Recorded() {
-		if decision, ok := recorded.(*supportv1.DecideReport); ok {
+		if decision, ok := recorded.(*chatv1.ReportJudged); ok {
 			decided = append(decided, decision)
 		}
 	}
@@ -158,9 +158,10 @@ func (s *testSuite) TestAnOffenceRemovesMutesAndClosesTheReportInOneGo() {
 		MuteId: kept[0].ID().String(), AccountId: raider.String(), MutedAt: timestamppb.New(now),
 		Duration: durationpb.New(15 * time.Minute), Kind: chatv1.MuteKind_MUTE_KIND_CHAT,
 	}, s.outbox.Recorded()[0]), "announced once the transaction commits")
-	s.True(proto.Equal(&supportv1.DecideReport{
+	s.True(proto.Equal(&chatv1.ReportJudged{
 		ReportId: first.String(), Outcome: supportv1.ReportOutcome_REPORT_OUTCOME_ACTED,
-		Comment: "Claude judge: offence 2 (chat): a slur; 1 message removed, muted 15 minutes",
+		Comment:  "Claude judge: offence 2 (chat): a slur; 1 message removed, muted 15 minutes",
+		JudgedAt: timestamppb.New(now),
 	}, s.outbox.Recorded()[1]), "%v", s.outbox.Recorded()[1])
 }
 

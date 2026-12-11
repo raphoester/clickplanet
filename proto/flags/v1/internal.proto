@@ -30,7 +30,42 @@ service InternalService {
   rpc GrantCredit(GrantCreditRequest) returns (GrantCreditResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+
+  // Grants the time a payment bought: an approved submission's flag opens for the period, the holder's open flag ends a
+  // period later, a flag whose time ended opens again and its payer holds it when the order came after that end.
+  // grant_id names the payment: called again, it answers what the first call did, a refusal too, and a payment taken
+  // back first grants nothing. FailedPrecondition for a payment the rules refuse for good: it bought no time;
+  // InvalidArgument for a bad id, target, period or time.
+  rpc GrantTime(GrantTimeRequest) returns (GrantTimeResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  // Takes back the time a payment granted: it was refunded in full, or lost in a dispute. The flag ends that much
+  // sooner, and closes at once when that end is past. Called again, it takes back nothing more; called before the
+  // grant, the grant comes to nothing. InvalidArgument for a bad id.
+  rpc TakeBackTime(TakeBackTimeRequest) returns (TakeBackTimeResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
+
+message GrantTimeRequest {
+  string grant_id = 1;
+  TimeTarget target = 2;
+  TimePeriod period = 3;
+  google.protobuf.Timestamp paid_at = 4;
+  // The account that paid.
+  string account_id = 5;
+  // When the order was placed: each renewal of a plan names its first order.
+  google.protobuf.Timestamp ordered_at = 6;
+}
+
+message GrantTimeResponse {}
+
+message TakeBackTimeRequest {
+  string grant_id = 1;
+}
+
+message TakeBackTimeResponse {}
 
 message GrantCreditRequest {
   // 1 to 255 characters, no space, such as coins:<purchase id>.

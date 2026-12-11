@@ -18,7 +18,7 @@ func SubscribeMoved[T proto.Message](
 	ctx context.Context, streams *Streams, from protoreflect.FullName, subscriber string, handler Handler[T],
 ) (cpbootstrap.Runner, error) {
 	handled := delivery[T]{one: handler.Handle}
-	next, err := subscribe(ctx, streams, streamOf, subscriber, handled)
+	next, err := subscribe(ctx, streams, subscriber, handled)
 	if err != nil {
 		return nil, err
 	}

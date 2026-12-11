@@ -19,7 +19,7 @@ type Accounts interface {
 	Accounts(ctx context.Context, accounts []accounts.AccountID) (map[accounts.AccountID]accounts.Account, error)
 }
 
-// Levels is the book: it writes a page's reconciliation and tells the bonuses what each account unlocked, at once.
+// Levels is the book: it writes a page's reconciliation and records what each account unlocked, at once.
 type Levels interface {
 	Levels(ctx context.Context, accounts []accounts.AccountID) (levels.ByAccount, error)
 	Reconcile(ctx context.Context, reconciliation levels.Reconciliation, at time.Time) error

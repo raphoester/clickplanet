@@ -10,6 +10,7 @@ import (
 
 	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1/antibotv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/acknowledge_notice_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/acknowledge_warning_handler"
@@ -25,7 +26,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/unban_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/warn_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans"
-	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/outbox_planet_enforcer"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/outbox_ban_changes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/rpc_planet_refusals"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/rpc_planet_refusals/log_planet_refusals"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/guard"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/listener"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/migrations"
@@ -36,6 +39,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/postgres_evidence_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/postgres_notice_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/postgres_warning_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/subscribers/ban_changed_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/usecases/ban_player_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/usecases/ban_player_usecase/audit_ban"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/usecases/inspect_player_usecase"
@@ -82,13 +86,20 @@ func NewModule(config Config) cpbootstrap.Module {
 				_ = db.Close()
 			}
 
+			internal, baseURL, err := props.Internal.Dial()
+			if err != nil {
+				closeStores()
+				return fmt.Errorf("failed to dial planet: %w", err)
+			}
+			planet := planetv1connect.NewInternalServiceClient(internal, baseURL)
+
 			parts := guard.Parts()
 			ruleSets := cprules.NewPostgresStore(db, parts)
 			inForce := cprules.NewInForce[*antibotv1.Rules](clock)
 
 			book := bans.NewBook(cprules.Reader(inForce, bans.Part), config.Evidence.WithDefaults().Retention, clock,
 				postgres_ban_store.NewScopes(db), postgres_ban_store.NewAccounts(db),
-				db, outbox_planet_enforcer.New(cpoutbox.New(db)))
+				db, outbox_ban_changes.New(cpoutbox.New(db)))
 			feed := inprocess_warning_feed.New()
 			warner := warnings.NewBook(book, clock, postgres_warning_store.New(db), feed)
 			noticeFeed := inprocess_notice_feed.New()
@@ -118,9 +129,16 @@ func NewModule(config Config) cpbootstrap.Module {
 				return err
 			}
 
+			bansChanged, err := cpredis.Subscribe(ctx, streams, "antibot-bans-to-planet", ban_changed_subscriber.New(
+				log_planet_refusals.New(rpc_planet_refusals.New(planet), props.Logger)))
+			if err != nil {
+				closeStores()
+				return fmt.Errorf("failed to subscribe the antibot to antibot.v1.BanChanged: %w", err)
+			}
+
 			// Not closers: the evidence and the outbox keep being written until the last fact is handled.
 			props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
-				watchdogs.Hearing(feeds...), cpoutbox.NewRelay(moduleName, db, streams.Commands(), props.Logger))))
+				watchdogs.Hearing(feeds...), bansChanged, cpoutbox.NewRelay(moduleName, db, streams, props.Logger))))
 
 			admin := antibotv1controller.AdminService{
 				BanPlayerHandler: ban_player_handler.New(

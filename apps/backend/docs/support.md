@@ -2,7 +2,7 @@
 
 What a player sends the operator (a suggestion, a bug report, a report of another player), the operator's answers by
 email, the player's replies, and the letters the operator writes first. It tells one event, `PlayerReported`, and takes
-one command, `DecideReport`. It asks player for names and addresses, never auth.
+one call from another module, `InternalService/DecideReport`. It asks player for names and addresses, never auth.
 
 ## Notes
 
@@ -110,5 +110,8 @@ The operator writes to a player first about a flag submission (to ask more, or t
 - **The message id is not checked against the chat**: it is a pointer for the operator.
 - **Every report kept is told (`PlayerReported`) through the outbox**, in the transaction that keeps it. The chat's judge
   hears it (see [Chat moderation](../../../docs/moderation.md)). Support never names the chat.
-- **The `DecideReport` command is keyed by the report's id**: a report decided already keeps its decision. The
-  operator's own `DecideReport` call still replaces any decision.
+- **`InternalService/DecideReport` is keyed by the report's id**: a report decided already, by the operator or by the
+  same call made before, keeps its decision, and the call answers with no error. The operator's
+  `AdminService/DecideReport` still replaces any decision.
+- **A report no longer kept is `FailedPrecondition`, never `NotFound`.** A caller reads only `FailedPrecondition` and
+  `InvalidArgument` as a refusal for good, and tries any other error again, for a report that never comes back.

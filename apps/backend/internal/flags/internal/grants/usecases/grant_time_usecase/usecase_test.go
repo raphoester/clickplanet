@@ -265,21 +265,18 @@ func (f fixture) flagged(t *testing.T, id catalog.FlagID) catalog.Flag {
 	return flag
 }
 
-// refused checks the payment bought nothing for good, and that the shop is told to refund it.
 func (f fixture) refused(t *testing.T, grant grants.GrantID) {
 	t.Helper()
 	kept, err := f.grants.Grant(t.Context(), grant)
 	require.NoError(t, err)
-	assert.True(t, kept.TakenBackAlready(), "it never grants, its refund takes back nothing")
 	_, granted := kept.GrantedFlag()
 	assert.False(t, granted)
-	require.Len(t, f.outbox.Recorded(), 1)
-	assert.True(t, proto.Equal(&flagsv1.TimeRefused{GrantId: grant.String(), RefusedAt: timestamppb.New(f.clock.Now())},
-		f.outbox.Recorded()[0]))
+	assert.Empty(t, f.outbox.Recorded())
 
+	require.NoError(t, f.takeBack.Execute(t.Context(), grant), "its refund takes back nothing")
 	again := f.grant.Execute(t.Context(), grants.Paid{Grant: grant, Target: submissionTarget(t), Period: grants.Week})
-	require.NoError(t, again, "told again, refused once")
-	assert.Len(t, f.outbox.Recorded(), 1)
+	require.ErrorIs(t, again, grants.ErrRefused, "told again, refused again")
+	assert.Empty(t, f.outbox.Recorded())
 }
 
 func TestAPaymentForASubmissionThatWaitsHoldsItsTimeAndOpensNothing(t *testing.T) {

@@ -9,26 +9,23 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 )
 
-// Bonuses is the bonuses module, told in its own words every kind an account unlocked, the whole list each time, and
-// asked to pay a level reached by playing.
-type Bonuses interface {
-	KeepUnlocks(ctx context.Context, account accounts.AccountID, kinds []Kind, at time.Time) error
-	PayLevelUp(ctx context.Context, account accounts.AccountID, level Level, unlocked []Kind) error
+type Events interface {
+	RecordUnlocks(ctx context.Context, account accounts.AccountID, kinds []Kind, at time.Time) error
+	RecordRaise(ctx context.Context, account accounts.AccountID, level Level, unlocked []Kind, at time.Time) error
 }
 
 // Reaching level 1 is no level-up: a linked account starts there.
 const firstLevel Level = 1
 
-func NewBook(transactioner cpatomic.Transactioner, store Store, bonuses Bonuses) Book {
-	return Book{transactioner: transactioner, store: store, bonuses: bonuses}
+func NewBook(transactioner cpatomic.Transactioner, store Store, events Events) Book {
+	return Book{transactioner: transactioner, store: store, events: events}
 }
 
-// Book keeps each account's level and tells the bonuses module what it unlocks in the transaction that writes it, so a
-// level kept is never told late or lost.
+// Book keeps each level and records what it unlocks in the same transaction, so a level kept is never lost.
 type Book struct {
 	transactioner cpatomic.Transactioner
 	store         Store
-	bonuses       Bonuses
+	events        Events
 	ladder        Ladder
 }
 
@@ -51,14 +48,14 @@ func (b Book) Raise(ctx context.Context, account accounts.AccountID, level Level
 			return nil
 		}
 		unlocked := b.ladder.UnlockedAt(level)
-		if err := b.bonuses.KeepUnlocks(ctx, account, unlocked, at); err != nil {
-			return fmt.Errorf("failed to tell the bonuses what level %d unlocks: %w", level, err)
+		if err := b.events.RecordUnlocks(ctx, account, unlocked, at); err != nil {
+			return fmt.Errorf("failed to record what level %d unlocks: %w", level, err)
 		}
 		if level <= firstLevel {
 			return nil
 		}
-		if err := b.bonuses.PayLevelUp(ctx, account, level, unlocked); err != nil {
-			return fmt.Errorf("failed to ask the bonuses to pay level %d: %w", level, err)
+		if err := b.events.RecordRaise(ctx, account, level, unlocked, at); err != nil {
+			return fmt.Errorf("failed to record the raise to level %d: %w", level, err)
 		}
 		return nil
 	})
@@ -77,13 +74,13 @@ func (b Book) Reconcile(ctx context.Context, reconciliation Reconciliation, at t
 			return fmt.Errorf("failed to remove the guests' levels: %w", err)
 		}
 		for account, level := range reconciliation.Reached() {
-			if err := b.bonuses.KeepUnlocks(ctx, account, b.ladder.UnlockedAt(level), at); err != nil {
-				return fmt.Errorf("failed to tell the bonuses what %s unlocked: %w", account, err)
+			if err := b.events.RecordUnlocks(ctx, account, b.ladder.UnlockedAt(level), at); err != nil {
+				return fmt.Errorf("failed to record what %s unlocked: %w", account, err)
 			}
 		}
 		for _, guest := range reconciliation.Removed() {
-			if err := b.bonuses.KeepUnlocks(ctx, guest, nil, at); err != nil {
-				return fmt.Errorf("failed to tell the bonuses %s unlocked nothing: %w", guest, err)
+			if err := b.events.RecordUnlocks(ctx, guest, []Kind{}, at); err != nil {
+				return fmt.Errorf("failed to record that %s unlocked nothing: %w", guest, err)
 			}
 		}
 		return nil

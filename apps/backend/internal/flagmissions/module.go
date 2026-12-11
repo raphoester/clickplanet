@@ -16,10 +16,11 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/days/usecases/keep_day_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/inprocess_flag_feed"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/log_grants"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/postgres_flag_day_store"
-	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/redis_outbox_sender"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/rpc_planet_allegiance"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/rpc_planet_world"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/rpc_scoring_grants"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/rpc_scoring_standings"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/usecases/get_flag_mission_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/usecases/listen_for_events_usecase"
@@ -38,6 +39,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/rules/usecases/save_rules_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/rules/usecases/save_rules_usecase/audit_save_rules"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/subscribers/day_started_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/subscribers/flag_mission_done_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/subscribers/flag_tiles_taken_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/subscribers/shields_struck_subscriber"
@@ -65,7 +67,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	internal, baseURL, err := props.Internal.Dial()
 	if err != nil {
-		return fmt.Errorf("the flag missions ask planet about the map and scoring about the season: %w", err)
+		return fmt.Errorf("the flag missions ask planet about the map, and scoring about the season and for the flags' points: %w", err)
 	}
 	planet := planetv1connect.NewInternalServiceClient(internal, baseURL)
 	scoring := scoringv1connect.NewInternalServiceClient(internal, baseURL)
@@ -117,9 +119,15 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		closeStores()
 		return fmt.Errorf("failed to subscribe to planet.v1.ShieldsStruck: %w", err)
 	}
+	points, err := cpredis.Subscribe(ctx, streams, "flagmissions-points", log_subscriber.New(
+		flag_mission_done_subscriber.New(log_grants.New(rpc_scoring_grants.New(scoring), props.Logger)), props.Logger))
+	if err != nil {
+		closeStores()
+		return fmt.Errorf("failed to subscribe to flagmissions.v1.FlagMissionDone: %w", err)
+	}
 
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
-		told, takes, strikes, cpoutbox.NewRelay("flagmissions-outbox", db, redis_outbox_sender.New(streams, streams.Commands()), props.Logger))))
+		told, takes, strikes, points, cpoutbox.NewRelay("flagmissions-outbox", db, streams, props.Logger))))
 
 	getFlagMission := get_flag_mission_usecase.New(calendar, clock, briefing)
 	service := flagmissionsv1controller.FlagMissionService{

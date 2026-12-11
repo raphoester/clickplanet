@@ -90,6 +90,12 @@ const (
 	// InternalServiceGetTilesProcedure is the fully-qualified name of the InternalService's GetTiles
 	// RPC.
 	InternalServiceGetTilesProcedure = "/planet.v1.InternalService/GetTiles"
+	// InternalServiceRefuseCallerProcedure is the fully-qualified name of the InternalService's
+	// RefuseCaller RPC.
+	InternalServiceRefuseCallerProcedure = "/planet.v1.InternalService/RefuseCaller"
+	// InternalServiceAdmitCallerProcedure is the fully-qualified name of the InternalService's
+	// AdmitCaller RPC.
+	InternalServiceAdmitCallerProcedure = "/planet.v1.InternalService/AdmitCaller"
 )
 
 // InternalServiceClient is a client for the planet.v1.InternalService service.
@@ -161,6 +167,11 @@ type InternalServiceClient interface {
 	// the tiles it touches, for the vandal squad's look at what a player painted. InvalidArgument for a tile off the map,
 	// or for more than 20,000 asked at once.
 	GetTiles(context.Context, *connect.Request[v1.GetTilesRequest]) (*connect.Response[v1.GetTilesResponse], error)
+	// Refuses the caller's clicks, bombs and shields until a time. Planet keeps the latest decision on each caller by
+	// decided_at, so a call made twice, or after a newer one, changes nothing. InvalidArgument for no caller or no time.
+	RefuseCaller(context.Context, *connect.Request[v1.RefuseCallerRequest]) (*connect.Response[v1.RefuseCallerResponse], error)
+	// Ends the caller's refusal now, by the same rule.
+	AdmitCaller(context.Context, *connect.Request[v1.AdmitCallerRequest]) (*connect.Response[v1.AdmitCallerResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the planet.v1.InternalService service. By
@@ -307,6 +318,20 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		refuseCaller: connect.NewClient[v1.RefuseCallerRequest, v1.RefuseCallerResponse](
+			httpClient,
+			baseURL+InternalServiceRefuseCallerProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("RefuseCaller")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		admitCaller: connect.NewClient[v1.AdmitCallerRequest, v1.AdmitCallerResponse](
+			httpClient,
+			baseURL+InternalServiceAdmitCallerProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("AdmitCaller")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -331,6 +356,8 @@ type internalServiceClient struct {
 	fillCharges     *connect.Client[v1.FillChargesRequest, v1.FillChargesResponse]
 	getFreeze       *connect.Client[v1.GetFreezeRequest, v1.GetFreezeResponse]
 	getTiles        *connect.Client[v1.GetTilesRequest, v1.GetTilesResponse]
+	refuseCaller    *connect.Client[v1.RefuseCallerRequest, v1.RefuseCallerResponse]
+	admitCaller     *connect.Client[v1.AdmitCallerRequest, v1.AdmitCallerResponse]
 }
 
 // PlayRuleSet calls planet.v1.InternalService.PlayRuleSet.
@@ -428,6 +455,16 @@ func (c *internalServiceClient) GetTiles(ctx context.Context, req *connect.Reque
 	return c.getTiles.CallUnary(ctx, req)
 }
 
+// RefuseCaller calls planet.v1.InternalService.RefuseCaller.
+func (c *internalServiceClient) RefuseCaller(ctx context.Context, req *connect.Request[v1.RefuseCallerRequest]) (*connect.Response[v1.RefuseCallerResponse], error) {
+	return c.refuseCaller.CallUnary(ctx, req)
+}
+
+// AdmitCaller calls planet.v1.InternalService.AdmitCaller.
+func (c *internalServiceClient) AdmitCaller(ctx context.Context, req *connect.Request[v1.AdmitCallerRequest]) (*connect.Response[v1.AdmitCallerResponse], error) {
+	return c.admitCaller.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the planet.v1.InternalService service.
 type InternalServiceHandler interface {
 	// Plays the rule set of this name. Planet keeps the latest decision by decided_at, so a call made twice, or after a
@@ -497,6 +534,11 @@ type InternalServiceHandler interface {
 	// the tiles it touches, for the vandal squad's look at what a player painted. InvalidArgument for a tile off the map,
 	// or for more than 20,000 asked at once.
 	GetTiles(context.Context, *connect.Request[v1.GetTilesRequest]) (*connect.Response[v1.GetTilesResponse], error)
+	// Refuses the caller's clicks, bombs and shields until a time. Planet keeps the latest decision on each caller by
+	// decided_at, so a call made twice, or after a newer one, changes nothing. InvalidArgument for no caller or no time.
+	RefuseCaller(context.Context, *connect.Request[v1.RefuseCallerRequest]) (*connect.Response[v1.RefuseCallerResponse], error)
+	// Ends the caller's refusal now, by the same rule.
+	AdmitCaller(context.Context, *connect.Request[v1.AdmitCallerRequest]) (*connect.Response[v1.AdmitCallerResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -639,6 +681,20 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceRefuseCallerHandler := connect.NewUnaryHandler(
+		InternalServiceRefuseCallerProcedure,
+		svc.RefuseCaller,
+		connect.WithSchema(internalServiceMethods.ByName("RefuseCaller")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServiceAdmitCallerHandler := connect.NewUnaryHandler(
+		InternalServiceAdmitCallerProcedure,
+		svc.AdmitCaller,
+		connect.WithSchema(internalServiceMethods.ByName("AdmitCaller")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/planet.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServicePlayRuleSetProcedure:
@@ -679,6 +735,10 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceGetFreezeHandler.ServeHTTP(w, r)
 		case InternalServiceGetTilesProcedure:
 			internalServiceGetTilesHandler.ServeHTTP(w, r)
+		case InternalServiceRefuseCallerProcedure:
+			internalServiceRefuseCallerHandler.ServeHTTP(w, r)
+		case InternalServiceAdmitCallerProcedure:
+			internalServiceAdmitCallerHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -762,4 +822,12 @@ func (UnimplementedInternalServiceHandler) GetFreeze(context.Context, *connect.R
 
 func (UnimplementedInternalServiceHandler) GetTiles(context.Context, *connect.Request[v1.GetTilesRequest]) (*connect.Response[v1.GetTilesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetTiles is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) RefuseCaller(context.Context, *connect.Request[v1.RefuseCallerRequest]) (*connect.Response[v1.RefuseCallerResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.RefuseCaller is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) AdmitCaller(context.Context, *connect.Request[v1.AdmitCallerRequest]) (*connect.Response[v1.AdmitCallerResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.AdmitCaller is not implemented"))
 }

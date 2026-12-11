@@ -135,7 +135,39 @@ service InternalService {
   rpc GetTiles(GetTilesRequest) returns (GetTilesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Refuses the caller's clicks, bombs and shields until a time. Planet keeps the latest decision on each caller by
+  // decided_at, so a call made twice, or after a newer one, changes nothing. InvalidArgument for no caller or no time.
+  rpc RefuseCaller(RefuseCallerRequest) returns (RefuseCallerResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  // Ends the caller's refusal now, by the same rule.
+  rpc AdmitCaller(AdmitCallerRequest) returns (AdmitCallerResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
+
+message RefuseCallerRequest {
+  oneof caller {
+    string scope = 1;
+    string account_id = 2;
+  }
+  google.protobuf.Timestamp until = 3;
+  google.protobuf.Timestamp decided_at = 4;
+}
+
+message RefuseCallerResponse {}
+
+message AdmitCallerRequest {
+  oneof caller {
+    string scope = 1;
+    string account_id = 2;
+  }
+  google.protobuf.Timestamp decided_at = 3;
+}
+
+message AdmitCallerResponse {}
 
 message GetTilesRequest {
   repeated uint32 tile_ids = 1;

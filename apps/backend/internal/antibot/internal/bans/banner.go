@@ -36,6 +36,8 @@ type Sentence struct {
 	Until   time.Time
 }
 
+var ErrRefused = errors.New("the game refused the ban for good")
+
 // What a ban asks of the game: the caller is refused until a time, as decided at another. Ended is admitted.
 type Enforcer interface {
 	Enforce(ctx context.Context, caller Caller, until, at time.Time) error

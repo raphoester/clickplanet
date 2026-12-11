@@ -5,6 +5,7 @@ package chat.v1;
 import "chat/v1/chat.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
+import "support/v1/admin.proto";
 
 message MessageSent {
   string message_id = 1;
@@ -19,4 +20,14 @@ message AccountMuted {
   string mute_id = 4;
   // What the mute takes away: the chat announces a mute of the GIFs as such.
   MuteKind kind = 5;
+}
+
+// The chat's judge closed a report support told, in the transaction that acts on it. The chat hears it and asks support
+// to close the report.
+message ReportJudged {
+  string report_id = 1;
+  support.v1.ReportOutcome outcome = 2;
+  // Why, in the judge's words.
+  string comment = 3;
+  google.protobuf.Timestamp judged_at = 4;
 }

@@ -82,6 +82,16 @@ func (s *StoreContractSuite) TestAPaymentTakenBackBeforeItsGrantIsKeptWithNoTime
 	s.True(kept.Heard())
 }
 
+func (s *StoreContractSuite) TestAPaymentTheRulesRefusedIsKeptRefused() {
+	refused := Unheard("stripe:in_1").Refused(takenBackAt)
+	s.Require().NoError(s.store.Save(s.T().Context(), refused))
+
+	kept, err := s.store.Grant(s.T().Context(), "stripe:in_1")
+	s.Require().NoError(err)
+	s.Equal(refused.TakeSnapshot(), kept.TakeSnapshot())
+	s.Require().ErrorIs(kept.Refusal(), ErrRefused)
+}
+
 func (s *StoreContractSuite) TestASecondSaveChangesNothingKept() {
 	grant := s.granted("stripe:in_1")
 	s.Require().NoError(s.store.Save(s.T().Context(), grant))

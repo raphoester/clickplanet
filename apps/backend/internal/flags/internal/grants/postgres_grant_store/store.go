@@ -58,8 +58,8 @@ func (s *Store) Grant(ctx context.Context, id grants.GrantID) (grants.Grant, err
 		kept.Granted, kept.Flag = true, catalog.FlagID(flag)
 		kept.Added, kept.GrantedAt = time.Duration(addedMicros)*time.Microsecond, kept.GrantedAt.UTC()
 	}
-	err = tx.QueryRowContext(ctx, `SELECT decided_at FROM time_takebacks WHERE grant_id = $1`, id.String()).
-		Scan(&kept.TakenBackAt)
+	err = tx.QueryRowContext(ctx, `SELECT decided_at, refused FROM time_takebacks WHERE grant_id = $1`, id.String()).
+		Scan(&kept.TakenBackAt, &kept.Refused)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 	case err != nil:
@@ -132,8 +132,9 @@ func (s *Store) Save(ctx context.Context, grant grants.Grant) error {
 	}
 	if kept.TakenBack {
 		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO time_takebacks (grant_id, decided_at) VALUES ($1, $2) ON CONFLICT (grant_id) DO NOTHING
-		`, kept.ID.String(), kept.TakenBackAt.UTC()); err != nil {
+			INSERT INTO time_takebacks (grant_id, decided_at, refused) VALUES ($1, $2, $3)
+			ON CONFLICT (grant_id) DO NOTHING
+		`, kept.ID.String(), kept.TakenBackAt.UTC(), kept.Refused); err != nil {
 			return fmt.Errorf("failed to keep that %s was taken back: %w", kept.ID, err)
 		}
 	}

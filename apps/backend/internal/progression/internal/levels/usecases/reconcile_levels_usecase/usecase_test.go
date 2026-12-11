@@ -9,13 +9,13 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	bonusesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/bonuses/v1"
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	progressionv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/accounts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/inmemory_level_store"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/outbox_bonuses"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/outbox_level_events"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/usecases/reconcile_levels_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/inmemory_stats_store"
@@ -50,7 +50,7 @@ func setUp() fixture {
 }
 
 func (f fixture) useCase() *reconcile_levels_usecase.UseCase {
-	book := levels.NewBook(cpatomic.FakeTransactioner{}, f.levels, outbox_bonuses.New(f.outbox))
+	book := levels.NewBook(cpatomic.FakeTransactioner{}, f.levels, outbox_level_events.New(f.outbox))
 	return reconcile_levels_usecase.New(f.stats, f.accounts, book, cptime.NewFixedClock(now))
 }
 
@@ -116,24 +116,24 @@ func TestADryRunCountsTheSameAndWritesNothing(t *testing.T) {
 
 	assert.Equal(t, reconcile_levels_usecase.Reconciled{Raised: 2, Removed: 1}, reconciled)
 	assert.Equal(t, levels.ByAccount{account(2): 2, account(3): 7, account(4): 3, account(5): 4}, f.kept(t, 1, 2, 3, 4, 5))
-	assert.Empty(t, f.outbox.Recorded(), "a dry run tells the bonuses nothing")
+	assert.Empty(t, f.outbox.Recorded(), "a dry run records nothing")
 }
 
-func TestEveryAccountOfAPageIsToldToTheBonusesWithWhatItsLevelUnlocks(t *testing.T) {
+func TestEveryAccountOfAPageIsRecordedWithWhatItsLevelUnlocks(t *testing.T) {
 	f := setUp()
 	f.mixed(t)
 	f.player(t, 6, 1_000, linked, 0)
 
 	f.reconcile(t, false)
 
-	told := map[string]*bonusesv1.KeepUnlocks{}
+	told := map[string]*progressionv1.KindsUnlocked{}
 	for _, recorded := range f.outbox.Recorded() {
-		command, ok := recorded.(*bonusesv1.KeepUnlocks)
-		require.True(t, ok, "a reconciliation pays no level-up: %T", recorded)
-		told[command.GetAccountId()] = command
+		unlocked, ok := recorded.(*progressionv1.KindsUnlocked)
+		require.True(t, ok, "a reconciliation raises no level: %T", recorded)
+		told[unlocked.GetAccountId()] = unlocked
 	}
 	require.Len(t, told, 6, "each linked account, changed or not, and the guest whose level went")
-	assert.True(t, proto.Equal(&bonusesv1.KeepUnlocks{
+	assert.True(t, proto.Equal(&progressionv1.KindsUnlocked{
 		AccountId: account(6).String(),
 		Kinds: []planetv1.BonusKind{
 			planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, planetv1.BonusKind_BONUS_KIND_SHIELDS,

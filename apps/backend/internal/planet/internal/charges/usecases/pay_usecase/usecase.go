@@ -45,8 +45,7 @@ func New(
 	return &UseCase{transactioner: transactioner, grants: grants, charger: charger, streams: streams, clock: clock}
 }
 
-// UseCase pays a grant another module makes at once (InternalService/GrantCharges). It is the GrantCharges command's
-// path (apply_grant_usecase) with an answer, since the player is told what it kept.
+// UseCase pays a grant another module makes at once (InternalService/GrantCharges), and answers what it kept.
 type UseCase struct {
 	transactioner cpatomic.Transactioner
 	grants        Grants

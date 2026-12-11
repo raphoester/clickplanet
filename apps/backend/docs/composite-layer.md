@@ -79,7 +79,7 @@ subscriber loses nothing that reached Redis.
 - **A publish that Redis does not take is lost, and counted** (`events_unpublished_total`). `Publish` never fails to
   its caller. A fact whose loss would leave two modules disagreeing for good goes through an outbox (below).
 - **No two modules are linked both ways.** A module depends on another when it speaks the other's proto package: it
-  calls it, hears its facts or sends it commands. `cmd/api/modules_test.go` refuses a cycle. The context where a thing
+  calls it or hears its facts. `cmd/api/modules_test.go` refuses a cycle. The context where a thing
   happens publishes it in its own words, and the listener translates it at its own edge. A downstream module never calls
   its upstream to report a fact. A cycle of this kind (player heard chat's `MessageSent` while chat asked player who
   posts) is why progression left player.
@@ -228,6 +228,8 @@ tables.
 - **A refusal for good is `FailedPrecondition` or `InvalidArgument`.** The subscriber maps it to the caller's own state
   and records the caller's own fact of it in one transaction, then acks: the shop keeps the payment refused, and its own
   refund subscriber hears that. Any other error is no answer: no ack, tried again.
+- **A caller that keeps nothing of the answer logs a refusal for good, in a decorator, and acks**: the antibot's bans,
+  the chat's judge, progression's unlocks and level-ups, the flag missions' points.
 - **The answer says what happened in the receiver, never what the caller should do.** The caller decides what it means.
   The receiver still tells its own facts, shaped for no one caller.
 - **The receiver takes the calls in any order**, as every listener takes its facts.
@@ -236,18 +238,10 @@ tables.
   The announcements module does this with `chat.v1.InternalService/PostAnnouncement`, under the fact's own id.
 - **An exception needs its reason written here.** There is none yet.
 
-**The commands on Redis came before this rule.** Each stays until its sender or receiver is next changed, and becomes a
-call then. They go through the sender's outbox, on one stream per type (`commands:<receiver>.v1.<Command>`) with one
-group (`handler`), with the facts' delivery. None answers its sender, so a sender that needs the outcome waits for a fact
-of the receiver (the flags' `TimeRefused`, which the shop refunds). Left today:
-
-- `scoring.v1.GrantPoints`, from the flag missions;
-- `planet.v1.RefuseCaller` and `AdmitCaller`, from the antibot (restated for every running ban at each rule set it
-  takes, so a deploy's new table gets them too);
-- `support.v1.DecideReport`, from the chat's judge;
-- `bonuses.v1.PayLevelUp` and `KeepUnlocks`, from progression;
-- `flags.v1.GrantTime` and `TakeBackTime`, from the shop;
-- `planet.v1.GrantCharges`: planet still handles it, but nothing sends it since missions pay in XP.
+**No command goes on Redis.** A command on Redis answers nothing. A sender that needs the outcome must then wait for a
+fact of the receiver, which is an answer shaped for one caller, and a command buried in `events:dead` is lost without a
+word. A call answers at once, and the caller keeps the answer or tries again. Redis gave a command no durability that
+the outbox and the pending fact do not give a call, and no module sends enough changes for its throughput to matter.
 
 ### The gamemaster's calls
 

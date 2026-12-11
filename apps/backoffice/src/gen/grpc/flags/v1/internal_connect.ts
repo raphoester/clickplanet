@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetPayableRequest, GetPayableResponse, GrantCreditRequest, GrantCreditResponse, ListUnpaidSubmissionsRequest, ListUnpaidSubmissionsResponse } from "./internal_pb.js";
+import { GetPayableRequest, GetPayableResponse, GrantCreditRequest, GrantCreditResponse, GrantTimeRequest, GrantTimeResponse, ListUnpaidSubmissionsRequest, ListUnpaidSubmissionsResponse, TakeBackTimeRequest, TakeBackTimeResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -54,6 +54,36 @@ export const InternalService = {
       name: "GrantCredit",
       I: GrantCreditRequest,
       O: GrantCreditResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
+     * Grants the time a payment bought: an approved submission's flag opens for the period, the holder's open flag ends a
+     * period later, a flag whose time ended opens again and its payer holds it when the order came after that end.
+     * grant_id names the payment: called again, it answers what the first call did, a refusal too, and a payment taken
+     * back first grants nothing. FailedPrecondition for a payment the rules refuse for good: it bought no time;
+     * InvalidArgument for a bad id, target, period or time.
+     *
+     * @generated from rpc flags.v1.InternalService.GrantTime
+     */
+    grantTime: {
+      name: "GrantTime",
+      I: GrantTimeRequest,
+      O: GrantTimeResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
+     * Takes back the time a payment granted: it was refunded in full, or lost in a dispute. The flag ends that much
+     * sooner, and closes at once when that end is past. Called again, it takes back nothing more; called before the
+     * grant, the grant comes to nothing. InvalidArgument for a bad id.
+     *
+     * @generated from rpc flags.v1.InternalService.TakeBackTime
+     */
+    takeBackTime: {
+      name: "TakeBackTime",
+      I: TakeBackTimeRequest,
+      O: TakeBackTimeResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.Idempotent,
     },

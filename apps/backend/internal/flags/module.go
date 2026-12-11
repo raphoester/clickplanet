@@ -26,8 +26,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/rename_flag_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/restate_flags_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/set_anthem_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/commands/grant_time_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/commands/take_back_time_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/credits/postgres_credit_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/credits/usecases/grant_credit_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/credits/usecases/use_credit_usecase"
@@ -48,6 +46,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/flagmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/get_payable_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/grant_credit_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/grant_time_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_credits_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_flags_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_flags_handler/flags_query"
@@ -64,12 +63,15 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/submissionmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/submissions_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/submit_flag_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/take_back_time_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/use_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/postgres_grant_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/get_payable_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/grant_time_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/grant_time_usecase/log_grant_time"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/release_held_time_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/take_back_time_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/take_back_time_usecase/log_take_back_time"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/claude_flag_judge"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/postgres_judgement_store"
@@ -198,21 +200,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		grant_time_usecase.Stores{Grants: paidTime, Submissions: submitted, Judgements: judged, Flags: store},
 		cpoutbox.New(db),
 	)
-	granted, err := cpredis.Handle(ctx, redis, log_subscriber.New(grant_time_handler.New(grantTime, props.Logger),
-		props.Logger))
-	if err != nil {
-		_ = redis.Close()
-		_ = db.Close()
-		return fmt.Errorf("failed to handle flags.v1.GrantTime: %w", err)
-	}
-	takenBack, err := cpredis.Handle(ctx, redis, log_subscriber.New(take_back_time_handler.New(
-		take_back_time_usecase.New(clock, db, paidTime, store, cpoutbox.New(db)), props.Logger,
-	), props.Logger))
-	if err != nil {
-		_ = redis.Close()
-		_ = db.Close()
-		return fmt.Errorf("failed to handle flags.v1.TakeBackTime: %w", err)
-	}
+	takeBackTime := take_back_time_usecase.New(clock, db, paidTime, store, cpoutbox.New(db))
 	// A flag paid for before its review opens when its approval is heard.
 	released, err := cpredis.Subscribe(ctx, redis, "flags-release-held",
 		log_subscriber.New(approved_subscriber.New(release_held_time_usecase.New(
@@ -248,8 +236,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	runners := []cpbootstrap.Runner{
 		expire_flags_usecase.NewRunner(expiryInterval, expire_flags_usecase.New(clock, db, store, cpoutbox.New(db)),
 			props.Logger),
-		cpredis.CloseAfter(redis, props.Logger, opened, closed, renamed, anthems, granted, takenBack, released, answeredYes,
-			answeredNo, cpoutbox.NewRelay("flags-outbox", db, redis, props.Logger)),
+		cpredis.CloseAfter(redis, props.Logger, opened, closed, renamed, anthems, released, answeredYes, answeredNo,
+			cpoutbox.NewRelay("flags-outbox", db, redis, props.Logger)),
 	}
 	approve := approve_submission_usecase.New(clock, gallery, db,
 		approve_submission_usecase.Stores{Submissions: submitted, Flags: store}, cpoutbox.New(db))
@@ -313,6 +301,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			GetPayableHandler:            get_payable_handler.New(get_payable_usecase.New(submitted, store)),
 			ListUnpaidSubmissionsHandler: list_unpaid_submissions_handler.New(submittedQuery),
 			GrantCreditHandler:           grant_credit_handler.New(grantCredit),
+			GrantTimeHandler:             grant_time_handler.New(log_grant_time.New(grantTime, props.Logger)),
+			TakeBackTimeHandler:          take_back_time_handler.New(log_take_back_time.New(takeBackTime, props.Logger)),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount flags.v1.InternalService: %w", err)

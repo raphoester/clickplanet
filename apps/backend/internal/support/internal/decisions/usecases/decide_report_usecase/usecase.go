@@ -28,8 +28,7 @@ type In struct {
 	Report  reports.ReportID
 	Outcome decisions.Outcome
 	Comment string
-	// A command's: a report decided already keeps its decision, the operator's or this command's told again, and
-	// the call is ErrDecidedAlready. The operator's call replaces it.
+	// Another module's call keeps a report's first decision, and is ErrDecidedAlready; the operator's replaces it.
 	Once bool
 }
 

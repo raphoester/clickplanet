@@ -12,11 +12,11 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/inmemory_book_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/inmemory_round_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/log_call"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/usecases/close_book_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/usecases/close_round_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/usecases/open_book_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/books/usecases/open_round_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/scoring/internal/commands/log_command"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 )
 
@@ -78,10 +78,10 @@ func (s *stubTerritory) Snapshot(context.Context) (books.Snapshot, error) {
 func TestTheLastDayThenTheFinalBattleThenTheSeasonAreScoredOnceInTheirOrder(t *testing.T) {
 	shelf, rounds, territory := inmemory_book_store.New(), inmemory_round_store.New(), &stubTerritory{}
 	tx, logger := cpatomic.FakeTransactioner{}, slog.New(slog.DiscardHandler)
-	openBook := log_command.New("open_book", open_book_usecase.New(tx, shelf), logger)
-	openRound := log_command.New("open_round", open_round_usecase.New(tx, shelf, rounds, territory), logger)
-	closeRound := log_command.New("close_round", close_round_usecase.New(tx, territory, rounds), logger)
-	closeSeason := log_command.New("close_book", close_book_usecase.New(tx, shelf), logger)
+	openBook := log_call.New("open_book", open_book_usecase.New(tx, shelf), logger)
+	openRound := log_call.New("open_round", open_round_usecase.New(tx, shelf, rounds, territory), logger)
+	closeRound := log_call.New("close_round", close_round_usecase.New(tx, territory, rounds), logger)
+	closeSeason := log_call.New("close_book", close_book_usecase.New(tx, shelf), logger)
 	play := func() []books.Ending {
 		var endings []books.Ending
 		_, err := openBook.Execute(t.Context(), open_book_usecase.Command{Book: "season-0", StartsAt: utc(8, 0)})

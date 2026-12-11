@@ -53,6 +53,14 @@ type Report struct {
 
 const NoMessage messages.MessageID = ""
 
+var ErrUnclosable = errors.New("support refused for good to close the report")
+
+type Closing struct {
+	Report  ReportID
+	Verdict Verdict
+	Comment string
+}
+
 // Who the judge acts as, in the moderation history: no operator's account, and a client of its own, so the history
 // tells it apart from the operator and from Claude's runs through the connector.
 const Client = "Claude judge"

@@ -6,7 +6,7 @@ import (
 	"example.com/backend/internal/shared/cpredis"
 )
 
-func Wire() (*connect.Request[bv1.GetThingRequest], bv1.DoIt) {
+func Wire() *connect.Request[bv1.GetThingRequest] {
 	cpredis.Subscribe("a-happened", func(*bv1.Happened) {})
-	return &connect.Request[bv1.GetThingRequest]{Msg: &bv1.GetThingRequest{}}, bv1.DoIt{}
+	return &connect.Request[bv1.GetThingRequest]{Msg: &bv1.GetThingRequest{}}
 }

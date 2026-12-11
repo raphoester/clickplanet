@@ -72,6 +72,16 @@ func (s *StoreContractSuite) TestAPaymentTakenBackKeepsItsState() {
 	s.Equal(taken.TakeSnapshot(), kept.TakeSnapshot())
 }
 
+func (s *StoreContractSuite) TestAPaymentRefusedKeepsItsState() {
+	payment := s.paid("cs_1", "pi_1")
+	refused, _, _ := payment.Refused(paidAt.Add(time.Minute))
+	s.Require().NoError(s.store.Save(s.T().Context(), refused))
+
+	kept, err := s.store.Payment(s.T().Context(), "cs_1")
+	s.Require().NoError(err)
+	s.Equal(refused.TakeSnapshot(), kept.TakeSnapshot())
+}
+
 func (s *StoreContractSuite) TestAFlagsPaymentKeepsItsFlag() {
 	target, err := orders.ParseTarget("", "r-0000000001")
 	s.Require().NoError(err)

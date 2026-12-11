@@ -29,7 +29,38 @@ service InternalService {
   rpc GetUnlockedKinds(GetUnlockedKindsRequest) returns (GetUnlockedKindsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Keeps every kind progression unlocked for an account, the whole list, not one change: a box or a right answer may
+  // be drawn as these while the set's gates are on. The latest decided_at wins, so a call made twice, late or out of
+  // order changes nothing, and fewer kinds than before are fewer. InvalidArgument for a bad id, kind or time.
+  rpc KeepUnlocks(KeepUnlocksRequest) returns (KeepUnlocksResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  // Pays a level an account reached by playing: every stack of the kinds it may be drawn filled to its size. grant_id
+  // names the level-up: called again, it fills nothing more. InvalidArgument for a bad id or kind.
+  rpc PayLevelUp(PayLevelUpRequest) returns (PayLevelUpResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
+
+message KeepUnlocksRequest {
+  string account_id = 1;
+  repeated planet.v1.BonusKind kinds = 2;
+  google.protobuf.Timestamp decided_at = 3;
+}
+
+message KeepUnlocksResponse {}
+
+message PayLevelUpRequest {
+  string grant_id = 1;
+  string account_id = 2;
+  uint32 level = 3;
+  // Every kind the level unlocks: the fill reads them here, not from the unlocks kept, which come in no order with it.
+  repeated planet.v1.BonusKind unlocked = 4;
+}
+
+message PayLevelUpResponse {}
 
 message GetUnlockedKindsRequest {
   string account_id = 1;

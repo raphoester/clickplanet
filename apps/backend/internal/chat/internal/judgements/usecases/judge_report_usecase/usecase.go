@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"time"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
 	supportv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
@@ -217,10 +220,11 @@ func (u *UseCase) decided(ctx context.Context, decision judgements.Decision) (Ou
 			return fmt.Errorf("failed to keep the judgement: %w", err)
 		}
 		if outcome, closes := outcomeOf(report.Verdict); closes {
-			if err := u.ports.Outbox.Record(ctx, &supportv1.DecideReport{
+			if err := u.ports.Outbox.Record(ctx, &chatv1.ReportJudged{
 				ReportId: report.Report.String(), Outcome: outcome, Comment: judgement.Comment(),
+				JudgedAt: timestamppb.New(report.At),
 			}); err != nil {
-				return fmt.Errorf("failed to record the report's decision: %w", err)
+				return fmt.Errorf("failed to record that the report was judged: %w", err)
 			}
 		}
 		return nil

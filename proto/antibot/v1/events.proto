@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package antibot.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// What the antibot tells over Redis Streams, from its outbox.
+
+// A caller's ban changed, in the transaction that changed it, and again for every running ban at each rule set taken:
+// it runs until `until`, or it ended when `until` is not after decided_at. A scope and an account are two callers. The
+// antibot hears it and asks planet, in planet's words, to refuse or admit the caller.
+message BanChanged {
+  oneof caller {
+    string scope = 1;
+    string account_id = 2;
+  }
+  google.protobuf.Timestamp until = 3;
+  google.protobuf.Timestamp decided_at = 4;
+}

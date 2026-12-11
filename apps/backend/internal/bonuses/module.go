@@ -27,10 +27,10 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/get_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/get_rules_handler/rule_sets_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/get_unlocked_kinds_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/keep_unlocks_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/pay_level_up_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/play_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/bonusesv1controller/save_rule_set_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/commands/keep_unlocks_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/commands/pay_level_up_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/rules/parts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/subscribers/box_claimed_subscriber"
@@ -129,20 +129,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		closeStores()
 		return fmt.Errorf("failed to subscribe the rewards to boxes.v1.BoxClaimed: %w", err)
 	}
-
-	// What progression unlocked for each account, which the draws read while the gates are on.
-	keptUnlocks, err := cpredis.Handle(ctx, streams,
-		log_subscriber.New(keep_unlocks_handler.New(keep_unlocks_usecase.New(unlockStore)), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to handle bonuses.v1.KeepUnlocks: %w", err)
-	}
-	levelUps, err := cpredis.Handle(ctx, streams,
-		log_subscriber.New(pay_level_up_handler.New(pay_level_up_usecase.New(lastingWallet, winRules)), props.Logger))
-	if err != nil {
-		closeStores()
-		return fmt.Errorf("failed to handle bonuses.v1.PayLevelUp: %w", err)
-	}
 	forgotten, err := cpredis.Subscribe(ctx, streams, "bonuses-unlocks-forgotten",
 		log_subscriber.New(player_forgotten_subscriber.New(forget_unlocks_usecase.New(unlockStore)), props.Logger))
 	if err != nil {
@@ -152,7 +138,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	// Not closers: the subscribers outlive the server.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
-		newPlayers, rightAnswers, boxesCaught, keptUnlocks, levelUps, forgotten)))
+		newPlayers, rightAnswers, boxesCaught, forgotten)))
 
 	service := bonusesv1controller.BonusService{
 		GetGrantRulesHandler: get_grant_rules_handler.New(winRules),
@@ -180,6 +166,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		GetRuleSetNamesHandler:  get_rule_set_names_handler.New(rule_set_names_query.NewPostgresQuery(db)),
 		GetRuleSetHandler:       get_rule_set_handler.New(rule_set_query.NewPostgresQuery(db)),
 		GetUnlockedKindsHandler: get_unlocked_kinds_handler.New(unlockStore, winRules),
+		KeepUnlocksHandler:      keep_unlocks_handler.New(keep_unlocks_usecase.New(unlockStore)),
+		PayLevelUpHandler:       pay_level_up_handler.New(pay_level_up_usecase.New(lastingWallet, winRules)),
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return bonusesv1connect.NewInternalServiceHandler(internalService, options...)

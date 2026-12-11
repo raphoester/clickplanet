@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetUnlockedKindsRequest, GetUnlockedKindsResponse, PlayRuleSetRequest, PlayRuleSetResponse } from "./internal_pb.js";
+import { GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetUnlockedKindsRequest, GetUnlockedKindsResponse, KeepUnlocksRequest, KeepUnlocksResponse, PayLevelUpRequest, PayLevelUpResponse, PlayRuleSetRequest, PlayRuleSetResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -61,6 +61,33 @@ export const InternalService = {
       O: GetUnlockedKindsResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Keeps every kind progression unlocked for an account, the whole list, not one change: a box or a right answer may
+     * be drawn as these while the set's gates are on. The latest decided_at wins, so a call made twice, late or out of
+     * order changes nothing, and fewer kinds than before are fewer. InvalidArgument for a bad id, kind or time.
+     *
+     * @generated from rpc bonuses.v1.InternalService.KeepUnlocks
+     */
+    keepUnlocks: {
+      name: "KeepUnlocks",
+      I: KeepUnlocksRequest,
+      O: KeepUnlocksResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
+    /**
+     * Pays a level an account reached by playing: every stack of the kinds it may be drawn filled to its size. grant_id
+     * names the level-up: called again, it fills nothing more. InvalidArgument for a bad id or kind.
+     *
+     * @generated from rpc bonuses.v1.InternalService.PayLevelUp
+     */
+    payLevelUp: {
+      name: "PayLevelUp",
+      I: PayLevelUpRequest,
+      O: PayLevelUpResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
     },
   }
 } as const;
