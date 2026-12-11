@@ -4,7 +4,8 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3 } from "@bufbuild/protobuf";
+import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
+import { BonusKind } from "../../planet/v1/planet_pb.js";
 
 /**
  * A take, a message, a bomb, a fortify, a box, a right answer or missions paid or done was counted on the account's
@@ -43,6 +44,119 @@ export class StatsChanged extends Message<StatsChanged> {
 
   static equals(a: StatsChanged | PlainMessage<StatsChanged> | undefined, b: StatsChanged | PlainMessage<StatsChanged> | undefined): boolean {
     return proto3.util.equals(StatsChanged, a, b);
+  }
+}
+
+/**
+ * Every kind of bonus an account unlocked, the whole list as of decided_at: told at each raise that writes a level and
+ * at each reconciliation, none for a guest. The latest decided_at holds. Progression hears it and tells the bonuses
+ * module, in its words.
+ *
+ * @generated from message progression.v1.KindsUnlocked
+ */
+export class KindsUnlocked extends Message<KindsUnlocked> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: repeated planet.v1.BonusKind kinds = 2;
+   */
+  kinds: BonusKind[] = [];
+
+  /**
+   * @generated from field: google.protobuf.Timestamp decided_at = 3;
+   */
+  decidedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<KindsUnlocked>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.KindsUnlocked";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "kinds", kind: "enum", T: proto3.getEnumType(BonusKind), repeated: true },
+    { no: 3, name: "decided_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): KindsUnlocked {
+    return new KindsUnlocked().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): KindsUnlocked {
+    return new KindsUnlocked().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): KindsUnlocked {
+    return new KindsUnlocked().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: KindsUnlocked | PlainMessage<KindsUnlocked> | undefined, b: KindsUnlocked | PlainMessage<KindsUnlocked> | undefined): boolean {
+    return proto3.util.equals(KindsUnlocked, a, b);
+  }
+}
+
+/**
+ * An account reached a level by playing, from level 2 on: one per raise, however many levels it jumps. A
+ * reconciliation tells none. Progression hears it and asks the bonuses module to pay the level-up.
+ *
+ * @generated from message progression.v1.LevelRaised
+ */
+export class LevelRaised extends Message<LevelRaised> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: uint32 level = 2;
+   */
+  level = 0;
+
+  /**
+   * Every kind the level unlocks, as KindsUnlocked tells them.
+   *
+   * @generated from field: repeated planet.v1.BonusKind unlocked = 3;
+   */
+  unlocked: BonusKind[] = [];
+
+  /**
+   * @generated from field: google.protobuf.Timestamp raised_at = 4;
+   */
+  raisedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<LevelRaised>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.LevelRaised";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "unlocked", kind: "enum", T: proto3.getEnumType(BonusKind), repeated: true },
+    { no: 4, name: "raised_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LevelRaised {
+    return new LevelRaised().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LevelRaised {
+    return new LevelRaised().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LevelRaised {
+    return new LevelRaised().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: LevelRaised | PlainMessage<LevelRaised> | undefined, b: LevelRaised | PlainMessage<LevelRaised> | undefined): boolean {
+    return proto3.util.equals(LevelRaised, a, b);
   }
 }
 

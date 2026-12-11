@@ -30,3 +30,24 @@ func TestAKindIsPlanetsWordInUpperCase(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, planetv1.BonusKind_BONUS_KIND_ENCLOSE_CLICKS, kind)
 }
+
+func TestTheLadderReadsBackFromPlanetsWords(t *testing.T) {
+	ladder := levels.Ladder{}.UnlockedAt(17)
+
+	theirs, err := planetwords.BonusKinds(ladder)
+	require.NoError(t, err)
+	kinds, err := planetwords.KindsOf(theirs)
+	require.NoError(t, err)
+
+	assert.Equal(t, ladder, kinds)
+}
+
+func TestAListWithAKindPlanetDoesNotNameIsRefused(t *testing.T) {
+	_, err := planetwords.BonusKinds([]levels.Kind{"bomb", "bounty"})
+	require.ErrorIs(t, err, planetwords.ErrUnknownKind)
+
+	for _, kind := range []planetv1.BonusKind{planetv1.BonusKind_BONUS_KIND_UNSPECIFIED, 999} {
+		_, err := planetwords.KindsOf([]planetv1.BonusKind{planetv1.BonusKind_BONUS_KIND_BOMB, kind})
+		require.ErrorIs(t, err, planetwords.ErrUnknownKind, "%d", kind)
+	}
+}

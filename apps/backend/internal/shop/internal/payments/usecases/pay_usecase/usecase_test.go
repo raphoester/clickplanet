@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
+	shopv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
@@ -47,7 +48,7 @@ func charged(id payments.PaymentID, plan plans.Plan, intent payments.IntentID) p
 	}
 }
 
-func TestAPaymentIsKeptAndItsTimeAskedOfTheFlags(t *testing.T) {
+func TestAPaymentIsKeptAndToldTaken(t *testing.T) {
 	f := newFixture()
 
 	require.NoError(t, f.useCase.Execute(t.Context(), pay_usecase.In{
@@ -57,12 +58,12 @@ func TestAPaymentIsKeptAndItsTimeAskedOfTheFlags(t *testing.T) {
 	require.Len(t, f.store.Kept(), 1)
 	assert.Equal(t, payments.Paid, f.store.Kept()[0].State)
 	require.Len(t, f.outbox.Recorded(), 1)
-	assert.True(t, proto.Equal(&flagsv1.GrantTime{
-		GrantId: "stripe:cs_1", Period: flagsv1.TimePeriod_TIME_PERIOD_WEEK, PaidAt: timestamppb.New(now),
+	assert.True(t, proto.Equal(&shopv1.PaymentTaken{
+		PaymentId: "cs_1", AccountId: orders.AccountID{15: 1}.String(),
 		Target: &flagsv1.TimeTarget{Target: &flagsv1.TimeTarget_SubmissionId{
 			SubmissionId: "00000000-0000-0000-0000-000000000001",
 		}},
-		AccountId: orders.AccountID{15: 1}.String(), OrderedAt: timestamppb.New(now.Add(-time.Minute)),
+		Plan: shopv1.Plan_PLAN_WEEK, OrderedAt: timestamppb.New(now.Add(-time.Minute)), PaidAt: timestamppb.New(now),
 	}, f.outbox.Recorded()[0]), "%v", f.outbox.Recorded()[0])
 }
 
@@ -74,7 +75,7 @@ func TestAnInvoicesIntentIsReadFromStripe(t *testing.T) {
 	}))
 
 	assert.Equal(t, payments.IntentID("pi_9"), f.store.Kept()[0].Intent)
-	assert.Equal(t, flagsv1.TimePeriod_TIME_PERIOD_MONTH, f.outbox.Recorded()[0].(*flagsv1.GrantTime).GetPeriod())
+	assert.Equal(t, shopv1.Plan_PLAN_MONTH, f.outbox.Recorded()[0].(*shopv1.PaymentTaken).GetPlan())
 }
 
 func TestAnEventToldAgainPaysOnce(t *testing.T) {

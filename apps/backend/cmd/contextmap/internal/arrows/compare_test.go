@@ -22,7 +22,7 @@ var after = arrows.Map{
 	Modules: []string{"chat", "planet", "player", "support", "vandalsquad"},
 	Arrows: []arrows.Arrow{
 		{From: "chat", To: "player", Kind: arrows.Hears, Items: []string{"PlayerForgotten", "PlayerLeaving"}},
-		{From: "chat", To: "support", Kind: arrows.Commands, Items: []string{"DecideReport"}},
+		{From: "chat", To: "support", Kind: arrows.Calls, Items: []string{"InternalService/DecideReport"}},
 		{From: "support", To: "player", Kind: arrows.Calls, Items: []string{"InternalService/GetPlayers"}},
 		{From: "planet", To: "player", Kind: arrows.Hears, Items: []string{"PlayerForgotten"}},
 	},
@@ -34,7 +34,7 @@ func TestAComparisonTellsEachArrowNewRemovedOrChanged(t *testing.T) {
 	assert.Equal(t, []arrows.Change{
 		{Arrow: before.Arrows[0], Status: arrows.Removed, Removed: []string{"InternalService/GetAllegianceOf"}},
 		{Arrow: after.Arrows[0], Status: arrows.Changed, Added: []string{"PlayerLeaving"}, Removed: []string{"PlayerNamed"}},
-		{Arrow: after.Arrows[1], Status: arrows.Added, Added: []string{"DecideReport"}},
+		{Arrow: after.Arrows[1], Status: arrows.Added, Added: []string{"InternalService/DecideReport"}},
 	}, comparison.Moved())
 	assert.Equal(t, []string{"vandalsquad"}, comparison.ModulesAdded)
 	assert.False(t, comparison.Empty())

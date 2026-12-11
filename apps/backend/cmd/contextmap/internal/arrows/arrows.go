@@ -10,13 +10,12 @@ import (
 type Kind string
 
 const (
-	Calls    Kind = "calls"
-	Hears    Kind = "hears"
-	Commands Kind = "commands"
-	Speaks   Kind = "speaks"
+	Calls  Kind = "calls"
+	Hears  Kind = "hears"
+	Speaks Kind = "speaks"
 )
 
-var Kinds = []Kind{Calls, Hears, Commands, Speaks}
+var Kinds = []Kind{Calls, Hears, Speaks}
 
 func (k Kind) Pattern() string {
 	switch k {
@@ -24,8 +23,6 @@ func (k Kind) Pattern() string {
 		return "call (sync Connect)"
 	case Hears:
 		return "event (Redis Streams)"
-	case Commands:
-		return "command (Redis)"
 	case Speaks:
 		return "no known pattern"
 	default:

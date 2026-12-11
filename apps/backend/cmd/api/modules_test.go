@@ -17,8 +17,8 @@ import (
 
 var protoPackage = regexp.MustCompile(`/generated/proto/([a-z]+)/v1(?:/|$)`)
 
-// A module depends on another when its code speaks the other's proto package: it calls it, hears its events or sends
-// it commands. The deprecated mint's package is auth's.
+// A module depends on another when its code speaks the other's proto package: it calls it or hears its events. The
+// deprecated mint's package is auth's.
 func moduleEdges(t *testing.T) map[string][]string {
 	t.Helper()
 
@@ -93,8 +93,8 @@ func TestTheModulesDependOnEachOtherWithNoCycle(t *testing.T) {
 	}
 }
 
-// Progression tells the bonuses module what each account unlocked, in the bonuses' words, as commands: the gamemaster
-// plays the bonuses' rule sets and progression hears the gamemaster, so progression is downstream of the bonuses.
+// Progression calls the bonuses module with what each account unlocked, in the bonuses' words: the gamemaster plays
+// the bonuses' rule sets and progression hears the gamemaster, so progression is downstream of the bonuses.
 func TestProgressionTellsTheBonusesWhatEachAccountUnlocked(t *testing.T) {
 	edges := moduleEdges(t)
 
@@ -173,8 +173,8 @@ func TestTheModulesThatPlayHearOrReadTheQuizzesSpeakTheirLanguage(t *testing.T) 
 	}
 }
 
-// The shop is downstream of the flags: it asks the flags module whether time may be bought, and tells it each
-// payment's time as a command in the flags' words. Promo alone asks the shop, the sale a mail shows: the shop never
+// The shop is downstream of the flags: it asks the flags module whether time may be bought, and calls it with each
+// payment's time in the flags' words. Promo alone asks the shop, the sale a mail shows: the shop never
 // learns what a mail is.
 func TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops(t *testing.T) {
 	edges := moduleEdges(t)
@@ -189,12 +189,13 @@ func TestTheShopSpeaksTheFlagsLanguageAloneAndPromoAloneSpeaksTheShops(t *testin
 	}
 }
 
-// The flags module hears no module and calls none. The flags the game ships with and the shape of a code are the
-// platform's (cpflags), not the flags module's language: chat, scoring and player read them and speak no flags.
+// The flags module hears no module and calls arbitration alone, for its judge. The flags the game ships with and the
+// shape of a code are the platform's (cpflags), not the flags module's language: chat, scoring and player read them
+// and speak no flags.
 func TestTheFlagsSpeakNoModulesLanguageAndTheShippedFlagsAreNotTheirs(t *testing.T) {
 	edges := moduleEdges(t)
 
-	assert.Empty(t, edges["flags"])
+	assert.Equal(t, []string{"arbitration"}, edges["flags"])
 	var speakers []string
 	for module, upstream := range edges {
 		if slices.Contains(upstream, "flags") {
@@ -224,7 +225,7 @@ func TestPromoHearsPlayerAndNoModuleSpeaksPromosLanguage(t *testing.T) {
 func TestTheChatSpeaksNoGameAndNoModuleSpeaksTheAnnouncements(t *testing.T) {
 	edges := moduleEdges(t)
 
-	assert.ElementsMatch(t, []string{"planet", "player", "support"}, edges["chat"])
+	assert.ElementsMatch(t, []string{"arbitration", "planet", "player", "support"}, edges["chat"])
 	for _, game := range []string{"gamemaster", "missions", "flagmissions", "scoring"} {
 		assert.NotContains(t, edges["chat"], game, "the chat speaks %s's language", game)
 	}
@@ -232,6 +233,21 @@ func TestTheChatSpeaksNoGameAndNoModuleSpeaksTheAnnouncements(t *testing.T) {
 	for module, upstream := range edges {
 		assert.NotContains(t, upstream, "announcements", module)
 	}
+}
+
+// Arbitration is upstream of the game modules whose judges it calls the model for: it knows none of them, and only
+// they speak its language.
+func TestArbitrationSpeaksNoModuleAndOnlyTheJudgesSpeakIt(t *testing.T) {
+	edges := moduleEdges(t)
+
+	assert.Empty(t, edges["arbitration"])
+	var speakers []string
+	for module, upstream := range edges {
+		if slices.Contains(upstream, "arbitration") {
+			speakers = append(speakers, module)
+		}
+	}
+	assert.ElementsMatch(t, []string{"chat", "flags"}, speakers)
 }
 
 func TestTheClipsSpeakPlanetsPlayersAndPublishingsLanguageAlone(t *testing.T) {

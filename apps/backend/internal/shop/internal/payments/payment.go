@@ -4,12 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"strings"
 	"time"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
+	shopv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
 )
@@ -18,6 +18,7 @@ var (
 	ErrUnknownPayment = errors.New("no payment was kept under this id")
 	ErrInvalidPayment = errors.New("not a payment of Stripe's")
 	ErrInvalidState   = errors.New("a payment kept in no state it can be in")
+	ErrRefused        = errors.New("the flags module refused the payment for good")
 )
 
 // PaymentID is the Stripe object that took the money: the Checkout Session of a week (cs_), the invoice of a month or
@@ -43,22 +44,6 @@ func (id PaymentID) String() string {
 	return string(id)
 }
 
-const grantPrefix = "stripe:"
-
-// GrantID is the payment's name to the flags module, which grants a payment once.
-func (id PaymentID) GrantID() string {
-	return grantPrefix + string(id)
-}
-
-// PaymentOfGrant is the payment a grant of the flags module names.
-func PaymentOfGrant(grant string) (PaymentID, error) {
-	id, ok := strings.CutPrefix(grant, grantPrefix)
-	if !ok {
-		return "", fmt.Errorf("%w: the grant %q", ErrInvalidPayment, grant)
-	}
-	return ParsePaymentID(id)
-}
-
 func ParseIntentID(s string) (IntentID, error) {
 	if !intentShape.MatchString(s) {
 		return "", fmt.Errorf("%w: the intent %q", ErrInvalidPayment, s)
@@ -74,6 +59,8 @@ type State string
 
 const (
 	Paid State = "paid"
+	// The flags module refused its time: it bought nothing, and it is refunded.
+	Refused State = "refused"
 	// Refunded in full, or lost in a dispute: its time was taken back.
 	TakenBack State = "taken_back"
 )
@@ -105,8 +92,15 @@ type Charged struct {
 	Source orders.Source
 }
 
-// Pay keeps a payment, and asks the flags module for the time it bought.
-func Pay(charged Charged) (Payment, *flagsv1.GrantTime, error) {
+// Taken is a payment as the shop told it was taken: the order it paid for, and when.
+type Taken struct {
+	ID    PaymentID
+	Order orders.Snapshot
+	At    time.Time
+}
+
+// Pay keeps a payment, and tells it was taken: the shop then asks the flags module for the time it bought.
+func Pay(charged Charged) (Payment, *shopv1.PaymentTaken, error) {
 	payment, err := Snapshot{
 		ID: charged.ID, Order: charged.Order, Intent: charged.Intent, Amount: charged.Amount, Currency: charged.Currency,
 		State: Paid, PaidAt: charged.At, DecidedAt: charged.At, Source: charged.Source,
@@ -120,38 +114,47 @@ func Pay(charged Charged) (Payment, *flagsv1.GrantTime, error) {
 	} else {
 		target.Target = &flagsv1.TimeTarget_Flag{Flag: charged.Order.Target.Flag()}
 	}
-	return payment, &flagsv1.GrantTime{
-		GrantId: charged.ID.GrantID(), Target: target, Period: periodOf(charged.Order.Plan),
-		PaidAt: timestamppb.New(charged.At), AccountId: charged.Order.Buyer.String(),
-		OrderedAt: timestamppb.New(charged.Order.AgreedAt),
+	return payment, &shopv1.PaymentTaken{
+		PaymentId: charged.ID.String(), AccountId: charged.Order.Buyer.String(), Target: target,
+		Plan: planOf(charged.Order.Plan), OrderedAt: timestamppb.New(charged.Order.AgreedAt),
+		PaidAt: timestamppb.New(charged.At),
 	}, nil
 }
 
-func periodOf(plan plans.Plan) flagsv1.TimePeriod {
+func planOf(plan plans.Plan) shopv1.Plan {
 	switch plan {
 	case plans.Week:
-		return flagsv1.TimePeriod_TIME_PERIOD_WEEK
+		return shopv1.Plan_PLAN_WEEK
 	case plans.Month:
-		return flagsv1.TimePeriod_TIME_PERIOD_MONTH
+		return shopv1.Plan_PLAN_MONTH
 	case plans.Year:
-		return flagsv1.TimePeriod_TIME_PERIOD_YEAR
+		return shopv1.Plan_PLAN_YEAR
 	}
-	return flagsv1.TimePeriod_TIME_PERIOD_UNSPECIFIED
+	return shopv1.Plan_PLAN_UNSPECIFIED
 }
 
-// TakenBack is the payment once it was refunded in full or lost in a dispute, and the flags module told to take its
+// Refused is the payment once the flags module refused its time for good: it is refunded. Only a payment paid changes.
+func (p Payment) Refused(at time.Time) (Payment, *shopv1.PaymentRefused, bool) {
+	if p.state != Paid {
+		return p, nil, false
+	}
+	p.state, p.decidedAt = Refused, at
+	return p, &shopv1.PaymentRefused{PaymentId: p.id.String(), RefusedAt: timestamppb.New(at)}, true
+}
+
+// TakenBack is the payment once it was refunded in full or lost in a dispute, and the flags module asked to take its
 // time back. A payment taken back already asks nothing more.
-func (p Payment) TakenBack(at time.Time) (Payment, *flagsv1.TakeBackTime, bool) {
+func (p Payment) TakenBack(at time.Time) (Payment, *shopv1.PaymentTakenBack, bool) {
 	if p.state == TakenBack {
 		return p, nil, false
 	}
 	p.state, p.decidedAt = TakenBack, at
-	return p, &flagsv1.TakeBackTime{GrantId: p.id.GrantID(), DecidedAt: timestamppb.New(at)}, true
+	return p, &shopv1.PaymentTakenBack{PaymentId: p.id.String(), TakenBackAt: timestamppb.New(at)}, true
 }
 
-// Refundable is the intent to refund while the payment's money is still kept.
+// Refundable is the intent to refund while the payment's money is still kept: paid, or refused and not refunded yet.
 func (p Payment) Refundable() (IntentID, bool) {
-	return p.intent, p.state == Paid
+	return p.intent, p.state == Paid || p.state == Refused
 }
 
 func (p Payment) TakeSnapshot() Snapshot {
@@ -192,7 +195,7 @@ func (s Snapshot) Restore() (Payment, error) {
 		return Payment{}, fmt.Errorf("the payment %s: %w", s.ID, err)
 	}
 	switch s.State {
-	case Paid, TakenBack:
+	case Paid, Refused, TakenBack:
 	default:
 		return Payment{}, fmt.Errorf("%w: %s is %q", ErrInvalidState, s.ID, s.State)
 	}

@@ -135,7 +135,72 @@ service InternalService {
   rpc GetTiles(GetTilesRequest) returns (GetTilesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // Refuses the caller's clicks, bombs and shields until a time. Planet keeps the latest decision on each caller by
+  // decided_at, so a call made twice, or after a newer one, changes nothing. InvalidArgument for no caller or no time.
+  rpc RefuseCaller(RefuseCallerRequest) returns (RefuseCallerResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  // Ends the caller's refusal now, by the same rule.
+  rpc AdmitCaller(AdmitCallerRequest) returns (AdmitCallerResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  // Every take memory keeps (the ledger's retention) of an account, and of each account that took from one of its
+  // scopes, the takes a revert forgot too, for the antibot's evidence of a cheating report. A take is any act on a tile
+  // by a hand: a click that took or struck, a spread, an enclose, a bomb, a shield, a virus or a mine. A take with no
+  // account is left out. It reads memory alone, never postgres. InvalidArgument for a bad id.
+  rpc GetSharedScopeTakes(GetSharedScopeTakesRequest) returns (GetSharedScopeTakesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
+
+message GetSharedScopeTakesRequest {
+  string account_id = 1;
+}
+
+message GetSharedScopeTakesResponse {
+  // The window memory keeps: the ledger's retention back from until.
+  google.protobuf.Timestamp since = 1;
+  google.protobuf.Timestamp until = 2;
+  // Oldest first.
+  repeated ScopeTake takes = 3;
+}
+
+message ScopeTake {
+  string account_id = 1;
+  // To the second, as memory keeps it.
+  google.protobuf.Timestamp at = 2;
+  uint32 tile_id = 3;
+  // Empty for a bomb, which clears.
+  string country_id = 4;
+  // The address over IPv4, the /64 over IPv6.
+  string scope = 5;
+  // As /map/boards names it; empty for a board this process does not carry.
+  string board = 6;
+}
+
+message RefuseCallerRequest {
+  oneof caller {
+    string scope = 1;
+    string account_id = 2;
+  }
+  google.protobuf.Timestamp until = 3;
+  google.protobuf.Timestamp decided_at = 4;
+}
+
+message RefuseCallerResponse {}
+
+message AdmitCallerRequest {
+  oneof caller {
+    string scope = 1;
+    string account_id = 2;
+  }
+  google.protobuf.Timestamp decided_at = 3;
+}
+
+message AdmitCallerResponse {}
 
 message GetTilesRequest {
   repeated uint32 tile_ids = 1;

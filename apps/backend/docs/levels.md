@@ -40,8 +40,8 @@ server answers (see the frontend's [The level](../../frontend/docs/level.md)).
 - **One write per jump**: from 1 to 9 is one raise, one `level_reached` and one level-up bonus.
 - **Most facts stop before any call**: when the stats reach no level above the level kept. Only then is player asked
   whether the account is linked.
-- **There is no `LevelReached` event**: a raise tells only the account's open streams, in this process, at most once.
-  Only the bonuses' command crosses to another module.
+- **A raise tells the account's open streams in this process, at most once.** What crosses to another module is
+  progression's own facts, kept in the raise's transaction: `KindsUnlocked` and `LevelRaised`.
 - **The streams hear the XP each fact gave, by source, before the level it brings** (the owner, 2026-11-18: players
   did not see where their XP came from). XP is never stored, so a gain is a difference: the feed keeps, per account
   with a stream open, what it knows the account earned. A stream starts from the stats as it opens, and one that cannot
@@ -60,12 +60,14 @@ server answers (see the frontend's [The level](../../frontend/docs/level.md)).
 
 ## The level-up bonus
 
-- **Each raise that writes fills every stack** (the owner, 2026-11-18; before, a level up drew one kind, as a box): a
-  `bonuses.v1.PayLevelUp` recorded in the raise's transaction.
+- **Each raise that writes fills every stack**, by the owner's choice. The raise records `LevelRaised` in its
+  transaction. Progression's subscriber to it (`progression-level-ups-to-bonuses`) calls the bonuses' `PayLevelUp`
+  and acks the fact once the bonuses answer, so a crash before the answer loses no level-up.
 - **One per raise; reaching level 1 is no level up; a reconciliation pays none.**
-- **The grant is named by the account and the level**, so a command told twice, or a level reached again after a
-  forget, pays once.
-- **The kinds the level unlocks travel with it**: `KeepUnlocks` comes on a stream of its own, in no order with this
+- **The grant is named by the account and the level** (a SHA-1 UUID of both), so a fact told twice, or a level reached
+  again after a forget, pays once. Its namespace and bytes never change: a level-up paid under another name would be
+  paid again.
+- **The kinds the level unlocks travel with it**: `KindsUnlocked` comes on a stream of its own, in no order with this
   one, so the fill does not wait on it.
 
 ## The unlocks
@@ -73,11 +75,15 @@ server answers (see the frontend's [The level](../../frontend/docs/level.md)).
 - **Progression keeps the ladder (which level unlocks which kind of bonus); the bonuses module knows no level.** It is
   told each account's unlocked kinds, and draws from them while its set's gates are on (see
   [The bonuses](bonuses.md#the-gates)).
-- **They are told as a command in the bonuses' words (`KeepUnlocks`), not as an event**: the gamemaster plays the
-  bonuses' rule sets and progression hears the gamemaster, so the bonuses may not hear progression. The command is
-  recorded in the transaction that writes the level, so a level kept is never told late or lost.
-- **The list is whole each time**, and the bonuses keep the latest by `decided_at`, so a list told twice, late or out
+- **Progression calls the bonuses with them (`KeepUnlocks`, in the bonuses' words); the bonuses never hear
+  progression**: the gamemaster plays the bonuses' rule sets and progression hears the gamemaster, so hearing
+  progression would close a cycle. Each raise that writes records `KindsUnlocked` in the level's transaction, and
+  progression's subscriber to it (`progression-unlocks-to-bonuses`) makes the call, so a level kept is never lost to
+  the bonuses.
+- **The list is whole each time**, and the bonuses keep the latest by `decided_at`, so a call made twice, late or out
   of order changes nothing.
+- **A refusal for good of either call (`InvalidArgument`, `FailedPrecondition`) is logged and acked**: progression
+  keeps nothing of the answer, and the same call would be refused again. Any other error is no answer, tried again.
 - **A kind not on the ladder unlocks at no level**: whether anyone may draw it is the bonuses' `gates.open`. A guest
   has no level, so it draws only the open kinds.
 - **A rung's kind is planet's word** (`planet.v1.BonusKind`): a test fails for a rung planet does not name.
@@ -87,7 +93,8 @@ server answers (see the frontend's [The level](../../frontend/docs/level.md)).
 After a deploy that changes the XP weights, the curve or the ladder:
 
 1. Run `progression_reconcile_levels` with `dry_run`, then for real. It raises every linked account to the level its
-   stats reach, never lower, and removes guests' rows. It pays no bonus and tells no stream. It tells the bonuses every
-   account's whole list of unlocks again, so it is also the backfill of the unlocks.
+   stats reach, never lower, and removes guests' rows. It pays no bonus and tells no stream. It records every account's
+   whole list of unlocks again (`KindsUnlocked`, none for a guest), which the bonuses are called with, so it is also
+   the backfill of the unlocks.
 2. A kind that leaves the bonuses' open kinds for a rung: close its `gates.open` switch only after step 1. Before it,
    no account has the kind unlocked, so a player above its level would be drawn none.

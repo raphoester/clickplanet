@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package support.v1;
+
+import "support/v1/admin.proto";
+
+// What another backend module asks of support. Never the public router.
+service InternalService {
+  // Closes a report, as AdminService/DecideReport does, once: report_id is the call's key, so a report decided already,
+  // by the operator or by this call made again, keeps its decision. FailedPrecondition for a report no longer kept;
+  // InvalidArgument for a bad id or no outcome.
+  rpc DecideReport(InternalDecideReportRequest) returns (InternalDecideReportResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message InternalDecideReportRequest {
+  string report_id = 1;
+  ReportOutcome outcome = 2;
+  // Optional: why, in the decider's words.
+  string comment = 3;
+}
+
+message InternalDecideReportResponse {}

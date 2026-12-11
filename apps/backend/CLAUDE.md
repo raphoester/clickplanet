@@ -73,14 +73,14 @@ only an index (see the root [Docs rule](../../CLAUDE.md#docs-rule)). Read the do
 - [Auth](docs/auth.md) — cookie and guest accounts, OAuth and email codes, operators, 30-day deletion.
 - [One mailbox, one player](docs/mailboxes.md) — address forms fold to one mailbox, for listed providers only.
 - [Arrivals](docs/arrivals.md) — the source from the tag only; the recruiter as an account; counting queries.
-- [Anti-bot](docs/antibot.md) — planet never says "ban"; bans told through an outbox; warn before ban; the jury.
+- [Anti-bot](docs/antibot.md) — planet never says "ban"; a ban is a fact, then a call; warn before ban; the jury.
 - [The antibot's rules](docs/antibot-rules.md) — bounds as rule sets over `default`; what the YAML keeps.
 
 ## The other contexts
 
 - [Player](docs/player.md) — username rules, guest codes, the roster, past names, language, departures.
 - [Progression](docs/progression.md) — why it split from player; streaks and freezes; titles; takes by country.
-- [Levels](docs/levels.md) — XP never stored, a level never lowers, unlocks as a command, reconciliation.
+- [Levels](docs/levels.md) — XP never stored, a level never lowers, unlocks as a call, reconciliation.
 - [Season titles](docs/season-titles.md) — who is a fighter, ties, a re-runnable record, tops by hand.
 - [Scoring](docs/scoring.md) — an accountant by ids; why each ranking is shaped as it is; takes counted once.
 - [The gamemaster](docs/gamemaster.md) — the schedule, a missing set plays `default`, the season chain, the finale.
@@ -91,6 +91,7 @@ only an index (see the root [Docs rule](../../CLAUDE.md#docs-rule)). Read the do
 - [Coins](docs/coins.md) — from missions only, never bought; paid by delta; the purchase saga; the flag-time gate.
 - [The flags module](docs/flags.md) — sold flags: ids, names, holders, paid time, credits, the judge, appeals, pictures.
 - [The shop](docs/shop.md) — Stripe Managed Payments, pay before review, refunds, the sale, webhook traps.
+- [Arbitration](docs/arbitration.md) — one module calls Claude for the judges and records each call; upstream of them.
 - [Chat](docs/chat.md) — account-only identity, banned phrases, mutes, removals as evidence, the judge, retention.
 - [Announcements](docs/announcements.md) — the chat knows no game; each line keyed by its fact.
 - [Discord pings](docs/alerts.md) — one connection, the token never kept, roles follow the pledge, attack caps.

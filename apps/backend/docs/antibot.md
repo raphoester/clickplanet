@@ -24,16 +24,20 @@ a real session, and no address or token check can tell them from a player. The s
 - **No reason goes out.** The answer is `PermissionDenied` with a `planet.v1.BanRefusal` detail (the end only). The
   rule that fired is in the `antibot ban` log line and in `InspectPlayer`, never on the wire: a reason tells a script
   where the line is. The VPN block answers the same code with no detail, which is how the client tells the two apart.
-- **Every change of a ban tells planet in the ban's own transaction**, through the antibot's outbox. A ban kept in
+- **Every change of a ban is the antibot's own fact (`BanChanged`), kept in the ban's own transaction** through the
+  antibot's outbox. The antibot's subscriber to that fact calls planet, and acks it once planet answered. A ban kept in
   the antibot and never refused by planet is the failure the outbox prevents.
-- **Planet keeps the latest decision on each caller by `decided_at`.** A command sent again, or an older one that
-  comes after a newer one on the other stream, changes nothing. `decided_at` is taken under the ban's lock, so two
-  changes of one key are told in order. A scope and an account are two callers: a guest's ban is two commands.
+- **Planet keeps the latest decision on each caller by `decided_at`.** A call made again, or an older one that comes
+  after a newer one, changes nothing and is answered the same, so the antibot keeps nothing of what planet heard.
+  `decided_at` is taken under the ban's lock, so two changes of one key are told in order. A scope and an account are
+  two callers: a guest's ban is two facts.
+- **A call planet refuses for good is logged and acked** (a fact with no caller or no time). Any other error is no
+  answer: the fact is not acked, and Redis gives it again.
 - **Each rule set taken tells planet every running ban again** (`bans.Book.Restate`). The first is at boot, so the
   bans running at a deploy reach planet with no hand migration. A set that turns `bans.enforce` off admits every
   banned caller at once.
-- **A ban lands about a second after the click that earned it** (the fact's trip, then the outbox's tick). The clicks
-  in between play. `reflagInterval` keeps them from extending the ban.
+- **A ban lands about a second after the click that earned it** (the click's fact, the outbox's tick, then the ban's
+  fact and the call). The clicks in between play. `reflagInterval` keeps them from extending the ban.
 - **A refusal is decided before the throttle, the bomb and the shield are spent**, so a refused caller loses nothing
   and sees the ban, not a 429.
 - **A refusal that cannot be read refuses nothing.** Postgres down lets a refused caller click. The other way, every
@@ -192,6 +196,34 @@ Nothing less than both off kept every viewer, in replays of raids up to 300 view
 in a set for the stream hour, so a surprise stream is kept too. **The cost**: a pool that rotates its scopes and a
 phone that sheds its guests are free. Both watchdogs keep watching, so a set that turns one on reads at once.
 
+## A cheating report freezes its evidence
+
+A cheating report is judged by a person, days later, and the ledger in memory keeps 72 hours. So each report of
+cheating (`support.v1.PlayerReported`, reason `CHEATING`) freezes what the ledger holds of it then, in a typed read
+projection (`cheating_cases`, no domain package: no rule reads it). `GetCheatingCase` reads it.
+
+- **The antibot owns it.** It already judges behaviour from planet's facts and asks planet in planet's words. Support
+  stays a mailbox, and the chat judge still leaves cheating reports to a person.
+- **The ring is the reported account and every account that played from one of its scopes** in the window, with all
+  their takes, in any scope and any stage. A take is an act by hand (`hand.go` in planet's ledger): a take, a strike,
+  a bomb, a shield. A derived take (a fortify, an enclosure's capture) is not a hand. A take a revert forgot is
+  kept: it is evidence.
+- **Planet reads its memory, never postgres** (`InternalService/GetSharedScopeTakes`): three passes, no lock held,
+  no connection. `ledger_events` has no index on the scope. The time is to the second, as memory keeps it.
+- **No address is kept.** A scope is kept as a label (`S1`, `S2`), an account as one too (`A1` is the reported
+  account). The ids stay beside the labels, so the operator can act.
+- **One case per report, kept for good.** A report told again changes nothing. A deleted account is blanked where a
+  case names it, as reporter or in a ring (`PlayerForgotten`): its label and takes stay.
+- **The reads are bounded.** At most `cheatingCases.capturesPerHour` (6) cases an hour are frozen as reports come;
+  the next one gets a warning log line and no case. A report told more than an hour late is the backfill's, not
+  the subscriber's: a first deploy reads the stream from its start, and the ledger has moved on.
+- **`GetCheatingCase` answers numbers, never takes**: for each account its first and last take, takes, active
+  seconds and scopes; for each pair the seconds both played, the seconds expected by chance (n1·n2/T), and the
+  shortest hand-overs (one account's take, then the other's, under a minute apart).
+- **`FreezeCheatingReports` is the backfill**: reports the operator copies from `ListReports`, with a dry run, at most
+  100 a call, outside the cap. A case frozen so is marked `backfilled`: its window is the ledger at that time, not at
+  the report.
+
 ## What survives a restart
 
 **Bans, evidence and how far each stream was heard are in postgres.** Production once restarted every few minutes
@@ -206,9 +238,9 @@ during a bot attack. With the evidence in memory, no window ever filled, and not
 - **Evidence lives in memory and is flushed whole every minute, and on shutdown.** It changes on every click, so a
   write per click is too much. A section that does not decode at load starts that one watchdog empty: a changed
   shape after a deploy costs one watchdog's windows, not the boot. Any other error at boot refuses the boot.
-- **Each fact is heard once, though Redis delivers at least once.** Each kind of fact is told in time order, and the
-  listener skips what is at or before the last time it heard. **The marks are saved with the evidence, as of the same
-  moment**, so after a crash Redis gives back only what the last flush had not heard.
+- **Each fact the watchdogs read is heard once, though Redis delivers at least once.** Each kind of fact is told in
+  time order, and the listener skips what is at or before the last time it heard. **The marks are saved with the
+  evidence, as of the same moment**, so after a crash Redis gives back only what the last flush had not heard.
 - **Windows are wall clock.** A restart of 20 s costs every window 20 s. Stretching windows over an outage would let
   a long outage hide a real absence.
 - **But where a gap is the signal, the outage is taken out of it.** `metronome` ends a run on a gap over `maxGap`

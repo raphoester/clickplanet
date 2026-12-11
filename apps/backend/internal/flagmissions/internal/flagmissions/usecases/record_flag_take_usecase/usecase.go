@@ -8,7 +8,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/flagmessage"
-	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions/scoringgrant"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
@@ -49,7 +48,7 @@ type UseCase struct {
 }
 
 // Execute counts each take on its flag's day: one transaction per day and flag, however many takes, which records the
-// points and the word of a mission they finished. Each account that took wakes once, after.
+// word of a mission they finished. Each account that took wakes once, after.
 func (u *UseCase) Execute(ctx context.Context, takes ...flagmissions.Take) error {
 	groups, err := days.GroupsOf(ctx, u.calendar, takes, func(take flagmissions.Take) (time.Time, string) {
 		return take.At, take.Flag
@@ -102,6 +101,6 @@ func (u *UseCase) record(ctx context.Context, group days.Group[string, flagmissi
 		if err != nil {
 			return fmt.Errorf("failed to tell %s's mission done: %w", flag, err)
 		}
-		return u.outbox.Record(ctx, append(scoringgrant.Of(flag, done), told...)...) //nolint:wrapcheck // the outbox named it.
+		return u.outbox.Record(ctx, told...) //nolint:wrapcheck // the outbox named it.
 	})
 }

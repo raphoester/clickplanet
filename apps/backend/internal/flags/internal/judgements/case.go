@@ -70,5 +70,5 @@ func (c Cases) Case(ctx context.Context, id submissions.SubmissionID) (Case, err
 			taken = append(taken, kept.Name)
 		}
 	}
-	return Case{Name: kept.Name, Pin: kept.Pin, Picture: png, Taken: taken}, nil
+	return Case{Submission: id, Name: kept.Name, Pin: kept.Pin, Picture: png, Taken: taken}, nil
 }

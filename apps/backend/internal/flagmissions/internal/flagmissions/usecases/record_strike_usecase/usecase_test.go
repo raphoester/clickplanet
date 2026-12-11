@@ -11,7 +11,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	flagmissionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flagmissions/v1"
-	scoringv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/days"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/days/inmemory_day_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/flagmissions"
@@ -78,7 +77,7 @@ func goalOf(t *testing.T) (flagmissions.MissionSnapshot, uint32) {
 	return status.Mission, status.Mission.Order.(flagmissions.BreakShields).Goal
 }
 
-func TestTheShieldsBrokenFinishTheMissionAndGiveTheFlagItsPointsOnce(t *testing.T) {
+func TestTheShieldsBrokenFinishTheMissionAndTellItDoneOnce(t *testing.T) {
 	useCase, store, outbox, _ := setUp()
 	mission, goal := goalOf(t)
 
@@ -88,11 +87,7 @@ func TestTheShieldsBrokenFinishTheMissionAndGiveTheFlagItsPointsOnce(t *testing.
 		}))
 	}
 
-	require.Len(t, outbox.Recorded(), 2)
-	assert.True(t, proto.Equal(&scoringv1.GrantPoints{
-		GrantId: mission.ID.String(), Country: "fr", Points: mission.Points,
-		GrantedAt: timestamppb.New(at.Add(time.Duration(goal) * time.Millisecond)),
-	}, outbox.Recorded()[0]), "the strike that broke the last shield")
+	require.Len(t, outbox.Recorded(), 1)
 	assert.True(t, proto.Equal(&flagmissionsv1.FlagMissionDone{
 		Flag: "fr",
 		Mission: &flagmissionsv1.FlagMission{
@@ -100,7 +95,7 @@ func TestTheShieldsBrokenFinishTheMissionAndGiveTheFlagItsPointsOnce(t *testing.
 			Kind: &flagmissionsv1.FlagMission_BreakShields{BreakShields: &flagmissionsv1.BreakShields{CountryId: "dz", Goal: goal, Broken: goal}},
 		},
 		DoneAt: timestamppb.New(at.Add(time.Duration(goal) * time.Millisecond)),
-	}, outbox.Recorded()[1]), "told once, with the grant")
+	}, outbox.Recorded()[0]), "at the strike that broke the last shield")
 	day, err := store.Day(t.Context(), today, "fr")
 	require.NoError(t, err)
 	assert.Equal(t, uint64(goal+1), day.Snapshot().Strikes)
@@ -121,10 +116,10 @@ func TestABombsStrikesInPartsFinishTheMissionMidBatchOnceInOneTransactionPerPart
 		}
 	}
 
-	require.Len(t, outbox.Recorded(), 2, "the points and the word, once")
-	assert.True(t, proto.Equal(&scoringv1.GrantPoints{
-		GrantId: mission.ID.String(), Country: "fr", Points: mission.Points, GrantedAt: timestamppb.New(at),
-	}, outbox.Recorded()[0]))
+	require.Len(t, outbox.Recorded(), 1, "the word, once")
+	told := outbox.Recorded()[0].(*flagmissionsv1.FlagMissionDone)
+	assert.Equal(t, mission.ID.String(), told.GetMission().GetId())
+	assert.Equal(t, at, told.GetDoneAt().AsTime())
 	day, err := store.Day(t.Context(), today, "fr")
 	require.NoError(t, err)
 	assert.Equal(t, uint64(goal+10), day.Snapshot().Strikes, "each shield once")

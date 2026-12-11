@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	supportv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/moderation"
 )
@@ -38,6 +39,20 @@ const (
 	ReasonBadName
 )
 
+// A reason the chat does not know is judged as another one: what was said decides.
+func ReasonOf(reason supportv1.ReportReason) Reason {
+	switch reason {
+	case supportv1.ReportReason_REPORT_REASON_CHEATING:
+		return ReasonCheating
+	case supportv1.ReportReason_REPORT_REASON_CHAT_ABUSE:
+		return ReasonChatAbuse
+	case supportv1.ReportReason_REPORT_REASON_BAD_NAME:
+		return ReasonBadName
+	case supportv1.ReportReason_REPORT_REASON_OTHER, supportv1.ReportReason_REPORT_REASON_UNSPECIFIED:
+	}
+	return ReasonOther
+}
+
 // What support tells: a player reported another one.
 type Report struct {
 	ID       ReportID
@@ -52,6 +67,14 @@ type Report struct {
 }
 
 const NoMessage messages.MessageID = ""
+
+var ErrUnclosable = errors.New("support refused for good to close the report")
+
+type Closing struct {
+	Report  ReportID
+	Verdict Verdict
+	Comment string
+}
 
 // Who the judge acts as, in the moderation history: no operator's account, and a client of its own, so the history
 // tells it apart from the operator and from Claude's runs through the connector.

@@ -13,6 +13,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/descriptors"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/alerts/v1"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
+	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/auth/v1"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/bonuses/v1"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/boxes/v1"
@@ -57,9 +58,11 @@ func TestEveryAdminMethodIsATool(t *testing.T) {
 	assert.Equal(t, "/progression.v1.AdminService/ReconcileLevels", names["progression_reconcile_levels"])
 	assert.Equal(t, "/support.v1.AdminService/DecideReport", names["support_decide_report"])
 	assert.Equal(t, "/vandalsquad.v1.AdminService/ListGraffiti", names["vandalsquad_list_graffiti"])
+	assert.Equal(t, "/arbitration.v1.AdminService/GetCall", names["arbitration_get_call"])
+	assert.Equal(t, "/arbitration.v1.AdminService/EraseCall", names["arbitration_erase_call"])
 	for _, hidden := range []string{
 		"planet_get_replay", "planet_get_ledger", "planet_get_territories",
-		"clips_keep_snapshot", "clips_make_cast", "clips_keep_appearance",
+		"clips_keep_snapshot", "clips_make_cast", "clips_keep_appearance", "arbitration_get_call_picture",
 	} {
 		assert.NotContains(t, names, hidden)
 	}
@@ -83,7 +86,7 @@ func TestTheEmbeddedSetIsTheOneTheServerIsBuiltFrom(t *testing.T) {
 
 	offered := 0
 	for _, pkg := range []string{
-		"alerts.v1", "antibot.v1", "auth.v1", "bonuses.v1", "boxes.v1", "chat.v1", "clips.v1", "coins.v1", "flagmissions.v1", "flags.v1", "gamemaster.v1", "missions.v1",
+		"alerts.v1", "antibot.v1", "arbitration.v1", "auth.v1", "bonuses.v1", "boxes.v1", "chat.v1", "clips.v1", "coins.v1", "flagmissions.v1", "flags.v1", "gamemaster.v1", "missions.v1",
 		"planet.v1",
 		"player.v1", "progression.v1", "promo.v1", "publishing.v1", "quizzes.v1", "support.v1", "vandalsquad.v1",
 	} {

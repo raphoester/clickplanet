@@ -22,7 +22,8 @@ import (
 
 var reportedMessage = regexp.MustCompile(`The message reported: \[([^\]]+)\]`)
 
-// A stand-in for the Messages API: every message reported is an offence, so a report travels the whole way.
+// A stand-in for the Messages API: every message reported is an offence, so a report travels the whole way. A flag sent
+// is left to the operator.
 func startJudge(t *testing.T) string {
 	t.Helper()
 
@@ -38,13 +39,19 @@ func startJudge(t *testing.T) string {
 			http.Error(w, "no prompt", http.StatusBadRequest)
 			return
 		}
-		var offending []string
-		if found := reportedMessage.FindStringSubmatch(request.Messages[0].Content[0].Text); found != nil {
-			offending = append(offending, found[1])
+		var answer []byte
+		var err error
+		if prompt := request.Messages[0].Content; len(prompt) > 0 && strings.HasPrefix(prompt[0].Text, "Report ") {
+			var offending []string
+			if found := reportedMessage.FindStringSubmatch(prompt[0].Text); found != nil {
+				offending = append(offending, found[1])
+			}
+			answer, err = json.Marshal(map[string]any{
+				"category": "offence", "severe": false, "offending": offending, "what": "an insult", "why": "It insults a player.",
+			})
+		} else {
+			answer, err = json.Marshal(map[string]any{"verdict": "unsure", "reason": "", "note": "", "why": "no flag is judged here"})
 		}
-		answer, err := json.Marshal(map[string]any{
-			"category": "offence", "severe": false, "offending": offending, "what": "an insult", "why": "It insults a player.",
-		})
 		assert.NoError(t, err)
 		w.Header().Set("Content-Type", "application/json")
 		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{
@@ -88,7 +95,7 @@ func (s *testSuite) TestAReportIsJudgedTheMessageRemovedAndTheReportClosed() {
 		}
 		require.NotNil(c, decided)
 	}, 15*time.Second, 50*time.Millisecond,
-		"support tells PlayerReported, the chat judges it, and its outbox sends DecideReport back to support")
+		"support tells PlayerReported, the chat judges it, tells ReportJudged and calls support's DecideReport")
 	assert.Equal(t, supportv1.ReportOutcome_REPORT_OUTCOME_ACTED, decided.GetOutcome())
 	assert.True(t, strings.HasPrefix(decided.GetComment(), "Claude judge: offence 1 (chat): an insult"), decided.GetComment())
 

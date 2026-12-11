@@ -11,7 +11,6 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	flagmissionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flagmissions/v1"
-	scoringv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flagmissions/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg/cppgtest"
@@ -21,7 +20,7 @@ func TestTheOutboxKeepsEveryMessageTheFlagMissionsSend(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenNewSchema(t, "flagmissions", migrations.FS)
 
 	require.NoError(t, db.InTx(t.Context(), func(ctx context.Context) error {
-		return cpoutbox.New(db).Record(ctx, &scoringv1.GrantPoints{}, &flagmissionsv1.FlagMissionDone{})
+		return cpoutbox.New(db).Record(ctx, &flagmissionsv1.FlagMissionDone{})
 	}))
 }
 
@@ -106,11 +105,10 @@ func TestTheFlagsMissionsMoveFromTheMissionsSchemaWithNothingLost(t *testing.T) 
 	}
 
 	moved := read(db.On(ctx))
-	require.Len(t, moved, 2)
-	assert.Equal(t, "scoring.v1.GrantPoints", moved[0].event, "in the order kept")
-	assert.Equal(t, "flagmissions.v1.FlagMissionDone", moved[1].event)
+	require.Len(t, moved, 1, "a grant left goes: the flag missions ask scoring for the points from the mission's word")
+	assert.Equal(t, "flagmissions.v1.FlagMissionDone", moved[0].event)
 	done := &flagmissionsv1.FlagMissionDone{}
-	require.NoError(t, proto.Unmarshal(moved[1].payload, done), "the old event reads under its new name")
+	require.NoError(t, proto.Unmarshal(moved[0].payload, done), "the old event reads under its new name")
 	assert.Equal(t, "fr", done.GetFlag())
 
 	left := read(before.On(ctx))

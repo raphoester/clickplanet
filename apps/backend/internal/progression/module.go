@@ -9,6 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/bonuses/v1/bonusesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
 	progressionv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1"
@@ -24,8 +25,10 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/finales/usecases/record_finale_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/inprocess_level_feed"
-	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/outbox_bonuses"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/outbox_level_events"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/postgres_level_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/rpc_bonuses_levels"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/rpc_bonuses_levels/log_bonuses_levels"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/usecases/forget_level_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/usecases/raise_level_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/levels/usecases/reconcile_levels_usecase"
@@ -80,6 +83,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/bomb_landed_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/box_claimed_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/fortified_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/kinds_unlocked_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/level_raised_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/message_sent_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/missions_done_subscriber"
@@ -139,12 +144,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	internal, baseURL, err := props.Internal.Dial()
 	if err != nil {
-		return fmt.Errorf("the progression module asks player about accounts, planet about takes and days played and scoring about finales: %w", err)
+		return fmt.Errorf("the progression module asks player about accounts, planet about takes and days played, scoring about finales and the bonuses to keep unlocks and pay level-ups: %w", err)
 	}
 	accounts := rpc_player_accounts.New(playerv1connect.NewInternalServiceClient(internal, baseURL))
 	planet := planetv1connect.NewInternalServiceClient(internal, baseURL)
 	playDays := rpc_planet_play_days.New(planet)
 	scoring := rpc_scoring_finales.New(scoringv1connect.NewInternalServiceClient(internal, baseURL))
+	bonuses := log_bonuses_levels.New(rpc_bonuses_levels.New(bonusesv1connect.NewInternalServiceClient(internal, baseURL)), props.Logger)
 
 	db := cppg.New(config.Database)
 	if err := db.ConnectCtx(ctx); err != nil {
@@ -181,8 +187,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	levelStore := postgres_level_store.New(db)
 	takesByCountry := takes_by_country.NewPostgresProjection(db)
 	takesByCountryRead := takes_by_country_query.NewPostgresQuery(db)
-	// What a level unlocked goes to the bonuses module as a command in its words, in the transaction that writes it.
-	levelBook := levels.NewBook(db, levelStore, outbox_bonuses.New(cpoutbox.New(db)))
+	levelBook := levels.NewBook(db, levelStore, outbox_level_events.New(cpoutbox.New(db)))
 
 	careers := titles.NewCareers(accounts, fightStore)
 	catalog := titles.NewCatalog()
@@ -231,7 +236,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		subscribed(cpredis.Subscribe(ctx, streams, "progression-departures-forgotten", log_subscriber.New(player_forgotten_subscriber.New(forget_departure_usecase.New(departureStore)), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "progression-takes-by-country-forgotten", log_subscriber.New(player_forgotten_subscriber.New(forget_takes_by_country_usecase.New(takesByCountry)), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "progression-levels-forgotten", log_subscriber.New(player_forgotten_subscriber.New(forget_level_usecase.New(levelStore)), props.Logger))),
-		cpoutbox.NewRelay("progression-outbox", db, streams.Commands(), props.Logger),
+		subscribed(cpredis.Subscribe(ctx, streams, "progression-unlocks-to-bonuses", log_subscriber.New(kinds_unlocked_subscriber.New(bonuses), props.Logger))),
+		subscribed(cpredis.Subscribe(ctx, streams, "progression-level-ups-to-bonuses", log_subscriber.New(level_raised_subscriber.New(bonuses), props.Logger))),
+		cpoutbox.NewRelay("progression-outbox", db, streams, props.Logger),
 	}
 	if subscribeErr != nil {
 		_ = streams.Close()

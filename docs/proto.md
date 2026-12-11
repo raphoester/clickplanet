@@ -10,7 +10,6 @@ copied by hand between apps.
 - **A package splits its files by who calls**:
   - `<context>.proto`: the public service the pages call;
   - `events.proto`: what the module tells the others over Redis Streams;
-  - `commands.proto`: what another module asks it to change on Redis, in the receiver's words;
   - `internal.proto`: what other modules (and auth's admin gate) call, served on the loopback internal listener alone. A
     change asked of another module is a call here, answered at once (see the backend's
     [The composite layer](../apps/backend/docs/composite-layer.md));

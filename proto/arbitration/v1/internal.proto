@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package arbitration.v1;
+
+import "arbitration/v1/call.proto";
+
+// What a game module asks of arbitration. Never the public router.
+service InternalService {
+  // Asks the task's model about a case, with the task's settings, and records the call. Answers what the model said,
+  // or why it said nothing. Unavailable when the API could not be asked: try again later. InvalidArgument for no task,
+  // no subject, no content or a schema that is not JSON.
+  rpc Arbitrate(ArbitrateRequest) returns (ArbitrateResponse);
+}
+
+message ArbitrateRequest {
+  Task task = 1;
+  // The game module's id of the case, such as a submission id or a report id. The record's one link to a person.
+  string subject = 2;
+  // The system blocks, in order.
+  repeated Instruction instructions = 3;
+  Content content = 4;
+  // The JSON schema the model's answer is held to.
+  string answer_schema = 5;
+}
+
+message ArbitrateResponse {
+  oneof outcome {
+    Answered answered = 1;
+    // The model declined to answer.
+    Refused refused = 2;
+    // The model stopped before the end of its answer.
+    Stopped stopped = 3;
+    // No ANTHROPIC_API_KEY: nothing was sent.
+    NoKey no_key = 4;
+    // The task's calls of the last hour are spent: nothing was sent.
+    Capped capped = 5;
+    // The API refused the request itself: the same request is refused again.
+    Rejected rejected = 6;
+  }
+}
+
+message Answered {
+  // The answer's text block, JSON as the schema holds it. Absent when the model gave no text.
+  optional string text = 1;
+}
+
+message Refused {
+  // The API's category of the refusal, empty when it gives none.
+  string category = 1;
+}
+
+message Stopped {
+  string stop_reason = 1;
+}
+
+message NoKey {}
+
+message Capped {}
+
+message Rejected {
+  // The status and the API's error type, never the request.
+  string why = 1;
+}

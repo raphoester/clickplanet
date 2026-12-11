@@ -7,8 +7,10 @@
 package progressionv1
 
 import (
+	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -67,14 +69,160 @@ func (x *StatsChanged) GetAccountId() string {
 	return ""
 }
 
+// Every kind of bonus an account unlocked, the whole list as of decided_at: told at each raise that writes a level and
+// at each reconciliation, none for a guest. The latest decided_at holds. Progression hears it and tells the bonuses
+// module, in its words.
+type KindsUnlocked struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Kinds         []v1.BonusKind         `protobuf:"varint,2,rep,packed,name=kinds,proto3,enum=planet.v1.BonusKind" json:"kinds,omitempty"`
+	DecidedAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KindsUnlocked) Reset() {
+	*x = KindsUnlocked{}
+	mi := &file_progression_v1_events_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KindsUnlocked) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KindsUnlocked) ProtoMessage() {}
+
+func (x *KindsUnlocked) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_events_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KindsUnlocked.ProtoReflect.Descriptor instead.
+func (*KindsUnlocked) Descriptor() ([]byte, []int) {
+	return file_progression_v1_events_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *KindsUnlocked) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *KindsUnlocked) GetKinds() []v1.BonusKind {
+	if x != nil {
+		return x.Kinds
+	}
+	return nil
+}
+
+func (x *KindsUnlocked) GetDecidedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DecidedAt
+	}
+	return nil
+}
+
+// An account reached a level by playing, from level 2 on: one per raise, however many levels it jumps. A
+// reconciliation tells none. Progression hears it and asks the bonuses module to pay the level-up.
+type LevelRaised struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	AccountId string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Level     uint32                 `protobuf:"varint,2,opt,name=level,proto3" json:"level,omitempty"`
+	// Every kind the level unlocks, as KindsUnlocked tells them.
+	Unlocked      []v1.BonusKind         `protobuf:"varint,3,rep,packed,name=unlocked,proto3,enum=planet.v1.BonusKind" json:"unlocked,omitempty"`
+	RaisedAt      *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=raised_at,json=raisedAt,proto3" json:"raised_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LevelRaised) Reset() {
+	*x = LevelRaised{}
+	mi := &file_progression_v1_events_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LevelRaised) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LevelRaised) ProtoMessage() {}
+
+func (x *LevelRaised) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_events_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LevelRaised.ProtoReflect.Descriptor instead.
+func (*LevelRaised) Descriptor() ([]byte, []int) {
+	return file_progression_v1_events_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *LevelRaised) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *LevelRaised) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+func (x *LevelRaised) GetUnlocked() []v1.BonusKind {
+	if x != nil {
+		return x.Unlocked
+	}
+	return nil
+}
+
+func (x *LevelRaised) GetRaisedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RaisedAt
+	}
+	return nil
+}
+
 var File_progression_v1_events_proto protoreflect.FileDescriptor
 
 const file_progression_v1_events_proto_rawDesc = "" +
 	"\n" +
-	"\x1bprogression/v1/events.proto\x12\x0eprogression.v1\"-\n" +
+	"\x1bprogression/v1/events.proto\x12\x0eprogression.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16planet/v1/planet.proto\"-\n" +
 	"\fStatsChanged\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x01 \x01(\tR\taccountIdB\xd6\x01\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\"\x95\x01\n" +
+	"\rKindsUnlocked\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12*\n" +
+	"\x05kinds\x18\x02 \x03(\x0e2\x14.planet.v1.BonusKindR\x05kinds\x129\n" +
+	"\n" +
+	"decided_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tdecidedAt\"\xad\x01\n" +
+	"\vLevelRaised\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12\x14\n" +
+	"\x05level\x18\x02 \x01(\rR\x05level\x120\n" +
+	"\bunlocked\x18\x03 \x03(\x0e2\x14.planet.v1.BonusKindR\bunlocked\x127\n" +
+	"\traised_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\braisedAtB\xd6\x01\n" +
 	"\x12com.progression.v1B\vEventsProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1;progressionv1\xa2\x02\x03PXX\xaa\x02\x0eProgression.V1\xca\x02\x0eProgression\\V1\xe2\x02\x1aProgression\\V1\\GPBMetadata\xea\x02\x0fProgression::V1b\x06proto3"
 
 var (
@@ -89,16 +237,24 @@ func file_progression_v1_events_proto_rawDescGZIP() []byte {
 	return file_progression_v1_events_proto_rawDescData
 }
 
-var file_progression_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_progression_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_progression_v1_events_proto_goTypes = []any{
-	(*StatsChanged)(nil), // 0: progression.v1.StatsChanged
+	(*StatsChanged)(nil),          // 0: progression.v1.StatsChanged
+	(*KindsUnlocked)(nil),         // 1: progression.v1.KindsUnlocked
+	(*LevelRaised)(nil),           // 2: progression.v1.LevelRaised
+	(v1.BonusKind)(0),             // 3: planet.v1.BonusKind
+	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
 }
 var file_progression_v1_events_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	3, // 0: progression.v1.KindsUnlocked.kinds:type_name -> planet.v1.BonusKind
+	4, // 1: progression.v1.KindsUnlocked.decided_at:type_name -> google.protobuf.Timestamp
+	3, // 2: progression.v1.LevelRaised.unlocked:type_name -> planet.v1.BonusKind
+	4, // 3: progression.v1.LevelRaised.raised_at:type_name -> google.protobuf.Timestamp
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_progression_v1_events_proto_init() }
@@ -112,7 +268,7 @@ func file_progression_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_progression_v1_events_proto_rawDesc), len(file_progression_v1_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

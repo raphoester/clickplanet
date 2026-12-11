@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"time"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
 	supportv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
@@ -15,7 +18,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/mutes/usecases/mute_usecase/publishing_mute"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/removals/usecases/remove_message_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -45,11 +47,6 @@ type Judge interface {
 	Judge(ctx context.Context, report judgements.Report, conversation judgements.Conversation) (judgements.Answer, error)
 }
 
-// The hourly cap on what the judge costs: a report flood is left to the operator once it is spent.
-type Calls interface {
-	Take(key string) (bool, cpratelimit.State)
-}
-
 type Remover interface {
 	Execute(ctx context.Context, in remove_message_usecase.In) (time.Time, error)
 }
@@ -65,7 +62,6 @@ type Ports struct {
 	Authors       Authors
 	History       History
 	Judge         Judge
-	Calls         Calls
 	Transactioner cpatomic.Transactioner
 	Remover       Remover
 	Muter         Muter
@@ -76,15 +72,11 @@ type Out struct {
 	Judgement judgements.Judgement
 	// Told again: the judgement kept the first time, and nothing done.
 	Again bool
-	// What the model cost, when it was asked.
-	Spend judgements.Spend
 }
 
 type Executor interface {
 	Execute(ctx context.Context, report judgements.Report) (Out, error)
 }
-
-const callsKey = "judge"
 
 func New(ports Ports, window messages.Window, clock cptime.Clock) *UseCase {
 	return &UseCase{ports: ports, window: window, clock: clock}
@@ -131,7 +123,7 @@ func (u *UseCase) Execute(ctx context.Context, report judgements.Report) (Out, e
 	switch {
 	case errors.Is(err, messages.ErrNotKept):
 		return u.decided(ctx, judgements.Decided(report, judgements.Dismissed, true, false,
-			"the message is past the chat's retention, or was never kept", now))
+			judgements.ReasonPastRetention, now))
 	case err != nil:
 		return Out{}, fmt.Errorf("failed to read the conversation: %w", err)
 	}
@@ -140,7 +132,7 @@ func (u *UseCase) Execute(ctx context.Context, report judgements.Report) (Out, e
 		case reported.Account != report.Reported:
 			return u.left(ctx, report, false, true, "the message reported is not the reported player's", now)
 		case reported.Removed:
-			return u.decided(ctx, judgements.Decided(report, judgements.Acted, true, false, "the message was removed already", now))
+			return u.decided(ctx, judgements.Decided(report, judgements.Acted, true, false, judgements.ReasonRemovedAlready, now))
 		}
 	}
 	if conversation.Empty() {
@@ -161,26 +153,19 @@ func (u *UseCase) Execute(ctx context.Context, report judgements.Report) (Out, e
 		return Out{}, fmt.Errorf("failed to read the player's moderation history: %w", err)
 	}
 
-	// Right before the call, so a read the bus tries again spends none of it.
-	if allowed, _ := u.ports.Calls.Take(callsKey); !allowed {
-		return u.left(ctx, report, false, true, "the hourly cap of judge calls is spent", now)
-	}
-
 	answer, err := u.ports.Judge.Judge(ctx, report, conversation)
 	switch {
+	case errors.Is(err, judgements.ErrCapped):
+		return u.left(ctx, report, false, true, judgements.ErrCapped.Error(), now)
 	case errors.Is(err, judgements.ErrNoJudge):
 		return u.left(ctx, report, false, false, "no judge: no ANTHROPIC_API_KEY", now)
 	case errors.Is(err, judgements.ErrUnjudgeable):
-		out, failed := u.left(ctx, report, true, true, "unsure: "+err.Error(), now)
-		out.Spend = answer.Spend
-		return out, failed
+		return u.left(ctx, report, true, true, "unsure: "+err.Error(), now)
 	case err != nil:
 		return Out{}, fmt.Errorf("failed to judge the report: %w", err)
 	}
 
-	out, err := u.decided(ctx, judgements.Decide(report, conversation, answer, history, now))
-	out.Spend = answer.Spend
-	return out, err
+	return u.decided(ctx, judgements.Decide(report, conversation, answer, history, now))
 }
 
 func (u *UseCase) left(
@@ -217,10 +202,11 @@ func (u *UseCase) decided(ctx context.Context, decision judgements.Decision) (Ou
 			return fmt.Errorf("failed to keep the judgement: %w", err)
 		}
 		if outcome, closes := outcomeOf(report.Verdict); closes {
-			if err := u.ports.Outbox.Record(ctx, &supportv1.DecideReport{
+			if err := u.ports.Outbox.Record(ctx, &chatv1.ReportJudged{
 				ReportId: report.Report.String(), Outcome: outcome, Comment: judgement.Comment(),
+				JudgedAt: timestamppb.New(report.At),
 			}); err != nil {
-				return fmt.Errorf("failed to record the report's decision: %w", err)
+				return fmt.Errorf("failed to record that the report was judged: %w", err)
 			}
 		}
 		return nil

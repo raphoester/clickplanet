@@ -66,8 +66,6 @@ XP and no coin: what a mission done is worth, and to whom, is the listener's wor
   It pays on `PlayerSignedIn`, not `PlayerCreated`, which is told once per profile and not when no name could be drawn.
 - **The wire carries `MissionReward.xp {}` with no amount.** The page reads the rates from progression's
   `GetLevel.mission_rates` and computes goal × xp ÷ per, floored, the server's integer math.
-- **The charge rewards are gone.** Planet still handles a `GrantCharges` command, but nothing sends one, and missions'
-  outbox can no longer hold one.
 
 ## The stream
 

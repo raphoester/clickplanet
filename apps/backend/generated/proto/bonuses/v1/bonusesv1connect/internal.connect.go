@@ -45,6 +45,12 @@ const (
 	// InternalServiceGetUnlockedKindsProcedure is the fully-qualified name of the InternalService's
 	// GetUnlockedKinds RPC.
 	InternalServiceGetUnlockedKindsProcedure = "/bonuses.v1.InternalService/GetUnlockedKinds"
+	// InternalServiceKeepUnlocksProcedure is the fully-qualified name of the InternalService's
+	// KeepUnlocks RPC.
+	InternalServiceKeepUnlocksProcedure = "/bonuses.v1.InternalService/KeepUnlocks"
+	// InternalServicePayLevelUpProcedure is the fully-qualified name of the InternalService's
+	// PayLevelUp RPC.
+	InternalServicePayLevelUpProcedure = "/bonuses.v1.InternalService/PayLevelUp"
 )
 
 // InternalServiceClient is a client for the bonuses.v1.InternalService service.
@@ -60,6 +66,14 @@ type InternalServiceClient interface {
 	// The kinds an account has, whatever the gates: the ones the set in force opens to everyone, and the ones progression
 	// unlocked for it. A guest has the open ones. InvalidArgument for a bad id.
 	GetUnlockedKinds(context.Context, *connect.Request[v1.GetUnlockedKindsRequest]) (*connect.Response[v1.GetUnlockedKindsResponse], error)
+	// Keeps every kind progression unlocked for an account, the whole list, not one change: a box or a right answer may
+	// be drawn as these while the set's gates are on. The latest decided_at wins, so a call made twice, late or out of
+	// order changes nothing, and fewer kinds than before are fewer. InvalidArgument for a bad id, kind or time.
+	KeepUnlocks(context.Context, *connect.Request[v1.KeepUnlocksRequest]) (*connect.Response[v1.KeepUnlocksResponse], error)
+	// Pays a level an account reached by playing: every stack of the kinds it may be drawn filled to its size. grant_id
+	// names the level-up: called again, it fills nothing more. InvalidArgument for a bad id or kind; planet's refusal
+	// of the fill comes back with its code.
+	PayLevelUp(context.Context, *connect.Request[v1.PayLevelUpRequest]) (*connect.Response[v1.PayLevelUpResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the bonuses.v1.InternalService service. By
@@ -101,6 +115,20 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		keepUnlocks: connect.NewClient[v1.KeepUnlocksRequest, v1.KeepUnlocksResponse](
+			httpClient,
+			baseURL+InternalServiceKeepUnlocksProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("KeepUnlocks")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		payLevelUp: connect.NewClient[v1.PayLevelUpRequest, v1.PayLevelUpResponse](
+			httpClient,
+			baseURL+InternalServicePayLevelUpProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("PayLevelUp")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -110,6 +138,8 @@ type internalServiceClient struct {
 	getRuleSetNames  *connect.Client[v1.GetRuleSetNamesRequest, v1.GetRuleSetNamesResponse]
 	getRuleSet       *connect.Client[v1.GetRuleSetRequest, v1.GetRuleSetResponse]
 	getUnlockedKinds *connect.Client[v1.GetUnlockedKindsRequest, v1.GetUnlockedKindsResponse]
+	keepUnlocks      *connect.Client[v1.KeepUnlocksRequest, v1.KeepUnlocksResponse]
+	payLevelUp       *connect.Client[v1.PayLevelUpRequest, v1.PayLevelUpResponse]
 }
 
 // PlayRuleSet calls bonuses.v1.InternalService.PlayRuleSet.
@@ -132,6 +162,16 @@ func (c *internalServiceClient) GetUnlockedKinds(ctx context.Context, req *conne
 	return c.getUnlockedKinds.CallUnary(ctx, req)
 }
 
+// KeepUnlocks calls bonuses.v1.InternalService.KeepUnlocks.
+func (c *internalServiceClient) KeepUnlocks(ctx context.Context, req *connect.Request[v1.KeepUnlocksRequest]) (*connect.Response[v1.KeepUnlocksResponse], error) {
+	return c.keepUnlocks.CallUnary(ctx, req)
+}
+
+// PayLevelUp calls bonuses.v1.InternalService.PayLevelUp.
+func (c *internalServiceClient) PayLevelUp(ctx context.Context, req *connect.Request[v1.PayLevelUpRequest]) (*connect.Response[v1.PayLevelUpResponse], error) {
+	return c.payLevelUp.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the bonuses.v1.InternalService service.
 type InternalServiceHandler interface {
 	// Plays the rule set of this name. The bonuses module keeps the latest decision by decided_at, so a call made twice, or
@@ -145,6 +185,14 @@ type InternalServiceHandler interface {
 	// The kinds an account has, whatever the gates: the ones the set in force opens to everyone, and the ones progression
 	// unlocked for it. A guest has the open ones. InvalidArgument for a bad id.
 	GetUnlockedKinds(context.Context, *connect.Request[v1.GetUnlockedKindsRequest]) (*connect.Response[v1.GetUnlockedKindsResponse], error)
+	// Keeps every kind progression unlocked for an account, the whole list, not one change: a box or a right answer may
+	// be drawn as these while the set's gates are on. The latest decided_at wins, so a call made twice, late or out of
+	// order changes nothing, and fewer kinds than before are fewer. InvalidArgument for a bad id, kind or time.
+	KeepUnlocks(context.Context, *connect.Request[v1.KeepUnlocksRequest]) (*connect.Response[v1.KeepUnlocksResponse], error)
+	// Pays a level an account reached by playing: every stack of the kinds it may be drawn filled to its size. grant_id
+	// names the level-up: called again, it fills nothing more. InvalidArgument for a bad id or kind; planet's refusal
+	// of the fill comes back with its code.
+	PayLevelUp(context.Context, *connect.Request[v1.PayLevelUpRequest]) (*connect.Response[v1.PayLevelUpResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -182,6 +230,20 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceKeepUnlocksHandler := connect.NewUnaryHandler(
+		InternalServiceKeepUnlocksProcedure,
+		svc.KeepUnlocks,
+		connect.WithSchema(internalServiceMethods.ByName("KeepUnlocks")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServicePayLevelUpHandler := connect.NewUnaryHandler(
+		InternalServicePayLevelUpProcedure,
+		svc.PayLevelUp,
+		connect.WithSchema(internalServiceMethods.ByName("PayLevelUp")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/bonuses.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServicePlayRuleSetProcedure:
@@ -192,6 +254,10 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceGetRuleSetHandler.ServeHTTP(w, r)
 		case InternalServiceGetUnlockedKindsProcedure:
 			internalServiceGetUnlockedKindsHandler.ServeHTTP(w, r)
+		case InternalServiceKeepUnlocksProcedure:
+			internalServiceKeepUnlocksHandler.ServeHTTP(w, r)
+		case InternalServicePayLevelUpProcedure:
+			internalServicePayLevelUpHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -215,4 +281,12 @@ func (UnimplementedInternalServiceHandler) GetRuleSet(context.Context, *connect.
 
 func (UnimplementedInternalServiceHandler) GetUnlockedKinds(context.Context, *connect.Request[v1.GetUnlockedKindsRequest]) (*connect.Response[v1.GetUnlockedKindsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("bonuses.v1.InternalService.GetUnlockedKinds is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) KeepUnlocks(context.Context, *connect.Request[v1.KeepUnlocksRequest]) (*connect.Response[v1.KeepUnlocksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("bonuses.v1.InternalService.KeepUnlocks is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) PayLevelUp(context.Context, *connect.Request[v1.PayLevelUpRequest]) (*connect.Response[v1.PayLevelUpResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("bonuses.v1.InternalService.PayLevelUp is not implemented"))
 }

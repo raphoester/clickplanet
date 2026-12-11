@@ -28,9 +28,10 @@ scoring kept a calendar, rule sets and a clock of its own beside the gamemaster'
   would not do under READ COMMITTED: each could miss the other's row. The close reads the map and scores outside the
   lock, so planet is never called under it.
 - **Scoring never picks a book's tiebreak**: the close names it (the season's finale, or none).
-- **A flag mission's points come as a grant** (`GrantPoints`, from the flag missions on a Redis stream). A grant
-  refused is logged and dropped: delivered again, it would hold back every grant after it on its stream. A grant needs
-  no book open when it comes: the books read the grants by time.
+- **A flag mission's points come as a grant**: the flag missions call `GrantPoints` under the mission's id. A grant is
+  kept for good by its id (`ON CONFLICT DO NOTHING`), so a call made again grants nothing more and answers OK. A bad id
+  or no time is `InvalidArgument`, no country or no points `FailedPrecondition`: the same call is refused again. A
+  grant needs no book open when it comes: the books read the grants by time.
 
 ## The rules
 

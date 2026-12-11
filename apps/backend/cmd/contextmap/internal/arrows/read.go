@@ -24,7 +24,6 @@ var (
 )
 
 type reading struct {
-	fset  *token.FileSet
 	rpcs  map[*types.TypeName]string
 	items map[[3]string]*cpcolls.Set[string]
 	uses  map[[2]string]*cpcolls.Set[string]
@@ -48,7 +47,6 @@ func Read(dir string) (Map, error) {
 		return Map{}, fmt.Errorf("%w: %d errors in %s", errLoad, count, dir)
 	}
 	r := reading{
-		fset:  config.Fset,
 		rpcs:  rpcsOf(loaded),
 		items: map[[3]string]*cpcolls.Set[string]{},
 		uses:  map[[2]string]*cpcolls.Set[string]{},
@@ -154,10 +152,6 @@ func (r reading) readUse(module string, info *types.Info, ident *ast.Ident) {
 		r.add(module, owner, Calls, rpc)
 		return
 	}
-	if r.declaredIn(typeName) == "commands.pb.go" {
-		r.add(module, owner, Commands, typeName.Name())
-		return
-	}
 	pair := [2]string{module, owner}
 	if r.uses[pair] == nil {
 		r.uses[pair] = cpcolls.NewSet[string]()
@@ -187,7 +181,7 @@ func (r reading) readSubscription(module string, info *types.Info, call *ast.Cal
 		return
 	}
 	owner, ok := ownerOf(named.Obj())
-	if !ok || owner == module || r.declaredIn(named.Obj()) == "commands.pb.go" {
+	if !ok || owner == module {
 		return
 	}
 	r.add(module, owner, Hears, named.Obj().Name())
@@ -217,10 +211,6 @@ func ownerOf(typeName *types.TypeName) (string, bool) {
 		return "", false
 	}
 	return match[1], true
-}
-
-func (r reading) declaredIn(typeName *types.TypeName) string {
-	return filepath.Base(r.fset.Position(typeName.Pos()).Filename)
 }
 
 func (r reading) add(from, to string, kind Kind, item string) {

@@ -11,6 +11,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1/arbitrationv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1/flagsv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/appeals/postgres_appeal_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/appeals/usecases/answer_appeal_usecase"
@@ -26,8 +27,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/rename_flag_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/restate_flags_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/set_anthem_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/commands/grant_time_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/commands/take_back_time_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/credits/postgres_credit_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/credits/usecases/grant_credit_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/credits/usecases/use_credit_usecase"
@@ -48,6 +47,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/flagmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/get_payable_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/grant_credit_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/grant_time_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_credits_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_flags_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/list_flags_handler/flags_query"
@@ -64,12 +64,15 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/submissionmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/submissions_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/submit_flag_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/take_back_time_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/use_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/postgres_grant_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/get_payable_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/grant_time_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/grant_time_usecase/log_grant_time"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/release_held_time_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/take_back_time_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/grants/usecases/take_back_time_usecase/log_take_back_time"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/claude_flag_judge"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/postgres_judgement_store"
@@ -93,7 +96,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/told_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/verdict_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
@@ -119,6 +121,12 @@ func NewModule(config Config) cpbootstrap.Module {
 }
 
 func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
+	internal, baseURL, err := props.Internal.Dial()
+	if err != nil {
+		return fmt.Errorf("failed to dial the other modules: %w", err)
+	}
+	arbitration := arbitrationv1connect.NewInternalServiceClient(internal, baseURL)
+
 	db := cppg.New(config.Database)
 	if err := db.ConnectCtx(ctx); err != nil {
 		return fmt.Errorf("failed to connect the flags module to postgres: %w", err)
@@ -198,21 +206,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		grant_time_usecase.Stores{Grants: paidTime, Submissions: submitted, Judgements: judged, Flags: store},
 		cpoutbox.New(db),
 	)
-	granted, err := cpredis.Handle(ctx, redis, log_subscriber.New(grant_time_handler.New(grantTime, props.Logger),
-		props.Logger))
-	if err != nil {
-		_ = redis.Close()
-		_ = db.Close()
-		return fmt.Errorf("failed to handle flags.v1.GrantTime: %w", err)
-	}
-	takenBack, err := cpredis.Handle(ctx, redis, log_subscriber.New(take_back_time_handler.New(
-		take_back_time_usecase.New(clock, db, paidTime, store, cpoutbox.New(db)), props.Logger,
-	), props.Logger))
-	if err != nil {
-		_ = redis.Close()
-		_ = db.Close()
-		return fmt.Errorf("failed to handle flags.v1.TakeBackTime: %w", err)
-	}
+	takeBackTime := take_back_time_usecase.New(clock, db, paidTime, store, cpoutbox.New(db))
 	// A flag paid for before its review opens when its approval is heard.
 	released, err := cpredis.Subscribe(ctx, redis, "flags-release-held",
 		log_subscriber.New(approved_subscriber.New(release_held_time_usecase.New(
@@ -244,28 +238,22 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	uploadLimiter := cpratelimit.New("flags-upload-limiter", config.SubmissionUploads, clock)
 	props.Runners.Add(uploadLimiter)
 
-	// Not a closer: closers run before the runners stop, and the relay uses the pool.
-	runners := []cpbootstrap.Runner{
-		expire_flags_usecase.NewRunner(expiryInterval, expire_flags_usecase.New(clock, db, store, cpoutbox.New(db)),
-			props.Logger),
-		cpredis.CloseAfter(redis, props.Logger, opened, closed, renamed, anthems, granted, takenBack, released, answeredYes,
-			answeredNo, cpoutbox.NewRelay("flags-outbox", db, redis, props.Logger)),
-	}
 	approve := approve_submission_usecase.New(clock, gallery, db,
 		approve_submission_usecase.Stores{Submissions: submitted, Flags: store}, cpoutbox.New(db))
 	reject := reject_submission_usecase.New(clock, db, submitted, cpoutbox.New(db))
-	if config.Judge.keyed() {
-		judge, err := judgeOf(config.Judge)
-		if err != nil {
-			_ = redis.Close()
-			_ = db.Close()
-			return err
-		}
-		runners = append(runners, judge_submissions_usecase.NewRunner(judgeEvery, judge_submissions_usecase.New(
-			clock, judgements.Cases{Judgements: judged, Submissions: submitted, Pictures: gallery, Flags: store}, judge,
-			review_verdicts.New(approve, reject),
-			keep_judgement_usecase.New(clock, db, submitted, judged, cpoutbox.New(db)),
-		), props.Logger))
+	judging := judge_submissions_usecase.NewRunner(judgeEvery, judge_submissions_usecase.New(
+		clock, judgements.Cases{Judgements: judged, Submissions: submitted, Pictures: gallery, Flags: store},
+		claude_flag_judge.New(arbitration), review_verdicts.New(approve, reject),
+		keep_judgement_usecase.New(clock, db, submitted, judged, cpoutbox.New(db)),
+	), props.Logger)
+
+	// Not a closer: closers run before the runners stop, and the relay uses the pool.
+	runners := []cpbootstrap.Runner{
+		judging,
+		expire_flags_usecase.NewRunner(expiryInterval, expire_flags_usecase.New(clock, db, store, cpoutbox.New(db)),
+			props.Logger),
+		cpredis.CloseAfter(redis, props.Logger, opened, closed, renamed, anthems, released, answeredYes, answeredNo,
+			cpoutbox.NewRelay("flags-outbox", db, redis, props.Logger)),
 	}
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, runners...))
@@ -313,6 +301,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			GetPayableHandler:            get_payable_handler.New(get_payable_usecase.New(submitted, store)),
 			ListUnpaidSubmissionsHandler: list_unpaid_submissions_handler.New(submittedQuery),
 			GrantCreditHandler:           grant_credit_handler.New(grantCredit),
+			GrantTimeHandler:             grant_time_handler.New(log_grant_time.New(grantTime, props.Logger)),
+			TakeBackTimeHandler:          take_back_time_handler.New(log_take_back_time.New(takeBackTime, props.Logger)),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount flags.v1.InternalService: %w", err)
@@ -346,17 +336,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	props.Logger.Info("flags built", slog.String("schema", config.Database.Schema),
-		slog.Bool("pictures", config.Pictures.Enabled), slog.Bool("judge", config.Judge.keyed()))
+		slog.Bool("pictures", config.Pictures.Enabled))
 	return nil
-}
-
-// The judge of the flags sent, on a client of Anthropic's API built here.
-func judgeOf(config JudgeConfig) (*claude_flag_judge.Judge, error) {
-	client, err := cpanthropic.NewClient(config.Anthropic)
-	if err != nil {
-		return nil, fmt.Errorf("failed to build the flag judge's client of Anthropic's API: %w", err)
-	}
-	return claude_flag_judge.New(client, config.Model), nil
 }
 
 type Config struct {
@@ -371,20 +352,6 @@ type Config struct {
 	// While the shop sells, a submission reaches the operator's review once its time is paid. main sets it from the
 	// shop's config.
 	PaidReview bool
-	// A Claude model that reviews each flag as it is sent. With no key, the operator reviews every one.
-	Judge JudgeConfig
-}
-
-type JudgeConfig struct {
-	// ANTHROPIC_API_KEY.
-	Anthropic cpanthropic.Config
-	// Unset is claude_flag_judge.DefaultModel, Claude Haiku 5.5.
-	Model string
-}
-
-// Unkeyed, no flag is judged: the operator reviews every one.
-func (c JudgeConfig) keyed() bool {
-	return c.Anthropic.APIKey != ""
 }
 
 // How often the judge looks for flags sent: a buyer is on Stripe's page meanwhile.

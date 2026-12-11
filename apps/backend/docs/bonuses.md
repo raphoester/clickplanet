@@ -8,8 +8,8 @@ depend on the player's level.
 - **It is downstream of planet and speaks only planet's, player's, the boxes' and the quizzes' language**, in their
   words: `cmd/api/modules_test.go` pins it, and that planet names no `bonuses`.
 - **It knows no level, and never hears progression.** The gamemaster plays its rule sets and progression hears the
-  gamemaster, so hearing progression would close a cycle. Progression sends it commands in its words instead
-  (`KeepUnlocks`, `PayLevelUp`), through its outbox.
+  gamemaster, so hearing progression would close a cycle. Progression calls it in its words instead (`KeepUnlocks`,
+  `PayLevelUp` on its `InternalService`), from progression's subscribers to its own facts.
 - **It has no stream.** `GetGrantRules` is a GET no cache keeps, read by the page at load and when the set in force
   changes: a `rules_changed` alone was not worth a stream a page.
 
@@ -45,10 +45,12 @@ bomb.
 
 - **A level-up fills every stack the gates let, in one call to `FillCharges`**, so planet tells the page one grant. The
   bonuses module names the kinds and never an amount: the size is planet's.
-- **The kinds the level unlocks come with the command.** The fill does not read the unlocks kept, which come on
-  another stream, in no order with this one.
-- **The grant id is progression's, one per account and level**, kept for good, so a command told again on any day fills
-  nothing more.
+- **The kinds the level unlocks come with the call.** The fill does not read the unlocks kept, which come in another
+  call, in no order with this one.
+- **The grant id is progression's, one per account and level**, kept for good by planet, so a call made again on any
+  day fills nothing more.
+- **`PayLevelUp` answers once planet answered**, and passes planet's error on with its code: a refusal for good stays
+  one, and any other error makes progression call again.
 
 ## The gates
 
@@ -59,8 +61,8 @@ bomb.
 - **A guest has nothing unlocked**, so it draws the open kinds alone.
 - **A set with the gates on whose open kinds all weigh 0 is refused**: a guest's box could never be anything.
 - **`KeepUnlocks` names the whole list, never one change**, and is kept only when its `decided_at` is after the one
-  kept, under an advisory lock per account. So a command told twice, late or out of order changes nothing, and fewer
-  kinds than before are fewer.
+  kept, under an advisory lock per account. So a call made twice, late or out of order changes nothing, and fewer kinds
+  than before are fewer. A call with no `decided_at` is `InvalidArgument`.
 - **A new kind on the ladder needs two changes**: its value in the `unlocked_kind` enum (a migration) and its switch in
   `gates.open`.
 - **The kinds unlocked go with the player** when player forgets the account.

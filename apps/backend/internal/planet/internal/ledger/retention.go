@@ -28,7 +28,7 @@ func (c Config) Validate() error {
 	return nil
 }
 
-// Kept is how long a take keeps its address.
+// Kept is how far back memory keeps the ledger.
 func (c Config) Kept() time.Duration {
 	return c.withDefaults().Retention
 }

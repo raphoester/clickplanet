@@ -51,6 +51,18 @@ var (
 	ErrNoJudge = errors.New("no judge")
 	// The judge would not judge this report, and would not the next time: the model refused it, or the API the request.
 	ErrUnjudgeable = errors.New("the judge cannot judge it")
+	ErrRefused     = fmt.Errorf("%w: the model refused", ErrUnjudgeable)
+	// The API refused the request itself, which a try again would not change: the model never read it.
+	ErrRejected = fmt.Errorf("%w: the API refused the request", ErrUnjudgeable)
+	ErrNoAnswer = errors.New("the model gave no answer the judge can read")
+	// The hourly cap of the judge's calls is spent: a report flood is left to the operator.
+	ErrCapped = errors.New("the hourly cap of judge calls is spent")
+)
+
+// The reasons of a judgement the model never made, though the message was judged.
+const (
+	ReasonPastRetention  = "the message is past the chat's retention, or was never kept"
+	ReasonRemovedAlready = "the message was removed already"
 )
 
 // One report's judgement, kept so that a report told again is judged once, and a message reported many times once.

@@ -72,7 +72,7 @@ func (m *MemoryStore) Save(_ context.Context, grant Grant) error {
 		kept.Granted, kept.Flag, kept.Added, kept.GrantedAt = true, row.Flag, row.Added, row.GrantedAt
 	}
 	if row.TakenBack && !kept.TakenBack {
-		kept.TakenBack, kept.TakenBackAt = true, row.TakenBackAt
+		kept.TakenBack, kept.TakenBackAt, kept.Refused = true, row.TakenBackAt, row.Refused
 	}
 	m.rows[row.ID] = kept
 	return nil

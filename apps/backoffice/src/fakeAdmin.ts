@@ -24,6 +24,10 @@ import {
 import {
     BanPlayerRequest,
     BanPlayerResponse,
+    FreezeCheatingReportsRequest,
+    FreezeCheatingReportsResponse,
+    GetCheatingCaseRequest,
+    GetCheatingCaseResponse,
     GetRulesRequest as AntibotGetRulesRequest,
     GetRulesResponse as AntibotGetRulesResponse,
     InspectPlayerRequest,
@@ -1479,6 +1483,14 @@ export class FakeAntibot implements AntibotAdmin {
             })
         }
         return answer
+    }
+
+    getCheatingCase(request: PartialMessage<GetCheatingCaseRequest>): Promise<GetCheatingCaseResponse> {
+        return this.admin.answer("getCheatingCase", request, new GetCheatingCaseResponse({reportId: request.reportId}))
+    }
+
+    freezeCheatingReports(request: PartialMessage<FreezeCheatingReportsRequest>): Promise<FreezeCheatingReportsResponse> {
+        return this.admin.answer("freezeCheatingReports", request, new FreezeCheatingReportsResponse())
     }
 }
 

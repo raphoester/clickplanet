@@ -43,7 +43,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/inmemory_grant_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/postgres_charge_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/postgres_grant_store"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/apply_grant_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/drop_bomb_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/drop_bomb_usecase/prom_drop_bomb"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/drop_bomb_usecase/refusal_drop_bomb"
@@ -73,9 +72,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/get_map_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/listen_for_events_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/map_density_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/commands/admit_caller_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/commands/apply_grant_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/commands/refuse_caller_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras/postgres_era_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras/usecases/switch_board_usecase"
@@ -112,6 +108,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/placements/usecases/return_placements_usecase/log_return_placements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/placements/uuid_id_provider"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/admit_caller_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/archive_ledger_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/call_rally_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/click_handler"
@@ -165,6 +162,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rule_set_names_handler/rule_set_names_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rules_handler/rule_sets_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_shared_scope_takes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_shared_scope_takes_handler/shared_scope_takes_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_territories_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_territories_handler/territories_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_tile_holder_handler"
@@ -187,6 +186,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/place_shield_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/play_rule_set_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/pledge_allegiance_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/refuse_caller_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/release_allegiance_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/reset_map_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/revert_player_handler"
@@ -373,12 +373,6 @@ func NewModule(config Config) cpbootstrap.Module {
 			grantStore := postgres_grant_store.New(db)
 			board := notices.New()
 
-			grants, err := cpredis.Handle(ctx, streams, log_subscriber.New(apply_grant_handler.New(
-				apply_grant_usecase.New(db, grantStore, hands, board, clock)), props.Logger))
-			if err != nil {
-				closeStores()
-				return fmt.Errorf("failed to handle planet.v1.GrantCharges: %w", err)
-			}
 			deletions, err := cpredis.Subscribe(ctx, streams, "planet-ledger-forgotten",
 				log_subscriber.New(player_forgotten_subscriber.New(
 					anonymize_takes_usecase.New(takings, ledgerStore, tilesStorage)), props.Logger))
@@ -394,16 +388,6 @@ func NewModule(config Config) cpbootstrap.Module {
 				relay_forgotten_usecase.New(ledgerStore, streams), props.Logger))
 
 			refusalBook := refusals.NewBook(postgres_refusal_store.New(db), clock)
-			refused, err := cpredis.Handle(ctx, streams, log_subscriber.New(refuse_caller_handler.New(refusalBook), props.Logger))
-			if err != nil {
-				closeStores()
-				return fmt.Errorf("failed to handle planet.v1.RefuseCaller: %w", err)
-			}
-			admitted, err := cpredis.Handle(ctx, streams, log_subscriber.New(admit_caller_handler.New(refusalBook), props.Logger))
-			if err != nil {
-				closeStores()
-				return fmt.Errorf("failed to handle planet.v1.AdmitCaller: %w", err)
-			}
 			refusing := log_refusals.New(refusalBook, props.Logger)
 
 			flagsOpened, err := cpredis.Subscribe(ctx, streams, "planet-flags-opened",
@@ -453,7 +437,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			// Not closers: closers run before the runners' last flush, and the relays' last send. A revert the stop
 			// interrupts keeps its end in postgres, so the next boot runs it again.
 			props.Runners.Add(cppg.CloseAfter(db, props.Logger, tilesStorage, takings, reverting, blanking,
-				cpredis.CloseAfter(streams, props.Logger, deletions, revertsForgotten, relay, relayForgotten, grants, refused, admitted, flagsOpened, flagsClosed, flagsHeld,
+				cpredis.CloseAfter(streams, props.Logger, deletions, revertsForgotten, relay, relayForgotten, flagsOpened, flagsClosed, flagsHeld,
 					facts.NewRelay(told, streams, factsRelayInterval), cpoutbox.NewRelay("planet-outbox", db, streams, props.Logger))))
 			props.Runners.Add(ledger.NewRetention(config.Ledger, takings, clock))
 			archiveStore := postgres_archive_store.New(db)
@@ -584,6 +568,8 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetAllegianceOfHandler: get_allegiance_of_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
 				GetRuleSetNamesHandler: get_rule_set_names_handler.New(rule_set_names_query.NewPostgresQuery(db)),
 				GetRuleSetHandler:      get_rule_set_handler.New(rule_set_query.NewPostgresQuery(db)),
+				RefuseCallerHandler:    refuse_caller_handler.New(refusalBook),
+				AdmitCallerHandler:     admit_caller_handler.New(refusalBook),
 				// A grant made at once is known by its id in memory for a while, or in charge_grants for good.
 				GrantChargesHandler: internal_grant_charges_handler.New(
 					pay_usecase.New(db, inmemory_grant_store.New(briefGrantsKept), hands, board, clock),
@@ -591,6 +577,8 @@ func NewModule(config Config) cpbootstrap.Module {
 				FillChargesHandler: internal_fill_charges_handler.New(fill_usecase.New(db, grantStore, hands, board, clock)),
 				GetFreezeHandler:   get_freeze_handler.New(freezing),
 				GetTilesHandler:    get_tiles_handler.New(played, tiles_query.NewMemoryQuery(tilesStorage, played)),
+				GetSharedScopeTakesHandler: get_shared_scope_takes_handler.New(
+					shared_scope_takes_query.NewMemoryQuery(takings, grounds, config.Ledger.Kept(), clock)),
 			}
 			if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 				return planetv1connect.NewInternalServiceHandler(internalService, options...)

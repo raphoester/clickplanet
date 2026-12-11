@@ -57,6 +57,9 @@ const (
 	// InternalServiceGetRankPointsProcedure is the fully-qualified name of the InternalService's
 	// GetRankPoints RPC.
 	InternalServiceGetRankPointsProcedure = "/scoring.v1.InternalService/GetRankPoints"
+	// InternalServiceGrantPointsProcedure is the fully-qualified name of the InternalService's
+	// GrantPoints RPC.
+	InternalServiceGrantPointsProcedure = "/scoring.v1.InternalService/GrantPoints"
 )
 
 // InternalServiceClient is a client for the scoring.v1.InternalService service.
@@ -81,6 +84,10 @@ type InternalServiceClient interface {
 	GetRoundPlayers(context.Context, *connect.Request[v1.GetRoundPlayersRequest]) (*connect.Response[v1.GetRoundPlayersResponse], error)
 	// The points a round of `times` scores each rank, before it opens. InvalidArgument for times outside 1 to 10.
 	GetRankPoints(context.Context, *connect.Request[v1.GetRankPointsRequest]) (*connect.Response[v1.GetRankPointsResponse], error)
+	// Gives a country points in every book open at granted_at, beside its rounds' points: no round won, no tiebreak.
+	// grant_id names the grant: called again, it grants nothing more. InvalidArgument for a bad id or no time;
+	// FailedPrecondition for no country or no points.
+	GrantPoints(context.Context, *connect.Request[v1.GrantPointsRequest]) (*connect.Response[v1.GrantPointsResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the scoring.v1.InternalService service. By
@@ -150,6 +157,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		grantPoints: connect.NewClient[v1.GrantPointsRequest, v1.GrantPointsResponse](
+			httpClient,
+			baseURL+InternalServiceGrantPointsProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GrantPoints")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -163,6 +177,7 @@ type internalServiceClient struct {
 	getTable        *connect.Client[v1.GetTableRequest, v1.GetTableResponse]
 	getRoundPlayers *connect.Client[v1.GetRoundPlayersRequest, v1.GetRoundPlayersResponse]
 	getRankPoints   *connect.Client[v1.GetRankPointsRequest, v1.GetRankPointsResponse]
+	grantPoints     *connect.Client[v1.GrantPointsRequest, v1.GrantPointsResponse]
 }
 
 // OpenBook calls scoring.v1.InternalService.OpenBook.
@@ -205,6 +220,11 @@ func (c *internalServiceClient) GetRankPoints(ctx context.Context, req *connect.
 	return c.getRankPoints.CallUnary(ctx, req)
 }
 
+// GrantPoints calls scoring.v1.InternalService.GrantPoints.
+func (c *internalServiceClient) GrantPoints(ctx context.Context, req *connect.Request[v1.GrantPointsRequest]) (*connect.Response[v1.GrantPointsResponse], error) {
+	return c.grantPoints.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the scoring.v1.InternalService service.
 type InternalServiceHandler interface {
 	// A book gathers the points of its rounds and each player's takes, from starts_at until it is closed. A take counts
@@ -227,6 +247,10 @@ type InternalServiceHandler interface {
 	GetRoundPlayers(context.Context, *connect.Request[v1.GetRoundPlayersRequest]) (*connect.Response[v1.GetRoundPlayersResponse], error)
 	// The points a round of `times` scores each rank, before it opens. InvalidArgument for times outside 1 to 10.
 	GetRankPoints(context.Context, *connect.Request[v1.GetRankPointsRequest]) (*connect.Response[v1.GetRankPointsResponse], error)
+	// Gives a country points in every book open at granted_at, beside its rounds' points: no round won, no tiebreak.
+	// grant_id names the grant: called again, it grants nothing more. InvalidArgument for a bad id or no time;
+	// FailedPrecondition for no country or no points.
+	GrantPoints(context.Context, *connect.Request[v1.GrantPointsRequest]) (*connect.Response[v1.GrantPointsResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -292,6 +316,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGrantPointsHandler := connect.NewUnaryHandler(
+		InternalServiceGrantPointsProcedure,
+		svc.GrantPoints,
+		connect.WithSchema(internalServiceMethods.ByName("GrantPoints")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/scoring.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceOpenBookProcedure:
@@ -310,6 +341,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceGetRoundPlayersHandler.ServeHTTP(w, r)
 		case InternalServiceGetRankPointsProcedure:
 			internalServiceGetRankPointsHandler.ServeHTTP(w, r)
+		case InternalServiceGrantPointsProcedure:
+			internalServiceGrantPointsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -349,4 +382,8 @@ func (UnimplementedInternalServiceHandler) GetRoundPlayers(context.Context, *con
 
 func (UnimplementedInternalServiceHandler) GetRankPoints(context.Context, *connect.Request[v1.GetRankPointsRequest]) (*connect.Response[v1.GetRankPointsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("scoring.v1.InternalService.GetRankPoints is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GrantPoints(context.Context, *connect.Request[v1.GrantPointsRequest]) (*connect.Response[v1.GrantPointsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("scoring.v1.InternalService.GrantPoints is not implemented"))
 }
