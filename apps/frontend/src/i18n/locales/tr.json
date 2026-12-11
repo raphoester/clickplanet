@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, one {Bir kutu yakala} other {# kutu yakala}}",
   "mission.order.answerQuizzes": "{goal, plural, one {Bir quiz'i doğru bil} other {# quiz'i doğru bil}}",
   "mission.order.fortifyTiles": "{goal, plural, one {Bir kare tahkim et} other {# kare tahkim et}}",
-  "mission.order.breakShields": "{goal, plural, one {{flag} bayrağının bir kalkanını kır} other {{flag} bayrağının # kalkanını kır}}",
+  "mission.order.breakShields": "{goal, plural, one {{flag} bayrağının tuttuğu bir karede bir kalkan kır} other {{flag} bayrağının tuttuğu karelerde # kalkan kır}}",
   "mission.progress.takeFrom": "{flag} bayrağından al",
   "mission.progress.takeIn": "{where} al",
   "mission.progress.takeFromIn": "{flag}, {where}",
