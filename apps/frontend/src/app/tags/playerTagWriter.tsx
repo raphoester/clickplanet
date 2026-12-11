@@ -7,11 +7,19 @@ import PlayerTag from "./PlayerTag.tsx"
 // nameplates and the badges as any name on the page does. The switch is "Player names on the map" in Settings.
 export function playerTagWriter(own: () => string | undefined): PlayerTagWriter {
     return {
-        write(element, accountId) {
+        write(element, accountId, countryId) {
             const root = createRoot(element)
-            root.render(<PlayerTag accountId={accountId}/>)
-            // Not in the frame that asked: React refuses an unmount while it renders.
-            return () => queueMicrotask(() => root.unmount())
+            let shown = countryId
+            root.render(<PlayerTag accountId={accountId} countryId={countryId}/>)
+            return {
+                flag(countryId) {
+                    if (countryId === shown) return
+                    shown = countryId
+                    root.render(<PlayerTag accountId={accountId} countryId={countryId}/>)
+                },
+                // Not in the frame that asked: React refuses an unmount while it renders.
+                erase: () => queueMicrotask(() => root.unmount()),
+            }
         },
         own,
         on: () => useDisplaySettings.getState().playerTags,

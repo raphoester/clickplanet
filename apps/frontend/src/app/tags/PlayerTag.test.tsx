@@ -15,12 +15,13 @@ afterEach(() => {
 })
 
 describe("a player's tag", () => {
-    it("draws the title worn and the name, as the chat does", () => {
+    it("draws the flag clicked for, the title worn and the name, as the chat does", () => {
         useNameplates.setState({nameplates: {"account-ana": {name: "Ana", color: NameColor.PINK, admin: false, guest: false}}})
         useBadges.setState({badges: {"account-ana": {streak: 4, wornTitle: WARLORD}}})
 
-        render(<PlayerTag accountId="account-ana"/>)
+        const {container} = render(<PlayerTag accountId="account-ana" countryId="fr"/>)
 
+        expect(container.querySelector(".player-tag-flag .country-flag")).not.toBeNull()
         expect(screen.getByText("Ana").tagName).toBe("BDI")
         expect(screen.getByRole("img", {name: "Warlord"})).toBeDefined()
     })
@@ -28,7 +29,7 @@ describe("a player's tag", () => {
     it("draws a guest's name alone", () => {
         useNameplates.setState({nameplates: {"account-g": {name: "guest_91aa3d", color: NameColor.UNSPECIFIED, admin: false, guest: true}}})
 
-        render(<PlayerTag accountId="account-g"/>)
+        render(<PlayerTag accountId="account-g" countryId="fr"/>)
 
         expect(screen.getByText("guest_91aa3d")).toBeDefined()
         expect(screen.queryByRole("img")).toBeNull()
@@ -37,7 +38,7 @@ describe("a player's tag", () => {
     it("draws nothing until the name is read, and nothing for an account nobody can name", () => {
         useNameplates.setState({nameplates: {"account-gone": null}})
 
-        const {container} = render(<><PlayerTag accountId="account-unread"/><PlayerTag accountId="account-gone"/></>)
+        const {container} = render(<><PlayerTag accountId="account-unread" countryId="fr"/><PlayerTag accountId="account-gone" countryId="fr"/></>)
 
         expect(container.textContent).toBe("")
         expect(container.childElementCount).toBe(0)

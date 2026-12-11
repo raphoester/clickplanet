@@ -1458,7 +1458,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                 return
             }
             if (spread.by !== undefined && spread.taken.length > 0) {
-                tags?.show(spread.by, pointAt(spread.taken[0]), performance.now() / 1000)
+                tags?.show(spread.by, spread.countryId, pointAt(spread.taken[0]), performance.now() / 1000)
             }
             slime.spread(spread, virusHolding(spread.virus))
             pendingInfections.push({at: performance.now() / 1000 + SLIME_IMPACT, spread})
@@ -1593,7 +1593,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         blasts.start(centre, drop.radius, seconds, drop.tile === undefined, drop.wave?.reach)
 
         const own = ownDropAt !== undefined && drop.countryId === country.code && seconds - ownDropAt < OWN_DROP_WINDOW_SECONDS
-        if (!own && drop.by !== undefined) tags?.show(drop.by, drop.point, seconds)
+        if (!own && drop.by !== undefined) tags?.show(drop.by, drop.countryId, drop.point, seconds)
         const volume = own ? 1 : DISTANT_BOMB_VOLUME
         if (document.hidden) {
             land(drop)
@@ -2074,7 +2074,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             if (previousCountry === country.code && newCountry !== country.code) lost = tile
             if (!clicked || previousCountry === newCountry || ownClicks.has(tile, country.code, seconds)) continue
             plainClicks.playClick(tile, camera)
-            if (by !== undefined) tags?.show(by, pointAt(tile), seconds)
+            if (by !== undefined && newCountry !== undefined) tags?.show(by, newCountry, pointAt(tile), seconds)
         }
     })
 

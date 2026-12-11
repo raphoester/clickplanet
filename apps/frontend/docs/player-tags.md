@@ -1,10 +1,13 @@
 # Player tags
 
-A small pill on the globe shows who clicked: the player's worn title and name, at the tile of their last click.
+A small pill on the globe shows who clicked: the flag they clicked for, their worn title and their name, at the tile
+of their last click.
 Country Clicker shows a seat's name the same way: both games draw it with `createClickPlates` in
 [`packages/globe`](../../../packages/globe/CLAUDE.md), which knows no game; the caller fills each plate.
 
 - **One tag per player**, at their last click. A new click moves it and starts its clock again.
+- **The flag is the click's, not the player's**: the country the click painted, from the same stream update. A next
+  click for another flag changes it on the same tag. So the flag needs no read and is there with the name.
 - **The fade is the answer to a crowd, with no cap on the count**: 8 s whole, then 2 s of fade. 50 named players
   clicking 25 times a second in one region, 56 plates, kept 60 frames a second on a phone-sized page with the CPU
   slowed 4 times.

@@ -16,18 +16,20 @@ const facing = new THREE.Vector3(0, 0, 1)
 const east = new THREE.Vector3(0.5, 0, Math.sqrt(0.75))
 const behind = new THREE.Vector3(0, 0, -1)
 
-// A writer that writes the account's id in its tag, and keeps what it took out.
+// A writer that writes the account's id in its tag, and keeps what it took out and each flag it was told.
 function writing(settings: {own?: string, on: boolean} = {on: true}) {
     const erased: string[] = []
+    const flags: string[] = []
     const writer: PlayerTagWriter = {
-        write(element, accountId) {
+        write(element, accountId, countryId) {
             element.textContent = accountId
-            return () => erased.push(accountId)
+            flags.push(countryId)
+            return {flag: (countryId) => flags.push(countryId), erase: () => erased.push(accountId)}
         },
         own: () => settings.own,
         on: () => settings.on,
     }
-    return {writer, erased, settings}
+    return {writer, erased, flags, settings}
 }
 
 describe("the players' tags", () => {
@@ -51,13 +53,13 @@ describe("the players' tags", () => {
     it("show one tag per player, over the point it clicked last", () => {
         const tags = createPlayerTags(container, writing().writer)
 
-        tags.show("ana", facing, 0)
-        tags.show("kiran", east, 0)
+        tags.show("ana", "fr", facing, 0)
+        tags.show("kiran", "fr", east, 0)
         tags.update(0.1, camera, 400, 400)
         expect(shown()).toEqual(["ana", "kiran"])
         const at = container.querySelector<HTMLElement>(".player-tag")!.style.transform
 
-        tags.show("ana", new THREE.Vector3(-0.5, 0, Math.sqrt(0.75)), 1)
+        tags.show("ana", "fr", new THREE.Vector3(-0.5, 0, Math.sqrt(0.75)), 1)
         tags.update(1.1, camera, 400, 400)
 
         expect(container.querySelectorAll(".player-tag")).toHaveLength(2)
@@ -67,7 +69,7 @@ describe("the players' tags", () => {
     it("stay whole 8 seconds, fade for 2, and are taken out", () => {
         const {writer, erased} = writing()
         const tags = createPlayerTags(container, writer)
-        tags.show("ana", facing, 0)
+        tags.show("ana", "fr", facing, 0)
 
         expect(tags.update(7.9, camera, 400, 400)).toBe(false)
         expect(container.querySelector<HTMLElement>(".player-tag")!.style.opacity).toBe("1")
@@ -81,20 +83,31 @@ describe("the players' tags", () => {
 
     it("are whole again when their player clicks again", () => {
         const tags = createPlayerTags(container, writing().writer)
-        tags.show("ana", facing, 0)
+        tags.show("ana", "fr", facing, 0)
         tags.update(9, camera, 400, 400)
 
-        tags.show("ana", east, 9.5)
+        tags.show("ana", "fr", east, 9.5)
 
         expect(tags.update(9.6, camera, 400, 400)).toBe(false)
         expect(container.querySelector<HTMLElement>(".player-tag")!.style.opacity).toBe("1")
     })
 
+    it("wear the flag of their player's last click", () => {
+        const {writer, flags} = writing()
+        const tags = createPlayerTags(container, writer)
+
+        tags.show("ana", "fr", facing, 0)
+        tags.show("ana", "de", east, 1)
+
+        expect(flags).toEqual(["fr", "de"])
+        expect(container.querySelectorAll(".player-tag")).toHaveLength(1)
+    })
+
     it("give the page's own account no tag, nor a click that names nobody", () => {
         const tags = createPlayerTags(container, writing({own: "you", on: true}).writer)
 
-        tags.show("you", facing, 0)
-        tags.show("", facing, 0)
+        tags.show("you", "fr", facing, 0)
+        tags.show("", "fr", facing, 0)
         tags.update(0.1, camera, 400, 400)
 
         expect(container.querySelector(".player-tag")).toBeNull()
@@ -103,12 +116,12 @@ describe("the players' tags", () => {
     it("show nothing with the setting off, and take the tags out when it is turned off", () => {
         const {writer, erased, settings} = writing()
         const tags = createPlayerTags(container, writer)
-        tags.show("ana", facing, 0)
+        tags.show("ana", "fr", facing, 0)
         tags.update(0.1, camera, 400, 400)
 
         settings.on = false
         expect(tags.update(0.2, camera, 400, 400)).toBe(false)
-        tags.show("kiran", east, 0.3)
+        tags.show("kiran", "fr", east, 0.3)
 
         expect(container.querySelector(".player-tag")).toBeNull()
         expect(erased).toEqual(["ana"])
@@ -118,13 +131,13 @@ describe("the players' tags", () => {
         const {writer} = writing()
         const tags = createPlayerTags(container, {...writer, write: (element, accountId) => {
             if (accountId !== "unread") element.textContent = accountId
-            return () => {}
+            return {flag: () => {}, erase: () => {}}
         }})
 
-        tags.show("ana", facing, 0)
-        tags.show("far", behind, 0)
-        tags.show("unread", east, 0)
-        tags.show("kiran", new THREE.Vector3(0.01, 0, 1).normalize(), 0)
+        tags.show("ana", "fr", facing, 0)
+        tags.show("far", "fr", behind, 0)
+        tags.show("unread", "fr", east, 0)
+        tags.show("kiran", "fr", new THREE.Vector3(0.01, 0, 1).normalize(), 0)
         tags.update(0.1, camera, 400, 400)
 
         expect(shown()).toEqual(["ana"])
@@ -132,7 +145,7 @@ describe("the players' tags", () => {
 
     it("ask for no frame while every tag fading is out of sight", () => {
         const tags = createPlayerTags(container, writing().writer)
-        tags.show("far", behind, 0)
+        tags.show("far", "fr", behind, 0)
 
         expect(tags.update(9, camera, 400, 400)).toBe(false)
     })

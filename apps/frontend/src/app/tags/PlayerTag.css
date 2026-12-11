@@ -1,5 +1,5 @@
 /* A player's tag over the tile it clicked last: the shared plate (@clickplanet/globe/clickPlates.css), with the title
-   worn before the name. The side follows the page's direction. */
+   worn before the name, and the flag clicked for before both. The side follows the page's direction. */
 .click-plate.player-tag {
     display: flex;
     align-items: center;
@@ -15,4 +15,14 @@
     overflow: hidden;
     color: hsl(var(--author-hue, 0) calc(var(--author-saturation) * var(--author-chroma, 1)) var(--author-name-lightness));
     text-overflow: ellipsis;
+}
+
+.player-tag-flag {
+    flex-shrink: 0;
+    font-size: 14px;
+    line-height: 0;
+}
+
+.player-tag-flag .country-flag {
+    margin-right: 0;
 }
