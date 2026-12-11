@@ -93,7 +93,7 @@ import {createRallyPops} from "./rallyPops.ts";
 import {createTrapSnaps} from "./trapSnaps.ts";
 import {createClickJuice} from "@clickplanet/globe/clickJuice.ts";
 import {flagPictureColours} from "../flags/flagPicture.ts";
-import {createPlayerTags, PlayerTagWriter} from "./playerTags.ts";
+import {createPlayerTags, PlayerTagWriter, TagPoint} from "./playerTags.ts";
 import {createClickBuzz, isTouch} from "@clickplanet/globe/clickBuzz.ts";
 import {useDisplaySettings} from "../settings/displaySettingsStore.ts";
 import {streakPitch} from "@clickplanet/globe/domain/clickStreak.ts";
@@ -893,6 +893,13 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     let trapAimed = false
     let rallyAimed = false
     let pinAimed = false
+    const aiming = () => armed !== undefined || virusAimed || mineAimed || trapAimed || rallyAimed || pinAimed
+
+    // A position on the canvas, as canvasPosition gives it, in the CSS pixels the tags are placed in.
+    const tagPointOf = (at: Point): TagPoint => ({x: at.x / renderer.getPixelRatio(), y: at.y / renderer.getPixelRatio()})
+    // A tag covers the tiles under it: a tap there opens its player's card, and a hold or a hover finds no tile. While
+    // something is aimed, every tap aims and the tags take none.
+    const onTag = (at: Point) => !aiming() && (tags?.covers(tagPointOf(at)) ?? false)
 
     let restSwitchedOff = false
 
@@ -1728,7 +1735,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         juice.update(camera)
         if (tags) {
             const {width, height} = canvasSize()
-            tagsFading = tags.update(seconds, camera, width, height)
+            // A mouse lights the tag it is on; a finger has no hover.
+            const pointer = mouse && mouseOnCanvas && !aiming() ? tagPointOf(mouseOnCanvas) : undefined
+            tagsFading = tags.update(seconds, camera, width, height, pointer)
         }
         if (flushClears(seconds)) drawing = true
 
@@ -1795,7 +1804,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         endPeek()
         endTerritoryPeek()
         const pressed = !armed && event.pointerType !== "mouse" ? canvasPosition(event) : undefined
-        const pressedTile = pressed && picker.pick(camera, pressed.x, pressed.y)
+        const pressedTile = pressed && !onTag(pressed) ? picker.pick(camera, pressed.x, pressed.y) : undefined
         const orbit = orbiting()
         peek.begin(event, orbit || !loaded ? undefined : pressedTile, performance.now() / 1000)
         if (orbit) notePointed(pressedTile || undefined)
@@ -1899,6 +1908,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                 return
             }
         }
+
+        if (!aiming() && tags?.open(tagPointOf({x, y}))) return
 
         const tile = picker.pick(camera, x, y)
         if (tile === undefined) return
@@ -2404,7 +2415,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             if (!hold.holding) aimAt(surfacePoint(x, y))
             return true
         }
-        const hovered = picker.pick(camera, x, y)
+        const hovered = onTag({x, y}) ? undefined : picker.pick(camera, x, y)
         if (mouse) {
             const tile = orbit ? undefined : hovered
             const territory = orbit ? territoryAt(hovered) : undefined

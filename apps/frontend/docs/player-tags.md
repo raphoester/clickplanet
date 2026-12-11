@@ -19,7 +19,6 @@ Country Clicker shows a seat's name the same way: both games draw it with `creat
   bomb its point of impact, a virus the tile it was used on. A virus's later ticks show none.
 - **No tag for a change no player clicked**: a strike on a shield alone, a mine that explodes, a trap, a revert, an
   operator's write, a board switch, a season's wipe.
-- **The tag takes no pointer**, so a tap on it reaches the tile.
 - **The stream carries the account id alone** (`by_account_id` on a clicked `TileUpdate`, `BombDropped` and a virus's
   use: 38 bytes more on a clicked update). The name and the title come from the [nameplates](nameplates.md) and
   [badges](badges.md) stores, which batch and keep, so a player who clicks 100 times is read once. The pill stays hidden
@@ -29,6 +28,22 @@ Country Clicker shows a seat's name the same way: both games draw it with `creat
 - **A whole tag needs no frame**: it is placed when the globe draws or on the idle tick. Only a fading tag asks for
   ticks, for its 2 s (see [Drawing only when something changed](render-on-demand.md)).
 - **"Player names on the map" in Settings**, on by default.
+
+## A click on a tag
+
+**A click on a tag opens its player's card**, the card a name in the chat opens, on the flag the tag wears, as the
+holder card shows its take's flag. It takes no tile: a tag covers the tiles under it for a tap, a hold and a hover.
+
+- **The tag still takes no pointer: the globe asks the plates which tag a tap fell on** (`at`), as it asks the bonus
+  box. A tag that took the pointer, as a rally's pin does, would stop every drag that starts on it, and the tags stand
+  where players click. So a drag that starts on a tag turns the globe, and a drag that ends on one opens nothing
+  (`ClickOrDrag`).
+- **While something is aimed, every tap aims**: a bomb, a virus, a mine, a trap, a rally or a pin. No tag is lit and
+  no card opens.
+- **A mouse on a tag lights it**: the name underlined, as every name that opens a card, the plate a little brighter,
+  and the hand on the globe's box. The tile under it gets no hover light and no holder card. A finger has no hover.
+- **The cost: a tag hides the tiles under it from a tap.** Tags stand where players fight, so a tap meant for one of
+  those tiles opens a card. A hidden tag (behind the globe, or held back by an older one) covers nothing.
 
 ## The fake
 

@@ -26,3 +26,18 @@
 .player-tag-flag .country-flag {
     margin-right: 0;
 }
+
+/* The tag under the mouse (playerTags.ts): a click on it opens its player's card. Its name is underlined, as every name
+   that opens a card is, and the globe's box shows the hand: the plate itself takes no pointer. */
+.click-plate.player-tag--pointed {
+    filter: brightness(1.15);
+}
+
+.player-tag--pointed .player-tag-name {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.player-tags--pointed {
+    cursor: pointer;
+}
