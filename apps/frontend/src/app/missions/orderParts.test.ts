@@ -9,7 +9,7 @@ describe("orderText", () => {
         expect(orderText({kind: "takeIn", country: "br", goal: 200, taken: 0})).toBe("Take 200 tiles in Brazil")
         expect(orderText({kind: "takeFromIn", country: "dz", ground: "br", goal: 60, taken: 0})).toBe("Take 60 tiles from Algeria in Brazil")
         expect(orderText({kind: "takeIn", country: "us", goal: 5, taken: 0})).toBe("Take 5 tiles in the United States")
-        expect(orderText({kind: "breakShields", country: "pw", goal: 1450, reached: 0})).toBe("Break 1,450 shields of Palau")
+        expect(orderText({kind: "breakShields", country: "pw", goal: 1450, reached: 0})).toBe("Break 1,450 shields on tiles held by Palau")
     })
 
     it("says what the other kinds ask, one or many", () => {

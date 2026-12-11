@@ -27,7 +27,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/removals"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/removals/usecases/remove_message_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -56,7 +55,6 @@ type testSuite struct {
 	mutes         *inmemory_mute_storage.Storage
 	removed       *recordedRemovals
 	outbox        *cpatomic.FakeOutbox
-	cap           int
 	useCase       *judge_report_usecase.UseCase
 }
 
@@ -71,13 +69,11 @@ func (s *testSuite) SetupTest() {
 	s.authors = &fakeAuthors{}
 	s.judge = &fakeJudge{answer: judgements.Answer{
 		Category: judgements.CategoryOffence, Offending: []messages.MessageID{"m-2"}, What: "a slur",
-		Spend: judgements.Spend{Model: "claude-haiku-5-5", Input: 3000, Output: 300},
 	}}
 	s.history = inmemory_moderation_storage.New()
 	s.mutes = inmemory_mute_storage.New()
 	s.removed = &recordedRemovals{}
 	s.outbox = &cpatomic.FakeOutbox{}
-	s.cap = 10
 	s.build()
 }
 
@@ -90,9 +86,6 @@ func (s *testSuite) build() {
 		Authors:       s.authors,
 		History:       s.history,
 		Judge:         s.judge,
-		Calls: cpratelimit.New("judge", cpratelimit.Config{
-			PerSecond: float64(s.cap) / time.Hour.Seconds(), Burst: s.cap,
-		}, s.clock),
 		Transactioner: tx,
 		Remover: remove_message_usecase.New(tx, s.conversations, s.removed, s.history, &recordedFeed{}, window,
 			s.clock),
@@ -135,7 +128,6 @@ func (s *testSuite) TestAnOffenceRemovesMutesAndClosesTheReportInOneGo() {
 	out := s.judged(reportOf(first, "m-2"))
 
 	s.Equal(judgements.Acted, out.Judgement.TakeSnapshot().Verdict)
-	s.Equal(int64(3000), out.Spend.Input)
 	s.Equal([]messages.MessageID{"m-2"}, s.removed.ids)
 
 	kept := s.mutes.Kept()
@@ -269,23 +261,18 @@ func (s *testSuite) TestTheOperatorsOwnAccountIsNeverActedOn() {
 }
 
 func (s *testSuite) TestOnceTheHourlyCapIsSpentTheRestIsLeftOpen() {
-	s.cap = 1
-	s.build()
-	s.conversations.lines = append(s.conversations.lines,
-		judgements.Line{ID: "m-4", Account: raider, Room: messages.World, SentAt: now, Text: "<another slur>"})
-	s.judged(reportOf(first, "m-2"))
+	s.judge.err = judgements.ErrCapped
 
-	out := s.judged(reportOf(second, "m-4"))
+	out := s.judged(reportOf(first, "m-2"))
 
-	s.Equal(1, s.judge.calls)
 	s.Equal(judgements.LeftOpen, out.Judgement.TakeSnapshot().Verdict)
 	s.True(out.Judgement.TakeSnapshot().Flagged)
 	s.Contains(out.Judgement.TakeSnapshot().Reason, "cap")
 
-	s.clock.Advance(time.Hour)
-	third := s.judged(reportOf(judgements.ReportID{15: 3}, "m-4"))
+	s.judge.err = nil
+	again := s.judged(reportOf(second, "m-2"))
 	s.Equal(2, s.judge.calls, "a message left before it was judged is judged at the next report")
-	s.Equal(judgements.Acted, third.Judgement.TakeSnapshot().Verdict)
+	s.Equal(judgements.Acted, again.Judgement.TakeSnapshot().Verdict)
 }
 
 func (s *testSuite) TestWithNoKeyEveryReportIsLeftOpen() {
@@ -405,17 +392,3 @@ func (r *recordedRemovals) Save(ctx context.Context, removal removals.Snapshot) 
 type recordedFeed struct{}
 
 func (recordedFeed) Publish(feed.Update) {}
-
-func (s *testSuite) TestAReadThatFailsSpendsNothingOfTheCap() {
-	s.cap = 1
-	s.build()
-	cause := errors.New("postgres is down")
-	s.history.FailWith(cause)
-
-	_, err := s.useCase.Execute(s.T().Context(), reportOf(first, "m-2"))
-	s.Require().ErrorIs(err, cause)
-
-	s.history.FailWith(nil)
-	out := s.judged(reportOf(first, "m-2"))
-	s.Equal(judgements.Acted, out.Judgement.TakeSnapshot().Verdict, "the bus tried it again, and the cap still had its call")
-}

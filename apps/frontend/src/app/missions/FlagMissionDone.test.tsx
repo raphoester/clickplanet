@@ -27,7 +27,7 @@ describe("FlagMissionDone", () => {
         render(<FlagMissionDone mission={mission} country="fr" play={vi.fn()} onClose={vi.fn()}/>)
 
         expect(screen.getByRole("dialog", {name: "Congratulations! France"})).toBeDefined()
-        expect(screen.getByText(/Flag mission done: Break 450 shields of/)).toBeDefined()
+        expect(screen.getByText(/Flag mission done: Break 450 shields on tiles held by Palau/)).toBeDefined()
         expect(screen.getByText("+2 season points")).toBeDefined()
     })
 

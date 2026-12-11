@@ -69,6 +69,25 @@ func (s *Storage) OfMessage(
 	})
 }
 
+func (s *Storage) Judgements(context.Context) ([]judgements.Judgement, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.err != nil {
+		return nil, s.err
+	}
+	found := slices.Clone(s.kept)
+	slices.SortStableFunc(found, func(a, b judgements.Snapshot) int { return a.At.Compare(b.At) })
+	judged := make([]judgements.Judgement, 0, len(found))
+	for _, kept := range found {
+		judgement, err := kept.Restore()
+		if err != nil {
+			return nil, err //nolint:wrapcheck // the domain names it.
+		}
+		judged = append(judged, judgement)
+	}
+	return judged, nil
+}
+
 func (s *Storage) first(match func(judgements.Snapshot) bool) (judgements.Judgement, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

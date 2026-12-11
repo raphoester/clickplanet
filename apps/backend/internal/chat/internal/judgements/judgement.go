@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
@@ -51,6 +52,18 @@ var (
 	ErrNoJudge = errors.New("no judge")
 	// The judge would not judge this report, and would not the next time: the model refused it, or the API the request.
 	ErrUnjudgeable = errors.New("the judge cannot judge it")
+	ErrRefused     = fmt.Errorf("%w: the model refused", ErrUnjudgeable)
+	// The API refused the request itself, which a try again would not change: the model never read it.
+	ErrRejected = fmt.Errorf("%w: the API refused the request", ErrUnjudgeable)
+	ErrNoAnswer = errors.New("the model gave no answer the judge can read")
+	// The hourly cap of the judge's calls is spent: a report flood is left to the operator.
+	ErrCapped = errors.New("the hourly cap of judge calls is spent")
+)
+
+// The reasons of a judgement the model never made, though the message was judged.
+const (
+	ReasonPastRetention  = "the message is past the chat's retention, or was never kept"
+	ReasonRemovedAlready = "the message was removed already"
 )
 
 // One report's judgement, kept so that a report told again is judged once, and a message reported many times once.
@@ -89,6 +102,12 @@ func (s Snapshot) Restore() (Judgement, error) {
 
 func (j Judgement) TakeSnapshot() Snapshot { return j.snapshot }
 
+// Asked is true when the model read the report: what judged it, or a refusal or an answer the judge could not read.
+func (j Judgement) Asked() bool {
+	return j.snapshot.Judged && j.snapshot.Reason != ReasonPastRetention && j.snapshot.Reason != ReasonRemovedAlready &&
+		!strings.HasPrefix(j.snapshot.Reason, "unsure: "+ErrRejected.Error())
+}
+
 // What support keeps as the decision's comment: the reason, and who decided it.
 func (j Judgement) Comment() string {
 	return Client + ": " + j.snapshot.Reason
@@ -107,6 +126,8 @@ type Storage interface {
 	OfReport(ctx context.Context, report ReportID) (Judgement, error)
 	// The first judgement since then that judged the message. ErrNotJudged.
 	OfMessage(ctx context.Context, message messages.MessageID, since time.Time) (Judgement, error)
+	// Every judgement kept, the first judged first.
+	Judgements(ctx context.Context) ([]Judgement, error)
 	// A report judged twice keeps the first.
 	Save(ctx context.Context, judgement Judgement) error
 }

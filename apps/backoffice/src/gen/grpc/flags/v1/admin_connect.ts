@@ -5,7 +5,7 @@
 
 import { ListFlagsRequest, ListFlagsResponse } from "./flags_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
-import { AddTimeRequest, AddTimeResponse, AdminGrantCreditRequest, AdminGrantCreditResponse, ApproveSubmissionRequest, ApproveSubmissionResponse, CloseFlagRequest, CloseFlagResponse, CreateFlagUploadRequest, CreateFlagUploadResponse, DeleteRejectedPictureRequest, DeleteRejectedPictureResponse, ListCreditsRequest, ListCreditsResponse, ListSubmissionsRequest, ListSubmissionsResponse, OpenFlagRequest, OpenFlagResponse, OpenSubmittedFlagRequest, OpenSubmittedFlagResponse, RejectSubmissionRequest, RejectSubmissionResponse, RenameFlagRequest, RenameFlagResponse, ReopenSubmissionRequest, ReopenSubmissionResponse } from "./admin_pb.js";
+import { AddTimeRequest, AddTimeResponse, AdminGrantCreditRequest, AdminGrantCreditResponse, ApproveSubmissionRequest, ApproveSubmissionResponse, BackfillJudgeCallsRequest, BackfillJudgeCallsResponse, CloseFlagRequest, CloseFlagResponse, CreateFlagUploadRequest, CreateFlagUploadResponse, DeleteRejectedPictureRequest, DeleteRejectedPictureResponse, ListCreditsRequest, ListCreditsResponse, ListSubmissionsRequest, ListSubmissionsResponse, OpenFlagRequest, OpenFlagResponse, OpenSubmittedFlagRequest, OpenSubmittedFlagResponse, RejectSubmissionRequest, RejectSubmissionResponse, RenameFlagRequest, RenameFlagResponse, ReopenSubmissionRequest, ReopenSubmissionResponse } from "./admin_pb.js";
 
 /**
  * No authentication of its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
@@ -208,6 +208,20 @@ export const AdminService = {
       O: ListCreditsResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Records in arbitration each submission the judge ruled on before arbitration kept a record of the model's calls:
+     * the case as the game renders it now (the picture held, or the flag's public picture once opened), with the verdict
+     * and the reason kept. Never asks the model; a backfilled call says so. A submission whose picture is gone is left
+     * out. A second run records nothing. Run it with dry_run first.
+     *
+     * @generated from rpc flags.v1.AdminService.BackfillJudgeCalls
+     */
+    backfillJudgeCalls: {
+      name: "BackfillJudgeCalls",
+      I: BackfillJudgeCallsRequest,
+      O: BackfillJudgeCallsResponse,
+      kind: MethodKind.Unary,
     },
   }
 } as const;

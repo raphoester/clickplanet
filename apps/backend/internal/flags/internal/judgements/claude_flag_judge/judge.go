@@ -4,16 +4,14 @@ package claude_flag_judge
 import (
 	"context"
 	_ "embed"
-	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"time"
 
-	"github.com/anthropics/anthropic-sdk-go"
-	"github.com/anthropics/anthropic-sdk-go/option"
+	"connectrpc.com/connect"
 
+	arbitrationv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 )
 
 // The game's review rule, sent first.
@@ -21,60 +19,68 @@ import (
 //go:embed instructions.md
 var Instructions string
 
-const (
-	// Claude Haiku 5.5, which reads pictures: a flag is about two thousand tokens in.
-	DefaultModel = "claude-haiku-5-5"
+var ErrCapped = errors.New("the hourly cap of judge calls is spent")
 
-	maxTokens = 4000
-	// The buyer is on Stripe's page meanwhile.
-	timeout = 45 * time.Second
-	retries = 1
-)
+type Arbitration interface {
+	Arbitrate(
+		ctx context.Context, req *connect.Request[arbitrationv1.ArbitrateRequest],
+	) (*connect.Response[arbitrationv1.ArbitrateResponse], error)
+}
 
 type Judge struct {
-	client *anthropic.Client
-	model  string
+	arbitration Arbitration
 }
 
-func New(client *anthropic.Client, model string) *Judge {
-	if model == "" {
-		model = DefaultModel
-	}
-	return &Judge{client: client, model: model}
+func New(arbitration Arbitration) *Judge {
+	return &Judge{arbitration: arbitration}
 }
-
-var requestOptions = []option.RequestOption{option.WithRequestTimeout(timeout), option.WithMaxRetries(retries)}
 
 // Judge rules on a case. A refusal, or an answer the game cannot read, is unsure: the operator decides.
 func (j *Judge) Judge(ctx context.Context, sent judgements.Case) (judgements.Ruling, error) {
-	prompt, err := promptOf(sent)
+	request, err := RequestOf(sent)
 	if err != nil {
 		return judgements.Ruling{}, err
 	}
-	message, err := j.client.Messages.New(ctx, anthropic.MessageNewParams{
-		Model:     j.model,
-		MaxTokens: maxTokens,
-		System:    []anthropic.TextBlockParam{{Text: Instructions}},
-		Messages: []anthropic.MessageParam{anthropic.NewUserMessage(
-			anthropic.NewImageBlockBase64("image/png", base64.StdEncoding.EncodeToString(sent.Picture)),
-			anthropic.NewTextBlock(prompt),
-		)},
-		OutputConfig: anthropic.OutputConfigParam{
-			Effort: anthropic.OutputConfigEffortMedium,
-			Format: anthropic.JSONOutputFormatParam{Schema: answerSchema},
-		},
-	}, requestOptions...)
+	response, err := j.arbitration.Arbitrate(ctx, connect.NewRequest(request))
 	if err != nil {
-		return judgements.Ruling{}, fmt.Errorf("the model could not be asked: %w", cpanthropic.Redacted(err))
+		return judgements.Ruling{}, fmt.Errorf("the model could not be asked: %w", err)
 	}
-	switch message.StopReason {
-	case anthropic.StopReasonRefusal:
+	switch outcome := response.Msg.GetOutcome().(type) {
+	case *arbitrationv1.ArbitrateResponse_Answered:
+		return rulingOf(outcome.Answered), nil
+	case *arbitrationv1.ArbitrateResponse_Refused:
 		return judgements.Ruling{Verdict: judgements.Unsure, Why: "the model refused to judge it"}, nil
-	case anthropic.StopReasonEndTurn:
+	case *arbitrationv1.ArbitrateResponse_Stopped:
+		return judgements.Ruling{Verdict: judgements.Unsure, Why: "the model stopped on " + outcome.Stopped.GetStopReason()}, nil
+	case *arbitrationv1.ArbitrateResponse_NoKey:
+		return judgements.Ruling{}, judgements.ErrNoJudge
+	case *arbitrationv1.ArbitrateResponse_Capped:
+		return judgements.Ruling{}, ErrCapped
+	case *arbitrationv1.ArbitrateResponse_Rejected:
+		return judgements.Ruling{}, fmt.Errorf("the model could not be asked: %s", outcome.Rejected.GetWhy())
 	default:
-		return judgements.Ruling{Verdict: judgements.Unsure, Why: "the model stopped on " + string(message.StopReason)}, nil
+		return judgements.Ruling{}, fmt.Errorf("%w: %T", errUnknownOutcome, outcome)
 	}
-	return rulingOf(message.Content), nil
+}
+
+var errUnknownOutcome = errors.New("an outcome the judge does not know")
+
+// What arbitration sends the model of a case: the picture, then the case as JSON.
+func RequestOf(sent judgements.Case) (*arbitrationv1.ArbitrateRequest, error) {
+	prompt, err := promptOf(sent)
+	if err != nil {
+		return nil, err
+	}
+	return &arbitrationv1.ArbitrateRequest{
+		Task:         arbitrationv1.Task_TASK_FLAG_SUBMISSION,
+		Subject:      sent.Submission.String(),
+		Instructions: []*arbitrationv1.Instruction{{Text: Instructions}},
+		Content: &arbitrationv1.Content{Blocks: []*arbitrationv1.Block{
+			{Kind: &arbitrationv1.Block_Picture{Picture: &arbitrationv1.Picture{MediaType: "image/png", Data: sent.Picture}}},
+			{Kind: &arbitrationv1.Block_Text{Text: prompt}},
+		}},
+		AnswerSchema: answerSchema,
+	}, nil
 }
 
 type asked struct {
@@ -111,32 +117,18 @@ type answer struct {
 	Why     string `json:"why"`
 }
 
-var answerSchema = map[string]any{
-	"type":                 "object",
-	"additionalProperties": false,
-	"required":             []string{"verdict", "reason", "note", "why"},
-	"properties": map[string]any{
-		"verdict": map[string]any{"type": "string", "enum": []string{"approve", "reject", "unsure"}},
-		"reason": map[string]any{
-			"type": "string", "enum": []string{"", "not_a_place", "exists", "unreadable", "hateful", "other"},
-		},
-		"note": map[string]any{"type": "string"},
-		"why":  map[string]any{"type": "string"},
-	},
-}
+const answerSchema = `{"additionalProperties":false,"properties":{"note":{"type":"string"},` +
+	`"reason":{"enum":["","not_a_place","exists","unreadable","hateful","other"],"type":"string"},` +
+	`"verdict":{"enum":["approve","reject","unsure"],"type":"string"},"why":{"type":"string"}},` +
+	`"required":["verdict","reason","note","why"],"type":"object"}`
 
-// The answer is the one text block; thinking blocks come before it and are left.
-func rulingOf(content []anthropic.ContentBlockUnion) judgements.Ruling {
-	for i := range content {
-		text, ok := content[i].AsAny().(anthropic.TextBlock)
-		if !ok {
-			continue
-		}
-		var answered answer
-		if err := json.Unmarshal([]byte(text.Text), &answered); err != nil {
-			return judgements.Ruling{Verdict: judgements.Unsure, Why: "an answer the game cannot read"}
-		}
-		return judgements.ParseRuling(answered.Verdict, answered.Reason, answered.Note, answered.Why)
+func rulingOf(answered *arbitrationv1.Answered) judgements.Ruling {
+	if answered.Text == nil {
+		return judgements.Ruling{Verdict: judgements.Unsure, Why: "no answer"}
 	}
-	return judgements.Ruling{Verdict: judgements.Unsure, Why: "no answer"}
+	var read answer
+	if err := json.Unmarshal([]byte(answered.GetText()), &read); err != nil {
+		return judgements.Ruling{Verdict: judgements.Unsure, Why: "an answer the game cannot read"}
+	}
+	return judgements.ParseRuling(read.Verdict, read.Reason, read.Note, read.Why)
 }

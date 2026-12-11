@@ -2,7 +2,8 @@
 
 The flags module owns the catalog: the flags the game ships with, and the flags sold since. It also owns the players'
 submissions, the paid time of each sold flag, its holder, the Claude judge and the appeals. It hears no module and asks
-no module: the shop, the coins and promo ask and command it in its own words.
+only [arbitration](arbitration.md), for its judge's calls: the shop, the coins and promo ask and command it in its own
+words.
 
 ## The catalog
 
@@ -171,8 +172,13 @@ would.
 
 ## The judge
 
-A Claude model reviews each flag as it is sent, while its buyer is on Stripe's page. With no API key it is off, and
-the operator reviews every flag.
+A Claude model reviews each flag as it is sent, while its buyer is on Stripe's page. With no API key nothing is sent,
+and the operator reviews every flag.
+
+- **The model is called through [arbitration](arbitration.md)** (task `flag_submission`), which keeps the settings and a
+  record of each call. The flags keep the case (`judgements.Cases`), the policy (`claude_flag_judge`) and the effect.
+- **`BackfillJudgeCalls` records the submissions judged before arbitration**: each one whose picture is still kept,
+  held or published, rendered as the judge would send it now.
 
 - **It judges every waiting submission, paid or not**, so a flag paid a minute later is decided already.
 - **The review rule is in `judgements/claude_flag_judge/instructions.md`.** In short: the picture looks like a flag; it

@@ -44,6 +44,18 @@ func (s *StorageContractSuite) TestAJudgementIsReadBackByItsReport() {
 	s.Equal(kept.TakeSnapshot(), read.TakeSnapshot())
 }
 
+func (s *StorageContractSuite) TestEveryJudgementIsReadTheFirstJudgedFirst() {
+	later := s.saved(Snapshot{Report: ReportID{15: 1}, Verdict: Dismissed, Judged: true, Reason: "later", At: contractAt.Add(time.Hour)})
+	first := s.saved(Snapshot{Report: ReportID{15: 2}, Verdict: LeftOpen, Reason: "first", At: contractAt})
+
+	every, err := s.storage.Judgements(context.Background())
+
+	s.Require().NoError(err)
+	s.Require().Len(every, 2)
+	s.Equal(first.TakeSnapshot(), every[0].TakeSnapshot())
+	s.Equal(later.TakeSnapshot(), every[1].TakeSnapshot())
+}
+
 func (s *StorageContractSuite) TestAReportNeverJudgedIsNotJudged() {
 	_, err := s.storage.OfReport(context.Background(), ReportID{15: 1})
 	s.Require().ErrorIs(err, ErrNotJudged)

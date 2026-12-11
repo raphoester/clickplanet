@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package arbitration.v1;
+
+// The model's jobs, each named once. A task sets the model, the effort and the cap of its calls.
+enum Task {
+  TASK_UNSPECIFIED = 0;
+  // A regional flag a player sent: does it open?
+  TASK_FLAG_SUBMISSION = 1;
+  // A report of a player in the chat.
+  TASK_CHAT_REPORT = 2;
+}
+
+// A system block, in the order sent.
+message Instruction {
+  string text = 1;
+  // Marked for the API's cache, which keeps the blocks up to this one.
+  bool cached = 2;
+}
+
+// What the model reads of a case, in the order sent: the user's message.
+message Content {
+  repeated Block blocks = 1;
+}
+
+message Block {
+  oneof kind {
+    string text = 1;
+    // A picture sent with its bytes.
+    Picture picture = 2;
+    // A picture the API fetches.
+    PictureLink picture_link = 3;
+  }
+}
+
+message Picture {
+  // As the API takes it: "image/png", "image/gif", "image/jpeg" or "image/webp".
+  string media_type = 1;
+  bytes data = 2;
+}
+
+message PictureLink {
+  string url = 1;
+}

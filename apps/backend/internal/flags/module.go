@@ -11,6 +11,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1/arbitrationv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1/flagsv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/appeals/postgres_appeal_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/appeals/usecases/answer_appeal_usecase"
@@ -40,6 +41,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/admin_grant_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/appeal_submission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/approve_submission_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/backfill_judge_calls_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/close_flag_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_flag_upload_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_submission_upload_handler"
@@ -74,6 +76,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/claude_flag_judge"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/postgres_judgement_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/review_verdicts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/usecases/backfill_judge_calls_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/usecases/judge_submissions_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/judgements/usecases/keep_judgement_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/migrations"
@@ -93,7 +96,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/told_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/verdict_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
@@ -119,6 +121,12 @@ func NewModule(config Config) cpbootstrap.Module {
 }
 
 func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
+	internal, baseURL, err := props.Internal.Dial()
+	if err != nil {
+		return fmt.Errorf("failed to dial the other modules: %w", err)
+	}
+	arbitration := arbitrationv1connect.NewInternalServiceClient(internal, baseURL)
+
 	db := cppg.New(config.Database)
 	if err := db.ConnectCtx(ctx); err != nil {
 		return fmt.Errorf("failed to connect the flags module to postgres: %w", err)
@@ -190,6 +198,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	opening := catalog.NewOpening(random_flag_ids.Provider{}, clock)
 
 	judged := postgres_judgement_store.New(db)
+	cases := judgements.Cases{Judgements: judged, Submissions: submitted, Pictures: gallery, Flags: store}
 	appealed := postgres_appeal_store.New(db)
 
 	// The shop's payments: the time each bought, granted once, and taken back after a refund.
@@ -244,28 +253,21 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	uploadLimiter := cpratelimit.New("flags-upload-limiter", config.SubmissionUploads, clock)
 	props.Runners.Add(uploadLimiter)
 
+	approve := approve_submission_usecase.New(clock, gallery, db,
+		approve_submission_usecase.Stores{Submissions: submitted, Flags: store}, cpoutbox.New(db))
+	reject := reject_submission_usecase.New(clock, db, submitted, cpoutbox.New(db))
+	judging := judge_submissions_usecase.NewRunner(judgeEvery, judge_submissions_usecase.New(
+		clock, cases, claude_flag_judge.New(arbitration), review_verdicts.New(approve, reject),
+		keep_judgement_usecase.New(clock, db, submitted, judged, cpoutbox.New(db)),
+	), props.Logger)
+
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
 	runners := []cpbootstrap.Runner{
+		judging,
 		expire_flags_usecase.NewRunner(expiryInterval, expire_flags_usecase.New(clock, db, store, cpoutbox.New(db)),
 			props.Logger),
 		cpredis.CloseAfter(redis, props.Logger, opened, closed, renamed, anthems, granted, takenBack, released, answeredYes,
 			answeredNo, cpoutbox.NewRelay("flags-outbox", db, redis, props.Logger)),
-	}
-	approve := approve_submission_usecase.New(clock, gallery, db,
-		approve_submission_usecase.Stores{Submissions: submitted, Flags: store}, cpoutbox.New(db))
-	reject := reject_submission_usecase.New(clock, db, submitted, cpoutbox.New(db))
-	if config.Judge.keyed() {
-		judge, err := judgeOf(config.Judge)
-		if err != nil {
-			_ = redis.Close()
-			_ = db.Close()
-			return err
-		}
-		runners = append(runners, judge_submissions_usecase.NewRunner(judgeEvery, judge_submissions_usecase.New(
-			clock, judgements.Cases{Judgements: judged, Submissions: submitted, Pictures: gallery, Flags: store}, judge,
-			review_verdicts.New(approve, reject),
-			keep_judgement_usecase.New(clock, db, submitted, judged, cpoutbox.New(db)),
-		), props.Logger))
 	}
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, runners...))
@@ -340,23 +342,16 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			), messages),
 			GrantCreditHandler: admin_grant_credit_handler.New(grantCredit, uuid_credit_ids.Provider{}),
 			ListCreditsHandler: list_credits_handler.New(heldQuery),
+			BackfillJudgeCallsHandler: backfill_judge_calls_handler.New(
+				backfill_judge_calls_usecase.New(judged, cases, arbitration)),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount flags.v1.AdminService: %w", err)
 	}
 
 	props.Logger.Info("flags built", slog.String("schema", config.Database.Schema),
-		slog.Bool("pictures", config.Pictures.Enabled), slog.Bool("judge", config.Judge.keyed()))
+		slog.Bool("pictures", config.Pictures.Enabled))
 	return nil
-}
-
-// The judge of the flags sent, on a client of Anthropic's API built here.
-func judgeOf(config JudgeConfig) (*claude_flag_judge.Judge, error) {
-	client, err := cpanthropic.NewClient(config.Anthropic)
-	if err != nil {
-		return nil, fmt.Errorf("failed to build the flag judge's client of Anthropic's API: %w", err)
-	}
-	return claude_flag_judge.New(client, config.Model), nil
 }
 
 type Config struct {
@@ -371,20 +366,6 @@ type Config struct {
 	// While the shop sells, a submission reaches the operator's review once its time is paid. main sets it from the
 	// shop's config.
 	PaidReview bool
-	// A Claude model that reviews each flag as it is sent. With no key, the operator reviews every one.
-	Judge JudgeConfig
-}
-
-type JudgeConfig struct {
-	// ANTHROPIC_API_KEY.
-	Anthropic cpanthropic.Config
-	// Unset is claude_flag_judge.DefaultModel, Claude Haiku 5.5.
-	Model string
-}
-
-// Unkeyed, no flag is judged: the operator reviews every one.
-func (c JudgeConfig) keyed() bool {
-	return c.Anthropic.APIKey != ""
 }
 
 // How often the judge looks for flags sent: a buyer is on Stripe's page meanwhile.

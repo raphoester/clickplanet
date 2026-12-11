@@ -2,7 +2,6 @@ package chat
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -16,10 +15,13 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
 
 	moderationdata "github.com/raphoester/clickplanet.lol-backend/generated/moderation"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1/arbitrationv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1/supportv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/postgres_announcement_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_mute_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/backfill_judge_calls_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_history_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_history_handler/history_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_message_handler"
@@ -49,6 +51,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/postgres_conversations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/postgres_judgement_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/redis_outbox_sender"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/rpc_support_reports"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/usecases/backfill_judge_calls_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/usecases/judge_report_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/usecases/judge_report_usecase/log_judgement"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
@@ -94,7 +98,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/player_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/player_reported_subscriber"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpipblock"
@@ -200,23 +203,15 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to subscribe to chat.v1.AccountMuted: %w", err)
 	}
 
-	judging := config.Judge.withDefaults()
-	judge, err := judgeOf(judging)
-	if err != nil {
-		closeStores()
-		return err
-	}
-	judgeCalls := cpratelimit.New("judge-calls", cpratelimit.Config{
-		PerSecond: float64(judging.CallsPerHour) / time.Hour.Seconds(), Burst: judging.CallsPerHour,
-	}, cptime.SystemClock{})
-	props.Runners.Add(judgeCalls)
+	arbitration := arbitrationv1connect.NewInternalServiceClient(internal, baseURL)
+	judge := claude_judge.New(arbitration, moderationdata.Policy())
+	conversations := postgres_conversations.New(db)
 	judgeReport := log_judgement.New(judge_report_usecase.New(judge_report_usecase.Ports{
 		Judgements:    judgementStore,
-		Conversations: postgres_conversations.New(db),
+		Conversations: conversations,
 		Authors:       authors,
 		History:       moderationStore,
 		Judge:         judge,
-		Calls:         judgeCalls,
 		Transactioner: db,
 		Remover: remove_message_usecase.New(
 			db, messageStore, removalStore, moderationStore, updates, window, cptime.SystemClock{}),
@@ -299,6 +294,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		SetRaidModeHandler: set_raid_mode_handler.New(audit_set_raid_mode.New(
 			set_raid_mode_usecase.New(raidStore, cptime.SystemClock{}), props.Logger)),
 		GetRaidModeHandler: get_raid_mode_handler.New(raid_mode_query.NewPostgresQuery(db, cptime.SystemClock{})),
+		BackfillJudgeCallsHandler: backfill_judge_calls_handler.New(backfill_judge_calls_usecase.New(
+			judgementStore, rpc_support_reports.New(supportv1connect.NewInternalServiceClient(internal, baseURL)),
+			conversations, arbitration, window)),
 	}
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return chatv1connect.NewAdminServiceHandler(adminService, options...)
@@ -315,9 +313,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to mount chat.v1.InternalService: %w", err)
 	}
 
-	props.Logger.Info("chat built", slog.String("schema", config.Database.Schema),
-		slog.Bool("judge", judging.Anthropic.APIKey != ""), slog.String("judgeModel", judging.Model),
-		slog.Int("judgeCallsPerHour", judging.CallsPerHour))
+	props.Logger.Info("chat built", slog.String("schema", config.Database.Schema))
 
 	return nil
 }
@@ -335,42 +331,6 @@ type Config struct {
 	SeenLimiter     cpratelimit.Config
 
 	BlockedIPs []string
-
-	// The judge of the reports support tells: off with no key.
-	Judge JudgeConfig
-}
-
-type JudgeConfig struct {
-	// ANTHROPIC_API_KEY. None leaves every report to the operator, and sends nothing.
-	Anthropic cpanthropic.Config
-	// Unset is claude_judge.DefaultModel, Claude Haiku 5.5.
-	Model string
-	// The most reports judged by the model in an hour, so a report flood cannot spend more; the rest is left open.
-	CallsPerHour int
-}
-
-const defaultJudgeCallsPerHour = 6
-
-func (c JudgeConfig) withDefaults() JudgeConfig {
-	if c.Model == "" {
-		c.Model = claude_judge.DefaultModel
-	}
-	if c.CallsPerHour <= 0 {
-		c.CallsPerHour = defaultJudgeCallsPerHour
-	}
-	return c
-}
-
-// The judge on a client of Anthropic's API built here; with no key, one that sends nothing.
-func judgeOf(config JudgeConfig) (judge_report_usecase.Judge, error) {
-	client, err := cpanthropic.NewClient(config.Anthropic)
-	if errors.Is(err, cpanthropic.ErrNoKey) {
-		return claude_judge.Unkeyed{}, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("failed to build the judge's client of Anthropic's API: %w", err)
-	}
-	return claude_judge.New(client, config.Model, moderationdata.Policy()), nil
 }
 
 type StorageConfig struct {
