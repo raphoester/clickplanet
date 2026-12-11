@@ -79,7 +79,7 @@ import {useTerritoryCard} from "../territory/useTerritoryCard.ts";
 import {usePresence} from "../players/usePresence.ts";
 import {useRosterFeed} from "../players/useRosterFeed.ts";
 import {useProgressionEvents} from "../account/useProgressionEvents.ts";
-import {LevelReader, ProgressionListener, ProgressReader} from "../../backends/progression.ts";
+import {LevelReader, ProgressionListener, ProgressReader, TakesReader} from "../../backends/progression.ts";
 import {useGatesFeed} from "../bonus/gatesFeed.ts";
 import {useLevel, useLevelFeed} from "../level/levelStore.ts";
 import LevelLine from "../level/LevelLine.tsx";
@@ -252,6 +252,8 @@ export type Backends = {
     flagSubmissions: FlagSubmitter
     // What the page showed the account once, in any browser.
     guides: GuidesBackend
+    // The account's takes: a guided page that signs in to a player's account ends its guide.
+    takes: TakesReader
     // Time for a regional flag, paid on Stripe's page.
     shop: Shop
     // Goes to Stripe's page.
@@ -352,7 +354,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const race = useRace((standings) => standings.race)
     const [accepted] = useState(acceptedClicks)
     useGuidesFeed(backends.guides)
-    const front = useFrontGuide(props.front)
+    const front = useFrontGuide(props.front, backends.takes, ownAccountId)
     useGuidedTakes(front?.guided ?? false, accepted.listenForClicks)
     useLevelFeed(backends.levels, backends.sessions, {accountId: ownAccountId, linked, listenForClicks: accepted.listenForClicks})
     useCoinsFeed(backends.coins, {accountId: ownAccountId, linked})

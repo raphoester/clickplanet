@@ -75,6 +75,7 @@ import {SHARE_FLAG_PARAM, sharedCountry, sharedFlagCode, withoutSharedFlag} from
 import {linkedShot, withoutLinkedShot} from "./domain/linkedShot.ts"
 import {discordJoinAsked, withoutDiscordJoin} from "./domain/discordJoin.ts"
 import {decideFrontGuide, enterFrontGuide, FrontGuide} from "./app/frontGuide.ts"
+import {TakesReader} from "./backends/progression.ts"
 import {NO_ACCOUNT_GUIDES} from "./backends/guides.ts"
 import {ConnectGuidesBackend, newGuideServiceClient} from "./backends/guidesBackend.ts"
 import {useCountry} from "./app/countryStore.ts"
@@ -138,6 +139,7 @@ else chooseOnceListed(sharedFlagCode(page))
 const shot = linkedShot(page)
 const joinDiscord = discordJoinAsked(page)
 const browserTakes = enterFrontGuide()
+const NO_TAKES: TakesReader = {ownTakes: async () => undefined}
 const speaking = speakChosenLanguage()
 const seen = landingOf(page, handedReferrer() ?? document.referrer)
 const recruiterName = recruiterNameOf(page)
@@ -683,6 +685,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         flags: fakeFlags,
         flagSubmissions: fakeSubmissions,
         guides: NO_ACCOUNT_GUIDES,
+        takes: NO_TAKES,
         shop: fakeShop,
         // "Stripe" is paid at once: the page comes back from it in place, since a load would forget the fakes.
         toCheckout: (url) => {
@@ -690,7 +693,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             if (back) returnFromShop(back)
             else window.location.assign(url)
         },
-    }, visitFromMail(mailLink, fakeEmails), decideFrontGuide(browserTakes, {ownTakes: async () => undefined}))
+    }, visitFromMail(mailLink, fakeEmails), decideFrontGuide(browserTakes, NO_TAKES))
 } else {
     const backend = new PlanetBackend(newClickServiceClient(config), 100, session, newBonusServiceClient(config), boards)
     const board = boards.choose((signal) => backend.readBoard(signal)).then(boardOf)
@@ -774,6 +777,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         flags: new ConnectFlagsBackend(newFlagServiceClient(config), newFlagServiceClient(config, true)),
         flagSubmissions: new ConnectFlagSubmissions(newFlagServiceClient(config), session),
         guides: new ConnectGuidesBackend(newGuideServiceClient(config), session),
+        takes: progression,
         shop: new ConnectShop(newShopServiceClient(config), session),
         toCheckout: (url) => window.location.assign(url),
     }, visitFromMail(mailLink, new ConnectEmailKeyBackend(newEmailServiceClient(config))), decideFrontGuide(browserTakes, progression))

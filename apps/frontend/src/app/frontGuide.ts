@@ -78,8 +78,9 @@ export function countGuidedTake(storeOf: () => Store = browserStore) {
     }
 }
 
-// The front guide once known: none while the account's takes are read.
-export function useFrontGuide(front: Promise<FrontGuide>): FrontGuide | undefined {
+// The front guide once known: none while the account's takes are read. A guided page reads them again for each account
+// it comes to hold: a player who signs in, with no reload, to an account that played elsewhere is no newcomer.
+export function useFrontGuide(front: Promise<FrontGuide>, takes: TakesReader, accountId: string | undefined): FrontGuide | undefined {
     const [known, setKnown] = useState<{front: Promise<FrontGuide>, guide: FrontGuide}>()
     useEffect(() => {
         let live = true
@@ -90,7 +91,33 @@ export function useFrontGuide(front: Promise<FrontGuide>): FrontGuide | undefine
             live = false
         }
     }, [front])
-    return known?.front === front ? known.guide : undefined
+    const guide = known?.front === front ? known.guide : undefined
+    const guided = guide?.guided ?? false
+    useEffect(() => {
+        if (!guided || accountId === undefined) return
+        let live = true
+        takes.ownTakes().then(
+            (count) => {
+                if (!live || count === undefined || count < GUIDED_TAKES) return
+                endGuidedTakes()
+                setKnown({front, guide: NOT_GUIDED})
+            },
+            (e: unknown) => console.error("could not read the account's takes", e),
+        )
+        return () => {
+            live = false
+        }
+    }, [front, takes, guided, accountId])
+    return guide
+}
+
+// The browser's count is done: its next page reads no takes.
+export function endGuidedTakes(storeOf: () => Store = browserStore) {
+    try {
+        storeOf().setItem(FRONT_GUIDE_STORAGE_KEY, String(GUIDED_TAKES))
+    } catch (e) {
+        console.error("Could not end the guided takes", e)
+    }
 }
 
 export function useGuidedTakes(guided: boolean, listenForClicks: ListenForClicks) {
