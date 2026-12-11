@@ -46,10 +46,6 @@ func TestTheWaitingSubmissionsWithNoJudgementAreJudgedTheFirstSentFirst(t *testi
 	read, err := judged.Judgement(t.Context(), submissions.SubmissionID{15: 2})
 	require.NoError(t, err)
 	assert.Equal(t, unsure.TakeSnapshot(), read.TakeSnapshot())
-	every, err := judged.Judgements(t.Context())
-	require.NoError(t, err)
-	require.Len(t, every, 1)
-	assert.Equal(t, unsure.TakeSnapshot(), every[0].TakeSnapshot())
 	_, err = judged.Judgement(t.Context(), submissions.SubmissionID{15: 1})
 	require.ErrorIs(t, err, judgements.ErrUnjudged)
 

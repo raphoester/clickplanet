@@ -55,48 +55,17 @@ func (s *Store) OfMessage(
 	`, string(message), since.UTC())
 }
 
-func (s *Store) Judgements(ctx context.Context) ([]judgements.Judgement, error) {
-	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT `+columns+` FROM judgements ORDER BY judged_at, report_id`)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read the judgements: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-	var found []judgements.Judgement
-	for rows.Next() {
-		judgement, err := restored(rows)
-		if err != nil {
-			return nil, err
-		}
-		found = append(found, judgement)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed to read the judgements: %w", err)
-	}
-	return found, nil
-}
-
 func (s *Store) one(ctx context.Context, query string, args ...any) (judgements.Judgement, error) {
-	judgement, err := restored(s.db.On(ctx).QueryRowContext(ctx, query, args...))
-	if errors.Is(err, sql.ErrNoRows) {
-		return judgements.Judgement{}, judgements.ErrNotJudged
-	}
-	return judgement, err
-}
-
-type scanner interface {
-	Scan(dest ...any) error
-}
-
-func restored(row scanner) (judgements.Judgement, error) {
 	var (
 		report  uuid.UUID
 		snap    judgements.Snapshot
 		message string
 		verdict string
 	)
-	err := row.Scan(&report, &message, &verdict, &snap.Judged, &snap.Flagged, &snap.Reason, &snap.At)
+	err := s.db.On(ctx).QueryRowContext(ctx, query, args...).
+		Scan(&report, &message, &verdict, &snap.Judged, &snap.Flagged, &snap.Reason, &snap.At)
 	if errors.Is(err, sql.ErrNoRows) {
-		return judgements.Judgement{}, err //nolint:wrapcheck // the caller tells it apart.
+		return judgements.Judgement{}, judgements.ErrNotJudged
 	}
 	if err != nil {
 		return judgements.Judgement{}, fmt.Errorf("failed to read a judgement: %w", err)

@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
+import { Message, proto3 } from "@bufbuild/protobuf";
 import { Content, Instruction, Task } from "./call_pb.js";
 
 /**
@@ -375,120 +375,6 @@ export class Rejected extends Message<Rejected> {
 
   static equals(a: Rejected | PlainMessage<Rejected> | undefined, b: Rejected | PlainMessage<Rejected> | undefined): boolean {
     return proto3.util.equals(Rejected, a, b);
-  }
-}
-
-/**
- * @generated from message arbitration.v1.RecordPastRequest
- */
-export class RecordPastRequest extends Message<RecordPastRequest> {
-  /**
-   * @generated from field: arbitration.v1.Task task = 1;
-   */
-  task = Task.UNSPECIFIED;
-
-  /**
-   * @generated from field: string subject = 2;
-   */
-  subject = "";
-
-  /**
-   * The case as the game module renders it now, as near as it can to what the model read then.
-   *
-   * @generated from field: arbitration.v1.Content content = 3;
-   */
-  content?: Content;
-
-  /**
-   * What the game module kept of the judgement, as JSON.
-   *
-   * @generated from field: string answer = 4;
-   */
-  answer = "";
-
-  /**
-   * When the game module kept it.
-   *
-   * @generated from field: google.protobuf.Timestamp decided_at = 5;
-   */
-  decidedAt?: Timestamp;
-
-  /**
-   * True: answers whether it would record, and records nothing.
-   *
-   * @generated from field: bool dry_run = 6;
-   */
-  dryRun = false;
-
-  constructor(data?: PartialMessage<RecordPastRequest>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "arbitration.v1.RecordPastRequest";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "task", kind: "enum", T: proto3.getEnumType(Task) },
-    { no: 2, name: "subject", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 3, name: "content", kind: "message", T: Content },
-    { no: 4, name: "answer", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 5, name: "decided_at", kind: "message", T: Timestamp },
-    { no: 6, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RecordPastRequest {
-    return new RecordPastRequest().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RecordPastRequest {
-    return new RecordPastRequest().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RecordPastRequest {
-    return new RecordPastRequest().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: RecordPastRequest | PlainMessage<RecordPastRequest> | undefined, b: RecordPastRequest | PlainMessage<RecordPastRequest> | undefined): boolean {
-    return proto3.util.equals(RecordPastRequest, a, b);
-  }
-}
-
-/**
- * @generated from message arbitration.v1.RecordPastResponse
- */
-export class RecordPastResponse extends Message<RecordPastResponse> {
-  /**
-   * False for a subject recorded already.
-   *
-   * @generated from field: bool recorded = 1;
-   */
-  recorded = false;
-
-  constructor(data?: PartialMessage<RecordPastResponse>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "arbitration.v1.RecordPastResponse";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "recorded", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RecordPastResponse {
-    return new RecordPastResponse().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RecordPastResponse {
-    return new RecordPastResponse().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RecordPastResponse {
-    return new RecordPastResponse().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: RecordPastResponse | PlainMessage<RecordPastResponse> | undefined, b: RecordPastResponse | PlainMessage<RecordPastResponse> | undefined): boolean {
-    return proto3.util.equals(RecordPastResponse, a, b);
   }
 }
 

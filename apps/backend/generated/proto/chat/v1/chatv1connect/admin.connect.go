@@ -56,9 +56,6 @@ const (
 	// AdminServiceGetRaidModeProcedure is the fully-qualified name of the AdminService's GetRaidMode
 	// RPC.
 	AdminServiceGetRaidModeProcedure = "/chat.v1.AdminService/GetRaidMode"
-	// AdminServiceBackfillJudgeCallsProcedure is the fully-qualified name of the AdminService's
-	// BackfillJudgeCalls RPC.
-	AdminServiceBackfillJudgeCallsProcedure = "/chat.v1.AdminService/BackfillJudgeCalls"
 )
 
 // AdminServiceClient is a client for the chat.v1.AdminService service.
@@ -89,11 +86,6 @@ type AdminServiceClient interface {
 	SetRaidMode(context.Context, *connect.Request[v1.SetRaidModeRequest]) (*connect.Response[v1.SetRaidModeResponse], error)
 	// Whether raid mode runs now: since when, until when, and why. Nothing set when it does not.
 	GetRaidMode(context.Context, *connect.Request[v1.GetRaidModeRequest]) (*connect.Response[v1.GetRaidModeResponse], error)
-	// Records in arbitration each report the judge ruled on before arbitration kept a record of the model's calls, whose
-	// report and messages are still kept: the case as the chat renders it now, with the conversation as it stood at the
-	// judgement, and the verdict and the reason kept. Never asks the model; a backfilled call says so. A second run
-	// records nothing. Run it with dry_run first.
-	BackfillJudgeCalls(context.Context, *connect.Request[v1.BackfillJudgeCallsRequest]) (*connect.Response[v1.BackfillJudgeCallsResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the chat.v1.AdminService service. By default, it
@@ -166,27 +158,20 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		backfillJudgeCalls: connect.NewClient[v1.BackfillJudgeCallsRequest, v1.BackfillJudgeCallsResponse](
-			httpClient,
-			baseURL+AdminServiceBackfillJudgeCallsProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("BackfillJudgeCalls")),
-			connect.WithClientOptions(opts...),
-		),
 	}
 }
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	mute               *connect.Client[v1.MuteRequest, v1.MuteResponse]
-	unmute             *connect.Client[v1.UnmuteRequest, v1.UnmuteResponse]
-	getMute            *connect.Client[v1.GetMuteRequest, v1.GetMuteResponse]
-	removeMessage      *connect.Client[v1.RemoveMessageRequest, v1.RemoveMessageResponse]
-	getMessage         *connect.Client[v1.GetMessageRequest, v1.GetMessageResponse]
-	listMessages       *connect.Client[v1.ListMessagesRequest, v1.ListMessagesResponse]
-	listModeration     *connect.Client[v1.ListModerationRequest, v1.ListModerationResponse]
-	setRaidMode        *connect.Client[v1.SetRaidModeRequest, v1.SetRaidModeResponse]
-	getRaidMode        *connect.Client[v1.GetRaidModeRequest, v1.GetRaidModeResponse]
-	backfillJudgeCalls *connect.Client[v1.BackfillJudgeCallsRequest, v1.BackfillJudgeCallsResponse]
+	mute           *connect.Client[v1.MuteRequest, v1.MuteResponse]
+	unmute         *connect.Client[v1.UnmuteRequest, v1.UnmuteResponse]
+	getMute        *connect.Client[v1.GetMuteRequest, v1.GetMuteResponse]
+	removeMessage  *connect.Client[v1.RemoveMessageRequest, v1.RemoveMessageResponse]
+	getMessage     *connect.Client[v1.GetMessageRequest, v1.GetMessageResponse]
+	listMessages   *connect.Client[v1.ListMessagesRequest, v1.ListMessagesResponse]
+	listModeration *connect.Client[v1.ListModerationRequest, v1.ListModerationResponse]
+	setRaidMode    *connect.Client[v1.SetRaidModeRequest, v1.SetRaidModeResponse]
+	getRaidMode    *connect.Client[v1.GetRaidModeRequest, v1.GetRaidModeResponse]
 }
 
 // Mute calls chat.v1.AdminService.Mute.
@@ -234,11 +219,6 @@ func (c *adminServiceClient) GetRaidMode(ctx context.Context, req *connect.Reque
 	return c.getRaidMode.CallUnary(ctx, req)
 }
 
-// BackfillJudgeCalls calls chat.v1.AdminService.BackfillJudgeCalls.
-func (c *adminServiceClient) BackfillJudgeCalls(ctx context.Context, req *connect.Request[v1.BackfillJudgeCallsRequest]) (*connect.Response[v1.BackfillJudgeCallsResponse], error) {
-	return c.backfillJudgeCalls.CallUnary(ctx, req)
-}
-
 // AdminServiceHandler is an implementation of the chat.v1.AdminService service.
 type AdminServiceHandler interface {
 	// Takes a player's chat away and leaves it the map: its account, and its network (the /64 of its latest message, or
@@ -267,11 +247,6 @@ type AdminServiceHandler interface {
 	SetRaidMode(context.Context, *connect.Request[v1.SetRaidModeRequest]) (*connect.Response[v1.SetRaidModeResponse], error)
 	// Whether raid mode runs now: since when, until when, and why. Nothing set when it does not.
 	GetRaidMode(context.Context, *connect.Request[v1.GetRaidModeRequest]) (*connect.Response[v1.GetRaidModeResponse], error)
-	// Records in arbitration each report the judge ruled on before arbitration kept a record of the model's calls, whose
-	// report and messages are still kept: the case as the chat renders it now, with the conversation as it stood at the
-	// judgement, and the verdict and the reason kept. Never asks the model; a backfilled call says so. A second run
-	// records nothing. Run it with dry_run first.
-	BackfillJudgeCalls(context.Context, *connect.Request[v1.BackfillJudgeCallsRequest]) (*connect.Response[v1.BackfillJudgeCallsResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -340,12 +315,6 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
-	adminServiceBackfillJudgeCallsHandler := connect.NewUnaryHandler(
-		AdminServiceBackfillJudgeCallsProcedure,
-		svc.BackfillJudgeCalls,
-		connect.WithSchema(adminServiceMethods.ByName("BackfillJudgeCalls")),
-		connect.WithHandlerOptions(opts...),
-	)
 	return "/chat.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceMuteProcedure:
@@ -366,8 +335,6 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceSetRaidModeHandler.ServeHTTP(w, r)
 		case AdminServiceGetRaidModeProcedure:
 			adminServiceGetRaidModeHandler.ServeHTTP(w, r)
-		case AdminServiceBackfillJudgeCallsProcedure:
-			adminServiceBackfillJudgeCallsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -411,8 +378,4 @@ func (UnimplementedAdminServiceHandler) SetRaidMode(context.Context, *connect.Re
 
 func (UnimplementedAdminServiceHandler) GetRaidMode(context.Context, *connect.Request[v1.GetRaidModeRequest]) (*connect.Response[v1.GetRaidModeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.AdminService.GetRaidMode is not implemented"))
-}
-
-func (UnimplementedAdminServiceHandler) BackfillJudgeCalls(context.Context, *connect.Request[v1.BackfillJudgeCallsRequest]) (*connect.Response[v1.BackfillJudgeCallsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.AdminService.BackfillJudgeCalls is not implemented"))
 }

@@ -53,8 +53,6 @@ func ReasonOf(reason supportv1.ReportReason) Reason {
 	return ReasonOther
 }
 
-var ErrReportGone = errors.New("support keeps the report no more")
-
 // What support tells: a player reported another one.
 type Report struct {
 	ID       ReportID

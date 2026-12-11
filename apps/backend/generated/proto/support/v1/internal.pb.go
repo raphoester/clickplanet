@@ -9,7 +9,6 @@ package supportv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -21,142 +20,6 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
-
-type GetReportRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ReportId      string                 `protobuf:"bytes,1,opt,name=report_id,json=reportId,proto3" json:"report_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetReportRequest) Reset() {
-	*x = GetReportRequest{}
-	mi := &file_support_v1_internal_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetReportRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetReportRequest) ProtoMessage() {}
-
-func (x *GetReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_support_v1_internal_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetReportRequest.ProtoReflect.Descriptor instead.
-func (*GetReportRequest) Descriptor() ([]byte, []int) {
-	return file_support_v1_internal_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *GetReportRequest) GetReportId() string {
-	if x != nil {
-		return x.ReportId
-	}
-	return ""
-}
-
-type GetReportResponse struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	ReportId          string                 `protobuf:"bytes,1,opt,name=report_id,json=reportId,proto3" json:"report_id,omitempty"`
-	ReporterAccountId string                 `protobuf:"bytes,2,opt,name=reporter_account_id,json=reporterAccountId,proto3" json:"reporter_account_id,omitempty"`
-	ReportedAccountId string                 `protobuf:"bytes,3,opt,name=reported_account_id,json=reportedAccountId,proto3" json:"reported_account_id,omitempty"`
-	Reason            ReportReason           `protobuf:"varint,4,opt,name=reason,proto3,enum=support.v1.ReportReason" json:"reason,omitempty"`
-	Text              string                 `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
-	MessageId         string                 `protobuf:"bytes,6,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
-	ReportedAt        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=reported_at,json=reportedAt,proto3" json:"reported_at,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
-}
-
-func (x *GetReportResponse) Reset() {
-	*x = GetReportResponse{}
-	mi := &file_support_v1_internal_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetReportResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetReportResponse) ProtoMessage() {}
-
-func (x *GetReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_support_v1_internal_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetReportResponse.ProtoReflect.Descriptor instead.
-func (*GetReportResponse) Descriptor() ([]byte, []int) {
-	return file_support_v1_internal_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *GetReportResponse) GetReportId() string {
-	if x != nil {
-		return x.ReportId
-	}
-	return ""
-}
-
-func (x *GetReportResponse) GetReporterAccountId() string {
-	if x != nil {
-		return x.ReporterAccountId
-	}
-	return ""
-}
-
-func (x *GetReportResponse) GetReportedAccountId() string {
-	if x != nil {
-		return x.ReportedAccountId
-	}
-	return ""
-}
-
-func (x *GetReportResponse) GetReason() ReportReason {
-	if x != nil {
-		return x.Reason
-	}
-	return ReportReason_REPORT_REASON_UNSPECIFIED
-}
-
-func (x *GetReportResponse) GetText() string {
-	if x != nil {
-		return x.Text
-	}
-	return ""
-}
-
-func (x *GetReportResponse) GetMessageId() string {
-	if x != nil {
-		return x.MessageId
-	}
-	return ""
-}
-
-func (x *GetReportResponse) GetReportedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.ReportedAt
-	}
-	return nil
-}
 
 type InternalDecideReportRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
@@ -170,7 +33,7 @@ type InternalDecideReportRequest struct {
 
 func (x *InternalDecideReportRequest) Reset() {
 	*x = InternalDecideReportRequest{}
-	mi := &file_support_v1_internal_proto_msgTypes[2]
+	mi := &file_support_v1_internal_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -182,7 +45,7 @@ func (x *InternalDecideReportRequest) String() string {
 func (*InternalDecideReportRequest) ProtoMessage() {}
 
 func (x *InternalDecideReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_support_v1_internal_proto_msgTypes[2]
+	mi := &file_support_v1_internal_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -195,7 +58,7 @@ func (x *InternalDecideReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InternalDecideReportRequest.ProtoReflect.Descriptor instead.
 func (*InternalDecideReportRequest) Descriptor() ([]byte, []int) {
-	return file_support_v1_internal_proto_rawDescGZIP(), []int{2}
+	return file_support_v1_internal_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *InternalDecideReportRequest) GetReportId() string {
@@ -227,7 +90,7 @@ type InternalDecideReportResponse struct {
 
 func (x *InternalDecideReportResponse) Reset() {
 	*x = InternalDecideReportResponse{}
-	mi := &file_support_v1_internal_proto_msgTypes[3]
+	mi := &file_support_v1_internal_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -239,7 +102,7 @@ func (x *InternalDecideReportResponse) String() string {
 func (*InternalDecideReportResponse) ProtoMessage() {}
 
 func (x *InternalDecideReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_support_v1_internal_proto_msgTypes[3]
+	mi := &file_support_v1_internal_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -252,7 +115,7 @@ func (x *InternalDecideReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InternalDecideReportResponse.ProtoReflect.Descriptor instead.
 func (*InternalDecideReportResponse) Descriptor() ([]byte, []int) {
-	return file_support_v1_internal_proto_rawDescGZIP(), []int{3}
+	return file_support_v1_internal_proto_rawDescGZIP(), []int{1}
 }
 
 var File_support_v1_internal_proto protoreflect.FileDescriptor
@@ -260,26 +123,13 @@ var File_support_v1_internal_proto protoreflect.FileDescriptor
 const file_support_v1_internal_proto_rawDesc = "" +
 	"\n" +
 	"\x19support/v1/internal.proto\x12\n" +
-	"support.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16support/v1/admin.proto\x1a\x18support/v1/support.proto\"/\n" +
-	"\x10GetReportRequest\x12\x1b\n" +
-	"\treport_id\x18\x01 \x01(\tR\breportId\"\xb2\x02\n" +
-	"\x11GetReportResponse\x12\x1b\n" +
-	"\treport_id\x18\x01 \x01(\tR\breportId\x12.\n" +
-	"\x13reporter_account_id\x18\x02 \x01(\tR\x11reporterAccountId\x12.\n" +
-	"\x13reported_account_id\x18\x03 \x01(\tR\x11reportedAccountId\x120\n" +
-	"\x06reason\x18\x04 \x01(\x0e2\x18.support.v1.ReportReasonR\x06reason\x12\x12\n" +
-	"\x04text\x18\x05 \x01(\tR\x04text\x12\x1d\n" +
-	"\n" +
-	"message_id\x18\x06 \x01(\tR\tmessageId\x12;\n" +
-	"\vreported_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"reportedAt\"\x89\x01\n" +
+	"support.v1\x1a\x16support/v1/admin.proto\"\x89\x01\n" +
 	"\x1bInternalDecideReportRequest\x12\x1b\n" +
 	"\treport_id\x18\x01 \x01(\tR\breportId\x123\n" +
 	"\aoutcome\x18\x02 \x01(\x0e2\x19.support.v1.ReportOutcomeR\aoutcome\x12\x18\n" +
 	"\acomment\x18\x03 \x01(\tR\acomment\"\x1e\n" +
-	"\x1cInternalDecideReportResponse2\xc8\x01\n" +
-	"\x0fInternalService\x12M\n" +
-	"\tGetReport\x12\x1c.support.v1.GetReportRequest\x1a\x1d.support.v1.GetReportResponse\"\x03\x90\x02\x01\x12f\n" +
+	"\x1cInternalDecideReportResponse2y\n" +
+	"\x0fInternalService\x12f\n" +
 	"\fDecideReport\x12'.support.v1.InternalDecideReportRequest\x1a(.support.v1.InternalDecideReportResponse\"\x03\x90\x02\x02B\xbc\x01\n" +
 	"\x0ecom.support.v1B\rInternalProtoP\x01ZRgithub.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1;supportv1\xa2\x02\x03SXX\xaa\x02\n" +
 	"Support.V1\xca\x02\n" +
@@ -297,29 +147,21 @@ func file_support_v1_internal_proto_rawDescGZIP() []byte {
 	return file_support_v1_internal_proto_rawDescData
 }
 
-var file_support_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_support_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_support_v1_internal_proto_goTypes = []any{
-	(*GetReportRequest)(nil),             // 0: support.v1.GetReportRequest
-	(*GetReportResponse)(nil),            // 1: support.v1.GetReportResponse
-	(*InternalDecideReportRequest)(nil),  // 2: support.v1.InternalDecideReportRequest
-	(*InternalDecideReportResponse)(nil), // 3: support.v1.InternalDecideReportResponse
-	(ReportReason)(0),                    // 4: support.v1.ReportReason
-	(*timestamppb.Timestamp)(nil),        // 5: google.protobuf.Timestamp
-	(ReportOutcome)(0),                   // 6: support.v1.ReportOutcome
+	(*InternalDecideReportRequest)(nil),  // 0: support.v1.InternalDecideReportRequest
+	(*InternalDecideReportResponse)(nil), // 1: support.v1.InternalDecideReportResponse
+	(ReportOutcome)(0),                   // 2: support.v1.ReportOutcome
 }
 var file_support_v1_internal_proto_depIdxs = []int32{
-	4, // 0: support.v1.GetReportResponse.reason:type_name -> support.v1.ReportReason
-	5, // 1: support.v1.GetReportResponse.reported_at:type_name -> google.protobuf.Timestamp
-	6, // 2: support.v1.InternalDecideReportRequest.outcome:type_name -> support.v1.ReportOutcome
-	0, // 3: support.v1.InternalService.GetReport:input_type -> support.v1.GetReportRequest
-	2, // 4: support.v1.InternalService.DecideReport:input_type -> support.v1.InternalDecideReportRequest
-	1, // 5: support.v1.InternalService.GetReport:output_type -> support.v1.GetReportResponse
-	3, // 6: support.v1.InternalService.DecideReport:output_type -> support.v1.InternalDecideReportResponse
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	2, // 0: support.v1.InternalDecideReportRequest.outcome:type_name -> support.v1.ReportOutcome
+	0, // 1: support.v1.InternalService.DecideReport:input_type -> support.v1.InternalDecideReportRequest
+	1, // 2: support.v1.InternalService.DecideReport:output_type -> support.v1.InternalDecideReportResponse
+	2, // [2:3] is the sub-list for method output_type
+	1, // [1:2] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_support_v1_internal_proto_init() }
@@ -328,14 +170,13 @@ func file_support_v1_internal_proto_init() {
 		return
 	}
 	file_support_v1_admin_proto_init()
-	file_support_v1_support_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_support_v1_internal_proto_rawDesc), len(file_support_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

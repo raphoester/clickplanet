@@ -110,10 +110,6 @@ func (s *Store) Call(ctx context.Context, id calls.CallID) (calls.Call, error) {
 	return found[0], nil
 }
 
-func (s *Store) CallsOf(ctx context.Context, task calls.Task, subject calls.Subject) ([]calls.Call, error) {
-	return s.restored(ctx, `WHERE c.task = $1::task AND c.subject = $2`, string(task), string(subject))
-}
-
 func (s *Store) restored(ctx context.Context, where string, args ...any) ([]calls.Call, error) {
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
 		SELECT c.id, c.task, c.subject, c.origin, c.model, c.effort, c.max_tokens, t.text, c.content, c.answer,

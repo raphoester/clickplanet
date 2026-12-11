@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
@@ -102,12 +101,6 @@ func (s Snapshot) Restore() (Judgement, error) {
 
 func (j Judgement) TakeSnapshot() Snapshot { return j.snapshot }
 
-// Asked is true when the model read the report: what judged it, or a refusal or an answer the judge could not read.
-func (j Judgement) Asked() bool {
-	return j.snapshot.Judged && j.snapshot.Reason != ReasonPastRetention && j.snapshot.Reason != ReasonRemovedAlready &&
-		!strings.HasPrefix(j.snapshot.Reason, "unsure: "+ErrRejected.Error())
-}
-
 // What support keeps as the decision's comment: the reason, and who decided it.
 func (j Judgement) Comment() string {
 	return Client + ": " + j.snapshot.Reason
@@ -126,8 +119,6 @@ type Storage interface {
 	OfReport(ctx context.Context, report ReportID) (Judgement, error)
 	// The first judgement since then that judged the message. ErrNotJudged.
 	OfMessage(ctx context.Context, message messages.MessageID, since time.Time) (Judgement, error)
-	// Every judgement kept, the first judged first.
-	Judgements(ctx context.Context) ([]Judgement, error)
 	// A report judged twice keeps the first.
 	Save(ctx context.Context, judgement Judgement) error
 }

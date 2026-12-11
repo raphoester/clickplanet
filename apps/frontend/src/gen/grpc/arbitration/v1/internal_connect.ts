@@ -3,8 +3,8 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ArbitrateRequest, ArbitrateResponse, RecordPastRequest, RecordPastResponse } from "./internal_pb.js";
-import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
+import { ArbitrateRequest, ArbitrateResponse } from "./internal_pb.js";
+import { MethodKind } from "@bufbuild/protobuf";
 
 /**
  * What a game module asks of arbitration. Never the public router.
@@ -26,19 +26,6 @@ export const InternalService = {
       I: ArbitrateRequest,
       O: ArbitrateResponse,
       kind: MethodKind.Unary,
-    },
-    /**
-     * Records a case judged before arbitration kept any record, with the answer the game module kept. Never asks the
-     * model. A subject recorded already is left: a second run records nothing.
-     *
-     * @generated from rpc arbitration.v1.InternalService.RecordPast
-     */
-    recordPast: {
-      name: "RecordPast",
-      I: RecordPastRequest,
-      O: RecordPastResponse,
-      kind: MethodKind.Unary,
-      idempotency: MethodIdempotency.Idempotent,
     },
   }
 } as const;

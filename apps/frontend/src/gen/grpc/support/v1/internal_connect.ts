@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetReportRequest, GetReportResponse, InternalDecideReportRequest, InternalDecideReportResponse } from "./internal_pb.js";
+import { InternalDecideReportRequest, InternalDecideReportResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -14,18 +14,6 @@ import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 export const InternalService = {
   typeName: "support.v1.InternalService",
   methods: {
-    /**
-     * A report support still keeps, as PlayerReported told it. NotFound for a report it keeps no more.
-     *
-     * @generated from rpc support.v1.InternalService.GetReport
-     */
-    getReport: {
-      name: "GetReport",
-      I: GetReportRequest,
-      O: GetReportResponse,
-      kind: MethodKind.Unary,
-      idempotency: MethodIdempotency.NoSideEffects,
-    },
     /**
      * Closes a report, as AdminService/DecideReport does, once: report_id is the call's key, so a report decided already,
      * by the operator or by this call made again, keeps its decision. FailedPrecondition for a report no longer kept;

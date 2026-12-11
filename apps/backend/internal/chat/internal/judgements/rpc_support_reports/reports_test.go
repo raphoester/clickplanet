@@ -20,12 +20,6 @@ type support struct {
 	err   error
 }
 
-func (s *support) GetReport(
-	context.Context, *connect.Request[supportv1.GetReportRequest],
-) (*connect.Response[supportv1.GetReportResponse], error) {
-	return nil, connect.NewError(connect.CodeNotFound, errors.New("no report"))
-}
-
 func (s *support) DecideReport(
 	_ context.Context, req *connect.Request[supportv1.InternalDecideReportRequest],
 ) (*connect.Response[supportv1.InternalDecideReportResponse], error) {

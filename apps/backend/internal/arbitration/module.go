@@ -19,7 +19,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/get_call_picture_handler/picture_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/list_calls_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/list_calls_handler/calls_query"
-	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/record_past_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/claude_model"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/postgres_call_store"
@@ -27,7 +26,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/usecases/arbitrate_usecase/log_arbitrate"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/usecases/erase_call_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/usecases/erase_call_usecase/audit_erase_call"
-	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/usecases/record_past_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
@@ -84,7 +82,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	internal := arbitrationv1controller.InternalService{
 		ArbitrateHandler: arbitrate_handler.New(log_arbitrate.New(
 			arbitrate_usecase.New(calls.NewDesk(settings, caps), model, store, clock), props.Logger)),
-		RecordPastHandler: record_past_handler.New(record_past_usecase.New(store)),
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return arbitrationv1connect.NewInternalServiceHandler(internal, options...)

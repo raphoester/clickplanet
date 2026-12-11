@@ -20,8 +20,7 @@ var (
 	ErrInvalidJudgement = errors.New("a judgement kept in no state it can be in")
 	ErrUnjudged         = errors.New("the judge never judged this submission")
 	// No key to the model: the operator reviews every submission.
-	ErrNoJudge     = errors.New("no judge")
-	ErrPictureGone = errors.New("the bucket keeps the picture no more")
+	ErrNoJudge = errors.New("no judge")
 )
 
 type Verdict string

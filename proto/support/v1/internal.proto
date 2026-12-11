@@ -2,37 +2,16 @@ syntax = "proto3";
 
 package support.v1;
 
-import "google/protobuf/timestamp.proto";
 import "support/v1/admin.proto";
-import "support/v1/support.proto";
 
 // What another backend module asks of support. Never the public router.
 service InternalService {
-  // A report support still keeps, as PlayerReported told it. NotFound for a report it keeps no more.
-  rpc GetReport(GetReportRequest) returns (GetReportResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-
   // Closes a report, as AdminService/DecideReport does, once: report_id is the call's key, so a report decided already,
   // by the operator or by this call made again, keeps its decision. FailedPrecondition for a report no longer kept;
   // InvalidArgument for a bad id or no outcome.
   rpc DecideReport(InternalDecideReportRequest) returns (InternalDecideReportResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-}
-
-message GetReportRequest {
-  string report_id = 1;
-}
-
-message GetReportResponse {
-  string report_id = 1;
-  string reporter_account_id = 2;
-  string reported_account_id = 3;
-  ReportReason reason = 4;
-  string text = 5;
-  string message_id = 6;
-  google.protobuf.Timestamp reported_at = 7;
 }
 
 message InternalDecideReportRequest {

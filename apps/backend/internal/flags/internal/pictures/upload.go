@@ -75,8 +75,6 @@ type Bucket interface {
 	// Held is the picture kept in private under the key: ErrUnknownHeld when there is none.
 	Held(ctx context.Context, key string, most int64) ([]byte, error)
 	Drop(ctx context.Context, key string) error
-	// Public is the picture made public under the key: ErrUnknownHeld when there is none.
-	Public(ctx context.Context, key string, most int64) ([]byte, error)
 }
 
 func NewGallery(bucket Bucket, rules Rules) Gallery {
@@ -130,19 +128,6 @@ func (g Gallery) Held(ctx context.Context, key string, picture Picture) ([]byte,
 	sum := sha256.Sum256(png)
 	if hex.EncodeToString(sum[:]) != picture.hash {
 		return nil, fmt.Errorf("%w: %s", ErrNotThePicture, key)
-	}
-	return png, nil
-}
-
-// Published is the picture made public, checked to be the one drawn.
-func (g Gallery) Published(ctx context.Context, picture Picture) ([]byte, error) {
-	png, err := g.bucket.Public(ctx, picture.Key(), g.rules.MaxBytes)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read the picture made public: %w", err)
-	}
-	sum := sha256.Sum256(png)
-	if hex.EncodeToString(sum[:]) != picture.hash {
-		return nil, fmt.Errorf("%w: %s", ErrNotThePicture, picture.Key())
 	}
 	return png, nil
 }
