@@ -231,6 +231,6 @@ describe("TerritoryCard", () => {
         ], flagMission: {id: "flag", order: {kind: "breakShields", country: "es", goal: 30, reached: 0}, points: 5, done: false}}})
 
         const lines = within(screen.getByRole("list", {name: "Your missions here"})).getAllByRole("listitem")
-        expect(lines.map((line) => line.textContent?.replace(/\s+/g, " "))).toEqual(["Mission: Take 300 tiles in Italy", "Flag mission: Break 30 shields of Spain"])
+        expect(lines.map((line) => line.textContent?.replace(/\s+/g, " "))).toEqual(["Mission: Take 300 tiles in Italy", "Flag mission: Break 30 shields on tiles held by Spain"])
     })
 })

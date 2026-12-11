@@ -112,7 +112,7 @@ describe("MissionsPlace", () => {
         }}))
 
         const flag = screen.getByRole("region", {name: "Flag mission"})
-        expect(flag.textContent).toContain("Break 300 shields of")
+        expect(flag.textContent).toContain("Break 300 shields on tiles held by")
         expect(flag.textContent).toContain("Algeria")
         expect(flag.textContent).toContain("+2 points")
         expect(screen.getByText("120/300")).toBeDefined()
