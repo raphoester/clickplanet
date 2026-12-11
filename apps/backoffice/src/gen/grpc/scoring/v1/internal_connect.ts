@@ -117,7 +117,8 @@ export const InternalService = {
     },
     /**
      * Gives a country points in every book open at granted_at, beside its rounds' points: no round won, no tiebreak.
-     * grant_id names the grant: called again, it grants nothing more. InvalidArgument for a bad id or no time.
+     * grant_id names the grant: called again, it grants nothing more. InvalidArgument for a bad id or no time;
+     * FailedPrecondition for no country or no points.
      *
      * @generated from rpc scoring.v1.InternalService.GrantPoints
      */

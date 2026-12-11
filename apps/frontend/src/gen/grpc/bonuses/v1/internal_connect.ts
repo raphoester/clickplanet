@@ -78,7 +78,8 @@ export const InternalService = {
     },
     /**
      * Pays a level an account reached by playing: every stack of the kinds it may be drawn filled to its size. grant_id
-     * names the level-up: called again, it fills nothing more. InvalidArgument for a bad id or kind.
+     * names the level-up: called again, it fills nothing more. InvalidArgument for a bad id or kind; planet's refusal
+     * of the fill comes back with its code.
      *
      * @generated from rpc bonuses.v1.InternalService.PayLevelUp
      */

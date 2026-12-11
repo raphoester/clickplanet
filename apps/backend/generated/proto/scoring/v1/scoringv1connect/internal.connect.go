@@ -85,7 +85,8 @@ type InternalServiceClient interface {
 	// The points a round of `times` scores each rank, before it opens. InvalidArgument for times outside 1 to 10.
 	GetRankPoints(context.Context, *connect.Request[v1.GetRankPointsRequest]) (*connect.Response[v1.GetRankPointsResponse], error)
 	// Gives a country points in every book open at granted_at, beside its rounds' points: no round won, no tiebreak.
-	// grant_id names the grant: called again, it grants nothing more. InvalidArgument for a bad id or no time.
+	// grant_id names the grant: called again, it grants nothing more. InvalidArgument for a bad id or no time;
+	// FailedPrecondition for no country or no points.
 	GrantPoints(context.Context, *connect.Request[v1.GrantPointsRequest]) (*connect.Response[v1.GrantPointsResponse], error)
 }
 
@@ -247,7 +248,8 @@ type InternalServiceHandler interface {
 	// The points a round of `times` scores each rank, before it opens. InvalidArgument for times outside 1 to 10.
 	GetRankPoints(context.Context, *connect.Request[v1.GetRankPointsRequest]) (*connect.Response[v1.GetRankPointsResponse], error)
 	// Gives a country points in every book open at granted_at, beside its rounds' points: no round won, no tiebreak.
-	// grant_id names the grant: called again, it grants nothing more. InvalidArgument for a bad id or no time.
+	// grant_id names the grant: called again, it grants nothing more. InvalidArgument for a bad id or no time;
+	// FailedPrecondition for no country or no points.
 	GrantPoints(context.Context, *connect.Request[v1.GrantPointsRequest]) (*connect.Response[v1.GrantPointsResponse], error)
 }
 

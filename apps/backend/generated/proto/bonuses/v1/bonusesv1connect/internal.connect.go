@@ -71,7 +71,8 @@ type InternalServiceClient interface {
 	// order changes nothing, and fewer kinds than before are fewer. InvalidArgument for a bad id, kind or time.
 	KeepUnlocks(context.Context, *connect.Request[v1.KeepUnlocksRequest]) (*connect.Response[v1.KeepUnlocksResponse], error)
 	// Pays a level an account reached by playing: every stack of the kinds it may be drawn filled to its size. grant_id
-	// names the level-up: called again, it fills nothing more. InvalidArgument for a bad id or kind.
+	// names the level-up: called again, it fills nothing more. InvalidArgument for a bad id or kind; planet's refusal
+	// of the fill comes back with its code.
 	PayLevelUp(context.Context, *connect.Request[v1.PayLevelUpRequest]) (*connect.Response[v1.PayLevelUpResponse], error)
 }
 
@@ -189,7 +190,8 @@ type InternalServiceHandler interface {
 	// order changes nothing, and fewer kinds than before are fewer. InvalidArgument for a bad id, kind or time.
 	KeepUnlocks(context.Context, *connect.Request[v1.KeepUnlocksRequest]) (*connect.Response[v1.KeepUnlocksResponse], error)
 	// Pays a level an account reached by playing: every stack of the kinds it may be drawn filled to its size. grant_id
-	// names the level-up: called again, it fills nothing more. InvalidArgument for a bad id or kind.
+	// names the level-up: called again, it fills nothing more. InvalidArgument for a bad id or kind; planet's refusal
+	// of the fill comes back with its code.
 	PayLevelUp(context.Context, *connect.Request[v1.PayLevelUpRequest]) (*connect.Response[v1.PayLevelUpResponse], error)
 }
 
