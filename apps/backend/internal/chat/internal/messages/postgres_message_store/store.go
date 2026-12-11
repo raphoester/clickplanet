@@ -87,10 +87,10 @@ func (s *Store) Message(ctx context.Context, id messages.MessageID, since time.T
 func (s *Store) LatestAddress(ctx context.Context, account messages.AccountID) (string, error) {
 	var ip string
 	err := s.db.On(ctx).QueryRowContext(ctx, `
-		SELECT ip FROM messages WHERE account_id = $1 ORDER BY seq DESC LIMIT 1
+		SELECT ip FROM messages WHERE account_id = $1 AND ip <> '' ORDER BY seq DESC LIMIT 1
 	`, uuid.UUID(account)).Scan(&ip)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", messages.ErrNoMessage
+		return "", messages.ErrNoAddress
 	}
 	if err != nil {
 		return "", fmt.Errorf("failed to read the latest address of an account: %w", err)
@@ -139,16 +139,27 @@ func (s *Store) KeptMessage(ctx context.Context, id messages.MessageID, since ti
 	return message, nil
 }
 
-func (s *Store) DeleteBefore(ctx context.Context, cutoff time.Time) (int64, error) {
-	result, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM messages WHERE sent_at < $1`, cutoff)
+func (s *Store) ForgetAddressesBefore(ctx context.Context, cutoff time.Time) (int64, error) {
+	result, err := s.db.On(ctx).ExecContext(ctx, `
+		UPDATE messages SET ip = '', user_agent = '' WHERE sent_at < $1 AND ip <> ''
+	`, cutoff)
 	if err != nil {
-		return 0, fmt.Errorf("failed to delete old messages: %w", err)
+		return 0, fmt.Errorf("failed to forget the addresses of old messages: %w", err)
 	}
-	deleted, err := result.RowsAffected()
+	forgotten, err := result.RowsAffected()
 	if err != nil {
-		return 0, fmt.Errorf("failed to count deleted messages: %w", err)
+		return 0, fmt.Errorf("failed to count the addresses forgotten: %w", err)
 	}
-	return deleted, nil
+	return forgotten, nil
+}
+
+func (s *Store) Forget(ctx context.Context, account messages.AccountID) error {
+	if _, err := s.db.On(ctx).ExecContext(ctx, `
+		UPDATE messages SET account_id = NULL, ip = '', user_agent = '' WHERE account_id = $1
+	`, uuid.UUID(account)); err != nil {
+		return fmt.Errorf("failed to take an account off its messages: %w", err)
+	}
+	return nil
 }
 
 func row(record messages.Record) []any {

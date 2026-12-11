@@ -44,6 +44,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_flag_upload_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_submission_upload_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/credits_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/delete_rejected_picture_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/flagmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/get_payable_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/grant_credit_handler"
@@ -83,7 +84,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/postgres_submission_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/usecases/approve_submission_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/usecases/create_submission_upload_usecase"
-	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/usecases/delete_rejected_pictures_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/usecases/delete_rejected_picture_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/usecases/open_submitted_flag_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/usecases/reject_submission_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/usecases/submit_flag_usecase"
@@ -247,8 +248,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	runners := []cpbootstrap.Runner{
 		expire_flags_usecase.NewRunner(expiryInterval, expire_flags_usecase.New(clock, db, store, cpoutbox.New(db)),
 			props.Logger),
-		delete_rejected_pictures_usecase.NewRunner(rejectedSweep,
-			delete_rejected_pictures_usecase.New(clock, submitted, gallery), props.Logger),
 		cpredis.CloseAfter(redis, props.Logger, opened, closed, renamed, anthems, granted, takenBack, released, answeredYes,
 			answeredNo, cpoutbox.NewRelay("flags-outbox", db, redis, props.Logger)),
 	}
@@ -331,6 +330,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			ListSubmissionsHandler:   list_submissions_handler.New(submittedQuery),
 			ApproveSubmissionHandler: approve_submission_handler.New(approve, reviews),
 			RejectSubmissionHandler:  reject_submission_handler.New(reject, reviews),
+			DeleteRejectedPictureHandler: delete_rejected_picture_handler.New(
+				delete_rejected_picture_usecase.New(submitted, gallery), reviews),
 			ReopenSubmissionHandler: reopen_submission_handler.New(reopen_submission_usecase.New(clock, db,
 				reopen_submission_usecase.Stores{Submissions: submitted, Judgements: judged, Appeals: appealed},
 			), reviews),
@@ -413,8 +414,6 @@ const (
 	bucketTimeout = 10 * time.Second
 	// A flag closes at most this long after its end.
 	expiryInterval = 30 * time.Second
-	// A rejected picture is deleted at most this long after its time.
-	rejectedSweep = time.Hour
 
 	defaultUploadsADay = 20
 	day                = 24 * time.Hour

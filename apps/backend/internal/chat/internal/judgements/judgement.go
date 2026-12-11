@@ -105,9 +105,8 @@ func (j Judgement) Followed(report Report, at time.Time) Judgement {
 type Storage interface {
 	// ErrNotJudged.
 	OfReport(ctx context.Context, report ReportID) (Judgement, error)
-	// The first judgement that judged the message. ErrNotJudged.
-	OfMessage(ctx context.Context, message messages.MessageID) (Judgement, error)
+	// The first judgement since then that judged the message. ErrNotJudged.
+	OfMessage(ctx context.Context, message messages.MessageID, since time.Time) (Judgement, error)
 	// A report judged twice keeps the first.
 	Save(ctx context.Context, judgement Judgement) error
-	DeleteBefore(ctx context.Context, cutoff time.Time) (int64, error)
 }

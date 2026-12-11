@@ -112,7 +112,6 @@ func (a Action) TakeSnapshot() Snapshot { return a.snapshot }
 type Storage interface {
 	// A removal of a message already removed keeps the first: a call tried again never counts twice.
 	Record(ctx context.Context, action Action) error
-	DeleteBefore(ctx context.Context, cutoff time.Time) (int64, error)
 	// Deletes the actions taken on the account, and takes it off the actions it took as an operator.
 	Forget(ctx context.Context, account messages.AccountID) error
 }

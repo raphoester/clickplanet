@@ -17,7 +17,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 type Authors interface {
@@ -41,54 +40,52 @@ type Cursor struct {
 	After  string
 }
 
-func NewPostgresQuery(db cppg.Conn, authors Authors, clock cptime.Clock, retention time.Duration) *PostgresQuery {
-	return &PostgresQuery{db: db, authors: authors, clock: clock, retention: retention}
+func NewPostgresQuery(db cppg.Conn, authors Authors) *PostgresQuery {
+	return &PostgresQuery{db: db, authors: authors}
 }
 
 type PostgresQuery struct {
-	db        cppg.Conn
-	authors   Authors
-	clock     cptime.Clock
-	retention time.Duration
+	db      cppg.Conn
+	authors Authors
 }
 
 const keptSeq = `
 	SELECT seq
 	FROM messages
-	WHERE id = $1 AND sent_at >= $2
+	WHERE id = $1
 	ORDER BY seq DESC
 	LIMIT 1
 `
 
-// $1 is the start of the retention, $2 the limit, $3 the cursor's seq and $4 the one author, when there is one.
+// $1 is the limit, $2 the cursor's seq and $3 the one author, when there is one.
 const (
 	older = `
 		SELECT seq, id, account_id, text, sent_at, country, room, reply_to
 		FROM messages
-		WHERE sent_at >= $1 AND seq < $3
+		WHERE seq < $2
 		ORDER BY seq DESC
-		LIMIT $2
+		LIMIT $1
 	`
 	newer = `
 		SELECT seq, id, account_id, text, sent_at, country, room, reply_to
 		FROM messages
-		WHERE sent_at >= $1 AND seq > $3
+		WHERE seq > $2
 		ORDER BY seq
-		LIMIT $2
+		LIMIT $1
 	`
 	olderOfOne = `
 		SELECT seq, id, account_id, text, sent_at, country, room, reply_to
 		FROM messages
-		WHERE sent_at >= $1 AND seq < $3 AND account_id = $4
+		WHERE seq < $2 AND account_id = $3
 		ORDER BY seq DESC
-		LIMIT $2
+		LIMIT $1
 	`
 	newerOfOne = `
 		SELECT seq, id, account_id, text, sent_at, country, room, reply_to
 		FROM messages
-		WHERE sent_at >= $1 AND seq > $3 AND account_id = $4
+		WHERE seq > $2 AND account_id = $3
 		ORDER BY seq
-		LIMIT $2
+		LIMIT $1
 	`
 	projection = `)
 	SELECT
@@ -106,7 +103,7 @@ const (
 		FROM messages
 		LEFT JOIN removals ON removals.message_id = messages.id
 		LEFT JOIN gifs ON gifs.message_seq = messages.seq
-		WHERE messages.id = page.reply_to AND messages.sent_at >= $1
+		WHERE messages.id = page.reply_to
 		ORDER BY messages.seq DESC
 		LIMIT 1
 	) quoted ON true
@@ -132,14 +129,13 @@ func (q *PostgresQuery) Messages(
 		return nil, ErrTwoCursors
 	}
 
-	since := q.clock.Now().Add(-q.retention)
-	backward, from, err := q.window(ctx, cursor, since)
+	backward, from, err := q.window(ctx, cursor)
 	if err != nil {
 		return nil, err
 	}
 
 	statement, args := statementOf(backward, author)
-	rows, err := q.rows(ctx, statement, append([]any{since, limitOf(limit), from}, args...)...)
+	rows, err := q.rows(ctx, statement, append([]any{limitOf(limit), from}, args...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -161,13 +157,13 @@ func (q *PostgresQuery) Messages(
 }
 
 // Whether the page reads back from its cursor, and the seq it reads from.
-func (q *PostgresQuery) window(ctx context.Context, cursor Cursor, since time.Time) (bool, int64, error) {
+func (q *PostgresQuery) window(ctx context.Context, cursor Cursor) (bool, int64, error) {
 	switch {
 	case cursor.Before != "":
-		seq, err := q.seqOf(ctx, cursor.Before, since)
+		seq, err := q.seqOf(ctx, cursor.Before)
 		return true, seq, err
 	case cursor.After != "":
-		seq, err := q.seqOf(ctx, cursor.After, since)
+		seq, err := q.seqOf(ctx, cursor.After)
 		return false, seq, err
 	default:
 		return true, math.MaxInt64, nil
@@ -187,9 +183,9 @@ func statementOf(backward bool, author cpsession.AccountID) (string, []any) {
 	}
 }
 
-func (q *PostgresQuery) seqOf(ctx context.Context, id string, since time.Time) (int64, error) {
+func (q *PostgresQuery) seqOf(ctx context.Context, id string) (int64, error) {
 	var seq int64
-	err := q.db.On(ctx).QueryRowContext(ctx, keptSeq, id, since).Scan(&seq)
+	err := q.db.On(ctx).QueryRowContext(ctx, keptSeq, id).Scan(&seq)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, fmt.Errorf("%w: %q", ErrNoMessage, id)
 	}

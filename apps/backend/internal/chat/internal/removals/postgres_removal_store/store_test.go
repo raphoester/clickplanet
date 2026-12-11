@@ -59,14 +59,3 @@ func (s *testSuite) TestARemovalIsKeptOncePerMessage() {
 
 	s.Equal(map[string]time.Time{"insult": start.Add(time.Minute)}, s.kept(), "removing twice keeps the latest")
 }
-
-func (s *testSuite) TestThePruneDeletesTheRemovalsBeforeTheCutoff() {
-	s.Require().NoError(s.store.Save(s.T().Context(), removals.Snapshot{MessageID: "old", RemovedAt: start}))
-	s.Require().NoError(s.store.Save(s.T().Context(), removals.Snapshot{MessageID: "new", RemovedAt: start.Add(time.Hour)}))
-
-	deleted, err := s.store.DeleteBefore(s.T().Context(), start.Add(time.Minute))
-	s.Require().NoError(err)
-
-	s.Equal(int64(1), deleted)
-	s.Equal(map[string]time.Time{"new": start.Add(time.Hour)}, s.kept())
-}

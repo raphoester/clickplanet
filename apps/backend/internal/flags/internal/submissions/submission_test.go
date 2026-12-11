@@ -195,21 +195,19 @@ func TestOnlyAnApprovedSubmissionOpensAFlag(t *testing.T) {
 	require.ErrorIs(t, err, catalog.ErrEnded)
 }
 
-func TestARejectedPictureIsDeleted30DaysLater(t *testing.T) {
+func TestOnlyARejectedPictureStillHeldIsDeleted(t *testing.T) {
 	rejected, err := submissions.Restored(submissions.TestWaiting(first, ada, at)).
 		Rejected(submissions.Rejection{Reason: submissions.NotAPlace}, at)
 	require.NoError(t, err)
 
-	_, due := rejected.PictureDeleted(at.Add(30*24*time.Hour - time.Second))
-	assert.False(t, due)
-	deleted, due := rejected.PictureDeleted(at.Add(30 * 24 * time.Hour))
-	require.True(t, due)
+	deleted, err := rejected.PictureDeleted()
+	require.NoError(t, err)
 	assert.False(t, deleted.TakeSnapshot().Held)
-	_, due = deleted.PictureDeleted(at.Add(31 * 24 * time.Hour))
-	assert.False(t, due, "once")
+	_, err = deleted.PictureDeleted()
+	require.ErrorIs(t, err, submissions.ErrPictureGone, "once")
 
-	_, due = submissions.Restored(submissions.TestWaiting(first, ada, at)).PictureDeleted(at.Add(60 * 24 * time.Hour))
-	assert.False(t, due, "a waiting picture stays until its review")
+	_, err = submissions.Restored(submissions.TestWaiting(first, ada, at)).PictureDeleted()
+	require.ErrorIs(t, err, submissions.ErrNotRejected, "a waiting picture stays until its review")
 }
 
 func TestASubmissionKeptInAStateItCannotBeInIsRefused(t *testing.T) {
@@ -357,9 +355,9 @@ func TestOnlyItsFounderReopensARejectionWhosePictureIsHeld(t *testing.T) {
 	_, err = waiting.Reopened(ada, at)
 	require.ErrorIs(t, err, submissions.ErrNotRejected)
 
-	gone, deleted := rejected.PictureDeleted(at.Add(31 * 24 * time.Hour))
-	require.True(t, deleted)
-	_, err = gone.Reopened(ada, at.Add(31*24*time.Hour))
+	gone, err := rejected.PictureDeleted()
+	require.NoError(t, err)
+	_, err = gone.Reopened(ada, at)
 	require.ErrorIs(t, err, submissions.ErrPictureGone)
 }
 

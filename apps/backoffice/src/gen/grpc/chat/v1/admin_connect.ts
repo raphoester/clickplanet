@@ -52,7 +52,7 @@ export const AdminService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Its text and reactions go for everyone, at once, and nobody reacts to it or answers it; it keeps its place, and the row is kept as evidence. NotFound past the retention.
+     * Its text and reactions go for everyone, at once, and nobody reacts to it or answers it; it keeps its place, and the row is kept as evidence. NotFound for a message older than 30 days, which players are no longer shown.
      *
      * @generated from rpc chat.v1.AdminService.RemoveMessage
      */
@@ -63,7 +63,7 @@ export const AdminService = {
       kind: MethodKind.Unary,
     },
     /**
-     * A message as it was sent, removed or not. NotFound past the retention.
+     * A message as it was sent, removed or not, however old. A deleted account's messages stay, with no account. NotFound for an id never kept.
      *
      * @generated from rpc chat.v1.AdminService.GetMessage
      */
@@ -75,7 +75,7 @@ export const AdminService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * The messages kept, as they were sent, removed or not, a page at a time. A message's id is a cursor: the page just before it, or just after it. NotFound for a cursor past the retention. With an account, that account's messages alone.
+     * Every message kept, as it was sent, removed or not, however old, a page at a time. A message's id is a cursor: the page just before it, or just after it. NotFound for a cursor never kept. With an account, that account's messages alone. A deleted account's messages stay, with no account.
      *
      * @generated from rpc chat.v1.AdminService.ListMessages
      */
@@ -88,8 +88,8 @@ export const AdminService = {
     },
     /**
      * The moderation history: every mute, unmute and removal an operator made, with the reason given and who made it,
-     * newest first. Kept for its own retention (90 days), past the chat's, and forgotten with the account. One account's,
-     * or every account's. An operator's renames are player.v1.AdminService/ListRenames.
+     * newest first. Never deleted by age; forgotten with the account. One account's, or every account's. An operator's
+     * renames are player.v1.AdminService/ListRenames.
      *
      * @generated from rpc chat.v1.AdminService.ListModeration
      */
