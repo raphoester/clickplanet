@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package guides.v1;
+
+// What the caller's account was shown of the game's guides and notices, on every browser it played on. The page decides
+// what each mark means: the server keeps the marks and answers them. Both take the identity token.
+service GuideService {
+  // Every mark the caller's account keeps, at most the newest 50 of each guide.
+  rpc GetGuides(GetGuidesRequest) returns (GetGuidesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Keeps the marks for the caller's account: a mark kept already keeps the later of its two times. At most 500 marks,
+  // each key 1 to 200 bytes, or InvalidArgument.
+  rpc MarkGuides(MarkGuidesRequest) returns (MarkGuidesResponse);
+}
+
+enum Guide {
+  GUIDE_UNSPECIFIED = 0;
+  GUIDE_LEADERBOARD = 1;
+  GUIDE_FORTIFY = 2;
+  GUIDE_BONUS_WON = 3;
+  GUIDE_BONUS_USED = 4;
+  GUIDE_RECRUITER_WELCOME = 5;
+  GUIDE_MISSION = 6;
+  GUIDE_BATTLE = 7;
+  GUIDE_BATTLE_TEASER = 8;
+  GUIDE_ROUND = 9;
+  GUIDE_STREAK = 10;
+  GUIDE_STREAK_FREEZE = 11;
+  GUIDE_WORLD_GREW = 12;
+  GUIDE_CLIP = 13;
+  // The flag a page played, and when the page last showed it: the loss recap's return.
+  GUIDE_FLAG_PLAYED = 14;
+  GUIDE_VIDEO_LOSS = 15;
+  GUIDE_FLAG_SUBMISSION = 16;
+  GUIDE_FLAG_ROW = 17;
+}
+
+// What a guide showed (its key) and when it was marked last.
+message Mark {
+  Guide guide = 1;
+  string key = 2;
+  int64 at_unix_ms = 3;
+}
+
+message GetGuidesRequest {}
+
+message GetGuidesResponse {
+  repeated Mark marks = 1;
+}
+
+message MarkGuidesRequest {
+  repeated Mark marks = 1;
+}
+
+message MarkGuidesResponse {}

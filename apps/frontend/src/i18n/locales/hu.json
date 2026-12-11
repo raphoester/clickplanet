@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, one {Kapj el egy dobozt} other {Kapj el # dobozt}}",
   "mission.order.answerQuizzes": "{goal, plural, one {Válaszolj helyesen egy kvízre} other {Válaszolj helyesen # kvízre}}",
   "mission.order.fortifyTiles": "{goal, plural, one {Erősíts meg egy mezőt} other {Erősíts meg # mezőt}}",
-  "mission.order.breakShields": "{goal, plural, one {Törj át egy pajzsot {flag} birtokán} other {Törj át # pajzsot {flag} birtokán}}",
+  "mission.order.breakShields": "{goal, plural, one {Törj át egy pajzsot egy {flag} által birtokolt mezőn} other {Törj át # pajzsot {flag} által birtokolt mezőkön}}",
   "mission.progress.takeFrom": "Foglald el {flag} birtokából",
   "mission.progress.takeIn": "Foglald el {where}",
   "mission.progress.takeFromIn": "{flag} {where}",

@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, other {ボックスを#個キャッチ}}",
   "mission.order.answerQuizzes": "{goal, plural, other {クイズに#問正解する}}",
   "mission.order.fortifyTiles": "{goal, plural, other {#マスを要塞化}}",
-  "mission.order.breakShields": "{goal, plural, other {{flag}のシールドを#個壊す}}",
+  "mission.order.breakShields": "{goal, plural, other {{flag}が持つマスのシールドを#個壊す}}",
   "mission.progress.takeFrom": "{flag}から奪う",
   "mission.progress.takeIn": "{where}マスを奪う",
   "mission.progress.takeFromIn": "{flag} {where}",

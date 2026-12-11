@@ -65,7 +65,7 @@ import {ConnectEmailKeyBackend, ConnectEmailsBackend, newEmailServiceClient} fro
 import {FakeEmailsBackend} from "./backends/fakeEmailsBackend.ts"
 import {FakePushAsks} from "./backends/fakePushAsks.ts"
 import {useNews} from "./app/news/newsStore.ts"
-import {LAST_SEEN_KEY} from "./app/news/useLossRecap.ts"
+import {useGuides} from "./app/guides/guidesStore.ts"
 import {ConnectPushAsks} from "./backends/pushAsksBackend.ts"
 import {FakeClipsBackend} from "./backends/fakeClipsBackend.ts"
 import {FakePromoBackend} from "./backends/fakePromoBackend.ts"
@@ -74,7 +74,10 @@ import {FakeAccountBackend} from "./backends/fakeAccountBackend.ts"
 import {SHARE_FLAG_PARAM, sharedCountry, sharedFlagCode, withoutSharedFlag} from "./domain/shareCard.ts"
 import {linkedShot, withoutLinkedShot} from "./domain/linkedShot.ts"
 import {discordJoinAsked, withoutDiscordJoin} from "./domain/discordJoin.ts"
-import {enterFrontGuide} from "./app/frontGuide.ts"
+import {decideFrontGuide, enterFrontGuide, FrontGuide} from "./app/frontGuide.ts"
+import {TakesReader} from "./backends/progression.ts"
+import {NO_ACCOUNT_GUIDES} from "./backends/guides.ts"
+import {ConnectGuidesBackend, newGuideServiceClient} from "./backends/guidesBackend.ts"
 import {useCountry} from "./app/countryStore.ts"
 import {
     firstLanding,
@@ -135,7 +138,8 @@ if (shared) useCountry.getState().choose(shared)
 else chooseOnceListed(sharedFlagCode(page))
 const shot = linkedShot(page)
 const joinDiscord = discordJoinAsked(page)
-const guided = enterFrontGuide()
+const browserTakes = enterFrontGuide()
+const NO_TAKES: TakesReader = {ownTakes: async () => undefined}
 const speaking = speakChosenLanguage()
 const seen = landingOf(page, handedReferrer() ?? document.referrer)
 const recruiterName = recruiterNameOf(page)
@@ -243,12 +247,12 @@ function nameRefusedWords(name: string, refused: NameRefusal): string {
     }
 }
 
-function start(backends: Backends, mailOpens: MailOpens | undefined) {
+function start(backends: Backends, mailOpens: MailOpens | undefined, front: Promise<FrontGuide>) {
     void speaking.then(() => root.render(
         <StrictMode>
             <SignInGate callback={callback} account={backends.account}>
                 <PlayScreen linkedShot={shot}
-                            showFront={guided}
+                            front={front}
                             shopReturn={shopReturn}
                             mailOpens={mailOpens}
                             backends={backends}/>
@@ -268,8 +272,8 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     const away = window.sessionStorage.getItem(COME_BACK_KEY)
     if (away !== null) {
         window.sessionStorage.removeItem(COME_BACK_KEY)
-        window.localStorage.setItem(LAST_SEEN_KEY,
-            JSON.stringify({at: Date.now() - Number(away) * 3_600_000, flag: useCountry.getState().country.code}))
+        const lastPlayed = new Map([[useCountry.getState().country.code, Date.now() - Number(away) * 3_600_000]])
+        useGuides.setState(({marks}) => ({marks: new Map(marks).set("flagPlayed", lastPlayed)}))
     }
     const fake = new FakeBackend(100, {
         board: played,
@@ -680,6 +684,8 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         landings: localLandingStore(),
         flags: fakeFlags,
         flagSubmissions: fakeSubmissions,
+        guides: NO_ACCOUNT_GUIDES,
+        takes: NO_TAKES,
         shop: fakeShop,
         // "Stripe" is paid at once: the page comes back from it in place, since a load would forget the fakes.
         toCheckout: (url) => {
@@ -687,7 +693,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
             if (back) returnFromShop(back)
             else window.location.assign(url)
         },
-    }, visitFromMail(mailLink, fakeEmails))
+    }, visitFromMail(mailLink, fakeEmails), decideFrontGuide(browserTakes, NO_TAKES))
 } else {
     const backend = new PlanetBackend(newClickServiceClient(config), 100, session, newBonusServiceClient(config), boards)
     const board = boards.choose((signal) => backend.readBoard(signal)).then(boardOf)
@@ -770,7 +776,9 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         landings: localLandingStore(),
         flags: new ConnectFlagsBackend(newFlagServiceClient(config), newFlagServiceClient(config, true)),
         flagSubmissions: new ConnectFlagSubmissions(newFlagServiceClient(config), session),
+        guides: new ConnectGuidesBackend(newGuideServiceClient(config), session),
+        takes: progression,
         shop: new ConnectShop(newShopServiceClient(config), session),
         toCheckout: (url) => window.location.assign(url),
-    }, visitFromMail(mailLink, new ConnectEmailKeyBackend(newEmailServiceClient(config))))
+    }, visitFromMail(mailLink, new ConnectEmailKeyBackend(newEmailServiceClient(config))), decideFrontGuide(browserTakes, progression))
 }

@@ -1,20 +1,21 @@
 // @vitest-environment jsdom
-import {afterEach, describe, expect, it, vi} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, renderHook, waitFor} from "@testing-library/react"
 import {NO_PROGRESS, Progress, ProgressReader} from "../../backends/progression.ts"
-import {STREAK_SHOWN_STORAGE_KEY} from "../../domain/streakMoment.ts"
+import {streakMarksOf, streakShownOf} from "../../domain/streakMoment.ts"
+import {NO_MARKS, withMarks} from "../../domain/guides.ts"
 import {useBadges} from "../badges/badgesStore.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 import {StreakAccount, useStreakMoment} from "./useStreakMoment.ts"
 
 const ana = "0d6a2f4e-1111-4c3b-9a55-6b0f1c2d3e4f"
 
 function shown(): unknown {
-    const raw = window.localStorage.getItem(STREAK_SHOWN_STORAGE_KEY)
-    return raw === null ? null : JSON.parse(raw)
+    return streakShownOf(useGuides.getState().marks, ana) ?? null
 }
 
-function keep(kept: object) {
-    window.localStorage.setItem(STREAK_SHOWN_STORAGE_KEY, JSON.stringify(kept))
+function keep(kept: {accountId: string, streak: number, frozen?: string}) {
+    useGuides.setState({marks: withMarks(NO_MARKS, streakMarksOf(kept).map(([guide, key]) => ({guide, key, at: 1})))})
 }
 
 // The account's progress as the server reads it, and the badge that brings the read: the badge's streak changes as
@@ -33,10 +34,12 @@ function progression(start: Partial<Progress>) {
     }
 }
 
+beforeEach(() => useGuides.setState({known: true, marks: NO_MARKS, unsent: []}))
+
 afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
-    window.localStorage.clear()
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     useBadges.getState().serve(undefined)
 })
 
@@ -126,18 +129,15 @@ describe("useStreakMoment", () => {
         expect(shown()).toEqual({accountId: ana, streak: 4})
     })
 
-    it("plays nothing and breaks nothing when the browser keeps no storage", async () => {
-        vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-            throw new Error("denied")
-        })
-        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-            throw new Error("denied")
-        })
+    it("plays nothing and keeps nothing before the account's marks are known", async () => {
+        useGuides.setState({known: false})
         const server = progression({streakCurrent: 5, frozenDays: ["2026-12-01"]})
         const {result} = renderHook(() => useStreakMoment(server.account))
         server.read({})
 
-        await waitFor(() => expect(server.reader.progress).toHaveBeenCalledTimes(1))
+        await Promise.resolve()
+        expect(server.reader.progress).not.toHaveBeenCalled()
         expect(result.current.moment).toBeUndefined()
+        expect(shown()).toBeNull()
     })
 })

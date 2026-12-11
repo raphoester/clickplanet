@@ -3,7 +3,6 @@ import {Battle} from "./battle.ts"
 import {debriefedFor, debriefScreensOf} from "./battleBrief.ts"
 
 export const REVEAL_WITHIN_MS = 6 * 60 * 60 * 1000
-export const REVEAL_SEEN_STORAGE_KEY = "clickplanet-round-seen"
 const REVEAL_ROWS = 10
 const PODIUM = 3
 
@@ -59,10 +58,12 @@ export function revealKeyOf(reveal: Reveal): string {
 }
 
 // The reveals after the one closed last.
-export function revealsDue(closed: ClosedRound | undefined, now: number, seen: string | null, battle?: Battle): Reveal[] {
+// What comes after the last reveal seen: a reveal closed in another browser of the account counts.
+export function revealsDue(closed: ClosedRound | undefined, now: number, seen: ReadonlySet<string>, battle?: Battle): Reveal[] {
     if (!closed || now - closed.endedAt >= REVEAL_WITHIN_MS) return []
     const reveals = revealsOf(closed, battle)
-    return reveals.slice(reveals.findIndex((reveal) => revealKeyOf(reveal) === seen) + 1)
+    const last = reveals.map((reveal) => seen.has(revealKeyOf(reveal))).lastIndexOf(true)
+    return reveals.slice(last + 1)
 }
 
 export function podiumOf(closed: ClosedRound): RoundStanding[] {

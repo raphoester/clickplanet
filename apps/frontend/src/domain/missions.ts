@@ -1,5 +1,6 @@
 import {MissionSlate, FlagMission, FlagMissionOrder, Mission, MissionOrder, MissionRates} from "../backends/missions.ts"
 import {Countdown, countdownTo} from "./seasonClock.ts"
+import {keysOf, Marks} from "./guides.ts"
 
 export function reachedOf(order: MissionOrder | FlagMissionOrder): number {
     switch (order.kind) {
@@ -17,8 +18,6 @@ export function reachedOf(order: MissionOrder | FlagMissionOrder): number {
             return Math.min(order.reached, order.goal)
     }
 }
-
-export const SEEN_MISSIONS_STORAGE_KEY = "clickplanet-missions-seen"
 
 const STAGES = ["new", "done", "paid"] as const
 
@@ -39,9 +38,33 @@ export function unseen(missions: readonly Mission[], seen: SeenMissions): number
     }).length
 }
 
-// Only the missions shown are kept: another day's ids would never be read again.
 export function seenNow(missions: readonly Mission[]): SeenMissions {
     return Object.fromEntries(missions.map((mission) => [mission.id, stageOf(mission)]))
+}
+
+// A mission seen at a stage is marked by its id and stage: two browsers' marks read as the furthest stage either saw.
+export function seenMarkOf(id: string, stage: MissionStage): string {
+    return `${id}:${stage}`
+}
+
+export function seenMissionsOf(marks: Marks): SeenMissions {
+    const seen: Record<string, MissionStage> = {}
+    for (const key of keysOf(marks, "mission")) {
+        const at = key.lastIndexOf(":")
+        const id = key.slice(0, at)
+        const stage = key.slice(at + 1) as MissionStage
+        if (at <= 0 || !STAGES.includes(stage)) continue
+        const was = seen[id]
+        if (was === undefined || STAGES.indexOf(was) < STAGES.indexOf(stage)) seen[id] = stage
+    }
+    return seen
+}
+
+// The marks a page that shows these missions makes: each one at a stage further than seen.
+export function newlySeen(missions: readonly Mission[], seen: SeenMissions): string[] {
+    return Object.entries(seenNow(missions))
+        .filter(([id, stage]) => seen[id] === undefined || STAGES.indexOf(seen[id]) < STAGES.indexOf(stage))
+        .map(([id, stage]) => seenMarkOf(id, stage))
 }
 
 export function parseSeenMissions(raw: string | null): SeenMissions {

@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, one {एक बॉक्स पकड़ो} other {# बॉक्स पकड़ो}}",
   "mission.order.answerQuizzes": "{goal, plural, one {एक क्विज़ सही जवाब दो} other {# क्विज़ सही जवाब दो}}",
   "mission.order.fortifyTiles": "{goal, plural, one {एक टाइल मज़बूत करो} other {# टाइलें मज़बूत करो}}",
-  "mission.order.breakShields": "{goal, plural, one {{flag} की एक ढाल तोड़ो} other {{flag} की # ढालें तोड़ो}}",
+  "mission.order.breakShields": "{goal, plural, one {{flag} के कब्ज़े वाली टाइल पर एक ढाल तोड़ो} other {{flag} के कब्ज़े वाली टाइलों पर # ढालें तोड़ो}}",
   "mission.progress.takeFrom": "{flag} से कब्ज़ा करो",
   "mission.progress.takeIn": "{where} कब्ज़ा करो",
   "mission.progress.takeFromIn": "{flag} {where}",

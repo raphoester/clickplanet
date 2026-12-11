@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "Tangkap {goal} kotak",
   "mission.order.answerQuizzes": "Jawab {goal} kuis dengan benar",
   "mission.order.fortifyTiles": "Bentengi {goal} petak",
-  "mission.order.breakShields": "Hancurkan {goal} perisai milik {flag}",
+  "mission.order.breakShields": "Hancurkan {goal} perisai di petak yang dikuasai {flag}",
   "mission.progress.takeFrom": "Rebut dari {flag}",
   "mission.progress.takeIn": "Rebut {where}",
   "mission.progress.takeFromIn": "{flag} {where}",

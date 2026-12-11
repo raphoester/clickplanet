@@ -1,21 +1,22 @@
-// @vitest-environment jsdom
-import {afterEach, describe, expect, it, vi} from "vitest"
+import {afterEach, describe, expect, it} from "vitest"
+import {NO_MARKS} from "../domain/guides.ts"
+import {useBoardGuide} from "./boardGuideStore.ts"
+import {useGuides} from "./guides/guidesStore.ts"
 
-afterEach(() => {
-    window.localStorage.clear()
-    vi.resetModules()
-})
-
-const loaded = async () => (await import("./boardGuideStore.ts")).useBoardGuide
+afterEach(() => useGuides.setState({known: false, marks: NO_MARKS, unsent: []}))
 
 describe("the board guide", () => {
-    it("is told once per browser", async () => {
-        const guide = await loaded()
-        expect(guide.getState().guided).toBe(false)
+    it("is not told before the account's marks are known", () => {
+        expect(useBoardGuide.getState().guided).toBe(true)
+    })
 
-        guide.getState().markGuided()
-        vi.resetModules()
+    it("is told once per account", () => {
+        useGuides.setState({known: true})
+        expect(useBoardGuide.getState().guided).toBe(false)
 
-        expect((await loaded()).getState().guided).toBe(true)
+        useBoardGuide.getState().markGuided()
+
+        expect(useBoardGuide.getState().guided).toBe(true)
+        expect(useGuides.getState().unsent).toEqual([expect.objectContaining({guide: "leaderboard", key: "points"})])
     })
 })

@@ -865,7 +865,7 @@
   "mission.order.catchBoxes": "{goal, plural, one {Złap skrzynkę} few {Złap # skrzynki} many {Złap # skrzynek} other {Złap # skrzynki}}",
   "mission.order.answerQuizzes": "{goal, plural, one {Odpowiedz dobrze na quiz} few {Odpowiedz dobrze na # quizy} many {Odpowiedz dobrze na # quizów} other {Odpowiedz dobrze na # quizu}}",
   "mission.order.fortifyTiles": "{goal, plural, one {Ufortyfikuj pole} few {Ufortyfikuj # pola} many {Ufortyfikuj # pól} other {Ufortyfikuj # pola}}",
-  "mission.order.breakShields": "{goal, plural, one {Rozbij tarczę rywala: {flag}} few {Rozbij # tarcze rywala: {flag}} many {Rozbij # tarcz rywala: {flag}} other {Rozbij # tarczy rywala: {flag}}}",
+  "mission.order.breakShields": "{goal, plural, one {Rozbij tarczę na polu, które zajmuje {flag}} few {Rozbij # tarcze na polach, które zajmuje {flag}} many {Rozbij # tarcz na polach, które zajmuje {flag}} other {Rozbij # tarczy na polach, które zajmuje {flag}}}",
   "mission.progress.takeFrom": "Zajmuj pola: {flag}",
   "mission.progress.takeIn": "Zajmuj pola {where}",
   "mission.progress.takeFromIn": "{flag} {where}",

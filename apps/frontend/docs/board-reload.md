@@ -35,12 +35,13 @@ A reload leaves its board and its time in the tab's `sessionStorage` (`clickplan
 
 ## The world grew
 
-**A browser that saw the world before its switch of board sees "The world grew" once**, on the first page it draws on
+**A player who saw the world before its switch of board sees "The world grew" once**, on the first page it draws on
 the new board (`domain/worldGrew.ts`).
 
 - **It plays on the world's new board alone** (`WORLD_GROWN`), never on an arena's board, never on a first visit (that
-  browser never saw the world smaller), and never twice: the board is kept in local storage when the player closes it.
+  browser never saw the world smaller), and never twice: the board is a `worldGrew` [guide](guides.md) mark when the player closes it. It waits for the
+  marks and the front guide's decision.
 - **The page needs no word from the server**: the switch cuts every stream, and the page reloads onto the board the
   stream names.
-- **To see it in fake mode**: `/play?fakeBoard=earth-2` on a browser that has visited before, after
-  `localStorage.removeItem("clickplanet-world-grew")`.
+- **To see it in fake mode**: `/play?fakeBoard=earth-2` on a browser that has visited before, after removing the
+  `worldGrew` marks from `clickplanet-guides`.

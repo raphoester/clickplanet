@@ -1,7 +1,6 @@
 import {BattleToCome, Turn} from "../backends/turn.ts"
 import {Countdown, timeLeftTo} from "./seasonClock.ts"
 
-export const BATTLE_SEEN_STORAGE_KEY = "clickplanet-battle-seen"
 export const BATTLE_OVER_MS = 5000
 
 export type Battle = {
@@ -64,8 +63,8 @@ export function battleKeyOf(battle: Battle): string {
     return battle.entryId || battle.roundId
 }
 
-export function battleDue(battle: Battle | undefined, seen: string | null): battle is Battle {
-    return battle !== undefined && battleKeyOf(battle) !== seen
+export function battleDue(battle: Battle | undefined, seen: ReadonlySet<string>): battle is Battle {
+    return battle !== undefined && !seen.has(battleKeyOf(battle))
 }
 
 export function battleLeft(battle: Battle, now: number): Countdown {

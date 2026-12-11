@@ -3,7 +3,9 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, render, waitFor} from "@testing-library/react"
 import {FakePromoBackend} from "../../backends/fakePromoBackend.ts"
 import {BattleToCome} from "../../backends/turn.ts"
-import {BATTLE_TEASED_STORAGE_KEY, BATTLE_TEASER_EVERY_MS} from "../../domain/battleTeaser.ts"
+import {BATTLE_TEASER_EVERY_MS} from "../../domain/battleTeaser.ts"
+import {NO_MARKS, withMarks} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 import {acceptedClicks, AcceptedClicks} from "../clicks/acceptedClicks.ts"
 import {useTeaserCards} from "./teaserCardsStore.ts"
 import {BattleTeaserState, useBattleTeaser} from "./useBattleTeaser.ts"
@@ -27,7 +29,7 @@ function Harness({next = battle, at = now, guided = false}: {next?: BattleToCome
 beforeEach(() => {
     vi.useFakeTimers({toFake: ["Date"]})
     vi.setSystemTime(now)
-    window.localStorage.clear()
+    useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
     clicks = acceptedClicks()
     promo = new FakePromoBackend()
     useTeaserCards.getState().serve(promo)
@@ -36,6 +38,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup()
     useTeaserCards.getState().serve(undefined)
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     vi.useRealTimers()
 })
 
@@ -54,7 +57,17 @@ describe("useBattleTeaser", () => {
 
         await waitFor(() => expect(promo.asked).toEqual(["tonight"]))
         expect(latest.teaser).toBeUndefined()
-        expect(window.localStorage.getItem(BATTLE_TEASED_STORAGE_KEY)).toBeNull()
+        expect(useGuides.getState().unsent).toEqual([])
+    })
+
+    it("teases nothing before the account's marks are known, nor what another browser told", () => {
+        useGuides.setState({known: false})
+        const {rerender} = render(<Harness/>)
+        expect(promo.asked).toEqual([])
+
+        act(() => useGuides.setState({known: true, marks: withMarks(NO_MARKS, [{guide: "battleTeaser", key: "tonight", at: now - HOUR}])}))
+        rerender(<Harness/>)
+        expect(promo.asked).toEqual([])
     })
 
     it("asks nothing before the day of the battle", () => {
@@ -64,15 +77,15 @@ describe("useBattleTeaser", () => {
         expect(promo.asked).toEqual([])
     })
 
-    it("tells a browser again once the hours passed, not before", async () => {
+    it("tells the account again once the hours passed, not before", async () => {
         const {rerender} = render(<Harness/>)
         await waitFor(() => expect(latest.teaser).toBeDefined())
 
         act(() => latest.dismiss(battle))
         expect(latest.teaser).toBeUndefined()
-        expect(JSON.parse(window.localStorage.getItem(BATTLE_TEASED_STORAGE_KEY) ?? "")).toMatchObject({key: "tonight"})
+        expect(useGuides.getState().unsent).toEqual([{guide: "battleTeaser", key: "tonight", at: now}])
 
-        const at = JSON.parse(window.localStorage.getItem(BATTLE_TEASED_STORAGE_KEY) ?? "").at as number
+        const at = now
         rerender(<Harness at={at + BATTLE_TEASER_EVERY_MS - 1}/>)
         expect(latest.teaser).toBeUndefined()
         rerender(<Harness at={at + BATTLE_TEASER_EVERY_MS}/>)
@@ -98,7 +111,7 @@ describe("useBattleTeaser", () => {
 
         act(() => latest.dismiss({...battle, entryId: "playing", startsAt: now - HOUR}))
 
-        expect(window.localStorage.getItem(BATTLE_TEASED_STORAGE_KEY)).toBeNull()
+        expect(useGuides.getState().unsent).toEqual([])
         expect(latest.teaser).toBeDefined()
     })
 

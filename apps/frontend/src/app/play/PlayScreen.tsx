@@ -79,7 +79,7 @@ import {useTerritoryCard} from "../territory/useTerritoryCard.ts";
 import {usePresence} from "../players/usePresence.ts";
 import {useRosterFeed} from "../players/useRosterFeed.ts";
 import {useProgressionEvents} from "../account/useProgressionEvents.ts";
-import {LevelReader, ProgressionListener, ProgressReader} from "../../backends/progression.ts";
+import {LevelReader, ProgressionListener, ProgressReader, TakesReader} from "../../backends/progression.ts";
 import {useGatesFeed} from "../bonus/gatesFeed.ts";
 import {useLevel, useLevelFeed} from "../level/levelStore.ts";
 import LevelLine from "../level/LevelLine.tsx";
@@ -148,7 +148,9 @@ import {countryLines, shownOrder} from "../../domain/race.ts";
 import {useCountryOrder} from "../countryOrderStore.ts";
 import {endedBookOf} from "../../domain/debrief.ts";
 import {acceptedClicks} from "../clicks/acceptedClicks.ts";
-import {useGuidedTakes} from "../frontGuide.ts";
+import {FrontGuide, useFrontGuide, useGuidedTakes} from "../frontGuide.ts";
+import {useGuidesFeed} from "../guides/useGuidesFeed.ts";
+import {GuidesBackend} from "../../backends/guides.ts";
 import {ClipsBackend, ClipsNameBackend} from "../../backends/clips.ts";
 import {MarketingEmailsBackend} from "../../backends/emails.ts";
 import {PromoBackend} from "../../backends/promo.ts";
@@ -248,6 +250,10 @@ export type Backends = {
     flags: FlagLister & FlagStream
     // The flags the player submits for the operator's review.
     flagSubmissions: FlagSubmitter
+    // What the page showed the account once, in any browser.
+    guides: GuidesBackend
+    // The account's takes: a guided page that signs in to a player's account ends its guide.
+    takes: TakesReader
     // Time for a regional flag, paid on Stripe's page.
     shop: Shop
     // Goes to Stripe's page.
@@ -256,7 +262,8 @@ export type Backends = {
 
 export type PlayScreenProps = {
     linkedShot?: Shot
-    showFront?: boolean
+    // Whether a first visit is guided to its front: known once the account's takes are read. Must keep its identity.
+    front: Promise<FrontGuide>
     // Back from Stripe's page.
     shopReturn?: ShopReturn
     // What a marketing mail's link opens: a flag's pay page, or the account's flags.
@@ -346,7 +353,9 @@ export default function PlayScreen(props: PlayScreenProps) {
     useRaceFeed(backends.standings, bookId, seasons.today?.roundId, battle?.roundId)
     const race = useRace((standings) => standings.race)
     const [accepted] = useState(acceptedClicks)
-    useGuidedTakes(props.showFront ?? false, accepted.listenForClicks)
+    useGuidesFeed(backends.guides)
+    const front = useFrontGuide(props.front, backends.takes, ownAccountId)
+    useGuidedTakes(front?.guided ?? false, accepted.listenForClicks)
     useLevelFeed(backends.levels, backends.sessions, {accountId: ownAccountId, linked, listenForClicks: accepted.listenForClicks})
     useCoinsFeed(backends.coins, {accountId: ownAccountId, linked})
     useGatesFeed(backends.grantRules)
@@ -374,7 +383,8 @@ export default function PlayScreen(props: PlayScreenProps) {
 
     useMissionsFeed(backends.missions, ownAccountId, allegiance?.countryId, accepted.listenForClicks)
     const missionsState = useMissions((missions) => missions.state)
-    const guided = props.showFront ?? false
+    // Until the front is known the page holds what a first visit holds back.
+    const guided = front?.guided ?? true
     const missionTargets = useMissionTargets(missionsState, guided)
     const missionsShown = !guided && missionsState.kind === "ready" ? missionsState.day : undefined
     const progress = useMissionProgress(missionsState, guided)
@@ -405,7 +415,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         container,
         board: backends.board,
         linkedShot: props.linkedShot,
-        showFront: props.showFront,
+        front: props.front,
         tileClicker: backends.tileClicker,
         ownershipsGetter: backends.ownershipsGetter,
         updatesListener: backends.updatesListener,
@@ -535,7 +545,7 @@ export default function PlayScreen(props: PlayScreenProps) {
             flyToMission(target)
         },
     }
-    const missionsNews = useSeenMissions((seenMissions) => missionsState.kind === "ready" ? unseen(missionsState.day.missions, seenMissions.seen) : 0)
+    const missionsNews = useSeenMissions(({seen}) => missionsState.kind === "ready" && seen ? unseen(missionsState.day.missions, seen) : 0)
 
     const you = {
         account: backends.account,
@@ -700,7 +710,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                          reporter={backends.support}/>
 
         <Moments shown={ready}
-                 guided={props.showFront ?? false}
+                 guided={front?.guided}
                  listenForClicks={accepted.listenForClicks}
                  clips={backends.clips}
                  clipsAccount={linked && username !== undefined ? ownAccountId : undefined}

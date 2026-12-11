@@ -6,7 +6,7 @@ import {actorWords, HISTORY_LIMIT, Moderated} from "./history.ts"
 type Props = {history: Call<Moderated[]>, onReload: () => void}
 
 // What was done to the account in the chat and to its name, newest first, with the reason and who did it: Claude's
-// actions told apart from the operator's. Kept 90 days, past the chat's own retention.
+// actions told apart from the operator's. The chat keeps its actions for good, player its renames 90 days.
 export function HistoryPanel({history, onReload}: Props) {
     return (
         <section className="panel" aria-label="Moderation history">
@@ -17,7 +17,7 @@ export function HistoryPanel({history, onReload}: Props) {
             {history.state === "loading" && <p className="muted">Loading…</p>}
             {history.state === "failed" && <FailureNotice failure={history} onRetry={onReload}/>}
             {history.state === "done" && history.value.length === 0 && (
-                <p className="muted">No mute, removal or rename in the last 90 days.</p>
+                <p className="muted">No mute or removal, and no rename in the last 90 days.</p>
             )}
             {history.state === "done" && history.value.length > 0 && (
                 <ol className="history">

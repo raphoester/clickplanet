@@ -9,6 +9,8 @@ import {FlagCatalog, SoldFlag} from "../../domain/flags.ts"
 import type {PlanPrice, Renewal} from "../../domain/shop.ts"
 import {translator} from "../../i18n/page.ts"
 import {useShop} from "../shop/shopStore.ts"
+import {keysOf, NO_MARKS} from "../../domain/guides.ts"
+import {useGuides} from "../guides/guidesStore.ts"
 import {useDismissedFlagRows} from "./dismissedFlagRows.ts"
 import {useFlagForm} from "./flagFormStore.ts"
 import FlagHub from "./FlagHub.tsx"
@@ -73,6 +75,7 @@ afterEach(() => {
     useFlagSubmissions.setState(useFlagSubmissions.getInitialState(), true)
     useShop.setState(useShop.getInitialState(), true)
     useFlags.setState({catalog: FlagCatalog.BUILT_IN})
+    useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     useDismissedFlagRows.setState({dismissed: new Set()})
     window.localStorage.clear()
     vi.restoreAllMocks()
@@ -139,7 +142,7 @@ describe("the account's flags", () => {
         expect(names()).toEqual(["Bavaria", "kurdistan"])
     })
 
-    it("put away a row that is done, for good in this browser, and never one that waits", async () => {
+    it("put away a row that is done, for good on the account, and never one that waits", async () => {
         flagIs("removed")
         read([
             submission({id: "s-3", name: "Swabia"}),
@@ -156,7 +159,7 @@ describe("the account's flags", () => {
         expect(useFlagForm.getState().step, "a row put away opens nothing").toBe(before)
 
         view.unmount()
-        expect(JSON.parse(window.localStorage.getItem("clickplanet-flag-rows-dismissed") ?? "[]")).toEqual(["s-2", `flag:${FLAG}`])
+        expect(keysOf(useGuides.getState().marks, "flagRow")).toEqual(new Set(["s-2", `flag:${FLAG}`]))
     })
 
     it("bring back a flag held once it is open again, though it was put away removed", async () => {

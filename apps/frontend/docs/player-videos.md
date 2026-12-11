@@ -16,6 +16,7 @@ There is no reward in the game but a repost (below, "Delivery").
   render. `GetRecentMapHistory` is a GET the browser's cache serves until the next step.
 - **The red dots light at most once a day**, only when the flag gained or lost a tenth of a country in the 24 hours
   (`dotsAfter`). Only a tap on the tile puts them out.
+- **The loss moment plays once a day per account** (a `videoLoss` [guide](guides.md) mark, keyed by the day).
 - **The loss moment says what happened and what the button does**, never the video's headline: alone on the screen, the
   headline read as news nobody explained.
 
@@ -63,7 +64,7 @@ There is no reward in the game but a repost (below, "Delivery").
 ## Welcome line
 
 A browser that came by an address with a name tells, once, "kutza called you to fight for Poland" on the news line
-(`useWelcomeLine`). No shown name, no line. `clickplanet-recruit-welcomed` keeps that it was told.
+(`useWelcomeLine`). No shown name, no line. A `recruiterWelcome` [guide](guides.md) mark keeps that it was told.
 
 ## In fake mode
 

@@ -96,7 +96,7 @@ card.
 - **What shows**: each flag held, then each flag sent whose flag did not open; the newest of a name only; none of a name
   the account holds.
 - **A finished row can be hidden** (a flag removed, rejected, or approved and left unpaid), never one that waits. The
-  hidden rows are kept in this browser only. A removed flag that comes back shows again.
+  hidden rows are `flagRow` [guide](guides.md) marks, so they stay hidden in every browser of the account. A removed flag that comes back shows again.
 - **Flag time held is one line per length, with no button**: it is spent on a flag's page.
 
 ## Flag time held
@@ -120,8 +120,9 @@ card.
 - **The page reads the submissions again when a flag the account holds closes or comes back**, so the note shows at once
   and a flag claimed by another leaves the list.
 - **One read at a time, one queued behind it.** A read that fails keeps what is shown.
-- **Each decision is told once on the news line.** The states told are kept in `localStorage`, so a reload tells nothing
-  again and a browser that keeps nothing tells nothing. A verdict after an appeal is told again.
+- **Each decision is told once on the news line.** The states told are `flagSubmission` [guide](guides.md) marks, so a
+  reload or another browser tells nothing again, and nothing is told before the marks are known. A verdict after an
+  appeal is told again.
 - **Nothing is told before the list of flags is read**: an opened flag would be told open, then closed.
 - **Nothing is told of a flag another player claimed since.**
 

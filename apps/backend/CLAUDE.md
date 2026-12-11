@@ -84,6 +84,7 @@ only an index (see the root [Docs rule](../../CLAUDE.md#docs-rule)). Read the do
 - [Scoring](docs/scoring.md) — an accountant by ids; why each ranking is shaped as it is; takes counted once.
 - [The gamemaster](docs/gamemaster.md) — the schedule, a missing set plays `default`, the season chain, the finale.
 - [The gamemaster as a reconciler](docs/gamemaster-reconciler.md) — each change an RPC until answered; why not Redis.
+- [Guides](docs/guides.md) — what the page showed once, per account; facts first; union and later time; newest 50.
 - [Missions](docs/missions.md) — the rolling slate, the cap, running totals, rewards owned by listeners.
 - [Flag missions](docs/flagmissions.md) — points favour underdogs, goals from yesterday's attacks, one rules document.
 - [Coins](docs/coins.md) — from missions only, never bought; paid by delta; the purchase saga; the flag-time gate.

@@ -61,9 +61,11 @@ func (s *Storage) OfReport(_ context.Context, report judgements.ReportID) (judge
 	return s.first(func(kept judgements.Snapshot) bool { return kept.Report == report })
 }
 
-func (s *Storage) OfMessage(_ context.Context, message messages.MessageID) (judgements.Judgement, error) {
+func (s *Storage) OfMessage(
+	_ context.Context, message messages.MessageID, since time.Time,
+) (judgements.Judgement, error) {
 	return s.first(func(kept judgements.Snapshot) bool {
-		return message != judgements.NoMessage && kept.Message == message && kept.Judged
+		return message != judgements.NoMessage && kept.Message == message && kept.Judged && !kept.At.Before(since)
 	})
 }
 
@@ -80,15 +82,4 @@ func (s *Storage) first(match func(judgements.Snapshot) bool) (judgements.Judgem
 	}
 	slices.SortStableFunc(found, func(a, b judgements.Snapshot) int { return a.At.Compare(b.At) })
 	return found[0].Restore() //nolint:wrapcheck // the domain names it.
-}
-
-func (s *Storage) DeleteBefore(_ context.Context, cutoff time.Time) (int64, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.err != nil {
-		return 0, s.err
-	}
-	before := len(s.kept)
-	s.kept = slices.DeleteFunc(s.kept, func(kept judgements.Snapshot) bool { return kept.At.Before(cutoff) })
-	return int64(before - len(s.kept)), nil
 }

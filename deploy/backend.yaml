@@ -76,6 +76,18 @@ progression:
   redis:
     address: redis:6379
 
+guides:
+  database:
+    host: postgres
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: guides
+  redis:
+    address: redis:6379
+
 scoring:
   database:
     host: postgres

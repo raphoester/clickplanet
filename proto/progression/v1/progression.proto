@@ -24,6 +24,11 @@ service ProgressionService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
+  // The caller's own stats, a guest's too: what the page tells a newcomer from.
+  rpc GetStats(GetStatsRequest) returns (GetStatsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   // The caller's own level, with what each kind of mission pays.
   rpc GetLevel(GetLevelRequest) returns (GetLevelResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -101,6 +106,12 @@ message Badge {
   string account_id = 1;
   uint32 streak = 2;
   Title worn_title = 3;
+}
+
+message GetStatsRequest {}
+
+message GetStatsResponse {
+  Stats stats = 1;
 }
 
 message GetProgressRequest {

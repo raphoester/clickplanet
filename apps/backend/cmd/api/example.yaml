@@ -134,9 +134,8 @@ chat:
     password: ""
   storage:
     historySize: 200
+    # How long a message is shown and keeps its sender's address. The message itself is never deleted.
     retention: 720h
-    # What an operator did to an account (ListModeration) outlives the messages it was about.
-    moderationRetention: 2160h
     pruneInterval: 1h
     subscriberBuffer: 256
   service:
@@ -268,6 +267,22 @@ progression:
     dbName: postgres
     sslMode: disable
     schema: progression
+    pool:
+      maxOpenConns: 2
+  redis:
+    address: localhost:6379
+    password: ""
+
+# What each account was shown of the guides and notices, on every browser it played on.
+guides:
+  database:
+    host: localhost
+    port: "5432"
+    user: postgres
+    password: postgres
+    dbName: postgres
+    sslMode: disable
+    schema: guides
     pool:
       maxOpenConns: 2
   redis:

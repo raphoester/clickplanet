@@ -74,12 +74,6 @@ func (m *MemoryStore) Opened(_ context.Context, flag catalog.FlagID) ([]Submissi
 	return restored(m.sorted(func(row Snapshot) bool { return row.State == Opened && row.Flag == flag }))
 }
 
-func (m *MemoryStore) RejectedHeld(context.Context) ([]Submission, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return restored(m.sorted(func(row Snapshot) bool { return row.State == Rejected && row.Held }))
-}
-
 func restored(rows []Snapshot) ([]Submission, error) {
 	submissions := make([]Submission, 0, len(rows))
 	for _, row := range rows {

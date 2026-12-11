@@ -166,13 +166,3 @@ func (s *StorageContractSuite) TestTheReportsThatNameAnAccountAreTheOnesItFiledA
 	s.Equal([]Snapshot{filed, about}, s.snapshots(s.storage.Naming(s.T().Context(), contractAda)))
 	s.Empty(s.snapshots(s.storage.Naming(s.T().Context(), AccountID{15: 9})))
 }
-
-func (s *StorageContractSuite) TestTheReportsFiledBeforeATimeComeOldestFirstUpToTheLimit() {
-	old := s.saved("old", contractAda, contractBob, contractStart)
-	older := s.saved("older", contractEve, contractBob, contractStart.Add(-time.Hour))
-	s.saved("at the cutoff", contractAda, contractEve, contractStart.Add(time.Hour))
-	s.saved("later", contractBob, contractAda, contractStart.Add(2*time.Hour))
-
-	s.Equal([]Snapshot{older, old}, s.snapshots(s.storage.FiledBefore(s.T().Context(), contractStart.Add(time.Hour), 10)))
-	s.Equal([]Snapshot{older}, s.snapshots(s.storage.FiledBefore(s.T().Context(), contractStart.Add(time.Hour), 1)))
-}

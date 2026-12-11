@@ -97,10 +97,10 @@ describe("the battle's key", () => {
     })
 
     it("is due until it was seen", () => {
-        expect(battleDue(battle, null)).toBe(true)
-        expect(battleDue(battle, "entry-before")).toBe(true)
-        expect(battleDue(battle, battleKeyOf(battle))).toBe(false)
-        expect(battleDue(undefined, null)).toBe(false)
+        expect(battleDue(battle, new Set())).toBe(true)
+        expect(battleDue(battle, new Set(["entry-before"]))).toBe(true)
+        expect(battleDue(battle, new Set(["entry-before", battleKeyOf(battle)]))).toBe(false)
+        expect(battleDue(undefined, new Set())).toBe(false)
     })
 })
 

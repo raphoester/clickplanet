@@ -21,6 +21,7 @@ import {MissionRates} from "./missions.ts"
 import {
     CountryTiles,
     TakesByCountry,
+    TakesReader,
     LevelRead,
     LevelReader,
     PlayerLevel,
@@ -50,7 +51,7 @@ export function newProgressionServiceClient(config: Config): PromiseClient<typeo
     }))
 }
 
-export class ConnectProgressionBackend implements ProgressionBackend, ProgressReader, BadgesBackend, ProgressionListener, LevelReader {
+export class ConnectProgressionBackend implements ProgressionBackend, ProgressReader, BadgesBackend, ProgressionListener, LevelReader, TakesReader {
     constructor(
         private readonly client: PromiseClient<typeof ProgressionService>,
         private readonly session: SessionProvider,
@@ -90,6 +91,15 @@ export class ConnectProgressionBackend implements ProgressionBackend, ProgressRe
             missionRates: missionRatesOf(res.missionRates),
             xpRates: xpRatesOf(res.xpRates),
         }
+    }
+
+    public async ownTakes(): Promise<number | undefined> {
+        const token = await this.session.identity()
+        if (!token) return undefined
+
+        const headers = new Headers({[SESSION_HEADER]: token})
+        const res = await retrying(() => this.client.getStats({}, {headers}), "GetStats")
+        return Number(res.stats?.tilesTaken ?? 0)
     }
 
     public async progress(accountId: string): Promise<Progress | undefined> {

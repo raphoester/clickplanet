@@ -141,7 +141,7 @@ func dayOf(at time.Time) time.Time {
 	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
 }
 
-// A report the deletion of an account it names, or its age, took away: a storage keeps it no more.
+// A report the deletion of an account it names took away: a storage keeps it no more.
 func (r Report) Forgotten() Report {
 	r.forgotten = true
 	return r
@@ -203,6 +203,4 @@ type Storage interface {
 	FiledBy(ctx context.Context, reporter AccountID, about AccountID) ([]Report, error)
 	// The reports an account filed and the reports about it, oldest first.
 	Naming(ctx context.Context, account AccountID) ([]Report, error)
-	// Oldest first, limit at most.
-	FiledBefore(ctx context.Context, cutoff time.Time, limit int) ([]Report, error)
 }

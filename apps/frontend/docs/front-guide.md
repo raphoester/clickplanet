@@ -4,10 +4,15 @@
 turning globe (often Asia on a phone), and a first tap from that far only flew down to a territory. Half of the
 players who left in their first two minutes left after fewer than 30 clicks.
 
-- **A first visit is a browser with no country stored** (`app/frontGuide.ts`). `main.tsx` calls `enterFrontGuide`
-  before the first render, before `useKeepCountry` stores a country. Such a browser is guided until it has taken 50
-  tiles (`GUIDED_TAKES`), counted in storage. A browser that played before the guide has a country and no count: it is
-  never guided. A refused storage guides nothing.
+- **A first visit is an account that has taken fewer than 50 tiles** (`GUIDED_TAKES`), in a browser with no country
+  stored (`app/frontGuide.ts`). `main.tsx` calls `enterFrontGuide` before the first render, before `useKeepCountry`
+  stores a country: a browser with a country, or that refuses storage, is never guided. A fresh browser counts its
+  own takes, and `decideFrontGuide` reads the account's (progression's `GetStats`, guests too); the higher count wins,
+  so a second browser of a player who played is not guided. The read waits 4 s at most (`ACCOUNT_TAKES_WAIT_MS`);
+  no answer, or a failed one, guides nothing. The globe and the page wait for that decision: nothing guided blinks on
+  first. A page with no account yet has no takes to read and is guided. Sign-in has no reload, so a guided page
+  reads the takes again for each account it comes to hold (`useFrontGuide`): a player who signs in to an account that
+  played elsewhere loses the guide at once, and the browser's count is set done.
 - **The camera opens on the whole globe and flies to the country** (`showFront`): the player saw a slice of land
   before, and not the planet to fight for. A touch ends the flight; a Discord ping's `?lat=&lon=&zoom=` wins over it;
   `prefers-reduced-motion` starts on the country.

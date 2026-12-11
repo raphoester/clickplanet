@@ -36,18 +36,6 @@ func (s *Store) Record(ctx context.Context, action moderation.Action) error {
 	return nil
 }
 
-func (s *Store) DeleteBefore(ctx context.Context, cutoff time.Time) (int64, error) {
-	result, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM moderation WHERE acted_at < $1`, cutoff)
-	if err != nil {
-		return 0, fmt.Errorf("failed to prune the moderation history: %w", err)
-	}
-	deleted, err := result.RowsAffected()
-	if err != nil {
-		return 0, fmt.Errorf("failed to count the moderation actions pruned: %w", err)
-	}
-	return deleted, nil
-}
-
 func (s *Store) Forget(ctx context.Context, account messages.AccountID) error {
 	return s.db.InTx(ctx, func(ctx context.Context) error { //nolint:wrapcheck // each statement names what failed.
 		tx := s.db.On(ctx)
